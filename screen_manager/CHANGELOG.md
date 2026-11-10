@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **Elecrow CrowPanel Advance 7.0-inch ESP32-S3 (`DIS08070H`), experimental.** 800 × 480 RGB IPS panel with 16 MB of flash, 8 MB of octal PSRAM, GT911 capacitive touch, dimmable backlight and NS4168 speaker amplifier gate on the onboard STC8H1K28 coprocessor at `0x30`, PDM microphone, 4 × 4 tiles lying down and 2 × 7 standing up (`crowpanel7s3`, [docs/CROWPANEL7S3.md](../docs/CROWPANEL7S3.md)).
+
 - **The settings on the screen look like the app's.** Hold the top bar or swipe down from the top edge: the settings now show the same parts as Screen settings in the app, Display, Standby & night, Navigation, This screen, Extras and Plugins, each with the app's icon on a coloured disc and a line under its name with what is set, such as "Standby after 10 min · Night 22:00 to 07:00". The rows of a part stand together in rounded cards with a title above each group, a number has its - and + in a grey bar, and Rotation is a row of segments. A part that does not fit is paged with the same arrows and dots as the tile pages, with a group kept whole on a page where it fits. The first row no longer touches the top bar on the CYD and on 10-inch screens. On a screen of 7 inches and more the parts stay in a list on the left and the part you choose opens beside it. E-paper screens show the same in ink. A screen update brings it.
 
 - **Plugins can group their settings and say what is set (plugin API 0.32).** A plugin's settings page can put rows in groups with a title, and give the line under its name in the list of plugins. A choice with a few words shows them side by side, and one with more opens a list to choose from instead of stepping through them on each tap.
@@ -381,7 +383,6 @@
 - **The screen's own camera on a tile is much smoother.** It now shows up to 15 pictures a second instead of the share of a network camera (up to 6, and 1.5 while someone watched the video with sound), about 8 to 10 next to other live tiles. Network camera tiles go up to 10 pictures a second instead of 6, and slow down less while someone listens to the screen's microphone: to half instead of a quarter.
 - **Remove a plugin you were making from the Plugins page.** A plugin in a folder of `config/tessera-plugins/` that no screen runs any more now has Remove in its details, as a plugin added with a link already had. The app moves its folder to `config/tessera-plugins/.removed/`, so nothing of your work is lost; delete it there when you are sure.
 - **Tessera is looking for funding.** The home overview asks for it, before the support card, with a button that mails Max: a day job comes first, and Tessera needs funding to stay alive. "Not now" puts it away for a week.
-- **Elecrow CrowPanel Advance 7.0-inch ESP32-S3 (`DIS08070H`), experimental.** 800 × 480 RGB IPS panel with 16 MB of flash, 8 MB of octal PSRAM, GT911 capacitive touch, dimmable backlight and NS4168 speaker amplifier gate on the onboard STC8H1K28 coprocessor at `0x30`, PDM microphone, 4 × 4 tiles lying down and 2 × 7 standing up (`crowpanel7s3`, [docs/CROWPANEL7S3.md](../docs/CROWPANEL7S3.md)).
 
 ## 0.4.97 (firmware 0.60.0)
 
