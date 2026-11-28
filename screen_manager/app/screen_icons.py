@@ -16,6 +16,7 @@ from pathlib import Path
 
 import atomic
 import core
+import glyph_boxes
 import tile_icons
 from build_queue import Round
 from i18n import t
@@ -113,10 +114,20 @@ class ScreenIcons:
         chosen, built = self.beyond_set(record['chosen']), self.beyond_set(record['built'])
         builds = self.manager.build_queue.on_the_way(screen=inbox)
         own_yaml = not self.manager.updates.resolve(screen)[0]
+        icons = {name: table[name] for name in dict.fromkeys(chosen + built)}
         return {'room': self.room(screen), 'most': tile_icons.MOST_ICONS, 'fixed': len(tile_icons.GLYPHS), 'chosen': chosen, 'built': built,
                 'waiting': [name for name in chosen if name not in built], 'leaving': [name for name in built if name not in chosen],
                 'building': any(build.icons for build in builds), 'own_yaml': own_yaml,
-                'icons': {name: table[name] for name in dict.fromkeys(chosen + built)}, 'suggested': self.suggested(chosen)}
+                'icons': icons, 'glyphs': self.glyphs(screen, [row[0] for row in icons.values()]), 'suggested': self.suggested(chosen)}
+
+    @staticmethod
+    def glyphs(screen, codes):
+        """The boxes ESPHome builds around these icons at the faces this screen's board draws an icon in a circle with
+        (glyph_boxes.py, mdi_glyphs.json), which the editor sizes and places them by as the screen does; None for a
+        screen of a board this app has no shape of, or whose faces the table lacks, and the editor then estimates them
+        from their outlines."""
+        board = core.SHAPES.get(core.board_of(screen))
+        return glyph_boxes.part(glyph_boxes.every(), codes, glyph_boxes.faces_of([board])) if board and codes else None
 
     def suggested(self, chosen):
         """The icons Home Assistant gives the entities of this house that this screen cannot draw: those on most entities first."""

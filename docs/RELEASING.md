@@ -338,7 +338,8 @@ the OTA password. A board that needs a newer ESPHome states its own
 `min_version` in its board file; `tools/check.sh` then skips it on an older ESPHome instead of failing.
 Moving the app's ESPHome (the `FROM` of `screen_manager/Dockerfile`) means running `sh web/wasm/build.sh` with it in
 the same change: the preview's generator reads the code that ESPHome generates and builds with the LVGL it pins
-(web/wasm/README.md, "Building").
+(web/wasm/README.md, "Building"). And `tools/generate_icons.py`, which writes the box that ESPHome builds around every
+icon for the editor (docs/ICONS.md, "An icon in its circle") and refuses another ESPHome than the app's.
 
 ## Compile caches made ahead
 

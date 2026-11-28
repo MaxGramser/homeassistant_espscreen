@@ -135,7 +135,10 @@ python_packages() {
   "$PYTHON" - <<'EOF' || return 1
 import importlib.util, sys
 wanted = {'aiohttp': 'aiohttp', 'yaml': 'PyYAML', 'PIL': 'Pillow', 'fontTools': 'fonttools', 'jinja2': 'jinja2',
-          'noise': 'noiseprotocol'}
+          'noise': 'noiseprotocol',
+          # The add-on's ESPHome (screen_manager/Dockerfile), with its FreeType: the icon boxes of tools/generate_icons.py
+          # and tests/test_icon_glyphs.py are what its font component builds.
+          'esphome': 'esphome', 'freetype': 'freetype-py'}
 missing = [package for module, package in wanted.items() if importlib.util.find_spec(module) is None]
 print(sys.executable, sys.version.split()[0])
 # Without them the server and camera tests skip themselves, and a skipped test proves nothing.
@@ -224,10 +227,11 @@ editor_install() { cd "$ROOT/web" && npm ci --no-audit --no-fund; }
 editor_tests() { cd "$ROOT/web" && npm test; }
 editor_lint() { cd "$ROOT/web" && npm run lint; }
 # The editor's mockup against the firmware's numbers (tests/test_editor_parity.py, its faces in
-# tests/test_editor_parity_faces.py, its plural rules in tests/test_language_region.py): they need web/node_modules,
+# tests/test_editor_parity_faces.py, its icons in their circles in tests/test_icon_glyphs.py, its plural rules in
+# tests/test_language_region.py): they need web/node_modules,
 # which the Python tests above run before, so they run here again, where a missing piece is a failure and not a skip.
 editor_parity() {
-  cd "$ROOT" && EDITOR_PARITY=1 "$PYTHON" -m unittest tests.test_editor_parity tests.test_editor_parity_faces \
+  cd "$ROOT" && EDITOR_PARITY=1 "$PYTHON" -m unittest tests.test_editor_parity tests.test_editor_parity_faces tests.test_icon_glyphs \
     tests.test_language_region.NotationTests.test_plural_rules_of_the_editor_match_the_addons
 }
 editor_types() { cd "$ROOT/web" && npm run check; }

@@ -256,7 +256,7 @@ export type BoardChoice = BoardCatalog & {
   square: boolean; orientations: Partial<Record<Orientation, BoardOrientation>>;
   width: number; height: number; dpi: number; look?: string; camera: boolean; dimmable: boolean; can_standby: boolean;
   // Its fonts and its grid's sizes in glass pixels (boards.json, app 0.4.74), for a preview screen's mockup.
-  fonts?: NonNullable<Screen["shape"]>["fonts"]; spacing?: NonNullable<Screen["shape"]>["spacing"];
+  fonts?: NonNullable<Screen["shape"]>["fonts"]; spacing?: NonNullable<Screen["shape"]>["spacing"]; icon_bpp?: number;
   // The chip its firmware is built for, as esptool names it ("ESP32-S3"): the browser flasher checks the board on the cable.
   chip?: string | null;
   // Whether it opens a Wi-Fi hotspot when its network is gone (app 0.4.32; 4 MB boards have no room for it).
@@ -378,7 +378,10 @@ export type Screen = {
     // card's corner and its icon's face (fonts.icon) from app 0.4.90.
     spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number };
     // A section's band on this glass (boards.json, module_sections.h): its height and its title's top in it.
-    section?: { band: number; title_top: number; ink_top?: number; line?: number } } | null;
+    section?: { band: number; title_top: number; ink_top?: number; line?: number };
+    // The bits a pixel of its icon fonts (boards.json icon_bpp): the editor sizes and places an icon in its circle by
+    // the box ESPHome builds at them (model/card-layout.ts circleIcon).
+    icon_bpp?: number } | null;
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it
   // draws them now (an older firmware does not, and gets the same tiles without them).
   sections?: boolean; sections_drawn?: boolean;

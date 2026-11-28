@@ -6,12 +6,17 @@ list as a YAML anchor, the smaller sizes reuse it); the big font of the full-pag
 card (id ending in _big) gets tile_icons.BIG_GLYPHS as its own anchor, and the editor gets a subset
 of the same TTF so its mockup shows the glyphs the screen draws. The top bar
 mockup and its cards also get Roboto 400/500/700 with the glyphs of header_bar.GLYPHS, so text
-widths in the editor match the screen (a card's name is the bold 700, packages/core.yaml `label`). The fonts live in packages/core.yaml, shared by every board;
+widths in the editor match the screen (a card's name is the bold 700, packages/core.yaml `label`). The fonts live in packages/core.yaml, shared by every board.
+It also writes the box ESPHome builds around each glyph of the set at every face a board draws an icon in a circle
+with (screen_manager/app/glyph_boxes.py), so the mockup sizes and centres an icon as the screen does. That needs
+ESPHome, and the FreeType it brings, at the add-on's version (screen_manager/Dockerfile): the boxes are that ESPHome's,
+and another version builds some of them a pixel apart.
 --check changes nothing and fails when anything is out of date.
 """
 import argparse
 import io
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -21,6 +26,7 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
+import glyph_boxes  # noqa: E402
 import header_bar  # noqa: E402
 import tile_icons  # noqa: E402
 
@@ -29,9 +35,17 @@ PROFILES = [ROOT / 'packages/core.yaml']  # the fonts every board shares (app 0.
 WEB_FONT = ROOT / 'web/src/assets/tile-icons.woff'
 BAR_FONTS = {weight: ROOT / f'web/src/assets/bar-roboto-{weight}.woff' for weight in (400, 500, 700)}
 NAME_TABLE = ROOT / 'components/smart_display/tile_icon_names.h'
-# Each tile glyph's ink in font units (app 0.4.90): the mockup steps a card's icon down to the mini font where its ink
-# does not fit its circle, as runtime_tiles center_icon measures the glyph's box on the glass.
+# Each tile glyph's outline in font units (app 0.4.90) and the font's ascender: where a browser draws the glyph, and the
+# editor's estimate of its box at a face the boxes below do not hold.
 INK = ROOT / 'web/src/model/icon-ink.json'
+# The box ESPHome builds around each tile glyph at every face a board draws an icon in a circle with (glyph_boxes.py):
+# the mockup steps a card's icon down and centres it by these, as runtime_tiles center_icon does on the glass.
+GLYPHS = ROOT / 'web/src/model/icon-glyphs.json'
+# The same for every icon of the font at the faces of the boards that take icons of their own: the add-on's, for a
+# screen's own icons (screen_icons.py).
+EVERY_GLYPHS = ROOT / 'screen_manager/app/mdi_glyphs.json'
+BOARDS = ROOT / 'screen_manager/app/boards.json'
+DOCKERFILE = ROOT / 'screen_manager/Dockerfile'
 # Glyphs only the editor draws: its own controls (web/src/model/ui-icons.json, app 0.3.19), such as the board icon in the
 # screens list and the keys of the toolbar, menus and inspector. The firmware's fonts leave them out.
 UI_ICONS = ROOT / 'web/src/model/ui-icons.json'
@@ -130,14 +144,48 @@ def web_font():
     return buffer.getvalue()
 
 def ink_table():
-    """{'upm': units per em, 'F0335': [xMin, yMin, xMax, yMax], ...} for every tile glyph, in font units."""
+    """{'upm': units per em, 'ascent': the ascender a browser sets the baseline by, 'F0335': [xMin, yMin, xMax, yMax],
+    ...} for every tile glyph, in font units."""
     font = TTFont(TTF)
     glyf, cmap = font['glyf'], font.getBestCmap()
-    table = {'upm': font['head'].unitsPerEm}
+    table = {'upm': font['head'].unitsPerEm, 'ascent': font['hhea'].ascent}
     for code in sorted({code.upper() for code in tile_icons.GLYPHS.values()}):
         glyph = glyf[cmap[int(code, 16)]]
         glyph.recalcBounds(glyf)
         table[code] = [getattr(glyph, key, 0) for key in ('xMin', 'yMin', 'xMax', 'yMax')]
+    return json.dumps(table, separators=(',', ':')) + '\n'
+
+def addon_esphome():
+    """The ESPHome the add-on builds with (screen_manager/Dockerfile), and so every screen it installs."""
+    return re.search(r'^FROM ghcr\.io/esphome/esphome:(\S+)', DOCKERFILE.read_text(), re.M)[1]
+
+def the_addons_esphome():
+    """Stop unless the ESPHome here is the add-on's: the boxes are that ESPHome's, and another version builds some of
+    them a pixel apart."""
+    wanted = addon_esphome()
+    try:
+        found = glyph_boxes.esphome_version()
+        import freetype  # noqa: F401  (ESPHome's font component renders with it)
+    except ImportError:
+        raise SystemExit(f'{GLYPHS.name} and {EVERY_GLYPHS.name} need ESPHome: pip install esphome=={wanted}')
+    if found != wanted:
+        raise SystemExit(f"{GLYPHS.name} and {EVERY_GLYPHS.name} hold the boxes of the add-on's ESPHome, {wanted} "
+                         f'(screen_manager/Dockerfile), and this is {found}: pip install esphome=={wanted}')
+
+def glyph_table():
+    """The boxes of every tile glyph at each (size, bits a pixel) of a board's icon face and keys' face (boards.json)."""
+    the_addons_esphome()
+    shapes = json.loads(BOARDS.read_text()).values()
+    table = glyph_boxes.table(tile_icons.GLYPHS.values(), glyph_boxes.faces_of(shapes), TTF, workers=os.cpu_count())
+    return json.dumps(table, separators=(',', ':')) + '\n'
+
+def every_glyph_table():
+    """The boxes of every icon of the font at the faces of the boards that take icons of their own (docs/ICONS.md): what
+    the add-on hands the editor for a screen's own icons."""
+    the_addons_esphome()
+    shapes = [shape for shape in json.loads(BOARDS.read_text()).values() if shape.get('own_icons')]
+    table = glyph_boxes.table([f'{code:05X}' for code in every_icon().values()], glyph_boxes.faces_of(shapes), TTF,
+                              workers=os.cpu_count())
     return json.dumps(table, separators=(',', ':')) + '\n'
 
 def every_icon():
@@ -214,6 +262,8 @@ def main():
     if args.check:
         if not NAME_TABLE.exists() or NAME_TABLE.read_text() != name_table(): raise SystemExit(f'Outdated: {NAME_TABLE.name}')
         if not INK.exists() or INK.read_text() != ink_table(): raise SystemExit(f'Outdated: {INK.name}')
+        if not GLYPHS.exists() or GLYPHS.read_text() != glyph_table(): raise SystemExit(f'Outdated: {GLYPHS.name}')
+        if not EVERY_GLYPHS.exists() or EVERY_GLYPHS.read_text() != every_glyph_table(): raise SystemExit(f'Outdated: {EVERY_GLYPHS.name}')
         if not MDI_TABLE.exists() or MDI_TABLE.read_text() != mdi_table(): raise SystemExit(f'Outdated: {MDI_TABLE.name}')
         if not MDI_FONT.exists() or set(TTFont(MDI_FONT).getBestCmap()) != set(every_icon().values()):
             raise SystemExit(f'Outdated: {MDI_FONT.name}')
@@ -227,6 +277,8 @@ def main():
     else:
         NAME_TABLE.write_text(name_table())
         INK.write_text(ink_table())
+        GLYPHS.write_text(glyph_table())
+        EVERY_GLYPHS.write_text(every_glyph_table())
         MDI_TABLE.write_text(mdi_table())
         MDI_FONT.write_bytes(mdi_font())
         WEB_FONT.write_bytes(web_font())
