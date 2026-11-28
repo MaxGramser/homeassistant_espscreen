@@ -1,4 +1,5 @@
 // The capability record (hw.h): the build's defines and the boot's findings resolved once, and written into the hello.
+// Its tests: tests/test_hw.cpp and tests/test_hw.py (resolve(), and the build's half with the hello the app reads).
 #include "hw.h"
 #include "esphome/core/defines.h"
 #include "glass.h"

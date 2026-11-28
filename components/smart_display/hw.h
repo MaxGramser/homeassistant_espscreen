@@ -11,6 +11,7 @@
 // file (packages/hardware/parts/) brings the component, the board only names the part). The boot's half is what only
 // the running screen knows: whether its panel and picture engine stream (live_view::available) and how much memory
 // the chip and the PSRAM hold. resolve() puts them together and is pure, so tests/test_hw.cpp checks it on a PC.
+// Also held by tests/test_hw.py: the build's half (hw_build.py) and the hello the app reads.
 #include <cstdint>
 #include <functional>
 

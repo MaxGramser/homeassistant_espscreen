@@ -21,6 +21,7 @@
 //   towards the mode within ATTEMPT_WAIT_MS.
 // - Home Assistant has no limit on attempts. The screen keeps its own: three wrong codes lock the keypad for 30 s,
 //   and every wrong code after that doubles the time, up to 15 minutes. A code that works starts the count again.
+// Also held by tests/test_alarm_panel.py: the tile and the card with its keypad, from the app to the firmware.
 #include <cstdint>
 #include <string>
 #include <vector>

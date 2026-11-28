@@ -7,6 +7,7 @@
 // Only the host build has it (USE_HOST): a screen records nothing and carries none of this. It changes nothing LVGL
 // draws; it listens to the draw tasks of every object (LV_EVENT_DRAW_TASK_ADDED) while a snapshot is taken, and
 // draw_text.h tells it of a text a card paints itself, which has no object.
+// Its test: tests/test_ink_audit.py, for the judge that reads what this records (tools/render/ink_audit.py).
 #ifdef USE_HOST
 #include <lvgl.h>
 
