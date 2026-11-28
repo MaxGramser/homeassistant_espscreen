@@ -344,7 +344,8 @@ export const sizeName = (size: string | undefined) => t(`editor.sizes.${SIZES.in
 export const TOGGLE_BEFORE = ["light", "switch", "input_boolean", "automation", "fan", "media_player", "climate"];
 // What holding a tile opens, as tile_controls::tap_route routes it: said in the editor because nothing on the screen
 // shows that a hold exists (GitHub #67). ACTS_ON_TAP are the domains whose Automatic tap does something other than
-// open the card; SWITCHES_ON_TAP those that stop switching when the tap opens the card instead.
+// open the card; SWITCHES_ON_TAP those that stop switching when the tap opens the card instead. An automation has its
+// own words (tile-options.ts). tests/test_editor_parity.py (Taps) holds both lists to tap_route for every catalogue type.
 export const ACTS_ON_TAP = ["light", "fan", "switch", "input_boolean", "timer", "scene", "script", "button", "input_button", "lock"];
 export const SWITCHES_ON_TAP = ["light", "fan", "switch", "input_boolean"];
 // A person (firmware 0.21.0+): a tap shows where they are on a map, holding the card with their history.

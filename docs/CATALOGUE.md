@@ -244,7 +244,8 @@ marked *generated* is written by the tool named and never edited by hand.
   in `packages/core.yaml`, `web/src/assets/tile-icons.woff`, `components/smart_display/tile_icon_names.h`) and
   `tools/generate_page_rules.py` (generated: `web/src/model/page-rules.json`, held by `tests/test_page_conformance.py`).
 - **Editor** (`web/src`): `model/library.ts` (`FILTERS`, `ALIAS`, `entryTone`), `model/layout.ts` (`domains` for its
-  sign and colours, `ACTS_ON_TAP` and `SWITCHES_ON_TAP` for what a tap does), `model/tile-text.ts` (`stateText`,
+  sign and colours, `ACTS_ON_TAP` and `SWITCHES_ON_TAP` for what a tap does, held to `tap_route` by
+  `tests/test_editor_parity.py`), `model/tile-text.ts` (`stateText`,
   `isOn`), `model/tile-palette.ts` (its domain lists), `model/tall-controls.ts` when a control of the type needs a
   flag or a list (its controls themselves come from the catalogue); `model/tile-face.ts` and a
   component under `components/tile/` when the type has a face of its own, and `model/auto-layout.ts` when Auto layout

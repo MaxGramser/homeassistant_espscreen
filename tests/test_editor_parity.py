@@ -7,7 +7,8 @@ fonts) in topbar.ts, a tile's size (page_protocol.h, core.py) in sizes.ts, a car
 tile_controls::accent) in tile-palette.ts, a thermostat's modes (tile_controls::climate_bar_keys) in tall-controls.ts, and
 a cover card's layout and its slats (cover_tile.h) in cover-tile.ts, a sensor's graph on a card (render_graph, smooth(),
 graph_side, theme::fill_opacity()) in history-preview.ts, the words a card writes where the firmware has a rule for them (tile_controls::temperature_text, humidity_text,
-reading_text, status_text, binary_state_text) in tile-text.ts.
+reading_text, status_text, binary_state_text) in tile-text.ts, and what a tap does (tile_controls::tap_route) in
+layout.ts's ACTS_ON_TAP and SWITCHES_ON_TAP.
 The editor does not read these numbers from the firmware; this test keeps the two the same, the way
 tests/test_alert_layout.py does for the alert: it compiles the C++ (the real headers, and the few lines of
 runtime_tiles.h that hold the panel's sizes, cut out of it as they stand), runs the real TypeScript through vite-node,
@@ -135,6 +136,7 @@ import {{ barGaps, barLayout, barMetricsFor }} from "{model / 'topbar'}";
 import {{ sizeColumns, sizeFor, sizeRows, sizesOn, spanOf, spanOffered }} from "{model / 'sizes'}";
 import {{ accent, tileActive }} from "{model / 'tile-palette'}";
 import {{ barKeys }} from "{model / 'tall-controls'}";
+import {{ ACTS_ON_TAP, SWITCHES_ON_TAP }} from "{model / 'layout'}";
 import {{ coverLayout, slats }} from "{model / 'cover-tile'}";
 import {{ humidityText, readingText, stateText, temperatureText }} from "{model / 'tile-text'}";
 import {{ cardHead, cardLook, cardPanel, cardRoom, iconFace, inkBox }} from "{model / 'card-layout'}";
@@ -794,6 +796,64 @@ int main() {
         wrong = [(c, mine, (bool(int(on)), int(colour))) for c, mine, (on, colour) in zip(self.cases, self.ts, firmware)
                  if (mine[0], mine[1]) != (bool(int(on)), int(colour))]
         self.assertEqual(wrong[:10], [], f'{len(wrong)} of {len(self.cases)} cases differ')
+
+
+class Taps(unittest.TestCase):
+    """What a tap does, as the inspector says it (layout.ts ACTS_ON_TAP and SWITCHES_ON_TAP, tile-options.ts tapHint),
+    against tile_controls::tap_route for every type of the catalogue: the types whose Automatic tap does something other
+    than open a card, and those among them that switch, which stop switching when the tile is set to open its card. An
+    automation has its own words in the editor (tapChoices, tapHint: a tap switches it, holding runs it) and is held to
+    the firmware's apart. What happens before tap_route (a camera's full screen, a person's map, a calendar's or a
+    to-do list's own tap: tile_tap_lvgl.h) is no part of these lists."""
+
+    ROUTES = ('NONE', 'ACTION', 'CARD', 'OVERLAY', 'CUSTOM', 'LOCK')
+
+    @classmethod
+    def setUpClass(cls):
+        compiler(), node()
+        cls.domains = [d for d in core.DOMAINS if d != 'screen']
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.ts = run_ts('console.log(JSON.stringify({ acts: ACTS_ON_TAP, switches: SWITCHES_ON_TAP }));', {}, tmp)
+            cls.cpp = build_and_run('''#include "screen_text_en.h"
+#define THEME_TEST
+#include "components/smart_display/tile_controls.h"
+#include <cstdio>
+static const char *DOMAINS[] = {''' + cpp_strings(cls.domains) + '''};
+int main() {
+  for (const char *d : DOMAINS) {
+    for (const char *tap : {"auto", "detail"}) for (int hold = 0; hold < 2; ++hold) {
+      runtime_tiles::Tile t; t.entity = std::string(d) + ".x"; t.state = "off"; t.received = true; t.tap = tap;
+      const auto route = tile_controls::tap_route(t, hold);
+      std::printf("%s %s %d %d %s\\n", d, tap, hold, static_cast<int>(route.route), route.service.empty() ? "-" : route.service.c_str());
+    }
+  }
+}
+''', tmp)
+        cls.routes = {}
+        for line in cls.cpp.splitlines():
+            domain, tap, hold, route, service = line.split()
+            cls.routes[(domain, tap, hold == '1')] = (cls.ROUTES[int(route)], service)
+
+    def acts(self, domain):
+        """Whether a short Automatic tap does something of its own, not a card."""
+        return self.routes[(domain, 'auto', False)][0] in ('ACTION', 'LOCK', 'CUSTOM')
+
+    def test_the_types_whose_tap_acts_are_tap_routes(self):
+        firmware = {d for d in self.domains if self.acts(d)}
+        self.assertIn('automation', firmware)
+        self.assertEqual(sorted(set(self.ts['acts'])), sorted(firmware - {'automation'}))
+
+    def test_the_types_whose_tap_switches_are_tap_routes(self):
+        firmware = {d for d in self.domains if self.acts(d) and self.routes[(d, 'auto', False)][1] == f'{d}.toggle'}
+        self.assertEqual(sorted(set(self.ts['switches'])), sorted(firmware - {'automation'}))
+        # Set to open its card, a tile that switched opens it instead, and so does holding it.
+        for domain in self.ts['switches']:
+            self.assertIn(self.routes[(domain, 'detail', False)][0], ('CARD', 'OVERLAY'), domain)
+            self.assertIn(self.routes[(domain, 'auto', True)][0], ('CARD', 'OVERLAY'), domain)
+
+    def test_an_automation_switches_on_a_tap_and_runs_when_held(self):
+        self.assertEqual(self.routes[('automation', 'auto', False)], ('ACTION', 'automation.toggle'))
+        self.assertEqual(self.routes[('automation', 'auto', True)], ('ACTION', 'automation.trigger'))
 
 
 class Thermostat(unittest.TestCase):
