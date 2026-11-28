@@ -130,7 +130,9 @@ Popover with a Combobox) for anything picked from the user's own Home Assistant,
 as the library's Tiles and List; the older hand-made `.seg` rows move to it as they are touched.
 Such a list can run to dozens of items, so it needs a search field and a list that scrolls inside the window. When
 Reka has a part for what you need (Combobox, Popover, Tooltip, Dialog, Tabs, Slider, ...), wrap it in
-`web/src/components/ui/` first and use that wrapper. The inspector groups a tile's settings in five cards (Text, Look,
+`web/src/components/ui/` first and use that wrapper. Some views still have a native `<select>` or a list made by hand
+(its own search field and arrow keys): `web/tests/hand-made-controls.spec.ts` names each with how many, fails on a new
+one, and only shrinks as a view moves to the wrappers. The inspector groups a tile's settings in five cards (Text, Look,
 Size and place, Controls, Icon and color) and a page's in three (Title, Navigation, Top bar). The icons of the
 editor's own controls are Material Design Icons, listed in `web/src/model/ui-icons.json`.
 
@@ -138,12 +140,16 @@ editor's own controls are Material Design Icons, listed in `web/src/model/ui-ico
 
 What is open is in the page's address, and nowhere else: the editor has one router (vue-router with a hash history,
 `web/src/router.ts`, since the page lives in Home Assistant's ingress iframe where only the hash is the page's own).
-`#/` is the overview, `#/screens/<inbox id>` a screen, `#/settings`, `#/new-screen`, `#/firmware`, `#/alerts` and
-`#/plugins` the pages of the app, `#/settings/<part>` one part of Settings, `#/override/<profile>` a screen's Override
-YAML, `?settings=<part>` on a screen's address one part of its Settings tab (see "Settings" below), and
-`?chat=layoutbot` on a screen's address its open Layoutbot chat (docs/LAYOUTBOT.md, "Where the chat stands"). A reload opens the same again
-once the inventory has arrived (the session follows the address, `followAddress`), the browser's Back and Forward
-walk through what was open, a link to a screen can be kept, and the addresses from before the router (`#settings`)
+`#/` is the overview, `#/screens/<inbox id>` a screen, `#/screens/<inbox id>/report` its troubleshooting report
+(docs/REPORTS.md) and `#/screens/<inbox id>/icons` the icons it takes beside the fixed set (docs/ICONS.md).
+`#/settings`, `#/new-screen`, `#/firmware`, `#/events` and `#/plugins` are the pages of the app, `#/settings/<part>`
+one part of Settings, and `#/events/<kind>` one part of Events (`alerts`, `doorbell`, `alarm` or `calls`); `#/alerts`,
+the address of the Alerts page before Events, opens `#/events/alerts`. `#/override/<profile>` is a screen's Override
+YAML (`#/override` alone says the screen has no profile), and any other address opens the overview. On a screen's
+address, `?settings=<part>` opens one part of its Settings tab (see "Settings" below) and `?chat=layoutbot` its
+Layoutbot chat (docs/LAYOUTBOT.md, "Where the chat stands"). `tests/test_editor_addresses.py` holds this list to the
+routes of `web/src/router.ts`. A reload opens the same again once the inventory has arrived (the session follows
+the address, `followAddress`), the browser's Back and Forward walk through what was open, a link to a screen can be kept, and the addresses from before the router (`#settings`)
 still work. Home Assistant's sidebar shows the editor in a frame whose address nobody sees, and makes it anew on a
 reload at the bare address: the route is mirrored into the hash of Home Assistant's own address
 (`/app/<slug>#/screens/...`, which can be copied), kept in the tab as well (`sessionStorage`), and a frame that starts

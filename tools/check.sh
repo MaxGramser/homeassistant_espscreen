@@ -223,9 +223,13 @@ translations_check() { cd "$ROOT" && "$PYTHON" tools/i18n.py check > "$WORK/i18n
 editor_install() { cd "$ROOT/web" && npm ci --no-audit --no-fund; }
 editor_tests() { cd "$ROOT/web" && npm test; }
 editor_lint() { cd "$ROOT/web" && npm run lint; }
-# The editor's mockup against the firmware's numbers (tests/test_editor_parity.py): it needs web/node_modules, which the
-# Python tests above run before, so it runs here again, where a missing piece is a failure and not a skip.
-editor_parity() { cd "$ROOT" && EDITOR_PARITY=1 "$PYTHON" -m unittest tests.test_editor_parity; }
+# The editor's mockup against the firmware's numbers (tests/test_editor_parity.py, its faces in
+# tests/test_editor_parity_faces.py, its plural rules in tests/test_language_region.py): they need web/node_modules,
+# which the Python tests above run before, so they run here again, where a missing piece is a failure and not a skip.
+editor_parity() {
+  cd "$ROOT" && EDITOR_PARITY=1 "$PYTHON" -m unittest tests.test_editor_parity tests.test_editor_parity_faces \
+    tests.test_language_region.NotationTests.test_plural_rules_of_the_editor_match_the_addons
+}
 editor_types() { cd "$ROOT/web" && npm run check; }
 # The preview is the one the firmware sources build to, and its tests pass: web/wasm/test.sh is the one list of them,
 # which the job that rebuilds the preview runs too (.github/workflows/preview.yml).

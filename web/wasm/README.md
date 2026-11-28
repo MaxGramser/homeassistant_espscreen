@@ -9,7 +9,8 @@ and cell prototype through ESPHome's code generator. It also builds the actual
 ESPHome `font.cpp` font renderer; there is no converted weather-only icon font.
 The only platform replacements are display flush, pointer input, time, preferences
 and the ESPHome API transport. The preview endpoint uses the manager's regular
-`page_delivery.prepare`, `header_message` and `tile_message` functions. The browser
+`Manager.tile_message` and `Manager.header_message` (`screen_manager/app/server.py`) and
+`page_delivery.prepare`, as a screen's delivery does. The browser
 negotiates a protocol 2 session with the real firmware decoder and forwards the
 same page transaction and value updates as a physical device.
 
@@ -27,7 +28,8 @@ player. Track changes and discarded downloads follow the firmware's image lifeti
 
 Resolution and grid are runtime inputs (160–2560 pixels per axis, 1–8 columns and
 rows, at most 64 cells). The preview holds as many pages, tiles and top bar items as the
-largest board in `boards.json` (`core.PREVIEW_CEILINGS`, the `SCREEN_MAX_*` flags in `build.py`). Font/style densities come from the shared board catalog,
+largest board in `boards.json` (`core.PREVIEW_CEILINGS`, the `SCREEN_MAX_*` defines that `defines()` in `toolchain.py`
+makes). Font/style densities come from the shared board catalog,
 plus a 254 dpi profile for the 720 × 720 Waveshare ESP32-P4-WIFI6-Touch-LCD-4B design
 target. That target is preview-only, not new physical board support. Regenerating
 the preview includes newly added catalog densities without new card rendering code.
@@ -71,8 +73,10 @@ then runs in `tools/check.sh` and in CI's job alike.
 
 The builder downloads pinned LVGL 9.5.0 and ArduinoJson 7.4.3 into `PREVIEW_CACHE`
 (default: `../.cache`). `ARDUINO_JSON` can point to an existing ArduinoJson checkout.
-No physical board build or private device YAML is needed. Emscripten object caching
-includes the compiler version and LVGL configuration. The add-on ships the compiled
+No physical board build or private device YAML is needed. LVGL's objects are kept in
+`PREVIEW_CACHE` between builds, under a key of LVGL's version, its configuration (`lv_conf.h`),
+the Emscripten version and the preview's defines (`toolchain.defines()`), so a new LVGL or a
+changed define compiles them anew. The add-on ships the compiled
 assets, so its users do not need a compiler or a host-side rendering container.
 Third-party notices ship in `web/public/firmware-preview-licenses.txt`; update
 them alongside dependency versions when rebuilding for a newer firmware release.
