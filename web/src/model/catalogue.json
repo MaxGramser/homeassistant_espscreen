@@ -345,6 +345,7 @@
    "controls": [],
    "inline": null,
    "showcase": "live",
+   "shelf": "square",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -509,6 +510,7 @@
     "setpoint_mode",
     "setpoint"
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -709,6 +711,7 @@
      ]
     }
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -833,6 +836,7 @@
     "speed",
     "toggle"
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -941,6 +945,7 @@
      ]
     }
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -974,6 +979,7 @@
    "controls": [],
    "inline": null,
    "showcase": "live",
+   "shelf": "square",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1130,6 +1136,7 @@
     },
     "control": "slider"
    },
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1308,6 +1315,7 @@
     "brightness",
     "toggle"
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1637,6 +1645,7 @@
      ]
     }
    ],
+   "shelf": "square",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1718,6 +1727,7 @@
     },
     "control": "slider"
    },
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1752,6 +1762,7 @@
    "controls": [],
    "inline": null,
    "showcase": "map",
+   "shelf": "square",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -2216,6 +2227,7 @@
    "controls": [],
    "inline": null,
    "showcase": "graph",
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -2247,6 +2259,7 @@
    "controls": [],
    "inline": null,
    "showcase": "sunpath",
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -2588,6 +2601,7 @@
     "map",
     "rooms"
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -2635,6 +2649,19 @@
       ]
      },
      "wide": true
+    },
+    {
+     "key": "hourly",
+     "needs": {
+      "features": [
+       "FORECAST_HOURLY"
+      ]
+     },
+     "screen": {
+      "feature": "weather_hours",
+      "else": "forecast"
+     },
+     "wide": true
     }
    ],
    "controls": [],
@@ -2654,6 +2681,7 @@
      }
     }
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
