@@ -82,7 +82,8 @@ component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the fi
 6. **On the screen** `page_receiver` keeps `o.plugin` and `x` as JSON in the tile's `Extra` (`plugin_options`,
    `plugin_state`). `render_slot` hands a plugin tile the card's extra layer (`plugin_host::render`): a new
    `tessera::Tile` when the card shows another tile, size or options, `on_state` when the data changed, `on_theme` when
-   the look did. The once-a-second gate in `tick()` calls `on_tick` for every plugin card on the glass, and a short tap
+   the look did. The once-a-second gate in `tick()` (once a minute on a still glass, "Drawing" below) calls `on_tick`
+   for every plugin card on the glass, and a short tap
    goes to `on_tap` through the same guard as every tile's. `hide_extra` (the card shows something else), `end_extra` and `release_kept` delete the object.
 7. **In the editor** a plugin tile is drawn by the plugin itself where the editor's firmware preview has the plugin's
    code: a module of its own, built from the plugin's C++ and loaded into the preview, which draws the tile from the
@@ -284,6 +285,60 @@ beside it, read again a few times after a press, so a test can say how it went. 
 | Someone hears the screen's microphone (0.23) | `tessera::capturing(plugin, Capture::SOUND, on)` from the plugin's own calls while anyone hears what the microphone hears (its video watched with its sound, a call). No dot changes; the screen keeps its live tiles at half at least while it lasts, so the conversation's uplink is not starved by them (the governor, docs/PLATFORM_PLAN.md 4.10 and 5.1). Screen camera 0.6.12 says it while its video plays with sound. |
 | Who may play and listen (0.19) | `tessera::audio::claim`, `release`, `open`, `held`, `holder` over `audio_owner.h` (docs/PLATFORM_PLAN.md 3.4): one owner of the loudspeaker and the microphone, roles DOORBELL, VOICE, CAMERA_SOUND, MEDIA, `lost` and `regained`; the core's own claims in `live_view.cpp` (a full view's sound, as CAMERA_SOUND or, for the view a ring opened, DOORBELL: `live_view::open`'s `role`, from `runtime_tiles` `live_begin`) and `features/audio-player.yaml` (music, through the media player's `on_play`, `on_pause`, `on_idle`) | nothing | nothing |
 | A board's own hardware | the plugin's `plugin.yaml` (audio codecs, a relay), its `boards` in the manifest | offered only to the screens of those boards | the Plugins page says which boards |
+
+## Drawing
+
+A plugin draws as every card of the screen draws, and a screen's glass is lit or of ink (e-paper, docs/PAPER.md). A
+plugin's tile, card, popup or screensaver never asks which glass it is on: it keeps the rules below and takes the right
+form on both, as Tessera's own cards do (docs/GLASS_KINDS.md, "Rules for a card", and docs/PAPER.md, "The rule for
+whoever makes a control").
+
+- **Sizes** through `ui::mm` (millimetres of glass) and `ui::px` (pixels of the reference look), and the class through
+  `ui::large`; never a pixel count of the glass or a board's name.
+- **Fonts**: the screen's fixed set (`Font`, `ui::font`), measured with `ui::line_height` and `ui::text_width`, and
+  `ui::covers` before a text goes into one of the digit fonts. A plugin brings no font of its own.
+- **Colours by role.** `ui::color`, `ui::label`, `ui::set_color` and `ui::block` take a role of `theme.h`, never a hex
+  colour. On a glass of ink a role is one of four tones of the theme's ink table (`theme::INKS`; docs/PAPER.md, "The
+  theme's ink table"): words and glyphs are ink, the accent is ink with paper on it, what carries a word is paper, and
+  a role the table does not name takes the tone nearest its colour.
+- **A state is never told by colour alone.** On paper every colour a state has is ink, so a tile that is on and one
+  that is off, or a level that is fine and one that is not, look the same unless a word or a shape says which (a filled
+  disc and a ring, a mark, the state's word).
+- **No words on a picture.** A place of `ui::picture` is no ground for a label: on paper a picture is printed in grain,
+  and words on it are lost. Put words beside a picture, or on a part of the card's own ground. The host render's ink
+  audit fails a picture of a paper board on which a word stands on a picture or on a raster (docs/GLASS_KINDS.md, "The
+  audit").
+- **LVGL's own widgets need nothing.** On a glass of ink one pass (`still_glass_lvgl.h`) gives every widget its still
+  form, in a plugin's tile and card too: an `lv_slider` is a level, a spinner stands, a label that would roll its words
+  is cut with dots, and a list that is let go stops where the finger left it.
+- **What moves stands still on a still glass.** `ui::animate` and `ui::slide_pictures` start through
+  `screen_motion::start()`. On a glass of ink `ui::animate` does not run: a part that would pulse or spin stands as
+  `ui::still` leaves it (whole, at its size, at its own turn), and a part that would ripple stays out of sight, since a
+  ripple is hidden until it starts. `ui::slide_pictures` stands at its end at once: the places stand `dx` to the side
+  until the next picture comes, without the slide between.
+- **What counts time counts it in minutes there.** `on_tick` of a tile, a card, a popup and a screensaver comes once a
+  minute on a still glass, at the full minute, where it comes once a second on a lit one (`runtime_tiles.h` beats
+  before `plugin_host::tick_cards`; docs/PAPER.md, "What counts time"). An open card hears its tile's change
+  (`Card::on_state`) and a change of the look (`Card::on_theme`) in the same beat, so on paper up to a minute after it
+  came. Draw what changes with the clock in `on_tick`.
+- **Drawing in `on_interval` is a print each time.** `Plugin::on_interval` and `Popup::on_interval` come every 250 ms
+  on every glass. On paper whatever they change is a print, which the panel makes as often as its printer lets it and
+  which takes a part of a second each.
+
+What the API does not give a plugin yet (docs/PAPER.md, "What is not built yet"):
+
+- **It cannot ask whether the glass stands still.** No call of the API says so. `hw::caps()` has `inks` and `still` on
+  a core with the paper glass, but they came after plugin API 0.29 without a minor of their own: a plugin that reads
+  them does not build on a 0.29 core from before them, and its manifest cannot say that it needs them. A plugin that
+  keeps the rules above needs neither.
+- **`ui::set_card_color` has no form of its own in ink.** Every named `CardColor` prints as the plain card, paper with
+  its line of ink (`theme::surface` in `theme_ink.h`), so a card's own colour says nothing there.
+  `CardColor::INSTRUMENT` stays a black card in both looks, on which `theme::INSTRUMENT_INK` is white and
+  `INSTRUMENT_MUTED` and `INSTRUMENT_GLOW` take the lighter tone between, a raster no word or glyph should be drawn in.
+- **Nor has a `Tone`.** `ACCENT`, `BUSY`, `ALERT` and `GOOD` all print as ink (`tone_color` in `plugin_host.cpp`: the
+  accent through the ink table, the other three through `theme::foreground`, which is ink for every state's colour), and
+  `NORMAL` is the role it names. In the top bar, on a label (`ui::set_tone`) and on a block (`ui::set_fill`), two tones
+  look the same on paper: a word or a shape says what the tone says.
 
 ## Touch feedback
 
@@ -612,7 +667,7 @@ saver draws in a stage over the glass, which the host moves a millimetre along a
 (`saver_view::drift`, the clock faces' rule) unless the manifest says `moves: true` (`Plugin::set_moves`, from
 `register_plugin`). Every call of a saver runs in the dark look (`theme::dark` set in `saver_call`), so its roles are
 white on black whatever the screen's look. `on_tick` comes from `tick_cards`, so it ticks on boards without pictures
-too. A new word for the same saver goes to `on_state` in place (`saver_state`); a finger's wish on the player is laid
+too, once a second, or once a minute on a still glass ("Drawing" above). A new word for the same saver goes to `on_state` in place (`saver_state`); a finger's wish on the player is laid
 over `x` (`state`, `muted`) before the saver hears it. Other options make the saver anew (`saver_sync` compares
 `plugin_options`), as a tile's do: it reads its options in `show()`, and the person sees a change at once.
 
@@ -667,8 +722,8 @@ scrim, with what the plugin draws in it.
   close itself in any of its own calls; it leaves the glass at once and is deleted once that call returned, as a card.
 - **Taps.** A tap on the card reaches `on_tap` through the touch guard (`rt::allowed`, keys from `POPUP_TOUCH`), with
   `tap_point()` in the room's pixels; the scrim takes every other press, so nothing reaches what lies under it.
-- **Moments.** `on_interval` every 250 ms (for words that come one by one), `on_tick` once a second, `on_theme` when
-  the look changes (the host paints the scrim and the card itself).
+- **Moments.** `on_interval` every 250 ms (for words that come one by one), `on_tick` once a second (once a minute on
+  a still glass, "Drawing" above), `on_theme` when the look changes (the host paints the scrim and the card itself).
 - **Motion.** `ui::animate(part, Motion, period_ms, delay_ms)` makes a part pulse (its opacity), spin (around its
   middle) or ripple (growing by half while it fades), again and again, until `ui::still` or until it is deleted; a
   delay lets parts move one after another. It is for a popup, whose moment is short: the screen draws a moving part

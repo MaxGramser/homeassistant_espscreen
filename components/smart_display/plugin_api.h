@@ -6,12 +6,13 @@
 // registers its tile types in setup(), never in its constructor: the code generation hands it its id after it is made
 // (set_identity), and a tile type is keyed by that id. The core keeps a list; nothing in the core names a plugin.
 // A tile of a plugin is `plugin:<plugin>.<tile>` in a layout. The core gives it a card's drawing area while its page is
-// on the glass, hands it what the add-on sent for it, ticks it once a second and lets it go when the card shows
-// something else. A tile type the screen does not have (the plugin is not, or no longer, on this screen) is drawn by
-// the core as a plain card with the tile's name: never an error, never a restart.
+// on the glass, hands it what the add-on sent for it, ticks it once a second (once a minute on a still glass of ink) and
+// lets it go when the card shows something else. A tile type the screen does not have (the plugin is not, or no longer,
+// on this screen) is drawn by the core as a plain card with the tile's name: never an error, never a restart.
 //
 // Drawing follows the rules of the rest of the screen: sizes through ui::mm()/ui::px(), colours by a theme role, only
-// the screen's fixed fonts, and nothing exists while the tile is not on the glass (docs/PLUGINS.md, "Drawing").
+// the screen's fixed fonts, a state never by colour alone, no words on a picture, and nothing exists while the tile is
+// not on the glass. A glass may be lit or of ink (e-paper), and a plugin never asks which (docs/PLUGINS.md, "Drawing").
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -107,7 +108,8 @@ class Tile : public InPsram {
   // when that entity changes in Home Assistant. Called after create(), and again when the card is drawn after the
   // data changed (a card off the glass catches up when its page comes back).
   virtual void on_state(JsonObjectConst data) {}
-  // Once a second while the card is on the glass, with the screen's clock (seconds since 1970, 0 until it is set).
+  // Once a second while the card is on the glass, with the screen's clock (seconds since 1970, 0 until it is set). On a
+  // still glass (e-paper) once a minute, at the full minute.
   virtual void on_tick(uint32_t epoch) {}
   // The screen went light or dark: set the colours again (theme roles have another value now).
   virtual void on_theme() {}
@@ -138,7 +140,8 @@ class Card : public InPsram {
   virtual void open(const CardContext &context) = 0;
   // The tile it was opened from changed: a plugin tile's data (as Tile::on_state), or {"state", "name"} of an entity.
   virtual void on_state(JsonObjectConst data) {}
-  // Once a second while it is open, with the screen's clock.
+  // Once a second while it is open, with the screen's clock; once a minute on a still glass. on_state and on_theme come
+  // in the same beat.
   virtual void on_tick(uint32_t epoch) {}
   virtual void on_theme() {}
   // Back was pressed: true keeps the card open (it went back a step of its own), false lets it close.
@@ -189,7 +192,7 @@ class Popup : public InPsram {
   virtual void open(const PopupContext &context) = 0;
   // Every 250 ms while it shows, with millis(): for what moves on by itself (words that come one by one).
   virtual void on_interval(uint32_t now_ms) {}
-  // Once a second while it shows, with the screen's clock.
+  // Once a second while it shows, with the screen's clock; once a minute on a still glass.
   virtual void on_tick(uint32_t epoch) {}
   virtual void on_theme() {}
   // A tap on the card through the touch filter, as Card::on_tap: tap_point() says where, in the room's pixels.
@@ -259,7 +262,8 @@ class SettingsPage {
 // The colour of a top bar item's icon (0.8), by what it means: the core picks the colour, in both looks. NORMAL is the
 // bar's own grey; ACCENT the screen's blue (it listens, it is on); BUSY Home Assistant's amber (it works on something);
 // ALERT its red (a camera that streams, something that went wrong). GOOD (0.9) its green (a level that is fine, a full
-// battery). The same tones colour a tile's labels (ui::set_tone) and its blocks (ui::set_fill), a bar or a dot.
+// battery). The same tones colour a tile's labels (ui::set_tone) and its blocks (ui::set_fill), a bar or a dot. On a
+// glass of ink every tone but NORMAL prints as ink, so a word or a shape says what it means (docs/PLUGINS.md, "Drawing").
 enum class Tone : uint8_t { NORMAL, ACCENT, BUSY, ALERT, GOOD };
 // How a picture fills its place (0.10): COVER fills the place and cuts away what is over (a poster in a poster's
 // frame), CONTAIN shows the whole picture within it, on the card's own colour (a logo, a map).
@@ -343,8 +347,8 @@ class Saver : public InPsram {
   // entity, as a tile's on_state. Called after show(), and again whenever it changed (a wish of the finger shows here
   // at once, wish()). Fields only come to it; none is renamed or taken away within major 0.
   virtual void on_state(JsonObjectConst data) {}
-  // Once a second while it is on the glass, with the screen's clock (seconds since 1970, 0 until it is set). Paint what
-  // changed, never the whole saver: the glass draws only the boxes that changed.
+  // Once a second while it is on the glass, with the screen's clock (seconds since 1970, 0 until it is set); once a
+  // minute on a still glass. Paint what changed, never the whole saver: the glass draws only the boxes that changed.
   virtual void on_tick(uint32_t epoch) {}
   // A tap on a part made with ui::takes_taps, through the touch guard every key passes; tap_point() says where, in the
   // glass's pixels. The screen stays in standby. A tap anywhere else wakes the screen and the saver goes.
@@ -381,7 +385,8 @@ class Plugin {
   // one of priority LATE; so do settings() and the first on_interval.
   virtual void on_ready() {}
   // Every 250 ms, the screen's own interval, with millis() (0.4; on_tick before it). Keep it short: the screen draws
-  // and takes taps in the same loop. A tile's or a card's on_tick is another thing: once a second, with the clock.
+  // and takes taps in the same loop. A tile's or a card's on_tick is another thing: once a second, with the clock (once a
+  // minute on a still glass, where whatever on_interval draws is a print each time).
   virtual void on_interval(uint32_t now_ms) {}
   // The screen dimmed or went dark (true), or woke up again (false).
   virtual void on_standby(bool dark) {}
@@ -670,7 +675,8 @@ lv_obj_t *block(lv_obj_t *parent, theme::Role fill);
 // tile whose colour says something (a level that is fine or off, the bin that goes out, a timer that ran out). Call it
 // in a call of the tile (create, on_state, on_tick, on_theme, on_tap): it colours the card of that tile, costs nothing
 // when the colour is the one it has, and lasts until the tile says otherwise or leaves the card. A tile whose
-// background the person set to None has no card, and stays so. Outside a tile's call it does nothing.
+// background the person set to None has no card, and stays so. Outside a tile's call it does nothing. On a glass of ink a
+// named colour is the plain card and INSTRUMENT a black one (docs/PLUGINS.md, "Drawing").
 void set_card_color(CardColor color);
 // The colour of the card under the tile as it is drawn now, in a call of the tile: its own (set_card_color), else the
 // person's, else the plain card; the page's colour for a tile without a card. For a part that has to go with the card:
@@ -724,13 +730,15 @@ void set_picture(lv_obj_t *place, const std::string &url, Fit fit = Fit::COVER, 
 // Slide every place of the tile `dx` pixels sideways over `ms` (0.10), and keep them there until the tile's next
 // picture is here: then they are back where the tile laid them out, with it, in the same frame. Call it beside the
 // set_picture calls of a change (a cover flow that turns), so the change shows which way it goes while the next picture
-// comes. Call it in any call of the tile or the card (on_state, on_tap, on_tick).
+// comes. Call it in any call of the tile or the card (on_state, on_tap, on_tick). On a still glass the places stand at
+// `dx` at once, without the slide.
 void slide_pictures(int dx, uint32_t ms = 300);
 // The part moves once every `period_ms`, again and again, starting `delay_ms` from now (three dots that pulse one after
 // the other, two ripples half a period apart), until ui::still or until the part is deleted. For a popup, whose moment
 // is short (a microphone that listens, a ring that turns while it thinks); a tile, a card and a screensaver stand
 // still, since the screen draws the part again in every frame while it moves. Keep a part that moves small: it is drawn
-// anew each frame, and a part that spins or ripples through a layer of its own.
+// anew each frame, and a part that spins or ripples through a layer of its own. On a still glass (e-paper) nothing moves:
+// a part that would pulse or spin stands as ui::still leaves it, and one that would ripple stays out of sight.
 void animate(lv_obj_t *part, Motion motion, uint32_t period_ms, uint32_t delay_ms = 0);
 // The part stops moving and shows as it was laid out: whole, at its size, at its own turn (ui::rotate) or upright.
 void still(lv_obj_t *part);
