@@ -22,6 +22,7 @@
 // A tile decides for itself how far it may go (the `guard` option, per tile and so per screen): "confirm", the
 // default, unlocks after a second tap; "lock_only" never unlocks or opens from this screen, for a screen in a porch,
 // a garage or a child's room.
+// Also held by tests/test_lock_panel.py: the tile and the card, from the app to the firmware.
 #include <cstdint>
 #include <string>
 #include "theme.h"

@@ -2,6 +2,7 @@
 // Geometry for additional tile rows. Single-row tiles retain their existing path.
 // All dimensions are supplied by the caller, measured from the active look/fonts.
 // No entity data, drawing objects or image buffers are owned by this module.
+// Its test: tests/test_tall_tile.cpp.
 #include <algorithm>
 #include <array>
 

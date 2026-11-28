@@ -15,6 +15,7 @@
 // docs/PAPER.md). What a tone cannot say, because the two kinds of glass differ there by a form and not by a colour,
 // is a part: theme_parts.h names each one, and theme_lit.h and theme_ink.h say what it is on each glass
 // (docs/GLASS_KINDS.md). This header reads those three in its middle; nothing else includes them.
+// Also held by tests/test_theme.py: no colour outside it, and the paints and the look applied in every profile.
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"  // the modules this board has (SD_MOD_SECTIONS), and USE_HOST
 #endif

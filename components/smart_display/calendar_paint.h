@@ -1,6 +1,6 @@
 #pragma once
 // Paints a calendar_card::Scene into an LVGL layer: the calendar card's one object per card (calendar_view.cpp) and the
-// host design study (tools/render/calendar_card.py) share it, so what the study shows is what the glass shows.
+// host design study (tools/render/calendar_firmware.py) share it, so what the study shows is what the glass shows.
 #include "calendar_card.h"
 #include "theme.h"
 #include "draw_text.h"

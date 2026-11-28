@@ -4516,7 +4516,8 @@ inline void swipe_glow(Edge edge) {
   lv_anim_set_completed_cb(&fade, [](lv_anim_t *) {
     if (swipe_glow_obj) lv_obj_add_flag(swipe_glow_obj, LV_OBJ_FLAG_HIDDEN);
   });
-  lv_anim_start(&fade);
+  // Started as this glass starts an animation (a still glass never gets here: it shows no glow).
+  screen_motion::start(&fade);
 }
 
 namespace touch_input {

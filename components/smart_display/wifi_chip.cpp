@@ -1,4 +1,5 @@
 // The Wi-Fi co-processor's restart and firmware (wifi_chip.h says why).
+// Its tests: tests/test_wifi_chip.cpp and tests/test_wifi_chip.py.
 #include "wifi_chip.h"
 #include "esphome/core/defines.h"
 

@@ -3,6 +3,7 @@
 // own entity rows. Pure logic only: which keys a card shows, what they send, how
 // a -/+ step lands on the entity's grid, and the status line beside them. The
 // LVGL drawing lives in runtime_tiles.h; tests/test_tile_controls.cpp covers this.
+// Also held by tests/test_tile_controls.py: the editor's choices, their checks and what goes on the wire.
 #include "tile_catalogue.h"
 #include "alarm_panel.h"
 #include "lock_panel.h"

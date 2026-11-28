@@ -2,6 +2,8 @@
 //
 // Compiled on its own, as page_receiver.cpp is: every header of this component lands in main.cpp, and on Xtensa the
 // literal pool of one object file must stay within reach of all of its code (page_receiver.cpp says how that broke).
+// Its tests: tests/test_media_library.cpp and tests/test_media_library.py (the library, and its way from the app to a
+// tap that plays).
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
 

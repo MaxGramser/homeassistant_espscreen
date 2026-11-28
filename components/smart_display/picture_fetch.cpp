@@ -7,6 +7,7 @@
 // task was made. The picture's buffer is written in place when the size is the one on the glass (a camera's next
 // frame, as online_image did it), and into a new one otherwise, which tick() swaps in: a widget that drew the old one
 // is told about the new size by the slot's `done`, as it always was.
+// Its test: tests/test_picture_fetch.cpp.
 #include "picture_fetch.h"
 #include "picture_engine.h"
 #include "picture_store.h"

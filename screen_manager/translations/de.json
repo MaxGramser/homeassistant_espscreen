@@ -1744,7 +1744,8 @@
       "events": "Events",
       "settings": "Einstellungen",
       "new_screen_detail": "Verbinden und installieren",
-      "manual": "Handbuch"
+      "manual": "Handbuch",
+      "overview": "Übersicht"
     },
     "api": {
       "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
@@ -1990,7 +1991,12 @@
         "group_layout": "Layout",
         "group_advanced": "Erweitert"
       },
-      "sending": "Wird gesendet"
+      "sending": "Wird gesendet",
+      "status": {
+        "full": "Zu voll · {n} %",
+        "close": "Speicher {n} %",
+        "changes": "Änderungen"
+      }
     },
     "layout": {
       "removed": "{name} entfernt",
