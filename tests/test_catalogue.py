@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import catalogue  # noqa: E402
+import core  # noqa: E402
 from core import span_of  # noqa: E402
 
 # The generator by its file: tools/ on the path would put tools/i18n.py before the add-on's own i18n.
@@ -45,6 +46,11 @@ class Generated(unittest.TestCase):
         self.assertEqual(set(self.normalise()['domains']), {path.stem for path in (ROOT / 'catalogue').glob('*.yaml') if not path.name.startswith('_')})
         self.assertNotIn('valve', catalogue.DOMAINS)
         self.assertEqual(set(self.facts['domains']), set(catalogue.DOMAINS) - {'screen'})
+
+    def test_a_type_with_a_tile_is_not_listed_as_top_bar_only(self):
+        # The top bar takes every tile type and, besides, the ones in HEADER_ONLY_DOMAINS: a type that got its file
+        # (humidifier and input_text stayed on that list after they became tiles) is taken off it.
+        self.assertEqual(sorted(core.HEADER_ONLY_DOMAINS & set(catalogue.DOMAINS)), [])
 
     def test_a_new_type_says_from_which_firmware_a_screen_draws_it(self):
         types = copy.deepcopy(self.types)

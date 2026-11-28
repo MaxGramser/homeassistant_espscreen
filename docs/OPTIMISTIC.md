@@ -107,7 +107,7 @@ wish(group, optimistic::Field::LAMP_ON, "1", "light.turn_on", "", "", "", "light
 ```
 
 Two lamps of one group are two wishes. The pages over a card (`group_page.h`, `effects_page.h`) call it through their
-`wish` hook (`runtime_tiles::wish_part`, wired in `packages/core.yaml`) and paint from the tile, which holds the wished
+`wish` hook (`runtime_tiles::wish_part`, wired in `runtime_tiles::bind_pages`) and paint from the tile, which holds the wished
 value; they keep no hold of their own. A value Home Assistant renders itself (a lamp's `hs_color` list) passes
 `rendered`.
 
@@ -231,7 +231,7 @@ cannot know (the way a cover stopped half way went last), and the card shows the
 - `tests/test_tile_controls.cpp` checks what each key wishes for and which action it sends.
 - On a screen, every wish logs under the tag `wish`: the value wished, what Home Assistant said, and every value put
   back. `runtime_action` logs each action sent.
-- On the bench (docs/TESTING.md): a demo light, select, climate, remote and media player in the bench Home Assistant,
+- On the bench (docs/TESTING.md): a demo light, select, climate, remote and media player in the test Home Assistant,
   tapped by hand, with the screen's log open. The paths that need Home Assistant to misbehave use template switches: one
   whose action fails (a refusal), one whose action does nothing (the two-second hold) and one whose action takes a few
   seconds (a slow device).

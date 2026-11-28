@@ -3,11 +3,22 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { bits, drawable, resolveControls, roomless } from "../src/model/catalogue";
+import { bits, DOMAINS, drawable, resolveControls, roomless } from "../src/model/catalogue";
+import { domains } from "../src/model/layout";
+import { ALIAS, FILTERS } from "../src/model/library";
 
 const cases = JSON.parse(readFileSync(resolve(process.cwd(), "../tests/fixtures/catalogue-conformance.json"), "utf8")).cases as any[];
 
 describe("the tile catalogue in the editor", () => {
+  it("has a sign with its colours and a place in the library for every type of the catalogue", () => {
+    // The two tables of the editor that are written by hand per type (docs/CATALOGUE.md, "What a new type touches"):
+    // a type added to catalogue/ without them shows as a grey square and cannot be filtered on.
+    const types = [...DOMAINS];
+    expect(types.filter((type) => !domains[type])).toEqual([]);
+    expect(Object.keys(domains).filter((type) => !DOMAINS.has(type))).toEqual([]);
+    const filtered = new Set<string>([...FILTERS, ...Object.values(ALIAS)]);
+    expect(types.filter((type) => !filtered.has(type))).toEqual([]);
+  });
   it("draws on every card what the add-on sends it", () => {
     const wrong = cases.filter((c) => c.kind === "resolve" && resolveControls(c.tile) !== c.expect)
       .map((c) => `${c.tile.entity} ${JSON.stringify(c.tile.options)}: ${resolveControls(c.tile)} instead of ${c.expect}`);

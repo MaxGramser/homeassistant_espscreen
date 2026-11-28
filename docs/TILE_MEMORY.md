@@ -184,7 +184,8 @@ room the editor is told.
 
 ## Places a change of this kind touches
 
-- A type's price: `catalogue/<type>.yaml` (`memory`), what a tile's choices add: `catalogue/_tile.yaml`. Then
+- A type's price: `catalogue/<type>.yaml` (`memory`) and its example state in `tools/tile_memory_examples.json`
+  (`tests/test_tile_memory.py` wants one for every type), what a tile's choices add: `catalogue/_tile.yaml`. Then
   `tools/generate_catalogue.py` (it writes the prices into `tile_catalogue.h` and both `catalogue.json` files) and
   `python tests/memory_conformance.py` (it rewrites `tests/fixtures/memory-conformance.json`).
 - The rule: `components/smart_display/tile_memory.h` (`cost`, `page_cost`, the reserve, the low water),

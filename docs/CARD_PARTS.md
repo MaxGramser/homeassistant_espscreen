@@ -49,6 +49,9 @@ shape and is always built again: correct, only slower. So a card moves onto this
   paint and not a new shape.
 - A wish (docs/OPTIMISTIC.md) writes its value into the tile and calls `card_repaint`; nothing else is needed for a card
   that paints itself.
+- A paint takes a colour from a role of the theme or from a part (`theme_parts.h`), and never asks which glass the card
+  is on: a state it shows by colour needs a form on a glass of ink, which a part has (docs/GLASS_KINDS.md, "Rules for
+  a card").
 
 ## Writing a paint function
 
@@ -60,7 +63,8 @@ shape and is always built again: correct, only slower. So a card moves onto this
   segments reads the thermostat's rows once (`climate_row_paint`).
 - A key that fades for a reason of its own (- at the end of the span, a blind at its end stop) also fades while the
   card waits: `paint_state(key, LV_STATE_DISABLED, card_blocked || own_reason)`. `tick()` sets `card_blocked` and
-  repaints the card when it changes, so the two never fight over the key.
+  repaints the card when it changes, so the two never fight over the key. How faint a waiting key is differs by
+  glass and is the theme's (`gone()` and `whole()` in `theme_parts.h`), not the card's.
 - Building the card calls the same paint through `card_bind`, so the builder leaves out what the paint sets.
 
 ## Testing

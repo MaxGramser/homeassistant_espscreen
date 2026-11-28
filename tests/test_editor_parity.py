@@ -708,10 +708,10 @@ int main() {{
                     self.assertEqual(sizes[rect.index(span)], name, f'{gc}x{gr}: {name}')
 
 
-DOMAINS = ['light', 'switch', 'input_boolean', 'script', 'automation', 'remote', 'timer', 'camera', 'climate', 'vacuum', 'fan',
-           'cover', 'scene', 'media_player', 'select', 'input_select', 'number', 'input_number', 'weather', 'sun', 'person',
-           'alarm_control_panel', 'lock', 'sensor', 'binary_sensor', 'button', 'input_button', 'image', 'screen', 'calendar',
-           'device_tracker', 'event', 'update', 'water_heater', 'humidifier', 'valve', 'lawn_mower', 'siren', 'todo']
+# Every type of the catalogue, and the types Home Assistant has that a screen can meet without a tile for them (in the
+# top bar, or as a tile saved before its type went): the firmware and the editor answer alike for those too. Read from
+# the catalogue, so a new type is compared without a line here.
+DOMAINS = sorted(set(core.DOMAINS) | {'device_tracker', 'event', 'update', 'water_heater', 'valve', 'lawn_mower', 'siren'})
 STATES = ['', 'on', 'off', 'unknown', 'unavailable', 'open', 'closed', 'opening', 'closing', 'home', 'not_home', 'Office',
           'playing', 'standby', 'paused', 'idle', 'docked', 'cleaning', 'error', 'returning', 'active', 'streaming',
           'recording', 'disarmed', 'armed_away', 'triggered', 'arming', 'pending', 'disarming', 'locked', 'unlocked',

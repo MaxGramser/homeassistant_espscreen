@@ -1270,8 +1270,9 @@ def bar_cards(tiles):
     return cards
 # A plugin's item (plugin API 0.8): its icon and the words its plugin gives, or its icon alone, as a person chooses.
 PLUGIN_ITEM_CONTENTS = ('all', 'icon')
-# Only shown, never controlled: the top bar takes these besides every tile domain.
-HEADER_ONLY_DOMAINS = frozenset('device_tracker zone counter event input_datetime input_text water_heater humidifier'.split())
+# Only shown, never controlled: the top bar takes these besides every tile domain. A type that becomes a tile (a file
+# under catalogue/) leaves this list: tests/test_catalogue.py holds the two apart.
+HEADER_ONLY_DOMAINS = frozenset('device_tracker zone counter event input_datetime water_heater'.split())
 # What an entity item shows: its status, when it last changed, or its icon alone (GitHub #144, any firmware with a top bar:
 # the screen draws an item without text as its icon).
 HEADER_CONTENTS = ('state', 'last_changed', 'icon')
