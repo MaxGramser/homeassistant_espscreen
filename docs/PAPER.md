@@ -308,7 +308,9 @@ print can keep up with, and says a time that is true at the moment it is printed
   every plugin card gets.
 - **A picture that is fetched again and again** (`picture_every()`), a camera's still, comes every ten seconds at most,
   where a lit glass takes one every few: each is a print of a part of the glass. A tile set to a slower pace in the
-  editor keeps its own. A glass of ink streams nothing, so a camera tile set to Live shows stills at that pace.
+  editor keeps its own. A glass of ink streams nothing, so a camera tile set to Live shows stills at that pace. The
+  one place that asks is `runtime_tiles::picture_pace`, which the camera's full view and a tile's own picture take
+  their pace through (`tests/test_still_glass.cpp` holds the rule).
 - **What a page tells again and again**, the network and the links on the settings page's This screen, is told every
   thirty seconds, where a lit glass tells it every two.
 
@@ -549,6 +551,9 @@ The platform's own options are in `components/paper_glass/display.py`: `panel`, 
 - **Redraws that still run by themselves.** A plugin's own interval runs as on any screen, four times a second
   (`plugin_host::tick`, `on_interval`): a plugin that draws there prints as often as the printer lets it. The plugin
   API has no call yet for whether the glass is a still one, and the hello carries `inks` and not `still`.
+- **A plugin's state by colour.** A `Tone` of the plugin API (busy, alert, good) is a colour on a lit glass and the
+  same ink on a glass of ink (`theme::foreground`), so the three print alike. The cards of the firmware say a state
+  by a part with a form in ink (docs/GLASS_KINDS.md, "Rules for a card"); the plugin API has no such part yet.
 
 ## Places a change touches
 
