@@ -1,5 +1,7 @@
 #pragma once
-// A camera live, full screen, on the ESP32-P4 boards (docs/CAMERA.md, "Live on the P4 boards").
+// A camera live, full screen, on the ESP32-P4 boards (docs/CAMERA.md, "Live on the P4 boards"), and a live tile's
+// picture on an ESP32-S3 with PSRAM and an RGB panel, whose CPU copies it (engine_build.py says which build has the
+// streams; docs/PICTURE_ARCHITECTURE.md, 3.9). What follows is the P4's case, where the numbers were measured.
 //
 // A camera opened full screen refreshes its still every four seconds on every board (camera_view.h). A P4 can do far
 // more: its hardware JPEG decoder makes a 1280 x 800 picture in 11 ms, and with the larger TCP window the P4 boards
