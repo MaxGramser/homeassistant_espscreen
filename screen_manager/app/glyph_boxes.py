@@ -24,7 +24,11 @@ import functools
 import json
 from pathlib import Path
 
-TTF = Path(__file__).resolve().parents[2] / 'fonts/materialdesignicons-webfont.ttf'
+# The font, in a checkout of the repository: the generator and the tests ask ESPHome with it. In the app's image this
+# file is /app/glyph_boxes.py, with no font and no folder two above it: the path names nothing there and nobody asks.
+# Climbed a parent at a time, which stops at the root, where `parents[2]` raised and the app did not start
+# (2026-11-28, a home Home Assistant on dev).
+TTF = Path(__file__).resolve().parent.parent.parent / 'fonts/materialdesignicons-webfont.ttf'
 EVERY = Path(__file__).with_name('mdi_glyphs.json')
 # A number n is the character of code ZERO + n: '0' is 0, 'J' is 26. A box is never less than 0.
 ZERO = 48
