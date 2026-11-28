@@ -40,10 +40,10 @@ NAMES = PROFILES + PACKAGES
 SAMPLE = ('cyd', 'guition', 'jc8012p4a1', 'waveshare7')
 # The boards a change that reaches every board builds on an ESPHome older than the add-on's, the packages' min_version
 # (app 0.4.41): what an older ESPHome refuses is a newer option or API in the shared YAML and C++, the same on every
-# board, so one board says it. The CYD, for its flash budget. tools/affected_boards.py --older-sample adds a board for a
-# changed file the CYD doesn't build (a feature package, another board's file), and CI builds every board on both
-# ESPHomes each night.
-MIN_VERSION_SAMPLE = ('guition',)  # the CYD asks 2026.9.0 since 0.4.91 (its flash), so the Guition 4848S040 says it
+# board, so one board says it: the Guition 4848S040, since the CYD's own file asks for the add-on's ESPHome (0.4.91,
+# its flash). tools/affected_boards.py --older-sample adds a board for a changed file that one doesn't build (a
+# feature package, another board's file), and CI builds every board on both ESPHomes each night.
+MIN_VERSION_SAMPLE = ('guition',)
 # The boards a render check draws the UI on: the smallest glass, one in the middle and the largest.
 RENDER_SAMPLE = ('cyd', 'guition', 'jc8012p4a1')
 ENTRIES = {**{profile: board for board, _, profile in BOARD_TABLE},

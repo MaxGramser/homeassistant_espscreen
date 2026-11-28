@@ -150,7 +150,7 @@ has.
   firmware. The screen draws it with the top bar's own parts (`saver_row_draw`): `page_header::piece` and `item_text`
   measure and word each item, and `header_bar::centre`, beside the bar's `place`, centres the line with the bar's gaps
   (`tests/test_header_bar.cpp`). The editor uses the top bar's entity list (`EntityItemPicker.vue`) and its add, move
-  and remove (`itemList` in `stores/topbar.ts`), and edits one entity in `SaverItemInspector.vue`.
+  and remove (`itemList` in `stores/topbar.ts`), and edits one entity in `SaverClock.vue`, under the row.
 - **The clock's faces** are the module `clock_faces` (docs/MODULES.md), so only a board of the full tier compiles them.
   The choice holds `face` (`digital`, `glass`, `classic` or `bauhaus`), `numerals` (0, 4 or 12), `seconds` and `look`
   (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in the clock's message

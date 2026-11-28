@@ -188,8 +188,8 @@ release is checked fully, once a week. docs/TESTING.md says what each layer prov
   and build, the WASM preview tests and the layout audit of every card on every board shape.
 - Its firmware builds: `tools/check.sh --firmware --affected` builds the boards a change reaches; a change that reaches
   every board builds `SAMPLE` in `tools/profiles.py` (four boards that differ in chip, flash and glass). On the
-  packages' older `min_version` ESPHome the same `--affected` build is the CYD alone (`MIN_VERSION_SAMPLE`), plus a
-  board for each changed file the CYD doesn't build. CI builds every board each night on main and at a release. Renders
+  packages' older `min_version` ESPHome the same `--affected` build is one board (`MIN_VERSION_SAMPLE`), plus a
+  board for each changed file that one doesn't build. CI builds every board each night on main and at a release. Renders
   use `RENDER_SAMPLE`, the smallest, a middle and the largest glass (`tools/check.sh --render --sample`), by hand.
 - A firmware change makes the committed WASM preview stale: CI's preview job rebuilds it after the push to dev and
   commits it there (pull before the next push), or `web/wasm/build.sh` does it locally.

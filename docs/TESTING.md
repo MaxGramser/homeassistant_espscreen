@@ -122,8 +122,9 @@ from `tests/fixtures/overrides/` on its board, and applies the flash budget to e
   with plugins. A change to the plugin API that no plugin builds against any more (a signature, a name) fails here,
   on the add-on's ESPHome, before a release instead of on a screen.
 - On an ESPHome older than the add-on's (the packages' `min_version`), a change that reaches every board builds one
-  board, `MIN_VERSION_SAMPLE` in `tools/profiles.py` (the CYD), plus a board for each changed file the CYD doesn't
-  build (`tools/affected_boards.py --older-sample`). What an older ESPHome refuses is a newer option or API in the
+  board, `MIN_VERSION_SAMPLE` in `tools/profiles.py` (the Guition 4848S040, since the CYD's own file asks for the
+  add-on's ESPHome), plus a board for each changed file that one doesn't build
+  (`tools/affected_boards.py --older-sample`). What an older ESPHome refuses is a newer option or API in the
   shared YAML and C++, the same on every board, so one board says it.
 - CI's firmware job builds with the ESPHome the add-on ships and with the packages' `min_version`, on the boards the
   push reaches as above, and every board on both every night and when started by hand.

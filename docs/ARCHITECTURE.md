@@ -198,7 +198,7 @@ back when the last lift comes down, and stores nothing (docs/SOUNDS.md, "Louder 
 a missed doorbell ring leaves the bar after the minutes its automation chose (`keep_minutes`, default 30 for new
 automations, 0 or absent means until someone opens it). `module_doorbell` opens a camera live with a chime on a ring
 and has its keys; Talk sends the screen's voice to the camera (`talk_uplink`, the add-on's `talk_bridge`). Detail: docs/DOORBELL.md, docs/CALLS.md; tests:
-`tests/test_header_bar.cpp`, `screen_manager/tests/test_doorbell.py`.
+`tests/test_header_bar.cpp`, `tests/test_doorbell.py`.
 
 The keyboard is a part the modules share, not a module: `keyboard.h` plans it from what its caller asks (a layout, a
 hint, suggestions, the send key, the most bytes and characters, the fewest it sends, a masked field, the field itself or not, the cursor) and
@@ -399,7 +399,7 @@ screen makes of the app (events such as `esphome.screen_history`) are no actions
 | the doorbell (`module_doorbell`, `header_bar`) | `doorbell.py` (the wizard, `keep_minutes`) |
 | plugins (`plugin_api.h`) | `plugins.py`, `plugin_manifest.py` |
 
-Detail: docs/PICTURE_ARCHITECTURE.md section 4; the add-on's tests in `screen_manager/tests/` run before every push.
+Detail: docs/PICTURE_ARCHITECTURE.md section 4; the add-on's tests are under `tests/` with the others (`tools/check.sh --app`).
 
 ## What is built and what is still a plan
 

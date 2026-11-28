@@ -18,7 +18,7 @@
 #   --affected                       with --firmware: only the boards a build of the change needs (affected_boards.py --build-keys);
 #                                    nothing to build when it reaches none (docs/BOARD_RELEASES.md); a change that reaches
 #                                    every board builds the sample instead (app 0.4.32), and on an ESPHome older than the
-#                                    add-on's only MIN_VERSION_SAMPLE plus a board per changed file the CYD doesn't build
+#                                    add-on's only MIN_VERSION_SAMPLE plus a board per changed file that one doesn't build
 #   --sample                         with --firmware: the four boards of tools/profiles.py SAMPLE (CYD and Guition always);
 #                                    with --render: the three of RENDER_SAMPLE (the smallest, a middle and the largest glass)
 #   --every-board                    with --firmware --affected: every board the change reaches, also when that is all of them
@@ -590,7 +590,7 @@ if ((want_firmware && affected)); then
     running=$("${ESPHOME_CMD[@]}" version 2>/dev/null | sed -n 's/^Version: //p') || running=""
     if [[ -n $running ]] && older_version "$running" "$pinned"; then
       # On an ESPHome older than the add-on's (CI's min_version leg) the same shared code says what it refuses on one
-      # board (app 0.4.41): the CYD, plus a board for each changed file the CYD doesn't build.
+      # board (app 0.4.41): tools/profiles.py MIN_VERSION_SAMPLE, plus a board for each changed file that one doesn't build.
       if ! keys=$(cd "$ROOT" && "$PYTHON" tools/affected_boards.py --older-sample ${CHECK_BASE:+--base "$CHECK_BASE"}); then
         echo "tools/affected_boards.py failed, so which boards to build is unknown: nothing was built." >&2
         exit 2

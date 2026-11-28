@@ -47,7 +47,7 @@ A source is a short text. The kinds:
 | `/api/image/serve/...`, `/api/image_proxy/...`, `/local/...` | a picture Home Assistant serves | a plugin tile or card of an entity |
 
 A plugin uses the same kinds as the core where they make sense for it (`cover`, `camera`, `entity`, `step` and
-addresses), with one rule set for both: `pictures/sources.py` decides, never a list of its own beside it. The core can
+addresses), with one rule set for both: `screen_manager/app/picture_sources.py` decides, never a list of its own beside it. The core can
 show nothing a plugin of the same entity cannot.
 
 ## The question
