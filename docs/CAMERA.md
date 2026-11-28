@@ -824,7 +824,9 @@ back whole.
   cards (the camera full screen and the cover, the alert's picture, the tiles' own pictures), the 50 ms hand-off of a
   finished download, the `LV_USE_IMAGE` flag, the alert frame, and the diagnostic action `preview_camera` (an entity
   opens it, an empty entity closes it).
-- `tests/test_camera.py`: the app side and the words both sides share.
+- `tests/test_camera.py`: the app side and the numbers both sides share (the JPEG profile, the shade, the caps);
+  `tests/test_pictures.py` (`FirmwareQuestions`): the question as the firmware builds it, read by the app both ways,
+  with every value the firmware's question holds and no key the app does not read (`picture_question.KEYS`).
 - `components/smart_display/picture_engine.h` and `picture_engine_p4.cpp`: the picture engine (docs/PICTURE_ARCHITECTURE.md):
   which formats this screen's decoder takes whole, the hardware JPEG decoder for the stills and the streams alike, and the
   PPA copy with its scale and turn, through the guard; the software engine is the BMP rows of `picture_fetch`.

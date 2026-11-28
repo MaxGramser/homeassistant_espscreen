@@ -54,34 +54,47 @@ show nothing a plugin of the same entity cannot.
 
 A screen asks with Home Assistant's event `esphome.screen_camera`, as it always has, with the fields of its session
 (`inbox`, `session`, `rev`), the question's number `n` (one count for every owner) and the question itself as compact
-JSON in `q`:
+JSON in `q`. A camera tile set to Live on an ESP32-P4, as the firmware writes it (`picture_question::json`):
 
 ```json
 {
+  "o": "tile",
+  "i": 3,
+  "for": "camera.porch",
   "src": ["tile:3"],
   "box": [480, 270],
   "at": [[0, 0, 480, 270, 12, 0]],
   "fit": ["cover"],
-  "bg": "1C1C1E",
+  "bg": ["1C1C1E"],
   "look": "d",
-  "cap": 1310720,
-  "fmt": ["bmp8", "bmp24"],
+  "fmt": ["jpeg", "bmp8", "bmp24"],
   "pace": 15000,
-  "live": [480, 270]
+  "live": [480, 270],
+  "sound": 1
 }
 ```
 
+- `o`: who asks, one of `picture_question.OWNERS` (`tile`, `view`, `card`, `saver`, `library`, `plugin_tile`,
+  `plugin_card`, `plugin_saver`). `i`: a tile's index, for `tile` and `plugin_tile`. `p`: a plugin's type
+  (`plugin:<plugin>.<tile|card|saver>`), for a plugin's owner. `for`: the entity a tile, a map, a plugin's card or step
+  shows. The app reads them first (`picture_question.owner_of`) and answers no question without a known owner.
 - `src`: one source per place, or one source for every place.
 - `box`: the picture's size in pixels. `at`: each place in it, `[x, y, w, h, radius, shade]` (shade 0 or 170: the
   dark band under words). One place covering the box is the common case.
 - `fit`, and where a place asks for more, `fx`: per place, `cover` (filled, cut to the place) or `contain` (whole, on
   the ground), and effects: `turn` (`left`, `right`), `mirror`, `dim` (a screensaver's darkening), `move` (a photo cut
   larger for slow motion).
-- `bg`: the colour behind rounded corners and around a contained picture. `look`: `d` or `l`, the screen's look.
-- `cap`: the most bytes one decoded picture may take on this screen. `fmt`: the formats its decoder takes, best first.
+- `bg`: per place, the colour behind rounded corners and around a contained picture. `look`: `d` or `l`, the screen's
+  look.
+- `cap`: the most bytes one decoded picture may take on this screen, written only where that is more than every screen
+  takes (`picture_store::MAX_BYTES`, 1310720), on a board whose store keeps more (`picture_store::cap_for`: a third of
+  its budget, 2 MB on a P4). `fmt`: the formats its decoder takes, best first.
 - `pace`: milliseconds until the next picture of a source that changes by itself (a camera); 0 or absent for once.
 - `live`, and `sound`: this screen can stream to that rectangle, with the camera's sound. Absent on a board that does
   not stream. A source that streams (a camera) is then answered with a stream; any other with a still.
+
+These are all the keys the app reads (`picture_question.KEYS`); it ignores any other, so a key the firmware added
+without the app would be lost on the way, and the test of the two sides refuses one (below, "How it is tested").
 
 The answer is the screen message every picture has always come in, with `t` = `q` and the question's number:
 
@@ -239,6 +252,12 @@ to a place as the app's stream is now. Its camera going out is a capture (`captu
   304s; the streams.
 - The screen, on a PC: the question built by every owner, its legacy fields, the answer routed by number, the store
   taking buffers without copies and keeping its budget with streams running.
+- Both sides at once: `tests/test_pictures.py` (`FirmwareQuestions`) compiles every owner's question as the firmware
+  builds it (`tests/fixtures/picture_questions.cpp`) and reads its JSON as the app reads a question and its legacy
+  fields as the app reads an older screen. Both give the same question; the JSON carries every value the firmware's
+  question holds (the owner and its key and entity, the formats, the cap, the pace), which the fixture prints beside
+  it; and it uses no key the app does not read (`picture_question.KEYS`). The JPEG profile, the shade's numbers and
+  the inks are held equal the same way (`tests/test_camera.py`, `tests/test_picture_paint.py`).
 - tools/render: every owner's question on a small, a middle and the largest glass; Tessera's own plugins built and
   drawn against the core of the same commit.
 - On glass: a reTerminal D1001 (streams full screen and on tiles, stills, the photos screensaver, plugin pictures, its
