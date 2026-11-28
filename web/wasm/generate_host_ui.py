@@ -164,6 +164,15 @@ def generate(dpi, look, profile):
     start = src.index('new(_lv_theme_style_obj_main_default)')
     end = src.index('screen_lvgl->set_page_wrap', start)
     styles = src[start:end]
+    # Since ESPHome 2026.11 the LVGL component itself is made between the theme's styles and the style definitions: its
+    # construction, its registration with the application and the byte order of its display. They are a screen's
+    # display, which the host replaces (firmware_preview.cpp), so they stay out; every other line is a style's.
+    styles = re.sub(r'^[ \t]*(?:new\(screen_lvgl\) |screen_lvgl->|App\.register_component_\(screen_lvgl,)[^\n]*\n', '',
+                    styles, flags=re.M)
+    others = [line.strip() for line in styles.splitlines()
+              if line.strip() and not re.match(r'(?:lv_style_\w+|new\(\w+\) lv_style_t)\(', line.strip())]
+    if others:
+        raise RuntimeError('ESPHome style codegen changed: the styles hold other code, ' + '; '.join(others[:3]))
     style_names = re.findall(r'new\((\w+)\) lv_style_t\(\);', styles)
     styles = re.sub(r'new\((\w+)\) lv_style_t\(\);', '', styles)
     start = src.index('lv_obj_add_style(home_page->obj', end)
@@ -174,7 +183,7 @@ def generate(dpi, look, profile):
     setup = src[start:end].replace('home_page->obj', 'root')
     setup = re.sub(r'^\s*#line[^\n]*\n', '\n', setup, flags=re.M)
     objects = re.findall(r'(\w+) = lv_\w+_create\(', setup)
-    if not all(name in objects for name in keep) or 'tile1' in objects:
+    if not all(name in objects for name in keep) or 'tile1' in objects or re.search(r'\bscreen_lvgl\b|\bApp\.', setup):
         raise RuntimeError('ESPHome widget codegen changed: check the home page objects')
     # The boot lines that make the cards, as the shared core runs them: their styles, then one card per cell.
     cards = re.findall(r'runtime_tiles::card_look = \{[^;]+\};|runtime_tiles::make_cells\([^;]+\);', core)

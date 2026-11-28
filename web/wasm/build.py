@@ -15,6 +15,7 @@ toolchain.prepare()
 if not shutil.which('em++'):
     raise SystemExit('Emscripten is required; activate emsdk before building the preview.')
 toolchain.check_compiler()
+toolchain.check_lvgl()
 lvgl = toolchain.lvgl()
 toolchain.arduino_json()
 run([sys.executable, ROOT / 'web/wasm/generate_host_ui.py'])

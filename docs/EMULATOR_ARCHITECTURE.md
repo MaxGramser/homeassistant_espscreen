@@ -41,7 +41,8 @@ When updating firmware:
 
 1. Run the regular firmware checks (`tools/check.sh --firmware`).
 2. Run `web/wasm/build.sh` against that same checkout. It uses the add-on's pinned
-   ESPHome version and regenerates every font/style profile from the shared YAML.
+   ESPHome version and the LVGL that ESPHome pins (`LVGL_VERSION` in `web/wasm/toolchain.py`,
+   refused when the two differ), and regenerates every font/style profile from the shared YAML.
 3. Run the WASM runtime tests at the supported profiles and the normal repository checks.
 4. Build the editor and include its generated static assets in the change.
 

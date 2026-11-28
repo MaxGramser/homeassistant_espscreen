@@ -265,5 +265,28 @@ class SameNumber(unittest.TestCase):
         self.assertEqual(renderer['plugin_abi'], toolchain.plugin_abi())
 
 
+class SameLvgl(unittest.TestCase):
+    def test_the_preview_pins_the_lvgl_of_the_esphome_the_app_builds_with(self):
+        """The preview is the screens' firmware compiled for the browser, so it builds with the LVGL a screen gets: the
+        one the app's ESPHome pins (screen_manager/Dockerfile, LVGL_VERSION in esphome/components/lvgl). toolchain.py
+        names it too, for a plugin's module, which is built without ESPHome; the number a module carries includes it.
+        Run with the app's ESPHome installed, this fails as soon as the image moves to an ESPHome with another LVGL."""
+        from importlib.metadata import PackageNotFoundError, version
+        import re
+        app = re.search(r'^FROM ghcr\.io/esphome/esphome:(\S+)', (ROOT / 'screen_manager/Dockerfile').read_text(), re.M)[1]
+        try:
+            installed = version('esphome')
+        except PackageNotFoundError:
+            self.skipTest(f'needs ESPHome {app}, the one the app builds with')
+        if installed != app:
+            self.skipTest(f'ESPHome {installed} is installed and the app builds with {app}')
+        from esphome.components.lvgl import LVGL_VERSION
+        sys.path.insert(0, str(ROOT / 'web' / 'wasm'))
+        import toolchain
+        self.assertEqual(toolchain.LVGL_VERSION, LVGL_VERSION,
+                         f'ESPHome {app} builds the screens with LVGL {LVGL_VERSION}: set LVGL_VERSION in '
+                         'web/wasm/toolchain.py to it and rebuild the preview (web/wasm/build.sh)')
+
+
 if __name__ == '__main__':
     unittest.main()
