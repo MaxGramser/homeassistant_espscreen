@@ -142,9 +142,11 @@ class NotationTests(unittest.TestCase):
     def test_plural_rules_of_the_editor_match_the_addons(self):
         """The editor's rules (web/src/i18n.ts PLURAL_RULES, run by vite-node with the editor's config) against the
         add-on's, n from -30 to 130 and a few above a thousand."""
+        # As tests/test_editor_parity.py: skipped while web/node_modules is missing (tools/check.sh runs the Python tests
+        # before its npm ci), a failure with EDITOR_PARITY set, as check.sh runs it again after.
         vite_node = ROOT / 'web/node_modules/.bin/vite-node'
         if not shutil.which('node') or not vite_node.exists():
-            if os.environ.get('EDITOR_PARITY') or os.environ.get('CI'):
+            if os.environ.get('EDITOR_PARITY'):
                 self.fail('node or web/node_modules is missing: cd web && npm ci')
             self.skipTest('node or web/node_modules is missing (cd web && npm ci)')
         with tempfile.TemporaryDirectory() as tmp:
