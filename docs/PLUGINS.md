@@ -302,9 +302,9 @@ whoever makes a control").
   colour. On a glass of ink a role is one of four tones of the theme's ink table (`theme::INKS`; docs/PAPER.md, "The
   theme's ink table"): words and glyphs are ink, the accent is ink with paper on it, what carries a word is paper, and
   a role the table does not name takes the tone nearest its colour.
-- **A state is never told by colour alone.** On paper every colour a state has is ink, so a tile that is on and one
-  that is off, or a level that is fine and one that is not, look the same unless a word or a shape says which (a filled
-  disc and a ring, a mark, the state's word).
+- **A state is never told by colour alone.** On paper the colour of every state is ink, and only "off" a pale tone, so
+  a level that is fine and one that is not, or a lock that is open and one that is locked, look the same unless a word
+  or a shape says which (a filled disc and a ring, a mark, the state's word).
 - **No words on a picture.** A place of `ui::picture` is no ground for a label: on paper a picture is printed in grain,
   and words on it are lost. Put words beside a picture, or on a part of the card's own ground. The host render's ink
   audit fails a picture of a paper board on which a word stands on a picture or on a raster (docs/GLASS_KINDS.md, "The
