@@ -256,6 +256,10 @@ def shapes():
                                                                    # name_font): the mockup draws a card's head with
                                                                    # them as the glass does (app 0.4.90).
                                                                    ('icon', 'FONT_ICON_SIZE'))},
+                 # The bits a pixel of its icon fonts (FONT_ICON_BPP: the look's, 1 on paper): ESPHome builds a glyph's
+                 # box from them, which the screen sizes and centres an icon in its circle by, and so does the editor
+                 # (docs/ICONS.md, "An icon in its circle").
+                 'icon_bpp': int(str(values['FONT_ICON_BPP']).strip('"')),
                  # The glass's grid in its own pixels (the look's GRID_MARGIN, GRID_GAP_X and TILE_PAD): the editor's
                  # mockup works out a card's width from them as runtime_tiles::rest_content_width does (app 0.4.32).
                  # And its height (app 0.4.74): the tile area runs from under the top bar (SCROLL_Y) to the page bar

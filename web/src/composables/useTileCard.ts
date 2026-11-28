@@ -16,7 +16,7 @@ import { bigKeyLine, bigValue, bodyText, ownWords, favoriteLine, fillPercent, he
 import { glyph, clockText } from "../model/topbar";
 import { resolveControls } from "../model/catalogue";
 import { cardContent, cardHeight, lineOf, restContent, uiScale, watchCard, watchPadding, wideChip, widestSetpoint } from "../model/ui-scale";
-import { cardHead, cardLook, cardPanel, cardRoom, iconFace, panelMetrics, pillFace, sliderCorner, type PanelKind } from "../model/card-layout";
+import { cardHead, cardLook, cardPanel, cardRoom, circleIcon, panelMetrics, pillFace, sliderCorner, type Circle, type PanelKind } from "../model/card-layout";
 import { dotted, textPx } from "../model/text-fit";
 import { tallCard, type Rect, type TallText } from "../model/tall-layout";
 import { clockText as trackTime, mediaLayout, mediaMetrics, mediaTop } from "../model/media-layout";
@@ -173,6 +173,10 @@ export function useTileCard(props: TileCardProps) {
     ? wideChip(doc.screenShape, doc.documentGrid?.columns ?? doc.screenShape.columns, shape.value.columns, widestSetpoint(current.value?.a || {})) : null);
   const sliderStyle = computed(() => ({ background: `linear-gradient(to right, ${palette.value.accent} ${fill.value}%, ${palette.value.track} ${fill.value}%)` }));
   const glassPx = (n: number) => `${(n * glassScale.value).toFixed(2)}px`;
+  // An icon's circle (model/card-layout.ts circleIcon): the circle centres the glyph, and padding on one side moves it by
+  // (dx, dy), to where the glass draws its ink.
+  const circleStyle = (c: Circle) => ({ left: glassPx(c.x), top: glassPx(c.y), width: glassPx(c.size), height: glassPx(c.size), fontSize: glassPx(c.icon),
+    [c.dx < 0 ? "paddingRight" : "paddingLeft"]: glassPx(2 * Math.abs(c.dx)), [c.dy < 0 ? "paddingBottom" : "paddingTop"]: glassPx(2 * Math.abs(c.dy)) });
   const watchStyle = computed(() => {
     const w = watchFace.value;
     if (!w) return null;
@@ -258,7 +262,7 @@ export function useTileCard(props: TileCardProps) {
     return {
       box: { left: glassPx(r.pad), top: glassPx(r.padY), width: glassPx(r.width), height: glassPx(r.height),
         "--track": role("TRACK"), "--stepper-key": role("STEPPER_KEY"), "--muted": role("MUTED"), "--camera-track": role("CAMERA_TRACK") },
-      circle: g.circle && { left: glassPx(g.circle.x), top: glassPx(g.circle.y), width: glassPx(g.circle.size), height: glassPx(g.circle.size), fontSize: glassPx(g.circle.icon) },
+      circle: g.circle && circleStyle(g.circle),
       title: g.title && text(g.title, rollName.value), value: g.value && text(g.value, rollLine.value), body: g.body.map((b) => text(b)),
       panel: p && { kind: p.kind, box: { ...box(p), "--key-w": glassPx(p.keyW), "--key-h": glassPx(p.keyH), "--key-gap": glassPx(p.gap), "--icon-mini": glassPx(look.value.iconMini),
           "--key-r": glassPx(panelMetrics(doc.screenShape).radius), "--slider-r": glassPx(sliderCorner(p.keyH)),
@@ -290,9 +294,11 @@ export function useTileCard(props: TileCardProps) {
     if (f.controls) return null;
     const circle = px(large ? 128 : 64), gap = px(large ? 12 : 6), nameH = lineOf(lk.headline), valueH = lineOf(lk.sublabel);
     const top = Math.max(0, Math.trunc((r.height - (circle + gap + nameH + 2 + valueH)) / 2));
+    // A chosen icon in the card's icon face, a domain's own in the big face of a full card (its box an estimate: the
+    // table holds the faces of a card's circle and keys).
     const chosen = props.tile.options?.icon && props.tile.options.icon !== "auto";
     return { kind: "stack" as const, circle: { x: Math.max(0, Math.trunc((r.width - circle) / 2)), y: top, size: circle,
-      icon: chosen ? iconFace(lk, icon.value, circle) : Math.max(8, px(large ? 64 : 40)) }, nameY: top + circle + gap, nameH, valueY: top + circle + gap + nameH + 2, valueH };
+      ...circleIcon(lk, icon.value, circle, chosen ? lk.icon : Math.max(8, px(large ? 64 : 40))) }, nameY: top + circle + gap, nameH, valueY: top + circle + gap + nameH + 2, valueH };
   });
   const fullStyle = computed(() => {
     const r = room.value, f = full.value;
@@ -302,7 +308,7 @@ export function useTileCard(props: TileCardProps) {
     const lk = look.value, frame = { left: glassPx(r.pad), top: glassPx(r.padY), width: glassPx(r.width), height: glassPx(r.height),
       "--track": role("TRACK"), "--key": role("KEY"), "--muted": role("MUTED"), "--subtle": role("SUBTLE"), "--media-accent": role("ACCENT"), "--media-blue": hex(theme.ha.LIGHT_BLUE) };
     if (f.kind === "stack") return { kind: f.kind, box: frame,
-      circle: { ...box({ x: f.circle.x, y: f.circle.y, w: f.circle.size, h: f.circle.size }), fontSize: glassPx(f.circle.icon) },
+      circle: circleStyle(f.circle),
       title: { left: "0", width: "100%", top: glassPx(f.nameY), fontSize: glassPx(lk.headline), lineHeight: glassPx(f.nameH), fontWeight: "500", textAlign: "center" as const },
       name: rollName.value ? texts.name : dotted(texts.name, lk.headline, 500, r.width), line: texts.line,
       value: { left: "0", width: "100%", top: glassPx(f.valueY), fontSize: glassPx(lk.sublabel), lineHeight: glassPx(f.valueH), textAlign: "center" as const } };
@@ -311,7 +317,7 @@ export function useTileCard(props: TileCardProps) {
     const text = (b: Rect, size: number, weight: number) => ({ ...box(b, f.top), fontSize: glassPx(size), lineHeight: glassPx(b.h), fontWeight: String(weight) });
     const duration = Number(a.media_duration) || 0, position = Math.min(duration, Number(a.media_position) || 0), features = Number(a.supported_features || 0);
     return { kind: f.kind, box: frame,
-      circle: { left: glassPx(h.circle.x), top: glassPx(h.circle.y), width: glassPx(h.circle.size), height: glassPx(h.circle.size), fontSize: glassPx(h.circle.icon) },
+      circle: circleStyle(h.circle),
       title: { left: glassPx(h.title.x), top: glassPx(h.title.y), width: glassPx(h.title.width), fontSize: glassPx(h.title.size), lineHeight: glassPx(h.title.line), fontWeight: String(h.title.weight) },
       name: rollName.value ? texts.name : dotted(texts.name, h.title.size, h.title.weight, h.title.width),
       line: !h.value ? "" : rollLine.value ? texts.line : dotted(texts.line, h.value.size, 400, h.value.width),
@@ -343,7 +349,7 @@ export function useTileCard(props: TileCardProps) {
       lineHeight: glassPx(box.line), fontWeight: String(box.weight), ...(box.center ? { textAlign: "center" as const } : {}) });
     return { frame,
       head: { box: { left: glassPx(r.pad), top: glassPx(r.padY), width: glassPx(r.width), height: glassPx(r.height) },
-        circle: { left: glassPx(h.circle.x), top: glassPx(h.circle.y), width: glassPx(h.circle.size), height: glassPx(h.circle.size), fontSize: glassPx(h.circle.icon) },
+        circle: circleStyle(h.circle),
         title: text(h.title), value: h.value ? text(h.value) : null },
       panel: p && { left: glassPx(r.pad + p.x), top: glassPx(r.padY + p.y), width: glassPx(p.width), height: glassPx(p.height), "--key-w": glassPx(p.keyW), "--key-h": glassPx(p.keyH),
         "--key-r": glassPx(p.radius), "--key-gap": glassPx(p.gap), "--tog-w": glassPx(p.toggleW), "--tog-h": glassPx(p.toggleH), "--knob": glassPx(p.knob),

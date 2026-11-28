@@ -126,7 +126,8 @@ Every board builds the same sixteen fonts, by id (firmware 0.17.0+): four text s
 wordmark, all in `packages/core.yaml`; `tests/test_font_set.py` holds the set. The text, digit and wordmark fonts take
 their bits from `FONT_TEXT_BPP`: 4, and 1 on a glass of ink (`packages/features/paper.yaml`), whose panel shows no
 soft edge. The icon fonts take theirs from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one,
-which halves their flash on the boards with 4 MB, and 1 on paper. The tile titles (`label`) take their weight from the look too
+which halves their flash on the boards with 4 MB, and 1 on paper; `boards.json` carries them as `icon_bpp`, by which
+the editor measures an icon as ESPHome builds it (docs/ICONS.md, "An icon in its circle"). The tile titles (`label`) take their weight from the look too
 (`TILE_NAME_FONT_FILE`): bold in the standard look, medium in the compact one, where bold at 11 px ran its letters
 together on a small, cheap glass. Medium keeps the width and the same glyphs, so it costs no flash; a pixel of letter
 spacing was tried and cut names short. `tools/font_metrics.py` `font_file` reads such a file with the board's values,
@@ -376,9 +377,10 @@ Inside a card the mockup draws in the glass's own pixels too, scaled by the page
 (`TILE_RADIUS`), padding, icon circle and fonts from `boards.json` (`fonts.icon` is the card's icon face,
 `spacing.radius` its corner), written in the screens' Roboto at the firmware's weights (a name is 700, a line 400),
 and every part where the firmware puts it. `web/src/model/card-layout.ts` ports a card of one row (`head_row`,
-`name_font`, `center_icon`, which steps an icon down to the keys' face where its ink does not fit its circle, and the
-control at a wide card's right, `layout_panel`); `tall-layout.ts` a card more than a row high (`tall_tile.h`,
-`climate_tile.h` and `render_tall`); `media-layout.ts` a player over a whole page (`media_card.h`). A name too long
+`name_font`, `center_icon`, which steps an icon down to the keys' face where its ink does not fit its circle and
+centres it on that ink, by the box ESPHome built at the board's face and bits a pixel (docs/ICONS.md, "An icon in its
+circle"), and the control at a wide card's right, `layout_panel`); `tall-layout.ts` a card more than a row high
+(`tall_tile.h`, `climate_tile.h` and `render_tall`); `media-layout.ts` a player over a whole page (`media_card.h`). A name too long
 for its room is cut with the three dots LVGL writes, measured in Roboto. `tests/test_editor_parity.py` holds the
 heads to the WebAssembly build on every board (`CardHead`) and the tall, thermostat and media layouts to the C++ on a
 sweep of rooms (`TallGeometry`). A card carried in a drag keeps all of it: it is carried in a copy of its glass.

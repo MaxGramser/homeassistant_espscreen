@@ -117,8 +117,10 @@ def _board_choice(shape):
             # How many tiles and pages a screen of it takes (firmware 0.34.0+, boards.json): New screen says so.
             'max_tiles': shape.get('max_tiles', 64), 'max_pages': shape.get('max_pages', 8),
             # Its fonts and its grid's sizes (boards.json): a preview screen made of it draws its mockup with them, as
-            # the editor draws a real screen of the board (app 0.4.74).
-            'fonts': shape.get('fonts', {}), 'spacing': shape.get('spacing', {}), **shape.get('catalog', {})}
+            # the editor draws a real screen of the board (app 0.4.74), and the bits a pixel of its icon fonts, by which
+            # it sizes and places an icon in its circle (docs/ICONS.md, "An icon in its circle").
+            'fonts': shape.get('fonts', {}), 'spacing': shape.get('spacing', {}), 'icon_bpp': shape.get('icon_bpp'),
+            **shape.get('catalog', {})}
 
 BOARD_CHOICES = {board: _board_choice(SHAPES[board]) for board in BOARD_KEYS}
 

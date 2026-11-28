@@ -140,7 +140,7 @@ import {{ barKeys }} from "{model / 'tall-controls'}";
 import {{ ACTS_ON_TAP, SWITCHES_ON_TAP }} from "{model / 'layout'}";
 import {{ coverLayout, slats }} from "{model / 'cover-tile'}";
 import {{ humidityText, readingText, stateText, temperatureText }} from "{model / 'tile-text'}";
-import {{ cardHead, cardLook, cardPanel, cardRoom, iconFace, inkBox }} from "{model / 'card-layout'}";
+import {{ cardHead, cardLook, cardPanel, cardRoom, circleIcon, iconFace, inkBox }} from "{model / 'card-layout'}";
 import {{ climateLayout, tallAction, tallLayout }} from "{model / 'tall-layout'}";
 import {{ mediaLayout }} from "{model / 'media-layout'}";
 import {{ vacuumLayout, vacuumMetrics }} from "{model / 'vacuum-tile'}";
@@ -440,7 +440,7 @@ class WatchCard(unittest.TestCase):
         cls.cases, screens = [], []
         for key, board, shape in SHAPES:
             profile = drawn[(shape['dpi'], shape['look'])]
-            mine = {**shape, 'fonts': profile['fonts'], 'spacing': profile['spacing']}
+            mine = {**shape, 'fonts': profile['fonts'], 'spacing': profile['spacing'], 'icon_bpp': profile['icon_bpp']}
             # The rows it is built with, and the most it may be given that way on its own columns (firmware 0.53.0+):
             # the mockup follows the firmware on the finest grid too.
             downs = sorted({shape['rows'], *([shape['max'][1]] if shape.get('max') else [])})
@@ -1256,7 +1256,7 @@ class CardHead(unittest.TestCase):
         attrs = {'brightness': 128, 'supported_color_modes': ['brightness']}
         for key, board, shape in SHAPES:
             profile = drawn[(shape['dpi'], shape['look'])]
-            mine = {**shape, 'fonts': profile['fonts'], 'spacing': profile['spacing']}
+            mine = {**shape, 'fonts': profile['fonts'], 'spacing': profile['spacing'], 'icon_bpp': profile['icon_bpp']}
             layouts = []
             for size, columns in (('single', 1), ('wide', 2)):
                 if columns > shape['columns']:
@@ -1307,6 +1307,23 @@ console.log(JSON.stringify(DATA.cases.map((c: any) => {
                 label, mine = fw[part], head[part]
                 self.assertEqual([mine['x'], mine['y'], mine['line'], mine['width']],
                                  [label['x1'] - x0, label['y1'] - y0, label['line_height'], label['x2'] - label['x1'] + 1], f'{where}: the {part}')
+
+    def test_the_icon_is_measured_by_the_box_esphome_built(self):
+        """The bulb's ink (docs/ICONS.md, "An icon in its circle"): the editor sizes it by the box ESPHome built at the
+        face and bits a pixel the WebAssembly build draws it in, which its table holds for every profile
+        (model/card-layout.ts circleIcon). Where it stands in its circle is center_icon's arithmetic, held on every
+        icon by tests/test_icon_glyphs.py."""
+        try:
+            from esphome.components.font import glyph_to_glyphinfo
+            import glyph_boxes
+        except ImportError:
+            need(None, 'ESPHome (pip install esphome at the version of screen_manager/Dockerfile)')
+        for i, case in enumerate(self.cases):
+            fw, circle, where = self.firmware[i], self.ts[i]['head']['circle'], case['key']
+            info = glyph_to_glyphinfo(chr(0xF0335), glyph_boxes._face(str(glyph_boxes.TTF)), fw['icon']['line_height'], case['shape']['icon_bpp'])
+            ink = circle['ink']
+            self.assertTrue(ink['built'], f'{where}: the bulb at {circle["icon"]} px is not in icon-glyphs.json')
+            self.assertEqual([ink['w'], ink['h']], [info.width, info.height], f'{where}: the box of the icon (center_icon)')
 
     def test_a_wide_cards_switch_stands_where_layout_panel_puts_it(self):
         for i, case in enumerate(self.cases):
