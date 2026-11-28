@@ -1,13 +1,27 @@
 // The question of every owner as the firmware builds it (picture_question.h, tile_picture.h), printed for
-// tests/test_pictures.py: one line each, `name<TAB>json<TAB>old fields as a JSON object`. That test reads the JSON as the
-// app reads a question (picture_question.parse) and the old fields as it reads an older screen's (picture_legacy.read),
-// and both must give the same question. Built by that test; no test of its own (tests/*.cpp are).
+// tests/test_pictures.py: one line each, `name<TAB>json<TAB>old fields as a JSON object<TAB>what the question holds`.
+// That test reads the JSON as the app reads a question (picture_question.parse) and the old fields as it reads an older
+// screen's (picture_legacy.read): both must give the same question, and the JSON every value the firmware's question
+// holds (the last column, its fields as they are, written here without json()). Built by that test; no test of its own
+// (tests/*.cpp are).
 #include "../../components/smart_display/picture_question.h"
 #include "../../components/smart_display/tile_picture.h"
 #include <cstdio>
 #include <string>
 
 using namespace picture_question;
+
+// The question's own fields, as the struct holds them: what its JSON must carry to the app.
+static std::string held(const Question &q) {
+  std::string formats;
+  for (const auto &f : q.formats) formats += (formats.empty() ? "" : ",") + quoted(f);
+  return "{\"owner\":" + quoted(owner_text(q.owner)) + ",\"index\":" + std::to_string(q.index) + ",\"key\":" +
+         quoted(q.key) + ",\"of\":" + quoted(q.of) + ",\"box\":[" + std::to_string(q.w) + "," + std::to_string(q.h) +
+         "],\"dark\":" + (q.dark ? "true" : "false") + ",\"cap\":" + std::to_string(q.cap) + ",\"formats\":[" +
+         formats + "],\"pace\":" + std::to_string(q.pace) + ",\"live\":[" + std::to_string(q.live_w) + "," +
+         std::to_string(q.live_h) + "],\"sound\":" + (q.sound ? "true" : "false") + ",\"max_bytes\":" +
+         std::to_string(picture_store::MAX_BYTES) + "}";
+}
 
 static void print(const char *name, const Question &q) {
   std::string old = "{";
@@ -16,7 +30,7 @@ static void print(const char *name, const Question &q) {
     old += (first ? "" : ",") + quoted(f.first) + ":" + quoted(f.second);
     first = false;
   }
-  std::printf("%s\t%s\t%s}\n", name, json(q).c_str(), old.c_str());
+  std::printf("%s\t%s\t%s}\t%s\n", name, json(q).c_str(), old.c_str(), held(q).c_str());
 }
 
 static tile_picture::Ask tile_ask() {

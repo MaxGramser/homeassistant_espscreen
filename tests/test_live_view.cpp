@@ -3,6 +3,7 @@
 // rectangle of the screen lies on a turned panel (ESPHome's own sums for LVGL's flushes), and where a picture goes; how
 // a writer waits for the glass (glass.h) and how the streams are counted (Census).
 #include "../components/smart_display/live_view.h"
+#include "../components/smart_display/http_get.h"
 #include <cassert>
 #include <cstdio>
 #include <string>
@@ -129,21 +130,21 @@ static void pulling() {
   assert(pull_path("/camera/abc.bmp").empty() && pull_path("/camera/abc.jpg").empty());
   const std::string ok = "HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nX-Made: 4242\r\nX-Picture: still\r\n"
                          "Content-Length: 4\r\n\r\nJPEG";
-  const auto h = picture_fetch::parse_head(ok.data(), ok.size());
+  const auto h = http_get::parse_head(ok.data(), ok.size());
   assert(h.complete && h.status == 200 && h.has_length && h.content_length == 4 && h.has_made && h.made == 4242 &&
          h.still && ok.substr(h.length) == "JPEG");
   const std::string none = "HTTP/1.1 204 No Content\r\nCache-Control: no-cache\r\n\r\n";
-  const auto n = picture_fetch::parse_head(none.data(), none.size());
+  const auto n = http_get::parse_head(none.data(), none.size());
   assert(n.complete && n.status == 204 && !n.has_length && n.length == none.size());
   // How the app turned a tile's picture for a turned glass (X-Turn): a turn a glass has, else upright.
   assert(h.turn == 0);
   for (const char *value : {"90", "180", "270"}) {
     const std::string turned = std::string("HTTP/1.1 200 OK\r\nX-Turn: ") + value + "\r\nContent-Length: 4\r\n\r\nJPEG";
-    assert(picture_fetch::parse_head(turned.data(), turned.size()).turn == std::stoi(value));
+    assert(http_get::parse_head(turned.data(), turned.size()).turn == std::stoi(value));
   }
   for (const char *value : {"45", "0", "2700", "9O", "", "-90"}) {
     const std::string odd = std::string("HTTP/1.1 200 OK\r\nX-Turn: ") + value + "\r\nContent-Length: 4\r\n\r\nJPEG";
-    assert(picture_fetch::parse_head(odd.data(), odd.size()).turn == 0);
+    assert(http_get::parse_head(odd.data(), odd.size()).turn == 0);
   }
   // A part of the app's stream says it the same way (live_stream.part_head).
   const std::string stream = "HTTP/1.0 200 OK\r\n\r\n--frame\r\nContent-Type: image/jpeg\r\nX-Turn: 270\r\n"

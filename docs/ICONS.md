@@ -13,6 +13,56 @@ and more than 250 KB on a Tab5. A board with 4 MB of flash is close to its budge
 500 is a limit of its own choice, so the flash stays free for what comes next: it fits every board with 8 MB or more. The
 fixed set counts towards it (`tile_icons.MOST_ICONS`, `tile_icons.room()`).
 
+## An icon in the fixed set
+
+The set is one list, `screen_manager/app/tile_icons.py`, and everything else is written from it. An icon goes into one
+of its three parts by what it is for:
+
+- `GROUPS`: an icon the editor's picker offers, with its group and an English label. Its label is also a text of the
+  editor: a key under `addon.icons.names` in `screen_manager/translations/en.json`, named by `tile_icons.label_key`
+  (docs/TRANSLATING.md).
+- `FIXED`: an icon the firmware draws by itself (a key, a state, the weather), which the picker does not offer.
+- `HA_DEFAULTS`: one of Home Assistant's own default icons for a domain, so a tile shows the icon Home Assistant
+  shows (AGENTS.md, "Home Assistant is the reference"). Read the name from Home Assistant's `icons.json` of that domain.
+
+The name and the codepoint are the font's: `fonts/materialdesignicons-webfont.ttf` is the font every board is built
+from, and the generator refuses a name whose codepoint is not the font's, or a codepoint the set has twice. A domain's
+own icon, the one a tile shows without a choice (`DEFAULTS`), also goes into the big font of a full-page card
+(`BIG_GLYPHS`, made from `DEFAULTS` and a few more).
+
+Then `tools/generate_icons.py` writes what follows from the list, and `--check` fails while any of it is out of date
+(`tools/check.sh` runs it):
+
+- `packages/core.yaml`: the glyphs of every board's icon fonts (the card font as the anchor `&tile_icons`, the smaller
+  sizes reusing it, the big font its own `&tile_icons_big`);
+- `components/smart_display/tile_icon_names.h`: the firmware's table of names, by which a Home Assistant action (an
+  alert's `icon: doorbell`) names an icon;
+- `web/src/assets/tile-icons.woff` and `web/src/model/icon-ink.json`: the editor's font of the set and each glyph's ink,
+  so its mockup draws and sizes the icon as the screen does;
+- `screen_manager/app/mdi_icons.json` and `web/src/assets/mdi-all.woff`: every icon of the font, for a screen's own
+  icons; they change only with the font.
+
+`tests/test_tile_icons.py` holds the set to the fonts of every board (each glyph once, every icon font carrying it, the
+big font its subset) and every icon the firmware draws by its codepoint to the set; when a domain's own icon or a
+built-in tile's changed it also asks for `tests/fixtures/tile-icons.json`, which the editor's preview reads the firmware's cards against. The
+editor's font is part of its build, so run `cd web && npm test && npm run build` and commit `screen_manager/app/static`
+with it.
+
+What it costs: every board carries the whole set, in each font, so an icon costs flash on every screen, the 4 MB boards
+too (above, "What it costs"); their budget is the firmware check's at a release (docs/RELEASING.md, "Flash budget of the
+CYD and every 4 MB board"), and an icon that a few screens want is better one of their own. The set also counts towards
+`tile_icons.MOST_ICONS`: each icon in it is one fewer a screen may choose of its own (`tile_icons.room()`).
+
+The places an icon in the set touches:
+
+- `screen_manager/app/tile_icons.py` (`GROUPS`, `FIXED` or `HA_DEFAULTS`; `DEFAULTS` and `BIG_GLYPHS` for a domain's own)
+- `screen_manager/translations/en.json` (`addon.icons.names` for a pickable icon, and its group's under
+  `addon.icons.groups` when the group is new)
+- what `tools/generate_icons.py` writes: `packages/core.yaml`, `components/smart_display/tile_icon_names.h`,
+  `web/src/assets/tile-icons.woff`, `web/src/model/icon-ink.json`
+- `tests/fixtures/tile-icons.json`, when a domain's own icon or a built-in tile's changed
+- the editor's build, `screen_manager/app/static`
+
 ## How a chosen icon reaches the screen
 
 Icons are in the firmware, so a change means a build. Three lists per screen (`screen_manager/app/screen_icons.py`, in

@@ -118,8 +118,9 @@
 - [CAMERA.md](CAMERA.md): camera pictures and album covers, from Home Assistant to the screen.
 - [SCREEN_FILES.md](SCREEN_FILES.md): the files a screen downloads from the app (the sounds first), named by their
   content on the port of the pictures, and adding a kind of file (a recipe).
-- [PICTURE_ARCHITECTURE.md](PICTURE_ARCHITECTURE.md): the building blocks under pictures and cameras in the firmware,
-  the app and the Screen camera plugin, their seams, and the layers they are moved into (a design with its recipe).
+- [PICTURE_ARCHITECTURE.md](PICTURE_ARCHITECTURE.md): the map of the code under pictures and cameras in the firmware,
+  the app and the Screen camera plugin: the files of each layer and what each may know, where every fact of the
+  hardware and every limit is read, and the places a new chip, panel kind or consumer of the engine touches (a recipe).
 - [PLATFORM_PLAN.md](PLATFORM_PLAN.md): what Tessera builds next on the ESP32-P4 and in what order: the hardware layer
   (parts, the capability record `hw::caps()`, the audio owner), memory and live cameras with limits, the doorbell's
   talk-back prepared; each section says what is built and what is left.

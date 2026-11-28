@@ -22,7 +22,8 @@ has and a screen keeps, such as the sound it rings with. This is how one gets th
   back to what it had.
 - **One HTTP layer.** `components/smart_display/http_get.h` is what every download from the app shares: the link, the
   answer's head and the socket. `picture_fetch` (pictures), `live_view` (streams), `talk_uplink` (a voice up) and
-  `file_fetch` (files) each read their own body on top of it.
+  `file_fetch` (files) each read their own body on top of it: the last three call `http_get::` by name, and
+  `picture_fetch.h`, where the layer began, keeps its names for its own code (`using http_get::split` and the rest).
 
 The names are not secret. A name nobody was given cannot be guessed, and what a file holds is nothing a screen on the
 LAN may not have. A kind of file that must stay private needs short-lived links of its own, as the pictures have.
