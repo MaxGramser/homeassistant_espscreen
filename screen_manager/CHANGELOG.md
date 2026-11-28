@@ -20,6 +20,12 @@
 
 - **Small things on the screen that every board gets.** On the screen's own settings page the standby's time says After, as the row under Back to Home does: Standby after was cut to "Stan..." on a narrow screen. A card's name beside two keys takes the room there is: a lamp group's card showed "L..." for Living room. The row of values under the screensaver's clock no longer cuts a word such as Open to "O..." on a dense screen. And `open_settings` from Home Assistant with the number of a page the screen does not have opens the menu instead of an empty page.
 
+- **The top bar colours an entity as its tile does.** An entity in the top bar took its colour from a table of the app's own, which had drifted from the tiles: a fan that was on stood amber in the bar and cyan on its tile, and the amber, green, red and blue of the bar were each a shade off. The bar now takes the same colours the tiles take, which are Home Assistant's own for each state.
+
+- **A meter and the screensaver's clock look the same in the editor as on the screen.** The editor drew a sensor's meter with its ring at another size than the screen's, and the Bauhaus clock face of the screensaver was the composition of the day before between midnight and one in summer time. Both are now worked out by the screen's own rules, and a text tile with an empty value shows as the screen shows it.
+
+- **Small things on a screen.** On a reTerminal D1001, Wake when moved stands one row higher under Extras, where the app already had it. On a screen of e-paper, the weather icons of a tile's coming hours are drawn in ink, where a cloud before a sun printed as a pattern of dots.
+
 ## 0.4.109 (firmware 0.68.0)
 
 - **The SenseCAP Indicator is stable and recommended.** Seeed's SenseCAP Indicator D1 (the GX panel) joins the recommended boards at the top of New screen, with its buzzer as the screen's speaker.
