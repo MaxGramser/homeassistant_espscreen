@@ -143,9 +143,10 @@ settings, so a new setting never travels in the layout message.
   eleven values that Tessera sends older firmware as `settings`. Its format is version 1 and changing it
   needs a preference migration *and* firmware-version gating in the add-on, because older firmware refuses a
   `settings` object that does not have exactly its own keys. Don't.
-- Anything new is a plain value in `settings_screen.h` next to `swipe_pages`, `rotation` and `auto_home`,
-  with a preference record of its own: load it in `runtime_tiles::load_settings()` and write it in
-  `persist_settings()`.
+- Anything new is a value of `settings_screen::Beside` in `settings_screen.h`, next to `swipe_pages`, `rotation`
+  and `auto_home`, with a reference of its name beside the others (the way the rest of the firmware reaches it) and a
+  preference record of its own: load it in `runtime_tiles::load_settings()` and write it in `persist_settings()`.
+  `set()` compares the record whole, so the new value takes part in "nothing changed" by itself.
 - Every preference key in use stays what it is (`load_settings()` in `runtime_tiles.h`): `0x53435231` the frozen
   block, and one key each for swipe (`0x53575031`), Back to page 1 (`0x484F4D31`, `HomeTimeout`, two uint32: on or
   off, and after how many seconds), dark mode (`0x44524B31`), page buttons (`0x50474231`), loop pages (`0x4C4F5031`),
@@ -156,15 +157,19 @@ settings, so a new setting never travels in the layout message.
   a new value gets a new key.
 
 ```cpp
-// settings_screen.h, next to the others
-inline int32_t swipe_pages = 0, rotation = 0, auto_home = 1, auto_home_seconds = 120, dark_mode = 0, page_buttons = 1, beep = 0;
+// settings_screen.h, in the record beside the frozen block and among the names
+struct Beside {
+  int32_t swipe_pages = 0, rotation = 0, /* ... */ home_button = 1, beep = 0;
+  // ...
+};
+inline int32_t &swipe_pages = beside.swipe_pages, /* ... */ &beep = beside.beep;
 ```
 
 ### 2. The one write path, and the row
 
 `settings_screen::set(key, value)` is where every writer ends up. Give the key a branch that clamps it the
-way the page steps it, and add the value to the before/after comparison at the bottom, so a value the screen
-already has is not stored, applied or reported again:
+way the page steps it; the comparison at the bottom takes the frozen block and the record beside it whole, so a value
+the screen already has is not stored, applied or reported again:
 
 ```cpp
 else if (key == "beep") reported = beep = flag(value);

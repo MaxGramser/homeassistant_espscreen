@@ -93,7 +93,7 @@ class NewScreenSwipes(unittest.TestCase):
         # The firmware's own default stays off (a build without the core's boot, the WASM preview, is a screen
         # known before too), and load_settings changes it only when a record was stored.
         header = (ROOT / 'components/smart_display/settings_screen.h').read_text()
-        self.assertRegex(header, r'inline int32_t swipe_pages = 0,')
+        self.assertRegex(header, r'\bint32_t swipe_pages = 0,')
         tiles = (ROOT / 'components/smart_display/runtime_tiles.h').read_text()
         load = tiles[tiles.index('inline void load_settings()'):tiles.index('inline void persist_settings()')]
         self.assertEqual(re.findall(r'.*swipe_pages\s*=.*', load),
