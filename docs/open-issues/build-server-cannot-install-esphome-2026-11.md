@@ -59,6 +59,14 @@ Two things were read wrong on the way, both from too little text:
   `cryptography` 48.0.1 where ESPHome asks for 50.0.2. One build on it is the proof it holds; see the dated notes
   below for which ran.
 
+## 2026-11-28: the first builds in the environment made by hand
+
+The same afternoon, on the home Home Assistant the symptom came from: a reTerminal D1001 (ESP32-P4) built on that
+Intel Mac in 728 s, where a build for an ESP32-P4 on that Home Assistant host had taken 55 minutes the same morning,
+and a Guition 4 inch (ESP32-S3) in 355 s. Both installed over Wi-Fi and run: their pages read back from the glass, the standby steps
+and an alert in both looks pass over each screen's own API. The server took the environment by itself, with no
+restart. So `cryptography` 48.0.1 in place of the 50.0.2 ESPHome pins holds for a build of these two boards.
+
 ## Pointers
 
 `screen_manager/app/build_server.py` (`Fallback`, the `provision` reason, `_said`, `last.detail`),
