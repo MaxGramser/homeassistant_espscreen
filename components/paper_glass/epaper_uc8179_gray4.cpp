@@ -19,7 +19,8 @@ static constexpr uint8_t CMD_RESOLUTION = 0x61;
 static constexpr uint8_t CMD_POWER_SAVING = 0xE3;
 
 // The waveform of four greys the driver loads, five tables of 42 bytes (VCOM, white to white, black to white, white to
-// black, black to black): Seeed_GFX's LUT_*_GRAY (TFT_Drivers/UC8179_Defines.h), which Seeed's library loads into an
+// black, black to black): Seeed_GFX's LUT_*_GRAY (TFT_Drivers/UC8179_Defines.h; the same in Seeed_GFX2's
+// Driver_UC8179.cpp, MIT, Copyright (c) 2026 Seeed Studio), which Seeed's library loads into an
 // E1001 whose panel has no waveform of greys in its memory. Not every batch has one, and a panel told the temperature
 // that picks it (0x5F, Waveshare's EPD_7IN5_V2_Init_4Gray) without it printed the greys as a mess (a unit, 2026-11-28).
 static constexpr uint8_t LUT_VCOM[42] = {
@@ -48,8 +49,10 @@ uint8_t EPaperUC8179Gray4::plane_byte(uint8_t first, uint8_t second, bool high_p
   for (const uint8_t source : {first, second}) {
     for (int shift = 6; shift >= 0; shift -= 2) {
       const uint8_t grey = (source >> shift) & 0x03;
-      // The grey's two bits as they are (Seeed_GFX's EPD_PUSH_NEW_GRAY_COLORS): DTM1 its low bit, DTM2 its high one.
-      const bool bit = high_plane ? (grey & 2) != 0 : (grey & 1) != 0;
+      // The grey's two bits inverted, 11 for black and 00 for white: DTM1 the low bit, DTM2 the high one. Seeed_GFX
+      // sends them as they are; on an E1001 that printed white for 00 (muse-gadget-sdk's driver for the E1001 with
+      // these tables, epaper_status.c, "E1001 hardware test: plane code 00 shows white and 11 shows black").
+      const bool bit = high_plane ? (grey & 2) == 0 : (grey & 1) == 0;
       out = static_cast<uint8_t>((out << 1) | (bit ? 1 : 0));
     }
   }

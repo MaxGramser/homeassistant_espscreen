@@ -5,13 +5,14 @@
 //
 // The buffer holds two bits a pixel, 0 for black to 3 for white, as ESPHome's own driver of four greys on the SSD1677
 // does (color_to_gray4: the same four bands the paper glass's ink step writes the middles of). A refresh sends it as two
-// planes of one bit, the grey's two bits as they are, after Seeed_GFX's EPD_PUSH_NEW_GRAY_COLORS:
+// planes of one bit, the grey's two bits inverted, as the E1001 driver of muse-gadget-sdk (Apache-2.0) found on a unit
+// with the same tables ("plane code 00 shows white and 11 shows black"), where Seeed_GFX sends them as they are:
 //
 //   grey        DTM1 (0x10)  DTM2 (0x13)
-//   0 black         0            0
-//   1 dark          1            0
-//   2 light         0            1
-//   3 white         1            1
+//   0 black         1            1
+//   1 dark          0            1
+//   2 light         1            0
+//   3 white         0            0
 //
 // with a waveform of greys the driver loads into the panel's registers (Seeed's tables, epaper_uc8179_gray4.cpp), not
 // the panel's own: only some batches carry one in their memory, and told the temperature that picks it (0x5F) a panel

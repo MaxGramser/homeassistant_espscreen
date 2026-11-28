@@ -572,8 +572,9 @@ drives that panel in black and white only, so the paper glass brings a model of 
 `seeed-reterminal-e1001-gray4` (`components/paper_glass/gray4.py`), which joins `epaper_spi`'s models as the paper
 glass's platform loads: the board names it as any other model. Its driver class (`epaper_uc8179_gray4.h`) keeps two
 bits a pixel, the same four bands the ink step writes the middles of, and sends them as the controller's two planes
-of one bit, the low bits (0x10) and the high ones (0x13), as Seeed's own library for the E1001 does (Seeed_GFX,
-`EPD_PUSH_NEW_GRAY_COLORS`). The waveform of greys is the driver's: it loads Seeed's five tables into the panel's
+of one bit, the low bits (0x10) and the high ones (0x13), inverted: on an E1001 code 11 prints black and 00 white
+(muse-gadget-sdk's E1001 driver, tested on a unit; Seeed_GFX sends the bits as they are). The waveform of greys is
+the driver's: it loads Seeed's five tables (Seeed_GFX2, MIT) into the panel's
 registers before each refresh. Only some batches of the panel carry a waveform of greys in their memory, which a
 temperature of 0x5F picks (Waveshare's `EPD_7IN5_V2_Init_4Gray`); Seeed's library reads which batch it has and loads
 the tables on every other one, and a panel without it, told 0x5F, printed black and white and left the greys a
