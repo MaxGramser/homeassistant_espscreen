@@ -35,6 +35,11 @@
 // - A panel that cannot refresh a part (a panel of coloured inks) prints every time whole, after a longer quiet.
 // - The first print after a start is a whole one: the panel still shows what it showed before the restart, which no
 //   partial refresh can take off cleanly.
+// - A glass that prints on the minute (Rules::minutely, a panel whose greys need a whole refresh of seconds) keeps
+//   what comes by itself for the turn of the clock's minute: once the minute turned and what the turn draws (the
+//   clock) stood still, one whole print shows it all, so the glass changes at most once a minute and always with the
+//   clock. A key's answer, news, a whole refresh that was asked for and the first print do not wait for it. Without a
+//   turn heard lately (no clock yet) it prints as a poster does.
 //
 // It knows no LVGL, no driver and no clock of its own: the paper glass (components/paper_glass) tells it what
 // happened with the time it happened at, and does what it is told through Glass.
@@ -56,6 +61,10 @@ struct Rules {
   uint32_t hold_most_ms = 10000;  // a hold lets go by itself after this
   uint16_t must_area = 30000;   // past this, thirty glasses, the next print is whole, rest or no rest
   uint16_t view_area = 900;     // an answer that drew this much of the glass in one round replaced what stood on it
+  bool minutely = false;           // what comes by itself prints at the turn of the minute (minute())
+  uint32_t minute_ms = 60000;      // the clock's minute
+  uint32_t minute_settle_ms = 1500;  // a turn's print waits at most this long for what the turn draws
+  uint32_t minute_grace_ms = 2000;   // a turn that does not come within a minute and this is no clock any more
 };
 // A panel without a partial refresh: every print is the whole panel and takes many seconds, so changes gather longer.
 constexpr Rules poster() {
@@ -63,6 +72,12 @@ constexpr Rules poster() {
   r.partial = false;
   r.quiet_ms = 3000;
   r.most_ms = 15000;
+  return r;
+}
+// A poster that prints on the minute: a panel whose every print is a whole one of seconds, in greys.
+constexpr Rules on_the_minute() {
+  Rules r = poster();
+  r.minutely = true;
   return r;
 }
 
@@ -123,11 +138,22 @@ class Printer {
     asked_at_ = now;
     tick(now);
   }
+  // The clock's minute turned (a glass that prints on the minute, Rules::minutely).
+  void minute(uint32_t now) {
+    minute_at_ = now;
+    minute_seen_ = true;
+    minute_due_ = true;
+    due_until_ = now + rules.minute_settle_ms;
+    tick(now);
+  }
   // The panel finished the refresh print() started.
   void printed(uint32_t now) {
     printing_ = false;
     printed_at_ = now;
     printed_once_ = true;
+    // A turn that came while the panel was busy keeps its print: it settles from now.
+    if (minute_due_ && static_cast<int32_t>(now + rules.finger_most_ms - due_until_) > 0)
+      due_until_ = now + rules.finger_most_ms;
     tick(now);
   }
 
@@ -174,6 +200,20 @@ class Printer {
       const int32_t latest = static_cast<int32_t>(from + rules.finger_most_ms - now);
       return still < latest ? still : latest;
     }
+    // On the minute: what comes by itself waits for the clock. A whole refresh that was asked for and the first print
+    // do not (answers were taken above).
+    if (rules.minutely && started_ && !whole_next_ && !answer_) {
+      if (minute_due_ && static_cast<int32_t>(due_until_ - now) >= 0) {
+        // The minute turned: wait for what the turn draws, then for the drawing to stand still.
+        const int32_t latest = static_cast<int32_t>(due_until_ - now);
+        if (static_cast<int32_t>(last_at_ - minute_at_) < 0) return latest;
+        const int32_t still = static_cast<int32_t>(last_at_ + rules.finger_quiet_ms - now);
+        return still < latest ? still : latest;
+      }
+      if (minute_seen_ && now - minute_at_ < rules.minute_ms + rules.minute_grace_ms)
+        return static_cast<int32_t>(minute_at_ + rules.minute_ms + rules.minute_grace_ms - now);
+      // No turn heard lately: the quiet and the most below, as a poster's.
+    }
     const int32_t quiet = static_cast<int32_t>(last_at_ + rules.quiet_ms - now);
     const int32_t most = static_cast<int32_t>(first_at_ + rules.most_ms - now);
     int32_t left = quiet < most ? quiet : most;
@@ -200,6 +240,7 @@ class Printer {
       ++parts_total_;
     }
     whole_next_ = view_ = answer_ = false;
+    minute_due_ = false;
     dirty_ = false;
     area_ = 0;
     printing_ = true;
@@ -218,6 +259,10 @@ class Printer {
   uint32_t asked_at_ = 0;      // when a whole refresh was last asked for
   bool printed_once_ = false;  // one has ended since the start
   bool resting_ = false;       // the screen is at rest (its standby)
+  bool minute_seen_ = false;   // a turn of the minute was heard (Rules::minutely)
+  bool minute_due_ = false;    // the last turn's print is not made yet
+  uint32_t minute_at_ = 0;     // when the minute last turned
+  uint32_t due_until_ = 0;     // the last turn's print waits no longer than this for what the turn draws
   uint16_t area_ = 0;   // per mille of the glass drawn and not printed yet
   uint16_t worn_ = 0;   // per mille changed by partial refreshes since the last whole one
   uint16_t parts_ = 0;  // partial refreshes since the last whole one

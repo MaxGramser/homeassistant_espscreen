@@ -423,6 +423,9 @@ std::string receive(const std::string &payload) {
       model.configured = true;
       if (shown_page) *shown_page = model.page_data.restore(previous_page_id, had_previous_page);
       if (layout_changed) layout_changed();
+      // A new layout takes the whole glass: on a glass of ink one whole print, at once, also where no pages are built
+      // ahead (one page, no room for kept pages) and on a glass that prints on the minute (paper_print.h).
+      glass_moment::whole(esphome::millis());
       prepare_start();  // every other page built ahead (firmware 0.3.2+)
       last_received = esphome::millis();
       // The room is sampled once this layout has settled (tile_memory::SETTLE_MS, firmware 0.51.0).

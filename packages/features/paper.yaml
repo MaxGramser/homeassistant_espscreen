@@ -35,3 +35,5 @@ display:
       width: ${PANEL_W}
       height: ${PANEL_H}
     inks: ${PAPER_INKS}
+    partial: ${PAPER_PARTIAL}
+    minutely: ${PAPER_MINUTELY}

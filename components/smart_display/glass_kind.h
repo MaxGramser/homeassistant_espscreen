@@ -68,6 +68,8 @@ inline void hold(bool on, uint32_t now) { paper::hold(on, now); }
 // Something else takes the whole glass at once (another page, a card that opens or closes, a new layout, the other
 // look, a screensaver): one clean change, with no trace of what stood there.
 inline void whole(uint32_t now) { paper::whole_next(now); }
+// The clock's minute turned: a glass that prints on the minute prints with it.
+inline void minute(uint32_t now) { paper::minute(now); }
 #else
 inline void finger(bool, uint32_t) {}
 inline void key(uint32_t) {}
@@ -75,6 +77,7 @@ inline void news(uint32_t) {}
 inline void rest(bool, uint32_t) {}
 inline void hold(bool, uint32_t) {}
 inline void whole(uint32_t) {}
+inline void minute(uint32_t) {}
 #endif
 
 }  // namespace glass_moment

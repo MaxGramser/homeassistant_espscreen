@@ -35,6 +35,7 @@ void PaperGlass::setup() {
   paper::inks() = this->inks_;
   auto &printer = paper::printer();
   if (!this->partial_) printer.rules = paper_print::poster();
+  printer.rules.minutely = this->minutely_;
   printer.glass.print = [](bool whole) { the_glass->print_(whole); };
   printer.glass.later = [](uint32_t ms) {
     the_glass->set_timeout("print", ms, []() { paper::printer().tick(millis()); });
@@ -47,8 +48,9 @@ void PaperGlass::dump_config() {
   ESP_LOGCONFIG(TAG,
                 "Paper glass:\n"
                 "  Inks: %u\n"
-                "  Partial refresh: %s",
-                this->inks_, YESNO(this->partial_));
+                "  Partial refresh: %s\n"
+                "  Prints on the minute: %s",
+                this->inks_, YESNO(this->partial_), YESNO(this->minutely_));
 }
 
 // While the panel refreshes this loop runs, which is what holds LVGL's drawing; the panel going idle ends it.
