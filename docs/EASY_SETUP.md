@@ -79,7 +79,7 @@ Then continue with step 3. Or add it by hand:
 Tessera opens on **Your screens**: every screen in the house with its home page as it looks
 right now. Click a screen to change it; the logo at the top of the sidebar brings you back.
 
-This app includes the tested ESPHome 2026.9.0 CLI and runs within your HA login.
+This app includes the tested ESPHome 2026.11.1 CLI and runs within your HA login.
 A second ESPHome management page, MQTT, blueprint, or long-lived token is not needed.
 Use the GitHub version for updates; a local test add-on is a separate app.
 

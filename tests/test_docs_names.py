@@ -206,6 +206,20 @@ class DocsNames(unittest.TestCase):
         self.assertEqual(missing, [], 'every file in components/smart_display opens with what it is and which test proves it '
                                       '(AGENTS.md): name the test in its head')
 
+    def test_the_apps_esphome_is_the_one_its_image_starts_from(self):
+        # Three texts a user reads say which ESPHome the app builds with. It is written once, in the first line of
+        # screen_manager/Dockerfile that starts from ESPHome's image, and these follow it (they said 2026.9.0 for a
+        # morning after the image went to 2026.11.1).
+        image = re.search(r'(?m)^FROM ghcr\.io/esphome/esphome:(\S+)', (ROOT / 'screen_manager' / 'Dockerfile').read_text())
+        self.assertIsNotNone(image, 'screen_manager/Dockerfile starts from ESPHome\'s image')
+        said = (('README.md', r'builds with its own \*\*ESPHome (\S+?)\*\*'),
+                ('docs/EASY_SETUP.md', r'includes the tested ESPHome (\S+) CLI'),
+                ('docs/TROUBLESHOOTING.md', r"the app's (\d[\d.]+\d) needs"))
+        for doc, pattern in said:
+            found = re.search(pattern, (ROOT / doc).read_text(encoding='utf-8'))
+            self.assertIsNotNone(found, f'{doc} says which ESPHome the app builds with')
+            self.assertEqual(found.group(1), image.group(1), f'{doc} names the ESPHome of screen_manager/Dockerfile')
+
     def test_the_index_names_every_doc(self):
         index = (ROOT / 'docs' / 'README.md').read_text(encoding='utf-8')
         missing = [doc.name for doc in sorted((ROOT / 'docs').glob('*.md'))
