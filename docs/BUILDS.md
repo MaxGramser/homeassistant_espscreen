@@ -262,21 +262,34 @@ A build runs here, as without a build server, and its log and the page say why, 
 - the link drops during the build, the server does not take the build, cannot install the ESPHome version, or the
   firmware does not come back.
 
-When the server could not install the ESPHome this app builds with, it has to be updated, and the page says so: the
-Build server card in Settings shows **Needs an update** with the advice to update ESPHome on the build server to the
-app's version or newer, and under it what the server itself said (`last.detail` in the card's view): its own sentence
-and the last lines of its pip run, where the reason stands. The app keeps both ends of that text and takes a password
-out of an index's address (`_said`). Until then every screen is built here. A server on the very version the app
-builds with installs nothing beside its own. The card also says it ahead of a build: where the server's own
-ESPHome is older than the app's, its version line is that advice, since an older build server may not be able to
-install a newer ESPHome. A server on ESPHome Device Builder 2026.10.1 could not install ESPHome 2026.11.1, for one
-(`docs/open-issues/build-server-cannot-install-esphome-2026-11.md` has what is known of why).
+When the server could not install the ESPHome this app builds with, it cannot build until that is put right, and the
+page says so: the Build server card in Settings shows **Needs an update**, the Builds row of Settings says the same,
+and the card gives the advice (update ESPHome on the build server to the app's version or newer, or use another
+computer when it cannot install that ESPHome at all) with what the server itself said under it (`last.detail` in the
+card's view): its own sentence and the last lines of its pip run, where the reason stands. The app keeps both ends of
+that text and takes a password out of an index's address (`_said`). Until then every screen is built here.
 
-When the log says the server could not install ESPHome, the build server's own log says why. On an Intel Mac, a
-package of ESPHome 2026.9 has no ready-made build and needs Rust to be compiled there
-(github.com/esphome/esphome/issues/20286): install Rust on that computer, pin the package that needs it to its last
-release with a ready-made build (`PIP_CONSTRAINT` pointing at a file with `cbor2==5.9.0`, in the build server's
-environment), or use another computer as the build server.
+A server on another ESPHome than the app's is fine as it is, older or newer: installing the app's version beside its
+own is what it is for, and the card tells nobody to update for that. A server on the very version the app builds with
+installs nothing.
+
+A Mac with an Intel chip is the case that cannot be updated out of. Packages ESPHome depends on stopped shipping
+ready-made builds for it:
+
+- ESPHome 2026.9 needs a `cbor2` that is built with Rust there (github.com/esphome/esphome/issues/20286). Install
+  Rust on that computer, or pin the package to its last release with a ready-made build (`PIP_CONSTRAINT` pointing at
+  a file with `cbor2==5.9.0`, in the build server's environment).
+- ESPHome 2026.11.1 cannot be installed with pip on an Intel Mac at all, whatever is installed there: it pins
+  `cryptography==50.0.2`, which has no build for Intel Macs, while its own `aioesphomeapi` asks for `cryptography<49`
+  on such a Mac, so pip ends with `ResolutionImpossible`; and its `smp` asks for `cbor2` 6, which is built with Rust
+  there. Updating the build server does not help, since the build server's own ESPHome 2026.11 would have to be
+  installed the same way. Use another computer as the build server. The way round for someone who keeps the Intel
+  Mac: with Rust installed, make the environment the server looks for by hand
+  (`<its folder>/.esphome/.remote_builds/venvs/esphome-<version>`: a venv with `esphome==<version>` installed without
+  its dependencies, then everything ESPHome's package asks for except its pin of `cryptography`, and
+  `cryptography==48.0.1`). The server uses an environment that is there when `python -m esphome version` in it says
+  that version, and asks pip only when it is not. It has to be made again for every ESPHome the app moves to.
+  `docs/open-issues/build-server-cannot-install-esphome-2026-11.md` has how this was found.
 
 A build that fails on the server itself (a compile error) fails: the same YAML fails here too, after a much longer
 wait. Its log is the server's.

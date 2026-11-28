@@ -3,15 +3,16 @@
 // computer that runs ESPHome Desktop or ESPHome Device Builder. Not paired: where it is, then its fingerprint to compare,
 // then (unless a headless server's one-time key let Tessera in at once) the wait for the person to accept Tessera on the
 // server. Paired: whether it is there, whether builds go to it, what it builds now and how the last build went. A
-// server that could not install the ESPHome Tessera builds with has to be updated: the card says so, with what the
-// server said, and says ahead that a server's own ESPHome is older than Tessera's. Every state comes from the live
-// inventory (`build_server`), so the card follows the add-on without asking.
+// server that could not install the ESPHome Tessera builds with cannot build until that is put right: the card says
+// so, with what to do and what the server said. A server on another ESPHome than Tessera's is fine as it is, since
+// it installs Tessera's beside its own. Every state comes from the live inventory (`build_server`), so the card
+// follows the add-on without asking.
 import { computed, ref, watch } from "vue";
 import { send } from "../api";
 import { useBusy } from "../composables/useBusy";
 import { useConfirm } from "../composables/useConfirm";
 import { t } from "../i18n";
-import { needsUpdate, olderEsphome } from "../model/build-server";
+import { needsUpdate } from "../model/build-server";
 import type { BuildServerPreview, BuildServerView, Fingerprint } from "../types";
 import Icon from "./ui/Icon.vue";
 import UiSwitch from "./ui/UiSwitch.vue";
@@ -108,7 +109,6 @@ const status = computed(() => {
 const versionText = computed(() => {
   const v = view.value, s = server.value;
   if (!v?.esphome || !s?.esphome) return "";
-  if (olderEsphome(v)) return t("editor.settings.build_server.version_older", { ours: v.esphome, theirs: s.esphome });
   return v.esphome === s.esphome ? t("editor.settings.build_server.version_same", { version: v.esphome })
     : t("editor.settings.build_server.version_other", { ours: v.esphome, theirs: s.esphome });
 });

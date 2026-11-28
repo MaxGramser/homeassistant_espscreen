@@ -1,6 +1,6 @@
 // The Build server card (BuildServerCard, the add-on's build_server.py, docs/BUILDS.md "When it builds here instead"):
-// a server that could not install the ESPHome Tessera builds with has to be updated, and the card says so with what
-// the server said; a server whose own ESPHome is older is told ahead; nothing else is taken for it.
+// a server that could not install the ESPHome Tessera builds with cannot build until that is put right, and the card
+// says so with what to do and what the server said; a server that is merely on another version is told nothing.
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import BuildServerCard from "../src/components/BuildServerCard.vue";
@@ -62,18 +62,16 @@ describe("a build server that could not install ESPHome", () => {
   });
 });
 
-describe("the server's own ESPHome beside Tessera's", () => {
-  const line = (theirs: string) => show(view({}, theirs)).find(".bs-server small").text();
-
-  it("is said to be older, with the advice to update, before a build fails", () => {
-    expect(line("2026.10.1")).toContain(t("editor.settings.build_server.version_older", { ours: "2026.11.1", theirs: "2026.10.1" }));
-    expect(line("2025.12.7")).toContain(t("editor.settings.build_server.version_older", { ours: "2026.11.1", theirs: "2025.12.7" }));
-  });
-
-  it("is the same, or newer, without that advice", () => {
-    expect(line("2026.11.1")).toContain(t("editor.settings.build_server.version_same", { version: "2026.11.1" }));
-    expect(line("2026.12.0")).toContain(t("editor.settings.build_server.version_other", { ours: "2026.11.1", theirs: "2026.12.0" }));
-    // A version this page cannot rank (a beta) is no reason to tell anyone to update.
-    expect(line("2026.11.0b2")).toContain(t("editor.settings.build_server.version_other", { ours: "2026.11.1", theirs: "2026.11.0b2" }));
+describe("a server on another ESPHome than Tessera's", () => {
+  it("is fine as it is: it installs Tessera's beside its own, older or newer, and nobody is told to update", () => {
+    // What needs an update is a server that failed to install it, never one that is merely on another version: a
+    // server on 2026.10.1 could not install 2026.11.1 because it was a Mac with an Intel chip, not because it was older.
+    for (const theirs of ["2026.10.1", "2025.12.7", "2026.12.0", "2026.11.0b2"]) {
+      const card = show(view({}, theirs));
+      expect(card.find(".bs-server small").text(), theirs).toContain(t("editor.settings.build_server.version_other", { ours: "2026.11.1", theirs }));
+      expect(card.find("#build-server-update").exists(), theirs).toBe(false);
+      expect(card.find("#build-server-status").text(), theirs).toBe(t("editor.settings.build_server.status.online"));
+    }
+    expect(show(view({}, "2026.11.1")).find(".bs-server small").text()).toContain(t("editor.settings.build_server.version_same", { version: "2026.11.1" }));
   });
 });

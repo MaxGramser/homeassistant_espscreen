@@ -1,57 +1,65 @@
-# A build server on ESPHome 2026.10 cannot install the app's ESPHome 2026.11.1
+# A build server on an Intel Mac cannot install the app's ESPHome 2026.11.1
 
 ## The symptom
 
-Since the app builds with ESPHome 2026.11.1 (dev bf5d25cb, 2026-11-28), a build server running ESPHome Device Builder
-2026.10.1 refuses every build the app sends: the app's log says
+Since the app builds with ESPHome 2026.11.1 (dev bf5d25cb, 2026-11-28), a build server on a Mac refused every build
+the app sent: the app's log said
 `<screen>.yaml builds here: the build server provision (failed to install esphome==2026.11.1 for a remote build (exit 1): ...7.2 (from esphome==2026.11.1)`,
-and the build runs on the app's own machine instead (`Fallback('provision')`, screen_manager/app/build_server.py). The
-builds succeed there, but on a Home Assistant host they take 20 to 40 minutes where the server took a few, and a
+and the build ran on the app's own machine instead (`Fallback('provision')`, screen_manager/app/build_server.py). The
+builds succeed there, but on a Home Assistant host they take 15 to 40 minutes where the server took a few, and a
 board with an ESP32-P4 close to an hour.
 
-## What we know
+## Solved (2026-11-28): the cause, and what is left to do about it
 
-- 2026-11-28, a home Home Assistant with a build server on a Mac: three screens (a CYD, a Guition 4 inch, a reTerminal
-  D1001) were rebuilt on the app's ESPHome 2026.11.1, each through the fallback; all three run and report
-  `0.68.0 (ESPHome 2026.11.1)`.
-- The server installs the app's version (`target_esphome_version`) beside its own with pip. That pip run exits 1.
-- Until 2026-11-28 the app kept the first 300 characters of what the server said. The server's message is its own
-  sentence ("failed to install esphome==2026.11.1 for a remote build (exit 1):") followed by the end of its pip run,
-  which is pages of what pip collected with the reason in its last lines. So the reason was cut off, and what was left
-  read as if pip had stopped at `argcomplete`: `...7.2 (from esphome==2026.11.1)`, then
-  `Using cached argcomplete-3.8.0-py3-none-any.whl.metadata`. Pip found that package; the first reading here, that it
-  could not, was wrong.
-- The app now keeps both ends of the message (`_said` in build_server.py) and the Build server card shows it. The
-  next build that falls back on that server says what pip ended on.
-- ESPHome 2026.11.1 installs fine with pip on Python 3.13 (uv, on the same day) and in its own Docker image on Python
-  3.14.
+The server was a Mac with an Intel chip, and ESPHome 2026.11.1 cannot be installed with pip on such a Mac at all. Its
+own log named it:
 
-## Candidates
+```
+The conflict is caused by:
+    esphome 2026.11.1 depends on cryptography==50.0.2; platform_system == "Darwin" and platform_machine == "x86_64"
+    aioesphomeapi 46.25.1 depends on cryptography>=48.0.0
+    aioesphomeapi 46.25.1 depends on cryptography<49.0.0; platform_system == "Darwin" and platform_machine == "x86_64"
+Additionally, some packages in these conflicts have no matching distributions available for your environment:
+    cryptography
+```
 
-Open until the last lines of that pip run are read:
+- `cryptography` 49 and newer ship a ready-made build for Macs with an Apple chip only (48.0.1 is the last with one
+  for Intel). `aioesphomeapi` knows that and caps it on an Intel Mac; ESPHome 2026.11.1 pins 50.0.2 there all the
+  same, so the two can never be met together, with or without a compiler.
+- With that pin left out, the next one stops it: ESPHome's `smp==4.2.0` asks for `cbor2` 6, which has no build for
+  Intel Macs and is built with Rust.
+- ESPHome 2026.11.1 itself says, once it runs there: support for Intel Macs ends in ESPHome 2027.6.0 or earlier,
+  because the packages it depends on stopped publishing Intel macOS builds.
+- So neither the version of the build server nor its age was the cause, and updating it would not have helped: an
+  ESPHome 2026.11 of the server's own would have to be installed the same way.
 
-- A package ESPHome 2026.11.1 pins has no ready-made build for the server's computer and does not build there (the way
-  `cbor2` did not on an Intel Mac with ESPHome 2026.9, docs/BUILDS.md).
-- The environment the server installs into runs a Python that one of the pinned packages does not take.
-- A constraints file in the server's environment (`PIP_CONSTRAINT`) pins a package to a version ESPHome 2026.11.1 no
-  longer accepts.
+What was done on that computer: Rust installed (rustup, for the user alone), and the environment the server looks
+for made by hand with every package ESPHome asks for except its pin of `cryptography`, and `cryptography==48.0.1`.
+`python -m esphome version` in it says 2026.11.1, which is all the server checks before it uses an environment
+(`env_provisioner.py` in ESPHome Device Builder). docs/BUILDS.md, "When it builds here instead", has the recipe.
 
-## The deciding experiment
+What the app does since the same day: the Build server card says **Needs an update** after such a build, with what to
+do and the server's own words under it, kept at both ends; the Builds row of Settings says it too.
 
-Read the Build server card after the next build that falls back (it shows the last lines of the server's pip run), or
-the server's own log of the failed provision, or run `pip install esphome==2026.11.1` in a fresh virtual environment
-with the server's Python and its environment variables. Updating the server's ESPHome is the first thing to try. A
-server on the very version the app builds with installs nothing beside its own, so it builds whatever the cause was;
-on any other version it still has to install the app's, and may fail the same way until the cause is known.
+Two things were read wrong on the way, both from too little text:
 
-## What the app does about it since 2026-11-28
+- The app kept the first 300 characters of what the server said, which is its own sentence and then the end of its pip
+  run: pages of what pip collected, with the reason in its last lines. What was left ended in
+  `Using cached argcomplete-3.8.0`, and from the fragment in the log it looked as if pip had found no `argcomplete`.
+  It had.
+- A server on ESPHome Device Builder 2026.10.1 failing to install 2026.11.1 looked like a server too old for it, and
+  the card first told every server on an older ESPHome to update. That advice went again: a server on another
+  version is what the feature is for.
 
-The Build server card says **Needs an update** after such a build, with the advice to update ESPHome on the build
-server and the server's own words under it, and it says ahead of a build that a server's own ESPHome is older than the
-app's (docs/BUILDS.md, "When it builds here instead"). That tells the owner what to do; it does not find the cause
-above.
+## Still open
+
+- Whether ESPHome will put its pin right for Intel Macs in a 2026.11 release (then pip installs it there again once
+  Rust is on the computer), or leaves it, as its own warning suggests. Not reported upstream from here.
+- The environment made by hand has to be made again for every ESPHome the app moves to, and it runs
+  `cryptography` 48.0.1 where ESPHome asks for 50.0.2. One build on it is the proof it holds; see the dated notes
+  below for which ran.
 
 ## Pointers
 
-`screen_manager/app/build_server.py` (`Fallback`, the `provision` reason, `last.detail`),
-`web/src/components/BuildServerCard.vue`, docs/BUILDS.md "On a build server".
+`screen_manager/app/build_server.py` (`Fallback`, the `provision` reason, `_said`, `last.detail`),
+`web/src/components/BuildServerCard.vue`, `web/src/model/build-server.ts`, docs/BUILDS.md "On a build server".

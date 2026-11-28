@@ -1053,7 +1053,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .bs-problem span { flex: 1; }
 /* A server that has to be updated: its advice, then what the server itself said, as it said it. */
 .bs-problem.bs-update { align-items: flex-start; }
-.bs-problem .bs-said { display: block; margin-top: 5px; color: var(--ink-2); font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.bs-problem .bs-said { display: block; margin-top: 5px; color: var(--ink-2); font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 13.5em; overflow-y: auto; }
 .bs-switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .bs-switch .sr-text { flex: 1; display: grid; gap: 2px; }
 .bs-switch b { font-weight: 550; font-size: 13px; color: var(--ink); }

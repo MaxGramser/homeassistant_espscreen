@@ -208,14 +208,15 @@ def _text(value, limit=NAME_MAX):
 
 
 # How much of what a server said of a failed build is kept, and how much of that is its start.
-SAID_MAX, SAID_HEAD = 700, 110
+SAID_MAX, SAID_HEAD = 1500, 110
 
 
 def _said(value):
     """What a server said of a build it could not make, kept at both ends when it is long. It starts with the server's
     own sentence ("failed to install esphome==... (exit 1):") and goes on with the end of what it ran, and a pip run
     that failed says why in its last lines, after pages of what it collected: cut at 300 characters from its start,
-    all that was left of a real one was the packages pip had found (2026-11-28). A password in an index's address
+    all that was left of a real one was the packages pip had found (2026-11-28). The end kept is long enough for pip's
+    account of a conflict ("The conflict is caused by:" and what follows it). A password in an index's address
     (`https://user:secret@host/simple`) is taken out: the text goes to the page."""
     if not isinstance(value, str):
         return ''
