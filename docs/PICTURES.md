@@ -154,8 +154,9 @@ A picture the store does not take over stays its slot's own download, and its ow
 another picture. That happens where every one of the store's places (`picture_store::ENTRIES`, 48) holds a picture a
 card still draws, on the glass or on a kept page, and in tools/render's host program without `KEPT_PAGES_HOST=1`, which
 has no store at all; every board that draws pictures has PSRAM and so a store. Such a picture has one turn in its slot
-(`picture_loader::Loader::in_slot`): once it left the slot for another owner's picture it stands aside while that one is
-drawn from it, and a picture for a page out of sight never takes a slot from the glass. So of several pictures that
+(`picture_loader::Loader::in_slot`, which the runtime binds to what each slot's download holds): once it left the slot for
+another owner's picture it stands aside while that one is drawn from it (`Loader::stands_aside`), and a picture for a
+page out of sight never takes a slot from the glass. So of several pictures that
 share a slot without a place in the store, each loads once and the last one stays. Without that rule they loaded in
 turn without end, each download taking the last picture off the glass (tests/test_picture_loader.cpp: 240 downloads a
 minute for four tiles, four with the rule).
@@ -191,6 +192,13 @@ photograph (a camera, a cover, a photo, a poster) goes in the format the screen 
 (a map, a vacuum's map: lines, words and flat colours, which JPEG blurs) goes as the first BMP the screen takes. Streams
 are JPEG on every P4 (`live_view`); the P4 has a hardware H.264 encoder but no decoder, so the app decodes a camera's
 H.264 and sends JPEG (`camera_source.py`, `live_pictures.py`).
+
+A glass of ink (e-paper, docs/PAPER.md "Pictures") builds with the software engine on any chip (`engine_build.py`), so
+its pictures come as BMP rows, and the app paints each one in the screen's inks before it sends it
+(`picture_paint.inked`, from `core.inks_of`, which reads the board's `inks` or the screen's `paper` feature): the inks
+are part of the painted picture's key in `picture_service.py`, so a screen of ink and a lit one never share a picture.
+`tests/test_picture_paint.py` proves the inks and holds the app's greys equal to the screen's ink step
+(`paper_ink::grey`).
 
 ## Capture: the screen's own camera
 
