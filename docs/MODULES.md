@@ -107,7 +107,14 @@ the add-on and the editor offer a module's options only on boards that have it.
   reads the module in `boards.json` and says on a lite board that its text tiles show the value only, which lite draws
   on the tile and on its plain card.
 - **dock** (full, nothing in the hello): up from the bottom edge opens the Dock, a small drawer at the bottom of the glass (at most 12 cm
-  wide, the full width on a 4-inch glass) with every page as a small picture and its name, in one row or two.
+  wide, the full width on a 4-inch glass) with every page as a small picture and its name, in one row or two. Two rows
+  stand only where they leave a finger's room of the page above the drawer (7 mm, `ui::touch_min()`): on a small glass
+  stood up (a 3.5-inch board, a reTerminal Sticky) two rows of pictures in the glass's own proportions are higher than
+  the glass, so there the Dock is one row and its pages leaf. The numbers are `dock_layout.h`'s, which
+  `tests/test_dock_layout.cpp` runs on every glass that has a Dock. On a glass of ink the Dock takes its form from the
+  parts of the glass layer (docs/GLASS_KINDS.md): the page above the drawer is solid black while it stands
+  (`theme::solid`), the dots are a disc and rings (`theme::pager_dot`), and the grab line, each page's picture and its
+  tiles have a line around them.
   The drawer rides on the finger that opens it: its top stays under the finger until it lets go, and then a flick, or
   more than a quarter of the drawer in view, opens it the rest of the way; less, or a flick down, lets it fall back.
   Let go, it goes on at the finger's speed and comes to rest at its place (`sheet_motion.h`). The page behind it dims in
