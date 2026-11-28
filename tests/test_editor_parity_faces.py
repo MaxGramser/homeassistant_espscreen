@@ -245,5 +245,158 @@ console.log(JSON.stringify({ ink, edges, art }));'''
             self.assertEqual(mine['tones'], tones[int(dark)], f'{where}: the dial, the hands and the marks')
 
 
+
+# What a meter's tile writes: the number, its unit, the two together, the name, the icon, the range's ends and the span,
+# whether it is a percentage and has a day of history. Digits, a word the setpoint's digits lack, a long name, a minus.
+METER_DATA = [('21,5', '°C', '21,5 °C', 'Living room', 'thermometer', '16', '26', 0, 1, 10.0),
+              ('1184', 'ppm', '1184 ppm', 'Office CO2', 'gauge', '400', '1600', 0, 0, 1200.0),
+              ('64', '%', '64 %', 'Battery', 'gauge', '0', '100', 1, 1, 100.0),
+              ('Unavailable', '', 'Unavailable', 'Garage door sensor battery level', 'gauge', '0', '100', 0, 0, 100.0),
+              ('3 h 12 min', '', '3 h 12 min', 'Dishwasher', 'thermometer', '0', '7,5', 0, 1, 7.5),
+              ('-12,3', '°C', '-12,3 °C', 'Freezer', 'thermometer', '-20', '40', 0, 0, 60.0),
+              ('2350', 'W', '2350 W', 'Power', 'gauge', '0', '3000', 0, 1, 3000.0)]
+STYLES = ('ring', 'tape', 'bar')
+
+
+class Meter(unittest.TestCase):
+    """A sensor's meter (meter_card.h, docs/METER.md) in model/meter.ts meterPlan: the ring, the tape and the bar of cells
+    on rooms from a finger's breadth to the whole glass on every board's shape, in the board's faces (meterFaces). Both
+    sides are handed the same measure (a face's line and baseline from its size as Roboto has them, a text's width by its
+    bytes, the setpoint's digits only for digits, the big icon face only for one icon), so only the planning is compared:
+    every part's place and size, the ruler's steps, and every text with its face, room, colour and words."""
+
+    CPP = r"""#include "components/smart_display/meter_card.h"
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+using namespace meter_card;
+struct Look { int dpi; const char *look; int sizes[FACES]; };
+static const Look LOOKS[] = {
+@LOOKS@
+};
+struct D { const char *number, *unit, *words, *name, *icon, *low, *high; int percent, graph; float span; };
+static const D DATA[] = {
+@DATA@
+};
+static const int CASES[][5] = {
+@CASES@
+};
+static void rect(const char *tag, const Rect &r) { std::printf(" %s%d,%d,%d,%d", tag, r.x, r.y, r.w, r.h); }
+int main() {
+  for (const auto &c : CASES) {
+    const Look &l = LOOKS[c[0]];
+    const D &d = DATA[c[4]];
+    ui::configure(l.dpi, l.look);
+    Measure m;
+    for (int i = 0; i < FACES; ++i) {
+      m.line[i] = (int) std::lround(l.sizes[i] * 1.172);
+      m.base[i] = m.line[i] - (int) std::ceil(l.sizes[i] * 0.927734375);
+    }
+    m.width = [&](Face f, const std::string &s) { return (int) (s.size() * l.sizes[f] * 55 / 100); };
+    m.covers = [&](Face f, const std::string &s) {
+      if (f == ICON_BIG) return s == "gauge";
+      if (f != DIGITS) return true;
+      std::string rest = s;
+      for (size_t at; (at = rest.find("\xC2\xB0")) != std::string::npos;) rest.erase(at, 2);
+      for (char ch : rest) if (!std::strchr("-.,%0123456789", ch)) return false;
+      return true;
+    };
+    Data data;
+    data.number = d.number; data.unit = d.unit; data.words = d.words; data.name = d.name; data.icon = d.icon;
+    data.low = d.low; data.high = d.high; data.percent = d.percent; data.graph = d.graph;
+    Plan p;
+    plan(p, m, data, static_cast<Style>(c[1]), c[2], c[3], d.span);
+    std::printf("plan %d %d %d", p.ring, p.tape, p.bar);
+    if (p.ring) std::printf(" ring%d,%d,%d,%d,%d,%d", p.cx, p.cy, p.d, p.thick, p.disc, p.icon);
+    if (p.tape) { rect("ruler", p.ruler); std::printf(" steps%.9g,%.9g,%d,%d", p.major, p.minor, p.pointer, p.over); }
+    if (p.bar) { rect("cells", p.cells); std::printf(" up%d,%d,%d,%d", p.up, p.cell, p.gap, p.count); }
+    if (p.graph) { rect("line", p.line); std::printf(" stroke%d", p.stroke); }
+    std::printf(" cut%d\t", p.cut);
+    for (const auto &t : p.texts) std::printf("%d,%d,%d,%d,%d,%d,%s\x1e", t.x, t.y, t.w, t.face, t.role, t.align, t.s.c_str());
+    std::printf("\n");
+  }
+}
+"""
+
+    TS = """
+const enc = new TextEncoder();
+const out: string[] = [];
+const ROLES = ["ink", "muted"], ALIGNS = ["left", "centre", "right"];
+const rect = (tag: string, r: any) => ` ${tag}${r.x},${r.y},${r.w},${r.h}`;
+const sizes = DATA.shapes.map((s: any) => meterFaces(s));
+for (const c of DATA.cases) {
+  const shape = DATA.shapes[c[0]], d = DATA.data[c[4]], z = sizes[c[0]];
+  const line = z.map((size: number) => Math.round(size * 1.172));
+  const m = { line, base: z.map((size: number, i: number) => line[i] - Math.ceil(size * 0.927734375)),
+    width: (face: number, s: string) => Math.trunc(enc.encode(s).length * z[face] * 55 / 100),
+    covers: (face: number, s: string) => face === ICON_BIG ? s === "gauge" : face !== DIGITS || [...s].every((ch) => SETPOINT_GLYPHS.has(ch)) };
+  const data = { number: d[0], unit: d[1], words: d[2], name: d[3], icon: d[4], low: d[5], high: d[6], percent: !!d[7], graph: !!d[8] };
+  const p = meterPlan(m, data, DATA.styles[c[1]], c[2], c[3], Math.fround(d[9]), uiScale(shape).px);
+  let row = `${+p.ring} ${+p.tape} ${+p.bar}`;
+  if (p.ring) row += ` ring${p.cx},${p.cy},${p.d},${p.thick},${p.disc},${p.icon}`;
+  if (p.tape) row += rect("ruler", p.ruler) + ` steps${p.major.toPrecision(9)},${p.minor.toPrecision(9)},${p.pointer},${p.over}`;
+  if (p.bar) row += rect("cells", p.cells) + ` up${+p.up},${p.cell},${p.gap},${p.count}`;
+  if (p.graph) row += rect("line", p.line) + ` stroke${p.stroke}`;
+  row += ` cut${p.cut}\\t` + p.texts.map((t) => `${t.x},${t.y},${t.w},${t.face},${ROLES.indexOf(t.role)},${ALIGNS.indexOf(t.align)},${t.s}\\x1e`).join("");
+  out.push(row);
+}
+console.log(JSON.stringify({ out, sizes }));"""
+
+    @classmethod
+    def setUpClass(cls):
+        compiler(), node()
+        shapes = [shape for _, _, shape in SHAPES]
+        cls.cases = []
+        for index, (key, _, shape) in enumerate(SHAPES):
+            rooms = [(w, h) for w in range(24, min(shape['width'], 1300), 53) for h in range(20, min(shape['height'], 800), 41)]
+            for n, (w, h) in enumerate(rooms):
+                for style in range(len(STYLES)):
+                    cls.cases.append((index, style, w, h, (n + style) % len(METER_DATA), key))
+        with tempfile.TemporaryDirectory() as tmp:
+            imports = ('import { DIGITS, ICON_BIG, meterFaces, meterPlan } from "@MODEL@/meter";\n'
+                       'import { SETPOINT_GLYPHS, uiScale } from "@MODEL@/ui-scale";')
+            cls.ts = run_model(imports, cls.TS, {'shapes': shapes, 'styles': STYLES, 'data': METER_DATA,
+                                                 'cases': [list(c[:5]) for c in cls.cases]}, tmp)
+            looks = ',\n'.join('{%d, %s, {%s}}' % (shape.get('dpi') or 0, json.dumps(shape.get('look') or 'standard'), ', '.join(map(str, sizes)))
+                               for shape, sizes in zip(shapes, cls.ts['sizes']))
+            data = ',\n'.join('{%s, %d, %d, %sf}' % (', '.join(json.dumps(v, ensure_ascii=False) for v in d[:7]), d[7], d[8], repr(d[9]))
+                              for d in METER_DATA)
+            cases = ',\n'.join('{%d, %d, %d, %d, %d}' % c[:5] for c in cls.cases)
+            source = cls.CPP.replace('@LOOKS@', looks).replace('@DATA@', data).replace('@CASES@', cases)
+            cls.cpp = [line[5:] for line in build_and_run(source, tmp).split('\n') if line.startswith('plan ')]
+
+    @staticmethod
+    def parsed(row):
+        head, texts = row.split('\t')
+        parts = []
+        for part in head.split():
+            name = re.match(r'[a-z]*', part).group(0)
+            values = part[len(name):].split(',')
+            parts.append((name, tuple(round(float(v), 6) if name == 'steps' and i < 2 else int(v) for i, v in enumerate(values))))
+        return parts, [t for t in texts.split('\x1e') if t]
+
+    def test_the_editors_meter_is_meter_card_plan(self):
+        self.assertEqual((len(self.cpp), len(self.ts['out'])), (len(self.cases), len(self.cases)))
+        wrong = []
+        for case, fw, ts in zip(self.cases, self.cpp, self.ts['out']):
+            if self.parsed(fw) != self.parsed(ts):
+                wrong.append((case[5], STYLES[case[1]], f'{case[2]}x{case[3]}', METER_DATA[case[4]][0], ts, fw))
+        self.assertEqual(wrong[:3], [], f'meterPlan is not meter_card::plan in {len(wrong)} of {len(self.cases)} rooms')
+
+    def test_every_look_and_face_is_met(self):
+        # The sweep reaches what each look decides: the ring beside its words and stacked, with the graph and with the
+        # big icon; the tape short and stacked with its ends; the bar standing, short and stacked; and the setpoint's
+        # digits, words shortened to fit.
+        rows = [self.parsed(fw) for fw in self.cpp]
+        heads = [dict(parts) for parts, _ in rows]
+        faces = {int(t.split(',')[3]) for _, texts in rows for t in texts}
+        self.assertTrue(any(h.get('ring', (0,) * 6)[5] == 9 for h in heads), 'no ring took the big icon face')
+        self.assertTrue(any('line' in h for h in heads), 'no ring had the day beside it')
+        self.assertTrue(any(h.get('up', (0,))[0] == 1 for h in heads), 'no bar stood up')
+        self.assertTrue(any(h.get('cut', (0,))[0] > 0 for h in heads), 'no word was shortened')
+        self.assertTrue({0, 1, 2, 3, 4, 5} <= faces, f'the texts took only the faces {sorted(faces)}')
+        self.assertGreater(len(self.cases), 10000)
+
+
 if __name__ == '__main__':
     unittest.main()

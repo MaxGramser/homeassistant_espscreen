@@ -111,7 +111,7 @@ export const textWidth = (text: string, size: number) => Math.round([...text].re
     : /[iljtf!|:;']/.test(ch) ? 0.27 : /[mwMW@]/.test(ch) ? 0.85 : /[A-Z]/.test(ch) ? 0.64 : 0.53), 0) * size);
 
 // What the setpoint's digits carry (packages/core.yaml setpoint_digits); a word keeps the card's own faces.
-const SETPOINT_GLYPHS = new Set([..."-.,°%0123456789"]);
+export const SETPOINT_GLYPHS = new Set([..."-.,°%0123456789"]);
 
 export type WatchCard = {
   /** The icon and the name above the number; else the name small in the corner, the number under it and no icon. */
