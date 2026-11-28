@@ -43,6 +43,7 @@ SHADES = {
     'runtime_tiles.h': 'a favourite as a card on its picture',
     'tile_picture_lvgl.h': 'a picture under a tile\'s words',
     'saver_lvgl.h': 'the screensaver\'s words on the picture itself (they stand on a band)',
+    'weather_chart.h': 'the two tones of a weather icon, a grey cloud before a sun (each condition has its own glyph)',
 }
 # screen_motion::still() is for what draws again by itself (docs/GLASS_KINDS.md, "What moves"). Each asker and what
 # stands still there, so a new one is a decision someone made.

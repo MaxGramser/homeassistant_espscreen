@@ -2724,8 +2724,8 @@ class Run:
                   'sensor.hall': {'state': '21.5', 'attributes': {'unit_of_measurement': '°C', 'friendly_name': 'Hall'}}}
         forecast, hourly = send_layout.demo_forecast(now), send_layout.demo_hourly(now)
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
-        async def show(name, sizes):
-            tiles_in = [dict(entity='weather.home', name='Home', options={'display': 'forecast', **({'size': z} if z else {})}) for z in sizes]
+        async def show(name, sizes, display='forecast'):
+            tiles_in = [dict(entity='weather.home', name='Home', options={'display': display, **({'size': z} if z else {})}) for z in sizes]
             tiles_in.append(dict(entity='sensor.hall', name='Hall', options={}))
             spans = {'wide': (2, 1), 'tall': (1, 2), 'square': (2, 2), 'full': (grid.columns, grid.rows)}
             taken = set()
@@ -2761,6 +2761,11 @@ class Run:
         await show('weather-wide', ['wide'])
         await show('weather-square', ['square'])
         await show('weather-full', ['full'])
+        # The coming hours on the same sizes (a tile's Display, Hourly forecast): the curve with the rain and the time
+        # axis where the card has the room, a column per hour where it is too low for that.
+        await show('weather-hours-wide', ['wide'], 'hourly')
+        await show('weather-hours-square', ['square'], 'hourly')
+        await show('weather-hours-full', ['full'], 'hourly')
         spots = await self.slots()
         if 'weather.home' in spots:
             await self.hold(*spots['weather.home'])

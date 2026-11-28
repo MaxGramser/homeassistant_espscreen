@@ -225,8 +225,12 @@ inline const lv_font_t *mark_font(const Fonts &f, const lv_font_t *big) {
     if (m && line_h(m) * 100 <= line_h(big) * 42 && (!best || line_h(m) > line_h(best))) best = m;
   return best;
 }
-// Can every condition of a row be drawn two-tone in `big`? One style per row: else all of it single glyphs.
+// Can every condition of a row be drawn two-tone in `big`? One style per row: else all of it single glyphs. The two
+// tones are a grey cloud before a yellow sun or another cloud: a glass that shows no shade has nothing to tell the two
+// apart with (a grey prints as a raster, a black cloud hides its sun), so it draws each condition's own glyph
+// (docs/GLASS_KINDS.md, "What `shades()` is for").
 inline bool two_tone(const Fonts &f, const lv_font_t *big, const std::vector<std::string> &conditions) {
+  if (!theme::shades()) return false;
   if (mark_font(f, big)) return true;
   for (auto &c : conditions) if (falls(c)) return false;
   return true;
