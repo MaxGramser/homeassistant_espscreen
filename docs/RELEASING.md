@@ -336,8 +336,20 @@ build: the shared code is the same on every board. Raise `min_version` only in a
 One move waits for that release: `ota:` with `encryption:` and the api key in `core.installation_yaml()` in place of
 the OTA password. A board that needs a newer ESPHome states its own
 `min_version` in its board file; `tools/check.sh` then skips it on an older ESPHome instead of failing.
-Moving the app's ESPHome (the `FROM` of `screen_manager/Dockerfile`) means running `sh web/wasm/build.sh` with it in
-the same change: the preview's generator reads the code that ESPHome generates and builds with the LVGL it pins
+
+**The app stays on ESPHome 2026.11** (since 2026-11-28), for a year at least. The `FROM` of `screen_manager/Dockerfile`
+moves only when the maintainer asks for a step to another ESPHome, a patch release of 2026.11 included: never as part
+of other work, and no update bot moves it. A step reaches the whole product at once (the preview and the icon boxes
+below, and every build server, which has to install the new version beside its own: docs/BUILDS.md, "When it builds
+here instead"), so a fix that a newer ESPHome has is made here, or written down in docs/open-issues/. Staying does not
+hold back the ESPHome users build with: an ESPHome Device Builder moves every month, and a package cannot refuse a
+newer one. So a release keeps building with the Device Builder's newer ESPHome too ("The checks of a release"), and a
+troubleshooting report is read with the ESPHome its screen was compiled with, which the report states
+(docs/REPORTS.md).
+
+When a step is asked for, moving the app's ESPHome (the `FROM` of `screen_manager/Dockerfile`) means running
+`sh web/wasm/build.sh` with it in the same change: the preview's generator reads the code that ESPHome generates and
+builds with the LVGL it pins
 (web/wasm/README.md, "Building"). And `tools/generate_icons.py`, which writes the box that ESPHome builds around every
 icon for the editor (docs/ICONS.md, "An icon in its circle") and refuses another ESPHome than the app's.
 
