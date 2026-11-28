@@ -1,6 +1,7 @@
 """A board's own steps (docs/BOARD_STEPS.md): board_steps.py whole (the check of a board's steps, a step's state from
 what the screen says and what a person said, what is kept), the steps boards.yaml lists, the hello's `steps` as the app
-reads it, and the chips' firmware in the app (tools/build_chips.py --check, docs/SECOND_CHIP.md)."""
+reads it, the editor's table of kinds beside the app's, the chips' firmware in the app (tools/build_chips.py --check,
+docs/SECOND_CHIP.md) and the numbers of the chips' frame types wherever they are written."""
 import importlib.util
 import json
 import sys
@@ -42,6 +43,41 @@ def ts_table(path, name):
             depth -= 1
     keys = re.findall(r'(?:^|,)\s*(?:"([^"]+)"|\'([^\']+)\'|([A-Za-z_$][\w$]*))\s*:', ''.join(top))
     return [a or b or c for a, b, c in keys]
+
+
+def frame_types(header):
+    """The frame types of chip_protocol.h, {name: number}, from its `enum Type`."""
+    import re
+    body = re.search(r'\benum\s+Type\b[^{]*\{(.*?)\}', re.sub(r'//[^\n]*', '', header), re.S).group(1)
+    return {name: int(number, 0) for name, number in re.findall(r'\b([A-Z_]+)\s*=\s*(0x[0-9A-Fa-f]+|\d+)', body)}
+
+
+def tool_types(source, types):
+    """The numbers a Python file gives frame types, {name: number}: every assignment at its top that names one of
+    `types` (`HELLO, BEGIN = 0x01, 0x10` or `HELLO = 0x01`), with each name it assigns there."""
+    import ast
+    found = {}
+    for node in ast.parse(source).body:
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+            continue
+        target, value = node.targets[0], node.value
+        names = [target] if isinstance(target, ast.Name) else list(getattr(target, 'elts', []))
+        values = [value] if isinstance(target, ast.Name) else list(getattr(value, 'elts', []))
+        if any(isinstance(n, ast.Name) and n.id in types for n in names) and len(names) == len(values):
+            found.update({n.id: ast.literal_eval(v) for n, v in zip(names, values) if isinstance(n, ast.Name)})
+    return found
+
+
+def model_types(source, types):
+    """The numbers a TypeScript file gives frame types, {name: number}: every `NAME = 0x..` of a `const` statement that
+    names one of `types`."""
+    import re
+    found = {}
+    for statement in re.findall(r'\bconst\s+([^;]*);', re.sub(r'//[^\n]*', '', source)):
+        pairs = re.findall(r'\b([A-Za-z_]\w*)\s*=\s*(0x[0-9A-Fa-f]+|\d+)\b', statement)
+        if any(name in types for name, _ in pairs):
+            found.update({name: int(number, 0) for name, number in pairs})
+    return found
 
 
 class TheCheck(unittest.TestCase):
@@ -172,14 +208,32 @@ class TheCatalog(unittest.TestCase):
             self.assertEqual(board_steps.chip(about['name'])['version'], (folder / 'version.txt').read_text().strip())
 
     def test_the_page_and_the_tool_speak_the_chips_words(self):
-        header = (ROOT / 'components/chip_link/chip_protocol.h').read_text()
-        model = (ROOT / 'web/src/model/board-steps.ts').read_text()
-        tool = (ROOT / 'tools/chip.py').read_text()
-        for name, value in (('HELLO', '0x01'), ('TRY', '0x14'), ('HELLO_BACK', '0x81')):
-            self.assertRegex(header, rf'\b{name} = {value},')
-            self.assertRegex(model, rf'\b{name} = {value}\b')
-        self.assertIn('HELLO, BEGIN, AUDIO, END, VOLUME, TRY, HELLO_BACK, STATUS = 0x01, 0x10, 0x11, 0x12, 0x13, 0x14, 0x81, 0x90', tool)
+        # Every frame type is one number, written in chip_protocol.h (which both chips build) and again where Python
+        # and the browser speak to a chip over its USB port: each name they give a type has the header's number, and
+        # docs/SECOND_CHIP.md names every type the header has.
+        types = frame_types((ROOT / 'components/chip_link/chip_protocol.h').read_text())
+        self.assertLessEqual({'HELLO', 'BEGIN', 'AUDIO', 'END', 'VOLUME', 'TRY', 'HELLO_BACK', 'STATUS'}, set(types))
+        tool = tool_types((ROOT / 'tools/chip.py').read_text(), types)
+        model = model_types((ROOT / 'web/src/model/board-steps.ts').read_text(), types)
+        self.assertGreaterEqual(set(tool), {'HELLO', 'BEGIN', 'AUDIO', 'END', 'VOLUME', 'TRY', 'HELLO_BACK', 'STATUS'},
+                                'tools/chip.py speaks every frame a chip and a screen send each other')
+        self.assertGreaterEqual(set(model), {'HELLO', 'TRY', 'HELLO_BACK'}, 'the editor asks a chip who it is and plays its notes')
+        for where, said in (('tools/chip.py', tool), ('web/src/model/board-steps.ts', model)):
+            for name, number in said.items():
+                self.assertEqual(number, types.get(name), f'{where} gives the frame type {name} {number:#04x}: '
+                                                          'components/chip_link/chip_protocol.h is where it is written')
+        doc = (ROOT / 'docs/SECOND_CHIP.md').read_text()
+        self.assertEqual([name for name in types if f'`{name}`' not in doc], [],
+                         'docs/SECOND_CHIP.md names every frame type of chip_protocol.h, in its table "The line"')
 
+    def test_the_readers_of_the_numbers(self):
+        self.assertEqual(frame_types('enum Type : uint8_t {\n  HELLO = 0x01,  // who\n  // To the chip.\n  END = 0x12,\n};\n'
+                                     'enum State : uint8_t { STATE_IDLE = 0 };'), {'HELLO': 0x01, 'END': 0x12})
+        known = {'HELLO': 0x01, 'END': 0x12, 'STATUS': 0x90}
+        self.assertEqual(tool_types('CHIP_IDS = {(1, 2)}\nHELLO, END = 0x01, 0x13\nSTATUS = 0x90\nOTHER = 3\n', known),
+                         {'HELLO': 0x01, 'END': 0x13, 'STATUS': 0x90})
+        self.assertEqual(model_types('export const HELLO = 0x01, END = 0x12;\nconst size = 0xff;\n', known),
+                         {'HELLO': 0x01, 'END': 0x12})
 
 if __name__ == '__main__':
     unittest.main()
