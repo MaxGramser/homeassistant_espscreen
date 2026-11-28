@@ -62,12 +62,7 @@ ELSEWHERE = {
     'esp32_p4_re_terminal_d1001.h': IDF,
     'm5stack_tab5.h': IDF,
     'backlight_fade.h': 'history: the LEDC fader of firmware 0.2.13 to 0.2.56 (docs/GUITION.md)',
-    'camera_modes.h': "named in the Screen camera plugin's part of the picture design; no file of this repository",
-    # docs/PICTURE_ARCHITECTURE.md and docs/PLATFORM_PLAN.md tell a design and its steps: these are the names the
-    # design had for what was there before it, or for what a step was to make.
-    'live_feed.py': "history: the app's module before it became camera_source.py, live_pictures.py and live_stream.py",
-    'tests/test_live_feed.py': 'history: its tests, which went with the three modules',
-    'budgets.h': "the picture design's name for the one place of the limits, not built under that name",
+    # docs/PLATFORM_PLAN.md tells a design and its steps: the names it had for what a step was to make.
     'test_boards.py': "the platform plan's name for a test a step may add",
 }
 # A name with a line or a member after it: path:12, file.h::name, file.md#part.
