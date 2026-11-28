@@ -153,6 +153,14 @@ def wide_slots(board):
     return any(path.name == 'flash-4mb.yaml' for path in chain(BOARDS[board]))
 
 
+def look(board):
+    """The look a board includes, `standard` or `compact` (packages/looks/, exactly one per board)."""
+    looks = [path.stem for path in chain(BOARDS[board]) if path.parent.name == 'looks']
+    if len(looks) != 1:
+        raise ValueError(f'{board} includes {len(looks)} looks: {looks}')
+    return looks[0]
+
+
 def battery(board):
     """Whether a screen of this board has a battery the top bar can show (firmware 0.41.0, docs/BATTERY.md): one of its
     files has a sensor in Home Assistant's `battery` device class, which the firmware finds itself

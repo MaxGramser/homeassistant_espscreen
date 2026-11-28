@@ -207,9 +207,8 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
   a board that calls its bus otherwise.
 
 - `screen_manager/app/claude_skill.py` `DESCRIPTION` names the boards from the catalog, and must stay at 200
-  characters or fewer (`tests/test_show_page.py`). A new manufacturer's name can push it over, and the tests that
-  quote its board list (`tests/test_show_page.py`, `tests/test_claude_skill.py`, `tests/test_alerts_reference.py`)
-  then need the new name.
+  characters or fewer (`tests/test_show_page.py`). A new manufacturer's name can push it over, and
+  `tests/test_show_page.py`, which quotes that list, then needs the new name.
 - The firmware preview builds one renderer per density and look in `boards.json` (`web/wasm/preview_profiles.py`), from
   the first checkout entry of each pair. A board that brings a new pair, or sorts first for an existing one, changes
   the preview: `web/wasm/generate_renderer_manifest.py --check` fails until it is rebuilt (`sh web/wasm/build.sh`, or
