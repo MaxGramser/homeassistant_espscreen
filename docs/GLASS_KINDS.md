@@ -128,9 +128,18 @@ cannot come into a lit build by that door (a lit board's host build failed on ex
 
 `screen_motion::still()` is the one question for anything that draws again by itself: a seconds hand, a spinner, a
 text that rolls, a bar that runs. `screen_motion::start()` starts an animation the way this glass does it, which on
-a still glass is its end, at once. LVGL's own widgets take their still form from one pass
+a still glass is its end, at once; nothing else calls `lv_anim_start` but the hold that opens Settings, which keeps
+time for a finger and is no motion. LVGL's own widgets take their still form from one pass
 (`still_glass_lvgl.h`): a slider is a level in steps, a part at part strength is whole. docs/PAPER.md, "A still
 glass" and "A level", has the rules.
+
+A few controls ask `still()` for a form rather than to stop something. Their lit form works by moving: a finger drags
+a light's colour through a gradient and watches the light follow. Where a change is a print that cannot follow a
+finger, they take another form: named keys for a colour and a white shade in place of the two sliders
+(`light_controls.h`), and so no icon on the foot of a level, where its minus key stands (`light_card_lvgl.h`). Such
+an asker follows from the glass being still, not from its inks, and it changes what the control is, never a colour:
+a colour is a part. `tests/test_glass_kinds.py` names every asker of `still()`, in `MOVES` with what stands still or
+in `FORMS` with the form it takes, and every caller of `lv_anim_start` in `ANIMATES`.
 
 ## What the screen tells its glass
 
@@ -199,5 +208,7 @@ A panel with coloured inks, or one that keeps its picture and is fast, joins in 
 - A new consequence of the kind of glass: `glass_kind.h`, `tests/test_glass_kind.cpp`, `tests/test_glass_lit.cpp`,
   `CONSEQUENCES` in `tests/test_glass_kinds.py`, the table above.
 - A new asker of `shades()`: `SHADES` in `tests/test_glass_kinds.py`, with what it leaves out.
+- A new asker of `screen_motion::still()`: `MOVES` (what stands still) or `FORMS` (the form it takes) in
+  `tests/test_glass_kinds.py`. An animation that keeps time and is no motion: `ANIMATES` there, with why.
 - A new moment: `glass_moment` in `glass_kind.h` (both halves), `components/paper_glass/paper.h`.
 - A card that paints text itself: through `draw_text::label`, so the audit sees it.
