@@ -26,8 +26,9 @@
 
 namespace tessera {
 
-// Major.minor (plugin_manifest.PLUGIN_API in the add-on and PLUGIN_API in __init__.py are the same; a test keeps them
-// equal, and docs/PLUGINS.md names the same number). A plugin's manifest names the API it was written for
+// Major.minor, written here once for the firmware: __init__.py reads it from this line. The add-on's
+// plugin_manifest.PLUGIN_API, docs/PLUGINS.md and the host probe's manifest name the same number, and a test keeps them
+// equal (docs/PLUGINS.md, "The API's number"). A plugin's manifest names the API it was written for
 // (`api: "0.2"`); its component checks it when it is built, so a core that is too old says so in one sentence instead
 // of a compiler error. A plugin builds on every core with the same major and at least its minor.
 // From 1.0 on that is a promise: a minor only adds, and only a break raises the major. Major 0 is the time before

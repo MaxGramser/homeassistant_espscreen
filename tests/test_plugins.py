@@ -63,6 +63,24 @@ def python_value(path, name):
     return None
 
 
+def component_plugin_api(header=None):
+    """(whether components/smart_display/__init__.py reads its PLUGIN_API, and the API it offers), worked out as the
+    component works it out when a firmware is built: its PLUGIN_API is a call of its own reader of plugin_api.h, run
+    here by itself, since the rest of that file needs ESPHome. A number written there by hand is (False, that number)."""
+    import ast
+    import os
+    path = FIRMWARE / '__init__.py'
+    tree = ast.parse(path.read_text())
+    value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                 and any(isinstance(t, ast.Name) and t.id == 'PLUGIN_API' for t in node.targets))
+    if not (isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and not value.args):
+        return False, ast.literal_eval(value)
+    reader = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == value.func.id)
+    scope = {'os': os, '__file__': str(path)}
+    exec(compile(ast.Module([reader], []), str(path), 'exec'), scope)
+    return True, scope[reader.name](header)
+
+
 def refused(question, manifest, tile, of_entity=None):
     """Why a plugin place's question is not answered with pictures (plugin_pictures.refused_source for each of its
     sources, the first that may not be), or None."""
@@ -253,16 +271,22 @@ class Manifest(unittest.TestCase):
                          'INSTRUMENT) and its line in plugin_host.cpp\'s CARD_SWATCHES, and raises the API\'s minor')
 
     def test_one_plugin_api_everywhere(self):
-        """One plugin API version: plugin_api.h, the component's __init__.py, the add-on's manifest check, the docs and
-        the host probe, which is written for the newest API and uses its newest moments."""
+        """One plugin API version, written in four places: plugin_api.h, the add-on's manifest check (which the plugins
+        repository's check runs by itself, so it cannot read the header), the docs and the host probe, which is written
+        for the newest API and uses its newest moments. The component's __init__.py reads it from plugin_api.h."""
         api = (cpp_number('plugin_api.h', 'PLUGIN_API_MAJOR'), cpp_number('plugin_api.h', 'PLUGIN_API_MINOR'))
         self.assertNotIn(None, api, 'plugin_api.h states PLUGIN_API_MAJOR and PLUGIN_API_MINOR')
         version = f'{api[0]}.{api[1]}'
         raise_all = (f'plugin_api.h says {version}: a new API raises PLUGIN_API_MINOR there, PLUGIN_API in '
-                     'components/smart_display/__init__.py and screen_manager/app/plugin_manifest.py, "the plugin API '
-                     'is X.Y now" in docs/PLUGINS.md and the host probe\'s `api`, together')
+                     'screen_manager/app/plugin_manifest.py, "the plugin API is X.Y now" in docs/PLUGINS.md and the host '
+                     'probe\'s `api`, together')
         component = FIRMWARE / '__init__.py'
-        self.assertEqual(python_value(component, 'PLUGIN_API'), api, raise_all)
+        read, offered = component_plugin_api()
+        self.assertTrue(read, 'components/smart_display/__init__.py reads PLUGIN_API from plugin_api.h (plugin_api()), '
+                              'never a number of its own')
+        self.assertEqual(offered, api, 'what components/smart_display/__init__.py reads is plugin_api.h\'s number')
+        self.assertEqual(component_plugin_api('constexpr uint8_t PLUGIN_API_MAJOR = 1, PLUGIN_API_MINOR = 2;  '
+                                              '// PLUGIN_API_MINOR = 9')[1], (1, 2), 'a comment is no number')
         self.assertEqual(pm.PLUGIN_API, api, raise_all)
         self.assertEqual(python_value(component, 'PLUGIN_API_BREAKS'), pm.PLUGIN_API_BREAKS,
                          'PLUGIN_API_BREAKS is the same in components/smart_display/__init__.py (which refuses a plugin '

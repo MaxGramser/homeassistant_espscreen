@@ -16,8 +16,10 @@ second forms away). `PLUGIN_API_BREAKS` (`plugin_manifest.py` and `__init__.py`,
 after which an older plugin would still build but work wrongly (0.4, where `Plugin::on_tick` changed its meaning and the
 old one became `on_interval`): a plugin written before it does not fit a core after it, and its build says so in one
 sentence (`api_fits`; the plugins repository's check uses the same rule). A minor that only adds is not listed, so a
-0.10 plugin builds on 0.11. A test keeps the number equal in `plugin_api.h`, `__init__.py`,
-`plugin_manifest.py`, this page and the host probe's manifest.
+0.10 plugin builds on 0.11. The number is written in four places, and a test keeps them equal: `plugin_api.h`
+(`PLUGIN_API_MAJOR`, `PLUGIN_API_MINOR`), `plugin_manifest.py` (`PLUGIN_API`, which stands alone because the plugins
+repository's check runs that file), "the plugin API is X.Y now" on this page, and the host probe's manifest. The
+component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the firmware is built.
 
 ## The pieces
 
@@ -27,7 +29,7 @@ sentence (`api_fits`; the plugins repository's check uses the same rule). A mino
 | Firmware | `components/smart_display/roomy.h` | Memory that takes PSRAM first: `roomy::Text`, `roomy::List`, the allocator behind `tessera::Text`, `tessera::List` and the plugin host's documents (below, "Rules a change keeps"). |
 | Firmware | `components/smart_display/plugin_host.h`, `plugin_host.cpp` | The core's side: the register, a plugin tile in a card, its places for pictures, the moments, the hello. |
 | Add-on | `screen_manager/app/plugin_pictures.py` | What a plugin's places may show (0.10 a tile, 0.13 a card, 0.14 a screensaver): the manifest's rules for its addresses and the fetching of them, kept by address. The question, the painting and the link are the one picture system's (docs/PICTURES.md). |
-| Firmware | `components/smart_display/__init__.py` | `register_plugin()`, which a plugin's `__init__.py` calls: id, version, tile memory and screen texts from its manifest. `PLUGIN_API`. |
+| Firmware | `components/smart_display/__init__.py` | `register_plugin()`, which a plugin's `__init__.py` calls: id, version, tile memory and screen texts from its manifest. `PLUGIN_API`, read from `plugin_api.h`. |
 | Add-on | `screen_manager/app/plugin_manifest.py` | Reads and checks a manifest. Standalone: the plugins repository's `tools/check.py` runs this file. `PLUGIN_API`. |
 | Add-on | `screen_manager/app/plugin_fetch.py` | The building block `fetch`: fill in, ask, map, cache (at most `MAX_QUESTIONS` questions, the one asked longest ago makes way, never one a tile follows), back off (a failure per question; a service that answers 429 or 503 is left alone as a whole host for as long as its Retry-After says, `ServiceBusy`). |
 | Add-on | `screen_manager/app/plugin_store.py` | `/data/plugins.json` (per screen) and `/data/plugin_secrets.json` (0600). |
@@ -172,7 +174,8 @@ saved there. Every value kept before 0.12 is still valid.
 ## Rules a change keeps
 
 - **The core never names a plugin.** A hook a plugin needs goes into `plugin_api.h` for every plugin, and raises
-  `PLUGIN_API_MINOR` (`plugin_api.h`, `__init__.py`, `plugin_manifest.py`: a test keeps them equal).
+  `PLUGIN_API_MINOR` there and `PLUGIN_API` in `plugin_manifest.py`, with this page and the host probe ("The API's
+  number" above; a test keeps them equal).
 - **No plugin code in the add-on or the editor.** They read the manifest and run their own building blocks.
 - **A plugin tile is never an error.** Unknown plugins, missing manifests, failed fetches: a placeholder or a `wait`.
 - **Secrets stay in `plugin_secrets.json`**: never in a payload to the editor, a message to a screen, a YAML file or a
