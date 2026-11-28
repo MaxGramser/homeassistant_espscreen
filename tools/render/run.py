@@ -621,8 +621,13 @@ class Run:
         await self.finger(up)
         await self.until(lambda l: 'edge swipe up: dock' in l, 6, 'swipe up never opened the dock again', start)
         await asyncio.sleep(0.8)
-        # From low in the Dock (a single row of pages still reaches above 0.78 of the glass) to the bottom edge.
-        grip = [(width // 2, int(height * 0.78) + int(height * 0.215 * i / 20)) for i in range(21)]
+        # From the middle of the Dock to the bottom edge: half the drawer, where a slow drag has to cover a quarter of it
+        # to close it (module_dock.h). The drawer says its height as it opens; on a 3.5-inch glass lying down it is
+        # 274 of 320 px, and a drag over a fixed fifth of the glass fell half a pixel short of that quarter.
+        tall = next((int(m[1]) for l in reversed(self.lines[start:]) if (m := re.search(r'dock: let go at \d+ of (\d+) px', l))),
+                    int(height * 0.43))
+        foot = int(height * 0.995)
+        grip = [(width // 2, foot - tall // 2 + tall // 2 * i // 20) for i in range(21)]
         start = len(self.lines)
         await self.finger(grip, step=0.02)  # a hand's pace: some 0.4 s, which every board's touch read follows
         await self.until(lambda l: 'dock: dragged away' in l, 6, 'a drag down never closed the drawer', start)
@@ -4678,7 +4683,9 @@ class Run:
             sent = await call_for('automation.trigger', since)
             sent_only(sent, 'automation.away')
             answer(sent)
-            if [c for c in calls[since:] if c.service != 'automation.trigger']:
+            # The Run key runs and switches nothing. Beside the action stands the screen's own line in the logbook, which
+            # goes with every action of a finger (action_log.h).
+            if [c for c in calls[since:] if c.service not in ('automation.trigger', 'logbook.log')]:
                 faults.append(f'the Run key also sent {[c.service for c in calls[since:]]}')
         since = len(calls)
         x1, y1, x2, y2 = wide['automation.doorbell']['box']
