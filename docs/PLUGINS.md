@@ -288,8 +288,10 @@ beside it, read again a few times after a press, so a test can say how it went. 
 ## Touch feedback
 
 A click or a buzz that answers a finger comes at the moment the finger does something, not with the action that follows.
-`touch_feedback.h` says those moments and nothing else; a plugin listens (`on_press`, `on_step(Step)`, plugin API 0.11)
-and makes the sound or the buzz. The core never plays anything itself.
+`touch_feedback.h` says those moments and nothing else; whoever makes the sound or the buzz listens. A plugin listens
+through `on_press` and `on_step(Step)` (plugin API 0.11). A board with a buzzer on a pin of its own listens itself:
+`features/buzzer.yaml` (the reTerminal Sticky's) ticks on every press while its switch Tap sound is on, with no plugin,
+because a glass of e-paper shows a tap a part of a second later. The core's shared code plays nothing itself.
 
 | Moment | When | Said by |
 |---|---|---|
@@ -306,8 +308,10 @@ So a new control needs at most one line, by what it is:
 - **A key that repeats while held** (`climate_hold`, the -/+ of a tile's control panel): call
   `touch_feedback::step(direction)` where it actually steps, not on every repeat LVGL sends.
 
-`touch_feedback.h` is free of LVGL (`tests/test_touch_feedback.cpp`); `touch_feedback_lvgl.h` is included by
-`plugin_host.cpp` alone and starts listening when the first plugin starts, so a screen without plugins has none of it.
+`touch_feedback.h` is free of LVGL (`tests/test_touch_feedback.cpp`). `touch_feedback_lvgl.h` is included by
+`plugin_host.cpp`, which starts listening when the first plugin starts, and by `features/buzzer.yaml`, which starts it
+at boot (`touch_feedback::lvgl::listen()` in its `BOOT_AUDIO`, and its tick in `touch_feedback::pressed()`);
+`listen()` starts once, whoever asks first. A screen with neither a plugin nor a buzzer has none of it.
 `on_touch` (0.3, the tap as the finger let go) is gone since 0.24: `on_press` is the one moment for a click.
 
 ## Waking the screen (0.16)
