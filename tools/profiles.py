@@ -105,6 +105,18 @@ def flash_mb(board):
     return found
 
 
+def esphome_floor(board, tree=ROOT):
+    """The oldest ESPHome a board builds with, as "2026.11.0": the newest `esphome: min_version` that its files (the
+    board file and everything it includes) and the core state. One rule for every reader: New screen leaves out a board
+    the app's ESPHome is too old for (boards.json `esphome`, firmware.offered), and tools/check.sh and the host render
+    skip its build on an older ESPHome. `tree` is another checkout of the same boards (tools/render/run.py --tree)."""
+    tree = Path(tree)
+    paths = [*chain(tree / 'packages/boards' / CATALOG[board]['file']), tree / 'packages/core.yaml']
+    found = [tuple(map(int, match.groups())) for path in paths if path.exists()
+             for match in re.finditer(r'(?m)^  min_version: (\d+)\.(\d+)\.(\d+)', path.read_text())]
+    return '.'.join(map(str, max(found))) if found else ''
+
+
 def hotspot(board):
     """Whether a screen of this board gets the Wi-Fi fallback hotspot and its captive portal (app 0.4.5+). On 4 MB of
     flash both update slots are 1.94 MB (1.75 MB before the wide table), and the hotspot takes some 90 KB of one; a

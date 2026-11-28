@@ -112,14 +112,12 @@ def variant(key):
 
 
 def esphome_floor(tree, file):
-    """The ESPHome a board of `tree` asks for, as (year, month, patch): the `min_version` of its board file when it has
-    one, else the core's (tools/check.sh board_needs reads the same two). The host copy of the board file keeps that
+    """The ESPHome the board of a board file in `tree` asks for, as (year, month, patch): profiles.esphome_floor, the
+    rule New screen and tools/check.sh (board_needs) read too. The host copy of the board file keeps its `min_version`
     line, so ESPHome refuses the host build on an older one as it would the firmware's."""
-    for path in (Path(tree) / 'packages' / 'boards' / file, Path(tree) / 'packages' / 'core.yaml'):
-        found = re.search(r'(?m)^  min_version: (\d+)\.(\d+)\.(\d+)', path.read_text())
-        if found:
-            return tuple(map(int, found.groups()))
-    return (0, 0, 0)
+    board = next(key for key, entry in profiles.CATALOG.items() if entry['file'] == file)
+    floor = profiles.esphome_floor(board, tree)
+    return tuple(map(int, floor.split('.'))) if floor else (0, 0, 0)
 
 
 # ---- a little YAML surgery on text, so comments and ESPHome tags (!extend, !remove, !lambda) stay as they are

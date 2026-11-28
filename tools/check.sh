@@ -343,15 +343,11 @@ for name in profiles.PROFILES:
 choosing=0
 if ((${#only[@]})); then choosing=1; fi
 
-# A board's own ESPHome floor: its board file's `min_version` when it has one, else the core's. A board that asks
-# for more than the ESPHome running here is skipped instead of failed, which is what CI's min_version build needs
-# (docs/ADDING_A_BOARD.md; the 10.1-inch Guition asks for 2026.8.0 while the packages promise 2026.6.2).
+# A board's own ESPHome floor (profiles.esphome_floor, the rule New screen and the host render read too): the newest
+# `min_version` of its files and the core's. A board that asks for more than the ESPHome running here is skipped
+# instead of failed, which is what CI's min_version build needs (docs/ADDING_A_BOARD.md, "A board's own ESPHome").
 board_needs() {  # board_needs <board> -> its min_version
-  cd "$ROOT" && "$PYTHON" -c 'import re, sys; sys.path.insert(0, "tools"); import profiles
-board = sys.argv[1]
-text = profiles.BOARDS[board].read_text()
-found = re.search(r"(?m)^  min_version: (\S+)", text) or re.search(r"(?m)^  min_version: (\S+)", profiles.CORE.read_text())
-print(found.group(1))' "$1"
+  cd "$ROOT" && "$PYTHON" -c 'import sys; sys.path.insert(0, "tools"); import profiles; print(profiles.esphome_floor(sys.argv[1]))' "$1"
 }
 
 older_version() {  # older_version A B -> true when A is older than B
