@@ -16,10 +16,10 @@ numbers.
 |---|---|---|
 | `packages/core.yaml` | Everything every screen shares: the LVGL tree (tiles, cards, overlays, the touch test page), the scripts, the API actions, the entities, the fonts, the globals, the Rotation select. It names no board and no hardware, and gives a default for every value a board may change. | The entry files |
 | `packages/looks/` | How big everything is: `standard.yaml` (drawn on the 4-inch Guition at 170 dpi) and `compact.yaml` (drawn on the CYD at 143 dpi). Every size is written at the look's own density and scaled to the board's `DISPLAY_DPI`, so a tile, a letter and a key keep their size in millimetres. | Every board, exactly one |
-| `packages/features/` | What a board can do, once for every board that can: `capacitive-touch.yaml` or `resistive-touch.yaml` (how its touch panel is read), `backlight.yaml` (a backlight the firmware dims) and `backlight-always-on.yaml` (one that must never go dark), `camera.yaml` (camera images, needs PSRAM), `self-test.yaml` (the UI self test with its geometry check), `snapshot.yaml` (a picture of the screen over the log), `rgb-led.yaml` (the RGB LED on the back of a board that has one, on the outputs its board file names), `standby-key.yaml` (the board's own key or its BOOT key as the standby key, on the pin its board file names), `wake-when-moved.yaml` (a motion sensor on the board, named `board_motion`, wakes the screen when the board is picked up). | Board files |
+| `packages/features/` | What a board can do, once for every board that can, one file per ability, each opening with what it does and what a board states for it: how its touch panel is read (`capacitive-touch.yaml`, `resistive-touch.yaml`), its light (`backlight.yaml`, `backlight-always-on.yaml`) or its glass of e-paper (`paper.yaml`), its sound (`audio*.yaml`, `chip-speaker.yaml`, `buzzer.yaml`), its battery (`battery-*.yaml`), its keys and sensors (`standby-key.yaml`, `page-keys.yaml`, `wake-when-moved.yaml`, `rgb-led.yaml`), and what needs memory (`camera.yaml`, `snapshot.yaml`). docs/ADDING_A_BOARD.md, step 3, says which a board includes. | Board files |
 | `packages/hardware/` | Hardware that several boards share: `esp-idf.yaml` (how every firmware is built), `esp32s3-rgb.yaml` (an ESP32-S3 with octal PSRAM driving an RGB panel), `waveshare-ch422g.yaml` (the Waveshare boards whose panel, touch and backlight hang on a CH422G expander), `guition-esp32p4.yaml` (the Guition ESP32-P4 boards with an ESP32-C6 for Wi-Fi) and the Guition boards on it, `guition-jc1060p470.yaml` and `guition-jc8012p4a1.yaml`, `m5stack-tab5.yaml` (the Tab5's different ESP32-C6 pins and I/O expander), and `cyd-2432s028.yaml` (the CYD apart from its display controller). | Board files, and each other |
 | `packages/hardware/parts/` | One part: a codec, a sensor or an amplifier (`es7210.yaml`, `es8311.yaml`, `es8388.yaml`, `amplifier.yaml`), the chip's own facts as defaults and the components it turns into, bound to the ids the features build on (`ts_microphone`, `ts_speaker_out`, `ts_audio_dac`). A part that runs a bus knows its transport (`es7210/aec.yaml`, `es7210/i2s.yaml`). See "Parts" below. | Board files and the hardware files that declare a family's wiring (`wavesharep4-audio.yaml`) |
-| `packages/boards/` | One board: its word (`BOARD_ID`), its glass (`PANEL_W`, `PANEL_H`, `DISPLAY_DPI`, `ROTATION_LANDSCAPE`), its grid, its draw buffer, the packages it includes, and its own hardware sections. `TOUCH_CONTROLLER` may name the physical chip when the ESPHome platform uses another chip's protocol driver. | The entry files |
+| `packages/boards/` | One board: its word (`BOARD_ID`), its glass (`PANEL_W`, `PANEL_H`, `DISPLAY_DPI`, and `ROTATION_LANDSCAPE` when it is not the core's 0), its grid, its draw buffer, the packages it includes, and its own hardware sections. `TOUCH_CONTROLLER` may name the physical chip when the ESPHome platform uses another chip's protocol driver. | The entry files |
 | `packages/<board>.yaml` | The entry a screen installed from Tessera builds from over GitHub. Tessera Screen Manager writes every screen's YAML with `files: [packages/<board>.yaml]`, so these names never change. | A screen's own YAML |
 | `checkout/<board>.yaml` | The same entry for a build from a clone of this repository (checkout/README.md), with the secrets from `checkout/secrets.yaml` and the components of the checkout. | You |
 
@@ -125,9 +125,11 @@ includes (`hardware/wavesharep4-audio.yaml` for four Waveshare P4 boards). A par
 of the core (`BOOT_SPEAKER_PART`, `BOOT_MICROPHONE_PART`), so `BOOT_BOARD_SETTINGS` stays the board's.
 
 `tests/test_board_declarations.py` holds the rule: a board file has `packages:` and `substitutions:` only, and a list
-says which board files still hold which other keys; the list only shrinks. The audio of the Tab5 and the Waveshare P4
-boards moved first; the camera's sensor was already declared (`CAMERA_I2C`, `CAMERA_XCLK_PIN`); the panels and touch
-move last.
+says which board files still hold which other keys. A board that moves a block to a part leaves the list for that key,
+and no board takes on a key it did not hold. The audio is declared as parts (the Tab5, the Waveshare P4 boards and the
+reTerminal D1001), and so is the camera's sensor (`CAMERA_I2C`, `CAMERA_XCLK_PIN`). The panels, the touch and the chips
+have no parts yet and move last, so a new board still holds them: `tools/new_board.py` copies them from the board it
+starts from and lists the new board under each of those keys.
 
 ## Sizes: the look works them out
 
