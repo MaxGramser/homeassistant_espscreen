@@ -63,10 +63,16 @@ on a lit glass they are the colours they always were.
 nothing. A real change runs `theme::paints`, refills the firmware's own paints, tells LVGL once, and calls
 `theme::redraw`, set in `on_boot`, which draws again what code painted by state:
 
-- `runtime_tiles::restyle()`: every tile's palette, the top bar's icons, and an open card, in place;
-- `runtime_tiles::colour_restyle()` (the colour card, drawn again), `settings_screen::restyle()`;
-- an alert that is up (`theme::surface(id(alert_card_color))`), and the climate card and its mode
-  picker when they are open.
+- `runtime_tiles::restyle()`: every card's palette, the page bar's dots, the top bar's icons, the sections, an open
+  card (drawn again in place) and the media library;
+- `runtime_tiles::colour_restyle()`: the colour card, drawn again in place;
+- `effects_page::restyle()` and `group_page::restyle()`: a light's effects page and a group's page of lamps or
+  covers, drawn again in place with their picker or panel closed;
+- `settings_screen::restyle()`: the settings page;
+- an alert that is up, in the colour the alert named (`theme::surface(alert_life::the().color())`).
+
+The editor's preview binds the same list in the same order (`web/wasm/firmware_preview.cpp`), and
+`tests/test_theme.py` holds that the two agree.
 
 Everything happens in the same pass, so no frame shows half of each look. At boot `set_dark()`
 runs before the first frame.
