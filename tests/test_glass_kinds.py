@@ -29,9 +29,10 @@ LAYER = {'glass_kind.h', 'theme.h', 'theme_parts.h', 'theme_lit.h', 'theme_ink.h
 # Asking outright which glass this is, in any spelling.
 ASKS_THE_GLASS = re.compile(r'\b(?:theme::inked\s*\(|glass_kind::ink\s*\(|glass_kind::inks\s*\(|theme::paper\b|paper::\w+\s*\(|'
                             r'on_ink::|on_lit::|theme::PAPER_RIM\b|theme::Ink::|theme::ink_value\s*\(|theme::set_paper\b)')
-# The consequences, and who may ask each. The binder (packages/core.yaml) hands them to the parts that depend on them.
+# The consequences, and who may ask each. The binder (packages/core.yaml) hands them to the parts that depend on them;
+# hw.cpp hands still to the capability record, whose motion follows from it (hw.h).
 CONSEQUENCES = {
-    'glass_kind::still': {'screen_motion.h', 'still_glass_lvgl.h'},
+    'glass_kind::still': {'screen_motion.h', 'still_glass_lvgl.h', 'hw.cpp'},
     'glass_kind::keeps': {'core.yaml'},
     'glass_kind::lit': {'core.yaml'},
 }

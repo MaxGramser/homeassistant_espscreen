@@ -19,7 +19,7 @@ The rule in one line: **a card says what a thing is, and never asks which glass 
    ┌────────┼─────────────────┬───────────────────────────┐
    ▼        ▼                 ▼                           ▼
   theme    screen_motion.h   the binder (core.yaml)      hw.cpp
-  (ink)    (still)           (keeps, lit)                (inks, in the hello to the app)
+  (ink)    (still)           (keeps, lit)                (inks for the hello, still for motion)
 
   theme.h          the tones: a role as a colour (lit) or as an ink
   theme_parts.h    the parts a card is made of, and the one fork
@@ -54,13 +54,14 @@ stylesheets have the same parts. `tests/test_glass_lit.cpp` holds that a lit bui
 | Answer | True on a glass of ink because | Who asks |
 |---|---|---|
 | `ink()` | it prints with inks: a role is a tone and a state is a shape | `theme.h` (`theme::inked()`) |
-| `still()` | a change is a print, so nothing moves or runs by itself | `screen_motion.h`, `still_glass_lvgl.h` |
+| `still()` | a change is a print, so nothing moves or runs by itself | `screen_motion.h`, `still_glass_lvgl.h`; `hw.cpp`, for the capability record's `motion` |
 | `keeps()` | it keeps its picture without power or light, so its standby is rest | the binder, for `screen_standby.h` |
 | `lit()` (false) | it has no light of its own: no brightness, no night level | the binder, for `settings_screen.h` |
 | `inks()` | the number itself, for the app and the editor | `hw.cpp`, in the hello |
 
 Today the four follow from the same number. They are four names because they are four reasons: a panel that keeps
-its picture and is fast would be `keeps` and not `still`, and nothing but this file would change for it.
+its picture and is fast would be `keeps` and not `still`, and nothing but this file would change for it. The
+capability record (`hw.h`) works out none of them: `hw.cpp` hands it `still()`, and its `motion` follows from that.
 
 ## Tones, then parts
 
