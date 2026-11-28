@@ -31,6 +31,8 @@
 #include "audio_owner.h"
 #include "glass.h"
 #include "picture_engine.h"
+#include "http_get.h"
+// Nothing here uses it: tests/test_live_view.cpp still reads the head through picture_fetch's names for http_get's.
 #include "picture_fetch.h"
 // USE_LIVE_VIEW comes with ESPHome's defines (smart_display/__init__.py); a PC test has none and builds without it.
 #if __has_include("esphome/core/defines.h")
@@ -280,7 +282,7 @@ class Reader {
       if (!this->in_body_) {
         const size_t take = std::min(size, MAX_HEAD - this->head_.size());
         this->head_.append(reinterpret_cast<const char *>(data), take);
-        const auto h = picture_fetch::parse_head(this->head_.data(), this->head_.size());
+        const auto h = http_get::parse_head(this->head_.data(), this->head_.size());
         if (!h.complete) {
           if (this->head_.size() >= MAX_HEAD) this->broken_ = true;
           data += take;
