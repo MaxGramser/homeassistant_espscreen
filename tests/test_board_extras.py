@@ -87,9 +87,10 @@ class TheBoards(unittest.TestCase):
                                     'a PWM output beside a camera clock stands on channel 2 or higher')
 
     def test_the_rows_on_the_screen_are_the_catalogs_settings_in_its_order(self):
-        # Each feature, part and board file pushes its rows through a hook of its own, and the core runs the hooks in
-        # one order (packages/core.yaml, BOOT_AUDIO to BOOT_BOARD_SETTINGS). The Extras page then shows the rows in the
-        # order boards.yaml lists them, the order the app shows them in (entity_settings.extras_for).
+        # The screen follows the catalog: a board's `settings` in boards.yaml is the one list of its Extras and their
+        # order, which the app shows as it is (entity_settings.extras_for). Each feature, part and board file pushes its
+        # rows through a hook of its own, and the core runs the hooks in one order (packages/core.yaml, BOOT_AUDIO to
+        # BOOT_BOARD_SETTINGS); for every board, the order in which those hooks push rows is the order of its `settings`.
         row = re.compile(r'board_rows\.push_back\(settings_screen::(?:toggle|number|choice)\(screen_text::txt::settings_(\w+),')
         for board in profiles.BOARDS:
             with self.subTest(board=board):
