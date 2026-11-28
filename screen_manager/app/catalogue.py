@@ -26,6 +26,9 @@ DEAREST = max(MEMORY.values(), key=lambda entry: entry['bytes'])
 # The screen's own cards that keep more than their type (the energy card), by entity.
 CARD_MEMORY = {entity: price for data in TYPES.values() for entity, price in data.get('cards', {}).items()}
 CHOICE_MEMORY = TILE['memory']
+# The attributes of its Home Assistant entity every tile sends the screen (catalogue/_tile.yaml `attributes`); a type adds
+# its own (`attributes`), and attributes() joins them.
+TILE_ATTRIBUTES = tuple(TILE['attributes'])
 # The commands a remote of each integration takes, read from Home Assistant's source and the libraries it pins
 # (tools/read_remote_commands.py, GitHub #117): {integration: {'from': [...], 'commands': [...]}}.
 REMOTE_COMMANDS = json.loads((Path(__file__).with_name('remote_commands.json')).read_text())['platforms']
@@ -80,6 +83,17 @@ def control_keys(domain):
 
 def display_keys(domain):
     return [item['key'] for item in (TYPES.get(domain) or {}).get('displays', [])]
+
+
+def attributes(domain, features=()):
+    """The attributes of its Home Assistant entity a tile of this type sends the screen (core.state_message), in the
+    catalogue's order: every tile's, then the type's own; a group of the type's that names a screen feature only where
+    `features`, what the screen's hello said, has it (a weather's week, weather_week). Every other attribute stays here."""
+    out = list(TILE_ATTRIBUTES)
+    for group in (TYPES.get(domain) or {}).get('attributes', []):
+        if 'screen' not in group or group['screen']['feature'] in (features or ()):
+            out += group['names']
+    return tuple(out)
 
 
 # ---- Home Assistant's side: does an entity meet what an option needs ----

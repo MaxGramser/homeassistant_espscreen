@@ -31,7 +31,7 @@ VERSION = re.compile(r'^\d+\.\d+\.\d+$')
 FIRST_TYPES = frozenset('alarm_control_panel automation binary_sensor button camera climate cover fan image input_boolean input_button '
                         'input_number input_select light lock media_player number person scene screen script select sensor sun switch '
                         'timer vacuum weather'.split())
-TOP = {'domain', 'firmware', 'displays', 'controls', 'inline', 'toggle', 'taps', 'guards', 'tilt_open', 'send_after', 'picture', 'map', 'key', 'keypad', 'memory', 'cards', 'favorite', 'energy', 'grow', 'showcase'}
+TOP = {'domain', 'firmware', 'displays', 'controls', 'inline', 'toggle', 'taps', 'guards', 'tilt_open', 'send_after', 'picture', 'map', 'key', 'keypad', 'memory', 'cards', 'favorite', 'energy', 'grow', 'showcase', 'attributes'}
 # What one tile of a type keeps in the memory inside a screen's chip (firmware 0.34.0+, docs/TILE_MEMORY.md): `bytes`
 # measured on a board with PSRAM, `extras` whether it keeps a block of extras. Every type says it, so a new one cannot
 # leave the screen's memory budget guessing; the most a tile may keep is a sanity bound, not a rule.
@@ -47,6 +47,9 @@ NEEDS = {'actions', 'features', 'history', 'attributes', 'unless', 'device'}
 # What the add-on finds on an entity's device that a need may name (catalogue.device_holds): a vacuum's map, its routines.
 DEVICE = {'map', 'routines'}
 SCREEN = {'firmware', 'feature', 'pictures', 'else'}
+# The attributes of a Home Assistant entity a tile sends the screen (core.state_message): every tile's in _tile.yaml, a
+# type's own in its file, each a name or a group of names a screen gets only once its hello names a feature.
+NAME = re.compile(r'^[a-z][a-z0-9_]*$')
 
 
 class CatalogueError(ValueError):
@@ -98,6 +101,35 @@ def load():
             fail(where, f'domain must be {path.stem}')
         types[path.stem] = data
     return tile, types
+
+
+def attribute_names(where, value):
+    """A list of Home Assistant attribute names, each once."""
+    if not isinstance(value, list) or not all(isinstance(name, str) and NAME.match(name) for name in value):
+        fail(where, 'must be a list of attribute names as Home Assistant writes them')
+    if len(set(value)) != len(value):
+        fail(where, 'names an attribute twice')
+    return list(value)
+
+
+def attributes(where, value, every):
+    """A type's own attributes as groups: [{'names'}] for those every screen gets, and {'names', 'screen': {'feature'}}
+    for those only a screen whose hello names that feature gets. None may be one every tile sends already."""
+    if not isinstance(value, list):
+        fail(where, 'must be a list of names and groups ({names, screen: {feature}})')
+    plain = attribute_names(where, [item for item in value if isinstance(item, str)])
+    groups = [{'names': plain}] if plain else []
+    for item in value:
+        if isinstance(item, str):
+            continue
+        check_keys(f'{where} group', item, {'names', 'screen'})
+        screen = item.get('screen')
+        check_keys(f'{where} group screen', screen, {'feature'})
+        groups.append({'names': attribute_names(f'{where} group names', item.get('names')), 'screen': {'feature': str(screen['feature'])}})
+    names = [name for group in groups for name in group['names']]
+    if len(set(names)) != len(names) or set(names) & set(every):
+        fail(where, 'names an attribute twice, or one every tile sends (catalogue/_tile.yaml attributes)')
+    return groups
 
 
 def keypad(where, value, commands):
@@ -225,6 +257,7 @@ def normalise(tile, types, translations, facts, commands=None):
         return {**option(where, domain, 'slider', {k: v for k, v in value.items() if k != 'control'}, {}), 'control': value['control']}
 
     words = translations['addon']['labels']['controls']
+    every = attribute_names('catalogue/_tile.yaml attributes', tile.get('attributes'))
     domains = {}
     for domain, data in sorted(types.items()):
         where = f'catalogue/{domain}.yaml'
@@ -299,6 +332,7 @@ def normalise(tile, types, translations, facts, commands=None):
             'inline': small_slider(f'{where} inline', domain, data['inline'], controls) if 'inline' in data else None,
             **({'grow': grow} if grow else {}),
             **({'showcase': showcase} if showcase else {}),
+            **({'attributes': attributes(f'{where} attributes', data['attributes'], every)} if data.get('attributes') else {}),
             'toggle': needs(f'{where} toggle', domain, data['toggle']) if 'toggle' in data else None,
             'taps': list(data.get('taps') or []),
             'guards': list(data.get('guards') or []),
@@ -311,7 +345,7 @@ def normalise(tile, types, translations, facts, commands=None):
                if favorite else {}),
             **({'energy': energy} if energy else {}),
         }
-    check_keys('catalogue/_tile.yaml', tile, {'taps', 'sizes', 'history_hours', 'memory'})
+    check_keys('catalogue/_tile.yaml', tile, {'taps', 'sizes', 'history_hours', 'memory', 'attributes'})
     choice = tile.get('memory')
     if not isinstance(choice, dict) or set(choice) != {'action', 'line', 'page', 'bar_text', 'section'} or \
             not all(type(choice[k]) is int and 0 <= choice[k] <= MOST_BYTES for k in choice):

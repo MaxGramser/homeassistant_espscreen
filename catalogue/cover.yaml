@@ -3,6 +3,9 @@
 # docs/CATALOGUE.md says what every key means.
 domain: cover
 memory: {bytes: 96, extras: true}
+# Beside every tile's attributes (catalogue/_tile.yaml): whether Home Assistant only assumes its state, for its open and
+# close as Home Assistant's dialog has them (firmware 0.57.0).
+attributes: [assumed_state]
 displays:
   standard: {}
   watch: {}

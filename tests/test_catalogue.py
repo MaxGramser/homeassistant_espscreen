@@ -92,6 +92,64 @@ class Generated(unittest.TestCase):
         with self.assertRaisesRegex(generate_catalogue.CatalogueError, 'unknown colour'):
             self.normalise(types)
 
+    def test_a_small_slider_is_one_of_the_types_controls(self):
+        types = copy.deepcopy(self.types)
+        types['light']['inline']['control'] = 'speed'
+        with self.assertRaisesRegex(generate_catalogue.CatalogueError, 'light.yaml inline: control names'):
+            self.normalise(types)
+
+    def test_a_type_sends_each_attribute_once(self):
+        types = copy.deepcopy(self.types)
+        types['humidifier']['attributes'].append('brightness')
+        with self.assertRaisesRegex(generate_catalogue.CatalogueError, 'one every tile sends'):
+            self.normalise(types)
+        types = copy.deepcopy(self.types)
+        types['weather']['attributes'][0]['screen'] = {'firmware': '0.40.0'}
+        with self.assertRaisesRegex(generate_catalogue.CatalogueError, 'unknown firmware'):
+            self.normalise(types)
+
+
+class Attributes(unittest.TestCase):
+    """The attributes a tile sends the screen come from the catalogue (catalogue/_tile.yaml, a type's `attributes`,
+    catalogue.attributes), where core.py kept them in lists by hand. tests/fixtures/state-messages.json holds what
+    core.state_message built from those lists for every example of tools/tile_memory_examples.json and for an entity of
+    every type that carries every attribute name the add-on knew, for a screen with and without the weather's week: the
+    same message, key for key and byte for byte (in sorted order: the lists were sets, sent in no order of their own)."""
+
+    FIXTURE = json.loads((ROOT / 'tests/fixtures/state-messages.json').read_text())
+
+    def test_every_message_is_what_the_lists_by_hand_sent(self):
+        every = self.FIXTURE['every']
+        values = {'words': lambda key: f'value of {key}', 'numbers': lambda key: 7}
+        wrong = []
+        for case in self.FIXTURE['messages']:
+            attributes = case.get('attributes')
+            if attributes is None:
+                attributes = {key: True if key in core.BOOL_ATTRS else values[case['every']](key) for key in every}
+            states = {case['entity']: {'state': case['state'], 'attributes': attributes}}
+            tile = {'entity': case['entity'], 'name': '', 'options': {}}
+            for week, expected in ((False, case['message']), (True, case.get('week', case['message']))):
+                message = json.dumps(core.state_message(0, tile, states, week=week), ensure_ascii=False, sort_keys=True,
+                                     separators=(',', ':'))
+                if message != expected:
+                    wrong.append(f'{case["case"]}, week {week}')
+        self.assertEqual(wrong, [])
+        self.assertGreater(len(self.FIXTURE['messages']), 100)
+
+    def test_a_types_own_attributes_go_with_it_alone(self):
+        self.assertEqual(catalogue.attributes('light'), catalogue.TILE_ATTRIBUTES)
+        self.assertIn('mode', catalogue.attributes('humidifier'))
+        self.assertNotIn('mode', catalogue.attributes('automation'))
+        self.assertNotIn('assumed_state', catalogue.attributes('switch'))
+        self.assertNotIn('pressure', catalogue.attributes('weather'))
+        self.assertIn('pressure', catalogue.attributes('weather', [core.WEATHER_WEEK]))
+
+    def test_the_memory_estimate_takes_the_add_ons_text_types(self):
+        spec = importlib.util.spec_from_file_location('estimate_tile_memory', ROOT / 'tools/estimate_tile_memory.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertIs(module.TEXT_DOMAINS, core.TEXT_DOMAINS)
+
 
 class Offers(unittest.TestCase):
     def offers(self, entity, flags=None, actions=(), **attributes):
