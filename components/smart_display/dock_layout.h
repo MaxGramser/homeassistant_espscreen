@@ -1,7 +1,7 @@
 #pragma once
 // The Dock's drawer in numbers (module dock, docs/MODULES.md): for a glass, a number of pages and the height of a
 // page's name, how many pictures stand side by side and in how many rows, how large each is and how high the drawer
-// comes out. Free of LVGL: module_dock.h draws what this says and knows no size of its own.
+// comes out. Free of LVGL: the module dock draws what this says and knows no size of its own.
 //
 // The rules:
 // - A small drawer, not a sheet: at most 12 cm wide, in the middle of the bottom edge. A 4-inch glass is narrower than
