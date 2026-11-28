@@ -171,9 +171,10 @@ What proves the card's look, without eyes:
 
 - `tests/test_theme.cpp`: the light design, contrast of the text roles on every surface and swatch in
   both looks, neutral dark greys, and the helpers.
-- `tests/test_theme.py`: no colour outside `theme.h` (the light's colour picker and the value card's
-  colour wheel keep their hues), every paint defined, filled once and used, and the look applied at
-  boot, after a change and in the redraw.
+- `tests/test_theme.py`: no colour outside `theme.h` in any header or source of the component, as a number or as
+  LVGL's own white and black (the light's colour picker and the value card's colour wheel keep their hues; a shade
+  of black over what is under it and the swipe's glow are named with their reasons), every paint defined, filled
+  once and used, and the look applied at boot, after a change and in the redraw.
 - Renders of the host build in both looks (`tools/render/run.py`, docs/TESTING.md): the light
   look pixel for pixel against the previous firmware, a screen that boots dark against one that
   switched, and every card opened in light and switched while open against the same card opened in dark.

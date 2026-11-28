@@ -303,7 +303,9 @@ void show_end() {
 }
 
 // ---- In the call: the keys ----
-uint32_t on_off(bool off) { return off ? 0xFFFFFF : theme::hex(theme::CAMERA_TRACK); }
+// A key that is on is the dark track with its glyph in ON_ACCENT; one that is off trades them, a disc of ON_ACCENT
+// (white in both looks) with its glyph in the page's dark.
+uint32_t on_off(bool off) { return theme::hex(off ? theme::ON_ACCENT : theme::CAMERA_TRACK); }
 
 void paint_keys() {
   const uint32_t ink = theme::hex(theme::ON_ACCENT), dark = theme::hex(theme::CAMERA_PAGE);
