@@ -58,10 +58,11 @@ Reinstall from dev, a plugin that joins it) leaves the round, so it is never lef
 
 Every build has an id. The line goes to the editor with every live answer of the app, the inventory it pushes over its
 event stream (`light_payload`): `line` holds what runs, what waits in order (with its turn, `place`, and the profile it
-waits for, `after`) and the last builds that ended (`ENDED`, newest first), with how each ended (`success`, `failed`,
-`skipped`, `interrupted`), its `reason` and the memory it had. `builds` (`Manager.builds`) is, from the same look at the
-line, the build on its way for each screen (`id`, `by`, `state`, `place`, `phase`, `plugins`, `stage`); a YAML check
-builds nothing and has no record there. Every change of the line asks for a live answer (`BuildQueue._changed`), and so
+waits for, `after`) and the last builds that ended (`ENDED`, newest first), with how each ended (`ENDS`: `success`,
+`failed`, `skipped`, `interrupted`, or `retry` for an update that goes once more at the end of the line), its `reason`
+and the memory it had. `builds` (`Manager.builds`) is, from the same look at the line, the build on its way for each
+screen (`id`, `by`, `state`, `place`, `phase`, `plugins`, `stage`); a YAML check builds nothing and has no record
+there. Every change of the line asks for a live answer (`BuildQueue._changed`), and so
 does a new ESPHome step or memory plan of the build that runs (`Firmware._changed`).
 
 Logs are too large for every live answer. ESPHome's log of the build that runs is in the firmware answer
@@ -343,6 +344,8 @@ the offer.
 1. Give its steps as a coroutine that takes the build and returns `'success'`, `'failed'` or `'skipped'`. Every ESPHome
    action in it goes through `BuildQueue.step`.
 2. Add it with `BuildQueue.add(by, file, run, ...)`, or `attended(request)` for one ESPHome action a person follows.
-   Name its kind in `KINDS`, `Manager.builds` and the editor's `Build` type.
+   Name its kind in `KINDS`, `Manager.builds` and the editor's `Build` type (`web/src/types.ts`, `Build.by`; a kind
+   that builds nothing, as the YAML check, stays out of `Build.by` and comes in `LineBuild.by` alone). A new outcome
+   goes in `ENDS` and in `LineState` there; `tests/test_build_kinds_editor.py` holds the editor's types to both.
 3. What must happen once it ended, whatever the outcome, goes in `build.ends`.
 4. Test it in `tests/test_build_queue.py`.
