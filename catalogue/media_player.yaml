@@ -2,7 +2,7 @@
 # Home Assistant's own facts for it (flags, actions) come from its source: catalogue/_ha.json (tools/read_ha_source.py).
 # docs/CATALOGUE.md says what every key means.
 domain: media_player
-shelf: square                 # the size the library shows it at
+shelf: wide                 # the size the library shows it at
 memory: {bytes: 1312, extras: true}
 # Beside every tile's attributes (catalogue/_tile.yaml): whether Home Assistant only assumes its state, for its power
 # keys as Home Assistant's dialog has them (firmware 0.39.0).
