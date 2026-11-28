@@ -187,19 +187,21 @@ class Updater:
         version = parse_version(screen.get('firmware'))
         language = self.language_due(screen)
         profile, host = self.resolve(screen, profiles)
+        meta = profiles.get(profile) or {}
         target = self.target_for(screen, profiles)
         build = self.build_of(screen['id'])
         state = build.state if build else 'idle'
         result = self.results.get(screen['id'])
         # A failed round is over once the screen runs what it went for (installed another way, or a later round): it
         # runs well, so the failure is no longer news. Not while the language it went for is still due.
-        if (result and result.get('state') == 'failed' and screen.get('online') and version and not language
+        if (result and result.get('state') == 'failed' and not result.get('transport') and screen.get('online') and version and not language
                 and parse_version(result.get('version')) and version >= parse_version(result.get('version'))):
             result = None
         return {'available': bool(version and version < parse_version(target)) or (bool(version) and language),
                 'language': bool(version) and language, 'target': target,
                 'profile': profile, 'host': host, 'state': state, 'phase': build.phase if state == 'running' else None,
-                'result': shown_result(result)}
+                'result': shown_result(result),
+                **({'ethernet': meta['ethernet']} if 'ethernet' in meta else {})}
 
     def summary(self, screens=None, profiles=None):
         # The changelog goes with the full inventory only (app 0.2.78): this summary is in every live update of the page.
@@ -239,7 +241,7 @@ class Updater:
         self.auto, self.hour = choices.get('auto', self.auto), hour
         self.save()
 
-    def start(self, inbox, host=None, reinstall=False):
+    def start(self, inbox, host=None, reinstall=False, *, ethernet=None):
         """Update one screen. `reinstall` builds and installs it again although it runs this firmware already: on the
         dev channel only, where the firmware number stays the same from one commit to the next (docs/RELEASING.md,
         "Testing dev"), so the newest dev is never an update by its number."""
@@ -249,16 +251,20 @@ class Updater:
         inbox = self.current_id(inbox)
         if not screen:
             raise ValueError(t('addon.errors.updates.unknown_screen'))
+        if ethernet is not None and not isinstance(ethernet, bool):
+            raise ValueError(t('addon.errors.updates.ethernet_unsupported'))
         # Asked again while it runs or waits (a second click, another tab, a round that has it): it stays the one update it
         # is, and one asked for by itself no longer counts in a round, so another screen's failure leaves it in the line.
         build = self.build_of(inbox)
         if build:
+            if ethernet is not None:
+                raise ValueError(t('addon.errors.updates.ethernet_busy'))
             if build.state == 'queued':
                 build.round = None
             return self.state_for(screen)
         if not screen['online']:
             raise ValueError(t('addon.errors.updates.offline'))
-        if not reinstall and not self.state_for(screen)['available']:
+        if ethernet is None and not reinstall and not self.state_for(screen)['available']:
             raise ValueError(t('addon.errors.updates.latest'))
         if host is not None:
             if not isinstance(host, str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}', host.strip()):
@@ -271,8 +277,42 @@ class Updater:
         if not host:
             raise ValueError(t('addon.errors.updates.ip_unknown'))
         self.manager.preflight_update(inbox)
-        self.launch([inbox])
+        if ethernet is None:
+            self.launch([inbox])
+        else:
+            state = self.state_for(screen)
+            if 'ethernet' not in state:
+                raise ValueError(t('addon.errors.updates.ethernet_unsupported'))
+            if state['ethernet'] != ethernet:
+                async def change_transport(build):
+                    return await self.change_transport(build, ethernet)
+
+                self.line.add('update', profile, change_transport, screen=inbox, join=False)
         return self.state_for(screen)
+
+    async def change_transport(self, build, ethernet):
+        inbox = build.screen = self.current_id(build.screen)
+        screen = self.screen(inbox)
+        profile, host = self.resolve(screen) if screen else (None, None)
+        if not screen or not screen['online'] or profile != build.file or not host:
+            self.record(inbox, 'skipped', english('addon.updates.unknown_target'))
+            return 'skipped'
+        firmware = self.manager.firmware
+        try:
+            before, staged = firmware.set_board_ethernet(profile, ethernet)
+        except ValueError as error:
+            self.record(inbox, 'failed', error.args[0], transport=True)
+            return 'failed'
+        try:
+            outcome = await self.update_one(inbox, build, previous_address=screen.get('ip') or host)
+            if outcome == 'failed':
+                self.results[self.current_id(inbox)]['transport'] = True
+                self.save()
+            return outcome
+        finally:
+            # Once OTA accepted the image, keep the matching profile even if rediscovery takes longer.
+            if not build.installed:
+                firmware.restore_board_profile(profile, before, staged)
 
     def reinstallable(self, screens=None, profiles=None):
         """The screens Reinstall all from dev builds again (dev channel only): every one that is online, that this app
@@ -313,7 +353,7 @@ class Updater:
             self.line.add('update', file, self.run_build, screen=inbox, round=round)
         return round
 
-    def record(self, inbox, state, message, version=None):
+    def record(self, inbox, state, message, version=None, *, transport=False):
         """A screen's last result. `message` keeps its key and params (a Text) next to the English, so the editor shows it
         in its own language and an app from before 0.2.90 still reads the English. `version` is the firmware the round
         went for, the screen's own target unless given."""
@@ -321,6 +361,8 @@ class Updater:
             screen = self.screen(inbox)
             version = self.target_for(screen) if screen else FIRMWARE_VERSION
         result = {'time': time.time(), 'state': state, 'message': str(message), 'version': version}
+        if transport:
+            result['transport'] = True
         if isinstance(message, Text) and message.key:
             result.update(message=message.into('en'), key=message.key, params=message.params)
         self.results[self.current_id(inbox)] = result
@@ -408,7 +450,7 @@ class Updater:
         screen = self.screen(inbox)
         return screen['name'] if screen else inbox
 
-    async def update_one(self, inbox, build=None):
+    async def update_one(self, inbox, build=None, *, previous_address=None):
         """Update one screen in the build that runs (`build`, whose phase the page shows)."""
         # Called without a build (a test, a bridge round to finish): one that is in no round and whose phase nobody reads.
         build = build or SimpleNamespace(phase=None, round=None, verified=None)
@@ -488,7 +530,8 @@ class Updater:
         build.phase = 'verify'
         # The screen restarts and is checked: that is waiting, not building, so the slot goes to the next build.
         self.line.handoff(build)
-        if not await self.wait_for_target(inbox, target):
+        verify = {'previous_address': previous_address} if previous_address else {}
+        if not await self.wait_for_target(inbox, target, **verify):
             build.verified = False
             self.record(inbox, 'failed', english('addon.updates.no_report', version=target), target)
             return 'failed'
@@ -638,15 +681,19 @@ class Updater:
         except (OSError, ValueError) as error:
             LOG.warning('Could not remove the bridge of %s (%s)', profile, error)
 
-    async def wait_for_target(self, inbox, target=None):
+    async def wait_for_target(self, inbox, target=None, *, previous_address=None):
         """Whether the screen reports the firmware the round flashed (`target`, its own by default) and the region's
-        language within verify_timeout."""
+        language within verify_timeout. A transport change must also show a restart or a different address, so the
+        screen's last report from before OTA cannot confirm it."""
         wanted = parse_version(target or self.target_for(self.screen(inbox) or {'id': inbox}))
         deadline = time.monotonic() + self.verify_timeout
+        restarted = previous_address is None
         while time.monotonic() < deadline:
             screen = self.screen(inbox)
+            if not screen or not screen['online'] or (screen.get('ip') and screen['ip'] != previous_address):
+                restarted = True
             version = parse_version(screen.get('firmware')) if screen else None
-            if screen and screen['online'] and version and version >= wanted and self.speaks_region(screen):
+            if restarted and screen and screen['online'] and version and version >= wanted and self.speaks_region(screen):
                 return True
             await asyncio.sleep(self.poll_seconds)
         return False

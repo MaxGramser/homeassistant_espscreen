@@ -5695,7 +5695,9 @@ def create_app(manager, development=False):
         return web.json_response(view)
     async def update_screen(request):
         data = await request.json() if request.can_read_body else {}
-        return web.json_response(manager.updates.start(request.match_info['inbox'], data.get('host'), data.get('reinstall') is True))
+        change = {'ethernet': data['ethernet']} if 'ethernet' in data else {}
+        return web.json_response(manager.updates.start(request.match_info['inbox'], data.get('host'),
+            data.get('reinstall') is True, **change))
     async def update_everything(request):
         """A screen's firmware update and its plugin updates in one build (Plugins.update_everything)."""
         data = await request.json() if request.can_read_body else {}

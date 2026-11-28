@@ -189,6 +189,7 @@ export type Layout = {
 };
 export type UpdateInfo = {
   available?: boolean; target?: string; state?: string; phase?: string; host?: string; profile?: string;
+  ethernet?: boolean;
   result?: { state: string; message: string; time: number };
   // The screen still runs another language than the one chosen for the screens (app 0.2.90).
   language?: boolean;

@@ -62,6 +62,15 @@ substitutions:
 # (esp-idf.yaml and the S3's PSRAM come with hardware/esp32s3-rgb.yaml)
 ```
 
+## Optional wired transport
+
+The add-on enables Ethernet only for boards with a matching definition in `screen_manager/app/board_networks/`.
+A definition supplies the ESPHome `ethernet` settings and any hardware conflict overrides. The shared generator
+keeps the previous transport as the default, reports the wired address through the same IP entity, and keeps the
+managed package in the screen's profile so exports and later builds carry the change. Board developers should
+verify the PHY wiring, DHCP, OTA in both directions and Bluetooth Proxy if the board supports Bluetooth before
+adding a definition.
+
 ## Which value wins
 
 ESPHome merges the files in this order: the core, then the board file's own packages (each one's packages before it),

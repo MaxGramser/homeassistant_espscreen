@@ -1,0 +1,12 @@
+# ESP32-P4 wired PHY. Wi-Fi and Bluetooth on the hosted ESP32-C6 are declared by the board.
+ethernet:
+  type: IP101
+  mdc_pin: GPIO31
+  mdio_pin: GPIO52
+  power_pin: GPIO51
+  clk: {mode: CLK_EXT_IN, pin: GPIO50}
+  phy_addr: 1
+
+# GPIO35 is RMII TXD1 in Ethernet mode.
+binary_sensor:
+  - id: !remove board_button

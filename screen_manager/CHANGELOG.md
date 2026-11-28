@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Guition JC1060P470 V2: choose Ethernet or Wi-Fi in the screen's board settings and install through Tessera. The existing Bluetooth Proxy remains available in Ethernet mode.
+
 - **The editor shows an icon in its circle at the size the screen draws it.** A tile's icon steps down to a smaller size where it would fill its circle to the edge, and stands on the middle of what it draws. The editor worked both out from the icon's outline, which is a pixel or two off what the screen builds, so on some boards it showed a few icons larger or smaller than the screen did (most on the reTerminal E1001, the reTerminal D1001 and the CYD), and icons whose drawing is not in the middle of their box a few pixels off. It now measures every icon as the screen's build makes it, on every board, the icons a screen has of its own too.
 
 - **A page in the editor looks like the screen, on every board.** A page is now drawn with the proportions of the real screen and then shown as large as is comfortable. Before, a small screen's tiles looked roomier in the editor than on the wall, so a name that fitted in the editor was cut on the screen, and a tablet's tiles looked fuller than they are. The key that removes a tile and the handles that size it keep their own size on every board.
