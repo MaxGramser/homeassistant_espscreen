@@ -159,6 +159,22 @@ class TwoStylesheets(unittest.TestCase):
             for sheet, text in (('theme_lit.h', self.lit), ('theme_ink.h', self.ink)):
                 self.assertRegex(text, rf'(?m)^(?:inline|constexpr) [\w:]+ {name}\(', f'{sheet} has no `{name}`: a part is in both stylesheets')
 
+    def test_the_doc_lists_every_part(self):
+        # docs/GLASS_KINDS.md, "Tones, then parts", has a row for each part, with what it is on each glass: the one place
+        # a card's author reads what there is to ask for.
+        doc = (ROOT / 'docs' / 'GLASS_KINDS.md').read_text()
+        table = doc.split('| A card wants | It asks |', 1)[1].split('\n\n', 1)[0]
+        listed = []
+        for row in table.splitlines()[2:]:
+            cells = row.split(' | ')
+            self.assertEqual(len(cells), 4, f'GLASS_KINDS.md: a row of the parts has four cells: {row}')
+            listed += sorted(set(re.findall(r'`(\w+)\(', cells[1])))  # a part's overloads share its row
+        forked = set(re.findall(r'THEME_ON_GLASS\((\w+)\(', self.parts))
+        self.assertEqual(len(listed), len(set(listed)), 'GLASS_KINDS.md lists each part once')
+        self.assertEqual(sorted(set(listed) - forked), [], 'GLASS_KINDS.md lists a part theme_parts.h does not have')
+        self.assertEqual(sorted(forked - set(listed)), [], 'a part of theme_parts.h has no row in docs/GLASS_KINDS.md, '
+                                                           '"Tones, then parts": add it with what it is on each glass')
+
     def test_a_stylesheet_has_no_part_the_vocabulary_lacks(self):
         forked = set(re.findall(r'THEME_ON_GLASS\((\w+)\(', self.parts))
         # What a stylesheet keeps for itself: the tones it builds its parts from.
