@@ -242,9 +242,10 @@ hurts, for any screen:
    → ESPHome** and enter the screen's IP address (from its USB log or your router) and port 6053.
 2. When Home Assistant asks for an encryption key, paste the screen's API key: **api → encryption → key** in its YAML,
    or **Copy API key** in Tessera for a screen Tessera knows. Not the OTA password.
-3. Actions: Tessera turns **Allow the device to perform Home Assistant actions** on for a screen added this way too,
-   right after it is added or as soon as Home Assistant ignores one of its taps. In Home Assistant it is the ESPHome
-   integration's **Configure**.
+3. Actions: Tessera turns **Allow the device to perform Home Assistant actions** on for a screen added this way too:
+   within its first 15 minutes in Home Assistant while Tessera runs (`FRESH_ENTRY` in `ha_pairing.py`), and otherwise
+   as soon as Home Assistant reports that it ignored one of the screen's taps (a repair, which Tessera reads when Home
+   Assistant announces it and every minute besides). In Home Assistant it is the ESPHome integration's **Configure**.
 
 ## 4. Choose and edit your tiles
 
