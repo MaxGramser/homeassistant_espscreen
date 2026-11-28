@@ -32,8 +32,6 @@
 #include "glass.h"
 #include "picture_engine.h"
 #include "http_get.h"
-// Nothing here uses it: tests/test_live_view.cpp still reads the head through picture_fetch's names for http_get's.
-#include "picture_fetch.h"
 // USE_LIVE_VIEW comes with ESPHome's defines (smart_display/__init__.py); a PC test has none and builds without it.
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"
