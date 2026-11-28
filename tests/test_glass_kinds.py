@@ -146,6 +146,29 @@ class OneLayer(unittest.TestCase):
         self.assertIn('glass_moment::finger(false', core)
         self.assertFalse((COMPONENT / 'paper_screen.h').exists(), 'glass_kind.h is the one way to the paper glass')
 
+    def test_what_takes_the_whole_glass_says_so(self):
+        """Another page, a card that opens and a card that goes each take the whole glass from what stood there. They
+        say so (glass_moment::whole), without knowing who listens: on a glass of ink the printer makes that print a
+        whole one, because a page printed as a part still shows the page before it on a large panel (docs/PAPER.md,
+        "Printing"). What else takes the glass under a finger needs no call: the printer sees it by itself
+        (paper_print.h, view_area; tests/test_paper_print.cpp)."""
+        def body(name, opening):
+            text = (COMPONENT / name).read_text()
+            start = text.index(opening)
+            return text[start:text.index('\ninline ', start + len(opening))]
+        turn = body('runtime_tiles.h', 'inline void show_page(int &page')
+        self.assertRegex(turn, r'if\(applied_page>=0 && page!=applied_page\)glass_moment::whole\(',
+                         'a turn of the page, whoever turned it, before the page is placed')
+        self.assertLess(turn.index('glass_moment::whole('), turn.index('apply_page(page)'),
+                        'also on the way that places a page without a kept set of cards')
+        opens = body('detail_show_lvgl.h', 'inline void show_detail(unsigned index){')
+        block = opens[opens.index('if(!detail_root||lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)||detail_index!=index){'):]
+        self.assertIn('glass_moment::whole(', block[:block.index('detail_index=index;')],
+                      'a card that opens, and not one that is built again while it is open')
+        self.assertRegex(body('detail_lvgl.h', 'inline void hide_detail(){'),
+                         r'if\(detail_root&&!lv_obj_has_flag\(detail_root,LV_OBJ_FLAG_HIDDEN\)\)glass_moment::whole\(',
+                         'a card that goes, only when one stands')
+
 
 class TwoStylesheets(unittest.TestCase):
     def setUp(self):

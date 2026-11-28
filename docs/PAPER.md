@@ -211,6 +211,7 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
 | A finger that stays down is shown where it is | `down_most_ms`, after 1.5 s |
 | A hold lets go by itself | `hold_most_ms`, after 10 s |
 | Past this the next print is whole, rest or no rest | `must_area`, thirty glasses |
+| An answer that drew this much of the glass in one round is printed whole | `view_area`, nine tenths |
 | A panel without a partial refresh gathers longer | `poster()`: a quiet of 3 s, a most of 15 s |
 
 - **A burst is one print.** Four values from Home Assistant within a second, a card's parts, a page's tiles: each
@@ -236,9 +237,22 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
   across a room: every few minutes, as the first rule had it on a page with a camera, was far too often for the owner
   of the first paper screen (2026-11-27), and so was a whole refresh on any clock. So the glass refreshes whole by
   itself at one moment only: as the screen comes to rest, its standby, when nobody has touched it for the whole
-  standby time. Beyond that a whole refresh comes with something that changes the whole glass anyway (a start, a new
-  layout, a change of look, the screensaver), and only when the count of traces runs far past enough does a print
-  that changes the glass become the whole one.
+  standby time. Beyond that a whole refresh comes only with something that takes the whole glass anyway (a start, a
+  new layout, a change of look, the screensaver, and what the next rule names), and only when the count of traces
+  runs far past enough does a print that changes the glass become the whole one.
+- **What replaces the whole glass prints whole.** On a large panel a page printed as a part still shows the page
+  before it: a weather page stood half visible in the energy page that followed it on a 7.5-inch panel (2026-11-28).
+  The eye is on the glass at that moment anyway, so the flash costs nothing there. A turn of the page asks for it,
+  whoever turned it (a finger, a key, Home Assistant, Back to page 1 by itself), and so does a card that opens or
+  closes. Everything else that takes the whole glass under a finger, a key or news needs no call of its own: the
+  printer makes an answer whole when one round of its drawing covered the glass (`view_area`), which is a page of
+  settings, a colour card, an alert that comes or goes, the Dock. Once for each finger: a card that builds itself
+  again when its data arrives a moment later prints as a part. By its size alone nothing is whole, since a picture
+  that fills the glass and comes again by itself is a stream, and a flash every time it comes is what the rule above
+  is there to prevent.
+- **An answer keeps its place while the panel is busy.** A whole refresh takes two seconds. What a finger asked for
+  meanwhile (a tile tapped right after a page turned) is drawn at once and prints the moment the panel is free; it
+  does not wait for a stream's turn.
 - **A panel that cannot refresh a part** prints every time whole, after a longer quiet.
 
 How the firmware tells it: the board's touch listener says when a finger lands and lifts and a page key says it was
@@ -246,8 +260,9 @@ pressed (`glass_moment::finger`, `glass_moment::key`, in `packages/core.yaml` an
 paper glass says after every round of LVGL's drawing how many per mille of the glass it changed. The standby says
 whether the screen is at rest (`glass_moment::rest`, once a second from `packages/core.yaml`). `glass_moment::hold`
 is on while a layout's pages are being built (`prepare_start` to `prepare_done` in `runtime_tiles.h`), so the first
-page is one print, and `glass_moment::whole` asks for a whole refresh where the whole glass changes or stays long: that first page,
-a change of look (`restyle`), and the screensaver a glass shows while it rests.
+page is one print, and `glass_moment::whole` asks for a whole refresh where something else takes the whole glass or
+it stays long: that first page, a turn of the page (`show_page`), a card that opens or closes (`show_detail`,
+`hide_detail`), a change of look (`restyle`), and the screensaver a glass shows while it rests.
 
 ## A still glass
 

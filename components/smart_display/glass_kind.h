@@ -65,7 +65,8 @@ inline void news(uint32_t now) { paper::news(now); }
 inline void rest(bool on, uint32_t now) { paper::rest(on, now); }
 // Something that is only whole at its end begins or ends: a layout on its way, a page being built.
 inline void hold(bool on, uint32_t now) { paper::hold(on, now); }
-// The whole glass changes its look at once (a new layout, the other look, a screensaver): one clean change.
+// Something else takes the whole glass at once (another page, a card that opens or closes, a new layout, the other
+// look, a screensaver): one clean change, with no trace of what stood there.
 inline void whole(uint32_t now) { paper::whole_next(now); }
 #else
 inline void finger(bool, uint32_t) {}

@@ -93,6 +93,9 @@ inline void colour_close();
 namespace runtime_tiles {
 #endif
 inline void hide_detail(){
+  // A card that goes gives the whole glass back to the page, also when it goes by itself (Back to page 1): on a glass
+  // of ink one whole print. Asked only when a card stands, since this runs on every way a card could close.
+  if(detail_root&&!lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN))glass_moment::whole(esphome::millis());
   alarm_close_pad();lock_card_closed();
   // The colour card is a card as well, and closes on every way a card closes.
   colour_close();

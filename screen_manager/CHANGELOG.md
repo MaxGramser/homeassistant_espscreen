@@ -30,6 +30,10 @@
 
 - **Small things on a screen.** On a reTerminal D1001, Wake when moved stands one row higher under Extras, where the app already had it. On a screen of e-paper, the weather icons of a tile's coming hours are drawn in ink, where a cloud before a sun printed as a pattern of dots.
 
+- **A screen of e-paper shows a new page clean.** When you turn the page, or open or close a card, a settings page or an alert, the whole panel now refreshes once, with its short flash of black and white. Before, only the parts that changed were refreshed, and on a large panel the page before stayed half visible in the new one. A tile that changes on a page is still refreshed by itself, without a flash. And a tap right after a page turn shows as soon as the panel is ready, where it could wait five seconds.
+
+- **The Dock fits a small screen that stands up.** On a 3.5-inch screen in portrait, and on the reTerminal Sticky, the Dock with more than two pages was higher than the screen: its top ran off the glass and nothing was left above it to tap to close it. There the Dock is now one row of pages, and a swipe sideways shows the rest. Every other screen keeps its two rows. On a screen of e-paper the Dock is drawn in ink: the page above it goes black while it is open, where it was a pattern of dots through the page's words, and its handle and the dots for its other pages show.
+
 ## 0.4.109 (firmware 0.68.0)
 
 - **The SenseCAP Indicator is stable and recommended.** Seeed's SenseCAP Indicator D1 (the GX panel) joins the recommended boards at the top of New screen, with its buzzer as the screen's speaker.

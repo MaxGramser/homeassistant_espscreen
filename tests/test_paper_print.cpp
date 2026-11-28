@@ -176,6 +176,8 @@ static void a_key_is_a_finger_that_lifted() {
   p.drawn(900, now_ms);
   run(80);
   assert(trail.size() == 1 && at[0] == 100000 + 80);
+  // It turned the page: what it put on the glass replaced the page before, so this print is the whole one.
+  assert(trail[0] == "whole");
 }
 
 static void nothing_prints_under_a_refresh() {
@@ -217,8 +219,8 @@ static void a_layout_prints_once() {
   assert(trail.size() == 1 && at[0] == 100000 + 10000);
 }
 
-// A page turned by a key: a share of the glass changes, the panel prints it.
-static void turn_a_page(uint16_t permille) {
+// A finger's answer that changes a share of the glass (a card's parts, a row of tiles): the panel prints it.
+static void answer(uint16_t permille) {
   p.finger(false, now_ms);
   p.drawn(permille, now_ms);
   run(80);
@@ -235,9 +237,9 @@ static void live(uint32_t ms) {
 
 static void traces_are_tidied_as_the_screen_comes_to_rest() {
   fresh();
-  // Six page turns, each half the glass: three glasses' worth of partial refreshes.
+  // Six answers, each half the glass: three glasses' worth of partial refreshes.
   for (int i = 0; i < 6; ++i) {
-    turn_a_page(500);
+    answer(500);
     run(1000);
   }
   assert(trail.size() == 6 && p.worn() == 3000);
@@ -324,11 +326,111 @@ static void a_stream_takes_its_turn() {
 
 static void far_past_enough_the_print_is_whole() {
   fresh();
-  // Someone turns pages without a pause, on a screen that never rests: the traces would only grow. The thirtieth
-  // glass's worth is the whole one, on a print that changes the glass anyway.
-  for (int i = 0; i < 30; ++i) turn_a_page(1000);
-  assert(trail.size() == 30 && trail[29] == "whole" && p.worn() == 0);
-  for (int i = 0; i < 29; ++i) assert(trail[i] == "part");
+  // Someone works a card without a pause, half the glass with every tap, on a screen that never rests: the traces
+  // would only grow. The thirtieth glass's worth is the whole one, on a print that changes the glass anyway.
+  for (int i = 0; i < 60; ++i) answer(500);
+  assert(trail.size() == 60 && trail[59] == "whole" && p.worn() == 0);
+  for (int i = 0; i < 59; ++i) assert(trail[i] == "part");
+}
+
+static void what_replaces_the_glass_prints_whole() {
+  // A tap opens a card over the whole glass: one round of drawing covers it, and the print is the whole one. Printed
+  // as a part, the page under the card would still show through it on a large panel.
+  fresh();
+  tap();
+  p.drawn(1000, now_ms);
+  run(80);
+  assert(trail.size() == 1 && trail[0] == "whole" && p.worn() == 0);
+  // The card builds itself again when its data arrives half a second later, over the whole glass once more, while the
+  // panel still refreshes. It prints when the panel is free, as a part: one finger has one whole print.
+  run(500);
+  p.drawn(1000, now_ms);
+  panel_done(1500);
+  assert(trail.size() == 2 && trail[1] == "part" && at[1] == now_ms);
+  panel_done();
+  // The next finger closes the card: the page takes the glass back, whole again.
+  run(60000);
+  tap();
+  p.drawn(1000, now_ms);
+  run(80);
+  assert(trail.size() == 3 && trail[2] == "whole");
+  panel_done(2000);
+  // News is a finger that lifted (paper::news): an alert that takes the glass prints whole, and so does its going.
+  run(60000);
+  p.finger(false, now_ms);
+  p.drawn(1000, now_ms);
+  run(80);
+  assert(trail.size() == 4 && trail[3] == "whole");
+  panel_done(2000);
+
+  // A share of the glass is a part, however often: three rounds of two fifths each never were one round over all of it.
+  fresh();
+  tap();
+  for (int i = 0; i < 3; ++i) {
+    p.drawn(400, now_ms);
+    run(20);
+  }
+  run(80);
+  assert(trail.size() == 1 && trail[0] == "part");
+  panel_done();
+
+  // By its size alone nothing is whole: a picture that fills the glass and comes again by itself is a stream, and a
+  // flash of the whole panel every time it comes is what draws the eye from across the room.
+  fresh();
+  for (int i = 0; i < 20; ++i) {
+    p.drawn(1000, now_ms);
+    live(30000);
+  }
+  assert(trail.size() == 20 && p.wholes() == wholes_before);
+
+  // Nor what is drawn under a finger that stays: it is shown where it is, as a part.
+  fresh();
+  p.finger(true, now_ms);
+  p.drawn(1000, now_ms);
+  run(1500);
+  assert(trail.size() == 1 && trail[0] == "part");
+
+  // Asked for, a print is whole whoever turned the page: Back to page 1 by itself, with no finger near.
+  fresh();
+  run(60000);
+  p.whole_next(now_ms);
+  p.drawn(700, now_ms);
+  run(350);
+  assert(trail.size() == 1 && trail[0] == "whole");
+}
+
+static void an_answer_keeps_its_place_while_the_panel_is_busy() {
+  fresh();
+  // A page is turned: a whole refresh, two seconds on this panel.
+  p.finger(false, now_ms);
+  p.whole_next(now_ms);
+  p.drawn(1000, now_ms);
+  run(80);
+  assert(trail.size() == 1 && trail[0] == "whole");
+  // Half a second into it a tile is tapped; its answer is drawn at once and waits for the panel.
+  run(500);
+  tap();
+  p.drawn(40, now_ms);
+  run(1360);
+  assert(trail.size() == 1 && p.waiting());
+  // The panel is free, a second and a half after the tap: the answer prints now, and does not wait five seconds for
+  // a stream's turn.
+  p.printed(now_ms);
+  assert(trail.size() == 2 && trail[1] == "part" && at[1] == now_ms);
+  panel_done();
+  // The same for a card opened during a refresh: it is the next print, and a whole one.
+  run(60000);
+  p.finger(false, now_ms);
+  p.whole_next(now_ms);
+  p.drawn(1000, now_ms);
+  run(80);
+  assert(trail.size() == 3 && trail[2] == "whole");
+  run(300);
+  tap();
+  p.drawn(1000, now_ms);
+  run(1560);
+  p.printed(now_ms);
+  assert(trail.size() == 4 && trail[3] == "whole" && at[3] == now_ms);
 }
 
 static void a_whole_one_on_request() {
@@ -404,6 +506,8 @@ int main() {
   a_screen_at_rest_is_left_alone();
   a_stream_takes_its_turn();
   far_past_enough_the_print_is_whole();
+  what_replaces_the_glass_prints_whole();
+  an_answer_keeps_its_place_while_the_panel_is_busy();
   a_whole_one_on_request();
   a_poster_prints_whole_and_seldom();
   the_first_print_is_whole();
