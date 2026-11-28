@@ -11,10 +11,12 @@ Wire format, one message after the layout: {"v":1,"op":"header","items":[...]} w
 "c" (accent colour RRGGBB). An entity's item also has "d", the index of the tile whose card a tap on it opens, for a
 screen that takes cards from its top bar (core.BAR_CARDS_FEATURE, firmware 0.56.0+).
 """
+import json
 import math
 import unicodedata
 from datetime import datetime, time
 from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
 
 import durations
 import tile_icons
@@ -114,7 +116,12 @@ DOMAIN_ICONS = {
 # Their state is the moment they last ran or fired: the bar shows how long ago.
 MOMENT_DOMAINS = frozenset(['scene', 'button', 'input_button', 'event'])
 INACTIVE = frozenset(['off', 'closed', 'not_home', 'idle', 'docked', 'standby', 'locked', 'disarmed', 'paused', 'below_horizon'])
-AMBER, GREEN, RED, BLUE, ORANGE, TEAL = 'FFB300', '43A047', 'E53935', '2196F3', 'FF6F22', '009688'
+# Home Assistant's state colours as the screen draws them (components/smart_display/theme.h, namespace ha), which
+# tools/generate_catalogue.py writes beside this file, as the add-on's image holds no firmware sources: the top bar
+# colours an entity as its tile does (tile_controls::accent; tests/test_editor_parity.py, Colours).
+STATE_COLOURS = json.loads(Path(__file__).with_name('state_colours.json').read_text(encoding='utf-8'))['colours']
+AMBER, GREEN, RED, BLUE, LIGHT_BLUE, CYAN, ORANGE, DEEP_ORANGE, TEAL = (
+    STATE_COLOURS[name] for name in ('AMBER', 'GREEN', 'RED', 'BLUE', 'LIGHT_BLUE', 'CYAN', 'ORANGE', 'DEEP_ORANGE', 'TEAL'))
 # Binary sensor classes Home Assistant draws red while on (--state-binary_sensor-<class>-on-color); the screen's
 # tile_controls::alarm_class has the same list (app 0.2.85).
 ALARM_CLASSES = frozenset(['battery', 'carbon_monoxide', 'gas', 'heat', 'lock', 'moisture', 'problem', 'safety', 'smoke',
@@ -269,25 +276,28 @@ def active(entity, state):
     return raw not in INACTIVE
 
 def accent(entity, state):
-    """Icon colour while an entity is active, like Home Assistant's badges; None keeps the calm grey."""
+    """Icon colour while an entity is active, like Home Assistant's badges (its --state-*-color, the tile's colour);
+    None keeps the calm grey."""
     raw = state.get('state') if state else None
     domain = entity.split('.')[0]
     attrs = (state or {}).get('attributes') or {}
     if domain == 'binary_sensor' and raw == 'on':
         return RED if attrs.get('device_class') in ALARM_CLASSES else AMBER
-    if domain in ('light', 'switch', 'input_boolean', 'automation', 'remote', 'fan') and raw == 'on':
+    if domain in ('light', 'switch', 'input_boolean', 'automation', 'remote') and raw == 'on':
         return AMBER
+    if domain == 'fan' and raw == 'on':
+        return CYAN
     if domain in ('person', 'device_tracker') and raw == 'home':
         return GREEN
     if domain == 'climate' and raw in ('heat', 'cool'):
-        return ORANGE if raw == 'heat' else BLUE
+        return DEEP_ORANGE if raw == 'heat' else BLUE
     # Home Assistant's own state colours: armed and locked green, on their way orange, alarm and open red.
     if domain == 'alarm_control_panel':
         return RED if raw == 'triggered' else ORANGE if raw in ('arming', 'pending', 'disarming') else GREEN if raw and raw.startswith('armed') else None
     if domain == 'lock':
         return GREEN if raw == 'locked' else ORANGE if raw in ('locking', 'unlocking', 'opening') else RED if raw in ('unlocked', 'open', 'jammed') else None
     if domain == 'media_player' and raw == 'playing':
-        return BLUE
+        return LIGHT_BLUE
     # A humidifier is Home Assistant's blue while it is on, drying or humidifying alike (--state-humidifier-on-color).
     if domain == 'humidifier' and raw == 'on':
         return BLUE

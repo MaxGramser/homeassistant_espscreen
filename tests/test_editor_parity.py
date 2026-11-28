@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import core  # noqa: E402
+import header_bar  # noqa: E402
 import profiles  # noqa: E402
 from firmware_sources import runtime_source  # noqa: E402
 
@@ -746,7 +747,8 @@ def palette_cases():
 
 class Colours(unittest.TestCase):
     """A card's colour: tile-palette.ts tileActive and accent against Tile::active and tile_controls::accent, with a
-    lamp's own colour through tile_controls::lamp_color while it is on (runtime_tiles: the tile's palette)."""
+    lamp's own colour through tile_controls::lamp_color while it is on (runtime_tiles: the tile's palette). And the top
+    bar's: header_bar.accent, the colour of an entity there, is tile_controls::accent wherever the bar shows one."""
 
     @classmethod
     def setUpClass(cls):
@@ -783,9 +785,10 @@ int main() {
     if (c.runs) t.tap = "run";
     t.running = c.running; t.has_hs_color = c.hs; t.hue = c.hue; t.saturation = c.saturation;
     const bool on = t.active();
-    uint32_t colour = tile_controls::accent(t);
+    const uint32_t plain = tile_controls::accent(t);
+    uint32_t colour = plain;
     if (t.domain() == "light" && on && t.has_hs_color) colour = tile_controls::lamp_color(t.hue, t.saturation);
-    std::printf("%d %u\\n", on ? 1 : 0, colour);
+    std::printf("%d %u %u\\n", on ? 1 : 0, colour, plain);
   }
 }
 ''', tmp)
@@ -793,9 +796,25 @@ int main() {
     def test_active_and_accent_per_domain_and_state(self):
         firmware = [line.split() for line in self.cpp.splitlines()]
         self.assertEqual(len(firmware), len(self.cases))
-        wrong = [(c, mine, (bool(int(on)), int(colour))) for c, mine, (on, colour) in zip(self.cases, self.ts, firmware)
+        wrong = [(c, mine, (bool(int(on)), int(colour))) for c, mine, (on, colour, _) in zip(self.cases, self.ts, firmware)
                  if (mine[0], mine[1]) != (bool(int(on)), int(colour))]
         self.assertEqual(wrong[:10], [], f'{len(wrong)} of {len(self.cases)} cases differ')
+
+    def test_the_top_bar_colours_an_entity_as_its_tile(self):
+        # The bar keeps its calm grey for what is off (None) and a light's amber, not its lamp's colour. A type the
+        # screen has no tile for (a device tracker, at home green as in Home Assistant) is the bar's alone.
+        wrong, coloured = [], 0
+        for c, line in zip(self.cases, self.cpp.splitlines()):
+            if c['entity'].split('.')[0] not in core.DOMAINS:
+                continue
+            bar = header_bar.accent(c['entity'], {'state': c['state'], 'attributes': c['a']})
+            if bar is None:
+                continue
+            coloured += 1
+            if int(bar, 16) != int(line.split()[2]):
+                wrong.append((c['entity'], c['state'], c['a'], bar, f'{int(line.split()[2]):06X}'))
+        self.assertEqual(wrong[:10], [], f'{len(wrong)} of {coloured} coloured cases differ')
+        self.assertGreater(coloured, 100)
 
 
 class Taps(unittest.TestCase):
