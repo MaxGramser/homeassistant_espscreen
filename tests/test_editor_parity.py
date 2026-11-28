@@ -424,17 +424,11 @@ class WatchCard(unittest.TestCase):
     #167: the mockup's own sizes cut the number off at its middle on a 4-inch Guition with three rows and three pages.
     The widths are the firmware's own measure of its glyphs, so where a unit or a number stands across is not compared;
     the faces the firmware picks by a width are, with values that fit or miss by far. The WebAssembly build is one per
-    density and look (web/wasm/preview_profiles.py), with the frame and fonts of the first board that has them, so the
-    editor's numbers are compared on that board's frame; a board's own comes from the same board files its firmware
-    builds from (boards.json)."""
+    density and look (web/wasm/preview_profiles.py), with the frame and fonts of the first board that has them and that
+    board's own density (preview_profiles.density), so the editor's numbers are compared on that board's frame; a
+    board's own comes from the same board files its firmware builds from (boards.json)."""
 
     VALUES = (('217', 'mg/dl'), ('21.4', '°C'), ('rising slightly', ''))
-    # The preview builds a density as a whole number (generate_host_ui.py), and the page bar follows the density
-    # (PAGE_BAR_H, 7 mm): the Waveshare 5-inch's glass is 186.59 dpi and its bar 51 pixels, the preview's 187 dpi gives
-    # 52. On those pages a card of the preview is a pixel lower than the screen's, which the editor follows; its faces
-    # and whether its head stands above the number are still compared. The Guition JC8048W550C_I has the same 5-inch
-    # 800 x 480 glass at 186.59 dpi, and the same pixel. Kept here so a fix shows up.
-    KNOWN = {'waveshare5-landscape', 'waveshare5-portrait', 'jc8048w550ci-landscape', 'jc8048w550ci-portrait'}
 
     @classmethod
     def setUpClass(cls):
@@ -459,7 +453,6 @@ class WatchCard(unittest.TestCase):
                         for row in sorted({0, down - 1}):
                             for value, unit in cls.VALUES:
                                 case = {'key': f'{key} {down} rows, {pages} pages, {size} in row {row}: {value} {unit}'.strip(),
-                                        'known': key in cls.KNOWN and pages > 1,
                                         'shape': mine, 'down': down, 'pages': pages, 'size': size, 'columns': columns,
                                         'row': row, 'value': value, 'unit': unit}
                                 attrs = {'unit_of_measurement': unit} if unit else {}
@@ -501,16 +494,9 @@ console.log(JSON.stringify(DATA.cases.map((c: any) => {
 })));''', {'cases': cls.cases}, tmp)
 
     def test_a_card_is_as_high_as_its_cell(self):
-        known = 0
         for i, case in enumerate(self.cases):
             box = self.firmware[i]['box']
-            drawn = box['y2'] - box['y1'] + 1
-            if case['known']:
-                self.assertLessEqual(abs(self.ts[i]['height'] - drawn), 1, f"{case['key']}: cardHeight")
-                known += self.ts[i]['height'] != drawn
-                continue
-            self.assertEqual(self.ts[i]['height'], drawn, f"{case['key']}: cardHeight")
-        self.assertTrue(known, f'{sorted(self.KNOWN)}: the preview draws the page bar as the screen does now; take them out of KNOWN')
+            self.assertEqual(self.ts[i]['height'], box['y2'] - box['y1'] + 1, f"{case['key']}: cardHeight")
 
     def test_the_head_the_number_and_the_unit_stand_where_the_firmware_puts_them(self):
         for i, case in enumerate(self.cases):
@@ -518,22 +504,17 @@ console.log(JSON.stringify(DATA.cases.map((c: any) => {
             card, top = ts['card'], fw['box']['y1'] + ts['pad'] + 1
             where = case['key']
             self.assertEqual(card['stacked'], fw['circle'] is not None, f'{where}: the icon and the name above the number')
-            if card['stacked'] and not case['known']:
+            if card['stacked']:
                 circle = fw['circle']
                 self.assertEqual(card['circle']['size'], circle['x2'] - circle['x1'] + 1, f'{where}: the circle')
                 self.assertEqual(card['circle']['y'], circle['y1'] - top, f'{where}: the circle from the top')
-            # A known card a pixel lower in the preview than on the screen can take the next face down there (the
-            # finest grid of the 5-inch), where the editor follows the screen.
-            if case['known'] and case['down'] != case['shape']['rows'] and ts['height'] != fw['box']['y2'] - fw['box']['y1'] + 1:
-                continue
             for part, label in (('title', fw['name']), ('value', fw['number']), ('unit', fw['unit'])):
                 mine = card[part]
                 if label is None or mine is None:
                     self.assertEqual(mine is None, label is None, f'{where}: whether the {part} is drawn')
                     continue
                 self.assertEqual(mine['line'], label['line_height'], f'{where}: the face of the {part}')
-                if not case['known']:
-                    self.assertEqual(mine['y'], label['y1'] - top, f'{where}: the {part} from the top')
+                self.assertEqual(mine['y'], label['y1'] - top, f'{where}: the {part} from the top')
 
 
 class TopBar(unittest.TestCase):
