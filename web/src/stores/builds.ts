@@ -152,11 +152,13 @@ export const useBuildsStore = defineStore("builds", () => {
 
   // ---- Updates ----
   // `reinstall` builds the screen again although it runs this firmware: the dev channel's newest dev keeps its number.
-  async function startUpdate(screen: Screen, host?: string, reinstall = false) {
+  async function startUpdate(screen: Screen, host?: string, reinstall = false, ethernet?: boolean) {
     updating.value.push(screen.id);
     if (!watched.value[screen.id]) begin(screen);
     try {
-      await send(`screens/${encodeURIComponent(screen.id)}/update`, "POST", { ...(host ? { host } : {}), ...(reinstall ? { reinstall } : {}) });
+      await send(`screens/${encodeURIComponent(screen.id)}/update`, "POST", {
+        ...(host ? { host } : {}), ...(reinstall ? { reinstall } : {}), ...(ethernet === undefined ? {} : { ethernet }),
+      });
       await inv.refresh();
     } catch (e: any) {
       forget(screen.id);

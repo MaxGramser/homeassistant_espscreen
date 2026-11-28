@@ -12,6 +12,7 @@ import PartHead from "./parts/PartHead.vue";
 import PartList from "./parts/PartList.vue";
 import Icon from "./ui/Icon.vue";
 import PluginSettings from "./PluginSettings.vue";
+import { useConfirm } from "../composables/useConfirm";
 import { text } from "../model/plugins";
 import { glyph } from "../model/topbar";
 import { SETTING_GROUPS, settingLabel, type SettingRow } from "../model/settings";
@@ -25,6 +26,7 @@ import { pageReachWarning } from "../editor/pages";
 import { useSessionStore } from "../stores/session";
 import { useUiStore } from "../stores/ui";
 import { useScreenIconsStore } from "../stores/screenIcons";
+import { useBuildsStore } from "../stores/builds";
 
 const settings = useSettingsStore();
 const plugins = usePluginsStore();
@@ -33,10 +35,26 @@ const doc = useDocumentStore();
 const ui = useUiStore();
 const session = useSessionStore();
 const screenIcons = useScreenIconsStore();
+const builds = useBuildsStore();
+const { confirm } = useConfirm();
 
 const view = computed(() => settings.settingsView());
 const screen = computed(() => scr.currentScreen);
 const real = computed(() => Boolean(screen.value && !screen.value.virtual));
+const ethernet = computed(() => screen.value?.update?.ethernet);
+const canSwitchNetwork = computed(() => {
+  const current = screen.value;
+  return Boolean(current?.online && current.update?.host && !builds.building(current));
+});
+async function switchNetwork() {
+  const current = screen.value;
+  if (!current || ethernet.value === undefined || !canSwitchNetwork.value) return;
+  const enable = !ethernet.value;
+  const button = t(enable ? "editor.screen_settings.network.enable" : "editor.screen_settings.network.disable");
+  if (await confirm(t(enable ? "editor.screen_settings.network.confirm_enable" : "editor.screen_settings.network.confirm_disable"), { confirm: button })) {
+    await builds.startUpdate(current, undefined, false, enable);
+  }
+}
 // The settings the screen's board lists (boards.yaml `settings`, in its shape's catalog): its Extras card.
 const boardExtras = computed(() => Boolean(screen.value?.shape?.catalog?.settings?.length));
 // The plugins this screen runs that have settings: those are in each plugin's details on the Plugins tab (docs/PLUGINS.md).
@@ -95,6 +113,7 @@ const navigationLine = computed(() => [
   ...["swipe_pages", "page_buttons", "loop_pages", "home_button"].filter(on).map((key) => settingLabel(row(key))),
 ].join(" · "));
 const boardLine = computed(() => [
+  ...(ethernet.value !== undefined ? [t("editor.screen_settings.network.title")] : []),
   ...(boardExtras.value ? [t("editor.screen_settings.extras.title")] : []),
   ...(screenIcons.view ? [t("editor.screen_icons.card_title")] : []),
   ...(view.value?.calibrate ? [t("editor.screen_settings.actions.calibrate.button")] : []),
@@ -174,6 +193,13 @@ const flipDark = () => settings.setSetting("dark_mode", !values.value.dark_mode,
       </template>
 
       <template v-else-if="part.id === 'board'">
+        <section v-if="ethernet !== undefined" class="set-card" id="settings-board-network">
+          <h3>{{ t("editor.screen_settings.network.title") }}</h3>
+          <p>{{ t(ethernet ? "editor.screen_settings.network.wired" : "editor.screen_settings.network.wifi") }}</p>
+          <button type="button" class="btn" :disabled="!canSwitchNetwork" @click="switchNetwork">
+            {{ t(ethernet ? "editor.screen_settings.network.disable" : "editor.screen_settings.network.enable") }}
+          </button>
+        </section>
         <!-- The board's extras (docs/SETTINGS.md, "A board's own settings"): what only this board has, the same switches as
              on the screen's own settings page under Extras and in Home Assistant. -->
         <section v-if="boardExtras" class="set-card" id="settings-extras">

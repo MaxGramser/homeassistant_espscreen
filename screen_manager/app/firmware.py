@@ -15,6 +15,7 @@ import time
 import yaml
 import zipfile
 import atomic
+import board_network
 import build_cache
 import build_files
 import build_logs
@@ -98,6 +99,7 @@ def profile_meta(text):
                                                ('columns_portrait', 'GRID_COLS_PORTRAIT'), ('rows_portrait', 'GRID_ROWS_PORTRAIT'))}
     return {'node': resolve(block.get('name')), 'friendly': resolve(block.get('friendly_name')),
             'screen': ours, 'api_key': key if isinstance(key, str) else None, 'package': package,
+            **({'ethernet': board_network.has_ethernet(text)} if board_network.ethernet_definition(package) else {}),
             'rotation': rotation, 'built_grid': {name: value for name, value in built.items() if value}}
 
 # What New screen offers, board by board in the catalog's order (boards.yaml, written into boards.json with what each
@@ -807,6 +809,40 @@ packages:
 
     def _atomic_write(self, path, text):
         atomic.write_text(path, text)
+
+    def set_board_ethernet(self, name, enabled):
+        """Prepare the built-in wired package, retaining the exact profile for a failed upload."""
+        profile = self.profile(name)
+        before = profile.read_text()
+        meta = profile_meta(before)
+        if not meta or 'ethernet' not in meta:
+            raise ValueError(t('addon.errors.updates.ethernet_unsupported'))
+        parsed = yaml.load(before, Loader=LenientLoader)
+        wifi = parsed.get('wifi')
+        if {'ethernet', 'network'} & parsed.keys() or not isinstance(wifi, dict) or 'enable_on_boot' in wifi:
+            raise ValueError(t('addon.errors.updates.ethernet_custom'))
+        local = self.override(name)
+        if local['attached']:
+            try:
+                custom = yaml.load(local['content'], Loader=LenientLoader)
+            except yaml.YAMLError as error:
+                raise ValueError(t('addon.errors.updates.ethernet_custom')) from error
+            if isinstance(custom, dict) and {'ethernet', 'network', 'wifi', 'packages'} & custom.keys():
+                raise ValueError(t('addon.errors.updates.ethernet_custom'))
+        after = board_network.with_ethernet(before, enabled, board_network.ethernet_definition(meta['package']))
+        if after is None or (profile_meta(after) or {}).get('ethernet') != enabled:
+            raise ValueError(t('addon.errors.updates.ethernet_custom'))
+        if before != after:
+            self._atomic_write(profile, after)
+            self._names.pop(name, None)
+        return before, after
+
+    def restore_board_profile(self, name, before, staged):
+        """Restore a failed build's profile if no other editor changed it meanwhile."""
+        profile = self.profile(name)
+        if before != staged and profile.read_text() == staged:
+            self._atomic_write(profile, before)
+            self._names.pop(name, None)
 
     def _write_secrets(self, path, text):
         """secrets.yaml whole or not at all (atomic.write_text): a stop during the write never leaves the Wi-Fi of every

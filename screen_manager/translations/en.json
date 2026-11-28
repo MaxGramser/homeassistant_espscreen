@@ -900,6 +900,9 @@
         "ip_unknown": "IP address unknown. Enter it once; new firmware reports it itself after that.",
         "all_updated": "All reachable screens are already updated.",
         "reinstall_dev": "Reinstalling the same firmware is for the dev channel only.",
+        "ethernet_unsupported": "This screen profile does not support Tessera-managed Ethernet.",
+        "ethernet_custom": "This profile already sets its own network configuration. Review its YAML before changing the connection.",
+        "ethernet_busy": "Wait for this screen’s current build before changing its connection.",
         "all_on_the_way": "Every screen with an update has it on its way already.",
         "nothing_to_reinstall": "No screen can be reinstalled now: each is offline, already on its way, or has no profile in this app.",
         "hour": "Choose an hour from 0 to 23."
@@ -2862,6 +2865,15 @@
       }
     },
     "screen_settings": {
+      "network": {
+        "title": "Network connection",
+        "wired": "The firmware profile uses Ethernet.",
+        "wifi": "The firmware profile uses Wi-Fi.",
+        "enable": "Use Ethernet",
+        "disable": "Use Wi-Fi",
+        "confirm_enable": "Plug in Ethernet before continuing. Tessera will build and install firmware, then the screen will restart with Wi-Fi off. Physical controls that share Ethernet pins may be unavailable. If the wired connection fails, you may need USB to recover.",
+        "confirm_disable": "Tessera will build and install firmware, then the screen will restart using the Wi-Fi settings in its profile. Make sure that network is available."
+      },
       "groups": {
         "brightness": "Brightness",
         "night": "Night",
