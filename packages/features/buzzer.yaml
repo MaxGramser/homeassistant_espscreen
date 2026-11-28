@@ -4,7 +4,8 @@
 # the moment a finger lands on something that takes it, or a key is pressed (touch_feedback.h says when, as it does for
 # a plugin). The switch Tap sound turns it off, in Home Assistant and under the screen's Extras (its row comes with
 # this file, BOOT_BUZZER; the board lists `tap_sound` in its boards.yaml `settings`, docs/SETTINGS.md, "A board's own
-# settings").
+# settings"). A board without a touch panel (the reTerminal E1001) has the row all the same: its settings page is not
+# opened on the glass, and the switch is worked from Screen settings in the app.
 #
 # The board file names the pin: BUZZER_PIN.
 #
