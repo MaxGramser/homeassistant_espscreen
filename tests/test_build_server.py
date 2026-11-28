@@ -34,6 +34,11 @@ def tarball(files):
     return out.getvalue()
 
 
+# What a build server on ESPHome Device Builder 2026.10.1 sent when it could not install the app's ESPHome 2026.11.1
+# (2026-11-28): its own words and the end of its pip run.
+NO_INSTALL = ('failed to install esphome==2026.11.1 for a remote build (exit 1): ...No matching distribution found for '
+              'argcomplete>=3.7.2 (from esphome==2026.11.1)')
+
 ARTIFACTS = {'storage.json': json.dumps({'name': 'kitchen'}).encode(), 'idedata.json': b'{}',
              'build/firmware.factory.bin': b'F' * 3000, 'build/kitchen.bin': b'O' * 2000,
              'build/firmware.elf': b'E' * 5000, 'build/partition_table/partition-table.bin': b'P' * 3072}
@@ -141,7 +146,7 @@ class Receiver:
                         return
                     status = {'completed': 'completed', 'failed': 'failed', 'provision': 'failed'}[self.outcome]
                     await send({'type': 'job_state_changed', 'job_id': header['job_id'], 'status': status,
-                                'error_message': 'compile failed' if status == 'failed' else '',
+                                'error_message': NO_INSTALL if self.outcome == 'provision' else 'compile failed' if status == 'failed' else '',
                                 **({'failure_reason': 'provision'} if self.outcome == 'provision' else {})})
             elif kind == 'download_artifacts':
                 data = tarball(ARTIFACTS)
@@ -324,6 +329,12 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
             await self.build()
         self.assertEqual(caught.exception.reason, 'provision')
         self.assertEqual(self.server.last['where'], 'here')
+        # What the server said goes to the card with the reason, whole: only that line says what the server lacks, and
+        # the card's advice to update the server stands on it (BuildServerCard.vue).
+        self.assertEqual(self.server.last['reason'], 'provision')
+        self.assertEqual(self.server.last['detail'], NO_INSTALL)
+        self.assertEqual(self.server.view()['last']['detail'], NO_INSTALL)
+        self.assertIn('update ESPHome on the build server', build_server.FALLBACK_NOTES['provision'])
 
     async def test_a_link_that_drops_during_the_build_falls_back(self):
         await self.paired()
@@ -331,6 +342,8 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(Fallback) as caught:
             await self.build()
         self.assertEqual(caught.exception.reason, 'lost')
+        # Only a server that could not install ESPHome has its words kept for the card.
+        self.assertNotIn('detail', self.server.last)
 
     async def test_off_or_away_the_build_falls_back(self):
         with self.assertRaises(Fallback) as caught:

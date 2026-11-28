@@ -3699,6 +3699,7 @@
           "busy": "Másik fordítással foglalt",
           "offline": "Nem érhető el",
           "pending": "Elfogadásra vár",
+          "update": "Frissítésre szorul",
           "refused": "Már nincs párosítva",
           "mismatch": "Az ujjlenyomat változott"
         },
@@ -3709,6 +3710,9 @@
         "send_hint": "Kikapcsolva, vagy ha a szerver nem érhető el: a fordítások itt futnak.",
         "version_same": "ESPHome {version} verzióval fordít, ugyanazzal, mint a Tessera.",
         "version_other": "ESPHome {ours} verzióval fordít, amit a Tessera használ. A szerver egyszer telepíti a saját {theirs} verziója mellé.",
+        "version_older": "A saját ESPHome-ja {theirs}, régebbi, mint a {ours}, amellyel a Tessera fordít. Frissítsd a fordítószervert: egy régebbi nem biztos, hogy telepíteni tud egy újabb ESPHome-ot.",
+        "update_text": "{name} nem tudta telepíteni az ESPHome {ours} verzióját, amellyel a Tessera fordít. Ezért minden kijelző itt fordul le, ami sokkal tovább tart. Frissítsd az ESPHome-ot a fordítószerveren {ours} vagy újabb verzióra, majd fordíts újra.",
+        "update_how": "Így frissítheted",
         "building": "{file} fordítása · {step}",
         "last_server": "Utolsó fordítás: {file} ezen a szerveren, {time} alatt.",
         "last_here": "Utolsó fordítás: {file} itt futott, mert {reason}.",
@@ -3756,6 +3760,7 @@
         "builds": {
           "title": "Fordítás",
           "server": "A(z) {name} fordítószerveren",
+          "server_update": "A(z) {name} fordítószervert frissíteni kell",
           "server_pending": "A(z) {name} fordítószerver jóváhagyásra vár",
           "no_server": "Ebben az alkalmazásban fordítva"
         },
@@ -4736,7 +4741,7 @@
           "unavailable": "itt nincs fordítószerver",
           "lost": "megszakadt a kapcsolat a fordítószerverrel",
           "refused_job": "a fordítószerver nem vállalta",
-          "provision": "a fordítószerver nem tudta telepíteni az ESPHome-ot",
+          "provision": "a fordítószerver nem tudta telepíteni az ESPHome-ot, frissíteni kell",
           "cancelled": "leállították a fordítószerveren",
           "fetch": "a firmware nem jött vissza",
           "bundle": "a YAML-t nem sikerült becsomagolni"

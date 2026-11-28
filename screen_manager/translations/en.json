@@ -3208,6 +3208,7 @@
           "busy": "Busy with another build",
           "offline": "Not reachable",
           "pending": "Waiting for you to accept",
+          "update": "Needs an update",
           "refused": "Not paired anymore",
           "mismatch": "Fingerprint changed"
         },
@@ -3218,6 +3219,9 @@
         "send_hint": "Off, or when the server can't be reached: builds run here.",
         "version_same": "Builds with ESPHome {version}, the same as Tessera.",
         "version_other": "Builds with ESPHome {ours}, which Tessera uses. The server installs it once, beside its own {theirs}.",
+        "version_older": "Its own ESPHome is {theirs}, older than the {ours} Tessera builds with. Update the build server: an older one may not be able to install a newer ESPHome.",
+        "update_text": "{name} could not install ESPHome {ours}, which Tessera builds with, so every screen is built here instead, which takes much longer. Update ESPHome on the build server to {ours} or newer, then build again.",
+        "update_how": "How to update it",
         "building": "Building {file} · {step}",
         "last_server": "Last build: {file} on this server in {time}.",
         "last_here": "Last build: {file} ran here, {reason}.",
@@ -3265,6 +3269,7 @@
         "builds": {
           "title": "Builds",
           "server": "On build server {name}",
+          "server_update": "Build server {name} has to be updated",
           "server_pending": "Build server {name} waits to be accepted",
           "no_server": "Built in this app"
         },
@@ -4736,7 +4741,7 @@
           "unavailable": "no build server here",
           "lost": "the link to the build server dropped",
           "refused_job": "the build server did not take it",
-          "provision": "the build server could not install ESPHome",
+          "provision": "the build server could not install ESPHome and has to be updated",
           "cancelled": "it was stopped on the build server",
           "fetch": "the firmware did not come back",
           "bundle": "the YAML could not be packed"

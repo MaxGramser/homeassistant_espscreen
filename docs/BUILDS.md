@@ -262,6 +262,14 @@ A build runs here, as without a build server, and its log and the page say why, 
 - the link drops during the build, the server does not take the build, cannot install the ESPHome version, or the
   firmware does not come back.
 
+When the server could not install the ESPHome this app builds with, it has to be updated, and the page says so: the
+Build server card in Settings shows **Needs an update** with the advice to update ESPHome on the build server to the
+app's version or newer, and under it what the server itself said, the end of its own pip run (`last.detail` in the
+card's view). Until then every screen is built here. The card also says it ahead of a build: where the server's own
+ESPHome is older than the app's, its version line is that advice, since an older build server may not be able to
+install a newer ESPHome. A server on ESPHome Device Builder 2026.10.1 could not install ESPHome 2026.11.1, for one
+(`docs/open-issues/build-server-cannot-install-esphome-2026-11.md` has what is known of why).
+
 When the log says the server could not install ESPHome, the build server's own log says why. On an Intel Mac, a
 package of ESPHome 2026.9 has no ready-made build and needs Rust to be compiled there
 (github.com/esphome/esphome/issues/20286): install Rust on that computer, pin the package that needs it to its last
@@ -281,7 +289,8 @@ wait. Its log is the server's.
   and docs/API.md): a WebSocket on port 6055, a Noise XX handshake (`Noise_XX_25519_ChaChaPoly_SHA256`), then
   encrypted JSON frames. It has no version number; a frame the app does not know is ignored, and anything it cannot
   read ends the session, which means a build here. Asked upstream: github.com/orgs/esphome/discussions/3910.
-- `tests/test_build_server.py` runs a small server in the test that speaks the server's side. To try the real one:
+- `tests/test_build_server.py` runs a small server in the test that speaks the server's side, and
+  `web/tests/build-server-card.spec.ts` holds the card's advice to update a server. To try the real one:
   `uvx --from 'esphome-device-builder[esphome]' esphome-device-builder --remote-build-only <folder>`.
 
 ## Build files

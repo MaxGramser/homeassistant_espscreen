@@ -3699,6 +3699,7 @@
           "busy": "Mit anderem Build beschäftigt",
           "offline": "Nicht erreichbar",
           "pending": "Wartet auf deine Annahme",
+          "update": "Braucht ein Update",
           "refused": "Nicht mehr gekoppelt",
           "mismatch": "Fingerabdruck geändert"
         },
@@ -3709,6 +3710,9 @@
         "send_hint": "Aus, oder wenn der Server nicht erreichbar ist: Builds laufen hier.",
         "version_same": "Baut mit ESPHome {version}, wie Tessera.",
         "version_other": "Baut mit ESPHome {ours}, das Tessera nutzt. Der Server installiert es einmalig neben seinem eigenen {theirs}.",
+        "version_older": "Sein eigenes ESPHome ist {theirs}, älter als das {ours}, mit dem Tessera baut. Aktualisiere den Build-Server: Ein älterer kann ein neueres ESPHome möglicherweise nicht installieren.",
+        "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb wird jeder Bildschirm hier gebaut, was viel länger dauert. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut.",
+        "update_how": "So aktualisierst du ihn",
         "building": "Baue {file} · {step}",
         "last_server": "Letzter Build: {file} auf diesem Server in {time}.",
         "last_here": "Letzter Build: {file} lief hier, {reason}.",
@@ -3756,6 +3760,7 @@
         "builds": {
           "title": "Builds",
           "server": "Auf Build-Server {name}",
+          "server_update": "Build-Server {name} muss aktualisiert werden",
           "server_pending": "Build-Server {name} wartet auf Freigabe",
           "no_server": "In dieser App gebaut"
         },
@@ -4736,7 +4741,7 @@
           "unavailable": "hier gibt es keinen Build-Server",
           "lost": "die Verbindung zum Build-Server ist abgebrochen",
           "refused_job": "der Build-Server hat ihn nicht angenommen",
-          "provision": "der Build-Server konnte ESPHome nicht installieren",
+          "provision": "der Build-Server konnte ESPHome nicht installieren und muss aktualisiert werden",
           "cancelled": "er wurde auf dem Build-Server gestoppt",
           "fetch": "die Firmware ist nicht zurückgekommen",
           "bundle": "das YAML konnte nicht gepackt werden"

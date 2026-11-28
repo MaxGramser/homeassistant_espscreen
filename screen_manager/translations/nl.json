@@ -3208,6 +3208,7 @@
           "busy": "Bezig met een andere build",
           "offline": "Niet bereikbaar",
           "pending": "Wacht op jouw akkoord",
+          "update": "Moet bijgewerkt worden",
           "refused": "Niet meer gekoppeld",
           "mismatch": "Vingerafdruk veranderd"
         },
@@ -3218,6 +3219,9 @@
         "send_hint": "Uit, of als de server onbereikbaar is: dan wordt hier gebouwd.",
         "version_same": "Bouwt met ESPHome {version}, dezelfde als Tessera.",
         "version_other": "Bouwt met ESPHome {ours}, die Tessera gebruikt. De server installeert die één keer, naast zijn eigen {theirs}.",
+        "version_older": "Zijn eigen ESPHome is {theirs}, ouder dan de {ours} waarmee Tessera bouwt. Werk de buildserver bij: een oudere kan een nieuwere ESPHome mogelijk niet installeren.",
+        "update_text": "{name} kon ESPHome {ours} niet installeren, de versie waarmee Tessera bouwt. Daarom wordt elk scherm hier gebouwd, wat veel langer duurt. Werk ESPHome op de buildserver bij naar {ours} of nieuwer en bouw dan opnieuw.",
+        "update_how": "Zo werk je hem bij",
         "building": "{file} bouwen · {step}",
         "last_server": "Laatste build: {file} op deze server in {time}.",
         "last_here": "Laatste build: {file} hier gebouwd, {reason}.",
@@ -3265,6 +3269,7 @@
         "builds": {
           "title": "Bouwen",
           "server": "Op buildserver {name}",
+          "server_update": "Buildserver {name} moet bijgewerkt worden",
           "server_pending": "Buildserver {name} wacht op goedkeuring",
           "no_server": "Gebouwd in deze app"
         },
@@ -4736,7 +4741,7 @@
           "unavailable": "hier is geen buildserver",
           "lost": "de verbinding met de buildserver viel weg",
           "refused_job": "de buildserver nam hem niet aan",
-          "provision": "de buildserver kon ESPHome niet installeren",
+          "provision": "de buildserver kon ESPHome niet installeren en moet bijgewerkt worden",
           "cancelled": "hij is op de buildserver gestopt",
           "fetch": "de firmware kwam niet terug",
           "bundle": "de YAML kon niet worden ingepakt"

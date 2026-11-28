@@ -460,7 +460,8 @@ export type BuildServerView = {
   connection: "off" | "connecting" | "online" | "offline" | "refused" | "mismatch"; error: string;
   queue: { idle: boolean; running: boolean; queue_depth: number } | null;
   building: { file: string; phase: BuildServerStep; started: number } | null;
-  last: { file: string; where: "server" | "here"; server: string; seconds?: number; reason?: string; failed?: boolean; at: number } | null;
+  // `detail`: what the server said of an ESPHome it could not install (reason "provision"), the end of its pip run.
+  last: { file: string; where: "server" | "here"; server: string; seconds?: number; reason?: string; detail?: string; failed?: boolean; at: number } | null;
 };
 // What Look it up finds at an address: the server's name, its ESPHome, its fingerprint, and whether it wants the one-time
 // key a headless server prints.

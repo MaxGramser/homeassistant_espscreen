@@ -10,6 +10,7 @@ import BuildFilesCard from "./BuildFilesCard.vue";
 import BuildServerCard from "./BuildServerCard.vue";
 import Icon from "./ui/Icon.vue";
 import PartsPage from "./parts/PartsPage.vue";
+import { needsUpdate } from "../model/build-server";
 import { PART_LOOK, type AppSettingsPart } from "../model/settings-parts";
 import type { PartRow } from "../model/parts";
 import { useUiStore } from "../stores/ui";
@@ -138,9 +139,13 @@ const useProfile = () => whileSaving(() => region.saveLanguage(different.value))
 
 // ---- The list of parts: each with its icon, its title and one line of what is set now ----
 const auto = computed(() => Boolean(u.value?.auto));
+// A build server that could not install the ESPHome Tessera builds with has to be updated (model/build-server.ts): the
+// row says so, with a badge, so nobody has to open the part to learn why builds are slow.
+const serverUpdate = computed(() => needsUpdate(inv.inventory.build_server));
 const buildsLine = computed(() => {
   const server = inv.inventory.build_server?.server;
   if (!server) return t("editor.settings.parts.builds.no_server");
+  if (serverUpdate.value) return t("editor.settings.parts.builds.server_update", { name: server.name });
   return server.state === "pending" ? t("editor.settings.parts.builds.server_pending", { name: server.name }) : t("editor.settings.parts.builds.server", { name: server.name });
 });
 const languageLine = computed(() => {
@@ -169,7 +174,8 @@ const parts = computed<Part[]>(() => [
   ...(u.value ? [{ id: "updates" as const, title: t("editor.settings.parts.updates.title"),
     summary: [updatesHint.value, ...(auto.value ? [t("editor.settings.parts.updates.nightly")] : [])].join(" · "),
     badge: outdated.value && !u.value.busy ? t("editor.settings.parts.updates.badge", outdated.value) : undefined }] : []),
-  { id: "builds", title: t("editor.settings.parts.builds.title"), summary: buildsLine.value },
+  { id: "builds", title: t("editor.settings.parts.builds.title"), summary: buildsLine.value,
+    badge: serverUpdate.value ? t("editor.settings.build_server.status.update") : undefined },
   ...(lang.value ? [{ id: "language" as const, title: t("editor.settings.language.title"), summary: languageLine.value }] : []),
   ...(inv.pluginsEnabled && sharing.value?.usable ? [{ id: "plugins" as const, title: t("editor.settings.parts.plugins.title"), summary: pluginsLine.value }] : []),
   { id: "home-assistant", title: t("editor.settings.parts.home_assistant.title"), summary: haLine.value },

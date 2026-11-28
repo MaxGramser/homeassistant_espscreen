@@ -3699,6 +3699,7 @@
           "busy": "Occupé par une autre compilation",
           "offline": "Injoignable",
           "pending": "En attente de votre accord",
+          "update": "Mise à jour nécessaire",
           "refused": "Plus associé",
           "mismatch": "Empreinte modifiée"
         },
@@ -3709,6 +3710,9 @@
         "send_hint": "Désactivé, ou si le serveur est injoignable : la compilation se fait ici.",
         "version_same": "Compile avec ESPHome {version}, comme Tessera.",
         "version_other": "Compile avec ESPHome {ours}, celui qu'utilise Tessera. Le serveur l'installe une fois, à côté de son propre {theirs}.",
+        "version_older": "Son propre ESPHome est {theirs}, plus ancien que le {ours} avec lequel Tessera compile. Mettez le serveur de compilation à jour : un serveur plus ancien peut ne pas pouvoir installer un ESPHome plus récent.",
+        "update_text": "{name} n'a pas pu installer ESPHome {ours}, la version avec laquelle Tessera compile. Chaque écran est donc compilé ici, ce qui prend beaucoup plus de temps. Mettez ESPHome à jour sur le serveur de compilation vers {ours} ou plus récent, puis compilez à nouveau.",
+        "update_how": "Comment le mettre à jour",
         "building": "Compilation de {file} · {step}",
         "last_server": "Dernière compilation : {file} sur ce serveur en {time}.",
         "last_here": "Dernière compilation : {file} faite ici, {reason}.",
@@ -3756,6 +3760,7 @@
         "builds": {
           "title": "Compilation",
           "server": "Sur le serveur de compilation {name}",
+          "server_update": "Le serveur de compilation {name} doit être mis à jour",
           "server_pending": "Le serveur de compilation {name} attend l’accord",
           "no_server": "Compilé dans cette app"
         },
@@ -4736,7 +4741,7 @@
           "unavailable": "pas de serveur de compilation ici",
           "lost": "la connexion au serveur de compilation a été perdue",
           "refused_job": "le serveur de compilation ne l'a pas accepté",
-          "provision": "le serveur de compilation n'a pas pu installer ESPHome",
+          "provision": "le serveur de compilation n'a pas pu installer ESPHome et doit être mis à jour",
           "cancelled": "elle a été arrêtée sur le serveur de compilation",
           "fetch": "le firmware n'est pas revenu",
           "bundle": "le YAML n'a pas pu être préparé"

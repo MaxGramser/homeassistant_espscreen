@@ -124,7 +124,7 @@ FALLBACK_NOTES = {
     'unavailable': 'this app cannot talk to a build server here.',
     'lost': 'the link to the build server dropped during the build.',
     'refused_job': 'the build server did not take the build.',
-    'provision': 'the build server could not install the ESPHome this app builds with.',
+    'provision': 'the build server could not install the ESPHome this app builds with; update ESPHome on the build server.',
     'cancelled': 'the build was stopped on the build server.',
     'fetch': 'the firmware did not come back from the build server.',
     'bundle': 'the YAML could not be packed for the build server.',
@@ -690,6 +690,10 @@ class BuildServer:
             raise
         except Fallback as fallback:
             self.last = {'file': profile.name, 'where': 'here', 'server': name, 'reason': fallback.reason, 'at': time.time()}
+            # What the server said of an ESPHome it could not install (the end of its own pip run): the card shows it
+            # under its advice to update the server, since only that line says what the server lacks.
+            if fallback.reason == 'provision' and fallback.detail:
+                self.last['detail'] = _text(fallback.detail, 300)
             self.save()
             if job is not None and fallback.reason == 'lost':
                 with contextlib.suppress(Exception):

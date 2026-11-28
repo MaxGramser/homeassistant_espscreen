@@ -3699,6 +3699,7 @@
           "busy": "Zajęty inną kompilacją",
           "offline": "Nieosiągalny",
           "pending": "Czeka na akceptację",
+          "update": "Wymaga aktualizacji",
           "refused": "Już nie sparowany",
           "mismatch": "Odcisk się zmienił"
         },
@@ -3709,6 +3710,9 @@
         "send_hint": "Wyłączone lub gdy serwer jest nieosiągalny: kompilacje działają tutaj.",
         "version_same": "Kompiluje z ESPHome {version}, tym samym co Tessera.",
         "version_other": "Kompiluje z ESPHome {ours}, którego używa Tessera. Serwer instaluje go raz, obok własnego {theirs}.",
+        "version_older": "Jego własne ESPHome to {theirs}, starsze niż {ours}, którym kompiluje Tessera. Zaktualizuj serwer kompilacji: starszy może nie być w stanie zainstalować nowszego ESPHome.",
+        "update_text": "{name} nie mógł zainstalować ESPHome {ours}, wersji, którą kompiluje Tessera. Dlatego każdy ekran jest kompilowany tutaj, co trwa znacznie dłużej. Zaktualizuj ESPHome na serwerze kompilacji do {ours} lub nowszej wersji i skompiluj ponownie.",
+        "update_how": "Jak go zaktualizować",
         "building": "Kompilowanie {file} · {step}",
         "last_server": "Ostatnia kompilacja: {file} na tym serwerze w {time}.",
         "last_here": "Ostatnia kompilacja: {file} działała tutaj, {reason}.",
@@ -3756,6 +3760,7 @@
         "builds": {
           "title": "Kompilacja",
           "server": "Na serwerze kompilacji {name}",
+          "server_update": "Serwer kompilacji {name} wymaga aktualizacji",
           "server_pending": "Serwer kompilacji {name} czeka na akceptację",
           "no_server": "Kompilowane w tej aplikacji"
         },
@@ -4736,7 +4741,7 @@
           "unavailable": "brak tu serwera kompilacji",
           "lost": "połączenie z serwerem kompilacji zostało zerwane",
           "refused_job": "serwer kompilacji jej nie przyjął",
-          "provision": "serwer kompilacji nie mógł zainstalować ESPHome",
+          "provision": "serwer kompilacji nie mógł zainstalować ESPHome i wymaga aktualizacji",
           "cancelled": "zatrzymano ją na serwerze kompilacji",
           "fetch": "firmware nie wrócił",
           "bundle": "nie udało się spakować YAML"
