@@ -210,24 +210,17 @@ COVER_TILT_OPEN = tuple(catalogue.of_type('cover')['tilt_open'])
 # An automation as a tile (GitHub #62): a tap switches it on or off and holding runs its actions, or with the tap option
 # `run` the other way round. Older firmware refuses the domain, so a layout with one waits for the update.
 AUTOMATION_MIN_FIRMWARE = catalogue.parse_version(catalogue.of_type('automation')['firmware'])
-ATTRS = frozenset('brightness percentage current_position current_tilt_position current_temperature temperature target_temp_low target_temp_high current_humidity min_temp max_temp target_temp_step supported_color_modes hvac_modes hvac_action hs_color color_temp_kelvin min_color_temp_kelvin max_color_temp_kelvin fan_speed_list unit_of_measurement battery_level fan_speed volume_level is_volume_muted media_title options min max step temperature_unit supported_features device_class next_rising next_setting finishes_at duration remaining humidity wind_speed wind_speed_unit apparent_temperature fan_modes swing_modes fan_mode swing_mode effect code_format code_arm_required changed_by assumed_state activity_list current_activity'.split())
-# A humidifier's own (firmware 0.42.0+): the range of the humidity it may be set to, its modes and the one it is in,
-# and what it is doing. Other domains use the same names for other things (an automation's `mode`), so only a humidifier
-# sends them.
-HUMIDIFIER_ATTRS = frozenset('min_humidity max_humidity target_humidity_step available_modes mode action'.split())
-# A text's (text, input_text, firmware 0.61.0, docs/TEXT_ENTITY.md): password or text. Its min and max are in ATTRS;
-# its pattern stays here, as Home Assistant checks it when the screen sends a value.
-TEXT_ATTRS = frozenset(['mode'])
+# The attributes of its entity a tile sends the screen are the tile catalogue's (catalogue.attributes): every tile's in
+# catalogue/_tile.yaml, ATTRS here, and a type's own in its file (a humidifier's range and modes, a text's mode, the
+# assumed state of a lock, a player and a cover, a weather's week for a screen that draws it). Every other stays here.
+ATTRS = frozenset(catalogue.TILE_ATTRIBUTES)
+# A text (text, input_text, firmware 0.61.0, docs/TEXT_ENTITY.md): its state is its value, sent whole (TEXT_STATE_BYTES).
 TEXT_DOMAINS = ('text.', 'input_text.')
 # Home Assistant's longest state is 255 characters (MAX_LENGTH_STATE_STATE): a text's value travels whole, so its field
 # on the screen never sends back a value cut short; any other state is cut to what a tile shows.
 STATE_BYTES, TEXT_STATE_BYTES = 160, 4 * 255
-# What the weather card of a screen that draws the week shows beside the temperature, as Home Assistant's more-info
-# dialog does (its hello says weather_week): the wind's bearing, the air pressure, the visibility, and the unit of the
-# rain. Only to such a screen; an older one keeps its message as it was.
-WEATHER_WEEK_ATTRS = frozenset(('wind_bearing', 'pressure', 'pressure_unit', 'visibility', 'visibility_unit', 'precipitation_unit'))
 # The hello flag of a screen that draws the weather card's week (weather_week.h): seven days with their weekday, the
-# next 48 hours with their hour, and WEATHER_WEEK_ATTRS.
+# next 48 hours with their hour, and the attributes catalogue/weather.yaml sends such a screen alone.
 WEATHER_WEEK = 'weather_week'
 # Attributes whose boolean value the screen needs; every other bool stays behind.
 BOOL_ATTRS = frozenset(['is_volume_muted', 'code_arm_required', 'assumed_state'])
@@ -2761,16 +2754,11 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
     state = states.get(tile['entity'], {})
     attrs = state.get('attributes', {})
     bounded = {}
-    keys = ATTRS | HUMIDIFIER_ATTRS if tile['entity'].startswith('humidifier.') else ATTRS | TEXT_ATTRS if tile['entity'].startswith(TEXT_DOMAINS) else ATTRS
-    if week and tile['entity'].startswith('weather.'):
-        keys = keys | WEATHER_WEEK_ATTRS
-    for key in keys:
+    # The type's attributes (the tile catalogue): every tile's and its own, a weather's week only to a screen that draws it.
+    for key in catalogue.attributes(tile['entity'].split('.', 1)[0], (WEATHER_WEEK,) if week else ()):
         value = attrs.get(key)
         if isinstance(value, bool):
-            # assumed_state only matters to a lock's keys (firmware 0.5.0+), a player's power keys (firmware 0.39.0)
-            # and a cover's open and close (firmware 0.57.0), all as Home Assistant's dialog has them; anywhere else it
-            # is bytes for nothing.
-            if key in BOOL_ATTRS and (key != 'assumed_state' or tile['entity'].startswith(('lock.', 'media_player.', 'cover.'))):
+            if key in BOOL_ATTRS:
                 bounded[key] = value
             continue
         if value is None:

@@ -74,7 +74,8 @@ glass. For every case it opens a card, sends a state with the same shape, and wa
 again (`preview_card_builds`), and the glass is pixel for pixel the card built anew with that state (`preview_card`).
 A part that shows a value but was never bound, or a value missing from the shape, fails it with the pixels that differ.
 A new card that paints itself adds its cases there. `tests/test_optimistic_rule.py` checks that the bound cards name
-their shape and that a change tries a paint before it builds.
+their shape, the cards of the modules that `show_detail` hands the glass to included, and that a change tries a paint
+before it builds.
 
 ## Security cards
 
@@ -113,6 +114,14 @@ state of Home Assistant of their own.
   direction it moves in and its end stops, the icon of a door that only opens and closes.
 - **Select:** the chosen option and its tick. **Remote:** the power key and the chosen activity.
 - **Vacuum:** the chips of its rows and its state line.
+- **The robot's card** (module vacuum_card, `module_vacuum_card.cpp`): its status, the line under it, the battery's
+  bar, the map, the start key, the chips of its rows and the room tiles with their hint. Its state, battery, view,
+  rooms, routines and rows are its shape.
+- **A calendar's and a to-do list's full screen** (`calendar_view.cpp`, module todo `module_todo.cpp`): the whole view,
+  painted again in place where it is scrolled when new events or a new list arrive. Their shape is the entity alone.
+- **A text's field** (module text_edit, `module_text_edit.cpp`): it binds nothing. Its shape is the entity, whether
+  Home Assistant has it and the field's limits, so a new value keeps the page and what is typed, as Home Assistant's
+  own field does.
 - **Timer and sun:** their words.
 - **Every card's status line** under the name.
 

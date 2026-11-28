@@ -3,8 +3,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { bits, DOMAINS, drawable, resolveControls, roomless } from "../src/model/catalogue";
-import { domains } from "../src/model/layout";
+import { bits, controlKeys, DOMAINS, drawable, ofType, resolveControls, roomless } from "../src/model/catalogue";
+import { domains, inlineControlKind, SLIDER_DOMAINS } from "../src/model/layout";
+import { availableControl } from "../src/model/tall-controls";
 import { ALIAS, FILTERS } from "../src/model/library";
 
 const cases = JSON.parse(readFileSync(resolve(process.cwd(), "../tests/fixtures/catalogue-conformance.json"), "utf8")).cases as any[];
@@ -35,6 +36,28 @@ describe("the tile catalogue in the editor", () => {
       .map((c) => `${c.domain} ${c.key} ${c.size}: ${roomless(c.domain, c.key, c.size)} instead of ${c.expect}`);
     expect(wrong.slice(0, 8)).toEqual([]);
     expect(cases.filter((c) => c.kind === "roomless").length).toBeGreaterThan(40);
+  });
+  it("draws a type's controls and its small slider where its catalogue file names them", () => {
+    // availableControl and inlineControlKind ask the catalogue (controlKeys, inlineKind) as tile_controls::panel_available
+    // and inline_kind ask tile_catalogue.h (tests/test_catalogue_controls.cpp): a list of types written by hand beside it
+    // fails here as soon as the two differ. Every type against every control any type has, on an entity that can do all.
+    const capable = { supported_features: 0xffffffff };
+    const kinds = ["toggle", "run", "slider", "stepper", "speed", "position", "volume", "setpoint", "setpoint_mode", "brightness",
+      "volume_playback", "map", "rooms", "routines", "map_rooms"];
+    const wrong: string[] = [];
+    for (const domain of DOMAINS) {
+      if (domain === "screen") continue;
+      for (const kind of kinds) {
+        const listed = controlKeys(domain).includes(kind), drawn = availableControl(domain, kind, "on", capable) === kind;
+        if (listed !== drawn) wrong.push(`${domain} ${kind}: drawn ${drawn}, catalogue ${listed}`);
+      }
+      const slider = ofType(domain)?.inline?.control ?? "";
+      if (inlineControlKind(domain) !== slider) wrong.push(`${domain}: small slider ${inlineControlKind(domain)}, catalogue ${slider}`);
+      if (slider && !(controlKeys(domain).includes(slider) && availableControl(domain, slider, "on", capable))) wrong.push(`${domain}: small slider ${slider} is no control of it`);
+      if (SLIDER_DOMAINS.includes(domain) !== Boolean(slider)) wrong.push(`${domain}: offered a small slider ${SLIDER_DOMAINS.includes(domain)}`);
+    }
+    expect(wrong).toEqual([]);
+    expect(SLIDER_DOMAINS.length).toBeGreaterThan(3);
   });
   it("names Home Assistant's feature bits as its source does", () => {
     expect(bits("climate", "TARGET_TEMPERATURE", "TARGET_TEMPERATURE_RANGE")).toBe(3);
