@@ -4,7 +4,8 @@ A panel of e-paper is a glass that prints. It has a few inks instead of sixty th
 second to several seconds to change, and it keeps its picture without a light and without power. The firmware treats
 it as one more kind of panel: the pages, the tiles, the cards, the settings and the plugins are the same code as on a
 lit glass, and what differs is written in the few places this page names. The first board with such a glass is the
-Seeed reTerminal Sticky (docs/RETERMINAL_STICKY.md).
+Seeed reTerminal Sticky (docs/RETERMINAL_STICKY.md); the Seeed reTerminal E1001 (docs/RETERMINAL_E1001.md) is the
+second, with a glass that takes no finger.
 
 ## Why a layer
 
@@ -308,7 +309,9 @@ print can keep up with, and says a time that is true at the moment it is printed
   every plugin card gets.
 - **A picture that is fetched again and again** (`picture_every()`), a camera's still, comes every ten seconds at most,
   where a lit glass takes one every few: each is a print of a part of the glass. A tile set to a slower pace in the
-  editor keeps its own. A glass of ink streams nothing, so a camera tile set to Live shows stills at that pace.
+  editor keeps its own. A glass of ink streams nothing, so a camera tile set to Live shows stills at that pace. The
+  one place that asks is `runtime_tiles::picture_pace`, which the camera's full view and a tile's own picture take
+  their pace through (`tests/test_still_glass.cpp` holds the rule).
 - **What a page tells again and again**, the network and the links on the settings page's This screen, is told every
   thirty seconds, where a lit glass tells it every two.
 
@@ -522,6 +525,11 @@ file's `min_version` wins over the core's. `boards.json` carries the newest one 
 New screen leaves out a board that asks for a newer ESPHome than the app runs (`firmware.offered`,
 `tests/test_board_catalog.py`), so nobody starts a build that ends in ESPHome's refusal.
 
+A board whose glass takes no finger at all, as the reTerminal E1001's, includes `features/no-touch.yaml` in place of a
+touch file and names its touch panel with the platform `no_touch` (components/no_touch), which never reports a touch.
+The shared tree stays as it is: LVGL has an input device that is never pressed, the pages turn with the board's keys,
+and the settings are changed in the app and in Home Assistant.
+
 A board with keys the chip can read includes `features/page-keys.yaml` (the page before, the next, and home, which
 held sends the screen to standby) and names the three pins; one with a buzzer on a pin includes `features/buzzer.yaml`
 and names `BUZZER_PIN`. Neither is tied to paper, but both answer where the glass is slow.
@@ -549,6 +557,9 @@ The platform's own options are in `components/paper_glass/display.py`: `panel`, 
 - **Redraws that still run by themselves.** A plugin's own interval runs as on any screen, four times a second
   (`plugin_host::tick`, `on_interval`): a plugin that draws there prints as often as the printer lets it. The plugin
   API has no call yet for whether the glass is a still one, and the hello carries `inks` and not `still`.
+- **A plugin's state by colour.** A `Tone` of the plugin API (busy, alert, good) is a colour on a lit glass and the
+  same ink on a glass of ink (`theme::foreground`), so the three print alike. The cards of the firmware say a state
+  by a part with a form in ink (docs/GLASS_KINDS.md, "Rules for a card"); the plugin API has no such part yet.
 
 ## Places a change touches
 

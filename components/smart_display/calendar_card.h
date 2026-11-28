@@ -15,6 +15,7 @@
 // The week and a tall day scroll through the hours; the day has a strip of the week's days; the month a glance of
 // dots or titles; a tapped event opens a sheet with everything Home Assistant knows of it.
 // Every decision follows from the room and the board's faces and millimetres, never from a board's name.
+// Its test: tests/test_calendar_card.cpp.
 #include "ui_scale.h"
 
 #include <algorithm>

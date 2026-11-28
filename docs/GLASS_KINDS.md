@@ -19,7 +19,7 @@ The rule in one line: **a card says what a thing is, and never asks which glass 
    ┌────────┼─────────────────┬───────────────────────────┐
    ▼        ▼                 ▼                           ▼
   theme    screen_motion.h   the binder (core.yaml)      hw.cpp
-  (ink)    (still)           (keeps, lit)                (inks, in the hello to the app)
+  (ink)    (still)           (keeps, lit)                (inks for the hello, still for motion)
 
   theme.h          the tones: a role as a colour (lit) or as an ink
   theme_parts.h    the parts a card is made of, and the one fork
@@ -54,13 +54,14 @@ stylesheets have the same parts. `tests/test_glass_lit.cpp` holds that a lit bui
 | Answer | True on a glass of ink because | Who asks |
 |---|---|---|
 | `ink()` | it prints with inks: a role is a tone and a state is a shape | `theme.h` (`theme::inked()`) |
-| `still()` | a change is a print, so nothing moves or runs by itself | `screen_motion.h`, `still_glass_lvgl.h` |
+| `still()` | a change is a print, so nothing moves or runs by itself | `screen_motion.h`, `still_glass_lvgl.h`; `hw.cpp`, for the capability record's `motion` |
 | `keeps()` | it keeps its picture without power or light, so its standby is rest | the binder, for `screen_standby.h` |
 | `lit()` (false) | it has no light of its own: no brightness, no night level | the binder, for `settings_screen.h` |
 | `inks()` | the number itself, for the app and the editor | `hw.cpp`, in the hello |
 
 Today the four follow from the same number. They are four names because they are four reasons: a panel that keeps
-its picture and is fast would be `keeps` and not `still`, and nothing but this file would change for it.
+its picture and is fast would be `keeps` and not `still`, and nothing but this file would change for it. The
+capability record (`hw.h`) works out none of them: `hw.cpp` hands it `still()`, and its `motion` follows from that.
 
 ## Tones, then parts
 
@@ -74,23 +75,53 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 
 | A card wants | It asks | On a glass that is lit | On a glass of ink |
 |---|---|---|---|
-| a disc that says a state | `state_disc(colour, available, on)` | the colour pale, the glyph in the colour | on: ink with the glyph open; off: the glyph in a ring |
-| a tile's own disc | `tile_disc(colour, available, key)` | the same | the same pair; unreachable: the glyph alone |
-| the one chosen among its row | `chosen(colour)`, `hairline()` | Home Assistant's colour for it | ink; the others in a rim |
+| Home Assistant's colour for a state, as a fill | `state(colour)` | the colour; in dark the greys of off from the table | ink; off and a history's greys their own tones |
+| the same as a glyph, a line or words | `foreground(colour)` | the colour, a deep one lifted in dark | ink |
+| the pale share with nothing on it | `tint(colour, amount)` | the colour over white (over the card in dark) | the lighter tone; off: the card |
+| the pale ground under a glyph or words | `field(colour, amount)` | a tint | the card |
+| a tile's icon in its state's colour | `icon(colour)` | the colour a touch darker (lighter in dark) | ink |
+| a tile's disc and the glyph on it | `disc(colour)`, `on_disc(colour)` | a tint, and the icon's colour | ink with the glyph in paper; off: paper with an ink glyph |
+| a slider's track under its fill | `track(colour)` | a tint | the lighter tone |
 | a mark in a state's colour | `mark(colour)` | the colour | ink |
-| the pale ground under a glyph | `field(colour, amount)` | a tint | the card |
-| the pale share with nothing on it | `tint(colour, amount)` | a tint | the lighter tone |
+| a mark on the dark stage | `stage_mark(role)` | the role's colour | the stage's ink |
 | the glyph of what is off or away | `absent()` | grey | ink |
 | words that stand back | `soft(words, ground, amount)` | a mix towards the ground | the words' own ink |
+| the one chosen among its row | `chosen(colour)` | Home Assistant's colour for it | ink |
+| what lies over a page under a sheet | `scrim()` | the scrim's role | black in either look |
+| the knob of a switch | `toggle_knob(on)` | the knob's role | on: the knob's role; off: ink |
+| keys drawn inside a card of any colour | `key_on(card, depth)` | a shade away from the card | the card itself (its maker gives it a rim) |
+| a card under a finger | `pressed(card)`, `pressed(face)` | an eighth of the way to black (to white in dark) | the card: nothing prints under a finger |
+| the card's colour in this look | `surface(face)`, `surface(own)` | the card, a swatch or an instrument's face | paper; an instrument's face its own |
+| the hairline around a card | `outline(face)`, `outline(own)` | a shade of the card's colour, or the line's role | the line's role, which is ink |
+| a key in a colour of its own | `key_swatch(name)` | that colour | none |
+| the line that sets a key off its card | `hairline()` | one pixel | the rim of paper, two pixels |
+| the line a ground needs to be a shape at all | `shape_rim()` | none | the rim of paper |
+| a line in a colour of its own | `line(colour)` | the colour | ink; paper stays paper |
 | a part that holds nothing to read | `gone(opa)` | faint | not there |
 | a part that waits but is read | `whole(opa)` | dimmed | whole |
+| a ground that lets what lies under it through | `solid(opa)` | at that strength | solid from a quarter, else not there |
+| whether the glass shows a shade at all | `shades()` | yes | no |
+| a view dark in both looks: its ground | `stage_ground(own)` | black or a cover's colour | the page |
+| whether that view takes a colour read from a cover | `stage_coloured(own)` | as asked | never |
+| the words and glyphs on that view | `stage_ink()` | near white | ink |
+| a disc that says a state | `state_disc(colour, available, on)` | the colour pale, the glyph in the colour | on: ink with the glyph open; off and unreachable: the glyph in a ring |
+| a tile's own disc | `tile_disc(colour, available, key)` | the same | the same pair; unreachable: the glyph alone, a key tile in its ring |
+| the words a key tile carries on its circle | `on_key(colour, available)` | ink | paper on a circle of ink, ink on one of paper |
+| one half of a switch between two views | `half(chosen)` | the card with ink words, or the track with muted ones | ink with its words open, or the track |
+| a dot of a pager | `pager_dot(current, rest, opa)` | ink, or the rest's role at its strength | ink, or a ring |
 | a key that is a haze | `haze(words, opa)` | the words' colour at that strength | the tone under those words, in a ring |
-| a dot of a pager | `pager_dot(current, rest, opa)` | ink, or a quiet grey | ink, or a ring |
-| a view dark in both looks | `stage_ground(own)`, `stage_ink()` | black or a cover's colour, white words | the page, ink |
-| a calendar's own colour | `calendar_key`, `calendar_block`, `calendar_ink` and their `_past` | Home Assistant's colour and its shares | ink marks, blocks of paper, words of ink |
-| a clock face's tones | `clock(dark)`, `bauhaus(dark)` | the faces' own palettes | paper and ink, and two tones for Bauhaus's fields |
+| a body in a colour of its own (the sun, the moon) | `orb(colour, full)` | the colour | full: a disc of ink; else a ring |
+| a rail something runs along | `rail(words, ground, amount)` | a share of the words over the ground | the track in a rim of ink |
+| what marks a calendar's event | `calendar_key(c)` | Home Assistant's colour for the calendar | ink; paper stays paper |
+| an event's block | `calendar_block(c)` | a pale share of the colour | paper |
+| the words on an event's block | `calendar_ink(c)` | a deep share of the colour | ink |
+| an event's progress track | `calendar_track(c)` | a pale share of the colour | the lighter tone |
+| the same three once the event is past | `calendar_key_past(c)`, `calendar_block_past(c)`, `calendar_ink_past(c)` | a step towards the card | as before it was past |
+| a clock face's tones | `clock(dark)` | the faces' own palettes | paper and ink, its hands in a rim |
+| Bauhaus's tones | `bauhaus(dark)` | the school's five colours | paper and ink, and two tones for its fields |
 
-`theme_parts.h` has all of them, each with a line that says what it is. A part with a ground and something on it is a
+That is every part of `theme_parts.h`, which says each in a line of its own; `tests/test_glass_kinds.py` reads this
+table against it. A part with a ground and something on it is a
 `Dress` (ground, ink, strength, rim, line); `theme::wear(object, dress)` puts it on an LVGL object, and
 `theme::rim(object, on)` and `theme::ground(object, role)` are its smaller relatives. They set a property only where
 it differs: a set that changes nothing would still draw the object again, and on paper that is a print.
@@ -127,9 +158,18 @@ cannot come into a lit build by that door (a lit board's host build failed on ex
 
 `screen_motion::still()` is the one question for anything that draws again by itself: a seconds hand, a spinner, a
 text that rolls, a bar that runs. `screen_motion::start()` starts an animation the way this glass does it, which on
-a still glass is its end, at once. LVGL's own widgets take their still form from one pass
+a still glass is its end, at once; nothing else calls `lv_anim_start` but the hold that opens Settings, which keeps
+time for a finger and is no motion. LVGL's own widgets take their still form from one pass
 (`still_glass_lvgl.h`): a slider is a level in steps, a part at part strength is whole. docs/PAPER.md, "A still
 glass" and "A level", has the rules.
+
+A few controls ask `still()` for a form rather than to stop something. Their lit form works by moving: a finger drags
+a light's colour through a gradient and watches the light follow. Where a change is a print that cannot follow a
+finger, they take another form: named keys for a colour and a white shade in place of the two sliders
+(`light_controls.h`), and so no icon on the foot of a level, where its minus key stands (`light_card_lvgl.h`). Such
+an asker follows from the glass being still, not from its inks, and it changes what the control is, never a colour:
+a colour is a part. `tests/test_glass_kinds.py` names every asker of `still()`, in `MOVES` with what stands still or
+in `FORMS` with the form it takes, and every caller of `lv_anim_start` in `ANIMATES`.
 
 ## What the screen tells its glass
 
@@ -181,7 +221,8 @@ card that tints the ground under its icon fails the first time it is rendered on
 2. Give it to `theme_lit.h` as the lit glass has it today, and to `theme_ink.h` by the rules at the head of that file.
 3. Hold both in `tests/test_theme_parts.cpp`: the lit one against the colours it had, the ink one against the rule
    that what carries a glyph is ink or paper.
-4. Use it in the card. `tests/test_glass_kinds.py` fails if a stylesheet lacks it.
+4. Give it a row in the table of parts above.
+5. Use it in the card. `tests/test_glass_kinds.py` fails if a stylesheet or the table lacks it.
 
 ## Adding a kind of glass
 
@@ -194,9 +235,12 @@ A panel with coloured inks, or one that keeps its picture and is fast, joins in 
 
 ## Places a change touches
 
-- A new part: `theme_parts.h`, `theme_lit.h`, `theme_ink.h`, `tests/test_theme_parts.cpp`, the table above.
+- A new part: `theme_parts.h`, `theme_lit.h`, `theme_ink.h`, `tests/test_theme_parts.cpp`, the table of parts in
+  "Tones, then parts" (`tests/test_glass_kinds.py` fails without its row).
 - A new consequence of the kind of glass: `glass_kind.h`, `tests/test_glass_kind.cpp`, `tests/test_glass_lit.cpp`,
   `CONSEQUENCES` in `tests/test_glass_kinds.py`, the table above.
 - A new asker of `shades()`: `SHADES` in `tests/test_glass_kinds.py`, with what it leaves out.
+- A new asker of `screen_motion::still()`: `MOVES` (what stands still) or `FORMS` (the form it takes) in
+  `tests/test_glass_kinds.py`. An animation that keeps time and is no motion: `ANIMATES` there, with why.
 - A new moment: `glass_moment` in `glass_kind.h` (both halves), `components/paper_glass/paper.h`.
 - A card that paints text itself: through `draw_text::label`, so the audit sees it.

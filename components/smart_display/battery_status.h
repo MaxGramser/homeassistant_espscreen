@@ -7,6 +7,7 @@
 // top bar's battery item stays right while Home Assistant is away, and its hello says `battery`, so ESP Screens offers
 // the item only on a screen that has one. Everything here is free of LVGL and ESPHome, so tests/test_header_bar.cpp
 // covers it on a PC.
+// Also held by tests/test_battery_status.cpp.
 #include <cmath>
 #include <cstdint>
 #include <functional>

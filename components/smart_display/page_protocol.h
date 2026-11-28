@@ -10,6 +10,7 @@
 
 // The page configuration and transport guard contain no LVGL or HA dependencies.
 // A page has one bar. There is no inherited/global bar and no legacy decoder.
+// Its test: tests/test_page_protocol.cpp.
 namespace page_protocol {
 constexpr unsigned VERSION = 2;
 // The most pages and tiles one screen holds (firmware 0.34.0+). A board states its own as the build flags

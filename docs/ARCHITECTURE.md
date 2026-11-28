@@ -228,7 +228,7 @@ docs/TROUBLESHOOTING.md.
 `runtime_tiles.h` is the binder: the model's glue, a tile's widgets, the pass that renders a tile (`render_slot`), the
 pages and the loop. What draws one kind of thing with LVGL stands in a file of its own beside it, named after the plain
 rules it draws from: `media_card.h` holds what a media card is and is tested on a PC (`tests/test_media_card.cpp`),
-`media_card_lvgl.h` draws it. There are thirty-five such parts: the cards that open from a tile (weather, select,
+`media_card_lvgl.h` draws it. There are thirty-four such parts: the cards that open from a tile (weather, select,
 vacuum, cover, the remote, light and fan, climate, the alarm panel, the lock, history, media, the colour card) with
 opening a card (`detail_show_lvgl.h`), the open card's own keys and sliders (`detail_lvgl.h`) and what several cards
 share, before the first of them (`card_parts_lvgl.h`: a card's frame and words, its shapes, words that fit their room,
@@ -236,7 +236,9 @@ the segmented control, the status line and the round key); what a tile itself
 is made of and draws (its widgets, its tap and hold, its icon and words, its direct controls, the clock, the weather);
 the optimistic wish and a cover's travel stripe; the pictures (the camera's state, the store, a tile's own, the rounds,
 the full view, what an answer with a picture does); the live view and the live spots; the governor; the page
-pictures; and the screensaver with its state.
+pictures; and the screensaver with its state. Three more files have the same ending and are headers of their own,
+outside the binder: the keyboard (`keyboard_lvgl.h`), the still glass's pass (`still_glass_lvgl.h`) and touch
+feedback (`touch_feedback_lvgl.h`).
 
 A `*_lvgl.h` part is not a header on its own. It belongs to the binder's translation unit and is included there in its
 place, after what it uses, so there is one copy of every inline function and one order of definitions, as when all of
@@ -268,11 +270,12 @@ Change a rule of the standby in that file, with its case in the test. The state 
 there (`Wake`), with one line that says which of them waits for the quiet after a standby by hand.
 
 A glass that keeps its picture without a light (paper, `Glass::keeps`) has no dark: its standby is rest. With a
-screensaver set it shows that one and a finger or a key wakes it as on any screen. Without one the page stays where it
-is, readable, with nothing over it, and a finger or a key on it is used at once and ends the rest by the way
-(`resting()`, `act()`): a first tap that only wakes a page nobody saw change would read as a tap that was not heard.
-The saving of a screen at rest starts either way (`at_rest()`), and on paper LVGL keeps drawing through it, so the
-page follows the house. Detail: docs/PAPER.md, "Standby is rest".
+screensaver set it shows that one. Without one the page stays in a calm look (`Glass::calm`): what tells something
+stays, and what a finger works and the page bar are gone, so the standby is seen. Either way a finger or a key wakes
+it as on any screen: the first press brings the page back and does nothing more (a board's key asks `act()`, which is
+false while the screen is in standby, and the wake takes that press). The saving of a screen at rest starts either
+way (`at_rest()`), and on paper LVGL keeps drawing through it, so the page follows the house. Detail: docs/PAPER.md,
+"Standby is rest".
 
 ### 14. An alert's life
 

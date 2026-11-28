@@ -1,4 +1,5 @@
 // The talk uplink's task (talk_uplink.h, docs/CALLS.md).
+// Its test: tests/test_talk_uplink.cpp.
 #include "talk_uplink.h"
 
 #if defined(USE_MICROPHONE) && defined(USE_LIVE_VIEW)

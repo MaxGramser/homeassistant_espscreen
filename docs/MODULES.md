@@ -20,18 +20,26 @@ line in its file. A host build (the renders) has no `esp32` block, so `tools/ren
 
 ## A module
 
-A module is listed in `components/smart_display/modules.py` with the lowest tier that has it, its define, and whether
-the editor's firmware preview is built with it:
+A module is listed in `components/smart_display/modules.py` with the lowest tier that has it, its define, whether
+the editor's firmware preview is built with it, and the features its screens say in their hello:
 
 ```python
 MODULES = {
-    "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": False},
+    "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": False, "hello": ()},
+    "todo": {"min_tier": "full", "define": "SD_MOD_TODO", "preview": True, "hello": ("todo_card",)},
 }
 ```
 
 `preview` is the one place that says what the preview in the editor draws (`web/wasm/build.py` and
 `generate_renderer_manifest.py` read it): a module that draws from what the add-on sends is in it, one that needs a
 part the browser has none of (an edge swipe, live pictures, a microphone) is not.
+
+`hello` is what a screen with the module says it can do: `packages/core.yaml` adds each of these features to the
+screen's hello (`features.add(...)`) inside the module's `#ifdef`, and nowhere else, so a lite screen never says one.
+The add-on checks the feature before it sends what only the module draws. A feature is named for what the screen does,
+not always for its module: the module todo says `todo_card`, cover_groups says `group_covers`, and vacuum_card says
+`vacuum_card` and `vacuum_tile`. A module that needs no answer of its own says none: dock, whose page left out of it
+says `"dock": false` in its own message, which a screen without the module reads past.
 
 Its code lives in `components/smart_display/module_<name>.h` (and a `module_<name>.cpp` if it needs one, wrapped
 whole in its `#ifdef`). It stays in the component's own folder: ESPHome copies no folders inside it. The shared code
@@ -43,12 +51,24 @@ the add-on and the editor offer a module's options only on boards that have it.
 
 ## Adding a module
 
-1. Add it to `MODULES` in `modules.py`, with `preview` true when the editor's firmware preview should draw it; the
-   preview is then rebuilt (`web/wasm/build.sh`, or CI after the push).
+1. Add it to `MODULES` in `modules.py`, with `preview` true when the editor's firmware preview should draw it (the
+   preview is then rebuilt: `web/wasm/build.sh`, or CI after the push) and its `hello` features.
 2. Put its code in `components/smart_display/module_<name>.h`.
 3. Reach it from the shared code only inside `#ifdef` of its define, and keep the lite behaviour in the other branch.
-4. If the add-on or the editor offers something for it, check the board's `modules` in `boards.json`.
-5. Run `tools/generate_board_shapes.py` and `tests/test_modules.py`, which fails on a module named outside its guard.
+4. Say it in the hello: for each feature of its `hello`, `features.add("<feature>")` in the hello of
+   `packages/core.yaml`, inside `#ifdef SD_MOD_<NAME>`, with a comment that says what the add-on sends for it.
+5. Where the add-on sends something only the module draws, it sends it to a screen whose hello says that feature, and
+   keeps what the screen had for any other: for sections `SECTIONS_FEATURE in features` (`core.py`, read in
+   `server.py`), for the others a constant of their own (`FEATURE` in `vacuum_card.py`, `cover_groups.py`,
+   `text_tile.py`, `todo_feed.py` and `doorbell.py`, `FACES_FEATURE` in `screen_saver.py`, `CALL_FEATURE` in
+   `server.py`). A lite screen, or one built before the module, says nothing and gets what it had.
+6. If the add-on or the editor offers something for it, check the board's `modules` in `boards.json`
+   (`core.has_module`).
+7. Give it a line under "The modules" below: what it draws, its doc and its files, what its hello says and what ESP
+   Screens sends it, and what lite keeps.
+8. Run `tools/generate_board_shapes.py` and `tests/test_modules.py`, which fails on a module named outside its guard,
+   and on a `hello` feature that `packages/core.yaml` does not say, says outside the module's define, or says inside it
+   without the table naming it.
 
 ## The modules
 
@@ -86,7 +106,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   (docs/TEXT_ENTITY.md, `module_text_edit.cpp` with its headers). Its screens say `text_edit` in their hello; the editor
   reads the module in `boards.json` and says on a lite board that its text tiles show the value only, which lite draws
   on the tile and on its plain card.
-- **dock** (full): up from the bottom edge opens the Dock, a small drawer at the bottom of the glass (at most 12 cm
+- **dock** (full, nothing in the hello): up from the bottom edge opens the Dock, a small drawer at the bottom of the glass (at most 12 cm
   wide, the full width on a 4-inch glass) with every page as a small picture and its name, in one row or two.
   The drawer rides on the finger that opens it: its top stays under the finger until it lets go, and then a flick, or
   more than a quarter of the drawer in view, opens it the rest of the way; less, or a flick down, lets it fall back.

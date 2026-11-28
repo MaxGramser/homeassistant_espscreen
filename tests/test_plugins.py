@@ -2,9 +2,9 @@
 layout, and one plugin API version in the firmware, the component and the add-on.
 
 What reads the firmware's source here is a rule over it (docs/TESTING.md, "A test reads behaviour, not lines"): one API
-version everywhere, every CardColor a swatch, a number both sides write the same (SameNumbers), a name that must stay
-gone. What the firmware does with them is the host probe's (tools/render/run.py's plugin round) and plugin_host.cpp's
-static_assert on the card colours."""
+version everywhere, every call of plugin_api.h named in docs/PLUGINS.md (TheApiOnThePage), every CardColor a swatch, a
+number both sides write the same (SameNumbers), a name that must stay gone. What the firmware does with them is the
+host probe's (tools/render/run.py's plugin round) and plugin_host.cpp's static_assert on the card colours."""
 import asyncio
 import json
 import re
@@ -61,6 +61,24 @@ def python_value(path, name):
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
             return ast.literal_eval(node.value)
     return None
+
+
+def component_plugin_api(header=None):
+    """(whether components/smart_display/__init__.py reads its PLUGIN_API, and the API it offers), worked out as the
+    component works it out when a firmware is built: its PLUGIN_API is a call of its own reader of plugin_api.h, run
+    here by itself, since the rest of that file needs ESPHome. A number written there by hand is (False, that number)."""
+    import ast
+    import os
+    path = FIRMWARE / '__init__.py'
+    tree = ast.parse(path.read_text())
+    value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                 and any(isinstance(t, ast.Name) and t.id == 'PLUGIN_API' for t in node.targets))
+    if not (isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and not value.args):
+        return False, ast.literal_eval(value)
+    reader = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == value.func.id)
+    scope = {'os': os, '__file__': str(path)}
+    exec(compile(ast.Module([reader], []), str(path), 'exec'), scope)
+    return True, scope[reader.name](header)
 
 
 def refused(question, manifest, tile, of_entity=None):
@@ -253,16 +271,22 @@ class Manifest(unittest.TestCase):
                          'INSTRUMENT) and its line in plugin_host.cpp\'s CARD_SWATCHES, and raises the API\'s minor')
 
     def test_one_plugin_api_everywhere(self):
-        """One plugin API version: plugin_api.h, the component's __init__.py, the add-on's manifest check, the docs and
-        the host probe, which is written for the newest API and uses its newest moments."""
+        """One plugin API version, written in four places: plugin_api.h, the add-on's manifest check (which the plugins
+        repository's check runs by itself, so it cannot read the header), the docs and the host probe, which is written
+        for the newest API and uses its newest moments. The component's __init__.py reads it from plugin_api.h."""
         api = (cpp_number('plugin_api.h', 'PLUGIN_API_MAJOR'), cpp_number('plugin_api.h', 'PLUGIN_API_MINOR'))
         self.assertNotIn(None, api, 'plugin_api.h states PLUGIN_API_MAJOR and PLUGIN_API_MINOR')
         version = f'{api[0]}.{api[1]}'
         raise_all = (f'plugin_api.h says {version}: a new API raises PLUGIN_API_MINOR there, PLUGIN_API in '
-                     'components/smart_display/__init__.py and screen_manager/app/plugin_manifest.py, "the plugin API '
-                     'is X.Y now" in docs/PLUGINS.md and the host probe\'s `api`, together')
+                     'screen_manager/app/plugin_manifest.py, "the plugin API is X.Y now" in docs/PLUGINS.md and the host '
+                     'probe\'s `api`, together')
         component = FIRMWARE / '__init__.py'
-        self.assertEqual(python_value(component, 'PLUGIN_API'), api, raise_all)
+        read, offered = component_plugin_api()
+        self.assertTrue(read, 'components/smart_display/__init__.py reads PLUGIN_API from plugin_api.h (plugin_api()), '
+                              'never a number of its own')
+        self.assertEqual(offered, api, 'what components/smart_display/__init__.py reads is plugin_api.h\'s number')
+        self.assertEqual(component_plugin_api('constexpr uint8_t PLUGIN_API_MAJOR = 1, PLUGIN_API_MINOR = 2;  '
+                                              '// PLUGIN_API_MINOR = 9')[1], (1, 2), 'a comment is no number')
         self.assertEqual(pm.PLUGIN_API, api, raise_all)
         self.assertEqual(python_value(component, 'PLUGIN_API_BREAKS'), pm.PLUGIN_API_BREAKS,
                          'PLUGIN_API_BREAKS is the same in components/smart_display/__init__.py (which refuses a plugin '
@@ -486,6 +510,124 @@ class Pictures(unittest.IsolatedAsyncioTestCase):
         body = picture_paint.paint(q, [None, None], 'bmp24')
         with Image.open(io.BytesIO(body)) as atlas:
             self.assertEqual(atlas.convert('RGB').getpixel((30, 45)), (0x20, 0x20, 0x20))
+
+
+def api_functions(header):
+    """Every function a header declares in its namespaces and their classes, as (namespaces, class or None, name), in
+    the order they stand: a free function, a member, an inline one with its body. Constructors, destructors and
+    operators are left out; a function's body is skipped whole, so nothing called inside one counts."""
+    code = re.sub(r'//[^\n]*|/\*.*?\*/', '', header, flags=re.S)
+    code = re.sub(r'=\s*\{\s*\}', '= none', code)   # a default argument `= {}` opens no block
+    code = re.sub(r'^\s*#[^\n]*', '', code, flags=re.M)
+    code = re.sub(r'\b(public|private|protected)\s*:', '', code)
+    declared = re.compile(r'(?:^|[\s*&>])(~?[A-Za-z_]\w*)\s*\((?:[^()]|\([^()]*(?:\([^()]*\))?[^()]*\))*\)'
+                          r'\s*(?:const\s*)?(?:override\s*)?(?:=\s*(?:0|default|delete)\s*)?$')
+    # What each open brace is: ('namespace', its names), ('class', its name), or ('body', None) for a function's body,
+    # an enum's list or anything else whose inside declares nothing of the API.
+    found, scopes, at = [], [], 0
+
+    def declare(statement):
+        if not scopes or any(kind == 'body' for kind, _ in scopes):
+            return
+        statement = statement.strip()
+        if not statement or statement.startswith(('using', 'template', 'return', 'friend', 'typedef')):
+            return
+        match = declared.search(statement)
+        if not match:
+            return
+        name = match.group(1)
+        owner = next((n for kind, n in reversed(scopes) if kind == 'class'), None)
+        if name.startswith('~') or name == owner or re.search(r'\boperator\s*$', statement[:match.start(1)]):
+            return
+        found.append((tuple(n for kind, names in scopes if kind == 'namespace' for n in names), owner, name))
+
+    for mark in re.finditer(r'[{};]', code):
+        statement, at = code[at:mark.start()], mark.end()
+        if mark.group() == ';':
+            declare(statement)
+        elif mark.group() == '}':
+            if scopes:
+                scopes.pop()
+        elif opened := re.search(r'\bnamespace\s+([\w:]+)\s*$', statement):
+            scopes.append(('namespace', tuple(opened.group(1).split('::'))))
+        elif re.search(r'\benum\b[^()]*$', statement):   # before a class: `enum class Font` holds no function
+            scopes.append(('body', None))
+        elif opened := re.search(r'\b(?:class|struct|union)\s+(\w+)[^()]*$', statement):
+            scopes.append(('class', opened.group(1)))
+        else:
+            declare(statement)   # an inline function: its name before its body
+            scopes.append(('body', None))
+    return found
+
+
+def named_in(doc, namespaces, owner, name):
+    """Whether a page names a function of the API in code: `ui::label` for one of tessera::ui (and the same for any
+    namespace inside tessera), `name` or `tessera::name` for one of tessera itself, `name` or `Class::name` for a member.
+    A name another namespace qualifies (`rt::refresh`, `theme::color`), a key (`refresh: never`) or a part of an address
+    (`plugins?refresh=1`) is something else and does not count."""
+    doc = re.sub(r'^```.*?^```', '', doc, flags=re.S | re.M)
+    spans = [span for line in doc.splitlines() for span in re.findall(r'`([^`]+)`', line)]
+    inner = namespaces[1:] if namespaces[:1] == ('tessera',) else namespaces
+    alone, after = r'(?<![\w:.?&/=-])', r'(?![\w:=./-])'
+    if owner:
+        pattern = rf'(?:{alone}(?:tessera::)?{owner}::|{alone}){name}{after}'
+    elif inner:
+        pattern = rf'(?<![\w.]){"::".join(inner)}::{name}{after}'
+    else:
+        pattern = rf'(?:{alone}tessera::|{alone}){name}{after}'
+    return any(re.search(pattern, span) for span in spans)
+
+
+class TheApiOnThePage(unittest.TestCase):
+    """Every call of plugin_api.h is named in docs/PLUGINS.md, so a plugin's author who reads the page finds it, and a
+    new call cannot come in without its line there ("What a plugin can add", "The basics" for the helpers)."""
+
+    def test_the_reader_finds_the_functions(self):
+        # The reader itself, on a header made for it: a free function, one of a nested namespace with a default `= {}`,
+        # an inline one whose body calls another, a member, and what is no function a plugin calls.
+        header = '''namespace tessera {
+          struct Point { int x = -1; };
+          class Card : public InPsram {
+           public:
+            Card();
+            virtual ~Card() = default;
+            static void *operator new(size_t size) { return nullptr; }
+            virtual bool on_back() { return false; }
+            const char *id() const { return id_; }
+          };
+          void close_card();
+          namespace audio {
+          inline bool claim(Side side, std::function<void()> lost, std::function<void()> regained = {}) { return hidden(); }
+          }  // namespace audio
+          namespace ui {
+          inline int line_height(Font f) { const lv_font_t *face = font(f); return 0; }
+          SettingsPage &toggle(const char *label, std::function<bool()> read);
+          }
+        }'''
+        self.assertEqual(api_functions(header), [
+            (('tessera',), 'Card', 'on_back'), (('tessera',), 'Card', 'id'), (('tessera',), None, 'close_card'),
+            (('tessera', 'audio'), None, 'claim'), (('tessera', 'ui'), None, 'line_height'),
+            (('tessera', 'ui'), None, 'toggle')])
+        page = 'With `ui::line_height` and `audio::claim`, `close_card()`, `Card::on_back`; `rt::id` is another.'
+        self.assertFalse(named_in('`refresh: never`, `plugins?refresh=1`', ('tessera',), None, 'refresh'))
+        self.assertTrue(named_in(page, ('tessera', 'ui'), None, 'line_height'))
+        self.assertTrue(named_in(page, ('tessera',), None, 'close_card'))
+        self.assertTrue(named_in(page, ('tessera',), 'Card', 'on_back'))
+        self.assertFalse(named_in(page, ('tessera',), 'Card', 'id'), 'rt::id is not Card::id')
+        self.assertFalse(named_in('`line_height`', ('tessera', 'ui'), None, 'line_height'), 'a call of ui:: is named so')
+
+    def test_every_call_of_the_api_is_named_on_the_page(self):
+        functions = api_functions((FIRMWARE / 'plugin_api.h').read_text())
+        self.assertGreater(len(functions), 100, 'the reader finds the calls of plugin_api.h')
+        for spot in ((('tessera',), 'Card', 'on_back'), (('tessera', 'ui'), None, 'label'),
+                     (('tessera', 'audio'), None, 'claim'), (('tessera',), None, 'refresh')):
+            self.assertIn(spot, functions)
+        doc = (ROOT / 'docs/PLUGINS.md').read_text()
+        missing = sorted({f'{"::".join(ns[1:] + ((owner,) if owner else ()) + (name,))}'
+                          for ns, owner, name in functions if not named_in(doc, ns, owner, name)})
+        self.assertEqual(missing, [], 'docs/PLUGINS.md names every call of plugin_api.h in code (`ui::label`, '
+                                      '`close_card`, `Card::on_back`): give these their line, a new part in "What a '
+                                      'plugin can add" or a helper in its row "The basics"')
 
 
 class Everywhere(unittest.TestCase):

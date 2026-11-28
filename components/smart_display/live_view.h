@@ -19,6 +19,7 @@
 // What a PC can check is here, free of sockets, LVGL and ESP-IDF (tests/test_live_view.cpp): the stream's framing,
 // where a rectangle of the screen lies on the panel, and where a picture goes; and the rules of its sound
 // (tests/test_live_sound.cpp). live_view.cpp has the task.
+// Also held by tests/test_live_view.py: what a build brings it (p4_build.py, engine_build.py).
 #include <algorithm>
 #include <atomic>
 #include <cmath>

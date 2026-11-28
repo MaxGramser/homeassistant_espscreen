@@ -11,6 +11,11 @@ doc under docs/ (not docs/open-issues, which tells of what was) and holds two th
 - docs/README.md, which AGENTS.md says lists every doc, names every file under docs/.
 
 A failure names the doc and the line. Put the name right there, or add it to ELSEWHERE with its reason.
+
+The heads of the firmware's files are docs too: AGENTS.md says every file in components/smart_display opens with what
+it is and which test proves it. So the head of each (its first comment, a Python file's docstring) names files that
+exist, as a doc does (HEAD_ELSEWHERE for the few of ESPHome, LVGL, the ESP-IDF or another repository), and names
+tests/test_<its name>.cpp or .py where there is one.
 """
 import os
 import re
@@ -70,6 +75,16 @@ ELSEWHERE = {
     'budgets.h': "the picture design's name for the one place of the limits, not built under that name",
     'test_boards.py': "the platform plan's name for a test a step may add",
 }
+# Names in the heads of the firmware's files that are no file of this checkout, and whose they are.
+HEAD_ELSEWHERE = {
+    'esphome.h': "ESPHome's header of a build, which includes every component's",
+    'lv_obj_private.h': "LVGL's",
+    'lv_obj_style_private.h': "LVGL's",
+    'ppa_ll.h': "the ESP-IDF's low layer of the PPA",
+    'services.py': "Home Assistant's text component, read for its checks",
+    'docs/FIRMWARE_API.md': PLUGINS,
+}
+COMPONENT = ROOT / 'components' / 'smart_display'
 # A name with a line or a member after it: path:12, file.h::name, file.md#part.
 TAIL = re.compile(r'(:\d+(-\d+)?|::\w+|#\w[\w-]*)$')
 # What is no name of one file: a pattern, a placeholder, a command with its arguments, an address.
@@ -101,6 +116,41 @@ def names(doc):
                 yield number, token
 
 
+def head(path):
+    """The opening comment of a file of the component: its first block of comment lines, after `#pragma once`, the
+    preprocessor's lines and the opening of a namespace; of a Python file its docstring and the comments above it."""
+    text = path.read_text(encoding='utf-8')
+    if path.suffix == '.py':
+        found = re.match(r'\s*((?:#[^\n]*\n\s*)*)(?:("""|\'\'\')(.*?)\2)?', text, re.S)
+        return (found.group(1) or '') + (found.group(3) or '')
+    lines, block = [], False
+    for line in text.split('\n'):
+        line = line.strip()
+        if block:
+            lines.append(line)
+            block = '*/' not in line
+        elif line.startswith('//') or line.startswith('/*'):
+            lines.append(line)
+            block = line.startswith('/*') and '*/' not in line
+        elif lines:
+            break
+        elif line and not line.startswith('#') and not re.fullmatch(r'namespace\b[\w:\s]*\{', line):
+            break
+    return '\n'.join(lines)
+
+
+def head_names(text):
+    """The names of files in a head: paths into this repository, and bare names of source files."""
+    for token in re.findall(r'(?<![\w/.-])([A-Za-z0-9_.][\w.*+/-]*\w/?)', text):
+        token = TAIL.sub('', token)
+        if NO_NAME.search(token):
+            continue
+        if token.startswith(OURS) and (token.endswith('/') or token.endswith(PATH)):
+            yield token
+        elif '/' not in token and token.endswith(SOURCE) and re.fullmatch(r'[A-Za-z0-9][\w+-]*\.\w+', token):
+            yield token
+
+
 class DocsNames(unittest.TestCase):
     def test_a_file_a_doc_names_is_a_file_of_this_checkout(self):
         files, folders = checkout()
@@ -124,6 +174,51 @@ class DocsNames(unittest.TestCase):
         self.assertEqual(lost, [], 'a doc names a file that is not in this checkout: put the name right in the doc, '
                                    'or add it to ELSEWHERE in tests/test_docs_names.py with where it is')
         self.assertEqual(sorted(set(ELSEWHERE) - used), [], 'ELSEWHERE names something no doc names any more')
+
+    def test_a_file_a_firmware_head_names_is_a_file_of_this_checkout(self):
+        files, folders = checkout()
+        bare = {f.rsplit('/', 1)[-1] for f in files}
+        lost, used = [], set()
+        sources = sorted(p for p in COMPONENT.iterdir() if p.suffix in ('.h', '.cpp', '.py'))
+        self.assertGreater(len(sources), 200, 'the component\'s files are read')
+        for path in sources:
+            for name in head_names(head(path)):
+                if name in HEAD_ELSEWHERE:
+                    used.add(name)
+                    continue
+                clean = name.rstrip('/')
+                found = clean in files or clean in folders if '/' in name else name in bare
+                if not found:
+                    lost.append(f'{path.relative_to(ROOT)}: {name}')
+        self.assertEqual(lost, [], 'the head of a firmware file names a file that is not in this checkout: put the name '
+                                   'right in the head, or add it to HEAD_ELSEWHERE in tests/test_docs_names.py with whose it is')
+        self.assertEqual(sorted(set(HEAD_ELSEWHERE) - used), [], 'HEAD_ELSEWHERE names something no head names any more')
+
+    def test_a_firmware_head_names_its_test(self):
+        missing = []
+        for path in sorted(p for p in COMPONENT.iterdir() if p.suffix in ('.h', '.cpp', '.py')):
+            text = head(path)
+            if not text.strip():
+                missing.append(f'{path.name}: no head')
+            for test in (f'test_{path.stem}.cpp', f'test_{path.stem}.py'):
+                if (ROOT / 'tests' / test).exists() and test not in text:
+                    missing.append(f'{path.name}: tests/{test}')
+        self.assertEqual(missing, [], 'every file in components/smart_display opens with what it is and which test proves it '
+                                      '(AGENTS.md): name the test in its head')
+
+    def test_the_apps_esphome_is_the_one_its_image_starts_from(self):
+        # Three texts a user reads say which ESPHome the app builds with. It is written once, in the first line of
+        # screen_manager/Dockerfile that starts from ESPHome's image, and these follow it (they said 2026.9.0 for a
+        # morning after the image went to 2026.11.1).
+        image = re.search(r'(?m)^FROM ghcr\.io/esphome/esphome:(\S+)', (ROOT / 'screen_manager' / 'Dockerfile').read_text())
+        self.assertIsNotNone(image, 'screen_manager/Dockerfile starts from ESPHome\'s image')
+        said = (('README.md', r'builds with its own \*\*ESPHome (\S+?)\*\*'),
+                ('docs/EASY_SETUP.md', r'includes the tested ESPHome (\S+) CLI'),
+                ('docs/TROUBLESHOOTING.md', r"the app's (\d[\d.]+\d) needs"))
+        for doc, pattern in said:
+            found = re.search(pattern, (ROOT / doc).read_text(encoding='utf-8'))
+            self.assertIsNotNone(found, f'{doc} says which ESPHome the app builds with')
+            self.assertEqual(found.group(1), image.group(1), f'{doc} names the ESPHome of screen_manager/Dockerfile')
 
     def test_the_index_names_every_doc(self):
         index = (ROOT / 'docs' / 'README.md').read_text(encoding='utf-8')

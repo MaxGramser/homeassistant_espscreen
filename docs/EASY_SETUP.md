@@ -79,7 +79,7 @@ Then continue with step 3. Or add it by hand:
 Tessera opens on **Your screens**: every screen in the house with its home page as it looks
 right now. Click a screen to change it; the logo at the top of the sidebar brings you back.
 
-This app includes the tested ESPHome 2026.9.0 CLI and runs within your HA login.
+This app includes the tested ESPHome 2026.11.1 CLI and runs within your HA login.
 A second ESPHome management page, MQTT, blueprint, or long-lived token is not needed.
 Use the GitHub version for updates; a local test add-on is a separate app.
 
@@ -277,7 +277,7 @@ onto an empty slot and it stays there; drag it onto another tile and the two
 swap (the other tile takes the freed-up slot, or otherwise the nearest free
 slot); everything else stays put. While dragging, the preview already shows where
 everything will land; drop a tile on the page after the last one to start a new page.
-The pages stand side by side; **Add page** in the toolbar, or the empty page after the last one, creates
+The pages stand side by side; **Add** in the toolbar and then **Page**, or the empty page after the last one, creates
 an empty page that's kept, and the **···** menu of every page but the only one has **Remove page**
 (app 0.2.123): the page leaves with the tiles in its cells and with the **Go to page** tiles that led to
 it, the pages after it move up, and the message offers **Undo**. A page moves as a whole (app 0.2.121):
