@@ -34,10 +34,17 @@ def tarball(files):
     return out.getvalue()
 
 
-# What a build server on ESPHome Device Builder 2026.10.1 sent when it could not install the app's ESPHome 2026.11.1
-# (2026-11-28): its own words and the end of its pip run.
-NO_INSTALL = ('failed to install esphome==2026.11.1 for a remote build (exit 1): ...No matching distribution found for '
-              'argcomplete>=3.7.2 (from esphome==2026.11.1)')
+# What a build server sends when it could not install the app's ESPHome, shaped as one on ESPHome Device Builder
+# 2026.10.1 sent it for ESPHome 2026.11.1 (2026-11-28): its own sentence, then the end of its pip run, which begins in
+# the middle of a line, lists pages of what pip collected and says why it stopped in its last lines. The last lines
+# here are made up (the real ones were cut off, which is what this holds against), and so is the index's password.
+NO_INSTALL_WHY = "ERROR: Could not build wheels for example-package, which is required to install pyproject.toml-based projects"
+NO_INSTALL = ('failed to install esphome==2026.11.1 for a remote build (exit 1): .7.2 (from esphome==2026.11.1)\n'
+              '  Using cached argcomplete-3.8.0-py3-none-any.whl.metadata (16 kB)\n'
+              'Looking in indexes: https://builder:hunter2@pypi.example.org/simple\n'
+              + ''.join(f'Collecting package-{n}==1.{n}.0 (from esphome==2026.11.1)\n  Using cached package_{n}-1.{n}.0-py3-none-any.whl.metadata (4 kB)\n'
+                        for n in range(40))
+              + NO_INSTALL_WHY)
 
 ARTIFACTS = {'storage.json': json.dumps({'name': 'kitchen'}).encode(), 'idedata.json': b'{}',
              'build/firmware.factory.bin': b'F' * 3000, 'build/kitchen.bin': b'O' * 2000,
@@ -332,8 +339,22 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         # What the server said goes to the card with the reason, whole: only that line says what the server lacks, and
         # the card's advice to update the server stands on it (BuildServerCard.vue).
         self.assertEqual(self.server.last['reason'], 'provision')
-        self.assertEqual(self.server.last['detail'], NO_INSTALL)
-        self.assertEqual(self.server.view()['last']['detail'], NO_INSTALL)
+        said = self.server.last['detail']
+        self.assertEqual(self.server.view()['last']['detail'], said)
+        # Kept at both ends: the server's own sentence, and the last lines of its pip run, where the reason stands.
+        # Cut at 300 characters from the start, all that was left was what pip had collected.
+        self.assertTrue(said.startswith('failed to install esphome==2026.11.1 for a remote build (exit 1):'), said[:80])
+        self.assertTrue(said.endswith(NO_INSTALL_WHY), said[-120:])
+        self.assertLessEqual(len(said), build_server.SAID_MAX)
+        self.assertGreater(len(NO_INSTALL), build_server.SAID_MAX, 'the sample is longer than what is kept')
+        self.assertEqual(caught.exception.detail, said, "the build's log gets the same words")
+        # A short message is kept whole, and a password in an index's address never reaches the page.
+        self.assertEqual(build_server._said('  failed to install esphome==2026.11.1 (exit 1): no network  '),
+                         'failed to install esphome==2026.11.1 (exit 1): no network')
+        self.assertEqual(build_server._said('Looking in indexes: https://builder:hunter2@pypi.example.org/simple'),
+                         'Looking in indexes: https://pypi.example.org/simple')
+        self.assertNotIn('hunter2', build_server._said(NO_INSTALL[:build_server.SAID_MAX]))
+        self.assertEqual(build_server._said(None), '')
         self.assertIn('update ESPHome on the build server', build_server.FALLBACK_NOTES['provision'])
 
     async def test_a_link_that_drops_during_the_build_falls_back(self):

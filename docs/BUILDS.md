@@ -264,8 +264,10 @@ A build runs here, as without a build server, and its log and the page say why, 
 
 When the server could not install the ESPHome this app builds with, it has to be updated, and the page says so: the
 Build server card in Settings shows **Needs an update** with the advice to update ESPHome on the build server to the
-app's version or newer, and under it what the server itself said, the end of its own pip run (`last.detail` in the
-card's view). Until then every screen is built here. The card also says it ahead of a build: where the server's own
+app's version or newer, and under it what the server itself said (`last.detail` in the card's view): its own sentence
+and the last lines of its pip run, where the reason stands. The app keeps both ends of that text and takes a password
+out of an index's address (`_said`). Until then every screen is built here. A server on the very version the app
+builds with installs nothing beside its own. The card also says it ahead of a build: where the server's own
 ESPHome is older than the app's, its version line is that advice, since an older build server may not be able to
 install a newer ESPHome. A server on ESPHome Device Builder 2026.10.1 could not install ESPHome 2026.11.1, for one
 (`docs/open-issues/build-server-cannot-install-esphome-2026-11.md` has what is known of why).

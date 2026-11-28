@@ -9,8 +9,9 @@ import { useInventoryStore } from "../src/stores/inventory";
 import type { BuildServerView } from "../src/types";
 
 const t = (key: string, named: Record<string, unknown> = {}) => i18n.global.t(key, named);
-// What a build server on ESPHome Device Builder 2026.10.1 sent for the app's ESPHome 2026.11.1 (2026-11-28).
-const SAID = "failed to install esphome==2026.11.1 for a remote build (exit 1): ...No matching distribution found for argcomplete>=3.7.2 (from esphome==2026.11.1)";
+// What a build server says of an ESPHome it could not install, as the app hands it on (build_server.py _said): the
+// server's own sentence, then the last lines of its pip run. The reason here is made up.
+const SAID = "failed to install esphome==2026.11.1 for a remote build (exit 1): .7.2 (from esphome==2026.11.1) ... \nERROR: Could not build wheels for example-package";
 const view = (more: Partial<BuildServerView> = {}, theirs = "2026.10.1"): BuildServerView => ({
   rev: 1, available: true, enabled: true, esphome: "2026.11.1", own: { pin: "", emoji: [] },
   server: { host: "192.168.1.20", port: 6055, name: "Workstation", esphome: theirs, state: "paired", since: 1, emoji: [] },

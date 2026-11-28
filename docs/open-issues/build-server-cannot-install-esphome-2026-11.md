@@ -15,31 +15,34 @@ board with an ESP32-P4 close to an hour.
   D1001) were rebuilt on the app's ESPHome 2026.11.1, each through the fallback; all three run and report
   `0.68.0 (ESPHome 2026.11.1)`.
 - The server installs the app's version (`target_esphome_version`) beside its own with pip. That pip run exits 1.
-- The text is cut by the server, not by the app: the server's own message is "failed to install ... (exit 1): ..."
-  followed by the end of its pip run, and the app keeps the first 300 characters of that (`_text(..., 300)`). So what
-  reaches the app is pip's last line, cut at its start.
-- That last line is about `argcomplete`: ESPHome 2026.11.1 asks for `argcomplete>=3.7.2` (its package metadata), the
-  only requirement of it that ends in `7.2`, and pip's last line when it finds no version to install is
-  `No matching distribution found for <requirement> (from esphome==2026.11.1)`.
-- `argcomplete` 3.7.2 (2026-08-06) and 3.8.0 (2026-11-22) need Python 3.10 or newer; 3.7.0 and older took 3.8. So a pip
-  that sees no `argcomplete>=3.7.2` runs on a Python older than 3.10, or with an index or a constraints file that holds
-  it back. ESPHome 2026.11.1 itself needs Python 3.12, which pip did not object to, so the two do not fit yet: the
-  server's log has to say which.
+- Until 2026-11-28 the app kept the first 300 characters of what the server said. The server's message is its own
+  sentence ("failed to install esphome==2026.11.1 for a remote build (exit 1):") followed by the end of its pip run,
+  which is pages of what pip collected with the reason in its last lines. So the reason was cut off, and what was left
+  read as if pip had stopped at `argcomplete`: `...7.2 (from esphome==2026.11.1)`, then
+  `Using cached argcomplete-3.8.0-py3-none-any.whl.metadata`. Pip found that package; the first reading here, that it
+  could not, was wrong.
+- The app now keeps both ends of the message (`_said` in build_server.py) and the Build server card shows it. The
+  next build that falls back on that server says what pip ended on.
 - ESPHome 2026.11.1 installs fine with pip on Python 3.13 (uv, on the same day) and in its own Docker image on Python
   3.14.
 
 ## Candidates
 
-- The environment the server installs into runs an older Python than the server itself, or pip there is told to ignore
-  a package's Python requirement.
-- A constraints file in the server's environment (`PIP_CONSTRAINT`, which docs/BUILDS.md names as the way round a
-  package without a ready-made build on an Intel Mac) pins `argcomplete` below 3.7.2.
+Open until the last lines of that pip run are read:
+
+- A package ESPHome 2026.11.1 pins has no ready-made build for the server's computer and does not build there (the way
+  `cbor2` did not on an Intel Mac with ESPHome 2026.9, docs/BUILDS.md).
+- The environment the server installs into runs a Python that one of the pinned packages does not take.
+- A constraints file in the server's environment (`PIP_CONSTRAINT`) pins a package to a version ESPHome 2026.11.1 no
+  longer accepts.
 
 ## The deciding experiment
 
-Read the server's own log of the failed provision (ESPHome Device Builder's log on the server), or run
-`pip install esphome==2026.11.1` in a fresh virtual environment with the server's Python and its environment
-variables. Then update the server's ESPHome: Device Builder 2026.11 brings a Python that fits.
+Read the Build server card after the next build that falls back (it shows the last lines of the server's pip run), or
+the server's own log of the failed provision, or run `pip install esphome==2026.11.1` in a fresh virtual environment
+with the server's Python and its environment variables. Updating the server's ESPHome is the first thing to try. A
+server on the very version the app builds with installs nothing beside its own, so it builds whatever the cause was;
+on any other version it still has to install the app's, and may fail the same way until the cause is known.
 
 ## What the app does about it since 2026-11-28
 

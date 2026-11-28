@@ -207,6 +207,24 @@ def _text(value, limit=NAME_MAX):
     return value.strip()[:limit] if isinstance(value, str) else ''
 
 
+# How much of what a server said of a failed build is kept, and how much of that is its start.
+SAID_MAX, SAID_HEAD = 700, 110
+
+
+def _said(value):
+    """What a server said of a build it could not make, kept at both ends when it is long. It starts with the server's
+    own sentence ("failed to install esphome==... (exit 1):") and goes on with the end of what it ran, and a pip run
+    that failed says why in its last lines, after pages of what it collected: cut at 300 characters from its start,
+    all that was left of a real one was the packages pip had found (2026-11-28). A password in an index's address
+    (`https://user:secret@host/simple`) is taken out: the text goes to the page."""
+    if not isinstance(value, str):
+        return ''
+    value = re.sub(r'://[^/\s:@]+:[^/\s@]+@', '://', value.strip())
+    if len(value) <= SAID_MAX:
+        return value
+    return value[:SAID_HEAD].rstrip() + ' ... ' + value[-(SAID_MAX - SAID_HEAD - 5):].lstrip()
+
+
 def _version(value):
     return value if isinstance(value, str) and re.fullmatch(r'[0-9][0-9A-Za-z.+-]{0,40}', value) else ''
 
@@ -690,10 +708,11 @@ class BuildServer:
             raise
         except Fallback as fallback:
             self.last = {'file': profile.name, 'where': 'here', 'server': name, 'reason': fallback.reason, 'at': time.time()}
-            # What the server said of an ESPHome it could not install (the end of its own pip run): the card shows it
-            # under its advice to update the server, since only that line says what the server lacks.
+            # What the server said of an ESPHome it could not install (its own sentence and the end of its pip run,
+            # _said): the card shows it under its advice to update the server, since only that says what the server
+            # lacks.
             if fallback.reason == 'provision' and fallback.detail:
-                self.last['detail'] = _text(fallback.detail, 300)
+                self.last['detail'] = fallback.detail
             self.save()
             if job is not None and fallback.reason == 'lost':
                 with contextlib.suppress(Exception):
@@ -754,7 +773,7 @@ class BuildServer:
                 elif status == 'completed':
                     return
                 elif status == 'failed':
-                    message = _text(value.get('error_message'), 300)
+                    message = _said(value.get('error_message'))
                     if value.get('failure_reason') == 'provision':
                         raise Fallback('provision', message)
                     raise Failed(f'The build failed on {name}' + (f': {message}' if message else '; see the log.'))
