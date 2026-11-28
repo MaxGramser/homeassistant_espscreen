@@ -1,0 +1,100 @@
+# The 4-inch boards with a 480 x 480 glass run on 35 to 55 KB inside the chip, and the editor calls a normal layout too full
+
+## The symptom
+
+The editor's memory pill says "Too full" on a 4-inch Guition with an everyday layout, while its owner sees nothing wrong
+on the glass. One report asked whether 227 % at 26 of 128 tiles could be right (TR-8Y184A). A layout at twice the room
+the screen reports still runs, as the pill's own text says it may.
+
+## What we know (2026-11-28)
+
+The pill is honest about its numbers and misleading about their cause. The room a screen reports is what is free
+inside the chip, plus what its tiles take, less a reserve of 40 KB (docs/TILE_MEMORY.md). On these boards about 35 to
+55 KB is free inside the chip whatever the layout, so the room is a few KB and any layout fills it. The tiles are not
+what takes the memory: 24 tiles on nine pages cost 13 KB there.
+
+Five screens, each as it reported itself (the reports' `memory` and heap sensors, and one screen read over its own
+API):
+
+| Board | Firmware | Plugins | Tiles | Free inside | Lowest since boot | Room | Tiles take |
+|---|---|---|---|---|---|---|---|
+| Guition 4 inch | 0.68.0, ESPHome 2026.11.1 | 3 | 24 | 33 to 38 KB | 22.6 KB | 4.9 to 12.7 KB | 13.2 KB |
+| Guition 4 inch (TR-8Y184A) | 0.64.0, ESPHome 2026.9.0 | none | 26 | 37 KB | 4.2 KB | 3.1 KB | 6.9 KB |
+| Guition 4 inch (TR-E3G9FP) | 0.68.0 | 1 | 8 | 45 KB | 33 KB | 13.3 KB | 9.4 KB |
+| Guition 4 inch (TR-48NNV6) | 0.58.0 | 5 | 39 | 55 KB | 55 KB, three minutes after a boot | 14.4 KB | 38.2 KB |
+| Waveshare 4B (TR-R79PZY) | 0.59.0 | none | 47 | 50 KB | 12.4 KB | 33.5 KB | 24.3 KB |
+
+**What takes the memory is LVGL's draw buffer.** These board files ask for a quarter of the glass
+(`LVGL_BUFFER_SIZE: "25%"`): 480 x 480 pixels of two bytes, divided by four, is 115,200 bytes. ESPHome asks the chip's
+own memory first for a quarter or an eighth (`lvgl_esphome.cpp`: "for small buffers, try to allocate in internal memory
+first"), and at boot a block that size is free there. The chip's own heap is 280 KB on this board (the screen's
+`internal_kb`), so the buffer is 41 % of it, beside the Wi-Fi link, the API and the panel's bounce buffers.
+docs/ADDING_A_BOARD.md has the rule this board predates: read the free heap with a full layout, and under 40 KB is too
+little.
+
+**What it costs, as far as seen:**
+
+- A live camera tile gets no stream. The first screen's log, each time its camera page opened: `internal RAM 34 KB: too
+  little for a stream's connection (11 KB with 32 KB left), the stills stay`. The tile shows a still every few seconds
+  where it would stream (`live_view::open`, docs/ARCHITECTURE.md "Internal RAM never below 32 KB at rest").
+- Two of the five screens had been below the low water of 16 KB since their boot (4.2 KB and 12.4 KB), where tiles off
+  the glass give up their extras and a tile can show less for a while.
+- The pill and the pop-up before one more tile tell the owner of a screen that works that it is too full. The first
+  screen's room is about 12 KB whatever is on it, which some twenty everyday tiles fill, on a board that states 128.
+
+**What is not seen:** a restart or a failed allocation that this caused. The owner of the first screen reports that it
+runs well, also with a layout at twice its room.
+
+## The experiment (2026-11-28)
+
+The first screen, same layout, with `LVGL_BUFFER_SIZE: "12%"` in its Override YAML: an eighth of the glass, 57,600
+bytes. Read over the screen's own API with its page turned from Home Assistant every three seconds.
+
+| | A quarter, as shipped | An eighth |
+|---|---|---|
+| Free inside the chip | 33 to 38 KB | 92 to 95 KB |
+| Lowest since boot | 22.6 KB | 82.7 KB |
+| Largest free block | 20 to 26 KB | 47 KB |
+| Room the screen reports | 4.9 to 12.7 KB | 60.7 to 69.6 KB |
+| The layout's share of it | 104 to 270 % | 19 to 22 % |
+| Live camera tile | refused, stills | streams, live 1.6 s after it started |
+| Loops ESPHome called long | none in 32 turns | none in 12 turns |
+
+The screen was put back to a quarter afterwards: nothing changed in the board file.
+
+**Not measured:** how a page turn, a dragged slider or an opening card looks when LVGL draws the glass in eight strips
+instead of four. The firmware logs no frame time, and nobody watched the glass during the run. The run with an eighth
+also lost its link after 12 of its 32 turns, when the computer that read it left the network.
+
+## Ruled out
+
+- The tiles: 13 KB of them, and a screen with 8 tiles reads the same.
+- Plugins: a screen with none has 37 KB free.
+- ESPHome 2026.11.1 and the firmware of this week: screens on 0.58.0 to 0.64.0 with ESPHome 2026.9.0 read the same.
+
+## Candidates
+
+1. **An eighth for the boards with this glass** (`guition-4848s040.yaml`, `waveshare-esp32s3-4b.yaml`,
+   `waveshare-esp32s3-4v4.yaml`), as the 800 x 480 boards have (96 KB there). It gives 57.6 KB back to every such
+   screen. Open: how drawing looks, which only eyes on the glass decide, and the two Waveshare boards have no unit on
+   the bench.
+2. **Leave the buffer and change what the pill says.** Its share is of a room the tiles do not decide on these
+   boards. A measure that follows what the screen went through (the lowest free since the layout landed, against the
+   low water) would call the first screen fine and the one that fell to 4.2 KB short. Not designed.
+3. Both.
+
+The other boards whose quarter lands inside the chip are smaller (the JC3248W535 and the WT32-SC01 Plus, 76.8 KB each);
+no reading of theirs was looked at.
+
+## The deciding experiment
+
+Someone looks at a 4-inch Guition with an eighth beside what they know of it with a quarter: page turns, a slider
+dragged, the Dock pulled up, a card opened, a camera tile live. No difference seen means route 1; a difference means
+route 2, and the measure of route 2 is the next thing to design.
+
+## Pointers
+
+`packages/boards/guition-4848s040.yaml` (`LVGL_BUFFER_SIZE`), ESPHome's `components/lvgl/lvgl_esphome.cpp`
+(`lv_alloc_draw_buf`) and `__init__.py` (the rounding of the share), `components/smart_display/tile_memory.h`
+(`room`, `RESERVE`, `LOW_WATER`), `live_view.cpp` (`INTERNAL_FLOOR_BYTES`), docs/ADDING_A_BOARD.md (the paragraph on
+`LVGL_BUFFER_SIZE`), docs/TILE_MEMORY.md, `web/src/model/memory.ts` (`memoryUse`).
