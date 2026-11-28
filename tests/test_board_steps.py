@@ -21,6 +21,29 @@ _spec.loader.exec_module(build_chips)
 BUZZER = {'id': 'buzzer', 'kind': 'chip_firmware', 'chip': 'indicator-rp2040'}
 
 
+def ts_table(path, name):
+    """The keys of a TypeScript object a file exports or keeps under `name` (`const NAME: Record<...> = { a: A,
+    "b-c": B }`), in their order: a word or a quoted text before each colon at the table's top level."""
+    import re
+    code = re.sub(r'//[^\n]*|/\*.*?\*/', '', path.read_text(), flags=re.S)
+    found = re.search(rf'\bconst\s+{name}\b[^=]*=\s*\{{', code)
+    if not found:
+        return []
+    depth, at = 1, found.end()
+    while depth and at < len(code):
+        depth += {'{': 1, '}': -1}.get(code[at], 0)
+        at += 1
+    body, top, depth = code[found.end():at - 1], [], 0
+    for char in body:   # only what stands at the table's own level: a value's own brackets are its business
+        if char in '{[(':
+            depth += 1
+        top.append(char if depth == 0 else ' ')
+        if char in '}])':
+            depth -= 1
+    keys = re.findall(r'(?:^|,)\s*(?:"([^"]+)"|\'([^\']+)\'|([A-Za-z_$][\w$]*))\s*:', ''.join(top))
+    return [a or b or c for a, b, c in keys]
+
+
 class TheCheck(unittest.TestCase):
     def test_a_board_without_steps_has_none(self):
         self.assertEqual(board_steps.checked(None), [])
@@ -121,6 +144,25 @@ class TheCatalog(unittest.TestCase):
                     self.assertRegex(file.read_text(), rf'HELLO_BOARD_STEPS:.*steps\["{step["id"]}"\]', board)
         self.assertGreater(found, 0)
         self.assertIn('{ ${HELLO_BOARD_STEPS} }', (ROOT / 'packages/core.yaml').read_text())
+
+    def test_the_editor_knows_every_kind_the_app_serves(self):
+        # The kinds are two tables, one per half: KINDS in board_steps.py checks a step and says what the editor gets,
+        # KINDS in web/src/components/steps/kinds.ts is the component that does it. The editor shows no step of a kind
+        # it does not know, so a kind in one table alone is a step nobody sees, or a component nobody gets.
+        with tempfile.TemporaryDirectory() as folder:   # the reader, on a table made for it
+            made = Path(folder) / 'kinds.ts'
+            made.write_text('// KINDS = { old: X }\nexport const KINDS: Record<string, Component> = {\n  chip_firmware: '
+                            'ChipFirmware, "by-hand": defineComponent({ props: { step: Object } }), \'two\': [a, b],\n};\n')
+            self.assertEqual(ts_table(made, 'KINDS'), ['chip_firmware', 'by-hand', 'two'])
+        editor = ts_table(ROOT / 'web/src/components/steps/kinds.ts', 'KINDS')
+        self.assertEqual(sorted(editor), sorted(board_steps.KINDS),
+                         'a kind of step is a row of KINDS in screen_manager/app/board_steps.py and its component in '
+                         'KINDS of web/src/components/steps/kinds.ts, both (docs/BOARD_STEPS.md, "A new kind")')
+        # A step's picture is kept by its id (ICONS beside KINDS): an id no board lists is a picture nobody sees.
+        ids = {step['id'] for shape in json.loads((ROOT / 'screen_manager/app/boards.json').read_text()).values()
+               for step in (shape.get('catalog') or {}).get('steps') or []}
+        self.assertLessEqual(set(ts_table(ROOT / 'web/src/components/steps/kinds.ts', 'ICONS')), ids,
+                             'ICONS in web/src/components/steps/kinds.ts names a step no board in boards.yaml has')
 
     def test_the_chips_firmware_in_the_app_is_built_from_the_sources_as_they_are(self):
         self.assertEqual([found for found in map(build_chips.check, build_chips.chips()) if found], [])
