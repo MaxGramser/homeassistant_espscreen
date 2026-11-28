@@ -5,17 +5,18 @@
 //
 // The buffer holds two bits a pixel, 0 for black to 3 for white, as ESPHome's own driver of four greys on the SSD1677
 // does (color_to_gray4: the same four bands the paper glass's ink step writes the middles of). A refresh sends it as two
-// planes of one bit, the old (DTM1, 0x10) and the new (DTM2, 0x13), a 1 being dark in each, after Waveshare's
-// EPD_7IN5_V2_Display_4Gray:
+// planes of one bit, the grey's two bits as they are, after Seeed_GFX's EPD_PUSH_NEW_GRAY_COLORS:
 //
-//   grey        new  old
-//   0 black      1    1
-//   1 dark       1    0
-//   2 light      0    1
-//   3 white      0    0
+//   grey        DTM1 (0x10)  DTM2 (0x13)
+//   0 black         0            0
+//   1 dark          1            0
+//   2 light         0            1
+//   3 white         1            1
 //
-// and picks the panel's waveform of greys by the temperature it is told (0x5F; EPD_7IN5_V2_Init_4Gray). That waveform
-// has no partial form, so every refresh is a whole one: the model takes full_update_every 1 only.
+// with a waveform of greys the driver loads into the panel's registers (Seeed's tables, epaper_uc8179_gray4.cpp), not
+// the panel's own: only some batches carry one in their memory, and told the temperature that picks it (0x5F) a panel
+// without it printed the greys as a mess. That waveform has no partial form, so every refresh is a whole one: the
+// model takes full_update_every 1 only.
 #include "esphome/core/defines.h"
 #ifdef USE_EPAPER_UC8179_GRAY4
 #include "esphome/components/epaper_spi/epaper_spi_ultrachip.h"
@@ -37,8 +38,8 @@ class EPaperUC8179Gray4 : public EPaperUltraChip {
   void refresh_screen(bool partial) override;
   void power_on() override {}  // sent at the end of initialise(): the waveform registers and the data must follow it
   void power_off() override;
-  // One plane's byte for 8 pixels: from two bytes of the buffer, the new plane's bit or the old one's of each.
-  static uint8_t plane_byte(uint8_t first, uint8_t second, bool new_plane);
+  // One plane's byte for 8 pixels: from two bytes of the buffer, the high bit of each grey or its low one.
+  static uint8_t plane_byte(uint8_t first, uint8_t second, bool high_plane);
 };
 
 }  // namespace esphome::epaper_spi

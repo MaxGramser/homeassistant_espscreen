@@ -17,7 +17,8 @@ driver has from that version.
 ## Four greys, on the minute
 
 The panel prints four greys: black, a dark and a light grey, and white (docs/PAPER.md, "Four greys"). Its waveform of
-greys has no partial refresh, so every print is a whole one of about two seconds, and the glass changes on the turn
+greys, which the driver loads into the panel (not every batch has one of its own), has no partial refresh, so every
+print is a whole one of a few seconds, and the glass changes on the turn
 of the minute, with the clock: what Home Assistant changed in the minute is printed together then. A key's page
 turn, an alert and a ring at the door print at once.
 

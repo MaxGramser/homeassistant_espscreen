@@ -567,16 +567,19 @@ The platform's own options are in `components/paper_glass/display.py`: `panel`, 
 
 ## Four greys
 
-The reTerminal E1001's panel (a UC8179, the Waveshare 7.5-inch V2's) has a waveform of four greys in its own memory.
-ESPHome's `epaper_spi` drives that panel in black and white only, so the paper glass brings a model of its own for it,
+The reTerminal E1001's panel (a UC8179, the Waveshare 7.5-inch V2's) can print four greys. ESPHome's `epaper_spi`
+drives that panel in black and white only, so the paper glass brings a model of its own for it,
 `seeed-reterminal-e1001-gray4` (`components/paper_glass/gray4.py`), which joins `epaper_spi`'s models as the paper
 glass's platform loads: the board names it as any other model. Its driver class (`epaper_uc8179_gray4.h`) keeps two
 bits a pixel, the same four bands the ink step writes the middles of, and sends them as the controller's two planes
-of one bit, the old (0x10) and the new (0x13), after Waveshare's `EPD_7IN5_V2_Display_4Gray`. A whole refresh picks
-the waveform of greys by the temperature it tells the panel (0x5F, `EPD_7IN5_V2_Init_4Gray`), as ESPHome's own
-driver picks its fast one (0x5A) and its partial one (0x6E). That waveform has no partial form: every refresh of the
-model is whole, about two seconds by Waveshare's figure, so the board states `PAPER_PARTIAL: "false"` and
-`PAPER_MINUTELY: "true"` and its glass changes on the minute, with the clock ("Printing").
+of one bit, the low bits (0x10) and the high ones (0x13), as Seeed's own library for the E1001 does (Seeed_GFX,
+`EPD_PUSH_NEW_GRAY_COLORS`). The waveform of greys is the driver's: it loads Seeed's five tables into the panel's
+registers before each refresh. Only some batches of the panel carry a waveform of greys in their memory, which a
+temperature of 0x5F picks (Waveshare's `EPD_7IN5_V2_Init_4Gray`); Seeed's library reads which batch it has and loads
+the tables on every other one, and a panel without it, told 0x5F, printed black and white and left the greys a
+mess. That waveform has no partial form: every refresh of the model is whole, so the board states
+`PAPER_PARTIAL: "false"` and `PAPER_MINUTELY: "true"` and its glass changes on the minute, with the clock
+("Printing").
 
 With four inks the theme's two tones between (`SOFT`, `FIRM`) are greys instead of rasters, and the app paints a
 picture in the four greys (`core.inks_of`). The letters stay one bit a pixel. The driver is built only where a board
