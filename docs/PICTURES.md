@@ -6,12 +6,12 @@ one service in ESP Screen Manager:
 | Route | Direction | What travels | Where it is drawn | Boards |
 |---|---|---|---|---|
 | **Stills** | ESP Screen Manager to the screen, pulled | one picture, made for exactly its place, once or at a pace | LVGL, from the picture store | every board that draws pictures |
-| **Streams** | ESP Screen Manager to the screen, streamed | JPEGs, one after the other, for a rectangle of the glass | past LVGL, straight into the panel's frame buffer | a board whose chip decodes JPEG in hardware (the ESP32-P4) |
+| **Streams** | ESP Screen Manager to the screen, streamed | JPEGs, one after the other, for a rectangle of the glass | past LVGL, straight into the panel's frame buffer | a board whose engine copies pixels onto a glass a task may write: an ESP32-P4, and an ESP32-S3 with PSRAM and an RGB panel (docs/CAMERA.md, "Live on an ESP32-S3") |
 | **Capture** | the screen to Home Assistant | the screen's own camera, as an ESPHome camera | not on the glass | a board whose files name a camera sensor (`camera_sensor`) |
 
 docs/CAMERA.md says what a person sees of cameras on a screen; docs/PLUGINS.md what a plugin may do with pictures.
-This file is the design every one of them follows; docs/PICTURE_ARCHITECTURE.md is the code under it, the layers it is
-built in and the seams between them.
+This file is the design every one of them follows; docs/PICTURE_ARCHITECTURE.md is the map of the code under it: the
+layers it is built in, what each may know, and where a change of each kind goes.
 
 ## The words
 
@@ -190,8 +190,8 @@ a JPEG is (baseline, whole MCUs of 16, the shown size and the flat places' corne
 exact again) is one profile on both sides, `picture_jpeg.h` and `picture_paint.encode`, kept equal by `tests/test_camera.py`. A
 photograph (a camera, a cover, a photo, a poster) goes in the format the screen named first, JPEG on a P4 or an S3 with PSRAM; a drawn picture
 (a map, a vacuum's map: lines, words and flat colours, which JPEG blurs) goes as the first BMP the screen takes. Streams
-are JPEG on every P4 (`live_view`); the P4 has a hardware H.264 encoder but no decoder, so the app decodes a camera's
-H.264 and sends JPEG (`camera_source.py`, `live_pictures.py`).
+are JPEG on every board that streams (`live_view`); the P4 has a hardware H.264 encoder but no decoder, so the app decodes a camera's
+H.264 and sends JPEG (`camera_source.py`, `live_pictures.py`). An S3 that streams decodes the same JPEG with its CPU.
 
 A glass of ink (e-paper, docs/PAPER.md "Pictures") builds with the software engine on any chip (`engine_build.py`), so
 its pictures come as BMP rows, and the app paints each one in the screen's inks before it sends it
