@@ -90,7 +90,9 @@ Popover with a Combobox) for anything picked from the user's own Home Assistant,
 as the library's Tiles and List; the older hand-made `.seg` rows move to it as they are touched.
 Such a list can run to dozens of items, so it needs a search field and a list that scrolls inside the window. When
 Reka has a part for what you need (Combobox, Popover, Tooltip, Dialog, Tabs, Slider, ...), wrap it in
-`web/src/components/ui/` first and use that wrapper. The inspector groups a tile's settings in five cards (Text, Look,
+`web/src/components/ui/` first and use that wrapper. Some views still have a native `<select>` or a list made by hand
+(its own search field and arrow keys): `web/tests/hand-made-controls.spec.ts` names each with how many, fails on a new
+one, and only shrinks as a view moves to the wrappers. The inspector groups a tile's settings in five cards (Text, Look,
 Size and place, Controls, Icon and color) and a page's in three (Title, Navigation, Top bar). The icons of the
 editor's own controls are Material Design Icons, listed in `web/src/model/ui-icons.json`.
 
