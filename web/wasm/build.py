@@ -23,8 +23,12 @@ run([sys.executable, ROOT / 'web/wasm/generate_renderer_manifest.py', ROOT])
 # The flags, the ceilings and the modules the preview is built with: toolchain.py, shared with a plugin's module.
 flags = toolchain.flags()
 preview_modules = toolchain.modules().preview_modules()
-key = hashlib.sha256((ROOT / 'web/wasm/lv_conf.h').read_bytes() +
-                     subprocess.check_output(['emcc', '--version']) + b'lvgl9.5.0-O2-visible').hexdigest()[:16]
+# LVGL's objects are kept between builds in a folder named by what they are compiled from and as: LVGL's version and its
+# configuration, the compiler, and the defines (toolchain.defines(): the flags without the folders, which differ from one
+# checkout to the next and change no object). A new LVGL or a changed define builds them anew.
+key = hashlib.sha256(b'\0'.join([toolchain.LVGL_VERSION.encode(), (ROOT / 'web/wasm/lv_conf.h').read_bytes(),
+                                 subprocess.check_output(['emcc', '--version']),
+                                 ' '.join(toolchain.defines()).encode()])).hexdigest()[:16]
 objects = CACHE / f'wasm-{key}'
 objects.mkdir(exist_ok=True)
 
