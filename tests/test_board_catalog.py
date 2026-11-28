@@ -108,8 +108,10 @@ class Catalog(unittest.TestCase):
         p4 = [board for board in profiles.CATALOG if SHAPES[board]['esphome'] == '2026.9.1']
         self.assertEqual(len(p4), 14)
         self.assertFalse(set(p4) & set(firmware_module.offered('2026.9.0')))
-        # The paper boards: the reTerminal Sticky, and the reTerminal E1001 whose paper glass needs the same driver.
-        self.assertEqual([board for board in profiles.CATALOG if board not in older], ['reterminalsticky', 'reterminale1001'])
+        # The paper boards: the reTerminal Sticky, and the reTerminal E1001 whose paper glass needs the same driver; and the
+        # Waveshare 2.8B, whose display driver is a copy of ESPHome 2026.11's mipi_rgb (components/mipi_rgb_ws28b).
+        self.assertEqual([board for board in profiles.CATALOG if board not in older],
+                         ['waveshare28b', 'reterminalsticky', 'reterminale1001'])
         self.assertEqual(list(newer), list(profiles.CATALOG))
         self.assertEqual(list(firmware_module.offered('2027.1.0')), list(profiles.CATALOG))
         # Nobody can say which ESPHome this is (a test, a development run): every board.

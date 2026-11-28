@@ -95,6 +95,12 @@ waveshare4b:
   model: ESP32-S3-Touch-LCD-4B
   status: experimental
 
+waveshare28b:
+  file: waveshare28b.yaml
+  name: Waveshare
+  model: ESP32-S3-Touch-LCD-2.8B
+  status: experimental
+
 waveshare35:
   file: waveshare-esp32s3-35.yaml
   name: Waveshare

@@ -146,6 +146,7 @@
  "limit_boards": {
   "compact": [
    "CYD",
+   "Waveshare",
    "Hosyond"
   ],
   "standard": [
