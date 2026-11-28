@@ -1002,12 +1002,15 @@ SETTING_RULES = {
     # draws none. Only a screen that owns its settings has it, like dark_mode.
     'home_button': (True, None, None),
 }
-# Firmware before 0.2.44 accepts a `settings` object with exactly its own eleven keys and refuses any
-# other size, so everything added after it travels as its own key in the layout message. Old firmware
-# ignores a key it does not know; a new screen with an old add-on keeps what it saved itself.
-# docs/SETTINGS.md walks through adding one.
-SETTINGS_BESIDE_BLOCK = ('swipe_pages', 'rotation', 'auto_home', 'auto_home_seconds', 'dark_mode', 'page_buttons', 'loop_pages',
-                         'home_button')
+# The `settings` block, frozen: firmware before 0.2.44 accepts a `settings` object with exactly these eleven keys and
+# refuses any other size, and the screen keeps them in one preference record (screen_settings::Settings in
+# components/smart_display/screen_settings.h, the same names). It never grows (AGENTS.md).
+SETTINGS_BLOCK = ('standby_enabled', 'standby_seconds', 'brightness', 'standby_brightness', 'night_enabled',
+                  'night_start', 'night_end', 'night_brightness', 'show_clock', 'clock_24h', 'home_on_standby')
+assert len(SETTINGS_BLOCK) == 11 and set(SETTINGS_BLOCK) <= SETTING_RULES.keys()
+# Every other setting travels as its own key in the layout message, beside the block. Old firmware ignores a key it
+# does not know; a new screen with an old add-on keeps what it saved itself. docs/SETTINGS.md walks through adding one.
+SETTINGS_BESIDE_BLOCK = tuple(key for key in SETTING_RULES if key not in SETTINGS_BLOCK)
 
 # ----- The screen owns its settings (firmware 0.2.49+) -----
 # A screen offers every setting as an entity of its own device, and the settings page on the screen, Home

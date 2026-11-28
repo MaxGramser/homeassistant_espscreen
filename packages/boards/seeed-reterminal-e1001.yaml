@@ -67,10 +67,3 @@ substitutions:
   BATTERY_PIN: GPIO1
   BATTERY_FULL_VOLTS: "4.15"
   BATTERY_UPDATE_INTERVAL: "60s"
-
-  # The board's own settings page (docs/SETTINGS.md, "A board's own settings"). Without a finger it is not opened on
-  # the glass; the row is still the switch's place under Screen settings in the app.
-  BOOT_BOARD_SETTINGS: |-
-    settings_screen::board_rows.push_back(settings_screen::toggle(screen_text::txt::settings_tap_sound,
-        []() -> int32_t { return id(tap_sound).state ? 1 : 0; },
-        [](int32_t on) { if (on) id(tap_sound).turn_on(); else id(tap_sound).turn_off(); }));

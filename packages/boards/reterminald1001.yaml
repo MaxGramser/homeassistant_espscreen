@@ -107,12 +107,6 @@ substitutions:
   CAMERA_I2C: touch_bus
   CAMERA_XCLK_PIN: "-1"                        # the sensor has its own clock
 
-  # This board's own row on the screen's settings page, under Extras (docs/SETTINGS.md, "A board's own settings").
-  BOOT_BOARD_SETTINGS: |-
-    settings_screen::board_rows.push_back(settings_screen::toggle(screen_text::txt::settings_wake_when_moved,
-        []() -> int32_t { return id(board_wake_when_moved).state ? 1 : 0; },
-        [](int32_t on) { if (on) id(board_wake_when_moved).turn_on(); else id(board_wake_when_moved).turn_off(); }));
-
 # ============================================================
 # No need to edit below this line.
 # ============================================================
