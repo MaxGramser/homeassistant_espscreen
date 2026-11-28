@@ -25,7 +25,8 @@ The first step is the SenseCAP Indicator's: Tessera's firmware for the RP2040 th
 |---|---|---|
 | The list | `boards.yaml`, `steps` in the board's entry | each step's `id`, its `kind`, and what the kind needs |
 | The kind, in the app | `KINDS` in `screen_manager/app/board_steps.py` | the check of a step, what the editor gets to do it with, whether a screen can see it done, and when what it found is old |
-| The kind, in the editor | `web/src/components/steps/kinds.ts` | the component that does the step |
+| The kind, in the editor | `KINDS` in `web/src/components/steps/kinds.ts` | the component that does the step; a step of a kind the editor does not know is not shown |
+| The picture | `ICONS` in `web/src/components/steps/kinds.ts` | the icon a step's page starts with, by the step's id; a chip for a step it does not name |
 | The words | `editor.steps.<id>` in the translations | `menu`, `title`, `lead`, `note`, `done_title`, `done_lead`, `update_title`, `update_lead` |
 | The proof | the board file's `HELLO_BOARD_STEPS` | what the screen says in its hello: `steps: {id: what it found}` |
 
@@ -59,16 +60,18 @@ http), the page gives the same file to download and the three steps by hand, and
 
 ## Adding a step
 
-**Of a kind that exists**: the entry in `boards.yaml`, its words under `editor.steps.<id>` in every translation, the
-board file's `HELLO_BOARD_STEPS` when the screen can see it done, and `tools/generate_board_shapes.py`. For a
+**Of a kind that exists**: the entry in `boards.yaml`, its words under `editor.steps.<id>` in every translation, its
+picture in `ICONS` (`web/src/components/steps/kinds.ts`, by the step's id) when a chip is not the right one, the board
+file's `HELLO_BOARD_STEPS` when the screen can see it done, and `tools/generate_board_shapes.py`. For a
 `chip_firmware` step also the chip's firmware (docs/SECOND_CHIP.md).
 
 **A new kind**:
 
 1. A row in `KINDS` (`board_steps.py`): `view(step)` checks the step and returns what the editor needs, and raises
    `ValueError` with what is wrong, which stops `tools/generate_board_shapes.py`; `seen` and `stale` as above.
-2. A component in `web/src/components/steps/`, in `kinds.ts`. It gets `step` and `screen`, does the step, and emits
-   `done`. Its words go under `editor.steps.kinds.<kind>`.
+2. A component in `web/src/components/steps/`, in `KINDS` of `kinds.ts` under the same name as the row in
+   `board_steps.py`. It gets `step` and `screen`, does the step, and emits `done`. Its words go under
+   `editor.steps.kinds.<kind>`.
 3. Its section above, and a test in `tests/test_board_steps.py` and `web/tests/board-steps.spec.ts`.
 
 A question that has to be answered before the firmware is built (which panel, which variant) is not a step: that is a
@@ -76,5 +79,6 @@ A question that has to be answered before the firmware is built (which panel, wh
 
 ## Tests
 
-`tests/test_board_steps.py` (the checks, the states, what is kept, the catalog), `web/tests/board-steps.spec.ts` (the
+`tests/test_board_steps.py` (the checks, the states, what is kept, the catalog; that the two tables `KINDS` have the
+same kinds, and that `ICONS` names only steps a board has), `web/tests/board-steps.spec.ts` (the
 card, the page, the kind `chip_firmware` from its first click to the screen that found the chip, and the way by hand).

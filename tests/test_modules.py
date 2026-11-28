@@ -39,6 +39,27 @@ def unguarded(text, define, needle):
     return found
 
 
+def said_features(text):
+    """Every feature a screen says in its hello (`features.add("<name>")`), with the defines it is said inside: the
+    `#ifdef X` or `#if defined(X)` around it, and not in their `#else`."""
+    found, guards = [], []   # guards: the defines each open #if says, emptied in its #else
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith('#if'):
+            # What holds inside it for certain: every define of `#ifdef X` or `#if defined(X) && ...`; nothing of a
+            # negation or of an `||`.
+            sure = not stripped.startswith('#ifndef') and '!' not in stripped and '||' not in stripped
+            named = re.findall(r'^#ifdef\s+(\w+)', stripped) + re.findall(r'\bdefined\s*\(\s*(\w+)\s*\)', stripped)
+            guards.append(set(named) if sure else set())
+        elif stripped.startswith(('#else', '#elif')):
+            guards[-1] = set()
+        elif stripped.startswith('#endif'):
+            guards.pop()
+        for name in re.findall(r'\bfeatures\.add\("(\w+)"\)', line):
+            found.append((name, set().union(*guards) if guards else set()))
+    return found
+
+
 class ModuleTests(unittest.TestCase):
     def test_every_module_has_its_code_and_a_known_tier(self):
         for name, module in modules.MODULES.items():
@@ -46,6 +67,44 @@ class ModuleTests(unittest.TestCase):
             self.assertTrue((COMPONENT / f'module_{name}.h').exists(), f'module_{name}.h is missing')
             self.assertRegex(module['define'], r'^SD_MOD_[A-Z_]+$')
             self.assertIs(type(module['preview']), bool, f'{name}: say whether the editor\'s firmware preview is built with it')
+            self.assertIs(type(module['hello']), tuple, f'{name}: say the features its screens say in their hello, () for none')
+            for feature in module['hello']:
+                self.assertRegex(feature, r'^[a-z][a-z0-9_]*$', name)
+
+    def test_the_reader_of_the_hello_knows_its_guards(self):
+        said = said_features('\n'.join([
+            'features.add("plugins");',
+            '#ifdef SD_MOD_SECTIONS', 'features.add("sections");', '#else', 'features.add("flat");', '#endif',
+            '#if defined(USE_SPEAKER) && defined(SCREEN_PICTURES)', '  #ifdef SD_MOD_CALL',
+            '  if (on) features.add("call");', '  #endif', '#endif',
+            '#if defined(SD_MOD_TODO) || defined(SD_MOD_CALL)', 'features.add("either");', '#endif',
+            '#ifndef SD_MOD_DOCK', 'features.add("lite");', '#endif']))
+        self.assertEqual(said, [('plugins', set()), ('sections', {'SD_MOD_SECTIONS'}), ('flat', set()),
+                                ('call', {'USE_SPEAKER', 'SCREEN_PICTURES', 'SD_MOD_CALL'}), ('either', set()),
+                                ('lite', set())])
+
+    def test_a_module_says_its_hello_features_inside_its_define_alone(self):
+        # The add-on sends what only a module draws to a screen whose hello says its feature (docs/MODULES.md, "Adding a
+        # module"). Said outside the define, a lite screen would say it and get what it cannot draw; said under another
+        # module's define, or not in the table, the add-on's check and the table part ways.
+        said = said_features((ROOT / 'packages/core.yaml').read_text())
+        owners = {}
+        for name, module in modules.MODULES.items():
+            for feature in module['hello']:
+                self.assertNotIn(feature, owners, f'{feature} is the hello feature of {owners.get(feature)} and {name}')
+                owners[feature] = name
+                places = [guards for said_name, guards in said if said_name == feature]
+                self.assertTrue(places, f'packages/core.yaml says no {feature} in the hello: modules.py says the screens '
+                                        f'of {name} do (features.add("{feature}") inside #ifdef {module["define"]})')
+                for guards in places:
+                    self.assertIn(module['define'], guards, f'packages/core.yaml says {feature} outside #ifdef '
+                                                            f'{module["define"]}: a lite screen would say it')
+        defines = {module['define']: name for name, module in modules.MODULES.items()}
+        for feature, guards in said:
+            for define in guards & set(defines):
+                self.assertIn(feature, modules.MODULES[defines[define]]['hello'],
+                              f'packages/core.yaml says {feature} inside #ifdef {define}: name it in the hello column of '
+                              f'{defines[define]} in modules.py')
 
     def test_no_module_is_reached_outside_its_guard(self):
         # The code of the core, the board files and the packages: a module's namespace or header named anywhere

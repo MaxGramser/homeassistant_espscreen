@@ -16,8 +16,10 @@ second forms away). `PLUGIN_API_BREAKS` (`plugin_manifest.py` and `__init__.py`,
 after which an older plugin would still build but work wrongly (0.4, where `Plugin::on_tick` changed its meaning and the
 old one became `on_interval`): a plugin written before it does not fit a core after it, and its build says so in one
 sentence (`api_fits`; the plugins repository's check uses the same rule). A minor that only adds is not listed, so a
-0.10 plugin builds on 0.11. A test keeps the number equal in `plugin_api.h`, `__init__.py`,
-`plugin_manifest.py`, this page and the host probe's manifest.
+0.10 plugin builds on 0.11. The number is written in four places, and a test keeps them equal: `plugin_api.h`
+(`PLUGIN_API_MAJOR`, `PLUGIN_API_MINOR`), `plugin_manifest.py` (`PLUGIN_API`, which stands alone because the plugins
+repository's check runs that file), "the plugin API is X.Y now" on this page, and the host probe's manifest. The
+component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the firmware is built.
 
 ## The pieces
 
@@ -27,7 +29,7 @@ sentence (`api_fits`; the plugins repository's check uses the same rule). A mino
 | Firmware | `components/smart_display/roomy.h` | Memory that takes PSRAM first: `roomy::Text`, `roomy::List`, the allocator behind `tessera::Text`, `tessera::List` and the plugin host's documents (below, "Rules a change keeps"). |
 | Firmware | `components/smart_display/plugin_host.h`, `plugin_host.cpp` | The core's side: the register, a plugin tile in a card, its places for pictures, the moments, the hello. |
 | Add-on | `screen_manager/app/plugin_pictures.py` | What a plugin's places may show (0.10 a tile, 0.13 a card, 0.14 a screensaver): the manifest's rules for its addresses and the fetching of them, kept by address. The question, the painting and the link are the one picture system's (docs/PICTURES.md). |
-| Firmware | `components/smart_display/__init__.py` | `register_plugin()`, which a plugin's `__init__.py` calls: id, version, tile memory and screen texts from its manifest. `PLUGIN_API`. |
+| Firmware | `components/smart_display/__init__.py` | `register_plugin()`, which a plugin's `__init__.py` calls: id, version, tile memory and screen texts from its manifest, through `Plugin::set_identity`, `set_memory`, `set_moves`, `set_taps`, `set_backdrop` and `set_text`, which a plugin never calls itself; the host reads them back (`moves`, `taps`, `backdrop`, `text`, `memory`). `PLUGIN_API`, read from `plugin_api.h`. |
 | Add-on | `screen_manager/app/plugin_manifest.py` | Reads and checks a manifest. Standalone: the plugins repository's `tools/check.py` runs this file. `PLUGIN_API`. |
 | Add-on | `screen_manager/app/plugin_fetch.py` | The building block `fetch`: fill in, ask, map, cache (at most `MAX_QUESTIONS` questions, the one asked longest ago makes way, never one a tile follows), back off (a failure per question; a service that answers 429 or 503 is left alone as a whole host for as long as its Retry-After says, `ServiceBusy`). |
 | Add-on | `screen_manager/app/plugin_store.py` | `/data/plugins.json` (per screen) and `/data/plugin_secrets.json` (0600). |
@@ -80,7 +82,8 @@ sentence (`api_fits`; the plugins repository's check uses the same rule). A mino
 6. **On the screen** `page_receiver` keeps `o.plugin` and `x` as JSON in the tile's `Extra` (`plugin_options`,
    `plugin_state`). `render_slot` hands a plugin tile the card's extra layer (`plugin_host::render`): a new
    `tessera::Tile` when the card shows another tile, size or options, `on_state` when the data changed, `on_theme` when
-   the look did. The once-a-second gate in `tick()` calls `on_tick` for every plugin card on the glass, and a short tap
+   the look did. The once-a-second gate in `tick()` (once a minute on a still glass, "Drawing" below) calls `on_tick`
+   for every plugin card on the glass, and a short tap
    goes to `on_tap` through the same guard as every tile's. `hide_extra` (the card shows something else), `end_extra` and `release_kept` delete the object.
 7. **In the editor** a plugin tile is drawn by the plugin itself where the editor's firmware preview has the plugin's
    code: a module of its own, built from the plugin's C++ and loaded into the preview, which draws the tile from the
@@ -172,7 +175,8 @@ saved there. Every value kept before 0.12 is still valid.
 ## Rules a change keeps
 
 - **The core never names a plugin.** A hook a plugin needs goes into `plugin_api.h` for every plugin, and raises
-  `PLUGIN_API_MINOR` (`plugin_api.h`, `__init__.py`, `plugin_manifest.py`: a test keeps them equal).
+  `PLUGIN_API_MINOR` there and `PLUGIN_API` in `plugin_manifest.py`, with this page and the host probe ("The API's
+  number" above; a test keeps them equal). A new call of `plugin_api.h` is named on this page, which a test holds.
 - **No plugin code in the add-on or the editor.** They read the manifest and run their own building blocks.
 - **A plugin tile is never an error.** Unknown plugins, missing manifests, failed fetches: a placeholder or a `wait`.
 - **Secrets stay in `plugin_secrets.json`**: never in a payload to the editor, a message to a screen, a YAML file or a
@@ -240,6 +244,7 @@ beside it, read again a few times after a press, so a test can say how it went. 
 
 | Part | Firmware | Add-on | Editor |
 |---|---|---|---|
+| The basics | The clock and words: `tessera::epoch()`, `local_time` (a `LocalTime` in the screen's own zone), `clock_text`, `days_from_today`, `date_text` and `days_text` in the screen's language, and the plugin's own words (`Plugin::text`, from its translations) with `format` (a number, in Tessera's plural form) and `fill` (a named part). Drawing ("Drawing" below): `ui::mm`, `ui::px`, `ui::large`, `ui::color`; the fixed fonts through `ui::font`, `ui::line_height` and `ui::text_width`; `ui::label`, `ui::text`, `ui::block` and `ui::icon` (an icon of Tessera's set as its UTF-8); `ui::set_text`, `ui::set_font`, `ui::set_color` and `ui::set_tone`, each changed only when it differs. `tessera::refresh()` draws the card on the glass again after a change made outside `on_state` or `on_tick`. Who the plugin is: `Plugin::plugin_id()`, `plugin_version()`. The register the host reads: `plugins()`, `tile_types()`, `tile_type(key)`, `card_types()`, `tap_actions()`, `bar_items()`, `saver_types()` | nothing | nothing |
 | A tile, with data from a fetch | `Tile`, `add_tile` | `Plugins.tile_message`, `plugin_fetch.py` | library, inspector; the tile drawn by the plugin's own code where the preview has its module, else `preview` drawn from the data |
 | How large a tile is (0.25) | `TileContext::full`, the tile is the whole page; `columns` and `rows` are then the grid's | the manifest's `sizes`: `min` and `max`, `full: true` for the whole page beside them, or `full: true` alone for a tile that only takes the whole page (`plugin_manifest`, `min` and `max` then `None`); no layout check, a saved layout stays readable | `tileSizeChoices`: the rectangles from `min` to `max`, and the whole page with `full: true` or where `max` reaches the grid (a rectangle that fills the grid is called `full`, never a span). A new tile starts at the smallest size it takes (`startTile`); the inspector's Whole page switch, because a tile of at most 2 x 2 has no way there along its edges |
 | A card's own colour (0.26) | `ui::set_card_color(CardColor)` in a call of the tile: the host keeps the colour with the plugin's card (`Card::ground`, a swatch's light value as `Tile::background` keeps one), `render_slot`'s palette takes it over the tile's own (`plugin_host::ground`) for the card, its hairline, its shade under a finger and the corners of its pictures, and a call outside `render()` (a tick, a tap) marks the tile for the next pass. `ui::card_color()` is the card as it is drawn, `ui::card_color(CardColor)` a named colour in this look. A tile with background None keeps no card. | nothing | nothing: the mockup draws the plain card |
@@ -252,41 +257,97 @@ beside it, read again a few times after a press, so a test can say how it went. 
 | An instrument's roles (0.27) | `theme::INSTRUMENT`, `INSTRUMENT_LINE`, `INSTRUMENT_INK`, `INSTRUMENT_MUTED`, `INSTRUMENT_GLOW`: dark in both looks (`tests/test_theme.cpp` holds their contrast) | nothing | nothing |
 | Values of JSON (0.12) | `TileContext::options` holds lists and picks; `tessera::action` with a JSON object | `multiple`, `search`, `each`, `{name\|,}`; above | `PluginListOption.vue` |
 | A tile of an entity | `TileContext.entity`, `tessera::action` | the manifest's `domains`, `attributes` and `fields`; `Plugins.entity_part` (state, name, named attributes, fields), `related_entities`; `has_attributes` through `Plugins.entities_with` | entity picker of those domains, also ones Tessera draws no tile for; with `has_attributes` only the entities that have them, and always the one chosen (`offeredEntities`) |
-| A card | `Card`, `add_card`, `open_card`; closed by `hide_detail`; `on_tap` (0.12): a short tap on its room through the tiles' guard (`rt::allowed`), keyed by an 8 mm spot so a bounce on one row is one tap and the next row its own, with `tap_point()` in the room's pixels (`card_tap`) | nothing | nothing |
+| A card | `Card` (its parts made in `Card::open`, in the room of its `CardContext`), `add_card`, `open_card`; closed by `hide_detail`, by the plugin with `close_card()` as Back does, and kept open by `Card::on_back` for a step back of its own; `on_tap` (0.12): a short tap on its room through the tiles' guard (`rt::allowed`), keyed by an 8 mm spot so a bounce on one row is one tap and the next row its own, with `tap_point()` in the room's pixels (`card_tap`) | nothing | nothing |
 | A tap action | `add_tap_action`; `event()` runs a tile's `plugin:` tap | `validate_layout` takes a `plugin:` tap | the tile inspector's tap choices |
 | Pictures on a tile (0.10) | `ui::picture` makes a place (a block in `theme::TRACK`) on the card in a call of the tile, `ui::set_picture` names its address and fit, `ui::pictures` says whether the board shows any. The places are the parts of one picture (`tile_picture::Part`, `set_parts`): `tile_ask` hands a plugin card to `plugin_host::picture_ask`, which measures them on the card; the question goes as every tile picture's, with `src` and `fit`; the atlas lands in the store under the tile's key, and `tile_picture_place` hands it to `plugin_host::picture_place`, which lays each place its piece (`lv_image_set_offset`, as the library's covers). The store counts a place's image as a card that draws (`picture_draws`, `picture_let_go`). A board without pictures has the API and no places. | `server.answer_plugin_pictures`: the tile is a plugin tile of the layout, its manifest gives it `pictures`, every address passes `plugin_pictures.allowed` (a host of `permissions.network`, or Home Assistant's own pictures for a tile of an entity); `Pictures.fetch` keeps each by address; `tile_art.encode` paints the frames (fit `fill` or `within`) and a still link serves the BMP | `PluginTile.pictures`; the mockup draws no picture |
 | Pictures on a card (0.13) | The same `ui::picture` and `ui::set_picture` in a card's calls: `placing` is the tile's places in a tile's call and the open card's in a card's (`call`), so the places are the same `Place`s, measured from the card's room (`measure`), laid by the same `lay`. The card is one owner of the loader (`CARD_OWNER`, `Kind::CARD` 1, `Rank::CARD`, the full view's slot), its key apart from every tile's (`tile_picture::card_key`, `pcard|`), its question a tile's with `card` and `for` (`card_fields`), its answer `pcard` (`card_picture_answer`, `card_question`). The store counts its places as on the glass (`card_draws` in `picture_shown` and `picture_away`); closing lets the picture go at once (`card_pictures_end`: the loader's release, then `pictures_collect`). It shares the store's budget as the media card's cover does: the glass under it keeps its pictures, a page out of sight makes room first. | `answer_plugin_pictures` with `question.card`: a card of a plugin the screen runs (`Entry.card`), its manifest's `pictures`, every address through `plugin_pictures.allowed` (Home Assistant's own pictures only for a card shown for an entity of the layout, `of_entity`); the source pictures are kept by address, so the cover a tile shows costs no second fetch | nothing |
 | A label of several lines (0.10) | `ui::text`: a label of the plugin's height, wrapped, ending in dots | nothing | nothing |
 | Where a tap was (0.10) | `tessera::tap_point()`: the finger of the tile's `on_tap` in the tile's own pixels (`finger_at` in the tile's touch handler, made relative to the extra layer by `plugin_host::tap`) | nothing | nothing |
 | The clocks' digits (0.29) | `Font::DIGITS_LARGE` is `display_digits` (half a page's width for two digits, the flip clock's), `Font::DIGITS_PAGE` is `runtime_tiles::bedside_digits()` (the bedside clock's own step, or `display_digits` where that is an 8 px place holder): fonts every build has, so a plugin's clock costs no flash. They hold the digits and the colon alone | nothing | nothing |
-| A sound louder than the screen (0.29) | `tessera::audio::raise_volume(plugin, volume)` and `restore_volume(plugin)`: a lift of `volume_lift.h` (the screen's one set, which a call's ring lifts too), `volume` on the media player's 0 to 1 (`volume_lift::on_dac`, its `volume_min` and `volume_max`); `before_update` takes every lift down; nothing is stored, so a restart comes back at the media player's kept volume (docs/SOUNDS.md, "Louder than the screen") | nothing | nothing |
+| A sound louder than the screen (0.29) | `tessera::audio::raise_volume(plugin, volume)` and `audio::restore_volume(plugin)`: a lift of `volume_lift.h` (the screen's one set, which a call's ring lifts too), `volume` on the media player's 0 to 1 (`volume_lift::on_dac`, its `volume_min` and `volume_max`); `before_update` takes every lift down; nothing is stored, so a restart comes back at the media player's kept volume (docs/SOUNDS.md, "Louder than the screen") | nothing | nothing |
 | A plugin tile renamed (0.29) | `render()` compares one value, `made_from()`: everything of the tile that `create()` reads (the type, the room, the spans, the name, the entity, the index, the options, `full`). A tile that differs in any of it gets a new card, so a rename reaches `TileContext::name`; `tests/test_plugins.py` fails when a field of `TileContext` is read without being in it | nothing | nothing |
 | The large digits (0.9) | `Font::DIGITS` is `setpoint_digits`, a font every board has, so it costs no flash; `ui::covers()` says whether a value has only its characters (`face_covers`) | nothing | nothing |
 | Tones for a block (0.9) | `Tone::GOOD` (Home Assistant's green) beside ACCENT, BUSY and ALERT; `ui::set_fill` gives a block (a bar, a dot) a tone's colour, `ui::tone_color` the colour itself; one `tone_color` in `plugin_host.cpp` for the bar, labels and blocks | nothing | nothing |
 | A sound of its own (0.8) | `plugin_sound.h` (`tessera::Sound`, `SoundPlayer` on `ts_speaker`; `add()`, 0.11, plays a sound after the ones before it, each followed by silence to its span, so the speaker spaces a run of clicks evenly); `smart_display.sound()` builds a WAV in | nothing: a plugin that needs the feature `speaker` | nothing |
 | A top bar item | `add_bar_item`, its icon in a `tone` (0.8); `header_bar::Kind::plugin` | `validate_header` type `plugin`, `content` all or icon (wire `o`), sent to a screen whose hello says `plugins` | "From plugins" in Top bar, Add; Show: icon and words, or icon only |
-| Settings rows | `settings(SettingsPage&)`; `settings_screen::plugin_pages` | `Plugins.settings_for`, `set_setting`: the manifest's `settings` (switch, number, select, text, button with its `status`), entities of the screen's own device found in the entity registry (`_setting_entities`) | in the plugin's details on the screen's Plugins tab (`PluginSettings.vue`), with its inputs and parts; Screen settings links there |
+| Settings rows | `settings(SettingsPage&)`, with `SettingsPage::toggle`, `number`, `choice`, `action` (and `active` for one that runs now), `info` and `card`; `settings_screen::plugin_pages` | `Plugins.settings_for`, `set_setting`: the manifest's `settings` (switch, number, select, text, button with its `status`), entities of the screen's own device found in the entity registry (`_setting_entities`) | in the plugin's details on the screen's Plugins tab (`PluginSettings.vue`), with its inputs and parts; Screen settings links there |
 | A question to Home Assistant | `tessera::send`, `on_message` (op `plugin`) | `Plugins.answer`: only `permissions.ha_commands`, logged; an answer the manifest's `answers` maps goes as its fields, the rest as it came; both bounded (`bounded`, 3.2 KB, by bytes) | the commands under "What it may do" |
 | The moments | `on_ready`, `on_interval` (every 250 ms; `on_tick` before 0.4), `on_standby`, `before_update`, `on_cards_closed`, `on_alert`, `on_press` and `on_step(Step)` (0.11, "Touch feedback" below) | | |
 | Pictures in one system (0.17) | `ui::picture(parent, Placeholder::NONE)`, a place without its block; `on_picture(place, PictureState)` on a `Tile`, a `Card` and a `Saver` (`plugin_host::picture_outcome`, from `tile_picture_done`); the core's own sources as an address; `slide_pictures` from any call; `ui::live`, a tile's place that streams its camera on a P4 (`plugin_host::live_places`, `runtime_tiles` live places, the answer `plive`); `tessera::capturing` and the camera's dot (`plugin_host::camera_dot_update`); "Pictures on a plugin tile" below | `plugin_pictures.py` reads `cover:`, `camera:`, `entity:` and `step:`; `Manager.plugin_picture`; `picture_service._stream` streams a live place's own camera | nothing |
 | Waking the screen (0.16) | `tessera::wake(plugin)`: `plugin_host::wake`, which `packages/core.yaml` points at `screen_standby::wake_from`, the one way Home Assistant's Wake button and a board's sensor take; "Waking the screen" below | nothing | nothing |
 | Entities chosen per tile (0.15) | nothing new: the tile reads `x.entities.<option id>` (state, name, attributes, updated) from its data | an option of kind `entity` (`plugin_manifest.check_option`, `option_value`); `Plugins.tile_message` puts each chosen entity's `state_part` under `entities`, `related_entities` follows them | the tile's inspector: a searchable entity picker per option (`PluginOptions.vue`) |
 | A screensaver (0.14) | `Saver`, `add_saver(id, step, make)`, `SaverContext`; `ui::takes_taps` (only for `taps: true`, `Plugin::set_taps`); `wish()`; `drift()`; "A screensaver" below | the manifest's `savers`; `Plugins.saver_kinds`, `saver_plugins`, `saver_step`, `refresh_savers`; `screen_saver.message`'s `pf`; `answer_plugin_pictures` with `question.saver` and `saver:picture` | the Screensaver card: a face per step, a step of its own in the order, its options |
-| A popup (0.18) | `Popup`, `show_popup`, `close_popup`, `popup_shown`, `PopupWidth`; `ui::animate` with `Motion` and `ui::still`; `plugin_host` "A plugin's popup"; "A popup" below | nothing | nothing |
+| A popup (0.18) | `Popup` (its parts made in `Popup::open`, in the room of its `PopupContext`), `show_popup`, `close_popup`, `popup_shown`, `PopupWidth`; `ui::animate` with `Motion` and `ui::still`; `plugin_host` "A plugin's popup"; "A popup" below | nothing | nothing |
 | The camera's turn (0.19) | `tessera::camera_turn()`: `camera_turn.h` from the board's `CAMERA_ORIENTATION` (`smart_display: camera_orientation`, 0 or 180), `glass::turn` and `runtime_tiles::landscape_turn` | nothing | nothing |
 | What the hardware can do (0.19) | `hw::caps()` (`hw.h`, docs/PLATFORM_PLAN.md 3.3): live video, speaker, microphone, echo cancellation, a camera of the board's own, the live tiles at once, the memory; the build's half from `hw_build.py` (HW_* defines from the components in the configuration), the boot's half from the glass and the heaps; the hello's `caps` | `page_delivery.caps_of`: the record of a screen's hello, `live` from its features for an older firmware | nothing yet |
 | The camera only sensing (0.20) | `Capture::SENSING` beside `Capture::CAMERA` in `tessera::capturing`: `capture_dot.h` draws the dot solid while anyone watches (a plugin's CAMERA, Home Assistant's pictures and stream) and as a ring while plugins only sense | nothing | nothing |
 | A busy screen (0.21) | `tessera::squeeze(Work)`: how much of its video, its sensing or its background work a plugin gives up now (0, half, three quarters), from the governor (`pressure.h`, docs/PLATFORM_PLAN.md 4.10) | nothing | nothing |
 | The screen's own camera on a tile of its own (0.22) | `tessera::offer_own_frames()` once in the plugin's setup, then while `tessera::own_tile_wants()` is true each camera frame to `tessera::own_frame(OwnFrame)` on the camera's task: RGB565 or the P4's YUV420, as the camera gave it. The screen's hello says `own_camera`, the app answers a live tile of the screen's own Video camera `own:`, and the screen draws it from the frames, with no encoder, app or network between, at most 15 pictures a second, fewer on a busy screen. Screen camera 0.6.8 does it. |
 | Someone hears the screen's microphone (0.23) | `tessera::capturing(plugin, Capture::SOUND, on)` from the plugin's own calls while anyone hears what the microphone hears (its video watched with its sound, a call). No dot changes; the screen keeps its live tiles at half at least while it lasts, so the conversation's uplink is not starved by them (the governor, docs/PLATFORM_PLAN.md 4.10 and 5.1). Screen camera 0.6.12 says it while its video plays with sound. |
-| Who may play and listen (0.19) | `tessera::audio::claim`, `release`, `open`, `held`, `holder` over `audio_owner.h` (docs/PLATFORM_PLAN.md 3.4): one owner of the loudspeaker and the microphone, roles DOORBELL, VOICE, CAMERA_SOUND, MEDIA, `lost` and `regained`; the core's own claims in `live_view.cpp` (a full view's sound, as CAMERA_SOUND or, for the view a ring opened, DOORBELL: `live_view::open`'s `role`, from `runtime_tiles` `live_begin`) and `features/audio-player.yaml` (music, through the media player's `on_play`, `on_pause`, `on_idle`) | nothing | nothing |
+| Who may play and listen (0.19) | `tessera::audio::claim`, `audio::release`, `audio::open`, `audio::held`, `audio::holder` over `audio_owner.h` (docs/PLATFORM_PLAN.md 3.4): one owner of the loudspeaker and the microphone, roles DOORBELL, VOICE, CAMERA_SOUND, MEDIA, `lost` and `regained`; the core's own claims in `live_view.cpp` (a full view's sound, as CAMERA_SOUND or, for the view a ring opened, DOORBELL: `live_view::open`'s `role`, from `runtime_tiles` `live_begin`) and `features/audio-player.yaml` (music, through the media player's `on_play`, `on_pause`, `on_idle`) | nothing | nothing |
 | A board's own hardware | the plugin's `plugin.yaml` (audio codecs, a relay), its `boards` in the manifest | offered only to the screens of those boards | the Plugins page says which boards |
+
+## Drawing
+
+A plugin draws as every card of the screen draws, and a screen's glass is lit or of ink (e-paper, docs/PAPER.md). A
+plugin's tile, card, popup or screensaver never asks which glass it is on: it keeps the rules below and takes the right
+form on both, as Tessera's own cards do (docs/GLASS_KINDS.md, "Rules for a card", and docs/PAPER.md, "The rule for
+whoever makes a control").
+
+- **Sizes** through `ui::mm` (millimetres of glass) and `ui::px` (pixels of the reference look), and the class through
+  `ui::large`; never a pixel count of the glass or a board's name.
+- **Fonts**: the screen's fixed set (`Font`, `ui::font`), measured with `ui::line_height` and `ui::text_width`, and
+  `ui::covers` before a text goes into one of the digit fonts. A plugin brings no font of its own.
+- **Colours by role.** `ui::color`, `ui::label`, `ui::set_color` and `ui::block` take a role of `theme.h`, never a hex
+  colour. On a glass of ink a role is one of four tones of the theme's ink table (`theme::INKS`; docs/PAPER.md, "The
+  theme's ink table"): words and glyphs are ink, the accent is ink with paper on it, what carries a word is paper, and
+  a role the table does not name takes the tone nearest its colour.
+- **A state is never told by colour alone.** On paper the colour of every state is ink, and only "off" a pale tone, so
+  a level that is fine and one that is not, or a lock that is open and one that is locked, look the same unless a word
+  or a shape says which (a filled disc and a ring, a mark, the state's word).
+- **No words on a picture.** A place of `ui::picture` is no ground for a label: on paper a picture is printed in grain,
+  and words on it are lost. Put words beside a picture, or on a part of the card's own ground. The host render's ink
+  audit fails a picture of a paper board on which a word stands on a picture or on a raster (docs/GLASS_KINDS.md, "The
+  audit").
+- **LVGL's own widgets need nothing.** On a glass of ink one pass (`still_glass_lvgl.h`) gives every widget its still
+  form, in a plugin's tile and card too: an `lv_slider` is a level, a spinner stands, a label that would roll its words
+  is cut with dots, and a list that is let go stops where the finger left it.
+- **What moves stands still on a still glass.** `ui::animate` and `ui::slide_pictures` start through
+  `screen_motion::start()`. On a glass of ink `ui::animate` does not run: a part that would pulse or spin stands as
+  `ui::still` leaves it (whole, at its size, at its own turn), and a part that would ripple stays out of sight, since a
+  ripple is hidden until it starts. `ui::slide_pictures` stands at its end at once: the places stand `dx` to the side
+  until the next picture comes, without the slide between.
+- **What counts time counts it in minutes there.** `on_tick` of a tile, a card, a popup and a screensaver comes once a
+  minute on a still glass, at the full minute, where it comes once a second on a lit one (`runtime_tiles.h` beats
+  before `plugin_host::tick_cards`; docs/PAPER.md, "What counts time"). An open card hears its tile's change
+  (`Card::on_state`) and a change of the look (`Card::on_theme`) in the same beat, so on paper up to a minute after it
+  came. Draw what changes with the clock in `on_tick`.
+- **Drawing in `on_interval` is a print each time.** `Plugin::on_interval` and `Popup::on_interval` come every 250 ms
+  on every glass. On paper whatever they change is a print, which the panel makes as often as its printer lets it and
+  which takes a part of a second each.
+
+What the API does not give a plugin yet (docs/PAPER.md, "What is not built yet"):
+
+- **It cannot ask whether the glass stands still.** No call of the API says so. `hw::caps()` has `inks` and `still` on
+  a core with the paper glass, but they came after plugin API 0.29 without a minor of their own: a plugin that reads
+  them does not build on a 0.29 core from before them, and its manifest cannot say that it needs them. A plugin that
+  keeps the rules above needs neither.
+- **`ui::set_card_color` has no form of its own in ink.** Every named `CardColor` prints as the plain card, paper with
+  its line of ink (`theme::surface` in `theme_ink.h`), so a card's own colour says nothing there.
+  `CardColor::INSTRUMENT` stays a black card in both looks, on which `theme::INSTRUMENT_INK` is white and
+  `INSTRUMENT_MUTED` and `INSTRUMENT_GLOW` take the lighter tone between, a raster no word or glyph should be drawn in.
+- **Nor has a `Tone`.** `ACCENT`, `BUSY`, `ALERT` and `GOOD` all print as ink (`tone_color` in `plugin_host.cpp`: the
+  accent through the ink table, the other three through `theme::foreground`, which is ink for every state's colour), and
+  `NORMAL` is the role it names. In the top bar, on a label (`ui::set_tone`) and on a block (`ui::set_fill`), two tones
+  look the same on paper: a word or a shape says what the tone says.
 
 ## Touch feedback
 
 A click or a buzz that answers a finger comes at the moment the finger does something, not with the action that follows.
-`touch_feedback.h` says those moments and nothing else; a plugin listens (`on_press`, `on_step(Step)`, plugin API 0.11)
-and makes the sound or the buzz. The core never plays anything itself.
+`touch_feedback.h` says those moments and nothing else; whoever makes the sound or the buzz listens. A plugin listens
+through `on_press` and `on_step(Step)` (plugin API 0.11). A board with a buzzer on a pin of its own listens itself:
+`features/buzzer.yaml` (the reTerminal Sticky's) ticks on every press while its switch Tap sound is on, with no plugin,
+because a glass of e-paper shows a tap a part of a second later. The core's shared code plays nothing itself.
 
 | Moment | When | Said by |
 |---|---|---|
@@ -303,8 +364,10 @@ So a new control needs at most one line, by what it is:
 - **A key that repeats while held** (`climate_hold`, the -/+ of a tile's control panel): call
   `touch_feedback::step(direction)` where it actually steps, not on every repeat LVGL sends.
 
-`touch_feedback.h` is free of LVGL (`tests/test_touch_feedback.cpp`); `touch_feedback_lvgl.h` is included by
-`plugin_host.cpp` alone and starts listening when the first plugin starts, so a screen without plugins has none of it.
+`touch_feedback.h` is free of LVGL (`tests/test_touch_feedback.cpp`). `touch_feedback_lvgl.h` is included by
+`plugin_host.cpp`, which starts listening when the first plugin starts, and by `features/buzzer.yaml`, which starts it
+at boot (`touch_feedback::lvgl::listen()` in its `BOOT_AUDIO`, and its tick in `touch_feedback::pressed()`);
+`listen()` starts once, whoever asks first. A screen with neither a plugin nor a buzzer has none of it.
 `on_touch` (0.3, the tap as the finger let go) is gone since 0.24: `on_press` is the one moment for a click.
 
 ## Waking the screen (0.16)
@@ -605,7 +668,7 @@ saver draws in a stage over the glass, which the host moves a millimetre along a
 (`saver_view::drift`, the clock faces' rule) unless the manifest says `moves: true` (`Plugin::set_moves`, from
 `register_plugin`). Every call of a saver runs in the dark look (`theme::dark` set in `saver_call`), so its roles are
 white on black whatever the screen's look. `on_tick` comes from `tick_cards`, so it ticks on boards without pictures
-too. A new word for the same saver goes to `on_state` in place (`saver_state`); a finger's wish on the player is laid
+too, once a second, or once a minute on a still glass ("Drawing" above). A new word for the same saver goes to `on_state` in place (`saver_state`); a finger's wish on the player is laid
 over `x` (`state`, `muted`) before the saver hears it. Other options make the saver anew (`saver_sync` compares
 `plugin_options`), as a tile's do: it reads its options in `show()`, and the person sees a change at once.
 
@@ -660,8 +723,8 @@ scrim, with what the plugin draws in it.
   close itself in any of its own calls; it leaves the glass at once and is deleted once that call returned, as a card.
 - **Taps.** A tap on the card reaches `on_tap` through the touch guard (`rt::allowed`, keys from `POPUP_TOUCH`), with
   `tap_point()` in the room's pixels; the scrim takes every other press, so nothing reaches what lies under it.
-- **Moments.** `on_interval` every 250 ms (for words that come one by one), `on_tick` once a second, `on_theme` when
-  the look changes (the host paints the scrim and the card itself).
+- **Moments.** `on_interval` every 250 ms (for words that come one by one), `on_tick` once a second (once a minute on
+  a still glass, "Drawing" above), `on_theme` when the look changes (the host paints the scrim and the card itself).
 - **Motion.** `ui::animate(part, Motion, period_ms, delay_ms)` makes a part pulse (its opacity), spin (around its
   middle) or ripple (growing by half while it fades), again and again, until `ui::still` or until it is deleted; a
   delay lets parts move one after another. It is for a popup, whose moment is short: the screen draws a moving part
