@@ -58,10 +58,10 @@ for path in files:
 # the renderer but changing its look, glyph set or boot bindings does.
 sys.path.insert(0, str(root / 'tools'))
 import profiles
-from preview_profiles import variants
+from preview_profiles import density, variants
 for dpi, look, profile in variants():
     raw = profiles.raw_substitutions(root / profile)
-    raw['DISPLAY_DPI'] = str(dpi)
+    raw['DISPLAY_DPI'] = density(dpi, raw)
     values = profiles.evaluate(raw)
     resolved = profiles.resolve(profiles.CORE.read_text(), values)
     for section in ('esphome', 'font', 'image', 'lvgl'):

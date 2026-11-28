@@ -14,7 +14,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = Path(os.environ.get('PREVIEW_CACHE', ROOT / '../.cache')).resolve()
-LVGL_VERSION = '9.5.0'
+LVGL_VERSION = '9.6.0'
 ARDUINO_JSON_VERSION = '7.4.3'
 # What a plugin's code may include of the core, by ESPHome's path for it (web/wasm/host_include): the plugin API and
 # the few headers of ESPHome a tile needs. The number below is taken over these and everything they include.
