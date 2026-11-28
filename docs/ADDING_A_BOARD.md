@@ -93,20 +93,19 @@ always lands in PSRAM, which keeps the inside free for the rest (the Waveshare 7
 ### A board's own ESPHome
 
 A board whose panel, touch or chip needs a newer ESPHome than the packages promise (`min_version` in
-`packages/core.yaml`) states that version in its board file, under `esphome: min_version:`. The oldest ESPHome that
-builds the board is then the newest `min_version` of its files and the core's (`esphome_floor` in `tools/profiles.py`),
-and everything that builds follows that one number. New screen leaves the board out while the app's own ESPHome
-(`screen_manager/Dockerfile`) is older (`offered` in `screen_manager/app/firmware.py`, from `esphome` in boards.json),
-so nobody can start a build that ESPHome would refuse. `tools/check.sh --firmware` and `tools/render/run.py` skip the
-board's build on an older ESPHome, and a render that names the board fails and says which version it needs. Build such a
-board with its own ESPHome:
+`packages/core.yaml`) states that version under `esphome: min_version:`, in its board file or in the hardware file that
+needs it. The oldest ESPHome that builds the board is then the newest `min_version` of its files and the core's
+(`esphome_floor` in `tools/profiles.py`), and everything that builds follows that one number. While the app's own ESPHome
+(`screen_manager/Dockerfile`) is older, New screen leaves the board out (`offered` in `screen_manager/app/firmware.py`,
+from `esphome` in boards.json), so nobody can start a build that ESPHome would refuse, and `tools/check.sh --firmware`
+and `tools/render/run.py` skip the board's build; a render that names the board fails and says which version it needs.
+Build such a board with the ESPHome it asks for:
 
 ```
-ESPHOME="uvx --python 3.13 --from esphome==2026.11.0 esphome" tools/check.sh --firmware --board reterminalsticky
+ESPHOME="uvx --python 3.13 --from esphome==<its version> esphome" tools/check.sh --firmware --board <key>
 ```
 
-and `tools/render/run.py` the same way, with that ESPHome's Python (docs/PAPER.md shows the command for the reTerminal
-Sticky).
+and `tools/render/run.py` the same way, with that ESPHome's Python (docs/PAPER.md shows the whole command for a render).
 
 ## 4. The layout: two grids, and sizes the look works out
 
