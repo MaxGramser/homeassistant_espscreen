@@ -38,6 +38,7 @@ controls:
     screen: {firmware: 0.3.1}
     one_row: position
 inline:
+  control: position
   needs: {actions: [cover.set_cover_position]}
 # Where the slats stand open (`tilt_open`, a tile's choice in the editor, the first the default). Home Assistant's rule
 # is 100: its tilt runs from 0 closed to 100 fully open. Some blinds report 50 as open and 0 and 100 as closed one way

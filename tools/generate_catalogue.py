@@ -3,7 +3,7 @@ firmware read.
 
     screen_manager/app/catalogue.json        the add-on's (screen_manager/app/catalogue.py evaluates it)
     web/src/model/catalogue.json             the editor's (web/src/model/catalogue.ts evaluates it)
-    components/smart_display/tile_catalogue.h  the firmware's: the types it draws and Home Assistant's feature bits by name
+    components/smart_display/tile_catalogue.h  the firmware's: the types it draws, their controls and Home Assistant's feature bits by name
 
 tools/generate_catalogue.py writes them, `--check` fails when one is out of date (tools/check.sh). Every file is checked
 first: an unknown key, an action or a feature Home Assistant does not have for the type (catalogue/_ha.json, read from its
@@ -40,6 +40,9 @@ MOST_BYTES = 16384
 # The keys of a remote's card (keypad): up, down, left, right and OK always, the rest where the remote has them.
 KEYPAD_KEYS = ('up', 'down', 'left', 'right', 'ok', 'back', 'home', 'play', 'volume_up', 'volume_down', 'mute')
 OPTION = {'needs', 'screen', 'sizes', 'wide', 'rows', 'of', 'one_row', 'fallback', 'range', 'room'}
+# The small slider beside a tile's name (`inline`) says which of the type's controls it is (`control`): the screen draws
+# that control's slider there (tile_controls::inline_kind), the editor its picture (layout.ts inlineControlKind).
+INLINE = {'control', 'needs'}
 NEEDS = {'actions', 'features', 'history', 'attributes', 'unless', 'device'}
 # What the add-on finds on an entity's device that a need may name (catalogue.device_holds): a vacuum's map, its routines.
 DEVICE = {'map', 'routines'}
@@ -215,6 +218,12 @@ def normalise(tile, types, translations, facts, commands=None):
                             'screen': screen(f'{where} range screen', value['range'].get('screen'))}
         return out
 
+    def small_slider(where, domain, value, controls):
+        check_keys(where, value, INLINE)
+        if value.get('control') not in controls:
+            fail(where, f'control names which of the controls here the small slider is ({", ".join(controls) or "none"})')
+        return {**option(where, domain, 'slider', {k: v for k, v in value.items() if k != 'control'}, {}), 'control': value['control']}
+
     words = translations['addon']['labels']['controls']
     domains = {}
     for domain, data in sorted(types.items()):
@@ -287,7 +296,7 @@ def normalise(tile, types, translations, facts, commands=None):
             **({'playing': ha[domain]['playing']} if ha[domain]['playing'] else {}),
             'displays': [option(f'{where} displays {key}', domain, key, value, displays) for key, value in displays.items()],
             'controls': [option(f'{where} controls {key}', domain, key, value, controls) for key, value in controls.items()],
-            'inline': option(f'{where} inline', domain, 'slider', data['inline'], {}) if 'inline' in data else None,
+            'inline': small_slider(f'{where} inline', domain, data['inline'], controls) if 'inline' in data else None,
             **({'grow': grow} if grow else {}),
             **({'showcase': showcase} if showcase else {}),
             'toggle': needs(f'{where} toggle', domain, data['toggle']) if 'toggle' in data else None,
@@ -337,7 +346,16 @@ def header(catalogue):
               'inline constexpr Memory CARDS[] = {' + ', '.join(
                   f'{{"{e}", {price["bytes"]}, {"true" if price["extras"] else "false"}}}'
                   for data in catalogue['domains'].values() for e, price in data.get('cards', {}).items()) + '};', '']
-    keywords = {'switch', 'case', 'default', 'delete', 'new', 'register', 'template', 'this', 'union', 'volatile'}
+    lines += ['// The direct controls each type has on a tile (catalogue `controls`), in the catalogue\'s order: a panel is drawn',
+              '// only for a control its type has (tile_controls::has_control, panel_available).',
+              'struct Control { const char *domain; const char *key; };',
+              'inline constexpr Control CONTROLS[] = {' + ', '.join(
+                  f'{{"{d}", "{item["key"]}"}}' for d, data in catalogue['domains'].items() for item in data['controls']) + '};',
+              '// Which of its controls the small slider beside a tile\'s name is, per type that has one (catalogue `inline`',
+              '// `control`, tile_controls::inline_kind).',
+              'inline constexpr Control INLINE[] = {' + ', '.join(
+                  f'{{"{d}", "{data["inline"]["control"]}"}}' for d, data in catalogue['domains'].items() if data['inline']) + '};', '']
+    keywords ={'switch', 'case', 'default', 'delete', 'new', 'register', 'template', 'this', 'union', 'volatile'}
     for domain, data in catalogue['domains'].items():
         if not data['features']:
             continue

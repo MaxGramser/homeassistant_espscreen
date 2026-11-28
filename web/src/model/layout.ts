@@ -9,7 +9,7 @@
 // directly from the owning document, without a watcher or mutable module-global grid.
 import { t } from "../i18n";
 import { NAMED_SIZES, isSize, isWideSize, spanOf, type Size } from "./sizes";
-import { resolveControls } from "./catalogue";
+import { DOMAINS, inlineKind, resolveControls } from "./catalogue";
 import type { Inventory, Layout, Tile, PageGrid } from "../types";
 
 // The firmware's own caps (components/smart_display/page_protocol.h): the same pages whatever the grid, and never more
@@ -350,9 +350,9 @@ export const SWITCHES_ON_TAP = ["light", "fan", "switch", "input_boolean"];
 // A person (firmware 0.21.0+): a tap shows where they are on a map, holding the card with their history.
 const HOLD_HINTS: Record<string, string> = { light: "hold_light", fan: "hold_fan", switch: "hold_history", input_boolean: "hold_history", timer: "hold_timer", person: "hold_history" };
 export const holdHintKey = (domain: string) => `editor.tile.tap.${HOLD_HINTS[domain] ?? "hold"}`;
-const SLIDER_CONTROLS: Record<string, string> = { light: 'brightness', fan: 'speed', cover: 'position', media_player: 'volume', number: 'slider', input_number: 'slider' };
-export const SLIDER_DOMAINS = Object.keys(SLIDER_CONTROLS);
-export const inlineControlKind = (domain: string) => SLIDER_CONTROLS[domain] || '';
+// The small slider beside a tile's name is one of its type's controls, the one the catalogue names (`inline: {control}`).
+export const SLIDER_DOMAINS = [...DOMAINS].filter((domain) => inlineKind(domain));
+export const inlineControlKind = inlineKind;
 
 // Per domain its sign and colours; its name is the text editor.domains.<domain> (app 0.2.90).
 export const domains: Record<string, [string, string, string]> = {

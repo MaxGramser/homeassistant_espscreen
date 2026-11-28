@@ -18,6 +18,7 @@ controls:
     screen: {feature: media_rows, else: playback}
     one_row: volume
 inline:
+  control: volume
   needs: {actions: [media_player.volume_set]}
 # The library shows it with the album cover behind it from two cells up (docs/CATALOGUE.md, "The library's tiles").
 showcase: cover

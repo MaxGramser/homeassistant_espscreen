@@ -641,7 +641,8 @@
        "action": "cover.set_cover_position"
       }
      ]
-    }
+    },
+    "control": "position"
    },
    "grow": [
     "position_tilt",
@@ -764,7 +765,8 @@
        "action": "fan.set_percentage"
       }
      ]
-    }
+    },
+    "control": "speed"
    },
    "grow": [
     "speed",
@@ -1052,7 +1054,8 @@
        "action": "input_number.set_value"
       }
      ]
-    }
+    },
+    "control": "slider"
    },
    "toggle": null,
    "taps": [],
@@ -1218,7 +1221,8 @@
        "field": "brightness_pct"
       }
      ]
-    }
+    },
+    "control": "brightness"
    },
    "grow": [
     "brightness",
@@ -1532,7 +1536,8 @@
        "action": "media_player.volume_set"
       }
      ]
-    }
+    },
+    "control": "volume"
    },
    "grow": [
     "volume_playback"
@@ -1616,7 +1621,8 @@
        "action": "number.set_value"
       }
      ]
-    }
+    },
+    "control": "slider"
    },
    "toggle": null,
    "taps": [],

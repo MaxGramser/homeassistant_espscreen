@@ -17,7 +17,7 @@ catalogue/_remote_commands.json  the commands a remote of each integration takes
         v
 screen_manager/app/catalogue.json        read by screen_manager/app/catalogue.py (the add-on)
 web/src/model/catalogue.json             read by web/src/model/catalogue.ts (the editor)
-components/smart_display/tile_catalogue.h  the firmware: the types it draws, Home Assistant's flags by name
+components/smart_display/tile_catalogue.h  the firmware: the types it draws, their controls, Home Assistant's flags by name
 screen_manager/app/remote_commands.json  the add-on: the commands it offers in Send command, per integration
 ```
 
@@ -102,6 +102,7 @@ controls:                     # direct controls on a card; the first is the defa
 grow: [setpoint_mode]         # what a tile that grows suggests first, the richest first (see "A tile that grows")
 showcase: graph               # the face the library's Tiles view shows it in from two cells up (see "The library's tiles")
 inline:                       # the small slider beside the name
+  control: brightness         # which of the type's controls it is: the screen and the editor draw that control's slider
   needs: {actions: [{action: light.turn_on, field: brightness_pct}]}
 toggle: {actions: [lock.lock]}   # what On / off as a tap needs; without this key: <domain>.toggle listed by Home Assistant
 taps: [run]                   # taps of this type beyond every tile's
@@ -119,8 +120,16 @@ favorite:                     # what a favourite sets as it starts, each where t
 ```
 
 A type's `grow` names only its own controls, and its `showcase` only one of its own displays. A control may also say `sizes: {full: false}` (not on a full-page card), and the keys of an option are `needs`,
-`screen`, `sizes`, `wide`, `rows`, `of`, `one_row`, `fallback`, `range` and `room`; `tools/generate_catalogue.py` refuses any
-other key (`TOP`, `OPTION`). A `keypad` has up, down, left, right and OK for every integration it names and the other
+`screen`, `sizes`, `wide`, `rows`, `of`, `one_row`, `fallback`, `range` and `room`; the small slider's are `control`, one of
+the type's own controls, and `needs`; `tools/generate_catalogue.py` refuses any other key (`TOP`, `OPTION`, `INLINE`).
+
+Which controls a type has and which of them its small slider is reach the firmware as two tables in
+`tile_catalogue.h` (`CONTROLS`, `INLINE`): `tile_controls::panel_available` draws a panel only for a control of the
+tile's own type (`has_control`) and adds what the entity must be able to do (a flag, a list of modes), the switch of a
+toggle panel asks the same table, and `inline_kind` reads the small slider from it. The editor asks `controlKeys` and
+`inlineKind` in `model/catalogue.ts` (`availableControl` in `model/tall-controls.ts`, `inlineControlKind` in
+`model/layout.ts`). `tests/test_catalogue_controls.cpp` and `web/tests/catalogue.spec.ts` run every type against every
+control and fail where either draws a control its file does not name. A `keypad` has up, down, left, right and OK for every integration it names and the other
 keys (`back`, `home`, `play`, `volume_up`, `volume_down`, `mute`) where the remote has them, and every command must be
 one `catalogue/_remote_commands.json` lists for that integration.
 
@@ -218,8 +227,9 @@ marked *generated* is written by the tool named and never edited by hand.
 
 - **Firmware** (`components/smart_display`): the tile renderer is `runtime_tiles.h` with its parts (`*_lvgl.h`). A
   type's places in it: `tile_controls.h` has the lists written by hand per domain (`accent` for its colour,
-  `inline_kind` and `panel_available` for its controls, `runtime_card_domain` and `tap_route` for what a tap and a hold
-  do), `tile_tap_lvgl.h` a tap of the type's own, `detail_show_lvgl.h` its card (one branch per type),
+  `runtime_card_domain` and `tap_route` for what a tap and a hold do), and what `panel_available` asks of an entity
+  beyond its type having the control (its controls and small slider come from the catalogue), `tile_tap_lvgl.h` a tap
+  of the type's own, `detail_show_lvgl.h` its card (one branch per type),
   `tile_words_lvgl.h` `icon_for` (the icon when the add-on sends none), `runtime_model.h` any new state field and
   whether the type counts as available and active, `page_receiver.cpp` the new attributes. A state the card shows by
   colour takes a part of `theme_parts.h` (docs/GLASS_KINDS.md, "Adding a part"). Tests in
@@ -235,7 +245,8 @@ marked *generated* is written by the tool named and never edited by hand.
   `tools/generate_page_rules.py` (generated: `web/src/model/page-rules.json`, held by `tests/test_page_conformance.py`).
 - **Editor** (`web/src`): `model/library.ts` (`FILTERS`, `ALIAS`, `entryTone`), `model/layout.ts` (`domains` for its
   sign and colours, `ACTS_ON_TAP` and `SWITCHES_ON_TAP` for what a tap does), `model/tile-text.ts` (`stateText`,
-  `isOn`), `model/tile-palette.ts` and `model/tall-controls.ts` (their domain lists); `model/tile-face.ts` and a
+  `isOn`), `model/tile-palette.ts` (its domain lists), `model/tall-controls.ts` when a control of the type needs a
+  flag or a list (its controls themselves come from the catalogue); `model/tile-face.ts` and a
   component under `components/tile/` when the type has a face of its own, and `model/auto-layout.ts` when Auto layout
   should treat it as more than a plain tile. `web/tests/catalogue.spec.ts` fails on a type without its sign or its
   place in the library. Then `npm test && npm run build`, and commit `screen_manager/app/static` (generated) with it.
