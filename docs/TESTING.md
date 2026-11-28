@@ -79,7 +79,9 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   firmware sources, and its tests at four glass shapes (`web/wasm/test.sh`, the one list of them: a test that is not
   in it runs nowhere). `.github/workflows/preview.yml` rebuilds it when the firmware sources move, runs the same list
   and commits it to the branch (docs/RELEASING.md, "Firmware preview", says how it lands on a branch that moves);
-  locally, `sh web/wasm/build.sh` with Emscripten builds it. `tests/test_preview_land.py` proves the landing.
+  locally, `sh web/wasm/build.sh` with Emscripten builds it. `tests/test_preview_land.py` proves the landing. A new
+  ESPHome in the app's image makes it stale too, and is built with it in the same change (docs/RELEASING.md, "ESPHome
+  versions").
 
 ### Running a test
 

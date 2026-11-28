@@ -1,6 +1,8 @@
 # Firmware preview
 
-The browser runs the repository's `runtime_tiles.h` in WebAssembly with LVGL 9.5.0.
+The browser runs the repository's `runtime_tiles.h` in WebAssembly with LVGL 9.6.0, the LVGL the screens
+are built with: the one the ESPHome of `screen_manager/Dockerfile` pins. `LVGL_VERSION` in `toolchain.py`
+names it for the preview (`build.py` refuses another, and `tests/test_plugin_module.py` fails on it).
 Vue copies its RGBA framebuffer to one canvas and forwards pointer events. It does
 not draw cards, icons, forecast columns, page dots or detail screens.
 
@@ -71,7 +73,12 @@ npm run build
 `test.sh` is the one list of the preview's tests: a new `test_*.mjs` gets its line there, and
 then runs in `tools/check.sh` and in CI's job alike.
 
-The builder downloads pinned LVGL 9.5.0 and ArduinoJson 7.4.3 into `PREVIEW_CACHE`
+A new ESPHome in `screen_manager/Dockerfile` is a new preview, built in the same change: the generator
+cuts the UI out of the code that ESPHome generates and fails on a form it does not know, and when that
+ESPHome pins another LVGL, `LVGL_VERSION` in `toolchain.py` follows it and `lv_conf.h` is read against
+that LVGL's options (it warns about the ones it renamed).
+
+The builder downloads the LVGL and ArduinoJson that `toolchain.py` pins into `PREVIEW_CACHE`
 (default: `../.cache`). `ARDUINO_JSON` can point to an existing ArduinoJson checkout.
 No physical board build or private device YAML is needed. LVGL's objects are kept in
 `PREVIEW_CACHE` between builds, under a key of LVGL's version, its configuration (`lv_conf.h`),

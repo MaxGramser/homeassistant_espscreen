@@ -336,6 +336,9 @@ build: the shared code is the same on every board. Raise `min_version` only in a
 One move waits for that release: `ota:` with `encryption:` and the api key in `core.installation_yaml()` in place of
 the OTA password. A board that needs a newer ESPHome states its own
 `min_version` in its board file; `tools/check.sh` then skips it on an older ESPHome instead of failing.
+Moving the app's ESPHome (the `FROM` of `screen_manager/Dockerfile`) means running `sh web/wasm/build.sh` with it in
+the same change: the preview's generator reads the code that ESPHome generates and builds with the LVGL it pins
+(web/wasm/README.md, "Building").
 
 ## Compile caches made ahead
 
