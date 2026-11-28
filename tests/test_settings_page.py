@@ -5,6 +5,7 @@ that only mean something if ESP Screens knows them, and the eleven-key `settings
 insists on may never grow. Both are checked here, against the real files.
 """
 import importlib.util
+import itertools
 import json
 import re
 import sys
@@ -17,17 +18,81 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import profiles  # noqa: E402
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import test_portal
-from core import (BUILTIN, SETTING_RULES, SETTINGS_BESIDE_BLOCK, entity_id, min_firmware, validate_layout,
-                  validate_settings)
+from core import (BUILTIN, PAPER_KEYS, SETTING_RULES, SETTINGS_BESIDE_BLOCK, SETTINGS_BLOCK, STANDBY_KEYS, entity_id,
+                  min_firmware, validate_layout, validate_settings)
 
 SCREEN = (ROOT / 'components/smart_display/settings_screen.h').read_text()
-# The keys the firmware's own block still carries; everything newer travels as its own key.
-FROZEN = {'standby_enabled', 'standby_seconds', 'brightness', 'standby_brightness', 'night_enabled',
-          'night_start', 'night_end', 'night_brightness', 'show_clock', 'clock_24h', 'home_on_standby'}
-assert FROZEN == set(SETTING_RULES) - set(SETTINGS_BESIDE_BLOCK)
+BLOCK = (ROOT / 'components/smart_display/screen_settings.h').read_text()
+# The keys the firmware's own block still carries (core.SETTINGS_BLOCK); everything newer travels as its own key.
+FROZEN = set(SETTINGS_BLOCK)
+
+
+# Where `shown` stands among a row builder's arguments (settings_screen.h: toggle, number, duration, moment, choice).
+SHOWN_AT = {'toggle': 3, 'number': 8, 'duration': 6, 'moment': 4, 'choice': 5}
+
+
+def arguments(text):
+    """A call's arguments, split at its own commas (not those inside a lambda, a call or a string)."""
+    parts, depth, quote, part = [], 0, False, ''
+    for char in text:
+        if char == '"':
+            quote = not quote
+        elif not quote and char in '([{':
+            depth += 1
+        elif not quote and char in ')]}':
+            depth -= 1
+        if char == ',' and depth == 0 and not quote:
+            parts.append(part.strip())
+            part = ''
+        else:
+            part += char
+    return parts + [part.strip()] if part.strip() else parts
+
+
+def rows_shown():
+    """[(key, shown)] for every row of the light, night and screen groups that writes a key: `shown` as a Python
+    function of the board's facts (dimmable, can_standby, lit, quarter_turns), always True for a row without one."""
+    found = []
+    for group in ('light_rows', 'night_rows', 'screen_rows'):
+        body = re.search(rf'inline constexpr Row {group}\[\] = \{{(.*?)\n\}};', SCREEN, re.S)[1]
+        body = '\n'.join(line for line in body.splitlines() if not line.strip().startswith('//')) + '\n'
+        calls = re.findall(r'\b(toggle|number|duration|moment|choice)\((.*?)\),\n', body, re.S)
+        assert len(calls) == body.count('set("'), f'{group}: a row the parse did not find'
+        for kind, call in calls:
+            args = arguments(call)
+            key = re.search(r'set\("(\w+)"', args[2])[1]
+            shown = args[SHOWN_AT[kind]] if len(args) > SHOWN_AT[kind] else '[] { return true; }'
+            code = re.fullmatch(r'\[\] \{ return (.*); \}', shown)[1]
+            code = code.replace('&&', ' and ').replace('||', ' or ').replace('!', ' not ')
+            found.append((key, eval('lambda dimmable, can_standby, lit, quarter_turns: ' + code, {'true': True, 'false': False})))
+    return found
+
+
+def keys_on(dimmable=True, can_standby=True, lit=True):
+    """The keys the settings page has a row for on a board of these facts, turning either way."""
+    return {key for key, shown in rows_shown() for turns in (False, True) if shown(dimmable, can_standby, lit, turns)}
 
 
 class SettingsPage(unittest.TestCase):
+    def test_the_keys_a_board_lacks_are_the_rows_it_does_not_show(self):
+        # core.STANDBY_KEYS and PAPER_KEYS leave out of the app's settings panel what the screen's own page does not
+        # show (`shown` of its rows in settings_screen.h): a board that cannot go dark has no standby and no night, a
+        # glass of ink (docs/PAPER.md: no light, so its backlight never dims either) no brightness and no night.
+        every = keys_on()
+        self.assertEqual(every, set(SETTING_RULES) - {'show_clock', 'clock_24h'})
+        self.assertEqual(set(STANDBY_KEYS), every - keys_on(can_standby=False))
+        self.assertEqual(set(PAPER_KEYS), every - keys_on(dimmable=False, lit=False))
+        # A backlight without levels loses the normal brightness alone: standby and night become switches of the same
+        # keys (server.settings_view, `switches`).
+        self.assertEqual(every - keys_on(dimmable=False), {'brightness'})
+        # The three together, as server.settings_view leaves them out, on every kind of board there is.
+        for dimmable, can_standby, lit in itertools.product((True, False), repeat=3):
+            if lit or not dimmable:
+                with self.subTest(dimmable=dimmable, can_standby=can_standby, lit=lit):
+                    lacks = (set() if dimmable else {'brightness'}) | (set() if can_standby else set(STANDBY_KEYS)) \
+                        | (set() if lit else set(PAPER_KEYS))
+                    self.assertEqual(keys_on(dimmable, can_standby, lit), every - lacks)
+
     def test_every_key_the_screen_reports_is_a_setting_the_app_knows(self):
         # Rows write through set(key, value) (firmware 0.2.49+), which reports the key it was given.
         rows = set(re.findall(r'\bset\("(\w+)"', SCREEN))
@@ -40,7 +105,15 @@ class SettingsPage(unittest.TestCase):
     def test_the_frozen_settings_block_keeps_exactly_eleven_keys(self):
         # Firmware before 0.2.44 refuses a `settings` object of any other size; that is why the newer
         # settings travel as their own keys.
-        self.assertEqual(len(FROZEN), 11)
+        self.assertEqual(SETTINGS_BLOCK, ('standby_enabled', 'standby_seconds', 'brightness', 'standby_brightness',
+                                          'night_enabled', 'night_start', 'night_end', 'night_brightness', 'show_clock',
+                                          'clock_24h', 'home_on_standby'), 'the block never changes')
+        # The screen's preference record is the same eleven values (screen_settings::Settings, after its version).
+        record = re.search(r'struct Settings \{\n  uint32_t version = 1;\n(.*?)\n  bool valid', BLOCK, re.S)[1]
+        self.assertEqual(tuple(re.findall(r'(\w+) = -?\d+', record)), SETTINGS_BLOCK)
+        # Every other setting rides beside it, worked out from SETTING_RULES rather than listed.
+        self.assertEqual(set(SETTINGS_BESIDE_BLOCK), set(SETTING_RULES) - FROZEN)
+        self.assertIn('dark_mode', SETTINGS_BESIDE_BLOCK)
         # Legacy delivery stays in the add-on, never as a second decoder on the screen (AGENTS.md, "Compatibility").
         for path in sorted((ROOT / 'components/smart_display').rglob('*')):
             if path.suffix in ('.h', '.cpp', '.py'):

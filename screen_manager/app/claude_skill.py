@@ -20,7 +20,7 @@ from core import (ALERT_ACTION_FIELD, ALERT_ACTION2_FIELD, ALERT_CHOICE_ACTION, 
                   CONTROLS, COVER_TILE_MIN_FIRMWARE, DISPLAYS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FULL_PAGE_MIN_FIRMWARE, LIVE_MIN_FIRMWARE,
                   PAGE_TILE_REPEAT_MIN_FIRMWARE, ENTITY_REPEAT_MIN_FIRMWARE, SETTINGS_PAGE_MIN_FIRMWARE, TILE_BACKGROUNDS, TILE_EVENTS, TILE_RESULT_EVENT,
                   WAKE_SLEEP_MIN_FIRMWARE, SETTING_ENTITIES_MIN_FIRMWARE, DARK_MODE_MIN_FIRMWARE, PAGE_BUTTONS_MIN_FIRMWARE,
-                  HOME_BUTTON_MIN_FIRMWARE, SHOW_PAGE_MIN_FIRMWARE)
+                  HOME_BUTTON_MIN_FIRMWARE, SETTING_RULES, SHOW_PAGE_MIN_FIRMWARE)
 # Full-page tiles, navigation tiles and one tile per cell of the screen's pages.
 FULL_PAGE_VERSION = '.'.join(str(part) for part in FULL_PAGE_MIN_FIRMWARE)
 LIVE_VERSION = '.'.join(str(part) for part in LIVE_MIN_FIRMWARE)
@@ -38,6 +38,11 @@ def _and(items):
 
 # The boards, by the names and sizes of the catalog (boards.yaml through boards.json), so the skill never names a board
 # the add-on does not know or leaves one out.
+def _range(key, unit=''):
+    """A setting's range as SETTING_RULES has it, the ends the screen and its entity keep too ("60 to 86400")."""
+    _, low, high = SETTING_RULES[key]
+    return f'{low} to {high}' + (f' {unit}' if unit else '')
+
 def _board(board):
     catalog = SHAPES[board].get('catalog', {})
     inch = catalog.get('inch')
@@ -368,14 +373,14 @@ Every screen has these entities in Home Assistant, on its ESPHome device. `<scre
 | `button.<screen>_motion` | Wake for an automation that runs on motion. It wakes the screen the same way, except right after someone sent it to standby by hand (Sleep, the board's key, the home button held): then it waits until it was not pressed for a minute, so walking away does not light the screen again. Firmware 0.64.0 or newer; on older firmware press Wake. |
 | `button.<screen>_sleep` | Puts the screen in standby right away, also with Auto standby off, and closes an alert that is showing. It stays in standby until someone taps it, Wake is pressed or an alert arrives. Firmware {WAKE_SLEEP_MIN_FIRMWARE} or newer. |
 | `switch.<screen>_auto_standby` | On: the screen dims after the standby time without a touch. A screen that cannot go dark ({_and(f'the {_board(b)}' for b in BOARD_KEYS if not SHAPES[b].get('can_standby', True))}, app 0.2.106) has none of the standby and night entities in this table, nor Wake and Sleep: it is always on. Off: the screen wakes up and stays on, except after Sleep, which holds until Wake, a tap or an alert. Firmware {AUTO_STANDBY_MIN_FIRMWARE} or newer. |
-| `number.<screen>_standby_after` | Seconds without a touch before standby, 60 to 86400. |
-| `number.<screen>_normal_brightness` | Brightness while in use, 5 to 100 %. |
-| `number.<screen>_standby_brightness` | Brightness in standby, 0 to 100 %, at most the normal brightness. |
-| `number.<screen>_night_brightness` | Brightness in standby during the night hours, 0 to 100 %. |
+| `number.<screen>_standby_after` | Seconds without a touch before standby, {_range('standby_seconds')}. |
+| `number.<screen>_normal_brightness` | Brightness while in use, {_range('brightness', '%')}. |
+| `number.<screen>_standby_brightness` | Brightness in standby, {_range('standby_brightness', '%')}, at most the normal brightness. |
+| `number.<screen>_night_brightness` | Brightness in standby during the night hours, {_range('night_brightness', '%')}. |
 | `switch.<screen>_dark_mode` | On: the dark look, a black page with graphite cards and soft white text, for a screen beside a bed or in a dark room. Off: the light look. Firmware {DARK_MODE_MIN_FIRMWARE} or newer. |
 | `switch.<screen>_night_mode` | Night mode: the night brightness between the two times below. Firmware {SETTING_ENTITIES_MIN_FIRMWARE} or newer, like every row below it. |
 | `time.<screen>_night_starts`, `time.<screen>_night_ends` | The night hours; set them with `time.set_value`. |
-| `switch.<screen>_back_to_page_1` | On: after `number.<screen>_back_to_page_1_after` seconds without a touch (30 to 3600) the screen closes a card and goes back to page 1. Pressing Wake, an alert or Auto standby don't count as a touch. |
+| `switch.<screen>_back_to_page_1` | On: after `number.<screen>_back_to_page_1_after` seconds without a touch ({_range('auto_home_seconds')}) the screen closes a card and goes back to page 1. Pressing Wake, an alert or Auto standby don't count as a touch. |
 | `switch.<screen>_back_to_page_1_on_standby` | On: going into standby also goes back to page 1. |
 | `switch.<screen>_swipe_between_pages` | On: swipe between pages. |
 | `switch.<screen>_page_buttons` | On: the Previous and Next bar under the tiles on a screen with more than one page. Off: no bar, the tiles take its room, and only swiping or Go to page tiles change the page. Firmware {PAGE_BUTTONS_MIN_FIRMWARE} or newer. |
