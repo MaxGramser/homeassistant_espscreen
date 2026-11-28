@@ -67,7 +67,8 @@ Then choose what the board includes:
   in the full log, and for a moment as the newest line under a screen's update in the sidebar. The note stays because
   an expander's pin refuses `ignore_strapping_warning`, and one definition serves both;
 - `features/wake-when-moved.yaml` on a board with a motion sensor (accelerometer and gyroscope): name it `board_motion`,
-  read it every 100 ms, list `wake_when_moved` in its boards.yaml `settings` and push its row in `BOOT_BOARD_SETTINGS`;
+  read it every 100 ms and list `wake_when_moved` in its boards.yaml `settings`; the row under Extras comes with the
+  feature;
 - with PSRAM: `features/camera.yaml`, `features/self-test.yaml`, and `features/snapshot.yaml` when there is memory for
   a second frame;
 - its audio as parts: name the parts, give the pins, done. `hardware/parts/es7210.yaml` for an ES7210's microphones,
@@ -235,8 +236,9 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
   A camera clocked from a pin takes LEDC timer 0 and channel 0: give the board's own PWM outputs another channel. The screen is then a media player in
   Home Assistant, and plugins that need a speaker or a microphone fit it.
 - Settings of its own, for hardware the other boards do not have (a volume, a microphone switch, waking when the board
-  is moved): an ESPHome entity in its files, a row on the screen through `BOOT_BOARD_SETTINGS`, words in the
-  translations and the key in its `boards.yaml` entry. They show under Extras on the screen, in the app's Screen
+  is moved): an ESPHome entity in its files, a row on the screen through the hook of the file that has the entity
+  (`BOOT_BOARD_SETTINGS` for the board file's own), words in the translations and the key in its `boards.yaml` entry,
+  in the order of the hooks. They show under Extras on the screen, in the app's Screen
   settings and in Home Assistant, all three the same entity (docs/SETTINGS.md, "A board's own settings").
 - A camera on the MIPI-CSI port: the board powers the sensor at start and names its I2C bus in `CAMERA_I2C` (the
   feature `camera_sensor`); the Screen camera plugin drives it.

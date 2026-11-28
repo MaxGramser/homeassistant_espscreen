@@ -86,12 +86,28 @@ class TheBoards(unittest.TestCase):
                     self.assertTrue(channel and int(channel.group(1)) >= 2,
                                     'a PWM output beside a camera clock stands on channel 2 or higher')
 
+    def test_the_rows_on_the_screen_are_the_catalogs_settings_in_its_order(self):
+        # Each feature, part and board file pushes its rows through a hook of its own, and the core runs the hooks in
+        # one order (packages/core.yaml, BOOT_AUDIO to BOOT_BOARD_SETTINGS). The Extras page then shows the rows in the
+        # order boards.yaml lists them, the order the app shows them in (entity_settings.extras_for).
+        row = re.compile(r'board_rows\.push_back\(settings_screen::(?:toggle|number|choice)\(screen_text::txt::settings_(\w+),')
+        for board in profiles.BOARDS:
+            with self.subTest(board=board):
+                self.assertEqual(row.findall(profiles.merged(f'packages/{board}.yaml')),
+                                 list(profiles.CATALOG[board].get('settings') or []))
+
     def test_a_board_without_extras_has_no_page_and_no_row(self):
         # The core's hooks are empty, so only a board that lists settings (boards.yaml `settings`) adds rows; that the
         # Extras page then shows exactly when there are rows is tests/test_settings_screen.cpp (has_board_rows).
         core = profiles.substitutions_of(profiles.CORE)
-        for hook in ('BOOT_AUDIO', 'BOOT_BOARD_SETTINGS'):
+        for hook in ('BOOT_AUDIO', 'BOOT_WAKE_WHEN_MOVED', 'BOOT_BUZZER', 'BOOT_SPEAKER_PART', 'BOOT_MIC_CONTROLS',
+                     'BOOT_MICROPHONE_PART', 'BOOT_BOARD_SETTINGS'):
             self.assertEqual(core.get(hook), '', f'packages/core.yaml sets {hook}: it is a board\'s hook, empty in the core')
+        # A feature's row comes with the feature: no board file carries the row of a setting a feature brings.
+        for feature, key in (('wake-when-moved', 'wake_when_moved'), ('buzzer', 'tap_sound')):
+            self.assertIn(f'settings_{key},', (profiles.ROOT / f'packages/features/{feature}.yaml').read_text())
+            for path in profiles.BOARDS.values():
+                self.assertNotIn(f'settings_{key},', path.read_text(), f'{path.name}: the row of {key} is {feature}.yaml\'s')
         for board in profiles.BOARDS:
             listed = bool(profiles.CATALOG[board].get('settings'))
             rows = 'board_rows.push_back' in profiles.resolved(f'packages/{board}.yaml')
