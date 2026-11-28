@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.110 (firmware 0.69.0)
 
 - **A screen built with ESPHome 2026.11 no longer restarts when a media player's card opens.** A screen whose firmware was built outside Tessera with ESPHome 2026.11, in ESPHome Device Builder or with Home Assistant's own firmware update of the device, restarted the moment the card of a player with a track opened: a tap on a media player's tile was enough, every time. The card's seek bar asked where the finger was while there was none on the glass, which the LVGL of ESPHome 2026.11 no longer forgives. Screens that Tessera built itself were not affected. Update the app, then use Update on the screen.
 
