@@ -207,7 +207,7 @@ so. A new chip or panel kind is then one implementation beside the others, never
 | the PPA scales YUV420 in eighths, writes the whole scaled block, and is one device | ESP-IDF 5.5.5 `esp_driver_ppa/src/ppa_srm.c`, read 2026-10-25: for YUV420 output the scale's fraction is made even (lines 301-305, `scale_x_frag & ~1`: an odd sixteenth runs as the even one below it while the output block was sized with the odd one, lines 229-240); the output block is the input block times the scale, floored (line 236), and one that does not fit the output picture is refused (line 242), so there is no "scale over and cut the overhang"; YUV420 blocks, pictures and offsets are even (lines 198-215) | Screen camera's video cuts in the PPA only (CAMERA.md, "The screen's own camera as video"): a scale pass of a 1280 x 720 frame took 77 to 89 ms and the live tiles' blits waited behind it |
 | the P4's silicon revision | `CHIP_REVISION` in `packages/hardware/esp32p4-core.yaml` (docs/CHIP_REVISIONS.md); the macro block from the PPA's own register (`ppa_guard.cpp`: 16 rows on a build for the first revisions, the register's on revision 3) | the guard's pieces |
 | the Wi-Fi goes through a co-processor over SDIO | `p4_build.P4_NETWORK`, keyed on the chip, applied by `__init__.py` (`_p4`) | the TCP window and send buffer, the network's buffers in PSRAM |
-| how the glass is turned | `glass::turn()`, LVGL's rotation read every time, never kept: the app can stand a screen up at run time | every copy's angle (`live_view::turn_between`), a stream ended with `TURNED` |
+| how the glass is turned | `glass::turn()`, LVGL's rotation read every time and never kept (the app can stand a screen up at run time): at a stream's opening and at every `live_view::tick` | every copy's angle (`live_view::turn_between`), a stream ended with `TURNED` |
 | the board has PSRAM | `packages/features/camera.yaml` included or not (`SCREEN_PICTURES`); the store's budget from the PSRAM (`picture_store::budget_for`) | pictures at all, `picture_store::ENTRIES`, the S3's engine |
 | the board has a speaker | `packages/features/audio.yaml` (`bind_speaker`) | the camera's sound |
 | the board has a camera sensor | the board file's `CAMERA_I2C`, `CAMERA_XCLK_PIN` (the feature `camera_sensor`), its mounting (`CAMERA_ORIENTATION`, `camera_turn.h`) | the plugin's `esp_video_camera` |
@@ -317,8 +317,9 @@ Each stream is a task of its own with its own buffers and PPA client, owned by t
 below the wake word. Its task reads its source, decodes each picture with the engine (`decode_into` under the glass),
 lays a tile's card over it as one overlay made once (`Overlay`: its shade and its marks), copies it onto the glass
 (`blit`, under the glass, only while nobody stopped the stream), and keeps a tile to its pace and a busy screen's tile
-to a share of it (the governor, `pressure.h`). The turn is read from the glass at every copy, and a picture the app
-already turned (`X-Turn`) is turned no further. Every 10 seconds it reports what it showed and what each step cost.
+to a share of it (the governor, `pressure.h`). A stream takes the glass's turn when it opens, and `tick` reads it again
+every time: a stream whose glass turned since ends with `TURNED`, and its owner asks again for the new shape. A picture
+the app already turned (`X-Turn`) is turned no further on its way (`turn_between`). Every 10 seconds it reports what it showed and what each step cost.
 
 ### 3.5 The live spots
 
@@ -354,7 +355,7 @@ and `FADE_DEPTH`, `picture_paint.FADE_SHARE` and `FADE_DEPTH`) equal between the
 
 `capture_dot.h` holds the screen's own rule that its camera is in use: the camera watched (`watch`, bound through
 `plugin_host::watch_camera` when a plugin provides the camera), the plugins that use it on the screen itself
-(`capturing`, from `tessera::capturing`), and the dot on LVGL's top layer. The plugin API only reports to it.
+(`capturing`, from `tessera::capturing`), and the dot on LVGL's system layer, over everything. The plugin API only reports to it.
 
 ### 3.9 Which engine, decided by the build
 
