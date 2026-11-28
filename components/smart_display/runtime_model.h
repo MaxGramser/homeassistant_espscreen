@@ -34,6 +34,7 @@
 // Extra, comes from plain malloc and new, which ESPHome's psram setup (CONFIG_SPIRAM_USE_CAPS_ALLOC) keeps in
 // the internal heap on both boards. The host tests and the host render build have neither, so they take the
 // standard allocator.
+// Its test: tests/test_runtime_model.cpp.
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"
 #endif

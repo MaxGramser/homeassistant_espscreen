@@ -17,6 +17,8 @@
 // A stream's task runs below the voice and holds the glass at the writers' priority (take_glass). Buffers live in PSRAM
 // and go when the task has ended (tick()). The panel, its frame buffer, the lock and the rooms LVGL keeps out of are the
 // glass's (glass.h, glass_dsi.cpp); the decoder and the PPA copies are the engine's (picture_engine.h).
+// Its tests: tests/test_live_view.cpp for the view, and tests/test_live_view.py for what a build brings it
+// (p4_build.py, engine_build.py).
 #include "live_view.h"
 #include "glass.h"
 #include "picture_engine.h"

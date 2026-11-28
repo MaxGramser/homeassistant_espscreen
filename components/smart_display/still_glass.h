@@ -1,11 +1,11 @@
 #pragma once
 // A still glass, the rules (docs/PAPER.md, "A still glass"): what a screen does differently when a change of its
-// picture is a print that takes a part of a second (hw::Caps::still, a glass of ink). Nothing on such a glass runs by
+// picture is a print that takes a part of a second (glass_kind::still(), a glass of ink). Nothing on such a glass runs by
 // itself: no hand that steps each second, no bar that creeps, no ring that turns, no dot that travels. What counts
 // time counts it in steps a print can keep up with, and says a time that is true at the moment it is printed.
 //
-// This file is the sums, free of LVGL and of the screen. screen_motion.h asks the capability record and stops what
-// moves (still(), start()); still_glass_lvgl.h gives LVGL's own widgets their still form. tests/test_still_glass.cpp.
+// This file is the sums, free of LVGL and of the screen. screen_motion.h asks the kind of glass and stops what moves
+// (still(), start()); still_glass_lvgl.h gives LVGL's own widgets their still form. tests/test_still_glass.cpp.
 #include <cstdint>
 
 namespace still_glass {

@@ -120,11 +120,13 @@ the editor, and the screen keeps what it was given. Nothing is built for it.
 
 ## One set of fonts
 
-Every board builds the same fifteen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
+Every board builds the same sixteen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
 `label`, `sublabel_big`, `headline`, `watch_value`), four digit steps (`clock_digits`, `setpoint_digits`,
-`display_digits`, `bedside_digits`), five icon sizes and the brand wordmark, all in `packages/core.yaml` with `bpp: 4`.
-The icon fonts take their bits from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one, which
-halves their flash on the boards with 4 MB. The tile titles (`label`) take their weight from the look too
+`display_digits`, `bedside_digits`), six icon fonts (five sizes and the top bar's status font) and the brand
+wordmark, all in `packages/core.yaml`; `tests/test_font_set.py` holds the set. The text, digit and wordmark fonts take
+their bits from `FONT_TEXT_BPP`: 4, and 1 on a glass of ink (`packages/features/paper.yaml`), whose panel shows no
+soft edge. The icon fonts take theirs from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one,
+which halves their flash on the boards with 4 MB, and 1 on paper. The tile titles (`label`) take their weight from the look too
 (`TILE_NAME_FONT_FILE`): bold in the standard look, medium in the compact one, where bold at 11 px ran its letters
 together on a small, cheap glass. Medium keeps the width and the same glyphs, so it costs no flash; a pixel of letter
 spacing was tried and cut names short. `tools/font_metrics.py` `font_file` reads such a file with the board's values,

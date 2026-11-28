@@ -16,6 +16,7 @@
 // that is still dark had a tap LVGL did not see: one of TAP_MS or more wakes it, a shorter one is noise on the glass
 // and the screen rests again. One wait does both (later), on the standby's timer (screen_standby.h, POWER). Small on
 // purpose: every byte counts on the 4 MB boards. Free of LVGL and ESPHome; core.yaml hands it the hooks at boot.
+// Its test: tests/test_screen_power.cpp.
 #include <cstdint>
 // In the firmware: ESP-IDF's Wi-Fi (core.yaml keeps no #if of its own: a line starting with # is Jinja there).
 #if __has_include("esphome/core/defines.h")

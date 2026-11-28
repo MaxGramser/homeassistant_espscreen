@@ -9,6 +9,7 @@
 // keeps all of it inside.
 //
 // Pure arithmetic, free of LVGL and ESPHome, so tests/test_tile_memory.cpp checks it on a PC.
+// Also held by tests/test_tile_memory.py: every type states a price, and the add-on prices a tile as the screen does.
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
