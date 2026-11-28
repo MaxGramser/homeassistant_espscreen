@@ -129,7 +129,6 @@ export const LABEL = 0, SMALL = 1, CONTROL = 2, HEADLINE = 3, VALUE = 4, DIGITS 
 /** meter_card::Face, in its order: the name, the small words, the control words, the headline, the big value, the
  * setpoint's digits (digits only), and four icon sizes. */
 export type Face = number;
-export const FACE_COUNT = 10;
 export type Align = "left" | "centre" | "right";
 export type Role = "ink" | "muted";
 /** meter_card::Measure: each face's line and its baseline above the line's bottom, a text's width, and whether a face

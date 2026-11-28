@@ -10,7 +10,7 @@ import { glyph } from "../../model/topbar";
 import { numberText } from "../../i18n";
 import { ownWords } from "../../model/tile-text";
 import { GRAPH_FILL } from "../../model/history-preview";
-import { lineOf, uiScale } from "../../model/ui-scale";
+import { lineOf, textWidth, uiScale } from "../../model/ui-scale";
 import { arcPath, barCells, endWords, graphPoints, meterFaces, meterMeasure, meterPlan, meterRange, meterSegments, meterStyle, POINTER, rulerMarks,
   rulerPointer, share, tint, zoneColor, type PlanText } from "../../model/meter";
 import type { TileCardView } from "../../composables/useTileCard";
@@ -52,7 +52,7 @@ const fraction = computed(() => (known.value ? share(value.value, range.value) :
 const end = (n: number) => numberText(endWords(n), region.numberMarks);
 
 // The last 24 hours beside a ring on a roomy wide card: asked only for such a card (and kept a minute by the store).
-const wantsLine = computed(() => style.value === "ring" && size.value.width >= px.value(360) && size.value.width * 10 > size.value.height * 13);
+const wantsLine = computed(() => style.value === "ring" && size.value.width >= px.value(360) && size.value.width > Math.trunc((size.value.height * 13) / 10));
 const history = computedAsync(async () => {
   if (!wantsLine.value) return null;
   try { return await entities.loadHistory(card.tile.entity, 24); } catch { return null; }
@@ -71,7 +71,7 @@ function measure(text: string, size: number) {
 }
 const plan = computed(() => {
   if (!(size.value.width > 0 && size.value.height > 0)) return null;
-  const m = meterMeasure(shape.value, ruler.value ? (text, at) => measure(text, at) ?? Math.ceil(text.length * at * 0.6) : undefined);
+  const m = meterMeasure(shape.value, ruler.value ? (text, at) => measure(text, at) ?? textWidth(text, at) : undefined);
   const [low, high] = range.value, f = Math.fround;
   return meterPlan(m, {
     number: card.texts.value, unit: unit.value, words: card.texts.status, name: card.texts.name, icon: card.icon,
