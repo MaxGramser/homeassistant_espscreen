@@ -29,6 +29,46 @@ A screen's page says what matters in one look, in two rows with one job each (`S
 A phone keeps its own head and dock (app 0.4.40): the line under the screen's name says its state, and the dock holds
 Add tile and Save & send.
 
+### The mockup's scale
+
+A page in the editor is a picture of a screen that may hang in another room, so inside a tile it has to look as it does
+on that screen, and the page as a whole has to be comfortable to work on. The two are kept apart
+(`web/src/stores/canvas.ts`):
+
+- **The layout is the glass in the hand.** A page is laid out with its glass as large as it is in life (`lifeGlass`,
+  96 CSS pixels to the inch from the board's density), the scale the mockup's letters, icons and controls are drawn
+  for. So a name that fits its tile on the screen fits it in the editor, and one the screen cuts is cut here too.
+- **The page is shown scaled whole** to the width that suits the editor (`pageWidth`, `pageScale`; the `.device-fit`
+  wrapper in `DevicePage.vue`): at least 300 px on its shorter side, as large as in life where the room allows, never
+  larger than its room, times the zoom. A 2.8 inch screen is shown about twice as large as it is, a tablet a little
+  smaller, and both keep their proportions. Before, the page's boxes followed that width while its letters stayed as
+  they were, so a small screen's tiles looked roomier and a tablet's fuller than the real ones.
+- **What the editor lays over a tile** to work on it (the key that removes it, the handles that size it) is no part of
+  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at.
+- A size computed in the mockup's code is a layout size: `canvas.deviceStyle` and `--glass` are the layout's, and
+  `canvas.pageWidth` is what a part outside the glass needs (the page to add, the map's cards). A board that does not
+  say its density, and a phone, whose page is as wide as the phone, are laid out at the size they are shown at.
+
+The library's shelf follows the same rule with a width of its own ("The library").
+
+### The panes
+
+A screen's page is three panes on the app's ground, the way a window of macOS has its sidebar, its content and its
+inspector as planes of their own (`ScreenView.vue`, `.screen-shell` in `web/src/styles/app.css`):
+
+- **The page**: the head and what the tab shows, a rounded card.
+- **The library**: a card of its own under the page, with the ground between them. `LayoutView.vue` owns it and moves it
+  into the screen's dock (`#library-dock`, a deferred Teleport), so it is no part of the page's card; mounted by
+  itself, as in a test, it stays where it is written.
+- **The inspector**: a card of its own beside both, from the top of the window to its bottom, there only while
+  something is selected.
+
+The card the app gives every other page (`.main`) steps back on a screen's page, so the three stand directly on the
+ground beside the sidebar. A margin keeps them apart, never a gap of the grid: a pane that is not there leaves no room
+behind. A narrow page keeps the three flush with the lines they had, and on a phone the library and the inspector are
+sheets, so there the wrappers are no boxes at all (`display: contents`). A new pane of a screen's page goes in the
+shell's grid as a card of its own, never inside the page's card.
+
 **Row** is the default: the pages side by side, as you swipe through them on the screen. Drag entities from the library onto the page grid, or select an empty cell and add an entity. Each page has a header with its number, its title, a **Home** label on the Home page and one **···** menu: **Page settings**, **Edit top bar**, **Set as Home**, **Duplicate page**, **New empty page with this top bar** and **Remove page**. Page settings hold the page title (the screen title, which every page without its own title shows, is one click under it), **Set as Home**, **Show in page dots and swipe navigation**, **Show a Home control on this page**, the page order and the page's top bar. Every page can have different top-bar items. Copying a bar creates independent items on the chosen pages.
 
 The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.
@@ -52,24 +92,40 @@ the picture, and the Sidebar tests in `tests/components.spec.ts` the rows.
 
 ### The library
 
-The library shows what a tile can show in one of two views, switched at its top right and remembered in the browser:
+The library shows what a tile can show on a shelf or in a list, switched at its top right and remembered in the browser:
 
-- **Tiles** (the default): every entity as the tiles it can be on this screen, side by side on a strip of the screen's
-  background: one cell, a row of two and two rows of two (the tall size where the grid has no 2 x 2), each size the
-  screen or the type does not take left out. These are the mockup's own cards (`TileCard`) at the sizes the glass gives
-  them, scaled alike so the sizes compare, and each is as rich as the screen draws it there: from two cells up the face
-  its type is shown in (catalogue `showcase`, docs/CATALOGUE.md "The library's tiles"), and of the control sets that
-  fit, the one with the most parts. A light shown with presets gets a first set that suits it (`starterPresets` in
-  `web/src/model/light-presets.ts`). Only a tile the add-on saves is shown. A click puts that very tile on the marked
-  cell or the first free one, a drag where it is let go. `web/src/editor/library-tiles.ts` chooses the tiles,
-  `web/src/components/LibraryShelf.vue` draws one entity. A phone keeps the list.
-  The cards scale with the drawer: a card of two rows fills the height the list has under a shelf's name and sizes, never
-  larger than on the page and never under half of it, and the drawer opens at least that high. The strip they stand
-  on takes the screen's own colours, the firmware's roles (`web/src/model/glass-colours.ts`), as the page mockup does.
-  A plugin's tile stands on the shelf as the plugin's own code draws it, at each size, with the plugin's own example
-  (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"); a plugin without a module for the preview keeps its
-  placeholder face, as on a page.
-- **List**: the entities as rows, as the library always was.
+- **The shelf** (the default): every entity as one tile, the mockup's own card (`TileCard`), in a strip of the screen's
+  glass for each room. The strip is a wide page of the screen: its tiles stand in the screen's own cells, each on the
+  cells it takes on a page, with the glass's own gaps, at one scale, so they compare. Under every tile stands the
+  entity's name on a line of its own, since a tile's own name shares its room with a slider or a curve and the name is
+  what a thing is found by; on the shelf a name never rolls.
+- **The shelf's scale is its own**, not the page mockup's, which follows the room a page has: a tile is laid out with the
+  glass as large as in the hand (`lifeGlass` in `web/src/stores/canvas.ts`, the scale the mockup's letters are drawn
+  for), so inside it everything has the proportions it has on the screen, and is then scaled whole so one cell is
+  between 128 and 168 px wide (`CELL` in `Library.vue`). A small screen's tiles stand a little larger than life, a large
+  one's a little smaller, and the shelf reads the same on a 2.8 inch screen and on a tablet. A tile is the same size
+  whatever the drawer's height: a taller drawer shows more lines, and a low one opens at least a line high.
+- **Which tile** is the view's choice (`shelfSample` in `web/src/editor/library-tiles.ts`). **Best fit** shows each
+  entity at the size that suits its type best: the size its type names in the catalogue (`shelf`, docs/CATALOGUE.md
+  "The library's tiles": a light as a row of two with its slider, a player as a row of two with its cover), else the
+  size the tile starts at, and never higher than one row where the entity has such a size, so the shelf's lines stand
+  even. **1 x 1**, **2 x 1** and **2 x 2** (the tall size where the grid has no 2 x 2) show every entity at
+  that size, and one that does not take it at the largest it takes under it, so nothing leaves the shelf for the size
+  it is shown at. A click puts that very tile on the marked cell or the first free one, a drag where it is let go, and
+  Enter adds the result the arrows stand on as the shelf shows it.
+- **All of an entity's sizes** open in a card over its tile once the pointer has rested on it a moment, and on the
+  result the arrow keys stand on (`LibrarySizes.vue`): its name in full, where it is, and one cell, a row of two and two
+  rows of two side by side, each as rich as the screen draws it there (the face its type is shown in, catalogue
+  `showcase`, and of the control sets that fit the one with the most parts), with its cells and its controls under it. A
+  click or a drag takes one. The card follows the pointer from tile to tile while it is open, stays while the pointer is
+  on it, and goes when the pointer leaves both, the list scrolls, a tile is placed or the search changes. A finger opens
+  no card: a touch places the tile, and the view's sizes are how a touch screen gets another size.
+- A light shown with presets gets a first set that suits it (`starterPresets` in `web/src/model/light-presets.ts`). Only
+  a tile the add-on saves is shown. The strip takes the screen's own colours, the firmware's roles
+  (`web/src/model/glass-colours.ts`), as the page mockup does. A plugin's tile stands on the shelf as the plugin's own
+  code draws it (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"); a plugin without a module for the preview
+  keeps its placeholder face, as on a page. `LibraryShelf.vue` draws one entity's tile, `LibrarySample.vue` one tile.
+- **List**: the entities as rows, as the library always was. A phone keeps the list.
 
 A device's extras stand apart, the way Home Assistant's device page puts them apart from the controls: a setting
 (`entity_category: config`, such as a lamp's power-on behaviour), a reading for diagnosis (`diagnostic`) and an entity

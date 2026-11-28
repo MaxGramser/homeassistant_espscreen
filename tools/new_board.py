@@ -14,10 +14,13 @@ key keep their size in millimetres; nothing is copied or scaled here. What this 
   template's hardware sections, the template's own substitutions that are not about its glass (the hardware values an
   override may change, and the code the board hands the shared lambdas), which are the template's until replaced;
 - NAME's entry in boards.yaml (what New screen shows: --title, --model and --status, experimental unless said), then
-  the entry files packages/NAME.yaml and checkout/NAME.yaml (tools/generate_entries.py) and boards.json
-  (tools/generate_board_shapes.py);
+  the entry files packages/NAME.yaml and checkout/NAME.yaml (tools/generate_entries.py), boards.json
+  (tools/generate_board_shapes.py) and the board dropdown of the GitHub issue form (tools/generate_issue_templates.py);
 - tests/fixtures/overrides/NAME-contract.yaml: an override of the parts every board names the same way, which
-  tools/check.sh --firmware has ESPHome read on this board, the way a screen's Override YAML loads it.
+  tools/check.sh --firmware has ESPHome read on this board, the way a screen's Override YAML loads it;
+- NAME in STILL_HELD of tests/test_board_declarations.py, under each top-level key of the template's hardware sections
+  that the new file holds: the panels, the touch and the chips have no part yet (docs/PROFILES.md, "Parts"), so a new
+  board holds them in its own file, as the template does.
 
 What is left by hand is the board's own hardware: the sections below its banner, and the values copied from the
 template. Nothing is fitted to the glass here: what depends on the canvas (the cells, the page bar, the alert card)
@@ -28,6 +31,7 @@ way. A board only tried out is best called lab-<name>: Git ignores those, it get
 of the catalog. The cards of its grid are made at boot, one per cell (runtime_tiles::make_cells).
 """
 import argparse
+import ast
 import math
 import re
 import subprocess
@@ -39,6 +43,8 @@ import profiles  # noqa: E402
 import propose_grid  # noqa: E402
 
 BANNER = '# ============================================================\n# No need to edit below this line.'
+# The ratchet of what a board file still holds besides its declarations (docs/PROFILES.md, "Parts").
+DECLARATIONS_TEST = profiles.ROOT / 'tests' / 'test_board_declarations.py'
 # The substitutions this writes itself: the board's word and names, its glass and its grid. Every other substitution
 # of the template's own is about its hardware, and is copied the way its hardware sections are.
 GLASS = {'BOARD_ID', 'DEVICE_NAME', 'DEVICE_FRIENDLY_NAME', 'PANEL_W', 'PANEL_H', 'DISPLAY_DPI', 'ROTATION_LANDSCAPE',
@@ -197,11 +203,48 @@ def main():
     contract = profiles.ROOT / 'tests' / 'fixtures' / 'overrides' / f'{a.name}-contract.yaml'
     paper = any(path.name == 'paper.yaml' for path in profiles.chain(template))
     contract.write_text(PAPER_CONTRACT if paper else CONTRACT)
+    held = held_keys(dest.read_text())
+    DECLARATIONS_TEST.write_text(still_held(DECLARATIONS_TEST.read_text(), a.name, held))
     run('tools/generate_entries.py')
     run('tools/generate_board_shapes.py')
-    print(f'Added to boards.yaml, with packages/{a.name}.yaml, checkout/{a.name}.yaml and {contract.relative_to(profiles.ROOT)}.')
+    run('tools/generate_issue_templates.py')
+    print(f'Added to boards.yaml, with packages/{a.name}.yaml, checkout/{a.name}.yaml and {contract.relative_to(profiles.ROOT)}, '
+          f'and to the issue form\'s boards.')
+    if held:
+        print(f'Listed in STILL_HELD of {DECLARATIONS_TEST.relative_to(profiles.ROOT)} under {", ".join(held)}: the '
+              'template\'s hardware sections, which stay in the board file until their parts exist.')
     print('Next: replace the hardware sections and the values copied from the template with this board\'s, run '
           'tools/check.sh --firmware, and render it (docs/ADDING_A_BOARD.md).')
+
+def held_keys(text):
+    """The top-level keys of a board file besides its declarations, `packages:` and `substitutions:`."""
+    return sorted(set(re.findall(r'^([a-z_0-9]+):', text, re.M)) - {'packages', 'substitutions'})
+
+
+def still_held(source, name, keys):
+    """tests/test_board_declarations.py's text with `name` added to STILL_HELD under each of `keys`; only those entries
+    change. Each one stays on one line while it fits in 120 characters, else its names wrap under it."""
+    for key in keys:
+        entry = re.search(rf"(?ms)^    '{key}': (\(.*?\)),\n", source)
+        if not entry:
+            raise SystemExit(f'{DECLARATIONS_TEST.name} has no STILL_HELD entry for `{key}:`; the template holds it')
+        names = list(ast.literal_eval(entry[1]))
+        if name in names:
+            continue
+        names.append(name)
+        quoted = [repr(item) for item in names]
+        line = f"    '{key}': ({', '.join(quoted)},),\n"
+        if len(line) > 121:
+            rows, row = [], '       '
+            for item in quoted:
+                if len(row) + len(item) + 2 > 120:
+                    rows.append(row)
+                    row = '       '
+                row += f' {item},'
+            line = f"    '{key}': (\n" + '\n'.join(rows + [row]) + '\n    ),\n'
+        source = source[:entry.start()] + line + source[entry.end():]
+    return source
+
 
 if __name__ == '__main__':
     main()

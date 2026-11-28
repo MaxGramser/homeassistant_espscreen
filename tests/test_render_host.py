@@ -37,15 +37,16 @@ class HostBuild(unittest.TestCase):
         self.assertEqual(host.variant('freenovefnk0104s-portrait').name, 'render-freenovefnk0104s-tall')
 
     def test_a_board_says_which_esphome_its_host_build_needs(self):
-        # The board file's own min_version, else the core's: tools/render/run.py skips a board that asks for a newer
-        # ESPHome than the one running, as tools/check.sh skips its firmware build (board_needs).
+        # profiles.esphome_floor, the newest min_version of the board's files and the core's (tests/test_esphome_floor.py):
+        # tools/render/run.py skips a board that asks for a newer ESPHome than the one running, as tools/check.sh skips
+        # its firmware build (board_needs). The reTerminal E1001 states its floor in its hardware file.
         floor = lambda board: host.esphome_floor(ROOT, profiles.CATALOG[board]['file'])  # noqa: E731
         core = tuple(map(int, re.search(r'(?m)^  min_version: (\S+)', profiles.CORE.read_text())[1].split('.')))
         self.assertEqual(floor('guition'), core)
         self.assertEqual(floor('reterminalsticky'), (2026, 11, 0))
-        for board, path in profiles.BOARDS.items():
-            own = re.search(r'(?m)^  min_version: (\S+)', path.read_text())
-            self.assertEqual(floor(board), tuple(map(int, own[1].split('.'))) if own else core, board)
+        self.assertEqual(floor('reterminale1001'), (2026, 11, 0))
+        for board in profiles.BOARDS:
+            self.assertEqual(floor(board), tuple(map(int, profiles.esphome_floor(board).split('.'))), board)
 
     def test_every_variant_gets_a_host_package_without_its_hardware(self):
         with tempfile.TemporaryDirectory() as tmp:

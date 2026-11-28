@@ -833,6 +833,7 @@
         "no_small_slider": "{name}: nincs olyan értéke a Home Assistantban, amit kis csúszka módosíthatna.",
         "no_graph": "{name}: nincsenek számértékei, amiből grafikon rajzolható.",
         "no_forecast": "{name}: nincs napi előrejelzése a Home Assistantban.",
+        "no_hourly": "{name}: nincs óránkénti előrejelzése a Home Assistantban.",
         "no_meter": "{name}: nincsenek számértékei, amit mérőn lehetne mutatni.",
         "no_control": "A Home Assistant nem kínálja ezt a közvetlen vezérlést ehhez: {name}."
       },
@@ -2100,9 +2101,10 @@
       "no_room": "Helyiség nélkül",
       "tiles": {
         "view": "Hogyan mutatja a könyvtár az entitásokat",
-        "tiles": "Csempék",
+        "best": "Legjobb",
         "list": "Lista",
-        "tiles_title": "Minden entitás azokként a csempékként, amelyek lehet, a méreteikben",
+        "best_title": "Minden entitás azzal a csempével, amely a típusához a legjobban illik. Mutasson egy csempére az összes méretéért.",
+        "size_title": "Minden entitás {size} méretben, vagy az alatta lévő legnagyobb méretében",
         "list_title": "Az entitások listaként",
         "placed": "Ezen a kijelzőn",
         "add_size": "{name} hozzáadása {columns} × {rows} méretű csempeként"
@@ -2661,7 +2663,8 @@
     "displays": {
       "standard": "normál",
       "watch": "nagy érték",
-      "forecast": "időjárás-előrejelzés",
+      "forecast": "napi előrejelzés",
+      "hourly": "óránkénti előrejelzés",
       "graph": "grafikon",
       "meter": "mérő",
       "digital": "digitális óra",
@@ -2701,7 +2704,8 @@
         "flip": "Lapozós óra",
         "standard": "Név és állapot",
         "watch": "Nagy érték",
-        "forecast": "Időjárás-előrejelzés",
+        "forecast": "Napi előrejelzés",
+        "hourly": "Óránkénti előrejelzés",
         "graph": "Grafikon",
         "meter": "Mérő",
         "sunpath": "Napút",
@@ -2716,6 +2720,7 @@
         "map_needs_firmware": "A térképhez 0.20.0 vagy újabb firmware kell: mentés után nyomd meg a Frissítés gombot a kijelzőnél.",
         "no_graph": "A Home Assistantban nincsenek számértékek ehhez az entitáshoz, így a grafikon üres marad. Válassz másik megjelenítést.",
         "no_forecast": "Ennek az időjárás-szolgáltatásnak nincs napi előrejelzése a Home Assistantban. Válassz másik megjelenítést.",
+        "no_hourly": "Ennek az időjárás-szolgáltatásnak nincs óránkénti előrejelzése a Home Assistantban. Válassz másik megjelenítést.",
         "no_meter": "A Home Assistantban nincsenek számértékek ehhez az entitáshoz, így a mérő üres marad. Válassz másik megjelenítést.",
         "meter_needs_firmware": "A mérőhöz 0.56.0 vagy újabb firmware kell: mentés után nyomd meg a Frissítés gombot a kijelzőnél.",
         "tall_cover_hint": "Az albumborítót sötétített háttérként használja. Borító nélkül a normál csempe látszik.",

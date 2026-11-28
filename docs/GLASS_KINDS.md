@@ -181,7 +181,8 @@ whole look (`whole`). On a glass of ink the printer hears them and times its pri
 ## What `shades()` is for
 
 A few places do not need another colour on paper but leave something out, or put it elsewhere: a ring at half
-strength round a number, a picture under a tile's words, a screensaver's words on the picture itself. They ask
+strength round a number, a picture under a tile's words, a screensaver's words on the picture itself, the two tones
+of a weather icon (a grey cloud before a sun, where the condition's own glyph stands instead). They ask
 `theme::shades()`, whether this glass shows a shade at all. It is not a way to ask which glass this is: a colour or
 a ground comes from a part. `tests/test_glass_kinds.py` names every asker and what it leaves out, so a new one is a
 decision someone made.

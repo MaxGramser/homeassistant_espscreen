@@ -234,7 +234,6 @@ LINT_KEEP = {
     'same button within the debounce window', 'no runtime tiles', 'setting off', 'screen dimmed', 'card open',
     'detail card open', 'camera open', 'a slider is being dragged', 'settings page open', 'alert showing', 'USB calibration ready; no tile actions',
     'GT911 touch test ready; no tile actions', 'ST7121 touch test ready; no tile actions',
-    'My M5Stack Tab5',
     'configuration not ready',
     'UI_TEST START: page/overlay render stress, no HA actions', 'Color', 'Color temperature', 'Brightness',
     # A plugin's action of JSON values (plugin_action.h, plugin API 0.12): JSON's true and false as Home Assistant's Python
@@ -248,9 +247,7 @@ LINT_KEEP = {
     'None', 'Auto', 'Wh',
     # Placeholders of the YAML tree that the runtime tiles replace before a screen shows them, and profile defaults.
     'Lamp', 'Plug', 'Evening', 'All off', 'AC', 'Vacuum', 'Tile 7', 'Tile 8', 'Tile 9', 'Tile 10', 'Light', 'Light Color',
-    'Climate', 'Example lamp', 'My CYD', 'My Guition', 'My Guition 4.3', 'My Guition 5', 'My Guition 10', 'My Guition 10 V3', 'My Guition 10 V2', 'My Guition 7', 'My Guition 7 V2', 'My Waveshare', 'My Waveshare 5', 'My Waveshare 7', 'My Waveshare 7B', 'My Waveshare 4.3C', 'My Waveshare 4B', 'My Waveshare P4', 'My Hosyond', 'My Guition 3.5', 'My Sunton 7', 'My reTerminal D1001', 'My CrowPanel 10',
-    'My Waveshare 4', 'My SenseCAP Indicator', 'My Freenove 4', 'My WT32-SC01 Plus', 'My Waveshare P4 7B',
-    'My Waveshare P4 7', 'My Waveshare 10', 'My Waveshare 10 V3', 'My reTerminal Sticky', 'My reTerminal E1001',
+    'Climate', 'Example lamp',
 }
 LINT_FILES = ('components/smart_display/*.h', 'packages/core.yaml', 'packages/boards/*.yaml', 'packages/looks/*.yaml',
               'packages/features/*.yaml', 'packages/hardware/*.yaml')
@@ -267,9 +264,19 @@ def linted_files():
                 yield path
 
 
+def board_names():
+    """Each board file's DEVICE_FRIENDLY_NAME ("My CYD"): a new screen's name until New screen gives it the person's,
+    in English in the firmware's YAML. Read from the board files, so a new board needs no line in LINT_KEEP."""
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import profiles
+    return {profiles.substitutions_of(path).get('DEVICE_FRIENDLY_NAME') for path in (ROOT / 'packages' / 'boards').glob('*.yaml')
+            if not path.name.startswith('lab-')} - {None}
+
+
 def lint():
     """English words in the firmware's code that should be a key of the translations' `screen` section."""
     literal = re.compile(r'"((?:[^"\\]|\\.)*)"')
+    keep = LINT_KEEP | board_names()
     found = []
     for path in linted_files():
         for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
@@ -283,7 +290,7 @@ def lint():
             for match in literal.finditer(code):
                 text = match.group(1)
                 # Code in a string, or a font's file name (a look's TILE_NAME_FONT_FILE): never a word on the glass.
-                if text in LINT_KEEP or re.search(r'[();]|::|->|\$\{|\.ttf$', text):
+                if text in keep or re.search(r'[();]|::|->|\$\{|\.ttf$', text):
                     continue
                 if re.match(r'^[A-Z][a-z]', text) or re.search(r'[A-Za-z]{2,} [a-z]{2,}', text):
                     found.append(f'{path.relative_to(ROOT)}:{number}: "{text}"')

@@ -107,19 +107,15 @@ substitutions:
   CAMERA_I2C: touch_bus
   CAMERA_XCLK_PIN: "-1"                        # the sensor has its own clock
 
-  # This board's own row on the screen's settings page, under Extras (docs/SETTINGS.md, "A board's own settings").
-  BOOT_BOARD_SETTINGS: |-
-    settings_screen::board_rows.push_back(settings_screen::toggle(screen_text::txt::settings_wake_when_moved,
-        []() -> int32_t { return id(board_wake_when_moved).state ? 1 : 0; },
-        [](int32_t on) { if (on) id(board_wake_when_moved).turn_on(); else id(board_wake_when_moved).turn_off(); }));
-
 # ============================================================
 # No need to edit below this line.
 # ============================================================
 
 esphome:
   # ESPHome knows this panel (mipi_dsi and gsl3670, model SEEED-RETERMINAL-D1001) from 2026.9.0, the add-on's ESPHome.
-  min_version: 2026.9.0
+  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
+  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
+  min_version: 2026.9.1
 
 # The log on the USB port. hardware/esp32p4-c6.yaml puts it on UART0, whose pins on the ESP32-P4 are GPIO37 and GPIO38:
 # on this board those carry the touch bus, and UART0 there crashed the first boot in uart_hal_init (interrupt watchdog).
@@ -328,8 +324,7 @@ touchscreen:
 # ESPHome's mipi_dsi preset for this panel: the JD9365's init sequence, its timings, and its power, backlight supply
 # and reset on the XL9535.
 display:
-  # mipi_dsi, or mipi_dsi_v3 on rev3 silicon: the chip revision decides (hardware/esp32p4-core.yaml).
-  - platform: ${DSI_PLATFORM}
+  - platform: mipi_dsi
     id: my_display
     model: SEEED-RETERMINAL-D1001
     update_interval: never

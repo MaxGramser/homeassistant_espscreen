@@ -88,9 +88,13 @@ substitutions:
   CALIBRATION_PAINT_FILL: ""
   BOOT_CAMERA_HOOKS: ""                            # after the gesture: the camera images (features/camera.yaml)
   BOOT_CARDS_TAIL: ""                              # after the cards' hooks, before the settings page's
-  # A board's extras on the settings page (docs/SETTINGS.md, "A board's own settings"): rows a feature or the board file
-  # puts in settings_screen::board_rows. A screen without any has no Extras page.
-  BOOT_AUDIO: ""                                   # features/audio.yaml: the speaker's bus, the microphone
+  # A board's extras on the settings page (docs/SETTINGS.md, "A board's own settings"): rows a feature, a part or the
+  # board file puts in settings_screen::board_rows, each through a hook of its own, in this order. A screen without
+  # any has no Extras page, and the order of the rows is the board's `settings` in boards.yaml
+  # (tests/test_board_extras.py).
+  BOOT_AUDIO: ""                                   # features/audio-player.yaml or chip-speaker.yaml: the speaker, the microphone
+  BOOT_WAKE_WHEN_MOVED: ""                         # features/wake-when-moved.yaml: its switch
+  BOOT_BUZZER: ""                                  # features/buzzer.yaml: the tick under a finger, and Tap sound
   BOOT_SPEAKER_PART: ""                            # the speaker's codec (packages/hardware/parts/)
   BOOT_MIC_CONTROLS: ""                            # the microphones' gain and ALC (parts/es7210-controls.yaml)
   BOOT_MICROPHONE_PART: ""                         # the microphones' codec and its transport (parts/es7210.yaml)
@@ -464,6 +468,8 @@ esphome:
           runtime_tiles::bind_pages();
           ${BOOT_CARDS_TAIL}
           ${BOOT_AUDIO}
+          ${BOOT_WAKE_WHEN_MOVED}
+          ${BOOT_BUZZER}
           ${BOOT_SPEAKER_PART}
           ${BOOT_MIC_CONTROLS}
           ${BOOT_MICROPHONE_PART}
@@ -872,6 +878,9 @@ api:
                     // with their weekday, the next 48 hours with their hour, and the wind's bearing, the air pressure,
                     // the visibility and the rain's unit.
                     features.add("weather_week");
+                    // weather_hours: a weather tile set to the next hours (display hourly) draws them (weather_tile_lvgl.h), so
+                    // ESP Screens sends that display; to a screen without it, the days (catalogue/weather.yaml).
+                    features.add("weather_hours");
                     // calendar_detail: a calendar card takes short events (calendar_feed.compact) and keeps 48 without PSRAM;
                     // a tap on one asks for its whole title, place and notes (esphome.screen_calendar, op "calendar_event").
                     features.add("calendar_detail");
