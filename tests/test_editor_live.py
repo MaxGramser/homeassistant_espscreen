@@ -481,6 +481,26 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         response = await self.client.post('/api/firmware-preview', json=data, headers=self.headers)
         self.assertEqual(response.status, 400)
 
+    async def test_the_preview_gets_a_vacuums_card_block(self):
+        # The preview is built with the vacuum card's module (modules.py `preview`), so a vacuum's tile there gets the
+        # block a screen whose hello says vacuum_card gets (its map, its rooms): its larger tile draws its face, not a
+        # headline (docs/VACUUM.md). A screen that said no such hello still gets none.
+        self.ha.states['vacuum.robot'] = {'state': 'docked', 'attributes': {'friendly_name': 'Robot', 'supported_features': 16384}}
+        card = {'map': {'e': 'image.robot_home', 'm': '1'}, 'rooms': [['kitchen', 'Kitchen', 'F0B7C', 0]]}
+        self.manager.vacuum_block = lambda entity, device=None: card if entity == 'vacuum.robot' else None
+        legacy = {'title': 'Robot', 'tiles': [{'entity': 'vacuum.robot', 'name': 'Robot', 'slot': 0,
+                                               'options': {'size': 'square', 'controls': 'rooms'}}]}
+        imported = await self.client.post('/api/firmware-preview/import', json={
+            'document': legacy, 'sourceGrid': {'columns': 2, 'rows': 3}}, headers=self.headers)
+        self.assertEqual(imported.status, 200, await imported.text())
+        data = {'shape': {'width': 720, 'height': 720, 'columns': 2, 'rows': 3}, 'layout': (await imported.json())['layout']}
+        response = await self.client.post('/api/firmware-preview', json=data, headers=self.headers)
+        self.assertEqual(response.status, 200, await response.text())
+        sent = [v for v in (await response.json())['values'] if v.get('entity') == 'vacuum.robot']
+        self.assertEqual([v['x']['vc'] for v in sent], [card])
+        plain = await self.manager.tile_message(0, {'entity': 'vacuum.robot', 'name': 'Robot', 'slot': 0, 'options': {}})
+        self.assertNotIn('vc', plain.get('x') or {})
+
     async def test_firmware_preview_takes_what_the_largest_board_takes(self):
         """A screen with more than the eight pages every screen once had gets its preview (core.PREVIEW_CEILINGS, the
         ceilings the WASM is built with): nine pages come through, one past the largest board does not."""

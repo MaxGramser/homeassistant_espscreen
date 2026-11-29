@@ -24,6 +24,9 @@ FULL_FLASH_MB = 8
 # microphone). web/wasm/build.py and generate_renderer_manifest.py read this column; until 2026-11-15 they named three
 # modules by hand, so the preview drew no sections while the app said it did.
 #
+# `units`: the source files of a module, module_<unit>.cpp, when it has more than module_<name>.cpp (the preview's
+# build compiles them by this; ESPHome compiles every file of the component).
+#
 # `hello`: the features a screen with the module says in its hello (`features.add(...)` in packages/core.yaml, inside
 # the module's #ifdef and nowhere else), which the add-on checks before it sends what only the module draws. A feature
 # is named for what the screen does, not always for its module (todo says `todo_card`, cover_groups `group_covers`); a
@@ -33,8 +36,9 @@ MODULES = {
     # its hello: a page left out of it says `"dock": false` in its own message, which a screen without it reads past.
     "dock": {"min_tier": "full", "define": "SD_MOD_DOCK", "preview": False, "hello": ()},
     # The vacuum card with its map, its rooms and its routines; lite keeps the card it had.
-    "vacuum_card": {"min_tier": "full", "define": "SD_MOD_VACUUM_CARD", "preview": False,
-                    "hello": ("vacuum_card", "vacuum_tile")},
+    # Its larger tile (the map, the rooms and the keys) is the module's second unit, module_vacuum_tile.cpp.
+    "vacuum_card": {"min_tier": "full", "define": "SD_MOD_VACUUM_CARD", "preview": True,
+                    "hello": ("vacuum_card", "vacuum_tile"), "units": ("vacuum_card", "vacuum_tile")},
     # A cover group's page, a card per cover, behind a key on its card; lite keeps the cover card alone.
     "cover_groups": {"min_tier": "full", "define": "SD_MOD_COVER_GROUPS", "preview": False, "hello": ("group_covers",)},
     # The screensaver's clock faces beside the digital clock: Glass, Classic and Bauhaus; lite keeps the digital clock.
@@ -61,6 +65,11 @@ MODULES = {
 def preview_modules():
     """The names of the modules the editor's firmware preview is built with, in the table's order."""
     return [name for name, m in MODULES.items() if m["preview"]]
+
+
+def units_of(name):
+    """The source files of module `name`, as module_<unit>.cpp names: its `units`, or the one named after it."""
+    return list(MODULES[name].get("units", (name,)))
 
 
 def tier_for_flash(flash_mb):

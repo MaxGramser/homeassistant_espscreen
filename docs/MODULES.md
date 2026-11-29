@@ -32,7 +32,10 @@ MODULES = {
 
 `preview` is the one place that says what the preview in the editor draws (`web/wasm/build.py` and
 `generate_renderer_manifest.py` read it): a module that draws from what the add-on sends is in it, one that needs a
-part the browser has none of (an edge swipe, live pictures, a microphone) is not.
+part the browser has none of (an edge swipe, live pictures, a microphone) is not. A module of more than one source file names them
+in `units` (the vacuum card is `module_vacuum_card.cpp` and its larger tile `module_vacuum_tile.cpp`), and the
+preview's build compiles each (`modules.units_of`); ESPHome compiles every file of the component by itself.
+`tests/test_modules.py` holds that every `module_*.cpp` is a unit of some module.
 
 `hello` is what a screen with the module says it can do: `packages/core.yaml` adds each of these features to the
 screen's hello (`features.add(...)`) inside the module's `#ifdef`, and nowhere else, so a lite screen never says one.

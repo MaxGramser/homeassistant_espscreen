@@ -55,8 +55,9 @@ for name, source_path in [('adapter', ROOT / 'web/wasm/firmware_preview.cpp'),
                           ('energy', ROOT / 'components/smart_display/energy_view.cpp'),
                           ('calendar', ROOT / 'components/smart_display/calendar_view.cpp'),
                           ('meter', ROOT / 'components/smart_display/meter_view.cpp'),
-                          *[(name, ROOT / f'components/smart_display/module_{name}.cpp') for name in preview_modules
-                            if (ROOT / f'components/smart_display/module_{name}.cpp').is_file()],
+                          *[(unit, ROOT / f'components/smart_display/module_{unit}.cpp') for name in preview_modules
+                            for unit in toolchain.modules().units_of(name)
+                            if (ROOT / f'components/smart_display/module_{unit}.cpp').is_file()],
                           ('plugins', ROOT / 'components/smart_display/plugin_host.cpp'),
                           ('hooks', ROOT / 'components/smart_display/screen_hooks.cpp')]:
     obj = objects / f'{name}.o'

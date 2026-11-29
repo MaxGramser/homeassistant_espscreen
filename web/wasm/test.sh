@@ -36,6 +36,7 @@ node web/wasm/test_media_card.mjs
 node web/wasm/test_automation_tile.mjs
 node web/wasm/test_dark_switch.mjs
 node web/wasm/test_paper.mjs
+node web/wasm/test_vacuum_tile.mjs
 node web/wasm/test_cover_card.mjs
 node web/wasm/test_page_frame.mjs
 node web/wasm/test_look.mjs

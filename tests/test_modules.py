@@ -151,9 +151,21 @@ class Preview(unittest.TestCase):
             self.assertNotRegex(text, r'module_[a-z_]+\.cpp"', f'{script} names a module\'s source file by hand')
             self.assertIn('preview_modules()', text)
 
+    def test_every_source_file_of_a_module_is_one_of_its_units(self):
+        # The preview compiles a module by its units (modules.units_of): a module of two files (the vacuum card and its
+        # larger tile) that named only one drew a headline in the preview where a screen draws its tile.
+        named = {unit for name in modules.MODULES for unit in modules.units_of(name)}
+        for path in COMPONENT.glob('module_*.cpp'):
+            self.assertIn(path.stem.removeprefix('module_'), named, f'{path.name} belongs to no module\'s units')
+        for name in modules.MODULES:
+            for unit in modules.units_of(name):
+                self.assertTrue((COMPONENT / f'module_{unit}.cpp').is_file() or unit == name, f'{name}: module_{unit}.cpp')
+
     def test_what_the_app_says_the_preview_draws_it_is_built_with(self):
         # The add-on tells the editor that its preview draws sections (server.py, the preview's pages carry them).
         self.assertIn('sections', modules.preview_modules())
+        # And that it draws a vacuum's larger tile and its card (server.py firmware_preview, vacuum_card_drawn).
+        self.assertIn('vacuum_card', modules.preview_modules())
         self.assertEqual(modules.preview_modules(), [name for name, module in modules.MODULES.items() if module['preview']])
 
 

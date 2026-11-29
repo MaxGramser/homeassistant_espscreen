@@ -4,6 +4,8 @@
 
 - **On an e-paper screen the page dots say which page you are on.** The dot of the page on the screen was a filled dot and the others were rings, but a dot is so small on e-paper that a ring looked filled too, so all dots looked alike. The page you are on is now a short pill and the other pages are small dots, on the page bar and in the vacuum's card. Other screens are unchanged.
 
+- **The Preview draws a robot vacuum's larger tile.** A vacuum tile of two rows with its map, its rooms or its routines showed in the editor's Preview as its name and a big word only. The Preview now draws it as the screen does, with the map, the room keys and the dock and start keys, on a screen that is lit and on e-paper, and a hold opens the robot's card there too.
+
 - **The editor says it is loading.** When you open Tessera, the page no longer shows Start with a screen for a moment while it reads your screens: it says it is loading your configuration until they are there.
 
 - **The Preview shows an e-paper screen as it prints.** For a reTerminal E1001 or Sticky, the Preview and the screen's picture on the overview now draw the page in the panel's black and white, with the same still forms, letters and pictures the screen prints, from the screen's own firmware. Before, they showed it in colour like any other screen. The page you build on stays in colour.

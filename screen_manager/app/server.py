@@ -3407,10 +3407,12 @@ class Manager:
             block = text_tile.block('')
         return state_message(index, tile, self.ha.states, {'md': block} if block else None)
 
-    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None):
+    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None, vacuum_card_drawn=False):
         """The state message of one tile: state, options, extras, and the history the background task holds. `lamps`:
         the screen takes a light group's lamps (its hello said `group_lamps`, firmware 0.3.9+). `features`: the other
-        flags its hello said (page_delivery), None where the screen's hello is not known. `inbox`: the screen it goes to."""
+        flags its hello said (page_delivery), None where the screen's hello is not known. `inbox`: the screen it goes to.
+        `vacuum_card_drawn`: the editor's firmware preview, which is built with the vacuum card's module
+        (components/smart_display/modules.py) and so draws a vacuum's larger tile and card without saying a hello."""
         # A plugin's tile (docs/PLUGINS.md): no entity behind it; its options and the data of its fetch, from the plugin of
         # that id this screen runs.
         if plugin_tile(tile['entity']):
@@ -3466,7 +3468,7 @@ class Manager:
             ha_catalogue.chip_words(extra,tile['entity'],self.ha.states,device,getattr(self.ha,'state_words',None))
             # The card of the module (vacuum_card.py): its map, its rooms, its routines and why it stopped, to a screen
             # that draws them (its hello says vacuum_card).
-            if features is not None and vacuum_card.FEATURE in features:
+            if vacuum_card_drawn or (features is not None and vacuum_card.FEATURE in features):
                 card=self.vacuum_block(tile['entity'],device)
                 if card:
                     extra={**(extra or {}),'vc':card}
@@ -5919,7 +5921,8 @@ def create_app(manager, development=False):
         # A template tile of the preview is rendered now, not at the sync loop's next pass.
         if any(tile.get('entity') == text_tile.TEXT_TILE for tile in tiles):
             await manager.sync_templates()
-        values = [await manager.tile_message(index, tile, lamps=True) for index, tile in enumerate(tiles)]
+        # The preview is built with the vacuum card's module (modules.py `preview`): a vacuum's tile gets its card's block.
+        values = [await manager.tile_message(index, tile, lamps=True, vacuum_card_drawn=True) for index, tile in enumerate(tiles)]
         # `examples`: the slots whose tile is shown with its plugin's own example, where it has one, instead of what it
         # reads now. A tile that is on no page yet (the library's tiles of a plugin at each size) would only say that
         # it waits to be set up (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards").

@@ -12,8 +12,8 @@ def module_sources(root):
     spec = importlib.util.spec_from_file_location("smart_display_modules", root / "components/smart_display/modules.py")
     modules = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modules)
-    return [path for name in modules.preview_modules()
-            for path in [root / f"components/smart_display/module_{name}.cpp"] if path.is_file()]
+    return [path for name in modules.preview_modules() for unit in modules.units_of(name)
+            for path in [root / f"components/smart_display/module_{unit}.cpp"] if path.is_file()]
 
 
 root = Path(next((arg for arg in sys.argv[1:] if not arg.startswith('--')), Path(__file__).resolve().parents[2])).resolve()

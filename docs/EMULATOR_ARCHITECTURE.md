@@ -25,6 +25,10 @@ Live entity changes and a post-command refresh use the manager's device state pa
 There is no browser switch simulation or duplicate thermostat action logic. Commands
 must target an existing entity and an action Home Assistant offers for that entity.
 
+The modules of the full tier that draw from what the add-on sends are built in (`preview` in
+`components/smart_display/modules.py`, every source file of each by its `units`), so the preview draws a robot's larger
+tile and its card, sections, the to-do list and the text card as a screen of that tier does (docs/MODULES.md).
+
 A board of e-paper is previewed on paper (docs/PAPER.md, "In the editor's Preview"): the browser gives the
 preview the board's inks before it starts (`preview_inks`), the firmware takes the glass of ink from there, and the
 flush runs the paper glass's own ink step (`paper_ink.h`) over every frame.
