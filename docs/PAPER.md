@@ -618,6 +618,12 @@ mess. That waveform has no partial form: every refresh of the model is whole, so
 `PAPER_PARTIAL: "false"` and `PAPER_MINUTELY: "true"` and its glass changes on the minute, with the clock
 ("Printing").
 
+The reTerminal Sticky's panel (an SSD1677) prints four greys too, and there the driver is ESPHome's own: its model
+`Seeed-reTerminal-Sticky-Gray4` sends the same two bits a pixel as the controller's two planes and starts the
+waveform of greys the panel carries in its memory. That waveform has no partial form either, so the Sticky states the
+same three substitutions and `full_update_every: 1`. ESPHome's model can refresh a part in black and white between
+whole prints, which takes the greys off the whole panel until the next whole one; the board does not ask for it.
+
 With four inks the theme's two tones between (`SOFT`, `FIRM`) are greys instead of rasters, and the app paints a
 picture in the four greys (`core.inks_of`). The letters stay one bit a pixel. The driver is built only where a board
 names the model (`USE_EPAPER_UC8179_GRAY4`). Not seen on a panel yet: docs/RETERMINAL_E1001.md says what to look
@@ -635,9 +641,11 @@ for.
   and a night; only the screen's page and the app leave them out.
 - **Sleep on a battery.** A screen at rest dozes its Wi-Fi and keeps its chip awake. The panel would keep its page
   through a deep sleep; nothing puts the chip there yet.
-- **Four greys on glass.** The reTerminal E1001 states four ("Four greys"); it has not been seen on a panel yet.
-  The Sticky's panel has a waveform of greys too (ESPHome's `seeed-reterminal-sticky-gray4`); it stays black and
-  white, with its partial refresh.
+- **Four greys on glass.** The reTerminal E1001 and the Sticky state four ("Four greys"); neither has been seen on a
+  panel in greys yet.
+- **Greys at rest, a part while in use.** A glass with a finger on it would answer faster with a partial refresh in
+  black and white and print its greys again as it comes to rest. ESPHome's model for the Sticky has that partial
+  form; the paper glass would have to print each kind in its own inks.
 - **Letters with soft edges.** With every print a whole one in four greys, letters of two bits a pixel would keep
   a grey edge; the fonts of paper are one bit.
 - **Coloured inks.** The ink step prints greys. The printer has the rules of a panel without a partial refresh

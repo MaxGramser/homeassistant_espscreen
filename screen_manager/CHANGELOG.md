@@ -28,6 +28,8 @@
 
 - **The memory pill no longer calls a screen that runs well too full.** The share in a screen's head says how full its memory for tiles is: what is free inside the chip while the screen rests, plus what its tiles take, less a reserve for its busy moments. That reserve was 40 KB, which is more than some boards ever have free, the 4-inch Guition first: an everyday layout read as too full there, at 200 % and more, on a screen that ran fine for weeks. The reserve is now 10 KB. It was measured on four boards what a screen's busy moments take: the deep dip is the start itself, before a tile stands, so it has nothing to do with how many tiles there are, and with its tiles in place a new layout takes a 4-inch Guition at most 10 KB under its rest. A 4-inch Guition with 24 tiles on nine pages that read 104 to 270 % now reads 32 to 36 %. The screen measures it, so the pill follows after the screen's update.
 
+- **The reTerminal Sticky in four greys.** The Sticky's panel prints black, two greys and white as well, through ESPHome's own driver for it. Its greys come with a whole refresh only, so a tap is answered by one whole print instead of a quick partial one, and what Home Assistant changes prints once a minute, with the clock. Not seen on a panel yet.
+
 - **The reTerminal E1001 in four greys, on the minute.** Its panel prints black, two greys and white instead of
   dots between black and white: the lines and areas of a graph, a tile that waits and a photo are greys. The
   panel's greys come with a whole refresh only, so the glass now changes once a minute, as the clock turns, and

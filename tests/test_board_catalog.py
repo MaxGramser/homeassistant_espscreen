@@ -37,11 +37,11 @@ class Catalog(unittest.TestCase):
         # preview screen takes them from New screen's board choice, a screen from its shape. A board whose glass is lit
         # says 0, so the Preview stays in colour.
         for board in ('reterminale1001', 'reterminalsticky'):
-            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 2, board)
-            self.assertEqual(core.shape_of({'board': board}).get('inks'), 2, board)
+            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 4, board)
+            self.assertEqual(core.shape_of({'board': board}).get('inks'), 4, board)
             # A screen that reports its own canvas keeps its board's inks.
             reported = core.board_shape(core.SHAPES[board])
-            self.assertEqual(core.shape_of({'board': board, 'shape': {k: reported[k] for k in ('width', 'height', 'columns', 'rows')}}).get('inks'), 2, board)
+            self.assertEqual(core.shape_of({'board': board, 'shape': {k: reported[k] for k in ('width', 'height', 'columns', 'rows')}}).get('inks'), 4, board)
         for board in ('cyd', 'guition', 'jc8012p4a1'):
             self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 0, board)
             self.assertFalse(core.shape_of({'board': board}).get('inks'), board)
