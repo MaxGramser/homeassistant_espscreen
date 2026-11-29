@@ -101,7 +101,9 @@ and `GET api/firmware/logs/{key}` sends one as a file. In the editor:
   `web/src/model/plugins.ts`), naming no screen or home; the person attaches the log they downloaded.
 - A plugin's details and the screen's build note (`BuildLog.vue`) offer the same download.
 - The screen's Plugins tab lists its last builds with their logs (`BuildHistory.vue`).
-- Firmware & USB lists every kept log, to download.
+- Firmware & USB shows the log of the build it follows first, as tall as the window allows (at least 320 px, up to
+  two thirds of the window) and following its last line unless the reader scrolled up, and folds every kept log away
+  under it, closed until it is opened, to download (GitHub #473).
 
 ## Building ahead
 
