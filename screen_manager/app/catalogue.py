@@ -26,6 +26,9 @@ DEAREST = max(MEMORY.values(), key=lambda entry: entry['bytes'])
 # The screen's own cards that keep more than their type (the energy card), by entity.
 CARD_MEMORY = {entity: price for data in TYPES.values() for entity, price in data.get('cards', {}).items()}
 CHOICE_MEMORY = TILE['memory']
+# The attributes of its Home Assistant entity every tile sends the screen (catalogue/_tile.yaml `attributes`); a type adds
+# its own (`attributes`), and attributes() joins them.
+TILE_ATTRIBUTES = tuple(TILE['attributes'])
 # The commands a remote of each integration takes, read from Home Assistant's source and the libraries it pins
 # (tools/read_remote_commands.py, GitHub #117): {integration: {'from': [...], 'commands': [...]}}.
 REMOTE_COMMANDS = json.loads((Path(__file__).with_name('remote_commands.json')).read_text())['platforms']
@@ -80,6 +83,17 @@ def control_keys(domain):
 
 def display_keys(domain):
     return [item['key'] for item in (TYPES.get(domain) or {}).get('displays', [])]
+
+
+def attributes(domain, features=()):
+    """The attributes of its Home Assistant entity a tile of this type sends the screen (core.state_message), in the
+    catalogue's order: every tile's, then the type's own; a group of the type's that names a screen feature only where
+    `features`, what the screen's hello said, has it (a weather's week, weather_week). Every other attribute stays here."""
+    out = list(TILE_ATTRIBUTES)
+    for group in (TYPES.get(domain) or {}).get('attributes', []):
+        if 'screen' not in group or group['screen']['feature'] in (features or ()):
+            out += group['names']
+    return tuple(out)
 
 
 # ---- Home Assistant's side: does an entity meet what an option needs ----
@@ -281,12 +295,23 @@ def drawable(domain, key, attributes, features):
     return key
 
 
+def drawn_display(domain, key, features):
+    """The display a screen draws in place of `key`: its `else` where the screen's hello lacks the feature it needs (a
+    weather tile's next hours: the days to a screen without weather_hours), else `key` itself."""
+    screen = (option(domain, 'displays', key) or {}).get('screen') or {}
+    if screen.get('feature') and 'else' in screen and not screen_holds(screen, features=features):
+        return drawn_display(domain, screen['else'], features)
+    return key
+
+
 def drawn_controls(message, features, spans=lambda size: None):
-    """The state message a screen gets, its controls cut to what it draws right (app 0.4.32): the entity's features and
+    """The state message a screen gets, its display (drawn_display) and its controls cut to what it draws right (app 0.4.32): the entity's features and
     the screen's hello (`features`, the list it said; None where not known, as for the editor's preview, which runs
     the newest firmware). A control the screen lays out by its room goes whole only to a screen that says so."""
     domain = message.get('entity', '').split('.', 1)[0]
     options = message.get('o')
+    if isinstance(options, dict) and options.get('display') and domain in TYPES:
+        options['display'] = drawn_display(domain, options['display'], features)
     if not isinstance(options, dict) or not options.get('controls') or domain not in TYPES:
         return message
     key = options['controls']

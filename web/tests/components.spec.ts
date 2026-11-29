@@ -1,6 +1,6 @@
 import { loadLayout, loadTiles, loadPages, loadTitles, appendTiles, screenFixture, current } from "./helpers/fixtures";
 // The components that draw the state: a tile with live values, the library's filters, the ⌘K search.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -486,7 +486,7 @@ describe("Library: the drawer along the bottom, with every domain in one column 
 
   it("selects nothing on the page while its edge is dragged", async () => {
     const library = mount(Library, { attachTo: document.body });
-    const grip = library.find(".lib-grip").element as HTMLElement;
+    const grip = library.find(".lib-resize").element as HTMLElement;
     grip.setPointerCapture = () => {};
     const down = Object.assign(new Event("pointerdown", { bubbles: true, cancelable: true }), { clientY: 400, pointerId: 1 });
     grip.dispatchEvent(down);
@@ -507,13 +507,20 @@ describe("Library: the drawer along the bottom, with every domain in one column 
     vi.stubGlobal("innerHeight", 1000);
     library = mount(Library, { attachTo: document.body });
     expect(height()).toContain("height: 300px");
-    await library.find(".lib-grip").trigger("keydown", { key: "ArrowUp" });
+    await library.find(".lib-resize").trigger("keydown", { key: "ArrowUp" });
     expect(height()).toContain("height: 340px");
     library.unmount();
     // The height chosen is kept, also in a smaller window.
     vi.stubGlobal("innerHeight", 720);
     library = mount(Library, { attachTo: document.body });
     expect(height()).toContain("height: 340px");
+    // A double click on the edge gives the height it starts with in this window, as the sidebar's and the inspector's
+    // edges give their own, and that is the height kept from then on.
+    await library.find(".lib-resize").trigger("dblclick");
+    expect(height()).toContain("height: 216px");
+    library.unmount();
+    library = mount(Library, { attachTo: document.body });
+    expect(height()).toContain("height: 216px");
     library.unmount();
     vi.stubGlobal("innerHeight", 1000);
     // A browser that blocks storage (a private window, an iframe without it) throws on every read and write: the drawer
@@ -522,9 +529,9 @@ describe("Library: the drawer along the bottom, with every domain in one column 
     vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked, clear: blocked });
     library = mount(Library, { attachTo: document.body });
     expect(height()).toContain("height: 300px");
-    await library.find(".lib-grip").trigger("keydown", { key: "ArrowUp" });
+    await library.find(".lib-resize").trigger("keydown", { key: "ArrowUp" });
     expect(height()).toContain("height: 340px");
-    const grip = library.find(".lib-grip").element as HTMLElement;
+    const grip = library.find(".lib-resize").element as HTMLElement;
     grip.setPointerCapture = () => {};
     grip.dispatchEvent(Object.assign(new Event("pointerdown", { bubbles: true, cancelable: true }), { clientY: 400, pointerId: 1 }));
     grip.dispatchEvent(new Event("pointerup", { bubbles: true }));
@@ -892,6 +899,22 @@ describe("Sidebar", () => {
     expect(useScreenStore().selected).toBeNull();
     expect(doc.layout).toBeNull();
   });
+  it("has the overview as a row that says when it is open, search beside the logo and a screen's picture in its row (app 0.4.110)", async () => {
+    const sidebar = mount(Sidebar);
+    expect(sidebar.find("#screens .screen-item .screen-pic .screen-mini").exists()).toBe(true);
+    await sidebar.find("#screens .nav-item").trigger("click");
+    await flushPromises();
+    expect(sidebar.find("#open-home").attributes("aria-current")).toBe("false");
+    await sidebar.find("#open-home").trigger("click");
+    await flushPromises();
+    expect(useScreenStore().selected).toBeNull();
+    expect(sidebar.find("#open-home").attributes("aria-current")).toBe("true");
+    expect(sidebar.find("#open-home .txt").text()).toBe(t("editor.nav.overview"));
+    ui.palette = false;
+    await sidebar.find("#open-palette").trigger("click");
+    expect(ui.palette).toBe(true);
+    ui.palette = false;
+  });
   it("removes a screen that never got its firmware, after asking (GitHub #114)", async () => {
     useInventoryStore().inventory.pending = [{ file: "hall.yaml", friendly: "Hall", node: "hall" } as any];
     const calls: [string, RequestInit][] = [];
@@ -974,6 +997,32 @@ describe("HomeView: every screen with its home page (app 0.4.0)", () => {
     expect(useScreenStore().selected).toBe("hall");
     // The next test starts on the fixture's own grid again.
     doc.documentGrid = null;
+  });
+  // One rule for every owner of a FirmwarePreview: a refresh the app refused or did not answer is not the end (the
+  // preview says so and asks again by itself), only a final failure takes the live picture away. The dialog holds it in
+  // page-editor.spec.ts, the editor's faces in plugin-faces.spec.ts, the overview here.
+  it("keeps a screen's live picture on a refresh that failed, and gives its mockup back only when the firmware stops", async () => {
+    useInventoryStore().inventory.screens = [screenFixture({ ...useInventoryStore().inventory.screens[0],
+      shape: { width: 480, height: 480, columns: 2, rows: 3, dpi: 124 } } as any)];
+    useScreenStore().selected = null;
+    loadLayout(null);
+    const home = mount(HomeView, { global: { stubs: { FirmwarePreview: { name: "FirmwarePreview", template: "<i class=\"firmware-stub\" />", emits: ["ready", "failed"] } } } });
+    const live = home.findComponent({ name: "FirmwarePreview" });
+    expect(live.exists()).toBe(true);
+    live.vm.$emit("ready"); await nextTick();
+    expect(home.find(".home-glass").exists()).toBe(false);
+    live.vm.$emit("failed", "502 Bad Gateway", false); await nextTick();
+    expect(home.find(".firmware-stub").exists()).toBe(true);
+    expect(home.find(".home-glass").exists()).toBe(false);
+    live.vm.$emit("failed", "no WebAssembly", true); await nextTick();
+    expect(home.find(".firmware-stub").exists()).toBe(false);
+    expect(home.find(".home-glass").exists()).toBe(true);
+    doc.documentGrid = null;
+  });
+  it("knows every owner of a firmware preview, each held to that rule by a test", () => {
+    const owners = readdirSync("src/components").filter((name) => name.endsWith(".vue") && name !== "FirmwarePreview.vue"
+      && readFileSync(`src/components/${name}`, "utf8").includes("<FirmwarePreview")).sort();
+    expect(owners).toEqual(["GlassFaces.vue", "HomeView.vue", "NavigationPreview.vue"]);
   });
 });
 
@@ -1427,19 +1476,21 @@ describe("a favourite from a pasted link (app 0.4.84)", () => {
   });
 });
 
-describe("the library's Tiles view (docs/PAGES.md, \"The library\")", () => {
+describe("the library's shelf (docs/PAGES.md, \"The library\")", () => {
   beforeEach(() => { useUiStore().libraryOpen = true; });
 
-  it("is the default: every entity as the real tiles it can be, and the list one click away and remembered", async () => {
+  it("is the default: every entity as one real tile at the size that suits it, and the list one click away and remembered", async () => {
     const library = mount(Library, { attachTo: document.body });
-    expect(useUiStore().libraryView).toBe("tiles");
+    expect(useUiStore().libraryView).toBe("best");
     const shelf = library.find(".shelf");
     expect(shelf.exists()).toBe(true);
     expect(library.find(".ent:not(.ent-section)").exists()).toBe(false);
-    // The mockup's own cards, a size each, said under it.
-    expect(shelf.findAll(".sample .tile").length).toBeGreaterThan(0);
-    expect(shelf.find(".sample-foot").text()).toContain("1 × 1");
-    await library.findAll(".lib-view button")[1].trigger("click");
+    // The mockup's own card, one an entity, without words under it.
+    expect(shelf.findAll(".sample .tile").length).toBe(1);
+    expect(shelf.find(".sample-foot").exists()).toBe(false);
+    // Its name stands under it, on a line of its own.
+    expect(shelf.find(".shelf-name").text().length).toBeGreaterThan(0);
+    await library.findAll(".lib-view button").at(-1)!.trigger("click");
     expect(useUiStore().libraryView).toBe("list");
     expect(localStorage.getItem("esp-screens.library-view")).toBe("list");
     expect(library.find(".shelf").exists()).toBe(false);
@@ -1447,14 +1498,53 @@ describe("the library's Tiles view (docs/PAGES.md, \"The library\")", () => {
     library.unmount();
   });
 
-  it("adds the tile it showed, at its size, on a click", async () => {
+  it("offers the shelf at its best, at each of the screen's sizes, and the list", () => {
     const library = mount(Library, { attachTo: document.body });
-    const shelf = library.findAll(".shelf").find((item) => item.attributes("id") === "lib-light.b")!;
-    const samples = shelf.findAll(".sample");
-    await samples.at(-1)!.trigger("click");
+    // A key with an icon has its glyph before its word.
+    expect(library.findAll(".lib-view button").map((key) => key.text().replace(/^[^A-Za-z0-9]+/, ""))).toEqual(["Best fit", "1 × 1", "2 × 1", "2 × 2", "List"]);
+    library.unmount();
+  });
+
+  it("adds the tile it showed, at its size, on a click: a light as a row of two, and as one cell once that size is chosen", async () => {
+    const library = mount(Library, { attachTo: document.body });
+    const cell = () => library.findAll(".shelf").find((item) => item.attributes("id") === "lib-light.b")!;
+    await cell().find(".sample").trigger("click");
     await flushPromises();
-    const added = useDocumentStore().layout!.tiles.find((tile) => tile.entity === "light.b");
+    const tiles = () => useDocumentStore().layout!.tiles.filter((tile) => tile.entity === "light.b");
+    expect(tiles().at(-1)?.options?.size).toBe("wide");
+    useDocumentStore().undo();
+    await library.findAll(".lib-view button")[1].trigger("click");
+    expect(useUiStore().libraryView).toBe("small");
+    await cell().find(".sample").trigger("click");
+    await flushPromises();
+    expect(tiles().at(-1)?.options?.size).toBeUndefined();
+    library.unmount();
+  });
+
+  it("opens a card with all of an entity's sizes over the tile the pointer rests on, and adds the one that is clicked", async () => {
+    const library = mount(Library, { attachTo: document.body });
+    const cell = library.findAll(".shelf").find((item) => item.attributes("id") === "lib-light.b")!;
+    await cell.trigger("pointerenter", { pointerType: "mouse" });
+    expect(document.body.querySelector(".lib-sizes")).toBeNull();
+    await new Promise((done) => setTimeout(done, 420));
+    const card = document.body.querySelector<HTMLElement>(".lib-sizes")!;
+    expect(card).not.toBeNull();
+    const samples = [...card.querySelectorAll<HTMLElement>(".sample")];
+    expect(samples.length).toBeGreaterThan(1);
+    expect(card.querySelector(".sample-foot")?.textContent).toContain("1 × 1");
+    samples.at(-1)!.click();
+    await flushPromises();
+    const added = useDocumentStore().layout!.tiles.filter((tile) => tile.entity === "light.b").at(-1);
     expect(added?.options?.size).toBe(samples.length > 2 ? "square" : "wide");
+    expect(document.body.querySelector(".lib-sizes")).toBeNull();
+    library.unmount();
+  });
+
+  it("opens no card for a finger: a touch places the tile", async () => {
+    const library = mount(Library, { attachTo: document.body });
+    await library.find(".shelf").trigger("pointerenter", { pointerType: "touch" });
+    await new Promise((done) => setTimeout(done, 420));
+    expect(document.body.querySelector(".lib-sizes")).toBeNull();
     library.unmount();
   });
 });
@@ -1467,7 +1557,7 @@ describe("a device's extras in the library", () => {
       { id: "sensor.a_signal", name: "Signal", area: "Kitchen", state: "-60", category: "diagnostic" },
     );
   });
-  for (const view of ["tiles", "list"] as const)
+  for (const view of ["best", "list"] as const)
     it(`stand folded under the rest of their room in the ${view} view, and open on a click`, async () => {
       useUiStore().libraryView = view;
       const library = mount(Library, { attachTo: document.body });

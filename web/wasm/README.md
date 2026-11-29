@@ -1,6 +1,8 @@
 # Firmware preview
 
-The browser runs the repository's `runtime_tiles.h` in WebAssembly with LVGL 9.5.0.
+The browser runs the repository's `runtime_tiles.h` in WebAssembly with LVGL 9.6.0, the LVGL the screens
+are built with: the one the ESPHome of `screen_manager/Dockerfile` pins. `LVGL_VERSION` in `toolchain.py`
+names it for the preview (`build.py` refuses another, and `tests/test_plugin_module.py` fails on it).
 Vue copies its RGBA framebuffer to one canvas and forwards pointer events. It does
 not draw cards, icons, forecast columns, page dots or detail screens.
 
@@ -9,7 +11,8 @@ and cell prototype through ESPHome's code generator. It also builds the actual
 ESPHome `font.cpp` font renderer; there is no converted weather-only icon font.
 The only platform replacements are display flush, pointer input, time, preferences
 and the ESPHome API transport. The preview endpoint uses the manager's regular
-`page_delivery.prepare`, `header_message` and `tile_message` functions. The browser
+`Manager.tile_message` and `Manager.header_message` (`screen_manager/app/server.py`) and
+`page_delivery.prepare`, as a screen's delivery does. The browser
 negotiates a protocol 2 session with the real firmware decoder and forwards the
 same page transaction and value updates as a physical device.
 
@@ -27,7 +30,8 @@ player. Track changes and discarded downloads follow the firmware's image lifeti
 
 Resolution and grid are runtime inputs (160–2560 pixels per axis, 1–8 columns and
 rows, at most 64 cells). The preview holds as many pages, tiles and top bar items as the
-largest board in `boards.json` (`core.PREVIEW_CEILINGS`, the `SCREEN_MAX_*` flags in `build.py`). Font/style densities come from the shared board catalog,
+largest board in `boards.json` (`core.PREVIEW_CEILINGS`, the `SCREEN_MAX_*` defines that `defines()` in `toolchain.py`
+makes). Font/style densities come from the shared board catalog,
 plus a 254 dpi profile for the 720 × 720 Waveshare ESP32-P4-WIFI6-Touch-LCD-4B design
 target. That target is preview-only, not new physical board support. Regenerating
 the preview includes newly added catalog densities without new card rendering code.
@@ -69,10 +73,17 @@ npm run build
 `test.sh` is the one list of the preview's tests: a new `test_*.mjs` gets its line there, and
 then runs in `tools/check.sh` and in CI's job alike.
 
-The builder downloads pinned LVGL 9.5.0 and ArduinoJson 7.4.3 into `PREVIEW_CACHE`
+A new ESPHome in `screen_manager/Dockerfile` is a new preview, built in the same change: the generator
+cuts the UI out of the code that ESPHome generates and fails on a form it does not know, and when that
+ESPHome pins another LVGL, `LVGL_VERSION` in `toolchain.py` follows it and `lv_conf.h` is read against
+that LVGL's options (it warns about the ones it renamed).
+
+The builder downloads the LVGL and ArduinoJson that `toolchain.py` pins into `PREVIEW_CACHE`
 (default: `../.cache`). `ARDUINO_JSON` can point to an existing ArduinoJson checkout.
-No physical board build or private device YAML is needed. Emscripten object caching
-includes the compiler version and LVGL configuration. The add-on ships the compiled
+No physical board build or private device YAML is needed. LVGL's objects are kept in
+`PREVIEW_CACHE` between builds, under a key of LVGL's version, its configuration (`lv_conf.h`),
+the Emscripten version and the preview's defines (`toolchain.defines()`), so a new LVGL or a
+changed define compiles them anew. The add-on ships the compiled
 assets, so its users do not need a compiler or a host-side rendering container.
 Third-party notices ship in `web/public/firmware-preview-licenses.txt`; update
 them alongside dependency versions when rebuilding for a newer firmware release.

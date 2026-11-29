@@ -34,6 +34,26 @@ ALLOWED_IN_FIRMWARE = {
     'tile_icon.h': ('if (cp < 0x10000 || cp > 0x10FFFF) return {};',),
     'runtime_tiles.h': ('accent=lv_color_to_u32(lv_color_hsv_to_rgb(t.hue%360,t.saturation<40?40:t.saturation,100))&0xFFFFFF;',),
     'picture_question.h': ('snprintf(out, sizeof(out), "%06X", (unsigned) (colour & 0xFFFFFF));',),
+    # Masks that keep the colour of a number, the alpha off: an energy flow's dots take their line's paint, and the
+    # colours of a media card's palette and of a detail's keys come as numbers from the app.
+    'energy_view.cpp': ('for (size_t i = 0; i < view.dots.size(); ++i) view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;',
+                        'view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;'),
+    'page_receiver.cpp': ('for (JsonVariant c : options["colors"].as<JsonArray>()) { if (i == 3) break; m->colors[i++] = (c | 0u) & 0xFFFFFF; }',
+                          'd->colors.push_back(k[0].is<uint32_t>() ? (k[0].as<uint32_t>() & 0xFFFFFF) : 0);'),
+}
+# LVGL's own white and black are colours written outside theme.h as much as a number is. What may still use them, and
+# how often: a shade laid over what is under it (black at a part strength, the same share on any ground), the light
+# the glass makes, and the still pass, which is the layer. A new use is a role of theme.h, or a line here with its
+# reason.
+WHITE_OR_BLACK = re.compile(r'\blv_color_(?:white|black)\s*\(')
+LVGL_WHITE_AND_BLACK = {
+    'keyboard_lvgl.h': (1, 'the key under a finger: black at a tenth (a third in dark) over the key, darker by the same share on any key'),
+    'group_page.h': (1, 'the faint edge of a colour slider\'s knob: black at a fifth, which lifts its white ring off a pale end of the track'),
+    'light_controls.h': (1, 'the same faint edge of the knob, on the light card\'s colour sliders'),
+    'module_light_presets.h': (1, 'a preset under a finger: its own colour an eighth of the way to black, as a tile is'),
+    'live_spots_lvgl.h': (2, 'the chip on a live picture left out: black at 60 % over the picture with a white glyph, as on the camera\'s own dark page'),
+    'runtime_tiles.h': (2, 'the swipe\'s glow: the light the glass makes, white in both looks, and never drawn on a still glass'),
+    'still_glass_lvgl.h': (1, 'the still pass (docs/GLASS_KINDS.md): a dark see-through ground is solid black on a glass of ink'),
 }
 # The eight hues of the rainbow key the brightness overlay carried, until firmware 0.2.80 removed it. Kept as a
 # reminder of what a profile is no longer allowed to write; the colour card draws its wheel from theme.h.
@@ -46,13 +66,27 @@ def paint_names():
 
 
 class OnePlace(unittest.TestCase):
-    def test_no_header_writes_a_colour_of_its_own(self):
-        for path in sorted(COMPONENT.glob('*.h')):
-            if path.name == 'theme.h':
+    def test_no_source_writes_a_colour_of_its_own(self):
+        # The theme is theme.h, the table, and theme_lit.h, the lit stylesheet, which mixes a colour towards white
+        # and black as theme.h did before the parts moved there (docs/GLASS_KINDS.md). The ink stylesheet
+        # (theme_ink.h) and the parts (theme_parts.h) write no colour: ink names tones. Headers and sources alike: a
+        # module's .cpp draws as much as a header does.
+        sources = sorted([*COMPONENT.glob('*.h'), *COMPONENT.glob('*.cpp')])
+        self.assertGreater(sum(path.suffix == '.cpp' for path in sources), 30, 'the component\'s sources are read')
+        for path in sources:
+            if path.name in ('theme.h', 'theme_lit.h'):
                 continue
+            uses = 0
             for number, line in enumerate(path.read_text().splitlines(), 1):
                 if HEX.search(line):
                     self.assertIn(line.strip(), ALLOWED_IN_FIRMWARE.get(path.name, ()), f'{path.name}:{number}: a colour outside theme.h')
+                if WHITE_OR_BLACK.search(line.split('//', 1)[0]):
+                    uses += 1
+                    self.assertIn(path.name, LVGL_WHITE_AND_BLACK, f'{path.name}:{number}: LVGL\'s white or black is a colour outside '
+                                                                  'theme.h: ask for a role, or name the use in LVGL_WHITE_AND_BLACK with its reason')
+            if path.name in LVGL_WHITE_AND_BLACK:
+                self.assertEqual(uses, LVGL_WHITE_AND_BLACK[path.name][0], f'{path.name}: its uses of LVGL\'s white and black, as '
+                                                                           'LVGL_WHITE_AND_BLACK counts them')
 
     def test_no_profile_writes_a_colour_of_its_own(self):
         for path in PROFILES:

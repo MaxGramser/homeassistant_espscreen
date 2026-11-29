@@ -21,7 +21,9 @@ const mix = (a: number, b: number, weight: number) => [16, 8, 0].reduce((out, sh
 export function tileActive(entity: string, value: Value, runs = false) {
   const domain = entity.split(".")[0], state = value?.state;
   if (domain === "screen") return true;
-  if (!state || state === "unavailable") return false;
+  if (state === undefined || state === null || state === "unavailable") return false;
+  // An empty text is a value (docs/TEXT_ENTITY.md); any other empty state is one that has not come yet.
+  if (state === "") return domain === "text" || domain === "input_text";
   if (["scene", "button", "input_button", "image"].includes(domain)) return true;
   if (runs && domain === "automation") return Number(value?.a?.current) > 0;
   if (["unknown", "off"].includes(state)) return false;

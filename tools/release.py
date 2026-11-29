@@ -15,7 +15,7 @@ upgrade from main, and then moves main to it.
                                            (packages/core.yaml and core.FIRMWARE_VERSION, or the board files), and
                                            screen_manager/app/boards.json
     tools/release.py ci                    starts CI by hand on the pushed release commit: tools/check.sh and every
-                                           board on both ESPHome versions (about an hour), the heavy checks that run
+                                           board on both ESPHome versions (about four hours), the heavy checks that run
                                            once a release and never on a push to dev
     tools/release.py candidate             pushes the branch release-candidate: HEAD with the published packages
                                            pointed at that branch, so a test Home Assistant builds the release through
@@ -436,8 +436,8 @@ def prepare(args):
            'npm run build (docs/RELEASING.md, "Firmware preview").'] if firmware else []),
         'tools/check.sh (the firmware of every board is built by CI on the release commit, step 5).',
         f'Commit as "Release {version} (firmware {release["firmware"]}): <what it brings>" and push to {here}.',
-        'tools/release.py ci: every board on both ESPHome versions with the flash budget, in CI, about an hour; the '
-        'upgrade test can run meanwhile.',
+        'tools/release.py ci: every board on both ESPHome versions with the flash budget, in CI, about four hours; '
+        'start it first, the upgrade test can run meanwhile.',
         'tools/release.py candidate, then the upgrade test (docs/TESTING.md, "6. The upgrade").',
         'Write the GitHub release notes in English in a file, then tools/release.py publish --notes <file> --yes. '
         'It also takes the plugins repository\'s dev to its main, checks its index against this release and sees '

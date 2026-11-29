@@ -52,18 +52,30 @@ On a board with 8 MB of flash or more, a robot's tile two rows high (a 2x2, a 2x
 Start and Dock. Choose it in the editor's inspector under the tile's controls, or take the choice the grow tip offers
 when you drag the tile larger:
 
-- **Map**: the robot's map, with the room it is in while it cleans.
-- **Rooms to pick**: the rooms as icon tiles. Tap them in the order you want them cleaned, then Start, which counts
-  them; each room says its place in the order. Only for a robot that can clean by area.
-- **Routines**: the robot's routines as a list; a tap runs one.
-- **Map and rooms**: the map with the rooms beside it on a wide tile, or under it on a tall one.
+- **Map**: the robot's map. A robot that cleans by area gets the word
+  "By area" beside its keys, which opens the card on its rooms.
+- **Rooms to pick**: the rooms as icons. Tap them in the order you want them cleaned, then Start, which counts them;
+  each room says its place in the order. Only for a robot that can clean by area.
+- **Routines**: the robot's routines as a list of names; a tap runs one.
+- **Map and rooms**: the map with the rooms beside it on a wide tile, or under it on a tall one. The rooms are the
+  same icons there, and plain names where the icons do not all fit (beside the map on a 2x2).
 
-Each is offered only where the robot has it: a map on its device, routines on its device, cleaning by area. The tile is
-a small screen of its own: the robot's icon, name and state at the top (with how far it is and its battery as chips
-where there is room), the map, the rooms or the routines in a frame, and the keys in a dock at the bottom, with the
-cleaning mode as icons (vacuum, both, mop) where the robot has one. On a shorter tile the mode goes first, then the keys
-move up beside the name, and a last room tile says how many more there are and opens the card. A tap anywhere else on
-the tile opens the card, as on every tile.
+Each is offered only where the robot has it: a map on its device, routines on its device, cleaning by area.
+
+Every one of them is laid out the same way, as a player's tile is with its cover. One line at the bottom never changes:
+the robot's icon, its name with its battery, its state, and the keys at the right. Over it one ground runs to the
+card's edges and holds the map, the rooms or the routines, and nothing stands in a frame of its own. While the robot
+cleans, a thin line between the two says how far it is, and the state says it in numbers with the room it is in.
+Nothing is written over the map.
+
+The keys follow the robot: Start in its dock (there is no Dock key while it stands there), Pause and Dock while it
+cleans, Resume and Dock while it is paused, Stop while it returns, and Stop in the place of a key the robot does not
+have. A robot that is unavailable has no keys. The cleaning mode is on the card, which a tap anywhere else on the tile
+opens, as on every tile.
+
+A narrow tile gives way in a fixed order: the word "By area" goes first, then the robot's icon with the battery. The
+name, the state and the keys stay. Rooms or routines that do not fit end in a last place that says how many more there
+are and opens the card.
 
 The CYD and the other 4 MB boards keep the tile with its keys: ESP Screen Manager sends them the keys instead, and a
 screen with older firmware gets the keys too until it is updated.
@@ -91,3 +103,7 @@ screen with older firmware gets the keys too until it is updated.
   the tile asks for as the source `vacuum:<entity>` at the map's exact size. The editor's `model/vacuum-tile.ts` ports
   the plan and `TileVacuum.vue` draws it; `tests/test_editor_parity.py` (VacuumTile) compares both on every board's
   shape. `tools/render/run.py --only vacuumtile` renders every face, picks, cleaning, an error and dark.
+- The editor's Preview draws the larger tile and opens the card as a screen does: it is built with the module (its
+  `preview` in `modules.py`, both units), the add-on hands it the `vc` block without a hello
+  (`tile_message(..., vacuum_card_drawn=True)` in `firmware_preview`), and its map comes through
+  `api/firmware-preview/image` as any screen's, in ink for a board of e-paper. `web/wasm/test_vacuum_tile.mjs` holds it.

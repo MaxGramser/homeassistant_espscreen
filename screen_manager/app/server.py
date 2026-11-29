@@ -82,17 +82,17 @@ import plugins
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
 from core import alarm_extras, lock_extras, ALERT_EVENT, board_of, BROADCAST_DISMISS, BROADCAST_EVENTS, BROADCAST_SHOW, BUILTIN, CAMERA_DOMAINS, entity_id, SETTINGS_BESIDE_BLOCK, TILE_EVENTS, TILE_RESULT_EVENT, layout_snapshot, match_screen, HEADER_MIN_FIRMWARE, NAME_TILE_SETTINGS, TRANSPORT_MIN_FIRMWARE, alert_action, alert_camera, alert_choice, alert_data, choice_service, ALERT_CHOICE_ACTION, ALERT_CHOICE_MIN_FIRMWARE, parse_firmware, alert_reference, alert_screen_choice, alert_screen_names, alert_service, alert_targets, backgrounds, builtin_name, controls_catalogue, device_prefixes, discover, discover_screens, encode, entity_slug, extras, media_cover, media_extras, forecast_kinds, header_items, inbox_prefix, message_action, min_firmware, name_clash, packets, revision, screen_items, state_message, validate_header, validate_layout, validate_settings
-from core import SECTIONS_FEATURE, ENERGY_TILE, MAP_TILE_MIN_FIRMWARE, WEATHER_WEEK, calibrate_entity, can_standby, dimmable, SETTING_ENTITIES, SETTING_RULES, STANDBY_KEYS, setting_action, setting_entities, setting_from_state, state_word
+from core import SECTIONS_FEATURE, ENERGY_TILE, MAP_TILE_MIN_FIRMWARE, WEATHER_WEEK, calibrate_entity, can_standby, dimmable, is_paper, PAPER_KEYS, SETTING_ENTITIES, SETTING_RULES, STANDBY_KEYS, setting_action, setting_entities, setting_from_state, state_word
 from core import BAR_CARDS_FEATURE, BOARD_KEYS, has_battery, has_module, is_key, drawn_controls, FAVORITE_KINDS, SCREENSAVER_MIN_FIRMWARE, short, plugin_tile
 from core import (FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, Grid, page_target, PAGE_TILE_REPEAT_MIN_FIRMWARE, ENTITY_REPEAT_MIN_FIRMWARE, ROTATION_MIN_FIRMWARE, SHAPES, firmware_features, grid_of, orientation_at,
-                  packed_slots, run_tile_event, screen_firmware, shape_of, turns_of, update_in_tessera, version_text)
+                  packed_slots, event_page_ids, run_tile_event, screen_firmware, shape_of, turns_of, update_in_tessera, version_text)
 import header_bar
 import history_card
 import i18n
 from i18n import REQUEST_LANGUAGE, TRANSLATIONS, Region, english, screen_t, shown, t
 from zoneinfo import ZoneInfo
 from layout_store import LayoutStore, Conflict
-from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, compile_tiles, grid_of_record, screen_grid_of_record,
+from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, compile_tiles, grid_of_record, page_list, screen_grid_of_record,
                          legacy_projection, legacy_edit, validate_document, bar_items, replace_tiles, CompiledLayouts, fingerprint,
                          flattened)
 from layout_migrations import migrate_legacy
@@ -2160,12 +2160,15 @@ class Manager:
         # A screen that cannot go dark (app 0.2.106) has no standby and no night: those settings are not there, on
         # the screen, in Home Assistant or here, and the editor drops a group that has no rows left.
         dark = can_standby(screen)
+        # A glass of ink (docs/PAPER.md) has no light: no brightness and no night, here as on the screen.
+        inked = is_paper(screen)
         # Whether this screen's panel is one you calibrate (app 0.2.117): it has the button the screen's own settings
         # page has the row for, and pressing it starts the same wizard. Home Assistant says so, so a board that gets
         # the wizard later needs nothing here.
         calibrate = bool(self.calibrate_button(screen))
         keys = [key for key in SETTING_RULES if key != 'show_clock' and (key != 'rotation' or turns)
-                and (dims or key != 'brightness') and (dark or key not in STANDBY_KEYS)]
+                and (dims or key != 'brightness') and (dark or key not in STANDBY_KEYS)
+                and (not inked or key not in PAPER_KEYS)]
         entities = self.setting_entities(screen)
         if entities is None:
             try:
@@ -3404,10 +3407,12 @@ class Manager:
             block = text_tile.block('')
         return state_message(index, tile, self.ha.states, {'md': block} if block else None)
 
-    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None):
+    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None, vacuum_card_drawn=False):
         """The state message of one tile: state, options, extras, and the history the background task holds. `lamps`:
         the screen takes a light group's lamps (its hello said `group_lamps`, firmware 0.3.9+). `features`: the other
-        flags its hello said (page_delivery), None where the screen's hello is not known. `inbox`: the screen it goes to."""
+        flags its hello said (page_delivery), None where the screen's hello is not known. `inbox`: the screen it goes to.
+        `vacuum_card_drawn`: the editor's firmware preview, which is built with the vacuum card's module
+        (components/smart_display/modules.py) and so draws a vacuum's larger tile and card without saying a hello."""
         # A plugin's tile (docs/PLUGINS.md): no entity behind it; its options and the data of its fetch, from the plugin of
         # that id this screen runs.
         if plugin_tile(tile['entity']):
@@ -3463,7 +3468,7 @@ class Manager:
             ha_catalogue.chip_words(extra,tile['entity'],self.ha.states,device,getattr(self.ha,'state_words',None))
             # The card of the module (vacuum_card.py): its map, its rooms, its routines and why it stopped, to a screen
             # that draws them (its hello says vacuum_card).
-            if features is not None and vacuum_card.FEATURE in features:
+            if vacuum_card_drawn or (features is not None and vacuum_card.FEATURE in features):
                 card=self.vacuum_block(tile['entity'],device)
                 if card:
                     extra={**(extra or {}),'vc':card}
@@ -4464,7 +4469,9 @@ class Manager:
             # meanwhile makes a new revision, and a layout laid over the one before it would undo that save without a
             # word: start again from what is there now. Two saves in a row within one wait is as rare as it gets.
             before = self.store.get(inbox)   # a copy of the record as stored: a save meanwhile shows as another one
-            layout, tile = run_tile_event(self.layouts.get(inbox) or {'title': screen['name'], 'tiles': []}, TILE_EVENTS[event_type], data,
+            # A page named by its id (the sensor's page_list) becomes its number of this moment, for the rules below.
+            named = event_page_ids(data, [page_id for page_id, _ in page_list(before)])
+            layout, tile = run_tile_event(self.layouts.get(inbox) or {'title': screen['name'], 'tiles': []}, TILE_EVENTS[event_type], named,
                                           firmware >= PAGE_TILE_REPEAT_MIN_FIRMWARE, self.layout_grid(inbox, screen).for_firmware(firmware),
                                           firmware >= ENTITY_REPEAT_MIN_FIRMWARE)
             await self.check_supported(inbox, layout)
@@ -4510,7 +4517,8 @@ class Manager:
             layout, node = self.layouts.get(inbox), screen.get('node')
             if not layout or not node:
                 continue
-            snapshot = layout_snapshot(screen, layout, self.layout_grid(inbox, screen).for_firmware(self.firmware_version(inbox, screen)))
+            snapshot = layout_snapshot(screen, layout, self.layout_grid(inbox, screen).for_firmware(self.firmware_version(inbox, screen)),
+                                       page_list(self.store.get(inbox)))
             if self.published.get(inbox) == snapshot:
                 continue
             try:
@@ -5913,7 +5921,8 @@ def create_app(manager, development=False):
         # A template tile of the preview is rendered now, not at the sync loop's next pass.
         if any(tile.get('entity') == text_tile.TEXT_TILE for tile in tiles):
             await manager.sync_templates()
-        values = [await manager.tile_message(index, tile, lamps=True) for index, tile in enumerate(tiles)]
+        # The preview is built with the vacuum card's module (modules.py `preview`): a vacuum's tile gets its card's block.
+        values = [await manager.tile_message(index, tile, lamps=True, vacuum_card_drawn=True) for index, tile in enumerate(tiles)]
         # `examples`: the slots whose tile is shown with its plugin's own example, where it has one, instead of what it
         # reads now. A tile that is on no page yet (the library's tiles of a plugin at each size) would only say that
         # it waits to be set up (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards").

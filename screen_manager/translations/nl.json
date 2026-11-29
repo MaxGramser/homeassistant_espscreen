@@ -158,10 +158,12 @@
       "screen": "Scherm",
       "this_screen": "Dit scherm",
       "extras": "Extra's",
+      "display": "Weergave",
       "microphone": "Microfoon",
       "media_player": "Volume",
       "volume": "Volume",
       "wake_when_moved": "Wakker bij bewegen",
+      "tap_sound": "Tikgeluid",
       "backlight_pwm": "Achtergrondlicht-PWM",
       "dimmest_level": "Laagste stand",
       "dark_mode": "Donkere modus",
@@ -238,7 +240,18 @@
       "color_temperature": "Kleurtemperatuur",
       "brightness": "Helderheid",
       "waiting": "Wachten...",
-      "presets": "Presets"
+      "presets": "Presets",
+      "shade_warm": "Warm",
+      "shade_neutral": "Neutraal",
+      "shade_cool": "Koel",
+      "color_red": "Rood",
+      "color_orange": "Oranje",
+      "color_yellow": "Geel",
+      "color_green": "Groen",
+      "color_cyan": "Cyaan",
+      "color_blue": "Blauw",
+      "color_purple": "Paars",
+      "color_pink": "Roze"
     },
     "effects": {
       "effect": "Effect",
@@ -797,6 +810,7 @@
         "no_room": "Er is geen plek meer op dit scherm.",
         "screen_full": "Dit scherm heeft al 1 tegel; verwijder er eerst een. | Dit scherm heeft al {n} tegels; verwijder er eerst een.",
         "page_range": "Kies een pagina tussen 1 en {last}.",
+        "page_gone": "Geen pagina met de id {id} op dit scherm.",
         "spot_range": "Kies een plek tussen 0 en {last}.",
         "row_needs_page": "Noem de pagina voor die rij of kolom.",
         "row_range": "Kies een rij tussen 1 en {last}.",
@@ -820,6 +834,7 @@
         "no_small_slider": "{name} heeft in Home Assistant niets wat een kleine slider kan aanpassen.",
         "no_graph": "{name} heeft geen getallen om een grafiek van te tekenen.",
         "no_forecast": "{name} heeft geen dagverwachting in Home Assistant.",
+        "no_hourly": "{name} heeft geen uurverwachting in Home Assistant.",
         "no_meter": "{name} heeft geen getallen om op een meter te tonen.",
         "no_control": "Home Assistant biedt die directe bediening niet voor {name}."
       },
@@ -1271,6 +1286,10 @@
         "wake_when_moved": {
           "label": "Wakker bij bewegen",
           "hint": "Het scherm wordt wakker uit stand-by als iemand het oppakt, verplaatst of erop tikt. Het voelt het scherm zelf, niet iemand die langsloopt."
+        },
+        "tap_sound": {
+          "label": "Tikgeluid",
+          "hint": "Een korte tik zodra het scherm een aanraking of toets hoort, nog voor het e-paper het antwoord heeft gedrukt."
         },
         "backlight_pwm": {
           "label": "Achtergrondlicht-PWM",
@@ -1727,7 +1746,8 @@
       "settings": "Instellingen",
       "new_screen_detail": "Aansluiten en installeren",
       "plugins": "Plugins",
-      "manual": "Handleiding"
+      "manual": "Handleiding",
+      "overview": "Overzicht"
     },
     "api": {
       "failed": "Dat lukte niet. Vernieuw de pagina en probeer het opnieuw."
@@ -1740,6 +1760,10 @@
       "layout_json": {
         "copied": "JSON van de indeling gekopieerd.",
         "selected": "JSON van de indeling is geselecteerd. Kopieer met Ctrl+C of Command+C."
+      },
+      "page_id": {
+        "copied": "Pagina-id gekopieerd.",
+        "selected": "Pagina-id is geselecteerd. Kopieer met Ctrl+C of Command+C."
       },
       "action_name": {
         "copied": "Actienaam gekopieerd.",
@@ -1893,6 +1917,9 @@
       "off": "Uit"
     },
     "empty": {
+      "loading": {
+        "title": "Je configuratie laden…"
+      },
       "choose": {
         "title": "Kies een scherm",
         "text": "Kies links een van je schermen om de tegels, de bovenbalk en de instellingen aan te passen."
@@ -1973,7 +2000,12 @@
         "group_layout": "Indeling",
         "group_advanced": "Geavanceerd"
       },
-      "sending": "Verzenden"
+      "sending": "Verzenden",
+      "status": {
+        "full": "Te vol · {n} %",
+        "close": "Geheugen {n} %",
+        "changes": "Wijzigingen"
+      }
     },
     "layout": {
       "removed": "{name} verwijderd",
@@ -2077,9 +2109,10 @@
       "plugins": "Plugins",
       "tiles": {
         "view": "Hoe de bibliotheek entities toont",
-        "tiles": "Tegels",
+        "best": "Mooist",
         "list": "Lijst",
-        "tiles_title": "Toon elke entity als de tegels die hij kan zijn, op hun maten",
+        "best_title": "Toon elke entity als de tegel die het best bij zijn soort past. Wijs een tegel aan om al zijn maten te zien.",
+        "size_title": "Toon elke entity op {size}, of op de grootste maat die hij daaronder heeft",
         "list_title": "Toon de entities als lijst",
         "placed": "Op dit scherm",
         "add_size": "Voeg {name} toe als tegel van {columns} × {rows}"
@@ -2147,7 +2180,8 @@
     "displays": {
       "standard": "standaard",
       "watch": "grote waarde",
-      "forecast": "weersverwachting",
+      "forecast": "verwachting per dag",
+      "hourly": "verwachting per uur",
       "graph": "grafiek",
       "meter": "meter",
       "digital": "digitale klok",
@@ -2187,7 +2221,8 @@
         "flip": "Flipklok",
         "standard": "Naam en status",
         "watch": "Grote waarde",
-        "forecast": "Weersverwachting",
+        "forecast": "Verwachting per dag",
+        "hourly": "Verwachting per uur",
         "graph": "Grafiek",
         "meter": "Meter",
         "sunpath": "Zonnebaan",
@@ -2202,6 +2237,7 @@
         "map_needs_firmware": "Een kaart heeft firmware 0.20.0 of nieuwer nodig: druk na het opslaan op Bijwerken bij het scherm.",
         "no_graph": "Home Assistant heeft geen getallen voor deze entiteit, dus de grafiek blijft leeg. Kies een andere weergave.",
         "no_forecast": "Deze weerdienst heeft geen dagverwachting in Home Assistant. Kies een andere weergave.",
+        "no_hourly": "Deze weerdienst heeft geen uurverwachting in Home Assistant. Kies een andere weergave.",
         "no_meter": "Home Assistant heeft geen getallen voor deze entiteit, dus de meter blijft leeg. Kies een andere weergave.",
         "meter_needs_firmware": "Een meter heeft firmware 0.56.0 of nieuwer nodig: druk na het opslaan op Bijwerken bij het scherm.",
         "tall_cover_hint": "Gebruikt de albumhoes als donkere achtergrond. Zonder afbeelding blijft de normale tegel zichtbaar.",
@@ -2922,6 +2958,11 @@
         "players_title": "Spelers",
         "players": "Spelers, de eerste bovenaan",
         "players_hint": "De eerste die speelt, verschijnt met zijn hoes.",
+        "play_on_open": "Waar {name} meetelt",
+        "play_on_title": "Alleen als hij speelt op",
+        "play_on_anywhere": "Overal",
+        "play_on_only": "Alleen op {devices}",
+        "play_on_summary": "{name} op {devices}",
         "player_add": "Speler toevoegen",
         "player_search": "Spelers zoeken",
         "player_none": "Geen speler gevonden",
@@ -3180,6 +3221,7 @@
           "busy": "Bezig met een andere build",
           "offline": "Niet bereikbaar",
           "pending": "Wacht op jouw akkoord",
+          "update": "Moet bijgewerkt worden",
           "refused": "Niet meer gekoppeld",
           "mismatch": "Vingerafdruk veranderd"
         },
@@ -3190,6 +3232,8 @@
         "send_hint": "Uit, of als de server onbereikbaar is: dan wordt hier gebouwd.",
         "version_same": "Bouwt met ESPHome {version}, dezelfde als Tessera.",
         "version_other": "Bouwt met ESPHome {ours}, die Tessera gebruikt. De server installeert die één keer, naast zijn eigen {theirs}.",
+        "update_text": "{name} kon ESPHome {ours} niet installeren, de versie waarmee Tessera bouwt. Daarom wordt elk scherm hier gebouwd, wat veel langer duurt. Werk ESPHome op de buildserver bij naar {ours} of nieuwer en bouw dan opnieuw. Hieronder staat wat de server zelf meldde: kan hij deze ESPHome helemaal niet installeren, gebruik dan een andere computer als buildserver.",
+        "update_how": "Zo werk je hem bij",
         "building": "{file} bouwen · {step}",
         "last_server": "Laatste build: {file} op deze server in {time}.",
         "last_here": "Laatste build: {file} hier gebouwd, {reason}.",
@@ -3237,6 +3281,7 @@
         "builds": {
           "title": "Bouwen",
           "server": "Op buildserver {name}",
+          "server_update": "Buildserver {name} moet bijgewerkt worden",
           "server_pending": "Buildserver {name} wacht op goedkeuring",
           "no_server": "Gebouwd in deze app"
         },
@@ -3852,6 +3897,9 @@
       "edit_topbar": "Bewerk de topbalk van deze pagina",
       "order": "Paginavolgorde",
       "order_hint": "Show page-acties met een nummer volgen deze volgorde. Paginategels blijven naar dezelfde pagina wijzen.",
+      "automation_id": "Id voor automatiseringen",
+      "automation_id_hint": "Gebruik deze id als pagina in een Show page-actie. Hij blijft bij deze pagina als je pagina's herordent of verwijdert; een paginanummer niet.",
+      "copy_id": "Id kopiëren",
       "map_position": "Positie op de kaart",
       "left": "Naar links",
       "up": "Omhoog",
@@ -4063,7 +4111,18 @@
       "control": "Tikken bedienen apparaten",
       "control_hint": "Als dit aan staat, kunnen tikken Home Assistant-apparaten bedienen en de instellingen van dit paneel wijzigen. Als dit uit staat, zijn hardware-instellingen alleen-lezen en blijven andere wijzigingen in de preview.",
       "skipped": "Voorbeeldscherm {names} kon niet worden geladen en is overgeslagen.",
-      "not_kept": "Deze browser kon het voorbeeldscherm niet bewaren: de opslag is vol of geblokkeerd."
+      "not_kept": "Deze browser kon het voorbeeldscherm niet bewaren: de opslag is vol of geblokkeerd.",
+      "loading": {
+        "firmware": "Firmware van het scherm laden",
+        "firmware_text": "De voorvertoning draait de eigen firmware van het scherm in je browser. De eerste keer wordt ongeveer 6 MB gedownload.",
+        "slow_firmware": "Nog bezig met laden. Op een telefoon of een trage verbinding kan de eerste download tot een minuut duren.",
+        "pages": "Pagina's tekenen",
+        "pages_text": "De app stuurt de indeling en de standen uit Home Assistant.",
+        "slow_pages": "Nog aan het wachten op de app. Een grote indeling met veel afbeeldingen duurt langer.",
+        "no_answer": "De app antwoordt nog niet ({message}). Over tien seconden vraagt hij het opnieuw.",
+        "failed": "De voorvertoning kon niet starten",
+        "fallback": "De eigen firmware van het scherm kon niet worden getoond ({message}), dus je ziet in plaats daarvan de tekening van de pagina's uit de editor."
+      }
     },
     "inspector": {
       "kind": {
@@ -4708,7 +4767,7 @@
           "unavailable": "hier is geen buildserver",
           "lost": "de verbinding met de buildserver viel weg",
           "refused_job": "de buildserver nam hem niet aan",
-          "provision": "de buildserver kon ESPHome niet installeren",
+          "provision": "de buildserver kon ESPHome niet installeren en moet bijgewerkt worden",
           "cancelled": "hij is op de buildserver gestopt",
           "fetch": "de firmware kwam niet terug",
           "bundle": "de YAML kon niet worden ingepakt"

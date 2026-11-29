@@ -117,10 +117,27 @@ def _board_choice(shape):
             # How many tiles and pages a screen of it takes (firmware 0.34.0+, boards.json): New screen says so.
             'max_tiles': shape.get('max_tiles', 64), 'max_pages': shape.get('max_pages', 8),
             # Its fonts and its grid's sizes (boards.json): a preview screen made of it draws its mockup with them, as
-            # the editor draws a real screen of the board (app 0.4.74).
-            'fonts': shape.get('fonts', {}), 'spacing': shape.get('spacing', {}), **shape.get('catalog', {})}
+            # the editor draws a real screen of the board (app 0.4.74), and the bits a pixel of its icon fonts, by which
+            # it sizes and places an icon in its circle (docs/ICONS.md, "An icon in its circle").
+            'fonts': shape.get('fonts', {}), 'spacing': shape.get('spacing', {}), 'icon_bpp': shape.get('icon_bpp'),
+            # The inks its glass prints with (boards.json, docs/PAPER.md): 2 or 4 for e-paper, 0 for a glass that is lit. A
+            # preview screen made of it shows its Preview as that glass prints it (web/src/stores/screen.ts inksOf).
+            'inks': shape.get('inks') or 0,
+            **shape.get('catalog', {})}
 
 BOARD_CHOICES = {board: _board_choice(SHAPES[board]) for board in BOARD_KEYS}
+
+def _version(text):
+    return tuple(int(part) for part in re.findall(r'\d+', text or '')[:3])
+
+def offered(running=None):
+    """The boards New screen offers: every board of the catalog this app's own ESPHome can build. A board states the
+    oldest ESPHome that builds it (boards.json `esphome`, its files' `min_version`), and one that asks for a newer
+    ESPHome than this app runs is left out, since its build would only end in ESPHome's refusal. `running` is this
+    app's ESPHome ("2026.9.0"); when nobody can say which it is, every board is offered."""
+    have = _version(build_cache.esphome_version() if running is None else running)
+    return {board: choice for board, choice in BOARD_CHOICES.items()
+            if not have or have >= _version(SHAPES[board].get('esphome'))}
 
 # A terminal's colour and line codes (ninja's "erase to the end of the line", GCC's colours), which a log has no use for.
 ANSI = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
@@ -317,7 +334,7 @@ class Firmware:
                     for entry in self.profiles()]
         return {'available': bool(shutil.which('esphome')), 'profiles': profiles,
                 'ports': self.ports(), 'job': self.job, 'logs': list(self.logs), 'wifi': self.wifi_status(),
-                'downloads': sorted(self.images), 'boards': BOARD_CHOICES}
+                'downloads': sorted(self.images), 'boards': offered()}
 
     def store_wifi(self, data):
         """Put wifi_ssid/wifi_password in secrets.yaml when they are missing. Existing values and

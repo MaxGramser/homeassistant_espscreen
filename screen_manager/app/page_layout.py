@@ -299,6 +299,15 @@ def _section(section, grid, seen, taken):
     taken |= cells
 
 
+def page_list(record):
+    """A stored page document's pages in order, (id, title) each, the title empty for a page that shows the screen's
+    own; empty for a layout from before pages. What the layout sensor publishes and an event's page id is read by."""
+    if not isinstance(record, dict) or record.get("format") != FORMAT:
+        return []
+    return [(page["id"], page["topbar"]["title"].get("text", "") if page["topbar"]["title"]["source"] == "text" else "")
+            for page in record["layout"]["pages"]]
+
+
 def grid_of_record(record):
     """The grid a stored document was made on, with the ceilings any board may state (core.STORE_MAX_PAGES and
     STORE_MAX_TILES): a stored layout is held to what a screen could ever take, a save to what its screen takes

@@ -9,7 +9,9 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
+sys.path.insert(1, str(ROOT / 'tools'))
 import claude_skill  # noqa: E402
+import profiles  # noqa: E402
 import tile_icons  # noqa: E402
 from core import (ALERT_EVENT, ALERT_FIELDS, ALERT_LIMITS, ALERT_MIN_FIRMWARE, AUTO_STANDBY_MIN_FIRMWARE, BROADCAST_DISMISS,  # noqa: E402
                   BROADCAST_SHOW, CONTROLS, DISPLAYS, TILE_BACKGROUNDS, TILE_EVENTS, TILE_RESULT_EVENT,
@@ -41,8 +43,13 @@ class SkillText(unittest.TestCase):
             self.assertIn(needle, text)
         for name, kind, *_ in ALERT_FIELDS:
             self.assertRegex(text, rf'\| `{name}` \| ', name)
+        # Each look's limit with the catalog's names of its boards, once each, in the catalog's order.
+        names = {look: list(dict.fromkeys(entry['name'] for board, entry in profiles.CATALOG.items()
+                                          if profiles.look(board) == look)) for look in ('compact', 'standard')}
+        said = {look: ', '.join(names[look][:-1]) + ' and ' + names[look][-1] for look in names}
+        self.assertTrue(said['compact'].startswith('CYD'))
         for field, limit in ALERT_LIMITS['standard'].items():
-            self.assertIn(f"CYD and Hosyond {ALERT_LIMITS['compact'][field]} · Guition, Waveshare, Sunton, M5Stack Tab5, reTerminal D1001, CrowPanel, SenseCAP, Freenove and WT32 {limit} bytes", text)
+            self.assertIn(f"{said['compact']} {ALERT_LIMITS['compact'][field]} · {said['standard']} {limit} bytes", text)
         for name, item in TILE_BACKGROUNDS.items():
             if item['color']:
                 self.assertIn(f'`{name}`', text)
@@ -104,7 +111,7 @@ class SkillText(unittest.TestCase):
         # Open a page (0.2.102): the per-screen action with its one field.
         opened = parsed[8]['actions'][0]
         self.assertTrue(opened['action'].startswith('esphome.') and opened['action'].endswith('_show_page'))
-        self.assertEqual(opened['data'], {'page': 4})
+        self.assertEqual(opened['data'], {'page': '3f9a0c1d2e4b5a67'})  # the page's id, in quotes: text whatever its characters
         # Wake on motion for one screen, Sleep for two, each branch on its own trigger.
         buttons = parsed[9]
         options = buttons['actions'][0]['choose']

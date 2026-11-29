@@ -181,6 +181,87 @@ int main() {
     assert(hex_in(CARD, true) == ROLES[CARD].dark && hex_in(CARD, false) == ROLES[CARD].light);
   }
   look(false);
+  // ---- ink: a glass that prints (docs/PAPER.md)
+  // Every role is one of four tones, in both looks, and dark trades paper and ink.
+  paper::inks() = 2;  // the glass is ink (glass_kind.h)
+  for (bool in_dark : {false, true}) {
+    look(in_dark);
+    const uint32_t paper_tone = in_dark ? 0x000000 : 0xFFFFFF, ink_tone = in_dark ? 0xFFFFFF : 0x000000;
+    for (int role = 0; role < ROLE_COUNT; ++role) {
+      const uint32_t tone = hex(static_cast<Role>(role));
+      assert(tone == 0x000000 || tone == 0x555555 || tone == 0xAAAAAA || tone == 0xFFFFFF);
+    }
+    // The page and the card are clean paper, with no stray dot of a near-white; what frames a card is a line of ink.
+    assert(hex(PAGE) == paper_tone && hex(CARD) == paper_tone && hex(RAISED) == paper_tone && hex(LINE) == ink_tone);
+    // Every word and glyph is ink on that paper, whatever grey ranks it on a lit glass.
+    for (Role words : {INK, INK_SOFT, MUTED, SUBTLE, SLATE, ROW_ICON, CHEVRON, ICON_OFF, ACCENT_ICON})
+      assert(hex(words) == ink_tone);
+    // The accent is ink and what stands on it paper: a chosen segment, a toggle's knob.
+    assert(hex(ACCENT) == ink_tone && hex(ON_ACCENT) == paper_tone && hex(KNOB) == paper_tone);
+    // What carries a glyph, a word or a knob is paper with a rim of ink, never a raster a glyph falls away into; a key
+    // that is on is a disc of ink with its glyph left open.
+    for (Role ground : {KEY, TRACK, ACCENT_TINT, TOGGLE_OFF, STEPPER_KEY, KNOB})
+      assert(hex(ground) == paper_tone && rimmed(ground));
+    assert(hex(KEY_ON) == ink_tone && hex(KEY_ON_ICON) == paper_tone && !rimmed(KEY_ON));
+    // An arc's track and a chart's grid carry nothing: a tone between the two.
+    for (Role shade : {SPINNER_TRACK, GRID}) assert(hex(shade) != paper_tone && hex(shade) != ink_tone);
+    // A tile that is on is a disc of ink with its glyph left open; off is the glyph alone, in ink on the card.
+    assert(disc(ha::AMBER) == ink_tone && on_disc(ha::AMBER) == paper_tone);
+    assert(disc(STATE_OFF) == paper_tone && on_disc(STATE_OFF) == ink_tone);
+    assert(disc(ha::AMBER) != disc(STATE_OFF));
+    // A slider's fill is ink on a track that is not, for any colour of lamp or blind.
+    for (uint32_t accent : {ha::AMBER, ha::PURPLE, ha::CYAN, STATE_OFF}) assert(track(accent) != ink_tone);
+    assert(state(ha::AMBER) == ink_tone && state(ha::RED) == ink_tone && foreground(ha::INDIGO) == ink_tone);
+    assert(state(STATE_OFF) == hex(OFF) && hex(OFF) != ink_tone && hex(OFF) != paper_tone);
+    // A glyph without a disc of its own is always ink, never the open glyph of a disc that is not there.
+    assert(icon(ha::AMBER) == ink_tone && icon(STATE_OFF) == ink_tone);
+    // No shade under a finger, and a card of a colour of its own is a card.
+    assert(pressed(hex(CARD)) == hex(CARD) && pressed(Face{}) == hex(CARD));
+    assert(surface(SWATCHES[0].light) == hex(CARD) && outline(SWATCHES[0].light) == ink_tone);
+  }
+  // ---- four greys: the two tones between paper and ink are inks of the panel, so the page is the lighter one
+  paper::inks() = 4;
+  for (bool in_dark : {false, true}) {
+    look(in_dark);
+    const uint32_t paper_tone = in_dark ? 0x000000 : 0xFFFFFF, ink_tone = in_dark ? 0xFFFFFF : 0x000000;
+    const uint32_t grey = in_dark ? 0x555555 : 0xAAAAAA, wash = in_dark ? 0x181818 : 0xEAEAEA;
+    for (int role = 0; role < ROLE_COUNT; ++role) {
+      const uint32_t tone = hex(static_cast<Role>(role));
+      // An ink of the panel, never a raster; the page alone is the wash.
+      const bool page = role == PAGE || role == PAGE_SOFT || role == PAGE_PRESSED;
+      assert(page ? tone == wash : tone == 0x000000 || tone == 0x555555 || tone == 0xAAAAAA || tone == 0xFFFFFF);
+    }
+    // The page is the wash everywhere, a quarter of the grey next to the paper, and a card is paper on it: its tone
+    // sets it off, as on a lit glass. The panel's own light grey would be far darker than a card.
+    assert(greys() && hex(PAGE) == wash && hex(PAGE) != grey);
+    assert(hex(CARD) == paper_tone && hex(RAISED) == paper_tone && hex(CARD) != hex(PAGE));
+    // The wash prints as one pixel in four of the grey next to the paper (paper_ink.h): it lies a quarter of the way
+    // from the paper to that grey, clear of the band that prints as plain paper.
+    assert(in_dark ? lightness(wash) > 20 && lightness(wash) < 30 : lightness(wash) > 227 && lightness(wash) < 235);
+    // A card's line is the lighter grey, even: a hairline on the wash and on a section's panel of paper.
+    assert(outline(Face{}) == grey && outline(SWATCHES[0].light) == grey && outline(Face{}) != ink_tone);
+    assert(outline(Face::instrument()) == hex(INSTRUMENT_LINE));
+    // The area under a line is that grey too, even: no share of a colour between two inks, which would print as dots.
+    assert(area(ha::AMBER).ground == grey && area(ha::AMBER).opa == 255 && area(ha::SUNNY).ground == grey);
+    // Words are ink, on the page as on a card, and what a finger works keeps its paper and its rim of ink.
+    for (Role words : {INK, INK_SOFT, MUTED, SUBTLE, CHEVRON}) assert(hex(words) == ink_tone);
+    for (Role ground : {KEY, TRACK, TOGGLE_OFF, STEPPER_KEY}) assert(hex(ground) == paper_tone && rimmed(ground));
+    assert(hex(LINE) == ink_tone);
+  }
+  // Two inks keep the page of paper and the card's line of ink: the grey would be a raster under every word there.
+  paper::inks() = 2;
+  look(false);
+  assert(!greys() && hex(PAGE) == 0xFFFFFF && outline(Face{}) == 0x000000);
+  // What is the same in both looks on a lit glass stays what it is: a camera's black page, a QR code.
+  look(false);
+  assert(hex(CAMERA_PAGE) == 0x000000 && hex(QR_DARK) == 0x000000 && hex(QR_LIGHT) == 0xFFFFFF);
+  look(true);
+  assert(hex(CAMERA_PAGE) == 0x000000 && hex(QR_DARK) == 0x000000 && hex(QR_LIGHT) == 0xFFFFFF);
+  // A lit glass is as it was.
+  paper::inks() = 0;
+  look(false);
+  assert(hex(PAGE) == 0xE7E7E7 && disc(ha::AMBER) == tint(ha::AMBER, 38) && on_disc(ha::AMBER) == icon(ha::AMBER));
+  assert(track(ha::AMBER) == tint(ha::AMBER, 51));
   return 0;
 }
 

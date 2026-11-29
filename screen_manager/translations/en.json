@@ -158,10 +158,12 @@
       "screen": "Screen",
       "this_screen": "This screen",
       "extras": "Extras",
+      "display": "Display",
       "microphone": "Microphone",
       "media_player": "Volume",
       "volume": "Volume",
       "wake_when_moved": "Wake when moved",
+      "tap_sound": "Tap sound",
       "backlight_pwm": "Backlight PWM",
       "dimmest_level": "Dimmest level",
       "dark_mode": "Dark mode",
@@ -238,7 +240,18 @@
       "color_temperature": "Color temperature",
       "brightness": "Brightness",
       "waiting": "Waiting...",
-      "presets": "Presets"
+      "presets": "Presets",
+      "shade_warm": "Warm",
+      "shade_neutral": "Neutral",
+      "shade_cool": "Cool",
+      "color_red": "Red",
+      "color_orange": "Orange",
+      "color_yellow": "Yellow",
+      "color_green": "Green",
+      "color_cyan": "Cyan",
+      "color_blue": "Blue",
+      "color_purple": "Purple",
+      "color_pink": "Pink"
     },
     "effects": {
       "effect": "Effect",
@@ -797,6 +810,7 @@
         "no_room": "This screen has no room left.",
         "screen_full": "This screen already has 1 tile; remove one first. | This screen already has {n} tiles; remove one first.",
         "page_range": "Choose a page between 1 and {last}.",
+        "page_gone": "No page with the id {id} on this screen.",
         "spot_range": "Choose a spot between 0 and {last}.",
         "row_needs_page": "Name the page for that row or column.",
         "row_range": "Choose a row between 1 and {last}.",
@@ -820,6 +834,7 @@
         "no_small_slider": "{name} has nothing a small slider can change in Home Assistant.",
         "no_graph": "{name} has no numbers to draw a graph of.",
         "no_forecast": "{name} has no daily forecast in Home Assistant.",
+        "no_hourly": "{name} has no hourly forecast in Home Assistant.",
         "no_meter": "{name} has no numbers to show on a meter.",
         "no_control": "Home Assistant doesn't offer that direct control for {name}."
       },
@@ -1271,6 +1286,10 @@
         "wake_when_moved": {
           "label": "Wake when moved",
           "hint": "The screen wakes from standby when someone picks it up, moves it or knocks on it. It feels the screen itself, not someone walking past."
+        },
+        "tap_sound": {
+          "label": "Tap sound",
+          "hint": "A short tick the moment the screen hears a tap or a key, before its e-paper has printed the answer."
         },
         "backlight_pwm": {
           "label": "Backlight PWM",
@@ -1727,7 +1746,8 @@
       "settings": "Settings",
       "new_screen_detail": "Connect and install",
       "plugins": "Plugins",
-      "manual": "Manual"
+      "manual": "Manual",
+      "overview": "Overview"
     },
     "api": {
       "failed": "That didn't work. Refresh the page and try again."
@@ -1740,6 +1760,10 @@
       "layout_json": {
         "copied": "Layout JSON copied.",
         "selected": "Layout JSON is selected. Copy with Ctrl+C or Command+C."
+      },
+      "page_id": {
+        "copied": "Page id copied.",
+        "selected": "Page id is selected. Copy with Ctrl+C or Command+C."
       },
       "action_name": {
         "copied": "Action name copied.",
@@ -1893,6 +1917,9 @@
       "off": "Off"
     },
     "empty": {
+      "loading": {
+        "title": "Loading your configuration…"
+      },
       "choose": {
         "title": "Choose a screen",
         "text": "Pick one of your screens on the left to change its tiles, top bar and settings."
@@ -1973,7 +2000,12 @@
         "group_layout": "Layout",
         "group_advanced": "Advanced"
       },
-      "sending": "Sending"
+      "sending": "Sending",
+      "status": {
+        "full": "Full · {n} %",
+        "close": "Memory {n} %",
+        "changes": "Changes"
+      }
     },
     "layout": {
       "removed": "{name} removed",
@@ -2077,9 +2109,10 @@
       "plugins": "Plugins",
       "tiles": {
         "view": "How the library shows entities",
-        "tiles": "Tiles",
+        "best": "Best fit",
         "list": "List",
-        "tiles_title": "Show every entity as the tiles it can be, at their sizes",
+        "best_title": "Show every entity as the tile that suits its kind best. Point at a tile to see all its sizes.",
+        "size_title": "Show every entity at {size}, or the largest it takes under that",
         "list_title": "Show the entities as a list",
         "placed": "On this screen",
         "add_size": "Add {name} as a tile of {columns} × {rows}"
@@ -2147,7 +2180,8 @@
     "displays": {
       "standard": "standard",
       "watch": "large value",
-      "forecast": "weather forecast",
+      "forecast": "daily forecast",
+      "hourly": "hourly forecast",
       "graph": "graph",
       "meter": "meter",
       "digital": "digital clock",
@@ -2187,7 +2221,8 @@
         "flip": "Flip clock",
         "standard": "Name and status",
         "watch": "Large value",
-        "forecast": "Weather forecast",
+        "forecast": "Daily forecast",
+        "hourly": "Hourly forecast",
         "graph": "Graph",
         "meter": "Meter",
         "sunpath": "Sun path",
@@ -2202,6 +2237,7 @@
         "map_needs_firmware": "A map needs firmware 0.20.0 or newer: press Update on the screen after saving.",
         "no_graph": "Home Assistant has no numbers for this entity, so the graph stays empty. Choose another display.",
         "no_forecast": "This weather service has no daily forecast in Home Assistant. Choose another display.",
+        "no_hourly": "This weather service has no hourly forecast in Home Assistant. Choose another display.",
         "no_meter": "Home Assistant has no numbers for this entity, so the meter stays empty. Choose another display.",
         "meter_needs_firmware": "A meter needs firmware 0.56.0 or newer: press Update on the screen after saving.",
         "tall_cover_hint": "Uses the album cover as a dimmed background. Without artwork the normal tile remains visible.",
@@ -2922,6 +2958,11 @@
         "players_title": "Players",
         "players": "Players, the first at the top",
         "players_hint": "The first one that plays shows, with its cover.",
+        "play_on_open": "Where {name} counts",
+        "play_on_title": "Only while it plays on",
+        "play_on_anywhere": "Anywhere",
+        "play_on_only": "Only on {devices}",
+        "play_on_summary": "{name} on {devices}",
         "player_add": "Add a player",
         "player_search": "Search players",
         "player_none": "No player matches",
@@ -3180,6 +3221,7 @@
           "busy": "Busy with another build",
           "offline": "Not reachable",
           "pending": "Waiting for you to accept",
+          "update": "Needs an update",
           "refused": "Not paired anymore",
           "mismatch": "Fingerprint changed"
         },
@@ -3190,6 +3232,8 @@
         "send_hint": "Off, or when the server can't be reached: builds run here.",
         "version_same": "Builds with ESPHome {version}, the same as Tessera.",
         "version_other": "Builds with ESPHome {ours}, which Tessera uses. The server installs it once, beside its own {theirs}.",
+        "update_text": "{name} could not install ESPHome {ours}, which Tessera builds with, so every screen is built here instead, which takes much longer. Update ESPHome on the build server to {ours} or newer, then build again. What the server said is below: if it cannot install this ESPHome at all, use another computer as the build server.",
+        "update_how": "How to update it",
         "building": "Building {file} · {step}",
         "last_server": "Last build: {file} on this server in {time}.",
         "last_here": "Last build: {file} ran here, {reason}.",
@@ -3237,6 +3281,7 @@
         "builds": {
           "title": "Builds",
           "server": "On build server {name}",
+          "server_update": "Build server {name} has to be updated",
           "server_pending": "Build server {name} waits to be accepted",
           "no_server": "Built in this app"
         },
@@ -3852,6 +3897,9 @@
       "edit_topbar": "Edit this page’s top bar",
       "order": "Page order",
       "order_hint": "Numeric Show page commands follow this order. Named page links keep their destination.",
+      "automation_id": "Id for automations",
+      "automation_id_hint": "Use this id as the page in a Show page action. It stays with this page when you reorder or remove pages; a page number does not.",
+      "copy_id": "Copy id",
       "map_position": "Position on the map",
       "left": "Move left",
       "up": "Move up",
@@ -4063,7 +4111,18 @@
       "control": "Taps control devices",
       "control_hint": "When on, taps can control Home Assistant devices and change this panel's settings. When off, hardware settings are read-only and other changes stay in the preview.",
       "skipped": "Preview screen {names} could not be loaded and was left out.",
-      "not_kept": "This browser couldn't store the preview screen: its storage is full or blocked."
+      "not_kept": "This browser couldn't store the preview screen: its storage is full or blocked.",
+      "loading": {
+        "firmware": "Loading the screen's firmware",
+        "firmware_text": "The preview runs the screen's own firmware in your browser. The first time it downloads about 6 MB.",
+        "slow_firmware": "Still loading. On a phone or a slow connection the first download can take up to a minute.",
+        "pages": "Drawing the pages",
+        "pages_text": "The app sends the layout and the states from Home Assistant.",
+        "slow_pages": "Still waiting for the app. A large layout with many pictures takes longer.",
+        "no_answer": "The app does not answer yet ({message}). It asks again in ten seconds.",
+        "failed": "The preview could not start",
+        "fallback": "The screen's own firmware could not be shown ({message}), so you see the editor's drawing of the pages instead."
+      }
     },
     "inspector": {
       "kind": {
@@ -4708,7 +4767,7 @@
           "unavailable": "no build server here",
           "lost": "the link to the build server dropped",
           "refused_job": "the build server did not take it",
-          "provision": "the build server could not install ESPHome",
+          "provision": "the build server could not install ESPHome and has to be updated",
           "cancelled": "it was stopped on the build server",
           "fetch": "the firmware did not come back",
           "bundle": "the YAML could not be packed"

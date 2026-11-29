@@ -124,8 +124,12 @@ release" below, and `tools/release.py status` says which of the two it is.
    `config.yaml`'s version, the first CHANGELOG heading and the firmware it names, keeps the CHANGELOG headings unique
    and newest first, holds the firmware numbers to core and board (a shared release the next X.Y.0, a board fix a
    revision on it), and checks that every `fonts/...` file the packages fetch from GitHub is in the tree. Then
-   `tools/release.py ci` starts CI on that commit: `tools/check.sh` and every board on both ESPHome versions, about an
-   hour. The upgrade test can run meanwhile.
+   `tools/release.py ci` starts CI on that commit: `tools/check.sh`, then every board on the app's ESPHome and on the
+   packages' `min_version`, and on the newest ESPHome release as a warning. The checks take three quarters of an
+   hour and the boards three to four hours after them (2026-11, 34 boards), so start it first and run the upgrade test
+   meanwhile. When a fix cannot wait that long, `publish --without-ci` says so in so many words: use it only with the
+   whole check passed on the commit, the upgrade test done, and a change small enough to say why the boards will
+   build, and read the run to its end afterwards.
 5. **The upgrade test.** `tools/release.py candidate` pushes the branch `release-candidate`: this commit with the
    published packages pointing at it, so a test screen builds the release from GitHub, the way it will from main.
    docs/TESTING.md, "6. The upgrade", is the test: the test Home Assistant (the owner's home Home Assistant, with
@@ -215,6 +219,14 @@ For something broken for users now, that can't wait for the next release: a scre
 doesn't start, data that is lost. Make a branch from main (`hotfix-<what>`), fix it there with its line under
 `## Unreleased`, and take steps 2 to 7 above on that branch (`prepare` and `publish` accept a branch whose name starts
 with `hotfix`). Then merge main into dev, so the next release has the fix and counts its numbers on from it.
+
+The upgrade test of a hotfix has one step in another order. The test Home Assistant installs the released app from
+main and the dev app from dev, and a hotfix's app is on neither until it is published. So before publishing the test
+is: main's app with main's firmware on the test screens, then the release candidate built by that app on each of them
+("The other order" in docs/TESTING.md), with the documents and settings compared before and after. Right after
+publishing, the released app takes its own update from the store, as every user's does, and a screen takes its Update
+there. A push of the release commit also starts the preview job on the hotfix branch, which may land a commit of its
+own on it: fetch before the next push, and put the release commit on top of what is there.
 
 ## The checks of a release
 
@@ -331,11 +343,27 @@ Screens build their firmware from the packages of their app's release (or main, 
 ESPHome builds them: this add-on's (`screen_manager/Dockerfile`), an add-on not updated yet, or the owner's ESPHome Device Builder. So a release
 uses nothing the packages' `min_version` (in `packages/core.yaml`) lacks, and CI's firmware job builds with both the
 add-on's ESPHome and `min_version` to catch a form that is too new. On `min_version` a change that reaches every board
-builds the CYD alone (`MIN_VERSION_SAMPLE` in `tools/profiles.py`), plus a board for each changed file the CYD doesn't
+builds one board (`MIN_VERSION_SAMPLE` in `tools/profiles.py`), plus a board for each changed file that one doesn't
 build: the shared code is the same on every board. Raise `min_version` only in a release of its own.
 One move waits for that release: `ota:` with `encryption:` and the api key in `core.installation_yaml()` in place of
 the OTA password. A board that needs a newer ESPHome states its own
 `min_version` in its board file; `tools/check.sh` then skips it on an older ESPHome instead of failing.
+
+**The app stays on ESPHome 2026.11** (since 2026-11-28), for a year at least. The `FROM` of `screen_manager/Dockerfile`
+moves only when the maintainer asks for a step to another ESPHome, a patch release of 2026.11 included: never as part
+of other work, and no update bot moves it. A step reaches the whole product at once (the preview and the icon boxes
+below, and every build server, which has to install the new version beside its own: docs/BUILDS.md, "When it builds
+here instead"), so a fix that a newer ESPHome has is made here, or written down in docs/open-issues/. Staying does not
+hold back the ESPHome users build with: an ESPHome Device Builder moves every month, and a package cannot refuse a
+newer one. So a release keeps building with the Device Builder's newer ESPHome too ("The checks of a release"), and a
+troubleshooting report is read with the ESPHome its screen was compiled with, which the report states
+(docs/REPORTS.md).
+
+When a step is asked for, moving the app's ESPHome (the `FROM` of `screen_manager/Dockerfile`) means running
+`sh web/wasm/build.sh` with it in the same change: the preview's generator reads the code that ESPHome generates and
+builds with the LVGL it pins
+(web/wasm/README.md, "Building"). And `tools/generate_icons.py`, which writes the box that ESPHome builds around every
+icon for the editor (docs/ICONS.md, "An icon in its circle") and refuses another ESPHome than the app's.
 
 ## Compile caches made ahead
 

@@ -58,10 +58,11 @@ Reinstall from dev, a plugin that joins it) leaves the round, so it is never lef
 
 Every build has an id. The line goes to the editor with every live answer of the app, the inventory it pushes over its
 event stream (`light_payload`): `line` holds what runs, what waits in order (with its turn, `place`, and the profile it
-waits for, `after`) and the last builds that ended (`ENDED`, newest first), with how each ended (`success`, `failed`,
-`skipped`, `interrupted`), its `reason` and the memory it had. `builds` (`Manager.builds`) is, from the same look at the
-line, the build on its way for each screen (`id`, `by`, `state`, `place`, `phase`, `plugins`, `stage`); a YAML check
-builds nothing and has no record there. Every change of the line asks for a live answer (`BuildQueue._changed`), and so
+waits for, `after`) and the last builds that ended (`ENDED`, newest first), with how each ended (`ENDS`: `success`,
+`failed`, `skipped`, `interrupted`, or `retry` for an update that goes once more at the end of the line), its `reason`
+and the memory it had. `builds` (`Manager.builds`) is, from the same look at the line, the build on its way for each
+screen (`id`, `by`, `state`, `place`, `phase`, `plugins`, `stage`); a YAML check builds nothing and has no record
+there. Every change of the line asks for a live answer (`BuildQueue._changed`), and so
 does a new ESPHome step or memory plan of the build that runs (`Firmware._changed`).
 
 Logs are too large for every live answer. ESPHome's log of the build that runs is in the firmware answer
@@ -261,11 +262,34 @@ A build runs here, as without a build server, and its log and the page say why, 
 - the link drops during the build, the server does not take the build, cannot install the ESPHome version, or the
   firmware does not come back.
 
-When the log says the server could not install ESPHome, the build server's own log says why. On an Intel Mac, a
-package of ESPHome 2026.9 has no ready-made build and needs Rust to be compiled there
-(github.com/esphome/esphome/issues/20286): install Rust on that computer, pin the package that needs it to its last
-release with a ready-made build (`PIP_CONSTRAINT` pointing at a file with `cbor2==5.9.0`, in the build server's
-environment), or use another computer as the build server.
+When the server could not install the ESPHome this app builds with, it cannot build until that is put right, and the
+page says so: the Build server card in Settings shows **Needs an update**, the Builds row of Settings says the same,
+and the card gives the advice (update ESPHome on the build server to the app's version or newer, or use another
+computer when it cannot install that ESPHome at all) with what the server itself said under it (`last.detail` in the
+card's view): its own sentence and the last lines of its pip run, where the reason stands. The app keeps both ends of
+that text and takes a password out of an index's address (`_said`). Until then every screen is built here.
+
+A server on another ESPHome than the app's is fine as it is, older or newer: installing the app's version beside its
+own is what it is for, and the card tells nobody to update for that. A server on the very version the app builds with
+installs nothing.
+
+A Mac with an Intel chip is the case that cannot be updated out of. Packages ESPHome depends on stopped shipping
+ready-made builds for it:
+
+- ESPHome 2026.9 needs a `cbor2` that is built with Rust there (github.com/esphome/esphome/issues/20286). Install
+  Rust on that computer, or pin the package to its last release with a ready-made build (`PIP_CONSTRAINT` pointing at
+  a file with `cbor2==5.9.0`, in the build server's environment).
+- ESPHome 2026.11.1 cannot be installed with pip on an Intel Mac at all, whatever is installed there: it pins
+  `cryptography==50.0.2`, which has no build for Intel Macs, while its own `aioesphomeapi` asks for `cryptography<49`
+  on such a Mac, so pip ends with `ResolutionImpossible`; and its `smp` asks for `cbor2` 6, which is built with Rust
+  there. Updating the build server does not help, since the build server's own ESPHome 2026.11 would have to be
+  installed the same way. Use another computer as the build server. The way round for someone who keeps the Intel
+  Mac: with Rust installed, make the environment the server looks for by hand
+  (`<its folder>/.esphome/.remote_builds/venvs/esphome-<version>`: a venv with `esphome==<version>` installed without
+  its dependencies, then everything ESPHome's package asks for except its pin of `cryptography`, and
+  `cryptography==48.0.1`). The server uses an environment that is there when `python -m esphome version` in it says
+  that version, and asks pip only when it is not. It has to be made again for every ESPHome the app moves to.
+  `docs/open-issues/build-server-cannot-install-esphome-2026-11.md` has how this was found.
 
 A build that fails on the server itself (a compile error) fails: the same YAML fails here too, after a much longer
 wait. Its log is the server's.
@@ -280,7 +304,8 @@ wait. Its log is the server's.
   and docs/API.md): a WebSocket on port 6055, a Noise XX handshake (`Noise_XX_25519_ChaChaPoly_SHA256`), then
   encrypted JSON frames. It has no version number; a frame the app does not know is ignored, and anything it cannot
   read ends the session, which means a build here. Asked upstream: github.com/orgs/esphome/discussions/3910.
-- `tests/test_build_server.py` runs a small server in the test that speaks the server's side. To try the real one:
+- `tests/test_build_server.py` runs a small server in the test that speaks the server's side, and
+  `web/tests/build-server-card.spec.ts` holds the card's advice to update a server. To try the real one:
   `uvx --from 'esphome-device-builder[esphome]' esphome-device-builder --remote-build-only <folder>`.
 
 ## Build files
@@ -343,6 +368,8 @@ the offer.
 1. Give its steps as a coroutine that takes the build and returns `'success'`, `'failed'` or `'skipped'`. Every ESPHome
    action in it goes through `BuildQueue.step`.
 2. Add it with `BuildQueue.add(by, file, run, ...)`, or `attended(request)` for one ESPHome action a person follows.
-   Name its kind in `KINDS`, `Manager.builds` and the editor's `Build` type.
+   Name its kind in `KINDS`, `Manager.builds` and the editor's `Build` type (`web/src/types.ts`, `Build.by`; a kind
+   that builds nothing, as the YAML check, stays out of `Build.by` and comes in `LineBuild.by` alone). A new outcome
+   goes in `ENDS` and in `LineState` there; `tests/test_build_kinds_editor.py` holds the editor's types to both.
 3. What must happen once it ended, whatever the outcome, goes in `build.ends`.
 4. Test it in `tests/test_build_queue.py`.

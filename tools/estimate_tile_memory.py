@@ -50,7 +50,8 @@ JOINED = set(re.findall(r'list\(a\["(\w+)"\]\)', RECEIVER))
 TEXT_MOST, LIST_MOST = 160, 16
 # A text's state (text, input_text) is kept whole on a board with its field (tile_controls.h TEXT_BYTES, module text_edit).
 TEXT_STATE_MOST = int(re.search(r'TEXT_BYTES = (\d+);', (ROOT / 'components/smart_display/tile_controls.h').read_text())[1])
-TEXT_DOMAINS = ('text.', 'input_text.')
+# The types whose state is a text sent whole, as the add-on names them.
+from core import TEXT_DOMAINS  # noqa: E402
 
 
 def text(value, model=MODEL, most=TEXT_MOST):

@@ -1,7 +1,7 @@
 // Preview counterpart of tile_controls::keys_for/panel_available. These are
 // display descriptions only; the firmware owns touch and Home Assistant actions. Home Assistant's feature bits by the names
 // its source gives them (model/catalogue.ts, catalogue/_ha.json): none is counted by hand here.
-import { bits } from './catalogue';
+import { bits, controlKeys as typeControls } from './catalogue';
 type Attributes = Record<string, any>;
 // `cp`: the key's glyph by its codepoint where the icon is not one of the add-on's control glyphs (a humidifier's modes).
 export type ControlKey = { icon: string; primary?: boolean; disabled?: boolean; mode?: string; cp?: string };
@@ -73,24 +73,25 @@ export function availableControl(domain: string, kind: string | null, state: str
   const f = Number(a.supported_features || 0);
   if (['buttons', 'playback', 'mode'].includes(kind) || kind === 'stepper' && domain.endsWith('select'))
     return controlKeys(domain, kind, state, a).length ? kind : '';
-  if (kind === 'brightness') return domain === 'light' && (!a.supported_color_modes?.length || a.supported_color_modes.some((mode: string) => ['brightness', 'white', 'color_temp', 'hs', 'rgb', 'rgbw', 'rgbww', 'xy'].includes(mode))) ? kind : '';
+  // Every other control is one of the type's own (the tile catalogue, model/catalogue.ts controlKeys), drawn where the
+  // entity can do it (tile_controls::panel_available, has_control).
+  if (!typeControls(domain).includes(kind)) return '';
+  if (kind === 'brightness') return !a.supported_color_modes?.length || a.supported_color_modes.some((mode: string) => ['brightness', 'white', 'color_temp', 'hs', 'rgb', 'rgbw', 'rgbww', 'xy'].includes(mode)) ? kind : '';
   // A light's presets (tile_controls::panel_available): the keys where the tile has any, the slider of the pair at least.
   if (kind === 'presets' || kind === 'brightness_presets')
     return availableControl(domain, 'brightness', state, a) && (kind === 'brightness_presets' || presets) ? kind : '';
-  if (kind === 'speed') return domain === 'fan' && f & bits('fan', 'SET_SPEED') ? kind : '';
-  if (kind === 'position') return domain === 'cover' && f & bits('cover', 'SET_POSITION') ? kind : '';
+  if (kind === 'speed') return f & bits('fan', 'SET_SPEED') ? kind : '';
+  if (kind === 'position') return f & bits('cover', 'SET_POSITION') ? kind : '';
   // A player's volume over its playback keys (runtime_tiles media_volume_selected): where its keys stand.
-  if (kind === 'volume_playback') return domain === 'media_player' && controlKeys(domain, 'playback', state, a).length ? kind : '';
-  if (kind === 'volume') return domain === 'media_player' && f & bits('media_player', 'VOLUME_SET', 'VOLUME_MUTE') ? kind : '';
+  if (kind === 'volume_playback') return controlKeys(domain, 'playback', state, a).length ? kind : '';
+  if (kind === 'volume') return f & bits('media_player', 'VOLUME_SET', 'VOLUME_MUTE') ? kind : '';
   // A single temperature (feature 1) or a range with its chip (feature 2, firmware 0.19.0).
   // A humidifier's humidity between - and + (firmware 0.42.0+), whatever it reports.
   if (kind === 'setpoint' || kind === 'setpoint_mode')
-    return domain === 'humidifier' || domain === 'climate' && (f & bits('climate', 'TARGET_TEMPERATURE') || (f & bits('climate', 'TARGET_TEMPERATURE_RANGE') && range)) ? kind : '';
-  if (kind === 'stepper' || kind === 'slider') return ['number', 'input_number'].includes(domain) || kind === 'slider' && domain === 'humidifier' ? kind : '';
-  if (kind === 'toggle') return ['light', 'switch', 'input_boolean', 'automation', 'remote', 'fan', 'humidifier'].includes(domain) ? kind : '';
-  if (kind === 'run') return ['scene', 'script', 'button', 'input_button', 'automation'].includes(domain) ? kind : '';
-  // A robot's larger tile (docs/VACUUM.md, "A larger tile"): its map, rooms or routines with its keys.
-  if (['map', 'rooms', 'routines', 'map_rooms'].includes(kind)) return domain === 'vacuum' ? kind : '';
+    return domain !== 'climate' || f & bits('climate', 'TARGET_TEMPERATURE') || (f & bits('climate', 'TARGET_TEMPERATURE_RANGE') && range) ? kind : '';
+  // A number's -/+ and slider, a humidifier's slider, a switch, a run key, and a robot's larger tile with its map, rooms
+  // or routines (docs/VACUUM.md, "A larger tile"): the type having it is enough.
+  if (['stepper', 'slider', 'toggle', 'run', 'map', 'rooms', 'routines', 'map_rooms'].includes(kind)) return kind;
   return '';
 }
 

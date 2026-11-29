@@ -11,7 +11,7 @@ import FirmwarePreview from './FirmwarePreview.vue';
 import Icon from './ui/Icon.vue';
 import SwitchRow from './ui/SwitchRow.vue';
 import { useSettingsStore } from '../stores/settings';
-import { drawsPictures, useScreenStore } from "../stores/screen";
+import { drawsPictures, inksOf, useScreenStore } from "../stores/screen";
 import { useDocumentStore } from "../stores/document";
 
 const settings = useSettingsStore();
@@ -21,7 +21,14 @@ const emit = defineEmits<{ close: [] }>();
 const dialog = ref<HTMLDialogElement>();
 // The draft's way and grid (app 0.4.85): a screen stood up in the editor shows standing, before it turned.
 const live = computed(() => scr.currentScreen ? previewShapeOf({ shape: doc.screenShape }, doc.documentGrid) : null);
+// The firmware went no further (it did not load, or a frame threw): the editor's drawing takes its place, and says why.
+// A refresh the app refused or did not answer is not that: the preview says so itself and asks again.
 const failed = ref(false);
+const reason = ref('');
+function stopped(message: string, last: boolean) {
+  if (!last) return;
+  reason.value = message; failed.value = true;
+}
 const controls = ref(false);
 // The firmware's own pixels at their own size where the window has room, smaller where it has not.
 const liveWidth = computed(() => live.value
@@ -59,12 +66,13 @@ onBeforeUnmount(() => previouslyFocused?.focus());
     <template v-if="live && !failed">
       <p>{{ t('editor.preview.hint') }}</p>
       <div class="preview-live" :style="{ width: liveWidth }">
-        <FirmwarePreview :width="live.width" :height="live.height" :dpi="live.dpi" :columns="live.columns" :rows="live.rows" :pictures="drawsPictures(scr.currentScreen)"
-          :dark="scr.currentScreen?.settings?.values?.dark_mode === true" :screen="scr.currentScreen" :layout="doc.document" :controls="controls" @failed="failed = true" />
+        <FirmwarePreview :width="live.width" :height="live.height" :dpi="live.dpi" :columns="live.columns" :rows="live.rows" :pictures="drawsPictures(scr.currentScreen)" :inks="inksOf(scr.currentScreen)"
+          :dark="scr.currentScreen?.settings?.values?.dark_mode === true" :screen="scr.currentScreen" :layout="doc.document" :controls="controls" @failed="stopped" />
       </div>
       <SwitchRow v-model="controls" class="preview-controls" :label="t('editor.preview.control')" :description="t('editor.preview.control_hint')" />
     </template>
     <template v-else>
+      <p v-if="failed" class="preview-fallback" role="alert">{{ t('editor.preview.loading.fallback', { message: reason }) }}</p>
       <p>{{ t('editor.pages.preview_hint') }}</p>
       <div class="preview-screen" @pointerdown="suppressClick = false; start($event)" @pointerup="finish" @pointercancel="origin = null" @click.capture="click">
         <DevicePage :page="page" :entries="entriesOf(doc.layout!)" :pages="doc.document!.pages.length" :moving="null" preview :can-go-back="canGoBack" @navigate="navigate" />
@@ -89,4 +97,5 @@ p { max-width: 480px; font-size: 13px; color: var(--muted); }
 .preview-route { overflow-wrap: anywhere; }
 .preview-live { margin: 16px auto; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(20, 24, 40, 0.18); }
 .preview-controls { max-width: 420px; }
+.navigation-preview p.preview-fallback { color: var(--danger); }
 </style>

@@ -354,6 +354,7 @@ public:
       const int ink_bottom = header_name_left + slot_h;
       if (draw_mark) {
         lv_obj_set_pos(header_home_mark, left, ink_bottom - slot_h);
+        theme::as_sign(header_home_mark);  // a sign, in the look of now
         mark_on = true;
       } else {
         const int ink_top = ink_bottom - leading.box_h;

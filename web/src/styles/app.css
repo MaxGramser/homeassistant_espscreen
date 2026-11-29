@@ -50,9 +50,20 @@ a:hover { text-decoration: underline; }
 .app.side-resizing { transition: none; cursor: col-resize; user-select: none; -webkit-user-select: none; }
 .app.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* The page as a card (app 0.4.110): on a wide page the sidebar lies on the app's own ground, without a line of its own,
+   and the page is a rounded card in that ground which scrolls by itself, so the two read as one window (the shell of
+   Linear and Notion). --main-h is the card's height, for a part inside it that fills it. Inside the sidebar a row under
+   the pointer and the chosen row are a tint of the ink, which shows on that ground in either look. A narrow page and a
+   phone keep the page from edge to edge. */
+@media (min-width: 961px) {
+  .app:not(.phone) { background: var(--shell); --main-h: calc(100vh - 16px); }
+  .app:not(.phone) > .main { height: var(--main-h); margin: 8px 8px 8px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--ground); overflow: auto; }
+  .app:not(.phone) > .side { background: transparent; border-right: 0; --side-bg: var(--shell);
+    --surface-2: color-mix(in srgb, var(--ink) 5%, transparent); --seg: color-mix(in srgb, var(--ink) 9%, transparent); }
+}
 
 /* Sidebar */
-.side { background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 14px 10px; gap: 4px; min-height: 0; overflow: auto; position: sticky; top: 0; height: 100vh; z-index: 25; }
+.side { --side-bg: var(--surface); background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 14px 10px; gap: 4px; min-height: 0; overflow: auto; position: sticky; top: 0; height: 100vh; z-index: 25; }
 /* A layer of its own above the page, so its edge (.side-resize, inside it) is above the canvas beside it too. */
 /* The logo is the way home (app 0.4.0): the overview of every screen, the page shown with nothing selected. */
 .brand { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 8px; font-weight: 600; font-size: 13px; text-align: left; border-radius: 10px; }
@@ -67,39 +78,44 @@ a:hover { text-decoration: underline; }
 .side-fold { flex: none; width: 28px; height: 28px; border-radius: 7px; font-size: 17px; color: var(--muted); opacity: 0; transition: opacity 0.12s; }
 .side:hover .side-fold, .side-fold:focus-visible, .side-fold[aria-pressed="true"] { opacity: 1; }
 .side-fold:hover { background: var(--surface-2); color: var(--ink); }
+/* Search beside the logo (app 0.4.110): a key the size of the fold's, always there; its shortcut is in its tooltip. */
+.side-search { flex: none; width: 28px; height: 28px; border-radius: 7px; color: var(--muted); }
+.side-search .ui-icon { font-size: 17px; }
+.side-search:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
+/* Where the app goes, above the screens: the overview, what asks for a look, the plugins and the events. */
+.side-nav { display: grid; gap: 1px; margin-top: 6px; }
 /* The edge: a strip as wide as a finger's aim, a line in the accent while it is pointed at or dragged. */
 .side-resize { position: fixed; top: 0; bottom: 0; left: calc(var(--side-w, 248px) - 4px); width: 8px; cursor: col-resize; z-index: 30; touch-action: none; }
 .side-resize::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background 0.12s; }
 .side-resize:hover::after, .side-resize:focus-visible::after, .app.side-resizing .side-resize::after { background: var(--accent); }
 .side-resize:focus-visible { outline: none; }
-.side .search-btn .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side .more .nav-item .txt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .side-nav .nav-item .txt, .side .more .nav-item .txt { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Folded (app 0.4.85): one column of icons, every row's words in its tooltip. Only on a wide page; a narrow one keeps
    its row of screens. */
 @media (min-width: 961px) {
   .side-folded .side { padding: 14px 8px; align-items: stretch; overflow-x: hidden; }
   .side-folded .side-top { flex-direction: column; gap: 4px; }
   .side-folded .brand { justify-content: center; padding: 0; flex: none; width: 100%; }
-  .side-folded .brand .txt, .side-folded .conn-text, .side-folded .search-btn .txt, .side-folded .search-btn kbd,
+  .side-folded .brand .txt, .side-folded .conn-text, .side-folded .side .side-nav .nav-item .txt,
   .side-folded .label-row > span, .side-folded .label-row #refresh, .side-folded .screen-item .name, .side-folded .screen-item .sub,
   .side-folded .screen-item .unsaved, .side-folded .row-end, .side-folded .side .more .nav-item .txt, .side-folded .broken-nav .txt, .side-folded .screen-item .broken-dot { display: none; }
-  .side-folded .side-fold { width: 100%; }
+  .side-folded .side-fold, .side-folded .side-search { width: 100%; }
   /* Folded, the chip sits on the mark's corner, as small as it reads. */
   .side-folded .brand { position: relative; }
   .side-folded .brand .channel-chip { position: absolute; top: -3px; right: 2px; padding: 0 4px; font-size: 9px; }
   .side-folded .conn { justify-content: center; padding: 4px 0; }
-  .side-folded .search-btn, .side-folded .nav-item { justify-content: center; padding: 0; gap: 0; }
+  .side-folded .nav-item { justify-content: center; padding: 0; gap: 0; }
   .side-folded .label-row { justify-content: center; padding: 10px 0 4px; }
   .side-folded .screen-item .nav-item, .side-folded .screen-item.update .nav-item { padding: 0; position: relative; }
   .side-folded .screen-item .spin, .side-folded .screen-item .sub-icon, .side-folded .screen-item .row-ring { position: absolute; top: 3px; right: 6px; }
   .side-folded .builds-btn { width: 100%; }
-  .side-folded .screen-item .row-ring { width: 10px; height: 10px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--surface); }
+  .side-folded .screen-item .row-ring { width: 10px; height: 10px; border-radius: 50%; background: var(--side-bg); box-shadow: 0 0 0 2px var(--side-bg); }
   .side-folded .screen-item .sub-icon { font-size: 12px; }
   .side-folded .screen-item .spin.small { width: 9px; height: 9px; }
-  .side-folded .fold-badge { position: absolute; top: 5px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2.5px var(--surface); }
+  .side-folded .fold-badge { position: absolute; top: 5px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2.5px var(--side-bg); }
   .side-folded .fold-badge.waiting { background: var(--warn); }
   /* The unsaved dot of the open screen, on its icon. */
-  .side-folded .screen-item.selected .nav-item:has(.unsaved)::after { content: ""; position: absolute; bottom: 5px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2.5px var(--surface); }
+  .side-folded .screen-item.selected .nav-item:has(.unsaved)::after { content: ""; position: absolute; bottom: 5px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2.5px var(--side-bg); }
   .side-folded .pending-folded { color: var(--muted); }
 }
 /* Only while something is wrong: unreachable, or reconnecting. Connected says nothing. */
@@ -133,16 +149,22 @@ a:hover { text-decoration: underline; }
    chosen screen or under the pointer and folds out its details: the facts and what can be done with it. */
 #screens { display: grid; gap: 1px; }
 .screen-item { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 8px; position: relative; }
-.screen-item .nav-item { padding-right: 34px; }
+.screen-item .nav-item { height: 34px; padding-right: 34px; }
 .screen-item.update .nav-item { padding-right: 58px; }
 .screen-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.screen-item .board-icon { font-size: 17px; width: 20px; text-align: center; color: var(--muted); flex: none; line-height: 1; }
-.screen-item.selected .board-icon { color: var(--accent); }
-.screen-item.down .board-icon, .screen-item.down .name { color: var(--muted); }
+/* Its picture (app 0.4.110, ScreenMini.vue): the screen's own glass with the tiles of its home page, in the screens' light
+   look whatever the editor's; a screen that is away is a dark glass. */
+.screen-item .screen-pic { flex: none; width: 30px; height: 22px; display: grid; place-items: center; }
+.screen-mini { display: block; }
+.screen-mini .mini-frame { fill: var(--mini-frame); }
+.screen-mini .mini-glass { fill: var(--mini-glass); }
+.screen-mini .mini-tile { fill: var(--mini-tile); }
+.screen-mini.off .mini-glass { fill: var(--mini-off); }
+.screen-item.down .name { color: var(--muted); }
 .screen-item .sub { flex: none; font-size: 11.5px; color: var(--muted); font-weight: 400; }
 .screen-item .sub-icon { flex: none; font-size: 15px; }
 .screen-item .sub-icon.failed { color: var(--danger); }
-.row-end { position: absolute; top: 0; right: 4px; height: 32px; display: flex; align-items: center; gap: 2px; }
+.row-end { position: absolute; top: 0; right: 4px; height: 34px; display: flex; align-items: center; gap: 2px; }
 /* Seven screens with an update are seven small icons in the accent, not seven buttons that push the names aside. */
 .update-pill { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; font-size: 16px; color: var(--accent); }
 .update-pill:hover { background: var(--accent-soft); }
@@ -153,7 +175,7 @@ a:hover { text-decoration: underline; }
 .details-toggle[aria-expanded="true"] .ui-icon { transform: rotate(180deg); }
 .screen-item.open .nav-item { background: var(--seg); color: var(--ink); }
 /* The details line up under the name, not under the icon, and keep inside the column. */
-.screen-details { display: grid; gap: 10px; padding: 8px 6px 10px 37px; min-width: 0; }
+.screen-details { display: grid; gap: 10px; padding: 8px 6px 10px 47px; min-width: 0; }
 .screen-details .facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; font-size: 12px; }
 .screen-details .facts dt { color: var(--muted); }
 .screen-details .facts dd { margin: 0; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -201,6 +223,14 @@ a:hover { text-decoration: underline; }
 .btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
 .btn.quiet { color: var(--ink-2); border: 1px solid var(--line-strong); background: var(--surface); }
 .btn.quiet:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
+/* Two quieter keys (docs/PAGES.md, "The head and the toolbar"): ghost has no frame until the pointer is on it, tonal is
+   the accent as a tint, for the one key of a row that makes something. Its ink leans to the text colour, so it reads on
+   the tint in the light look and the dark one. */
+.btn.ghost { color: var(--ink-2); padding-inline: 9px; }
+.btn.ghost:hover:not(:disabled) { background: var(--seg); color: var(--ink); }
+.btn.tonal { background: var(--accent-soft); color: color-mix(in srgb, var(--accent) 78%, var(--ink)); font-weight: 600; }
+.btn.tonal:hover:not(:disabled), .btn.tonal[data-state="open"] { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.btn .btn-caret { font-size: 14px; margin: 0 -4px 0 -2px; opacity: 0.8; }
 .btn.danger { color: var(--danger); }
 .btn.danger:hover:not(:disabled) { background: var(--danger-soft); }
 .btn.mini { padding: 4px 9px; font-size: 11.5px; border-radius: 8px; }
@@ -245,7 +275,7 @@ a:hover { text-decoration: underline; }
 .builds-btn { position: relative; flex: none; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; }
 .builds-btn:hover { background: var(--surface-2); }
 .builds-count { position: absolute; right: 0; bottom: 1px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px; background: var(--accent);
-  color: var(--accent-ink); font-size: 9px; font-weight: 700; line-height: 13px; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
+  color: var(--accent-ink); font-size: 9px; font-weight: 700; line-height: 13px; text-align: center; box-shadow: 0 0 0 2px var(--side-bg, var(--surface)); }
 .builds-pop { width: 280px; padding: 6px; display: grid; gap: 1px; align-content: start; }
 .builds-pop h4 { font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 6px 8px 4px; }
 .builds-row { display: flex; align-items: center; justify-content: flex-start; width: 100%; gap: 10px; padding: 7px 8px; border-radius: 7px; text-align: left; min-width: 0; }
@@ -307,7 +337,21 @@ a:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .switch::after, .ui-switch-thumb, .drawer, .spin, .led::after, .ui-popover { transition: none; animation: none; } }
 
 /* Main head */
-.main-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 0 18px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 4; }
+/* The head's three parts never lie over each other. The state and its key at the right take what they need: they are
+   what a change waits on, and their words are as long as the language makes them. The tabs stand in the middle while
+   both sides have room, the name gives way first (it ends in dots), then the tabs' words: on a wide page whose head
+   is under 900 px the tabs are their icons, and a head narrower still shortens them rather than cover them. Before
+   2026-11-29 the right part had half of what the tabs left and lay over them when it needed more: with a tile
+   selected and a change unsaved, "Save & send" covered two of the three tabs on a window of 1500 px. */
+.main-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 14px; padding: 0 18px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 4; container: head / inline-size; }
+.main-head .tabs, .main-head .tabs > button { min-width: 0; }
+.main-head .tabs .tab-word { overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 961px) {
+  @container head (max-width: 900px) {
+    .main-head .tabs .tab-word { display: none; }
+    .main-head .tabs > button { padding: 5px 10px; }
+  }
+}
 .main-head h1 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .main-head .eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .head-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -316,9 +360,23 @@ a:hover { text-decoration: underline; }
 .chip.status.update { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
 .chip.status.update .dot { background: var(--warn); }
 .chip .ui-icon { font-size: 14px; }
-.saved-note { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; white-space: nowrap; }
-.saved-note .ui-icon { color: var(--good); font-size: 16px; }
-.saved-note.sent { color: var(--good); }
+/* The one pill for a screen's state (ScreenStatus.vue): grey and small while nothing is wrong, tinted by what is. */
+.status-pill { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); font-size: 12px; font-weight: 500; white-space: nowrap; transition: background 0.12s, border-color 0.12s, color 0.12s; }
+.status-pill:hover, .status-pill[data-state="open"] { background: var(--seg); color: var(--ink); }
+.status-pill .ui-icon { font-size: 15px; }
+.status-pill .dot, .status-row .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); flex: none; }
+.status-pill.off .dot, .status-row .dot.off { background: var(--line-strong); }
+.status-pill.update .dot, .status-pill.warn .dot, .status-row .dot.update { background: var(--warn); }
+.status-pill.update, .status-pill.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+.status-pill.bad { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
+.status-pill.good { color: var(--good); background: var(--good-soft); border-color: transparent; }
+.status-pill.update:hover, .status-pill.warn:hover, .status-pill.bad:hover, .status-pill.good:hover { filter: brightness(1.06); }
+.status-pop { width: 340px; padding: 12px 14px; display: grid; gap: 9px; }
+.status-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.status-row > span { color: var(--muted); white-space: nowrap; }
+.status-row > b { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; text-align: right; }
+.status-row > b.warn { color: var(--warn); }
+.status-why { margin: 0; color: var(--ink-2); font-size: 12px; line-height: 1.45; }
 .menu { position: absolute; top: 38px; right: 0; min-width: 210px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; display: grid; z-index: 6; }
 .menu button { text-align: left; padding: 7px 10px; border-radius: 7px; color: var(--ink); display: flex; justify-content: space-between; gap: 12px; width: 100%; }
 .menu button small { color: var(--muted); display: inline; }
@@ -326,13 +384,35 @@ a:hover { text-decoration: underline; }
 
 /* Body: the pages with the library drawer under them, and the inspector in a column of its own on the right while
    something is selected (app 0.4.32). Nothing lies over anything else. */
+/* A screen's page is three panes on the app's ground (docs/PAGES.md, "The panes"), the way a window of macOS has its
+   sidebar, its content and its inspector as planes of their own: the page (its head and what the tab shows), the library
+   under it, and the inspector beside both, from the top of the window to its bottom. On a wide page each is a rounded
+   card with the ground between them, and the card the app gives every page (.main) steps back. A narrow page keeps the
+   three flush, with the lines they had; a phone has the library and the inspector as sheets, so there the wrappers are
+   not boxes at all. A margin, not a gap, keeps the panes apart: a pane that is not there leaves no room behind. */
+.screen-shell { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; }
+.pane { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.library-dock { grid-area: 2 / 1; min-width: 0; position: relative; }
+.screen-shell > .drawer { grid-area: 1 / 2 / 3 / 3; }
+.app.phone .screen-shell, .app.phone .pane, .app.phone .library-dock { display: contents; }
+@media (min-width: 961px) {
+  .app:not(.phone) > .main:has(> .screen-shell) { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+  .app:not(.phone) .pane { border: 1px solid var(--line); border-radius: 12px; background: var(--ground); overflow: auto; }
+  .app:not(.phone) .library-dock > .library { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; }
+  /* The library's edge takes the ground above the card with the card's first pixels, and its line lies on the card's
+     own edge, short of the rounded corners. */
+  .app:not(.phone) .library-dock > .lib-resize { height: 14px; }
+  .app:not(.phone) .library-dock > .lib-resize::after { top: 7px; left: 12px; right: 12px; border-radius: 1px; }
+  .app:not(.phone) .screen-shell > .drawer { margin-left: 8px; border: 1px solid var(--line); border-radius: 12px; }
+}
 .body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; flex: 1; min-height: 0; overflow: hidden; }
 .work { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .work > .settings { flex: 1; min-height: 0; overflow: auto; }
 .canvas { overflow: auto; padding: 20px 22px 24px; min-width: 0; flex: 1; min-height: 0; }
 .canvas { display: flex; flex-direction: column; }
-.editor-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-.toolbar-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.editor-toolbar { display: flex; align-items: center; gap: 4px; margin-bottom: 14px; flex-wrap: wrap; }
+.editor-toolbar > .btn.tonal { margin-right: 6px; }
+.editor-toolbar > .seg { margin-right: 4px; }
 /* The screen's memory for tiles (firmware 0.34.0+, MemoryMeter.vue): a thin bar and a share, quiet until it fills. */
 .memory-meter { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; cursor: default; font-variant-numeric: tabular-nums; }
 .memory-bar { position: relative; width: 44px; height: 4px; border-radius: 2px; background: var(--seg); overflow: hidden; }
@@ -353,9 +433,22 @@ a:hover { text-decoration: underline; }
 .firmware-preview { position: relative; width: 100%; overflow: hidden; touch-action: none; user-select: none; }
 .firmware-preview.still { pointer-events: none; }
 .firmware-preview canvas { display: block; width: 100%; height: 100%; image-rendering: auto; }
+/* Until the first frame the preview says in words what it is doing, where the screen will be (FirmwarePreview.vue). */
+.firmware-preview.waiting { background: var(--surface-2); }
+.firmware-preview-status { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; color: var(--ink); }
+.firmware-preview-status .spin { width: 22px; height: 22px; }
+.firmware-preview-status b { font-size: 14px; }
+.firmware-preview-status p { max-width: 380px; margin: 0; font-size: 12.5px; color: var(--muted); }
+.firmware-preview-status.failed b { color: var(--danger); }
 .firmware-preview-error { margin-top: 8px; font-size: 12.5px; color: var(--danger); }
 .firmware-preview-note { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
-.page { flex: 0 0 var(--mockup-width, 292px); display: grid; gap: 8px; }
+.page { flex: 0 0 var(--page-width, var(--mockup-width, 292px)); display: grid; gap: 8px; }
+/* What the editor lays over a tile to work on it (the key that removes it, the handles that size it) is no part of the
+   glass: it keeps its own size whatever scale the page is shown at (stores/canvas.ts pageScale), so it is as easy to hit
+   on a tablet's small tiles as on a small screen's large ones. */
+.device-fit .tile > .remove, .device-fit .round-tile > .remove { transform: scale(calc(1 / var(--page-scale, 1))); transform-origin: 100% 0; }
+.device-fit .resize-handle.columns { transform: translate(50%, -50%) scale(calc(1 / var(--page-scale, 1))); }
+.device-fit .resize-handle.rows { transform: translate(-50%, 50%) scale(calc(1 / var(--page-scale, 1))); }
 /* The page is as wide as its glass and no wider: the glass keeps its proportions from its width, and the cards' least
    width never pushes it past the page (on a phone it stood 36 px wider than the window and the window with it). */
 .page { grid-template-columns: minmax(0, 1fr); }
@@ -506,10 +599,14 @@ a:hover { text-decoration: underline; }
 .library { position: relative; flex: none; background: var(--surface); border-top: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; overflow: hidden;
   container-type: inline-size; transition: height 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .library.resizing { transition: none; user-select: none; }
-.lib-grip { position: absolute; left: 0; right: 0; top: 0; height: 8px; cursor: ns-resize; z-index: 3; display: grid; place-items: start center; padding-top: 2px; touch-action: none; }
-.lib-grip i { width: 32px; height: 3px; border-radius: 2px; background: var(--line-strong); opacity: 0; transition: opacity 0.12s; }
-.library:hover .lib-grip i, .lib-grip:focus-visible i, .library.resizing .lib-grip i { opacity: 1; }
-.lib-grip:focus-visible { outline: none; }
+/* Its top edge, as the sidebar's right one and the inspector's left one: a line in the accent under the pointer and
+   while held, along the whole edge (it was a small tab in the middle, which read as the only place to hold). It stands
+   before the drawer in its dock (Library.vue), over the drawer's first pixels; on a wide page it also takes the ground
+   between the page and the library (.library-dock > .lib-resize, with the panes above). */
+.lib-resize { position: absolute; left: 0; right: 0; top: 0; height: 8px; cursor: row-resize; z-index: 21; touch-action: none; }
+.lib-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: transparent; transition: background 0.12s; }
+.lib-resize:hover::after, .lib-resize:focus-visible::after, .lib-resize.resizing::after { background: var(--accent); }
+.lib-resize:focus-visible { outline: none; }
 .lib-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 10px; height: 48px; }
 .lib-title { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px 0 4px; border-radius: 6px; font-weight: 600; font-size: 13px; color: var(--ink); white-space: nowrap; }
 .lib-title:hover { background: var(--surface-2); }
@@ -983,6 +1080,9 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .bs-problem { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 9px; background: var(--danger-soft); color: var(--ink); font-size: 12.5px; }
 .bs-problem .ui-icon { color: var(--danger); font-size: 16px; flex: none; }
 .bs-problem span { flex: 1; }
+/* A server that has to be updated: its advice, then what the server itself said, as it said it. */
+.bs-problem.bs-update { align-items: flex-start; }
+.bs-problem .bs-said { display: block; margin-top: 5px; color: var(--ink-2); font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 13.5em; overflow-y: auto; }
 .bs-switch { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .bs-switch .sr-text { flex: 1; display: grid; gap: 2px; }
 .bs-switch b { font-weight: 550; font-size: 13px; color: var(--ink); }
@@ -1172,17 +1272,20 @@ td code { white-space: nowrap; }
   .side:not(.sheet) .screen-details { display: none; }
   .side:not(.sheet) #pending { flex-basis: 100%; }
   .side:not(.sheet) .nav-item { width: auto; }
-  .side:not(.sheet) .more { display: contents; }
+  .side:not(.sheet) .more, .side:not(.sheet) .side-nav { display: contents; }
   .main-head { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 14px; gap: 8px; position: static; }
   .main-head .tabs { grid-column: 1 / -1; grid-row: 2; justify-self: start; overflow-x: auto; scrollbar-width: none; }
   .main-head .tabs > button { flex: none; }
   .head-right { grid-column: 2; grid-row: 1; }
   /* The narrow page scrolls as a whole, and the library stays held to the bottom of the window (#124). Sticky rather
-     than fixed: its room stays at the end of the page, so the last page scrolls clear of it. */
+     than fixed: its room stays at the end of the page, so the last page scrolls clear of it. Under a screen's page the
+     library fills its dock (.library-dock), so there the dock is what sticks: the library alone has no room to stick
+     in, and stood at the end of the page instead (2026-11-29, since the panes). */
   .app { height: auto; }
   .body { grid-template-columns: 1fr; overflow: visible; }
   .canvas { padding: 16px; overflow: visible; }
-  .library { position: sticky; bottom: 0; z-index: 20; box-shadow: var(--shadow); }
+  .library-dock, .library { position: sticky; bottom: 0; z-index: 20; }
+  .library { box-shadow: var(--shadow); }
   .pages { overflow-x: auto; padding-bottom: 8px; }
   .drawer { position: fixed; inset: 0 0 0 auto; width: 100%; z-index: 30; box-shadow: var(--shadow); }
   .drawer-inner { width: 100%; }
@@ -1226,12 +1329,6 @@ td code { white-space: nowrap; }
 .palette-foot span { display: inline-flex; align-items: center; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { .palette { animation: none; } }
 @media (max-width: 640px) { .palette-foot { display: none; } }
-/* Search is a row like the others, as in Notion and the Finder: an icon, the word, the shortcut faint at its end. */
-.side .search-btn { display: flex; align-items: center; gap: 9px; width: 100%; height: 32px; margin: 2px 0 0; padding: 0 8px; border-radius: 7px; background: transparent; color: var(--ink-2); font-size: 13px; text-align: left; }
-.side .search-btn .ui-icon { font-size: 17px; width: 20px; color: var(--muted); }
-.side .search-btn kbd { margin-left: auto; font: 11px var(--ui-font); color: var(--muted); border: 0; padding: 0; background: none; opacity: 0; transition: opacity 0.12s; }
-.side .search-btn:hover { background: var(--surface-2); color: var(--ink); }
-.side .search-btn:hover kbd, .side .search-btn:focus-visible kbd { opacity: 1; }
 
 /* Menu with a second level */
 .menu .sub { display: grid; padding: 2px 0 4px 10px; }
@@ -1573,6 +1670,9 @@ section.advanced code { font-size: 11.5px; }
    keeps every pixel it had. Text fields stay at 16px: a smaller one makes iOS zoom the page on focus. */
 .app.phone { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100vh; background: var(--ground); }
 .app.phone .side-fold, .app.phone .side-resize { display: none; }
+/* Search in the sheet: a key a thumb finds, the size of the menu key that opened the sheet. */
+.app.phone .side-search { width: 36px; height: 36px; color: var(--ink-2); }
+.app.phone .side-search .ui-icon { font-size: 21px; }
 /* The sidebar of a phone (stores/ui.ts sideOpen): the whole sidebar of a wider page, as a sheet from the left over a dimmed
    page, opened with the menu key of the overview, a screen and every other page. */
 .app.phone .side.sheet { position: fixed; inset: 0 auto 0 0; width: min(320px, 86vw); height: 100%; z-index: 41; border-right: 1px solid var(--line);
@@ -1790,7 +1890,7 @@ section.advanced code { font-size: 11.5px; }
 .plugins-make a { font-weight: 500; }
 
 /* The details: a column of their own, as tall as the view, scrolling on their own. */
-.plugin-detail { position: sticky; top: 56px; align-self: start; height: calc(100vh - 56px); width: 400px; max-width: 100vw; border-left: 1px solid var(--line); background: var(--surface); overflow: hidden; display: flex; }
+.plugin-detail { position: sticky; top: 56px; align-self: start; height: calc(var(--main-h, 100vh) - 56px); width: 400px; max-width: 100vw; border-left: 1px solid var(--line); background: var(--surface); overflow: hidden; display: flex; }
 .plugin-detail.drawer-enter-from, .plugin-detail.drawer-leave-to { width: 0; opacity: 0; }
 .plugin-detail-inner { width: 400px; max-width: 100vw; flex: none; overflow-y: auto; padding: 22px 24px 32px; display: flex; flex-direction: column; gap: 20px; }
 .pd-top { display: flex; align-items: flex-start; justify-content: space-between; }
@@ -2217,9 +2317,9 @@ section.advanced code { font-size: 11.5px; }
 .pb-btn:hover, .pb-btn[data-state="open"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(20, 24, 40, 0.06); }
 .pb-btn.on { color: var(--accent); }
 .pb-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11px; background: var(--accent); color: var(--surface); }
-.pb-check { padding-left: 6px; }
-.pb-tick { display: inline-grid; place-items: center; width: 18px; color: var(--accent); }
-.pb-tick .ui-icon { font-size: 16px; }
+.pb-check, .ui-menu-check { padding-left: 6px; }
+.pb-tick, .ui-menu-tick { display: inline-grid; place-items: center; width: 18px; color: var(--accent); flex: none; }
+.pb-tick .ui-icon, .ui-menu-tick .ui-icon { font-size: 16px; }
 
 /* What an update brings: the changelog's own lines between the version on the screen and the one on offer. */
 .pd-news { padding: 14px; border-radius: 12px; background: var(--accent-soft); }

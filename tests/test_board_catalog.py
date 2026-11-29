@@ -32,6 +32,20 @@ class Catalog(unittest.TestCase):
             self.assertTrue((ROOT / 'checkout' / f'{board}.yaml').is_file(), board)
             self.assertEqual(profiles.board_values(board)['BOARD_ID'].strip('"'), board, 'the word its firmware reports')
 
+    def test_a_board_of_e_paper_says_its_inks_to_new_screen_and_to_its_screens(self):
+        # The editor's Preview prints a board of e-paper in its inks (docs/PAPER.md, "In the editor's Preview"): a
+        # preview screen takes them from New screen's board choice, a screen from its shape. A board whose glass is lit
+        # says 0, so the Preview stays in colour.
+        for board in ('reterminale1001', 'reterminalsticky'):
+            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 4, board)
+            self.assertEqual(core.shape_of({'board': board}).get('inks'), 4, board)
+            # A screen that reports its own canvas keeps its board's inks.
+            reported = core.board_shape(core.SHAPES[board])
+            self.assertEqual(core.shape_of({'board': board, 'shape': {k: reported[k] for k in ('width', 'height', 'columns', 'rows')}}).get('inks'), 4, board)
+        for board in ('cyd', 'guition', 'jc8012p4a1'):
+            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 0, board)
+            self.assertFalse(core.shape_of({'board': board}).get('inks'), board)
+
     def test_the_add_on_offers_the_catalog_in_its_order(self):
         self.assertEqual(list(core.BOARD_KEYS), list(profiles.CATALOG))
         self.assertEqual(list(firmware_module.BOARD_CHOICES), list(profiles.CATALOG))
@@ -49,6 +63,27 @@ class Catalog(unittest.TestCase):
         # The board file's own value comes first (every board, below), and its display reads the choice
         # (tests/test_override_contract.py, KNOBS); the two models and the touch they share are docs/TAB5.md.
         self.assertEqual(tab5['choices'], {'DISPLAY_MODEL': ['ST7121', 'ST7123']})
+
+    def test_a_board_is_offered_only_when_this_app_can_build_it(self):
+        # A board file may ask for a newer ESPHome than the app ships (`esphome: min_version`; the reTerminal Sticky's
+        # e-paper driver came with 2026.11.0). boards.json carries that floor, and New screen leaves such a board out
+        # rather than offer a build that ends in ESPHome's refusal.
+        self.assertEqual(SHAPES['reterminalsticky']['esphome'], '2026.11.0')
+        core_floor = re.search(r'(?m)^  min_version: (\S+)', profiles.CORE.read_text()).group(1)
+        self.assertEqual(SHAPES['guition']['esphome'], core_floor)
+        older, newer = firmware_module.offered('2026.9.1'), firmware_module.offered('2026.11.0')
+        self.assertNotIn('reterminalsticky', older)
+        # Every ESP32-P4 board asks for 2026.9.1, the first ESPHome whose display driver starts a chip of revision 3
+        # (docs/CHIP_REVISIONS.md, tests/test_p4_core.py): the ESPHome before it is offered none of them.
+        p4 = [board for board in profiles.CATALOG if SHAPES[board]['esphome'] == '2026.9.1']
+        self.assertEqual(len(p4), 14)
+        self.assertFalse(set(p4) & set(firmware_module.offered('2026.9.0')))
+        # The paper boards: the reTerminal Sticky, and the reTerminal E1001 whose paper glass needs the same driver.
+        self.assertEqual([board for board in profiles.CATALOG if board not in older], ['reterminalsticky', 'reterminale1001'])
+        self.assertEqual(list(newer), list(profiles.CATALOG))
+        self.assertEqual(list(firmware_module.offered('2027.1.0')), list(profiles.CATALOG))
+        # Nobody can say which ESPHome this is (a test, a development run): every board.
+        self.assertEqual(list(firmware_module.offered('')), list(profiles.CATALOG))
 
     def test_what_the_files_say_is_worked_out_not_written(self):
         for board in profiles.CATALOG:

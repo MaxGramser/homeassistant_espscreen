@@ -26,8 +26,15 @@ struct Download {
         offset + stride * h != bytes.size()) return false;
     esphome::runtime_image::BmpDecoder decoder(&image);
     decoder.prepare(bytes.size());
-    const int used = decoder.decode(bytes.data(), bytes.size());
-    return used == int(bytes.size()) && decoder.is_finished();
+    // Since ESPHome 2026.11 a call of the decoder works at most DECODE_TIME_LIMIT_MS and takes the rest at the next.
+    // The preview's clock stands still while it runs, so the first call takes it all; the loop keeps to the contract.
+    size_t used = 0;
+    while (used < bytes.size() && !decoder.is_finished()) {
+      const int step = decoder.decode(bytes.data() + used, bytes.size() - used);
+      if (step <= 0) return false;
+      used += size_t(step);
+    }
+    return used == bytes.size() && decoder.is_finished();
   }
 };
 inline std::array<Download, 3> downloads;

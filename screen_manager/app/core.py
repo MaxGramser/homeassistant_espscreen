@@ -178,7 +178,7 @@ def our_ref(value):
 # The shared firmware of this app release: packages/core.yaml's SCREEN_FIRMWARE_VERSION, what every board builds
 # unless its own board file went ahead with a fix for that board alone (firmware_target, docs/BOARD_RELEASES.md). The
 # middle number is the core: the feature gates below name a shared X.Y.0, so a feature always ships with a new core.
-FIRMWARE_VERSION = '0.68.0'
+FIRMWARE_VERSION = '0.69.0'
 # The Auto standby switch a screen offers Home Assistant automations.
 AUTO_STANDBY_MIN_FIRMWARE = '0.2.41'
 # The settings page the screen opens itself, and the screen.settings tile that opens it.
@@ -210,24 +210,17 @@ COVER_TILT_OPEN = tuple(catalogue.of_type('cover')['tilt_open'])
 # An automation as a tile (GitHub #62): a tap switches it on or off and holding runs its actions, or with the tap option
 # `run` the other way round. Older firmware refuses the domain, so a layout with one waits for the update.
 AUTOMATION_MIN_FIRMWARE = catalogue.parse_version(catalogue.of_type('automation')['firmware'])
-ATTRS = frozenset('brightness percentage current_position current_tilt_position current_temperature temperature target_temp_low target_temp_high current_humidity min_temp max_temp target_temp_step supported_color_modes hvac_modes hvac_action hs_color color_temp_kelvin min_color_temp_kelvin max_color_temp_kelvin fan_speed_list unit_of_measurement battery_level fan_speed volume_level is_volume_muted media_title options min max step temperature_unit supported_features device_class next_rising next_setting finishes_at duration remaining humidity wind_speed wind_speed_unit apparent_temperature fan_modes swing_modes fan_mode swing_mode effect code_format code_arm_required changed_by assumed_state activity_list current_activity'.split())
-# A humidifier's own (firmware 0.42.0+): the range of the humidity it may be set to, its modes and the one it is in,
-# and what it is doing. Other domains use the same names for other things (an automation's `mode`), so only a humidifier
-# sends them.
-HUMIDIFIER_ATTRS = frozenset('min_humidity max_humidity target_humidity_step available_modes mode action'.split())
-# A text's (text, input_text, firmware 0.61.0, docs/TEXT_ENTITY.md): password or text. Its min and max are in ATTRS;
-# its pattern stays here, as Home Assistant checks it when the screen sends a value.
-TEXT_ATTRS = frozenset(['mode'])
+# The attributes of its entity a tile sends the screen are the tile catalogue's (catalogue.attributes): every tile's in
+# catalogue/_tile.yaml, ATTRS here, and a type's own in its file (a humidifier's range and modes, a text's mode, the
+# assumed state of a lock, a player and a cover, a weather's week for a screen that draws it). Every other stays here.
+ATTRS = frozenset(catalogue.TILE_ATTRIBUTES)
+# A text (text, input_text, firmware 0.61.0, docs/TEXT_ENTITY.md): its state is its value, sent whole (TEXT_STATE_BYTES).
 TEXT_DOMAINS = ('text.', 'input_text.')
 # Home Assistant's longest state is 255 characters (MAX_LENGTH_STATE_STATE): a text's value travels whole, so its field
 # on the screen never sends back a value cut short; any other state is cut to what a tile shows.
 STATE_BYTES, TEXT_STATE_BYTES = 160, 4 * 255
-# What the weather card of a screen that draws the week shows beside the temperature, as Home Assistant's more-info
-# dialog does (its hello says weather_week): the wind's bearing, the air pressure, the visibility, and the unit of the
-# rain. Only to such a screen; an older one keeps its message as it was.
-WEATHER_WEEK_ATTRS = frozenset(('wind_bearing', 'pressure', 'pressure_unit', 'visibility', 'visibility_unit', 'precipitation_unit'))
 # The hello flag of a screen that draws the weather card's week (weather_week.h): seven days with their weekday, the
-# next 48 hours with their hour, and WEATHER_WEEK_ATTRS.
+# next 48 hours with their hour, and the attributes catalogue/weather.yaml sends such a screen alone.
 WEATHER_WEEK = 'weather_week'
 # Attributes whose boolean value the screen needs; every other bool stays behind.
 BOOL_ATTRS = frozenset(['is_volume_muted', 'code_arm_required', 'assumed_state'])
@@ -762,6 +755,28 @@ def has_module(screen, name):
     out from the board's flash as the firmware does. A board this app does not know has none."""
     return name in SHAPES.get(board_of(screen), {}).get('modules', ())
 
+# A glass of ink (docs/PAPER.md): the word a screen says for it (settings_screen::features), and the settings such a
+# glass has no use for. It is read by the light of the room, so it has no brightness and no night; standby stays, as
+# the picture it keeps while it rests, and so does its dark look (ink and paper traded).
+PAPER_FEATURE = 'paper'
+PAPER_KEYS = ('brightness', 'standby_brightness', 'night_enabled', 'night_start', 'night_end', 'night_brightness')
+
+def inks_of(screen):
+    """The inks this screen's glass prints with: 0 for a glass that is lit, 2 for black and white, 4 for four greys.
+    Its board's `inks` in boards.json; a screen that says `paper` on a board this app has no inks for prints black and
+    white. A board this app does not know is a glass that is lit. The editor's preview, a screen of its own here, says
+    the inks of the board it draws (preview_images.screen_of)."""
+    if isinstance(screen, dict) and screen.get('inks') in (2, 4):
+        return screen['inks']
+    inks = SHAPES.get(board_of(screen), {}).get('inks') or 0
+    if not inks and PAPER_FEATURE in (features_of(screen) or ()):
+        inks = 2
+    return int(inks)
+
+def is_paper(screen):
+    """Whether this screen's glass is ink without a light."""
+    return inks_of(screen) > 0
+
 def dimmable(screen):
     """Whether this screen's backlight takes levels: no normal brightness without it, and standby and night as the
     switch they really are."""
@@ -990,12 +1005,15 @@ SETTING_RULES = {
     # draws none. Only a screen that owns its settings has it, like dark_mode.
     'home_button': (True, None, None),
 }
-# Firmware before 0.2.44 accepts a `settings` object with exactly its own eleven keys and refuses any
-# other size, so everything added after it travels as its own key in the layout message. Old firmware
-# ignores a key it does not know; a new screen with an old add-on keeps what it saved itself.
-# docs/SETTINGS.md walks through adding one.
-SETTINGS_BESIDE_BLOCK = ('swipe_pages', 'rotation', 'auto_home', 'auto_home_seconds', 'dark_mode', 'page_buttons', 'loop_pages',
-                         'home_button')
+# The `settings` block, frozen: firmware before 0.2.44 accepts a `settings` object with exactly these eleven keys and
+# refuses any other size, and the screen keeps them in one preference record (screen_settings::Settings in
+# components/smart_display/screen_settings.h, the same names). It never grows (AGENTS.md).
+SETTINGS_BLOCK = ('standby_enabled', 'standby_seconds', 'brightness', 'standby_brightness', 'night_enabled',
+                  'night_start', 'night_end', 'night_brightness', 'show_clock', 'clock_24h', 'home_on_standby')
+assert len(SETTINGS_BLOCK) == 11 and set(SETTINGS_BLOCK) <= SETTING_RULES.keys()
+# Every other setting travels as its own key in the layout message, beside the block. Old firmware ignores a key it
+# does not know; a new screen with an old add-on keeps what it saved itself. docs/SETTINGS.md walks through adding one.
+SETTINGS_BESIDE_BLOCK = tuple(key for key in SETTING_RULES if key not in SETTINGS_BLOCK)
 
 # ----- The screen owns its settings (firmware 0.2.49+) -----
 # A screen offers every setting as an entity of its own device, and the settings page on the screen, Home
@@ -1251,8 +1269,9 @@ def bar_cards(tiles):
     return cards
 # A plugin's item (plugin API 0.8): its icon and the words its plugin gives, or its icon alone, as a person chooses.
 PLUGIN_ITEM_CONTENTS = ('all', 'icon')
-# Only shown, never controlled: the top bar takes these besides every tile domain.
-HEADER_ONLY_DOMAINS = frozenset('device_tracker zone counter event input_datetime input_text water_heater humidifier'.split())
+# Only shown, never controlled: the top bar takes these besides every tile domain. A type that becomes a tile (a file
+# under catalogue/) leaves this list: tests/test_catalogue.py holds the two apart.
+HEADER_ONLY_DOMAINS = frozenset('device_tracker zone counter event input_datetime water_heater'.split())
 # What an entity item shows: its status, when it last changed, or its icon alone (GitHub #144, any firmware with a top bar:
 # the screen draws an item without text as its icon).
 HEADER_CONTENTS = ('state', 'last_changed', 'icon')
@@ -1585,6 +1604,22 @@ def event_page(data, grid=DEFAULT_GRID):
         raise ValueError(t('addon.errors.events.page_range', last=grid.pages))
     return int(page) - 1
 
+# A page's own id, as the page document keeps it and every page message carries it (page_layout.PAGE_ID).
+EVENT_PAGE_ID = re.compile(r'[0-9a-f]{16}\Z')
+
+def event_page_ids(data, ids):
+    """An event's data with every page it names by id (`page`, `from_page`: the sixteen hex characters of the layout
+    sensor's `page_list`) turned into that page's number, which is what the event's own rules read. `ids` are the
+    screen's page ids in order. An id that is no page of the screen is refused, never taken for another page."""
+    out = dict(data)
+    for key in ('page', 'from_page'):
+        word = str(data.get(key) or '').strip().lower()
+        if EVENT_PAGE_ID.fullmatch(word):
+            if word not in ids:
+                raise ValueError(t('addon.errors.events.page_gone', id=word))
+            out[key] = list(ids).index(word) + 1
+    return out
+
 def event_column(value, grid):
     """The column an event names, counted from 1: a number, or `left` and `right` for the first and the last (and
     `middle` on a screen with an odd number of columns), as the layout sensor names them."""
@@ -1815,10 +1850,12 @@ def apply_tile_event(layout, action, data, repeat_pages=False, grid=DEFAULT_GRID
     """The layout after one tile event (run_tile_event without the tile it acted on)."""
     return run_tile_event(layout, action, data, repeat_pages, grid, repeat_entities)[0]
 
-def layout_snapshot(screen, layout, grid=None):
+def layout_snapshot(screen, layout, grid=None, pages=None):
     """What a screen shows, for the sensor the app publishes in Home Assistant: the grid of its pages and one entry
     per tile with the page and the spot it is in, so an assistant can read the screen before it changes it. The
-    column is `left` or `right` on a two-column screen and the column's number, counted from 1, on any other."""
+    column is `left` or `right` on a two-column screen and the column's number, counted from 1, on any other.
+    `pages` are the screen's pages in order, (id, title) each: they are published as `page_list`, so an automation can
+    name a page by the id that stays with it instead of by its number, which is only its place."""
     grid = grid or grid_of(screen)
     tiles = []
     holders = {tile['entity']: tile.get('slot', 0) for tile in placed(layout.get('tiles', []))}
@@ -1838,6 +1875,8 @@ def layout_snapshot(screen, layout, grid=None):
     snapshot = {'screen': screen.get('name', ''), 'node': screen.get('node') or '', 'title': layout.get('title', ''),
                 'columns': grid.columns, 'rows': grid.rows, 'max_pages': grid.pages, 'max_tiles': grid.max_tiles,
                 'pages': max([tile['page'] for tile in tiles], default=1), 'tiles': tiles}
+    if pages:
+        snapshot['page_list'] = [{'number': number, 'id': page_id, 'title': title} for number, (page_id, title) in enumerate(pages, 1)]
     # A screen of more than 64 tiles (firmware 0.34.0+) can pass the 16 KB Home Assistant's recorder keeps of a state's
     # attributes: then a tile leaves out what it has by default (single, no controls, the standard display, the automatic
     # tap), which a reader takes as said. A layout that fits keeps every field, as it always did.
@@ -2741,16 +2780,11 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
     state = states.get(tile['entity'], {})
     attrs = state.get('attributes', {})
     bounded = {}
-    keys = ATTRS | HUMIDIFIER_ATTRS if tile['entity'].startswith('humidifier.') else ATTRS | TEXT_ATTRS if tile['entity'].startswith(TEXT_DOMAINS) else ATTRS
-    if week and tile['entity'].startswith('weather.'):
-        keys = keys | WEATHER_WEEK_ATTRS
-    for key in keys:
+    # The type's attributes (the tile catalogue): every tile's and its own, a weather's week only to a screen that draws it.
+    for key in catalogue.attributes(tile['entity'].split('.', 1)[0], (WEATHER_WEEK,) if week else ()):
         value = attrs.get(key)
         if isinstance(value, bool):
-            # assumed_state only matters to a lock's keys (firmware 0.5.0+), a player's power keys (firmware 0.39.0)
-            # and a cover's open and close (firmware 0.57.0), all as Home Assistant's dialog has them; anywhere else it
-            # is bytes for nothing.
-            if key in BOOL_ATTRS and (key != 'assumed_state' or tile['entity'].startswith(('lock.', 'media_player.', 'cover.'))):
+            if key in BOOL_ATTRS:
                 bounded[key] = value
             continue
         if value is None:

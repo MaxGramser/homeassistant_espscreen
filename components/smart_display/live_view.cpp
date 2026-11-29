@@ -17,6 +17,8 @@
 // A stream's task runs below the voice and holds the glass at the writers' priority (take_glass). Buffers live in PSRAM
 // and go when the task has ended (tick()). The panel, its frame buffer, the lock and the rooms LVGL keeps out of are the
 // glass's (glass.h, glass_dsi.cpp); the decoder and the PPA copies are the engine's (picture_engine.h).
+// Its tests: tests/test_live_view.cpp for the view, and tests/test_live_view.py for what a build brings it
+// (p4_build.py, engine_build.py).
 #include "live_view.h"
 #include "glass.h"
 #include "picture_engine.h"
@@ -546,10 +548,10 @@ static void pace(Stream &s) {
 // within the app's wait answers 204, and the tile asks again. False when the app has no such link (an app before it
 // answers 404 at the first ask).
 static bool ask_each(Stream &s) {
-  const auto address = picture_fetch::split(s.url);
+  const auto address = http_get::split(s.url);
   const std::string path = address.ok ? pull_path(address.path) : "";
   if (path.empty()) return false;
-  const int fd = picture_fetch::connect_to(address, WAIT_MS);
+  const int fd = http_get::connect_to(address, WAIT_MS);
   if (fd < 0) {
     ESP_LOGW(TAG, "no connection to %s:%u", address.host.c_str(), address.port);
     s.failed = true;
@@ -571,7 +573,7 @@ static bool ask_each(Stream &s) {
   bool supported = true, first = true;
   std::string head;
   while (!s.stopping) {
-    if (!picture_fetch::send_all(fd, ask)) {
+    if (!http_get::send_all(fd, ask)) {
       ESP_LOGW(TAG, "the app's link closed");
       s.failed = true;
       break;
@@ -580,7 +582,7 @@ static bool ask_each(Stream &s) {
     // one read brings past the head is this picture's.
     head.clear();
     size_t length = 0, got = 0;
-    picture_fetch::Head h;
+    http_get::Head h;
     uint32_t heard = esphome::millis();
     bool broken = false;
     while (!s.stopping) {
@@ -606,7 +608,7 @@ static bool ask_each(Stream &s) {
       size_t at = 0;
       if (!h.complete) {
         head.append(reinterpret_cast<const char *>(chunk), n);
-        h = picture_fetch::parse_head(head.data(), head.size());
+        h = http_get::parse_head(head.data(), head.size());
         if (!h.complete) {
           if (head.size() >= MAX_HEAD) broken = true;
           if (broken) break;
@@ -793,8 +795,8 @@ static bool take_frames(Stream &s) {
 // the clock: a picture more than a frame later on its way than the quickest, with more bytes already waiting, is passed
 // for the newer one behind it, and the sound that came with it plays on.
 static bool read_stream(Stream &s) {
-  const auto address = picture_fetch::split(s.url);
-  const int fd = address.ok ? picture_fetch::connect_to(address, WAIT_MS) : -1;
+  const auto address = http_get::split(s.url);
+  const int fd = address.ok ? http_get::connect_to(address, WAIT_MS) : -1;
   if (fd < 0) {
     ESP_LOGW(TAG, "no connection to %s:%u", address.host.c_str(), address.port);
     s.failed = true;
@@ -802,7 +804,7 @@ static bool read_stream(Stream &s) {
   }
   s.connected_ms = esphome::millis() - s.started_at;
   // HTTP/1.0: the app answers without chunks, and ends the stream by closing it.
-  if (!picture_fetch::send_all(fd, "GET " + address.path + " HTTP/1.0\r\nHost: " + address.host + "\r\n\r\n")) {
+  if (!http_get::send_all(fd, "GET " + address.path + " HTTP/1.0\r\nHost: " + address.host + "\r\n\r\n")) {
     ::close(fd);
     s.failed = true;
     return true;

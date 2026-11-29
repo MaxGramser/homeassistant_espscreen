@@ -24,6 +24,12 @@ import { useUiStore } from "./ui";
 export const drawsPictures = (screen?: Screen) =>
   screen?.pictures ?? (screen?.shape?.catalog as Partial<BoardChoice> | undefined)?.camera ?? true;
 
+// The inks a screen's glass prints with (boards.json `inks`, docs/PAPER.md): 2 or 4 for e-paper, 0 for a glass that is
+// lit. Its preview then shows what the panel prints (FirmwarePreview's `inks`): the add-on gives a screen's shape its
+// board's, a preview screen takes it from its board.
+export const inksOf = (screen?: Screen): number =>
+  Number(screen?.shape?.inks ?? (screen?.shape?.catalog as Partial<BoardChoice> | undefined)?.inks ?? 0) || 0;
+
 export const useScreenStore = defineStore("screen", () => {
   const inv = useInventoryStore();
   const ui = useUiStore();
@@ -131,12 +137,12 @@ export const useScreenStore = defineStore("screen", () => {
     const edit = ++saverEdits;
     try {
       const { show, media, camera, order, off, weather = "auto", more = [], items = [], face = "digital", numerals = 4, seconds = true, look = "dark",
-        media_face = "", photos_face = "", plugins = {} } = next;
+        media_face = "", photos_face = "", plugins = {}, play_on = {} } = next;
       // The photos step's choice (app 0.4.89); a screen listed by an older app has only its flag there.
       const photos = next.photos && typeof next.photos === "object" ? next.photos : { source: "", every: 60, order: "shuffle", fit: "auto" };
       const result = await send<{ screensaver: ScreensaverChoice }>(`screens/${encodeURIComponent(screen.id)}/screensaver`, "PUT",
         { screensaver: { show, media, camera, order, off, weather, more, items: items.map(({ id: _id, ...item }) => item), face, numerals, seconds, look,
-          photos, media_face, photos_face, plugins } });
+          photos, media_face, photos_face, plugins, play_on } });
       if (result?.screensaver && edit === saverEdits) screen.screensaver = { ...next, ...result.screensaver };
     } catch (e: any) {
       if (edit === saverEdits) screen.screensaver = { ...before };

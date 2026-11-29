@@ -158,10 +158,12 @@
       "screen": "Bildschirm",
       "this_screen": "Dieser Bildschirm",
       "extras": "Extras",
+      "display": "Anzeige",
       "microphone": "Mikrofon",
       "media_player": "Lautstärke",
       "volume": "Lautstärke",
       "wake_when_moved": "Bei Bewegung aufwecken",
+      "tap_sound": "Tippton",
       "backlight_pwm": "Hintergrundlicht-PWM",
       "dimmest_level": "Dunkelste Stufe",
       "dark_mode": "Dunkler Modus",
@@ -238,7 +240,18 @@
       "color_temperature": "Farbtemperatur",
       "brightness": "Helligkeit",
       "waiting": "Warte...",
-      "presets": "Favoriten"
+      "presets": "Favoriten",
+      "shade_warm": "Warm",
+      "shade_neutral": "Neutral",
+      "shade_cool": "Kalt",
+      "color_red": "Rot",
+      "color_orange": "Orange",
+      "color_yellow": "Gelb",
+      "color_green": "Grün",
+      "color_cyan": "Cyan",
+      "color_blue": "Blau",
+      "color_purple": "Lila",
+      "color_pink": "Pink"
     },
     "effects": {
       "effect": "Effekt",
@@ -797,6 +810,7 @@
         "no_room": "Auf diesem Bildschirm ist kein Platz mehr.",
         "screen_full": "Dieser Bildschirm hat schon 1 Kachel; entferne zuerst eine. | Dieser Bildschirm hat schon {n} Kacheln; entferne zuerst eine.",
         "page_range": "Wähle eine Seite zwischen 1 und {last}.",
+        "page_gone": "Keine Seite mit der ID {id} auf diesem Bildschirm.",
         "spot_range": "Wähle einen Platz zwischen 0 und {last}.",
         "row_needs_page": "Nenne die Seite für diese Zeile oder Spalte.",
         "row_range": "Wähle eine Zeile zwischen 1 und {last}.",
@@ -820,6 +834,7 @@
         "no_small_slider": "{name} hat in Home Assistant nichts, was ein kleiner Schieberegler ändern kann.",
         "no_graph": "{name} hat keine Zahlen für ein Diagramm.",
         "no_forecast": "{name} hat in Home Assistant keine Tagesvorhersage.",
+        "no_hourly": "{name} hat in Home Assistant keine stündliche Vorhersage.",
         "no_meter": "{name} hat keine Zahlen für eine Messanzeige.",
         "no_control": "Home Assistant bietet diese direkte Steuerung für {name} nicht an."
       },
@@ -1271,6 +1286,10 @@
         "wake_when_moved": {
           "label": "Bei Bewegung aufwecken",
           "hint": "Der Bildschirm wacht aus dem Standby auf, wenn jemand ihn hochnimmt, bewegt oder anstößt. Er spürt sich selbst, nicht jemanden, der vorbeigeht."
+        },
+        "tap_sound": {
+          "label": "Tippton",
+          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt, noch bevor das E-Paper die Antwort gedruckt hat."
         },
         "backlight_pwm": {
           "label": "Hintergrundlicht-PWM",
@@ -1727,7 +1746,8 @@
       "events": "Events",
       "settings": "Einstellungen",
       "new_screen_detail": "Verbinden und installieren",
-      "manual": "Handbuch"
+      "manual": "Handbuch",
+      "overview": "Übersicht"
     },
     "api": {
       "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
@@ -1740,6 +1760,10 @@
       "layout_json": {
         "copied": "Layout-JSON kopiert.",
         "selected": "Layout-JSON ist markiert. Kopiere es mit Ctrl+C oder Command+C."
+      },
+      "page_id": {
+        "copied": "Seiten-ID kopiert.",
+        "selected": "Seiten-ID ist ausgewählt. Kopiere mit Strg+C oder Command+C."
       },
       "action_name": {
         "copied": "Aktionsname kopiert.",
@@ -1893,6 +1917,9 @@
       "off": "Aus"
     },
     "empty": {
+      "loading": {
+        "title": "Deine Konfiguration wird geladen…"
+      },
       "choose": {
         "title": "Wähle einen Bildschirm",
         "text": "Wähle links einen deiner Bildschirme, um seine Kacheln, Kopfleiste und Einstellungen zu ändern."
@@ -1973,7 +2000,12 @@
         "group_layout": "Layout",
         "group_advanced": "Erweitert"
       },
-      "sending": "Wird gesendet"
+      "sending": "Wird gesendet",
+      "status": {
+        "full": "Zu voll · {n} %",
+        "close": "Speicher {n} %",
+        "changes": "Änderungen"
+      }
     },
     "layout": {
       "removed": "{name} entfernt",
@@ -2077,9 +2109,10 @@
       "no_room": "Ohne Raum",
       "tiles": {
         "view": "Wie die Bibliothek Entitäten zeigt",
-        "tiles": "Kacheln",
+        "best": "Passend",
         "list": "Liste",
-        "tiles_title": "Jede Entität als die Kacheln zeigen, die sie sein kann, in ihren Größen",
+        "best_title": "Jede Entität als die Kachel zeigen, die am besten zu ihrer Art passt. Auf eine Kachel zeigen, um alle Größen zu sehen.",
+        "size_title": "Jede Entität in {size} zeigen, oder in der größten Größe, die sie darunter hat",
         "list_title": "Die Entitäten als Liste zeigen",
         "placed": "Auf diesem Bildschirm",
         "add_size": "{name} als Kachel von {columns} × {rows} hinzufügen"
@@ -2638,7 +2671,8 @@
     "displays": {
       "standard": "Standard",
       "watch": "großer Wert",
-      "forecast": "Wettervorhersage",
+      "forecast": "Tagesvorhersage",
+      "hourly": "stündliche Vorhersage",
       "graph": "Diagramm",
       "meter": "Messanzeige",
       "digital": "Digitaluhr",
@@ -2678,7 +2712,8 @@
         "flip": "Klappuhr",
         "standard": "Name und Status",
         "watch": "Großer Wert",
-        "forecast": "Wettervorhersage",
+        "forecast": "Tagesvorhersage",
+        "hourly": "Stündliche Vorhersage",
         "graph": "Diagramm",
         "meter": "Messanzeige",
         "sunpath": "Sonnenbahn",
@@ -2693,6 +2728,7 @@
         "map_needs_firmware": "Eine Karte braucht Firmware 0.20.0 oder neuer: Nach dem Speichern beim Bildschirm auf Aktualisieren drücken.",
         "no_graph": "Home Assistant hat für diese Entität keine Zahlen, daher bleibt das Diagramm leer. Wähle eine andere Anzeige.",
         "no_forecast": "Dieser Wetterdienst hat in Home Assistant keine Tagesvorhersage. Wähle eine andere Anzeige.",
+        "no_hourly": "Dieser Wetterdienst hat in Home Assistant keine stündliche Vorhersage. Wähle eine andere Anzeige.",
         "no_meter": "Home Assistant hat für diese Entität keine Zahlen, daher bleibt die Messanzeige leer. Wähle eine andere Anzeige.",
         "meter_needs_firmware": "Eine Messanzeige braucht Firmware 0.56.0 oder neuer: Nach dem Speichern beim Bildschirm auf Aktualisieren drücken.",
         "tall_cover_hint": "",
@@ -3413,6 +3449,11 @@
         "players_title": "Player",
         "players": "Player, der erste oben",
         "players_hint": "Der erste, der spielt, erscheint mit seinem Cover.",
+        "play_on_open": "Wo {name} zählt",
+        "play_on_title": "Nur wenn er spielt auf",
+        "play_on_anywhere": "Überall",
+        "play_on_only": "Nur auf {devices}",
+        "play_on_summary": "{name} auf {devices}",
         "player_add": "Player hinzufügen",
         "remove_player": "{name} entfernen",
         "keys_hint": "Wiedergabe, Pause und Lautstärke funktionieren auf dem Bildschirmschoner. Ein Tippen woanders weckt den Bildschirm.",
@@ -3671,6 +3712,7 @@
           "busy": "Mit anderem Build beschäftigt",
           "offline": "Nicht erreichbar",
           "pending": "Wartet auf deine Annahme",
+          "update": "Braucht ein Update",
           "refused": "Nicht mehr gekoppelt",
           "mismatch": "Fingerabdruck geändert"
         },
@@ -3681,6 +3723,8 @@
         "send_hint": "Aus, oder wenn der Server nicht erreichbar ist: Builds laufen hier.",
         "version_same": "Baut mit ESPHome {version}, wie Tessera.",
         "version_other": "Baut mit ESPHome {ours}, das Tessera nutzt. Der Server installiert es einmalig neben seinem eigenen {theirs}.",
+        "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb wird jeder Bildschirm hier gebaut, was viel länger dauert. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut. Unten steht, was der Server gemeldet hat: Kann er dieses ESPHome gar nicht installieren, nutze einen anderen Computer als Build-Server.",
+        "update_how": "So aktualisierst du ihn",
         "building": "Baue {file} · {step}",
         "last_server": "Letzter Build: {file} auf diesem Server in {time}.",
         "last_here": "Letzter Build: {file} lief hier, {reason}.",
@@ -3728,6 +3772,7 @@
         "builds": {
           "title": "Builds",
           "server": "Auf Build-Server {name}",
+          "server_update": "Build-Server {name} muss aktualisiert werden",
           "server_pending": "Build-Server {name} wartet auf Freigabe",
           "no_server": "In dieser App gebaut"
         },
@@ -4343,6 +4388,9 @@
       "edit_topbar": "Kopfleiste dieser Seite bearbeiten",
       "order": "Seitenreihenfolge",
       "order_hint": "Numerische Seitenbefehle folgen dieser Reihenfolge. Benannte Seitenlinks behalten ihr Ziel.",
+      "automation_id": "ID für Automatisierungen",
+      "automation_id_hint": "Verwende diese ID als Seite in einer Show-page-Aktion. Sie bleibt bei dieser Seite, wenn du Seiten umsortierst oder entfernst; eine Seitennummer nicht.",
+      "copy_id": "ID kopieren",
       "map_position": "Position auf der Karte",
       "left": "Nach links",
       "up": "Nach oben",
@@ -4554,7 +4602,18 @@
       "control": "Tippen steuert Geräte",
       "control_hint": "Wenn aktiviert, können Berührungen Home-Assistant-Geräte steuern und die Einstellungen dieses Panels ändern. Sonst sind Hardware-Einstellungen schreibgeschützt und andere Änderungen bleiben in der Vorschau.",
       "skipped": "Vorschau-Bildschirm {names} ließ sich nicht laden und wurde ausgelassen.",
-      "not_kept": "Dieser Browser konnte den Vorschau-Bildschirm nicht speichern: Sein Speicher ist voll oder gesperrt."
+      "not_kept": "Dieser Browser konnte den Vorschau-Bildschirm nicht speichern: Sein Speicher ist voll oder gesperrt.",
+      "loading": {
+        "firmware": "Firmware des Bildschirms wird geladen",
+        "firmware_text": "Die Vorschau führt die eigene Firmware des Bildschirms in deinem Browser aus. Beim ersten Mal werden etwa 6 MB heruntergeladen.",
+        "slow_firmware": "Wird noch geladen. Auf einem Telefon oder bei einer langsamen Verbindung kann der erste Download bis zu einer Minute dauern.",
+        "pages": "Seiten werden gezeichnet",
+        "pages_text": "Die App sendet das Layout und die Zustände aus Home Assistant.",
+        "slow_pages": "Warte noch auf die App. Ein großes Layout mit vielen Bildern dauert länger.",
+        "no_answer": "Die App antwortet noch nicht ({message}). In zehn Sekunden fragt sie erneut.",
+        "failed": "Die Vorschau konnte nicht starten",
+        "fallback": "Die eigene Firmware des Bildschirms konnte nicht angezeigt werden ({message}), daher siehst du stattdessen die Zeichnung der Seiten aus dem Editor."
+      }
     },
     "inspector": {
       "kind": {
@@ -4708,7 +4767,7 @@
           "unavailable": "hier gibt es keinen Build-Server",
           "lost": "die Verbindung zum Build-Server ist abgebrochen",
           "refused_job": "der Build-Server hat ihn nicht angenommen",
-          "provision": "der Build-Server konnte ESPHome nicht installieren",
+          "provision": "der Build-Server konnte ESPHome nicht installieren und muss aktualisiert werden",
           "cancelled": "er wurde auf dem Build-Server gestoppt",
           "fetch": "die Firmware ist nicht zurückgekommen",
           "bundle": "das YAML konnte nicht gepackt werden"

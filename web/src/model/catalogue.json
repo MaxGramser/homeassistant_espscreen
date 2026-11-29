@@ -27,7 +27,61 @@
    "page": 48,
    "bar_text": 48,
    "section": 224
-  }
+  },
+  "attributes": [
+   "brightness",
+   "percentage",
+   "current_position",
+   "current_tilt_position",
+   "current_temperature",
+   "temperature",
+   "target_temp_low",
+   "target_temp_high",
+   "current_humidity",
+   "min_temp",
+   "max_temp",
+   "target_temp_step",
+   "supported_color_modes",
+   "hvac_modes",
+   "hvac_action",
+   "hs_color",
+   "color_temp_kelvin",
+   "min_color_temp_kelvin",
+   "max_color_temp_kelvin",
+   "fan_speed_list",
+   "unit_of_measurement",
+   "battery_level",
+   "fan_speed",
+   "volume_level",
+   "is_volume_muted",
+   "media_title",
+   "options",
+   "min",
+   "max",
+   "step",
+   "temperature_unit",
+   "supported_features",
+   "device_class",
+   "next_rising",
+   "next_setting",
+   "finishes_at",
+   "duration",
+   "remaining",
+   "humidity",
+   "wind_speed",
+   "wind_speed_unit",
+   "apparent_temperature",
+   "fan_modes",
+   "swing_modes",
+   "fan_mode",
+   "swing_mode",
+   "effect",
+   "code_format",
+   "code_arm_required",
+   "changed_by",
+   "activity_list",
+   "current_activity"
+  ]
  },
  "domains": {
   "alarm_control_panel": {
@@ -291,6 +345,7 @@
    "controls": [],
    "inline": null,
    "showcase": "live",
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -455,6 +510,7 @@
     "setpoint_mode",
     "setpoint"
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -641,12 +697,21 @@
        "action": "cover.set_cover_position"
       }
      ]
-    }
+    },
+    "control": "position"
    },
    "grow": [
     "position_tilt",
     "buttons_tilt"
    ],
+   "attributes": [
+    {
+     "names": [
+      "assumed_state"
+     ]
+    }
+   ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -764,12 +829,14 @@
        "action": "fan.set_percentage"
       }
      ]
-    }
+    },
+    "control": "speed"
    },
    "grow": [
     "speed",
     "toggle"
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -866,6 +933,19 @@
     "setpoint_mode",
     "slider"
    ],
+   "attributes": [
+    {
+     "names": [
+      "min_humidity",
+      "max_humidity",
+      "target_humidity_step",
+      "available_modes",
+      "mode",
+      "action"
+     ]
+    }
+   ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -899,6 +979,7 @@
    "controls": [],
    "inline": null,
    "showcase": "live",
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1052,8 +1133,10 @@
        "action": "input_number.set_value"
       }
      ]
-    }
+    },
+    "control": "slider"
    },
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1123,6 +1206,13 @@
    ],
    "controls": [],
    "inline": null,
+   "attributes": [
+    {
+     "names": [
+      "mode"
+     ]
+    }
+   ],
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1218,12 +1308,14 @@
        "field": "brightness_pct"
       }
      ]
-    }
+    },
+    "control": "brightness"
    },
    "grow": [
     "brightness",
     "toggle"
    ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1260,6 +1352,13 @@
    ],
    "controls": [],
    "inline": null,
+   "attributes": [
+    {
+     "names": [
+      "assumed_state"
+     ]
+    }
+   ],
    "toggle": null,
    "taps": [],
    "guards": [
@@ -1532,12 +1631,21 @@
        "action": "media_player.volume_set"
       }
      ]
-    }
+    },
+    "control": "volume"
    },
    "grow": [
     "volume_playback"
    ],
    "showcase": "cover",
+   "attributes": [
+    {
+     "names": [
+      "assumed_state"
+     ]
+    }
+   ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -1616,8 +1724,10 @@
        "action": "number.set_value"
       }
      ]
-    }
+    },
+    "control": "slider"
    },
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -2213,6 +2323,13 @@
    ],
    "controls": [],
    "inline": null,
+   "attributes": [
+    {
+     "names": [
+      "mode"
+     ]
+    }
+   ],
    "toggle": null,
    "taps": [],
    "guards": [],
@@ -2528,10 +2645,39 @@
       ]
      },
      "wide": true
+    },
+    {
+     "key": "hourly",
+     "needs": {
+      "features": [
+       "FORECAST_HOURLY"
+      ]
+     },
+     "screen": {
+      "feature": "weather_hours",
+      "else": "forecast"
+     },
+     "wide": true
     }
    ],
    "controls": [],
    "inline": null,
+   "attributes": [
+    {
+     "names": [
+      "wind_bearing",
+      "pressure",
+      "pressure_unit",
+      "visibility",
+      "visibility_unit",
+      "precipitation_unit"
+     ],
+     "screen": {
+      "feature": "weather_week"
+     }
+    }
+   ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],

@@ -158,10 +158,12 @@
       "screen": "Ekran",
       "this_screen": "Ten ekran",
       "extras": "Dodatki",
+      "display": "Widok",
       "microphone": "Mikrofon",
       "media_player": "Głośność",
       "volume": "Głośność",
       "wake_when_moved": "Wybudź przy ruchu",
+      "tap_sound": "Dźwięk dotyku",
       "backlight_pwm": "PWM podświetlenia",
       "dimmest_level": "Najniższy poziom",
       "dark_mode": "Tryb ciemny",
@@ -238,7 +240,18 @@
       "color_temperature": "Temperatura barwy",
       "brightness": "Jasność",
       "waiting": "Czekam...",
-      "presets": "Ustawienia"
+      "presets": "Ustawienia",
+      "shade_warm": "Ciepły",
+      "shade_neutral": "Neutralny",
+      "shade_cool": "Zimny",
+      "color_red": "Czerwony",
+      "color_orange": "Pomarańczowy",
+      "color_yellow": "Żółty",
+      "color_green": "Zielony",
+      "color_cyan": "Cyjan",
+      "color_blue": "Niebieski",
+      "color_purple": "Fioletowy",
+      "color_pink": "Różowy"
     },
     "effects": {
       "effect": "Efekt",
@@ -797,6 +810,7 @@
         "no_room": "Na tym ekranie nie ma już miejsca.",
         "screen_full": "Ten ekran ma już 1 kafelek; najpierw go usuń. | Ten ekran ma już {n} kafelki; najpierw usuń jeden z nich. | Ten ekran ma już {n} kafelków; najpierw usuń jeden z nich.",
         "page_range": "Wybierz stronę od 1 do {last}.",
+        "page_gone": "Na tym ekranie nie ma strony o identyfikatorze {id}.",
         "spot_range": "Wybierz miejsce od 0 do {last}.",
         "row_needs_page": "Podaj stronę dla tego wiersza lub kolumny.",
         "row_range": "Wybierz wiersz od 1 do {last}.",
@@ -820,6 +834,7 @@
         "no_small_slider": "{name} nie ma w Home Assistant niczego, co mógłby zmieniać mały suwak.",
         "no_graph": "{name} nie ma wartości liczbowych, z których można narysować wykres.",
         "no_forecast": "{name} nie ma prognozy dziennej w Home Assistant.",
+        "no_hourly": "{name} nie ma prognozy godzinowej w Home Assistant.",
         "no_meter": "{name} nie ma wartości liczbowych do pokazania na wskaźniku.",
         "no_control": "Home Assistant nie oferuje takiego bezpośredniego sterowania dla {name}."
       },
@@ -1271,6 +1286,10 @@
         "wake_when_moved": {
           "label": "Wybudź przy ruchu",
           "hint": "Ekran wybudza się ze stanu czuwania, gdy ktoś go podniesie, przesunie lub w niego stuknie. Czuje sam ekran, nie kogoś, kto przechodzi obok."
+        },
+        "tap_sound": {
+          "label": "Dźwięk dotyku",
+          "hint": "Krótkie tyknięcie, gdy ekran wykryje dotyk lub przycisk, zanim e-papier wydrukuje odpowiedź."
         },
         "backlight_pwm": {
           "label": "PWM podświetlenia",
@@ -1727,7 +1746,8 @@
       "events": "Zdarzenia",
       "settings": "Ustawienia",
       "new_screen_detail": "Podłącz i zainstaluj",
-      "manual": "Instrukcja"
+      "manual": "Instrukcja",
+      "overview": "Przegląd"
     },
     "api": {
       "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie."
@@ -1740,6 +1760,10 @@
       "layout_json": {
         "copied": "Skopiowano JSON układu.",
         "selected": "JSON układu jest zaznaczony. Skopiuj skrótem Ctrl+C lub Command+C."
+      },
+      "page_id": {
+        "copied": "Skopiowano identyfikator strony.",
+        "selected": "Identyfikator strony jest zaznaczony. Skopiuj przez Ctrl+C lub Command+C."
       },
       "action_name": {
         "copied": "Skopiowano nazwę akcji.",
@@ -1893,6 +1917,9 @@
       "off": "Wył."
     },
     "empty": {
+      "loading": {
+        "title": "Wczytywanie konfiguracji…"
+      },
       "choose": {
         "title": "Wybierz ekran",
         "text": "Wybierz jeden ze swoich ekranów po lewej, aby zmienić jego kafelki, górny pasek i ustawienia."
@@ -1973,7 +2000,12 @@
         "group_layout": "Układ",
         "group_advanced": "Zaawansowane"
       },
-      "sending": "Wysyłanie"
+      "sending": "Wysyłanie",
+      "status": {
+        "full": "Pełna · {n} %",
+        "close": "Pamięć {n} %",
+        "changes": "Zmiany"
+      }
     },
     "layout": {
       "removed": "Usunięto: {name}",
@@ -2077,9 +2109,10 @@
       "no_room": "Bez pomieszczenia",
       "tiles": {
         "view": "Jak biblioteka pokazuje encje",
-        "tiles": "Kafelki",
+        "best": "Najlepszy",
         "list": "Lista",
-        "tiles_title": "Pokaż każdą encję jako kafelki, którymi może być, w ich rozmiarach",
+        "best_title": "Pokaż każdą encję jako kafelek, który najlepiej pasuje do jej rodzaju. Wskaż kafelek, aby zobaczyć wszystkie rozmiary.",
+        "size_title": "Pokaż każdą encję w rozmiarze {size} lub w największym, jaki ma poniżej",
         "list_title": "Pokaż encje jako listę",
         "placed": "Na tym ekranie",
         "add_size": "Dodaj {name} jako kafelek {columns} × {rows}"
@@ -2638,7 +2671,8 @@
     "displays": {
       "standard": "standardowy",
       "watch": "duża wartość",
-      "forecast": "prognoza pogody",
+      "forecast": "prognoza dzienna",
+      "hourly": "prognoza godzinowa",
       "graph": "wykres",
       "meter": "wskaźnik",
       "digital": "zegar cyfrowy",
@@ -2678,7 +2712,8 @@
         "flip": "Zegar klapkowy",
         "standard": "Nazwa i stan",
         "watch": "Duża wartość",
-        "forecast": "Prognoza pogody",
+        "forecast": "Prognoza dzienna",
+        "hourly": "Prognoza godzinowa",
         "graph": "Wykres",
         "meter": "Wskaźnik",
         "sunpath": "Tor słońca",
@@ -2693,6 +2728,7 @@
         "map_needs_firmware": "Mapa wymaga oprogramowania 0.20.0 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie.",
         "no_graph": "Home Assistant nie ma wartości liczbowych dla tej encji, więc wykres pozostanie pusty. Wybierz inny widok.",
         "no_forecast": "Ta usługa pogodowa nie ma prognozy dziennej w Home Assistant. Wybierz inny widok.",
+        "no_hourly": "Ta usługa pogodowa nie ma prognozy godzinowej w Home Assistant. Wybierz inny widok.",
         "no_meter": "Home Assistant nie ma wartości liczbowych dla tej encji, więc wskaźnik pozostanie pusty. Wybierz inny widok.",
         "meter_needs_firmware": "Wskaźnik wymaga oprogramowania 0.56.0 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie.",
         "tall_cover_hint": "",
@@ -3413,6 +3449,11 @@
         "players_title": "Odtwarzacze",
         "players": "Odtwarzacze, pierwszy na górze",
         "players_hint": "Pierwszy, który odtwarza, pojawia się z okładką.",
+        "play_on_open": "Gdzie liczy się {name}",
+        "play_on_title": "Tylko gdy gra na",
+        "play_on_anywhere": "Wszędzie",
+        "play_on_only": "Tylko na {devices}",
+        "play_on_summary": "{name} na {devices}",
         "player_add": "Dodaj odtwarzacz",
         "remove_player": "Usuń: {name}",
         "keys_hint": "Odtwarzanie, pauza i głośność działają na wygaszaczu. Dotknięcie w innym miejscu budzi ekran.",
@@ -3671,6 +3712,7 @@
           "busy": "Zajęty inną kompilacją",
           "offline": "Nieosiągalny",
           "pending": "Czeka na akceptację",
+          "update": "Wymaga aktualizacji",
           "refused": "Już nie sparowany",
           "mismatch": "Odcisk się zmienił"
         },
@@ -3681,6 +3723,8 @@
         "send_hint": "Wyłączone lub gdy serwer jest nieosiągalny: kompilacje działają tutaj.",
         "version_same": "Kompiluje z ESPHome {version}, tym samym co Tessera.",
         "version_other": "Kompiluje z ESPHome {ours}, którego używa Tessera. Serwer instaluje go raz, obok własnego {theirs}.",
+        "update_text": "{name} nie mógł zainstalować ESPHome {ours}, wersji, którą kompiluje Tessera. Dlatego każdy ekran jest kompilowany tutaj, co trwa znacznie dłużej. Zaktualizuj ESPHome na serwerze kompilacji do {ours} lub nowszej wersji i skompiluj ponownie. Poniżej jest to, co zgłosił serwer: jeśli w ogóle nie może zainstalować tego ESPHome, użyj innego komputera jako serwera kompilacji.",
+        "update_how": "Jak go zaktualizować",
         "building": "Kompilowanie {file} · {step}",
         "last_server": "Ostatnia kompilacja: {file} na tym serwerze w {time}.",
         "last_here": "Ostatnia kompilacja: {file} działała tutaj, {reason}.",
@@ -3728,6 +3772,7 @@
         "builds": {
           "title": "Kompilacja",
           "server": "Na serwerze kompilacji {name}",
+          "server_update": "Serwer kompilacji {name} wymaga aktualizacji",
           "server_pending": "Serwer kompilacji {name} czeka na akceptację",
           "no_server": "Kompilowane w tej aplikacji"
         },
@@ -4343,6 +4388,9 @@
       "edit_topbar": "Edytuj górny pasek tej strony",
       "order": "Kolejność stron",
       "order_hint": "Polecenia z numerami stron używają tej kolejności. Nazwane linki zachowują cel.",
+      "automation_id": "Identyfikator dla automatyzacji",
+      "automation_id_hint": "Użyj tego identyfikatora jako strony w akcji Show page. Zostaje przy tej stronie, gdy zmieniasz kolejność stron lub je usuwasz; numer strony nie.",
+      "copy_id": "Kopiuj identyfikator",
       "map_position": "Pozycja na mapie",
       "left": "Przesuń w lewo",
       "up": "Przesuń w górę",
@@ -4554,7 +4602,18 @@
       "control": "Dotknięcia sterują urządzeniami",
       "control_hint": "Po włączeniu dotknięcia mogą sterować urządzeniami Home Assistant i zmieniać ustawienia tego panelu. Po wyłączeniu ustawienia sprzętu są tylko do odczytu, a pozostałe zmiany pozostają w podglądzie.",
       "skipped": "Nie udało się wczytać ekranu podglądu {names}; został pominięty.",
-      "not_kept": "Ta przeglądarka nie mogła zapisać ekranu podglądu: jej pamięć jest pełna lub zablokowana."
+      "not_kept": "Ta przeglądarka nie mogła zapisać ekranu podglądu: jej pamięć jest pełna lub zablokowana.",
+      "loading": {
+        "firmware": "Ładowanie firmware ekranu",
+        "firmware_text": "Podgląd uruchamia własny firmware ekranu w Twojej przeglądarce. Za pierwszym razem pobiera około 6 MB.",
+        "slow_firmware": "Nadal trwa ładowanie. Na telefonie lub przy wolnym połączeniu pierwsze pobieranie może potrwać do minuty.",
+        "pages": "Rysowanie stron",
+        "pages_text": "Aplikacja wysyła układ i stany z Home Assistant.",
+        "slow_pages": "Nadal czekam na aplikację. Duży układ z wieloma obrazami trwa dłużej.",
+        "no_answer": "Aplikacja jeszcze nie odpowiada ({message}). Zapyta ponownie za dziesięć sekund.",
+        "failed": "Nie udało się uruchomić podglądu",
+        "fallback": "Nie udało się pokazać firmware ekranu ({message}), więc widzisz rysunek stron z edytora."
+      }
     },
     "inspector": {
       "kind": {
@@ -4708,7 +4767,7 @@
           "unavailable": "brak tu serwera kompilacji",
           "lost": "połączenie z serwerem kompilacji zostało zerwane",
           "refused_job": "serwer kompilacji jej nie przyjął",
-          "provision": "serwer kompilacji nie mógł zainstalować ESPHome",
+          "provision": "serwer kompilacji nie mógł zainstalować ESPHome i wymaga aktualizacji",
           "cancelled": "zatrzymano ją na serwerze kompilacji",
           "fetch": "firmware nie wrócił",
           "bundle": "nie udało się spakować YAML"

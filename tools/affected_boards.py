@@ -241,7 +241,7 @@ def oldest(args):
     failed on 2026.6.2)."""
     version = re.search(r'(?m)^  min_version: (\S+)', profiles.CORE.read_text()).group(1)
     return [f'- And on the oldest ESPHome the packages promise ({version}), as CI does (a change that reaches every '
-            f'board builds the CYD there, tools/profiles.py MIN_VERSION_SAMPLE):',
+            f'board builds {" ".join(profiles.MIN_VERSION_SAMPLE)} there, tools/profiles.py MIN_VERSION_SAMPLE):',
             f'  ESPHOME="uv run -q --no-project --with esphome=={version} esphome" tools/check.sh {args}']
 
 
@@ -433,7 +433,8 @@ def run(argv=None):
                              "build's own tools, entries, fixtures or ESPHome changed (tools/check.sh --affected, CI)")
     parser.add_argument('--older-sample', action='store_true',
                         help='print the board keys a change that reaches every board builds on the min_version ESPHome: '
-                             'the CYD, and a board for each changed file it does not build (tools/check.sh --affected)')
+                             f'MIN_VERSION_SAMPLE ({", ".join(profiles.MIN_VERSION_SAMPLE)}), and a board for each changed '
+                             'file it does not build (tools/check.sh --affected)')
     parser.add_argument('--verify', action='store_true',
                         help='exit 1 when a board the change reaches builds no higher firmware number than the base and '
                              'this is a release (or --strict); exit 3 when it is not a release yet, a warning')

@@ -4,21 +4,31 @@
 #
 # The board names its motion sensor `board_motion` (ESPHome's `motion` component, with an accelerometer and a
 # gyroscope) and reads it ten times a second, ESPHome's own advice for motion; this file hands every reading to the
-# detector. A board lists `wake_when_moved` in its boards.yaml `settings` and pushes the switch's row in its
-# BOOT_BOARD_SETTINGS, so it shows under Extras (docs/SETTINGS.md, "A board's own settings").
+# detector. The switch's row under Extras comes with this file (BOOT_WAKE_WHEN_MOVED); the board lists
+# `wake_when_moved` in its boards.yaml `settings` (docs/SETTINGS.md, "A board's own settings").
 #
 # A wake from here is sensed: after a standby by hand it waits until the board lay still for a while (screen_standby.h,
 # the core's script wake_from), so putting the board down after pressing its key does not light it again.
 
+# Off at first; a board that is held in a hand states WAKE_WHEN_MOVED_AT_FIRST: RESTORE_DEFAULT_ON, so picking it
+# up wakes it without anyone having to find the switch (the reTerminal Sticky).
+substitutions:
+  WAKE_WHEN_MOVED_AT_FIRST: RESTORE_DEFAULT_OFF
+  # The switch on the screen's settings page, under Extras.
+  BOOT_WAKE_WHEN_MOVED: |-
+    settings_screen::board_rows.push_back(settings_screen::toggle(screen_text::txt::settings_wake_when_moved,
+        []() -> int32_t { return id(board_wake_when_moved).state ? 1 : 0; },
+        [](int32_t on) { if (on) id(board_wake_when_moved).turn_on(); else id(board_wake_when_moved).turn_off(); }));
+
 switch:
-  # Off at first, kept over a restart; the same switch in Home Assistant, in the app and on the screen's settings page.
+  # Kept over a restart; the same switch in Home Assistant, in the app and on the screen's settings page.
   - platform: template
     id: board_wake_when_moved
     name: "Wake when moved"
     icon: "mdi:gesture-swipe"
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: ${WAKE_WHEN_MOVED_AT_FIRST}
 
 # Every reading of every axis goes to the detector; none of them is ever published.
 sensor:

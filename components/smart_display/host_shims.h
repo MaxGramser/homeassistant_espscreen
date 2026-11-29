@@ -142,6 +142,11 @@ template <typename Callback> bool parse_json(const std::string &payload, Callbac
 #define ESP_LOGI(...) do {} while (0)
 #define ESP_LOGD(...) do {} while (0)
 #endif
+// How ESPHome code names its log tag since 2026.11 (esphome/core/log.h, its form off the ESP8266): the font renderer and
+// the BMP decoder the preview compiles from ESPHome.
+#ifndef ESPHOME_LOG_TAG
+#define ESPHOME_LOG_TAG(name, tag) static constexpr const char *const name = tag
+#endif
 // ESPHome's log levels (esphome/core/log.h), for code that compares a line's level (the governor's log listener).
 #ifndef ESPHOME_LOG_LEVEL_WARN
 #define ESPHOME_LOG_LEVEL_NONE 0

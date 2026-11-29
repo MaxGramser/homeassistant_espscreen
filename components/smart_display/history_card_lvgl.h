@@ -70,12 +70,11 @@ inline std::string history_clock(uint32_t epoch,bool weekday){
 inline void history_fill(lv_event_t *e){
   const auto &c=history_chart;if(!c.line||c.count<2||!c.area)return;
   auto *layer=lv_event_get_layer(e);lv_area_t area;lv_obj_get_coords(c.area,&area);
-  lv_draw_triangle_dsc_t dsc;lv_draw_triangle_dsc_init(&dsc);dsc.color=lv_color_hex(c.accent);dsc.opa=theme::fill_opacity();
+  const theme::Dress under=theme::area(c.accent);
   const lv_value_precise_t ox=area.x1,oy=area.y1,base=area.y2+1;
   for(unsigned i=0;i+1<c.count;++i){
     const auto &a=c.points[i],&b=c.points[i+1];
-    dsc.p[0]={ox+a.x,oy+a.y};dsc.p[1]={ox+b.x,oy+b.y};dsc.p[2]={ox+b.x,base};lv_draw_triangle(layer,&dsc);
-    dsc.p[1]=dsc.p[2];dsc.p[2]={ox+a.x,base};lv_draw_triangle(layer,&dsc);
+    theme::area_under(layer,lv_color_hex(under.ground),under.opa,ox+a.x,oy+a.y,ox+b.x,oy+b.y,base);
   }
 }
 // The timeline: one rectangle per run, drawn in the bar's own draw event instead of an object each.
@@ -279,6 +278,7 @@ inline void history_ranges(int x,int y,int w,int h,int bottom){
     auto *segment=detail_button(words[i],x+inset+i*sw,y+inset,segment_w,h-2*inset,160+i);
     lv_obj_set_style_radius(segment,(h-2*inset)/2,0);
     lv_obj_set_style_bg_color(segment,theme::color(theme::ACCENT),0);
+    theme::rim(segment,false);  // a segment is the track's own part: on paper the track has the rim, a segment none
     lv_obj_set_style_bg_opa(segment,selected?LV_OPA_COVER:LV_OPA_TRANSP,0);
     lv_obj_set_style_bg_opa(segment,LV_OPA_COVER,LV_STATE_PRESSED);
     if(!selected)lv_obj_set_style_bg_color(segment,theme::color(theme::ACCENT_TINT),LV_STATE_PRESSED);

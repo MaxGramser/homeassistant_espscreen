@@ -1,7 +1,9 @@
 <script setup lang="ts">
-// One screen: the head with its status, the Layout and Settings tabs, and the inspector in a column on the right.
+// One screen: the head with its name, the Layout, Settings and Plugins tabs, one pill for its state (ScreenStatus.vue)
+// and the one filled key, Save & send, while something is unsaved; under it the tab's view and the inspector in a column
+// on the right (docs/PAGES.md, "The head and the toolbar").
 import { useEventListener, useFileDialog } from "@vueuse/core";
-import { computed, ref, watch } from "vue";
+import { computed, provide, ref, watch } from "vue";
 import { t } from "../i18n";
 import { needsUpdate, restarting, restartingText } from "../model/screen-status";
 import { isEditableTarget } from "../composables/isEditableTarget";
@@ -9,6 +11,7 @@ import { useConfirm } from "../composables/useConfirm";
 import LayoutBotKey from "./LayoutBotKey.vue";
 import LayoutView from "./LayoutView.vue";
 import SettingsTab from "./SettingsTab.vue";
+import ScreenStatus from "./ScreenStatus.vue";
 import ScreenPluginsTab from "./ScreenPluginsTab.vue";
 import Drawer from "./Drawer.vue";
 import FeedbackPanel from "./FeedbackPanel.vue";
@@ -35,6 +38,8 @@ import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 
 const ui = useUiStore();
+// The library stands in a pane of its own under the page: LayoutView.vue moves it into this view's dock.
+provide("libraryDock", true);
 // A part of the Settings tab is in the address (`?settings=<part>`): an address with one opens the tab, and leaving the
 // tab takes the part out of the address again, in place, so Back does not walk through it.
 watch(() => ui.screenSettingsPart, (part) => { if (part) ui.tab = "settings"; }, { immediate: true });
@@ -51,7 +56,7 @@ const screen = computed(() => scr.currentScreen!);
 const statusText = computed(() => screen.value.virtual ? t("editor.preview.virtual") : screen.value.online
   ? `${screen.value.delivery} · ${screen.value.status}`
   : restarting(screen.value, builds.building(screen.value)) ? restartingText() : t("editor.screen_view.offline"));
-// The head says whether the screen is there in one word; the details of its delivery stay in the chip's tooltip.
+// The pill says whether the screen is there in one word; the details of its delivery stay in its tooltip.
 // A screen away because its update restarts it says so (model/screen-status.ts restarting), not "offline".
 const away = computed(() => !screen.value.online && !restarting(screen.value, builds.building(screen.value)));
 const statusKind = computed(() => away.value ? "off" : !screen.value.online ? "update" : screen.value.in_sync ? "good" : "update");
@@ -158,6 +163,10 @@ useEventListener(document, "keydown", onKey);
 </script>
 
 <template>
+  <!-- Three panes on the app's ground (docs/PAGES.md, "The panes"): the page, the library under it (LayoutView.vue puts
+       it in its dock) and the inspector beside both. -->
+  <div class="screen-shell">
+  <section class="pane">
   <header class="main-head">
     <span v-if="ui.phone" class="phone-lead">
       <button type="button" class="icon-btn phone-menu-key" id="phone-menu" :aria-label="t('editor.phone.menu')" @click="ui.sideOpen = true"><Icon name="menu" /></button>
@@ -167,26 +176,28 @@ useEventListener(document, "keydown", onKey);
     </span>
     <div class="head-title">
       <h1 id="screen-name">{{ screen.name }}</h1>
-      <span v-if="!ui.phone" id="delivery" class="chip status" :class="statusKind" :title="statusText"><span class="dot"></span>{{ statusWord }}</span>
-      <p v-else class="phone-status" :class="{ dirty: doc.dirty }" :title="statusText"><span class="dot" :class="statusKind"></span>{{ phoneStatus }}</p>
+      <p v-if="ui.phone" class="phone-status" :class="{ dirty: doc.dirty }" :title="statusText"><span class="dot" :class="statusKind"></span>{{ phoneStatus }}</p>
     </div>
     <div v-if="!ui.phone" class="seg tabs" role="tablist" :aria-label="screen.name">
-      <button type="button" id="tab-layout" role="tab" :aria-pressed="ui.tab === 'layout' ? 'true' : 'false'" :aria-selected="ui.tab === 'layout'" @click="ui.tab = 'layout'">
-        <Icon name="view-dashboard-outline" />{{ t("editor.screen_view.tabs.layout") }}
+      <!-- A tab's word is a part of its own: where the head is too narrow for the three words beside the screen's state,
+           the tabs are their icons (.tab-word in app.css), and the word stays the tab's name and its tip. -->
+      <button type="button" id="tab-layout" role="tab" :aria-pressed="ui.tab === 'layout' ? 'true' : 'false'" :aria-selected="ui.tab === 'layout'"
+        :aria-label="t('editor.screen_view.tabs.layout')" :title="t('editor.screen_view.tabs.layout')" @click="ui.tab = 'layout'">
+        <Icon name="view-dashboard-outline" /><span class="tab-word">{{ t("editor.screen_view.tabs.layout") }}</span>
       </button>
-      <button v-if="!screen.virtual || doc.gridWay" type="button" id="tab-settings" role="tab" :aria-pressed="ui.tab === 'settings' ? 'true' : 'false'" :aria-selected="ui.tab === 'settings'" @click="ui.tab = 'settings'; insp.closeInspector()">
-        <Icon name="cog-outline" />{{ t("editor.screen_view.tabs.settings") }}
+      <button v-if="!screen.virtual || doc.gridWay" type="button" id="tab-settings" role="tab" :aria-pressed="ui.tab === 'settings' ? 'true' : 'false'" :aria-selected="ui.tab === 'settings'"
+        :aria-label="t('editor.screen_view.tabs.settings')" :title="t('editor.screen_view.tabs.settings')" @click="ui.tab = 'settings'; insp.closeInspector()">
+        <Icon name="cog-outline" /><span class="tab-word">{{ t("editor.screen_view.tabs.settings") }}</span>
       </button>
-      <button v-if="!screen.virtual && plugins.pluginsEnabled" type="button" id="tab-plugins" role="tab" :aria-pressed="ui.tab === 'plugins' ? 'true' : 'false'" :aria-selected="ui.tab === 'plugins'" @click="ui.tab = 'plugins'; insp.closeInspector()">
-        <Icon name="puzzle-outline" />{{ t("editor.screen_view.tabs.plugins") }}
+      <button v-if="!screen.virtual && plugins.pluginsEnabled" type="button" id="tab-plugins" role="tab" :aria-pressed="ui.tab === 'plugins' ? 'true' : 'false'" :aria-selected="ui.tab === 'plugins'"
+        :aria-label="t('editor.screen_view.tabs.plugins')" :title="t('editor.screen_view.tabs.plugins')" @click="ui.tab = 'plugins'; insp.closeInspector()">
+        <Icon name="puzzle-outline" /><span class="tab-word">{{ t("editor.screen_view.tabs.plugins") }}</span>
         <span v-if="builds.buildOf(screen)?.by === 'plugins'" class="spin small" role="img" :aria-label="t('editor.build.plugins')"></span>
       </button>
     </div>
     <div class="head-right">
-      <template v-if="!ui.phone">
-      <span v-if="!doc.dirty" id="dirty" class="saved-note" :class="{ sent: doc.saved }"><Icon name="check" />{{ doc.saved ? t(screen.virtual ? "editor.preview.saved" : "editor.screen_view.sent") : t("editor.screen_view.all_saved") }}</span>
-      <span v-else id="dirty" class="chip dirty">{{ t("editor.common.unsaved") }}</span>
-      </template>
+      <!-- One pill for the screen's state, the worst that is going on; the rest is behind it (ScreenStatus.vue). -->
+      <ScreenStatus v-if="!ui.phone" :screen="screen" :away="away" :word="statusWord" :kind="statusKind" :detail="statusText" />
       <button v-if="doc.dirty && !ui.phone" id="save" type="button" class="btn primary" :disabled="doc.busy" title="⌘S" @click="doc.save()">
         <span v-if="doc.busy" class="spin small"></span>{{ doc.busy ? t("editor.common.saving") : t(screen.virtual ? "editor.preview.save" : "editor.common.save_send") }}
       </button>
@@ -250,7 +261,10 @@ useEventListener(document, "keydown", onKey);
       <SettingsTab v-else-if="ui.tab === 'settings'" />
       <ScreenPluginsTab v-else />
     </div>
-    <Drawer />
+  </div>
+  </section>
+  <div class="library-dock" id="library-dock"></div>
+  <Drawer />
   </div>
   <!-- The phone's one button (app 0.4.40): add a tile, and once something changed, send it to the screen. Layoutbot's key
        stands before it (docs/LAYOUTBOT.md). -->

@@ -3,7 +3,10 @@ firmware read.
 
     screen_manager/app/catalogue.json        the add-on's (screen_manager/app/catalogue.py evaluates it)
     web/src/model/catalogue.json             the editor's (web/src/model/catalogue.ts evaluates it)
-    components/smart_display/tile_catalogue.h  the firmware's: the types it draws and Home Assistant's feature bits by name
+    components/smart_display/tile_catalogue.h  the firmware's: the types it draws, their controls and Home Assistant's feature bits by name
+    screen_manager/app/state_colours.json    the add-on's copy of Home Assistant's state colours as the firmware's theme.h
+                                             names them (namespace ha): the top bar's (header_bar.accent); the add-on's
+                                             image holds no firmware sources to read them from
 
 tools/generate_catalogue.py writes them, `--check` fails when one is out of date (tools/check.sh). Every file is checked
 first: an unknown key, an action or a feature Home Assistant does not have for the type (catalogue/_ha.json, read from its
@@ -21,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'catalogue'
 OUTPUTS = {'addon': ROOT / 'screen_manager/app/catalogue.json', 'editor': ROOT / 'web/src/model/catalogue.json',
            'firmware': ROOT / 'components/smart_display/tile_catalogue.h',
+           'state_colours': ROOT / 'screen_manager/app/state_colours.json',
            # The commands a remote of each integration takes (catalogue/_remote_commands.json, read from Home Assistant
            # and the libraries it pins by tools/read_remote_commands.py): the add-on offers them in Send command.
            'remote_commands': ROOT / 'screen_manager/app/remote_commands.json'}
@@ -31,7 +35,7 @@ VERSION = re.compile(r'^\d+\.\d+\.\d+$')
 FIRST_TYPES = frozenset('alarm_control_panel automation binary_sensor button camera climate cover fan image input_boolean input_button '
                         'input_number input_select light lock media_player number person scene screen script select sensor sun switch '
                         'timer vacuum weather'.split())
-TOP = {'domain', 'firmware', 'displays', 'controls', 'inline', 'toggle', 'taps', 'guards', 'tilt_open', 'send_after', 'picture', 'map', 'key', 'keypad', 'memory', 'cards', 'favorite', 'energy', 'grow', 'showcase'}
+TOP = {'domain', 'firmware', 'displays', 'controls', 'inline', 'toggle', 'taps', 'guards', 'tilt_open', 'send_after', 'picture', 'map', 'key', 'keypad', 'memory', 'cards', 'favorite', 'energy', 'grow', 'showcase', 'attributes', 'shelf'}
 # What one tile of a type keeps in the memory inside a screen's chip (firmware 0.34.0+, docs/TILE_MEMORY.md): `bytes`
 # measured on a board with PSRAM, `extras` whether it keeps a block of extras. Every type says it, so a new one cannot
 # leave the screen's memory budget guessing; the most a tile may keep is a sanity bound, not a rule.
@@ -40,10 +44,16 @@ MOST_BYTES = 16384
 # The keys of a remote's card (keypad): up, down, left, right and OK always, the rest where the remote has them.
 KEYPAD_KEYS = ('up', 'down', 'left', 'right', 'ok', 'back', 'home', 'play', 'volume_up', 'volume_down', 'mute')
 OPTION = {'needs', 'screen', 'sizes', 'wide', 'rows', 'of', 'one_row', 'fallback', 'range', 'room'}
+# The small slider beside a tile's name (`inline`) says which of the type's controls it is (`control`): the screen draws
+# that control's slider there (tile_controls::inline_kind), the editor its picture (layout.ts inlineControlKind).
+INLINE = {'control', 'needs'}
 NEEDS = {'actions', 'features', 'history', 'attributes', 'unless', 'device'}
 # What the add-on finds on an entity's device that a need may name (catalogue.device_holds): a vacuum's map, its routines.
 DEVICE = {'map', 'routines'}
 SCREEN = {'firmware', 'feature', 'pictures', 'else'}
+# The attributes of a Home Assistant entity a tile sends the screen (core.state_message): every tile's in _tile.yaml, a
+# type's own in its file, each a name or a group of names a screen gets only once its hello names a feature.
+NAME = re.compile(r'^[a-z][a-z0-9_]*$')
 
 
 class CatalogueError(ValueError):
@@ -95,6 +105,35 @@ def load():
             fail(where, f'domain must be {path.stem}')
         types[path.stem] = data
     return tile, types
+
+
+def attribute_names(where, value):
+    """A list of Home Assistant attribute names, each once."""
+    if not isinstance(value, list) or not all(isinstance(name, str) and NAME.match(name) for name in value):
+        fail(where, 'must be a list of attribute names as Home Assistant writes them')
+    if len(set(value)) != len(value):
+        fail(where, 'names an attribute twice')
+    return list(value)
+
+
+def attributes(where, value, every):
+    """A type's own attributes as groups: [{'names'}] for those every screen gets, and {'names', 'screen': {'feature'}}
+    for those only a screen whose hello names that feature gets. None may be one every tile sends already."""
+    if not isinstance(value, list):
+        fail(where, 'must be a list of names and groups ({names, screen: {feature}})')
+    plain = attribute_names(where, [item for item in value if isinstance(item, str)])
+    groups = [{'names': plain}] if plain else []
+    for item in value:
+        if isinstance(item, str):
+            continue
+        check_keys(f'{where} group', item, {'names', 'screen'})
+        screen = item.get('screen')
+        check_keys(f'{where} group screen', screen, {'feature'})
+        groups.append({'names': attribute_names(f'{where} group names', item.get('names')), 'screen': {'feature': str(screen['feature'])}})
+    names = [name for group in groups for name in group['names']]
+    if len(set(names)) != len(names) or set(names) & set(every):
+        fail(where, 'names an attribute twice, or one every tile sends (catalogue/_tile.yaml attributes)')
+    return groups
 
 
 def keypad(where, value, commands):
@@ -215,7 +254,14 @@ def normalise(tile, types, translations, facts, commands=None):
                             'screen': screen(f'{where} range screen', value['range'].get('screen'))}
         return out
 
+    def small_slider(where, domain, value, controls):
+        check_keys(where, value, INLINE)
+        if value.get('control') not in controls:
+            fail(where, f'control names which of the controls here the small slider is ({", ".join(controls) or "none"})')
+        return {**option(where, domain, 'slider', {k: v for k, v in value.items() if k != 'control'}, {}), 'control': value['control']}
+
     words = translations['addon']['labels']['controls']
+    every = attribute_names('catalogue/_tile.yaml attributes', tile.get('attributes'))
     domains = {}
     for domain, data in sorted(types.items()):
         where = f'catalogue/{domain}.yaml'
@@ -238,6 +284,11 @@ def normalise(tile, types, translations, facts, commands=None):
         showcase = data.get('showcase')
         if showcase is not None and showcase not in displays:
             fail(where, f'showcase names {showcase}, which is no display here')
+        # The size the library's shelf shows a tile of this type at, the one that suits it best (docs/CATALOGUE.md,
+        # "The library's tiles"): one cell, a row of two, or two rows of two. A type without it stands at the size it starts at.
+        shelf = data.get('shelf')
+        if shelf is not None and shelf not in ('single', 'wide', 'square'):
+            fail(where, f'shelf names {shelf}, which is not single, wide or square')
         picture = data.get('picture')
         if picture is not None:
             check_keys(f'{where} picture', picture, {'fit', 'overlay', 'refresh'})
@@ -287,9 +338,11 @@ def normalise(tile, types, translations, facts, commands=None):
             **({'playing': ha[domain]['playing']} if ha[domain]['playing'] else {}),
             'displays': [option(f'{where} displays {key}', domain, key, value, displays) for key, value in displays.items()],
             'controls': [option(f'{where} controls {key}', domain, key, value, controls) for key, value in controls.items()],
-            'inline': option(f'{where} inline', domain, 'slider', data['inline'], {}) if 'inline' in data else None,
+            'inline': small_slider(f'{where} inline', domain, data['inline'], controls) if 'inline' in data else None,
             **({'grow': grow} if grow else {}),
             **({'showcase': showcase} if showcase else {}),
+            **({'attributes': attributes(f'{where} attributes', data['attributes'], every)} if data.get('attributes') else {}),
+            **({'shelf': shelf} if shelf else {}),
             'toggle': needs(f'{where} toggle', domain, data['toggle']) if 'toggle' in data else None,
             'taps': list(data.get('taps') or []),
             'guards': list(data.get('guards') or []),
@@ -302,7 +355,7 @@ def normalise(tile, types, translations, facts, commands=None):
                if favorite else {}),
             **({'energy': energy} if energy else {}),
         }
-    check_keys('catalogue/_tile.yaml', tile, {'taps', 'sizes', 'history_hours', 'memory'})
+    check_keys('catalogue/_tile.yaml', tile, {'taps', 'sizes', 'history_hours', 'memory', 'attributes'})
     choice = tile.get('memory')
     if not isinstance(choice, dict) or set(choice) != {'action', 'line', 'page', 'bar_text', 'section'} or \
             not all(type(choice[k]) is int and 0 <= choice[k] <= MOST_BYTES for k in choice):
@@ -337,7 +390,16 @@ def header(catalogue):
               'inline constexpr Memory CARDS[] = {' + ', '.join(
                   f'{{"{e}", {price["bytes"]}, {"true" if price["extras"] else "false"}}}'
                   for data in catalogue['domains'].values() for e, price in data.get('cards', {}).items()) + '};', '']
-    keywords = {'switch', 'case', 'default', 'delete', 'new', 'register', 'template', 'this', 'union', 'volatile'}
+    lines += ['// The direct controls each type has on a tile (catalogue `controls`), in the catalogue\'s order: a panel is drawn',
+              '// only for a control its type has (tile_controls::has_control, panel_available).',
+              'struct Control { const char *domain; const char *key; };',
+              'inline constexpr Control CONTROLS[] = {' + ', '.join(
+                  f'{{"{d}", "{item["key"]}"}}' for d, data in catalogue['domains'].items() for item in data['controls']) + '};',
+              '// Which of its controls the small slider beside a tile\'s name is, per type that has one (catalogue `inline`',
+              '// `control`, tile_controls::inline_kind).',
+              'inline constexpr Control INLINE[] = {' + ', '.join(
+                  f'{{"{d}", "{data["inline"]["control"]}"}}' for d, data in catalogue['domains'].items() if data['inline']) + '};', '']
+    keywords ={'switch', 'case', 'default', 'delete', 'new', 'register', 'template', 'this', 'union', 'volatile'}
     for domain, data in catalogue['domains'].items():
         if not data['features']:
             continue
@@ -350,6 +412,21 @@ def header(catalogue):
     return '\n'.join(lines)
 
 
+def state_colours():
+    """Home Assistant's state colours by the names the firmware's theme.h gives them (its namespace ha), as the hex the
+    add-on sends a screen: the top bar colours an entity as its tile does (header_bar.accent)."""
+    text = (ROOT / 'components/smart_display/theme.h').read_text()
+    if 'namespace ha {' not in text or '}  // namespace ha' not in text:
+        raise CatalogueError('components/smart_display/theme.h: namespace ha moved; update state_colours() in tools/generate_catalogue.py')
+    block = text.split('namespace ha {', 1)[1].split('}  // namespace ha', 1)[0]
+    colours = {name: f'{int(value, 16):06X}' for name, value in re.findall(r'\b([A-Z][A-Z_]*) = 0x([0-9A-Fa-f]{6})\b', block)}
+    if 'AMBER' not in colours:
+        raise CatalogueError('components/smart_display/theme.h: no ha::AMBER; update state_colours() in tools/generate_catalogue.py')
+    return {'about': 'Generated by tools/generate_catalogue.py from components/smart_display/theme.h (namespace ha); do not '
+                     'edit. Home Assistant\'s state colours as the screen draws them, for the top bar (header_bar.accent).',
+            'colours': colours}
+
+
 def outputs():
     tile, types = load()
     translations = json.loads((ROOT / 'screen_manager/translations/en.json').read_text())
@@ -358,7 +435,8 @@ def outputs():
     catalogue = normalise(tile, types, translations, facts, commands['platforms'])
     text = json.dumps(catalogue, ensure_ascii=False, indent=1) + '\n'
     return {'addon': text, 'editor': text, 'firmware': header(catalogue),
-            'remote_commands': json.dumps(commands, ensure_ascii=False, indent=1) + '\n'}
+            'remote_commands': json.dumps(commands, ensure_ascii=False, indent=1) + '\n',
+            'state_colours': json.dumps(state_colours(), ensure_ascii=False, indent=1) + '\n'}
 
 
 if __name__ == '__main__':

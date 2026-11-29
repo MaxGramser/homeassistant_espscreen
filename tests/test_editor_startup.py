@@ -73,7 +73,14 @@ class Startup(unittest.TestCase):
 
     def test_the_right_side_asks_for_a_screen_until_one_is_chosen(self):
         empty = editor_sources.component('EmptyState')
-        choose = re.search(r'<section v-if="inv.inventory.screens.length" id="choose" class="empty">(.*?)</section>', empty, re.S)
+        # Until the add-on's first inventory answer the card says it is loading (app dev, 2026-11-29): the editor knows no
+        # screens yet, which is not a house without screens, so neither "Choose a screen" nor the install card shows.
+        loading = re.search(r'<section v-if="!inv.loaded" id="loading" class="empty" role="status">(.*?)</section>', empty, re.S)
+        self.assertTrue(loading, 'the card says it is loading before the first inventory')
+        self.assertIn('<h2>{{ t("editor.empty.loading.title") }}</h2>', loading[1])
+        self.assertNotIn('<button', loading[1])
+        self.assertLess(empty.index('id="loading"'), empty.index('id="choose"'), 'loading is asked first')
+        choose = re.search(r'<section v-else-if="inv.inventory.screens.length" id="choose" class="empty">(.*?)</section>', empty, re.S)
         self.assertTrue(choose, 'the card asks for a screen while there are screens')
         self.assertIn('<h2>{{ t("editor.empty.choose.title") }}</h2>', choose[1])
         self.assertEqual(editor_sources.text('empty.choose.title'), 'Choose a screen')

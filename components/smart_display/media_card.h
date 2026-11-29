@@ -23,6 +23,7 @@
 // the left, then the slider, volume up, and at the right end the keys of what the player has besides (its inputs, its
 // library), which stood in the card's top bar before; the top bar's right corner is the power key's now, where every
 // other card has it. Before that the row was a bare mute key, the slider and the percentage.
+// Also held by tests/test_media_card.py: what the app works out for the card, and the cover it serves.
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
