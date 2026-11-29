@@ -71,6 +71,11 @@ substitutions:
   # four greys); 0 is a glass that is lit and shows colours. On paper LVGL draws only while the panel is not
   # refreshing, and the letters are built without soft edges, which a panel of two inks cannot show.
   PAPER_INKS: "0"
+  # The panel refreshes only what changed between whole refreshes; "false" for a panel without a partial refresh, or
+  # one whose greys only a whole refresh shows: every print is then whole, after a longer quiet (docs/PAPER.md).
+  PAPER_PARTIAL: "true"
+  # "true": what comes by itself prints at the turn of the clock's minute, at most once a minute and with the clock.
+  PAPER_MINUTELY: "false"
   LVGL_WAITS_FOR_GLASS: "false"
   FONT_TEXT_BPP: 4                                 # the text and digit fonts' bits a pixel (a number, as ESPHome reads it)
   # 0: the bedside clock takes the display step, never digits of its own (hardware/flash-4mb.yaml, looks/shared/digits.yaml).
@@ -1030,6 +1035,8 @@ time:
           - script.execute:
               id: apply_screen_settings
               minute: true
+          # A glass that prints on the minute (docs/PAPER.md, "Printing") prints once the clock above is drawn.
+          - lambda: 'glass_moment::minute(millis());'
 
 globals:
   - id: rendered_frames

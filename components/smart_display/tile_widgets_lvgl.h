@@ -377,14 +377,12 @@ inline void extra_draw(lv_event_t *e) {
   auto &w=*owner;
   if(!w.fill_points || w.fill_count<2 || !w.fill_opa)return;
   auto *layer=lv_event_get_layer(e);lv_area_t area;lv_obj_get_coords(w.extra,&area);
-  lv_draw_triangle_dsc_t dsc;lv_draw_triangle_dsc_init(&dsc);dsc.color=w.fill_color;dsc.opa=w.fill_opa;
   const lv_value_precise_t ox=area.x1+w.fill_x, oy=area.y1+w.fill_y, base=oy+w.fill_base;
   lv_value_precise_t top=base;
   for(unsigned i=0;i+1<w.fill_count;++i){
     const auto &a=w.fill_points[i],&b=w.fill_points[i+1];
     top=std::min({top,(lv_value_precise_t)(oy+a.y),(lv_value_precise_t)(oy+b.y)});
-    dsc.p[0]={ox+a.x,oy+a.y};dsc.p[1]={ox+b.x,oy+b.y};dsc.p[2]={ox+b.x,base};lv_draw_triangle(layer,&dsc);
-    dsc.p[1]=dsc.p[2];dsc.p[2]={ox+a.x,base};lv_draw_triangle(layer,&dsc);
+    theme::area_under(layer,w.fill_color,w.fill_opa,ox+a.x,oy+a.y,ox+b.x,oy+b.y,base);
   }
   // A graph's fill goes softly towards the bottom: one band of the card's colour over the fill alone, clear at the
   // curve's highest point and solid at the base. The line is a child of the layer and is drawn after it, so it stays.

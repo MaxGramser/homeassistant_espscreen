@@ -600,6 +600,24 @@ class Run:
             await self.render(f'pager-{count}-dark')
             self.client.switch_command(self.dark_switch.key, False)
             await asyncio.sleep(1)
+        # The same page with its tiles in sections, where the board draws them: a plain section over the upper rows and
+        # one in contrast under it (pager-sections.png, pager-sections-dark.png).
+        if 'sections' in json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board].get('modules', []) and grid.rows >= 2:
+            page, upper = p[5] // 2, max(1, grid.rows // 2)
+            sections = [{'id': '5ec9000000000001', 'title': 'Downstairs', 'placement': {'row': 0, 'column': 0, 'columns': grid.columns, 'rows': upper}}]
+            if grid.rows - upper >= 1:
+                sections.append({'id': '5ec9000000000002', 'title': 'Evening', 'contrast': True, 'contrastTiles': True,
+                                 'placement': {'row': upper, 'column': 0, 'columns': grid.columns, 'rows': grid.rows - upper}})
+            record['layout']['pages'][page]['sections'] = sections
+            await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
+            await asyncio.sleep(1)
+            await self.page_done(page)
+            await self.render('pager-sections')
+            self.client.switch_command(self.dark_switch.key, True)
+            await asyncio.sleep(1)
+            await self.render('pager-sections-dark')
+            self.client.switch_command(self.dark_switch.key, False)
+            await asyncio.sleep(1)
         self.warnings.append('Pager: the page bar with 2, 5 and 8 pages, light and dark')
         return 1
 

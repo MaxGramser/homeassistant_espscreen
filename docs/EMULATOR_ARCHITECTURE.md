@@ -17,6 +17,22 @@ The host owns transport, time and input. Firmware owns tile placement, sizing,
 colours, glyph selection, detail rendering and page transitions. No browser tile
 renderer is a fallback. There are no HTML page dots over the framebuffer.
 
+Until its first frame the Preview says in the canvas's place what it is doing (`FirmwarePreview.vue`, `phase`): loading
+the firmware, then drawing the pages while it waits for the app's first answer. A step that takes longer
+than six seconds says it is still busy and why that can be, and an app that does not answer is named with its error
+while the preview asks again by itself ten seconds on. Only a firmware that goes no further (it did not load, or a
+frame threw) gives the dialog the editor's own drawing of the pages, with a line that says so and why. A still preview
+(the overview's, the editor's faces) says nothing: its owner keeps its own drawing until the firmware's is there.
+
+The binary is about 18 MB, and Home Assistant's ingress compresses no WebAssembly. So the build ships it packed: the
+editor's build (`packedFirmware` in `web/vite.config.ts`) writes `firmware_preview.wasm` gzipped, about 6 MB, as an
+asset of its own (`firmware_preview-<hash>.bin`), and the editor unpacks it itself with the browser's
+`DecompressionStream` before it hands the bytes to Emscripten (`web/src/wasm/load.ts`). It is named `.bin` and is
+served without a Content-Encoding, so no server or proxy on the way unpacks it first. The build drops Emscripten's own
+reference to the unpacked file, so the bundle in Git and in the image carries the packed binary alone. `npm run dev`
+and the tests take the file as it is, and the loader tells the two apart by their first bytes. The firmware's
+plugins are unaffected: their modules come from the add-on and are linked from memory.
+
 Taps control the Home Assistant instance connected to Screen Manager, including
 real devices if that instance has them. The host copies the firmware's existing
 ESPHome service requests into a queue, relays them through a CSRF-protected endpoint,

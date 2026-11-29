@@ -3449,6 +3449,11 @@
         "players_title": "Lejátszók",
         "players": "Lejátszók, az első legfelül",
         "players_hint": "Az első, amelyik játszik, a borítójával jelenik meg.",
+        "play_on_open": "Hol számít: {name}",
+        "play_on_title": "Csak ha ezen játszik",
+        "play_on_anywhere": "Bárhol",
+        "play_on_only": "Csak ezen: {devices}",
+        "play_on_summary": "{name}: {devices}",
         "player_add": "Lejátszó hozzáadása",
         "remove_player": "{name} eltávolítása",
         "keys_hint": "A lejátszás, a szünet és a hangerő működik a képernyővédőn. Máshol egy koppintás felébreszti a képernyőt.",
@@ -4597,7 +4602,18 @@
       "control": "A koppintások vezérlik az eszközöket",
       "control_hint": "Bekapcsolva az érintések vezérelhetik a Home Assistant eszközeit és módosíthatják a panel beállításait. Kikapcsolva a hardverbeállítások csak olvashatók, az egyéb módosítások pedig az előnézetben maradnak.",
       "skipped": "A(z) {names} előnézeti kijelző nem tölthető be, kimaradt.",
-      "not_kept": "Ez a böngésző nem tudta tárolni az előnézeti kijelzőt: a tárhelye megtelt vagy le van tiltva."
+      "not_kept": "Ez a böngésző nem tudta tárolni az előnézeti kijelzőt: a tárhelye megtelt vagy le van tiltva.",
+      "loading": {
+        "firmware": "A képernyő firmware-ének betöltése",
+        "firmware_text": "Az előnézet a képernyő saját firmware-ét futtatja a böngésződben. Először körülbelül 6 MB-ot tölt le.",
+        "slow_firmware": "Még tölt. Telefonon vagy lassú kapcsolaton az első letöltés akár egy percig is tarthat.",
+        "pages": "Az oldalak rajzolása",
+        "pages_text": "Az alkalmazás elküldi az elrendezést és az állapotokat a Home Assistantból.",
+        "slow_pages": "Még vár az alkalmazásra. Egy nagy, sok képet tartalmazó elrendezés tovább tart.",
+        "no_answer": "Az alkalmazás még nem válaszol ({message}). Tíz másodperc múlva újra kérdezi.",
+        "failed": "Az előnézet nem tudott elindulni",
+        "fallback": "A képernyő saját firmware-ét nem sikerült megjeleníteni ({message}), ezért helyette a szerkesztő rajzát látod az oldalakról."
+      }
     },
     "inspector": {
       "kind": {

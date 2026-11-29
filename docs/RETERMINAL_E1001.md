@@ -1,6 +1,6 @@
 # Seeed reTerminal E1001
 
-A 7.5-inch 800 x 480 panel of black and white e-paper, without touch, on an ESP32-S3 with 32 MB of flash and 8 MB of
+A 7.5-inch 800 x 480 panel of e-paper in four greys, without touch, on an ESP32-S3 with 32 MB of flash and 8 MB of
 octal PSRAM, running on a 2000 mAh battery. Its glass is paper as the reTerminal Sticky's (docs/PAPER.md), and it is
 the first board that takes no finger: its pages turn with the three keys on its top. Board key `reterminale1001`,
 status experimental, board file `packages/boards/seeed-reterminal-e1001.yaml`. The pins come from Seeed's wiki for the
@@ -14,11 +14,30 @@ The board needs ESPHome 2026.11.0 or later, and its hardware file `packages/hard
 so (`min_version`): the paper glass asks the panel for a whole refresh between partial ones, which ESPHome's e-paper
 driver has from that version.
 
+## Four greys, on the minute
+
+The panel prints four greys: black, a dark and a light grey, and white (docs/PAPER.md, "Four greys"). Its waveform of
+greys, which the driver loads into the panel (not every batch has one of its own), has no partial refresh, so every
+print is a whole one of a few seconds, and the glass changes on the turn
+of the minute, with the clock: what Home Assistant changed in the minute is printed together then. A key's page
+turn, an alert and a ring at the door print at once.
+
+What to look for on a unit, with a photo of each:
+
+- the theme's two greys (the area under a graph's line, a tile that waits) as even greys, the light one lighter
+  than the dark one. The other way round means the driver's two planes are swapped (`plane_byte` in
+  `components/paper_glass/epaper_uc8179_gray4.cpp`);
+- a photo or a cover in four greys;
+- one print a minute, at second 0 and a little after: the log says `Prints on the minute: YES` under the paper
+  glass;
+- how long a print takes, how the panel flashes, and the picture in the cold (the waveform follows the temperature
+  it is told, not the room's).
+
 ## What it has, and where Tessera configures it
 
 | Part | Chip, pins | In Tessera |
 |---|---|---|
-| Panel | UC8179 over SPI: clock GPIO7, MOSI GPIO9, MISO GPIO8; CS GPIO10, DC GPIO11, reset GPIO12, busy GPIO13 come with ESPHome's model | `epaper_spi` model `Seeed-reTerminal-E1001` as `paper_panel`, under the paper glass of `features/paper.yaml` |
+| Panel | UC8179 over SPI: clock GPIO7, MOSI GPIO9, MISO GPIO8; CS GPIO10, DC GPIO11, reset GPIO12, busy GPIO13 come with ESPHome's model | `epaper_spi` model `seeed-reterminal-e1001-gray4` (the paper glass's, docs/PAPER.md "Four greys") as `paper_panel`, under the paper glass of `features/paper.yaml`, with four inks and printing on the minute |
 | Touch | none | `features/no-touch.yaml`, a touchscreen of the platform `no_touch` that never reports |
 | Keys | three on the top: left GPIO5, right GPIO4, green GPIO3, each low while pressed | `features/page-keys.yaml`: the page before, the next page, home |
 | Buzzer | GPIO45 | `features/buzzer.yaml`: a tick under a key |

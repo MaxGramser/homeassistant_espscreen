@@ -238,6 +238,21 @@ describe("one draft in both editor modes", () => {
     expect(doc.dirty).toBe(false);
     expect(fetch).not.toHaveBeenCalled();
   });
+  it('keeps the screen\'s firmware on a refresh that failed, and says why when it shows the drawing instead', async () => {
+    vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(() => {});
+    useInventoryStore().inventory.screens[0].shape = { columns: 2, rows: 3, width: 480, height: 480, dpi: 124 } as any;
+    const view = mount(NavigationPreview, { global: { stubs: { FirmwarePreview: { name: 'FirmwarePreview', template: '<div class="firmware-stub" />', emits: ['failed'] } } } });
+    await nextTick();
+    const live = view.findComponent({ name: 'FirmwarePreview' });
+    expect(live.exists()).toBe(true);
+    live.vm.$emit('failed', '502 Bad Gateway', false); await nextTick();
+    expect(view.find('.firmware-stub').exists()).toBe(true);
+    expect(view.find('.preview-fallback').exists()).toBe(false);
+    live.vm.$emit('failed', 'out of memory', true); await nextTick();
+    expect(view.find('.firmware-stub').exists()).toBe(false);
+    expect(view.find('.preview-fallback').text()).toContain('out of memory');
+    expect(view.find('.preview-fallback').attributes('role')).toBe('alert');
+  });
   it('gives the Preview dialog no class the app styles globally', () => {
     // app.css styles `.live` as a grid card; on the dialog it stretched the Preview to the window's height (0.4.20).
     const source = readFileSync('src/components/NavigationPreview.vue', 'utf8');

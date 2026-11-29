@@ -3449,6 +3449,11 @@
         "players_title": "Leitores",
         "players": "Leitores, o primeiro em cima",
         "players_hint": "O primeiro a tocar aparece, com a sua capa.",
+        "play_on_open": "Onde {name} conta",
+        "play_on_title": "Só quando toca em",
+        "play_on_anywhere": "Em qualquer lado",
+        "play_on_only": "Só em {devices}",
+        "play_on_summary": "{name} em {devices}",
         "player_add": "Adicionar um leitor",
         "remove_player": "Remover {name}",
         "keys_hint": "Reproduzir, pausa e volume funcionam na proteção de ecrã. Um toque noutro sítio acorda o ecrã.",
@@ -4597,7 +4602,18 @@
       "control": "Os toques controlam dispositivos",
       "control_hint": "Quando ativado, os toques podem controlar dispositivos do Home Assistant e alterar as definições deste painel. Quando desativado, as definições de hardware são só de leitura e as restantes alterações ficam na pré-visualização.",
       "skipped": "Não foi possível carregar o ecrã de pré-visualização {names}; foi deixado de fora.",
-      "not_kept": "Este navegador não conseguiu guardar o ecrã de pré-visualização: o armazenamento está cheio ou bloqueado."
+      "not_kept": "Este navegador não conseguiu guardar o ecrã de pré-visualização: o armazenamento está cheio ou bloqueado.",
+      "loading": {
+        "firmware": "A carregar o firmware do ecrã",
+        "firmware_text": "A pré-visualização executa o próprio firmware do ecrã no seu navegador. Da primeira vez descarrega cerca de 6 MB.",
+        "slow_firmware": "Ainda a carregar. Num telemóvel ou numa ligação lenta, a primeira transferência pode demorar até um minuto.",
+        "pages": "A desenhar as páginas",
+        "pages_text": "A aplicação envia o esquema e os estados do Home Assistant.",
+        "slow_pages": "Ainda à espera da aplicação. Um esquema grande com muitas imagens demora mais.",
+        "no_answer": "A aplicação ainda não responde ({message}). Volta a pedir daqui a dez segundos.",
+        "failed": "Não foi possível iniciar a pré-visualização",
+        "fallback": "Não foi possível mostrar o firmware do ecrã ({message}), por isso vê o desenho das páginas do editor."
+      }
     },
     "inspector": {
       "kind": {

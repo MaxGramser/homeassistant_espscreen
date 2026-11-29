@@ -1,5 +1,5 @@
 # ESP Screens - Seeed Studio reTerminal Sticky, experimental: a 3.97-inch 800 x 480 panel of e-paper (an SSD1677,
-# ESPHome's epaper_spi model Seeed-reTerminal-Sticky) with GT911 capacitive touch, on an ESP32-S3R8 with 32 MB of flash
+# ESPHome's epaper_spi model Seeed-reTerminal-Sticky-Gray4, four greys) with GT911 capacitive touch, on an ESP32-S3R8 with 32 MB of flash
 # and 8 MB of PSRAM, on a battery of 750 mAh. The first board whose glass is paper (docs/PAPER.md).
 #
 # Around the chip: three keys on the side, a buzzer, a BQ27220 fuel gauge and a BQ25616 charger, an SHT40 for
@@ -48,6 +48,12 @@ substitutions:
   SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
   # LVGL draws the whole glass into one buffer in PSRAM: a refresh of the panel is one picture, never a row of strips.
   LVGL_BUFFER_SIZE: "100%"
+  # The panel prints four greys (ESPHome's model Seeed-reTerminal-Sticky-Gray4, below), with a whole refresh and no
+  # partial one: what comes by itself prints on the turn of the minute, with the clock; a finger's answer, a key's and
+  # news at once (docs/PAPER.md, "Four greys").
+  PAPER_INKS: "4"
+  PAPER_PARTIAL: "false"
+  PAPER_MINUTELY: "true"
 
   # The touch panel counts its x along the panel's short side and its y along the long one: swapped against the
   # panel's pixels, without a mirror. Measured with a tap in each corner (2026-11-27): the corner at the panel's
@@ -155,13 +161,14 @@ touchscreen:
     interrupt_pin: GPIO21
     reset_pin: GPIO41
 
-# The panel as ESPHome drives it: the model carries its pins, its size and its init sequence. Its partial refresh is
-# on, with no whole one of the driver's own between: the paper glass asks for those (features/paper.yaml).
+# The panel in four greys, as ESPHome drives it: the model carries its pins, its size and its init sequence, and prints
+# with the panel's own waveform of greys. That waveform has no partial form, so every refresh is a whole one
+# (full_update_every 1), printed on the minute (PAPER_MINUTELY above).
 display:
   - platform: epaper_spi
     id: paper_panel
-    model: Seeed-reTerminal-Sticky
-    full_update_every: 255
+    model: Seeed-reTerminal-Sticky-Gray4
+    full_update_every: 1
     update_interval: never
 
 # The motion sensor, read ten times a second for Wake when moved (features/wake-when-moved.yaml).

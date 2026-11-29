@@ -219,6 +219,39 @@ int main() {
     assert(pressed(hex(CARD)) == hex(CARD) && pressed(Face{}) == hex(CARD));
     assert(surface(SWATCHES[0].light) == hex(CARD) && outline(SWATCHES[0].light) == ink_tone);
   }
+  // ---- four greys: the two tones between paper and ink are inks of the panel, so the page is the lighter one
+  paper::inks() = 4;
+  for (bool in_dark : {false, true}) {
+    look(in_dark);
+    const uint32_t paper_tone = in_dark ? 0x000000 : 0xFFFFFF, ink_tone = in_dark ? 0xFFFFFF : 0x000000;
+    const uint32_t grey = in_dark ? 0x555555 : 0xAAAAAA, wash = in_dark ? 0x181818 : 0xEAEAEA;
+    for (int role = 0; role < ROLE_COUNT; ++role) {
+      const uint32_t tone = hex(static_cast<Role>(role));
+      // An ink of the panel, never a raster; the page alone is the wash.
+      const bool page = role == PAGE || role == PAGE_SOFT || role == PAGE_PRESSED;
+      assert(page ? tone == wash : tone == 0x000000 || tone == 0x555555 || tone == 0xAAAAAA || tone == 0xFFFFFF);
+    }
+    // The page is the wash everywhere, a quarter of the grey next to the paper, and a card is paper on it: its tone
+    // sets it off, as on a lit glass. The panel's own light grey would be far darker than a card.
+    assert(greys() && hex(PAGE) == wash && hex(PAGE) != grey);
+    assert(hex(CARD) == paper_tone && hex(RAISED) == paper_tone && hex(CARD) != hex(PAGE));
+    // The wash prints as one pixel in four of the grey next to the paper (paper_ink.h): it lies a quarter of the way
+    // from the paper to that grey, clear of the band that prints as plain paper.
+    assert(in_dark ? lightness(wash) > 20 && lightness(wash) < 30 : lightness(wash) > 227 && lightness(wash) < 235);
+    // A card's line is the lighter grey, even: a hairline on the wash and on a section's panel of paper.
+    assert(outline(Face{}) == grey && outline(SWATCHES[0].light) == grey && outline(Face{}) != ink_tone);
+    assert(outline(Face::instrument()) == hex(INSTRUMENT_LINE));
+    // The area under a line is that grey too, even: no share of a colour between two inks, which would print as dots.
+    assert(area(ha::AMBER).ground == grey && area(ha::AMBER).opa == 255 && area(ha::SUNNY).ground == grey);
+    // Words are ink, on the page as on a card, and what a finger works keeps its paper and its rim of ink.
+    for (Role words : {INK, INK_SOFT, MUTED, SUBTLE, CHEVRON}) assert(hex(words) == ink_tone);
+    for (Role ground : {KEY, TRACK, TOGGLE_OFF, STEPPER_KEY}) assert(hex(ground) == paper_tone && rimmed(ground));
+    assert(hex(LINE) == ink_tone);
+  }
+  // Two inks keep the page of paper and the card's line of ink: the grey would be a raster under every word there.
+  paper::inks() = 2;
+  look(false);
+  assert(!greys() && hex(PAGE) == 0xFFFFFF && outline(Face{}) == 0x000000);
   // What is the same in both looks on a lit glass stays what it is: a camera's black page, a QR code.
   look(false);
   assert(hex(CAMERA_PAGE) == 0x000000 && hex(QR_DARK) == 0x000000 && hex(QR_LIGHT) == 0xFFFFFF);

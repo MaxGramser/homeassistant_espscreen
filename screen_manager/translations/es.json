@@ -3449,6 +3449,11 @@
         "players_title": "Reproductores",
         "players": "Reproductores, el primero arriba",
         "players_hint": "El primero que suena aparece con su portada.",
+        "play_on_open": "Dónde cuenta {name}",
+        "play_on_title": "Solo cuando suena en",
+        "play_on_anywhere": "En cualquier lugar",
+        "play_on_only": "Solo en {devices}",
+        "play_on_summary": "{name} en {devices}",
         "player_add": "Añadir un reproductor",
         "remove_player": "Quitar {name}",
         "keys_hint": "Reproducir, pausa y volumen funcionan en el salvapantallas. Un toque en otro sitio despierta la pantalla.",
@@ -4597,7 +4602,18 @@
       "control": "Los toques controlan dispositivos",
       "control_hint": "Al activarlo, los toques pueden controlar dispositivos de Home Assistant y cambiar los ajustes de este panel. Si está desactivado, los ajustes del hardware son de solo lectura y los demás cambios se quedan en la vista previa.",
       "skipped": "No se pudo cargar la pantalla de vista previa {names} y se ha omitido.",
-      "not_kept": "Este navegador no pudo guardar la pantalla de vista previa: su almacenamiento está lleno o bloqueado."
+      "not_kept": "Este navegador no pudo guardar la pantalla de vista previa: su almacenamiento está lleno o bloqueado.",
+      "loading": {
+        "firmware": "Cargando el firmware de la pantalla",
+        "firmware_text": "La vista previa ejecuta el propio firmware de la pantalla en tu navegador. La primera vez descarga unos 6 MB.",
+        "slow_firmware": "Todavía cargando. En un teléfono o con una conexión lenta, la primera descarga puede tardar hasta un minuto.",
+        "pages": "Dibujando las páginas",
+        "pages_text": "La aplicación envía el diseño y los estados de Home Assistant.",
+        "slow_pages": "Todavía esperando a la aplicación. Un diseño grande con muchas imágenes tarda más.",
+        "no_answer": "La aplicación aún no responde ({message}). Vuelve a preguntar en diez segundos.",
+        "failed": "La vista previa no pudo iniciarse",
+        "fallback": "No se pudo mostrar el firmware propio de la pantalla ({message}), así que ves el dibujo de las páginas del editor."
+      }
     },
     "inspector": {
       "kind": {

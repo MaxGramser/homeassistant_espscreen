@@ -43,6 +43,24 @@ class Faults(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn('"Living room" stands in a raster at 20,20', found[0])
 
+    def test_words_on_the_wash_of_four_greys_are_no_fault(self):
+        # The page of a panel of four greys: a quarter of the grey next to the paper, which the ink step's tool marks
+        # as a dark grey and not as white. A word of ink on it keeps its edges.
+        mask = raster()
+        mask.paste(96, (0, 0, W, H))
+        found, judged = self.judge(mask, [('T', (20, 20, 99, 43), 'Living room')])
+        self.assertEqual((found, judged), ([], 1))
+        # Only a word of ink: with the picture in hand the judge looks at the word's own tone. Ink on the wash passes,
+        # a grey word on it is a fault, and so is paper on the dark look's wash turned round.
+        seen = [('T', (20, 20, 99, 43), 'Living room')]
+        for ground, word, faulty in ((234, 0, False), (234, 170, True), (24, 255, False), (24, 85, True)):
+            glass = Image.new('RGB', (W, H), (ground,) * 3)
+            ImageDraw.Draw(glass).rectangle((30, 26, 80, 36), fill=(word,) * 3)
+            found, judged = ink_audit.faults('page', mask, seen, glass)
+            self.assertEqual((len(found), judged), (1 if faulty else 0, 1), (ground, word))
+            if faulty:
+                self.assertIn('is not ink on the wash', found[0])
+
     def test_words_of_a_raster_are_a_fault(self):
         # Grey letters: the raster is in the strokes alone, a quarter of the box.
         mask = raster(*[(20 + n * 8, 20, 21 + n * 8, 43) for n in range(10)])

@@ -76,9 +76,20 @@ assert.ok(l.objects.some((o) => o.card < 0 && o.text), 'the settings page is ope
 assert.ok(!l.objects.some((o) => o.card < 0 && o.text === 'Brightness'), 'a glass of ink has no Brightness to set');
 assert.equal(tones(paper.frame()).coloured, 0, 'the settings page is printed in ink too');
 
-// Four inks: four greys at most.
-const four = tones((await screen(4)).frame());
-assert.equal(four.coloured, 0, 'a glass of four inks shows no colour');
-assert.ok(four.greys.size <= 4 && four.greys.size >= 2, `four greys at most (${[...four.greys]})`);
+// Four inks: the panel's four greys and nothing between, in both looks, read back as the host render reads them
+// (tools/render/paper_ink_tool.cpp), so the Preview and a render of the board show the same pixels. A tile's tone that
+// lies between the paper and the ink prints as one of the two greys between, not as a raster.
+for (const dark of [false, true]) {
+  const look = dark ? 'Dark mode' : 'the light look';
+  const paper = await screen(4, { dark });
+  const first = paper.frame();
+  const four = tones(first);
+  assert.equal(four.coloured, 0, `${look}: a glass of four inks shows no colour`);
+  const greys = [...four.greys].sort((a, b) => a - b);
+  assert.ok(greys.every((g) => [0, 66, 132, 255].includes(g)), `${look}: only the four greys of the panel (${greys})`);
+  assert.ok(greys.includes(66) || greys.includes(132), `${look}: a grey between paper and ink is printed (${greys})`);
+  paper.tick(60);
+  assert.equal(differ(first, paper.frame()), 0, `${look}: a still glass of four inks runs nothing by itself`);
+}
 
-console.log('paper: two inks black and white in both looks, still, no brightness; four inks four greys; lit unchanged');
+console.log('paper: two inks black and white in both looks, still, no brightness; four inks the four greys of the panel as a render shows them, still; lit unchanged');

@@ -3449,6 +3449,11 @@
         "players_title": "Lecteurs",
         "players": "Lecteurs, le premier en haut",
         "players_hint": "Le premier qui joue s'affiche, avec sa pochette.",
+        "play_on_open": "Où {name} compte",
+        "play_on_title": "Seulement quand il joue sur",
+        "play_on_anywhere": "Partout",
+        "play_on_only": "Seulement sur {devices}",
+        "play_on_summary": "{name} sur {devices}",
         "player_add": "Ajouter un lecteur",
         "remove_player": "Retirer {name}",
         "keys_hint": "Lecture, pause et volume fonctionnent sur l'économiseur d'écran. Un appui ailleurs réveille l'écran.",
@@ -4597,7 +4602,18 @@
       "control": "Les appuis commandent les appareils",
       "control_hint": "Si cette option est activée, les appuis peuvent contrôler les appareils Home Assistant et modifier les réglages de ce panneau. Sinon, les réglages matériels sont en lecture seule et les autres modifications restent dans l’aperçu.",
       "skipped": "L’écran d’aperçu {names} n’a pas pu être chargé et a été ignoré.",
-      "not_kept": "Ce navigateur n’a pas pu enregistrer l’écran d’aperçu : son stockage est plein ou bloqué."
+      "not_kept": "Ce navigateur n’a pas pu enregistrer l’écran d’aperçu : son stockage est plein ou bloqué.",
+      "loading": {
+        "firmware": "Chargement du firmware de l'écran",
+        "firmware_text": "L'aperçu exécute le firmware de l'écran dans votre navigateur. La première fois, il télécharge environ 6 Mo.",
+        "slow_firmware": "Chargement en cours. Sur un téléphone ou une connexion lente, le premier téléchargement peut prendre jusqu'à une minute.",
+        "pages": "Dessin des pages",
+        "pages_text": "L'application envoie la disposition et les états de Home Assistant.",
+        "slow_pages": "En attente de l'application. Une grande disposition avec beaucoup d'images prend plus de temps.",
+        "no_answer": "L'application ne répond pas encore ({message}). Elle redemande dans dix secondes.",
+        "failed": "L'aperçu n'a pas pu démarrer",
+        "fallback": "Le firmware de l'écran n'a pas pu être affiché ({message}), vous voyez donc à la place le dessin des pages de l'éditeur."
+      }
     },
     "inspector": {
       "kind": {

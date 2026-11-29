@@ -40,6 +40,10 @@ inline void rest(bool on, uint32_t now) {
 inline void hold(bool on, uint32_t now) {
   if (is()) printer().hold(on, now);
 }
+// The clock's minute turned: a glass that prints on the minute prints what waited (paper_print.h, Rules::minutely).
+inline void minute(uint32_t now) {
+  if (is()) printer().minute(now);
+}
 // The next print refreshes the whole panel: the look of the whole glass changed, or someone asked for a clean glass.
 inline void whole_next(uint32_t now) {
   if (is()) printer().whole_next(now);

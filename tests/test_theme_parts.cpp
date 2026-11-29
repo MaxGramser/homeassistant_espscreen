@@ -96,6 +96,8 @@ int main() {
       assert(pager_dot(current, SUBTLE, 102).opa == 255);
     }
     assert(pager_span() == 3);
+    // The area under a line is the raster it always was in two inks: a share of the line's colour.
+    assert(area(ha::AMBER).ground == ha::AMBER && area(ha::AMBER).opa == fill_opacity());
     // The sun is a disc of ink, the moon a ring.
     assert(orb(ha::SUNNY, true).ground == ink_tone && orb(ha::SUNNY, true).rim == 0);
     assert(orb(hex(MOON), false).ground == paper_tone && orb(hex(MOON), false).rim == PAPER_RIM);
@@ -168,6 +170,7 @@ int main() {
     assert(pager_dot(true, SUBTLE, 102).ground == hex(INK) && pager_dot(true, SUBTLE, 102).opa == 255);
     assert(pager_dot(false, SUBTLE, 102).ground == hex(SUBTLE) && pager_dot(false, SUBTLE, 102).opa == 102);
     assert(pager_dot(false, TICK).ground == hex(TICK) && pager_dot(false, TICK).opa == 255);
+    assert(area(ha::AMBER).ground == ha::AMBER && area(ha::AMBER).opa == fill_opacity());
     assert(pager_span() == 1);  // told apart by their tone: the dot of the page on the glass is a dot like the others
     assert(half(true).ground == hex(CARD) && half(true).ink == hex(INK));
     assert(half(false).ground == hex(TRACK) && half(false).ink == hex(MUTED));

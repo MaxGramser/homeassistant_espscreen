@@ -70,8 +70,11 @@ inline uint32_t pressed(uint32_t card) { return card; }
 // A card of a colour of its own is a card: its pastel would be a raster under every word on it.
 inline uint32_t surface(Face f) { return f.kind == Face::INSTRUMENT ? hex(INSTRUMENT) : paper(); }
 inline uint32_t surface(uint32_t) { return paper(); }
-inline uint32_t outline(Face f) { return f.kind == Face::INSTRUMENT ? hex(INSTRUMENT_LINE) : hex(LINE); }
-inline uint32_t outline(uint32_t) { return hex(LINE); }
+// A card's line. In two inks it is ink: paper on paper is no shape without it. In four greys it is the lighter grey,
+// an even hairline: on the page's wash it closes the card's shape, and on a section's panel of paper it is what
+// makes a card of paper a shape.
+inline uint32_t outline(uint32_t) { return greys() ? ink_value(Ink::SOFT, dark) : hex(LINE); }
+inline uint32_t outline(Face f) { return f.kind == Face::INSTRUMENT ? hex(INSTRUMENT_LINE) : outline(uint32_t{0}); }
 inline uint32_t pressed(Face f) { return surface(f); }
 
 // ---- lines and strengths
@@ -115,6 +118,12 @@ inline Dress half(bool chosen) { return {hex(chosen ? KEY_ON : TRACK), hex(chose
 // and the ring looked like the disc beside it.
 inline Dress pager_dot(bool, Role, uint8_t) { return {ink(), 0, 255}; }
 inline int pager_span() { return 3; }
+// The area under a line. In four greys it is the lighter grey, an ink of the panel: even, where a share of the line's
+// colour would lie between two inks and print as dots. In two inks it is the raster it always was.
+inline Dress area(uint32_t colour) {
+  if (greys()) return {ink_value(Ink::SOFT, dark), ink(), 255};
+  return {colour, colour, fill_opacity()};
+}
 // A key that is a haze of its ink on a lit glass is the tone that ink stands on, in a ring of the ink.
 inline Dress haze(uint32_t words, uint8_t) { return {under(words), words, 255, PAPER_RIM, words}; }
 // A body in a colour of its own (the sun, the moon): full it is a disc of ink, else a ring.

@@ -54,14 +54,15 @@ touchscreen:
     id: ts_touch
     display: my_display
 
-# The panel as ESPHome drives it: the model carries its pins (CS GPIO10, DC GPIO11, reset GPIO12, busy GPIO13), its size
-# and its init sequence. Its partial refresh is on, with no whole one of the driver's own between: the paper glass asks
-# for those (features/paper.yaml).
+# The panel in four greys: the model carries its pins (CS GPIO10, DC GPIO11, reset GPIO12, busy GPIO13), its size
+# and its init sequence. It is ESPHome's Seeed-reTerminal-E1001 with a driver of four greys from the paper glass
+# (components/paper_glass/gray4.py): the panel's own waveform of greys, which has no partial form, so every refresh
+# is a whole one of about two seconds (full_update_every 1), printed on the minute (the board's PAPER_MINUTELY).
 display:
   - platform: epaper_spi
     id: paper_panel
-    model: Seeed-reTerminal-E1001
-    full_update_every: 255
+    model: seeed-reterminal-e1001-gray4
+    full_update_every: 1
     update_interval: never
 
 sensor:

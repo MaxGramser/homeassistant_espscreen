@@ -251,7 +251,7 @@ reterminale1001:
   name: reTerminal E1001
   model: Seeed reTerminal E1001
   status: experimental
-  # Seeed's 7.5-inch e-paper display in black and white, without touch: a paper glass whose pages turn with its three
+  # Seeed's 7.5-inch e-paper display in four greys, without touch: a paper glass whose pages turn with its three
   # keys (docs/RETERMINAL_E1001.md). Not yet tried on a unit of the project's own.
   # Its extra under Screen settings (docs/SETTINGS.md, "A board's own settings").
   settings: [tap_sound]

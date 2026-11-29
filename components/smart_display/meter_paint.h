@@ -158,17 +158,11 @@ inline void paint_graph(lv_layer_t *layer, const Look &v, int ox, int oy) {
     pts[k] = {static_cast<lv_value_precise_t>(b.x + lw / 2.0f + (b.w - lw) * t / (n - 1)),
               static_cast<lv_value_precise_t>(std::clamp(py, float(b.y), float(b.bottom())))};
   }
-  lv_draw_triangle_dsc_t fill;
-  lv_draw_triangle_dsc_init(&fill);
-  fill.color = lv_color_hex(c);
-  fill.opa = theme::fill_opacity();
+  const theme::Dress under = theme::area(c);
   const lv_value_precise_t base = b.bottom();
   for (int k = 0; k + 1 < POINTS; ++k) {
     const auto &a = pts[k], &e = pts[k + 1];
-    fill.p[0] = a; fill.p[1] = e; fill.p[2] = {e.x, base};
-    lv_draw_triangle(layer, &fill);
-    fill.p[1] = fill.p[2]; fill.p[2] = {a.x, base};
-    lv_draw_triangle(layer, &fill);
+    theme::area_under(layer, lv_color_hex(under.ground), under.opa, a.x, a.y, e.x, e.y, base);
   }
   lv_draw_line_dsc_t line;
   lv_draw_line_dsc_init(&line);

@@ -53,6 +53,12 @@ substitutions:
   SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
   # LVGL draws the whole glass into one buffer in PSRAM: a refresh of the panel is one picture, never a row of strips.
   LVGL_BUFFER_SIZE: "100%"
+  # The panel prints four greys (hardware/seeed-reterminal-e1001.yaml), with a whole refresh of about two seconds and
+  # no partial one: what comes by itself prints on the turn of the minute, with the clock; a key's answer and news at
+  # once (docs/PAPER.md, "Four greys").
+  PAPER_INKS: "4"
+  PAPER_PARTIAL: "false"
+  PAPER_MINUTELY: "true"
   # No touch controller to name in ESP Screens (the platform no_touch is none).
   TOUCH_CONTROLLER: ""
 
