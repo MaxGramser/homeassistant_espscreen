@@ -1,4 +1,5 @@
-"""The camera port: the links a screen downloads its pictures from (docs/PICTURES.md, "In ESP Screen Manager").
+"""The camera port: the links a screen downloads its pictures from (docs/PICTURES.md, "In ESP Screen Manager"), and the
+files it takes (screen_files, docs/SCREEN_FILES.md).
 
 A screen never asks Home Assistant for a picture and never holds a Home Assistant token: this app answers its question
 with a link on its own port on the LAN (8098), random and short-lived, and the screen downloads the picture there. A
@@ -10,6 +11,7 @@ address the links carry, where the screens reach this app, is lan_address's.
 """
 import hashlib
 from email.utils import formatdate
+import logging
 import os
 import secrets
 import time
@@ -82,10 +84,11 @@ class Links:
         return (304, None, tag, kind) if etag == tag and link.revalidate else (200, body, tag, kind)
 
 
-def web_app(links, stream=None, talks=None):
+def web_app(links, stream=None, talks=None, files=None):
     """The camera port: GET /camera/<token>.bmp or .jpg, and /camera/<token>.mjpeg for a stream (live_stream), or .jpg
-    on a stream's token for its pictures one an ask, and POST /camera/<token>/talk for a screen's voice (talk_bridge), open
-    to the LAN like the screens are."""
+    on a stream's token for its pictures one an ask, POST /camera/<token>/talk for a screen's voice (talk_bridge), and
+    GET /files/<name>.<ext> for a file a screen takes (screen_files, docs/SCREEN_FILES.md), open to the LAN like the
+    screens are."""
     from aiohttp import web
 
     async def image(request):
@@ -107,6 +110,16 @@ def web_app(links, stream=None, talks=None):
         async def streamed(request):
             return await stream.serve(request, request.match_info['token'])
         app.router.add_get(r'/camera/{token:[A-Za-z0-9_-]{16,64}}.mjpeg', streamed)
+    if files is not None:
+        async def file(request):
+            status, body, etag, kind = files.serve(request.match_info['name'], request.headers.get('If-None-Match'))
+            headers = {'Cache-Control': 'no-cache', **({'ETag': etag} if etag else {})}
+            if status == 200:
+                return web.Response(body=body, content_type=kind, headers=headers)
+            if status == 304:
+                return web.Response(status=304, headers=headers)
+            return web.Response(status=404, text='Unknown file', headers=headers)
+        app.router.add_get(r'/files/{name:[0-9a-f]{64}}.{ext:[a-z0-9]{1,8}}', file)
     if talks is not None:
         async def talked(request):
             return await talks.serve(request, request.match_info['token'])
@@ -120,3 +133,18 @@ def port():
     except ValueError:
         return PORT
     return value if 0 < value < 65536 else PORT
+
+
+async def open_port(runner, host='0.0.0.0', number=None):
+    """The camera port for `runner` (web_app's, set up), at `number` (port() when None): its site, or None when another
+    program holds the port. Everything else of this app still works then; only camera images stay away, and the log
+    says why (tests/test_camera.py, App)."""
+    from aiohttp import web
+    number = port() if number is None else number
+    site = web.TCPSite(runner, host, number)
+    try:
+        await site.start()
+    except OSError as error:
+        logging.getLogger('screen_manager').error('Camera images are off: port %d is not available (%s)', number, error)
+        return None
+    return site

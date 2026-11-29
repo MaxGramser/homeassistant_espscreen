@@ -1,7 +1,9 @@
 // The talk uplink's task (talk_uplink.h, docs/CALLS.md).
+// Its test: tests/test_talk_uplink.cpp.
 #include "talk_uplink.h"
 
 #if defined(USE_MICROPHONE) && defined(USE_LIVE_VIEW)
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <atomic>
@@ -16,7 +18,7 @@
 #include "esphome/components/microphone/microphone_source.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
-#include "picture_fetch.h"
+#include "http_get.h"
 #include "psram_task.h"
 #include "roomy.h"
 
@@ -47,12 +49,20 @@ std::atomic<State> now{State::OFF};
 std::atomic<float> shown_bar{0.0f};
 std::atomic<uint32_t> last_voice{0};
 std::atomic<bool> muted_now{false};
+std::atomic<StreamBufferHandle_t> tapped{nullptr};
+std::function<void(bool)> echo_needed;
+void need_echo(bool on) {
+  if (echo_needed) echo_needed(on);
+}
 
 // The microphone's task: a whole part or none.
 void on_samples(const std::vector<uint8_t> &data) {
-  Run *r = run;
-  if (!r || r->stopping.load(std::memory_order_relaxed) || !r->buffer || data.empty()) return;
+  if (data.empty()) return;
   const size_t whole = data.size() & ~static_cast<size_t>(1);
+  if (StreamBufferHandle_t t = tapped.load(std::memory_order_acquire))
+    if (xStreamBufferSpacesAvailable(t) >= whole) xStreamBufferSend(t, data.data(), whole, 0);
+  Run *r = run;
+  if (!r || r->stopping.load(std::memory_order_relaxed) || !r->buffer) return;
   if (xStreamBufferSpacesAvailable(r->buffer) >= whole) xStreamBufferSend(r->buffer, data.data(), whole, 0);
 }
 
@@ -84,13 +94,13 @@ bool send_frame(int fd, const uint8_t *data, size_t length) {
 void task_main(void *arg) {
   auto *r = static_cast<Run *>(arg);
   bool in_psram = psram_task::in_psram(r->task);
-  picture_fetch::Address address;
+  http_get::Address address;
   address.ok = true;
   address.host = r->host;
   address.port = r->port;
   address.path = r->path;
   State ended = State::FAILED;
-  const int fd = picture_fetch::connect_to(address, 5000);
+  const int fd = http_get::connect_to(address, 5000);
   if (fd < 0) {
     ESP_LOGW(TAG, "no connection to %s:%u", r->host.c_str(), r->port);
   } else {
@@ -100,7 +110,7 @@ void task_main(void *arg) {
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &send_wait, sizeof send_wait);
     timeval read_wait{0, 200 * 1000};
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &read_wait, sizeof read_wait);
-    if (picture_fetch::send_all(fd, request_head(r->host, r->path))) {
+    if (http_get::send_all(fd, request_head(r->host, r->path))) {
       // The add-on's answer comes once the session to the camera stands.
       char head[256];
       size_t have = 0;
@@ -110,7 +120,7 @@ void task_main(void *arg) {
         const int n = recv(fd, head + have, sizeof head - have - 1, 0);
         if (n > 0) {
           have += n;
-          const auto h = picture_fetch::parse_head(head, have);
+          const auto h = http_get::parse_head(head, have);
           if (h.complete) { status = h.status; break; }
           if (have >= sizeof head - 1) break;
         } else if (n == 0 || (errno != EAGAIN && errno != EWOULDBLOCK)) {
@@ -166,19 +176,22 @@ void task_main(void *arg) {
 }
 }  // namespace
 
-void bind_microphone(esphome::microphone::Microphone *m) {
+void bind_microphone(esphome::microphone::Microphone *m, int gain) {
   microphone = m;
   if (!m) return;
-  source = new esphome::microphone::MicrophoneSource(m, 16, GAIN, false);
+  source = new esphome::microphone::MicrophoneSource(m, 16, gain, false);
   source->add_channel(0);
   source->add_data_callback(on_samples);
 }
+
+void bind_echo(std::function<void(bool)> needed) { echo_needed = std::move(needed); }
 
 bool available() { return microphone != nullptr; }
 
 State state() {
   // A run that ended by itself is reaped here, on the main loop, as its task may not delete itself.
   if (run && run->done.load()) {
+    need_echo(false);
     if (source) source->stop();
     psram_task::reap(run->task);
     free_run(run);
@@ -190,7 +203,7 @@ State state() {
 bool start(const std::string &url) {
   state();  // the last run's end, if any
   if (!microphone || !source || run) return false;
-  const auto address = picture_fetch::split(url);
+  const auto address = http_get::split(url);
   if (!address.ok) return false;
   auto *r = new Run;
   r->host = address.host;
@@ -214,6 +227,7 @@ bool start(const std::string &url) {
     now.store(State::FAILED);
     return false;
   }
+  need_echo(true);
   source->start();
   const auto info = source->get_audio_stream_info();
   ESP_LOGI(TAG, "the microphone gives %u Hz, %u bits, %u channels", (unsigned) info.get_sample_rate(), (unsigned) info.get_bits_per_sample(), (unsigned) info.get_channels());
@@ -227,6 +241,21 @@ void stop() {
 }
 
 void set_muted(bool muted) { muted_now.store(muted, std::memory_order_relaxed); }
+
+void tap(void *stream_buffer) {
+  if (!source || !stream_buffer) return;
+  tapped.store(static_cast<StreamBufferHandle_t>(stream_buffer), std::memory_order_release);
+  need_echo(true);
+  source->start();
+}
+void untap() {
+  if (!tapped.exchange(nullptr, std::memory_order_acq_rel)) return;
+  // The microphone's task may be inside on_samples with the buffer it read a moment ago: it writes without waiting, and
+  // whoever tapped frees the buffer only after its own task is done, which is later than this by a part.
+  if (run) return;
+  need_echo(false);
+  if (source) source->stop();
+}
 
 float bar() { return shown_bar.load(std::memory_order_relaxed); }
 uint32_t voice_at() { return last_voice.load(std::memory_order_relaxed); }

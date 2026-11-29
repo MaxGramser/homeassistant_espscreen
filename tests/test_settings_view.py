@@ -6,7 +6,6 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import editor_sources  # noqa: E402
 
 
@@ -18,8 +17,12 @@ class SettingsView(unittest.TestCase):
         self.css = editor_sources.CSS
 
     def test_the_sidebar_is_the_one_way_to_the_tools(self):
+        # Settings stands at the foot; Events stands with Plugins above the screens since the sidebar and the page
+        # became one window.
         more = self.sidebar.split('<div class="more">', 1)[1]
-        self.assertEqual(re.findall(r'<button id="([\w-]+)"', more), ['open-events', 'open-settings'])
+        self.assertEqual(re.findall(r'<button id="([\w-]+)"', more), ['open-settings'])
+        above = self.sidebar.split('class="label label-row"', 1)[0]
+        self.assertEqual(above.count('id="open-events"'), 1)
         # New screen and Refresh sit beside the Screens heading, as a list's own buttons do (app 0.4.32).
         heading = self.sidebar.split('class="label label-row"', 1)[1].split('<div id="screens">', 1)[0]
         self.assertEqual(re.findall(r'<button id="([\w-]+)"', heading), ['refresh', 'new-screen'])
@@ -42,10 +45,10 @@ class SettingsView(unittest.TestCase):
         ui = editor_sources.source('stores/ui.ts')
         # The address is the router's (web/src/router.ts, docs/PAGES.md "The address"): the store reads the route and pushes it.
         for marker in ('export const routes = ["", "#settings", "#new-screen", "#firmware", "#events", "#override", "#plugins", "#report", "#icons"] as const;',
-                       'const current = router.currentRoute;', 'return router.push(target === "" ? mainView() : `/${target.slice(1)}`);'):
+                       'const current = router.currentRoute;', 'const to = target === "" ? withChat(mainView()) : `/${target.slice(1)}`;'):
             self.assertIn(marker, ui, marker)
         router = editor_sources.source('router.ts')
-        for marker in ('createWebHashHistory()', '{ path: "/settings", name: "settings"', '{ path: "/screens/:id", name: "screen"',
+        for marker in ('createWebHashHistory()', '{ path: `/settings/:part(${APP_SETTINGS_PARTS.join("|")})?`, name: "settings"', '{ path: "/screens/:id", name: "screen"',
                        '{ path: "/override/:profile?", name: "override"'):
             self.assertIn(marker, router, marker)
         self.assertNotIn('location.hash', ui)

@@ -121,7 +121,7 @@ static cc::Measure measure() {
 // it takes the blue of everything without one.
 static std::vector<uint32_t> colours() {
   const uint32_t own = theme::ha::BLUE;
-  return {theme::state(own), theme::tint(own, 40), theme::icon(own), theme::ha::RED};
+  return {theme::state(own), theme::field(own, 40), theme::icon(own), theme::ha::RED};
 }
 // Days since 1970-01-01 of a date, and back (Howard Hinnant's civil algorithms).
 static int days_of(int y, int m, int d) {
@@ -141,9 +141,7 @@ static void date_of(int z, int &m, int &d) {
 static const td::Words &words() {
   using namespace rt;
   static td::Words w;
-  w.open = tr(txt::todo_open); w.all_done = tr(txt::todo_all_done); w.more = tr(txt::todo_more); w.completed = tr(txt::todo_completed);
-  w.add = tr(txt::todo_add); w.added = tr(txt::todo_added); w.rename = tr(txt::todo_rename); w.remove = tr(txt::todo_remove);
-  w.cancel = tr(txt::todo_cancel); w.clear = tr(txt::todo_clear); w.waiting = tr(txt::todo_waiting); w.empty = tr(txt::todo_empty);
+  w = td::screen_words();
   w.day = [](int days) -> std::string {
     if (days == 0) return tr(txt::calendar_today);
     if (days == 1) return tr(txt::calendar_tomorrow);
@@ -186,6 +184,7 @@ static View *view_of(lv_obj_t *canvas) {
 }
 static void draw(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+  rt::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
   View *view = view_of(canvas);
   if (!view) return;
   lv_area_t a;
@@ -249,7 +248,7 @@ static const Tile *tile_open() {
 }
 static void apply(bool keep_scroll);
 static void repaint(const std::string &entity) {
-  for (size_t i = 0; i < rt::model.count; ++i) if (rt::model.tiles[i].entity == entity) rt::refresh_tile(i);
+  for (size_t i = 0; i < rt::model.count; ++i) if (rt::model.tiles[i].entity == entity) rt::refresh_tile(i, redraw_log::TileWhy::state);
   if (is_open() && full.entity == entity) apply(true);
 }
 // Where a layer's plan begins on the glass: each covers the glass from its corner, the list from where it scrolls to.
@@ -293,7 +292,7 @@ static void swipe_to(int target) {
   lv_anim_set_values(&a, full.swipe_dx, target);
   lv_anim_set_duration(&a, 140);
   lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
-  lv_anim_start(&a);
+  screen_motion::start(&a);
 }
 // The row goes back: at once where the list itself changes, else on its way.
 static void swipe_close(bool now) {

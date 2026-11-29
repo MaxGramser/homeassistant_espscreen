@@ -67,6 +67,11 @@ which cell a card takes and how many it spans: `lv_obj_set_grid_cell(tile, STRET
 a wide card two columns, the 0.3.1 taller cards two rows, and a full card the whole page. No coordinate is computed in C++ any more, and the cards grow
 by themselves when the page bar goes (the container then reaches the bottom edge, keeping the side margin).
 
+A page with sections (docs/PAGES.md "Sections") keeps the same rows: a section's title and padding come out of its own
+cards as margins (`section_layout.h inside`, `module_sections.h place`), so no tile outside it changes. The editor's
+card room takes the same margins (`inner`, `margin` in `card-layout.ts`), so its cards are as high as the glass makes
+them.
+
 The cards themselves are made in C++ at boot (firmware 0.53.0+): `runtime_tiles::make_cells` builds one per cell of
 the grid the screen runs on, in the four card styles of `packages/core.yaml` and with the board's `TILE_ICON_SIZE`,
 and `make_card` builds the cards of a kept page the same way. Before, they were YAML widgets, one file per number of
@@ -115,11 +120,18 @@ the editor, and the screen keeps what it was given. Nothing is built for it.
 
 ## One set of fonts
 
-Every board builds the same fifteen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
+Every board builds the same sixteen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
 `label`, `sublabel_big`, `headline`, `watch_value`), four digit steps (`clock_digits`, `setpoint_digits`,
-`display_digits`, `bedside_digits`), five icon sizes and the brand wordmark, all in `packages/core.yaml` with `bpp: 4`.
-The icon fonts take their bits from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one, which
-halves their flash on the boards with 4 MB.
+`display_digits`, `bedside_digits`), six icon fonts (five sizes and the top bar's status font) and the brand
+wordmark, all in `packages/core.yaml`; `tests/test_font_set.py` holds the set. The text, digit and wordmark fonts take
+their bits from `FONT_TEXT_BPP`: 4, and 1 on a glass of ink (`packages/features/paper.yaml`), whose panel shows no
+soft edge. The icon fonts take theirs from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one,
+which halves their flash on the boards with 4 MB, and 1 on paper; `boards.json` carries them as `icon_bpp`, by which
+the editor measures an icon as ESPHome builds it (docs/ICONS.md, "An icon in its circle"). The tile titles (`label`) take their weight from the look too
+(`TILE_NAME_FONT_FILE`): bold in the standard look, medium in the compact one, where bold at 11 px ran its letters
+together on a small, cheap glass. Medium keeps the width and the same glyphs, so it costs no flash; a pixel of letter
+spacing was tried and cut names short. `tools/font_metrics.py` `font_file` reads such a file with the board's values,
+and `boards.json` carries the weight as `label_weight`, which the editor's mockup draws its names in (`labelWeight`).
 Their pixel sizes are the look's (`FONT_*_SIZE` in `packages/looks/standard.yaml` and `compact.yaml`, each a design
 size times `LOOK_SCALE`, the board's density over the look's own), and the two large digit steps are worked out from
 the glass in `packages/looks/shared/digits.yaml`. A new card takes the largest step that fits (for digits
@@ -127,7 +139,9 @@ the glass in `packages/looks/shared/digits.yaml`. A new card takes the largest s
 board's flash, the 4 MB boards have no room to spare, and the CYD runs close to its budget (docs/RELEASING.md).
 `tests/test_font_set.py` fails on a font that slips in with a feature, so adding one is a deliberate change to that
 set. `tools/font_metrics.py` reads a font's line height from the TrueType file, for a check that needs the height LVGL
-will get without building.
+will get without building. Code asks for a font by its role, never by looking at another card: the tile's icon font is
+`runtime_tiles::tile_icon_font()`, fixed at boot (`materialdesign_icons`, handed to `make_cells`), so a card drawn while
+another page's cards are bound measures the same font.
 
 The five text fonts carry the same characters (firmware 0.36.0+): every printable ASCII character, the letters European
 languages write with, and three hearts (♡ ♥ ❤) from `fonts/NotoSansSymbols2-hearts.ttf` through ESPHome's `extras:`,
@@ -158,7 +172,11 @@ shows as a box on the screen, so a new one goes into all five lists and `GLYPHS`
   spacing. A full-page card's head is one cell of the look (`ui::cell_height()`), never more than 30 % of the
   card, not one row of the board. A strip card (a slider or a graph under the head) keeps its two lines while
   the value's letters stay above the strip; when the strip would cover them, the name and the value share one
-  line, the value at the right. The strip and the head are laid out for the look's cell (`ui::cell_height()`);
+  line, the value at the right. A card without a strip does the same when its room is too low for the two lines
+  (`head_shares_line`): the second line may hang into the card's padding, and where it would end past it, the
+  card's foot would cut its letters, so the two share one line. That is a card in a section one row high, whose
+  title takes its room from that one row (docs/PAGES.md, "Sections"); a card of a full row always holds its two
+  lines. The strip and the head are laid out for the look's cell (`ui::cell_height()`);
   a taller cell has surplus, and a graph, the card's picture rather than a control, takes all of it: on the
   10.1-inch Guition (162 px where the look wants 108) the name and the value keep the look's place at the top
   and the graph runs under them to the bottom of the card, instead of standing thin under a head centred in the
@@ -188,7 +206,15 @@ shows as a box on the screen, so a new one goes into all five lists and `GLYPHS`
   (2), the rain as flat bars hung from a line with the amount under them (3), and the chance of rain (4). A card takes
   the highest tier that fits at the smallest face, then the largest face that keeps it, and every day the forecast
   has comes before either. A wide, low card puts the weather now in a column beside the week. Where the week fits in
-  no tier, the tile keeps the older forms of `forecast_tile.h`.
+  no tier, the tile keeps the older forms of `forecast_tile.h`. The columns are the forecast's own days: a list that
+  starts tomorrow (Buienradar in the evening) counts the line's hours from tomorrow's midnight
+  (`first_day_from_today`, GitHub #280), so today's hours never stand under tomorrow's column.
+- A weather tile set to the next hours (display `hourly`, for an entity with Home Assistant's hourly forecast) keeps
+  the same head and draws the card's Hourly view under it where `weather_chart::hours_fit` holds: the curve, the
+  rain per hour and the time axis. Where it does not (a card of one row), the hours become columns
+  (`weather_week::hour_columns`): from the running hour, each with its time, its icon and its temperature alone, in
+  the week's form of one line only (`plan(..., one_line)`). A card too low even for that (the CYD's double card) takes
+  the forms of `forecast_tile.h` with the same columns and no pill. The card a tap opens starts on Hourly.
 - A thermostat tile of more than one row (`climate_tile.h`) has two groups: the number between - and +, and a
   bar with one segment per mode. Off is not on the bar; the tile's circle switches the thermostat on and off.
   With room the number stands large with the bar under it; otherwise the stepper and the bar share one row, or
@@ -232,7 +258,10 @@ behind it. The effects page and the colour card do the same on their own roots.
 
 Anything a finger must hit keeps at least `ui::touch_min()` (7 mm of glass, from the board's density) as its
 touch area, however thin it is drawn: `overlay_card::touchable(object, drawn_thickness)` grows the click area
-instead of the drawing, so a blind's slider on a small panel stays usable.
+instead of the drawing, so a blind's slider on a small panel stays usable. A key in the last row of a card that
+fills the glass also takes the strip between it and the glass's bottom edge (`detail_reach_down`): a finger aimed
+that low lands on the strip as often as on the key, and a touch panel reads a press near its edge a few pixels
+further out. The history card's range keys do this.
 
 ## Designing a card or a page here
 
@@ -345,14 +374,17 @@ event and the layout sensor count rows, columns and pages the same way. The mock
 proportions: the top bar down to where the tile area starts (`SCROLL_Y`), the grid's margins and gaps, and the
 page bar (`PAGE_BAR_H`) once the layout has more than one page, all from `boards.json`, so a card is as high
 against its page as on the screen (`cardHeight` in `web/src/model/ui-scale.ts`).
+The page is never wider than the editor's room for it on a narrow page (`cap` in `stores/canvas.ts`, the full editor on
+a phone): a wider page made an iPhone's Home Assistant app draw the whole editor smaller.
 
 Inside a card the mockup draws in the glass's own pixels too, scaled by the page's zoom: the board's corner
 (`TILE_RADIUS`), padding, icon circle and fonts from `boards.json` (`fonts.icon` is the card's icon face,
 `spacing.radius` its corner), written in the screens' Roboto at the firmware's weights (a name is 700, a line 400),
 and every part where the firmware puts it. `web/src/model/card-layout.ts` ports a card of one row (`head_row`,
-`name_font`, `center_icon`, which steps an icon down to the keys' face where its ink does not fit its circle, and the
-control at a wide card's right, `layout_panel`); `tall-layout.ts` a card more than a row high (`tall_tile.h`,
-`climate_tile.h` and `render_tall`); `media-layout.ts` a player over a whole page (`media_card.h`). A name too long
+`name_font`, `center_icon`, which steps an icon down to the keys' face where its ink does not fit its circle and
+centres it on that ink, by the box ESPHome built at the board's face and bits a pixel (docs/ICONS.md, "An icon in its
+circle"), and the control at a wide card's right, `layout_panel`); `tall-layout.ts` a card more than a row high
+(`tall_tile.h`, `climate_tile.h` and `render_tall`); `media-layout.ts` a player over a whole page (`media_card.h`). A name too long
 for its room is cut with the three dots LVGL writes, measured in Roboto. `tests/test_editor_parity.py` holds the
 heads to the WebAssembly build on every board (`CardHead`) and the tall, thermostat and media layouts to the C++ on a
 sweep of rooms (`TallGeometry`). A card carried in a drag keeps all of it: it is carried in a copy of its glass.

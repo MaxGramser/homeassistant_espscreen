@@ -130,12 +130,14 @@ inline void enable(lv_obj_t *key, bool on) {
   if (!key) return;
   if (on) lv_obj_remove_state(key, LV_STATE_DISABLED); else lv_obj_add_state(key, LV_STATE_DISABLED);
   if (auto *chevron = glyph(key)) {
-    const lv_opa_t opa = on ? LV_OPA_COVER : LV_OPA_30;
+    // Faint where the glass shows that (theme::gone): a key that leads nowhere holds nothing to read.
+    const lv_opa_t opa = on ? LV_OPA_COVER : theme::gone(LV_OPA_30);
     if (lv_obj_get_style_text_opa(chevron, LV_PART_MAIN) != opa) lv_obj_set_style_text_opa(chevron, opa, 0);
   }
 }
 
-// The page dots, centred in `row`: the page on screen in ink and the others a quiet grey. The dots are made once and
+// The page dots, centred in `row`: the page on screen in ink and the others a quiet grey, or on a glass that shows
+// no grey a pill of ink among dots of ink (theme::pager_dot, theme::pager_span). The dots are made once and
 // reused; `row` takes no touches. More pages than eight dots hold: "3 / 12" in their place.
 inline void dots(lv_obj_t *row, int current, int total) {
   if (!row) return;
@@ -175,18 +177,22 @@ inline void dots(lv_obj_t *row, int current, int total) {
       lv_obj_add_flag(label, LV_OBJ_FLAG_HIDDEN);
     }
   }
-  const int width = wanted * dot + std::max(0, wanted - 1) * gap;
-  int n = 0;
+  // The dot of the page on the glass is as wide as the glass has it (theme::pager_span: a dot like the others, or a
+  // pill among dots), and the row stays centred with it.
+  const int wide = dot * theme::pager_span(), here = current >= 0 && current < wanted ? wide - dot : 0;
+  const int width = wanted * dot + here + std::max(0, wanted - 1) * gap;
+  int n = 0, left = 0;
   for (int i = 0; i < (int) lv_obj_get_child_count(row); ++i) {
     auto *d = lv_obj_get_child(row, i);
     if (d == label) continue;
     const int at = n++;
     if (at >= wanted) { lv_obj_add_flag(d, LV_OBJ_FLAG_HIDDEN); continue; }
     lv_obj_remove_flag(d, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_set_size(d, dot, dot);
-    lv_obj_align(d, LV_ALIGN_CENTER, at * (dot + gap) + dot / 2 - width / 2, 0);
-    lv_obj_set_style_bg_color(d, theme::color(at == current ? theme::INK : theme::SUBTLE), 0);
-    lv_obj_set_style_bg_opa(d, at == current ? LV_OPA_COVER : LV_OPA_40, 0);
+    const int w = at == current ? wide : dot;
+    lv_obj_set_size(d, w, dot);
+    lv_obj_align(d, LV_ALIGN_CENTER, left + w / 2 - width / 2, 0);
+    left += w + gap;
+    theme::wear(d, theme::pager_dot(at == current, theme::SUBTLE, LV_OPA_40));
   }
 }
 

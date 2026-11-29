@@ -163,11 +163,13 @@
     "weather": [
       "standard",
       "watch",
-      "forecast"
+      "forecast",
+      "hourly"
     ]
   },
   "wideOnly": [
     "forecast",
+    "hourly",
     "sunpath"
   ],
   "controls": {
@@ -533,6 +535,11 @@
       "duedate_asc",
       "duedate_desc"
     ]
+  },
+  "plugins": {
+    "optionsBytes": 1280,
+    "listMax": 16,
+    "optionMax": 24
   },
   "meter": {
     "styles": [

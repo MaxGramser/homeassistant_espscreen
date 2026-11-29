@@ -120,8 +120,9 @@ and a cover only its three keys: no bar, no spinner.
 
 The screensaver shows at **Standby brightness**, the level standby always dimmed to, and during the night hours at
 the night brightness. Raise Standby brightness for a cover that reads from across the room. With a level of 0 the
-screen goes dark and shows no screensaver. Sleep pressed in Home Assistant keeps the screen at its standby level
-without a screensaver.
+screen goes dark and shows no screensaver. Every standby shows it the same way: the standby time running out, **Sleep**
+in Home Assistant, the board's key and the home button held (firmware 0.64.0+; before that, Sleep showed the dimmed
+tiles without one).
 
 When the screensaver has nothing to show (no music playing and no camera or clock chosen), the dimmed tiles stay on the
 glass. Their camera pictures and album covers keep refreshing then, as they do with the screen in use, as long as the
@@ -149,7 +150,7 @@ has.
   firmware. The screen draws it with the top bar's own parts (`saver_row_draw`): `page_header::piece` and `item_text`
   measure and word each item, and `header_bar::centre`, beside the bar's `place`, centres the line with the bar's gaps
   (`tests/test_header_bar.cpp`). The editor uses the top bar's entity list (`EntityItemPicker.vue`) and its add, move
-  and remove (`itemList` in `stores/topbar.ts`), and edits one entity in `SaverItemInspector.vue`.
+  and remove (`itemList` in `stores/topbar.ts`), and edits one entity in `SaverClock.vue`, under the row.
 - **The clock's faces** are the module `clock_faces` (docs/MODULES.md), so only a board of the full tier compiles them.
   The choice holds `face` (`digital`, `glass`, `classic` or `bauhaus`), `numerals` (0, 4 or 12), `seconds` and `look`
   (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in the clock's message
@@ -197,7 +198,7 @@ has.
   new for the list. A screen whose hello also lists `saver_keys` (firmware 0.33.0) gets two more fields with a
   player: `s`, its state (`playing` or `paused`), `f`, Home Assistant's `supported_features`, and `m: 1` while it is muted. For such a screen a
   player paused less than `PAUSED_SECONDS` ago counts after every player that plays.
-- **The keys** (`saver_keys_draw`, `saver_key_event` in `runtime_tiles.h`) are the only clickable objects of the
+- **The keys** (`saver_keys_draw`, `saver_key_event` in `saver_lvgl.h`) are the only clickable objects of the
   screensaver, so their tap never reaches the dim overlay and the screen stays in standby. A tap goes through the touch
   guard like every key and sends `media_player.media_play_pause`, `volume_up` or `volume_down` for the player on the
   glass. Volume down held for `SAVER_MUTE_HOLD_MS` sends `volume_mute` where `f` has VOLUME_MUTE, and a tap on a
@@ -205,7 +206,7 @@ has.
   at once and Home Assistant's word follows. Where they stand is
   `saver_view::keys`: the play key needs PLAY or PAUSE in `f`, the volume keys VOLUME_SET or VOLUME_STEP. A camera adds `e` and `n`. The screen says it takes the message
   with `screensaver` in the feature list of its hello; a screen without it never gets one.
-- **On the screen** (`runtime_tiles.h`, "The screensaver") the last word is kept until the screen goes into standby.
+- **On the screen** (`saver_lvgl.h`) the last word is kept until the screen goes into standby.
   Then `apply_screen_settings` sets the standby level as before and `saver_sync` draws it, when that level is above 0,
   on LVGL's top layer, under an alert, with no clickable object: the touch falls through to the dim overlay, which
   wakes the screen, and `wake_tap` leaves the tile under it alone. A new word in standby redraws at once.

@@ -1,5 +1,10 @@
 """Plugins (docs/PLUGINS.md): the manifest check, the map language, fetch's rules, the plugins file, a plugin tile in a
-layout, and one plugin API version in the firmware, the component and the add-on."""
+layout, and one plugin API version in the firmware, the component and the add-on.
+
+What reads the firmware's source here is a rule over it (docs/TESTING.md, "A test reads behaviour, not lines"): one API
+version everywhere, every call of plugin_api.h named in docs/PLUGINS.md (TheApiOnThePage), every CardColor a swatch, a
+number both sides write the same (SameNumbers), a name that must stay gone. What the firmware does with them is the
+host probe's (tools/render/run.py's plugin round) and plugin_host.cpp's static_assert on the card colours."""
 import asyncio
 import json
 import re
@@ -12,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager' / 'app'))
 
 import core  # noqa: E402
+from build_logs import BuildLogs  # noqa: E402
 from build_queue import BuildQueue  # noqa: E402
 import page_layout  # noqa: E402
 import plugin_fetch  # noqa: E402
@@ -24,6 +30,55 @@ from firmware import Firmware  # noqa: E402
 from page_delivery import plugins_of  # noqa: E402
 
 SCREEN = {'board': 'guition', 'firmware': '0.50.0'}   # 480 x 480 glass
+FIRMWARE = ROOT / 'components' / 'smart_display'
+
+
+def cpp_number(file, name):
+    """The number a firmware header gives a constant (`constexpr <type> NAME = 8;`, also one of several in a line), read
+    by its name wherever it stands outside a comment, or None."""
+    code = re.sub(r'//[^\n]*|/\*.*?\*/', '', (FIRMWARE / file).read_text(), flags=re.S)
+    found = re.search(rf'\b{name}\s*=\s*(\d+)\b', code)
+    return int(found.group(1)) if found else None
+
+
+def cpp_block(text, opening):
+    """What lies between the braces of the first block `opening` (a regex ending before its `{`) starts, braces counted,
+    or None."""
+    found = re.search(opening + r'[^;{]*\{', text)
+    if not found:
+        return None
+    depth, at = 1, found.end()
+    while depth and at < len(text):
+        depth += {'{': 1, '}': -1}.get(text[at], 0)
+        at += 1
+    return text[found.end():at - 1]
+
+
+def python_value(path, name):
+    """The value a module assigns to a name at its top (`NAME = (0, 28)`), read by parsing it, not by its spelling."""
+    import ast
+    for node in ast.parse(path.read_text()).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+            return ast.literal_eval(node.value)
+    return None
+
+
+def component_plugin_api(header=None):
+    """(whether components/smart_display/__init__.py reads its PLUGIN_API, and the API it offers), worked out as the
+    component works it out when a firmware is built: its PLUGIN_API is a call of its own reader of plugin_api.h, run
+    here by itself, since the rest of that file needs ESPHome. A number written there by hand is (False, that number)."""
+    import ast
+    import os
+    path = FIRMWARE / '__init__.py'
+    tree = ast.parse(path.read_text())
+    value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                 and any(isinstance(t, ast.Name) and t.id == 'PLUGIN_API' for t in node.targets))
+    if not (isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and not value.args):
+        return False, ast.literal_eval(value)
+    reader = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == value.func.id)
+    scope = {'os': os, '__file__': str(path)}
+    exec(compile(ast.Module([reader], []), str(path), 'exec'), scope)
+    return True, scope[reader.name](header)
 
 
 def refused(question, manifest, tile, of_entity=None):
@@ -193,34 +248,54 @@ class Manifest(unittest.TestCase):
                 sizes(**wrong)
 
     def test_a_card_colour_of_a_plugin_tile_is_one_of_the_screens_own(self):
-        """ui::set_card_color (0.26) names the swatches of theme.h in their order, so a plugin's card is drawn by the
-        same table as a tile a person coloured, in both looks; the palette takes it over the tile's own."""
-        header = (ROOT / 'components/smart_display/plugin_api.h').read_text()
-        theme = (ROOT / 'components/smart_display/theme.h').read_text()
-        host = (ROOT / 'components/smart_display/plugin_host.cpp').read_text()
-        tiles = (ROOT / 'components/smart_display/runtime_tiles.h').read_text()
-        names = re.search(r'enum class CardColor : uint8_t \{ NONE, ([A-Z, ]+) \};', header).group(1).split(', ')
-        table = theme[theme.index('inline constexpr Swatch SWATCHES[] = {'):]
-        swatches = re.findall(r'\{"([a-z]+)", 0x[0-9A-F]{6}, 0x[0-9A-F]{6}\}', table[:table.index('};')])
-        self.assertEqual([name.lower() for name in names], swatches)
-        self.assertIn('static_assert(theme::SWATCH_COUNT == 9', host)
-        self.assertIn('theme::SWATCHES[i - 1].light', host)
-        for use in ('theme::surface(own)', 'theme::outline(own)', 'theme::pressed(bare ? theme::hex(theme::PAGE) : theme::surface(own))'):
-            self.assertIn(use, tiles)
+        """ui::set_card_color (0.26) names every swatch of theme.h, each once, so a plugin's card is drawn by the same
+        table as a tile a person coloured, in both looks; the palette takes it over the tile's own."""
+        enum = cpp_block((FIRMWARE / 'plugin_api.h').read_text(), r'enum\s+class\s+CardColor\b')
+        table = cpp_block((FIRMWARE / 'theme.h').read_text(), r'\bSWATCHES\s*\[\s*\]\s*=')
+        self.assertTrue(enum and table, 'plugin_api.h has an `enum class CardColor` and theme.h a `SWATCHES[]` table: '
+                                        'this rule reads both, so name the new places here when they move')
+        names = [part.split('=')[0].strip() for part in enum.split(',') if part.strip()]
+        swatches = re.findall(r'\{\s*"([^"]+)"', table)
+        self.assertEqual(names[0], 'NONE', 'CardColor starts with NONE, which gives the card back to the colour the '
+                                           'person chose for the tile')
+        # INSTRUMENT (0.28) comes after them: the instrument roles' ground, no swatch (theme::Face::instrument).
+        self.assertEqual(names[-1], 'INSTRUMENT', 'CardColor ends with INSTRUMENT, the one colour that is no swatch: a new '
+                                                  'swatch goes in before it')
+        # Every colour the API names is a swatch of the screen's own table, and the API names them all. How the host
+        # gets from one to the other is plugin_host.cpp's static_assert (card_swatches_whole), checked when it compiles,
+        # and that the card then wears it in both looks is tools/render/run.py's plugin round, which sets a colour and
+        # reads the card's ground on the glass (docs/TESTING.md, "A test reads behaviour, not lines").
+        self.assertEqual(sorted(name.lower() for name in names[1:-1]), sorted(swatches),
+                         'every swatch of theme::SWATCHES is a CardColor of the plugin API by its name, once, and every '
+                         'CardColor between NONE and INSTRUMENT is a swatch: a new swatch gets its CardColor (before '
+                         'INSTRUMENT) and its line in plugin_host.cpp\'s CARD_SWATCHES, and raises the API\'s minor')
 
     def test_one_plugin_api_everywhere(self):
-        header = (ROOT / 'components/smart_display/plugin_api.h').read_text()
-        major, minor = re.search(r'PLUGIN_API_MAJOR = (\d+), PLUGIN_API_MINOR = (\d+)', header).groups()
-        component = (ROOT / 'components/smart_display/__init__.py').read_text()
-        self.assertIn(f'PLUGIN_API = ({major}, {minor})', component)
-        self.assertEqual(pm.PLUGIN_API, (int(major), int(minor)))
-        self.assertIn(f'PLUGIN_API_BREAKS = {pm.PLUGIN_API_BREAKS!r}', component)
-        # The docs name the same number, once, and the host probe is written for it: it uses the newest moments.
+        """One plugin API version, written in four places: plugin_api.h, the add-on's manifest check (which the plugins
+        repository's check runs by itself, so it cannot read the header), the docs and the host probe, which is written
+        for the newest API and uses its newest moments. The component's __init__.py reads it from plugin_api.h."""
+        api = (cpp_number('plugin_api.h', 'PLUGIN_API_MAJOR'), cpp_number('plugin_api.h', 'PLUGIN_API_MINOR'))
+        self.assertNotIn(None, api, 'plugin_api.h states PLUGIN_API_MAJOR and PLUGIN_API_MINOR')
+        version = f'{api[0]}.{api[1]}'
+        raise_all = (f'plugin_api.h says {version}: a new API raises PLUGIN_API_MINOR there, PLUGIN_API in '
+                     'screen_manager/app/plugin_manifest.py, "the plugin API is X.Y now" in docs/PLUGINS.md and the host '
+                     'probe\'s `api`, together')
+        component = FIRMWARE / '__init__.py'
+        read, offered = component_plugin_api()
+        self.assertTrue(read, 'components/smart_display/__init__.py reads PLUGIN_API from plugin_api.h (plugin_api()), '
+                              'never a number of its own')
+        self.assertEqual(offered, api, 'what components/smart_display/__init__.py reads is plugin_api.h\'s number')
+        self.assertEqual(component_plugin_api('constexpr uint8_t PLUGIN_API_MAJOR = 1, PLUGIN_API_MINOR = 2;  '
+                                              '// PLUGIN_API_MINOR = 9')[1], (1, 2), 'a comment is no number')
+        self.assertEqual(pm.PLUGIN_API, api, raise_all)
+        self.assertEqual(python_value(component, 'PLUGIN_API_BREAKS'), pm.PLUGIN_API_BREAKS,
+                         'PLUGIN_API_BREAKS is the same in components/smart_display/__init__.py (which refuses a plugin '
+                         'when it is built) and screen_manager/app/plugin_manifest.py (which refuses it in the app)')
         doc = (ROOT / 'docs/PLUGINS.md').read_text()
-        self.assertEqual(re.findall(r'the plugin API is (\d+\.\d+) now', doc), [f'{major}.{minor}'])
+        self.assertEqual(re.findall(r'the plugin API is (\d+\.\d+) now', doc), [version], raise_all)
         import yaml
         probe = yaml.safe_load((ROOT / 'tests/fixtures/plugins/host_probe/tessera-plugin.yaml').read_text())
-        self.assertEqual(probe['api'], f'{major}.{minor}')
+        self.assertEqual(probe['api'], version, raise_all)
 
     def test_a_tile_may_have_places_for_pictures(self):
         """`pictures` (0.10): how many places a tile has at most, 0 without; the screen asks for as many at most."""
@@ -233,19 +308,38 @@ class Manifest(unittest.TestCase):
             with self.assertRaises(pm.ManifestError) as caught:
                 pm.check(manifest(tiles=tiles), ENGLISH)
             self.assertIn('tiles[0].pictures', str(caught.exception))
-        header = (ROOT / 'components/smart_display/tile_picture.h').read_text()
-        self.assertIn(f'constexpr size_t MAX_PARTS = {pm.MAX_PICTURES};', header)
 
     def test_the_two_ticks_have_two_names(self):
-        """A plugin's 250 ms moment with millis() is on_interval; on_tick is a tile's or a card's second with the clock."""
-        header = (ROOT / 'components/smart_display/plugin_api.h').read_text()
-        plugin = header[header.index('class Plugin {'):header.index('// The register.')]
-        self.assertIn('virtual void on_interval(uint32_t now_ms)', plugin)
-        self.assertNotIn('void on_tick', plugin)
+        """A plugin's 250 ms moment with millis() is on_interval; on_tick is a tile's or a card's second with the clock.
+        That the screen calls on_interval is the host probe's (it overrides it, and tools/render/run.py's plugin round
+        reads `interval=1` among the moments of boot); here, the name that must stay gone."""
+        plugin = cpp_block((FIRMWARE / 'plugin_api.h').read_text(), r'\bclass\s+Plugin\b')
+        self.assertIsNotNone(plugin, 'plugin_api.h defines tessera::Plugin, the class a plugin derives from')
+        self.assertIsNone(re.search(r'\bon_tick\b', re.sub(r'//[^\n]*|/\*.*?\*/', '', plugin, flags=re.S)),
+                          'tessera::Plugin has no on_tick: before 0.4 that was its 250 ms moment, and a plugin of then '
+                          'that overrides it must fail to build instead of being called once a second. The plugin\'s '
+                          'moment is on_interval; on_tick belongs to a tile and a card')
 
-    def test_placeholder_price_is_the_screens(self):
-        host = (ROOT / 'components/smart_display/plugin_host.h').read_text()
-        self.assertIn(f'PLACEHOLDER_BYTES = {core.PLUGIN_PLACEHOLDER_BYTES};', host)
+
+class SameNumbers(unittest.TestCase):
+    """A number the add-on and the firmware both use, written in each (they cannot share a file): the same on both
+    sides, read by its name in the header, whatever line it stands in."""
+    NUMBERS = [
+        # (the add-on's value, its name, the firmware header, the constant there, what the number is)
+        (pm.MAX_PICTURES, 'plugin_manifest.MAX_PICTURES', 'tile_picture.h', 'MAX_PARTS',
+         'how many places for pictures a tile may have, which the screen asks for at most'),
+        (core.PLUGIN_PLACEHOLDER_BYTES, 'core.PLUGIN_PLACEHOLDER_BYTES', 'plugin_host.h', 'PLACEHOLDER_BYTES',
+         'what a tile of a plugin the screen does not have costs of the layout memory'),
+        (picture_paint.MIRROR_PERCENT, 'picture_paint.MIRROR_PERCENT', 'plugin_api.h', 'MIRROR_PERCENT',
+         'the share of a picture\'s height its reflection takes, which the plugin keeps room for and the app paints'),
+    ]
+
+    def test_the_add_on_and_the_firmware_say_the_same(self):
+        for value, python, header, name, what in self.NUMBERS:
+            with self.subTest(name):
+                self.assertEqual(cpp_number(header, name), value,
+                                 f'{name} in components/smart_display/{header} and {python} in the add-on are {what}: '
+                                 'change both together')
 
 
 class Pictures(unittest.IsolatedAsyncioTestCase):
@@ -291,10 +385,6 @@ class Pictures(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(self.question(**bad), bad)
         # Covers of different tiles still never overlap.
         self.assertIsNone(picture_legacy.frames('[[0,0,60,90,6,0],[40,0,60,90,6,0]]', (480, 480), 2))
-
-    def test_the_reflection_is_the_screens_share(self):
-        header = (ROOT / 'components/smart_display/plugin_api.h').read_text()
-        self.assertIn(f'constexpr int MIRROR_PERCENT = {picture_paint.MIRROR_PERCENT};', header)
 
     @unittest.skipUnless(__import__('importlib').util.find_spec('PIL'), 'Pillow')
     def test_layers_overlap_turn_and_mirror(self):
@@ -422,6 +512,124 @@ class Pictures(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(atlas.convert('RGB').getpixel((30, 45)), (0x20, 0x20, 0x20))
 
 
+def api_functions(header):
+    """Every function a header declares in its namespaces and their classes, as (namespaces, class or None, name), in
+    the order they stand: a free function, a member, an inline one with its body. Constructors, destructors and
+    operators are left out; a function's body is skipped whole, so nothing called inside one counts."""
+    code = re.sub(r'//[^\n]*|/\*.*?\*/', '', header, flags=re.S)
+    code = re.sub(r'=\s*\{\s*\}', '= none', code)   # a default argument `= {}` opens no block
+    code = re.sub(r'^\s*#[^\n]*', '', code, flags=re.M)
+    code = re.sub(r'\b(public|private|protected)\s*:', '', code)
+    declared = re.compile(r'(?:^|[\s*&>])(~?[A-Za-z_]\w*)\s*\((?:[^()]|\([^()]*(?:\([^()]*\))?[^()]*\))*\)'
+                          r'\s*(?:const\s*)?(?:override\s*)?(?:=\s*(?:0|default|delete)\s*)?$')
+    # What each open brace is: ('namespace', its names), ('class', its name), or ('body', None) for a function's body,
+    # an enum's list or anything else whose inside declares nothing of the API.
+    found, scopes, at = [], [], 0
+
+    def declare(statement):
+        if not scopes or any(kind == 'body' for kind, _ in scopes):
+            return
+        statement = statement.strip()
+        if not statement or statement.startswith(('using', 'template', 'return', 'friend', 'typedef')):
+            return
+        match = declared.search(statement)
+        if not match:
+            return
+        name = match.group(1)
+        owner = next((n for kind, n in reversed(scopes) if kind == 'class'), None)
+        if name.startswith('~') or name == owner or re.search(r'\boperator\s*$', statement[:match.start(1)]):
+            return
+        found.append((tuple(n for kind, names in scopes if kind == 'namespace' for n in names), owner, name))
+
+    for mark in re.finditer(r'[{};]', code):
+        statement, at = code[at:mark.start()], mark.end()
+        if mark.group() == ';':
+            declare(statement)
+        elif mark.group() == '}':
+            if scopes:
+                scopes.pop()
+        elif opened := re.search(r'\bnamespace\s+([\w:]+)\s*$', statement):
+            scopes.append(('namespace', tuple(opened.group(1).split('::'))))
+        elif re.search(r'\benum\b[^()]*$', statement):   # before a class: `enum class Font` holds no function
+            scopes.append(('body', None))
+        elif opened := re.search(r'\b(?:class|struct|union)\s+(\w+)[^()]*$', statement):
+            scopes.append(('class', opened.group(1)))
+        else:
+            declare(statement)   # an inline function: its name before its body
+            scopes.append(('body', None))
+    return found
+
+
+def named_in(doc, namespaces, owner, name):
+    """Whether a page names a function of the API in code: `ui::label` for one of tessera::ui (and the same for any
+    namespace inside tessera), `name` or `tessera::name` for one of tessera itself, `name` or `Class::name` for a member.
+    A name another namespace qualifies (`rt::refresh`, `theme::color`), a key (`refresh: never`) or a part of an address
+    (`plugins?refresh=1`) is something else and does not count."""
+    doc = re.sub(r'^```.*?^```', '', doc, flags=re.S | re.M)
+    spans = [span for line in doc.splitlines() for span in re.findall(r'`([^`]+)`', line)]
+    inner = namespaces[1:] if namespaces[:1] == ('tessera',) else namespaces
+    alone, after = r'(?<![\w:.?&/=-])', r'(?![\w:=./-])'
+    if owner:
+        pattern = rf'(?:{alone}(?:tessera::)?{owner}::|{alone}){name}{after}'
+    elif inner:
+        pattern = rf'(?<![\w.]){"::".join(inner)}::{name}{after}'
+    else:
+        pattern = rf'(?:{alone}tessera::|{alone}){name}{after}'
+    return any(re.search(pattern, span) for span in spans)
+
+
+class TheApiOnThePage(unittest.TestCase):
+    """Every call of plugin_api.h is named in docs/PLUGINS.md, so a plugin's author who reads the page finds it, and a
+    new call cannot come in without its line there ("What a plugin can add", "The basics" for the helpers)."""
+
+    def test_the_reader_finds_the_functions(self):
+        # The reader itself, on a header made for it: a free function, one of a nested namespace with a default `= {}`,
+        # an inline one whose body calls another, a member, and what is no function a plugin calls.
+        header = '''namespace tessera {
+          struct Point { int x = -1; };
+          class Card : public InPsram {
+           public:
+            Card();
+            virtual ~Card() = default;
+            static void *operator new(size_t size) { return nullptr; }
+            virtual bool on_back() { return false; }
+            const char *id() const { return id_; }
+          };
+          void close_card();
+          namespace audio {
+          inline bool claim(Side side, std::function<void()> lost, std::function<void()> regained = {}) { return hidden(); }
+          }  // namespace audio
+          namespace ui {
+          inline int line_height(Font f) { const lv_font_t *face = font(f); return 0; }
+          SettingsPage &toggle(const char *label, std::function<bool()> read);
+          }
+        }'''
+        self.assertEqual(api_functions(header), [
+            (('tessera',), 'Card', 'on_back'), (('tessera',), 'Card', 'id'), (('tessera',), None, 'close_card'),
+            (('tessera', 'audio'), None, 'claim'), (('tessera', 'ui'), None, 'line_height'),
+            (('tessera', 'ui'), None, 'toggle')])
+        page = 'With `ui::line_height` and `audio::claim`, `close_card()`, `Card::on_back`; `rt::id` is another.'
+        self.assertFalse(named_in('`refresh: never`, `plugins?refresh=1`', ('tessera',), None, 'refresh'))
+        self.assertTrue(named_in(page, ('tessera', 'ui'), None, 'line_height'))
+        self.assertTrue(named_in(page, ('tessera',), None, 'close_card'))
+        self.assertTrue(named_in(page, ('tessera',), 'Card', 'on_back'))
+        self.assertFalse(named_in(page, ('tessera',), 'Card', 'id'), 'rt::id is not Card::id')
+        self.assertFalse(named_in('`line_height`', ('tessera', 'ui'), None, 'line_height'), 'a call of ui:: is named so')
+
+    def test_every_call_of_the_api_is_named_on_the_page(self):
+        functions = api_functions((FIRMWARE / 'plugin_api.h').read_text())
+        self.assertGreater(len(functions), 100, 'the reader finds the calls of plugin_api.h')
+        for spot in ((('tessera',), 'Card', 'on_back'), (('tessera', 'ui'), None, 'label'),
+                     (('tessera', 'audio'), None, 'claim'), (('tessera',), None, 'refresh')):
+            self.assertIn(spot, functions)
+        doc = (ROOT / 'docs/PLUGINS.md').read_text()
+        missing = sorted({f'{"::".join(ns[1:] + ((owner,) if owner else ()) + (name,))}'
+                          for ns, owner, name in functions if not named_in(doc, ns, owner, name)})
+        self.assertEqual(missing, [], 'docs/PLUGINS.md names every call of plugin_api.h in code (`ui::label`, '
+                                      '`close_card`, `Card::on_back`): give these their line, a new part in "What a '
+                                      'plugin can add" or a helper in its row "The basics"')
+
+
 class Everywhere(unittest.TestCase):
     """Plugins are on in every app since 0.4.87: the stable app (added from the repository URL), the dev app and a copy
     without a Supervisor all have the Plugins page, its routes and its loops."""
@@ -432,6 +640,47 @@ class Everywhere(unittest.TestCase):
         for channel in ('main', 'dev', None):
             core.set_channel(channel)
             self.assertTrue(core.plugins_enabled(), channel)
+
+
+class Api029(unittest.TestCase):
+    """Plugin API 0.29: the clocks' digits, a sound louder than the screen, and a tile renamed in the editor."""
+
+    def setUp(self):
+        self.host = (FIRMWARE / 'plugin_host.cpp').read_text()
+
+    def test_the_clocks_digits_are_fonts_every_build_has(self):
+        # No font of a plugin's own (docs/PLUGINS.md): the two steps the core's clocks draw with, so a 4 MB board pays nothing.
+        self.assertIn('case Font::DIGITS_LARGE: face = rt::display_font', self.host)
+        self.assertIn('case Font::DIGITS_PAGE: face = rt::bedside_digits();', self.host,
+                      'DIGITS_PAGE is the bedside clock\'s step where a board has one, else the display step, never the 8 px place holder')
+
+    def test_a_raised_volume_goes_through_the_one_set_of_lifts(self):
+        # The call's ring and a plugin's lift share volume_lift::the(), so overlapping lifts never put back each other's level.
+        self.assertIn('volume_lift::the().lift(reinterpret_cast<uintptr_t>(plugin)', self.host)
+        self.assertIn('volume_lift::the().drop(reinterpret_cast<uintptr_t>(plugin))', self.host)
+        update = re.search(r'void before_update\(\) \{(.*?)\n\}', self.host, re.S).group(1)
+        self.assertIn('volume_lift::the().drop_all();', update, 'an update takes every lift down first')
+        call = (FIRMWARE / 'module_call.cpp').read_text()
+        self.assertIn('volume_lift::the().lift(RING_LIFT, ring_top)', call)
+        self.assertIn('volume_lift::the().drop(RING_LIFT)', call)
+        self.assertNotIn('set_volume', call, 'the ring sets the speaker only through the lifts')
+
+    def test_a_card_is_made_again_when_anything_it_was_made_from_changes(self):
+        # One value, made_from(), holds everything of the tile that create() reads; render() compares only that. So a
+        # new field of TileContext cannot be forgotten in a list of compared fields, as the name was until 0.29.
+        render = re.search(r'void render\(rt::Widgets &w, const rt::Tile &t, int width, int height\) \{(.*?)\n\}', self.host, re.S).group(1)
+        made = re.search(r'static size_t made_from\([^)]*\) \{(.*?)\n\}', self.host, re.S).group(1)
+        self.assertIn('const size_t made = made_from(w, t, width, height);', render)
+        self.assertIn('if (card && card->made != made)', render, 'render() compares one value, nothing beside it')
+        context = re.search(r'tessera::TileContext context\{(.*?)\};', render, re.S).group(1)
+        read = set(re.findall(r'\b(?:t|extra)\.(\w+)', context)) | set(re.findall(r'\bw\.(index)\b', context))
+        read |= {'plugin_options'} if 'doc.as<JsonObjectConst>()' in context else set()   # the options, parsed into doc
+        read |= {'width', 'height'} & set(re.findall(r'\b(width|height)\b', context))
+        self.assertGreaterEqual(read, {'column_span', 'row_span', 'name', 'plugin_entity', 'index', 'plugin_options', 'full', 'width', 'height'})
+        for field in sorted(read):
+            self.assertRegex(made, r'\b' + field + r'\b', f'TileContext reads {field} of the tile: made_from() must hold it, '
+                             'or a change of it never reaches the plugin')
+        self.assertIn('hash(t.entity)', made, 'another tile type makes another card')
 
 
 class Boards(unittest.TestCase):
@@ -537,6 +786,7 @@ class Links(unittest.IsolatedAsyncioTestCase):
 
             def __init__(self):
                 self.build_queue = BuildQueue(self)
+                self.build_logs = BuildLogs(Path(tmp.name) / 'data')
             ha = type('HA', (), {'changed': asyncio.Event(), 'dirty': set()})()
             page_senders = {}
 
@@ -558,7 +808,7 @@ class Links(unittest.IsolatedAsyncioTestCase):
 
     async def test_the_index_an_app_reads_is_the_version_a_screen_gets_back_and_forth(self):
         """The dev app reads the plugins index of the dev branch, the stable app that of main (Plugins.index_branches):
-        a screen moved to dev and back (the deploy-home skill) takes each index's version through the same update,
+        a screen moved to dev and back takes each index's version through the same update,
         the newer one on dev and the older one again on main, so a lower version is an update too."""
         import plugins as plugin_service
         tmp = tempfile.TemporaryDirectory()
@@ -583,6 +833,7 @@ class Links(unittest.IsolatedAsyncioTestCase):
 
             def __init__(self):
                 self.build_queue = BuildQueue(self)
+                self.build_logs = BuildLogs(Path(tmp.name) / 'data')
             ha = type('HA', (), {'changed': asyncio.Event(), 'dirty': set()})()
             page_senders = {}
 
@@ -1023,6 +1274,28 @@ class EntityOptions(unittest.IsolatedAsyncioTestCase):
         self.assertLess(len(x['entities']['solar']['attributes']['forecast']), 2000)
         self.assertLessEqual(len(json.dumps(x, separators=(',', ':')).encode()), plugin_service_budget())
 
+    async def test_a_place_keeps_its_room_beside_a_long_list_whose_last_items_give_way(self):
+        # A radar's sky fills the room on its own; its place (an entity option) still goes, and the sky loses items.
+        self.states['zone.home'] = {'state': '2', 'attributes': {'friendly_name': 'Home', 'latitude': 52.37, 'longitude': 4.89}}
+        self.kind['options'][0]['domains'] = ['sensor', 'zone']
+        self.kind['options'][0]['attributes'] = ['latitude', 'longitude']
+        sky = {'items': [{'hex': f'{n:06x}', 'flight': f'KLM{n:04d}', 'lat': 52.3 + n / 1000, 'lon': 4.8 + n / 1000,
+                          'alt': 30000 + n, 'gs': 420.5, 'track': 270.1, 'dst': n / 10} for n in range(40)]}
+
+        async def full_sky(*args, **kwargs):
+            return sky
+        self.service.tile_data = full_sky
+        x = (await self.message({'grid': 'zone.home'}))['x']
+        self.assertEqual(x['entities']['grid']['attributes'], {'latitude': 52.37, 'longitude': 4.89})
+        self.assertGreater(len(x['items']), 5)
+        self.assertLess(len(x['items']), 40)
+        self.assertLessEqual(len(json.dumps(x, separators=(',', ':')).encode()), plugin_service_budget())
+
+    def test_a_fetch_says_how_to_reach_the_project(self):
+        # planespotters.net (and others) refuse a server's request whose User-Agent has no contact URL or email.
+        # The app's own fetcher, not a bare one: the app gave it a string of its own until 2026-11-15.
+        self.assertRegex(self.service.fetcher.user_agent, r'\(\+https://')
+
     async def test_a_choice_of_another_domain_is_left_out(self):
         x = (await self.message({'grid': 'light.kitchen'})).get('x') or {}
         self.assertNotIn('entities', x)
@@ -1215,8 +1488,6 @@ class MoreOptions(unittest.TestCase):
         self.assertTrue(core.plugin_options({f'o{i}': 'sensor.hall_carbon_dioxide' for i in range(24)}))
         self.assertFalse(core.plugin_options({f'o{i}': 1 for i in range(25)}))
         self.assertFalse(core.plugin_options({f'o{i}': 'x' * 64 for i in range(24)}), 'the 1280 bytes stay')
-        model = (ROOT / 'web/src/model/plugins.ts').read_text()
-        self.assertIn(f'PLUGIN_OPTION_MAX = {pm.MAX_OPTIONS};', model, 'the editor keeps another number of options')
 
     def test_the_editor_gets_the_entities_that_fit_and_their_devices(self):
         import plugins as plugin_service
@@ -1286,6 +1557,619 @@ class MoreOptions(unittest.TestCase):
         self.assertEqual((limit['optional'], limit['placeholder_from']['values']['eu'], limit['unit']), (True, 800, 'ppm'))
         self.assertNotIn('default', limit)
         self.assertNotIn('group', options['co2'])
+
+
+PLACE_ENGLISH = {'app': {'name': 'Weather', 'summary': 'The weather where you are.', 'tile': 'Weather', 'place': 'Place',
+                         'label': 'Label', 'card': 'Card'}, 'screen': {}}
+PLACE_OPTION = {'id': 'place', 'kind': 'entity', 'label': 'place', 'domains': ['zone', 'person', 'device_tracker'],
+                'attributes': ['latitude', 'longitude'], 'default': 'zone.home'}
+PLACE_URL = 'https://api.example.org/forecast?lat={place.latitude:2}&lon={place.longitude:2}'
+
+
+def place_plugin(api='0.27', url=PLACE_URL, options=None, fetch=None, tiles=None, **more):
+    """A manifest of the weather where a chosen entity is (plugin API 0.27): its fetch reads the entity's latitude and
+    longitude, and a second fetch the screen asks for, with the details of a row."""
+    data = {'id': 'weather', 'version': '1.0.0', 'api': api, 'icon': 'weather-partly-cloudy', 'maintainer': 'someone',
+            'license': 'MIT', 'topics': ['weather'], 'permissions': {'network': ['api.example.org']},
+            'attributes': ['cloud'], 'privacy': 'https://example.org/p',
+            'tiles': tiles if tiles is not None else [{'id': 'now', 'name': 'tile', 'sizes': {'min': '1x1', 'max': '2x2'}, 'memory': 600,
+                                                       'data': 'forecast', 'options': [dict(o) for o in (options or [PLACE_OPTION])]}],
+            'fetch': [{'id': 'forecast', 'url': url, 'every': '10m',
+                       'map': {'fields': {'temp': {'path': 'current.temperature', 'as': 'number'}, 'sky': 'current.sky'}}},
+                      *(fetch or [])]}
+    data.update(more)
+    return data
+
+
+DETAIL = {'id': 'detail', 'url': 'https://api.example.org/rows/{row}?day={day}', 'every': '1m', 'asked': ['row', 'day'],
+          'map': {'fields': {'title': 'title', 'at': {'path': 'when', 'as': 'epoch'}}}}
+
+
+class FetchMore(unittest.TestCase):
+    """Plugin API 0.27, the manifest: a fetch that reads an attribute of the entity a person chose, an entity option
+    with a default, a fetch the screen asks for, twelve fields, and places for pictures in a popup."""
+
+    def refuses(self, data, word=None):
+        with self.assertRaises(pm.ManifestError) as caught:
+            pm.check(data, PLACE_ENGLISH)
+        if word:
+            self.assertIn(word, str(caught.exception))
+
+    def test_a_fetch_reads_the_chosen_entitys_attributes(self):
+        out = pm.check(place_plugin(), PLACE_ENGLISH)
+        fetch = out['fetch'][0]
+        self.assertEqual(fetch['reads'], [{'option': 'place', 'attribute': 'latitude', 'decimals': 2},
+                                          {'option': 'place', 'attribute': 'longitude', 'decimals': 2}])
+        self.assertEqual(fetch['placeholders'], [])
+        self.assertEqual(out['tiles'][0]['options'][0]['default'], 'zone.home')
+        self.assertEqual(out['sends'], [{'fetch': 'forecast', 'host': 'api.example.org',
+                                         'reads': ['place.latitude', 'place.longitude']}])
+        # Its state, without decimals, in a header too.
+        stated = pm.check(place_plugin(url='https://api.example.org/now', fetch=None), PLACE_ENGLISH)
+        self.assertEqual(stated['sends'], [])
+        data = place_plugin()
+        data['fetch'][0]['headers'] = {'X-Where': '{place.state}'}
+        self.assertIn({'option': 'place', 'attribute': 'state', 'decimals': None}, pm.check(data, PLACE_ENGLISH)['fetch'][0]['reads'])
+
+    def test_every_wrong_attribute_placeholder_is_named(self):
+        text = {'id': 'place', 'kind': 'text', 'label': 'place'}
+        for data, word in (
+                (place_plugin(options=[text]), 'option of kind entity'),
+                (place_plugin(url='https://api.example.org/x?a={place.altitude}'), '"altitude"'),
+                (place_plugin(url='https://{place.state}.example.org/x'), 'fixed host'),
+                (place_plugin(url='https://api.example.org:{place.state}/x'), 'fixed host'),
+                (place_plugin(url='https://{place.state}@api.example.org/x'), 'fixed host'),
+                (place_plugin(url='https://api.example.org/x?a={place.latitude:7}'), 'decimals from 0 to 6'),
+                (place_plugin(url='https://api.example.org/x?a={place.lat-x}'), 'no placeholder'),
+                (place_plugin(url='https://api.example.org/x?a={where.latitude}'), '"where"'),
+                (place_plugin(api='0.26', options=[{k: v for k, v in PLACE_OPTION.items() if k != 'default'}]),
+                 'needs plugin API 0.27 (api: "0.27")')):
+            with self.subTest(word=word, url=data['fetch'][0]['url']):
+                self.refuses(data, word)
+        # Every tile whose data the fetch is has the option: a second tile without it is refused.
+        second = {'id': 'other', 'name': 'tile', 'sizes': {'min': '1x1', 'max': '1x1'}, 'memory': 600, 'data': 'forecast'}
+        tiles = place_plugin()['tiles'] + [second]
+        self.refuses(place_plugin(tiles=tiles), 'every tile')
+        # A fetch that fills a list of choices has no tile's entity to read.
+        choices = place_plugin(url='https://api.example.org/x', fetch=[{
+            'id': 'areas', 'url': 'https://api.example.org/areas?lat={place.latitude}', 'every': '1h',
+            'map': {'items': '$.areas[*]', 'value': 'id', 'label': 'name'}}])
+        choices['tiles'][0]['options'].append({'id': 'area', 'kind': 'choice', 'label': 'label', 'options_from': 'areas'})
+        self.refuses(choices, 'only a fetch that is a tile')
+
+    def test_an_entity_option_may_start_with_an_entity(self):
+        tile = pm.check(place_plugin(), PLACE_ENGLISH)['tiles'][0]
+        import plugins as plugin_service
+        self.assertEqual(plugin_service.Plugins.values_of(None, None, tile, {}), {'place': 'zone.home'})
+        self.assertEqual(plugin_service.Plugins.values_of(None, None, tile, {'place': 'person.someone'}), {'place': 'person.someone'})
+        self.assertEqual(plugin_service.Plugins.values_of(None, None, tile, {'place': ''}), {'place': ''}, 'taken off stays off')
+        for wrong, word in (('light.kitchen', 'domains'), ('zone', 'entity id'), (3, 'text')):
+            with self.subTest(wrong=wrong):
+                self.refuses(place_plugin(options=[{**PLACE_OPTION, 'default': wrong}]), word)
+        self.refuses(place_plugin(api='0.26', url='https://api.example.org/now'), 'needs plugin API 0.27')
+        pm.check(place_plugin(api='0.26', url='https://api.example.org/now', options=[{**PLACE_OPTION, 'default': ''}]), PLACE_ENGLISH)
+
+    def test_a_fetch_the_screen_asks_for(self):
+        out = pm.check(place_plugin(fetch=[DETAIL]), PLACE_ENGLISH)
+        detail = out['fetch'][1]
+        self.assertEqual((detail['asked'], detail['placeholders']), (['row', 'day'], ['day', 'row']))
+        secret = place_plugin(fetch=[{**DETAIL, 'headers': {'Authorization': 'Bearer {key}'}}],
+                              inputs=[{'id': 'key', 'kind': 'secret', 'label': 'label'}])
+        self.assertEqual(pm.check(secret, PLACE_ENGLISH)['fetch'][1]['placeholders'], ['day', 'key', 'row'])
+        saver = {'id': 'face', 'name': 'tile', 'step': 'own', 'memory': 600, 'data': 'detail'}
+        with_choice = place_plugin(fetch=[{**DETAIL, 'map': {'items': '$[*]', 'value': 'id', 'label': 'name'}}])
+        with_choice['tiles'][0]['options'].append({'id': 'pick', 'kind': 'choice', 'label': 'label', 'options_from': 'detail'})
+        for data, word in (
+                (place_plugin(fetch=[{**DETAIL, 'asked': ['row', 'day', 'a', 'b', 'c']}]), 'at most 4'),
+                (place_plugin(fetch=[{**DETAIL, 'asked': []}]), '1 to 4'),
+                (place_plugin(fetch=[{**DETAIL, 'asked': ['row', 'row']}]), '1 to 4'),
+                (place_plugin(fetch=[{**DETAIL, 'asked': ['Row']}]), '1 to 4'),
+                (place_plugin(fetch=[{**DETAIL, 'url': 'https://api.example.org/rows/{row}?day={day}&x={nope}'}]), '{nope}'),
+                (place_plugin(fetch=[{**DETAIL, 'asked': ['row', 'day', 'unused']}]), '"unused"'),
+                (place_plugin(fetch=[{**DETAIL, 'url': 'https://api.example.org/rows/{row}?day={day}&l={place.latitude}'}]),
+                 'only a fetch that is a tile'),
+                (place_plugin(fetch=[{**DETAIL, 'url': 'https://{row}.example.org/{day}'}]), 'fixed host'),
+                (place_plugin(fetch=[{**DETAIL, 'url': 'https://elsewhere.example.org/{row}/{day}'}]), 'permissions.network'),
+                (place_plugin(fetch=[{**DETAIL, 'each': 'row'}]), 'each'),
+                (place_plugin(fetch=[DETAIL], inputs=[{'id': 'row', 'kind': 'text', 'label': 'label'}]), 'input'),
+                (place_plugin(url='https://api.example.org/now', fetch=[DETAIL],
+                              tiles=[{**place_plugin()['tiles'][0], 'data': 'detail'}]), 'no tile'),
+                ({**place_plugin(fetch=[DETAIL]), 'savers': [saver]}, 'no tile'),
+                (with_choice, 'no tile'),
+                (place_plugin(api='0.26', url='https://api.example.org/now', options=[{'id': 'place', 'kind': 'text', 'label': 'place'}],
+                              fetch=[DETAIL]), 'needs plugin API 0.27 (api: "0.27")')):
+            with self.subTest(word=word):
+                self.refuses(data, word)
+
+    def test_twelve_fields_and_the_api_that_brought_them(self):
+        fields = lambda n: {f'f{i}': f'a.f{i}' for i in range(n)}
+        plain = lambda api, n: place_plugin(api=api, url='https://api.example.org/now', options=[{'id': 'place', 'kind': 'text', 'label': 'place'}],
+                                            fetch=None) | {'fetch': [{'id': 'forecast', 'url': 'https://api.example.org/now', 'every': '10m',
+                                                                      'map': {'fields': fields(n)}}]}
+        self.assertEqual(len(pm.check(plain('0.27', 12), PLACE_ENGLISH)['fetch'][0]['map']['fields']), 12)
+        pm.check(plain('0.26', 8), PLACE_ENGLISH)
+        self.refuses(plain('0.27', 13), '1 to 12 fields')
+        self.refuses(plain('0.26', 9), 'more than 8 fields needs plugin API 0.27')
+        # An answer's fields and a tile's, the same.
+        answers = plain('0.26', 1) | {'permissions': {'network': ['api.example.org'], 'ha_commands': ['history/history_during_period']},
+                                       'answers': [{'command': 'history/history_during_period', 'fields': fields(9)}]}
+        self.refuses(answers, 'answers[0].fields')
+        pm.check(answers | {'api': '0.27'}, PLACE_ENGLISH)
+        self.assertEqual(pm.MAX_FIELDS, 12)
+
+    def test_a_picture_address_comes_whole(self):
+        # A text stops at 48 bytes, which cut planespotters' addresses into ones that answer 404; `as: url` (0.28) keeps
+        # an http(s) address whole up to 255 bytes, or gives none.
+        import plugin_fetch
+        photo = 'https://t.plnspttrs.net/03074/1998710_fdd0467702_280.jpg'
+        item = {'photos': [{'thumbnail_large': {'src': photo}}]}
+        path = pm.parse_path('photos[0].thumbnail_large.src', root=False)
+        self.assertEqual(plugin_fetch.field_value(item, {'path': path, 'as': 'url'}), photo)
+        self.assertNotEqual(plugin_fetch.field_value(item, {'path': path, 'as': 'text'}), photo)
+        for wrong in ('ftp://example.org/a.jpg', 'https://example.org/' + 'a' * 300, 'not an address', 7):
+            self.assertIsNone(plugin_fetch.field_value({'src': wrong}, {'path': pm.parse_path('src', root=False), 'as': 'url'}))
+        with_url = lambda api: place_plugin(api=api, url='https://api.example.org/now', options=[{'id': 'place', 'kind': 'text', 'label': 'place'}],
+                                            fetch=None) | {'fetch': [{'id': 'forecast', 'url': 'https://api.example.org/now', 'every': '1d',
+                                                                      'map': {'fields': {'photo': {'path': 'src', 'as': 'url'}}}}]}
+        # And whole in the answer to the screen's own ask. A text is bounded once, by its kind, in the map; the answer
+        # that came through a map is then only fitted to its bytes, and one that came as it was has no kinds, so every
+        # text in it stops at TEXT_BYTES, an address too: nothing guesses a kind from what a text looks like.
+        import plugins as plugin_service
+        spec = pm.check_map({'items': '$.list[*]', 'fields': {'photo': {'path': 'src', 'as': 'url'}, 'by': 'by'}}, 'map', False)
+        mapped = plugin_fetch.apply_map(spec, {'list': [{'src': photo, 'by': 'x' * 80}]})
+        self.assertEqual(plugin_service.bounded(mapped, mapped=True)['items'][0], {'photo': photo, 'by': 'x' * 48})
+        self.assertEqual(plugin_service.bounded({'photo': photo, 'by': 'x' * 80}),
+                         {'photo': photo[:plugin_fetch.TEXT_BYTES], 'by': 'x' * 48})
+        pm.check(with_url('0.28'), PLACE_ENGLISH)
+        self.refuses(with_url('0.27'), 'a field "as: url" needs plugin API 0.28')
+
+    def test_places_for_pictures_in_a_popup(self):
+        base = place_plugin(url='https://api.example.org/now', cards=[{'id': 'sky', 'name': 'card', 'pictures': 1}])
+        out = pm.check({**base, 'popups': [{'id': 'photo', 'pictures': 2}]}, PLACE_ENGLISH)
+        self.assertEqual(out['popups'], [{'id': 'photo', 'pictures': 2}])
+        self.assertEqual(pm.check(base, PLACE_ENGLISH)['popups'], [])
+        for popups, word in (([{'id': 'sky', 'pictures': 1}], 'a card too'), ([{'id': 'photo', 'pictures': 9}], 'between 1 and 8'),
+                             ([{'id': 'photo', 'pictures': 0}], 'between 1 and 8'), ([{'id': 'photo'}], '"pictures" is required'),
+                             ([{'id': 'photo', 'pictures': 1}] * 2, 'used twice'),
+                             ([{'id': f'p{i}', 'pictures': 1} for i in range(9)], 'at most 8'),
+                             ([{'id': 'photo', 'pictures': 1, 'wide': True}], 'unknown field')):
+            with self.subTest(word=word):
+                self.refuses({**base, 'popups': popups}, word)
+        self.refuses({**base, 'api': '0.26', 'popups': [{'id': 'photo', 'pictures': 1}]}, 'needs plugin API 0.27')
+
+    def test_what_a_fetch_sends_is_part_of_the_yes(self):
+        plain = pm.check(place_plugin(url='https://api.example.org/now'), PLACE_ENGLISH)
+        reading = pm.check(place_plugin(), PLACE_ENGLISH)
+        # A plugin that sends nothing of Home Assistant keeps the fingerprint it had before 0.27.
+        import hashlib
+        before = {'permissions': {'read_entities': [], 'home_assistant_actions': [], 'network': ['api.example.org']},
+                  'attributes': ['cloud']}
+        self.assertEqual(pm.permission_hash(plain), hashlib.sha256(json.dumps(before, sort_keys=True).encode()).hexdigest()[:16])
+        self.assertNotEqual(pm.permission_hash(reading), pm.permission_hash(plain))
+        # Another attribute asks again; another name of the fetch, or other decimals, do not.
+        more = pm.check(place_plugin(url=PLACE_URL + '&s={place.state}'), PLACE_ENGLISH)
+        self.assertNotEqual(pm.permission_hash(more), pm.permission_hash(reading))
+        renamed = place_plugin(url=PLACE_URL.replace(':2}', ':3}'))
+        renamed['fetch'][0]['id'] = 'weather_now'
+        renamed['tiles'][0]['data'] = 'weather_now'
+        self.assertEqual(pm.permission_hash(pm.check(renamed, PLACE_ENGLISH)), pm.permission_hash(reading))
+
+
+class FetchFill(unittest.TestCase):
+    """Plugin API 0.27: an entity's attribute filled into a fetch, rounded, and a tile's line of asking."""
+
+    def setUp(self):
+        self.fetch = pm.check(place_plugin(), PLACE_ENGLISH)['fetch'][0]
+
+    def test_rounded_and_encoded(self):
+        url, _ = plugin_fetch.fill(self.fetch, {'place.latitude': 52.3676, 'place.longitude': '4,9041'}, {})
+        self.assertEqual(url, 'https://api.example.org/forecast?lat=52.37&lon=4.90')
+        data = place_plugin(url='https://api.example.org/x?q={place.state}&n={place.latitude:0}')
+        data['fetch'][0]['headers'] = {'X-Where': '{place.state}'}
+        fetch = pm.check(data, PLACE_ENGLISH)['fetch'][0]
+        url, headers = plugin_fetch.fill(fetch, {'place.state': 'not home/away', 'place.latitude': 52.6}, {})
+        self.assertEqual(url, 'https://api.example.org/x?q=not%20home%2Faway&n=53')
+        self.assertEqual(headers, {'X-Where': 'not home/away'})
+        # A value filled in is never a placeholder itself.
+        url, headers = plugin_fetch.fill(fetch, {'place.state': '{place.latitude:0}', 'place.latitude': 1}, {})
+        self.assertEqual(headers['X-Where'], '{place.latitude:0}')
+
+    def test_missing_or_no_number_waits_as_not_filled(self):
+        for values, word in (({}, 'place.latitude'), ({'place.latitude': 52.1}, 'place.longitude'),
+                             ({'place.latitude': 'north', 'place.longitude': 4.9}, 'place.latitude (no number)'),
+                             ({'place.latitude': float('nan'), 'place.longitude': 4.9}, 'no number'),
+                             ({'place.latitude': True, 'place.longitude': 4.9}, 'no number'),
+                             ({'place.latitude': [52], 'place.longitude': 4.9}, 'place.latitude')):
+            with self.subTest(values=values), self.assertRaises(plugin_fetch.FetchRefused) as caught:
+                plugin_fetch.fill(self.fetch, values, {})
+            self.assertIn('not filled in', str(caught.exception))
+            self.assertIn(word, str(caught.exception))
+
+    def test_the_cache_keeps_a_bounded_number_of_questions(self):
+        # A fetch the screen asks makes a question per value; past MAX_QUESTIONS the one asked longest ago makes way,
+        # never the one a tile's line still follows.
+        clock = [1000.0]
+        fetcher = plugin_fetch.Fetcher(clock=lambda: clock[0])
+
+        async def download(url, headers, network):
+            return {'current': {'temperature': 1}}
+        fetcher.download = download
+        manifest = pm.check(place_plugin(), PLACE_ENGLISH)
+        at = lambda n: {'place.latitude': n % 80, 'place.longitude': n // 80}   # whole degrees: each its own question
+
+        async def run():
+            followed, _ = await fetcher.get('weather', manifest, self.fetch, at(0), {}, line='L')
+            first, _ = await fetcher.get('weather', manifest, self.fetch, at(1), {})
+            for n in range(2, plugin_fetch.MAX_QUESTIONS + 20):
+                clock[0] += 1
+                await fetcher.get('weather', manifest, self.fetch, at(n), {})
+            self.assertEqual(len(fetcher.cache), plugin_fetch.MAX_QUESTIONS)
+            self.assertIn(followed, fetcher.cache)
+            self.assertNotIn(first, fetcher.cache)
+            self.assertEqual(set(fetcher.locks) - set(fetcher.cache), set())
+        asyncio.run(run())
+
+    def test_a_busy_service_is_left_alone_as_a_whole(self):
+        # HTTP 429 or 503 is the host's word, not one question's: every other question of that host waits with it, for
+        # as long as its Retry-After says, and none of them reaches the service meanwhile.
+        clock, asked = [1000.0], []
+        fetcher = plugin_fetch.Fetcher(clock=lambda: clock[0])
+
+        async def download(url, headers, network):
+            asked.append(url)
+            if len(asked) == 1:
+                raise plugin_fetch.ServiceBusy(429, plugin_fetch.busy_wait('300'))
+            return {'current': {'temperature': 1}}
+        fetcher.download = download
+        manifest = pm.check(place_plugin(), PLACE_ENGLISH)
+        at = lambda n: {'place.latitude': n, 'place.longitude': 4}
+
+        async def run():
+            _, first = await fetcher.get('weather', manifest, self.fetch, at(1), {})
+            self.assertEqual((len(asked), first['data']), (1, None))
+            for n in range(2, 8):
+                _, other = await fetcher.get('weather', manifest, self.fetch, at(n), {})
+                self.assertIsNone(other['data'])
+            self.assertEqual(len(asked), 1, 'six more questions, none of them asked of the busy service')
+            clock[0] += 301
+            _, again = await fetcher.get('weather', manifest, self.fetch, at(2), {})
+            self.assertEqual((len(asked), again['data']), (2, {'current': {'temperature': 1}}))
+            fetcher.forget_unused()
+            self.assertEqual(fetcher.busy, {})
+        asyncio.run(run())
+        self.assertEqual([plugin_fetch.busy_wait(v) for v in ('5', '300', '99999', None, 'Wed, 21 Oct 2026 07:28:00 GMT', 'nan')],
+                         [60, 300, 3600, 60, 60, 60])
+
+    def test_a_line_asks_a_moving_place_at_most_every_interval(self):
+        clock, asked = [1000.0], []
+        fetcher = plugin_fetch.Fetcher(clock=lambda: clock[0])
+
+        async def download(url, headers, network):
+            asked.append(url)
+            return {'current': {'temperature': len(asked)}}
+        fetcher.download = download
+        manifest = pm.check(place_plugin(), PLACE_ENGLISH)
+        at = lambda lat: {'place.latitude': lat, 'place.longitude': 4.9}
+
+        async def run():
+            first, entry = await fetcher.get('weather', manifest, self.fetch, at(52.1), {}, line='L')
+            self.assertEqual(len(asked), 1)
+            clock[0] += 60
+            # The place moved: the line keeps its answer until ten minutes after it last asked.
+            key, held = await fetcher.get('weather', manifest, self.fetch, at(52.2), {}, line='L')
+            self.assertEqual((key, len(asked)), (first, 1))
+            self.assertIs(fetcher.peek('weather', self.fetch, at(52.2), {}, line='L'), held)
+            clock[0] += 60
+            key, _ = await fetcher.get('weather', manifest, self.fetch, at(52.3), {}, line='L')
+            self.assertEqual((key, len(asked)), (first, 1))
+            # Another tile without a line asks the new place at once; the line takes that answer from the cache.
+            other, _ = await fetcher.get('weather', manifest, self.fetch, at(52.3), {})
+            self.assertEqual(len(asked), 2)
+            key, entry = await fetcher.get('weather', manifest, self.fetch, at(52.3), {}, line='L')
+            self.assertEqual((key, len(asked), entry['data']['current']['temperature']), (other, 2, 2))
+            clock[0] += 60
+            key, _ = await fetcher.get('weather', manifest, self.fetch, at(52.4), {}, line='L')
+            self.assertEqual(len(asked), 2, 'taking over a cached answer is not the line asking')
+            # Once ten minutes have passed since the line asked, its new question is asked.
+            clock[0] = 1000.0 + 600
+            key, entry = await fetcher.get('weather', manifest, self.fetch, at(52.4), {}, line='L')
+            self.assertEqual((len(asked), asked[-1]), (3, 'https://api.example.org/forecast?lat=52.40&lon=4.90'))
+            self.assertEqual(entry['data']['current']['temperature'], 3)
+            # A line nobody follows is forgotten with its questions.
+            clock[0] += 10_000
+            fetcher.forget_unused()
+            self.assertEqual((fetcher.lines, fetcher.cache), ({}, {}))
+        asyncio.run(run())
+
+
+def place_service(tmp, states, manifest_data=None, english=PLACE_ENGLISH):
+    """A Plugins with the place plugin in a test folder on the screen `hall`, Home Assistant's states `states`, and a
+    fetcher whose service answers with how many times it was asked."""
+    import plugins as plugin_service
+    import yaml
+    config = Path(tmp) / 'esphome'
+    config.mkdir()
+    folder = Path(tmp) / 'tessera-plugins' / 'weather'
+    (folder / 'translations').mkdir(parents=True)
+    (folder / 'tessera-plugin.yaml').write_text(yaml.safe_dump(manifest_data or place_plugin(fetch=[DETAIL])))
+    (folder / 'translations' / 'en.json').write_text(json.dumps(english))
+    sent, asked = [], []
+
+    class FakeManager:
+        ha = type('HA', (), {'states': states, 'time_zone': 'UTC', 'changed': asyncio.Event(), 'dirty': set()})()
+        page_senders, aliases, layouts = {}, {}, {}
+
+        def screen(self, inbox):
+            return {'id': inbox, 'node': inbox, 'name': 'Hall', 'board': 'guition', 'online': True}
+
+        def transport(self, inbox, screen=None):
+            return 'action'
+
+        async def send_auxiliary(self, inbox, message, action, request):
+            sent.append(message['m'])
+    service = plugin_service.Plugins(FakeManager(), Path(tmp) / 'data', config)
+    service.scan_folders()
+    service.store.put('hall', {'id': 'weather', 'source': 'folder', 'state': 'active'})
+
+    async def download(url, headers, network):
+        asked.append(url)
+        return {'current': {'temperature': len(asked), 'sky': 'clear'}, 'title': f'Row {len(asked)}', 'when': 1792389600}
+    service.fetcher.download = download
+    return service, sent, asked
+
+
+class FetchOfThePlace(unittest.IsolatedAsyncioTestCase):
+    """Plugin API 0.27, the app: a tile's fetch filled in from Home Assistant's state of the chosen entity, asked again
+    within one loop turn when it moves but never more often than `every`, and what the editor says it sends."""
+
+    async def asyncSetUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.states = {'zone.home': {'state': '1', 'attributes': {'latitude': 52.3676, 'longitude': 4.9041, 'friendly_name': 'Home'}},
+                       'person.someone': {'state': 'not_home', 'attributes': {'latitude': 51.92, 'longitude': 4.48}},
+                       'person.away': {'state': 'unavailable', 'attributes': {'latitude': 1, 'longitude': 2}}}
+        self.service, self.sent, self.asked = place_service(tmp.name, self.states)
+        self.tile = {'entity': 'plugin:weather.now', 'name': '', 'slot': 0, 'options': {'plugin': {}}}
+        self.service.manager.layouts = {'hall': {'tiles': [self.tile]}}
+
+    async def test_the_default_entity_fills_the_fetch_and_goes_with_the_tile(self):
+        message = await self.service.tile_message(0, self.tile, inbox='hall')
+        self.assertEqual(self.asked, ['https://api.example.org/forecast?lat=52.37&lon=4.90'])
+        self.assertEqual(message['x']['temp'], 1)
+        self.assertEqual(message['x']['entities']['place']['attributes'], {'latitude': 52.3676, 'longitude': 4.9041})
+        self.assertEqual(message['o']['plugin'], {'place': 'zone.home'})
+
+    async def test_no_entity_an_unavailable_one_or_a_missing_attribute_waits(self):
+        for chosen in ({'place': ''}, {'place': 'person.away'}, {'place': 'person.gone'}):
+            with self.subTest(chosen=chosen):
+                message = await self.service.tile_message(0, {**self.tile, 'options': {'plugin': chosen}}, inbox='hall')
+                self.assertEqual(message['x']['wait'], 'not_filled')
+        self.assertEqual(self.asked, [])
+        # A choice of another domain is no value of the option, as every value that does not fit: the default applies.
+        message = await self.service.tile_message(0, {**self.tile, 'options': {'plugin': {'place': 'light.kitchen'}}}, inbox='hall')
+        self.assertEqual((message['o']['plugin'], len(self.asked)), ({'place': 'zone.home'}, 1))
+        self.asked.clear()
+        self.service.fetcher.cache.clear()
+        self.states['zone.home']['attributes'].pop('longitude')
+        message = await self.service.tile_message(0, self.tile, inbox='hall')
+        self.assertEqual(message['x']['wait'], 'not_filled')
+        self.assertEqual(self.asked, [])
+
+    async def test_a_place_that_moves_is_asked_in_the_next_turn_but_never_more_often_than_every(self):
+        clock = [5000.0]
+        self.service.fetcher.clock = lambda: clock[0]
+        self.tile['options']['plugin'] = {'place': 'person.someone'}
+        await self.service.refresh_data()
+        self.assertEqual(len(self.asked), 1)
+        self.assertIn('plugin:weather.now', self.service.manager.ha.dirty)
+        self.service.manager.ha.dirty.clear()
+        # The person moves, every turn of the loop: the service is not asked again before ten minutes have passed.
+        for step in range(1, 40):
+            clock[0] += 15
+            self.states['person.someone']['attributes']['latitude'] = 51.92 + step / 100
+            await self.service.refresh_data()
+            await self.service.tile_message(0, self.tile, inbox='hall')
+        self.assertEqual(len(self.asked), 1)
+        self.assertEqual(self.service.manager.ha.dirty, set())
+        # The turn after ten minutes asks where the person is now, and sends the tile.
+        clock[0] = 5000.0 + 600
+        await self.service.refresh_data()
+        self.assertEqual(self.asked[-1], 'https://api.example.org/forecast?lat=52.31&lon=4.48')
+        self.assertEqual(len(self.asked), 2)
+        self.assertIn('plugin:weather.now', self.service.manager.ha.dirty)
+        message = await self.service.tile_message(0, self.tile, inbox='hall')
+        self.assertEqual(message['x']['temp'], 2)
+        # A person who chooses another entity is asked at once: a choice is no move.
+        self.tile['options']['plugin'] = {'place': 'zone.home'}
+        clock[0] += 15
+        await self.service.refresh_data()
+        self.assertEqual(len(self.asked), 3)
+
+    async def test_the_editor_hears_what_it_sends(self):
+        entry = self.service.listed()['weather']
+        sends = self.service.editor_plugin(entry)['sends']
+        self.assertEqual(sends, [{'host': 'api.example.org', 'options': [
+            {'option': 'place', 'label': {'en': 'Place'}, 'attributes': ['latitude', 'longitude']}]}])
+        # GET api/plugins lists editor_plugin of every plugin, and its fingerprint counts what it sends.
+        self.assertEqual(self.service.editor_plugin(entry)['permission_hash'], pm.permission_hash(entry.manifest))
+        self.assertEqual(self.service.sends_of(type('E', (), {'manifest': pm.check(place_plugin(url='https://api.example.org/now'),
+                                                                                       PLACE_ENGLISH), 'texts': {}})()), [])
+
+
+class FetchAsked(unittest.IsolatedAsyncioTestCase):
+    """Plugin API 0.27: the screen asks one of its plugin's fetches with values of its own (tessera::send with
+    `fetch:<id>`), shared and cached as every fetch, at most twenty a minute, every value checked."""
+
+    async def asyncSetUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.service, self.sent, self.asked = place_service(tmp.name, {})
+        self.re = 0
+
+    async def ask(self, ask, data=None, plugin='weather'):
+        self.re += 1
+        body = {'re': self.re, 'ask': ask, **({'data': data} if data is not None else {})}
+        await self.service.answer({'inbox': 'hall', 'plugin': plugin, 'body': json.dumps(body)})
+        return self.sent[-1] if self.sent else None
+
+    async def test_mapped_as_a_tile_would_get_it_and_cached(self):
+        with self.assertLogs('plugins', 'INFO') as logged:
+            reply = await self.ask('fetch:detail', {'row': 'KL 1234', 'day': 3})
+        self.assertEqual(reply, {'re': 1, 'ok': True, 'result': {'title': 'Row 1', 'at': 1792389600}})
+        self.assertEqual(self.asked, ['https://api.example.org/rows/KL%201234?day=3'])
+        self.assertIn('asks its fetch: detail', logged.output[0])
+        self.assertNotIn('KL', logged.output[0], 'the values stay out of the log')
+        # The same question again: from the cache, the service is not asked.
+        reply = await self.ask('fetch:detail', {'day': '3', 'row': 'KL 1234'})
+        self.assertEqual((reply['ok'], reply['result']['title'], len(self.asked)), (True, 'Row 1', 1))
+        # A tile's fetch is shared the same way: the screen's own row and a tile never ask twice for one URL.
+        self.assertEqual(len(self.service.fetcher.cache), 1)
+
+    async def test_every_value_is_checked(self):
+        for data in ({'row': 'a/b', 'day': '1'}, {'row': 'x' * 65, 'day': '1'}, {'row': '', 'day': '1'}, {'row': 'a'},
+                     {'row': 'a', 'day': '1', 'more': 'x'}, {'row': True, 'day': '1'}, {'row': ['a'], 'day': '1'},
+                     {'row': 'a?b=c', 'day': '1'}, {'row': 'ä', 'day': '1'}, 'row=a', None):
+            with self.subTest(data=data):
+                reply = await self.ask('fetch:detail', data)
+                self.assertEqual((reply['ok'], reply['error']), (False, 'refused'))
+        reply = await self.ask('fetch:detail', {'row': 'A_b.c:d+e -f', 'day': 2.0})
+        self.assertTrue(reply['ok'])
+        self.assertEqual(self.asked, ['https://api.example.org/rows/A_b.c%3Ad%2Be%20-f?day=2'])
+
+    async def test_only_a_fetch_with_asked_and_never_a_command_it_does_not_name(self):
+        for ask in ('fetch:forecast', 'fetch:nowhere', 'fetch:'):
+            with self.subTest(ask=ask):
+                reply = await self.ask(ask, {'row': 'a', 'day': '1'})
+                self.assertEqual((reply['ok'], reply['error']), (False, 'refused'))
+        reply = await self.ask('get_states')
+        self.assertEqual(reply, {'re': self.re, 'ok': False, 'error': 'not_allowed'})
+        reply = await self.ask('call_service:weather.get_forecasts', {'entity_id': 'weather.home'})
+        self.assertEqual(reply['error'], 'not_allowed')
+        self.assertEqual(self.asked, [])
+        # A plugin the screen does not run gets nothing at all.
+        count = len(self.sent)
+        await self.ask('fetch:detail', {'row': 'a', 'day': '1'}, plugin='other')
+        self.assertEqual(len(self.sent), count)
+
+    async def test_twenty_a_minute(self):
+        clock = [100.0]
+        import plugins as plugin_service
+        original = plugin_service.time.monotonic
+        plugin_service.time.monotonic = lambda: clock[0]
+        self.addCleanup(setattr, plugin_service.time, 'monotonic', original)
+        for i in range(plugin_service.FETCH_ASKS_PER_MINUTE):
+            reply = await self.ask('fetch:detail', {'row': f'r{i % 2}', 'day': '1'})
+            self.assertTrue(reply['ok'])
+        reply = await self.ask('fetch:detail', {'row': 'r0', 'day': '1'})
+        self.assertEqual((reply['ok'], reply['error']), (False, 'too_often'))
+        self.assertEqual(len(self.asked), 2, 'twenty asks of two rows asked the service twice')
+        clock[0] += 61
+        self.assertTrue((await self.ask('fetch:detail', {'row': 'r0', 'day': '1'}))['ok'])
+
+    async def test_a_failed_service_and_a_missing_secret(self):
+        async def broken(url, headers, network):
+            raise OSError('HTTP 503')
+        self.service.fetcher.download = broken
+        reply = await self.ask('fetch:detail', {'row': 'a', 'day': '1'})
+        self.assertEqual((reply['ok'], reply['error']), (False, 'failed'))
+        entry = self.service.listed()['weather']
+        secret = {**pm.check(place_plugin(fetch=[{**DETAIL, 'url': 'https://api.example.org/rows/{row}?day={day}&key={key}'}],
+                                          inputs=[{'id': 'key', 'kind': 'secret', 'label': 'label'}]), PLACE_ENGLISH)}
+        entry.manifest = secret
+        reply = await self.ask('fetch:detail', {'row': 'a', 'day': '1'})
+        self.assertEqual((reply['ok'], reply['error']), (False, 'not_filled'))
+
+
+class PopupPictures(unittest.TestCase):
+    """Plugin API 0.27: a popup's places for pictures ask as a card's do (owner plugin_card), from a host of
+    permissions.network only."""
+
+    def test_a_popup_is_found_as_a_card_and_shows_no_home_assistant_picture(self):
+        import types
+        import server
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        data = place_plugin(url='https://api.example.org/now', cards=[{'id': 'sky', 'name': 'card', 'pictures': 1}],
+                            popups=[{'id': 'photo', 'pictures': 2}])
+        service, _, _ = place_service(tmp.name, {}, data)
+        entry = service.listed()['weather']
+        self.assertEqual(entry.card('photo'), {'id': 'photo', 'pictures': 2, 'popup': True})
+        self.assertEqual(entry.card('sky')['pictures'], 1)
+        self.assertNotIn('popup', entry.card('sky'))
+        self.assertIsNone(entry.card('nowhere'))
+
+        class Fake:
+            plugin_place = server.Manager.plugin_place
+            plugin_picture_refused = server.Manager.plugin_picture_refused
+
+            def __init__(self):
+                self.plugins = service
+                self.layouts = {'hall': {'tiles': [{'entity': 'media_player.kitchen', 'options': {}}]}}
+        fake = Fake()
+        ask = lambda key, *texts: types.SimpleNamespace(owner=pq.Owner('plugin_card', key=key, of='media_player.kitchen'),
+                                                        sources=[pq.source(text) for text in texts])
+        network, home = 'https://api.example.org/p.jpg', '/api/image_proxy/media_player.kitchen'
+        popup = ask('plugin:weather.photo', network, home)
+        self.assertEqual(fake.plugin_place('hall', {}, popup)[2], False)
+        self.assertIsNone(fake.plugin_picture_refused('hall', {}, popup, popup.sources[0]))
+        self.assertIn('not an address', fake.plugin_picture_refused('hall', {}, popup, popup.sources[1]))
+        self.assertIn('no entity', fake.plugin_picture_refused('hall', {}, popup, pq.source('cover:media_player.kitchen')))
+        self.assertIn('allows 2', fake.plugin_picture_refused('hall', {}, ask('plugin:weather.photo', network, network, network),
+                                                              pq.source(network)))
+        self.assertIn('not an address', fake.plugin_picture_refused('hall', {}, popup, pq.source('https://elsewhere.example.org/p.jpg')))
+        # A card shown for an entity of the layout keeps Home Assistant's pictures, as before.
+        card = ask('plugin:weather.sky', home)
+        self.assertEqual(fake.plugin_place('hall', {}, card)[2], True)
+        self.assertIsNone(fake.plugin_picture_refused('hall', {}, card, card.sources[0]))
+
+
+class SharedRoom(unittest.TestCase):
+    """The parts of a tile's `x` share its room by one rule (plugins.shared, docs/PLUGINS.md): the smallest whole, the
+    rest split alike among the larger."""
+
+    @staticmethod
+    def size(value):
+        return len(json.dumps(value, separators=(',', ':'), ensure_ascii=False).encode())
+
+    def test_a_small_part_goes_whole_and_two_long_ones_each_give_way(self):
+        import plugins as plugin_service
+        place = {'state': '2', 'attributes': {'latitude': 52.37, 'longitude': 4.89}}
+        sky = {'items': [{'hex': f'{n:06x}', 'flight': f'KLM{n:04d}', 'alt': 30000 + n} for n in range(200)]}
+        prices = {'prices': [n / 7 for n in range(400)]}
+        parts = plugin_service.shared(2000, [
+            lambda budget: place if self.size(place) <= budget else {'wait': 'too_large'},
+            lambda budget: plugin_service.fitted_data(sky, budget),
+            lambda budget: plugin_service.fitted_data(prices, budget)])
+        self.assertEqual(parts[0], place)
+        self.assertTrue(0 < len(parts[1]['items']) < 200)
+        self.assertTrue(0 < len(parts[2]['prices']) < 400)
+        self.assertLessEqual(sum(self.size(part) for part in parts), 2000)
+        # The two long ones got about as much each: neither starved the other.
+        self.assertLess(abs(self.size(parts[1]) - self.size(parts[2])), 700)
+
+    def test_whatever_the_sizes_the_parts_stay_within_the_room(self):
+        import plugins as plugin_service
+        for room in (0, 40, 300, 1200, 2600):
+            for lengths in ((0,), (5, 5), (1, 400), (400, 1, 400), (300, 300, 300, 300)):
+                shapers = [lambda budget, n=n: plugin_service.fitted_data({'numbers': list(range(n))}, budget) for n in lengths]
+                parts = plugin_service.shared(room, shapers)
+                used = sum(self.size(part) for part in parts)
+                waits = sum(self.size(part) for part in parts if part == {'wait': 'too_large'})
+                # A part that does not fit at all says so in its own place: that word is all that may pass the room.
+                self.assertLessEqual(used - waits, max(room, 0), (room, lengths))
+
+    def test_data_without_items_shortens_its_lists_and_with_items_loses_the_last(self):
+        import plugins as plugin_service
+        day = {'unit': 'ct', 'prices': list(range(500)), 'peaks': list(range(500))}
+        got = plugin_service.fitted_data(day, 600)
+        self.assertEqual((got['unit'], len(got['prices'])), ('ct', len(got['peaks'])))
+        self.assertTrue(0 < len(got['prices']) < 500)
+        sky = {'stale': True, 'items': [{'n': n} for n in range(100)]}
+        got = plugin_service.fitted_data(sky, 300)
+        self.assertEqual(got['items'], sky['items'][:len(got['items'])])
+        self.assertLessEqual(self.size(got), 300)
+        self.assertGreater(self.size({**got, 'items': sky['items'][:len(got['items']) + 1]}), 300)
+        self.assertEqual(plugin_service.fitted_data({'name': 'x' * 400}, 100), {'wait': 'too_large'})
 
 
 def plugin_service_budget():
@@ -1376,6 +2260,38 @@ class Questions(unittest.IsolatedAsyncioTestCase):
         # A plugin the screen does not run gets nothing at all.
         await service.answer({'inbox': 'kitchen', 'plugin': 'other', 'body': json.dumps(body)})
         self.assertEqual(len(sent), 2)
+
+    def test_a_folder_someone_was_making_is_set_aside_not_deleted(self):
+        # The Plugins page's Remove for a folder plugin: refused while a screen runs it from the folder, then the folder
+        # moves to tessera-plugins/.removed/ (a second one beside it gets -2), and the page no longer lists it.
+        import shutil
+        import plugins as plugin_service
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        config = Path(tmp.name) / 'esphome'
+        config.mkdir()
+        fixture = ROOT / 'tests' / 'fixtures' / 'plugins' / 'calendar_peek'
+        folders = Path(tmp.name) / 'tessera-plugins'
+        shutil.copytree(fixture, folders / 'calendar_peek')
+        service = plugin_service.Plugins(type('Manager', (), {'page_senders': {}})(), Path(tmp.name) / 'data', config)
+        service.scan_folders()
+        self.assertIn('calendar_peek', service.listed())
+        service.store.put('kitchen', {'id': 'calendar_peek', 'source': 'folder', 'state': 'active'})
+        with self.assertRaises(ValueError):
+            service.forget_folder('calendar_peek')      # a screen still builds it from the folder
+        self.assertTrue((folders / 'calendar_peek').is_dir())
+        service.store.remove('kitchen', 'calendar_peek')
+        service.store.put('hall', {'id': 'calendar_peek', 'source': 'index', 'ref': 'abc'})   # another origin is no reason
+        moved = service.forget_folder('calendar_peek')
+        self.assertEqual(moved, folders / '.removed' / 'calendar_peek')
+        self.assertTrue((moved / 'tessera-plugin.yaml').is_file())
+        self.assertFalse((folders / 'calendar_peek').exists())
+        self.assertNotIn('calendar_peek', service.folders)
+        self.assertEqual(service.folder_errors, {})
+        shutil.copytree(fixture, folders / 'calendar_peek')
+        self.assertEqual(service.forget_folder('calendar_peek'), folders / '.removed' / 'calendar_peek-2')
+        with self.assertRaises(ValueError):
+            service.forget_folder('calendar_peek')      # already gone
 
     async def test_settings_of_the_screens_own_entities_only(self):
         import shutil
@@ -1496,6 +2412,7 @@ class Queue(unittest.IsolatedAsyncioTestCase):
 
             def __init__(self):
                 self.build_queue = BuildQueue(self)
+                self.build_logs = BuildLogs(Path(tmp.name) / 'data')
             ha = type('HA', (), {'changed': asyncio.Event(), 'dirty': set()})()
             page_senders = {}
 
@@ -1556,6 +2473,7 @@ class Queue(unittest.IsolatedAsyncioTestCase):
 
             def __init__(self):
                 self.build_queue = BuildQueue(self)
+                self.build_logs = BuildLogs(Path(tmp.name) / 'data')
             ha = type('HA', (), {'changed': asyncio.Event(), 'dirty': set()})()
             page_senders = {}
 
@@ -1633,6 +2551,7 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
 
             def __init__(self):
                 self.build_queue = BuildQueue(self)
+                self.build_logs = BuildLogs(Path(tmp.name) / 'data')
             ha = type('HA', (), {'changed': asyncio.Event(), 'dirty': set()})()
             page_senders = {}
 
@@ -1689,13 +2608,162 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
         await service.manager.build_queue.idle()
         record = service.store.get('hall', 'clock_words')
         self.assertEqual((record['state'], record['reason']), ('failed', 'compile failed'))
+        # The build's log is kept on disk, and the failure names it for the editor to offer (build_logs.py).
+        self.assertTrue(record['log'])
+        self.assertEqual(service.payload()['installed']['hall'][0]['log'], record['log'])
+        self.assertTrue(service.manager.build_logs.path(record['log']).is_file())
         self.assertNotIn('clock_words', (config / 'hall.plugins.yaml').read_text())
         # Trying again puts it back in the file and builds.
         await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
         await service.manager.build_queue.idle()
         self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'active')
         self.assertNotIn('reason', service.store.get('hall', 'clock_words'))
+        self.assertNotIn('log', service.store.get('hall', 'clock_words'))
         self.assertIn('clock_words', (config / 'hall.plugins.yaml').read_text())
+
+    async def test_a_build_the_app_restarted_during_starts_once_more_by_itself(self):
+        service, config, started = self.make(['success'])
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]}, queue=False)
+        record = service.store.get('hall', 'clock_words')
+        service.store.put('hall', dict(record, state='building'))   # the app stopped while it built
+        service.settle()
+        build = service.manager.build_queue.running or service.manager.build_queue.line[0]
+        self.assertEqual((build.by, build.plugins['add']), ('plugins', ['clock_words']))
+        self.assertTrue(service.store.get('hall', 'clock_words')['resumed'])
+        await service.manager.build_queue.idle()
+        record = service.store.get('hall', 'clock_words')
+        self.assertEqual(record['state'], 'active')
+        self.assertNotIn('resumed', record)
+
+    async def test_a_build_the_app_stops_during_waits_for_the_next_start(self):
+        service, config, started = self.make()
+        service.manager.firmware.gate = asyncio.Event()
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
+        while not service.manager.build_queue.running:
+            await asyncio.sleep(0)
+        await service.manager.build_queue.close()   # the app stops (an update of the app)
+        self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'building')
+
+    def test_a_failure_says_its_kind(self):
+        from build_failures import failure_kind
+        self.assertEqual(failure_kind(['x'], blamed=True), 'plugin')
+        self.assertEqual(failure_kind(['x'], memory={'reason': 'out'}), 'memory')
+        self.assertEqual(failure_kind(['Uploading', 'ERROR Error resolving IP address of hall.local']), 'offline')
+        self.assertEqual(failure_kind(['fatal: unable to access \'https://github.com/x/y/\': Could not resolve host']), 'network')
+        self.assertEqual(failure_kind(['main.cpp:3: error: oops']), 'build')
+        # ESPHome 2026.9's own words for an upload that found no screen (taken from a real build, 2026-11-23).
+        real = ['INFO Connecting to 10.255.255.1 port 3232...',
+                'WARNING Connecting to 10.255.255.1 port 3232 failed: [Errno 113] No route to host',
+                'ERROR Upload failed after 3 attempts: connecting to 10.255.255.1 failed: [Errno 113] No route to host',
+                "WARNING Failed to upload to ['10.255.255.1']", 'ESPHome upload failed; see the log.']
+        self.assertEqual(failure_kind(real), 'offline')
+        self.assertEqual(failure_kind(['ERROR Upload failed after 3 attempts: connecting to 192.168.1.50 failed: timed out']), 'offline')
+        # An upload the screen refused is no absence: a wrong password says something.
+        self.assertEqual(failure_kind(['Uploading', 'ERROR Authentication invalid. Is the password correct?']), 'build')
+
+    async def test_a_build_that_stopped_on_the_network_goes_once_more(self):
+        import plugins as plugin_service
+        service, config, started = self.make(['failed', 'success'])
+        kinds = iter(['network'])
+        real = plugin_service.failure_kind
+        plugin_service.failure_kind = lambda *a, **k: next(kinds, 'build')
+        self.addCleanup(setattr, plugin_service, 'failure_kind', real)
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
+        await service.manager.build_queue.idle()
+        self.assertEqual(len(started), 2)
+        self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'active')
+        self.assertTrue(service.manager.build_queue.ended[-1].retried)
+
+    async def test_a_failure_tells_home_assistant_and_a_build_takes_it_away(self):
+        service, config, started = self.make(['failed', 'success'])
+        said = []
+
+        async def request(kind, **data):
+            said.append((data['service'], data['service_data']))
+        service.manager.ha.request = request
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
+        await service.manager.build_queue.idle()
+        await asyncio.sleep(0)
+        self.assertEqual(said[-1][0], 'create')
+        self.assertIn('Hall', said[-1][1]['message'])
+        self.assertEqual(said[-1][1]['notification_id'], 'tessera_plugins_hall')
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
+        await service.manager.build_queue.idle()
+        await asyncio.sleep(0)
+        self.assertEqual(said[-1], ('dismiss', {'notification_id': 'tessera_plugins_hall'}))
+
+    async def test_a_build_that_found_no_screen_says_it_waits_in_home_assistant(self):
+        service, config, started = self.make(['failed'])
+        said = []
+
+        async def request(kind, **data):
+            said.append((data['service'], data['service_data']))
+        service.manager.ha.request = request
+        service._settle_build('hall', ['clock_words'], False, 'did not answer', kind='offline')
+        await asyncio.sleep(0)
+        self.assertEqual(said[-1][0], 'create')
+        self.assertIn('as soon as the screen is back', said[-1][1]['message'])
+
+    async def test_back_to_the_version_before(self):
+        service, config, started = self.make(['success'])
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]}, queue=False)
+        now = service.store.get('hall', 'clock_words')
+        older = dict(now, version='0.0.9')
+        service.store.put('hall', dict(now, state='active', before=older))
+        result = service.go_back('hall', 'clock_words')
+        self.assertTrue(result['built'])
+        self.assertEqual(service.store.get('hall', 'clock_words')['version'], '0.0.9')
+        await service.manager.build_queue.idle()
+        record = service.store.get('hall', 'clock_words')
+        self.assertEqual((record['version'], record['state']), ('0.0.9', 'active'))
+        # What it ran just before is what it goes back to next.
+        self.assertEqual(record['before']['version'], now['version'])
+        service.store.put('hall', {k: v for k, v in record.items() if k != 'before'})
+        with self.assertRaises(ValueError):
+            service.go_back('hall', 'clock_words')
+
+    async def test_a_screen_that_was_away_gets_its_build_once_it_is_back(self):
+        service, config, started = self.make(['success'])
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]}, queue=False)
+        record = service.store.get('hall', 'clock_words')
+        service.store.put('hall', dict(record, state='failed', reason='did not answer', kind='offline'))
+        online = {'value': False}
+        screen = service.manager.screen
+        service.manager.screen = lambda inbox: dict(screen(inbox), online=online['value'])
+        service.settle()
+        await asyncio.sleep(0)
+        self.assertEqual(started, [])
+        online['value'] = True
+        service.settle()
+        for _ in range(20):
+            await asyncio.sleep(0)
+        await service.manager.build_queue.idle()
+        self.assertEqual(len(started), 1)
+        self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'active')
+        service.settle()   # once only
+        await asyncio.sleep(0)
+        self.assertEqual(len(started), 1)
+
+    async def test_a_build_cut_off_twice_fails_with_its_log(self):
+        service, config, started = self.make()
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]}, queue=False)
+        record = service.store.get('hall', 'clock_words')
+        service.store.put('hall', dict(record, state='building', resumed=1))
+        service.settle()
+        self.assertEqual(started, [])
+        record = service.store.get('hall', 'clock_words')
+        self.assertEqual((record['state'], record['reason']), ('failed', 'interrupted'))
+        self.assertNotIn('resumed', record)
+
+    async def test_a_cut_off_build_waits_for_its_screen_and_fails_only_long_after_the_start(self):
+        service, config, started = self.make(host=None)
+        record = {'id': 'clock_words', 'source': 'folder', 'version': '0.1.0', 'state': 'building'}
+        service.store.put('hall', record)
+        service.settle()
+        self.assertEqual((service.store.get('hall', 'clock_words')['state'], started), ('building', []))
+        service.started_at -= service.RESUME_WAIT + 1
+        service.settle()
+        self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'failed')
 
     async def test_an_update_that_fails_goes_back_to_what_worked(self):
         service, config, _ = self.make(['success', 'failed'])
@@ -1708,6 +2776,7 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
         record = service.store.get('hall', 'clock_words')
         self.assertEqual(record['state'], 'active')
         self.assertEqual(record['failed_update']['reason'], 'compile failed')
+        self.assertEqual(record['failed_update']['log'], service.manager.build_logs.latest('hall.yaml'))
         self.assertNotIn('previous', record)
         self.assertIn('clock_words', (config / 'hall.plugins.yaml').read_text())
 
@@ -1762,6 +2831,142 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(service.secrets.of('bus', 'hall', plugin_service.origin_of('https://github.com/fork/bus')), {})
         kept = json.loads((data / 'plugin_secrets.json').read_text())
         self.assertEqual(kept['origins'], {'bus/key/all': origin, 'bus/token/hall': origin})
+
+
+class Suggested(unittest.IsolatedAsyncioTestCase):
+    """Plugins the app suggests for a board (plugin_defaults.py): a rule names the hardware and the plugin, a person
+    answers once, on New screen's Plugins step or on the card above a screen, and the app never adds one unasked."""
+
+    RULE = ({'plugin': 'clock_words', 'feature': 'feat', 'since': (0, 0, 1), 'why': 'camera'},)
+
+    def ready(self, available=False, **make):
+        from unittest import mock
+        import core
+        import plugin_defaults
+        self.mock, self.core = mock, core
+        service, config, started = BuildOutcome.make(self, **make)
+        service.scan_folders()
+        service.index['clock_words'] = service.folders['clock_words']
+        service.ready = True
+        board = dict(core.SHAPES.get('guition') or {}, features=['feat'])
+        self.update = {'profile': 'hall.yaml', 'host': '10.0.0.1', 'available': available, 'state': 'idle'}
+        service.manager.updates.state_for = lambda screen: self.update
+        service.manager.firmware.profile_names = lambda: {'hall.yaml': {'node': 'hall'}}
+        for patch in (mock.patch.dict(core.SHAPES, {'guition': board}), mock.patch.object(plugin_defaults, 'RULES', self.RULE),
+                      mock.patch.object(core, 'plugins_enabled', lambda: True),
+                      mock.patch.object(service, '_entry_asked', lambda item: service.index[item['id']])):
+            patch.start()
+            self.addCleanup(patch.stop)
+        return service, config, started
+
+    def card(self, service):
+        return service.suggest_card(service.screen_of('hall'))
+
+    async def test_a_board_with_the_hardware_gets_the_card_and_another_board_does_not(self):
+        service, _, started = self.ready()
+        card = self.card(service)
+        self.assertEqual([(p['id'], p['why']) for p in card['plugins']], [('clock_words', 'camera')])
+        self.assertEqual(started, [], 'a suggestion builds nothing')
+        self.assertIsNone(service.store.get('hall', 'clock_words'))
+        with self.mock.patch.dict(self.core.SHAPES, {'guition': dict(self.core.SHAPES['guition'], features=[])}):
+            self.assertIsNone(self.card(service))
+
+    async def test_no_is_kept_and_the_card_never_comes_back(self):
+        service, _, started = self.ready()
+        self.assertEqual(await service.answer_suggestion('hall', 'clock_words', False), {'declined': True})
+        self.assertIsNone(self.card(service))
+        self.assertEqual((started, service.store.declined('hall')), ([], ['clock_words']))
+        with self.assertRaises(ValueError):
+            await service.answer_suggestion('hall', 'clock_words', True)
+
+    async def test_yes_builds_it_now_when_no_update_waits(self):
+        service, _, started = self.ready()
+        await service.answer_suggestion('hall', 'clock_words', True)
+        await service.manager.build_queue.idle()
+        record = service.store.get('hall', 'clock_words')
+        self.assertEqual((len(started), record['state'], record.get('suggested')), (1, 'active', True))
+        self.assertIsNone(self.card(service))
+
+    async def test_yes_waits_for_the_update_that_is_due_and_comes_with_it(self):
+        service, config, started = self.ready(available=True)
+        self.assertEqual(await service.answer_suggestion('hall', 'clock_words', True), {'with_update': True})
+        self.assertEqual((started, self.card(service)), ([], None), 'no build of its own, and asked only once')
+        self.assertEqual(await service.join_accepted('hall'), ['clock_words'])
+        self.assertIn('clock_words', (config / 'hall.plugins.yaml').read_text())
+        self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'building')
+        service.settle_joined('hall', ['clock_words'], True)
+        self.assertEqual((service.store.get('hall', 'clock_words')['state'], service.store.accepted('hall')), ('active', []))
+
+    async def test_an_update_brings_nothing_nobody_said_yes_to(self):
+        service, _, _ = self.ready(available=True)
+        self.assertEqual(await service.join_accepted('hall'), [])
+        self.assertIsNone(service.store.get('hall', 'clock_words'))
+
+    async def test_an_update_that_stops_on_it_goes_on_without_it(self):
+        service, config, _ = self.ready(available=True)
+        await service.answer_suggestion('hall', 'clock_words', True)
+        await service.join_accepted('hall')
+        service.settle_joined('hall', ['clock_words'], False, logs=['compile failed'])
+        self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'failed')
+        self.assertNotIn('clock_words', (config / 'hall.plugins.yaml').read_text())
+        self.assertIsNone(self.card(service), 'listed as failed on the Plugins page, not suggested again')
+
+    async def test_a_plugin_a_person_took_off_is_not_suggested_again(self):
+        service, _, _ = self.ready()
+        await service.answer_suggestion('hall', 'clock_words', True)
+        await service.manager.build_queue.idle()
+        await service.apply('hall', {'remove': ['clock_words']})
+        await service.manager.build_queue.idle()
+        self.assertIsNone(self.card(service))
+        # Added again on the Plugins page: theirs, and the answer is spent.
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'index'}]})
+        await service.manager.build_queue.idle()
+        self.assertEqual(service.store.declined('hall'), [])
+        self.assertNotIn('suggested', service.store.get('hall', 'clock_words'))
+
+    async def test_new_screen_builds_what_stayed_ticked_and_keeps_what_was_unticked(self):
+        service, config, started = self.ready()
+        self.assertEqual([p['id'] for p in service.suggest_for_board('guition')], ['clock_words'])
+        paired = []
+        service.manager.screens = lambda: paired
+        # Ticked: in the plugins file before the first build, and the screen's own once Home Assistant has it.
+        self.assertEqual(service.start_with('hall.yaml', 'hall', 'guition', {'add': ['clock_words', 'calendar_peek']}), ['clock_words'])
+        self.assertIn('clock_words', (config / 'hall.plugins.yaml').read_text())
+        self.assertNotIn('calendar_peek', (config / 'hall.plugins.yaml').read_text(), 'only what the board suggests')
+        service.adopt_started()
+        self.assertIsNone(service.store.get('hall', 'clock_words'), 'not before the screen is paired')
+        paired.append(dict(service.manager.screen('hall')))
+        service.adopt_started()
+        record = service.store.get('hall', 'clock_words')
+        self.assertEqual((record['state'], record['suggested'], service.store.starting), ('active', True, {}))
+        self.assertEqual(started, [], 'the first build is New screen\'s own')
+
+    async def test_new_screen_unticked_is_never_suggested_for_that_screen(self):
+        service, config, _ = self.ready()
+        service.manager.screens = lambda: [dict(service.manager.screen('hall'))]
+        self.assertEqual(service.start_with('hall.yaml', 'hall', 'guition', {'add': [], 'declined': ['clock_words']}), [])
+        self.assertFalse((config / 'hall.plugins.yaml').exists())
+        service.adopt_started()
+        self.assertEqual(service.store.declined('hall'), ['clock_words'])
+        self.assertIsNone(self.card(service))
+
+    async def test_a_profile_removed_before_its_screen_came_leaves_nothing(self):
+        service, _, _ = self.ready()
+        service.manager.screens = lambda: []
+        service.start_with('hall.yaml', 'hall', 'guition', {'add': ['clock_words']})
+        service.manager.firmware.profile_names = lambda: {}
+        service.adopt_started()
+        self.assertEqual(service.store.starting, {})
+
+    def test_every_rule_names_a_feature_a_board_can_have_and_a_reason_with_words(self):
+        import json
+        import plugin_defaults
+        import plugin_manifest
+        words = json.loads((ROOT / 'screen_manager/translations/en.json').read_text())['editor']['plugins']['suggest']['why']
+        for rule in plugin_defaults.RULES:
+            self.assertIn(rule['feature'], plugin_manifest.FEATURES, rule)
+            self.assertIn(rule['why'], words, rule)
+            self.assertRegex(rule['plugin'], r'^[a-z][a-z0-9_]+$')
 
 
 class Builds(unittest.IsolatedAsyncioTestCase):
@@ -2230,12 +3435,28 @@ class JsonValues(unittest.IsolatedAsyncioTestCase):
 
     def test_one_number_everywhere(self):
         self.assertEqual((core.PLUGIN_LIST_MAX, core.PLUGIN_OPTIONS_BYTES), (pm.MAX_MULTIPLE, pm.OPTIONS_BYTES))
-        model = (ROOT / 'web/src/model/plugins.ts').read_text()
-        self.assertTrue(f'PLUGIN_OPTIONS_BYTES = {pm.OPTIONS_BYTES}' in model, 'the editor keeps another budget')
-        self.assertTrue(f'PLUGIN_LIST_MAX = {pm.MAX_MULTIPLE}' in model, 'the editor keeps another list length')
-        # How many options a tile keeps (0.26): the manifest's, the layout check's and the editor's.
+        # How many options a tile keeps (0.26): the manifest's and the layout check's.
         self.assertEqual(core.PLUGIN_OPTION_MAX, pm.MAX_OPTIONS)
-        self.assertTrue(f'PLUGIN_OPTION_MAX = {pm.MAX_OPTIONS};' in model, 'the editor keeps another number of options')
+        # The editor has no numbers of its own: it reads the manifest's from page-rules.json, which
+        # tools/generate_page_rules.py writes and tests/test_page_conformance.py keeps current.
+        for source in sorted((ROOT / 'web/src').rglob('*')):
+            if source.suffix in ('.ts', '.vue'):
+                with self.subTest(source.name):
+                    self.assertIsNone(re.search(r'PLUGIN_(OPTIONS_BYTES|LIST_MAX|OPTION_MAX)[^=\n]*=\s*\d', source.read_text()),
+                                      f'{source.relative_to(ROOT)} writes a plugin option number by hand: the editor '
+                                      'reads it from page-rules.json (rules.plugins), which tools/generate_page_rules.py '
+                                      'writes from the manifest\'s')
+        rules = json.loads((ROOT / 'web/src/model/page-rules.json').read_text())['plugins']
+        self.assertEqual(rules, {'optionsBytes': pm.OPTIONS_BYTES, 'listMax': pm.MAX_MULTIPLE, 'optionMax': pm.MAX_OPTIONS})
+
+    def test_the_add_on_and_the_editor_say_alike_which_entity_an_option_is_for(self):
+        # The cases the editor's entityFits answers too (web/tests/plugin-conformance.spec.ts).
+        cases = json.loads((ROOT / 'tests/fixtures/plugin-conformance.json').read_text())['entity_fits']
+        self.assertGreater(len(cases), 10)
+        for case in cases:
+            with self.subTest(case=case['name']):
+                self.assertEqual(pm.entity_fits(case['option'], case['entity'], case.get('device_class'), case.get('translation_key')),
+                                 case['fits'])
 
     def test_words_and_joins(self):
         self.assertEqual(plugin_fetch.words_of({'on': True, 'off': False, 'n': 3.0, 'x': 2.5, 'pick': {'value': '7', 'label': 'L'},
@@ -2345,6 +3566,16 @@ class WhetherTheScreenRunsIt(unittest.TestCase):
         self.assertFalse(plugin_service.runs('tablet', dict(record, version='0.2.1'), running, now=5000), 'another version')
         self.assertFalse(plugin_service.runs('tablet', dict(record, id='bt_proxy'), running, now=5000), 'not in the hello')
         self.assertTrue(plugin_service.runs('tablet', {'id': 'cinema', 'version': '0.1.0'}, running, now=5000), 'a record from before `settled`')
+
+    def test_the_version_a_screen_runs_instead(self):
+        import plugins as plugin_service
+        record = {'id': 'co2_ring', 'version': '0.2.16', 'state': 'active', 'settled': 1000}
+        running = {'tablet': [{'id': 'co2_ring', 'version': '0.2.17', 'tiles': ['co2']}]}
+        self.assertEqual(plugin_service.runs_version('tablet', record, running, now=5000), '0.2.17', 'built elsewhere')
+        self.assertIsNone(plugin_service.runs_version('tablet', dict(record, version='0.2.17'), running, now=5000), 'this version')
+        self.assertIsNone(plugin_service.runs_version('tablet', dict(record, id='cinema'), running, now=5000), 'not in the hello')
+        self.assertIsNone(plugin_service.runs_version('kitchen', record, running, now=5000), 'not known')
+        self.assertIsNone(plugin_service.runs_version('tablet', record, running, now=1001), 'just built')
 
     def test_nothing_while_it_cannot_be_known(self):
         import plugins as plugin_service

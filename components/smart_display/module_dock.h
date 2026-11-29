@@ -1,12 +1,13 @@
 // The dock (module dock, tier full; docs/MODULES.md). Up from the bottom edge opens a drawer along
-// the bottom of the glass with every page as a small picture and its name under it, two rows of them; a tap on one
-// goes there, a tap above the drawer or a drag down closes it. A lite screen goes home on that swipe, as it always
-// did, and compiles none of this.
+// the bottom of the glass with every page as a small picture and its name under it, two rows of them, or one where two
+// would leave no room of the page above the drawer (a small glass stood up); a tap on one goes there, a tap above the
+// drawer or a drag down closes it. A lite screen goes home on that swipe, as it always did, and compiles none of this.
 //
 // Each direction has one meaning: up and down open and close the drawer, sideways leafs through the pages when they
 // do not all fit, one drawer's width at a time with a dot for each. The pictures are as large as the glass allows:
-// all pages side by side where they fit at a readable size (a ten-inch glass holds eight), fewer and leafing on a
-// small one. The drawer rides on the finger as an iOS sheet does, and only the drawer moves: no scale, no fade, so the
+// all pages at once where they fit at a readable size (a ten-inch glass holds eight), fewer and leafing on a small
+// one. How many stand side by side, in how many rows and how high the drawer comes out is dock_layout.h's, which
+// tests/test_dock_layout.cpp runs on every glass that has a Dock; this file draws it and moves it. The drawer rides on the finger as an iOS sheet does, and only the drawer moves: no scale, no fade, so the
 // software renderer draws the drawer's own area for each frame of the way and not the whole glass. Let go, it goes on
 // at the finger's speed (screen_motion::settle). The dim behind it changes in one step, on the pixels that are on the glass
 // where a board has a frame buffer (dim_on_glass), and otherwise through LVGL once the drawer stands open (dim).
@@ -17,6 +18,7 @@
 // main.cpp on its own: there the site is not defined and this file is empty.
 #if defined(SD_MOD_DOCK) && defined(SMART_DISPLAY_MODULE_SITE) && !defined(SMART_DISPLAY_MODULE_DOCK)
 #define SMART_DISPLAY_MODULE_DOCK
+#include "dock_layout.h"
 #include "screen_motion.h"
 namespace dock {
 using namespace runtime_tiles;
@@ -33,6 +35,9 @@ constexpr uint32_t SETTLE_MS = 260;
 // However little of the way is left.
 constexpr uint32_t SHORTEST_MS = 120;
 constexpr lv_opa_t DIM = LV_OPA_50;
+// How strong the dim stands over the page: DIM where the glass shows a shade, and solid on a glass of ink, where half
+// a black is a raster through every word under it (theme::solid).
+inline lv_opa_t dim_of(bool on) { return on ? theme::solid(DIM) : LV_OPA_TRANSP; }
 
 inline bool open() { return root != nullptr; }
 
@@ -43,7 +48,7 @@ inline bool open() { return root != nullptr; }
 // drawn again, and so is whatever lies over the dim. False when the glass cannot (no frame buffer, a stream writing it).
 inline bool dim_on_glass(bool on) {
   if (!root || !drawer) return false;
-  const lv_opa_t opa = on ? DIM : LV_OPA_TRANSP;
+  const lv_opa_t opa = dim_of(on);
   if (lv_obj_get_style_bg_opa(root, LV_PART_MAIN) == opa) return true;
   lv_obj_update_layout(lv_layer_top());
   lv_area_t a;
@@ -63,7 +68,7 @@ inline bool dim_on_glass(bool on) {
 // through LVGL, a whole redraw that waits until the drawer stands open.
 inline void dim(bool on) {
   if (!root) return;
-  const lv_opa_t opa = on ? DIM : LV_OPA_TRANSP;
+  const lv_opa_t opa = dim_of(on);
   if (lv_obj_get_style_bg_opa(root, LV_PART_MAIN) == opa || dim_on_glass(on)) return;
   lv_obj_set_style_bg_opa(root, opa, 0);
 }
@@ -81,7 +86,7 @@ inline void animate(lv_obj_t *o, lv_anim_exec_xcb_t exec, int32_t from, int32_t 
   lv_anim_set_path_cb(&a, path);
   if (done) lv_anim_set_completed_cb(&a, done);
   exec(o, from);
-  lv_anim_start(&a);
+  screen_motion::start(&a);
 }
 // The rest of the way after a finger let go, starting at its speed: `speed` in px a second, down positive.
 inline void carry(int32_t from, int32_t to, int speed, uint32_t longest, lv_anim_completed_cb_t done = nullptr) {
@@ -243,7 +248,8 @@ inline void pick(lv_event_t *e) {
 inline void backdrop(lv_event_t *e) {
   if (lv_event_get_target(e) == lv_event_get_current_target(e)) close();
 }
-// A dot per view, the one in view a short bar, centred under the pages (by hand: this LVGL has no flex layout).
+// A dot per view, the one in view a short bar, centred under the pages (by hand: this LVGL has no flex layout). The
+// bar is the Dock's own on every glass, so it does not ask theme::pager_span: a glass of ink tells it by its width.
 inline void paint_dots(int view) {
   if (!dots) return;
   const int n = static_cast<int>(lv_obj_get_child_count(dots)), dot = ui::mm(1) + ui::mm(1) / 2, bar = ui::mm(4);
@@ -253,7 +259,7 @@ inline void paint_dots(int view) {
     const bool on = i == view;
     lv_obj_set_pos(d, x, 0);
     lv_obj_set_width(d, on ? bar : dot);
-    lv_obj_set_style_bg_color(d, theme::color(on ? theme::INK : theme::TRACK), 0);
+    theme::wear(d, theme::pager_dot(on, theme::TRACK));
     x += (on ? bar : dot) + dot;
   }
 }
@@ -281,8 +287,9 @@ inline lv_obj_t *block(lv_obj_t *parent, int x, int y, int w, int h, int radius,
 // glass in the accent.
 inline void picture(lv_obj_t *parent, int page, int w, int h, const std::array<Placement, TILES_MAX> &placement, bool here) {
   auto *glass = block(parent, 0, 0, w, h, std::max(3, w / 14), theme::hex(theme::PAGE));
+  theme::rim(glass, true);  // on a glass of ink the page's picture is paper on the drawer's paper
   const int margin = std::max(3, w * 6 / 100), gap = std::max(2, w * 4 / 100), bar = std::max(4, h * 10 / 100);
-  block(glass, margin, margin + bar / 3, w / 4, std::max(1, bar / 4), bar, theme::hex(theme::TRACK));
+  theme::ground(block(glass, margin, margin + bar / 3, w / 4, std::max(1, bar / 4), bar, theme::hex(theme::TRACK)), theme::TRACK);
   const int top = margin + bar, cols = static_cast<int>(grid.columns), rows = static_cast<int>(grid.rows);
   const int cell_w = (w - 2 * margin - (cols - 1) * gap) / cols, cell_h = (h - top - margin - (rows - 1) * gap) / rows;
   const int radius = std::max(2, std::min(cell_w, cell_h) / 4);
@@ -292,8 +299,10 @@ inline void picture(lv_obj_t *parent, int page, int w, int h, const std::array<P
     const int col = placement[i].slot % cols, row = placement[i].slot / cols;
     const int cs = static_cast<int>(t.column_span()), rs = static_cast<int>(t.row_span());
     const uint32_t colour = t.active() ? theme::mix(tile_controls::accent(t), theme::hex(theme::CARD), 70) : theme::hex(theme::CARD);
-    block(glass, margin + col * (cell_w + gap), top + row * (cell_h + gap), cs * cell_w + (cs - 1) * gap,
-          rs * cell_h + (rs - 1) * gap, radius, colour);
+    // On a glass of ink a tile that is off is paper on the picture's paper: its line makes it a shape.
+    theme::rim(block(glass, margin + col * (cell_w + gap), top + row * (cell_h + gap), cs * cell_w + (cs - 1) * gap,
+                     rs * cell_h + (rs - 1) * gap, radius, colour),
+               true);
   }
   // The ring lies over the picture as a layer of its own: a border on the picture itself would move its tiles in by
   // the border's width (LVGL places children inside it).
@@ -310,6 +319,7 @@ inline void picture(lv_obj_t *parent, int page, int w, int h, const std::array<P
 // tile icon font where the card has room for it, the top bar's smaller one where it has not.
 inline void icon_picture(lv_obj_t *parent, uint32_t icon, int w, int h, bool here) {
   auto *glass = block(parent, 0, 0, w, h, std::max(3, w / 14), theme::hex(theme::PAGE));
+  theme::rim(glass, true);  // on a glass of ink the page's picture is paper on the drawer's paper
   const lv_font_t *font = tile_icon_font();
   if (!font || lv_font_get_line_height(font) > h * 7 / 10) font = mini_icon_font;
   auto *glyph = lv_label_create(glass);
@@ -332,13 +342,12 @@ inline bool build(bool finger) {
   lv_obj_remove_style_all(root);
   lv_obj_remove_flag(root, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_size(root, lv_pct(100), lv_pct(100));
-  lv_obj_set_style_bg_color(root, theme::color(theme::SCRIM), 0);
+  lv_obj_set_style_bg_color(root, theme::rgb(theme::scrim()), 0);
   lv_obj_add_event_cb(root, backdrop, LV_EVENT_CLICKED, nullptr);
 
   const int glass = overlay_card::screen_width(), H = overlay_card::screen_height();
-  // A small drawer, not a sheet: at most 12 cm wide, in the middle of the bottom edge. A 4-inch glass is narrower
-  // than that, so there it spans the glass.
-  const int W = std::min(glass, ui::mm(120));
+  // A small drawer, not a sheet, in the middle of the bottom edge: its width is dock_layout.h's.
+  const int W = dock_layout::width(glass);
   glass_w = W;
   // The pages it shows: every page of the swipe (a detail page, left out of it, is reached by its tile) that its
   // page settings leave in the Dock. An app from before the page settings sends no records: then every page.
@@ -354,28 +363,14 @@ inline bool build(bool finger) {
     root = nullptr;
     return false;
   }
-  const int pad = ui::mm(4), gap = ui::mm(3), inset = ui::mm(1) + ui::mm(1) / 2, line = lv_font_get_line_height(small_font);
-  const int grab = ui::mm(6), dots_h = ui::mm(4), room_w = W - 2 * pad;
-  // The columns of one drawer's width: every page in two rows when each picture keeps at least 13 mm (no more columns
-  // than that), each picture at most 32 mm, and so many that the drawer stays within half the glass.
-  auto item_w_of = [&](int cols) { return (room_w - (cols - 1) * gap) / cols; };
-  // A picture has the glass's proportions, whatever the drawer's width.
-  auto item_h_of = [&](int cols) { return inset + (item_w_of(cols) - 2 * inset) * H / glass + ui::mm(1) + line + inset; };
-  // One row when every page fits in it, two otherwise; the dots when they do not all fit in two.
-  auto rows_of = [&](int cols) { return pages > cols ? 2 : 1; };
-  auto drawer_of = [&](int cols) {
-    return grab + rows_of(cols) * item_h_of(cols) + (rows_of(cols) - 1) * gap + (pages > 2 * cols ? dots_h : 0) + pad;
-  };
-  const int most = std::max(1, (room_w + gap) / (ui::mm(13) + gap));
-  // No picture wider than 32 mm, so a few pages stand side by side in one row instead of two rows of large ones.
-  const int fewest = (room_w + gap + ui::mm(32) + gap - 1) / (ui::mm(32) + gap);
-  int cols = std::min(std::max({1, (pages + 1) / 2, fewest}), most);
-  while (cols < most && drawer_of(cols) > H / 2) ++cols;
-  const int per_view = 2 * cols;
-  views = (pages + per_view - 1) / per_view;
-  const int item_w = item_w_of(cols), item_h = item_h_of(cols), pic_w = item_w - 2 * inset, pic_h = pic_w * H / glass;
-  const int rows = rows_of(cols), band = rows * item_h + (rows - 1) * gap;
-  drawer_h = drawer_of(cols);
+  // The drawer in numbers (dock_layout.h): the columns and rows of its pictures, their sizes and its own height.
+  const int line = lv_font_get_line_height(small_font);
+  const auto layout = dock_layout::drawer(glass, H, pages, line);
+  const int pad = layout.pad, gap = layout.gap, inset = layout.inset, grab = layout.grab, dots_h = layout.dots_h;
+  const int cols = layout.cols, per_view = layout.per_view(), band = layout.band;
+  const int item_w = layout.item_w, item_h = layout.item_h, pic_w = layout.pic_w, pic_h = layout.pic_h;
+  views = layout.views;
+  drawer_h = layout.height;
   // The drawer reaches below the glass by its corner and the overshoot's way, so the bottom never shows a gap.
   below = std::max(ui::mm(5), drawer_h / 8);
   corner = ui::mm(6);
@@ -387,10 +382,14 @@ inline bool build(bool finger) {
   lv_obj_set_size(drawer, W, drawer_h + below);
   lv_obj_set_style_radius(drawer, corner, 0);
   lv_obj_set_style_bg_opa(drawer, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(drawer, theme::color(theme::RAISED), 0);
+  // On a glass of ink the drawer is paper on a page of paper until the dim stands: a line around it makes it a shape.
+  theme::ground(drawer, theme::RAISED);
+  theme::rim(drawer, true);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_PRESSING, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST})
     lv_obj_add_event_cb(drawer, on_drag, code, nullptr);
-  block(drawer, (W - ui::mm(10)) / 2, (grab - ui::mm(1)) / 2, ui::mm(10), ui::mm(1), LV_RADIUS_CIRCLE, theme::hex(theme::TRACK));
+  theme::ground(block(drawer, (W - ui::mm(10)) / 2, (grab - ui::mm(1)) / 2, ui::mm(10), ui::mm(1), LV_RADIUS_CIRCLE,
+                      theme::hex(theme::TRACK)),
+                theme::TRACK);
 
   strip = lv_obj_create(drawer);
   lv_obj_remove_style_all(strip);

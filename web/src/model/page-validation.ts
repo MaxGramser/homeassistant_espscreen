@@ -8,6 +8,8 @@ import { PLUGIN_LIST_MAX, PLUGIN_OPTION_MAX, PLUGIN_OPTIONS_BYTES, PLUGIN_TILE }
 import rules from './page-rules.json';
 import { cleanPreset, MAX as PRESETS_MAX } from './light-presets';
 import type { PageLayout, PageTile } from '../types';
+import { allTiles } from './page-tiles';
+import { climateParts, climatePartsChoice } from './tile-text';
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const matches = (pattern: RegExp, value: string) => value.match(pattern)?.[0] === value;
@@ -65,7 +67,15 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
     throw new Error(t('addon.errors.layout.title'));
   if (!Array.isArray(layout.pages)) fail();
   for (const page of layout.pages) {
-    fields(page, ['id', 'navigation', 'topbar', 'tiles', 'icon'], ['id', 'navigation', 'topbar', 'tiles']);
+    fields(page, ['id', 'navigation', 'topbar', 'tiles', 'icon', 'sections'], ['id', 'navigation', 'topbar', 'tiles']);
+    // A section (docs/PAGES.md "Sections"): its block. It holds no tiles: they are the page's, checked below.
+    if (page.sections !== undefined && !Array.isArray(page.sections)) fail();
+    for (const section of page.sections ?? []) {
+      fields(section, ['id', 'title', 'icon', 'summary', 'contrast', 'contrastTiles', 'placement'], ['id', 'title', 'placement']);
+      fields(section.placement, ['row', 'column', 'columns', 'rows']);
+      if ((section.icon !== undefined && (section.icon === 'auto' || !icon(section.icon, false))) ||
+          (section.summary !== undefined && !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(section.summary)))) fail();
+    }
     fields(page.navigation, ['excludeFromPagination', 'showInDock'], ['excludeFromPagination']);
     const bar = page.topbar;
     fields(bar, ['leading', 'title', 'trailing']);
@@ -101,10 +111,10 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
       if (seen.has(key)) throw new Error(t('addon.errors.top_bar.twice'));
       seen.add(key);
     }
-    for (const tile of page.tiles) {
+    for (const tile of allTiles(page)) {
       fields(tile, ['id', 'content', 'placement', 'appearance', 'interaction', 'children'], ['id', 'content', 'placement', 'appearance', 'interaction']);
       fields(tile.placement, ['row', 'column', 'columns', 'rows']);
-      fields(tile.appearance, ['label', 'presentation', 'display', 'icon', 'background', 'historyHours', 'refresh', 'subtitle', 'fit', 'overlay',
+      fields(tile.appearance, ['label', 'presentation', 'display', 'icon', 'background', 'historyHours', 'refresh', 'subtitle', 'labelScroll', 'subtitleScroll', 'fit', 'overlay',
         'mapEntities', 'mapFraming', 'mapDistance', 'mapFollow', 'mapMarkers', 'mapNames', 'mapZones', 'mapStreets', 'mapLook', 'energyFlow', 'textTemplate',
         ...CALENDAR_FIELDS, ...CALENDAR_MORE, ...TODO_FIELDS, ...METER_FIELDS], ['label']);
       fields(tile.interaction, ['tap', 'inline', 'controls', 'action', 'guard', 'play', 'speaker', 'shuffle', 'repeat', 'tilt_open', 'presets', 'preset_levels'], []);
@@ -247,9 +257,13 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
   if (a.subtitle !== undefined) {
     const sub = a.subtitle;
     if (typeof sub !== 'string' || bytes(sub) > 96 || sub === 'auto' ||
-        !(sub === 'none' || (sub.startsWith('text:') && sub.length > 5 && !sub.includes('\n')) || matches(/^attr:[a-z_0-9]+$/, sub)) ||
+        !(sub === 'none' || (sub.startsWith('text:') && sub.length > 5 && !sub.includes('\n')) || matches(/^attr:[a-z_0-9]+$/, sub) ||
+          // A thermostat's own line names its parts, in the order the screen says them (core.validate_layout).
+          (sub.startsWith('show:') && entityId.startsWith('climate.') && climatePartsChoice(climateParts(sub)) === sub)) ||
         (sub.startsWith('text:') && (!sub.slice(5).trim() || sub.slice(5) !== sub.slice(5).trim()))) fail('normalization');
   }
+  // A name and a second line that roll are the default; only "off" is kept (core.validate_layout).
+  if ((a.labelScroll !== undefined && a.labelScroll !== 'off') || (a.subtitleScroll !== undefined && a.subtitleScroll !== 'off')) fail('normalization');
   if (i.tap === 'action') {
     if (domain === 'screen') fail();
     const action = i.action;

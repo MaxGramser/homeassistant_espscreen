@@ -1,6 +1,8 @@
 # Firmware preview
 
-The browser runs the repository's `runtime_tiles.h` in WebAssembly with LVGL 9.5.0.
+The browser runs the repository's `runtime_tiles.h` in WebAssembly with LVGL 9.6.0, the LVGL the screens
+are built with: the one the ESPHome of `screen_manager/Dockerfile` pins. `LVGL_VERSION` in `toolchain.py`
+names it for the preview (`build.py` refuses another, and `tests/test_plugin_module.py` fails on it).
 Vue copies its RGBA framebuffer to one canvas and forwards pointer events. It does
 not draw cards, icons, forecast columns, page dots or detail screens.
 
@@ -9,7 +11,8 @@ and cell prototype through ESPHome's code generator. It also builds the actual
 ESPHome `font.cpp` font renderer; there is no converted weather-only icon font.
 The only platform replacements are display flush, pointer input, time, preferences
 and the ESPHome API transport. The preview endpoint uses the manager's regular
-`page_delivery.prepare`, `header_message` and `tile_message` functions. The browser
+`Manager.tile_message` and `Manager.header_message` (`screen_manager/app/server.py`) and
+`page_delivery.prepare`, as a screen's delivery does. The browser
 negotiates a protocol 2 session with the real firmware decoder and forwards the
 same page transaction and value updates as a physical device.
 
@@ -27,7 +30,8 @@ player. Track changes and discarded downloads follow the firmware's image lifeti
 
 Resolution and grid are runtime inputs (160–2560 pixels per axis, 1–8 columns and
 rows, at most 64 cells). The preview holds as many pages, tiles and top bar items as the
-largest board in `boards.json` (`core.PREVIEW_CEILINGS`, the `SCREEN_MAX_*` flags in `build.py`). Font/style densities come from the shared board catalog,
+largest board in `boards.json` (`core.PREVIEW_CEILINGS`, the `SCREEN_MAX_*` defines that `defines()` in `toolchain.py`
+makes). Font/style densities come from the shared board catalog,
 plus a 254 dpi profile for the 720 × 720 Waveshare ESP32-P4-WIFI6-Touch-LCD-4B design
 target. That target is preview-only, not new physical board support. Regenerating
 the preview includes newly added catalog densities without new card rendering code.
@@ -51,34 +55,54 @@ The virtual device enables the firmware's Swipe between pages setting at startup
 
 CI rebuilds it: `.github/workflows/preview.yml` runs on every push that touches the firmware
 sources, and when `generate_renderer_manifest.py --check` finds the preview stale it builds it
-with the pinned Emscripten, runs the tests below, builds the editor and commits the result to
-the same branch. By hand:
+with the pinned Emscripten (`build.sh`), runs its tests (`test.sh`), and lands the result on the
+head the branch has by then, with the editor built on that head (`land.py`; docs/RELEASING.md,
+"Firmware preview", has the rules). By hand:
 
 Use Python 3.12–3.14 with the ESPHome version pinned in `screen_manager/Dockerfile`,
 PyYAML and Jinja2, plus Emscripten on PATH:
 
 ```sh
 PYTHON=/path/to/venv/bin/python sh web/wasm/build.sh
-node web/wasm/test_runtime.mjs
-node web/wasm/test_look.mjs
-node web/wasm/test_colour_card.mjs
-node web/wasm/test_profiles.mjs
-node web/wasm/test_images.mjs
-PREVIEW_WIDTH=720 PREVIEW_HEIGHT=720 PREVIEW_DPI=254 node web/wasm/test_runtime.mjs
-PREVIEW_WIDTH=800 PREVIEW_HEIGHT=480 PREVIEW_COLUMNS=3 node web/wasm/test_runtime.mjs
-node web/wasm/test_weather_detail.mjs
+sh web/wasm/test.sh
 cd web
 npm test
 npm run build
 ```
 
-The builder downloads pinned LVGL 9.5.0 and ArduinoJson 7.4.3 into `PREVIEW_CACHE`
+`test.sh` is the one list of the preview's tests: a new `test_*.mjs` gets its line there, and
+then runs in `tools/check.sh` and in CI's job alike.
+
+A new ESPHome in `screen_manager/Dockerfile` is a new preview, built in the same change: the generator
+cuts the UI out of the code that ESPHome generates and fails on a form it does not know, and when that
+ESPHome pins another LVGL, `LVGL_VERSION` in `toolchain.py` follows it and `lv_conf.h` is read against
+that LVGL's options (it warns about the ones it renamed).
+
+The builder downloads the LVGL and ArduinoJson that `toolchain.py` pins into `PREVIEW_CACHE`
 (default: `../.cache`). `ARDUINO_JSON` can point to an existing ArduinoJson checkout.
-No physical board build or private device YAML is needed. Emscripten object caching
-includes the compiler version and LVGL configuration. The add-on ships the compiled
+No physical board build or private device YAML is needed. LVGL's objects are kept in
+`PREVIEW_CACHE` between builds, under a key of LVGL's version, its configuration (`lv_conf.h`),
+the Emscripten version and the preview's defines (`toolchain.defines()`), so a new LVGL or a
+changed define compiles them anew. The add-on ships the compiled
 assets, so its users do not need a compiler or a host-side rendering container.
 Third-party notices ship in `web/public/firmware-preview-licenses.txt`; update
 them alongside dependency versions when rebuilding for a newer firmware release.
+
+## A plugin's module
+
+A plugin's own tile is drawn in the preview by the plugin's own code, built into a module the preview loads
+(docs/EMULATOR_ARCHITECTURE.md, "Plugins"). With the same Emscripten on PATH and PyYAML:
+
+```sh
+python web/wasm/build_plugin.py <plugin folder>            # writes <plugin folder>/.preview/<id>.wasm
+python web/wasm/build_plugin.py <plugin folder> --out <file>
+node web/wasm/test_plugin_module.mjs                       # the preview probe, built, loaded and read back
+```
+
+It prints what it built (`{id, version, api, abi, file, bytes}`), or one sentence and exit 2 when the plugin has
+nothing a browser can run. A module fits the preview whose number (`abi`) it carries, which is `plugin_abi` in
+`web/src/wasm/renderer.json`; a plugin in a test folder beside the ESPHome folder (`tessera-plugins/<id>/`) is shown
+by its own code in the editor as soon as its `.preview/<id>.wasm` is there.
 
 The source manifest and runtime smoke test reject stale WASM artifacts. Tests execute
 the actual binary, checking tile placement, full-width forecast, colour differences,
@@ -100,7 +124,8 @@ hardware Extras. Restart and calibration are not offered in the browser.
 
 Hardware, device preferences stored inside WASM, non-image ESPHome event requests
 (history/options) and custom actions with data templates are not emulated. Text and fractional-number Extras
-are read-only, and plugin-specific settings pages are not loaded into the preview. Runtime
+are read-only. A plugin's tiles, cards and settings rows are there for the plugins whose module the preview has; a
+plugin that needs hardware, or whose `plugin.yaml` makes ESPHome entities of its own, has none. Runtime
 detail screens such as the weather card are firmware-rendered; board/YAML-specific
 overlays such as the light colour picker are not yet connected. This is a UI runtime,
 not an ESP32 CPU or peripheral emulator. Browser speed is not a hardware benchmark.

@@ -2,6 +2,7 @@
 # Home Assistant's own facts for it (flags, actions) come from its source: catalogue/_ha.json (tools/read_ha_source.py).
 # docs/CATALOGUE.md says what every key means.
 domain: light
+shelf: wide                 # the size the library shows it at
 memory: {bytes: 160, extras: true}
 displays:
   standard: {}
@@ -28,4 +29,5 @@ controls:
     screen: {feature: light_presets, else: brightness}
     one_row: presets
 inline:
+  control: brightness
   needs: {actions: [{action: light.turn_on, field: brightness_pct}]}

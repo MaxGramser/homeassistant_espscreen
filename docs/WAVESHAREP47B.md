@@ -11,18 +11,10 @@ project has not tried it on either, so the board is **experimental**.
 ## Which silicon
 
 Waveshare sells this board with two revisions of the ESP32-P4 under one name, and firmware for one does not start on the
-other. The first lines of the USB log say which one a board has: "chip revision: v3.x" is rev3, which Waveshare ships
-now, and "chip revision: v1.3" the earlier silicon. **New screen** asks for it under **Chip revision**: v3 (the default,
-`engineering_sample: false`) or v1 (`engineering_sample: true`). A screen set up before this choice existed sets it in
-its own substitutions:
-
-```yaml
-substitutions:
-  CHIP_REVISION: "v1"
-```
-
-Both have run this board file: rev3 first, and a board with earlier silicon with `engineering_sample: true` (picture,
-touch and the rest worked; with the default rev3 build it did not start).
+other. This board file assumes **rev3 silicon** ("chip revision: v3.x" in the first lines of the USB log), which is what
+Waveshare ships now. Tessera reads the chip when it installs a screen and builds for the revision it finds, so a board
+with earlier silicon ("chip revision: v1.3") gets a firmware for that ([CHIP_REVISIONS.md](CHIP_REVISIONS.md)). A board
+with earlier silicon ran this file built for it (see "Who tried what" below).
 
 ## Install
 
@@ -35,8 +27,8 @@ device); its other port, "USB TO UART", is behind a bridge chip. A screen flashe
 `hardware_uart: UART0` under `logger:` in its Override YAML.
 
 The remote package is `packages/wavesharep47b.yaml` and the checkout entry `checkout/wavesharep47b.yaml`. Both combine
-`packages/core.yaml` with the board file `packages/boards/wavesharep47b.yaml`. The board needs ESPHome 2026.9.0 or
-newer: its display platform is the repository's copy of that version's driver.
+`packages/core.yaml` with the board file `packages/boards/wavesharep47b.yaml`. The board needs ESPHome 2026.9.1 or
+newer: the display driver before it does not start this board's rev3 silicon.
 
 ## Layout and capabilities
 
@@ -54,8 +46,8 @@ newer: its display platform is the repository's copy of that version's driver.
   camera" below.
 - A battery on the MX1.25 connector, experimental: **Battery Voltage** and **Battery Level**, and the battery in the
   top bar. See "The battery" below.
-- The display runs on `components/mipi_dsi_v3`, ESPHome's driver with the DSI clock left to ESP-IDF: the stock driver's
-  fixed clock stops rev3 silicon while the display starts, as on the Guition JC8012P4A1 V3.
+- The display runs on ESPHome's own `mipi_dsi` of 2026.9.1 or newer, which leaves the DSI clock to ESP-IDF: the fixed
+  clock of the driver before it stops rev3 silicon while the display starts, as on the Guition JC8012P4A1 V3.
 - The speaker and the two microphones are the screen's audio, experimental: a media player in Home Assistant for
   announcements and music, Volume, Microphone, Microphone gain, Automatic gain and Echo cancellation under Screen
   settings, and what audio plugins (a voice assistant) need. See "Speaker and microphones" below.
@@ -126,7 +118,7 @@ into a level (`features/battery-voltage.yaml`): a straight line from 3.3 V (empt
   with the X axis mirrored, and an update over Wi-Fi. That file used ESPHome's stock display driver and was built for
   the earlier silicon, so boards of both revisions are out there.
 - [@aalaei](https://github.com/aalaei) ran this board file on a board with earlier silicon ("chip revision: v1.3"):
-  it did not start with the rev3 build, and starts with the v1 choice (`engineering_sample: true`), joins Wi-Fi and
+  it did not start with the rev3 build, and starts with a build for that silicon (`engineering_sample: true`), joins Wi-Fi and
   Home Assistant, with the voice assistant and other plugins. The battery read 4.13 V (94 %) with a cell on USB, and
   the OV5647 answered on the touch bus and gave pictures through Screen camera, in the right colours upright and turned
   with Screen camera's OV5647 component (see "The camera").

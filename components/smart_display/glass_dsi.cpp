@@ -6,7 +6,7 @@
 #include "picture_engine.h"
 #if defined(GLASS_DSI) && defined(SCREEN_PICTURES)
 #include <driver/ppa.h>
-#include "lvgl.h"  // LV_COLOR_16_SWAP, LVGL's byte order for this display
+#include "lvgl.h"  // LVGL's byte order for this display
 #include <esp_lcd_mipi_dsi.h>
 #include <esp_attr.h>
 #include <atomic>
@@ -29,7 +29,13 @@ static void *buffer = nullptr;
 
 static void panel_made(esp_lcd_panel_handle_t made, const esp_lcd_dpi_panel_config_t *config) {
   panel_handle = made;
+  // LVGL's byte order for this display: LV_COLOR_16_SWAP up to LVGL 9.5 (ESPHome 2026.10), the display's default colour
+  // format from LVGL 9.6 (ESPHome 2026.11 renders a big-endian display in RGB565_SWAPPED).
+#ifdef LV_COLOR_16_SWAP
   panel_facts.swapped = LV_COLOR_16_SWAP;
+#else
+  panel_facts.swapped = LV_COLOR_FORMAT_DEFAULT == LV_COLOR_FORMAT_RGB565_SWAPPED;
+#endif
   panel_facts.w = config->video_timing.h_size;
   panel_facts.h = config->video_timing.v_size;
   // ESPHome names the frame buffer's format in either field, by ESP-IDF version.
@@ -213,7 +219,7 @@ std::string watch_said() { return said; }
 
 }  // namespace glass
 
-// ESP-IDF makes the DPI panel for ESPHome's display (mipi_dsi, or the repo's mipi_dsi_v3 copy): its handle and its
+// ESP-IDF makes the DPI panel for ESPHome's display (mipi_dsi): its handle and its
 // size are picked up here as they are made (-Wl,--wrap=esp_lcd_new_panel_dpi, smart_display/__init__.py on a P4).
 extern "C" esp_err_t __real_esp_lcd_new_panel_dpi(esp_lcd_dsi_bus_handle_t bus, const esp_lcd_dpi_panel_config_t *config,
                                                    esp_lcd_panel_handle_t *made);

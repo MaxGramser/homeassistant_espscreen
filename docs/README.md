@@ -18,11 +18,20 @@
   screen.
 - [TEXT_ENTITY.md](TEXT_ENTITY.md): a Home Assistant text (text, input_text) as a tile, its value edited with the
   keyboard on the larger boards and shown only on the 4 MB ones.
+- [ALARM_PANEL.md](ALARM_PANEL.md): the alarm panel's card and keypad, what the screens do when the alarm goes off,
+  and the Alarm tab of Events: which screens open the keypad and a code that sends itself after its last digit.
 - [SCREENSAVER.md](SCREENSAVER.md): what a screen shows in standby instead of its dimmed tiles: a cover, a camera or the clock.
 - [BATTERY.md](BATTERY.md): a screen's battery in its top bar, and how a board or your own YAML measures it (also a
   recipe for the code).
 - [EXTRA_HARDWARE.md](EXTRA_HARDWARE.md): a wall button, a temperature sensor or other parts on a screen's spare pins,
   through its Override YAML.
+- [CALLS.md](CALLS.md): calls between screens, the Call tile, echo and Do not disturb.
+- [BOARD_STEPS.md](BOARD_STEPS.md): what there is to do with a board beyond its firmware, once (a second chip that takes
+  a firmware of its own), as a page of New screen and a card above the screen; the recipe for a step and for a new kind
+- [SECOND_CHIP.md](SECOND_CHIP.md): Tessera's firmware for a board's second chip (the SenseCAP Indicator's RP2040), the
+  line between the two chips, and the buzzer as the screen's speaker
+- [SOUNDS.md](SOUNDS.md): the ringtone, the doorbell's chime and the alert sound a screen plays, chosen under Events
+  or cut from a sound file of your own, and adding a kind of sound (also a recipe).
 - [ICONS.md](ICONS.md): the icons every screen carries, the ones you add per screen and why that takes a build (also a
   recipe for the code).
 - [UPDATING_4MB_SCREENS.md](UPDATING_4MB_SCREENS.md): the CYD and the Hosyond get more room for firmware, and what to do
@@ -47,14 +56,21 @@
 - [WAVESHARE43C.md](WAVESHARE43C.md): the Waveshare ESP32-S3-Touch-LCD-4.3C, the 4.3-inch glass with the 7B's expander.
 - [WAVESHARE5.md](WAVESHARE5.md): the Waveshare ESP32-S3-Touch-LCD-5, the 4.3-inch's board with 5-inch glass.
 - [WAVESHAREP4.md](WAVESHAREP4.md): the Waveshare ESP32-P4-86-Panel-ETH-2RO, 4 inch, 720 × 720, using Wi-Fi.
+- [P4_AUDIO.md](P4_AUDIO.md): that panel's audio: gain and echo cancellation.
 - [WAVESHAREP47B.md](WAVESHAREP47B.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B, 7 inch, rev3 ESP32-P4.
 - [WAVESHAREP47.md](WAVESHAREP47.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-7, 7 inch, 1280 × 720.
-- [WAVESHARE101.md](WAVESHARE101.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1, 10.1 inch, 1280 × 800.
+- [WAVESHARE101.md](WAVESHARE101.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1, 10.1 inch, 1280 × 800, with pre-v3 or rev3
+  silicon.
 - [WAVESHARE7.md](WAVESHARE7.md): the Waveshare ESP32-S3-Touch-LCD-7, and the backlight mod that makes it dim.
 - [WAVESHARE7B.md](WAVESHARE7B.md): the Waveshare ESP32-S3-Touch-LCD-7B.
 - [HOSYOND40.md](HOSYOND40.md): the Hosyond 4-inch ESP32-32E.
 - [FREENOVEFNK0104S.md](FREENOVEFNK0104S.md): the Freenove FNK0104S, 4 inch.
 - [SENSECAP_INDICATOR.md](SENSECAP_INDICATOR.md): the Seeed SenseCAP Indicator D1 series with the GX panel, 4 inch.
+- [RETERMINALD1001.md](RETERMINALD1001.md): the Seeed reTerminal D1001, 8 inch, 800 × 1280, on a battery.
+- [RETERMINAL_STICKY.md](RETERMINAL_STICKY.md): the Seeed reTerminal Sticky, 3.97 inch, 800 × 480, the first board
+  whose glass is e-paper: its pins, its keys and buzzer, how it hangs and what has been tried.
+- [RETERMINAL_E1001.md](RETERMINAL_E1001.md): the Seeed reTerminal E1001, 7.5 inch, 800 × 480, e-paper without
+  touch: its pins, its keys, what a screen without a finger does and what is still unknown.
 - [SUNTON8048S070.md](SUNTON8048S070.md): the Sunton ESP32-8048S070, 7 inch.
 
 ## Recipes for changing the code
@@ -67,15 +83,25 @@
 - [RESPONSIVE.md](RESPONSIVE.md): how one firmware fits every glass: looks, grids, the font set and card design rules.
 - [MODULES.md](MODULES.md): tiers and modules, the parts of the UI only boards with 8 MB of flash or more get (a recipe).
 - [ADDING_A_BOARD.md](ADDING_A_BOARD.md): adding a board, from its datasheet to the glass.
+- [CHIP_REVISIONS.md](CHIP_REVISIONS.md): why a screen's firmware is built for its chip's silicon revision, where Tessera
+  reads it, and adding a rule when a chip changes its silicon (a recipe).
 - [BOARD_RELEASES.md](BOARD_RELEASES.md): which boards a change reaches, and the firmware number it gets.
 - [PROFILES.md](PROFILES.md): how a screen's YAML is put together from the core, looks, features and board files.
 - [THEME.md](THEME.md): colours and Dark mode, from one table.
 - [SETTINGS.md](SETTINGS.md): the screen settings, and adding one; a board's own settings (Extras), and adding one.
 - [PAGES.md](PAGES.md): the page model, tile sizes, navigation, storage and the message rules.
-- [KEPT_PAGES.md](KEPT_PAGES.md): pages kept whole, prepared ahead, and pictures kept until they change.
+- [AUTO_LAYOUT.md](AUTO_LAYOUT.md): the first layout the editor makes from a home's areas and devices, how it groups,
+  sizes and labels tiles per screen, and the places a change of it touches.
+- [LAYOUTBOT.md](LAYOUTBOT.md): the editor's chat that arranges pages with the AI connected to Home Assistant.
+- [KEPT_PAGES.md](KEPT_PAGES.md): pages kept whole, prepared ahead, pictures kept until they change, and a page's picture put on the glass at a turn.
 - [OPTIMISTIC.md](OPTIMISTIC.md): a finger's change shown at once and squared with Home Assistant afterwards, the one
   way every control does it.
 - [MOTION.md](MOTION.md): the one layer for what moves or changes the whole glass, and which screens have it.
+- [GLASS_KINDS.md](GLASS_KINDS.md): where a glass that is lit and a glass of ink part: the one fact, the parts a
+  card asks for and their two stylesheets, the rules for a card, and the ink audit that holds them (also a recipe).
+- [PAPER.md](PAPER.md): a glass of e-paper as a kind of panel: the paper glass between LVGL and ESPHome's driver, how
+  a colour becomes an ink, when the panel prints, a slider as a level that fills in steps, standby as rest, what a board states
+  and what is not built yet (also a recipe).
 - [CARD_PARTS.md](CARD_PARTS.md): a card built once and painted in place when a value changes, instead of built again.
 - [KEYBOARD.md](KEYBOARD.md): the screens' own keyboard: what a caller asks of it, how it tells the caller what was
   typed, and adding a layout (a recipe).
@@ -87,9 +113,14 @@
   layout really takes.
 - [FLASH_LAYOUT.md](FLASH_LAYOUT.md): the partition table of a board with 4 MB of flash, and how a screen gets it
   without losing its settings (the technical side of UPDATING_4MB_SCREENS.md).
+- [PICTURES.md](PICTURES.md): every picture a screen shows as one system: the three routes, the one question a
+  screen asks and the one service in the app that answers it. Read it before CAMERA.md.
 - [CAMERA.md](CAMERA.md): camera pictures and album covers, from Home Assistant to the screen.
-- [PICTURE_ARCHITECTURE.md](PICTURE_ARCHITECTURE.md): the building blocks under pictures and cameras in the firmware,
-  the app and the Screen camera plugin, their seams, and the layers they are moved into (a design with its recipe).
+- [SCREEN_FILES.md](SCREEN_FILES.md): the files a screen downloads from the app (the sounds first), named by their
+  content on the port of the pictures, and adding a kind of file (a recipe).
+- [PICTURE_ARCHITECTURE.md](PICTURE_ARCHITECTURE.md): the map of the code under pictures and cameras in the firmware,
+  the app and the Screen camera plugin: the files of each layer and what each may know, where every fact of the
+  hardware and every limit is read, and the places a new chip, panel kind or consumer of the engine touches (a recipe).
 - [PLATFORM_PLAN.md](PLATFORM_PLAN.md): what Tessera builds next on the ESP32-P4 and in what order: the hardware layer
   (parts, the capability record `hw::caps()`, the audio owner), memory and live cameras with limits, the doorbell's
   talk-back prepared; each section says what is built and what is left.

@@ -1,7 +1,9 @@
-// The screensaver clock's faces as the firmware draws them (components/smart_display/module_clock_faces.h), for the
-// editor's small picture of the glass: Glass's ring of ticks along the glass, Classic's round dial, and Bauhaus's grid of
-// shapes with its composition of this ten minutes. The same rules in the same numbers, drawn as SVG; the letters are the
-// browser's, so only the places and the proportions are the screen's.
+// The screensaver clock's faces as the firmware draws them (components/smart_display/module_clock_faces.cpp), for the
+// editor's small picture of the glass (SaverFace.vue draws them as SVG; the letters are the browser's, so only the places
+// and the proportions are the screen's). Here: the colours of each look (clock_faces::ink), where Glass's ring of ticks
+// leaves the glass (ring_edge), and Bauhaus's grid of shapes with its composition of this ten minutes and its clock
+// (bauhaus). tests/test_editor_parity_faces.py compiles the firmware's and holds these to it on every board's glass.
+// twelveFits is the editor's own: which numerals it offers (the firmware draws twelve wherever it is asked).
 import theme from "virtual:esp-screens-theme";
 
 export type SaverFaceKind = "digital" | "glass" | "classic" | "bauhaus";
@@ -46,8 +48,10 @@ export function bauhaus(width: number, height: number, at: Date, dark: boolean) 
   const cream = colours[4], black = colours[3];
   const S = Math.min(width, height), cell = Math.max(1, Math.floor(S / 3));
   const half = Math.floor(cell / 2), rows = Math.max(3, Math.floor((height + half) / cell)), cols = Math.max(3, Math.floor((width + half) / cell)), cells = rows * cols;
-  // ESPTime's day_of_year counts from 1 on the first of January.
-  const start = new Date(at.getFullYear(), 0, 0), day = Math.floor((at.getTime() - start.getTime()) / 86400000);
+  // ESPTime's day_of_year counts from 1 on the first of January. Counted on the calendar, not from the time between two
+  // moments: in summer time a day of the year counted from a moment in winter was an hour short, and so the day before
+  // from midnight to one.
+  const day = Math.round((Date.UTC(at.getFullYear(), at.getMonth(), at.getDate()) - Date.UTC(at.getFullYear(), 0, 0)) / 86400000);
   const minute = at.getMinutes(), period = (day * 144 + at.getHours() * 6 + Math.floor(minute / 10)) >>> 0;
   const turns = new Array(cells).fill(0);
   for (let m = 1; m <= minute % 10; m++) turns[mix32(Math.imul(period, 977) + m) % cells]++;
@@ -64,7 +68,10 @@ export function bauhaus(width: number, height: number, at: Date, dark: boolean) 
     const extra = shape === 1 ? next() % 4 : shape === 2 ? next() & 1 : 0;
     squares.push({ x, y, w, h, ground, fig, shape, extra });
   }
-  const turn = period * 2.39996, reach = S * 0.05;
-  return { squares, cx: width / 2 + Math.cos(turn) * reach, cy: height / 2 + Math.sin(turn) * reach, r: S * 0.36,
+  // In the firmware's float steps: the turn is some ten thousand radians, where a double lands a fiftieth of a pixel
+  // away from the screen's clock.
+  const f = Math.fround, turn = f(f(period) * f(2.39996)), reach = f(S * f(0.05));
+  const cx = f(f(width / 2) + f(f(Math.cos(turn)) * reach)), cy = f(f(height / 2) + f(f(Math.sin(turn)) * reach));
+  return { squares, cx, cy, r: f(S * f(0.36)),
     red: colours[0], dial: dark ? black : cream, hand: hex(role(dark ? "BAUHAUS_CREAM" : "BAUHAUS_BLACK", false)) };
 }
