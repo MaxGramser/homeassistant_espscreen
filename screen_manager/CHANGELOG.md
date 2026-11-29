@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **On an e-paper screen every key shows where to tap.** A key is a shade of grey on a lit screen, and on e-paper that shade is the white of the card itself, so some keys were a loose sign with nothing around it: the minus and plus of a thermostat tile, the modes beside the one in use, the back key and the other round keys at the top of a card, a robot vacuum's room keys and routines, the second button of an alert, the OK key of the alarm keypad. Each of them now has its outline, and the modes of a thermostat stand in an outlined bar with the one in use filled in. Nothing changes on a lit screen. This needs the screen's new firmware; the Preview in the editor shows the same.
+
 - **The editor says it is loading.** When you open Tessera, the page no longer shows Start with a screen for a moment while it reads your screens: it says it is loading your configuration until they are there.
 
 - **The Preview shows an e-paper screen as it prints.** For a reTerminal E1001 or Sticky, the Preview and the screen's picture on the overview now draw the page in the panel's black and white, with the same still forms, letters and pictures the screen prints, from the screen's own firmware. Before, they showed it in colour like any other screen. The page you build on stays in colour.

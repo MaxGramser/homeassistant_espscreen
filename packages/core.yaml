@@ -358,7 +358,7 @@ esphome:
               runtime_tiles::alert_two_buttons = !card.button2.empty();
               lv_label_set_text(id(alert_button2_label), card.button2.c_str());
               runtime_tiles::alert_key(id(alert_ok), id(alert_ok_label), card.button_color);
-              runtime_tiles::alert_key(id(alert_button2), id(alert_button2_label), card.button2_color);
+              runtime_tiles::alert_key(id(alert_button2), id(alert_button2_label), card.button2_color, true);
               runtime_tiles::alert_place(false);
               screen_hooks::run_alert_show();
             };

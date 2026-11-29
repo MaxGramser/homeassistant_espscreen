@@ -76,8 +76,11 @@ inline AlertParts alert_parts;
 // Whether the alert on screen has a second button (show_alert_choice, firmware 0.3.3+); alert_show sets it.
 inline bool alert_two_buttons = false;
 // A button in a key colour of its own (theme::KEY_SWATCHES), or back to its paint for 0.
-inline void alert_key(lv_obj_t *button, lv_obj_t *label, uint32_t key) {
+inline void alert_key(lv_obj_t *button, lv_obj_t *label, uint32_t key, bool quiet = false) {
   if (!button) return;
+  // The quieter key of two is the card's own paper on a glass of ink: a rim shows where a finger taps (theme::rim, which
+  // does nothing on a glass that is lit).
+  theme::rim(button, quiet);
   // No colour of its own (theme::key_swatch gives none where it would be a raster under the key's word): its paint.
   if (!key) {
     lv_obj_remove_local_style_prop(button, LV_STYLE_BG_COLOR, LV_PART_MAIN | LV_STATE_DEFAULT);

@@ -146,6 +146,14 @@ What the table says, and why:
   lists them: a key, a track, an empty toggle, a knob, the mark of a chosen row. `theme::ground()` sets a ground's
   colour and its rim together, `theme::rim()` puts the rim on or takes it off, and a paint whose ground is rimmed
   takes the rim with it unless it names a line of its own.
+- **A key shows where a finger taps it.** A key is a shade away from its card on a lit glass and the card's own paper
+  here, so every key has its rim, or is one of the keys a rimmed shape is made of: the two keys of a stepper in its
+  pill, a half of a switch between two views, a row of a list in its card, a mode on its rail. A thermostat tile's
+  minus and plus beside its big number each have a ring, its mode bar is a rimmed rail with the mode in use as a
+  pill of ink, the round keys at the top of a card are rings, a robot's room keys and routines are rimmed tiles, an
+  alert's quieter key is a rimmed pill, and the alarm keypad's dark OK key on the red ground has a rim of paper. A
+  maker that sets a key's ground by its colour alone leaves a glyph standing loose: the ink audit names such a key
+  and fails the picture (docs/GLASS_KINDS.md, "The audit").
 - **`SOFT` is for lines and arcs with nothing on them** (a grid, an empty history, the track of an arc, the area
   under a graph's line) and the pale share of a state's colour where nothing stands on it (`theme::tint`). **`FIRM`
   is for what is not there**: a tick, a field of a picture. Never a glyph or a word: a tile that cannot be reached

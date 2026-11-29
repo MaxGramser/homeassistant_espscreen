@@ -3633,6 +3633,24 @@ class Run:
         states['climate.range']['attributes'].update(hvac_modes=['off', 'heat_cool', 'cool', 'heat'], target_temp_low=18, target_temp_high=22)
         states['climate.range']['attributes'].pop('temperature')
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        # First a thermostat's tile with its keys on it (before the cards, which need a finger: a board without touch
+        # shows these and stops at the first card): the number between minus and plus and the mode bar, on a square tile
+        # (the keys alone beside a big number) and on a wide one (the stepper in its pill, where the glass has the
+        # room). On a glass of ink these keys are paper on the card's paper and show only by their rims; no picture of
+        # a paper board held them until 2026-11-29, when they stood as a loose plus, minus and mode glyphs.
+        keyed = [dict(entity=entity, name=states[entity]['attributes']['friendly_name'], slot=n * grid.slots,
+                      options={'size': size, 'controls': 'setpoint_mode'})
+                 for n, (entity, size) in enumerate((('climate.ducted', 'square'), ('climate.split', 'wide'), ('climate.range', 'square')))]
+        record = send_layout.migrate_legacy(dict(title='Climate', tiles=keyed), grid)
+        tiles = send_layout.compile_tiles(record['layout'], grid)
+        bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
+        values = [state_message(index, tile, states, extras(tile, states)) for index, tile in enumerate(tiles)]
+        await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
+        for page, tile in enumerate(keyed):
+            await self.call('render_page', page=page)
+            await self.page_done(page)
+            await asyncio.sleep(1.0)
+            await self.render(f'climate-tile-keys-{page + 1}-{tile["options"]["size"]}')
         tiles_in = [dict(entity=entity, name=state['attributes']['friendly_name'], options={}, slot=slot)
                     for slot, (entity, state) in enumerate(states.items())]
         record = send_layout.migrate_legacy(dict(title='Climate', tiles=tiles_in), grid)

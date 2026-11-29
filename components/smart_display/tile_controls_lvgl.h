@@ -85,7 +85,8 @@ inline void range_chip(Widgets &w,const Tile &t,int x,int y,int cw,int ch,int fa
   const char *end=t.range_end==tile_controls::RANGE_HIGH?"cool":"heat";
   auto *icon=w.key_icons[2],*value=lv_obj_get_child(chip,1);
   label(icon,tile_controls::climate_mode_icon(end));
-  set_color(icon,LV_STYLE_TEXT_COLOR,lv_color_hex(tile_controls::mode_color(end)));
+  // The end's own colour as a glyph (theme::foreground): on a glass of ink that is ink, where the colour was a raster.
+  set_color(icon,LV_STYLE_TEXT_COLOR,lv_color_hex(theme::foreground(tile_controls::mode_color(end))));
   if(mini_icon_font&&(int)lv_font_get_line_height(lv_obj_get_style_text_font(icon,LV_PART_MAIN))>ch-ui::px(6))set_font(icon,mini_icon_font);
   const int icon_w=lv_font_get_line_height(lv_obj_get_style_text_font(icon,LV_PART_MAIN)),pad=ui::px(6);
   const std::string text=tile_controls::format_value(tile_controls::range_end(t,t.range_end),tile_controls::edit_step(t),"°");
@@ -107,7 +108,7 @@ inline void range_chip(Widgets &w,const Tile &t,int x,int y,int cw,int ch,int fa
   const int tw=text_width(text,face);
   const bool with_icon=icon_w+pad/2+text_width(widest,face)+pad<=cw;
   set_hidden(icon,!with_icon);
-  set_color(value,LV_STYLE_TEXT_COLOR,with_icon?theme::color(theme::INK):lv_color_hex(tile_controls::mode_color(end)));
+  set_color(value,LV_STYLE_TEXT_COLOR,with_icon?theme::color(theme::INK):lv_color_hex(theme::foreground(tile_controls::mode_color(end))));
   const int left=std::max(0,(cw-(with_icon?icon_w+pad/2:0)-tw)/2);
   lv_obj_set_align(icon,LV_ALIGN_TOP_LEFT);lv_obj_set_pos(icon,left,(ch-icon_w)/2);
   lv_obj_set_align(value,LV_ALIGN_TOP_LEFT);lv_obj_set_pos(value,left+(with_icon?icon_w+pad/2:0),(ch-(int)lv_font_get_line_height(face))/2);
@@ -167,7 +168,9 @@ inline void style_panel(Widgets &w,const Tile &t,lv_color_t accent,lv_color_t te
     // On paper a key that is not chosen is paper in a rim; one inside a pill is the pill's own part.
     theme::rim(key,!in_pill&&w.key_checked[n]!=1);
   }
-  if(w.pill){set_color(w.pill,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));if(w.pill_value)set_color(w.pill_value,LV_STYLE_TEXT_COLOR,text);}
+  // A stepper's pill holds its two keys: on a glass of ink the pill has the rim and the keys are its own parts (a tall
+  // tile's big form, whose keys stand alone, sets both again in style_tall).
+  if(w.pill){set_color(w.pill,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));theme::rim(w.pill,true);if(w.pill_value)set_color(w.pill_value,LV_STYLE_TEXT_COLOR,text);}
   if(w.control_slider){
     bool on=fresh() && t.slider_active();
     lv_color_t fill=on?accent:theme::color(theme::OFF);
@@ -456,7 +459,9 @@ inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&t
   if(!track){track=lv_obj_create(parent);lv_obj_remove_style_all(track);lv_obj_set_style_bg_opa(track,LV_OPA_COVER,0);
     lv_obj_set_style_radius(track,LV_RADIUS_CIRCLE,0);lv_obj_remove_flag(track,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(track,LV_OBJ_FLAG_SCROLLABLE);}
   lv_obj_set_pos(track,bar.x,bar.y);lv_obj_set_size(track,bar.w,bar.h);lv_obj_remove_flag(track,LV_OBJ_FLAG_HIDDEN);
-  set_color(track,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));
+  // The rail the modes stand on: on a glass of ink it is paper in a rim, so a mode that is not chosen has a ground to
+  // be tapped on (without it the modes were loose glyphs beside the chosen one's pill).
+  set_color(track,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));theme::rim(track,true);
   std::array<tile_controls::Key,CLIMATE_MODE_PARTS> modes;
   const unsigned count=tile_controls::climate_bar_keys(t,modes,std::max(0,room));
   const auto seg=climate_tile::segments(cm,bar,(int)count);

@@ -118,6 +118,9 @@ inline lv_obj_t *key_obj(int x, int y, int w, int h, int cmd, uint32_t color, in
   lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
   lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
   lv_obj_set_style_radius(o, radius, 0);
+  // A key in the track's tone is the card's own paper on a glass of ink: its rim is its shape there (theme::rim,
+  // which does nothing on a glass that is lit). A key in the card's tone has its hairline from its maker.
+  if (color == theme::hex(theme::TRACK)) theme::rim(o, true);
   lv_obj_set_style_opa(o, LV_OPA_50, LV_STATE_DISABLED);
   lv_obj_add_event_cb(o, [](lv_event_t *e) { detail_command(static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)))); },
                       LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(cmd)));

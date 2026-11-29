@@ -1884,7 +1884,11 @@ inline void style_tall(Widgets &w,const Tile &t){
   if(tile_controls::thermostat(t)&&w.extra_mode=="tall"&&w.panel_mode=="setpoint"&&w.pill&&(w.hand_r==1||w.hand_r==2)){
     const bool row=w.hand_r==1;
     lv_obj_set_style_bg_opa(w.pill,row?LV_OPA_COVER:LV_OPA_TRANSP,0);set_color(w.pill,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));
+    // On a glass of ink a key is paper in a rim (theme::rim): the pill's rim holds its two keys on a row, and the keys
+    // that stand alone beside a big number each have their own. Without it a plus and a minus stood loose on the card.
+    theme::rim(w.pill,row);
     for(int n=0;n<2;++n)if(w.keys[n]){
+      theme::rim(w.keys[n],!row);
       set_color(w.keys[n],LV_STYLE_BG_COLOR,theme::color(row?theme::STEPPER_KEY:theme::TRACK));
       set_color(w.keys[n],LV_STYLE_BG_COLOR,theme::color(row?theme::STEPPER_KEY_PRESSED:theme::KEY_PRESSED),LV_STATE_PRESSED);
       if(w.key_icons[n])set_color(w.key_icons[n],LV_STYLE_TEXT_COLOR,theme::color(theme::INK));

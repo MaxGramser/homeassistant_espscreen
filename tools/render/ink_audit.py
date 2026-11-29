@@ -4,10 +4,15 @@ A glyph or a word stands on ink or on paper, never on a raster and never on a pi
 inks a tone between them is a pattern of dots, and a letter in or on such a pattern is broken: every fault the first
 paper screen showed was one of these (a faded key, a tint under an icon, words on a cover).
 
+And a second rule, since 2026-11-29: a key shows where a finger taps it. A key whose ground is the tone of the card it
+lies on, with no line around it, is paper on paper: a plus sign or a mode's glyph standing loose (a thermostat tile's
+keys and its mode bar, the keys at the top of a card, a robot's room keys were so).
+
 It needs two things of a picture, and run.py gives both for every picture of a board whose glass is ink:
 
   seen     what the host program saw LVGL draw (components/smart_display/ink_audit.h), in drawing order:
-           'T' the box a text's ink lies in, 'G' a ground that covers what is under it, 'P' a picture
+           'T' the box a text's ink lies in, 'G' a ground that covers what is under it, 'P' a picture,
+           'B' a key that is bare: paper on paper with no rim
   raster   where the paper glass's own ink step printed a raster (tools/render/paper_ink_tool.cpp, `raster`):
            a picture of the glass, white where a pixel lay between two inks in an even stretch of its tone
 
@@ -40,6 +45,16 @@ def read(text):
     return seen
 
 
+def named(words):
+    """What a key says, for a person: its words, or its glyph as a code point (an icon font's glyph is no letter)."""
+    words = words.strip()
+    if not words:
+        return 'without words'
+    if all(ord(c) < 0x2000 for c in words):
+        return f'"{words[:30]}"'
+    return ' '.join(f'U+{ord(c):04X}' for c in words[:3])
+
+
 def inside(inner, outer):
     return outer[0] <= inner[0] and outer[1] <= inner[1] and outer[2] >= inner[2] and outer[3] >= inner[3]
 
@@ -57,7 +72,19 @@ def faults(name, raster, seen, glass=None):
     pixels) is no fault: that is the rim of what lies beside the text or around it, the soft edge of the disc a glyph
     stands in, the end of the area under a graph's line."""
     found, judged, said = [], 0, set()
+    # A key drawn more than once for a picture is judged as it was drawn last: its own ground of an earlier pass is no
+    # cover of it.
+    last = {box: at for at, (kind, box, _) in enumerate(seen) if kind == 'B'}
     for at, (kind, box, words) in enumerate(seen):
+        if kind == 'B':
+            # A key that is paper on paper with no line around it (ink_audit.h, `bare`): a glyph with no tap surface.
+            # Not one a later ground covers: a card that opened over it, or a disc of ink that is the key's own shape.
+            # Nor what is as large as the glass: a page or a sheet takes a tap to close, and is no key.
+            sheet = (box[2] - box[0] + 1) * 5 >= raster.width * 4 and (box[3] - box[1] + 1) * 5 >= raster.height * 4
+            if last[box] == at and not sheet and not any(k in 'GP' and inside(box, b) for k, b, _ in seen[at + 1:]):
+                found.append(f'{name}: the key {named(words)} is paper on paper with no rim at {box[0]},{box[1]} '
+                             f'({box[2] - box[0] + 1} x {box[3] - box[1] + 1})')
+            continue
         if kind != 'T' or (words, box) in said:
             continue
         said.add((words, box))

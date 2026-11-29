@@ -428,7 +428,9 @@ inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int 
     const theme::Role ok_bg=red?theme::BUTTON_DARK:theme::ACCENT,ok_down=red?theme::BUTTON_DARK_PRESSED:theme::ACCENT_PRESSED;
     lv_obj_set_style_bg_color(key,theme::color(ok?ok_bg:theme::CARD),0);
     lv_obj_set_style_bg_color(key,theme::color(ok?ok_down:theme::KEY),LV_STATE_PRESSED);
-    lv_obj_set_style_border_width(key,ok||red?0:1,0);lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);
+    lv_obj_set_style_border_width(key,ok||red?0:theme::hairline(),0);lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);
+    // On a glass of ink the dark OK key on the red ground is ink on ink: a rim in its glyph's tone is its shape.
+    if(ok&&red)theme::rim(key,true,0,theme::hex(theme::ON_ACCENT));
     auto *face=lv_obj_get_child(key,0);
     lv_obj_set_style_text_font(face,ok||erase?glyphs:digits,0);
     lv_label_set_text(face,ok?glyph::CHECK:erase?glyph::ERASE:std::to_string(digit).c_str());

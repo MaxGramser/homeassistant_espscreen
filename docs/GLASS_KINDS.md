@@ -201,9 +201,18 @@ The host render holds it for every picture it takes of a board whose glass is in
   `tools/render/paper_ink_tool.cpp`).
 - A text that shows is at fault when a raster lies in its box, or a picture lies under it with no ground between.
 
-A fault fails the round and is listed in `ink-audit.txt` beside the pictures, with the text and its place. So a new
-card that tints the ground under its icon fails the first time it is rendered on paper, without anyone looking.
-`tests/test_ink_audit.py` runs the judge on pictures made by hand, one for each thing it tells apart.
+It holds a second rule the same way: a key shows where a finger taps it. On a lit glass a key is a shade away from
+its card. On a glass of ink that shade is the card's own paper, so the key is a shape only by its rim
+(`theme::ground`, `theme::rim`), and a maker that forgot the rim leaves a plus sign or a mode's glyph standing loose.
+The host program names every key that is bare: an object that takes a tap, or holds objects that do, whose ground is
+the tone of what it lies on and that has no line around it (`ink_audit::bare`). The audit fails the picture for each
+one that shows, unless a ground drawn later covers it (a card that opened over it, or a disc of ink that is the
+key's own shape).
+
+A fault fails the round and is listed in `ink-audit.txt` beside the pictures, with the text or the key and its place.
+So a new card that tints the ground under its icon, or draws a key without its rim, fails the first time it is
+rendered on paper, without anyone looking. `tests/test_ink_audit.py` runs the judge on pictures made by hand, one for
+each thing it tells apart.
 
 ## Rules for a card
 

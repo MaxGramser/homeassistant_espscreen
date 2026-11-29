@@ -102,6 +102,44 @@ class Faults(unittest.TestCase):
         self.assertEqual((len(found), judged), (1, 1))
 
 
+class BareKeys(unittest.TestCase):
+    """A key whose ground is its card's own tone and that has no line around it is a glyph with no tap surface: the
+    host program names it ('B', ink_audit.h `bare`) and the audit fails the picture for it."""
+
+    def judge(self, seen):
+        return ink_audit.faults('page', raster(), seen)
+
+    def test_a_key_of_paper_on_paper_with_no_rim_is_a_fault(self):
+        card, key = ('G', (0, 0, W - 1, H - 1), ''), (30, 40, 73, 83)
+        found, judged = self.judge([card, ('G', key, ''), ('B', key, '+'), ('T', (46, 52, 57, 71), '+')])
+        self.assertEqual((len(found), judged), (1, 1))
+        self.assertIn('the key "+" is paper on paper with no rim at 30,40 (44 x 44)', found[0])
+
+    def test_a_glyph_of_an_icon_font_is_named_by_its_code_point(self):
+        key = (30, 40, 73, 83)
+        found, _ = self.judge([('G', key, ''), ('B', key, '\U000F0415')])
+        self.assertIn('the key U+F0415 is paper on paper', found[0])
+
+    def test_a_key_a_later_ground_covers_is_not_on_the_glass(self):
+        # A card that opened over the page, or the disc of ink that is the key's own shape.
+        key = (30, 40, 73, 83)
+        found, _ = self.judge([('G', key, ''), ('B', key, '+'), ('G', (0, 0, W - 1, H - 1), '')])
+        self.assertEqual(found, [])
+
+    def test_a_page_or_a_sheet_as_large_as_the_glass_is_no_key(self):
+        found, _ = self.judge([('G', (0, 0, W - 1, H - 1), ''), ('B', (0, 0, W - 1, H - 1), '')])
+        self.assertEqual(found, [])
+
+    def test_a_key_is_named_once_however_often_it_was_drawn(self):
+        key = (30, 40, 73, 83)
+        found, _ = self.judge([('G', key, ''), ('B', key, '+')] * 3)
+        self.assertEqual(len(found), 1)
+
+    def test_the_host_program_names_a_bare_key_after_its_own_ground(self):
+        audit = (ROOT / 'components/smart_display/ink_audit.h').read_text()
+        self.assertRegex(audit, r"(?s)seen\.push_back\(\{'G', area, \"\"\}\);.*bare\(obj, d->color\)\) seen\.push_back\(\{'B', area, words_of\(obj\)\}\);")
+
+
 class Read(unittest.TestCase):
     def test_the_host_programs_lines(self):
         seen = ink_audit.read('G 0 0 479 799 \nP 10 20 109 119 \nT 30 40 129 63 Living room now\nT 5 5 4 4 gone\n')

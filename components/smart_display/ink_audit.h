@@ -17,7 +17,8 @@
 
 namespace ink_audit {
 
-// 'T' a text's ink box, 'G' a ground that covers what is under it, 'P' a picture. In the order LVGL drew them.
+// 'T' a text's ink box, 'G' a ground that covers what is under it, 'P' a picture, 'B' a key that is bare (below). In
+// the order LVGL drew them.
 struct Seen {
   char kind;
   lv_area_t box;
@@ -55,6 +56,67 @@ inline void text(const lv_area_t &room, const lv_area_t &clip, const lv_draw_lab
   if (shared(shown, box, clip)) seen.push_back({'T', shown, d.text});
 }
 
+// A key is what a finger taps: an object that takes a tap, or one that holds such objects (a rail of choices).
+inline bool key(lv_obj_t *o) {
+  if (lv_obj_has_flag(o, LV_OBJ_FLAG_CLICKABLE)) return true;
+  for (uint32_t i = 0, n = lv_obj_get_child_count(o); i < n; ++i) {
+    lv_obj_t *c = lv_obj_get_child(o, i);
+    if (!lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN) && lv_obj_has_flag(c, LV_OBJ_FLAG_CLICKABLE)) return true;
+  }
+  return false;
+}
+// Whether an object is a shape on the glass: a line around it, or a ground of another tone than what it lies on.
+inline bool shaped(lv_obj_t *o) {
+  const lv_color_t own = lv_obj_get_style_bg_color(o, LV_PART_MAIN);
+  if (lv_obj_get_style_border_width(o, LV_PART_MAIN) > 0 && lv_obj_get_style_border_opa(o, LV_PART_MAIN) >= 250 &&
+      !lv_color_eq(lv_obj_get_style_border_color(o, LV_PART_MAIN), own))
+    return true;
+  for (lv_obj_t *p = lv_obj_get_parent(o); p; p = lv_obj_get_parent(p))
+    if (lv_obj_get_style_bg_opa(p, LV_PART_MAIN) >= 250) return !lv_color_eq(lv_obj_get_style_bg_color(p, LV_PART_MAIN), own);
+  return false;
+}
+// A key whose ground is the tone of what it lies on, with no line around it: paper on paper, which is no shape
+// (theme_ink.h's first rule). On a glass that is lit such a key is a shade away from its card; on a glass of ink its
+// maker owes it a rim (theme::ground, theme::rim), and one that forgot leaves a glyph with no tap surface.
+inline bool bare(lv_obj_t *o, lv_color_t fill) {
+  if (!key(o)) return false;
+  if (lv_obj_get_style_border_width(o, LV_PART_MAIN) > 0 && lv_obj_get_style_border_opa(o, LV_PART_MAIN) >= 250 &&
+      !lv_color_eq(lv_obj_get_style_border_color(o, LV_PART_MAIN), fill))
+    return false;
+  if (lv_obj_get_style_outline_width(o, LV_PART_MAIN) > 0 && lv_obj_get_style_outline_opa(o, LV_PART_MAIN) >= 250) return false;
+  for (lv_obj_t *p = lv_obj_get_parent(o); p; p = lv_obj_get_parent(p)) {
+    if (lv_obj_get_style_bg_opa(p, LV_PART_MAIN) < 250) continue;
+    if (!lv_color_eq(lv_obj_get_style_bg_color(p, LV_PART_MAIN), fill)) return false;
+    // One of the keys a shape is made of: a half of a switch between two views, a key in a stepper's pill, a row of a
+    // list. The shape has the line (or stands on another tone) and its keys fill it; a key on a card does not fill it.
+    if (!shaped(p)) return true;
+    lv_obj_t *row = lv_obj_get_parent(o);
+    lv_area_t held{0, 0, -1, -1};
+    for (uint32_t i = 0, n = lv_obj_get_child_count(row); i < n; ++i) {
+      lv_obj_t *c = lv_obj_get_child(row, i);
+      if (lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN) || !lv_obj_has_flag(c, LV_OBJ_FLAG_CLICKABLE)) continue;
+      lv_area_t a;
+      lv_obj_get_coords(c, &a);
+      held = held.x2 < held.x1 ? a : lv_area_t{std::min(held.x1, a.x1), std::min(held.y1, a.y1), std::max(held.x2, a.x2), std::max(held.y2, a.y2)};
+    }
+    const int64_t keys = int64_t(held.x2 - held.x1 + 1) * (held.y2 - held.y1 + 1), whole = int64_t(lv_obj_get_width(p)) * lv_obj_get_height(p);
+    return keys * 10 < whole * 6;
+  }
+  return false;
+}
+// What a key says, for a person who reads the audit: the words or the glyph of the first label in it.
+inline std::string words_of(lv_obj_t *o, int depth = 0) {
+  if (lv_obj_check_type(o, &lv_label_class)) {
+    const char *text = lv_label_get_text(o);
+    return text ? text : "";
+  }
+  for (uint32_t i = 0, n = lv_obj_get_child_count(o); depth < 3 && i < n; ++i) {
+    const std::string found = words_of(lv_obj_get_child(o, i), depth + 1);
+    if (!found.empty()) return found;
+  }
+  return "";
+}
+
 // A draw task of an object: its text, a ground that covers, a picture; each cut to what shows of the object.
 inline void task(lv_event_t *e) {
   if (!recording) return;
@@ -74,7 +136,10 @@ inline void task(lv_event_t *e) {
     case LV_DRAW_TASK_TYPE_FILL: {
       const lv_draw_fill_dsc_t *d = lv_draw_task_get_fill_dsc(t);
       if (!d || d->opa < 250) return;
-      if (lv_obj_area_is_visible(obj, &area)) seen.push_back({'G', area, ""});
+      if (!lv_obj_area_is_visible(obj, &area)) return;
+      seen.push_back({'G', area, ""});
+      // After its own ground, so that only a ground drawn later (a card over it, a disc of ink that fills it) hides it.
+      if (d->base.part == LV_PART_MAIN && d->grad.dir == LV_GRAD_DIR_NONE && bare(obj, d->color)) seen.push_back({'B', area, words_of(obj)});
       return;
     }
     case LV_DRAW_TASK_TYPE_IMAGE:
