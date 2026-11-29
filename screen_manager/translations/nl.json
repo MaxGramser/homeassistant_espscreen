@@ -951,6 +951,7 @@
         "adaptation": "Deze rasterwijziging kon niet worden opgeslagen. Sla het scherm eerst één keer op met het raster dat het nu heeft en wijzig daarna het raster. Heeft iemand dit scherm intussen in een ander venster opgeslagen, laad het dan eerst opnieuw.",
         "normalization": "De tegelinstellingen moeten worden aangepast voordat de pagina kan worden opgeslagen",
         "on_tile": "Pagina {page}, tegel “{tile}”: {problem}",
+        "bedside_full": "De nachtkastjesklok vult altijd zijn hele pagina. Maak hem weer zo groot als de pagina, of verwijder hem.",
         "ambiguous_tile": "De tegelopdracht heeft meerdere mogelijke bronnen; geef de pagina op",
         "save_first": "Sla eerst de pagina-indeling op voordat je de instellingen opslaat",
         "destination_exists": "Het doelscherm heeft al een opgeslagen indeling",

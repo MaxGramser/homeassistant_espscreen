@@ -951,6 +951,7 @@
         "adaptation": "Não foi possível guardar esta alteração da grelha. Guarde o ecrã uma vez com a grelha que tem agora e depois altere a grelha. Se alguém guardou este ecrã entretanto noutra janela, recarregue-o primeiro.",
         "normalization": "As opções dos cartões precisam de ser normalizadas antes de guardar a página",
         "on_tile": "Página {page}, cartão «{tile}»: {problem}",
+        "bedside_full": "O relógio de cabeceira ocupa sempre a página inteira. Volte a pô-lo em página inteira ou remova-o.",
         "ambiguous_tile": "O evento do cartão tem uma origem ambígua; indica a página",
         "save_first": "Guarda a disposição das páginas antes de guardar as definições",
         "destination_exists": "O ecrã de destino já tem uma disposição guardada",

@@ -951,6 +951,7 @@
         "adaptation": "This change of grid could not be saved. Save the screen once on the grid it has now, then change the grid. If someone saved this screen in another window meanwhile, reload it first.",
         "normalization": "Tile options need normalization before saving the page document",
         "on_tile": "Page {page}, tile “{tile}”: {problem}",
+        "bedside_full": "The bedside clock always fills its page. Make it the whole page again, or remove it.",
         "ambiguous_tile": "Tile event has an ambiguous source; specify its page",
         "save_first": "Save a page document before saving document settings",
         "destination_exists": "Destination screen already has a saved layout",

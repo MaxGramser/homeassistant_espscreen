@@ -951,6 +951,7 @@
         "adaptation": "Ezt a rácsváltozást nem sikerült menteni. Mentsd el egyszer a képernyőt a mostani rácsával, és csak utána változtasd meg a rácsot. Ha közben valaki egy másik ablakban mentette ezt a képernyőt, előbb töltsd újra.",
         "normalization": "A csempebeállításokat normalizálni kell az oldaldokumentum mentése előtt",
         "on_tile": "{page}. oldal, „{tile}” csempe: {problem}",
+        "bedside_full": "Az éjjeliszekrény-óra mindig kitölti a teljes oldalt. Állítsd vissza teljes oldalra, vagy töröld.",
         "ambiguous_tile": "A csempeesemény forrása nem egyértelmű; add meg az oldalát",
         "save_first": "A dokumentumbeállítások mentése előtt mentsd az oldaldokumentumot",
         "destination_exists": "A célkijelzőnek már van mentett elrendezése",

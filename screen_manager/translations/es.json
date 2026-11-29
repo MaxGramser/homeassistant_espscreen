@@ -951,6 +951,7 @@
         "adaptation": "Este cambio de cuadrícula no se pudo guardar. Guarda la pantalla una vez con la cuadrícula que tiene ahora y luego cambia la cuadrícula. Si alguien guardó esta pantalla mientras tanto en otra ventana, recárgala primero.",
         "normalization": "Las opciones de la tarjeta deben normalizarse antes de guardar la página",
         "on_tile": "Página {page}, tarjeta «{tile}»: {problem}",
+        "bedside_full": "El reloj de mesita siempre ocupa toda su página. Vuelve a ponerlo a página completa o elimínalo.",
         "ambiguous_tile": "El evento de tarjeta tiene un origen ambiguo; especifica su página",
         "save_first": "Guarda la distribución de páginas antes de guardar sus ajustes",
         "destination_exists": "La pantalla de destino ya tiene una distribución guardada",

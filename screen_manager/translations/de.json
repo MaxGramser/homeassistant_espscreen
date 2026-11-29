@@ -951,6 +951,7 @@
         "adaptation": "Diese Rasteränderung konnte nicht gespeichert werden. Speichere den Bildschirm einmal mit seinem jetzigen Raster und ändere danach das Raster. Hat jemand den Bildschirm inzwischen in einem anderen Fenster gespeichert, lade ihn zuerst neu.",
         "normalization": "Die Kacheleinstellungen müssen vor dem Speichern der Seite angepasst werden",
         "on_tile": "Seite {page}, Kachel „{tile}“: {problem}",
+        "bedside_full": "Die Nachttischuhr füllt immer ihre ganze Seite. Mach sie wieder seitenfüllend oder entferne sie.",
         "ambiguous_tile": "Der Kachelbefehl hat mehrere mögliche Quellen; gib die Seite an",
         "save_first": "Speichere zuerst das Seitenlayout und danach die Einstellungen",
         "destination_exists": "Der Zielbildschirm hat bereits ein gespeichertes Layout",
