@@ -11,10 +11,12 @@ Wire format, one message after the layout: {"v":1,"op":"header","items":[...]} w
 "c" (accent colour RRGGBB). An entity's item also has "d", the index of the tile whose card a tap on it opens, for a
 screen that takes cards from its top bar (core.BAR_CARDS_FEATURE, firmware 0.56.0+).
 """
+import json
 import math
 import unicodedata
 from datetime import datetime, time
 from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
 
 import durations
 import tile_icons
@@ -28,7 +30,7 @@ from i18n import TRANSLATIONS, screen_number, screen_t, t
 # tests/test_header_bar.py keeps them equal). Anything else folds to its base letter or goes.
 # The characters the screen's text fonts carry (the sublabel_big glyph list; tests/test_header_bar.py keeps them equal):
 # every letter European languages write with since app 0.2.90, and every printable ASCII character and three hearts since firmware 0.36.0.
-GLYPHS = frozenset('<>—&@!,.?"%()+-_:°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz/…·\'#*=;²³µ–$^~|`[]{}\\×©®™¢¥§♡♥❤ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĄąĆćĘęŁłŃńŚśŹźŻżČčĎďĚěŇňŘřŠšŤťŮůŽžĹĺĽľŔŕŐőŰűĂăȘșȚțĐđĀāĒēĢģĪīĶķĻļŅņŪūĖėĮįŲųĞğİıŞşĊċĠġĦħŴŵŶŷĿŀŒœŸ„“”‘’«»‹›¿¡€£')
+GLYPHS = frozenset('<>—&@!,.?"%()+-_:°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz/…·•\'#*=;²³µ–$^~|`[]{}\\×©®™¢¥§♡♥❤ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĄąĆćĘęŁłŃńŚśŹźŻżČčĎďĚěŇňŘřŠšŤťŮůŽžĹĺĽľŔŕŐőŰűĂăȘșȚțĐđĀāĒēĢģĪīĶķĻļŅņŪūĖėĮįŲųĞğİıŞşĊċĠġĦħŴŵŶŷĿŀŒœŸ„“”‘’«»‹›¿¡€£')
 # The letters of firmware from before the languages (0.2.75 and older), which gets what it can draw.
 LEGACY_GLYPHS = frozenset("<>—&@!,.?\"%()+-_:°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyzäöüÄÖÜß/…·'#*=;²³µéèëêïîóôàáâçñúû–")
 TEXT_BYTES = 40
@@ -107,14 +109,19 @@ DOMAIN_ICONS = {
     'climate': 'thermostat', 'vacuum': 'robot-vacuum', 'media_player': 'speaker', 'scene': 'palette', 'script': 'script-text',
     'button': 'gesture-tap-button', 'input_button': 'gesture-tap-button', 'person': 'account', 'device_tracker': 'map-marker',
     'zone': 'account-group', 'lock': 'lock', 'alarm_control_panel': 'shield-home', 'timer': 'timer-outline', 'counter': 'gauge',
-    'event': 'bell-ring', 'input_datetime': 'calendar', 'input_text': 'script-text', 'water_heater': 'water-boiler',
+    'event': 'bell-ring', 'input_datetime': 'calendar', 'input_text': 'script-text', 'text': 'form-textbox', 'water_heater': 'water-boiler',
     'humidifier': 'air-humidifier', 'select': 'cog', 'input_select': 'cog', 'number': 'gauge', 'input_number': 'gauge',
     'sensor': 'gauge', 'binary_sensor': 'gauge',
 }
 # Their state is the moment they last ran or fired: the bar shows how long ago.
 MOMENT_DOMAINS = frozenset(['scene', 'button', 'input_button', 'event'])
 INACTIVE = frozenset(['off', 'closed', 'not_home', 'idle', 'docked', 'standby', 'locked', 'disarmed', 'paused', 'below_horizon'])
-AMBER, GREEN, RED, BLUE, ORANGE, TEAL = 'FFB300', '43A047', 'E53935', '2196F3', 'FF6F22', '009688'
+# Home Assistant's state colours as the screen draws them (components/smart_display/theme.h, namespace ha), which
+# tools/generate_catalogue.py writes beside this file, as the add-on's image holds no firmware sources: the top bar
+# colours an entity as its tile does (tile_controls::accent; tests/test_editor_parity.py, Colours).
+STATE_COLOURS = json.loads(Path(__file__).with_name('state_colours.json').read_text(encoding='utf-8'))['colours']
+AMBER, GREEN, RED, BLUE, LIGHT_BLUE, CYAN, ORANGE, DEEP_ORANGE, TEAL = (
+    STATE_COLOURS[name] for name in ('AMBER', 'GREEN', 'RED', 'BLUE', 'LIGHT_BLUE', 'CYAN', 'ORANGE', 'DEEP_ORANGE', 'TEAL'))
 # Binary sensor classes Home Assistant draws red while on (--state-binary_sensor-<class>-on-color); the screen's
 # tile_controls::alarm_class has the same list (app 0.2.85).
 ALARM_CLASSES = frozenset(['battery', 'carbon_monoxide', 'gas', 'heat', 'lock', 'moisture', 'problem', 'safety', 'smoke',
@@ -244,7 +251,10 @@ def value(entity, state, entry=None, units=None, tz=None, words=None):
         return durations.text(raw, attrs['unit_of_measurement'], i18n.screen_language(), precision_of(entry)), None
     if number is not None and domain in ('sensor', 'number', 'input_number', 'counter', 'zone'):
         return with_unit(number_text(number, precision_of(entry)), attrs.get('unit_of_measurement')), None
-    if domain in ('input_text', 'input_select', 'select'):
+    # A text in mode password shows a dot per character, as on its tile (docs/TEXT_ENTITY.md); its value never leaves the app.
+    if domain in ('input_text', 'text') and attrs.get('mode') == 'password' and raw not in ('unknown', 'unavailable'):
+        return '\u2022' * len(raw), None
+    if domain in ('input_text', 'text', 'input_select', 'select'):
         return state_word(entity, raw, attrs, entry, words) or raw, None
     if raw in STATES:
         return state_text(raw), None
@@ -266,25 +276,28 @@ def active(entity, state):
     return raw not in INACTIVE
 
 def accent(entity, state):
-    """Icon colour while an entity is active, like Home Assistant's badges; None keeps the calm grey."""
+    """Icon colour while an entity is active, like Home Assistant's badges (its --state-*-color, the tile's colour);
+    None keeps the calm grey."""
     raw = state.get('state') if state else None
     domain = entity.split('.')[0]
     attrs = (state or {}).get('attributes') or {}
     if domain == 'binary_sensor' and raw == 'on':
         return RED if attrs.get('device_class') in ALARM_CLASSES else AMBER
-    if domain in ('light', 'switch', 'input_boolean', 'automation', 'remote', 'fan') and raw == 'on':
+    if domain in ('light', 'switch', 'input_boolean', 'automation', 'remote') and raw == 'on':
         return AMBER
+    if domain == 'fan' and raw == 'on':
+        return CYAN
     if domain in ('person', 'device_tracker') and raw == 'home':
         return GREEN
     if domain == 'climate' and raw in ('heat', 'cool'):
-        return ORANGE if raw == 'heat' else BLUE
+        return DEEP_ORANGE if raw == 'heat' else BLUE
     # Home Assistant's own state colours: armed and locked green, on their way orange, alarm and open red.
     if domain == 'alarm_control_panel':
         return RED if raw == 'triggered' else ORANGE if raw in ('arming', 'pending', 'disarming') else GREEN if raw and raw.startswith('armed') else None
     if domain == 'lock':
         return GREEN if raw == 'locked' else ORANGE if raw in ('locking', 'unlocking', 'opening') else RED if raw in ('unlocked', 'open', 'jammed') else None
     if domain == 'media_player' and raw == 'playing':
-        return BLUE
+        return LIGHT_BLUE
     # A humidifier is Home Assistant's blue while it is on, drying or humidifying alike (--state-humidifier-on-color).
     if domain == 'humidifier' and raw == 'on':
         return BLUE
@@ -326,7 +339,8 @@ def entity_item(item, states, registry=None, units=None, tz=None, words=None, ca
     if item['icon'] == 'auto':
         wire['i'] = auto_icon(entity, state, (registry or {}).get(entity) if isinstance(registry, dict) else None)
     elif item['icon'] != 'none':
-        wire['i'] = tile_icons.ICONS[item['icon']][0]
+        # An icon of the screen's own that its firmware does not have yet shows as `auto` until it has.
+        wire['i'] = tile_icons.carried(item['icon']) or auto_icon(entity, state, (registry or {}).get(entity) if isinstance(registry, dict) else None)
     # Its card, whatever the item shows: its icon alone opens it too (GitHub #252).
     if card is not None:
         wire['d'] = card

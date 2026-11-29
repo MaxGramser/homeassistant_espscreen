@@ -5,6 +5,7 @@
 namespace tile_icon {
 // ESP Screen Manager sends a chosen icon as its Material Design Icons codepoint
 // in hex ("F06B5"). Anything else is 0: the tile keeps its domain icon.
+// Its test: tests/test_tile_icon.cpp.
 inline uint32_t codepoint(const std::string &hex) {
   if (hex.size() != 5) return 0;
   uint32_t value = 0;

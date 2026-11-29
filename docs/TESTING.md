@@ -5,11 +5,34 @@ directly, or a screen looked at once it has settled, can pass while the screen o
 after every page change (GitHub #27 was exactly that). So before calling a change tested, say which entry point was
 driven (a finger, a layout message from the add-on, an action from Home Assistant) and which moment was looked at.
 
+## A test reads behaviour, not lines
+
+Many tests here read the firmware's source, because most of it cannot run on a PC. That is right for a rule that holds
+everywhere: no colour outside the theme's table, every label a card draws itself going through `draw_text::label`,
+every draw callback opening its card's scope. Such a test names the rule, searches every file, and fails with the
+sentence that says what to do.
+
+It is wrong for behaviour. A test that looks for one line as it was written (`assertIn('theme::pressed(bare ? ...')`)
+proves that the line was not edited, not that the card is painted right: it breaks when the code is improved and keeps
+passing when the behaviour is broken somewhere else. For behaviour, in this order: a pure function with a test of its
+own (the planners, `picture_store`, `section_layout`), a case both sides answer from one fixture
+(`tests/fixtures/page-conformance.json`, `plugin-conformance.json`), a check the compiler makes (`static_assert`), the
+firmware preview (`web/wasm/test_*.mjs`, `tests/test_editor_parity.py`), the host render (`tools/render`). When code
+that a line-quoting test names is rewritten, the test is replaced by one of those, not edited to the new line.
+
+The firmware preview's `preview_layout()` gives what a test needs to read a card without its lines: every object's box,
+its ground (`bg`), and for a label its text and its ink (`color`), as the firmware set them. An icon is a label whose
+text is its glyph (`icon`). `web/wasm/test_state_look.mjs` reads a card's state that way.
+
 There are six levels, from fast to real. Each is a different check: a green level does not stand in for the next.
 Work on dev is proven at level 4, on the screens a change concerns; a release runs every level, the sixth included
 (docs/RELEASING.md).
 
 ## 1. The fast checks: `tools/check.sh`
+
+`tools/check.sh --app` is the short list of a release that changes only the app and the editor (docs/RELEASING.md,
+"An app and editor release"): the checks below that read no firmware, after a first one that stops when a firmware
+source changed.
 
 One command, the same on a laptop and in CI (`.github/workflows/ci.yml` runs it on every push to main, every pull
 request, each night and on a release's commit). On a development machine run it with `PYTHON=.venv-portal/bin/python`. It needs aiohttp, PyYAML, Pillow,
@@ -28,7 +51,13 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   sizes to TypeScript (`web/src/model/`), and this test compiles the real C++ headers, runs the real TypeScript and,
   where LVGL's grid decides, asks the firmware preview, on every board shape: the scale, the pill and mode bar, card
   widths and heights, the top bar, a Big number card (its head, faces and places, with and without the page bar),
-  tile sizes and spans, and the colours of a tile. Change one side and it fails until the other follows. `tests/test_setting_ranges.py` does the same for the range of every screen setting, in all five places it
+  tile sizes and spans, and the colours of a tile. Change one side and it fails until the other follows.
+  `tests/test_editor_parity_faces.py` does the same for a sensor's meter (meter_card.h's plan, on a sweep of rooms) and
+  the screensaver's clock faces (module_clock_faces.cpp's Bauhaus and Glass ring), and `tests/test_language_region.py`
+  for the editor's plural rules. `tests/test_icon_glyphs.py` holds every icon of the fixed set in its circle on every
+  board: the face and the place runtime_tiles' own `center_icon` gives it, compiled against a font that answers with the
+  glyph ESPHome's `glyph_to_glyphinfo` builds, against the editor's `circleIcon` (docs/ICONS.md, "An icon in its
+  circle"); it needs the add-on's ESPHome. `tools/check.sh` runs all four with `EDITOR_PARITY=1` after its `npm ci`. `tests/test_setting_ranges.py` does the same for the range of every screen setting, in all five places it
   is written.
 - **No feature bit counted by hand** (`tests/test_feature_bits.py`): the firmware, the add-on and the editor test Home
   Assistant's `supported_features` only through the constants generated from the catalogue (docs/CATALOGUE.md).
@@ -37,6 +66,8 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
 - **Generated files are current**: `tools/check_packages.py` (the boards define every name the core uses, and no board
   file repeats what it would get anyway), and the `--check` of `tools/generate_board_shapes.py`,
   `generate_entries.py`, `generate_issue_templates.py`, `generate_icons.py` and `generate_catalogue.py`.
+  `generate_icons.py` asks ESPHome for the box of every icon (docs/ICONS.md, "An icon in its circle"), so it needs the
+  add-on's ESPHome (`screen_manager/Dockerfile`), which `tools/check.sh` asks for with the other Python packages.
 - **Firmware numbers** (`tools/affected_boards.py --verify`): a change that reaches a board raises that board's
   number (docs/BOARD_RELEASES.md).
 - **Home Assistant's facts**: `catalogue/_ha.json` and `catalogue/_remote_commands.json` are snapshots read from Home
@@ -50,9 +81,41 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
 - **The editor**: `npm ci`, the Vitest suite, ESLint (`npm run lint`, which `npm run check` and so the build run too),
   the type check and the build, and whether the bundle in Git equals that build.
 - **The firmware preview**, the shared firmware compiled to WebAssembly for the editor: whether it is older than the
-  firmware sources, and its tests (`web/wasm/test_*.mjs`) at three glass shapes. `.github/workflows/preview.yml`
-  rebuilds and commits it when the firmware sources move; locally, `sh web/wasm/build.sh` with Emscripten does the
-  same.
+  firmware sources, and its tests at four glass shapes (`web/wasm/test.sh`, the one list of them: a test that is not
+  in it runs nowhere). `.github/workflows/preview.yml` rebuilds it when the firmware sources move, runs the same list
+  and commits it to the branch (docs/RELEASING.md, "Firmware preview", says how it lands on a branch that moves);
+  locally, `sh web/wasm/build.sh` with Emscripten builds it. `tests/test_preview_land.py` proves the landing. A new
+  ESPHome in the app's image makes it stale too, and is built with it in the same change (docs/RELEASING.md, "ESPHome
+  versions").
+
+### Running a test
+
+Every Python test runs in each of these ways, from the root of a working copy:
+
+```bash
+python -m unittest discover -s tests
+```
+
+```bash
+python -m unittest tests.test_wifi_chip
+```
+
+```bash
+python -m unittest tests.test_wifi_chip.TheRestart.test_the_c6_reset_line_is_left_to_esp_hosted
+```
+
+```bash
+python tests/test_wifi_chip.py
+```
+
+A test imports its helpers (`firmware_sources`, `manager_fixtures`, the fakes of another test) by their plain name,
+and none puts `tests/` on `sys.path` itself. The way of running puts it there: discover and a file run alone by their
+own rules, and `tests/__init__.py` for `tests.X`. A test that needs the add-on or the tools puts
+`screen_manager/app` in front and appends `tools/` after it (`sys.path.append`): both folders have an `i18n.py` and
+a `build_cache.py`, and the tools' must not hide the add-on's. A test that means the tools' own script of such a name
+asks for it by path, `tool_modules.tool('i18n')`, which loads it as `tools_i18n`: a plain `import i18n` gives the tool
+when the test runs alone and the add-on's in the whole run. A test that only passes after another test has imported
+something for it is a broken test. Run a file alone to see whether it stands on its own.
 
 ## 2. Firmware builds
 
@@ -69,8 +132,9 @@ from `tests/fixtures/overrides/` on its board, and applies the flash budget to e
   with plugins. A change to the plugin API that no plugin builds against any more (a signature, a name) fails here,
   on the add-on's ESPHome, before a release instead of on a screen.
 - On an ESPHome older than the add-on's (the packages' `min_version`), a change that reaches every board builds one
-  board, `MIN_VERSION_SAMPLE` in `tools/profiles.py` (the CYD), plus a board for each changed file the CYD doesn't
-  build (`tools/affected_boards.py --older-sample`). What an older ESPHome refuses is a newer option or API in the
+  board, `MIN_VERSION_SAMPLE` in `tools/profiles.py` (the Guition 4848S040, since the CYD's own file asks for the
+  add-on's ESPHome), plus a board for each changed file that one doesn't build
+  (`tools/affected_boards.py --older-sample`). What an older ESPHome refuses is a newer option or API in the
   shared YAML and C++, the same on every board, so one board says it.
 - CI's firmware job builds with the ESPHome the add-on ships and with the packages' `min_version`, on the boards the
   push reaches as above, and every board on both every night and when started by hand.
@@ -83,8 +147,11 @@ A build that passes says the YAML and the C++ compile and fit their slot. It say
 the glass, with an SDL surface in place of the panel and the touch chip. Lying down, and standing up where the glass is
 not square. `tools/check.sh --render` does it for every board, and `tools/check.sh --render --sample` for the three of
 `RENDER_SAMPLE` in `tools/profiles.py` (the smallest, a middle and the largest glass). It needs SDL2 and ESPHome's
-Python and takes long, so it runs by hand when a change reaches what a screen draws. CI does not run it. For each
-variant it:
+Python and takes long, so it runs by hand when a change reaches what a screen draws. CI does not run it. It needs the
+ESPHome of the app (`screen_manager/Dockerfile`) or newer, and refuses an older one before it builds: an older ESPHome
+fails the host build on what it lacks, which reads as a broken test. Without one installed, uv brings it:
+`uv run --no-project --python 3.13 --with esphome==<the app's version> --with pillow python tools/render/run.py guition`.
+For each variant it:
 
 - sends the demo layout through the screen's inbox, as the add-on does, with a title per page;
 - runs the firmware's own self test (`ui_self_test`): every page and overlay, each page's cards and bar, and the check
@@ -99,8 +166,33 @@ variant it:
   compare with an earlier commit, render a checkout of it with `--tree <checkout> --out .esphome/render/base` and run
   `tools/compare_renders.py` on the two folders.
 
+The run must be the program's only API client. A Home Assistant on the same computer that was once given a host
+program as a device (its ESPHome integration keeps the address and the port) connects to the next program that listens
+there, and the self test then stops with `An API client stayed connected during the gesture`: its swipe without a link
+finds a link. Stop that Home Assistant for the run, or give the run other ports (`--port-base`).
+
+Two renders of one tree are not the same in every picture, so before a difference is laid at a change, render the
+older tree a second time and see whether that picture differs there too. What moves by itself stands elsewhere in
+each run: the spinner of the starting screens and of the favourites that wait, the circle of an alarm that arrives or
+arms, the rolling line of the media card's full view. Everything else is the same to the pixel, which is what a
+change that should draw nothing new is held to. A host program without `KEPT_PAGES_HOST=1` keeps one download at a
+time, so on the media round's favourites page the tile that loaded last has its picture and the others have none,
+the same in every run. A tree from before 2026-11-28 loaded those pictures in turn, and there the favourites and the
+library's albums differ from run to run.
+
+`--tree` also shows that a new check fails before its fix: run this checkout's `run.py` with `--tree` set to a worktree
+of the commit before the fix and `--work` set to a folder of its own, so the two builds do not share one. The harness
+is today's, the firmware the older one. The `hello_again` round was shown failing that way before its fix went in.
+
 What it cannot show: colours and timing of a real panel, a real finger on real glass, memory and heat, and anything a
 real Home Assistant or camera adds.
+
+A board whose glass is e-paper is built on paper there, and its pictures come out as the panel's inks: the theme's
+ink table, the still glass and the ink step are the firmware's own. `--only paper` makes a look book of such a board,
+and `tools/render/sheets.py` puts a folder of renders on contact sheets. Every picture of such a board goes through
+the ink audit (`tools/render/ink_audit.py`, docs/GLASS_KINDS.md "The audit"): a glyph or a word that stands on a
+raster or on a picture fails the round and is listed in `ink-audit.txt` beside the pictures. docs/PAPER.md, "Seeing it
+without a screen", has the commands and what each round shows.
 
 ### The plugin host
 
@@ -126,10 +218,21 @@ and with `KEPT_PAGES_HOST=1`, the path a board with PSRAM takes (docs/KEPT_PAGES
 and the probe counts no new object. A host program never has PSRAM, so a Guition built plain proves the CYD's path at
 the Guition's sizes, not the kept one.
 
+### Feature pictures
+
+`tools/render/features.py` renders the to-do card, calls between screens and the doorbell's Talk on a board lying and a
+board standing up, for the website and the release notes. It drives the host program with the messages the app sends
+(the to-do round of `run.py`, the ops `call`, `contacts` and `doorbell` made by `calls.py`), answers the screen's picture
+questions from `--pictures DIR` (`caller.jpg`, `door.jpg`) and writes beside each PNG where every picture lands on the
+glass. Its own build folder carries the audio caps of a board that plays and hears (`HW_SPEAKER`, `HW_MICROPHONE`), and
+the host's stand-in microphone of `talk_uplink.h` (`USE_HOST`, the action `render_talk`) lets the Talk key show each of
+its states without a microphone.
+
 ## 4. One screen on the glass
 
 `diagnostics/send_layout.py` pushes the same demo layout to a screen over its API; `diagnostics/run_ui_test.py` runs
-its self test (don't touch the screen meanwhile); `diagnostics/capture_ui.py` saves what LVGL draws as a picture. A
+its self test (don't touch the screen meanwhile); `diagnostics/capture_ui.py` saves what LVGL draws as a picture (`--glass`: the panel's frame buffer, live pictures
+included; both the whole glass, docs/PICTURE_ARCHITECTURE.md). A
 new board is flashed and walked through by hand: touch in the corners, a drag, the backlight, the colour order, a page
 swipe from each edge, and the same standing up (docs/ADDING_A_BOARD.md). A resistive panel's calibration is tapped by
 a person (docs/CALIBRATING.md); a GT911 panel is checked with `tools/verify_gt911.py`.
@@ -155,15 +258,13 @@ The release a user gets, from end to end, on a screen of its own (not one a hous
 ## 6. The upgrade
 
 What a user goes through when a release comes out: the app they run updates, and then each screen, from the release
-before. Every release runs it, on the commit that will be published (docs/RELEASING.md, "The release", step 5). Since
-2026-10-29 the test Home Assistant is Max's own home Home Assistant (the bench VM is gone): its screens are his real
-ones plus the bench boards on the Mac mini's USB, every build runs on the Mac mini as its build server, and the
-`deploy-home` skill (`.claude/skills/deploy-home/deploy_home.py`, local to that Mac) does the steps below in one
-command, `release-test --candidate <commit> [--other-order <node>]`: the candidate's app is installed locally (a copy
-of `screen_manager/` in the local add-ons folder, with the GitHub app's data copied in, so it keeps the data the way an
-installed app does), and the report it writes names every step with its time. Before anything, it keeps a backup of
-the tiles in Home Assistant; everything it makes there carries `tessera:test` in its name, so it can all be cleaned
-up one day. After the release, `deploy_home.py main` puts the house back on the GitHub app (which is then the release).
+before. Every release runs it, on the commit that will be published (docs/RELEASING.md, "The release", step 5). The
+test Home Assistant is the owner's own home Home Assistant (the bench VM is gone): its screens are the real ones plus
+the bench boards, and every build runs on the app's build server. The steps below are done over Home Assistant's own
+API from the machine the release is made on; nothing runs on the build server's machine but the build server. Before
+anything, keep a backup of the app in Home Assistant; everything made there for a test carries `tessera:test` in its
+name, so it can all be cleaned up one day. After the release the house runs the app from GitHub, which is then the
+release, on the house's own data, and the dev app is stopped.
 
 1. **Start from main.** The app as main has it, and every test screen on main's firmware: `ref: main` under
    `packages: display:` in its YAML, built by the app (Firmware & USB, Install over Wi-Fi). The screens keep the

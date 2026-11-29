@@ -10,9 +10,20 @@
 // Home Assistant's state colours (the amber of a light that is on, the orange of heating) are not roles: they are data
 // and pass through state() on their way to the glass. The values below are free of LVGL, so tests/test_theme.cpp checks
 // the table and the contrast of both looks on a PC; the LVGL half is behind THEME_TEST.
+//
+// This file is the tones: what a role is, on a glass that is lit and on a glass of ink (the ink table below,
+// docs/PAPER.md). What a tone cannot say, because the two kinds of glass differ there by a form and not by a colour,
+// is a part: theme_parts.h names each one, and theme_lit.h and theme_ink.h say what it is on each glass
+// (docs/GLASS_KINDS.md). This header reads those three in its middle; nothing else includes them.
+// Also held by tests/test_theme.py: no colour outside it, and the paints and the look applied in every profile.
+#if __has_include("esphome/core/defines.h")
+#include "esphome/core/defines.h"  // the modules this board has (SD_MOD_SECTIONS), and USE_HOST
+#endif
 #include <cstddef>
 #include <cstdint>
 #include <string>
+
+#include "glass_kind.h"
 
 namespace theme {
 
@@ -63,6 +74,8 @@ enum Role : uint8_t {
   ACCENT_TINT,          // pale blue: a choice under a finger, the value card's track, climate power on
   ACCENT_ICON,          // the climate power icon while on
   ICON_OFF,             // the climate power icon while off
+  KEY_ON,               // a round key that is on: the power key of a light, a fan, a thermostat, a remote
+  KEY_ON_ICON,          // the glyph on it
   BUTTON_DARK,          // the alert's key
   BUTTON_DARK_PRESSED,
   // ---- drawings
@@ -128,6 +141,21 @@ enum Role : uint8_t {
   // deep one. The disc is the light's own colour, so these stay the same in both looks.
   PRESET_INK_DARK,
   PRESET_INK_LIGHT,
+  // ---- an instrument (plugin API 0.27): a face that stays dark in both looks, as a radar scope, a night sky or a
+  // gauge's dial does, so what is lit on it reads the same by day and by night. Its ground, the lines on it (rings,
+  // a grid), its words, its quieter words and the one thing it lights (a sweep, the chosen mark).
+  INSTRUMENT,
+  INSTRUMENT_LINE,
+  INSTRUMENT_INK,
+  INSTRUMENT_MUTED,
+  INSTRUMENT_GLOW,
+  // The soft panel behind a section's tiles (module sections, docs/PAGES.md "Sections"): a shade between the page and a
+  // card, light and dark, so the cards stand on it as on the page.
+  SECTION,
+  // A section that stands out (its option "contrast"): the page's opposite, near black by day and near white in Dark
+  // mode, and its title, icon and summary in that panel's ink. The dark values land on one step of an RGB565 panel.
+  SECTION_CONTRAST,
+  SECTION_CONTRAST_INK,
   ROLE_COUNT
 };
 
@@ -179,6 +207,8 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* ACCENT_TINT */              {0xD5EEFC, 0x12384A},
   /* ACCENT_ICON */              {0x0B6E99, 0x6CCBF5},
   /* ICON_OFF */                 {0x8A8A8A, 0x7A7A7A},
+  /* KEY_ON */                   {0xD5EEFC, 0x12384A},
+  /* KEY_ON_ICON */              {0x0B6E99, 0x6CCBF5},
   /* BUTTON_DARK */              {0x1B1B1B, 0x484848},
   /* BUTTON_DARK_PRESSED */      {0x3A3A3C, 0x585858},
   /* ROBOT_BODY */               {0xFFFFFF, 0x383D42},
@@ -225,13 +255,153 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* BAUHAUS_CREAM */            {0xF2EBDD, 0x1A1A19},
   /* PRESET_INK_DARK */          {0x1B1B1B, 0x1B1B1B},
   /* PRESET_INK_LIGHT */         {0xFFFFFF, 0xFFFFFF},
+  /* INSTRUMENT */               {0x0E1621, 0x0B1119},
+  /* INSTRUMENT_LINE */          {0x2A3A4C, 0x243243},
+  /* INSTRUMENT_INK */           {0xEEF3F8, 0xDADFE5},
+  /* INSTRUMENT_MUTED */         {0x8FA0B3, 0x7F8FA1},
+  /* INSTRUMENT_GLOW */          {0x52E3A4, 0x45D196},
+  /* SECTION */                  {0xF4F4F4, 0x101010},
+  /* SECTION_CONTRAST */         {0x202020, 0xE0E0E0},
+  /* SECTION_CONTRAST_INK */     {0xF0F0F0, 0x181818},
 };
 
-// The look on screen. The board sets it through set_dark() (below) from the Dark mode setting; the table and the
-// helpers only read it.
-inline bool dark = false;
-inline uint32_t hex(Role role) { return dark ? ROLES[role].dark : ROLES[role].light; }
+// ---- Ink: a glass that prints (docs/PAPER.md, "Ink")
+// A panel of e-paper has a few inks, not colours. On it a role is no shade of grey or blue but one of four things: the
+// paper, the ink, and two tones between them that a panel of two inks prints as a raster and one of four as a grey
+// (components/paper_glass/paper_ink.h). Dark trades paper and ink, as it trades white and graphite on a lit glass.
+// The names say what a tone is for, so a panel with coloured inks gets its own (an accent, a warning) as more of them,
+// with nothing above this table changing.
+enum class Ink : uint8_t { PAPER, INK, SOFT, FIRM };
+constexpr uint32_t ink_value(Ink ink, bool in_dark) {
+  switch (ink) {
+    case Ink::PAPER: return in_dark ? 0x000000 : 0xFFFFFF;
+    case Ink::INK: return in_dark ? 0xFFFFFF : 0x000000;
+    case Ink::SOFT: return in_dark ? 0x555555 : 0xAAAAAA;
+    default: return in_dark ? 0xAAAAAA : 0x555555;
+  }
+}
+// Relative lightness 0-255 (Rec. 601 weights), as the paper glass reads a colour; also enough to tell a colour that
+// sinks into a dark card.
+constexpr uint32_t lightness(uint32_t color) {
+  return ((color >> 16 & 0xFF) * 299 + (color >> 8 & 0xFF) * 587 + (color & 0xFF) * 114) / 1000;
+}
+// The tone nearest a colour: what a role prints as when nothing below says otherwise. Near white is the paper and near
+// black the ink, so a page of #E7E7E7 is clean paper and not paper with a dot in every sixteenth place.
+constexpr uint32_t nearest_ink(uint32_t color) {
+  const uint32_t l = lightness(color);
+  return l >= 208 ? 0xFFFFFF : l >= 128 ? 0xAAAAAA : l >= 48 ? 0x555555 : 0x000000;
+}
+// The roles whose tone on paper is not the one nearest their colour, with the reason each has one.
+struct InkOf { Role role; Ink ink; };
+inline constexpr InkOf INKS[] = {
+  // What sets a card or a key off from the page is a pale line on a lit glass; on paper only ink is a line.
+  {LINE, Ink::INK}, {RAISED_LINE, Ink::INK},
+  // Words and glyphs are ink, whatever grey ranks them on a lit glass: a raster through a letter breaks it.
+  {INK_SOFT, Ink::INK}, {MUTED, Ink::INK}, {SUBTLE, Ink::INK}, {SLATE, Ink::INK}, {BEDSIDE, Ink::INK}, {ROW_ICON, Ink::INK},
+  {CHEVRON, Ink::INK}, {ICON_OFF, Ink::INK},
+  // A drawing in lines (the robot seen from above, a battery's outline): its body is paper and its lines ink.
+  {ROBOT_BODY, Ink::PAPER}, {ROBOT_TOP, Ink::PAPER}, {ROBOT_RIM, Ink::INK}, {ROBOT_LENS, Ink::INK}, {BATTERY, Ink::INK},
+  // The accent is ink, and what stands on it is paper: a chosen segment, a toggle that is on, a key that acts.
+  {ACCENT, Ink::INK}, {ACCENT_PRESSED, Ink::INK}, {ACCENT_BRIGHT, Ink::INK}, {ACCENT_ICON, Ink::INK},
+  {BUTTON_DARK, Ink::INK}, {BUTTON_DARK_PRESSED, Ink::INK}, {ON_ACCENT, Ink::PAPER}, {KNOB, Ink::PAPER},
+  // A key that is on is a disc of ink with its glyph left open, as a tile that is on is.
+  {KEY_ON, Ink::INK}, {KEY_ON_ICON, Ink::PAPER},
+  // What carries a glyph, a word or a knob is paper, never a raster: a glyph on a raster falls away into it (seen on
+  // the Sticky, 2026-11-27: the - and + of a thermostat). Its shape comes from a rim of ink (rimmed, below).
+  {TRACK, Ink::PAPER}, {TOGGLE_OFF, Ink::PAPER}, {SWITCH_OFF, Ink::PAPER}, {PANEL_TOGGLE_OFF, Ink::PAPER},
+  {PANEL_TOGGLE_OFF_PRESSED, Ink::PAPER}, {ACCENT_TINT, Ink::PAPER}, {AMBER_TRACK, Ink::PAPER},
+  {KEY, Ink::PAPER}, {KEY_PRESSED, Ink::PAPER}, {STEPPER_KEY, Ink::PAPER}, {STEPPER_KEY_PRESSED, Ink::PAPER},
+  {BUTTON, Ink::PAPER}, {SETTING_KEY, Ink::PAPER}, {SETTING_KEY_PRESSED, Ink::PAPER}, {RAISED, Ink::PAPER},
+  {CARD, Ink::PAPER}, {CARD_PRESSED, Ink::PAPER}, {PAGE, Ink::PAPER}, {PAGE_SOFT, Ink::PAPER}, {PAGE_PRESSED, Ink::PAPER},
+  // Lines and arcs with nothing on them: the lighter tone, which reads as a shade.
+  {SUN_PATH, Ink::INK}, {CAMERA_NOTE, Ink::PAPER}, {GRID, Ink::SOFT}, {SPINNER_TRACK, Ink::SOFT}, {HISTORY_OFF, Ink::SOFT},
+  // Not there: the darker tone, a glyph or a mark that still shows but does not read as ink.
+  {OFF, Ink::FIRM}, {TICK, Ink::FIRM},
+};
 
+// The grounds that are paper on paper and would be no shape there without a line around them: a key, a track, an empty
+// toggle, a knob, the mark of a chosen row. theme::ground() (the LVGL half) and the paints draw that rim.
+constexpr int PAPER_RIM = 2;  // pixels of ink around such a ground
+constexpr bool rimmed(Role role) {
+  switch (role) {
+    case KEY: case KEY_PRESSED: case TRACK: case TOGGLE_OFF: case SWITCH_OFF: case PANEL_TOGGLE_OFF:
+    case PANEL_TOGGLE_OFF_PRESSED: case ACCENT_TINT: case AMBER_TRACK: case STEPPER_KEY: case STEPPER_KEY_PRESSED:
+    case BUTTON: case SETTING_KEY: case SETTING_KEY_PRESSED: case KNOB:
+      return true;
+    default:
+      return false;
+  }
+}
+
+// The look on screen (screen_dark): the board sets it through set_dark() (below) from the Dark mode setting. And the look
+// the table and the helpers read (dark): the screen's, except while a card is painted that carries the other look (a
+// section whose tiles follow its contrast, docs/PAGES.md "Sections"): a LookScope (runtime_tiles' CardScope) or a LookOf
+// sets it to the card's look for as long as the card is painted, and back.
+//
+// Everyone reads both; only those three write them, so a look can never be left behind by code that forgot to give it
+// back. The two values are private to Looks, whose friends are the scopes and set_dark(); theme::dark and
+// theme::screen_dark are read-only views of them. tests/test_card_look.py holds that no file of the component assigns
+// either, and tests/test_theme.cpp sets a look through TestLook, which only a THEME_TEST build (no LVGL half, so never
+// firmware) declares.
+struct LookScope;
+struct LookOf;
+#ifdef THEME_TEST
+struct TestLook;
+#endif
+class Looks {
+  static inline bool screen_ = false, now_ = false;
+  friend struct LookScope;
+  friend struct LookOf;
+  friend void set_dark(bool on);
+#ifdef THEME_TEST
+  friend struct TestLook;
+#endif
+
+ public:
+  static inline const bool &screen = screen_, &now = now_;
+};
+inline const bool &screen_dark = Looks::screen;
+inline const bool &dark = Looks::now;
+// Whether the glass prints with inks (glass_kind.h): the one question this layer asks of the glass, here and in
+// theme_parts.h. Nothing outside the theme asks it; a card asks for a part. A constant false in a build that cannot
+// stand on a glass of ink, which drops the ink table and the ink stylesheet from that build.
+GLASS_KIND_ANSWER bool inked() { return glass_kind::ink(); }
+// A role on paper: its own tone where the table names one, else the tone nearest its colour in that look.
+inline uint32_t ink_of(Role role, bool in_dark) {
+  for (const auto &own : INKS) if (own.role == role) return ink_value(own.ink, in_dark);
+  return nearest_ink(in_dark ? ROLES[role].dark : ROLES[role].light);
+}
+// A role in a given look, whatever look is painted now.
+inline uint32_t hex_in(Role role, bool in_dark) {
+  if (inked()) return ink_of(role, in_dark);
+  return in_dark ? ROLES[role].dark : ROLES[role].light;
+}
+inline uint32_t hex(Role role) { return hex_in(role, dark); }
+// The look of a card for as long as it lasts (runtime_tiles' CardScope, docs/THEME.md "A card's look"): the screen's,
+// or the other one; then what was there before. A card's flag for draw callbacks (OTHER_LOOK_FLAG) is in the LVGL half.
+// How many looks of a card are open now: set_dark() inside one would be undone when it closes (the host build says so).
+#ifdef USE_HOST
+inline int looks_open = 0;
+#define THEME_LOOK_OPENS() ++looks_open
+#define THEME_LOOK_CLOSES() --looks_open
+#else
+#define THEME_LOOK_OPENS() ((void) 0)
+#define THEME_LOOK_CLOSES() ((void) 0)
+#endif
+struct LookScope {
+  bool before, open = true;
+  explicit LookScope(bool other) : before(Looks::now_) { Looks::now_ = Looks::screen_ != other; THEME_LOOK_OPENS(); }
+  void end() { if (open) { Looks::now_ = before; open = false; THEME_LOOK_CLOSES(); } }
+  ~LookScope() { end(); }
+  LookScope(const LookScope &) = delete;
+  LookScope &operator=(const LookScope &) = delete;
+};
+#ifdef THEME_TEST
+// A test's own look (tests/test_theme.cpp): the screen's and the one painted now, as set_dark() and a scope leave them.
+struct TestLook {
+  static void set(bool screen, bool now) { Looks::screen_ = screen; Looks::now_ = now; }
+};
+#endif
 // ---- mixing, exactly as LVGL 9 mixes two colours (lv_color_mix), so a value here is the value on the glass
 inline uint32_t mix(uint32_t first, uint32_t second, uint8_t amount) {
   uint32_t out = 0;
@@ -278,29 +448,29 @@ inline constexpr KeySwatch KEY_SWATCHES[] = {
   {"gray", 0x6B7078, 0xFFFFFF},
 };
 // The key colour of a name, 0 for none or an unknown one (the button keeps its own paint).
-inline uint32_t key_swatch(const std::string &name) {
-  for (const auto &s : KEY_SWATCHES) if (name == s.name) return s.key;
-  return 0;
-}
 inline uint32_t key_text(uint32_t key) {
   for (const auto &s : KEY_SWATCHES) if (key == s.key) return s.text;
   return 0xFFFFFF;
 }
 // The key under a finger: a little darker, in both looks.
 inline uint32_t key_pressed(uint32_t key) { return mix(key, 0x000000, 210); }
-// A card's own colour (a swatch's light value, or 0 for none) as this look draws it.
-inline uint32_t surface(uint32_t own) {
-  if (!own) return hex(CARD);
-  if (!dark) return own;
-  for (const auto &s : SWATCHES) if (s.light == own) return s.dark;
-  return hex(CARD);
-}
-// The hairline around a card: the card's own colour a little darker in light, a little lighter in dark.
-inline uint32_t outline(uint32_t own) {
-  if (!own) return hex(LINE);
-  return dark ? mix(surface(own), 0xFFFFFF, 232) : mix(own, 0x000000, 220);
-}
-
+// A card's own colour as a value (docs/THEME.md "A card's look"): the card (CARD), one of the swatches (a tile's
+// background, or a plugin's ui::set_card_color), or an instrument's face (plugin API 0.28, CardColor::INSTRUMENT: the
+// INSTRUMENT role in both looks). A tile keeps a swatch as its light value (tile_palette.h); Face::of reads that.
+struct Face {
+  enum Kind : uint8_t { CARD, SWATCH, INSTRUMENT };
+  Kind kind = CARD;
+  uint8_t swatch = 0;  // an index into SWATCHES, with SWATCH
+  static Face instrument() { return {INSTRUMENT, 0}; }
+  static Face of(uint32_t light) {
+    for (size_t i = 0; i < SWATCH_COUNT; ++i) if (light && SWATCHES[i].light == light) return {SWATCH, uint8_t(i)};
+    return {};
+  }
+  // Which colour it is, for a signature: 0 for the card, as a tile's background 0 was.
+  uint32_t key() const { return kind == SWATCH ? SWATCHES[swatch].light : kind == INSTRUMENT ? 1u << 24 : 0; }
+  bool operator==(const Face &o) const { return kind == o.kind && swatch == o.swatch; }
+  bool operator!=(const Face &o) const { return !(*this == o); }
+};
 // ---- Home Assistant's state colours
 // What a state looks like in Home Assistant's frontend (its --state-*-color and --*-color variables), the same in both
 // looks: an amber light is amber at night too. They are data, drawn through state(), foreground(), tint() and icon().
@@ -331,9 +501,8 @@ constexpr uint32_t PARTLY_CLOUDY = 0x7E9BB5, CLOUDY = 0x78909C, NIGHT_SKY = 0x5C
 constexpr uint32_t ALARM = 0xE53935, CHARGING = 0x43A047;
 }  // namespace ha
 
-// ---- Home Assistant's colours on their way to the glass
-// Grey is what Home Assistant draws for something off; the add-on's timelines add a lighter grey for off and one for no
-// data. In dark those greys come from the table; every other state colour stays itself.
+// ---- Home Assistant's colours on their way to the glass: state(), foreground(), tint() and icon() are parts
+// (theme_parts.h), since a glass of ink has none of them as a colour.
 // A temperature as a colour, from Home Assistant's own hues: indigo in a frost, blue and cyan in the cold, green in
 // the mild, amber and orange in the warm, red in a heatwave. The weather tile draws a day's range from its low to its
 // high in these (firmware 0.3.3), so a cold day reads as a cold day before the digits do. Degrees Celsius.
@@ -351,66 +520,118 @@ inline uint32_t temperature(float celsius) {
 }
 
 constexpr uint32_t STATE_OFF = ha::GREY;
-inline uint32_t state(uint32_t color) {
-  if (!dark) return color;
-  if (color == STATE_OFF) return ROLES[OFF].dark;
-  if (color == ROLES[HISTORY_OFF].light) return ROLES[HISTORY_OFF].dark;
-  if (color == ROLES[HISTORY_EMPTY].light) return ROLES[HISTORY_EMPTY].dark;
-  return color;
-}
-// Relative lightness 0-255 (Rec. 601 weights): enough to tell a colour that sinks into a dark card.
-inline uint32_t lightness(uint32_t color) {
-  return ((color >> 16 & 0xFF) * 299 + (color >> 8 & 0xFF) * 587 + (color & 0xFF) * 114) / 1000;
-}
-// A state colour drawn as a glyph, a line or words on the page or a card. Dark lifts the deep ones (indigo, purple)
-// until they read on graphite.
-inline uint32_t foreground(uint32_t color) {
-  color = state(color);
-  if (!dark) return color;
-  const uint32_t l = lightness(color);
-  return l >= 110 ? color : mix(color, 0xFFFFFF, static_cast<uint8_t>(255 - (110 - l) * 3 / 2));
-}
-// The pale circle behind a tile's icon, a halo, a slider's track: the colour at `amount` over white in light, and
-// over the card in dark, where the same share would vanish, a little more.
-inline uint32_t tint(uint32_t color, uint8_t amount) {
-  color = state(color);
-  if (!dark) return mix(color, 0xFFFFFF, amount);
-  const unsigned stronger = amount + amount / 3 + 8;
-  return mix(color, hex(CARD), static_cast<uint8_t>(stronger > 255 ? 255 : stronger));
-}
-// A tile's icon in its state colour: a touch darker in light, so a pale bulb still shows; a touch lighter in dark.
-inline uint32_t icon(uint32_t color) {
-  color = state(color);
-  return dark ? mix(foreground(color), 0xFFFFFF, 230) : mix(color, 0x333333, 205);
-}
 // The soft area under a graph line: a fifth of the line's colour in light; less over graphite, where the same share
-// turns a large brown or purple block.
+// turns a large brown or purple block. The same on every glass: where a glass has no shade it is a raster with
+// nothing on it.
 inline uint8_t fill_opacity() { return dark ? 38 : 51; }
-// Keys drawn inside a card of any colour (a wide tile's direct controls): a shade away from the card, towards the
-// middle, so they read on white, on a pastel and on graphite alike.
-inline uint32_t key_on(uint32_t card, uint8_t depth) {
-  return dark ? mix(card, 0xFFFFFF, static_cast<uint8_t>(255 - (255 - depth) * 3 / 2)) : mix(card, 0x000000, depth);
-}
-// A card under a finger (firmware 0.2.95+): its own colour an eighth of the way to black in light and to white in
-// dark, the same share on white, on a pastel and on graphite, so the press reads on every card in both looks.
-inline uint32_t pressed(uint32_t card) { return mix(card, dark ? 0xFFFFFF : 0x000000, 224); }
-// A calendar's own colour (Home Assistant's, from its registry or the frontend's palette) on the calendar card
-// (calendar_card.h): an event's pale block, the words on it, a progress track, and what is past, a step towards the
-// card. The same shares as Apple's and the frontend's events: the colour reads, the words stay dark (light in dark).
-inline uint32_t calendar_block(uint32_t c) { return dark ? mix(c, hex(CARD), 80) : mix(c, 0xFFFFFF, 58); }
-inline uint32_t calendar_ink(uint32_t c) { return dark ? mix(c, 0xFFFFFF, 110) : mix(c, 0x000000, 120); }
-inline uint32_t calendar_track(uint32_t c) { return dark ? mix(c, hex(CARD), 90) : mix(c, 0xFFFFFF, 70); }
-inline uint32_t calendar_past(uint32_t c) { return mix(c, hex(CARD), 130); }
 
 }  // namespace theme
+
+// The parts a card is made of, on this glass: a state's colour on its way to the glass, a card's own colour, a disc,
+// a key, a mark, each from the stylesheet of the glass (theme_lit.h, theme_ink.h). The three files are this header's
+// own: read by themselves (ESPHome includes every header of a component, in its own order) each is empty.
+#define THEME_READS_ITS_PARTS
+#include "theme_parts.h"
+#undef THEME_READS_ITS_PARTS
 
 #ifndef THEME_TEST
 #include "lvgl.h"
 #include <array>
+#ifdef USE_HOST
+#include "esphome/core/log.h"  // the card look's checks (restyle_checked, set_dark, runtime_tiles::set_color)
+#endif
+#ifdef SD_MOD_SECTIONS
+#include "look_trade.h"  // the trade of a card's shared styles, the one place that reads LVGL's styles of an object
+#include <vector>
+#endif
 
 namespace theme {
 
+// A card painted in the other look carries this flag on its root object (set and cleared where the sections module places a card), so what
+// LVGL draws later, in a draw callback, finds the card's look from its own object. Cards do not nest.
+constexpr lv_obj_flag_t OTHER_LOOK_FLAG = LV_OBJ_FLAG_USER_2;
+inline bool other_look(const lv_obj_t *obj) {
+  for (; obj; obj = lv_obj_get_parent(obj)) if (lv_obj_has_flag(obj, OTHER_LOOK_FLAG)) return true;
+  return false;
+}
+// The look of the card an object stands in, for a part painted outside the card's own calls (a plugin's own moment,
+// plugin_host's ui:: setters): the other look in a card that carries it; anywhere else the look painted now stays (a
+// screensaver's dark look, a card's own scope).
+#ifdef SD_MOD_SECTIONS
+struct LookOf {
+  bool on, before;
+  explicit LookOf(const lv_obj_t *obj) : on(obj && other_look(obj)), before(Looks::now_) {
+    if (on) { Looks::now_ = !Looks::screen_; THEME_LOOK_OPENS(); }
+  }
+  ~LookOf() { if (on) { Looks::now_ = before; THEME_LOOK_CLOSES(); } }
+  LookOf(const LookOf &) = delete;
+  LookOf &operator=(const LookOf &) = delete;
+};
+#else
+struct LookOf { explicit LookOf(const lv_obj_t *) {} };  // no card carries another look without sections
+#endif
+
 inline lv_color_t color(Role role) { return lv_color_hex(hex(role)); }
+// A style property of an object, set only where it differs: a set refreshes the style and draws the object again,
+// which on a glass of ink is a print. The parts below are put on at every paint of a card, so they go through these.
+inline void put(lv_obj_t *o, lv_style_prop_t prop, lv_color_t value, lv_style_selector_t selector) {
+  lv_style_value_t have;
+  if (lv_obj_get_local_style_prop(o, prop, &have, selector) == LV_STYLE_RES_FOUND && lv_color_eq(have.color, value)) return;
+  lv_style_value_t v{};
+  v.color = value;
+  lv_obj_set_local_style_prop(o, prop, v, selector);
+}
+inline void put(lv_obj_t *o, lv_style_prop_t prop, int32_t value, lv_style_selector_t selector) {
+  lv_style_value_t have;
+  if (lv_obj_get_local_style_prop(o, prop, &have, selector) == LV_STYLE_RES_FOUND && have.num == value) return;
+  lv_style_value_t v{};
+  v.num = value;
+  lv_obj_set_local_style_prop(o, prop, v, selector);
+}
+// A line of ink around an object, on a glass of ink alone: what makes a ground of paper a shape (rimmed). `on` false
+// takes it off again, for a ground that became ink. On a glass that is lit an object's border is its maker's.
+inline void rim(lv_obj_t *o, bool on, lv_style_selector_t selector = 0, uint32_t line = 0) {
+  if (!inked() || !o) return;
+  put(o, LV_STYLE_BORDER_WIDTH, on ? PAPER_RIM : 0, selector);
+  put(o, LV_STYLE_BORDER_COLOR, lv_color_hex(line ? line : hex(INK)), selector);
+  put(o, LV_STYLE_BORDER_OPA, LV_OPA_COVER, selector);
+}
+// An object's ground in a role: its colour, and on a glass of ink the rim such a ground needs. For a key, a disc, a
+// track; a ground that is a paint of the board profile gets the same through fill().
+inline void ground(lv_obj_t *o, Role role, lv_style_selector_t selector = 0) {
+  put(o, LV_STYLE_BG_COLOR, lv_color_hex(hex(role)), selector);
+  rim(o, rimmed(role), selector);
+}
+// A switch drawn as a pill and its knob (the settings page, a lamp of a group): `on_colour` while it is on, the tone
+// of an empty toggle while it is off. On paper an empty toggle is paper, so it gets its rim and a knob of ink: a
+// pill of paper with a knob of paper was no switch at all (the settings of a reTerminal Sticky, 2026-11-27).
+inline void toggle(lv_obj_t *track, lv_obj_t *knob, bool on, uint32_t on_colour) {
+  put(track, LV_STYLE_BG_COLOR, lv_color_hex(on ? on_colour : hex(TOGGLE_OFF)), 0);
+  rim(track, !on);
+  if (knob) put(knob, LV_STYLE_BG_COLOR, lv_color_hex(toggle_knob(on)), 0);
+}
+// The knob of a switch whose pill is painted by its own states (a wide tile's): on a glass that is lit it keeps its
+// paint.
+inline void knob(lv_obj_t *o, bool on) {
+  if (inked() && o) put(o, LV_STYLE_BG_COLOR, lv_color_hex(toggle_knob(on)), 0);
+}
+// A part on an object: its ground, how much of it shows, and on a glass of ink the line around it, or none. On a
+// glass that is lit an object's border is its maker's and is left alone. What stands on the part (dress.ink) is the
+// maker's to give to its glyph or its word.
+inline void wear(lv_obj_t *o, const Dress &dress, lv_style_selector_t selector = 0) {
+  if (!o) return;
+  put(o, LV_STYLE_BG_COLOR, lv_color_hex(dress.ground), selector);
+  put(o, LV_STYLE_BG_OPA, dress.opa, selector);
+  rim(o, dress.rim > 0, selector, dress.line);
+}
+// A picture in colours of its own that is a sign and no photo (the brand's mark): itself on a glass that is lit, its
+// shape in ink on a glass of ink, where its colours would be as many rasters. Said at every draw: the ink follows the
+// look.
+inline void as_sign(lv_obj_t *image) {
+  if (!inked() || !image) return;
+  put(image, LV_STYLE_IMAGE_RECOLOR, lv_color_hex(hex(INK)), 0);
+  put(image, LV_STYLE_IMAGE_RECOLOR_OPA, LV_OPA_COVER, 0);
+}
 inline lv_color_t rgb(uint32_t value) { return lv_color_hex(value); }
 // The colour an object draws with, as the 24-bit value the table speaks in (what the media card names as the colour
 // behind its cover's corners).
@@ -452,6 +673,84 @@ inline constexpr PaintRoles PAINTS[static_cast<size_t>(Paint::COUNT)] = {
   /* calibration */         {CALIBRATION_PAGE, NONE, CALIBRATION_INK, NONE, NONE},
   /* camera */              {CAMERA_PAGE, NONE, CAMERA_NOTE, NONE, NONE},
 };
+#ifdef SD_MOD_SECTIONS
+// Fill a style with a paint in a given look. Setting a property the style already has allocates nothing.
+inline void fill_in(lv_style_t *style, Paint paint, bool in_dark) {
+  const PaintRoles &p = PAINTS[static_cast<size_t>(paint)];
+  const auto in = [in_dark](uint8_t role) { return lv_color_hex(hex_in(static_cast<Role>(role), in_dark)); };
+  if (p.bg != NONE) lv_style_set_bg_color(style, in(p.bg));
+  if (p.border != NONE) lv_style_set_border_color(style, in(p.border));
+  if (p.text != NONE) lv_style_set_text_color(style, in(p.text));
+  if (p.line != NONE) lv_style_set_line_color(style, in(p.line));
+  if (p.arc != NONE) lv_style_set_arc_color(style, in(p.arc));
+  // On paper a ground that is paper takes its rim with it (rimmed), unless the paint names a line of its own.
+  if (inked() && p.bg != NONE && p.border == NONE && rimmed(static_cast<Role>(p.bg))) {
+    lv_style_set_border_color(style, lv_color_hex(hex_in(INK, in_dark)));
+    lv_style_set_border_width(style, PAPER_RIM);
+    lv_style_set_border_opa(style, LV_OPA_COVER);
+  }
+}
+// A shared style and its copy in the other look (docs/THEME.md "A card's look"): every style a paint fills is
+// remembered with its paint; the copy is made the first time a card in the other look needs it, so a board without
+// sections never makes one. A card changes look by trading one for the other on its objects (restyle_card).
+struct PaintPair { lv_style_t *screen; lv_style_t *other; Paint paint; };
+inline std::vector<PaintPair> pairs;
+inline PaintPair *pair_of(const lv_style_t *style) {
+  for (auto &p : pairs) if (p.screen == style || p.other == style) return &p;
+  return nullptr;
+}
+// Fill a style with a paint in the screen's look, and its copy in the other look where one was made. The board profile's
+// paints (`styles: paint_card`, theme::paints) and the firmware's own (style()) all come through here.
+inline void fill(lv_style_t *style, Paint paint) {
+  if (!style) return;
+  fill_in(style, paint, screen_dark);
+  PaintPair *p = pair_of(style);
+  if (!p) { pairs.push_back({style, nullptr, paint}); return; }
+  p->paint = paint;
+  if (p->other) fill_in(p->other, paint, !screen_dark);
+}
+inline lv_style_t *other_copy(PaintPair &p) {
+  if (!p.other) {
+    p.other = new lv_style_t;
+    lv_style_init(p.other);
+    lv_style_copy(p.other, p.screen);
+    fill_in(p.other, p.paint, !screen_dark);
+  }
+  return p.other;
+}
+// The board profile's styles and the paint of each, as fill() calls. Set and run once in on_boot.
+inline void (*paints)() = nullptr;
+// The firmware's own shared style for a paint, made on first use, in the look painted now: a card in the other look
+// (CardScope) gets the copy in its look.
+inline std::array<lv_style_t *, static_cast<size_t>(Paint::COUNT)> own{};
+inline lv_style_t *style(Paint paint) {
+  auto *&s = own[static_cast<size_t>(paint)];
+  if (!s) {
+    s = new lv_style_t;
+    lv_style_init(s);
+    fill(s, paint);
+  }
+  return dark == screen_dark ? s : other_copy(*pair_of(s));
+}
+// The style of a card's look a shared style is: its pair's copy in the other look, or the screen's; any other style is
+// itself.
+inline const lv_style_t *style_in(const lv_style_t *style, bool other) {
+  PaintPair *p = pair_of(style);
+  if (!p) return style;
+  return other ? other_copy(*p) : p->screen;
+}
+// A card's objects to the shared styles of its look: each style of the screen's look traded for its copy (other), or
+// back, in its place with its own selector (look_trade.h says why LVGL's lv_obj_replace_style cannot do it). Run where a
+// card's look changes (sections::place), never on a pass.
+inline void restyle_card(lv_obj_t *obj, bool other) {
+  look_trade::trade(obj, [other](const lv_style_t *s) { return style_in(s, other); });
+}
+#ifdef USE_HOST
+// The same trade, proven (look_trade::checked); the host build runs this one.
+inline void restyle_checked(lv_obj_t *card, bool other) { look_trade::checked(card, other, style_in); }
+#endif
+#else
+// A board without sections (docs/MODULES.md): every card is in the screen's look, so a paint has one style.
 // Fill a style with a paint in the current look. Setting a property the style already has allocates nothing.
 inline void fill(lv_style_t *style, Paint paint) {
   if (!style) return;
@@ -461,6 +760,11 @@ inline void fill(lv_style_t *style, Paint paint) {
   if (p.text != NONE) lv_style_set_text_color(style, color(static_cast<Role>(p.text)));
   if (p.line != NONE) lv_style_set_line_color(style, color(static_cast<Role>(p.line)));
   if (p.arc != NONE) lv_style_set_arc_color(style, color(static_cast<Role>(p.arc)));
+  if (inked() && p.bg != NONE && p.border == NONE && rimmed(static_cast<Role>(p.bg))) {
+    lv_style_set_border_color(style, color(INK));
+    lv_style_set_border_width(style, PAPER_RIM);
+    lv_style_set_border_opa(style, LV_OPA_COVER);
+  }
 }
 // The board profile's styles and the paint of each, as fill() calls. Set and run once in on_boot.
 inline void (*paints)() = nullptr;
@@ -475,14 +779,18 @@ inline lv_style_t *style(Paint paint) {
   }
   return s;
 }
+#endif
 // What the board draws again after a change of look: the tiles, an open card, the settings page. Set by the profile.
 inline void (*redraw)() = nullptr;
 // The one way the look changes. Every paint is filled again, what code painted itself follows through redraw(), and the
 // glass is drawn again once, whole. A look the screen already has costs nothing, so the setting may be applied on every
 // change.
 inline void set_dark(bool on) {
-  if (on == dark) return;
-  dark = on;
+#ifdef USE_HOST
+  if (looks_open) ESP_LOGE("card_look", "set_dark FAIL: the screen's look changed inside %d open card look(s)", looks_open);
+#endif
+  if (on == screen_dark && on == dark) return;
+  Looks::screen_ = Looks::now_ = on;
   if (paints) paints();
   for (size_t i = 0; i < own.size(); ++i) if (own[i]) fill(own[i], static_cast<Paint>(i));
   // fill() only changes colours, and LVGL reads a colour when it draws: all a new colour asks of a widget is to be drawn

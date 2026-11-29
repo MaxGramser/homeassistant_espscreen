@@ -40,10 +40,10 @@ NAMES = PROFILES + PACKAGES
 SAMPLE = ('cyd', 'guition', 'jc8012p4a1', 'waveshare7')
 # The boards a change that reaches every board builds on an ESPHome older than the add-on's, the packages' min_version
 # (app 0.4.41): what an older ESPHome refuses is a newer option or API in the shared YAML and C++, the same on every
-# board, so one board says it. The CYD, for its flash budget. tools/affected_boards.py --older-sample adds a board for a
-# changed file the CYD doesn't build (a feature package, another board's file), and CI builds every board on both
-# ESPHomes each night.
-MIN_VERSION_SAMPLE = ('guition',)  # the CYD asks 2026.9.0 since 0.4.91 (its flash), so the Guition 4848S040 says it
+# board, so one board says it: the Guition 4848S040, since the CYD's own file asks for the add-on's ESPHome (0.4.91,
+# its flash). tools/affected_boards.py --older-sample adds a board for a changed file that one doesn't build (a
+# feature package, another board's file), and CI builds every board on both ESPHomes each night.
+MIN_VERSION_SAMPLE = ('guition',)
 # The boards a render check draws the UI on: the smallest glass, one in the middle and the largest.
 RENDER_SAMPLE = ('cyd', 'guition', 'jc8012p4a1')
 ENTRIES = {**{profile: board for board, _, profile in BOARD_TABLE},
@@ -105,6 +105,18 @@ def flash_mb(board):
     return found
 
 
+def esphome_floor(board, tree=ROOT):
+    """The oldest ESPHome a board builds with, as "2026.11.0": the newest `esphome: min_version` that its files (the
+    board file and everything it includes) and the core state. One rule for every reader: New screen leaves out a board
+    the app's ESPHome is too old for (boards.json `esphome`, firmware.offered), and tools/check.sh and the host render
+    skip its build on an older ESPHome. `tree` is another checkout of the same boards (tools/render/run.py --tree)."""
+    tree = Path(tree)
+    paths = [*chain(tree / 'packages/boards' / CATALOG[board]['file']), tree / 'packages/core.yaml']
+    found = [tuple(map(int, match.groups())) for path in paths if path.exists()
+             for match in re.finditer(r'(?m)^  min_version: (\d+)\.(\d+)\.(\d+)', path.read_text())]
+    return '.'.join(map(str, max(found))) if found else ''
+
+
 def hotspot(board):
     """Whether a screen of this board gets the Wi-Fi fallback hotspot and its captive portal (app 0.4.5+). On 4 MB of
     flash both update slots are 1.94 MB (1.75 MB before the wide table), and the hotspot takes some 90 KB of one; a
@@ -139,6 +151,14 @@ def wide_slots(board):
     and a screen's own YAML lets ESP Screens replace the table of one that is out there over Wi-Fi
     (`ota: allow_partition_access`, docs/FLASH_LAYOUT.md)."""
     return any(path.name == 'flash-4mb.yaml' for path in chain(BOARDS[board]))
+
+
+def look(board):
+    """The look a board includes, `standard` or `compact` (packages/looks/, exactly one per board)."""
+    looks = [path.stem for path in chain(BOARDS[board]) if path.parent.name == 'looks']
+    if len(looks) != 1:
+        raise ValueError(f'{board} includes {len(looks)} looks: {looks}')
+    return looks[0]
 
 
 def battery(board):
@@ -304,9 +324,10 @@ def resolved(name):
 def glyphs(source, font):
     """The characters `font` carries in `source` (packages/core.yaml or a profile's text): its glyph list and those of its
     extras, or None. Each list is read as YAML: it holds a ']' and a backslash of its own (firmware 0.36.0+), so a
-    pattern up to the first ']' cuts it."""
+    pattern up to the first ']' cuts it. The bits a pixel are the core's `${FONT_TEXT_BPP}` as written, or the number
+    a board fills in (resolved(): 4 on a glass that is lit, 1 on paper)."""
     flow = r'(\[(?:\'[^\']*\'|"(?:[^"\\]|\\.)*"|[^\]\'"])*\])'
-    block = re.search(r'id: ' + font + r'\n    size: [^\n]+\n    bpp: 4\n    glyphs: ' + flow
+    block = re.search(r'id: ' + font + r'\n    size: [^\n]+\n    bpp: (?:\$\{FONT_TEXT_BPP\}|\d+)\n    glyphs: ' + flow
                       + r'((?:\n    extras:)?(?:\n      - file: [^\n]+\n        glyphs: ' + flow + r')*)', source)
     if not block:
         return None

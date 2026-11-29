@@ -353,3 +353,55 @@ describe("Firmware preview transport", () => {
     expect(firmware._preview_dark).toHaveBeenLastCalledWith(0);
   });
 });
+
+// Until its first frame the preview says in the canvas's place what it is doing (FirmwarePreview.vue `phase`): the
+// firmware loading, the pages being asked of the app, a step that takes long, an app that does not answer, a firmware
+// that went no further. A still preview (the overview's, the editor's faces) keeps its owner's drawing and says nothing.
+describe("Firmware preview: what it says before its first frame", () => {
+  const status = () => wrapper!.find(".firmware-preview-status");
+  it("says it loads the firmware, then that it draws the pages, then makes room for the screen", async () => {
+    let loaded!: (value: unknown) => void;
+    vi.mocked(createModule).mockReturnValue(new Promise((resolve) => { loaded = resolve; }) as any);
+    let answered!: (value: unknown) => void;
+    vi.mocked(send).mockReturnValueOnce(new Promise((resolve) => { answered = resolve; }) as any);
+    await preview();
+    expect(status().attributes("role")).toBe("status");
+    expect(status().text()).toContain("Loading the screen's firmware");
+    expect(status().text()).toContain("18 MB");
+    vi.advanceTimersByTime(6000); await flushPromises();
+    expect(status().text()).toContain("Still loading");
+    loaded(firmware); await flushPromises();
+    expect(status().text()).toContain("Drawing the pages");
+    expect(status().text()).not.toContain("Still");
+    vi.advanceTimersByTime(6000); await flushPromises();
+    expect(status().text()).toContain("Still waiting for the app");
+    answered(bundle()); await flushPromises();
+    expect(status().exists()).toBe(false);
+    expect(putImageData).toHaveBeenCalled();
+  });
+  it("says the app does not answer, and asks again by itself", async () => {
+    vi.mocked(send).mockRejectedValueOnce(new Error("502 Bad Gateway"));
+    await preview();
+    expect(status().text()).toContain("Drawing the pages");
+    expect(status().text()).toContain("The app does not answer yet (502 Bad Gateway)");
+    expect(wrapper!.find(".firmware-preview-error").exists()).toBe(false);
+    vi.advanceTimersByTime(10000); await flushPromises();
+    // The next frame the browser draws is the screen.
+    vi.mocked(window.requestAnimationFrame).mock.calls.at(-1)![0](performance.now());
+    await flushPromises();
+    expect(status().exists()).toBe(false);
+  });
+  it("says it could not start when the firmware does not load", async () => {
+    vi.mocked(createModule).mockRejectedValue(new Error("out of memory"));
+    await preview();
+    expect(status().classes()).toContain("failed");
+    expect(status().text()).toContain("The preview could not start");
+    expect(status().text()).toContain("out of memory");
+    expect(status().find(".spin").exists()).toBe(false);
+  });
+  it("says nothing on a still preview, whose owner keeps its own drawing", async () => {
+    vi.mocked(send).mockReturnValueOnce(new Promise(() => {}) as any);
+    await preview(720, 720, { still: true });
+    expect(status().exists()).toBe(false);
+  });
+});

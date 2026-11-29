@@ -8,6 +8,7 @@ import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ActionPicker from "../src/components/ActionPicker.vue";
+import UiSuggest from "../src/components/ui/UiSuggest.vue";
 import Drawer from "../src/components/Drawer.vue";
 import TileInspector from "../src/components/TileInspector.vue";
 import MapSection from "../src/components/inspector/MapSection.vue";
@@ -145,6 +146,23 @@ describe("the tile panel", () => {
     await panel.findAll("button").find((b) => b.text() === "Open control")!.trigger("click");
     expect(current(tile)!.options?.tap).toBe("detail");
     expect(current(tile)!.options?.action).toBeUndefined();
+  });
+
+  it("offers a remote's commands for Send command, and still takes typed text (firmware 0.22.0)", async () => {
+    useEntitiesStore().entityActions["remote.tv"] = [{ action: "remote.send_command", name: "Send command", description: "", fields: [
+      { key: "command", name: "Command", required: true, selector: { object: {} }, suggestions: ["play", "volume_up"] },
+      { key: "device", name: "Device", required: false, selector: { text: {} } },
+    ] }] as any;
+    const tile: Tile = { entity: "remote.tv", name: "", slot: 0 };
+    appendTiles(tile);
+    const panel = mount(TileInspector, { props: { tile: current(tile)! } });
+    await panel.findAll("button").find((b) => b.text() === "Perform action")!.trigger("click");
+    await panel.findComponent(ActionPicker).find(".action-choice").trigger("click");
+    await panel.setProps({ tile: current(tile)! });
+    const suggest = panel.findComponent(UiSuggest);
+    expect(suggest.exists()).toBe(true);
+    expect(suggest.props("suggestions")).toEqual(["play", "volume_up"]);
+    expect(panel.findAllComponents(UiSuggest)).toHaveLength(1);
   });
 
   it("starts another tile's settings with its choosers closed (the drawer keys the panel by the tile)", async () => {
@@ -609,5 +627,45 @@ describe("a sensor's meter (firmware 0.56.0)", () => {
       expect(current(tile)!.options).toMatchObject({ week_start: "monday", week_numbers: true });
       expect(() => validatePages(doc.document!, doc.documentGrid!)).not.toThrow();
     });
+  });
+});
+
+describe("a thermostat's own line (firmware 0.68.0)", () => {
+  beforeEach(() => { useInventoryStore().inventory.entities.push({ id: "climate.airco", name: "Airco", state: "cool", area: "" } as any); });
+
+  it("keeps its parts in the order the screen says them, and the ones it says by itself as nothing", () => {
+    expect(canonicalOptions("climate.airco", { sub: "show:now,mode" })).toEqual({ sub: "show:mode,now" });
+    expect(canonicalOptions("climate.airco", { sub: "show:now,target,mode" })).toEqual({});
+    expect(canonicalOptions("climate.airco", { sub: "show:" })).toEqual({ sub: "show:" });
+    expect(canonicalOptions("light.a", { sub: "show:mode" })).toEqual({});
+  });
+
+  it("chooses the parts with chips under Automatic, and saves a document the add-on takes", async () => {
+    const tile: Tile = { entity: "climate.airco", name: "", slot: 0 };
+    appendTiles(tile);
+    const panel = mount(TileInspector, { props: { tile: current(tile)! } });
+    const chips = () => panel.findAll(".sub-parts .ui-chip");
+    expect(chips().map((chip) => chip.text())).toEqual(["mode", "action", "target", "now"].map((part) => t(`editor.tile.sub.part_${part}`)));
+    expect(chips().map((chip) => chip.attributes("data-state"))).toEqual(["on", "off", "on", "on"]);
+    // Now off: mode and target stay; the action on beside them.
+    await chips()[3].trigger("click");
+    await panel.setProps({ tile: current(tile)! });
+    expect(current(tile)!.options?.sub).toBe("show:mode,target");
+    await chips()[1].trigger("click");
+    await panel.setProps({ tile: current(tile)! });
+    expect(current(tile)!.options?.sub).toBe("show:mode,action,target");
+    expect(() => validatePages(doc.document!, doc.documentGrid!)).not.toThrow();
+    // Back to the three it says by itself: Automatic, stored as nothing.
+    await chips()[1].trigger("click");
+    await panel.setProps({ tile: current(tile)! });
+    await chips()[3].trigger("click");
+    expect(current(tile)!.options?.sub).toBeUndefined();
+    panel.unmount();
+    // No other type has the chips.
+    const lamp: Tile = { entity: "light.a", name: "", slot: 1 };
+    appendTiles(lamp);
+    const other = mount(TileInspector, { props: { tile: current(lamp)! } });
+    expect(other.find(".sub-parts").exists()).toBe(false);
+    other.unmount();
   });
 });

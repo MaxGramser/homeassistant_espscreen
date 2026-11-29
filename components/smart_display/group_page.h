@@ -355,16 +355,16 @@ inline void paint(Card &c, const Lamp &l, bool fresh_card) {
   const bool on = l.on;
   const uint32_t color = color_of(l);
   // The pale track under the fill: amber's own for an amber lamp, else the tile's tint of the lamp's colour.
-  const lv_color_t track = color == theme::ha::AMBER ? theme::color(theme::AMBER_TRACK) : lv_color_hex(theme::tint(color, 51));
+  const lv_color_t track = lv_color_hex(tile_controls::lamp_track(color));
   if (c.icon) {
     lv_label_set_text(c.icon, on ? "\U000F0335" : "\U000F0E4F");
-    lv_obj_set_style_text_color(c.icon, on ? lv_color_hex(color) : theme::color(theme::MUTED), 0);
+    lv_obj_set_style_text_color(c.icon, on ? lv_color_hex(theme::mark(color)) : theme::color(theme::MUTED), 0);
   }
   // A lamp that only switches: the settings page's switch, in the lamp's colour while it is on like the other lamps' fill.
   if (c.knob) {
     auto *track = lv_obj_get_parent(c.knob);
     const int w = lv_obj_get_style_width(track, LV_PART_MAIN), h = lv_obj_get_style_height(track, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(track, on ? lv_color_hex(color) : theme::color(theme::TOGGLE_OFF), 0);
+    theme::toggle(track, c.knob, on, color);
     lv_obj_set_x(c.knob, settings_screen::knob_x(w, h, on));
   }
   if (c.slider && (fresh_card || (!c.dirty && !lv_obj_has_state(c.slider, LV_STATE_PRESSED)))) {
@@ -400,7 +400,7 @@ inline void slider_event(lv_event_t *e) {
     // A lamp that was off shows its fill as soon as the slider moves, in the lamp's colour.
     const Lamp *l = lamp_of(c.entity);
     const uint32_t color = l ? color_of(*l) : theme::ha::AMBER;
-    lv_obj_set_style_bg_color(c.slider, color == theme::ha::AMBER ? theme::color(theme::AMBER_TRACK) : lv_color_hex(theme::tint(color, 51)), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(c.slider, lv_color_hex(tile_controls::lamp_track(color)), LV_PART_MAIN);
     lv_obj_set_style_bg_color(c.slider, lv_color_hex(color), LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(c.slider, LV_OPA_COVER, LV_PART_KNOB);

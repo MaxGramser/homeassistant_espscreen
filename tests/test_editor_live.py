@@ -13,7 +13,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
-sys.path.insert(0, str(ROOT / 'tests'))
 import changelog  # noqa: E402
 
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
@@ -150,6 +149,20 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.headers['Cache-Control'], 'private, max-age=86400')
         self.assertEqual(await response.read(), picture.getvalue())
         self.assertEqual((await self.client.get('/api/plugins/nothing/image')).status, 404)
+        # A picture of its README (GitHub #450): kept under the commit and served by the app, a day in the browser.
+        kept = self.manager.plugins.data / 'images' / 'readme' / f'clock-{sha}'
+        kept.mkdir(parents=True)
+        import hashlib
+        (kept / (hashlib.sha256(b'docs/gold.png').hexdigest()[:32] + '.png')).write_bytes(picture.getvalue())
+        response = await self.client.get(f'/api/plugins/clock/readme/docs/gold.png?v={sha}')
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.headers['Content-Type'], 'image/png')
+        self.assertEqual(response.headers['Cache-Control'], 'private, max-age=86400')
+        self.assertEqual(await response.read(), picture.getvalue())
+        self.assertEqual((await self.client.get('/api/plugins/clock/readme/docs/gold.png')).headers['Cache-Control'],
+                         'no-store', 'not asked for under a commit')
+        self.assertEqual((await self.client.get('/api/plugins/clock/readme/..%2Fsecrets.png')).status, 404)
+        self.assertEqual((await self.client.get('/api/plugins/clock/readme/logo.svg')).status, 404)
 
     async def test_display_precision_is_home_assistants_own_setting(self):
         # Home Assistant's entity settings (entity-registry-settings-editor.ts): read and set in its registry.
@@ -315,6 +328,35 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((response.status, (await response.json())['u']), (200, ''))
         self.assertEqual((await self.client.get('/api/firmware-preview/images/abcdefghijklmnop.bmp')).status, 404)
 
+    async def test_the_preview_of_a_glass_of_ink_gets_its_pictures_in_ink(self):
+        # The preview of a board of e-paper (docs/PAPER.md, FirmwarePreview's inks) asks with the board's inks, and the
+        # app paints its pictures as it paints them for such a screen (picture_paint.inked): black and white only.
+        import io
+        from PIL import Image
+        from unittest.mock import AsyncMock
+        import core
+        import preview_images
+        self.ha.states['media_player.test'] = {'state': 'playing', 'attributes': {'entity_picture': '/cover'}}
+        self.manager.snapshots.picture = lambda entity: '/cover'
+        source = io.BytesIO()
+        Image.new('RGB', (160, 80), (220, 30, 70)).save(source, 'PNG')
+        self.manager.snapshots.fetch_cover = AsyncMock(return_value=source.getvalue())
+        command = {'service': 'esphome.screen_camera', 'event': True, 'data': {
+            'entity': 'media_player.test', 'size': '120', 'bg': '123456',
+            'session': '1111111111111111', 'rev': '3333333333333333', 'view': '3'}}
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 2})), 2)
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480})), 0)
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 7})), 0)
+        body = {'request': command, 'shape': {'width': 800, 'height': 480, 'inks': 2}}
+        response = await self.client.post('/api/firmware-preview/image', json=body, headers=self.headers)
+        self.assertEqual(response.status, 200, await response.text())
+        token = (await response.json())['u'].rsplit('/', 1)[1]
+        pixels = await self.client.get('/api/firmware-preview/images/' + token)
+        self.assertEqual(pixels.status, 200)
+        with Image.open(io.BytesIO(await pixels.read())) as image:
+            greys = {sum(pixel) // 3 for pixel in image.convert('RGB').getdata()}
+        self.assertLessEqual(greys, {0, 255}, 'a picture for a glass of two inks is black and white')
+
     async def test_firmware_cover_strip_uses_the_shared_atlas_and_missing_art_placeholder(self):
         import io
         import json
@@ -388,6 +430,11 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(states['sensor.t']['state'], '21.5')
         self.assertEqual(states['sensor.t']['a']['unit_of_measurement'], '°C')
         self.assertIn('word', states['light.a'])
+        # A sensor's state class tells a counter from a value that goes up and down: what a new tile starts as
+        # (web/src/model/sensor-look.ts). The editor gets it; a screen never does (core.ATTRS).
+        self.manager.ha.states['sensor.energy'] = {'state': '120.5', 'attributes': {'unit_of_measurement': 'kWh', 'state_class': 'total_increasing'}}
+        response = await self.client.get('/api/states?entity=sensor.energy')
+        self.assertEqual((await response.json())['states']['sensor.energy']['a']['state_class'], 'total_increasing')
         # A duration's word is how the screens write it, in hours and minutes (durations.py, wishlist 107).
         self.manager.ha.states['sensor.left'] = {'state': '0.2', 'attributes': {'device_class': 'duration', 'unit_of_measurement': 'h'}}
         response = await self.client.get('/api/states?entity=sensor.left')
@@ -433,6 +480,26 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         data['shape']['columns'] = 0
         response = await self.client.post('/api/firmware-preview', json=data, headers=self.headers)
         self.assertEqual(response.status, 400)
+
+    async def test_the_preview_gets_a_vacuums_card_block(self):
+        # The preview is built with the vacuum card's module (modules.py `preview`), so a vacuum's tile there gets the
+        # block a screen whose hello says vacuum_card gets (its map, its rooms): its larger tile draws its face, not a
+        # headline (docs/VACUUM.md). A screen that said no such hello still gets none.
+        self.ha.states['vacuum.robot'] = {'state': 'docked', 'attributes': {'friendly_name': 'Robot', 'supported_features': 16384}}
+        card = {'map': {'e': 'image.robot_home', 'm': '1'}, 'rooms': [['kitchen', 'Kitchen', 'F0B7C', 0]]}
+        self.manager.vacuum_block = lambda entity, device=None: card if entity == 'vacuum.robot' else None
+        legacy = {'title': 'Robot', 'tiles': [{'entity': 'vacuum.robot', 'name': 'Robot', 'slot': 0,
+                                               'options': {'size': 'square', 'controls': 'rooms'}}]}
+        imported = await self.client.post('/api/firmware-preview/import', json={
+            'document': legacy, 'sourceGrid': {'columns': 2, 'rows': 3}}, headers=self.headers)
+        self.assertEqual(imported.status, 200, await imported.text())
+        data = {'shape': {'width': 720, 'height': 720, 'columns': 2, 'rows': 3}, 'layout': (await imported.json())['layout']}
+        response = await self.client.post('/api/firmware-preview', json=data, headers=self.headers)
+        self.assertEqual(response.status, 200, await response.text())
+        sent = [v for v in (await response.json())['values'] if v.get('entity') == 'vacuum.robot']
+        self.assertEqual([v['x']['vc'] for v in sent], [card])
+        plain = await self.manager.tile_message(0, {'entity': 'vacuum.robot', 'name': 'Robot', 'slot': 0, 'options': {}})
+        self.assertNotIn('vc', plain.get('x') or {})
 
     async def test_firmware_preview_takes_what_the_largest_board_takes(self):
         """A screen with more than the eight pages every screen once had gets its preview (core.PREVIEW_CEILINGS, the
@@ -556,69 +623,35 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
 
 
 class Editor(unittest.TestCase):
-    """The page side of the same features, read from the Vue sources."""
+    """The page side of the same features, proven in the editor's own tests: the live values asked sixty at a time,
+    one round at a time, a group's lamps after them (web/tests/live-states.spec.ts) and drawn on the mockup (lit, a
+    slider's fill, a wide card's toggle: components.spec.ts); identify and the test alert's requests
+    (live-states.spec.ts); copying and importing a layout, remapped and never cut to a tile limit (store.spec.ts,
+    page-editor.spec.ts, pages.spec.ts); the library's room and placed filters and the palette with Cmd K
+    (components.spec.ts, palette-actions.spec.ts); an update's notes and progress (screen-status.spec.ts,
+    builds.spec.ts, builds-visible.spec.ts, components.spec.ts); a full page and the page keys (layout.spec.ts,
+    tile-options.spec.ts, tile-resize.spec.ts, tile-face.spec.ts, store.spec.ts, library.spec.ts). Kept below as
+    quotes until a component test clicks them: the controls that only wire a click to a store's function."""
+
     def setUp(self):
         import editor_sources
         self.store = editor_sources.source('stores/document.ts')
         self.page = editor_sources.PAGE
 
-    def test_the_mockup_polls_live_values_and_draws_them(self):
+    def test_the_mockup_follows_home_assistant_while_on_screen(self):
+        self.assertIn('useVisibleInterval(loadStates, 8000, { when: () => Boolean(layout.value) && ui.tab === "layout" && ui.route === "" });', self.store,
+                      'the mockup asks for its values every 8 s while the layout is on screen')
+
+    def test_the_menu_and_the_wizards_have_their_controls(self):
+        for marker in ('id="identify"', 'id="alert-wizard-open"', 'id="alert-try"', 'id="copy-layout"', 'id="export-layout"',
+                       'id="import-layout"', 'accept: "application/json,.json"', 'id="open-palette"'):
+            self.assertIn(marker, self.page, f'the page has {marker}')
+        self.assertIn('function exportLayout(', self.store, 'the document store exports a layout')
+
+    def test_the_editors_texts(self):
         import editor_sources
-        self.assertIn('getJson(`states?${query(entities.slice(i, i + 60))}`)', editor_sources.source('stores/entities.ts'))
-        self.assertIn('useVisibleInterval(loadStates, 8000, { when: () => Boolean(layout.value) && ui.tab === "layout" && ui.route === "" });', self.store)
-        for marker in ('liveOf(props.tile.entity)', 'lit: card.lit', ':style="card.sliderStyle"', "class=\"tog\" :class=\"{ off: !card.on }\""):
-            self.assertIn(marker, self.page, marker)
-
-    def test_identify_and_the_test_alert_have_their_buttons(self):
-        import editor_sources
-        screen = editor_sources.source('stores/screen.ts')
-        self.assertIn('send(`screens/${encodeURIComponent(screen.id)}/identify`, "POST")', screen)
-        self.assertIn('send("alerts/test", "POST", { screen: target, data })', screen)
-        self.assertIn('id="identify"', self.page)
-        self.assertIn('id="alert-wizard-open"', self.page)
-        self.assertIn('id="alert-try"', self.page)
-
-    def test_layouts_can_be_copied_exported_and_imported(self):
-        for name in ('function copyLayoutFrom(', 'function exportLayout(', 'async function importLayout('):
-            self.assertIn(name, self.store)
-        for marker in ('id="copy-layout"', 'id="export-layout"', 'id="import-layout"', 'accept: "application/json,.json"'):
-            self.assertIn(marker, self.page, marker)
-        self.assertIn('pages.remapLayout(record.layout, heldTo(documentGrid.value))', self.store)
-        self.assertNotIn('.slice(0, tileLimit.value)', self.store, 'an incompatible import must be reviewed, never silently truncated')
-
-    def test_the_library_filters_by_room_and_placement_and_the_palette_exists(self):
-        for marker in ('id="room"', 'id="hide-placed"', 'id="open-palette"', 'id="palette-input"', "e.key.toLowerCase() === \"k\""):
-            self.assertIn(marker, self.page, marker)
-
-    def test_updates_show_their_notes_and_progress(self):
-        import editor_sources
-        status = editor_sources.source('model/screen-status.ts')
-        builds = editor_sources.source('stores/builds.ts')
-        self.assertIn('export function whatsNew', status)
-        self.assertIn('const whatsNew = (screen: Screen) => status.whatsNew(', builds)
-        # Every build's progress, an update's as a plugin build's, from the builds store's one source (buildOf,
-        # Manager.builds).
-        self.assertIn('export function buildProgress', status)
-        self.assertIn('const buildProgress = (screen: Screen) => status.buildProgress(', builds)
-        self.assertIn('const buildOf = (screen: Screen): Build | null => inv.inventory.builds?.[screen.id]', builds)
-        for marker in ('class="whatsnew"', 'role="progressbar"', "go('#firmware')"):
-            self.assertIn(marker, self.page, marker)
-
-    def test_full_page_and_navigation_tiles_are_in_the_editor(self):
-        import editor_sources
-        layout = editor_sources.source('model/layout.ts')
-        for marker in ('export const SIZES: Size[] = [...NAMED_SIZES];', 'export const pageTarget', 'versionAtLeast(firmware, "0.18.0")) return Math.min(FIRMWARE_MAX_TILES, grid.maxSlots)'):
-            self.assertIn(marker, layout, marker)
-        drawer = editor_sources.component('TileInspector')
-        for marker in ("t('editor.tile.goes_to.label')", 'retargetPageTile(tile, Number(v))'):
-            self.assertIn(marker, drawer, marker)
-        # A tile's size, the whole page too, is set with its handles on the tile itself (app 0.4.32).
-        self.assertIn('export function resizeChoices(', editor_sources.source('editor/tiles.ts'))
         self.assertEqual(editor_sources.text('tile.goes_to.label'), 'Goes to page')
-        self.assertIn('return { wide: face.wide, full: face.full, tall: face.tall,', editor_sources.component('TileCard'))
-        self.assertIn('"timer", "screen",', editor_sources.source('model/library.ts'))
         self.assertEqual(editor_sources.text('library.filters.screen'), 'Screen')
-
 
 if __name__ == '__main__':
     unittest.main()

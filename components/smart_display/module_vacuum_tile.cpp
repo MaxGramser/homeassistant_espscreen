@@ -16,6 +16,7 @@
 #ifdef SD_MOD_VACUUM_CARD
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
+#include "draw_text.h"
 #include "vacuum_tile.h"
 #include "battery_status.h"
 
@@ -133,6 +134,13 @@ struct Pen {
     lv_area_t a{ox + b.x, oy + b.y, ox + b.x + b.w - 1, oy + b.y + b.h - 1};
     lv_draw_rect(layer, &d, &a);
   }
+  // A key's ground, or the rail a row of keys stands on. Where its colour is the card's own it is a shape only by a
+  // line around it: none on a glass that is lit, whose key is a shade away from its frame, and a rim on a glass of ink
+  // (theme::shape_rim), where a room or a mode stood as a loose glyph without it.
+  void key(const vt::Box &b, uint32_t colour, int radius) const {
+    const bool paper = colour == theme::hex(theme::CARD) || colour == theme::hex(theme::TRACK);
+    box(b, colour, radius, paper ? theme::shape_rim() : 0, theme::hex(theme::INK));
+  }
   void text(vt::Face f, const std::string &s, int x, int y, int w, uint32_t colour, lv_text_align_t align = LV_TEXT_ALIGN_LEFT) const {
     const lv_font_t *font = face(f);
     if (s.empty() || w <= 0 || !font) return;
@@ -141,15 +149,12 @@ struct Pen {
     d.font = font;
     d.color = lv_color_hex(colour);
     d.text = s.c_str();
-    // LVGL draws later, when it dispatches the layer; the string here is often a temporary (fit(), std::to_string),
-    // gone by then. So LVGL takes a copy of its own: without it the loop task drew freed memory for ever (task
-    // watchdog, a boot loop with a vacuum tile on page 1).
-    d.text_local = 1;
+    // The string here is often a temporary (fit(), std::to_string): draw_text::label has LVGL copy it.
     d.align = align;
     if (align == LV_TEXT_ALIGN_LEFT) d.flag = LV_TEXT_FLAG_EXPAND;
     const int h = lv_font_get_line_height(font);
     lv_area_t a{ox + x, oy + y, ox + x + w - 1, oy + y + h - 1};
-    lv_draw_label(layer, &d, &a);
+    draw_text::label(layer, d, a);
   }
   // A glyph in the middle of a box.
   void glyph(vt::Face f, const std::string &g, const vt::Box &b, uint32_t colour) const {
@@ -173,6 +178,7 @@ static uint32_t pressed(uint32_t colour, bool on) { return on ? theme::pressed(c
 // Under the map: the frame.
 static void draw_under(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+  runtime_tiles::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
   View *v = view_of(canvas);
   if (!v) return;
   lv_area_t a;
@@ -184,6 +190,7 @@ static void draw_under(lv_event_t *e) {
 // Over the map: everything else.
 static void draw_over(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+  runtime_tiles::CardScope look(canvas);  // drawn by LVGL, in its card's look (docs/THEME.md "A card's look")
   View *v = view_of(canvas);
   const Tile *tp = tile_of(canvas);
   if (!v || !tp) return;
@@ -201,7 +208,7 @@ static void draw_over(lv_event_t *e) {
   const int c = v->input.width ? measure().circle : 0;
   const uint32_t state_colour = t.active() ? tile_controls::accent(t) : theme::STATE_OFF;
   const vt::Box circle{0, (l.head - c) / 2, c, c};
-  pen.box(circle, t.available() ? theme::tint(state_colour, 38) : track, c / 2);
+  pen.box(circle, t.available() ? theme::field(state_colour, 38) : track, c / 2);
   pen.glyph(vt::ICON, icon_for(t), circle, t.available() ? theme::icon(state_colour) : theme::hex(theme::OFF));
   const int lh = lv_font_get_line_height(face(vt::LABEL)), sh = lv_font_get_line_height(face(vt::SMALL));
   const int ty = (l.head - lh - ui::px(2) - sh) / 2;
@@ -243,7 +250,7 @@ static void draw_over(lv_event_t *e) {
     if (!d || p.index >= static_cast<int>(d->rooms.size())) continue;
     const int at = vacuum_model::place(v->picks, static_cast<uint8_t>(p.index));
     const bool down = v->pressed.kind == vt::HIT_ROOM && v->pressed.arg == p.index;
-    pen.box(p, pressed(at ? accent : card, down), l.tile_radius);
+    pen.key(p, pressed(at ? accent : card, down), l.tile_radius);
     const int il = lv_font_get_line_height(face(room_icon)), y = p.y + (p.h - il - sh) / 2;
     pen.glyph(room_icon, room_glyph(d->rooms[p.index].icon), {p.x, y, p.w, il}, at ? on_accent : slate);
     pen.text(vt::SMALL, fit(vt::SMALL, d->rooms[p.index].name, p.w - 2 * ui::px(6)), p.x + ui::px(6), y + il, p.w - 2 * ui::px(6), at ? on_accent : ink, LV_TEXT_ALIGN_CENTER);
@@ -259,7 +266,7 @@ static void draw_over(lv_event_t *e) {
     bool hides = false;
     for (uint8_t k : v->picks) hides = hides || k >= l.rooms.size();
     const bool down = v->pressed.kind == vt::HIT_MORE && v->pressed.arg == 0;
-    pen.box(l.more, pressed(card, down), l.tile_radius, hides ? 2 : 0, accent);
+    pen.box(l.more, pressed(card, down), l.tile_radius, hides ? 2 : theme::shape_rim(), hides ? accent : ink);
     const int il = lv_font_get_line_height(face(room_icon)), y = l.more.y + (l.more.h - il - sh) / 2;
     pen.glyph(room_icon, MORE, {l.more.x, y, l.more.w, il}, hides ? accent : slate);
     pen.text(vt::SMALL, "+" + std::to_string(l.more.count), l.more.x, y + il, l.more.w, hides ? accent : muted, LV_TEXT_ALIGN_CENTER);
@@ -273,23 +280,23 @@ static void draw_over(lv_event_t *e) {
   for (const auto &p : l.routines) {
     if (!d || p.index >= static_cast<int>(d->routines.size())) continue;
     const bool down = v->pressed.kind == vt::HIT_ROUTINE && v->pressed.arg == p.index;
-    pen.box(p, pressed(card, down), l.tile_radius);
+    pen.key(p, pressed(card, down), l.tile_radius);
     const int disc = p.h - 2 * ui::px(6);
     const vt::Box mark{p.x + ui::px(6), p.y + ui::px(6), disc, disc};
-    pen.box(mark, theme::tint(theme::ha::TEAL, 36), disc / 2);
+    pen.box(mark, theme::field(theme::ha::TEAL, 36), disc / 2);
     pen.glyph(vt::WATCH_ICON, PLAY, mark, theme::foreground(theme::ha::TEAL));
     const int tx = mark.x + disc + ui::px(10);
     pen.text(vt::SMALL, fit(vt::SMALL, d->routines[p.index].name, p.x + p.w - tx - ui::px(6)), tx, p.y + (p.h - sh) / 2, p.x + p.w - tx - ui::px(6), ink);
   }
   if (!l.routines_more.empty()) {
     const bool down = v->pressed.kind == vt::HIT_MORE && v->pressed.arg == 1;
-    pen.box(l.routines_more, pressed(card, down), l.tile_radius);
+    pen.key(l.routines_more, pressed(card, down), l.tile_radius);
     pen.text(vt::SMALL, "+" + std::to_string(l.routines_more.count), l.routines_more.x, l.routines_more.y + (l.routines_more.h - sh) / 2,
              l.routines_more.w, muted, LV_TEXT_ALIGN_CENTER);
   }
   // The cleaning mode as icons, the one in use in blue.
   if (!l.mode.empty() && !v->modes.empty()) {
-    pen.box(l.mode, track, l.mode.h / 2);
+    pen.key(l.mode, track, l.mode.h / 2);
     const int n = static_cast<int>(v->modes.size()), inset = std::max(3, l.mode.h / 12), sw = (l.mode.w - 2 * inset) / n;
     for (int i = 0; i < n; ++i) {
       const vt::Box seg{l.mode.x + inset + i * sw, l.mode.y + inset, i == n - 1 ? l.mode.w - 2 * inset - (n - 1) * sw : sw, l.mode.h - 2 * inset};
@@ -312,7 +319,7 @@ static void draw_over(lv_event_t *e) {
   const bool wait = t.loading(esphome::millis()) || !live;
   if (!l.second.empty() && second != Key::NONE) {
     const bool down = v->pressed.kind == vt::HIT_SECOND;
-    pen.box(l.second, pressed(card, down), l.second.h / 2, 1, line);
+    pen.box(l.second, pressed(card, down), l.second.h / 2, std::max(1, theme::shape_rim()), line);
     pen.glyph(vt::MINI, key_icon(second), l.second, wait ? muted : ink);
   }
   if (first != Key::NONE) {

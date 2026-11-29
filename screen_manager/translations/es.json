@@ -132,7 +132,9 @@
       "update_failed": "La actualización falló",
       "hint_key": "Se rechazó una conexión desde {address}: su clave no es la de esta pantalla. Introduce la clave de esta pantalla en la integración ESPHome de Home Assistant.",
       "no_answer_title": "Sin respuesta de Home Assistant",
-      "no_answer_text": "A menudo esta pantalla aún no puede realizar acciones. Actívalo en Home Assistant: ESPHome > esta pantalla > Configurar."
+      "no_answer_text": "A menudo esta pantalla aún no puede realizar acciones. Actívalo en Home Assistant: ESPHome > esta pantalla > Configurar.",
+      "logbook_tile": "controlado en {screen}, página {page}, tarjeta {tile}",
+      "logbook_page": "controlado en {screen}, página {page}"
     },
     "preparing": {
       "default": "Ordenando tus mosaicos",
@@ -156,9 +158,12 @@
       "screen": "Pantalla",
       "this_screen": "Esta pantalla",
       "extras": "Extras",
+      "display": "Presentación",
       "microphone": "Micrófono",
       "media_player": "Volumen",
+      "volume": "Volumen",
       "wake_when_moved": "Despertar al moverlo",
+      "tap_sound": "Sonido al tocar",
       "backlight_pwm": "PWM de retroiluminación",
       "dimmest_level": "Nivel mínimo",
       "dark_mode": "Modo oscuro",
@@ -197,7 +202,11 @@
       "plugins": "Plugins",
       "microphone_gain": "Ganancia de micrófono",
       "automatic_gain": "Ganancia automática",
-      "echo_cancellation": "Cancelación de eco"
+      "call_ringtone": "Tono de llamada",
+      "do_not_disturb": "No molestar",
+      "call_voice_switching": "Alternancia de voz",
+      "echo_cancellation": "Cancelación de eco",
+      "loop_pages": "Páginas en bucle"
     },
     "doorbell": {
       "sound_on": "Sonido activado",
@@ -206,7 +215,12 @@
       "door_confirm": "Toca otra vez para abrir",
       "door_sent": "Enviado",
       "talk": "Hablar",
-      "coming_soon": "Próximamente"
+      "tap_talk": "Toca para hablar",
+      "talking": "Hablando",
+      "tap_stop": "Toca para parar",
+      "connecting": "Conectando",
+      "talk_busy": "Otra persona habla",
+      "talk_failed": "Sin conexión"
     },
     "tile": {
       "tap_to_open": "Toca para abrir",
@@ -226,7 +240,18 @@
       "color_temperature": "Temperatura del color",
       "brightness": "Brillo",
       "waiting": "Esperando...",
-      "presets": "Ajustes"
+      "presets": "Ajustes",
+      "shade_warm": "Cálido",
+      "shade_neutral": "Neutro",
+      "shade_cool": "Frío",
+      "color_red": "Rojo",
+      "color_orange": "Naranja",
+      "color_yellow": "Amarillo",
+      "color_green": "Verde",
+      "color_cyan": "Cian",
+      "color_blue": "Azul",
+      "color_purple": "Morado",
+      "color_pink": "Rosa"
     },
     "effects": {
       "effect": "Efecto",
@@ -649,6 +674,42 @@
       "calendars": "Calendarios",
       "also": "+{x} ahora",
       "booked": "Reservado en la pantalla"
+    },
+    "todo": {
+      "open": "{x} pendientes",
+      "all_done": "Todo hecho",
+      "more": "+{x} más",
+      "completed": "Completado",
+      "add": "Añadir elemento",
+      "added": "{x} añadido",
+      "rename": "Renombrar",
+      "remove": "Eliminar",
+      "cancel": "Cancelar",
+      "clear": "¿Eliminar {x} completados?",
+      "waiting": "Cargando",
+      "empty": "Nada en la lista",
+      "yesterday": "Ayer"
+    },
+    "call": {
+      "title": "Llamar",
+      "calling": "Llamando",
+      "calling_video": "Videollamando",
+      "video": "Videollamada",
+      "audio": "Llamada",
+      "decline": "Rechazar",
+      "answer": "Responder",
+      "ended": "Llamada finalizada",
+      "declined": "Rechazada",
+      "busy": "En otra llamada",
+      "no_answer": "Sin respuesta",
+      "quiet": "No molestar",
+      "gone": "No disponible",
+      "available": "Disponible",
+      "sound_only": "Disponible, solo sonido",
+      "in_call": "En llamada",
+      "offline": "Sin conexión",
+      "missed_at": "Llamada perdida",
+      "no_screens": "No hay otra pantalla a la que llamar"
     }
   },
   "addon": {
@@ -667,6 +728,7 @@
       "not_paired": "Esta no es una pantalla ESP emparejada. Recarga la vista general.",
       "choose_icon": "Elige un icono de la lista.",
       "skill_not_written": "No se pudo escribir la habilidad en {folder} ({reason}).",
+      "skill_no_home_assistant": "La skill no se puede instalar desde aquí: {folder} no es la carpeta de configuración de Home Assistant. Descárgala para claude.ai en su lugar.",
       "settings": {
         "unknown": "Configuración de pantalla desconocida; recarga la página de gestión.",
         "invalid_value": "Valor no válido para {setting}.",
@@ -748,6 +810,7 @@
         "no_room": "En esta pantalla ya no queda sitio.",
         "screen_full": "Esta pantalla ya tiene 1 mosaico; elimina uno primero. | Esta pantalla ya tiene {n} mosaicos; elimina uno primero.",
         "page_range": "Elige una página entre 1 y {last}.",
+        "page_gone": "No hay ninguna página con el id {id} en esta pantalla.",
         "spot_range": "Elige un hueco entre 0 y {last}.",
         "row_needs_page": "Indica la página de esa fila o columna.",
         "row_range": "Elige una fila entre 1 y {last}.",
@@ -771,6 +834,7 @@
         "no_small_slider": "{name} no tiene en Home Assistant nada que un control deslizante pequeño pueda cambiar.",
         "no_graph": "{name} no tiene valores numéricos para dibujar un gráfico.",
         "no_forecast": "{name} no tiene previsión diaria en Home Assistant.",
+        "no_hourly": "{name} no tiene previsión por horas en Home Assistant.",
         "no_meter": "{name} no tiene valores numéricos para mostrar en un medidor.",
         "no_control": "Home Assistant no ofrece ese control directo para {name}."
       },
@@ -821,7 +885,10 @@
         "unknown_action": "Acción de firmware desconocida.",
         "host": "Introduce la dirección IP o el nombre de host de la pantalla que corresponda.",
         "grid": "Elige una cuadrícula que esta pantalla admita.",
-        "build_gone": "Esta compilación ya no se conoce. Las más recientes están en Firmware y USB."
+        "build_gone": "Esta compilación ya no se conoce. Las más recientes están en Firmware y USB.",
+        "log_gone": "Este registro de compilación ya no se guarda.",
+        "friendly_name_quote": "El nombre de una pantalla no puede llevar \" ni \\. Escribe 4 pulgadas como 4in, por ejemplo.",
+        "chip_revision": "La revisión del chip debe ser un número entero, como 302 para v3.2."
       },
       "updates": {
         "automatic": "Elige si activar o desactivar las actualizaciones automáticas.",
@@ -835,7 +902,8 @@
         "all_updated": "Todas las pantallas accesibles ya están actualizadas.",
         "reinstall_dev": "Reinstalar el mismo firmware solo es posible en el canal dev.",
         "all_on_the_way": "Todas las pantallas con una actualización ya la tienen en camino.",
-        "nothing_to_reinstall": "Ahora no se puede reinstalar ninguna pantalla: cada una está desconectada, ya en camino o no tiene perfil en esta app."
+        "nothing_to_reinstall": "Ahora no se puede reinstalar ninguna pantalla: cada una está desconectada, ya en camino o no tiene perfil en esta app.",
+        "hour": "Elige una hora de 0 a 23."
       },
       "remove": {
         "not_allowed": "Esta aplicación no puede eliminar una integración de Home Assistant. Elimina la pantalla en el propio Home Assistant, en Configuración → Dispositivos y servicios.",
@@ -878,7 +946,7 @@
         "workspace_position": "Posición no válida en el mapa",
         "workspace_conflict": "El mapa ha cambiado en otro editor",
         "layout_conflict": "La distribución ha cambiado en otro editor; recarga y revisa el borrador",
-        "adaptation": "La cuadrícula ha cambiado; se requiere una adaptación explícita de la distribución",
+        "adaptation": "Este cambio de cuadrícula no se pudo guardar. Guarda la pantalla una vez con la cuadrícula que tiene ahora y luego cambia la cuadrícula. Si alguien guardó esta pantalla mientras tanto en otra ventana, recárgala primero.",
         "normalization": "Las opciones de la tarjeta deben normalizarse antes de guardar la página",
         "on_tile": "Página {page}, tarjeta «{tile}»: {problem}",
         "ambiguous_tile": "El evento de tarjeta tiene un origen ambiguo; especifica su página",
@@ -886,7 +954,11 @@
         "destination_exists": "La pantalla de destino ya tiene una distribución guardada",
         "update_tall": "Actualiza la pantalla para usar estos tamaños de tarjeta",
         "memory": "La pantalla no tiene suficiente memoria libre para este diseño. Usa menos tarjetas.",
-        "grid_range": "Esta pantalla no admite una cuadrícula de ese tamaño. Elige otra cuadrícula junto a la vista previa."
+        "grid_range": "Esta pantalla no admite una cuadrícula de ese tamaño. Elige otra cuadrícula junto a la vista previa.",
+        "section_title": "Una sección necesita un nombre de 48 bytes como máximo.",
+        "section_tiles": "Los mosaicos de una sección deben estar dentro de ella, y un mosaico de página completa nunca está en una sección.",
+        "section_overlap": "Las secciones y los mosaicos sueltos no pueden ocupar las mismas celdas.",
+        "sections_full": "Una página tiene como máximo 16 secciones."
       },
       "feedback": {
         "invalid": "Esta respuesta no se puede compartir. Elige sí o no del todo, y solo los problemas indicados.",
@@ -939,7 +1011,8 @@
         "rate_not_installed": "Pon primero el plugin en una de tus pantallas y después podrás valorarlo.",
         "rate_failed": "Las estrellas no se enviaron. Inténtalo de nuevo en un momento.",
         "count_failed": "No se pudo desactivar el recuento: no se pudo contactar con Tessera. Inténtalo de nuevo en un momento.",
-        "forget_running": "Una pantalla todavía usa este plugin. Quítalo primero de la pantalla."
+        "forget_running": "Una pantalla todavía usa este plugin. Quítalo primero de la pantalla.",
+        "no_before": "No hay una versión anterior de este plugin a la que volver."
       },
       "extras": {
         "request": "Este cambio de un extra no es posible en esta pantalla."
@@ -959,9 +1032,16 @@
         "unknown": "El servidor de compilación ya no conoce a Tessera. Vuelve a emparejarlo.",
         "pending": "El servidor de compilación aún no ha aceptado a Tessera."
       },
+      "build_files": {
+        "automatic": "La limpieza automática solo puede estar activada o desactivada.",
+        "level": "Elige qué archivos de compilación quitar.",
+        "cleaning": "Los archivos de compilación ya se están limpiando.",
+        "building": "Una pantalla se está compilando o espera para hacerlo. Limpia los archivos de compilación cuando termine."
+      },
       "video": {
         "not_written": "No se pudo escribir Tessera video en {folder}: {reason}.",
-        "not_installed": "Instala primero Tessera video."
+        "not_installed": "Instala primero Tessera video.",
+        "no_home_assistant": "Tessera vídeo no se puede instalar desde aquí: {folder} no es la carpeta de configuración de Home Assistant. Descarga la integración y descomprímela allí."
       },
       "report": {
         "depth": "Elige el informe básico o el completo.",
@@ -983,6 +1063,25 @@
         "refused": "Home Assistant rechazó la automatización: {reason}",
         "not_ours": "Esa automatización no la creó Tessera, así que la app no la toca.",
         "invalid": "Esta automatización no se puede guardar ({part})."
+      },
+      "icons": {
+        "request": "Eso no es una lista de iconos.",
+        "too_many": "Una pantalla admite como máximo {most} iconos propios."
+      },
+      "sounds": {
+        "name": "Dale un nombre al sonido.",
+        "many": "Ya hay {most} sonidos propios. Elimina uno primero.",
+        "format": "Un sonido es un archivo WAV de 16 kHz, mono, 16 bits.",
+        "short": "Un sonido dura al menos un cuarto de segundo.",
+        "long": "Un sonido dura como máximo {seconds} segundos.",
+        "unknown": "Ese sonido no existe.",
+        "volume": "Un volumen es un número entero de dB de -40 a 0.",
+        "none": "Esta pantalla no reproduce ningún sonido para esto. Elige uno primero.",
+        "older": "Esta pantalla necesita una actualización de firmware para esto.",
+        "busy": "Esta pantalla está en una llamada ahora mismo."
+      },
+      "steps": {
+        "request": "Este paso no existe en esta pantalla."
       }
     },
     "status": {
@@ -1014,10 +1113,15 @@
       "build_memory_limit": "No hay memoria suficiente para compilar el firmware, ni con un compilador a la vez. Detén unos complementos un rato o dale más memoria a la máquina; consulta Firmware y USB.",
       "no_report": "La pantalla no ha vuelto a comunicarse con el firmware {version}; revisa la pantalla.",
       "dropped_off": "La pantalla se desconectó tras la actualización; revisa la pantalla.",
-      "updated": "Actualizada al firmware {version}."
+      "updated": "Actualizada al firmware {version}.",
+      "round_stopped": "No actualizada: una pantalla anterior de la ronda no pasó su comprobación, así que la ronda se detuvo."
     },
     "notify": {
-      "update_stopped": "La actualización automática se detuvo en {name}: {reason} Las demás pantallas no se han modificado."
+      "update_stopped": "La actualización automática se detuvo en {name}: {reason} Las demás pantallas no se han modificado.",
+      "plugin_failed": "{names} no se compiló en {screen}: {reason} La pantalla sigue con lo que tenía. Abre Tessera y la pestaña Plugins de la pantalla para ver el motivo y el registro.",
+      "updates": "Hay actualizaciones listas para tus pantallas. Abre Tessera para instalarlas.",
+      "updates_firmware": "firmware {version}",
+      "plugin_waits": "{names} está compilado para {screen}, pero {screen} no estaba disponible. Se instala solo en cuanto la pantalla vuelva."
     },
     "labels": {
       "built_into_screen": "Integrado en la pantalla",
@@ -1183,6 +1287,10 @@
           "label": "Despertar al moverlo",
           "hint": "La pantalla sale del modo de espera cuando alguien la coge, la mueve o la golpea. Siente la propia pantalla, no a alguien que pasa."
         },
+        "tap_sound": {
+          "label": "Sonido al tocar",
+          "hint": "Un breve tic en cuanto la pantalla detecta un toque o una tecla, antes de que el papel electrónico haya impreso la respuesta."
+        },
         "backlight_pwm": {
           "label": "PWM de retroiluminación",
           "hint": "La velocidad a la que la retroiluminación se enciende y apaga para atenuarse. 150 Hz atenúa todas las unidades de esta placa, pero algunas zumban por debajo de 20 kHz: elige 20 kHz si la tuya zumba, 15 kHz si con 20 kHz no atenúa de forma uniforme."
@@ -1199,9 +1307,25 @@
           "label": "Ganancia automática",
           "hint": "Permite que el códec del micrófono ajuste el nivel de grabación. Independiente de la cancelación de eco."
         },
+        "call_ringtone": {
+          "label": "Tono de llamada",
+          "hint": "Desactivado: con una llamada la pantalla se enciende y muestra quién llama, sin sonido."
+        },
+        "do_not_disturb": {
+          "label": "No molestar",
+          "hint": "Activado: una llamada a esta pantalla se rechaza al instante y quien llama lee por qué. El timbre sigue sonando."
+        },
+        "call_voice_switching": {
+          "label": "Alternancia de voz",
+          "hint": "Activado: el micrófono del lado que escucha se atenúa, para que una voz no vuelva como eco. Desactivado: ambos lados pueden hablar a la vez. Una tecla pequeña en la llamada lo cambia para esa llamada."
+        },
         "echo_cancellation": {
           "label": "Cancelación de eco",
           "hint": "Reduce el sonido del propio altavoz en la señal del micrófono. Al desactivarla se omite la cancelación; el micrófono y el dúplex completo siguen activos. Requiere la ruta de audio AEC."
+        },
+        "volume": {
+          "label": "Volumen",
+          "hint": "Lo fuerte que suena el zumbador: la campanilla del timbre, los sonidos de las alertas y los sonidos de un plugin. La pantalla lo conserva tras un reinicio."
         }
       }
     },
@@ -1445,7 +1569,8 @@
         "alert_outline": "Advertencia",
         "cog": "Configuración",
         "broom": "Limpieza",
-        "diabetes": "Diabetes"
+        "diabetes": "Diabetes",
+        "phone": "Phone"
       }
     },
     "screen": {
@@ -1455,7 +1580,8 @@
         "page": "Ir a la página {page}",
         "map": "Mapa",
         "energy": "Energía",
-        "text": "Plantilla"
+        "text": "Plantilla",
+        "call": "Llamar"
       },
       "identify": {
         "title": "Esta es {name}",
@@ -1576,6 +1702,18 @@
         "missed": "Nadie la tocó antes de su tiempo límite",
         "seen": "Una llamada perdida se abrió de nuevo desde la barra superior"
       }
+    },
+    "layoutbot": {
+      "none": "Layoutbot necesita un AI Task en Home Assistant que pueda generar datos (Ajustes > Dispositivos y servicios, una integración de IA).",
+      "notes": {
+        "unknown": "Se omitió {entity}: no es una entidad de este Home Assistant.",
+        "no_page": "No hay página {page}.",
+        "kept": "Layoutbot olvidó {count} de tus mosaicos: están sueltos en la última página."
+      },
+      "nothing_to_restructure": "Esta página aún no tiene mosaicos de dispositivos que reestructurar. Añade algunos y vuelve a preguntar."
+    },
+    "sounds": {
+      "test": "Prueba de tono de llamada"
     }
   },
   "editor": {
@@ -1593,6 +1731,8 @@
       "read_current_data": "Leer datos actuales",
       "results": "1 resultado. Sigue escribiendo para acotar. | {n} resultados. Sigue escribiendo para acotar.",
       "close": "Cerrar",
+      "expand": "Mostrar más",
+      "collapse": "Mostrar menos",
       "remove": "Eliminar",
       "loading": "Cargando…",
       "back": "← Volver",
@@ -1606,7 +1746,8 @@
       "events": "Eventos",
       "settings": "Configuración",
       "new_screen_detail": "Conectar e instalar",
-      "manual": "Manual"
+      "manual": "Manual",
+      "overview": "Vista general"
     },
     "api": {
       "failed": "No ha funcionado. Recarga la página y vuelve a intentarlo."
@@ -1619,6 +1760,10 @@
       "layout_json": {
         "copied": "JSON del diseño copiado.",
         "selected": "El JSON del diseño está seleccionado. Cópialo con Ctrl+C o Command+C."
+      },
+      "page_id": {
+        "copied": "Id de página copiado.",
+        "selected": "El id de página está seleccionado. Copia con Ctrl+C o Command+C."
       },
       "action_name": {
         "copied": "Nombre de la acción copiado.",
@@ -1647,6 +1792,10 @@
       "log": {
         "copied": "Registro copiado.",
         "selected": "El registro está seleccionado. Copia con Ctrl+C o Comando+C."
+      },
+      "address": {
+        "copied": "Dirección copiada.",
+        "selected": "La dirección está seleccionada. Cópiala con Ctrl+C o Comando+C."
       }
     },
     "sidebar": {
@@ -1712,7 +1861,11 @@
         "kept": "{name} se ha eliminado. Su perfil {file} sigue en la carpeta ESPHome."
       },
       "home": "Resumen de tus pantallas",
-      "dev_chip": "Esta es la versión dev de la app: cada pantalla que compila viene de la rama dev."
+      "dev_chip": "Esta es la versión dev de la app: cada pantalla que compila viene de la rama dev.",
+      "plugins": {
+        "failed": "Un plugin no se compiló",
+        "updates": "{n} actualización de plugin | {n} actualizaciones de plugins"
+      }
     },
     "palette": {
       "groups": {
@@ -1764,6 +1917,9 @@
       "off": "Desactivado"
     },
     "empty": {
+      "loading": {
+        "title": "Cargando tu configuración…"
+      },
       "choose": {
         "title": "Elige una pantalla",
         "text": "Elige una de tus pantallas a la izquierda para cambiar sus mosaicos, su barra superior y su configuración."
@@ -1844,7 +2000,12 @@
         "group_layout": "Diseño",
         "group_advanced": "Avanzado"
       },
-      "sending": "Enviando"
+      "sending": "Enviando",
+      "status": {
+        "full": "Lleno · {n} %",
+        "close": "Memoria {n} %",
+        "changes": "Cambios"
+      }
     },
     "layout": {
       "removed": "Se ha eliminado {name}",
@@ -1903,6 +2064,7 @@
       "search_label": "Añadir una entidad",
       "filters": {
         "all": "Todo",
+        "plugin": "Plugins",
         "light": "Luces",
         "climate": "Climatización",
         "switch": "Interruptores",
@@ -1917,6 +2079,7 @@
         "vacuum": "Aspiradora",
         "sensor": "Sensores",
         "media_player": "Multimedia",
+        "camera": "Cámaras",
         "weather": "Clima",
         "number": "Valores",
         "select": "Selectores",
@@ -1926,7 +2089,9 @@
         "alarm_control_panel": "Alarma",
         "lock": "Cerraduras",
         "humidifier": "Humidificadores",
-        "calendar": "Calendarios"
+        "calendar": "Calendarios",
+        "todo": "Listas de tareas",
+        "text": "Textos"
       },
       "room": "Habitación",
       "hide_placed": "Ocultar añadidas",
@@ -1934,12 +2099,30 @@
       "again": "Ya está en esta pantalla; añádelo de nuevo para otro mosaico",
       "all_placed": "Todo lo de aquí ya está en esta pantalla.",
       "none_found": "No se han encontrado entidades. Prueba con otro nombre, habitación o filtro.",
+      "found_elsewhere": "Nada en esta selección, pero 1 entidad coincide en toda la biblioteca. | Nada en esta selección, pero {n} entidades coinciden en toda la biblioteca.",
+      "search_everything": "Mostrar todas las coincidencias",
       "full": "En esta pantalla cabe 1 mosaico. | En esta pantalla caben {n} mosaicos.",
       "full_update": "En esta pantalla cabe 1 mosaico; actualiza su firmware para tener 48. | En esta pantalla caben {n} mosaicos; actualiza su firmware para tener 48.",
       "hint": "Arrastra a una página o toca + para añadir al primer hueco libre. ⌘K busca en todo.",
       "resize": "Arrastra para cambiar el tamaño de la biblioteca",
       "filter_label": "Filtrar por tipo",
-      "no_room": "Sin estancia"
+      "no_room": "Sin estancia",
+      "tiles": {
+        "view": "Cómo muestra la biblioteca las entidades",
+        "best": "Ideal",
+        "list": "Lista",
+        "best_title": "Muestra cada entidad como la tarjeta que mejor va con su tipo. Señala una tarjeta para ver todos sus tamaños.",
+        "size_title": "Muestra cada entidad en {size}, o en el mayor tamaño que tenga por debajo",
+        "list_title": "Mostrar las entidades como lista",
+        "placed": "En esta pantalla",
+        "add_size": "Añadir {name} como mosaico de {columns} × {rows}"
+      },
+      "extras": {
+        "title": "{n} extra | {n} extras",
+        "config": "Ajustes",
+        "diagnostic": "Diagnóstico",
+        "hidden": "Oculta en Home Assistant"
+      }
     },
     "plugins": {
       "title": "Plugins",
@@ -1968,7 +2151,9 @@
         "fits_none": "No es compatible con ninguna de tus pantallas",
         "failed": "Error al compilar",
         "not_running": "No se ejecuta en la pantalla",
-        "queued": "Espera su turno"
+        "queued": "Espera su turno",
+        "runs_other": "Se ejecuta la versión {version} en la pantalla",
+        "update_failed": "Falló la actualización {version}"
       },
       "source": {
         "link": "Desde un enlace",
@@ -2025,6 +2210,8 @@
         "title": "Qué añade",
         "tile": "Mosaico «{name}»",
         "tile_sizes": "De {min} a {max} en una página",
+        "tile_sizes_or_page": "De {min} a {max} en una página, o la página entera",
+        "tile_only_page": "La página entera",
         "tap": "Acción al tocar «{name}»",
         "tap_on": "En mosaicos de {domains}",
         "card": "«{name}», una vista propia en la pantalla",
@@ -2038,7 +2225,10 @@
         "ha_none": "No ejecuta acciones en Home Assistant",
         "network": "Se conecta a {hosts}",
         "network_none": "No se conecta a nada fuera de Home Assistant",
-        "read": "Lee estas entidades de Home Assistant"
+        "read": "Lee estas entidades de Home Assistant",
+        "sends": "Envía a {host}: {what}",
+        "sends_option": "{attributes} de la entidad que elijas para {option}",
+        "sends_state": "estado"
       },
       "warning": "Un plugin se ejecuta en tu pantalla con acceso total a ella, incluidas su Wi-Fi y las acciones que puede realizar en Home Assistant, y su compilación se ejecuta en esta app, donde puede acceder a tu configuración de Home Assistant. Añade solo plugins de autores en los que confíes, o lee antes el código.",
       "room": {
@@ -2094,8 +2284,6 @@
         "here": "En esta pantalla",
         "add": "Añadir",
         "misfits": "No es compatible con esta pantalla ({n}) | No son compatibles con esta pantalla ({n})",
-        "updates": "Una actualización para {n} plugin | Actualizaciones para {n} plugins",
-        "updates_note": "Una sola compilación para {screen}: {names}.",
         "updates_rights": "{names} pide otros permisos que antes. | {names} piden otros permisos que antes.",
         "update_all": "Actualizar todo en esta pantalla"
       },
@@ -2124,7 +2312,7 @@
       },
       "folder_error": "La carpeta {folder} todavía no es un plugin: {why}",
       "rebuild": "Volver a compilar",
-      "failed": "El firmware de {screen} no se pudo compilar con este plugin. Su registro está en Firmware y USB.",
+      "failed": "El firmware de {screen} no se compiló con este plugin.",
       "retry": "Volver a intentarlo",
       "privacy": "Privacidad",
       "consent": {
@@ -2194,6 +2382,7 @@
         "too_short": "Al menos {n} caracteres."
       },
       "tabs": {
+        "all": "Todos",
         "tiles": "Mosaicos",
         "screensavers": "Salvapantallas",
         "functions": "Funciones",
@@ -2232,6 +2421,7 @@
         "used": "Más usados"
       },
       "none_in_tab": {
+        "all": "Aún no hay plugins.",
         "tiles": "Aún no hay plugins con mosaicos.",
         "screensavers": "Todavía no hay plugins de salvapantallas.",
         "functions": "Aún no hay plugins para toda la pantalla.",
@@ -2295,7 +2485,7 @@
         "none": "El autor no escribió notas para esta actualización.",
         "history": "Todas las versiones"
       },
-      "failed_update": "La versión {version} no se pudo compilar para {screen}, así que volvió a {current}, la que ejecuta. Su registro está en Firmware y USB.",
+      "failed_update": "La versión {version} no se compiló para {screen}, así que volvió a {current}, la que ejecuta.",
       "interrupted": "La app se reinició durante la compilación.",
       "stars": {
         "label": "Estrellas para {name}",
@@ -2347,7 +2537,46 @@
       },
       "forget": {
         "go": "Quitar de la lista",
-        "note": "Ninguna pantalla usa este plugin. Quítalo de la lista para olvidar el enlace."
+        "note": "Ninguna pantalla usa este plugin. Quítalo de la lista para olvidar el enlace.",
+        "note_folder": "Ninguna pantalla usa este plugin desde su carpeta. Al quitarlo, la carpeta pasa a config/tessera-plugins/.removed/{id}, donde puedes borrarla del todo."
+      },
+      "runs_elsewhere": "{screen} ejecuta la versión {running}, compilada en otro lugar. Si la compilas aquí, se le pone la versión {version}.",
+      "suggest": {
+        "why": {
+          "camera": "Esta placa tiene una cámara."
+        },
+        "question": "¿Añadir {name} a {screen}?",
+        "yes": "Añadir",
+        "yes_update": "Añadir con la próxima actualización",
+        "no": "No, gracias",
+        "building": "{name} se está compilando para {screen}.",
+        "with_update": "{name} llega con la próxima actualización de {screen}.",
+        "declined": "De acuerdo. {name} sigue en la página Plugins por si lo quieres más tarde."
+      },
+      "download_log": "Descargar el registro",
+      "failures": {
+        "update": "{name} {version} no se compiló en {screen}",
+        "added": "{name} no se compiló en {screen}",
+        "update_note": "La pantalla sigue ejecutando la versión {current}. El registro dice por qué.",
+        "added_note": "No está en la pantalla. El registro dice por qué.",
+        "no_log": "No se guardó ningún registro de esta compilación.",
+        "details": "Detalles",
+        "report": "Avisar a {maker}",
+        "report_hint": "Avisar abre una incidencia en el GitHub del autor, ya rellenada. Adjunta el registro que descargaste.",
+        "why": {
+          "plugin": "Se detuvo en el código del propio plugin, que su autor puede corregir.",
+          "memory": "Este Home Assistant se quedó sin memoria al compilar. Un servidor de compilación en otro ordenador lo compila sin ese límite.",
+          "offline": "Se compiló, pero {screen} no lo aceptó, tampoco al volver. Comprueba que está encendida y en el Wi-Fi.",
+          "offline_wait": "Se compiló, pero {screen} no estaba disponible. Se instala solo cuando la pantalla vuelva.",
+          "network": "Una descarga necesaria no llegó, tampoco en un segundo intento. Vuelve a probar en un momento.",
+          "build": "El registro dice por qué.",
+          "interrupted": "La app se reinició durante la compilación, y otra vez en el intento siguiente."
+        },
+        "build_server": "Configurar un servidor de compilación"
+      },
+      "back": {
+        "button": "Volver a {version}",
+        "not_running": "{screen} volvió sin {name} tras la actualización. Volver a la versión anterior suele ayudar."
       }
     },
     "plugin_tile": {
@@ -2360,6 +2589,9 @@
       "from_fetch": "Las opciones vienen de la propia fuente de datos del plugin, a través de Tessera.",
       "on_screen": "En la pantalla",
       "sizes": "De {min} a {max}; arrastra un borde del mosaico para cambiar su tamaño.",
+      "sizes_or_page": "De {min} a {max}, o la página entera; arrastra un borde del mosaico para cambiar su tamaño.",
+      "sizes_only_page": "Este mosaico ocupa siempre una página entera.",
+      "whole_page": "Página entera",
       "placeholder": "El editor muestra un marcador de posición: lo que dibuja el plugin aparece en la propia pantalla.",
       "now": "ahora",
       "minutes": "{n} min",
@@ -2374,7 +2606,14 @@
       "remove": "Quitar {name}",
       "type": "Escribe y pulsa Intro",
       "full": "La pantalla no admite más para este mosaico: sus opciones están llenas.",
-      "count": "{n} de {max}"
+      "count": "{n} de {max}",
+      "show_all": "Mostrar todas las entidades",
+      "show_fitting": "Mostrar solo las que encajan",
+      "not_set": "Sin definir",
+      "fill_device": "Rellenar desde un dispositivo",
+      "fill_device_hint": "Elige un dispositivo y sus sensores se rellenan abajo. Después puedes cambiar cada uno.",
+      "fill_device_none": "Ningún dispositivo tiene dos o más de estos sensores",
+      "fill_device_count": "1 sensor | {n} sensores"
     },
     "memory": {
       "label": "Memoria para mosaicos",
@@ -2424,12 +2663,16 @@
       "alarm_control_panel": "Panel de alarma",
       "lock": "Cerradura",
       "humidifier": "Humidificador",
-      "calendar": "Calendario"
+      "calendar": "Calendario",
+      "todo": "Lista de tareas",
+      "text": "Texto",
+      "input_text": "Texto"
     },
     "displays": {
       "standard": "estándar",
       "watch": "valor grande",
-      "forecast": "previsión del tiempo",
+      "forecast": "previsión diaria",
+      "hourly": "previsión por horas",
       "graph": "gráfico",
       "meter": "medidor",
       "digital": "reloj digital",
@@ -2469,7 +2712,8 @@
         "flip": "Reloj de paletas",
         "standard": "Nombre y estado",
         "watch": "Valor grande",
-        "forecast": "Previsión del tiempo",
+        "forecast": "Previsión diaria",
+        "hourly": "Previsión por horas",
         "graph": "Gráfico",
         "meter": "Medidor",
         "sunpath": "Recorrido del sol",
@@ -2484,6 +2728,7 @@
         "map_needs_firmware": "Un mapa necesita el firmware 0.20.0 o posterior: pulsa Actualizar en la pantalla después de guardar.",
         "no_graph": "Home Assistant no tiene valores numéricos para esta entidad, así que el gráfico queda vacío. Elige otra presentación.",
         "no_forecast": "Este servicio meteorológico no tiene previsión diaria en Home Assistant. Elige otra presentación.",
+        "no_hourly": "Este servicio meteorológico no tiene previsión por horas en Home Assistant. Elige otra presentación.",
         "no_meter": "Home Assistant no tiene valores numéricos para esta entidad, así que el medidor queda vacío. Elige otra presentación.",
         "meter_needs_firmware": "Un medidor necesita el firmware 0.56.0 o posterior: pulsa Actualizar en la pantalla después de guardar.",
         "tall_cover_hint": "",
@@ -2662,7 +2907,19 @@
         "hint_auto": "Lo que la pantalla calcula por sí misma: un brillo, una temperatura, cuándo se ejecutó un script por última vez.",
         "hint_none": "El mosaico muestra su nombre y nada debajo.",
         "hint_attr": "Un valor de esta entidad, con el nombre y el formato de Home Assistant.",
-        "hint_text": "Las mismas palabras, haga lo que haga la entidad."
+        "hint_text": "Las mismas palabras, haga lo que haga la entidad.",
+        "parts_aria": "Qué dice la línea del termostato",
+        "part_mode": "Modo",
+        "part_action": "Acción",
+        "part_target": "Ajustada",
+        "part_now": "Ahora",
+        "hint_parts": "Elige qué dice la línea. Donde el − y el + del mosaico ya muestran la temperatura ajustada, la línea la omite."
+      },
+      "scroll": {
+        "name": "Desplazar un nombre largo",
+        "name_hint": "Un nombre demasiado ancho para el mosaico se desplaza en bucle y se detiene cuando cabe. Desactivado, termina en puntos.",
+        "line": "Desplazar una segunda línea larga",
+        "line_hint": "Una segunda línea demasiado ancha para el mosaico se desplaza en bucle y se detiene cuando cabe. Desactivado, termina en puntos o en una forma más corta."
       },
       "slider": {
         "label": "Control deslizante pequeño en el mosaico",
@@ -2869,6 +3126,18 @@
         "never": "No volver a mostrar",
         "done": "Listo"
       },
+      "look": {
+        "title": "¿Cómo debe verse?",
+        "text": "Este sensor empieza como medidor. Apunta a un aspecto para verlo en el mosaico; puedes cambiarlo después en Presentación.",
+        "ring": "Medidor: anillo",
+        "tape": "Medidor: regla",
+        "bar": "Medidor: barra",
+        "graph": "Gráfico de las últimas horas",
+        "watch": "Valor grande",
+        "standard": "Solo el valor",
+        "never": "No volver a mostrar",
+        "done": "Listo"
+      },
       "text": {
         "title": "Plantilla",
         "hint": "Escribe texto con plantillas de Home Assistant, como en Herramientas para desarrolladores › Plantilla. Home Assistant lo rellena, y la pantalla muestra el resultado y lo mantiene al día. Si el resultado está vacío, el mosaico desaparece.",
@@ -2920,6 +3189,46 @@
           "unknown": "{id} no existe en Home Assistant",
           "replace": "Reemplazar por {id}"
         }
+      },
+      "todo": {
+        "title": "Lista de tareas",
+        "plain": "Esta placa no puede mostrar una lista de tareas: hace falta una placa con 8 MB de flash o más. Elimina esta tarjeta.",
+        "needs_firmware": "La lista de tareas necesita el firmware 0.61.0 o posterior: pulsa Actualizar en la pantalla después de guardar.",
+        "order": {
+          "label": "Orden",
+          "hint": "Como los ordena la tarjeta de lista de tareas de Home Assistant",
+          "none": "Como en Home Assistant",
+          "alpha_asc": "Nombre, A a Z",
+          "alpha_desc": "Nombre, Z a A",
+          "duedate_asc": "Vencimiento, el primero antes",
+          "duedate_desc": "Vencimiento, el último antes"
+        },
+        "completed": "Elementos completados",
+        "completed_hint": "Debajo de los pendientes, tachados, donde hay sitio",
+        "due": "Vencimientos",
+        "due_hint": "El día junto a un elemento; con retraso en rojo",
+        "screen": "En la pantalla",
+        "add": "Añadir elementos",
+        "add_hint": "Una tecla más en la tarjeta y un campo en la lista abren el teclado de la pantalla",
+        "suggest": "Sugerir nombres",
+        "suggest_hint": "Al escribir, el teclado ofrece lo que se marcó antes; un toque lo devuelve a la lista",
+        "clear": "Eliminar completados",
+        "clear_hint": "Una tecla en la lista elimina todo lo marcado, tras preguntar"
+      },
+      "call": {
+        "section": "Llamada",
+        "who": "Llama a",
+        "who_hint_all": "Un toque abre la lista de pantallas.",
+        "who_hint_one": "Un toque llama a esta pantalla al instante.",
+        "everyone": "Elegir de la lista",
+        "kind": "Tipo de llamada",
+        "kind_hint": "El vídeo necesita el plugin Screen camera con su parte Video en ambas pantallas; si no, es una llamada con sonido.",
+        "video": "Vídeo cuando sea posible",
+        "sound": "Solo sonido"
+      },
+      "text_entity": {
+        "edit": "Un toque abre el valor en un campo con el teclado de la pantalla. Una contraseña se muestra con puntos.",
+        "view_only": "Esta placa solo muestra el valor: cambiarlo en la pantalla requiere una placa con 8 MB de flash o más."
       }
     },
     "precision": {
@@ -2956,7 +3265,9 @@
       "search_label": "Buscar un icono",
       "none_text_only": "Sin icono, solo texto",
       "aria": "Icono: {name}",
-      "none_found": "No se ha encontrado ningún icono."
+      "none_found": "No se ha encontrado ningún icono.",
+      "own": "Iconos de esta pantalla",
+      "more": "Más iconos"
     },
     "inspect": {
       "title": "Datos actuales",
@@ -3074,7 +3385,8 @@
         "swipe_pages": "Deslizar entre páginas",
         "page_buttons": "Botones de página",
         "home_button": "Mostrar el botón de inicio",
-        "rotation": "Rotación"
+        "rotation": "Rotación",
+        "loop_pages": "Páginas en bucle"
       },
       "actions": {
         "calibrate": {
@@ -3137,6 +3449,11 @@
         "players_title": "Reproductores",
         "players": "Reproductores, el primero arriba",
         "players_hint": "El primero que suena aparece con su portada.",
+        "play_on_open": "Dónde cuenta {name}",
+        "play_on_title": "Solo cuando suena en",
+        "play_on_anywhere": "En cualquier lugar",
+        "play_on_only": "Solo en {devices}",
+        "play_on_summary": "{name} en {devices}",
         "player_add": "Añadir un reproductor",
         "remove_player": "Quitar {name}",
         "keys_hint": "Reproducir, pausa y volumen funcionan en el salvapantallas. Un toque en otro sitio despierta la pantalla.",
@@ -3227,6 +3544,35 @@
       "extras": {
         "title": "Extras",
         "note": "Ajustes que solo tiene esta pantalla, de su placa. Los mismos interruptores están en la página de ajustes de la propia pantalla y en Home Assistant."
+      },
+      "parts": {
+        "display": {
+          "title": "Pantalla",
+          "grid": "{columns} × {rows} mosaicos"
+        },
+        "standby": {
+          "title": "Reposo y noche",
+          "after": "Reposo tras {time}",
+          "off": "Sin reposo",
+          "night": "Noche de {start} a {end}"
+        },
+        "navigation": {
+          "title": "Navegación",
+          "home_after": "Volver a Inicio tras {time}"
+        },
+        "board": {
+          "title": "Esta placa"
+        },
+        "help": {
+          "title": "Ayuda",
+          "feedback": "Comentarios"
+        }
+      },
+      "blocks": {
+        "display": "Brillo y rotación",
+        "standby": "Reposo",
+        "night": "Noche",
+        "navigation": "Navegación"
       }
     },
     "update": {
@@ -3236,9 +3582,14 @@
       "phases": {
         "install": "Compilando e instalando…",
         "verify": "Esperando a que vuelva la pantalla…",
-        "settle": "Comprobando que se mantiene estable…"
+        "settle": "Comprobando que se mantiene estable…",
+        "ready": "Compilado por adelantado: se instala cuando las pantallas anteriores pasen su comprobación"
       },
-      "new_language": "Idioma nuevo: {name}"
+      "new_language": "Idioma nuevo: {name}",
+      "restarting": "Reiniciando con el nuevo firmware, vuelve en un par de minutos",
+      "restarting_short": "Actualizando",
+      "editor_new": "Hay una nueva versión del editor. Se carga sola cuando termines aquí.",
+      "editor_reload": "Recargar ahora"
     },
     "settings": {
       "updates": {
@@ -3254,11 +3605,13 @@
         "all": "Actualizar 1 pantalla | Actualizar las {n} pantallas",
         "whats_new": "Novedades del firmware {version}",
         "auto_label": "Actualizar automáticamente cada noche",
-        "auto_hint": "Entre las 03:00 y las 06:00, una pantalla cada vez. Se detiene si hay un error y lo notifica en Home Assistant.",
         "reinstall_all": "Reinstalar 1 pantalla desde dev | Reinstalar las {n} pantallas desde dev",
         "reinstall_all_hint": "Compila la dev más reciente para cada pantalla, una tras otra, y la instala por Wi-Fi. En dev el número de versión no cambia, así que una dev nueva nunca se ofrece como actualización.",
         "reinstall_all_confirm": "¿Reinstalar 1 pantalla desde la dev más reciente? Se reinicia cuando tenga el firmware. | ¿Reinstalar {n} pantallas desde la dev más reciente? Se compilan una tras otra y cada una se reinicia cuando tiene su firmware.",
-        "reinstall_all_go": "Reinstalar"
+        "reinstall_all_go": "Reinstalar",
+        "auto_hint_hour": "Entre las {from} y las {to}, una pantalla cada vez. Se detiene ante un error y lo avisa en Home Assistant.",
+        "hour_label": "Empezar a las",
+        "plugin_row": "{screen}: {names}"
       },
       "video": {
         "title": "Vídeo en Home Assistant",
@@ -3275,7 +3628,9 @@
         "installed": "Tessera video instalada. Reinicia Home Assistant una vez para cargarla.",
         "screens": "Pantallas con vídeo: {names}",
         "no_screens": "Ninguna pantalla tiene vídeo aún: añade Cámara de la pantalla, con su parte Vídeo, a una pantalla P4 con cámara.",
-        "writes": "Escribe la carpeta {path}; instalar de nuevo la reemplaza. Tessera añade cada pantalla con vídeo por sí mismo."
+        "writes": "Escribe la carpeta {path}; instalar de nuevo la reemplaza. Tessera añade cada pantalla con vídeo por sí mismo.",
+        "no_home_assistant": "Esta app funciona aparte de Home Assistant, así que no puede colocar la integración por sí misma. Descárgala, descomprime el zip en la carpeta de configuración de Home Assistant (donde está configuration.yaml) y reinicia Home Assistant.",
+        "download": "Descargar la integración"
       },
       "claude": {
         "installed": "Habilidad instalada. Claude Code la detecta al momento.",
@@ -3294,8 +3649,6 @@
       "title": "Todo lo que rodea a tus pantallas.",
       "back": "← Mis pantallas",
       "screens": {
-        "title": "Pantallas",
-        "text": "Añade una pantalla, o compila y reinstala el firmware de una que ya tengas.",
         "firmware_detail": "Compilar e instalar por USB o Wi-Fi"
       },
       "language": {
@@ -3359,6 +3712,7 @@
           "busy": "Ocupado con otra compilación",
           "offline": "No accesible",
           "pending": "Esperando a que aceptes",
+          "update": "Necesita una actualización",
           "refused": "Ya no emparejado",
           "mismatch": "La huella cambió"
         },
@@ -3369,6 +3723,8 @@
         "send_hint": "Desactivado, o si no se puede llegar al servidor: se compila aquí.",
         "version_same": "Compila con ESPHome {version}, el mismo que Tessera.",
         "version_other": "Compila con ESPHome {ours}, el que usa Tessera. El servidor lo instala una vez, junto a su propio {theirs}.",
+        "update_text": "{name} no pudo instalar ESPHome {ours}, la versión con la que compila Tessera. Por eso cada pantalla se compila aquí, lo que tarda mucho más. Actualiza ESPHome en el servidor de compilación a {ours} o posterior y vuelve a compilar. Abajo está lo que dijo el servidor: si no puede instalar este ESPHome de ningún modo, usa otro ordenador como servidor de compilación.",
+        "update_how": "Cómo actualizarlo",
         "building": "Compilando {file} · {step}",
         "last_server": "Última compilación: {file} en este servidor en {time}.",
         "last_here": "Última compilación: {file} se compiló aquí, {reason}.",
@@ -3380,6 +3736,67 @@
         "forget_confirm": "¿Olvidar {name}? Las pantallas vuelven a compilarse aquí. Para quitar también a Tessera allí, quítala de los dispositivos emparejados del servidor de compilación.",
         "forget_go": "Olvidar",
         "unavailable": "Este Tessera no puede hablar con un servidor de compilación."
+      },
+      "build_files": {
+        "title": "Archivos de compilación",
+        "intro": "Cada compilación de firmware deja archivos para que la siguiente compilación de la misma pantalla sea rápida. Las copias de seguridad de Home Assistant no los incluyen.",
+        "measuring": "Midiendo…",
+        "total": "{size} en total",
+        "folders": "Carpetas de compilación",
+        "folders_detail": "1 pantalla | {count} pantallas",
+        "cache": "Caché de compilación",
+        "tools": "ESP-IDF y descargas",
+        "clean": "Limpiar carpetas de compilación",
+        "cleaning": "Limpiando…",
+        "clean_confirm": "¿Quitar las carpetas de compilación de todas las pantallas? Esto libera {size}. La próxima compilación de cada pantalla vuelve a compilar todo y tarda unos minutos más, más aún en una Raspberry Pi. Los diseños, los plugins y los ajustes se quedan como están.",
+        "clean_all": "Quitar también la caché de compilación y ESP-IDF",
+        "clean_all_confirm": "¿Quitar todos los archivos de compilación, también la caché de compilación y ESP-IDF? Esto libera {size}. La próxima compilación vuelve a descargar ESP-IDF, cerca de 1 GB, y compila todo desde cero, lo que puede tardar media hora en una Raspberry Pi. Los diseños, los plugins y los ajustes se quedan como están.",
+        "clean_go": "Limpiar",
+        "cleaned": "Limpieza hecha: {size} libres de nuevo.",
+        "cleaned_nothing": "Limpieza hecha.",
+        "busy": "Una pantalla se está compilando. Puedes limpiar cuando termine.",
+        "auto_label": "Limpiar después de compilar",
+        "auto_hint": "A partir de la próxima compilación, quita las carpetas de compilación cuando ya no se esté compilando nada. Ahorra espacio, pero cada compilación posterior de una pantalla vuelve a compilar todo y tarda unos minutos más.",
+        "auto_on": "Las carpetas de compilación se limpian después de compilar.",
+        "auto_off": "Las carpetas de compilación se conservan para compilar más rápido.",
+        "offer": "Liberar {size}",
+        "not_now": "Ahora no",
+        "large": "Las carpetas de compilación ocupan {size}. Al limpiarlas se libera la mayor parte del espacio que usan las compilaciones."
+      },
+      "parts": {
+        "updates": {
+          "title": "Actualizaciones",
+          "nightly": "Se actualiza cada noche",
+          "badge": "1 actualización | {n} actualizaciones"
+        },
+        "builds": {
+          "title": "Compilación",
+          "server": "En el servidor de compilación {name}",
+          "server_update": "Hay que actualizar el servidor de compilación {name}",
+          "server_pending": "El servidor de compilación {name} espera aprobación",
+          "no_server": "Compilado en esta app"
+        },
+        "language": {
+          "auto": "{name}, de Home Assistant",
+          "auto_plain": "De Home Assistant"
+        },
+        "plugins": {
+          "title": "Plugins",
+          "counting_on": "Se cuenta en la tienda",
+          "counting_off": "No se cuenta en la tienda",
+          "asking_on": "Pide estrellas",
+          "asking_off": "Nunca pide estrellas"
+        },
+        "home_assistant": {
+          "title": "Home Assistant",
+          "video": "Vídeo {state}",
+          "claude": "Claude {state}",
+          "running": "en marcha",
+          "not_installed": "no instalado",
+          "installed": "instalado",
+          "update": "actualización lista",
+          "restart": "reinicio necesario"
+        }
       }
     },
     "firmware": {
@@ -3400,18 +3817,26 @@
       "host": "Dirección IP o nombre de host",
       "download_file": "Descargar {name}",
       "download_how": "Instálalo en la pantalla con {esphome_web} en Chrome o Edge: Connect, elige el puerto USB de la pantalla, Install y selecciona este archivo. Contiene tu contraseña de Wi-Fi y las claves de la pantalla: no lo compartas.",
-      "waiting": "esperando su turno, 1 compilación antes | esperando su turno, {n} compilaciones antes"
+      "waiting": "esperando su turno, 1 compilación antes | esperando su turno, {n} compilaciones antes",
+      "kept_title": "Registros de compilación",
+      "kept_note": "El registro de cada compilación se queda aquí, también tras reiniciar la app. Se guardan los 40 más recientes.",
+      "kept_none": "Aún no se ha hecho ninguna compilación.",
+      "kept_download": "Descargar",
+      "kept_state": {
+        "success": "Correcta",
+        "failed": "Fallida",
+        "interrupted": "Detenida, la app se reinició",
+        "running": "Compilando",
+        "other": "Terminada",
+        "retry": "Otra vez, al final de la cola"
+      }
     },
     "installer": {
       "board": "¿Qué pantalla tienes?",
       "board_title": "{name} · {inch} pulgadas",
-      "status": {
-        "new": "Nuevo",
-        "experimental": "Experimental"
-      },
       "status_hint": {
-        "new": "Nuevo: probado en pocas pantallas hasta ahora. Cuéntanos qué tal va.",
-        "experimental": "Experimental: aún no se ha probado en este hardware. Cuéntanos qué tal va."
+        "new": "Nuevo: funciona en pantallas reales, pero aún no se ha probado a fondo. Cuéntanos qué tal va.",
+        "experimental": "Experimental: aún hay muy pocos datos de pantallas reales para saber lo bien que funciona. Cuéntanos qué tal va."
       },
       "abilities": {
         "camera": "Imágenes de cámara",
@@ -3443,40 +3868,20 @@
       "orientation_landscape": "En horizontal",
       "orientation_portrait": "En vertical",
       "name": "Nombre",
-      "name_placeholder": "Pantalla del salón",
       "device_name": "Nombre del dispositivo",
-      "name_hint": "Cada pantalla tiene su propio perfil con sus propias claves. ¿Cuatro pantallas? Haz esto cuatro veces con un nombre distinto.",
       "name_taken": "Otra pantalla ya se llama así. Home Assistant numeraría los nombres de las entidades de esta, y las automatizaciones apuntarían a la pantalla equivocada.",
       "device_name_hint": "Letras minúsculas, números y guiones. Un nombre distinto para cada pantalla.",
       "node_taken": "Otra pantalla ya tiene este nombre de dispositivo. Home Assistant no puede distinguir dos dispositivos con el mismo nombre.",
       "wifi": {
-        "title": "Wi-Fi",
         "ssid": "Nombre de la red Wi-Fi (2,4 GHz)",
         "password": "Contraseña de la Wi-Fi",
-        "new": "Rellénalo una sola vez: Tessera lo guarda en el secrets.yaml de ESPHome y las siguientes pantallas lo usan automáticamente.",
-        "missing": "A tu secrets.yaml de ESPHome aún le faltan los datos de la Wi-Fi. Tessera solo rellena las líneas que faltan.",
         "ready": "La Wi-Fi se toma de tu secrets.yaml de ESPHome.",
         "invalid": "El secrets.yaml de la carpeta de ESPHome no es un YAML válido. Corrige antes el archivo; no se sobrescribirá.",
         "other": "Otra red",
         "other_note": "Todas las pantallas se compilan con esta Wi-Fi; las que ya tienes la toman en su próxima actualización."
       },
-      "install_via": "Instalar mediante",
-      "target": {
-        "usb": "Conecta la pantalla con un cable USB de datos al equipo de Home Assistant; aparece aquí sola. ¿Está conectada al ordenador que usas ahora? Elige Desde este ordenador.",
-        "download": "Descarga el firmware e instálalo en la pantalla desde tu propio ordenador, con Chrome o Edge. Después, las actualizaciones van por Wi-Fi.",
-        "later": "El perfil se guarda en la carpeta de ESPHome. Puedes instalarlo más tarde desde Firmware y USB o desde ESPHome Device Builder.",
-        "several": "Hay más de una placa conectada: elige el puerto de esta pantalla.",
-        "once": "Una vez por USB; después, todo es inalámbrico."
-      },
-      "install": "Instalar",
-      "save_profile": "Guardar perfil",
       "no_cli": "A esta instalación le falta la CLI de ESPHome; solo se puede guardar el perfil.",
       "progress": {
-        "saved": "{file} está en la carpeta de ESPHome",
-        "writing": "Grabando el firmware en {name}…",
-        "building": "Compilando el firmware…",
-        "ready": "El firmware para {name} está listo",
-        "installed": "El firmware ya está en {name}",
         "build_failed": "Error en la compilación",
         "install_failed": "Error en la instalación",
         "waiting": "Esperando su turno…"
@@ -3510,20 +3915,12 @@
         "key": "{bold} abajo si Home Assistant pide una clave de cifrado.",
         "key_bold": "Pega la clave API",
         "actions": "{bold} integración ESPHome → Configurar → «Permite que el dispositivo realice acciones de Home Assistant». Sin esto, la pantalla lo ve todo pero no controla nada.",
-        "actions_bold": "Permite las acciones de HA:",
-        "tiles": "{bold} De vuelta en Tessera, la pantalla aparece en la lista de la izquierda en unos treinta segundos; hasta entonces se muestra ahí como «aún no está en Home Assistant».",
-        "tiles_bold": "Elige tus mosaicos."
+        "actions_bold": "Permite las acciones de HA:"
       },
       "retry": "Reintentar",
-      "another": "Instalar otra pantalla",
       "start_over": "Empezar de nuevo",
       "done": "Hecho",
       "key_more": "Mostrar la clave API",
-      "steps": {
-        "board": "Pantalla",
-        "setup": "Configurar",
-        "install": "Instalar"
-      },
       "pick_title": "¿Qué pantalla tienes?",
       "pick_intro": "Elige tu placa. Busca por marca, tamaño o lo que lleva impreso.",
       "search": "Buscar por marca, tamaño o modelo",
@@ -3535,45 +3932,15 @@
       },
       "none_found": "Ninguna pantalla coincide con «{query}».",
       "try_virtual": "¿Aún sin pantalla? Prueba una pantalla de vista previa",
-      "setup_title": "Hazla tuya",
-      "install_title": "¿Cómo quieres instalarla?",
-      "next": "Siguiente",
-      "advanced": "Avanzado",
-      "ways": {
-        "ha_title": "USB en Home Assistant",
-        "ha_found": "Encontrada: {port}",
-        "ha_waiting": "Conecta la pantalla al equipo donde funciona Home Assistant",
-        "browser_title": "Desde este ordenador",
-        "browser_detail": "Chrome o Edge, con la pantalla en el USB de este ordenador",
-        "download_title": "Descargar el archivo",
-        "download_detail": "Instálalo tú con ESPHome Web",
-        "later_title": "Más tarde",
-        "later_detail": "Guardar solo los ajustes"
-      },
-      "steps_done": {
-        "prepare": "Preparando",
-        "build": "Compilando el firmware",
-        "write": "Escribiendo en la pantalla",
-        "restart": "Arrancando",
-        "done": "Listo",
-        "download": "Listo para descargar"
-      },
       "elapsed": "{time} en curso",
       "show_log": "Mostrar detalles",
       "hide_log": "Ocultar detalles",
-      "next_title": "Qué sigue",
       "model": "¿Qué modelo es?",
-      "model_hint": "Está impreso en la parte trasera de la placa. Se parecen, pero cada uno necesita su propio firmware.",
-      "models": "{n} modelo | {n} modelos",
       "arrive": {
-        "waiting": "Esperando a que {name} aparezca en tu Wi-Fi...",
-        "seen": "{name} está en tu Wi-Fi. Preparándola...",
-        "paired": "{name} está vinculada con Home Assistant.",
         "missing": "{name} aún no está en tu Wi-Fi",
         "hotspot": "Mira la pantalla: muestra un punto de acceso y su contraseña. Conéctate con el móvil y elige ahí la Wi-Fi correcta. O pon aquí la Wi-Fi correcta e instala de nuevo.",
         "no_hotspot": "Probablemente el nombre o la contraseña de la Wi-Fi no son correctos. Pon aquí la Wi-Fi correcta e instala de nuevo, con la pantalla aún conectada al cable.",
-        "change": "Cambiar Wi-Fi e instalar de nuevo",
-        "failed": "Tessera no puede añadir {name} a Home Assistant por sí sola. Añádela tú mismo abajo."
+        "change": "Cambiar Wi-Fi e instalar de nuevo"
       },
       "known": {
         "title": "Esta placa ya está en Home Assistant como {name}",
@@ -3595,11 +3962,134 @@
         "limit_title": "No hay memoria suficiente para compilar el firmware",
         "limit": "Se agotó la memoria, también con un compilador a la vez. Detén unos complementos un rato o dale más memoria a la máquina, y vuelve a intentarlo."
       },
-      "pair_yourself": "Añadirla tú mismo en Home Assistant",
       "grid": "Cuadrícula",
       "grid_hint": "La cuadrícula propuesta es la mejor para esta pantalla. Puedes cambiarla, y su orientación, más tarde junto a las páginas en el editor, sin volver a compilar.",
       "grid_best": "Volver a la mejor",
-      "waits_turn": "Ahora se está compilando otra pantalla. Esta espera su turno y empieza sola justo después."
+      "waits_turn": "Ahora se está compilando otra pantalla. Esta espera su turno y empieza sola justo después.",
+      "name_quote": "Un nombre no puede llevar \" ni \\. Escribe 4 pulgadas como 4in, por ejemplo.",
+      "flow": {
+        "back": "Atrás",
+        "step_of": "Paso {step} de {steps}",
+        "continue": "Continuar",
+        "go_install": "Instalar",
+        "go_download": "Crear y descargar",
+        "more_options": "Más opciones",
+        "fewer_options": "Menos opciones",
+        "later": "¿No tienes un cable a mano? Guárdalo e instala más tarde",
+        "download_instead": "¿Prefieres hacerlo tú? Descarga el archivo",
+        "pick_lead": "Elige la pantalla que tienes. Te recomendamos estas: pueden con todo y las probamos cada día.",
+        "more_soon": "Pronto habrá más.",
+        "square": "Cuadrada",
+        "wide": "Panorámica",
+        "versions": "{n} versión | {n} versiones",
+        "other_screen": "Tengo otra pantalla",
+        "which_is_it": "¿Qué pantalla es?",
+        "status": {
+          "stable": "Probada",
+          "new": "Nueva",
+          "experimental": "Experimental"
+        },
+        "model_title": "¿Qué versión tienes?",
+        "model_lead": "La {name} viene en {n} versiones. Se parecen, pero cada una necesita su propio software. En la parte trasera de la placa pone cuál tienes.",
+        "choice_lead": "Las placas que se venden con este nombre se diferencian en una pieza. La mayoría puede dejar lo que está elegido.",
+        "model_usual": "La más vendida. ¿No estás seguro? Elige esta.",
+        "name_title": "¿Cómo se llama esta pantalla?",
+        "name_lead": "Normalmente, la habitación donde va a colgar.",
+        "name_placeholder": "Cocina",
+        "rooms": "Habitaciones en Home Assistant",
+        "hang_title": "¿Cómo va a colgar?",
+        "hang_lead": "Puedes cambiarlo más tarde, sin volver a instalar.",
+        "tiles_a_page": "{n} mosaico por página | {n} mosaicos por página",
+        "plugins_title": "Esta pantalla puede hacer más",
+        "plugins_lead": "Con estos plugins, su hardware puede hacer más. Activa lo que quieras usar.",
+        "plugins_later": "Puedes activarlos o desactivarlos más tarde en la página Plugins.",
+        "wifi_title": "¿A qué Wi-Fi se conectará?",
+        "wifi_lead": "La pantalla necesita una red de 2,4 GHz. La introduces una sola vez: todas las pantallas siguientes también la usan.",
+        "wifi_once": "Se guarda en los ajustes de ESPHome y no se vuelve a mostrar.",
+        "wifi_ready": "La pantalla se conecta a la misma Wi-Fi que tus otros dispositivos ESPHome.",
+        "cable_title": "¿Dónde está enchufado el cable?",
+        "cable_lead": "La pantalla recibe su software una sola vez, por un cable USB. Después, todo va por Wi-Fi.",
+        "cable_here": "En este ordenador",
+        "cable_here_detail": "El ordenador en el que estás leyendo esto. Funciona en Chrome y Edge.",
+        "cable_ha": "En tu Home Assistant",
+        "cable_ha_detail": "El equipo en el que funciona Home Assistant, como una Raspberry Pi o un Home Assistant Green.",
+        "here_title": "Enchufa el cable a este ordenador",
+        "here_plug": "Conecta la pantalla a este ordenador con un cable USB de datos.",
+        "here_click": "Haz clic abajo en Instalar.",
+        "here_pick": "Tu navegador pregunta qué dispositivo: elige la pantalla y haz clic en Conectar.",
+        "file_title": "Recibirás un archivo para ponerle",
+        "file_lead": "Tessera crea un archivo, y tú lo pones en la pantalla con ESPHome Web en Chrome o Edge.",
+        "ha_title": "Enchufa el cable a tu Home Assistant",
+        "ha_lead": "No a este ordenador, sino al equipo en el que funciona Home Assistant. Lo vemos en cuanto está conectado.",
+        "ha_which": "¿Cuál es la pantalla?",
+        "ha_which_lead": "Hay más de un dispositivo conectado a tu Home Assistant. Elige la pantalla.",
+        "ha_waiting": "Esperando la pantalla",
+        "ha_waiting_detail": "Enchufa el cable. Esto se actualiza solo.",
+        "ha_found": "Pantalla encontrada",
+        "ha_others": "También conectado: {n} otro dispositivo | También conectados: {n} otros dispositivos",
+        "ha_not_screen": "Probablemente no es una pantalla, por ejemplo un adaptador Zigbee",
+        "saved_title": "{name} está guardada",
+        "ready_title": "{name} está lista",
+        "ready_lead": "Está encendida, conectada a tu Wi-Fi y forma parte de Home Assistant. Ahora elige qué se muestra en ella.",
+        "ha_ask_title": "Home Assistant te pregunta algo sobre {name}",
+        "now": {
+          "build": "Preparando {name}",
+          "write": "El software se instala en {name}",
+          "write_self": "Pon el software en {name}",
+          "wifi": "{name} se está iniciando",
+          "ha": "Añadiendo {name} a Home Assistant"
+        },
+        "lead": {
+          "build": "Suele tardar de 5 a 20 minutos, y la primera vez es lo más largo. Puedes cerrar esta ventana: sigue en marcha.",
+          "build_browser": "Suele tardar de 5 a 20 minutos, y la primera vez es lo más largo. Deja esta página abierta: pone el software en la pantalla en cuanto esté listo.",
+          "write": "Deja el cable puesto hasta que termine.",
+          "write_self": "Descarga el archivo y ponlo en la pantalla con ESPHome Web. Esta página ve la pantalla en cuanto está en tu Wi-Fi.",
+          "wifi": "Se inicia y se conecta a tu Wi-Fi. Suele tardar menos de un minuto.",
+          "wifi_calibrate": "Se inicia y se conecta a tu Wi-Fi. Primero te pide que toques unas cruces en la pantalla: así aprende dónde está tu dedo.",
+          "ha": "Tessera la añade a ESPHome en Home Assistant y le da permiso para controlar tu casa. No tienes que hacer nada."
+        },
+        "steps": {
+          "build": "Creando el software",
+          "write": "Poniéndolo en la pantalla",
+          "write_self": "Tú lo pones en la pantalla",
+          "wifi": "Iniciando y conectando a tu Wi-Fi",
+          "ha": "Añadiéndola a Home Assistant"
+        },
+        "may_close": "puedes cerrar esta ventana",
+        "keep_open_title": "Deja esta página abierta",
+        "keep_open": "Esta página pone el software en la pantalla ella misma, en cuanto está compilado. Si cierras esta pestaña, sales de la página o el ordenador entra en reposo, no se escribe nada. Deja también el cable USB conectado.",
+        "show_log": "Qué ocurre exactamente",
+        "to_pages": "Crear sus páginas",
+        "another": "Añadir otra pantalla",
+        "close_follow": "Cerrar, sigue en marcha",
+        "recap": {
+          "wifi": "En tu Wi-Fi",
+          "ha": "En Home Assistant",
+          "actions": "Puede controlar tu casa"
+        }
+      },
+      "no_usb": {
+        "insecure_title": "Esta página no está en una dirección segura, así que no puede llegar al USB",
+        "insecure": "Instalar desde este ordenador son dos clics, sin ningún archivo, pero solo en Chrome o Edge y en una página con dirección segura (https). Esta página se abrió por http simple, donde el navegador oculta sus puertos USB.",
+        "browser_title": "Este navegador no puede llegar al USB",
+        "browser": "Instalar desde este ordenador son dos clics, sin ningún archivo, pero solo en Chrome o Edge en un ordenador. Abre Home Assistant allí y empieza Nueva pantalla otra vez.",
+        "fix": "Dos formas de hacerlo funcionar:",
+        "https": "Abre Home Assistant por https en Chrome o Edge, por ejemplo con tu dirección de Home Assistant Cloud.",
+        "flag": "O dile a Chrome que trate la dirección de este Home Assistant como segura:",
+        "flag_open": "Copia esto en la barra de direcciones de Chrome y pulsa Intro. Una página no puede abrirlo por ti.",
+        "flag_add": "En el cuadro bajo \"Insecure origins treated as secure\", pon esta dirección y ponlo en Enabled.",
+        "flag_relaunch": "Haz clic en Relaunch, abre Home Assistant de nuevo y empieza Nueva pantalla.",
+        "else": "Hasta entonces Tessera crea aquí un archivo que pones tú en la pantalla."
+      },
+      "shops": {
+        "title": "¿Comprar una pantalla recomendada?",
+        "lead": "Compra una a través de Tessera y una pequeña parte de la venta va al desarrollo de Tessera.",
+        "buy": "Comprar",
+        "buy_discount": "Comprar · {discount}",
+        "note": "Enlaces de afiliado: pagas lo mismo o menos.",
+        "code": "¿Compras en {shop} de otra forma? Usa el código {code}.",
+        "off": "{n} % de descuento"
+      }
     },
     "alerts": {
       "intro": "Cada pantalla tiene la acción {action}. Coloca una tarjeta por encima de todo, despierta la pantalla y mantiene la retroiluminación al brillo normal hasta que alguien toque el botón o se agote el tiempo de espera. Home Assistant no muestra explicaciones ni desplegables para las acciones de ESPHome; aquí tienes todo lo que puedes rellenar.",
@@ -3859,7 +4349,10 @@
     "mockup": {
       "home": "Casa",
       "unknown": "Desconocido",
-      "calendar_free": "Libre"
+      "calendar_free": "Libre",
+      "todo_open": "{x} pendientes",
+      "todo_all_done": "Todo hecho",
+      "todo_more": "+{x} más"
     },
     "pages": {
       "repaired": "Página {page}, tarjeta «{tile}»: se quitó lo que no encajaba ({what}).",
@@ -3895,6 +4388,9 @@
       "edit_topbar": "Editar la barra superior de esta página",
       "order": "Orden de las páginas",
       "order_hint": "Los comandos numéricos siguen este orden. Los enlaces de página con nombre mantienen su destino.",
+      "automation_id": "Id para automatizaciones",
+      "automation_id_hint": "Usa este id como página en una acción Show page. Se queda con esta página cuando reordenas o eliminas páginas; un número de página no.",
+      "copy_id": "Copiar id",
       "map_position": "Posición en el mapa",
       "left": "Mover a la izquierda",
       "up": "Mover hacia arriba",
@@ -3974,7 +4470,8 @@
       "actions_allowed": "{name} ya puede controlar tus dispositivos.",
       "part_page": "La página: título y navegación",
       "part_page_hint": "Título, página de inicio y cómo se llega aquí",
-      "home_control_hint": "Pone el botón de inicio a la izquierda de la barra superior de esta página. Lleva a la página de inicio."
+      "home_control_hint": "Pone el botón de inicio a la izquierda de la barra superior de esta página. Lleva a la página de inicio.",
+      "place_on_new_page": "En una página nueva"
     },
     "feedback": {
       "question": "¿Tu pantalla funciona como esperas?",
@@ -4034,7 +4531,6 @@
     },
     "webflash": {
       "target": "Instalar desde este navegador (Chrome o Edge)",
-      "hint": "Conecta la pantalla a este ordenador con un cable USB de datos. Tessera compila el firmware y luego esta página lo instala en la pantalla, en Chrome o Edge. Después, las actualizaciones van por Wi-Fi.",
       "firmware_hint": "Conecta la pantalla a este ordenador con un cable USB de datos. Tessera compila el firmware y luego esta página lo instala en la pantalla, en Chrome o Edge. La pantalla conserva sus ajustes y su calibración táctil. Así también rescatas una pantalla que se reinicia sin parar y nunca se conecta.",
       "go": "Conectar e instalar",
       "building": "La compilación puede tardar 20 minutos o más en un equipo de Home Assistant como una Raspberry Pi, sobre todo la primera vez. Es normal. Deja esta pestaña abierta y la pantalla conectada: esta página instala el firmware en cuanto esté listo.",
@@ -4058,8 +4554,11 @@
         "blocked": "El navegador no deja que esta página use puertos USB. Revisa los permisos del sitio en el navegador, o elige Descargar.",
         "busy": "El puerto de la pantalla lo usa otro programa o pestaña, como un monitor serie o ESPHome Web. Ciérralo y vuelve a intentarlo.",
         "connect": "La placa no respondió. Mantén pulsado el botón BOOT de la placa mientras eliges el puerto, hasta que empiece la instalación, y vuelve a intentarlo. Desconectar y volver a conectar el cable también puede ayudar.",
+        "silent": "Nada respondió en ese puerto en {seconds} segundos, así que no se instaló nada. Si tu navegador mostró más de un puerto para la pantalla, inténtalo de nuevo y elige el otro. Si no, mantén pulsado el botón BOOT de la placa mientras eliges el puerto e inténtalo de nuevo.",
+        "other_chip": "Ese puerto es del segundo chip de la placa (un RP2040), no del chip en el que funciona la pantalla. No se instaló nada. Inténtalo de nuevo y elige el otro puerto de la placa; en un SenseCAP Indicator es el que se llama USB Serial.",
         "wrong_chip": "La placa conectada tiene un chip {found}, pero el firmware de esta pantalla es para un {expected}. Conecta la pantalla correcta o elige su placa.",
         "wrong_image": "El firmware que compiló Tessera es para un {expected}, pero la placa conectada tiene un {found}. No se escribió nada.",
+        "wrong_revision": "El firmware que creó Tessera es para las revisiones de chip {from} a {to}, pero el chip del cable es {found}. No se ha escrito nada. Empieza de nuevo para que Tessera lo cree para este chip.",
         "disconnected": "La pantalla se desconectó. Vuelve a conectarla e inténtalo de nuevo.",
         "download": "No se pudo obtener el firmware de Tessera: {error}",
         "failed": "La instalación no funcionó: {error}"
@@ -4095,6 +4594,7 @@
       "packet_error": "El firmware rechazó un paquete de vista previa: {message}",
       "stopped": "Vista previa del firmware detenida: {message}",
       "action_error": "Falló el comando de Home Assistant: {message}",
+      "stale": "Esta vista previa es más antigua que el firmware: se compiló el {date} y el firmware ha cambiado desde entonces, así que una pantalla puede dibujar algo que aquí aún no se ve.",
       "remove": "La vista previa y su diseño guardado en este navegador.",
       "save": "Guardar vista previa",
       "saved": "Guardado en este navegador",
@@ -4102,7 +4602,18 @@
       "control": "Los toques controlan dispositivos",
       "control_hint": "Al activarlo, los toques pueden controlar dispositivos de Home Assistant y cambiar los ajustes de este panel. Si está desactivado, los ajustes del hardware son de solo lectura y los demás cambios se quedan en la vista previa.",
       "skipped": "No se pudo cargar la pantalla de vista previa {names} y se ha omitido.",
-      "not_kept": "Este navegador no pudo guardar la pantalla de vista previa: su almacenamiento está lleno o bloqueado."
+      "not_kept": "Este navegador no pudo guardar la pantalla de vista previa: su almacenamiento está lleno o bloqueado.",
+      "loading": {
+        "firmware": "Cargando el firmware de la pantalla",
+        "firmware_text": "La vista previa ejecuta el propio firmware de la pantalla en tu navegador. La primera vez descarga unos 18 MB.",
+        "slow_firmware": "Todavía cargando. En un teléfono o con una conexión lenta, la primera descarga puede tardar hasta un minuto.",
+        "pages": "Dibujando las páginas",
+        "pages_text": "La aplicación envía el diseño y los estados de Home Assistant.",
+        "slow_pages": "Todavía esperando a la aplicación. Un diseño grande con muchas imágenes tarda más.",
+        "no_answer": "La aplicación aún no responde ({message}). Vuelve a preguntar en diez segundos.",
+        "failed": "La vista previa no pudo iniciarse",
+        "fallback": "No se pudo mostrar el firmware propio de la pantalla ({message}), así que ves el dibujo de las páginas del editor."
+      }
     },
     "inspector": {
       "kind": {
@@ -4168,7 +4679,9 @@
         "layout_imported": "diseño importado",
         "changed": "diseño cambiado",
         "restored": "cambios sin guardar restaurados",
-        "taken_over": "cambios de la otra pestaña traídos aquí"
+        "taken_over": "cambios de la otra pestaña traídos aquí",
+        "auto_layout": "el diseño creado para ti",
+        "layoutbot": "cambio de Layoutbot"
       }
     },
     "draft": {
@@ -4254,12 +4767,25 @@
           "unavailable": "no hay servidor de compilación aquí",
           "lost": "se cortó la conexión con el servidor de compilación",
           "refused_job": "el servidor de compilación no la aceptó",
-          "provision": "el servidor de compilación no pudo instalar ESPHome",
+          "provision": "el servidor de compilación no pudo instalar ESPHome y hay que actualizarlo",
           "cancelled": "se detuvo en el servidor de compilación",
           "fetch": "el firmware no volvió",
           "bundle": "no se pudo empaquetar el YAML"
         }
-      }
+      },
+      "icons": "Compilando con sus iconos",
+      "steps": {
+        "title": "Pasos de la compilación",
+        "wait": "Espera su turno",
+        "build": "Compila",
+        "send": "La envía a la pantalla",
+        "confirm": "La pantalla confirma",
+        "on": "en {name}",
+        "send_waits": "Espera su turno para instalarse"
+      },
+      "done": "{screen} está lista.",
+      "done_confirmed": "{screen} está lista y dice que ejecuta lo compilado.",
+      "show_why": "Ver por qué"
     },
     "grid": {
       "title": "Cuadrícula",
@@ -4293,7 +4819,11 @@
       "leave": "Quitar {name} de la selección",
       "copy": "Copiar",
       "hint": "{copy} copia los mosaicos con todos sus ajustes. Elige una página o una celda, aquí o en otra pantalla, y pulsa {paste}.",
-      "remove": "Eliminar mosaico | Eliminar {n} mosaicos"
+      "remove": "Eliminar mosaico | Eliminar {n} mosaicos",
+      "shared": {
+        "hint": "Un cambio aquí vale para los {n} mosaicos.",
+        "mixed": "Distinto"
+      }
     },
     "menu": {
       "cut": "Cortar",
@@ -4445,6 +4975,15 @@
         "remove_confirm": "¿Eliminar \"{name}\" de Home Assistant?",
         "on": "Activada",
         "off": "Desactivada"
+      },
+      "alarm": "Alarma",
+      "calls": "Llamadas",
+      "parts": {
+        "automations": "{n} automatización | {n} automatizaciones",
+        "no_automation": "Aún no hay automatizaciones",
+        "alarm_panels": "{n} panel de alarma | {n} paneles de alarma",
+        "no_alarm": "No hay panel de alarma en Home Assistant",
+        "rings_with": "Suena con {sound}"
       }
     },
     "doorbell": {
@@ -4557,6 +5096,387 @@
     },
     "drawer": {
       "resize": "Ancho de los ajustes: arrastra o usa las flechas; doble clic para restablecer"
+    },
+    "screen_icons": {
+      "eyebrow": "Iconos",
+      "title": "Iconos de {name}",
+      "intro": "Cada pantalla lleva un conjunto fijo de iconos. Aquí añades hasta {room} más. Los iconos forman parte del firmware, así que un cambio solo llega a la pantalla cuando se compila de nuevo.",
+      "count": "{n} de {room} añadidos",
+      "on_screen": "En esta pantalla",
+      "none_yet": "Ninguno todavía. Elige entre los iconos de abajo.",
+      "waiting": "1 icono espera una compilación | {n} iconos esperan una compilación",
+      "leaving": "1 icono se quita con la próxima compilación | {n} iconos se quitan con la próxima compilación",
+      "changes": "Compila para llevar estos cambios a la pantalla. Tarda unos minutos y la pantalla se reinicia.",
+      "build": "Compilar {name}",
+      "building": "Compilando con estos iconos…",
+      "all_up_to_date": "Todo lo que elegiste está en la pantalla.",
+      "everywhere": "Poner en todas las pantallas",
+      "everywhere_ask": "Esto sustituye los iconos añadidos de {n} pantalla y la compila. | Esto sustituye los iconos añadidos de {n} pantallas y las compila una tras otra. Una pantalla con 4 MB de flash se queda como está.",
+      "everywhere_yes": "Compilar {n} pantalla | Compilar {n} pantallas",
+      "everywhere_done": "En espera de compilar: {names}",
+      "everywhere_off": "Apagadas, así que no se compilan: {names}",
+      "from_ha": "Usados en tu Home Assistant",
+      "from_ha_hint": "Iconos de tus entidades que esta pantalla aún no puede dibujar.",
+      "add_all": "Añadir todos",
+      "all": "Todos los iconos",
+      "search": "Buscar en todos los iconos",
+      "search_label": "Buscar en todos los iconos",
+      "nothing": "Ningún icono tiene ese nombre.",
+      "fixed": "Ya está en todas las pantallas",
+      "full": "Esta pantalla ya no tiene sitio.",
+      "in_use": "{icon} está en {n} mosaico de esta pantalla. Mostrará su icono automático tras la próxima compilación. | {icon} está en {n} mosaicos de esta pantalla. Mostrarán su icono automático tras la próxima compilación.",
+      "remove": "Eliminar",
+      "own_yaml": "Esta pantalla se compila desde su propio YAML. Guarda esto como {file} junto a él, añade la línea de abajo bajo packages: y compílala allí.",
+      "loading": "Cargando los iconos…",
+      "card_title": "Iconos",
+      "card_hint": "Añade hasta {room} iconos a los que ya lleva esta pantalla.",
+      "card_button": "Elegir iconos",
+      "card_count": "{n} añadidos",
+      "card_waiting": "{n} en espera de compilación",
+      "card_no_room": "Esta placa tiene 4 MB de flash, sin sitio para más iconos."
+    },
+    "sections": {
+      "untitled": "Sección",
+      "kind": "Sección",
+      "choose_tiles": "Elige primero los mosaicos de la sección.",
+      "one_page": "Los mosaicos de una sección están en una sola página: elige mosaicos de una página.",
+      "already_in": "Uno de estos mosaicos ya está en una sección. Sácalo primero o elige mosaicos sueltos.",
+      "no_full": "Un mosaico de página completa no puede estar en una sección.",
+      "too_tall": "Estos mosaicos necesitan más filas de las que tiene la página. Elige menos o haz la sección más ancha.",
+      "no_room": "No hay sitio aquí: otros mosaicos o secciones estorban.",
+      "no_room_page": "No hay sitio para la sección en la página {page}.",
+      "removed": "Sección eliminada, sus mosaicos se quedan donde están",
+      "removed_with_tiles": "Sección eliminada con sus mosaicos",
+      "resize_columns": "Hacer la sección más ancha o más estrecha",
+      "resize_rows": "Hacer la sección más alta o más baja",
+      "head_title": "Arrastra para mover la sección, haz clic para sus ajustes",
+      "aria": "Sección {title}",
+      "rename": "Renombrar la sección",
+      "title": "Nombre",
+      "make": "Crear una sección",
+      "add": "Añadir una sección",
+      "add_here": "Añadir una sección aquí",
+      "library_hint": "Un grupo de mosaicos con título",
+      "make_now": "Crear la sección",
+      "name_placeholder": "Nombre, por ejemplo Luces",
+      "in_section": "En esta sección",
+      "update_screen": "El firmware de esta pantalla aún no dibuja secciones: muestra los mismos mosaicos sin ellas. Actualiza la pantalla para verlas.",
+      "head": "Título",
+      "no_icon": "Sin icono",
+      "summary": "Resumen",
+      "summary_none": "Ninguno",
+      "summary_search": "Buscar entidades",
+      "summary_none_found": "No se encontró ninguna entidad",
+      "summary_clear": "Sin resumen",
+      "summary_hint": "El estado de una entidad a la derecha del título, como una temperatura o cuántas luces están encendidas.",
+      "size": "Tamaño",
+      "columns": "Columnas",
+      "rows": "Filas",
+      "narrower": "Más estrecha",
+      "wider": "Más ancha",
+      "lower": "Más baja",
+      "taller": "Más alta",
+      "size_hint": "Una sección solo crece en celdas vacías. Si se queda demasiado estrecha para sus mosaicos, estos avanzan en orden de lectura.",
+      "loose_hint": "1 mosaico suelto está junto a una sección. Los mosaicos sueltos se leen mejor en una fila propia encima de las secciones. | {n} mosaicos sueltos están junto a una sección. Los mosaicos sueltos se leen mejor en una fila propia encima de las secciones.",
+      "loose_row": "Hacer una fila",
+      "short_grid": "En una cuadrícula de {rows} filas el título de una sección quita mucho espacio a sus mosaicos: cada uno mide unos {with} mm en lugar de {without} mm. Los mosaicos fuera de secciones conservan su altura.",
+      "remove": "Eliminar sección",
+      "remove_with_tiles": "Eliminar sección y mosaicos",
+      "settings": "Ajustes de la sección",
+      "contrast": "Fondo de contraste",
+      "contrast_hint": "El panel en el color opuesto de la página, oscuro de día y claro en modo oscuro, para que esta sección destaque.",
+      "contrast_tiles": "Mosaicos también en contraste",
+      "contrast_tiles_hint": "Toda la sección con el otro aspecto, también las tarjetas de los mosaicos: tarjetas oscuras sobre panel oscuro de día, claras en modo oscuro."
+    },
+    "auto": {
+      "groups": {
+        "lights": "Luces",
+        "covers": "Persianas y ventanas",
+        "climate": "Clima",
+        "media": "Multimedia",
+        "security": "Seguridad",
+        "actions": "Escenas",
+        "others": "Dispositivos",
+        "weather": "Tiempo",
+        "people": "Quién está en casa",
+        "energy": "Energía",
+        "cameras": "Cámaras",
+        "vacuum": "Aspiradora",
+        "todo": "Listas",
+        "calendar": "Calendario"
+      },
+      "home": "Casa",
+      "all_lights": "Todas las luces",
+      "two_rooms": "{a} y {b}",
+      "room_list": "{list} y {last}",
+      "more_rooms": "{a} y {n} más",
+      "button": "Diseño automático",
+      "button_title": "Crea páginas a partir de tus áreas y dispositivos de Home Assistant",
+      "title": "Crear un diseño para ti",
+      "intro": "Tessera mira tus áreas y dispositivos de Home Assistant y crea páginas para esta pantalla: una página o sección por habitación, el tiempo, la alarma, las personas y las cámaras de la casa juntos, y mosaicos más grandes donde esta pantalla tiene sitio. Puedes deshacerlo y cambiar todo después.",
+      "reading": "Leyendo tu casa…",
+      "failed": "No se pudo leer tu casa: {error}",
+      "nothing": "Tessera aún no encontró nada que mostrar en esta pantalla. Asigna un área a tus dispositivos en Home Assistant o añade mosaicos desde la biblioteca.",
+      "nothing_new": "Todo lo que Tessera pondría en esta pantalla ya está en ella.",
+      "summary": "{pages} página · {tiles} mosaicos | {pages} páginas · {tiles} mosaicos",
+      "summary_sections": "{n} sección | {n} secciones",
+      "from_rooms": "de una habitación | de {n} habitaciones",
+      "left_out": "Una entidad más no cupo en esta pantalla; está en la biblioteca. | {n} entidades más no cupieron en esta pantalla; están en la biblioteca.",
+      "replace": "Reemplazar las páginas",
+      "replace_hint": "La pantalla recibe estas páginas en lugar de las actuales.",
+      "append": "Añadir tras las páginas actuales",
+      "append_hint": "Las páginas actuales se quedan y las nuevas van después, con lo que aún no está en la pantalla.",
+      "append_full": "A esta pantalla no le quedan páginas ni mosaicos libres. Reemplaza las páginas o haz sitio primero.",
+      "make": "Crear el diseño",
+      "made": "Un diseño de {pages} página está listo. Deshacer lo quita. | Un diseño de {pages} páginas está listo. Deshacer lo quita.",
+      "offer_title": "¿Quieres que cree un primer diseño?",
+      "offer_text": "Tessera puede organizar esta pantalla con tus áreas y dispositivos de Home Assistant. Después puedes cambiarlo todo.",
+      "offer_make": "Crear un primer diseño",
+      "offer_empty": "Empezar vacío"
+    },
+    "layoutbot": {
+      "name": "Layoutbot",
+      "open": "Preguntar a Layoutbot",
+      "close": "Cerrar",
+      "hello": "¡Hola! Dime qué debe mostrar esta pantalla y organizo sus páginas. Solo cambio el diseño, nunca tus dispositivos.",
+      "privacy": "Uso {agent} de Home Assistant. Tu pregunta, las páginas de tus pantallas y los ids, nombres y áreas de tus entidades van allí.",
+      "model_hint": "Trabajo mucho mejor con un modelo más grande que con el más barato. En Home Assistant, añade un AI Task para mí a tu integración de IA, desactiva «Configuración recomendada del modelo», elige un modelo más grande y selecciónalo en la parte superior de este chat.",
+      "model_link": "Abrir integraciones",
+      "placeholder": "Haz una página con…",
+      "ask": "Preguntar",
+      "send": {
+        "ask": "¿Lo envío a {which}?",
+        "yes": "Sí, enviar",
+        "no": "Ahora no",
+        "sending": "Enviando…",
+        "sent": "Enviado. La pantalla lo muestra en un momento.",
+        "not_all": "No se envió todo.",
+        "failed": "No se pudo enviar a {which}.",
+        "declined": "No enviado. Guardar y enviar lo hace cuando quieras.",
+        "to": "Enviando a {name}",
+        "not_opened": "no se pudo abrir esa pantalla",
+        "not_saved": "no se guardó",
+        "unsaved": "la pantalla abierta tiene cambios no guardados",
+        "own": "Tus propios cambios desde el último guardado van incluidos."
+      },
+      "busy": "Layoutbot está organizando tus páginas",
+      "seconds": "{n} s",
+      "stop": "Detener",
+      "stopped": "Detenido. No cambió nada.",
+      "nothing": "No cambió nada.",
+      "stale": "Las páginas cambiaron mientras pensaba, así que las dejé como están. Pregúntame otra vez.",
+      "show": "Mostrar",
+      "undo": "Deshacer",
+      "undone": "Deshecho",
+      "restructure": {
+        "page": "Reestructura esta página",
+        "screen": "Reestructura toda la pantalla"
+      },
+      "suggest": {
+        "lights_sections": "Pon todas las luces en una página, con una sección por habitación",
+        "lights": "Pon todas las luces en una página",
+        "covers_sections": "Una página con todas las persianas y cortinas, en dos secciones",
+        "covers": "Una página con todas las persianas y cortinas",
+        "media": "Una página de música con todos los altavoces",
+        "climate": "Una página de clima con la calefacción y las temperaturas"
+      },
+      "what": {
+        "pages": "1 página nueva | {n} páginas nuevas",
+        "added": "1 mosaico añadido | {n} mosaicos añadidos",
+        "removed": "1 mosaico quitado | {n} mosaicos quitados",
+        "changed": "página {pages} cambiada | páginas {pages} cambiadas"
+      },
+      "connect": {
+        "title": "Conecta una IA en Home Assistant",
+        "short": "Aún sin conectar",
+        "body": "Organizo las páginas de esta pantalla a partir de una frase, como «todas las luces en una página, una sección por habitación». Para eso uso la IA que conectes a Home Assistant: añade una de estas integraciones y yo hago el resto.",
+        "cloud": "En la nube, con tu propia clave",
+        "local": "En tu propio ordenador",
+        "after": "Sirve cualquier integración de IA con AI Tasks. Cuando esté añadida, vuelve a mirar aquí.",
+        "again": "Volver a mirar"
+      },
+      "notes": {
+        "page_full": "La página {page} está llena, así que se omitió {count} mosaico. | La página {page} está llena, así que se omitieron {count} mosaicos.",
+        "memory_full": "La memoria de la pantalla está llena, así que se omitió {count} mosaico. | La memoria de la pantalla está llena, así que se omitieron {count} mosaicos.",
+        "left_out": "La pantalla no tenía sitio para {count} mosaico más. | La pantalla no tenía sitio para {count} mosaicos más.",
+        "no_page": "No hay página {page}.",
+        "not_drawn": "La pantalla no dibuja ningún mosaico de {count} entidad. | La pantalla no dibuja ningún mosaico de {count} entidades.",
+        "restructure_no_room": "Al reestructurar no habría sitio para {count} de tus mosaicos, así que dejé las páginas como estaban. | Al reestructurar no habría sitio para {count} de tus mosaicos, así que dejé las páginas como estaban."
+      },
+      "update_app": "Actualiza la app Tessera: este editor coloca él mismo los planes de Layoutbot.",
+      "scope": {
+        "here": "Esta pantalla",
+        "all": "Todas las pantallas"
+      },
+      "preview": "Ver"
+    },
+    "alarm": {
+      "hero_title": "Cuando salta la alarma",
+      "hero_text": "Alguien entra o salta la alarma: tus pantallas se encienden solas y abren el teclado en rojo, con el tiempo que queda. Escribe el código y la alarma se apaga. No necesitas ninguna automatización; Tessera sigue tu alarma en Home Assistant.",
+      "none": "Home Assistant no tiene ningún panel de alarma. Añade uno, como Manual alarm o Alarmo, y aparecerá aquí.",
+      "no_code": "Esta alarma no pide código para desarmarla, así que las pantallas abren su tarjeta con una tecla Desarmar en lugar del teclado.",
+      "screens_label": "Pantallas que abren el teclado",
+      "every_screen": "Todas las pantallas",
+      "every_screen_hint": "También una pantalla que añadas más tarde. Desactívalo para elegir tú las pantallas.",
+      "none_chosen": "Ninguna pantalla abre el teclado por sí sola. El mosaico de la alarma lo sigue abriendo con un toque.",
+      "older": "Necesita una actualización del firmware para abrirlo sin el mosaico de la alarma en una página.",
+      "send_label": "Enviar el código tras",
+      "send_off": "Tecla OK",
+      "send_off_hint": "El código se envía al tocar OK. Home Assistant no dice cuántas cifras tiene un código.",
+      "send_on_hint": "El código se envía solo tras {digits} cifras, sin OK. Elige esto solo si todos los códigos de esta alarma tienen {digits} cifras: un código enviado demasiado pronto cuenta como erróneo.",
+      "saved": "Guardado. Tus pantallas lo tendrán en un momento.",
+      "how_title": "Cómo funciona en la pantalla",
+      "how_wake": "Cuando la alarma cuenta hacia atrás porque alguien ha entrado, o cuando salta, las pantallas elegidas se encienden y abren el teclado. Mientras cuenta hacia atrás para armarse, la tarjeta de la alarma muestra en su lugar una tecla Desarmar.",
+      "how_keys": "Las teclas ocupan todo el espacio que tiene la pantalla, hasta el tamaño del teclado de un teléfono grande. Borrar quita la última cifra.",
+      "how_wrong": "Tres códigos erróneos bloquean el teclado 30 segundos, y cada código erróneo después dobla el tiempo, hasta 15 minutos. Home Assistant se entera de cada uno con el evento esphome.screen_alarm_code_refused, nunca con el código.",
+      "how_code": "El código va a Home Assistant con la acción, como lo envía su propia tarjeta de alarma, y se borra en la pantalla al instante. Una pantalla nunca lo guarda ni lo registra.",
+      "how_tile": "Pon también la alarma en una página: un toque en su mosaico abre la tarjeta con una tecla por modo en cualquier momento."
+    },
+    "calls": {
+      "hero_title": "Llamadas",
+      "hero_text": "Cuando una pantalla llama a otra, suena la pantalla llamada. Elige abajo con qué suena: un tono tiene su propia pausa y suena una y otra vez hasta que alguien contesta. Una nueva elección llega a la pantalla con su siguiente llamada, sin necesidad de actualizar."
+    },
+    "sounds": {
+      "kinds": {
+        "call": {
+          "title": "Tono de llamada",
+          "text": "Lo que suena en una pantalla cuando otra pantalla la llama."
+        },
+        "doorbell": {
+          "title": "Timbre",
+          "text": "Lo que reproduce una pantalla cuando suena el timbre de la puerta: en las pantallas que abren el timbre y, en las demás, con su alerta."
+        },
+        "alert": {
+          "title": "Sonido de alerta",
+          "text": "Lo que reproduce una pantalla cuando aparece una alerta tuya, enviada con el evento esp_screens_show_alert. Sin sonido es como era antes. Una alerta puede quedarse en silencio con sound: false."
+        }
+      },
+      "builtin": {
+        "classic": "Clásico",
+        "marimba": "Marimba",
+        "digital": "Digital",
+        "bell": "Campana",
+        "chime": "Din-don",
+        "notice": "Aviso"
+      },
+      "none": "Sin sonido",
+      "play": "Reproducir",
+      "stop": "Detener",
+      "seconds": "{seconds} s",
+      "chosen": "Sonido elegido",
+      "saved": "Sonido guardado",
+      "removed": "Sonido eliminado",
+      "own_add": "Añadir un sonido propio",
+      "own_choose": "Elegir un archivo de sonido",
+      "own_unreadable": "No se pudo leer este archivo como sonido.",
+      "own_full": "Ya hay {most} sonidos propios. Elimina uno primero.",
+      "own_drag_loop": "Arrastra la parte, o uno de sus bordes, aquí o en el archivo entero de arriba; las teclas de flecha también la mueven. Reproducir (o la barra espaciadora) la repite en bucle como lo hará la pantalla.",
+      "own_drag_once": "Arrastra la parte, o uno de sus bordes, aquí o en el archivo entero de arriba; las teclas de flecha también la mueven. Reproducir (o la barra espaciadora) la reproduce como lo hará la pantalla.",
+      "own_name": "Nombre",
+      "own_save": "Guardar sonido",
+      "screens_title": "Por pantalla",
+      "screens_same": "Igual que todas las pantallas",
+      "screens_none": "Todavía no hay ninguna pantalla con altavoz que pueda reproducir esto.",
+      "volume": "Volumen",
+      "volume_db": "{volume} dB",
+      "volume_saved": "Volumen ajustado a {volume} dB",
+      "test": "Probar",
+      "test_hint": "Lo reproduce ahora en esta pantalla, tal como sonará de verdad",
+      "test_sent": "Reproduciéndolo en la pantalla",
+      "editor": {
+        "drop": "Suelta aquí un archivo de sonido",
+        "drop_loop": "Vale cualquier canción o sonido: eliges la parte que suena, como máximo {seconds} segundos, con la pausa que quieras antes de que vuelva a sonar.",
+        "drop_once": "Vale cualquier canción o sonido: eliges la parte que se reproduce, como máximo {seconds} segundos.",
+        "total": "{time} en total",
+        "other_file": "Otro archivo",
+        "whole": "El archivo entero",
+        "part": "La parte que suena",
+        "start": "Inicio",
+        "end": "Fin",
+        "of_most": "de como máximo {most} s",
+        "made": "Lo que se le hace al sonido",
+        "no_bass": "Sin graves",
+        "soft_ends": "Extremos suaves",
+        "even_level": "Volumen uniforme",
+        "repeats": "Se repite"
+      }
+    },
+    "updates_card": {
+      "title": "{n} actualización para {screen} | {n} actualizaciones para {screen}",
+      "one": "Una compilación de {screen}.",
+      "one_build": "Todo en una compilación de {screen}.",
+      "firmware": "Firmware",
+      "away": "{screen} está desconectada. Se puede actualizar cuando vuelva.",
+      "go_all": "Actualizar todo"
+    },
+    "build_room": {
+      "title": "Puede que este Home Assistant no tenga memoria suficiente para compilar",
+      "text": "Tiene {free} GB libres y una compilación necesita unos {need} GB. Puede fallar o ralentizar Home Assistant. Un servidor de compilación en otro ordenador lo evita, igual que actualizar la pantalla desde ESPHome Device Builder en un ordenador.",
+      "server": "Servidor de compilación"
+    },
+    "history": {
+      "title": "Última compilación de esta pantalla | Últimas {n} compilaciones de esta pantalla",
+      "by": {
+        "update": "Actualización",
+        "plugins": "Plugins",
+        "install": "Instalación",
+        "icons": "Iconos",
+        "other": "Compilación"
+      }
+    },
+    "steps": {
+      "later": "Más tarde",
+      "set_up": "Configurarlo",
+      "update": "Actualizarlo",
+      "not_now": "Ahora no",
+      "not_done": "sin hacer",
+      "kept": "De acuerdo. Espera en el menú de {screen}.",
+      "kinds": {
+        "chip_firmware": {
+          "go": "Escribir el firmware",
+          "again": "Intentar de nuevo",
+          "cable": "Conecta primero el cable USB de la pantalla a este ordenador.",
+          "phase": {
+            "port": "Elige el chip en la lista del navegador. Solo muestra este.",
+            "restart": "El chip se reinicia como unidad USB.",
+            "drive": "El chip es ahora una unidad USB llamada {drive}. Elígela y deja que esta página escriba en ella.",
+            "write": "Escribiendo el firmware.",
+            "wait": "El chip arranca. Esperando a que la pantalla lo encuentre.",
+            "wait_chip": "El chip ejecuta {version}. Esperando a que la pantalla lo encuentre."
+          },
+          "choose_drive": "Elegir la unidad {drive}",
+          "wrong_drive": "Esa no es la unidad {drive}. Elige la unidad en sí, arriba en la lista, no una carpeta de este ordenador.",
+          "no_window": "El navegador no abrió su ventana para la unidad. Puede que otra ventana de archivos siga abierta en algún sitio: ciérrala, o recarga esta página, y haz clic de nuevo.",
+          "drive_there": "La unidad {drive} ya está ahí",
+          "done": "El firmware {version} está en el chip y la pantalla lo ha encontrado.",
+          "try": "Reproducir un sonido",
+          "errors": {
+            "no_port": "No se eligió ningún puerto. Con el cable USB de la pantalla en este ordenador, la lista del navegador muestra el chip.",
+            "port": "El puerto del chip no se abrió. Cierra cualquier otro programa que lo use e inténtalo de nuevo.",
+            "file": "El firmware no llegó desde Tessera. Inténtalo de nuevo.",
+            "write": "No se pudo escribir el archivo en la unidad. Inténtalo de nuevo.",
+            "silent": "La pantalla no encontró el chip. Quita el cable USB, vuelve a conectarlo e inténtalo de nuevo."
+          },
+          "hand": {
+            "insecure": "Esta página se abrió por http sin cifrar, así que el navegador no le da ningún puerto USB. Abierta por https en Chrome o Edge (tu dirección de Home Assistant Cloud sirve), son dos clics. También se puede hacer a mano:",
+            "browser": "Este navegador no puede acceder a los puertos USB. En Chrome o Edge en un ordenador son dos clics. También se puede hacer a mano:",
+            "download": "Descargar {name}",
+            "drag": "Aparece una unidad llamada {drive}. Arrastra el archivo a ella. La unidad desaparece sola y el chip arranca.",
+            "did": "Ya lo he hecho"
+          }
+        }
+      },
+      "buzzer": {
+        "menu": "Firmware del zumbador",
+        "title": "Dale su sonido al zumbador",
+        "lead": "Un segundo chip de esta pantalla controla su zumbador. Con el firmware de Tessera en ese chip, el zumbador reproduce la campanilla del timbre y los sonidos de tus alertas. Tarda medio minuto.",
+        "note": "Esto sustituye el firmware de Seeed en ese chip, que puedes recuperar de Seeed. El de Tessera no lee los sensores de un D1S o D1Pro.",
+        "button": "Quita el cable USB de la pantalla. Mantén pulsado con un clip el botón que hay dentro del pequeño agujero de la carcasa y vuelve a conectar el cable, con el otro extremo en este ordenador.",
+        "done_title": "El zumbador ya tiene su sonido",
+        "done_lead": "Elige en Eventos qué reproduce para las alertas y para el timbre.",
+        "update_title": "Un firmware más nuevo para el zumbador",
+        "update_lead": "Tessera tiene un firmware más nuevo para el chip que controla el zumbador de esta pantalla que el que lleva. Tarda medio minuto."
+      }
     }
   }
 }

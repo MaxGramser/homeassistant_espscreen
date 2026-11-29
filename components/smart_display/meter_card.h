@@ -3,7 +3,8 @@
 // cells, drawn on any size of card. This file only plans: what goes where, in which face. meter_view.cpp paints a plan
 // in one LVGL object per card (as the calendar and energy cards do), so a bar of a hundred cells is one object.
 //
-// The three looks, chosen with the owner in the design study of 10-12 (tools/render/gauge_study.h, rounds 3 to 13):
+// The three looks, chosen with the owner in the design study of 10-12 (rounds 3 to 13; tools/render/meter_firmware.py
+// renders them now, on every span of every board):
 //   ring  a 240 degree ring filled to the value on a grey track, open at the bottom; the tile's icon in its tinted
 //         circle inside; the value with its unit under the ring's ends, the name quiet under it. Beside the ring on a
 //         long card, and on a roomy long card the right half is the last 24 hours as a line with a soft fill.
@@ -13,6 +14,7 @@
 //   bar   an LCD: the words at the top, narrow cells over all the room under them, lit in the value's colour and the
 //         rest a dim tint of it; a standing card stands the bar up beside its words.
 // Every decision follows from the room, the board's faces and its scale (ui::px), never from a board's name.
+// Its test: tests/test_meter_card.cpp.
 #include "ui_scale.h"
 #include <algorithm>
 #include <array>
@@ -179,9 +181,15 @@ inline void words(Plan &p, const Measure &m, const Data &d, int x, int y, int w,
 // ---- The ring.
 inline void ring_at(Plan &p, const Measure &m, const Data &d, int cx, int cy, int dia, int thick) {
   p.ring = true; p.cx = cx; p.cy = cy; p.d = dia; p.thick = thick; p.disc = dia * 36 / 100;
+  // The largest icon face that fits the disc and has the glyph; else the smallest that has it, never a face without it
+  // (an empty disc until the next value, on a 10.1 inch, 2026-11-15).
   p.icon = ICON_WATCH;
+  bool found = false;
   for (Face f : {ICON_BIG, ICON, ICON_MINI})
-    if (m.h(f) <= dia * 22 / 100 && m.has(f, d.icon)) { p.icon = f; break; }
+    if (m.h(f) <= dia * 22 / 100 && m.has(f, d.icon)) { p.icon = f; found = true; break; }
+  if (!found)
+    for (Face f : {ICON_MINI, ICON, ICON_WATCH, ICON_BIG})
+      if (m.has(f, d.icon)) { p.icon = f; break; }
 }
 inline void plan_ring(Plan &p, const Measure &m, const Data &d, Rect r) {
   // A long card: the ring at the left, the words beside it.

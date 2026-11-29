@@ -220,15 +220,20 @@ LINT_KEEP = {
     'ring buffer', 'took a long time',
     # The rate limiter's reason for a tap on the top bar's doorbell item (runtime_tiles.h, allowed()).
     'header doorbell',
-    # Who woke the screen, in the log (packages/core.yaml, wake_from's source).
-    'Home Assistant',
+    # Who woke the screen or sent it to standby, in the log (packages/core.yaml, wake_from's and standby_by_hand's source),
+    # and the log lines the standby writes with them (screen_standby.h, through the glass's say()).
+    'Home Assistant', "Home Assistant's Sleep", "the board's key", 'the home key held', "Home Assistant's Motion", 'the board moved',
+    'a key of the board',
+    'Wake from %s held: standby by hand, waiting for %u s without movement', 'Wake from %s, screen %s', 'in standby',
+    'Standby from %s ignored: touch calibration is running', 'Standby from %s',
+    # An alert's log line on a board without a backlight to blink (alert_life.h, through the glass's say()).
+    'no backlight blinks on this board',
     # The picture loader's log of a picture's steps (picture_loader.h, note()).
     'not wanted now', 'asks again', 'breaks off for the glass', 'load failed',
     'history range', 'card button ', 'header navigation', 'header item', 'media key ', 'screensaver play', 'screensaver mute', 'let go', 'too short (', 'already handled in this contact',
     'same button within the debounce window', 'no runtime tiles', 'setting off', 'screen dimmed', 'card open',
     'detail card open', 'camera open', 'a slider is being dragged', 'settings page open', 'alert showing', 'USB calibration ready; no tile actions',
     'GT911 touch test ready; no tile actions', 'ST7121 touch test ready; no tile actions',
-    'My M5Stack Tab5',
     'configuration not ready',
     'UI_TEST START: page/overlay render stress, no HA actions', 'Color', 'Color temperature', 'Brightness',
     # A plugin's action of JSON values (plugin_action.h, plugin API 0.12): JSON's true and false as Home Assistant's Python
@@ -242,37 +247,53 @@ LINT_KEEP = {
     'None', 'Auto', 'Wh',
     # Placeholders of the YAML tree that the runtime tiles replace before a screen shows them, and profile defaults.
     'Lamp', 'Plug', 'Evening', 'All off', 'AC', 'Vacuum', 'Tile 7', 'Tile 8', 'Tile 9', 'Tile 10', 'Light', 'Light Color',
-    'Climate', 'Example lamp', 'My CYD', 'My CYD 3.5', 'My Guition', 'My Guition 4.3', 'My Guition 5', 'My Guition 10', 'My Guition 10 V3', 'My Guition 10 V2', 'My Guition 7', 'My Guition 7 V2', 'My Waveshare', 'My Waveshare 5', 'My Waveshare 7', 'My Waveshare 7B', 'My Waveshare 4.3C', 'My Waveshare 4B', 'My Waveshare P4', 'My Hosyond', 'My Guition 3.5', 'My Sunton 7', 'My reTerminal D1001', 'My CrowPanel 10',
-    'My Waveshare 4', 'My SenseCAP Indicator', 'My Freenove 4', 'My WT32-SC01 Plus', 'My Waveshare P4 7B',
-    'My Waveshare P4 7', 'My Waveshare 10',
+    'Climate', 'Example lamp',
 }
 LINT_FILES = ('components/smart_display/*.h', 'packages/core.yaml', 'packages/boards/*.yaml', 'packages/looks/*.yaml',
               'packages/features/*.yaml', 'packages/hardware/*.yaml')
 
 
+def linted_files():
+    """The files lint() reads. Left out: lab boards (packages/boards/lab-*.yaml), which the responsive lab writes and
+    never releases, and every log-only header (*_log.h, such as redraw_log.h): its words are what a developer reads in
+    the log, never what a screen shows, so they stay English without a line each in LINT_KEEP.
+    tests/test_log_words.py holds that a *_log.h knows nothing that draws or translates."""
+    for pattern in LINT_FILES:
+        for path in sorted(ROOT.glob(pattern)):
+            if not path.name.startswith('lab-') and not path.name.endswith('_log.h'):
+                yield path
+
+
+def board_names():
+    """Each board file's DEVICE_FRIENDLY_NAME ("My CYD"): a new screen's name until New screen gives it the person's,
+    in English in the firmware's YAML. Read from the board files, so a new board needs no line in LINT_KEEP."""
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import profiles
+    return {profiles.substitutions_of(path).get('DEVICE_FRIENDLY_NAME') for path in (ROOT / 'packages' / 'boards').glob('*.yaml')
+            if not path.name.startswith('lab-')} - {None}
+
+
 def lint():
     """English words in the firmware's code that should be a key of the translations' `screen` section."""
     literal = re.compile(r'"((?:[^"\\]|\\.)*)"')
+    keep = LINT_KEEP | board_names()
     found = []
-    for pattern in LINT_FILES:
-        for path in sorted(ROOT.glob(pattern)):
-            # Lab boards (packages/boards/lab-*.yaml) are written by the responsive lab and never released.
-            if path.name.startswith('lab-'):
+    for path in linted_files():
+        for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+            stripped = line.strip()
+            # Comments, logs, and Home Assistant's entity names (renaming one gives it a new entity id).
+            if stripped.startswith(('//', '#', '*')) or 'ESP_LOG' in line or 'static_assert' in line or re.match(r'\s*name: "', line):
                 continue
-            for number, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
-                stripped = line.strip()
-                # Comments, logs, and Home Assistant's entity names (renaming one gives it a new entity id).
-                if stripped.startswith(('//', '#', '*')) or 'ESP_LOG' in line or 'static_assert' in line or re.match(r'\s*name: "', line):
+            code = line.split('//')[0]
+            if path.suffix == '.yaml':
+                code = re.split(r'\s#', code)[0]
+            for match in literal.finditer(code):
+                text = match.group(1)
+                # Code in a string, or a font's file name (a look's TILE_NAME_FONT_FILE): never a word on the glass.
+                if text in keep or re.search(r'[();]|::|->|\$\{|\.ttf$', text):
                     continue
-                code = line.split('//')[0]
-                if path.suffix == '.yaml':
-                    code = re.split(r'\s#', code)[0]
-                for match in literal.finditer(code):
-                    text = match.group(1)
-                    if text in LINT_KEEP or re.search(r'[();]|::|->|\$\{', text):
-                        continue
-                    if re.match(r'^[A-Z][a-z]', text) or re.search(r'[A-Za-z]{2,} [a-z]{2,}', text):
-                        found.append(f'{path.relative_to(ROOT)}:{number}: "{text}"')
+                if re.match(r'^[A-Z][a-z]', text) or re.search(r'[A-Za-z]{2,} [a-z]{2,}', text):
+                    found.append(f'{path.relative_to(ROOT)}:{number}: "{text}"')
     for line in found:
         print('English in the firmware (a key of screen_manager/translations/en.json, or tools/i18n.py LINT_KEEP):', line)
     return 1 if found else 0

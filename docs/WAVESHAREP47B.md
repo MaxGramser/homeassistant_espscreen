@@ -11,16 +11,10 @@ tried it on one, so the board is **experimental**.
 ## Which silicon
 
 Waveshare sells this board with two revisions of the ESP32-P4 under one name, and firmware for one does not start on the
-other. This board file builds for **rev3 silicon** ("chip revision: v3.x" in the first lines of the USB log,
-`engineering_sample: false`), which is what Waveshare ships now. A board with earlier silicon ("chip revision: v1.3")
-needs this in its screen's Override YAML:
-
-```yaml
-esp32:
-  engineering_sample: true
-```
-
-Nobody has tried this board file on earlier silicon yet; please report how it goes.
+other. This board file assumes **rev3 silicon** ("chip revision: v3.x" in the first lines of the USB log), which is what
+Waveshare ships now. Tessera reads the chip when it installs a screen and builds for the revision it finds, so a board
+with earlier silicon ("chip revision: v1.3") gets a firmware for that ([CHIP_REVISIONS.md](CHIP_REVISIONS.md)). Nobody has tried this board on earlier
+silicon yet; please report how it goes.
 
 ## Install
 
@@ -33,8 +27,8 @@ device); its other port, "USB TO UART", is behind a bridge chip. A screen flashe
 `hardware_uart: UART0` under `logger:` in its Override YAML.
 
 The remote package is `packages/wavesharep47b.yaml` and the checkout entry `checkout/wavesharep47b.yaml`. Both combine
-`packages/core.yaml` with the board file `packages/boards/wavesharep47b.yaml`. The board needs ESPHome 2026.9.0 or
-newer: its display platform is the repository's copy of that version's driver.
+`packages/core.yaml` with the board file `packages/boards/wavesharep47b.yaml`. The board needs ESPHome 2026.9.1 or
+newer: the display driver before it does not start this board's rev3 silicon.
 
 ## Layout and capabilities
 
@@ -48,8 +42,8 @@ newer: its display platform is the repository's copy of that version's driver.
   polled.
 - Camera tiles, full-screen snapshots and the live camera of the P4 boards, camera alerts and media artwork use the
   shared PSRAM implementation. The board has no camera of its own configured.
-- The display runs on `components/mipi_dsi_v3`, ESPHome's driver with the DSI clock left to ESP-IDF: the stock driver's
-  fixed clock stops rev3 silicon while the display starts, as on the Guition JC8012P4A1 V3.
+- The display runs on ESPHome's own `mipi_dsi` of 2026.9.1 or newer, which leaves the DSI clock to ESP-IDF: the fixed
+  clock of the driver before it stops rev3 silicon while the display starts, as on the Guition JC8012P4A1 V3.
 - The speaker and the two microphones are the screen's audio, experimental: a media player in Home Assistant for
   announcements and music, Volume, Microphone, Microphone gain, Automatic gain and Echo cancellation under Screen
   settings, and what audio plugins (a voice assistant) need. See "Speaker and microphones" below.
