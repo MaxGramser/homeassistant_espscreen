@@ -1,8 +1,9 @@
 // clang++ -std=c++17 -Wall -Wextra -Werror -I. tests/test_vacuum_tile.cpp -o /tmp/test_vacuum_tile && /tmp/test_vacuum_tile
-// A robot vacuum's larger tile (vacuum_tile.h): the header, the frame and the dock on a roomy tile, the keys in the
-// header on a short one, the rooms as icon tiles in even rows with a last "+N", the map beside or over the rooms, the
-// mode only where it fits, and what a tap lands on.
+// A robot vacuum's larger tile (vacuum_tile.h): the line at the bottom with the keys at its right, the ground over it
+// out to the card's edges, the rooms as icons in even rows with a last "+N", the rooms as words beside or under a map,
+// the routines as words, how far a run is on the seam, what gives way on a narrow tile, and what a tap lands on.
 #include "../components/smart_display/vacuum_tile.h"
+#include "../components/smart_display/vacuum_model.h"
 #include <cassert>
 #include <cstdio>
 #include <string>
@@ -29,103 +30,139 @@ static const std::vector<std::string> ROUTINES = {"After dinner", "Daily clean",
 static Input input(const std::string &face, int w, int h) {
   Input in;
   in.face = face; in.width = w; in.height = h;
-  in.rooms = ROOMS; in.routines = ROUTINES; in.map = true; in.modes = 3;
-  in.state = "docked"; in.battery = 100; in.charging = true;
+  in.rooms = ROOMS; in.routines = ROUTINES; in.map = true;
+  in.state = "docked"; in.battery = 100; in.second = false;
   return in;
 }
-static bool within(const Box &b, int w, int h) { return b.x >= 0 && b.y >= 0 && b.x + b.w <= w && b.y + b.h <= h; }
+static bool within(const Box &b, const Box &o) { return b.x >= o.x && b.y >= o.y && b.x + b.w <= o.x + o.w && b.y + b.h <= o.y + o.h; }
 
 int main() {
-  // The Guition's look (170 dpi, standard): a 2x2 of its 2x3 grid holds its keys in the header, the rooms all six.
+  // The Guition's look (170 dpi, standard): a 2x2 of its 2x3 grid.
   ui::configure(170, "standard");
   const Measure me = measure(18, 16);
+  // The line is the same on every face: at the bottom, the first key at its right end, the ground from the card's
+  // edge down to it.
+  for (const char *face : {"map", "rooms", "routines", "map_rooms"}) {
+    const Layout l = plan(me, input(face, 424, 223));
+    assert(l.foot.y + l.foot.h == 223 && l.foot.w == 424);
+    assert(l.first.x + l.first.w == 424 && within(l.first, l.foot) && l.second.empty());
+    assert(l.hero.x == -12 && l.hero.y == -12 && l.hero.w == 424 + 24 && l.hero.y + l.hero.h == l.foot.y - 12);
+    assert(!l.circle.empty() && l.battery && l.text.x > l.circle.w && l.text.x + l.text.w < l.first.x);
+    assert(l.seam.empty());
+  }
+  // Rooms: all six as icons, three and three, a disc over a name, inside the ground.
   {
     const Layout l = plan(me, input("rooms", 424, 223));
-    assert(!l.docked && l.chips.empty());
-    assert(l.rooms.size() == ROOMS.size() && l.more.empty());
-    assert(l.first.y == l.second.y && l.first.x > l.second.x && within(l.first, 424, 223));
-    for (const auto &r : l.rooms) assert(within(r, 424, 223) && r.y >= l.frame.y);
-    // Even rows: six as three and three.
+    assert(l.rooms.size() == ROOMS.size() && l.more.empty() && !l.words);
+    for (const auto &r : l.rooms) assert(within(r, l.inner));
     assert(l.rooms[0].y == l.rooms[2].y && l.rooms[3].y > l.rooms[0].y);
-    const Hit k = hit(l, 0, l.first.x + l.first.w / 2, l.first.y + l.first.h / 2);
-    assert(k.kind == HIT_FIRST);
-    const Hit r = hit(l, 0, l.rooms[4].x + 2, l.rooms[4].y + 2);
+    assert(l.room_circle >= me.line[MINI] && l.room_circle <= l.rooms[0].h - me.line[SMALL]);
+    assert(hit(l, l.first.x + l.first.w / 2, l.first.y + l.first.h / 2).kind == HIT_FIRST);
+    const Hit r = hit(l, l.rooms[4].x + 2, l.rooms[4].y + 2);
     assert(r.kind == HIT_ROOM && r.arg == 4);
+    // Beside the keys and the rooms the tap is the card's own.
+    assert(hit(l, l.text.x + 2, l.foot.y + 2).kind == HIT_NONE);
   }
-  // The whole page of the Guition: the dock at the bottom with Start a size up, the map and every room beside it.
+  // The map alone: the whole ground, and a word that opens the rooms left of the keys.
+  {
+    Input in = input("map", 424, 223);
+    in.pill = "By area";
+    const Layout l = plan(me, in);
+    assert(l.map.x == l.inner.x && l.map.w == l.inner.w && l.map.h == l.inner.h);
+    assert(!l.pill.empty() && l.pill.x + l.pill.w < l.first.x && l.text.x + l.text.w < l.pill.x);
+    assert(hit(l, l.pill.x + 2, l.pill.y + 2).kind == HIT_PILL);
+    // While it cleans a second key stands between them, and how far it is lies on the seam.
+    in.state = "cleaning"; in.second = true; in.progress = 42;
+    const Layout c = plan(me, in);
+    assert(!c.second.empty() && c.second.x + c.second.w < c.first.x && c.second.y == c.first.y);
+    assert(!c.seam.empty() && c.seam.x == c.hero.x && c.seam.w == c.hero.w && c.seam.y + c.seam.h == c.hero.y + c.hero.h);
+    assert(c.seam_fill == c.seam.w * 42 / 100);
+    // The map keeps its place whatever the robot does: the app paints it at that size.
+    assert(c.map.w == l.map.w && c.map.h == l.map.h);
+  }
+  // The map with the rooms on a low tile: the map at the left, the rooms as words beside it.
+  {
+    const Layout l = plan(me, input("map_rooms", 424, 223));
+    assert(!l.map.empty() && l.words && !l.rooms.empty());
+    for (const auto &r : l.rooms) assert(r.x >= l.map.x + l.map.w && within(r, l.inner));
+    assert(l.rooms.size() + static_cast<size_t>(l.more.count) == ROOMS.size());
+  }
+  // On the whole page of the Guition: the map over the rooms as icons, all six, three and three.
   {
     const Layout l = plan(me, input("map_rooms", 424, 353));
-    assert(l.docked && l.first.w > ui::touch_min());
-    assert(!l.map.empty() && l.rooms.size() == ROOMS.size() && l.more.empty());
-    for (const auto &r : l.rooms) assert(within(r, 424, 353) && (r.x >= l.map.x + l.map.w || r.y >= l.map.y + l.map.h));
+    assert(!l.map.empty() && !l.words && l.rooms.size() == ROOMS.size() && l.more.empty());
+    assert(l.rooms[0].y == l.rooms[2].y && l.rooms[3].y > l.rooms[0].y && l.map.h >= ui::mm(16));
+    for (const auto &r : l.rooms) assert(r.y >= l.map.y + l.map.h && within(r, l.inner));
   }
-  // The 8-inch D1001's 2x2 (189 dpi): four rooms in two rows beside the map, none behind a "+N".
-  ui::configure(189, "standard");
+  // A 7-inch's 4x2 (170 dpi): wide and low, so every room stands as an icon in one row beside the map.
   {
-    Input in = input("map_rooms", 464, 240);
-    in.rooms = {"Gang", "Keuken", "Slaapkamer", "Woonkamer"};
-    const Layout l = plan(measure(20, 18), in);
-    assert(!l.map.empty() && l.rooms.size() == 4 && l.more.empty());
+    const Layout l = plan(me, input("map_rooms", 968, 218));
+    assert(!l.map.empty() && !l.words && l.rooms.size() == ROOMS.size() && l.rooms.front().y == l.rooms.back().y);
+    assert(l.rooms.front().x >= l.map.x + l.map.w);
   }
-  ui::configure(170, "standard");
-  // A 10-inch's 3x3 (149 dpi): the dock with the mode and both keys, chips in the header, the map beside the rooms.
+  // A 10-inch's 3x3 (149 dpi): room for the word, the second key and the first beside the name.
   ui::configure(149, "standard");
   {
     const Measure big = measure(16, 14);
-    const Layout l = plan(big, input("map_rooms", 720, 395));
-    assert(l.docked && !l.mode.empty() && l.chips.size() == 1);
-    assert(l.first.w > l.second.w && l.first.x > l.second.x && l.mode.x == 0);
-    assert(!l.map.empty() && l.map.x < l.rooms.front().x);
-    assert(l.rooms.size() == ROOMS.size());
-    const Hit m = hit(l, 3, l.mode.x + l.mode.w - 2, l.mode.y + l.mode.h / 2);
-    assert(m.kind == HIT_MODE && m.arg == 2);
-    // While it cleans: how far it is beside the battery.
-    Input c = input("map_rooms", 720, 395);
-    c.state = "cleaning"; c.progress = 42; c.charging = false;
-    assert(plan(big, c).chips.size() == 2);
-    // A robot without a second key (SwitchBot while it cleans): Start alone, in the middle where no mode stands.
-    Input one = input("rooms", 720, 395);
-    one.second = false; one.modes = 0;
-    const Layout lo = plan(big, one);
-    assert(lo.second.empty() && lo.docked && lo.first.x + lo.first.w / 2 >= 720 / 2 - 2 && lo.first.x + lo.first.w / 2 <= 720 / 2 + 2);
+    Input in = input("map", 725, 399);
+    in.pill = "By area"; in.state = "cleaning"; in.second = true; in.progress = 7;
+    const Layout l = plan(big, in);
+    assert(!l.pill.empty() && !l.second.empty() && l.pill.x + l.pill.w < l.second.x && l.second.x + l.second.w < l.first.x);
   }
-  // A short and narrow tile: a last tile says how many more, and it opens the card.
   ui::configure(170, "standard");
+  // A narrow tile: the word goes first, then the robot's icon with the battery; the name, the state and the keys stay.
+  {
+    Input in = input("map", 424, 223);
+    in.pill = "By area"; in.state = "cleaning"; in.second = true;
+    assert(plan(me, in).pill.empty() && !plan(me, in).circle.empty());
+    in.width = 194;
+    const Layout l = plan(me, in);
+    assert(l.pill.empty() && l.circle.empty() && !l.battery && l.text.x == 0 && l.text.w > 0);
+    assert(!l.second.empty() && l.first.x + l.first.w == 194);
+  }
+  // Rooms that do not all fit: a last place says how many more, and it opens the card.
   {
     const Layout l = plan(me, input("rooms", 200, 223));
     assert(!l.more.empty() && l.more.count + static_cast<int>(l.rooms.size()) == static_cast<int>(ROOMS.size()));
-    assert(hit(l, 0, l.more.x + 2, l.more.y + 2).kind == HIT_MORE);
+    assert(hit(l, l.more.x + 2, l.more.y + 2).kind == HIT_MORE);
   }
-  // Routines: a list, and the rest behind "+N".
+  // Routines: words, and the rest behind "+N"; one place shows the first routine, never a "+N" alone.
   {
     const Layout l = plan(me, input("routines", 424, 223));
     assert(!l.routines.empty());
     assert(l.routines.size() + static_cast<size_t>(l.routines_more.count) == ROUTINES.size());
-  }
-  // One place for routines: the first routine, not a "+N" alone.
-  {
-    ui::configure(143, "compact");
+    for (const auto &r : l.routines) assert(within(r, l.inner));
     int one_place = 0;
     for (int w = 150; w <= 500; w += 10)
       for (int h = 120; h <= 300; h += 10) {
-        const Layout l = plan(me, input("routines", w, h));
-        assert(l.routines_more.empty() || !l.routines.empty());
-        one_place += l.routines.size() == 1 && l.routines_more.empty();
+        const Layout s = plan(me, input("routines", w, h));
+        assert(s.routines_more.empty() || !s.routines.empty());
+        one_place += s.routines.size() == 1 && s.routines_more.empty();
       }
     assert(one_place > 0);
-    ui::configure(170, "standard");
   }
-  // A robot that cleans by area but has no room linked yet: the frame stands empty for the card's words.
+  // A robot that cleans by area but has no room linked yet: the ground stands empty for the card's words.
   {
     Input in = input("rooms", 424, 223);
     in.rooms.clear();
     const Layout l = plan(me, in);
-    assert(l.rooms.empty() && l.more.empty() && !l.frame.empty());
+    assert(l.rooms.empty() && l.more.empty() && !l.inner.empty());
   }
-  // Corners that run with the tile's: its radius less its padding, a room's less the frame's.
+  // A tile too low for a ground: the line alone, in the middle, without the word.
   {
-    const Layout l = plan(me, input("rooms", 424, 223));
-    assert(l.frame_radius == std::max(ui::px(8), 22 - 12) && l.tile_radius <= l.frame_radius);
+    Input in = input("map", 424, 93);
+    in.pill = "By area";
+    const Layout l = plan(me, in);
+    assert(l.hero.empty() && l.map.empty() && l.pill.empty() && l.foot.y == (93 - l.foot.h) / 2);
+  }
+  // The tile's second key: the card's, without Dock while the robot stands in its dock.
+  {
+    using namespace vacuum_model;
+    const Can roborock = can(tile_catalogue::vacuum::START | tile_catalogue::vacuum::PAUSE | tile_catalogue::vacuum::STOP |
+                             tile_catalogue::vacuum::RETURN_HOME);
+    assert(second_key("docked", roborock) == Key::DOCK && tile_second_key("docked", roborock) == Key::NONE);
+    assert(tile_second_key("idle", roborock) == Key::DOCK && tile_second_key("cleaning", roborock) == Key::DOCK);
+    assert(tile_second_key("returning", roborock) == Key::STOP);
   }
   std::puts("vacuum tile: ok");
   return 0;
