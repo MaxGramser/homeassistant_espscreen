@@ -261,7 +261,8 @@ inline void render_forecast(Widgets &w,const Tile &t,bool large,int width,int he
     if(!c.rain.empty()&&std::isfinite(f.rain)&&f.rain>=30)words(base+4,text,c.rain,LV_TEXT_ALIGN_CENTER,screen_text::percent((int)std::lround(f.rain)),rain);
   }
 }
-// Smoothed trend of the manager's 24 history samples with a soft fill beneath.
+// Smoothed trend of the manager's 24 history samples with a soft fill beneath, which fades towards the bottom, and soft
+// ends at both sides (fill_w: extra_draw, extra_edges).
 inline void render_graph(Widgets &w,const Tile &t,bool large,int x,int y,int width,int height) {
   begin_extra(w,"graph",x+width,y+height);
   float minimum=INFINITY,maximum=-INFINITY;for(float v:t.history)if(std::isfinite(v)){minimum=std::min(minimum,v);maximum=std::max(maximum,v);}
@@ -274,7 +275,7 @@ inline void render_graph(Widgets &w,const Tile &t,bool large,int x,int y,int wid
   if(n==1){raw[1]=raw[0];raw[1].x=(lv_value_precise_t)(width-1);n=2;}
   unsigned count=smooth(raw,n,w.points,POINT_BUFFER,width,height);
   part_line(w,0,w.points,count,stroke,x,y);
-  w.fill_points=w.points;w.fill_count=count;w.fill_x=x;w.fill_y=y;w.fill_base=height;w.fill_opa=theme::fill_opacity();
+  w.fill_points=w.points;w.fill_count=count;w.fill_x=x;w.fill_y=y;w.fill_base=height;w.fill_opa=theme::fill_opacity();w.fill_w=width;
 }
 // Sun path: horizon, an arc from sunrise to sunset and the sun at the current
 // position (or below the horizon at night). Wide cards only.

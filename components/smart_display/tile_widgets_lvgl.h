@@ -330,7 +330,7 @@ inline void set_line_width(lv_obj_t *obj, int value) { if (lv_obj_get_style_line
 inline void hide_extra(Widgets &w) {
   if(!w.extra)return;
   if(!lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN))lv_obj_add_flag(w.extra,LV_OBJ_FLAG_HIDDEN);
-  w.fill_points=nullptr;w.fill_count=0;
+  w.fill_points=nullptr;w.fill_count=0;w.fill_w=0;
   // A plugin's tile goes as soon as its card shows something else (plugin_api.h), not when the slot next draws a custom
   // card: its object first, then its parts, as end_extra does. Its layer holds nothing of Tessera's worth keeping. A
   // kept card set off the glass keeps its plugin tiles: keep_page hides a kept card's tile, never its extra layer.
@@ -364,28 +364,51 @@ inline Widgets *extra_owner(lv_obj_t *extra) {
   for (auto *set : kept_sets) if (set) for (auto &w : *set) if (w.extra == extra) return &w;
   return nullptr;
 }
-inline void extra_draw(lv_event_t *e) {
-  // The pointer given at creation names the slot the layer was made in; after keep_page swapped Widgets it may be
-  // another card's, so the layer's own card is looked up when they differ.
+// The card a layer's draw event belongs to. The pointer given at creation names the slot the layer was made in; after
+// keep_page swapped Widgets it may be another card's, so the layer's own card is looked up when they differ.
+inline Widgets *extra_of(lv_event_t *e) {
   auto *given=static_cast<Widgets *>(lv_event_get_user_data(e));
   auto *extra=static_cast<lv_obj_t *>(lv_event_get_current_target(e));
-  auto *owner=given && given->extra==extra?given:extra_owner(extra);
+  return given && given->extra==extra?given:extra_owner(extra);
+}
+inline void extra_draw(lv_event_t *e) {
+  auto *owner=extra_of(e);
   if(!owner)return;
   auto &w=*owner;
   if(!w.fill_points || w.fill_count<2 || !w.fill_opa)return;
   auto *layer=lv_event_get_layer(e);lv_area_t area;lv_obj_get_coords(w.extra,&area);
   lv_draw_triangle_dsc_t dsc;lv_draw_triangle_dsc_init(&dsc);dsc.color=w.fill_color;dsc.opa=w.fill_opa;
   const lv_value_precise_t ox=area.x1+w.fill_x, oy=area.y1+w.fill_y, base=oy+w.fill_base;
+  lv_value_precise_t top=base;
   for(unsigned i=0;i+1<w.fill_count;++i){
     const auto &a=w.fill_points[i],&b=w.fill_points[i+1];
+    top=std::min({top,(lv_value_precise_t)(oy+a.y),(lv_value_precise_t)(oy+b.y)});
     dsc.p[0]={ox+a.x,oy+a.y};dsc.p[1]={ox+b.x,oy+b.y};dsc.p[2]={ox+b.x,base};lv_draw_triangle(layer,&dsc);
     dsc.p[1]=dsc.p[2];dsc.p[2]={ox+a.x,base};lv_draw_triangle(layer,&dsc);
   }
+  // A graph's fill goes softly towards the bottom: one band of the card's colour over the fill alone, clear at the
+  // curve's highest point and solid at the base. The line is a child of the layer and is drawn after it, so it stays.
+  if(w.fill_w>0 && theme::shades())
+    soft_edge(layer,{(int32_t)ox,(int32_t)top,(int32_t)(ox+w.fill_w-1),(int32_t)base-1},ground_under(w.tile),LV_GRAD_DIR_VER,false);
+}
+// And the whole graph, line and fill, fades in at its left and out at its right, where it was cut straight.
+inline void extra_edges(lv_event_t *e) {
+  auto *owner=extra_of(e);
+  if(!owner || owner->fill_w<=0 || !owner->fill_points || !theme::shades())return;
+  auto &w=*owner;
+  const int band=std::min(soft_edge_width()*3/4,w.fill_w/6);
+  if(band<2)return;
+  lv_area_t area;lv_obj_get_coords(w.extra,&area);
+  const int32_t x1=area.x1+w.fill_x,x2=x1+w.fill_w-1,y1=area.y1+w.fill_y,y2=y1+w.fill_base-1;
+  const lv_color_t ground=ground_under(w.tile);auto *layer=lv_event_get_layer(e);
+  soft_edge(layer,{x1,y1,x1+band-1,y2},ground,LV_GRAD_DIR_HOR,true);
+  soft_edge(layer,{x2-band+1,y1,x2,y2},ground,LV_GRAD_DIR_HOR,false);
 }
 inline void begin_extra(Widgets &w,const char *mode,int width,int height) {
   if(!w.extra){
     w.extra=lv_obj_create(w.tile);lv_obj_remove_style_all(w.extra);lv_obj_remove_flag(w.extra,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(w.extra,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_event_cb(w.extra,extra_draw,LV_EVENT_DRAW_MAIN,&w);
+    lv_obj_add_event_cb(w.extra,extra_edges,LV_EVENT_DRAW_POST,&w);
     // LVGL draws the children of an object whose overflow is visible only as far as its own extra draw size: a clock
     // face asks for the card's padding, so its dial and a date's descenders show up to the card's edge.
     // It reads the object itself and its card, never a Widgets pointer: kept pages swap whole Widgets between a slot
@@ -400,7 +423,7 @@ inline void begin_extra(Widgets &w,const char *mode,int width,int height) {
     },LV_EVENT_REFR_EXT_DRAW_SIZE,nullptr);
   }
   if(w.extra_mode!=mode || w.extra_full!=w.full){end_extra(w);w.extra_mode=mode;w.extra_full=w.full;w.points=(w.extra_mode=="tall"||w.extra_mode=="cover_tilt")?nullptr:new_points();w.paint_again();}
-  w.fill_points=nullptr;w.fill_count=0;
+  w.fill_points=nullptr;w.fill_count=0;w.fill_w=0;
   // Parts that were hidden kept the colours of the card they last showed.
   if(lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN)){w.paint_again();lv_obj_remove_flag(w.extra,LV_OBJ_FLAG_HIDDEN);}
   lv_obj_set_pos(w.extra,0,0);lv_obj_set_size(w.extra,width,height);

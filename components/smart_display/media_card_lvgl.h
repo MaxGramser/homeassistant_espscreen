@@ -7,6 +7,7 @@
 // What it knows nothing of: the rules themselves, which are plain C++ without LVGL in media_card.h, media_library.h.
 // What proves it: tests/test_media_card.cpp, tests/test_media_card.py.
 #ifdef RUNTIME_TILES_PARTS
+#include "lvgl_private.h"  // a label's offset (lv_label_t), which a rolling line's soft edges follow
 namespace runtime_tiles {
 // ---- The media card (firmware 0.2.64+) ----
 // "Now playing" as a phone shows it: the album cover (app 0.2.77+ serves it, a Guition draws it; the CYD keeps the
@@ -137,12 +138,50 @@ inline void marquee_ease(lv_event_t *e){
   lv_anim_t *a=lv_anim_get(label,nullptr);
   if(a&&a->start_value==0&&a->end_value<0&&a->path_cb!=lv_anim_path_ease_in_out)a->path_cb=lv_anim_path_ease_in_out;
 }
+// A soft edge (dev, 11-29): a band in the colour of the ground a part stands on, solid at the edge and clear inwards,
+// drawn over the part so it fades out there instead of being cut. One gradient rectangle: no layer, no mask, no object.
+// `from_edge`: solid at the area's first side (left, or top), clear at its last.
+inline void soft_edge(lv_layer_t *layer,const lv_area_t &area,lv_color_t ground,lv_grad_dir_t dir,bool from_edge){
+  if(area.x2<area.x1||area.y2<area.y1)return;
+  lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);d.bg_opa=LV_OPA_COVER;
+  d.bg_grad.dir=dir;d.bg_grad.stops_count=2;
+  d.bg_grad.stops[0].color=d.bg_grad.stops[1].color=ground;
+  d.bg_grad.stops[0].opa=from_edge?LV_OPA_COVER:LV_OPA_TRANSP;d.bg_grad.stops[0].frac=0;
+  d.bg_grad.stops[1].opa=from_edge?LV_OPA_TRANSP:LV_OPA_COVER;d.bg_grad.stops[1].frac=255;
+  lv_draw_rect(layer,&d,&area);
+}
+// The width of a soft edge: about 3 mm on every glass.
+inline int soft_edge_width(){return ui::px(ui::large()?24:16);}
+// The colour a part stands on: its own ground or the nearest one under it that covers (the card, pressed or not).
+inline lv_color_t ground_under(lv_obj_t *o){
+  for(;o;o=lv_obj_get_parent(o))
+    if(lv_obj_get_style_bg_opa(o,LV_PART_MAIN)>=LV_OPA_MAX)return lv_obj_get_style_bg_color(o,LV_PART_MAIN);
+  return theme::color(theme::CARD);
+}
+// A rolling line ends softly at both sides (dev, 11-29), as a phone's does: while it stands still in its reading pause
+// only its end fades, where the words go on past the line; once it rolls its start fades too, the band growing in as
+// the words leave their place and going again as they come back to it, so no letter pops in or out. A line that fits
+// has no animation and so no band. The roll is LVGL's own: its offset is the label's, its round the animation's.
+inline void marquee_edges(lv_event_t *e){
+  auto *label=static_cast<lv_obj_t*>(lv_event_get_current_target(e));
+  lv_anim_t *a=lv_anim_get(label,nullptr);
+  if(!a||a->start_value!=0||a->end_value>=0||!theme::shades())return;
+  const int band=soft_edge_width(),distance=-a->end_value,shift=std::clamp<int>(-reinterpret_cast<lv_label_t*>(label)->offset.x,0,distance);
+  lv_area_t r;lv_obj_get_coords(label,&r);
+  if(lv_area_get_width(&r)<3*band)return;
+  const lv_color_t ground=ground_under(lv_obj_get_parent(label));
+  auto *layer=lv_event_get_layer(e);
+  const int lead=std::min({shift,distance-shift,band});
+  if(lead>0)soft_edge(layer,{r.x1,r.y1,r.x1+lead-1,r.y2},ground,LV_GRAD_DIR_HOR,true);
+  soft_edge(layer,{r.x2-band+1,r.y1,r.x2,r.y2},ground,LV_GRAD_DIR_HOR,false);
+}
 // A media text that is wider than its line rolls by, round and round, and stands still when it fits (firmware 0.2.77+):
 // LVGL's own circular scroll, at its own pace, where the dots of LV_LABEL_LONG_DOT cut a long title short.
 inline void marquee(lv_obj_t *label,bool reading_pause=false,bool ready=true){
   if(!label)return;
   // A line that rolls is motion: on a still glass it is cut with dots.
   if(!ready||screen_motion::still()){
+    lv_obj_remove_event_cb(label,marquee_edges);
     if(lv_label_get_long_mode(label)!=LV_LABEL_LONG_DOT)lv_label_set_long_mode(label,LV_LABEL_LONG_DOT);
     return;
   }
@@ -155,6 +194,8 @@ inline void marquee(lv_obj_t *label,bool reading_pause=false,bool ready=true){
   // Once per label: a label that rolled before already eases.
   lv_obj_remove_event_cb(label,marquee_ease);
   lv_obj_add_event_cb(label,marquee_ease,LV_EVENT_DRAW_MAIN_BEGIN,nullptr);
+  lv_obj_remove_event_cb(label,marquee_edges);
+  lv_obj_add_event_cb(label,marquee_edges,LV_EVENT_DRAW_POST,nullptr);
   // LVGL cancels the old animation when long mode is assigned, even unchanged.
   lv_label_set_long_mode(label,LV_LABEL_LONG_SCROLL_CIRCULAR);
 }

@@ -35,12 +35,18 @@ onMounted(measure);
 .marquee-text, .marquee-copy { flex: none; }
 .marquee-copy { padding-left: 32px; }
 .scrolling .marquee-track { animation: media-title var(--marquee-duration) linear 1.4s infinite; }
+/* A rolling line ends softly, as on the glass (marquee_edges): its end fades while it waits, and its start fades in
+   while it rolls and out again as the words come back to their place. */
+@property --marquee-lead { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.scrolling { --marquee-band: 1em; mask-image: linear-gradient(to right, transparent, #000 var(--marquee-lead), #000 calc(100% - var(--marquee-band)), transparent);
+  animation: marquee-lead var(--marquee-duration) linear 1.4s infinite; }
+@keyframes marquee-lead { 0%, 15% { --marquee-lead: 0px; } 20%, 95% { --marquee-lead: 1em; } 100% { --marquee-lead: 0px; } }
 /* Each round eases in and out as on the glass (media_card_lvgl.h marquee_ease): gently off, quickest midway, slowing to a stop. */
 @keyframes media-title { 0%, 15% { transform: translateX(0); animation-timing-function: ease-in-out; } 100% { transform: translateX(calc(-1 * var(--marquee-distance))); } }
 .still .marquee-track { width: 100%; }
 .still .marquee-text { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
-  .scrolling .marquee-track { animation: none; }
+  .scrolling .marquee-track, .scrolling { animation: none; }
   .marquee-text { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .marquee-track { width: 100%; }
   .marquee-copy { display: none; }
