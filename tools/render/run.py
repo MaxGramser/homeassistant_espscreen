@@ -397,6 +397,29 @@ class Run:
             await asyncio.sleep(0.2)
         raise RuntimeError(f'page {page + 1} never finished: {p}')
 
+    async def page_picture(self, page, name, settle=0):
+        """Page `page` turned to and rendered as <name>.png, with the tiles the firmware placed on it. The page must
+        still be there once its picture is taken: a page that went back by itself (Back to page 1 on a standby clock
+        that never started, the reTerminal E1001 on 2026-11-29) is a failure, not a picture of another page."""
+        await self.call('render_page', page=page)
+        await self.page_done(page)
+        tiles = tuple(await self.slots())
+        if settle:
+            await asyncio.sleep(settle)
+        image = await self.render(name)
+        p = await self.probe()
+        if p[0] != page or p[1] != page:
+            self.failures.append(f'{name}: page {page + 1} went to page {p[1] + 1} by itself while it was rendered')
+        return tiles, image
+
+    def distinct_pages(self, shown):
+        """`shown` is [(name, tiles, image)] of the pages: two pages with other tiles must not give the same picture.
+        This held the reTerminal E1001's look book, where every page showed page 1 and the round said PASS."""
+        for n, (name, tiles, image) in enumerate(shown):
+            for other, other_tiles, other_image in shown[:n]:
+                if tiles != other_tiles and image.tobytes() == other_image.tobytes():
+                    self.failures.append(f'{name} is the same picture as {other}, though their tiles differ')
+
     async def snapshot(self, path):
         path.unlink(missing_ok=True)
         await self.call('render_png', path=str(path))
@@ -1996,14 +2019,18 @@ class Run:
             await self.call('render_page', page=page)
             await self.page_done(page)
 
+        shown = []
         for page in range(pages):
-            await home(page)
-            await keep(f'page-{page + 1}', 1.0)
+            await self.call('render_close_cards')
+            tiles, image = await self.page_picture(page, f'page-{page + 1}', 1.0)
+            shown.append((f'page-{page + 1}', tiles, image))
+            made += 1
             for n, (entity, (x, y)) in enumerate((await self.slots()).items()):
                 await self.hold(x, y)
                 await keep(f'page-{page + 1}-card-{n + 1}-{entity.replace(".", "-")}')
                 await home(page)
                 await asyncio.sleep(0.3)
+        self.distinct_pages(shown)
         # The colour card as the screen's own example shows it: a lamp with a colour, a white shade and a brightness.
         await home()
         if 'light_controls_preview' in self.services:
@@ -5134,10 +5161,11 @@ class Run:
         checks = await self.self_test()
         await self.moments(pages)
         await self.dock(pages)
+        shown = []
         for page in range(pages):
-            await self.call('render_page', page=page)
-            await self.page_done(page)
-            await self.render(f'page-{page + 1}')
+            tiles, image = await self.page_picture(page, f'page-{page + 1}')
+            shown.append((f'page-{page + 1}', tiles, image))
+        self.distinct_pages(shown)
         await self.call('render_page', page=0)
         await self.page_done(0)
         page1 = await self.render('_page-1', keep=False)

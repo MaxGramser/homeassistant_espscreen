@@ -543,7 +543,8 @@ uv run --no-project --python 3.13 --with pillow \
   as a screen starts.
 - **`--only paper` is the look book**: every page of the demo layout, the card a hold opens on every tile, the colour
   card's example, the alerts, the settings pages the screen has (its Extras as `settings-extras`), the page at rest,
-  and every clock face as the screensaver, in both looks. One picture each and no checks (`Run.look_book`). What the screen
+  and every clock face as the screensaver, in both looks. One picture each and one check, the pages' own (below)
+  (`Run.look_book`). What the screen
   logged meanwhile is `log.txt` beside the pictures, as after every round: the first place to look when a picture is
   not what it should be (the page at rest says "The page at rest" there, a settings page the screen lacks "no page"). The first build takes about a minute, the next ones a few
   seconds, and the look book itself a minute and a half.
@@ -555,6 +556,10 @@ uv run --no-project --python 3.13 --with pillow \
 - **`tools/render/sheets.py`** puts a folder of renders on contact sheets, six to a sheet at two thirds of their size
   or four at full size, each with its name under it.
 
+- **The pages' check** runs in the look book and in the round without `--only` (`Run.page_picture`,
+  `Run.distinct_pages`): a page must still be on the glass once its picture is taken, and two pages with other tiles
+  must not give the same picture. A board whose pages all showed page 1 passed the look book before it (a board
+  without touch, whose standby clocks did not start at boot, 2026-11-29).
 - **The ink audit** runs over every picture (docs/GLASS_KINDS.md, "The audit"): the host program says where each
   text stands, the ink step says where it printed a raster, and a glyph or a word on a raster or on a picture fails
   the round. `ink-audit.txt` beside the pictures lists each fault with its text and its place, or says how many

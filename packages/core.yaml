@@ -181,6 +181,11 @@ esphome:
           if (id(screen_lvgl).get_rotation() != hung) id(screen_lvgl).set_rotation(hung);
       - lambda: |-
           ${BOOT_TOUCH}
+          // The standby's two clocks (the standby time and Back to page 1) count from the start, on every board, with a
+          // touch panel or without. Each touch file started them on its own until a board without one did not: its
+          // host program, whose millis() is far from 0, rested at once and sent every page back to page 1 within a
+          // second (the reTerminal E1001's render, 2026-11-29).
+          screen_standby::the().touch(millis());
       - lambda: |-
           auto &settings = screen_settings::current;
           settings.standby_enabled = std::string("${AUTO_DIM}") == "true";

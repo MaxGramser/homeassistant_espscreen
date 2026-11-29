@@ -162,6 +162,8 @@ For each variant it:
   in dots for a moment and then whole is a failure;
 - shows the alerts and one with a camera picture, and reads the card back as it opens, before the picture, and right
   after the picture arrives: every part inside the card, nothing over anything else;
+- checks that every page is still on the glass once its picture is taken, and that two pages with other tiles give
+  other pictures;
 - saves every page, the alerts and Dark mode as PNGs under `.esphome/render/out`, with a sheet of all of them. To
   compare with an earlier commit, render a checkout of it with `--tree <checkout> --out .esphome/render/base` and run
   `tools/compare_renders.py` on the two folders.
