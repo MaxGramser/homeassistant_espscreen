@@ -27,7 +27,9 @@ frame threw) gives the dialog the editor's own drawing of the pages, with a line
 The binary is about 18 MB, and Home Assistant's ingress compresses no WebAssembly. So the build ships it packed: the
 editor's build (`packedFirmware` in `web/vite.config.ts`) writes `firmware_preview.wasm` gzipped, about 6 MB, as an
 asset of its own (`firmware_preview-<hash>.bin`), and the editor unpacks it itself with the browser's
-`DecompressionStream` before it hands the bytes to Emscripten (`web/src/wasm/load.ts`). It is named `.bin` and is
+`DecompressionStream` before it hands the bytes to Emscripten (`web/src/wasm/load.ts`). The packing is fflate's, in
+JavaScript (`web/packed-firmware.ts`), not node's zlib, whose output differs from one machine to another: the bundle in
+Git has to be the very bytes CI builds, and `web/tests/packed-firmware.spec.ts` holds the hash of a fixed packing. It is named `.bin` and is
 served without a Content-Encoding, so no server or proxy on the way unpacks it first. The build drops Emscripten's own
 reference to the unpacked file, so the bundle in Git and in the image carries the packed binary alone. `npm run dev`
 and the tests take the file as it is, and the loader tells the two apart by their first bytes. The firmware's

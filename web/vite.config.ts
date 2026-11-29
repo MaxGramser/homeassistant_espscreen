@@ -2,10 +2,10 @@ import VueI18n from "@intlify/unplugin-vue-i18n/vite";
 import vue from "@vitejs/plugin-vue";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
 import { defineConfig, type Plugin } from "vite";
 import { pageTexts, TRANSLATIONS } from "./translations";
 import { firmwareTheme } from "./firmware-theme";
+import { packFirmware } from "./packed-firmware";
 import { previewAgePlugin } from "./preview-age";
 
 // Before vue-i18n's plugin compiles a file into the page's messages: only its page part goes in. Every language's
@@ -37,6 +37,7 @@ export function editorTexts(): Plugin {
 // depend on what Home Assistant's ingress compresses (it compresses no WebAssembly) and the bundle in Git and in the
 // image carries a third of it. Not `.gz` and no Content-Encoding: no server or proxy on the way unpacks it before the
 // editor does. `npm run dev` and the tests take the file as it is; the loader tells the two apart by their first bytes.
+// Packed the same on every machine (packed-firmware.ts), so the bundle in Git is the one CI builds.
 const FIRMWARE_ID = "virtual:firmware-preview-wasm";
 const FIRMWARE = join(import.meta.dirname, "src/wasm/firmware_preview.wasm");
 export function packedFirmware(): Plugin {
@@ -57,7 +58,7 @@ export function packedFirmware(): Plugin {
     load(id) {
       if (id !== `\0${FIRMWARE_ID}`) return null;
       if (!build) return `export { default } from ${JSON.stringify(`${FIRMWARE}?url`)};`;
-      const ref = this.emitFile({ type: "asset", name: "firmware_preview.bin", source: gzipSync(readFileSync(FIRMWARE), { level: 9 }) });
+      const ref = this.emitFile({ type: "asset", name: "firmware_preview.bin", source: packFirmware(readFileSync(FIRMWARE)) });
       return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
     },
   };
