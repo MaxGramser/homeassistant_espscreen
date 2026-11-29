@@ -22,7 +22,7 @@ export type VacuumLayout = {
 };
 export type VacuumInput = {
   face: string; width: number; height: number; rooms: string[]; routines: string[]; map: boolean; second: boolean; pill: string;
-  state: string; battery: number | null; progress: number | null; radius: number; pad: number; measure?: Measure;
+  state: string; battery: number | null; progress: number | null; radius: number; pad: number; padTop?: number; measure?: Measure;
 };
 
 /** The look's sizes on this board, as the firmware takes them (ui_scale.h px, touch_min). */
@@ -132,8 +132,11 @@ export function vacuumLayout(shape: Shape, input: VacuumInput): VacuumLayout {
   // The ground over the line, where the tile is tall enough for one; else the line alone, in the middle.
   const ground = h - fh - 2 * pad >= m.touch;
   const foot: Box = { x: 0, y: ground ? h - fh : Math.trunc((h - fh) / 2), w, h: fh };
-  const hero = ground ? { x: -pad, y: -pad, w: w + 2 * pad, h: foot.y } : null;
-  const inner = ground ? { x: 0, y: 0, w, h: foot.y - 2 * pad } : null;
+  // The ground from the card's own edges (its padding at the sides and at the top) down to a padding over the line;
+  // its content a padding inside it.
+  const top = input.padTop ?? pad;
+  const hero = ground ? { x: -pad, y: -top, w: w + 2 * pad, h: foot.y - pad + top } : null;
+  const inner = ground ? { x: 0, y: pad - top, w, h: foot.y - 3 * pad + top } : null;
   let seam: VacuumLayout["seam"] = null;
   if (hero && input.progress !== null && input.progress >= 0 && (input.state === "cleaning" || input.state === "paused")) {
     const sh = Math.max(3, m.px(4));

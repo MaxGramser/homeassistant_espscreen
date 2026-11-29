@@ -1389,8 +1389,8 @@ class VacuumTile(unittest.TestCase):
 
     ROOMS = ['Kitchen', 'Living room', 'Hallway', 'Bedroom', 'Office', 'Bathroom', 'Guest room', 'Laundry', 'Nursery', 'Garage']
     ROUTINES = ['After dinner', 'Daily clean', 'Deep clean', 'Empty the bin', 'Mop the kitchen']
-    # (rooms, routines, pill, second, state, battery, unused, progress, radius, pad)
-    ROBOTS = [(6, 5, 1, 0, 'docked', 100, 1, -1, 22, 12), (10, 2, 0, 0, 'cleaning', 64, 0, 42, 16, 8),
+    # (rooms, routines, pill, second, state, battery, a low card's padding over it, progress, radius, pad)
+    ROBOTS = [(6, 5, 1, 0, 'docked', 100, 0, -1, 22, 12), (10, 2, 0, 0, 'cleaning', 64, 1, 42, 16, 8),
               (0, 1, 1, 1, 'error', 15, 0, -1, 22, 12), (3, 0, 1, 1, 'cleaning', -1, 0, 7, 12, 6)]
     FACES = ('map', 'rooms', 'routines', 'map_rooms')
     STATES = ('docked', 'cleaning', 'error')
@@ -1405,7 +1405,7 @@ for (const c of DATA.cases) {
   const s = DATA.shapes[c[0]];
   const l = vacuumLayout(s, { face: c[1], width: c[2], height: c[3], rooms: DATA.rooms.slice(0, c[4]), routines: DATA.routines.slice(0, c[5]),
     map: true, pill: c[6] ? "By area" : "", second: !!c[7], state: c[8], battery: c[9] < 0 ? null : c[9], progress: c[11] < 0 ? null : c[11],
-    radius: c[12], pad: c[13], measure: (text: string, size: number) => Math.floor(text.length * size * 55 / 100) });
+    radius: c[12], pad: c[13], padTop: c[10] ? 2 : undefined, measure: (text: string, size: number) => Math.floor(text.length * size * 55 / 100) });
   out.push([b(l.foot), b(l.hero), l.seam ? `${b(l.seam)}=${l.seam.fill}` : "-", b(l.circle), b(l.text), +l.battery, b(l.pill), b(l.second), b(l.first),
     b(l.inner), b(l.map), list(l.rooms), +l.words, l.roomCircle, +l.bigIcons, l.more ? `${b(l.more)}+${l.more.count}` : "-", list(l.routines),
     l.routinesMore ? `${b(l.routinesMore)}+${l.routinesMore.count}` : "-"].join(" "));
@@ -1443,7 +1443,7 @@ int main() {
     in.rooms.assign(ROOMS.begin(), ROOMS.begin() + c.rooms);
     in.routines.assign(ROUTINES.begin(), ROUTINES.begin() + c.routines);
     in.map = true; in.pill = c.pill ? "By area" : ""; in.second = c.second; in.state = STATES[c.state]; in.battery = c.battery;
-    in.progress = c.progress; in.radius = c.radius; in.pad = c.pad;
+    in.progress = c.progress; in.radius = c.radius; in.pad = c.pad; in.pad_top = c.charging ? 2 : -1;
     const Layout l = plan(me, in);
     const std::string seam = l.seam.empty() ? "-" : b(l.seam) + "=" + std::to_string(l.seam_fill);
     std::printf("plan %s %s %s %s %s %d %s %s %s %s %s %s %d %d %d %s %s %s\n", b(l.foot).c_str(), b(l.hero).c_str(), seam.c_str(),

@@ -155,6 +155,15 @@ int main() {
     const Layout l = plan(me, in);
     assert(l.hero.empty() && l.map.empty() && l.pill.empty() && l.foot.y == (93 - l.foot.h) / 2);
   }
+  // A low card that keeps 2 px of padding over its content: the ground starts at the card's edge there, never past it,
+  // and its content keeps a padding inside it.
+  {
+    Input in = input("map", 302, 200);
+    in.pad = 8; in.pad_top = 2;
+    const Layout l = plan(me, in);
+    assert(l.hero.x == -8 && l.hero.y == -2 && l.hero.y + l.hero.h == l.foot.y - 8);
+    assert(l.inner.y == l.hero.y + 8 && l.inner.y + l.inner.h == l.hero.y + l.hero.h - 8 && l.map.y == l.inner.y);
+  }
   // The tile's second key: the card's, without Dock while the robot stands in its dock.
   {
     using namespace vacuum_model;

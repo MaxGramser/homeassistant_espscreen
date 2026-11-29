@@ -170,7 +170,7 @@ static uint32_t pressed(uint32_t colour, bool on) { return on ? theme::pressed(c
 static Pen pen_of(lv_event_t *e, lv_obj_t *canvas, const View &v) {
   lv_area_t a;
   lv_obj_get_coords(canvas, &a);
-  return Pen{lv_event_get_layer(e), a.x1 + v.input.pad, a.y1 + v.input.pad};
+  return Pen{lv_event_get_layer(e), a.x1 + v.input.pad, a.y1 + v.input.pad_top};
 }
 
 // Under the map: the ground, out to the card's edges, round where the card is.
@@ -349,7 +349,7 @@ static vt::Hit hit_at(Widgets &w, lv_obj_t *canvas) {
   lv_indev_get_point(input, &p);
   lv_area_t a;
   lv_obj_get_coords(canvas, &a);
-  return vt::hit(v->plan, p.x - a.x1 - v->input.pad, p.y - a.y1 - v->input.pad);
+  return vt::hit(v->plan, p.x - a.x1 - v->input.pad, p.y - a.y1 - v->input.pad_top);
 }
 static void finger(lv_event_t *e) {
   auto *canvas = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
@@ -421,6 +421,8 @@ static void replan(Widgets &w, const Tile &t, int width, int height) {
   in.progress = d && (t.state == "cleaning" || t.state == "paused") ? d->progress : -1;
   in.radius = lv_obj_get_style_radius(w.tile, LV_PART_MAIN);
   in.pad = lv_obj_get_style_pad_left(w.tile, LV_PART_MAIN);
+  // A low card keeps less padding over and under its content (pad_vertical): the ground reaches the card's edge there.
+  in.pad_top = lv_obj_get_style_pad_top(w.tile, LV_PART_MAIN);
   v.plan = vt::plan(measure(), in);
 }
 void render(Widgets &w, const Tile &t, int width, int height) {
@@ -444,8 +446,8 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   if (!over) over = canvas(w.extra, draw_over, true);
   replan(w, t, width, height);
   // The ground runs to the card's edges: the canvases take the card's padding too, and the layer shows them there.
-  const int pad = v.input.pad;
-  for (auto *o : {under, over}) { lv_obj_set_pos(o, -pad, -pad); lv_obj_set_size(o, width + 2 * pad, height + 2 * pad); }
+  const int pad = v.input.pad, top = v.input.pad_top;
+  for (auto *o : {under, over}) { lv_obj_set_pos(o, -pad, -top); lv_obj_set_size(o, width + 2 * pad, height + 2 * top); }
   lv_obj_add_flag(w.extra, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   lv_obj_refresh_ext_draw_size(w.extra);
   picture_place(w, t);
@@ -499,7 +501,7 @@ std::string describe(const Widgets &w) {
   auto add = [&](int kind, int arg, const vt::Box &b) {
     if (b.empty()) return;
     out += std::to_string(kind) + ":" + std::to_string(arg) + "@" + std::to_string(a.x1 + v->input.pad + b.x + b.w / 2) + "," +
-           std::to_string(a.y1 + v->input.pad + b.y + b.h / 2) + ";";
+           std::to_string(a.y1 + v->input.pad_top + b.y + b.h / 2) + ";";
   };
   const auto &l = v->plan;
   add(vt::HIT_FIRST, 0, l.first);

@@ -50,6 +50,7 @@ struct Input {
   int battery = -1;                  // -1 when the robot says none
   int progress = -1;                 // -1 when it says none
   int radius = 22, pad = 12;         // the tile's corner and padding (TILE_RADIUS, TILE_PAD)
+  int pad_top = -1;                  // the padding over the content where a low card keeps less of it; -1 for `pad`
 };
 struct Layout {
   Box foot;                          // the line: the whole width, at the bottom
@@ -203,8 +204,11 @@ inline Layout plan(const Measure &me, const Input &in) {
   const bool ground = h - fh - 2 * in.pad >= m.touch;
   l.foot = {0, ground ? h - fh : (h - fh) / 2, w, fh};
   if (ground) {
-    l.hero = {-in.pad, -in.pad, w + 2 * in.pad, l.foot.y};
-    l.inner = {0, 0, w, l.foot.y - 2 * in.pad};
+    // The ground from the card's own edges (its padding at the sides and at the top) down to a padding over the line;
+    // its content a padding inside it.
+    const int top = in.pad_top < 0 ? in.pad : in.pad_top;
+    l.hero = {-in.pad, -top, w + 2 * in.pad, l.foot.y - in.pad + top};
+    l.inner = {0, in.pad - top, w, l.foot.y - 3 * in.pad + top};
     if (in.progress >= 0 && (in.state == "cleaning" || in.state == "paused")) {
       const int sh = std::max(3, ui::px(4));
       l.seam = {l.hero.x, l.hero.y + l.hero.h - sh, l.hero.w, sh};
