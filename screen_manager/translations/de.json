@@ -810,6 +810,7 @@
         "no_room": "Auf diesem Bildschirm ist kein Platz mehr.",
         "screen_full": "Dieser Bildschirm hat schon 1 Kachel; entferne zuerst eine. | Dieser Bildschirm hat schon {n} Kacheln; entferne zuerst eine.",
         "page_range": "Wähle eine Seite zwischen 1 und {last}.",
+        "page_gone": "Keine Seite mit der ID {id} auf diesem Bildschirm.",
         "spot_range": "Wähle einen Platz zwischen 0 und {last}.",
         "row_needs_page": "Nenne die Seite für diese Zeile oder Spalte.",
         "row_range": "Wähle eine Zeile zwischen 1 und {last}.",
@@ -1759,6 +1760,10 @@
       "layout_json": {
         "copied": "Layout-JSON kopiert.",
         "selected": "Layout-JSON ist markiert. Kopiere es mit Ctrl+C oder Command+C."
+      },
+      "page_id": {
+        "copied": "Seiten-ID kopiert.",
+        "selected": "Seiten-ID ist ausgewählt. Kopiere mit Strg+C oder Command+C."
       },
       "action_name": {
         "copied": "Aktionsname kopiert.",
@@ -4375,6 +4380,9 @@
       "edit_topbar": "Kopfleiste dieser Seite bearbeiten",
       "order": "Seitenreihenfolge",
       "order_hint": "Numerische Seitenbefehle folgen dieser Reihenfolge. Benannte Seitenlinks behalten ihr Ziel.",
+      "automation_id": "ID für Automatisierungen",
+      "automation_id_hint": "Verwende diese ID als Seite in einer Show-page-Aktion. Sie bleibt bei dieser Seite, wenn du Seiten umsortierst oder entfernst; eine Seitennummer nicht.",
+      "copy_id": "ID kopieren",
       "map_position": "Position auf der Karte",
       "left": "Nach links",
       "up": "Nach oben",

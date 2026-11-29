@@ -810,6 +810,7 @@
         "no_room": "Cet écran n'a plus de place.",
         "screen_full": "Cet écran a déjà {n} tuile ; retirez-en une d'abord. | Cet écran a déjà {n} tuiles ; retirez-en une d'abord.",
         "page_range": "Choisissez une page entre 1 et {last}.",
+        "page_gone": "Aucune page avec l'identifiant {id} sur cet écran.",
         "spot_range": "Choisissez un emplacement entre 0 et {last}.",
         "row_needs_page": "Indiquez la page de cette ligne ou de cette colonne.",
         "row_range": "Choisissez une ligne entre 1 et {last}.",
@@ -1759,6 +1760,10 @@
       "layout_json": {
         "copied": "JSON de la mise en page copié.",
         "selected": "Le JSON de la mise en page est sélectionné. Copiez-le avec Ctrl+C ou Command+C."
+      },
+      "page_id": {
+        "copied": "Identifiant de page copié.",
+        "selected": "L'identifiant de page est sélectionné. Copiez avec Ctrl+C ou Command+C."
       },
       "action_name": {
         "copied": "Nom de l'action copié.",
@@ -4375,6 +4380,9 @@
       "edit_topbar": "Modifier la barre supérieure de cette page",
       "order": "Ordre des pages",
       "order_hint": "Les commandes numériques suivent cet ordre. Les liens de page nommés conservent leur destination.",
+      "automation_id": "Identifiant pour les automatisations",
+      "automation_id_hint": "Utilisez cet identifiant comme page dans une action Show page. Il reste attaché à cette page quand vous réordonnez ou supprimez des pages ; un numéro de page, non.",
+      "copy_id": "Copier l'identifiant",
       "map_position": "Position sur la carte",
       "left": "Déplacer à gauche",
       "up": "Déplacer vers le haut",

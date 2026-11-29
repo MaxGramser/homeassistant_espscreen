@@ -810,6 +810,7 @@
         "no_room": "Er is geen plek meer op dit scherm.",
         "screen_full": "Dit scherm heeft al 1 tegel; verwijder er eerst een. | Dit scherm heeft al {n} tegels; verwijder er eerst een.",
         "page_range": "Kies een pagina tussen 1 en {last}.",
+        "page_gone": "Geen pagina met de id {id} op dit scherm.",
         "spot_range": "Kies een plek tussen 0 en {last}.",
         "row_needs_page": "Noem de pagina voor die rij of kolom.",
         "row_range": "Kies een rij tussen 1 en {last}.",
@@ -1759,6 +1760,10 @@
       "layout_json": {
         "copied": "JSON van de indeling gekopieerd.",
         "selected": "JSON van de indeling is geselecteerd. Kopieer met Ctrl+C of Command+C."
+      },
+      "page_id": {
+        "copied": "Pagina-id gekopieerd.",
+        "selected": "Pagina-id is geselecteerd. Kopieer met Ctrl+C of Command+C."
       },
       "action_name": {
         "copied": "Actienaam gekopieerd.",
@@ -3884,6 +3889,9 @@
       "edit_topbar": "Bewerk de topbalk van deze pagina",
       "order": "Paginavolgorde",
       "order_hint": "Show page-acties met een nummer volgen deze volgorde. Paginategels blijven naar dezelfde pagina wijzen.",
+      "automation_id": "Id voor automatiseringen",
+      "automation_id_hint": "Gebruik deze id als pagina in een Show page-actie. Hij blijft bij deze pagina als je pagina's herordent of verwijdert; een paginanummer niet.",
+      "copy_id": "Id kopiëren",
       "map_position": "Positie op de kaart",
       "left": "Naar links",
       "up": "Omhoog",

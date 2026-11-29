@@ -171,7 +171,7 @@ Everything else shows its name and state, and opens a card of its own on a long 
 
 ### Reading a screen first
 
-Every screen also publishes what it shows, as `sensor.esp_screens_<device name>`: the state is the number of tiles, and the attributes hold `title`, the grid of its pages (`columns`, `rows`, `max_pages` and `max_tiles`), `pages` and `tiles` with `entity`, `name`, `page`, `row`, `column`, `slot`, `size`, `controls` and `display` per tile (and `to_page` for a `screen.page_<n>` tile), every copy of an entity on its own. The `column` is `left` or `right` on a two-column screen and a number counted from 1 on any other. Read that before moving things around, so you know what is already there and where.
+Every screen also publishes what it shows, as `sensor.esp_screens_<device name>`: the state is the number of tiles, and the attributes hold `title`, the grid of its pages (`columns`, `rows`, `max_pages` and `max_tiles`), `pages`, `page_list` (every page's `number`, `id` and `title`; the id stays with the page, the number is only its place) and `tiles` with `entity`, `name`, `page`, `row`, `column`, `slot`, `size`, `controls` and `display` per tile (and `to_page` for a `screen.page_<n>` tile), every copy of an entity on its own. The `column` is `left` or `right` on a two-column screen and a number counted from 1 on any other. Read that before moving things around, so you know what is already there and where.
 
 Ordering a page means naming the tiles that are on it, in the order you want:
 
@@ -183,6 +183,8 @@ actions:
       page: 1
       entities: [light.kitchen, light.dining, vacuum.s8]
 ```
+
+Wherever an event takes a `page` or a `from_page`, it takes the page's number or its id from `page_list`; an id that is no page of the screen is refused.
 
 A tile from another page has to be moved there first (`esp_screens_move_tile` with `page`). Leave `page` out to order the whole screen: the entities you name come first, the rest keeps its order behind them.
 
@@ -352,14 +354,23 @@ actions:
 
 ## Open a page on a screen
 
-Every screen has the action `esphome.<device_name>_show_page` (firmware {SHOW_PAGE_MIN_FIRMWARE} or newer). It puts one page of the screen's tiles in front, the way a Go to page tile does when someone taps it: the screen wakes if it was in standby, an open card or the settings page closes, and that page is shown. An alert that is showing stays in front. `page` is the page number the editor shows, 1 for the first page; a number past the last page opens the last page. Read the screen first ([Reading a screen first](#reading-a-screen-first)) to see which page holds what.
+Every screen has the action `esphome.<device_name>_show_page` (firmware {SHOW_PAGE_MIN_FIRMWARE} or newer). It puts one page of the screen's tiles in front, the way a Go to page tile does when someone taps it: the screen wakes if it was in standby, an open card or the settings page closes, and that page is shown. An alert that is showing stays in front.
+
+`page` names the page, and there are two ways to name one. **Use the page's id, always**, unless the user asks for a place:
+
+- **The page's id (preferred)**: sixteen characters such as `3f9a0c1d2e4b5a67`, which stay with that page for as long as it exists, however the pages are ordered and whichever other pages are removed. Read it from `page_list` in the screen's sensor ([Reading a screen first](#reading-a-screen-first)), which gives every page's `id`, `title` and `number`; the editor shows it too, under the page's settings, with a Copy button. When the page is removed, the action opens nothing and the screen's log says so: it never opens another page instead.
+- **The page's number**: 1 for the first page, as the editor shows it; a number past the last page opens the last page. A number is a place, not a page: once the user reorders or removes pages, the same number opens another page. Use it only when the user means the place ("the first page", "whatever is last").
 
 ```yaml
 actions:
   - action: esphome.living_room_screen_show_page
     data:
-      page: 4
+      page: "3f9a0c1d2e4b5a67"   # the page titled "Coming home"; a comment like this says which page the id is
 ```
+
+Write the id in quotes, so that YAML reads it as text whatever characters it has.
+
+When an automation you find uses a number (`page: 4`), offer to replace it with the id of the page that number means now. A screen whose firmware is from before page ids refuses an id (Home Assistant says it expected a whole number): update the screen, or use the number there.
 
 Typical use: the page with a full-page player when a media player starts playing, or the page with a camera tile when the doorbell rings. Like a touch, it starts Back to page 1 counting from that moment, so the screen goes back to page 1 on its own time unless `switch.<screen>_back_to_page_1` is off; call the action again to keep the page up. Nothing is saved on the screen, so an automation may call it as often as it likes.
 

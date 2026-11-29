@@ -315,6 +315,17 @@ Choose any page as Home. Home controls, automatic return and return on standby u
 
 Every page initially participates in the bottom paginator and sequential swipes. Turn off **Show in page dots and swipe navigation** to opt a page out. Links and the existing numeric Show page action can still open it. Numeric actions follow the current editor order; links stored in the layout follow stable page IDs.
 
+### A page's id
+
+Every page has an id of its own, sixteen hex characters made when the page is made (`PAGE_ID` in `page_layout.py`). It stays with the page however the pages are ordered and whichever others are removed, a copy of a page gets a new one, and it ends with the page. A page's number is only its place. So whatever names a page from outside the layout names it by its id:
+
+- **The screen's `show_page` action** takes the id or the number as its `page` (`page_protocol::ask`, `Pages::asked`; firmware dev). The screen already holds every page's id, from its page message. An id that is no page of the layout opens nothing and leaves a line in the log; it never opens another page. A number opens that place, as before. `page` is text so that it takes both: Home Assistant hands a number in an automation over as text.
+- **The layout sensor** (`sensor.esp_screens_<node>`) lists the pages as `page_list`, each with its `number`, `id` and `title` (`page_list` in `page_layout.py`, `layout_snapshot` in `core.py`).
+- **The tile events** take an id wherever they take a `page` or a `from_page` (`event_page_ids` in `core.py`), and refuse one that is no page of the screen.
+- **The editor** shows the id under a page's settings, with Copy id.
+
+The Claude skill tells an assistant to use the id (`claude_skill.py`, "Open a page on a screen"). `tests/test_page_protocol.cpp` proves that an id keeps naming its page when a page before it goes, and `tests/test_show_page.py` the action, the sensor and the events.
+
 An excluded page is a detail page:
 
 - With the bottom bar enabled, that strip shows **Back**. It reserves the same space on all pages, so navigating does not resize tiles.

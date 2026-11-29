@@ -810,6 +810,7 @@
         "no_room": "Na tym ekranie nie ma już miejsca.",
         "screen_full": "Ten ekran ma już 1 kafelek; najpierw go usuń. | Ten ekran ma już {n} kafelki; najpierw usuń jeden z nich. | Ten ekran ma już {n} kafelków; najpierw usuń jeden z nich.",
         "page_range": "Wybierz stronę od 1 do {last}.",
+        "page_gone": "Na tym ekranie nie ma strony o identyfikatorze {id}.",
         "spot_range": "Wybierz miejsce od 0 do {last}.",
         "row_needs_page": "Podaj stronę dla tego wiersza lub kolumny.",
         "row_range": "Wybierz wiersz od 1 do {last}.",
@@ -1759,6 +1760,10 @@
       "layout_json": {
         "copied": "Skopiowano JSON układu.",
         "selected": "JSON układu jest zaznaczony. Skopiuj skrótem Ctrl+C lub Command+C."
+      },
+      "page_id": {
+        "copied": "Skopiowano identyfikator strony.",
+        "selected": "Identyfikator strony jest zaznaczony. Skopiuj przez Ctrl+C lub Command+C."
       },
       "action_name": {
         "copied": "Skopiowano nazwę akcji.",
@@ -4375,6 +4380,9 @@
       "edit_topbar": "Edytuj górny pasek tej strony",
       "order": "Kolejność stron",
       "order_hint": "Polecenia z numerami stron używają tej kolejności. Nazwane linki zachowują cel.",
+      "automation_id": "Identyfikator dla automatyzacji",
+      "automation_id_hint": "Użyj tego identyfikatora jako strony w akcji Show page. Zostaje przy tej stronie, gdy zmieniasz kolejność stron lub je usuwasz; numer strony nie.",
+      "copy_id": "Kopiuj identyfikator",
       "map_position": "Pozycja na mapie",
       "left": "Przesuń w lewo",
       "up": "Przesuń w górę",

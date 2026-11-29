@@ -1601,6 +1601,22 @@ def event_page(data, grid=DEFAULT_GRID):
         raise ValueError(t('addon.errors.events.page_range', last=grid.pages))
     return int(page) - 1
 
+# A page's own id, as the page document keeps it and every page message carries it (page_layout.PAGE_ID).
+EVENT_PAGE_ID = re.compile(r'[0-9a-f]{16}\Z')
+
+def event_page_ids(data, ids):
+    """An event's data with every page it names by id (`page`, `from_page`: the sixteen hex characters of the layout
+    sensor's `page_list`) turned into that page's number, which is what the event's own rules read. `ids` are the
+    screen's page ids in order. An id that is no page of the screen is refused, never taken for another page."""
+    out = dict(data)
+    for key in ('page', 'from_page'):
+        word = str(data.get(key) or '').strip().lower()
+        if EVENT_PAGE_ID.fullmatch(word):
+            if word not in ids:
+                raise ValueError(t('addon.errors.events.page_gone', id=word))
+            out[key] = list(ids).index(word) + 1
+    return out
+
 def event_column(value, grid):
     """The column an event names, counted from 1: a number, or `left` and `right` for the first and the last (and
     `middle` on a screen with an odd number of columns), as the layout sensor names them."""
@@ -1831,10 +1847,12 @@ def apply_tile_event(layout, action, data, repeat_pages=False, grid=DEFAULT_GRID
     """The layout after one tile event (run_tile_event without the tile it acted on)."""
     return run_tile_event(layout, action, data, repeat_pages, grid, repeat_entities)[0]
 
-def layout_snapshot(screen, layout, grid=None):
+def layout_snapshot(screen, layout, grid=None, pages=None):
     """What a screen shows, for the sensor the app publishes in Home Assistant: the grid of its pages and one entry
     per tile with the page and the spot it is in, so an assistant can read the screen before it changes it. The
-    column is `left` or `right` on a two-column screen and the column's number, counted from 1, on any other."""
+    column is `left` or `right` on a two-column screen and the column's number, counted from 1, on any other.
+    `pages` are the screen's pages in order, (id, title) each: they are published as `page_list`, so an automation can
+    name a page by the id that stays with it instead of by its number, which is only its place."""
     grid = grid or grid_of(screen)
     tiles = []
     holders = {tile['entity']: tile.get('slot', 0) for tile in placed(layout.get('tiles', []))}
@@ -1854,6 +1872,8 @@ def layout_snapshot(screen, layout, grid=None):
     snapshot = {'screen': screen.get('name', ''), 'node': screen.get('node') or '', 'title': layout.get('title', ''),
                 'columns': grid.columns, 'rows': grid.rows, 'max_pages': grid.pages, 'max_tiles': grid.max_tiles,
                 'pages': max([tile['page'] for tile in tiles], default=1), 'tiles': tiles}
+    if pages:
+        snapshot['page_list'] = [{'number': number, 'id': page_id, 'title': title} for number, (page_id, title) in enumerate(pages, 1)]
     # A screen of more than 64 tiles (firmware 0.34.0+) can pass the 16 KB Home Assistant's recorder keeps of a state's
     # attributes: then a tile leaves out what it has by default (single, no controls, the standard display, the automatic
     # tap), which a reader takes as said. A layout that fits keeps every field, as it always did.

@@ -111,7 +111,7 @@ class SkillText(unittest.TestCase):
         # Open a page (0.2.102): the per-screen action with its one field.
         opened = parsed[8]['actions'][0]
         self.assertTrue(opened['action'].startswith('esphome.') and opened['action'].endswith('_show_page'))
-        self.assertEqual(opened['data'], {'page': 4})
+        self.assertEqual(opened['data'], {'page': '3f9a0c1d2e4b5a67'})  # the page's id, in quotes: text whatever its characters
         # Wake on motion for one screen, Sleep for two, each branch on its own trigger.
         buttons = parsed[9]
         options = buttons['actions'][0]['choose']

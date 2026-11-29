@@ -810,6 +810,7 @@
         "no_room": "Já não há espaço neste ecrã.",
         "screen_full": "Este ecrã já tem {n} mosaico; remova um primeiro. | Este ecrã já tem {n} mosaicos; remova um primeiro.",
         "page_range": "Escolha uma página entre 1 e {last}.",
+        "page_gone": "Nenhuma página com o id {id} neste ecrã.",
         "spot_range": "Escolha um espaço entre 0 e {last}.",
         "row_needs_page": "Indique a página dessa linha ou coluna.",
         "row_range": "Escolha uma linha entre 1 e {last}.",
@@ -1759,6 +1760,10 @@
       "layout_json": {
         "copied": "JSON do layout copiado.",
         "selected": "O JSON do layout está selecionado. Copie-o com Ctrl+C ou Command+C."
+      },
+      "page_id": {
+        "copied": "Id da página copiado.",
+        "selected": "O id da página está selecionado. Copie com Ctrl+C ou Command+C."
       },
       "action_name": {
         "copied": "Nome da ação copiado.",
@@ -4375,6 +4380,9 @@
       "edit_topbar": "Editar a barra superior desta página",
       "order": "Ordem das páginas",
       "order_hint": "Os comandos numéricos seguem esta ordem. As ligações de página com nome mantêm o destino.",
+      "automation_id": "Id para automações",
+      "automation_id_hint": "Use este id como página numa ação Show page. Fica com esta página quando reordena ou remove páginas; um número de página não.",
+      "copy_id": "Copiar id",
       "map_position": "Posição no mapa",
       "left": "Mover para a esquerda",
       "up": "Mover para cima",

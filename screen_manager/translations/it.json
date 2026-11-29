@@ -810,6 +810,7 @@
         "no_room": "Questo schermo non ha più spazio.",
         "screen_full": "Questo schermo ha già 1 riquadro; rimuovine prima uno. | Questo schermo ha già {n} riquadri; rimuovine prima uno.",
         "page_range": "Scegli una pagina tra 1 e {last}.",
+        "page_gone": "Nessuna pagina con l'id {id} su questo schermo.",
         "spot_range": "Scegli uno spazio tra 0 e {last}.",
         "row_needs_page": "Indica la pagina di quella riga o colonna.",
         "row_range": "Scegli una riga tra 1 e {last}.",
@@ -1759,6 +1760,10 @@
       "layout_json": {
         "copied": "JSON della disposizione copiato.",
         "selected": "Il JSON della disposizione è selezionato. Copialo con Ctrl+C o Command+C."
+      },
+      "page_id": {
+        "copied": "Id della pagina copiato.",
+        "selected": "L'id della pagina è selezionato. Copia con Ctrl+C o Command+C."
       },
       "action_name": {
         "copied": "Nome dell'azione copiato.",
@@ -4375,6 +4380,9 @@
       "edit_topbar": "Modifica la barra superiore di questa pagina",
       "order": "Ordine delle pagine",
       "order_hint": "I comandi numerici seguono questo ordine. I collegamenti alle pagine mantengono la destinazione.",
+      "automation_id": "Id per le automazioni",
+      "automation_id_hint": "Usa questo id come pagina in un'azione Show page. Resta con questa pagina quando riordini o rimuovi pagine; un numero di pagina no.",
+      "copy_id": "Copia id",
       "map_position": "Posizione sulla mappa",
       "left": "Sposta a sinistra",
       "up": "Sposta in alto",

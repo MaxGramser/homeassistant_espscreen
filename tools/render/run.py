@@ -44,7 +44,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from aioesphomeapi import APIClient, LogLevel
+from aioesphomeapi import APIClient, LogLevel, UserServiceArgType
 from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
@@ -333,7 +333,10 @@ class Run:
         self.alert_title_h = None  # the first alert's title, one line high: every alert's title is as high
 
     async def call(self, name, **args):
-        await self.client.execute_service(self.services[name], args)
+        # An argument of text takes a number as text, as Home Assistant hands it over (show_page's page: an id or a number).
+        service = self.services[name]
+        text = {arg.name for arg in service.args if arg.type == UserServiceArgType.STRING}
+        await self.client.execute_service(service, {key: str(value) if key in text else value for key, value in args.items()})
 
     def subscribe_logs(self):
         self.client.subscribe_logs(lambda m: self.lines.append(re.sub(r'\x1b\[[0-9;]*m', '', m.message.decode(errors='replace')
@@ -870,7 +873,23 @@ class Run:
         assert opened and 'page 3 of' in opened[-1] and len(opened) <= 2, opened
         await self.call('show_page', page=1)
         await self.page_done(0)
-        self.warnings.append(f'Pages from the loop: the commit, the state after it, then the page; {len(opened)} turn(s) for two asks')
+        # A page by its own id (docs/PAGES.md, "A page's id"): the id the page message carried opens that page, and an
+        # id that is no page of this layout opens nothing, never another page.
+        start = len(self.lines)
+        await self.call('show_page', page=record['layout']['pages'][1]['id'])
+        await self.page_done(1)
+        assert any('page 2 of' in line for line in self.lines[start:] if 'open from Home Assistant' in line), self.lines[start:]
+        start = len(self.lines)
+        await self.call('show_page', page='ffffffffffffffff')
+        await self.until(lambda line: 'no page with that id' in line, 5, 'the refusal of an id that is no page', start)
+        await self.call('show_page', page='the hall')
+        await self.until(lambda line: 'is no page id and no number' in line, 5, 'the refusal of a word', start)
+        assert not [line for line in self.lines[start:] if 'open from Home Assistant' in line], 'an unknown page opened one'
+        assert (await self.probe())[1] == 1, 'the page stayed where it was'
+        await self.call('show_page', page=1)
+        await self.page_done(0)
+        self.warnings.append(f'Pages from the loop: the commit, the state after it, then the page; {len(opened)} turn(s) for two asks; '
+                             'a page by its id, and nothing for an id that is no page')
         return 2
 
     async def detail_navigation(self, grid, entities):

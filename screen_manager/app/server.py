@@ -85,14 +85,14 @@ from core import alarm_extras, lock_extras, ALERT_EVENT, board_of, BROADCAST_DIS
 from core import SECTIONS_FEATURE, ENERGY_TILE, MAP_TILE_MIN_FIRMWARE, WEATHER_WEEK, calibrate_entity, can_standby, dimmable, is_paper, PAPER_KEYS, SETTING_ENTITIES, SETTING_RULES, STANDBY_KEYS, setting_action, setting_entities, setting_from_state, state_word
 from core import BAR_CARDS_FEATURE, BOARD_KEYS, has_battery, has_module, is_key, drawn_controls, FAVORITE_KINDS, SCREENSAVER_MIN_FIRMWARE, short, plugin_tile
 from core import (FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, Grid, page_target, PAGE_TILE_REPEAT_MIN_FIRMWARE, ENTITY_REPEAT_MIN_FIRMWARE, ROTATION_MIN_FIRMWARE, SHAPES, firmware_features, grid_of, orientation_at,
-                  packed_slots, run_tile_event, screen_firmware, shape_of, turns_of, update_in_tessera, version_text)
+                  packed_slots, event_page_ids, run_tile_event, screen_firmware, shape_of, turns_of, update_in_tessera, version_text)
 import header_bar
 import history_card
 import i18n
 from i18n import REQUEST_LANGUAGE, TRANSLATIONS, Region, english, screen_t, shown, t
 from zoneinfo import ZoneInfo
 from layout_store import LayoutStore, Conflict
-from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, compile_tiles, grid_of_record, screen_grid_of_record,
+from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, compile_tiles, grid_of_record, page_list, screen_grid_of_record,
                          legacy_projection, legacy_edit, validate_document, bar_items, replace_tiles, CompiledLayouts, fingerprint,
                          flattened)
 from layout_migrations import migrate_legacy
@@ -4467,7 +4467,9 @@ class Manager:
             # meanwhile makes a new revision, and a layout laid over the one before it would undo that save without a
             # word: start again from what is there now. Two saves in a row within one wait is as rare as it gets.
             before = self.store.get(inbox)   # a copy of the record as stored: a save meanwhile shows as another one
-            layout, tile = run_tile_event(self.layouts.get(inbox) or {'title': screen['name'], 'tiles': []}, TILE_EVENTS[event_type], data,
+            # A page named by its id (the sensor's page_list) becomes its number of this moment, for the rules below.
+            named = event_page_ids(data, [page_id for page_id, _ in page_list(before)])
+            layout, tile = run_tile_event(self.layouts.get(inbox) or {'title': screen['name'], 'tiles': []}, TILE_EVENTS[event_type], named,
                                           firmware >= PAGE_TILE_REPEAT_MIN_FIRMWARE, self.layout_grid(inbox, screen).for_firmware(firmware),
                                           firmware >= ENTITY_REPEAT_MIN_FIRMWARE)
             await self.check_supported(inbox, layout)
@@ -4513,7 +4515,8 @@ class Manager:
             layout, node = self.layouts.get(inbox), screen.get('node')
             if not layout or not node:
                 continue
-            snapshot = layout_snapshot(screen, layout, self.layout_grid(inbox, screen).for_firmware(self.firmware_version(inbox, screen)))
+            snapshot = layout_snapshot(screen, layout, self.layout_grid(inbox, screen).for_firmware(self.firmware_version(inbox, screen)),
+                                       page_list(self.store.get(inbox)))
             if self.published.get(inbox) == snapshot:
                 continue
             try:

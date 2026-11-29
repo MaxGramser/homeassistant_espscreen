@@ -270,9 +270,10 @@ inline bool prepare_busy() { return preparing.active; }
 inline bool navigation_ready() {
   return protocol_problem == ProtocolProblem::none && transfer.whole(model.ready()) && !preparing.foreground;
 }
-// A page Home Assistant asked for (show_page) before the layout was ready, 1 up, 0 for none: a layout that came while the
-// screen stood dark is prepared once it is lit, and the page opens then (core.yaml's open_page, from the 1 s interval).
-inline int wanted_page = 0;
+// A page Home Assistant asked for (show_page) before the layout was ready, by its id or its number
+// (page_protocol::Ask), not asked for none: a layout that came while the screen stood dark is prepared once it is
+// lit, and the page opens then (core.yaml's open_page, from the 1 s interval).
+inline page_protocol::Ask wanted_page;
 inline uint64_t previous_page_id = 0;
 inline bool had_previous_page = false;
 inline uint32_t history_view_id = 0, options_view_id = 0, camera_view_id = 0, cover_view_id = 0, vacuum_map_view_id = 0;
@@ -3565,6 +3566,14 @@ inline bool check_tile_geometry() {
 inline unsigned page_count() {
   std::array<Placement,TILES_MAX> placement;
   return place(model,placement);
+}
+// The page an automation asked for (show_page), 1 up, and 0 for an id that is no page of this layout: by its id through
+// the pages the app sent (page_protocol::Pages::asked), by its number as it always was (open_page holds it to the
+// pages there are). A layout from before pages had ids knows numbers alone.
+inline int asked_page(const page_protocol::Ask &ask) {
+  if (!ask.asked) return 0;
+  if (ask.by_id) return enabled ? model.page_data.asked(ask) : 0;
+  return std::max(1, ask.number);
 }
 // A page switch lands whole (firmware 0.2.93+): the swipe pass places the new page (page number,
 // card widths) and draws every one of its cards before the loop goes on, so the refresh after it

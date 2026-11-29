@@ -659,25 +659,34 @@ api:
     # Home Assistant automations: esphome.<device>_show_page puts a page of tiles on the screen (README,
     # "Open a page from an automation"), the way a Go to page tile does: a player that starts an album can
     # bring up the page with its full-page player. The screen wakes, a card or the settings page closes,
-    # and Back to page 1 counts from now, as after a touch. `page` is the number the editor shows, 1 up;
-    # a number past the last page opens the last page. An alert that is showing stays in front of it.
+    # and Back to page 1 counts from now, as after a touch. `page` is the page's own id, sixteen hex characters that
+    # stay with the page however the pages are ordered (the layout sensor's `page_list`, the editor's Copy id), or the
+    # number the editor shows, 1 up: a place, which names another page once the pages are ordered anew. An id that is
+    # no page of this screen opens nothing, never another page; a number past the last page opens the last page
+    # (page_protocol::ask). It is text so that it takes both: Home Assistant hands an automation's `page: 4` over as "4".
+    # An alert that is showing stays in front of it.
     # The screen wakes first: a layout that came while it stood dark is prepared only once it is lit, and before it is
     # ready the page waits (runtime_tiles::wanted_page) and opens then, from the 1 s interval below.
     - action: show_page
       variables:
-        page: int
+        page: string
       then:
         - lambda: |-
+            const page_protocol::Ask ask = page_protocol::ask(page);
+            if (!ask.asked) {
+              ESP_LOGW("navigation", "show page: \"%s\" is no page id and no number", page.c_str());
+              return;
+            }
             screen_standby::the().use(millis());
             screen_standby::the().wake(millis());
             glass_moment::news(millis());  // asked for now: a glass of ink prints it at once
             if (!runtime_tiles::navigation_ready()) {
-              runtime_tiles::wanted_page = std::max(1, (int) page);
-              ESP_LOGI("navigation", "show page %d waits until the pages are ready", runtime_tiles::wanted_page);
+              runtime_tiles::wanted_page = ask;
+              ESP_LOGI("navigation", "show page %s waits until the pages are ready", page.c_str());
               return;
             }
-            runtime_tiles::wanted_page = 0;
-            id(open_page).execute(page);
+            runtime_tiles::wanted_page = {};
+            id(open_page).execute(runtime_tiles::asked_page(ask));
 
     # Diagnostics: the busy sheet of a tile, without touching the glass or Home Assistant.
     - action: preview_busy
@@ -996,9 +1005,9 @@ interval:
       - lambda: 'glass_moment::rest(screen_standby::the().at_rest(), millis());'
       # A page Home Assistant asked for while the pages were being prepared (show_page) opens once they are ready.
       - lambda: |-
-          if (runtime_tiles::wanted_page > 0 && runtime_tiles::navigation_ready()) {
-            const int page = runtime_tiles::wanted_page;
-            runtime_tiles::wanted_page = 0;
+          if (runtime_tiles::wanted_page.asked && runtime_tiles::navigation_ready()) {
+            const int page = runtime_tiles::asked_page(runtime_tiles::wanted_page);
+            runtime_tiles::wanted_page = {};
             id(open_page).execute(page);
           }
 
@@ -2570,7 +2579,7 @@ lvgl:
 script:
   # A page opened for someone to look at (show_page, which also starts Back to page 1's clock): the settings page and
   # every card close, as go_home does, and the page is drawn the way a swipe draws it. 1 is the first page, and a number
-  # past the last page lands on the last page, never outside.
+  # past the last page lands on the last page, never outside; 0 is an id that is no page here, and opens nothing.
   # Both run from the loop's next pass (delay 0ms), never at the bottom of the API's call that asked for them (the
   # show_page action, a layout's commit): a page and its cards are the deepest the loop task builds, and on top of the
   # API and the parser they came within 40 bytes of its 16 KB on a Guition 10.1 (2026-11-16; docs/ARCHITECTURE.md,
@@ -2582,6 +2591,8 @@ script:
     then:
       - delay: 0ms
       - lambda: |-
+          // An id that is no page of this layout (its page is gone): nothing opens, never another page.
+          if (page < 1) { ESP_LOGW("navigation", "show page: no page with that id on this screen"); return; }
           settings_screen::close();
           const int pages = runtime_tiles::enabled ? std::max(1, (int) runtime_tiles::page_count())
                                                    : (runtime_tiles::model.count > 6 ? 2 : 1);

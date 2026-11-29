@@ -810,6 +810,7 @@
         "no_room": "Ezen a kijelzőn nincs több hely.",
         "screen_full": "Ezen a kijelzőn már 1 csempe van; előbb távolíts el egyet. | Ezen a kijelzőn már {n} csempe van; előbb távolíts el egyet.",
         "page_range": "Válassz oldalt 1 és {last} között.",
+        "page_gone": "Ezen a képernyőn nincs {id} azonosítójú oldal.",
         "spot_range": "Válassz helyet 0 és {last} között.",
         "row_needs_page": "Add meg az oldalt ehhez a sorhoz vagy oszlophoz.",
         "row_range": "Válassz sort 1 és {last} között.",
@@ -1759,6 +1760,10 @@
       "layout_json": {
         "copied": "Elrendezés JSON kimásolva.",
         "selected": "Az elrendezés JSON ki van jelölve. Másold Ctrl+C-vel vagy Command+C-vel."
+      },
+      "page_id": {
+        "copied": "Oldalazonosító kimásolva.",
+        "selected": "Az oldalazonosító ki van jelölve. Másold a Ctrl+C vagy a Command+C billentyűkkel."
       },
       "action_name": {
         "copied": "Műveletnév kimásolva.",
@@ -4375,6 +4380,9 @@
       "edit_topbar": "Az oldal felső sávjának szerkesztése",
       "order": "Oldalsorrend",
       "order_hint": "A számozott Oldal megjelenítése parancsok ezt a sorrendet követik. A névvel megadott oldalhivatkozások megtartják a céljukat.",
+      "automation_id": "Azonosító automatizálásokhoz",
+      "automation_id_hint": "Ezt az azonosítót add meg oldalként a Show page műveletben. Az oldallal marad, ha átrendezed vagy törlöd az oldalakat; az oldalszám nem.",
+      "copy_id": "Azonosító másolása",
       "map_position": "Pozíció a térképen",
       "left": "Mozgatás balra",
       "up": "Mozgatás fel",

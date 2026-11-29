@@ -610,3 +610,22 @@ describe('creating a page', () => {
     expect(doc.document!.pages.at(-1)!.topbar.title).toEqual({ source: 'text', text: 'Study' });
   });
 });
+
+describe("a page's id for automations", () => {
+  it("shows the id that stays with the page and copies it", async () => {
+    const write = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { clipboard: { writeText: write } });
+    vi.stubGlobal("isSecureContext", true);
+    const second = doc.document!.pages[1].id;
+    const view = mount(PageInspector, { props: { id: second } });
+    expect(second).toMatch(/^[0-9a-f]{16}$/);
+    expect(view.find(".page-id-text").text()).toBe(second);
+    await view.find(".page-id-copy").trigger("click");
+    expect(write).toHaveBeenCalledWith(second);
+    // The page moves to the front: its number changes, its id does not.
+    movePage(1, 0);
+    await nextTick();
+    expect(doc.document!.pages[0].id).toBe(second);
+    expect(view.find(".page-id-text").text()).toBe(second);
+  });
+});

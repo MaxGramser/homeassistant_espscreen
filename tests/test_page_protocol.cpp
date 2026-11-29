@@ -28,6 +28,31 @@ int main() {
   assert(key("ffffffffffffffff", id) && id == UINT64_MAX);
   assert(key("0000000000000000", id) && id == 0);
   assert(!key("FFFFFFFFFFFFFFFF", id));
+  // A page as an automation names it (show_page): its own id, which stays with the page, or its number, a place.
+  {
+    auto fill = [](Pages &made, std::initializer_list<uint64_t> ids) {
+      for (uint64_t page_id : ids) {
+        Page page;
+        page.id = page_id;
+        made.records.push_back(page);
+      }
+    };
+    Pages pages, fewer;
+    fill(pages, {0x1111111111111111ull, 0x2222222222222222ull, 0xabcdef0123456789ull});
+    fill(fewer, {0x2222222222222222ull, 0xabcdef0123456789ull});
+    Ask named = ask("abcdef0123456789");
+    assert(named.asked && named.by_id && pages.asked(named) == 3);
+    assert(pages.asked(ask(" ABCDEF0123456789 ")) == 3);            // as someone copied it
+    assert(ask("ffffffffffffffff").by_id && pages.asked(ask("ffffffffffffffff")) == 0);  // its page is gone: nothing
+    // The page before it goes: the id still names the same page, the number 3 another one.
+    assert(fewer.asked(named) == 2 && fewer.asked(ask("3")) == 2);
+    assert(!ask("2").by_id && fewer.asked(ask("2")) == 2 && fewer.asked(ask("1")) == 1);
+    assert(fewer.asked(ask("0")) == 1 && fewer.asked(ask("-4")) == 1 && fewer.asked(ask("99")) == 2);
+    for (const char *text : {"", "home", "page 2", "2.5", "-", "12345678", "abcdef012345678", "abcdef012345678g"})
+      assert(!ask(text).asked && fewer.asked(ask(text)) == 0);
+    assert(ask("1234567890123456").by_id);                            // sixteen digits are an id, never a number
+    assert(Pages().asked(named) == 0 && Pages().asked(ask("1")) == 0);
+  }
   assert(!key("123", id));
   assert(!key("000000000000000g", id));
   Pages pages;

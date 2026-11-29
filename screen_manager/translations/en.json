@@ -810,6 +810,7 @@
         "no_room": "This screen has no room left.",
         "screen_full": "This screen already has 1 tile; remove one first. | This screen already has {n} tiles; remove one first.",
         "page_range": "Choose a page between 1 and {last}.",
+        "page_gone": "No page with the id {id} on this screen.",
         "spot_range": "Choose a spot between 0 and {last}.",
         "row_needs_page": "Name the page for that row or column.",
         "row_range": "Choose a row between 1 and {last}.",
@@ -1759,6 +1760,10 @@
       "layout_json": {
         "copied": "Layout JSON copied.",
         "selected": "Layout JSON is selected. Copy with Ctrl+C or Command+C."
+      },
+      "page_id": {
+        "copied": "Page id copied.",
+        "selected": "Page id is selected. Copy with Ctrl+C or Command+C."
       },
       "action_name": {
         "copied": "Action name copied.",
@@ -3884,6 +3889,9 @@
       "edit_topbar": "Edit this page’s top bar",
       "order": "Page order",
       "order_hint": "Numeric Show page commands follow this order. Named page links keep their destination.",
+      "automation_id": "Id for automations",
+      "automation_id_hint": "Use this id as the page in a Show page action. It stays with this page when you reorder or remove pages; a page number does not.",
+      "copy_id": "Copy id",
       "map_position": "Position on the map",
       "left": "Move left",
       "up": "Move up",

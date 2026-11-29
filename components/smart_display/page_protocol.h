@@ -3,6 +3,7 @@
 #include <array>
 #include <bitset>
 #include <cstdint>
+#include <cstdlib>
 #include <string>
 #include <vector>
 #include "header_bar.h"
@@ -75,6 +76,29 @@ inline bool key(const std::string &text, uint64_t &out) {
   return true;
 }
 
+// A page as an automation names it (the show_page action, docs/PAGES.md "A page's id"): its own id, the sixteen hex
+// characters every page message carries, or its number, 1 up. The id stays with the page however the pages are
+// ordered and whichever others go; a number is a place, and names another page once one before it is gone. Text
+// that is neither names no page.
+struct Ask {
+  bool asked = false, by_id = false;
+  uint64_t id = 0;
+  int number = 0;
+};
+inline Ask ask(std::string text) {
+  while (!text.empty() && (text.back() == ' ' || text.back() == '\t')) text.pop_back();
+  while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) text.erase(text.begin());
+  for (char &c : text) if (c >= 'A' && c <= 'F') c = static_cast<char>(c - 'A' + 'a');
+  Ask out;
+  if (key(text, out.id)) { out.asked = out.by_id = true; return out; }
+  const size_t digits = !text.empty() && text[0] == '-' ? 1 : 0;
+  if (text.size() == digits || text.size() > digits + 6) return out;
+  for (size_t i = digits; i < text.size(); ++i) if (text[i] < '0' || text[i] > '9') return out;
+  out.asked = true;
+  out.number = atoi(text.c_str());
+  return out;
+}
+
 struct Page {
   uint64_t id = 0;
   // Empty means the explicitly selected screen-title source. Custom titles are nonempty.
@@ -100,6 +124,13 @@ struct Pages {
   int index_of(uint64_t id) const {
     for (size_t i = 0; i < records.size(); ++i) if (records[i].id == id) return static_cast<int>(i);
     return -1;
+  }
+  // The page an automation asked for, 1 up, and 0 for none: an id that is no page here opens nothing, never another
+  // page; a number below 1 is the first page and one past the last page the last, as a number always was.
+  int asked(const Ask &ask) const {
+    if (!ask.asked || records.empty()) return 0;
+    if (ask.by_id) return index_of(ask.id) + 1;
+    return ask.number < 1 ? 1 : ask.number > static_cast<int>(records.size()) ? static_cast<int>(records.size()) : ask.number;
   }
   bool included(int index) const {
     return index >= 0 && static_cast<size_t>(index) < records.size() && !records[index].excluded;
