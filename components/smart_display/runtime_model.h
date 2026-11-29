@@ -869,9 +869,9 @@ inline size_t (*tile_room)() = largest_tile_block;
 inline size_t internal_free() { return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
 inline size_t (*heap_room)() = internal_free;
 // The least of it there has been since the screen started: the low mark ESP-IDF keeps for each heap as it allocates,
-// so reading it walks nothing and misses no dip, however short. The room for tiles is measured from it (tile_memory.h,
-// Worst). Where the memory inside the chip is more than one heap, each has a low of its own and they add up to a
-// little less than the lowest the whole ever was: on the careful side.
+// so reading it walks nothing and misses no dip, however short. Said in the screen's health line for a reader of its
+// log; the room for tiles is not measured from it (tile_memory.h, RESERVE, says why). Where the memory inside the chip
+// is more than one heap, each has a low of its own and they add up to a little less than the lowest the whole ever was.
 inline size_t internal_lowest() { return heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
 inline size_t (*heap_low)() = internal_lowest;
 #else

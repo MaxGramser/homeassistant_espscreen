@@ -75,10 +75,15 @@ also lost its link after 12 of its 32 turns, when the computer that read it left
 ## The pill, solved (2026-11-29)
 
 A pill at 200 % on a screen that runs well does not fit what happens, and a board that works is not changed for a
-number. So the buffer stayed and the pill changed (candidate 2 below). The room is no longer what is free at rest less
-a reserve of 40 KB. It is measured from the screen's worst moment: the lowest the memory inside the chip has been
-since the screen started, with what the tiles took then, against a floor of 8 KB
-(docs/TILE_MEMORY.md, "What the room is measured from"; `tile_memory::Worst`, `FLOOR`).
+number. So the buffer stayed and the pill changed (candidate 2 below): the room is what is free at rest, plus what the
+tiles take, less a reserve of 10 KB where it was 40 KB (docs/TILE_MEMORY.md, "What the room is measured from";
+`tile_memory::RESERVE`). The first screen below, with 13.2 KB of tiles and 33 to 38 KB free at rest, reads 32 to 36 %.
+
+That is the day's second answer. The first, which was on dev for some hours, measured the room from the screen's worst
+moment: the lowest the memory inside the chip has been since the screen started, with what the tiles took then,
+against a floor of 8 KB. Its readings follow, because they are what took it out again.
+
+### The first answer: the lowest since the start
 
 The first screen on that firmware (ESPHome 2026.11.1), same layout of 13.2 KB, read over its own API through one
 night:
@@ -122,9 +127,42 @@ nothing in the table above), and the editor was opened on the screen's page. Sti
 client listens, and the editor's page opened, each between two health lines. What rested free also went from 36.4 to
 31.7 KB over those forty minutes of cards being opened; whether that comes back was not watched.
 
+### Why it was taken out: the start decides it
+
+The same board was then flashed and restarted with a table in its firmware that kept the free memory and its lowest
+since the start, a sample a second for two minutes and one every five seconds after:
+
+| Start | Free as it starts | Lowest | When | At rest, tiles in place | What the pill said |
+|---|---|---|---|---|---|
+| The start before the table, twenty minutes earlier | | 29.6 KB | | 38.7 KB | 37 % |
+| After the flash | 52.3 KB | 24.9 KB | second 7, a second before the tiles stood | 38.3 KB | 79 % |
+| After a plain restart | 52.4 KB | 27.5 KB | in steps to second 118 | 38.4 KB | |
+
+The same tiles, the same firmware, and 37 % against 79 %. The low falls while the layout arrives: in one start a
+second before the tiles count, so it is taken as a low with no tiles on the screen, and in another after. The start
+takes this board from 52 KB to 25 KB for a moment whatever its tiles are. So the lowest since a start says how the
+start went.
+
+With the tiles in place the same boot showed what a layout's own moments cost:
+
+| Step, with 35.3 KB free at rest | Lowest after it |
+|---|---|
+| A new layout landed, twice (its first tile's name changed and changed back) | 24,944, no lower than the start left it: at most 10.4 KB under rest |
+| A test program connected to its API beside Home Assistant and the app, with its log at debug level | 18,304: 17 KB under rest |
+| All nine pages turned and all 24 cards opened by that program | no lower |
+
+The other boards, each flashed and then restarted, were steady: a CYD went to 74.4 KB in both starts (82.2 KB at rest
+with 16.8 KB of tiles), a Guition 10.1 inch to 274.2 KB in both (280.2 KB at rest), a reTerminal D1001 to 257.1 and
+260.6 KB (277.1 KB at rest), where the low was still falling four minutes after the start.
+
+So the reserve is a fixed one again, 10 KB: the room no longer moves with the luck of a start. It covers a new layout
+with the tiles in place and not a log reader's 17 KB, which is a choice (docs/TILE_MEMORY.md says what it costs: from
+about 85 % of its room this board rests under the low water).
+
 What stays open is the board, not the pill: a live camera tile still gets no stream there (the same log line as above,
 on the new firmware), and every API client beside Home Assistant costs it kilobytes it does not have. An ESPHome log
-window, a troubleshooting report's 45 seconds of log and a second Home Assistant are such clients.
+window, a troubleshooting report's 45 seconds of log and a second Home Assistant are such clients. The 12.0 KB of the
+first night has no step to its name yet; a log reader that connects is now the nearest thing seen to it.
 
 ## Candidates
 
@@ -132,7 +170,7 @@ window, a troubleshooting report's 45 seconds of log and a second Home Assistant
    `waveshare-esp32s3-4v4.yaml`), as the 800 x 480 boards have (96 KB there). It gives 57.6 KB back to every such
    screen. Open: how drawing looks, which only eyes on the glass decide, and the two Waveshare boards have no unit on
    the bench.
-2. **Leave the buffer and change what the pill says.** Done 2026-11-29, above.
+2. **Leave the buffer and change what the pill says.** Done 2026-11-29, above: a reserve of 10 KB.
 3. Both.
 
 The other boards whose quarter lands inside the chip are smaller (the JC3248W535 and the WT32-SC01 Plus, 76.8 KB each);

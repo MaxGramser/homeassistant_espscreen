@@ -61,59 +61,73 @@ inline uint32_t page_cost(unsigned entity_items, unsigned sections, const Board 
 inline bool own_action(const std::string &tap) { return tap == "action"; }
 inline bool own_line(const std::string &subtitle) { return subtitle.compare(0, 5, "attr:") == 0; }
 
+// Memory the tiles may never take: what a screen keeps free at rest, with its tiles in place, for its busy moments.
+// 10 KB since 2026-11-29. It was 40 KB, for the dips a screen was expected to have (a layout that lands, a picture that
+// loads, a link that reconnects), and no board has those alike: a 4-inch board with a 480 x 480 glass rests at 35 to
+// 55 KB free whatever is on it, so that reserve alone was more than it had, and a layout that ran well for weeks read as
+// 200 % of its room (docs/open-issues/little-memory-inside-on-480-glass.md).
+//
+// What the dips are was measured on that board, second by second from its start (2026-11-29). The deep one, 27 KB, comes
+// as the layout arrives, before a tile stands: it does not grow with the tiles, so it is none of their business. With
+// its tiles in place a new layout took the board at most 10 KB under its rest. An API client that reads its log beside
+// Home Assistant took it 17 KB under, which this reserve does not cover: the share measures the layout, and says a
+// screen is full a little late rather than long before it is. A choice on those numbers, not a line that was found by
+// running a screen into the ground.
+//
+// The lowest the heap has been since the start was tried as the measure for a day and taken out again: on the same
+// board, with the same tiles, it said 37 % after one start and 79 % after the next. The low falls while the layout
+// arrives, in one start before its tiles count and in another after, and it creeps down for as long as a screen is on
+// (a P4 board's fell another 10 KB in the four minutes after its tiles stood, at rest). It says how a start went, not
+// what a layout takes.
+inline constexpr size_t RESERVE = 10 * 1024;
 // Below this much free inside the chip a state still sets a tile's state, but no tile gets a new block of extras
 // (Tile::set_extra): tiles turn plainer instead of the screen restarting, and the app is told (`short`). A screen may
 // dip under it for a moment and nobody sees it: only a state that arrives in that moment goes without its extras.
 inline constexpr size_t LOW_WATER = 16 * 1024;
-// The least a screen should have left at its worst moment: what the room for tiles is measured against (Worst). Not
-// the low water: that is where a screen starts to spare memory, a moment it passes through and comes back from. This is
-// where it would stop working. Every plain allocation takes memory inside the chip, and one that finds no block is an
-// abort; with half of what is free in the largest block, 8 KB free leaves one of 4 KB, which a state's text and the
-// link's buffers still fit. A screen that had been down to 4.2 KB was still running when it reported (2026-11-24), and a
-// 4-inch board with a 480 x 480 glass that three more API clients than Home Assistant's took to 5.9 KB went on too
-// (2026-11-29); its ordinary evening leaves it 18 to 23 KB. A judgement, not a measurement: nobody ran a screen into
-// the ground to find the line.
-inline constexpr size_t FLOOR = 8 * 1024;
 
-// The screen's worst moment since it started: the least it had free inside the chip, and what its tiles took then
-// (2026-11-29). The room for tiles follows from it: what the tiles could take before that worst moment would touch the
-// floor.
-//
-// Before, the room was what is free at rest less a fixed reserve of 40 KB, for the dips a screen was expected to have: a
-// layout that lands, a picture that loads, a link that reconnects. No board has those dips alike. A 4-inch board with a
-// 480 x 480 glass rests at 35 to 55 KB free whatever is on it, so the reserve alone was more than it had: a layout that
-// ran well for weeks read as 200 % of its room (docs/open-issues/little-memory-inside-on-480-glass.md), while another
-// board that had been down to 12 KB read as 73 %. So the dips are no longer assumed. The heap keeps its own low mark
-// since boot, exactly, and that mark is the screen's own account of its busiest moment, dips included.
-//
-// The tiles' cost is kept from the moment the mark fell, not from now: the worst moment may recur, and a layout that
-// grew since then would lower it by what it grew. A low from before any tile was there (cost 0) counts in full for the
-// same reason. A restart begins the account anew, as every update does.
-struct Worst {
-  size_t lowest = 0, cost = 0;
-  bool seen = false;
-  // Whether `lowest_since_boot` is a new low: the caller prices the tiles only then.
-  bool falls(size_t lowest_since_boot) const { return !seen || lowest_since_boot < lowest; }
-  void see(size_t lowest_since_boot, size_t cost_now) {
-    if (!falls(lowest_since_boot)) return;
-    lowest = lowest_since_boot;
-    cost = cost_now;
-    seen = true;
-  }
-  // What the tiles may take in all: at the worst moment `lowest` was free with `cost` of tiles in place.
-  size_t room() const {
-    const size_t total = lowest + cost;
-    return seen && total > FLOOR ? total - FLOOR : 0;
-  }
-};
+// The room for tiles: what is free now plus what the tiles on the screen already take, less the reserve. Measured with
+// the layout in place, so whatever else the screen holds (its fonts, the draw buffer, the panel, the pictures) is out of
+// it already, on every board alike.
+inline size_t room(size_t free_now, size_t layout_cost) {
+  const size_t total = free_now + layout_cost;
+  return total > RESERVE ? total - RESERVE : 0;
+}
 
-// How long a layout settles before the screen says its room (firmware 0.51.0). The first minute after a start or a new
-// layout is where the worst moment usually is: Home Assistant sends every state at once, the cards are built and the
-// pages prepared. A room said before that minute is over would shrink under the editor's eyes, so until then the screen
-// says nothing about it and the editor shows that it is measuring.
+// One sample a minute.
+inline constexpr uint32_t SAMPLE_MS = 60000;
+// How long a layout settles before the room is sampled (firmware 0.51.0). The first minute after a start or a new layout
+// sits below where the screen settles: Home Assistant sends every state at once, the cards are built and the pages
+// prepared (in their first ten seconds a 4-inch board with a 480 x 480 glass went 13 KB under where it settled and a
+// CYD 8 KB, 2026-11-29). A sample from that minute is not what the screen has, so until it is over the screen says
+// nothing about its room and the editor shows that it is measuring.
 inline constexpr uint32_t SETTLE_MS = 60000;
 
-// Whether a layout has settled: a whole layout in place (`landed`, the moment it landed, 0 for none yet) for SETTLE_MS.
-// The clock may wrap.
-inline bool settled(uint32_t now, uint32_t landed) { return landed && now - landed >= SETTLE_MS; }
+// Whether the room is sampled now: with a whole layout in place (`landed`, the moment it landed, 0 for none yet) that has
+// been there for SETTLE_MS, and a minute after the last sample. The clock may wrap.
+inline bool sample_due(uint32_t now, uint32_t landed, bool have_samples, uint32_t sampled_at) {
+  if (!landed || now - landed < SETTLE_MS) return false;
+  return !have_samples || now - sampled_at >= SAMPLE_MS;
+}
+
+// The room reported is the smallest of the last few samples, one a minute: the free heap moves with every picture and
+// state, and the editor should show one steady number that errs on the safe side. Before the first sample the room is not
+// known (`known()`), and the screen says nothing about it rather than a room of nothing.
+struct Window {
+  static constexpr unsigned SIZE = 5;
+  size_t samples[SIZE]{};
+  unsigned count = 0, next = 0;
+  void add(size_t value) {
+    samples[next] = value;
+    next = (next + 1) % SIZE;
+    if (count < SIZE) ++count;
+  }
+  bool known() const { return count > 0; }
+  size_t least() const {
+    if (!count) return 0;
+    size_t least = samples[0];
+    for (unsigned i = 1; i < count; ++i) least = std::min(least, samples[i]);
+    return least;
+  }
+  void clear() { count = next = 0; }
+};
 }  // namespace tile_memory

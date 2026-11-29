@@ -3789,35 +3789,27 @@ inline size_t spare_tiles() {
   const auto &pages = model.page_data.records;
   return tiles * sizeof(Tile) + (pages.capacity() > pages.size() ? pages.capacity() - pages.size() : 0) * sizeof(page_protocol::Page);
 }
-// The screen's worst moment since it started (tile_memory::Worst): the least it had free inside the chip, and what its
-// tiles took then. Looked at once a second (packages/core.yaml) and whenever the room is asked for. The heap keeps its
-// own low mark, so no dip is missed between two looks, and the tiles are priced only when the mark fell.
-inline tile_memory::Worst memory_worst;
-inline void watch_memory() {
-  if (!heap_low) return;
-  const size_t low = heap_low();
-  if (memory_worst.falls(low)) memory_worst.see(low, layout_cost());
-}
+inline tile_memory::Window memory_window;
+inline uint32_t memory_sampled_at = 0;
 // When a tile last went without its extras for want of memory (page_receiver.cpp), 0 for never.
 inline uint32_t memory_short_at = 0;
-// When the layout on the screen landed (page_receiver.cpp), 0 while there is none: the screen says its room only once
-// it has settled (tile_memory::SETTLE_MS).
+// When the layout on the screen landed (page_receiver.cpp), 0 while there is none: the room is sampled only once it has
+// settled (tile_memory::SETTLE_MS).
 inline uint32_t layout_landed_at = 0;
-// The room this moment: what the tiles could take before the screen's worst moment would leave it less than the floor
-// (tile_memory::FLOOR), and the room the tile list holds without asking the heap (spare_tiles).
-inline size_t memory_room_now() { watch_memory(); return heap_low ? memory_worst.room() + spare_tiles() : 0; }
-// Whether the screen says its room yet (firmware 0.51.0): from the first time a whole layout has settled on it. Until
-// then its worst moment is still to come (the first minute after a start is where it usually is), and the app shows
-// that it is still measuring instead of a room that shrinks under its eyes. A later layout keeps the room said: the
-// account of the worst moment is the same one, and it only falls when a new low is seen.
-inline bool memory_said = false;
-inline bool memory_known(uint32_t now) {
-  watch_memory();
-  if (!heap_low) return false;
-  if (!memory_said && tile_memory::settled(now, layout_landed_at) && !(transfer.begun && !transfer.active)) memory_said = true;
-  return memory_said;
+// One sample a minute, and only with a whole layout in place that has settled: halfway through a transfer, and in the first
+// minute after one, the heap says nothing about what the screen has.
+inline void sample_memory(uint32_t now) {
+  if (!heap_room || !tile_memory::sample_due(now, layout_landed_at, memory_window.known(), memory_sampled_at)) return;
+  if (transfer.begun && !transfer.active) return;
+  memory_sampled_at = now;
+  memory_window.add(tile_memory::room(heap_room() + spare_tiles(), layout_cost()));
 }
-inline size_t memory_room(uint32_t now) { return memory_known(now) ? memory_room_now() : 0; }
+// Whether the screen knows its room yet (firmware 0.51.0): until the first sample it reports none, and the app shows that
+// it is still measuring instead of a room of nothing.
+inline bool memory_known(uint32_t now) { sample_memory(now); return memory_window.known(); }
+inline size_t memory_room(uint32_t now) { sample_memory(now); return memory_window.least(); }
+// The room this moment, unsettled: what a screen that had to turn a layout down says before it ever had a sample.
+inline size_t memory_room_now() { return heap_room ? tile_memory::room(heap_room() + spare_tiles(), layout_cost()) : 0; }
 // Short of memory in the last ten minutes: the app says so beside the screen in the editor.
 inline bool memory_short(uint32_t now) { return memory_short_at && now - memory_short_at < 600000; }
 // Short of memory with a layout in place (page_receiver.cpp): the tiles off the glass give up their extras, which their
