@@ -276,9 +276,11 @@ static void draw_over(lv_event_t *e) {
     if (v->pressed.kind == vt::HIT_MORE && v->pressed.arg == 1) pen.box(p, theme::pressed(track), p.h / 2);
     pen.text(vt::SMALL, "+" + std::to_string(p.count), p.x + ui::px(6), p.y + (p.h - sh) / 2, p.w - ui::px(12), muted);
   }
-  // How far the run is: a thin line on the seam, blue while it cleans and grey while it waits.
+  // How far the run is, on the seam: the way still to go a hairline, the way done the thick part, so a glass of ink,
+  // where both are ink, says it too. Blue while it cleans and grey while it waits.
   if (!l.seam.empty()) {
-    pen.box(l.seam, theme::hex(theme::LINE), 0);
+    const int hair = std::min(theme::hairline(), l.seam.h - 2);
+    pen.box({l.seam.x, l.seam.y + l.seam.h - hair, l.seam.w, hair}, theme::hex(theme::LINE), 0);
     pen.box({l.seam.x, l.seam.y, l.seam_fill, l.seam.h}, t.state == "cleaning" ? accent : off, 0);
   }
 
