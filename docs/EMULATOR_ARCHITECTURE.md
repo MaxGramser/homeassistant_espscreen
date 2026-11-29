@@ -25,6 +25,10 @@ Live entity changes and a post-command refresh use the manager's device state pa
 There is no browser switch simulation or duplicate thermostat action logic. Commands
 must target an existing entity and an action Home Assistant offers for that entity.
 
+A board of e-paper is previewed on paper (docs/PAPER.md, "In the editor's Preview"): the browser gives the
+preview the board's inks before it starts (`preview_inks`), the firmware takes the glass of ink from there, and the
+flush runs the paper glass's own ink step (`paper_ink.h`) over every frame.
+
 Holding the title bar opens `settings_screen.h`, using the same boot geometry, fonts and navigation as
 the panel. `settings_transport.h` binds its rows to the selected panel's settings and board Extras.
 Extras arrive through the existing per-device SSE stream; the browser supplies values, never widgets.

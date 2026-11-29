@@ -764,7 +764,10 @@ PAPER_KEYS = ('brightness', 'standby_brightness', 'night_enabled', 'night_start'
 def inks_of(screen):
     """The inks this screen's glass prints with: 0 for a glass that is lit, 2 for black and white, 4 for four greys.
     Its board's `inks` in boards.json; a screen that says `paper` on a board this app has no inks for prints black and
-    white. A board this app does not know is a glass that is lit."""
+    white. A board this app does not know is a glass that is lit. The editor's preview, a screen of its own here, says
+    the inks of the board it draws (preview_images.screen_of)."""
+    if isinstance(screen, dict) and screen.get('inks') in (2, 4):
+        return screen['inks']
     inks = SHAPES.get(board_of(screen), {}).get('inks') or 0
     if not inks and PAPER_FEATURE in (features_of(screen) or ()):
         inks = 2

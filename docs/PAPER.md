@@ -498,6 +498,25 @@ uv run --no-project --python 3.13 --with pillow \
   the round. `ink-audit.txt` beside the pictures lists each fault with its text and its place, or says how many
   texts it judged and found none. It is the check to read first; the sheets are for what an eye judges.
 
+### In the editor's Preview
+
+The editor's Preview (and every screen's picture on the overview) is the same firmware in the browser
+(docs/EMULATOR_ARCHITECTURE.md), and a board of e-paper is shown there as its glass prints it:
+
+- The editor hands the preview the board's inks (`inks` in `boards.json`, a screen's shape, `inksOf` in
+  `web/src/stores/screen.ts`) before it starts (`preview_inks` in `web/wasm/firmware_preview.cpp`), as a paper screen
+  knows its inks before anything is drawn. The theme takes the ink stylesheet, every widget its still form
+  (`still_glass::watch`), and the settings those of a glass without light, as packages/core.yaml's boot does.
+- Every frame goes through `paper_ink::block()`, the paper glass's own ink step, cut to RGB565 as the glass is
+  flushed: the canvas shows the panel's inks, the pixels the host render takes.
+- The preview's profile of such a board is built from its own file, so its fonts are the board's, without soft edges.
+- Its pictures come in the panel's inks: the preview asks with the inks (`preview_images.screen_of`), and the app paints
+  them as for such a screen.
+
+`web/wasm/test_paper.mjs` holds it: two inks give black and white only, in both looks, nothing moves by itself, there is
+no Brightness to set, four inks give four greys at most, and a glass that is lit is as it was. The page you build on
+stays the editor's own drawing in colour.
+
 What a render cannot show: when a refresh comes and how long it takes (the printer has no panel there and prints
 nothing), the traces partial refreshes leave, how a raster reads at arm's length on real ink, and a finger on real
 glass. Those are the glass's to show.
@@ -556,9 +575,8 @@ The platform's own options are in `components/paper_glass/display.py`: `panel`, 
 
 - **A picture in ink is as large as a picture in colour.** The app sends it in the format the screen asks for, three
   bytes or one a pixel; a glass of two inks needs one bit.
-- **The editor shows such a board in colour.** `paper_ink.h` and the theme's ink table are free of LVGL and ESPHome
-  so that the firmware preview can run them over its own pixels, as the host render does ("Seeing it without a
-  screen"); it does not yet.
+- **The editor's own mockup draws such a board in colour.** The page you build on is the editor's drawing of the
+  cards, which knows no inks; the Preview and the overview show the board in ink ("In the editor's Preview").
 - **A lamp of a group** (the group's page of a colour card) still has a hue and a white shade as sliders, which a
   still glass draws as levels of ten steps.
 - **The entities of a light that is not there.** A paper screen still has Home Assistant's entities for a brightness
@@ -592,8 +610,10 @@ The platform's own options are in `components/paper_glass/display.py`: `panel`, 
 - `packages/features/paper.yaml`, and `page-keys.yaml` and `buzzer.yaml` for a board that has them; the board file's
   `paper_panel`.
 - `screen_manager/app/`: `boards.json` `inks` (from `PAPER_INKS`, `tools/generate_board_shapes.py`), `is_paper` and
-  `PAPER_KEYS` in `core.py`, the settings view in `server.py`; the names of colours and shades in
+  `PAPER_KEYS` in `core.py`, the settings view in `server.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
   `screen_manager/translations/`.
+- The editor's Preview: `web/wasm/firmware_preview.cpp` (`preview_inks`, the ink step in the flush), `inksOf` in
+  `web/src/stores/screen.ts`, `FirmwarePreview.vue` and the views that show it, `web/wasm/test_paper.mjs`.
 - `tests/test_paper_ink.cpp`, `tests/test_paper_print.cpp`, `tests/test_level_bar.cpp`, `tests/test_still_glass.cpp`,
   `tests/test_light_choices.cpp`, and the paper cases in `tests/test_settings_screen.cpp`,
   `tests/test_screen_owned_settings.py`,

@@ -31,6 +31,9 @@ const props = withDefaults(defineProps<{
   pictures?: boolean;
   // The screen's Dark mode (its settings), drawn as the firmware draws it.
   dark?: boolean;
+  // The inks of a glass of e-paper (stores/screen.ts inksOf, docs/PAPER.md): the firmware draws on paper and every frame
+  // is the panel's inks, as the screen prints it. 0 for a glass that is lit.
+  inks?: number;
   screen?: Screen;
   // The screen whose plugins draw their own tiles here (default: `screen`); the home page names it without binding the
   // screen's settings.
@@ -40,7 +43,7 @@ const props = withDefaults(defineProps<{
   // The slots of the layout whose tile is shown with its type's own example (a plugin's example of its tile) instead
   // of what it reads now: a tile that is on no page yet has nothing of its own to show.
   examples?: number[];
-}>(), { still: false, controls: true, pictures: true, dark: false, manual: false });
+}>(), { still: false, controls: true, pictures: true, dark: false, manual: false, inks: 0 });
 // `synced`: the firmware has the layout and its values as they are now. `changed`: the tiles (their indexes in the
 // layout) whose values came in new this time, or null when the whole layout did.
 // `failed` says with `final` whether that was the end: a refresh the add-on refused or did not answer is asked again
@@ -321,7 +324,7 @@ async function sendActions() {
 async function requestImage(request: Record<string, unknown>) {
   try {
     const packet = await send<Record<string, unknown>>('firmware-preview/image', 'POST', {
-      request, shape: { width: props.width, height: props.height, ...(props.dpi ? { dpi: props.dpi } : {}) },
+      request, shape: { width: props.width, height: props.height, ...(props.dpi ? { dpi: props.dpi } : {}), ...(props.inks ? { inks: props.inks } : {}) },
     }, { signal: downloads.signal });
     // The real decoder also guards the image view counter. Keep an old
     // layout/session response out of the current protocol sequence.
@@ -417,6 +420,8 @@ onMounted(async () => {
     const loaded = await loadFirmware(plugins);
     if (disposed) return;
     module = loaded;
+    // A glass of ink before anything is drawn, as a paper screen knows its inks at its start.
+    module._preview_inks?.(props.inks);
     if (!module._preview_init(props.width, props.height, props.dpi ?? 170, props.columns, props.rows)) {
       throw new Error(t("editor.preview.invalid_shape"));
     }

@@ -328,6 +328,35 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((response.status, (await response.json())['u']), (200, ''))
         self.assertEqual((await self.client.get('/api/firmware-preview/images/abcdefghijklmnop.bmp')).status, 404)
 
+    async def test_the_preview_of_a_glass_of_ink_gets_its_pictures_in_ink(self):
+        # The preview of a board of e-paper (docs/PAPER.md, FirmwarePreview's inks) asks with the board's inks, and the
+        # app paints its pictures as it paints them for such a screen (picture_paint.inked): black and white only.
+        import io
+        from PIL import Image
+        from unittest.mock import AsyncMock
+        import core
+        import preview_images
+        self.ha.states['media_player.test'] = {'state': 'playing', 'attributes': {'entity_picture': '/cover'}}
+        self.manager.snapshots.picture = lambda entity: '/cover'
+        source = io.BytesIO()
+        Image.new('RGB', (160, 80), (220, 30, 70)).save(source, 'PNG')
+        self.manager.snapshots.fetch_cover = AsyncMock(return_value=source.getvalue())
+        command = {'service': 'esphome.screen_camera', 'event': True, 'data': {
+            'entity': 'media_player.test', 'size': '120', 'bg': '123456',
+            'session': '1111111111111111', 'rev': '3333333333333333', 'view': '3'}}
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 2})), 2)
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480})), 0)
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 7})), 0)
+        body = {'request': command, 'shape': {'width': 800, 'height': 480, 'inks': 2}}
+        response = await self.client.post('/api/firmware-preview/image', json=body, headers=self.headers)
+        self.assertEqual(response.status, 200, await response.text())
+        token = (await response.json())['u'].rsplit('/', 1)[1]
+        pixels = await self.client.get('/api/firmware-preview/images/' + token)
+        self.assertEqual(pixels.status, 200)
+        with Image.open(io.BytesIO(await pixels.read())) as image:
+            greys = {sum(pixel) // 3 for pixel in image.convert('RGB').getdata()}
+        self.assertLessEqual(greys, {0, 255}, 'a picture for a glass of two inks is black and white')
+
     async def test_firmware_cover_strip_uses_the_shared_atlas_and_missing_art_placeholder(self):
         import io
         import json

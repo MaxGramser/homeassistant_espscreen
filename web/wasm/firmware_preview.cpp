@@ -10,6 +10,9 @@
 #include "../../components/smart_display/runtime_tiles.h"
 #include "../../components/smart_display/renderer_host_api.h"
 #include "../../components/smart_display/plugin_host.h"
+#include "../../components/smart_display/still_glass_lvgl.h"
+#include "../../components/paper_glass/paper.h"
+#include "../../components/paper_glass/paper_ink.h"
 #include "generated/firmware_renderer_manifest.h"
 #include "generated/profiles.h"
 #include "generated/text.h"
@@ -47,14 +50,44 @@ struct Seen { uint64_t pixels = 0; uint32_t count = 0; };
 std::map<uint16_t, Seen> seen;
 bool flushed = false;
 
+// A glass of ink (docs/PAPER.md, "Seeing it without a screen"): what LVGL drew goes through the paper glass's own ink
+// step before the editor sees it, as on the screen at every flush (components/paper_glass/paper_glass.cpp): cut to the
+// RGB565 the glass is flushed in, then paper_ink::block(), edges, rasters and all. The canvas then shows the panel's
+// inks, the pixels a screen prints and the host render takes.
+std::vector<uint8_t> ink_in, ink_out;
+void print_in_ink(const lv_area_t *area, const uint8_t *pixels) {
+  const int columns = area->x2 - area->x1 + 1, rows = area->y2 - area->y1 + 1;
+  ink_in.resize(size_t(columns) * rows * 2);
+  ink_out.resize(ink_in.size());
+  for (size_t i = 0, n = size_t(columns) * rows; i < n; ++i) {
+    const uint8_t *s = pixels + i * 4;  // B, G, R, X
+    const uint16_t p = uint16_t((s[2] >> 3) << 11 | (s[1] >> 2) << 5 | (s[0] >> 3));
+    ink_in[i * 2] = uint8_t(p & 0xFF);
+    ink_in[i * 2 + 1] = uint8_t(p >> 8);
+  }
+  paper_ink::block(ink_in.data(), ink_out.data(), columns, rows, columns, 0, rows, area->x1, area->y1, false, paper::inks());
+  for (int y = 0; y < rows; ++y) {
+    for (int x = 0; x < columns; ++x) {
+      const size_t i = size_t(y) * columns + x;
+      const uint16_t p = uint16_t(ink_out[i * 2] | ink_out[i * 2 + 1] << 8);
+      const uint32_t g = paper_ink::luma565(p);
+      framebuffer[size_t(area->y1 + y) * width + area->x1 + x] = g | g << 8 | g << 16 | 0xFF000000u;
+    }
+  }
+}
+
 void flush(lv_display_t *d, const lv_area_t *area, uint8_t *pixels) {
-  // LVGL's native 32-bit pixels are BGRA; ImageData is RGBA. Keep draw memory
-  // separate, otherwise a partial refresh modifies its own input while copying.
-  const int span = area->x2 - area->x1 + 1;
-  for (int y = area->y1; y <= area->y2; ++y) {
-    for (int x = area->x1; x <= area->x2; ++x) {
-      auto *s = pixels + ((y - area->y1) * span + x - area->x1) * 4;
-      framebuffer[y * width + x] = s[2] | uint32_t(s[1]) << 8 | uint32_t(s[0]) << 16 | 0xFF000000u;
+  if (paper::is()) {
+    print_in_ink(area, pixels);
+  } else {
+    // LVGL's native 32-bit pixels are BGRA; ImageData is RGBA. Keep draw memory
+    // separate, otherwise a partial refresh modifies its own input while copying.
+    const int span = area->x2 - area->x1 + 1;
+    for (int y = area->y1; y <= area->y2; ++y) {
+      for (int x = area->x1; x <= area->x2; ++x) {
+        auto *s = pixels + ((y - area->y1) * span + x - area->x1) * 4;
+        framebuffer[y * width + x] = s[2] | uint32_t(s[1]) << 8 | uint32_t(s[0]) << 16 | 0xFF000000u;
+      }
     }
   }
   flushed = true;
@@ -94,6 +127,14 @@ void nav(lv_event_t *event) {
 }
 
 extern "C" {
+// The inks of the previewed board's glass (docs/PAPER.md): 2 or 4 for a panel of e-paper, 0 for a glass that is lit.
+// Before preview_init, as a paper screen knows its inks before anything is drawn (components/paper_glass): the theme
+// then takes the ink stylesheet, every widget its still form, and the flush the ink step. 1 when taken.
+int preview_inks(int inks) {
+  if (display) return 0;
+  paper::inks() = inks == 2 || inks == 4 ? uint8_t(inks) : 0;
+  return 1;
+}
 // Whether the previewed board draws pictures (firmware 0.46.0): a board without PSRAM, such as the CYD, has no camera
 // hooks, so its media card keeps no square for a cover; the preview drops them the same way after preview_init.
 void preview_pictures(int on) {
@@ -115,6 +156,9 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   lv_display_set_color_format(display, LV_COLOR_FORMAT_XRGB8888);
   lv_display_set_flush_cb(display, flush);
   lv_display_set_buffers(display, draw_buffer.data(), nullptr, draw_buffer.size() * sizeof(uint32_t), LV_DISPLAY_RENDER_MODE_FULL);
+  // The kind of glass, as packages/core.yaml's boot tells the settings and the still glass before anything is drawn.
+  settings_screen::lit = glass_kind::lit();
+  still_glass::watch();
   firmware = setup_firmware_ui(lv_screen_active(), display_dpi);
   if (!firmware.room) return 0;
   runtime_tiles::grid = {size_t(columns), size_t(rows)};

@@ -65,7 +65,7 @@ for name, source_path in [('adapter', ROOT / 'web/wasm/firmware_preview.cpp'),
 exports = ['init', 'receive', 'next_action', 'action_response', 'time', 'touch', 'cancel', 'render', 'frame', 'page', 'diagnostics', 'layout']
 exports += ['next_image', 'image_buffer', 'image_ready', 'pictures', 'card', 'card_builds', 'dark', 'language']
 exports += ['settings', 'extras', 'settings_controls', 'next_setting', 'keep_pages']
-exports += ['plugin', 'plugin_abi', 'show', 'cards']
+exports += ['plugin', 'plugin_abi', 'show', 'cards', 'inks']
 out = ROOT / 'web/src/wasm'
 out.mkdir(exist_ok=True)
 # MAIN_MODULE=1: a main module that keeps every symbol, so a plugin's module finds LVGL, the plugin API and the C++
