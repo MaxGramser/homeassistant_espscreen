@@ -6,6 +6,7 @@ import importlib.util
 import io
 from pathlib import Path
 import sys
+import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -260,6 +261,44 @@ class WaitForWebRTC(unittest.TestCase):
         first_wait, second_wait = started[1] - started[0], started[2] - started[1]
         self.assertLess(first_wait, 0.4)
         self.assertGreaterEqual(second_wait, 0.55)
+
+    def test_the_sooner_try_comes_once_each_time_the_camera_is_opened(self):
+        """The short wait is the first try again of each opening (a ring opens the doorbell's page), never a loop of
+        short tries: a camera that stays on its snapshots waits WEBRTC_RETRY_SECONDS after that, and the next opening
+        starts with the short wait again (GitHub #494)."""
+        async def main():
+            waits = []
+
+            async def fetch(entity):
+                return jpeg(64, 36)
+
+            source = camera_source.Source(live_stream.LiveFeed(fetch, None, lambda e: True), 'camera.door', True)
+            source.viewers = 1
+            tries = []
+
+            async def rtc(kinds, take, keep, quiet=False):
+                tries.append(asyncio.get_running_loop().time())
+                if len(tries) % 3:
+                    return False
+                await take('video', object())
+                return True
+            source.rtc = rtc
+
+            async def snapshots(until=None, stop=None):
+                if until is not None:
+                    waits.append(round(until - time.monotonic(), 1))
+                return True
+            source.snapshots = snapshots
+            saved = (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS, camera_source.webrtc_here)
+            (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS, camera_source.webrtc_here) = 60, 5, lambda: True
+            try:
+                await source.run()  # the page opens: two sessions without a frame, the third plays
+                await source.run()  # it opens again
+            finally:
+                (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS, camera_source.webrtc_here) = saved
+            return waits
+
+        self.assertEqual(asyncio.run(main()), [5, 60, 5, 60])
 
     def test_a_camera_on_its_snapshots_tries_webrtc_again_and_says_once_that_it_works(self):
         """A camera whose WebRTC gave no frame (its privacy mode, a go2rtc that was away) sends its snapshots and tries

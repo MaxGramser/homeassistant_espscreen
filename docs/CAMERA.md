@@ -290,9 +290,10 @@ often a Raspberry Pi, so each kind of camera takes the cheapest road:
 - Any other camera (a snapshot camera, an ESPHome camera, a picture an integration draws) gives its snapshot, asked again
   as soon as the last one came, at most 15 a second. A JPEG the P4 decodes as it is (baseline, at most 1920 pixels a
   side) goes out untouched, which costs the app nothing; anything else is made into one.
-- A camera whose WebRTC does not start within 20 seconds sends its snapshots instead, and tries WebRTC again every
-  minute while anyone watches it, its snapshots going on meanwhile: a camera back from its privacy mode, or a go2rtc
-  that was away, plays live again without the screen closing it. The log says the first failure and, once, when it
+- A camera whose WebRTC does not start within 20 seconds sends its snapshots instead, and tries WebRTC again after 5
+  seconds (`WEBRTC_FIRST_RETRY_SECONDS`, once each time it is opened: a battery doorbell that needs about 20 seconds
+  to wake streams by then) and then every minute while anyone watches it, its snapshots going on meanwhile: a camera
+  back from its privacy mode, or a go2rtc that was away, plays live again without the screen closing it. The log says the first failure and, once, when it
   works again (`Live camera.door: WebRTC works again at try 3, after 121 s of snapshots`).
 
 **Every frame looked at** (`camera_source.FrameWatch`). Each decoded WebRTC frame is checked before a screen gets it:
