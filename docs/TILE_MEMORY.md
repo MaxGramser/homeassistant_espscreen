@@ -133,6 +133,10 @@ reported themselves:
 | Waveshare 4B, 47 tiles | 12.4 KB | 24.3 KB | 73 % | 117 % |
 | Guition 4 inch, 26 tiles | 4.2 KB | 6.9 KB | 227 % | no room |
 
+The first screen on the new firmware read 51 % three minutes after a start and 66 % once its nine pages had been
+turned and its 24 cards opened, the lowest it reached then being 23.3 KB
+(docs/open-issues/little-memory-inside-on-480-glass.md has the readings).
+
 The last two are right to read as full: each had been below its low water. What took the last one that low was not its
 tiles, which are 7 KB; the editor's words say what the screen measured, not what to remove. For each screen the tiles
 at its lowest moment are taken as the tiles it has now, which a report does not say.

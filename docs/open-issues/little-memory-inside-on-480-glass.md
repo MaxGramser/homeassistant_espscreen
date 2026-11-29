@@ -72,15 +72,37 @@ also lost its link after 12 of its 32 turns, when the computer that read it left
 - Plugins: a screen with none has 37 KB free.
 - ESPHome 2026.11.1 and the firmware of this week: screens on 0.58.0 to 0.64.0 with ESPHome 2026.9.0 read the same.
 
+## The pill, solved (2026-11-29)
+
+A pill at 200 % on a screen that runs well does not fit what happens, and a board that works is not changed for a
+number. So the buffer stayed and the pill changed (candidate 2 below). The room is no longer what
+is free at rest less a reserve of 40 KB. It is measured from the screen's worst moment: the lowest the memory inside
+the chip has been since the screen started, with what the tiles took then, against the low water of 16 KB
+(docs/TILE_MEMORY.md, "What the room is measured from"; `tile_memory::Worst`).
+
+The first screen on that firmware (dev 6571a6ba, ESPHome 2026.11.1), same layout:
+
+| | Before | Now |
+|---|---|---|
+| Three minutes after a start | room 4.9 to 12.7 KB | room 26.0 KB, the lowest so far 29.2 KB |
+| After its nine pages were turned and all 24 cards opened, the camera's among them | the same | room 20.1 KB, the lowest 23.3 KB |
+| The layout's share (13.2 KB) | 104 to 270 %, "Too full" | 51 %, then 66 % |
+| The pill in the screen's head | Too full | Online, all saved |
+
+The health line says it: `free_8bit=35084 lowest=23316 tiles_then=13204 room=20136`. The other screens of the table
+above by the same rule are in docs/TILE_MEMORY.md: two of them had been below their low water and read as full, which
+they were.
+
+What stays open is the board, not the pill: a live camera tile still gets no stream there (the same log line as
+above, on the new firmware), and the low the board reaches is 23 KB with an everyday layout.
+
 ## Candidates
 
 1. **An eighth for the boards with this glass** (`guition-4848s040.yaml`, `waveshare-esp32s3-4b.yaml`,
    `waveshare-esp32s3-4v4.yaml`), as the 800 x 480 boards have (96 KB there). It gives 57.6 KB back to every such
    screen. Open: how drawing looks, which only eyes on the glass decide, and the two Waveshare boards have no unit on
    the bench.
-2. **Leave the buffer and change what the pill says.** Its share is of a room the tiles do not decide on these
-   boards. A measure that follows what the screen went through (the lowest free since the layout landed, against the
-   low water) would call the first screen fine and the one that fell to 4.2 KB short. Not designed.
+2. **Leave the buffer and change what the pill says.** Done 2026-11-29, above.
 3. Both.
 
 The other boards whose quarter lands inside the chip are smaller (the JC3248W535 and the WT32-SC01 Plus, 76.8 KB each);
@@ -88,9 +110,10 @@ no reading of theirs was looked at.
 
 ## The deciding experiment
 
-Someone looks at a 4-inch Guition with an eighth beside what they know of it with a quarter: page turns, a slider
-dragged, the Dock pulled up, a card opened, a camera tile live. No difference seen means route 1; a difference means
-route 2, and the measure of route 2 is the next thing to design.
+For the buffer, which is what is left: someone looks at a 4-inch Guition with an eighth beside what they know of it
+with a quarter: page turns, a slider dragged, the Dock pulled up, a card opened, a camera tile live. No difference seen
+means an eighth for these boards; a difference means the quarter stays and a live camera tile stays a row of stills
+there.
 
 ## Pointers
 
