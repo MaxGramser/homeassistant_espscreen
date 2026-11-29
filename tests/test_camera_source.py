@@ -225,6 +225,42 @@ class WaitForWebRTC(unittest.TestCase):
 
         asyncio.run(main())
 
+    def test_the_first_try_again_comes_sooner_for_a_camera_slow_to_wake(self):
+        """A camera whose first WebRTC session gave no frame (a battery doorbell still waking) gets its second try after
+        WEBRTC_FIRST_RETRY_SECONDS, and only the tries after that wait WEBRTC_RETRY_SECONDS."""
+        async def main():
+            started = []
+
+            async def fetch(entity):
+                return jpeg(64, 36)
+
+            source = camera_source.Source(live_stream.LiveFeed(fetch, None, lambda e: True), 'camera.door', True)
+            source.viewers = 1
+
+            async def rtc(kinds, take, keep, quiet=False):
+                started.append(asyncio.get_running_loop().time())
+                if len(started) < 3:
+                    return False
+                await take('video', object())
+                return True
+            source.rtc = rtc
+            saved = (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS,
+                     camera_source.webrtc_here)
+            (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS,
+             camera_source.webrtc_here) = 0.6, 0.1, lambda: True
+            try:
+                await source.run()
+            finally:
+                (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS,
+                 camera_source.webrtc_here) = saved
+            return started
+
+        started = asyncio.run(main())
+        self.assertEqual(len(started), 3)
+        first_wait, second_wait = started[1] - started[0], started[2] - started[1]
+        self.assertLess(first_wait, 0.4)
+        self.assertGreaterEqual(second_wait, 0.55)
+
     def test_a_camera_on_its_snapshots_tries_webrtc_again_and_says_once_that_it_works(self):
         """A camera whose WebRTC gave no frame (its privacy mode, a go2rtc that was away) sends its snapshots and tries
         WebRTC again every WEBRTC_RETRY_SECONDS while it is watched, its snapshots going on meanwhile; only the first
@@ -247,13 +283,16 @@ class WaitForWebRTC(unittest.TestCase):
                 await take('video', object())
                 return True
             source.rtc = rtc
-            saved = camera_source.WEBRTC_RETRY_SECONDS, camera_source.webrtc_here
-            camera_source.WEBRTC_RETRY_SECONDS, camera_source.webrtc_here = 0.3, lambda: True
+            saved = (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS,
+                     camera_source.webrtc_here)
+            (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS,
+             camera_source.webrtc_here) = 0.3, 0.3, lambda: True
             try:
                 with self.assertLogs('camera_source', 'INFO') as logged:
                     await source.run()
             finally:
-                camera_source.WEBRTC_RETRY_SECONDS, camera_source.webrtc_here = saved
+                (camera_source.WEBRTC_RETRY_SECONDS, camera_source.WEBRTC_FIRST_RETRY_SECONDS,
+                 camera_source.webrtc_here) = saved
             return fetched, quiet_asked, logged.output, source
 
         fetched, quiet_asked, output, source = asyncio.run(main())
