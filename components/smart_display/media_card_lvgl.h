@@ -162,11 +162,27 @@ inline lv_color_t ground_under(lv_obj_t *o){
 // only its end fades, where the words go on past the line; once it rolls its start fades too, the band growing in as
 // the words leave their place and going again as they come back to it, so no letter pops in or out. A line that fits
 // has no animation and so no band. The roll is LVGL's own: its offset is the label's, its round the animation's.
+// Whether a line stands on a picture of its own card: an album cover, a camera, a favourite with its words on it
+// (card_art). Asked of the card, never of colours: a band in a card's colour over a picture would be a pale smear where
+// there was a clean cut, so such a line keeps its cut. A picture in the icon's place lies beside the words, not under.
+inline bool on_picture(lv_obj_t *label){
+  lv_area_t r;lv_obj_get_coords(label,&r);
+  bool on=false;
+  each_card([&](Widgets &w){
+    if(on||!w.tile||!w.picture||lv_obj_has_flag(w.picture,LV_OBJ_FLAG_HIDDEN))return;
+    bool inside=false;
+    for(lv_obj_t *o=lv_obj_get_parent(label);o&&!inside;o=lv_obj_get_parent(o))inside=o==w.tile;
+    if(!inside)return;
+    lv_area_t p;lv_obj_get_coords(w.picture,&p);
+    on=p.x1<=r.x2&&r.x1<=p.x2&&p.y1<=r.y2&&r.y1<=p.y2;
+  });
+  return on;
+}
 inline void marquee_edges(lv_event_t *e){
   auto *label=static_cast<lv_obj_t*>(lv_event_get_current_target(e));
   CardScope look(label);
   lv_anim_t *a=lv_anim_get(label,nullptr);
-  if(!a||a->start_value!=0||a->end_value>=0||!theme::shades())return;
+  if(!a||a->start_value!=0||a->end_value>=0||!theme::shades()||on_picture(label))return;
   const int band=soft_edge_width(),distance=-a->end_value,shift=std::clamp<int>(-reinterpret_cast<lv_label_t*>(label)->offset.x,0,distance);
   lv_area_t r;lv_obj_get_coords(label,&r);
   if(lv_area_get_width(&r)<3*band)return;
