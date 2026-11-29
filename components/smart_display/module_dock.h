@@ -248,7 +248,8 @@ inline void pick(lv_event_t *e) {
 inline void backdrop(lv_event_t *e) {
   if (lv_event_get_target(e) == lv_event_get_current_target(e)) close();
 }
-// A dot per view, the one in view a short bar, centred under the pages (by hand: this LVGL has no flex layout).
+// A dot per view, the one in view a short bar, centred under the pages (by hand: this LVGL has no flex layout). The
+// bar is the Dock's own on every glass, so it does not ask theme::pager_span: a glass of ink tells it by its width.
 inline void paint_dots(int view) {
   if (!dots) return;
   const int n = static_cast<int>(lv_obj_get_child_count(dots)), dot = ui::mm(1) + ui::mm(1) / 2, bar = ui::mm(4);

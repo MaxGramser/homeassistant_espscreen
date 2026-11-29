@@ -108,7 +108,8 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 | a tile's own disc | `tile_disc(colour, available, key)` | the same | the same pair; unreachable: the glyph alone, a key tile in its ring |
 | the words a key tile carries on its circle | `on_key(colour, available)` | ink | paper on a circle of ink, ink on one of paper |
 | one half of a switch between two views | `half(chosen)` | the card with ink words, or the track with muted ones | ink with its words open, or the track |
-| a dot of a pager | `pager_dot(current, rest, opa)` | ink, or the rest's role at its strength | ink, or a ring |
+| a dot of a pager | `pager_dot(current, rest, opa)` | ink, or the rest's role at its strength | ink, every one |
+| how many dots wide the dot of the page on the glass is | `pager_span()` | one: a dot like the others | three: a pill among dots |
 | a key that is a haze | `haze(words, opa)` | the words' colour at that strength | the tone under those words, in a ring |
 | a body in a colour of its own (the sun, the moon) | `orb(colour, full)` | the colour | full: a disc of ink; else a ring |
 | a rail something runs along | `rail(words, ground, amount)` | a share of the words over the ground | the track in a rim of ink |

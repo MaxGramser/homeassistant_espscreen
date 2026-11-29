@@ -113,6 +113,7 @@ inline Dress half(bool chosen) { return {hex(chosen ? CARD : TRACK), hex(chosen 
 inline Dress pager_dot(bool current, Role rest, uint8_t rest_opa) {
   return {hex(current ? INK : rest), 0, static_cast<uint8_t>(current ? 255 : rest_opa)};
 }
+inline int pager_span() { return 1; }
 inline Dress haze(uint32_t words, uint8_t opa) { return {words, words, opa}; }
 inline Dress rail(uint32_t words, uint32_t ground, uint8_t amount) { return {mix(words, ground, amount), words}; }
 inline Dress orb(uint32_t color, bool) { return {color, color}; }

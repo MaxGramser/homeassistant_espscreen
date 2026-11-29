@@ -171,6 +171,12 @@ What the table says, and why:
   disc of ink), the thermostat's mode in use, a round key that is on (`KEY_ON`, `KEY_ON_ICON`). A chosen segment of
   a row, a chosen name and the alarm's chosen mode are ink with their words left open; what is not chosen is its
   word alone, and the row has the rim.
+- **The page on the glass is a pill among dots.** A pager's dots are all ink, and the dot of the page on the glass is
+  three dots wide (`theme::pager_dot`, `theme::pager_span`): the page bar's row and the vacuum card's pager stay
+  centred with it. A pale dot would be three pixels of raster, and a ring for the other pages said nothing: a dot is
+  6 px on a panel of 124 dpi, so a rim of 2 px leaves a hole of 2 px and the ring reads as the disc beside it. The
+  Dock's dots were a short bar for the view on the glass on every glass, and stay so. `tools/render/run.py <variant>
+  --only pager` draws the page bar with two, five and eight pages in both looks.
 - **A card of a colour of its own is a card.** A pastel would be a raster under every word on it
   (`theme::surface`, `theme::outline`).
 - **A press has no shade** (`theme::pressed`): nothing prints under a finger, and a shade drawn for nobody would only

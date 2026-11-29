@@ -579,6 +579,30 @@ class Run:
             await asyncio.sleep(step)
         await self.call('render_finger', x=points[-1][0], y=points[-1][1], down=False)
 
+    async def pager_round(self, grid):
+        """--only pager: the page bar's dots with two, five and eight pages, a middle page on the glass, in the light
+        look and the dark one (pager-N.png, pager-N-dark.png). On a glass of ink the page on the glass is a pill among
+        dots (theme::pager_span); on a lit glass every picture is what it was."""
+        for count in (2, 5, 8):
+            record, values, bars, region = send_layout.configuration(grid, now=MOMENT, titles=DOCK_TITLES[:count], pages=count)
+            await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
+            end = time.monotonic() + 30
+            # A board whose grid fills its tile ceiling before eight pages shows the pages it holds (p[5]).
+            while (p := await self.probe())[3] != len(values) or not 2 <= p[5] <= count or p[1] != 0:
+                if time.monotonic() > end:
+                    raise RuntimeError(f'pager: the layout of {count} pages never arrived: {p}')
+                await asyncio.sleep(0.2)
+            await self.call('show_page', page=p[5] // 2 + 1)
+            await self.page_done(p[5] // 2)
+            await self.render(f'pager-{count}')
+            self.client.switch_command(self.dark_switch.key, True)
+            await asyncio.sleep(1)
+            await self.render(f'pager-{count}-dark')
+            self.client.switch_command(self.dark_switch.key, False)
+            await asyncio.sleep(1)
+        self.warnings.append('Pager: the page bar with 2, 5 and 8 pages, light and dark')
+        return 1
+
     async def dock(self, pages):
         """Up from the bottom edge (docs/MODULES.md): on a board with the dock module the drawer with every
         page opens, is rendered, and a tap above it, or a drag down on it, leaves the page as it was; on a lite board
@@ -4996,7 +5020,7 @@ class Run:
         if self.only != 'plugin':
             await self.render('starting')
         # Each step of it as the screen says it (firmware 0.38.0), from Wi-Fi to an update, then back as it was.
-        if 'render_boot' in self.services and self.only not in ('plugin', 'dock', 'climate', 'paper'):  # the Dock's round needs no boot screens
+        if 'render_boot' in self.services and self.only not in ('plugin', 'dock', 'pager', 'climate', 'paper'):  # the Dock's round needs no boot screens
             for name, given in BOOT_STATES:
                 await self.call('render_boot', **{**BOOT_DEFAULTS, **given})
                 await self.render(name)
@@ -5065,6 +5089,8 @@ class Run:
             return 1, await self.todo_panel(grid)
         if self.only == 'text':
             return 1, await self.text_panel(grid)
+        if self.only == 'pager':
+            return 1, await self.pager_round(grid)
         if self.only == 'dock':
             return 1, await self.dock(pages)
         if self.only == 'plugin':
@@ -5170,7 +5196,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'climate', 'weather', 'calendar', 'todo', 'text', 'bars', 'dock', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'climate', 'weather', 'calendar', 'todo', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

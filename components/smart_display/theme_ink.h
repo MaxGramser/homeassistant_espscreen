@@ -110,10 +110,11 @@ inline Dress tile_disc(uint32_t color, bool available, bool key) {
 // The words a key tile carries on its circle: left open in a circle of ink, ink on one of paper.
 inline uint32_t on_key(uint32_t color, bool available) { return available && color != STATE_OFF ? paper() : ink(); }
 inline Dress half(bool chosen) { return {hex(chosen ? KEY_ON : TRACK), hex(chosen ? KEY_ON_ICON : MUTED)}; }
-// The page on the glass is a dot of ink and the others are rings: a pale dot is three pixels of raster.
-inline Dress pager_dot(bool current, Role, uint8_t) {
-  return {current ? ink() : paper(), 0, 255, static_cast<uint8_t>(current ? 0 : PAPER_RIM), ink()};
-}
+// Every dot is ink, and the page on the glass is a pill three dots wide (pager_span). A pale dot is three pixels of
+// raster, and a ring said nothing either: a dot is 6 px on a panel of 124 dpi, so a rim of 2 px left a hole of 2 px
+// and the ring looked like the disc beside it.
+inline Dress pager_dot(bool, Role, uint8_t) { return {ink(), 0, 255}; }
+inline int pager_span() { return 3; }
 // A key that is a haze of its ink on a lit glass is the tone that ink stands on, in a ring of the ink.
 inline Dress haze(uint32_t words, uint8_t) { return {under(words), words, 255, PAPER_RIM, words}; }
 // A body in a colour of its own (the sun, the moon): full it is a disc of ink, else a ring.

@@ -497,12 +497,16 @@ inline void pager_key(int x, int y, int k, bool forward, bool off, const Metrics
   if (off) lv_obj_add_state(key, LV_STATE_DISABLED);
 }
 inline void pager(int x, int y, int w, int k, int page_now, int pages, const Metrics &m) {
-  const int dot = ui::px(8), dg = ui::px(10), dw = pages * dot + (pages - 1) * dg;
+  // The dot of the page in view is as wide as the glass has it (theme::pager_span), the row centred with it.
+  const int dot = ui::px(8), dg = ui::px(10), wide = dot * theme::pager_span();
+  const int dw = pages * dot + (page_now >= 0 && page_now < pages ? wide - dot : 0) + (pages - 1) * dg;
   pager_key(x, y, k, false, page_now == 0, m);
   pager_key(x + w - k, y, k, true, page_now >= pages - 1, m);
-  for (int i = 0; i < pages; ++i) {
+  for (int i = 0, left = x + w / 2 - dw / 2; i < pages; ++i) {
     const theme::Dress look = theme::pager_dot(i == page_now, theme::TICK);
-    theme::rim(detail_shape(detail_root, x + w / 2 - dw / 2 + i * (dot + dg), y + (k - dot) / 2, dot, dot, look.ground, dot / 2), look.rim > 0);
+    const int span = i == page_now ? wide : dot;
+    theme::rim(detail_shape(detail_root, left, y + (k - dot) / 2, span, dot, look.ground, dot / 2), look.rim > 0);
+    left += span + dg;
   }
 }
 inline int heading_h(const Metrics &m) { return line_of(m.small) + ui::px(8); }

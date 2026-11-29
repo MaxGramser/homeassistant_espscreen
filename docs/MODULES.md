@@ -113,7 +113,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   the glass, so there the Dock is one row and its pages leaf. The numbers are `dock_layout.h`'s, which
   `tests/test_dock_layout.cpp` runs on every glass that has a Dock. On a glass of ink the Dock takes its form from the
   parts of the glass layer (docs/GLASS_KINDS.md): the page above the drawer is solid black while it stands
-  (`theme::solid`), the dots are a disc and rings (`theme::pager_dot`), and the grab line, each page's picture and its
+  (`theme::solid`), the dots are ink with the view on the glass a short bar (`theme::pager_dot`), and the grab line, each page's picture and its
   tiles have a line around them.
   The drawer rides on the finger that opens it: its top stays under the finger until it lets go, and then a flick, or
   more than a quarter of the drawer in view, opens it the rest of the way; less, or a flick down, lets it fall back.
