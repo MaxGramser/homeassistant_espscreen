@@ -482,6 +482,138 @@ static void the_first_print_is_whole() {
   assert(trail.size() == 2 && trail[1] == "part");
 }
 
+// A turn of the minute, and the clock it redraws a few ms later.
+static void turn(uint32_t redraw_after = 30) {
+  p.minute(now_ms);
+  run(redraw_after);
+  p.drawn(15, now_ms);
+}
+
+static void on_the_minute_it_prints_with_the_clock() {
+  fresh(on_the_minute());
+  // The first turn is heard: the clock is redrawn and printed whole once it stood still.
+  turn();
+  assert(trail.empty());
+  run(80);
+  assert(trail.size() == 1 && trail[0] == "whole");
+  assert(at[0] == 100000 + 30 + 80);
+  panel_done(2100);
+  // Values from Home Assistant during the minute wait for the next turn, however long the quiet.
+  const uint32_t turned = 100000;
+  for (int i = 0; i < 20; ++i) {
+    p.drawn(10, now_ms);
+    run(2000);
+  }
+  assert(trail.size() == 1);
+  now_ms = turned + 60000 - 1;
+  run(1);
+  assert(trail.size() == 1);
+  turn();
+  run(80);
+  assert(trail.size() == 2 && trail[1] == "whole");
+  assert(at[1] == turned + 60000 + 30 + 80);
+  panel_done(2100);
+  // A turn that draws nothing new (no clock on this page) prints what waited, at the latest a settle after it.
+  p.drawn(10, now_ms);
+  now_ms = turned + 120000;
+  p.minute(now_ms);
+  run(1499);
+  assert(trail.size() == 2);
+  run(1);
+  assert(trail.size() == 3);
+  panel_done(2100);
+  // A turn with nothing waiting and nothing drawn prints nothing, and a value after it waits for the next turn.
+  now_ms = turned + 180000;
+  p.minute(now_ms);
+  run(5000);
+  p.drawn(10, now_ms);
+  run(50000);
+  assert(trail.size() == 3);
+}
+
+static void on_the_minute_a_key_does_not_wait() {
+  fresh(on_the_minute());
+  turn();
+  run(80);
+  panel_done(2100);
+  // A key turns the page: its answer prints at once, whole.
+  run(20000);
+  p.finger(false, now_ms);
+  run(10);
+  p.drawn(1000, now_ms);
+  run(80);
+  assert(trail.size() == 2 && trail[1] == "whole");
+  assert(at[1] == 100000 + 110 + 2100 + 20000 + 10 + 80);
+}
+
+static void on_the_minute_a_page_and_a_layout_do_not_wait() {
+  fresh(on_the_minute());
+  turn();
+  run(80);
+  panel_done(2100);
+  const uint32_t turned = 100000;
+  // Another page by itself (Back to page 1, Home Assistant's page): whole, after the poster's quiet, not the minute.
+  run(10000);
+  p.whole_next(now_ms);
+  p.drawn(1000, now_ms);
+  run(3000);
+  assert(trail.size() == 2 && trail[1] == "whole");
+  assert(at[1] < turned + 60000);
+  panel_done(2100);
+  // A new layout: nothing while its pages are built, then one whole print when they stand, not at the minute.
+  p.hold(true, now_ms);
+  for (int i = 0; i < 5; ++i) {
+    p.drawn(200, now_ms);
+    run(300);
+  }
+  assert(trail.size() == 2);
+  p.whole_next(now_ms);
+  p.hold(false, now_ms);
+  run(3000);
+  assert(trail.size() == 3 && trail[2] == "whole");
+  assert(at[2] < turned + 60000);
+}
+
+static void on_the_minute_a_turn_while_busy_keeps_its_print() {
+  fresh(on_the_minute());
+  turn();
+  run(80);
+  assert(trail.size() == 1);
+  // The panel takes 2.1 s; the next turn comes while it still refreshes (a key just before the minute, say).
+  p.drawn(10, now_ms);
+  run(1000);
+  p.minute(now_ms);
+  run(30);
+  p.drawn(15, now_ms);
+  run(2000);
+  assert(trail.size() == 1);
+  p.printed(now_ms);
+  run(80);
+  assert(trail.size() == 2 && trail[1] == "whole");
+}
+
+static void on_the_minute_without_a_clock_it_is_a_poster() {
+  fresh(on_the_minute());
+  // No turn heard yet: the poster's quiet.
+  p.drawn(10, now_ms);
+  run(2999);
+  assert(trail.empty());
+  run(1);
+  assert(trail.size() == 1 && trail[0] == "whole");
+  panel_done(2100);
+  // A turn heard, then the clock lost: a minute and its grace later it prints as a poster again.
+  turn();
+  run(80);
+  panel_done(2100);
+  const uint32_t turned = now_ms - 2100 - 80 - 30;
+  p.drawn(10, now_ms);
+  now_ms = turned + 62000 - 2;
+  run(1);
+  assert(trail.size() == 2);
+  run(1);
+  assert(trail.size() == 3);
+}
+
 static void the_clock_may_wrap() {
   fresh();
   now_ms = 0xFFFFFF00u;
@@ -511,6 +643,11 @@ int main() {
   a_whole_one_on_request();
   a_poster_prints_whole_and_seldom();
   the_first_print_is_whole();
+  on_the_minute_it_prints_with_the_clock();
+  on_the_minute_a_key_does_not_wait();
+  on_the_minute_a_page_and_a_layout_do_not_wait();
+  on_the_minute_a_turn_while_busy_keeps_its_print();
+  on_the_minute_without_a_clock_it_is_a_poster();
   the_clock_may_wrap();
   std::puts("paper_print: ok");
   return 0;

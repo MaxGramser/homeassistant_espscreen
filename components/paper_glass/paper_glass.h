@@ -30,6 +30,7 @@ class PaperGlass : public display::Display {
   void set_panel(epaper_spi::EPaperBase *panel) { this->panel_ = panel; }
   void set_inks(uint8_t inks) { this->inks_ = inks; }
   void set_partial(bool partial) { this->partial_ = partial; }
+  void set_minutely(bool minutely) { this->minutely_ = minutely; }
 
   void setup() override;
   void loop() override;
@@ -61,6 +62,7 @@ class PaperGlass : public display::Display {
   uint32_t ink_us_{}, driver_us_{};  // what they took: as ink, and into the driver's buffer
   uint8_t inks_{2};
   bool partial_{true};
+  bool minutely_{};  // what comes by itself prints at the turn of the minute (paper_print.h)
   bool printing_{};
 };
 
