@@ -120,6 +120,9 @@ def _board_choice(shape):
             # the editor draws a real screen of the board (app 0.4.74), and the bits a pixel of its icon fonts, by which
             # it sizes and places an icon in its circle (docs/ICONS.md, "An icon in its circle").
             'fonts': shape.get('fonts', {}), 'spacing': shape.get('spacing', {}), 'icon_bpp': shape.get('icon_bpp'),
+            # The inks its glass prints with (boards.json, docs/PAPER.md): 2 or 4 for e-paper, 0 for a glass that is lit. A
+            # preview screen made of it shows its Preview as that glass prints it (web/src/stores/screen.ts inksOf).
+            'inks': shape.get('inks') or 0,
             **shape.get('catalog', {})}
 
 BOARD_CHOICES = {board: _board_choice(SHAPES[board]) for board in BOARD_KEYS}

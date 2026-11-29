@@ -18,7 +18,8 @@ export function previewProfiles(boards: Record<string, BoardChoice>): PreviewPro
       key: `${board.key}-${orientation}`, board: board.key, name: `${board.name} ${board.model}`,
       orientation: orientation as Orientation,
       shape: { ...shape!, dpi: board.dpi, look: board.look || "standard", ...(board.fonts ? { fonts: board.fonts } : {}),
-        ...(board.spacing?.margin !== undefined ? { spacing: board.spacing } : {}), ...(board.icon_bpp ? { icon_bpp: board.icon_bpp } : {}), catalog: board },
+        ...(board.spacing?.margin !== undefined ? { spacing: board.spacing } : {}), ...(board.icon_bpp ? { icon_bpp: board.icon_bpp } : {}),
+        ...(board.inks ? { inks: board.inks } : {}), catalog: board },
     }))), customPreview];
 }
 

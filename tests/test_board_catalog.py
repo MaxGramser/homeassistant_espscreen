@@ -32,6 +32,20 @@ class Catalog(unittest.TestCase):
             self.assertTrue((ROOT / 'checkout' / f'{board}.yaml').is_file(), board)
             self.assertEqual(profiles.board_values(board)['BOARD_ID'].strip('"'), board, 'the word its firmware reports')
 
+    def test_a_board_of_e_paper_says_its_inks_to_new_screen_and_to_its_screens(self):
+        # The editor's Preview prints a board of e-paper in its inks (docs/PAPER.md, "In the editor's Preview"): a
+        # preview screen takes them from New screen's board choice, a screen from its shape. A board whose glass is lit
+        # says 0, so the Preview stays in colour.
+        for board in ('reterminale1001', 'reterminalsticky'):
+            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 2, board)
+            self.assertEqual(core.shape_of({'board': board}).get('inks'), 2, board)
+            # A screen that reports its own canvas keeps its board's inks.
+            reported = core.board_shape(core.SHAPES[board])
+            self.assertEqual(core.shape_of({'board': board, 'shape': {k: reported[k] for k in ('width', 'height', 'columns', 'rows')}}).get('inks'), 2, board)
+        for board in ('cyd', 'guition', 'jc8012p4a1'):
+            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 0, board)
+            self.assertFalse(core.shape_of({'board': board}).get('inks'), board)
+
     def test_the_add_on_offers_the_catalog_in_its_order(self):
         self.assertEqual(list(core.BOARD_KEYS), list(profiles.CATALOG))
         self.assertEqual(list(firmware_module.BOARD_CHOICES), list(profiles.CATALOG))
