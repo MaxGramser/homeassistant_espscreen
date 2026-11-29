@@ -69,6 +69,15 @@ behind. A narrow page keeps the three flush with the lines they had, and on a ph
 sheets, so there the wrappers are no boxes at all (`display: contents`). A new pane of a screen's page goes in the
 shell's grid as a card of its own, never inside the page's card.
 
+Every pane that has a size of its own is sized by its edge, one way for all three: the sidebar's right edge
+(`.side-resize`), the inspector's left one (`.drawer-resize`) and the library's top one (`.lib-resize`). The whole edge
+is held, never a tab on it. A line in the accent lies on the edge under the pointer and while it is held, the arrow
+keys move a focused edge, and a double click gives the size the pane starts with (`useResizeHandle` in
+`web/src/composables/`). The library's edge is an element of its own before the drawer in the dock, because the drawer
+cuts off what leaves its box; on a wide page it also takes the ground between the page and the library, so nobody has to
+aim at a line. On a narrow page the library is held to the bottom of the window, and there its dock is what sticks:
+the library fills its dock, so it has no room of its own to stick in.
+
 **Row** is the default: the pages side by side, as you swipe through them on the screen. Drag entities from the library onto the page grid, or select an empty cell and add an entity. Each page has a header with its number, its title, a **Home** label on the Home page and one **···** menu: **Page settings**, **Edit top bar**, **Set as Home**, **Duplicate page**, **New empty page with this top bar** and **Remove page**. Page settings hold the page title (the screen title, which every page without its own title shows, is one click under it), **Set as Home**, **Show in page dots and swipe navigation**, **Show a Home control on this page**, the page order and the page's top bar. Every page can have different top-bar items. Copying a bar creates independent items on the chosen pages.
 
 The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.

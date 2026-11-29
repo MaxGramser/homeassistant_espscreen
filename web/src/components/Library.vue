@@ -323,8 +323,11 @@ const keptHeight = usePreference("esp-screens.library-height", 300,
 // Until the person drags it to a height of their own, it takes 30 % of the window, at most 300 px: on a laptop's 720 px
 // the pages keep room for their rows instead of being cut off after two.
 const heightChosen = (() => { try { return localStorage.getItem("esp-screens.library-height") !== null; } catch { return false; } })();
-const height = ref(heightChosen ? keptHeight.value : Math.min(300, Math.max(MIN, Math.round(window.innerHeight * 0.3))));
+const startHeight = () => Math.min(300, Math.max(MIN, Math.round(window.innerHeight * 0.3)));
+const height = ref(heightChosen ? keptHeight.value : startHeight());
 const maxHeight = () => Math.max(MIN, Math.round(window.innerHeight * 0.7));
+// A double click on the edge: open, at the height it starts with in this window.
+function resetHeight() { open.value = true; height.value = startHeight(); keptHeight.value = height.value; }
 function toggle() { open.value = !open.value; }
 function showView(view: string) { ui.libraryView = view as LibraryView; open.value = true; }
 // The view's keys: the shelf at its best, the shelf at each of the screen's three sizes in its own cells, and the list.
@@ -380,13 +383,18 @@ function onResizeKey(e: KeyboardEvent) {
 
 <template>
   <div v-if="ui.phone && open" class="sheet-dim" @click="open = false"></div>
+  <!-- Its top edge, as the sidebar's right one and the inspector's left one: the whole edge is held, a line in the
+       accent says so under the pointer, and a double click gives the height it starts with. An element of its own
+       before the drawer, not inside it: the drawer cuts off what leaves its box, and on a wide page the ground between
+       the page and the library belongs to the edge too, so nobody has to aim at a line. -->
+  <div v-if="!ui.phone" class="lib-resize" :class="{ resizing }" role="separator" aria-orientation="horizontal" tabindex="0" :aria-label="t('editor.library.resize')"
+    :aria-valuenow="open ? Math.round(shownHeight) : HEAD" :aria-valuemin="HEAD" :aria-valuemax="maxHeight()" :title="t('editor.library.resize')"
+    @pointerdown="edge.start" @dblclick="resetHeight" @keydown="onResizeKey"></div>
   <aside class="library" id="library" :class="{ open, resizing, 'tiles-view': tilesView }" :style="ui.phone ? undefined : { height: `${open ? shownHeight : HEAD}px` }">
     <div v-if="ui.phone" class="sheet-head">
       <span class="sheet-title"><b>{{ t("editor.phone.add_tile") }}</b><small>{{ destination }}</small></span>
       <button type="button" class="icon-btn sheet-close" :aria-label="t('editor.common.close')" @click="open = false"><Icon name="close" /></button>
     </div>
-    <div v-else class="lib-grip" role="separator" aria-orientation="horizontal" tabindex="0" :aria-label="t('editor.library.resize')"
-      @pointerdown="edge.start" @keydown="onResizeKey"><i></i></div>
     <div class="lib-head">
       <button v-if="!ui.phone" type="button" class="lib-title" id="library-toggle" :aria-expanded="open ? 'true' : 'false'" aria-controls="library-body" :title="t('editor.library.hint')" @click="toggle">
         <Icon name="chevron-down" class="lib-chevron" />

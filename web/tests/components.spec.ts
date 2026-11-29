@@ -486,7 +486,7 @@ describe("Library: the drawer along the bottom, with every domain in one column 
 
   it("selects nothing on the page while its edge is dragged", async () => {
     const library = mount(Library, { attachTo: document.body });
-    const grip = library.find(".lib-grip").element as HTMLElement;
+    const grip = library.find(".lib-resize").element as HTMLElement;
     grip.setPointerCapture = () => {};
     const down = Object.assign(new Event("pointerdown", { bubbles: true, cancelable: true }), { clientY: 400, pointerId: 1 });
     grip.dispatchEvent(down);
@@ -507,13 +507,20 @@ describe("Library: the drawer along the bottom, with every domain in one column 
     vi.stubGlobal("innerHeight", 1000);
     library = mount(Library, { attachTo: document.body });
     expect(height()).toContain("height: 300px");
-    await library.find(".lib-grip").trigger("keydown", { key: "ArrowUp" });
+    await library.find(".lib-resize").trigger("keydown", { key: "ArrowUp" });
     expect(height()).toContain("height: 340px");
     library.unmount();
     // The height chosen is kept, also in a smaller window.
     vi.stubGlobal("innerHeight", 720);
     library = mount(Library, { attachTo: document.body });
     expect(height()).toContain("height: 340px");
+    // A double click on the edge gives the height it starts with in this window, as the sidebar's and the inspector's
+    // edges give their own, and that is the height kept from then on.
+    await library.find(".lib-resize").trigger("dblclick");
+    expect(height()).toContain("height: 216px");
+    library.unmount();
+    library = mount(Library, { attachTo: document.body });
+    expect(height()).toContain("height: 216px");
     library.unmount();
     vi.stubGlobal("innerHeight", 1000);
     // A browser that blocks storage (a private window, an iframe without it) throws on every read and write: the drawer
@@ -522,9 +529,9 @@ describe("Library: the drawer along the bottom, with every domain in one column 
     vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked, clear: blocked });
     library = mount(Library, { attachTo: document.body });
     expect(height()).toContain("height: 300px");
-    await library.find(".lib-grip").trigger("keydown", { key: "ArrowUp" });
+    await library.find(".lib-resize").trigger("keydown", { key: "ArrowUp" });
     expect(height()).toContain("height: 340px");
-    const grip = library.find(".lib-grip").element as HTMLElement;
+    const grip = library.find(".lib-resize").element as HTMLElement;
     grip.setPointerCapture = () => {};
     grip.dispatchEvent(Object.assign(new Event("pointerdown", { bubbles: true, cancelable: true }), { clientY: 400, pointerId: 1 }));
     grip.dispatchEvent(new Event("pointerup", { bubbles: true }));

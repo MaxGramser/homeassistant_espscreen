@@ -378,13 +378,17 @@ a:hover { text-decoration: underline; }
    not boxes at all. A margin, not a gap, keeps the panes apart: a pane that is not there leaves no room behind. */
 .screen-shell { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; }
 .pane { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.library-dock { grid-area: 2 / 1; min-width: 0; }
+.library-dock { grid-area: 2 / 1; min-width: 0; position: relative; }
 .screen-shell > .drawer { grid-area: 1 / 2 / 3 / 3; }
 .app.phone .screen-shell, .app.phone .pane, .app.phone .library-dock { display: contents; }
 @media (min-width: 961px) {
   .app:not(.phone) > .main:has(> .screen-shell) { border: 0; border-radius: 0; background: transparent; overflow: visible; }
   .app:not(.phone) .pane { border: 1px solid var(--line); border-radius: 12px; background: var(--ground); overflow: auto; }
   .app:not(.phone) .library-dock > .library { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; }
+  /* The library's edge takes the ground above the card with the card's first pixels, and its line lies on the card's
+     own edge, short of the rounded corners. */
+  .app:not(.phone) .library-dock > .lib-resize { height: 14px; }
+  .app:not(.phone) .library-dock > .lib-resize::after { top: 7px; left: 12px; right: 12px; border-radius: 1px; }
   .app:not(.phone) .screen-shell > .drawer { margin-left: 8px; border: 1px solid var(--line); border-radius: 12px; }
 }
 .body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; flex: 1; min-height: 0; overflow: hidden; }
@@ -574,10 +578,14 @@ a:hover { text-decoration: underline; }
 .library { position: relative; flex: none; background: var(--surface); border-top: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; overflow: hidden;
   container-type: inline-size; transition: height 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .library.resizing { transition: none; user-select: none; }
-.lib-grip { position: absolute; left: 0; right: 0; top: 0; height: 8px; cursor: ns-resize; z-index: 3; display: grid; place-items: start center; padding-top: 2px; touch-action: none; }
-.lib-grip i { width: 32px; height: 3px; border-radius: 2px; background: var(--line-strong); opacity: 0; transition: opacity 0.12s; }
-.library:hover .lib-grip i, .lib-grip:focus-visible i, .library.resizing .lib-grip i { opacity: 1; }
-.lib-grip:focus-visible { outline: none; }
+/* Its top edge, as the sidebar's right one and the inspector's left one: a line in the accent under the pointer and
+   while held, along the whole edge (it was a small tab in the middle, which read as the only place to hold). It stands
+   before the drawer in its dock (Library.vue), over the drawer's first pixels; on a wide page it also takes the ground
+   between the page and the library (.library-dock > .lib-resize, with the panes above). */
+.lib-resize { position: absolute; left: 0; right: 0; top: 0; height: 8px; cursor: row-resize; z-index: 21; touch-action: none; }
+.lib-resize::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: transparent; transition: background 0.12s; }
+.lib-resize:hover::after, .lib-resize:focus-visible::after, .lib-resize.resizing::after { background: var(--accent); }
+.lib-resize:focus-visible { outline: none; }
 .lib-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 10px; height: 48px; }
 .lib-title { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px 0 4px; border-radius: 6px; font-weight: 600; font-size: 13px; color: var(--ink); white-space: nowrap; }
 .lib-title:hover { background: var(--surface-2); }
@@ -1249,11 +1257,14 @@ td code { white-space: nowrap; }
   .main-head .tabs > button { flex: none; }
   .head-right { grid-column: 2; grid-row: 1; }
   /* The narrow page scrolls as a whole, and the library stays held to the bottom of the window (#124). Sticky rather
-     than fixed: its room stays at the end of the page, so the last page scrolls clear of it. */
+     than fixed: its room stays at the end of the page, so the last page scrolls clear of it. Under a screen's page the
+     library fills its dock (.library-dock), so there the dock is what sticks: the library alone has no room to stick
+     in, and stood at the end of the page instead (2026-11-29, since the panes). */
   .app { height: auto; }
   .body { grid-template-columns: 1fr; overflow: visible; }
   .canvas { padding: 16px; overflow: visible; }
-  .library { position: sticky; bottom: 0; z-index: 20; box-shadow: var(--shadow); }
+  .library-dock, .library { position: sticky; bottom: 0; z-index: 20; }
+  .library { box-shadow: var(--shadow); }
   .pages { overflow-x: auto; padding-bottom: 8px; }
   .drawer { position: fixed; inset: 0 0 0 auto; width: 100%; z-index: 30; box-shadow: var(--shadow); }
   .drawer-inner { width: 100%; }
