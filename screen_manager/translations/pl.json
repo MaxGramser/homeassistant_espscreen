@@ -4597,7 +4597,18 @@
       "control": "Dotknięcia sterują urządzeniami",
       "control_hint": "Po włączeniu dotknięcia mogą sterować urządzeniami Home Assistant i zmieniać ustawienia tego panelu. Po wyłączeniu ustawienia sprzętu są tylko do odczytu, a pozostałe zmiany pozostają w podglądzie.",
       "skipped": "Nie udało się wczytać ekranu podglądu {names}; został pominięty.",
-      "not_kept": "Ta przeglądarka nie mogła zapisać ekranu podglądu: jej pamięć jest pełna lub zablokowana."
+      "not_kept": "Ta przeglądarka nie mogła zapisać ekranu podglądu: jej pamięć jest pełna lub zablokowana.",
+      "loading": {
+        "firmware": "Ładowanie firmware ekranu",
+        "firmware_text": "Podgląd uruchamia własny firmware ekranu w Twojej przeglądarce. Za pierwszym razem pobiera około 18 MB.",
+        "slow_firmware": "Nadal trwa ładowanie. Na telefonie lub przy wolnym połączeniu pierwsze pobieranie może potrwać do minuty.",
+        "pages": "Rysowanie stron",
+        "pages_text": "Aplikacja wysyła układ i stany z Home Assistant.",
+        "slow_pages": "Nadal czekam na aplikację. Duży układ z wieloma obrazami trwa dłużej.",
+        "no_answer": "Aplikacja jeszcze nie odpowiada ({message}). Zapyta ponownie za dziesięć sekund.",
+        "failed": "Nie udało się uruchomić podglądu",
+        "fallback": "Nie udało się pokazać firmware ekranu ({message}), więc widzisz rysunek stron z edytora."
+      }
     },
     "inspector": {
       "kind": {

@@ -17,6 +17,14 @@ The host owns transport, time and input. Firmware owns tile placement, sizing,
 colours, glyph selection, detail rendering and page transitions. No browser tile
 renderer is a fallback. There are no HTML page dots over the framebuffer.
 
+Until its first frame the Preview says in the canvas's place what it is doing (`FirmwarePreview.vue`, `phase`): loading
+the firmware (its binary is about 18 MB and arrives uncompressed through Home Assistant's ingress, so on a phone or a
+slow link that is seconds), then drawing the pages while it waits for the app's first answer. A step that takes longer
+than six seconds says it is still busy and why that can be, and an app that does not answer is named with its error
+while the preview asks again by itself ten seconds on. Only a firmware that goes no further (it did not load, or a
+frame threw) gives the dialog the editor's own drawing of the pages, with a line that says so and why. A still preview
+(the overview's, the editor's faces) says nothing: its owner keeps its own drawing until the firmware's is there.
+
 Taps control the Home Assistant instance connected to Screen Manager, including
 real devices if that instance has them. The host copies the firmware's existing
 ESPHome service requests into a queue, relays them through a CSRF-protected endpoint,

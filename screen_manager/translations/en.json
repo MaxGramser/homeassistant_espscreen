@@ -4106,7 +4106,18 @@
       "control": "Taps control devices",
       "control_hint": "When on, taps can control Home Assistant devices and change this panel's settings. When off, hardware settings are read-only and other changes stay in the preview.",
       "skipped": "Preview screen {names} could not be loaded and was left out.",
-      "not_kept": "This browser couldn't store the preview screen: its storage is full or blocked."
+      "not_kept": "This browser couldn't store the preview screen: its storage is full or blocked.",
+      "loading": {
+        "firmware": "Loading the screen's firmware",
+        "firmware_text": "The preview runs the screen's own firmware in your browser. The first time it downloads about 18 MB.",
+        "slow_firmware": "Still loading. On a phone or a slow connection the first download can take up to a minute.",
+        "pages": "Drawing the pages",
+        "pages_text": "The app sends the layout and the states from Home Assistant.",
+        "slow_pages": "Still waiting for the app. A large layout with many pictures takes longer.",
+        "no_answer": "The app does not answer yet ({message}). It asks again in ten seconds.",
+        "failed": "The preview could not start",
+        "fallback": "The screen's own firmware could not be shown ({message}), so you see the editor's drawing of the pages instead."
+      }
     },
     "inspector": {
       "kind": {

@@ -433,6 +433,13 @@ a:hover { text-decoration: underline; }
 .firmware-preview { position: relative; width: 100%; overflow: hidden; touch-action: none; user-select: none; }
 .firmware-preview.still { pointer-events: none; }
 .firmware-preview canvas { display: block; width: 100%; height: 100%; image-rendering: auto; }
+/* Until the first frame the preview says in words what it is doing, where the screen will be (FirmwarePreview.vue). */
+.firmware-preview.waiting { background: var(--surface-2); }
+.firmware-preview-status { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; color: var(--ink); }
+.firmware-preview-status .spin { width: 22px; height: 22px; }
+.firmware-preview-status b { font-size: 14px; }
+.firmware-preview-status p { max-width: 380px; margin: 0; font-size: 12.5px; color: var(--muted); }
+.firmware-preview-status.failed b { color: var(--danger); }
 .firmware-preview-error { margin-top: 8px; font-size: 12.5px; color: var(--danger); }
 .firmware-preview-note { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
 .page { flex: 0 0 var(--page-width, var(--mockup-width, 292px)); display: grid; gap: 8px; }

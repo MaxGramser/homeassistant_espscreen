@@ -4597,7 +4597,18 @@
       "control": "I tocchi controllano i dispositivi",
       "control_hint": "Se attivo, i tocchi possono controllare i dispositivi Home Assistant e modificare le impostazioni di questo pannello. Se disattivo, le impostazioni hardware sono di sola lettura e le altre modifiche rimangono nell’anteprima.",
       "skipped": "Lo schermo di anteprima {names} non è stato caricato ed è stato escluso.",
-      "not_kept": "Questo browser non ha potuto salvare lo schermo di anteprima: la sua memoria è piena o bloccata."
+      "not_kept": "Questo browser non ha potuto salvare lo schermo di anteprima: la sua memoria è piena o bloccata.",
+      "loading": {
+        "firmware": "Caricamento del firmware dello schermo",
+        "firmware_text": "L'anteprima esegue il firmware dello schermo nel tuo browser. La prima volta scarica circa 18 MB.",
+        "slow_firmware": "Caricamento in corso. Su un telefono o con una connessione lenta il primo download può richiedere fino a un minuto.",
+        "pages": "Disegno delle pagine",
+        "pages_text": "L'app invia il layout e gli stati da Home Assistant.",
+        "slow_pages": "Ancora in attesa dell'app. Un layout grande con molte immagini richiede più tempo.",
+        "no_answer": "L'app non risponde ancora ({message}). Riprova tra dieci secondi.",
+        "failed": "Impossibile avviare l'anteprima",
+        "fallback": "Non è stato possibile mostrare il firmware dello schermo ({message}), quindi vedi il disegno delle pagine dell'editor."
+      }
     },
     "inspector": {
       "kind": {

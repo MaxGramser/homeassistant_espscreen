@@ -4106,7 +4106,18 @@
       "control": "Tikken bedienen apparaten",
       "control_hint": "Als dit aan staat, kunnen tikken Home Assistant-apparaten bedienen en de instellingen van dit paneel wijzigen. Als dit uit staat, zijn hardware-instellingen alleen-lezen en blijven andere wijzigingen in de preview.",
       "skipped": "Voorbeeldscherm {names} kon niet worden geladen en is overgeslagen.",
-      "not_kept": "Deze browser kon het voorbeeldscherm niet bewaren: de opslag is vol of geblokkeerd."
+      "not_kept": "Deze browser kon het voorbeeldscherm niet bewaren: de opslag is vol of geblokkeerd.",
+      "loading": {
+        "firmware": "Firmware van het scherm laden",
+        "firmware_text": "De voorvertoning draait de eigen firmware van het scherm in je browser. De eerste keer wordt ongeveer 18 MB gedownload.",
+        "slow_firmware": "Nog bezig met laden. Op een telefoon of een trage verbinding kan de eerste download tot een minuut duren.",
+        "pages": "Pagina's tekenen",
+        "pages_text": "De app stuurt de indeling en de standen uit Home Assistant.",
+        "slow_pages": "Nog aan het wachten op de app. Een grote indeling met veel afbeeldingen duurt langer.",
+        "no_answer": "De app antwoordt nog niet ({message}). Over tien seconden vraagt hij het opnieuw.",
+        "failed": "De voorvertoning kon niet starten",
+        "fallback": "De eigen firmware van het scherm kon niet worden getoond ({message}), dus je ziet in plaats daarvan de tekening van de pagina's uit de editor."
+      }
     },
     "inspector": {
       "kind": {
