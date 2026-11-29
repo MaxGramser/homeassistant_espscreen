@@ -62,20 +62,28 @@ inline bool own_action(const std::string &tap) { return tap == "action"; }
 inline bool own_line(const std::string &subtitle) { return subtitle.compare(0, 5, "attr:") == 0; }
 
 // Below this much free inside the chip a state still sets a tile's state, but no tile gets a new block of extras
-// (Tile::set_extra): tiles turn plainer instead of the screen restarting, and the app is told (`short`). It is also the
-// line the room for tiles is measured against (Worst): the one point at which a screen itself acts on its memory.
+// (Tile::set_extra): tiles turn plainer instead of the screen restarting, and the app is told (`short`). A screen may
+// dip under it for a moment and nobody sees it: only a state that arrives in that moment goes without its extras.
 inline constexpr size_t LOW_WATER = 16 * 1024;
+// The least a screen should have left at its worst moment: what the room for tiles is measured against (Worst). Not
+// the low water: that is where a screen starts to spare memory, a moment it passes through and comes back from. This is
+// where it would stop working. Every plain allocation takes memory inside the chip, and one that finds no block is an
+// abort; with half of what is free in the largest block, 8 KB free leaves one of 4 KB, which a state's text and the
+// link's buffers still fit. A screen that had been down to 4.2 KB was still running when it reported (2026-11-24), and a
+// 4-inch board with a 480 x 480 glass passes 12 KB in ordinary use, without anything to see. A judgement, not a
+// measurement: nobody ran a screen into the ground to find the line.
+inline constexpr size_t FLOOR = 8 * 1024;
 
 // The screen's worst moment since it started: the least it had free inside the chip, and what its tiles took then
 // (2026-11-29). The room for tiles follows from it: what the tiles could take before that worst moment would touch the
-// low water.
+// floor.
 //
 // Before, the room was what is free at rest less a fixed reserve of 40 KB, for the dips a screen was expected to have: a
 // layout that lands, a picture that loads, a link that reconnects. No board has those dips alike. A 4-inch board with a
-// 480 x 480 glass rests at 35 to 55 KB free whatever is on it and dips some 12 KB, so the reserve alone was more than it
-// had: a layout that ran well for weeks read as 200 % of its room (docs/open-issues/little-memory-inside-on-480-glass.md),
-// while a screen that had been down to 12 KB read as 73 %. So the dips are no longer assumed. The heap keeps its own low
-// mark since boot, exactly, and that mark is the screen's own account of its busiest moment, dips included.
+// 480 x 480 glass rests at 35 to 55 KB free whatever is on it, so the reserve alone was more than it had: a layout that
+// ran well for weeks read as 200 % of its room (docs/open-issues/little-memory-inside-on-480-glass.md), while another
+// board that had been down to 12 KB read as 73 %. So the dips are no longer assumed. The heap keeps its own low mark
+// since boot, exactly, and that mark is the screen's own account of its busiest moment, dips included.
 //
 // The tiles' cost is kept from the moment the mark fell, not from now: the worst moment may recur, and a layout that
 // grew since then would lower it by what it grew. A low from before any tile was there (cost 0) counts in full for the
@@ -94,7 +102,7 @@ struct Worst {
   // What the tiles may take in all: at the worst moment `lowest` was free with `cost` of tiles in place.
   size_t room() const {
     const size_t total = lowest + cost;
-    return seen && total > LOW_WATER ? total - LOW_WATER : 0;
+    return seen && total > FLOOR ? total - FLOOR : 0;
   }
 };
 

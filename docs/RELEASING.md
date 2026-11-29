@@ -124,8 +124,12 @@ release" below, and `tools/release.py status` says which of the two it is.
    `config.yaml`'s version, the first CHANGELOG heading and the firmware it names, keeps the CHANGELOG headings unique
    and newest first, holds the firmware numbers to core and board (a shared release the next X.Y.0, a board fix a
    revision on it), and checks that every `fonts/...` file the packages fetch from GitHub is in the tree. Then
-   `tools/release.py ci` starts CI on that commit: `tools/check.sh` and every board on both ESPHome versions, about an
-   hour. The upgrade test can run meanwhile.
+   `tools/release.py ci` starts CI on that commit: `tools/check.sh`, then every board on the app's ESPHome and on the
+   packages' `min_version`, and on the newest ESPHome release as a warning. The checks take three quarters of an
+   hour and the boards three to four hours after them (2026-11, 34 boards), so start it first and run the upgrade test
+   meanwhile. When a fix cannot wait that long, `publish --without-ci` says so in so many words: use it only with the
+   whole check passed on the commit, the upgrade test done, and a change small enough to say why the boards will
+   build, and read the run to its end afterwards.
 5. **The upgrade test.** `tools/release.py candidate` pushes the branch `release-candidate`: this commit with the
    published packages pointing at it, so a test screen builds the release from GitHub, the way it will from main.
    docs/TESTING.md, "6. The upgrade", is the test: the test Home Assistant (the owner's home Home Assistant, with
@@ -215,6 +219,14 @@ For something broken for users now, that can't wait for the next release: a scre
 doesn't start, data that is lost. Make a branch from main (`hotfix-<what>`), fix it there with its line under
 `## Unreleased`, and take steps 2 to 7 above on that branch (`prepare` and `publish` accept a branch whose name starts
 with `hotfix`). Then merge main into dev, so the next release has the fix and counts its numbers on from it.
+
+The upgrade test of a hotfix has one step in another order. The test Home Assistant installs the released app from
+main and the dev app from dev, and a hotfix's app is on neither until it is published. So before publishing the test
+is: main's app with main's firmware on the test screens, then the release candidate built by that app on each of them
+("The other order" in docs/TESTING.md), with the documents and settings compared before and after. Right after
+publishing, the released app takes its own update from the store, as every user's does, and a screen takes its Update
+there. A push of the release commit also starts the preview job on the hotfix branch, which may land a commit of its
+own on it: fetch before the next push, and put the release commit on top of what is there.
 
 ## The checks of a release
 

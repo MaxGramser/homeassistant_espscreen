@@ -77,8 +77,8 @@ The firmware, the add-on and the editor price a tile with this one rule (`tile_m
 
 The screen sends, in the reply to a hello and a ping (`memory`):
 
-- **room**: what the tiles may take in all before the screen's worst moment would touch its low water (below, "What
-  the room is measured from"). On a board without PSRAM the room the tile list holds for more tiles counts too. The
+- **room**: what the tiles may take in all before the screen's worst moment would leave it less than its floor (below,
+  "What the room is measured from"). On a board without PSRAM the room the tile list holds for more tiles counts too. The
   screen says it only once a layout has been on it for a minute (`SETTLE_MS`, firmware 0.51.0): the first minute after a
   start is where the worst moment usually is, while Home Assistant sends every state and the cards are built. Until
   then the reply leaves `room` out, and the add-on and the editor show that the screen is still measuring. After that it
@@ -107,39 +107,46 @@ chip keeps a low mark since the screen started (ESP-IDF counts it as it allocate
 walks nothing). The screen looks at that mark once a second, and each time it fell it notes what its tiles took at that
 moment (`tile_memory::Worst`, `runtime_tiles::watch_memory`). From those two:
 
-    room = the lowest it has been + what the tiles took then - LOW_WATER
+    room = the lowest it has been + what the tiles took then - FLOOR
 
-`LOW_WATER` (16 KB) is the one line the screen itself acts on (below, "When memory runs short anyway"), so the share the
-editor shows has a plain meaning. At 100 % the screen's busiest moment just touches the point where tiles off the glass
-give up their extras. Past it, the screen has been short of memory at least once since it started. Under it, it never
-was. A restart begins the account anew, which every update does.
+`FLOOR` (8 KB) is the least a screen should have left at its worst moment. So the share the editor shows has a plain
+meaning: at 100 % the screen's busiest moment leaves it 8 KB, and under 100 % it has always had more than that. A
+restart begins the account anew, which every update does.
+
+The floor is not the low water of 16 KB (below, "When memory runs short anyway"). That is where a screen starts to
+spare memory, and a screen passes under it for a moment and comes back without anything to see: only a state that
+arrives in that moment goes without its extras. The floor is where a screen would stop working: every plain allocation
+takes memory inside the chip, and one that finds no block is an abort. With about half of what is free in the largest
+block, 8 KB free leaves a block of 4 KB, which a state's text and the link's buffers still fit. It is a judgement, not
+a measurement. What it rests on: a screen that had been down to 4.2 KB was still running when it reported, and a
+4-inch board passes 12 KB in ordinary use.
 
 The tiles' cost is the one of the moment the mark fell, so the room stays put when a layout changes: removing tiles
 lowers the share at once, adding them raises it at once, and neither waits for the next dip. A low from before any tile
 was on the screen counts in full, because such a moment (a link that reconnects) may come again with the tiles in place.
 
 Until 2026-11-29 the room was what was free at rest less a reserve of 40 KB, a figure for the dips a screen was expected
-to have. Screens do not dip alike. A 4-inch board with a 480 x 480 glass rests at 35 to 55 KB free whatever is on it and
-dips some 12 KB at its busiest, so the reserve alone was more than it had: an everyday layout that ran well for weeks
-read as 104 to 270 % of its room, and a report asked whether 227 % at 26 of 128 tiles could be right. A screen that had
-been down to 12 KB, below its low water, read as 73 % meanwhile. The same screens by the new rule, from the figures they
-reported themselves:
+to have. Screens do not dip alike. A 4-inch board with a 480 x 480 glass rests at 35 to 55 KB free whatever is on it, so
+the reserve alone was more than it had: an everyday layout that ran well for weeks read as 104 to 270 % of its room,
+and a report asked whether 227 % at 26 of 128 tiles could be right. Another board that had been down to 12 KB read as
+73 % meanwhile. The same screens by the new rule, from the figures they reported themselves:
 
 | Screen | Lowest since it started | Tiles | Before | Now |
 |---|---|---|---|---|
-| Guition 4 inch, 24 tiles on nine pages | 22.6 KB | 13.2 KB | 104 to 270 % | 67 % |
-| Guition 4 inch, 8 tiles | 33 KB | 9.4 KB | 71 % | 36 % |
-| Guition 4 inch, 39 tiles | 55 KB | 38.2 KB | 265 % | 49 % |
-| Waveshare 4B, 47 tiles | 12.4 KB | 24.3 KB | 73 % | 117 % |
-| Guition 4 inch, 26 tiles | 4.2 KB | 6.9 KB | 227 % | no room |
+| Guition 4 inch, 24 tiles on nine pages | 22.6 KB | 13.2 KB | 104 to 270 % | 47 % |
+| Guition 4 inch, 8 tiles | 33 KB | 9.4 KB | 71 % | 27 % |
+| Guition 4 inch, 39 tiles | 55 KB | 38.2 KB | 265 % | 45 % |
+| Waveshare 4B, 47 tiles | 12.4 KB | 24.3 KB | 73 % | 85 % |
+| Guition 4 inch, 26 tiles | 4.2 KB | 6.9 KB | 227 % | 223 % |
 
-The first screen on the new firmware read 51 % three minutes after a start and 66 % once its nine pages had been
-turned and its 24 cards opened, the lowest it reached then being 23.3 KB
-(docs/open-issues/little-memory-inside-on-480-glass.md has the readings).
+The last one reads as before, and for a reason it did not have before: at its busiest that screen had 4 KB left, half
+of the floor. What took it that low was not its tiles, which are 7 KB; the editor's words say what the screen measured,
+not what to remove. For each screen the tiles at its lowest moment are taken as the tiles it has now, which a report
+does not say.
 
-The last two are right to read as full: each had been below its low water. What took the last one that low was not its
-tiles, which are 7 KB; the editor's words say what the screen measured, not what to remove. For each screen the tiles
-at its lowest moment are taken as the tiles it has now, which a report does not say.
+The first screen was read again on the new firmware, with the same layout
+(docs/open-issues/little-memory-inside-on-480-glass.md has the readings): 23.3 KB at its lowest once its nine pages had
+been turned and its 24 cards opened, which is 47 %, and 12.0 KB a quarter of an hour later, which is 78 %.
 
 How close the prices come, measured on the bench with layouts filled to the budget: on a board with PSRAM the prices
 count about a tenth more than the tiles take (128 tiles of a heavy mix: 48 KB counted, 43 KB taken); on the CYD they
@@ -224,7 +231,7 @@ room the editor is told.
   (`tests/test_tile_memory.py` wants one for every type), what a tile's choices add: `catalogue/_tile.yaml`. Then
   `tools/generate_catalogue.py` (it writes the prices into `tile_catalogue.h` and both `catalogue.json` files) and
   `python tests/memory_conformance.py` (it rewrites `tests/fixtures/memory-conformance.json`).
-- The rule: `components/smart_display/tile_memory.h` (`cost`, `page_cost`, the worst moment, the low water),
+- The rule: `components/smart_display/tile_memory.h` (`cost`, `page_cost`, the worst moment, the floor, the low water),
   `screen_manager/app/core.py` (`tile_cost`, `page_cost`), `web/src/model/memory.ts` (`tileCost`, `pageCost`); the fixture
   holds all three to the same answers. A section's price: `catalogue/_tile.yaml` (`section`), checked against its sizes
   in `module_sections.h`.

@@ -75,26 +75,38 @@ also lost its link after 12 of its 32 turns, when the computer that read it left
 ## The pill, solved (2026-11-29)
 
 A pill at 200 % on a screen that runs well does not fit what happens, and a board that works is not changed for a
-number. So the buffer stayed and the pill changed (candidate 2 below). The room is no longer what
-is free at rest less a reserve of 40 KB. It is measured from the screen's worst moment: the lowest the memory inside
-the chip has been since the screen started, with what the tiles took then, against the low water of 16 KB
-(docs/TILE_MEMORY.md, "What the room is measured from"; `tile_memory::Worst`).
+number. So the buffer stayed and the pill changed (candidate 2 below). The room is no longer what is free at rest less
+a reserve of 40 KB. It is measured from the screen's worst moment: the lowest the memory inside the chip has been
+since the screen started, with what the tiles took then, against a floor of 8 KB
+(docs/TILE_MEMORY.md, "What the room is measured from"; `tile_memory::Worst`, `FLOOR`).
 
-The first screen on that firmware (dev 6571a6ba, ESPHome 2026.11.1), same layout:
+The first screen on that firmware (ESPHome 2026.11.1), same layout of 13.2 KB, read over its own API through one
+night:
 
-| | Before | Now |
+| When | Lowest since its start | The layout's share |
 |---|---|---|
-| Three minutes after a start | room 4.9 to 12.7 KB | room 26.0 KB, the lowest so far 29.2 KB |
-| After its nine pages were turned and all 24 cards opened, the camera's among them | the same | room 20.1 KB, the lowest 23.3 KB |
-| The layout's share (13.2 KB) | 104 to 270 %, "Too full" | 51 %, then 66 % |
-| The pill in the screen's head | Too full | Online, all saved |
+| Three minutes after a start | 29.2 KB | 38 % |
+| After its nine pages were turned and all 24 cards opened, the camera's among them | 23.3 KB | 47 % |
+| A quarter of an hour later | 12.0 KB | 78 % |
+| By the old rule, any of these moments | | 104 to 270 %, "Too full" |
 
-The health line says it: `free_8bit=35084 lowest=23316 tiles_then=13204 room=20136`. The other screens of the table
-above by the same rule are in docs/TILE_MEMORY.md: two of them had been below their low water and read as full, which
-they were.
+Its health line says what the room is made of: `free_8bit=35084 lowest=23316 tiles_then=13204 room=20136` (that room
+was still counted against the low water, see below). No restart in those nine pages and 24 cards, and the pill in the
+editor's head said Online, all saved.
 
-What stays open is the board, not the pill: a live camera tile still gets no stream there (the same log line as
-above, on the new firmware), and the low the board reaches is 23 KB with an everyday layout.
+**Why a floor and not the low water.** The first version measured against the low water of 16 KB, the line where a
+screen starts to spare memory. With the low at 23.3 KB that read 66 %. Then the same screen went to 12.0 KB, under the
+low water, and read 150 %, with nothing to see on it and its `short` flag never set: a screen passes the low water and
+comes back. So the line became the floor, where a screen would stop working, and the same low reads 78 %.
+
+**What took it to 12 KB is not known.** It fell between two readings fourteen minutes apart in which the card sweep
+ended, a second API client connected twice (one to switch its Debug mode off, one to read its sensors) and the editor
+was opened on its page. `heap_watch` logs a new low only when it falls 16 KB further, so the log does not say. The
+experiment is cheap: after a start, one step at a time between two health lines (a card, a second client, two
+more clients), and see which step lowers `lowest`.
+
+What stays open beside that is the board, not the pill: a live camera tile still gets no stream there (the same log
+line as above, on the new firmware), and an everyday layout takes the board to 12 KB.
 
 ## Candidates
 

@@ -166,6 +166,11 @@ For each variant it:
   compare with an earlier commit, render a checkout of it with `--tree <checkout> --out .esphome/render/base` and run
   `tools/compare_renders.py` on the two folders.
 
+The run must be the program's only API client. A Home Assistant on the same computer that was once given a host
+program as a device (its ESPHome integration keeps the address and the port) connects to the next program that listens
+there, and the self test then stops with `An API client stayed connected during the gesture`: its swipe without a link
+finds a link. Stop that Home Assistant for the run, or give the run other ports (`--port-base`).
+
 Two renders of one tree are not the same in every picture, so before a difference is laid at a change, render the
 older tree a second time and see whether that picture differs there too. What moves by itself stands elsewhere in
 each run: the spinner of the starting screens and of the favourites that wait, the circle of an alarm that arrives or

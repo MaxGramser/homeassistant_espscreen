@@ -47,29 +47,35 @@ int main() {
   const size_t KB = 1024;
   Worst w;
   assert(!w.seen && w.room() == 0 && w.falls(100 * KB));
-  // A 4-inch board with a 480 x 480 glass, as measured: 22.6 KB at its lowest with 13.2 KB of tiles. They may take
-  // 19.8 KB before that moment touches the low water, so they fill two thirds of it: the screen that read as 200 %.
-  w.see(23142, 13517);
-  assert(w.seen && w.lowest == 23142 && w.cost == 13517 && w.room() == 23142 + 13517 - LOW_WATER);
-  assert(13517 * 100 / w.room() == 66);
+  // A 4-inch board with a 480 x 480 glass, as measured on 2026-11-29 with 13,204 bytes of tiles: 23,316 bytes at its
+  // lowest once its pages were turned and its cards opened, and 11,980 after more of an evening. The tiles fill 46 %
+  // of what they may take, then 77 %: the screen that read as 200 %, and ran well.
+  w.see(23316, 13204);
+  assert(w.seen && w.lowest == 23316 && w.cost == 13204 && w.room() == 23316 + 13204 - FLOOR);
+  assert(13204 * 100 / w.room() == 46);
   // The mark only falls: a look that finds it where it was, or higher, changes nothing, also when the tiles changed.
-  assert(!w.falls(23142) && !w.falls(30 * KB));
+  assert(!w.falls(23316) && !w.falls(30 * KB));
   w.see(30 * KB, 40 * KB);
-  assert(w.lowest == 23142 && w.cost == 13517);
-  // A new low is the new worst moment, with the tiles as they are then: a layout that grew by 5 KB and lowered the
-  // mark by as much has the same room and takes more of it.
-  assert(w.falls(18022));
-  w.see(18022, 13517 + 5120);
-  assert(w.room() == 23142 + 13517 - LOW_WATER);
+  assert(w.lowest == 23316 && w.cost == 13204);
+  // A new low is the new worst moment, with the tiles as they are then.
+  assert(w.falls(11980));
+  w.see(11980, 13204);
+  assert(w.room() == 11980 + 13204 - FLOOR && 13204 * 100 / w.room() == 77);
+  // A layout that grew by 5 KB and lowered the mark by as much has the same room and takes more of it.
+  Worst grown = w;
+  grown.see(11980 - 5120, 13204 + 5120);
+  assert(grown.room() == w.room());
   // A low from before any tile was there counts in full: it may come again with the tiles in place.
   Worst early;
   early.see(30 * KB, 0);
-  assert(early.room() == 14 * KB);
-  // A screen that has been below the low water has no room left, and one that was at it has what its tiles took.
-  Worst tight, edge;
-  tight.see(4 * KB, 7 * KB);
-  edge.see(LOW_WATER, 9 * KB);
-  assert(tight.room() == 0 && edge.room() == 9 * KB);
+  assert(early.room() == 22 * KB);
+  // A screen that has been below the floor has no room left, and one that was at it has what its tiles took. The low
+  // water is no such line: a screen passes it and comes back.
+  Worst tight, edge, dipped;
+  tight.see(4 * KB, 3 * KB);
+  edge.see(FLOOR, 9 * KB);
+  dipped.see(LOW_WATER - 4 * KB, 9 * KB);
+  assert(tight.room() == 0 && edge.room() == 9 * KB && dipped.room() == 13 * KB && FLOOR < LOW_WATER);
   // The screen says its room once a layout has settled (firmware 0.51.0): not before one landed, not in its first
   // minute. The clock may wrap.
   assert(!settled(500000, 0));
