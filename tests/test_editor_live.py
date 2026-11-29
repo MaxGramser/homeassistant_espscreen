@@ -347,15 +347,20 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 2})), 2)
         self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480})), 0)
         self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 7})), 0)
-        body = {'request': command, 'shape': {'width': 800, 'height': 480, 'inks': 2}}
-        response = await self.client.post('/api/firmware-preview/image', json=body, headers=self.headers)
-        self.assertEqual(response.status, 200, await response.text())
-        token = (await response.json())['u'].rsplit('/', 1)[1]
-        pixels = await self.client.get('/api/firmware-preview/images/' + token)
-        self.assertEqual(pixels.status, 200)
-        with Image.open(io.BytesIO(await pixels.read())) as image:
-            greys = {sum(pixel) // 3 for pixel in image.convert('RGB').getdata()}
-        self.assertLessEqual(greys, {0, 255}, 'a picture for a glass of two inks is black and white')
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 4})), 4)
+        # Two inks: black and white. Four: the panel's four greys (picture_paint.INKS), the cover's red among them.
+        for inks, allowed in ((2, {0, 255}), (4, {0, 64, 128, 255})):
+            body = {'request': command, 'shape': {'width': 800, 'height': 480, 'inks': inks}}
+            response = await self.client.post('/api/firmware-preview/image', json=body, headers=self.headers)
+            self.assertEqual(response.status, 200, await response.text())
+            token = (await response.json())['u'].rsplit('/', 1)[1]
+            pixels = await self.client.get('/api/firmware-preview/images/' + token)
+            self.assertEqual(pixels.status, 200)
+            with Image.open(io.BytesIO(await pixels.read())) as image:
+                greys = {sum(pixel) // 3 for pixel in image.convert('RGB').getdata()}
+            self.assertLessEqual(greys, allowed, f'a picture for a glass of {inks} inks is in its greys alone')
+            if inks == 4:
+                self.assertTrue(greys & {64, 128}, f'a picture for a glass of four inks keeps a grey between ({greys})')
 
     async def test_firmware_cover_strip_uses_the_shared_atlas_and_missing_art_placeholder(self):
         import io

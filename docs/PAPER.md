@@ -532,13 +532,16 @@ The editor's Preview (and every screen's picture on the overview) is the same fi
   knows its inks before anything is drawn. The theme takes the ink stylesheet, every widget its still form
   (`still_glass::watch`), and the settings those of a glass without light, as packages/core.yaml's boot does.
 - Every frame goes through `paper_ink::block()`, the paper glass's own ink step, cut to RGB565 as the glass is
-  flushed: the canvas shows the panel's inks, the pixels the host render takes.
+  flushed: the canvas shows the panel's inks, the pixels the host render takes. An ink is read back as the render's
+  ink tool reads it (`tools/render/paper_ink_tool.cpp`), so the canvas and a render have the same greys: 0 and 255 for
+  two inks, 0, 66, 132 and 255 for four.
 - The preview's profile of such a board is built from its own file, so its fonts are the board's, without soft edges.
 - Its pictures come in the panel's inks: the preview asks with the inks (`preview_images.screen_of`), and the app paints
   them as for such a screen.
 
 `web/wasm/test_paper.mjs` holds it: two inks give black and white only, in both looks, nothing moves by itself, there is
-no Brightness to set, four inks give four greys at most, and a glass that is lit is as it was. The page you build on
+no Brightness to set, four inks give the panel's four greys and nothing between, in both looks and still, and a
+glass that is lit is as it was. The page you build on
 stays the editor's own drawing in colour.
 
 What a render cannot show: when a refresh comes and how long it takes (the printer has no panel there and prints
