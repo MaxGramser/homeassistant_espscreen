@@ -42,6 +42,10 @@
 
 - **The Dock fits a small screen that stands up.** On a 3.5-inch screen in portrait, and on the reTerminal Sticky, the Dock with more than two pages was higher than the screen: its top ran off the glass and nothing was left above it to tap to close it. There the Dock is now one row of pages, and a swipe sideways shows the rest. Every other screen keeps its two rows. On a screen of e-paper the Dock is drawn in ink: the page above it goes black while it is open, where it was a pattern of dots through the page's words, and its handle and the dots for its other pages show.
 
+## 0.4.110 (firmware 0.69.0)
+
+- **A screen built with ESPHome 2026.11 no longer restarts when a media player's card opens.** A screen whose firmware was built outside Tessera with ESPHome 2026.11, in ESPHome Device Builder or with Home Assistant's own firmware update of the device, restarted the moment the card of a player with a track opened: a tap on a media player's tile was enough, every time. The card's seek bar asked where the finger was while there was none on the glass, which the LVGL of ESPHome 2026.11 no longer forgives. Screens that Tessera built itself were not affected. Update the app, then use Update on the screen.
+
 ## 0.4.109 (firmware 0.68.0)
 
 - **The SenseCAP Indicator is stable and recommended.** Seeed's SenseCAP Indicator D1 (the GX panel) joins the recommended boards at the top of New screen, with its buzzer as the screen's speaker.
