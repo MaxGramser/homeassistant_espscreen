@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **A German screen types on QWERTZ.** The screen's keyboard, in the to-do card and in a text's field, follows the screen's language: on a screen in German z and y change places, and ü, ö and ä are keys of their own. ß is beside the 0 on the page of digits, and holding s still offers it too. Every other language keeps QWERTY. It comes with the screen's next update.
+
 - **An e-paper screen with four greys has a soft grey page and white tiles.** Every tile had a black line around it on a white page, which made a page heavy. On a screen that prints four greys the page is now a very light grey everywhere, under the top bar and the page dots too, and a tile is white on it with a fine grey line instead of a black one, the way a page looks on an lcd screen. The area under a graph's line is an even grey instead of dots. This is drawn and checked on the computer and not yet seen on a real e-paper screen.
 
 - **The Preview starts faster, most of all on a phone.** The screen's firmware that the Preview runs in your browser was an 18 MB download each time it was not cached, because Home Assistant sends it uncompressed. The app now sends it packed, about 6 MB, and the editor unpacks it itself, so over a phone or a remote connection the Preview starts drawing in about a third of the time. The app itself takes less space too.
