@@ -17,7 +17,7 @@ It needs two things of a picture, and run.py gives both for every picture of a b
            a picture of the glass, white where a pixel lay between two inks in an even stretch of its tone, and a
            dark grey (under 128) where that raster is the page's wash on a panel of four greys: a quarter of the
            grey next to the paper, in the paper. A word of ink on the wash keeps its edges, so it is no fault;
-           only the white counts
+           a word on the wash that is not the ink at the other end of the scale (a faint word, a grey one) is
 
 Free of the render and of ESPHome, so tests/test_ink_audit.py runs it on pictures of its own.
 """
@@ -102,8 +102,17 @@ def faults(name, raster, seen, glass=None):
         core = (max(0, box[0] + 1), max(0, box[1] + 1), min(raster.width, box[2]), min(raster.height, box[3]))
         if core[2] <= core[0] or core[3] <= core[1]:
             continue
-        dots = sum(raster.crop(core).histogram()[128:])
-        if dots > max(6, (core[2] - core[0]) * (core[3] - core[1]) // 20):
+        marks = raster.crop(core).histogram()
+        dots, most = sum(marks[128:]), max(6, (core[2] - core[0]) * (core[3] - core[1]) // 20)
+        if dots > most:
             found.append(f'{name}: "{words[:40]}" stands in a raster at {box[0]},{box[1]} '
                          f'({dots} pixels of it in a box of {box[2] - box[0] + 1} x {box[3] - box[1] + 1})')
+        elif glass and sum(marks[64:128]) > most:
+            # On the page's wash (four greys): only a word of the ink at the other end of the scale may stand there.
+            # The wash is light in the light look and dark in the dark one; the word must be the opposite end.
+            tones = glass.convert('L').crop(core).histogram()
+            light = sum(tones[128:]) > sum(tones[:128])
+            if (sum(tones[:41]) if light else sum(tones[215:])) < 3:
+                found.append(f'{name}: "{words[:40]}" is not ink on the wash at {box[0]},{box[1]}: only a word of '
+                             'ink may stand on the page of four greys')
     return found, judged
