@@ -12,7 +12,11 @@ A screen's page says what matters in one look, in two rows with one job each (`S
 
 - **The head** says where you are and whether it is well: the screen's name, the tabs **Layout**, **Screen settings**
   and **Plugins**, one pill for the screen's state, and **Save & send**, the only filled key on the page, which is there
-  only while something is unsaved.
+  only while something is unsaved. Its three parts never lie over each other (`.main-head` in `web/src/styles/app.css`):
+  the pill and Save & send take what their words need, the tabs stand in the middle while both sides have room, and the
+  name gives way first. Where the head is under 900 px on a wide page, which is so on a laptop while the inspector is
+  open, the tabs are their icons, each with its word as its name and its tip. They are that whether or not something is
+  unsaved, so the tabs do not change shape as you type.
 - **The pill** says one thing, the worst that is going on (`headStatus` in `web/src/model/screen-status.ts`): the screen
   away, restarting with its update, a layout larger than its memory for tiles, one that takes 80 % of it or more,
   changes that are not sent, a layout on its way, one that just arrived. While none of that is so it is grey and says

@@ -337,7 +337,21 @@ a:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .switch::after, .ui-switch-thumb, .drawer, .spin, .led::after, .ui-popover { transition: none; animation: none; } }
 
 /* Main head */
-.main-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; padding: 0 18px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 4; }
+/* The head's three parts never lie over each other. The state and its key at the right take what they need: they are
+   what a change waits on, and their words are as long as the language makes them. The tabs stand in the middle while
+   both sides have room, the name gives way first (it ends in dots), then the tabs' words: on a wide page whose head
+   is under 900 px the tabs are their icons, and a head narrower still shortens them rather than cover them. Before
+   2026-11-29 the right part had half of what the tabs left and lay over them when it needed more: with a tile
+   selected and a change unsaved, "Save & send" covered two of the three tabs on a window of 1500 px. */
+.main-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 14px; padding: 0 18px; min-height: 56px; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 4; container: head / inline-size; }
+.main-head .tabs, .main-head .tabs > button { min-width: 0; }
+.main-head .tabs .tab-word { overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 961px) {
+  @container head (max-width: 900px) {
+    .main-head .tabs .tab-word { display: none; }
+    .main-head .tabs > button { padding: 5px 10px; }
+  }
+}
 .main-head h1 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .main-head .eyebrow { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .head-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
