@@ -994,6 +994,8 @@ interval:
       - lambda: 'screen_standby::the().tick(millis());'
       # A glass of ink is made clean as the screen comes to rest, not while someone may be looking (paper_print.h).
       - lambda: 'glass_moment::rest(screen_standby::the().at_rest(), millis());'
+      # The least memory the screen has had free, with what its tiles took then: its room for tiles (tile_memory.h).
+      - lambda: 'runtime_tiles::watch_memory();'
       # A page Home Assistant asked for while the pages were being prepared (show_page) opens once they are ready.
       - lambda: |-
           if (runtime_tiles::wanted_page > 0 && runtime_tiles::navigation_ready()) {
@@ -1665,12 +1667,16 @@ sensor:
             #ifdef USE_ESP32
             // The part of it a byte-wise malloc can use (firmware 0.34.0+): on the classic ESP32 the figure above also
             // counts IRAM that takes 32-bit words only. The tile budget and LVGL's own buffers live on this one.
-            // `room=measuring` until a layout has settled (firmware 0.51.0).
+            // `room=measuring` until a layout has settled (firmware 0.51.0). `lowest` is the least of it there has been
+            // since the screen started, and `tiles_then` what its tiles took at that moment: the room follows from
+            // those two (tile_memory.h, Worst).
             if (runtime_tiles::memory_known(esphome::millis()))
-              ESP_LOGI("health", "free_8bit=%u room=%u", (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+              ESP_LOGI("health", "free_8bit=%u lowest=%u tiles_then=%u room=%u", (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                       (unsigned) runtime_tiles::memory_worst.lowest, (unsigned) runtime_tiles::memory_worst.cost,
                        (unsigned) runtime_tiles::memory_room(esphome::millis()));
             else
-              ESP_LOGI("health", "free_8bit=%u room=measuring", (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+              ESP_LOGI("health", "free_8bit=%u lowest=%u room=measuring", (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                       (unsigned) runtime_tiles::memory_worst.lowest);
             // The least stack the loop task (LVGL, the tiles, the API) ever had left since boot: a layout replacement
             // runs deepest. loop_task_stack_size in hardware/esp-idf.yaml is sized from this line (firmware 0.3.1+).
             // Under loop_stack::FLOOR it warns, so it shows without Debug mode (loop_stack.h).

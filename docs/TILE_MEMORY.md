@@ -77,13 +77,12 @@ The firmware, the add-on and the editor price a tile with this one rule (`tile_m
 
 The screen sends, in the reply to a hello and a ping (`memory`):
 
-- **room**: what is free inside the chip now, plus what the tiles on the screen already take, less a reserve. On a
-  board without PSRAM the room the tile list holds for more tiles counts too. The reported room is the smallest of the
-  last five samples, one a minute, so it stays steady. A sample is taken only once a layout has been on the screen for a
-  minute (`SETTLE_MS`, firmware 0.51.0): the first minute after a start or a new layout sits some 25 KB below where the
-  screen settles, while Home Assistant sends every state and the cards are built, and on a board with little to spare
-  that minute fell below the reserve and read as no room at all. Until the first sample the reply leaves `room` out,
-  and the add-on and the editor show that the screen is still measuring.
+- **room**: what the tiles may take in all before the screen's worst moment would touch its low water (below, "What
+  the room is measured from"). On a board without PSRAM the room the tile list holds for more tiles counts too. The
+  screen says it only once a layout has been on it for a minute (`SETTLE_MS`, firmware 0.51.0): the first minute after a
+  start is where the worst moment usually is, while Home Assistant sends every state and the cards are built. Until
+  then the reply leaves `room` out, and the add-on and the editor show that the screen is still measuring. After that it
+  is said with every reply, also through a new layout, and it only falls when the screen sees a new low.
 - **used**: what the tiles on the screen take by the catalogue's prices.
 - **psram**, **tile**, **extra**, **page**: whether the board has PSRAM, and the size of a tile, of its block of extras
   and of a page's record (which holds its top bar). A board without PSRAM keeps all three inside the chip.
@@ -101,15 +100,46 @@ the prices come from (GitHub #157), and a screen protects itself when it runs sh
 that says nothing about its memory (older firmware) is not asked: it keeps its old tile limit. While a screen is still
 measuring, the bar says so and nothing asks.
 
-The reserve (`RESERVE`, 40 KB) covers what the screen needs beyond its tiles at its busiest: a layout switch dips about
-20 KB below where it settles, a picture that loads takes 20 to 25 KB for a moment, and the Wi-Fi link and the API need
-room to breathe. Below it, a screen stopped answering on the bench before it restarted.
+### What the room is measured from
 
-How close the estimate comes, measured on the bench with layouts filled to the budget: on a board with PSRAM the prices
+The room is measured from the screen's own worst moment, not from what is free while it rests. The memory inside the
+chip keeps a low mark since the screen started (ESP-IDF counts it as it allocates, so no dip is missed and reading it
+walks nothing). The screen looks at that mark once a second, and each time it fell it notes what its tiles took at that
+moment (`tile_memory::Worst`, `runtime_tiles::watch_memory`). From those two:
+
+    room = the lowest it has been + what the tiles took then - LOW_WATER
+
+`LOW_WATER` (16 KB) is the one line the screen itself acts on (below, "When memory runs short anyway"), so the share the
+editor shows has a plain meaning. At 100 % the screen's busiest moment just touches the point where tiles off the glass
+give up their extras. Past it, the screen has been short of memory at least once since it started. Under it, it never
+was. A restart begins the account anew, which every update does.
+
+The tiles' cost is the one of the moment the mark fell, so the room stays put when a layout changes: removing tiles
+lowers the share at once, adding them raises it at once, and neither waits for the next dip. A low from before any tile
+was on the screen counts in full, because such a moment (a link that reconnects) may come again with the tiles in place.
+
+Until 2026-11-29 the room was what was free at rest less a reserve of 40 KB, a figure for the dips a screen was expected
+to have. Screens do not dip alike. A 4-inch board with a 480 x 480 glass rests at 35 to 55 KB free whatever is on it and
+dips some 12 KB at its busiest, so the reserve alone was more than it had: an everyday layout that ran well for weeks
+read as 104 to 270 % of its room, and a report asked whether 227 % at 26 of 128 tiles could be right. A screen that had
+been down to 12 KB, below its low water, read as 73 % meanwhile. The same screens by the new rule, from the figures they
+reported themselves:
+
+| Screen | Lowest since it started | Tiles | Before | Now |
+|---|---|---|---|---|
+| Guition 4 inch, 24 tiles on nine pages | 22.6 KB | 13.2 KB | 104 to 270 % | 67 % |
+| Guition 4 inch, 8 tiles | 33 KB | 9.4 KB | 71 % | 36 % |
+| Guition 4 inch, 39 tiles | 55 KB | 38.2 KB | 265 % | 49 % |
+| Waveshare 4B, 47 tiles | 12.4 KB | 24.3 KB | 73 % | 117 % |
+| Guition 4 inch, 26 tiles | 4.2 KB | 6.9 KB | 227 % | no room |
+
+The last two are right to read as full: each had been below its low water. What took the last one that low was not its
+tiles, which are 7 KB; the editor's words say what the screen measured, not what to remove. For each screen the tiles
+at its lowest moment are taken as the tiles it has now, which a report does not say.
+
+How close the prices come, measured on the bench with layouts filled to the budget: on a board with PSRAM the prices
 count about a tenth more than the tiles take (128 tiles of a heavy mix: 48 KB counted, 43 KB taken); on the CYD they
-count about 80 bytes a tile less (3 KB on a full budget), which the reserve covers. Once a layout is on the screen, its
-room is measured again, so the editor's bar follows what the screen really has. Every bench screen held a full budget
-for a quarter of an hour without a restart.
+count about 80 bytes a tile less (3 KB on a full layout).
 
 ## When memory runs short anyway
 
@@ -169,7 +199,8 @@ is true, the block. The tile list keeps the room of its largest layout, so a slo
 tile itself out.
 
 On the classic ESP32 the **Heap Free** sensor also counts IRAM that only takes 32-bit words, about 54 KB on a CYD, which
-no text or list can use. The `health` lines in the screen's log say `free_8bit`, the memory that counts, and `room`, the
+no text or list can use. The `health` lines in the screen's log say `free_8bit`, the memory that counts, `lowest`, the
+least of it there has been since the screen started, `tiles_then`, what its tiles took at that moment, and `room`, the
 room the editor is told.
 
 ## Compatibility
@@ -189,12 +220,13 @@ room the editor is told.
   (`tests/test_tile_memory.py` wants one for every type), what a tile's choices add: `catalogue/_tile.yaml`. Then
   `tools/generate_catalogue.py` (it writes the prices into `tile_catalogue.h` and both `catalogue.json` files) and
   `python tests/memory_conformance.py` (it rewrites `tests/fixtures/memory-conformance.json`).
-- The rule: `components/smart_display/tile_memory.h` (`cost`, `page_cost`, the reserve, the low water),
+- The rule: `components/smart_display/tile_memory.h` (`cost`, `page_cost`, the worst moment, the low water),
   `screen_manager/app/core.py` (`tile_cost`, `page_cost`), `web/src/model/memory.ts` (`tileCost`, `pageCost`); the fixture
   holds all three to the same answers. A section's price: `catalogue/_tile.yaml` (`section`), checked against its sizes
   in `module_sections.h`.
 - The screen: `components/smart_display/page_protocol.h` (the ceilings), `runtime_tiles.h` (`layout_cost`,
-  `memory_room`, `spare_tiles`), `runtime_model.h` (the extras in PSRAM, `heap_room`), `page_receiver.cpp` (the lean
+  `watch_memory`, `memory_room`, `spare_tiles`), `runtime_model.h` (the extras in PSRAM, `heap_room`, `heap_low`),
+  `page_receiver.cpp` (the lean
   state), `packages/core.yaml` (build flags, the hello reply, the health line), the board files (`SCREEN_MAX_*`).
 - The add-on: `page_delivery.py` (`memory_of`, the Sender's ceilings), `core.py` (`Grid`, `STORE_MAX_*`), `server.py`
   (`ceilings`, `memory`), `page_capabilities.py` (kept for offline editing).

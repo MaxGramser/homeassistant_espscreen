@@ -42,31 +42,40 @@ int main() {
   assert(page_cost(3, 0, inside) == tile_catalogue::PAGE_BYTES + 3u * tile_catalogue::BAR_TEXT_BYTES + 336u);
   // A section (module sections) keeps its place in two lists, its title and its summary inside the chip.
   assert(page_cost(0, 2, psram) == tile_catalogue::PAGE_BYTES + 2u * tile_catalogue::SECTION_BYTES);
-  // The room counts what the tiles on the screen already take, less the reserve, and never goes below nothing.
-  assert(room(100 * 1024, 0) == 100 * 1024 - RESERVE);
-  assert(room(30 * 1024, 20 * 1024) == 50 * 1024 - RESERVE);
-  assert(room(10 * 1024, 0) == 0 && room(RESERVE, 0) == 0 && LOW_WATER < RESERVE);
-  // The smallest of the last five samples, the oldest falling out.
-  Window w;
-  assert(w.least() == 0);
-  w.add(50); w.add(40); w.add(60);
-  assert(w.least() == 40);
-  w.add(70); w.add(80); w.add(90);  // 50 falls out, 40 is the oldest left
-  assert(w.least() == 40 && w.count == Window::SIZE);
-  w.add(100);  // and now 40 falls out
-  assert(w.least() == 60);
-  w.clear();
-  assert(w.least() == 0 && w.count == 0 && !w.known());
-  w.add(0);
-  assert(w.known() && w.least() == 0);  // a room of nothing, measured, is known
-  // A sample only with a layout that has settled (firmware 0.51.0): none before a layout landed, none in its first minute,
-  // then one a minute. The clock may wrap.
-  assert(!sample_due(500000, 0, false, 0));
-  assert(!sample_due(100000, 100000, false, 0) && !sample_due(100000 + SETTLE_MS - 1, 100000, false, 0));
-  assert(sample_due(100000 + SETTLE_MS, 100000, false, 0));
-  assert(!sample_due(300000, 100000, true, 280000) && sample_due(340000, 100000, true, 280000));
+  // The room for tiles follows from the screen's worst moment: the least it had free, and what its tiles took then.
+  // Nothing seen is no room, said by nobody (the screen says it is measuring).
+  const size_t KB = 1024;
+  Worst w;
+  assert(!w.seen && w.room() == 0 && w.falls(100 * KB));
+  // A 4-inch board with a 480 x 480 glass, as measured: 22.6 KB at its lowest with 13.2 KB of tiles. They may take
+  // 19.8 KB before that moment touches the low water, so they fill two thirds of it: the screen that read as 200 %.
+  w.see(23142, 13517);
+  assert(w.seen && w.lowest == 23142 && w.cost == 13517 && w.room() == 23142 + 13517 - LOW_WATER);
+  assert(13517 * 100 / w.room() == 66);
+  // The mark only falls: a look that finds it where it was, or higher, changes nothing, also when the tiles changed.
+  assert(!w.falls(23142) && !w.falls(30 * KB));
+  w.see(30 * KB, 40 * KB);
+  assert(w.lowest == 23142 && w.cost == 13517);
+  // A new low is the new worst moment, with the tiles as they are then: a layout that grew by 5 KB and lowered the
+  // mark by as much has the same room and takes more of it.
+  assert(w.falls(18022));
+  w.see(18022, 13517 + 5120);
+  assert(w.room() == 23142 + 13517 - LOW_WATER);
+  // A low from before any tile was there counts in full: it may come again with the tiles in place.
+  Worst early;
+  early.see(30 * KB, 0);
+  assert(early.room() == 14 * KB);
+  // A screen that has been below the low water has no room left, and one that was at it has what its tiles took.
+  Worst tight, edge;
+  tight.see(4 * KB, 7 * KB);
+  edge.see(LOW_WATER, 9 * KB);
+  assert(tight.room() == 0 && edge.room() == 9 * KB);
+  // The screen says its room once a layout has settled (firmware 0.51.0): not before one landed, not in its first
+  // minute. The clock may wrap.
+  assert(!settled(500000, 0));
+  assert(!settled(100000, 100000) && !settled(100000 + SETTLE_MS - 1, 100000) && settled(100000 + SETTLE_MS, 100000));
   const uint32_t late = UINT32_MAX - 1000;
-  assert(!sample_due(late + 30000, late, false, 0) && sample_due(late + SETTLE_MS, late, false, 0));
+  assert(!settled(late + 30000, late) && settled(late + SETTLE_MS, late));
   // Every case the three readers answer alike.
   std::ifstream in("tests/fixtures/memory-conformance.json");
   assert(in && "run from the repository root");
