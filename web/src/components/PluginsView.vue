@@ -17,11 +17,12 @@ import PluginMaker from "./PluginMaker.vue";
 import PluginTray from "./PluginTray.vue";
 import Icon from "./ui/Icon.vue";
 import UiMenu from "./ui/UiMenu.vue";
+import UiMenuCheck from "./ui/UiMenuCheck.vue";
 import UiMenuItem from "./ui/UiMenuItem.vue";
 import UiMenuLabel from "./ui/UiMenuLabel.vue";
 import UiMenuSeparator from "./ui/UiMenuSeparator.vue";
 import UiSwitch from "./ui/UiSwitch.vue";
-import { DropdownMenuCheckboxItem, DropdownMenuItemIndicator, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "reka-ui";
+import { DropdownMenuItemIndicator, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "reka-ui";
 import { useUiStore } from "../stores/ui";
 import { useBuildsStore } from "../stores/builds";
 import { usePluginsStore } from "../stores/plugins";
@@ -165,11 +166,8 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
             </template>
             <template v-if="topics.length">
               <UiMenuLabel>{{ t("editor.plugins.topic_filter") }}</UiMenuLabel>
-              <DropdownMenuCheckboxItem v-for="item in topics" :key="item.name" class="ui-menu-item pb-check" :data-topic="item.name"
-                :model-value="chosenTopics.includes(item.name)" @update:model-value="(on: boolean) => toggleTopic(item.name, on)" @select="(e: Event) => e.preventDefault()">
-                <span class="pb-tick"><DropdownMenuItemIndicator><Icon name="check" /></DropdownMenuItemIndicator></span>
-                <span class="ui-menu-text">{{ t(`editor.plugins.topics.${item.name}`) }}</span><small class="ui-menu-end">{{ item.n }}</small>
-              </DropdownMenuCheckboxItem>
+              <UiMenuCheck v-for="item in topics" :key="item.name" :data-topic="item.name" :hint="String(item.n)"
+                :model-value="chosenTopics.includes(item.name)" @update:model-value="(on: boolean) => toggleTopic(item.name, on)">{{ t(`editor.plugins.topics.${item.name}`) }}</UiMenuCheck>
               <UiMenuSeparator />
             </template>
             <UiMenuLabel>{{ t("editor.plugins.made_by.label") }}</UiMenuLabel>
@@ -181,10 +179,7 @@ const pluginBuilds = computed(() => builds.buildingScreens.filter((screen) => bu
             </DropdownMenuRadioGroup>
             <template v-if="plugins.realScreens().length">
               <UiMenuSeparator />
-              <DropdownMenuCheckboxItem v-model="fittingOnly" class="ui-menu-item pb-check" id="plugin-fitting" @select="(e: Event) => e.preventDefault()">
-                <span class="pb-tick"><DropdownMenuItemIndicator><Icon name="check" /></DropdownMenuItemIndicator></span>
-                <span class="ui-menu-text">{{ t("editor.plugins.fitting_only") }}</span>
-              </DropdownMenuCheckboxItem>
+              <UiMenuCheck v-model="fittingOnly" id="plugin-fitting">{{ t("editor.plugins.fitting_only") }}</UiMenuCheck>
             </template>
             <template v-if="pills.length">
               <UiMenuSeparator />

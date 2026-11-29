@@ -2317,9 +2317,9 @@ section.advanced code { font-size: 11.5px; }
 .pb-btn:hover, .pb-btn[data-state="open"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(20, 24, 40, 0.06); }
 .pb-btn.on { color: var(--accent); }
 .pb-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; font-size: 11px; background: var(--accent); color: var(--surface); }
-.pb-check { padding-left: 6px; }
-.pb-tick { display: inline-grid; place-items: center; width: 18px; color: var(--accent); }
-.pb-tick .ui-icon { font-size: 16px; }
+.pb-check, .ui-menu-check { padding-left: 6px; }
+.pb-tick, .ui-menu-tick { display: inline-grid; place-items: center; width: 18px; color: var(--accent); flex: none; }
+.pb-tick .ui-icon, .ui-menu-tick .ui-icon { font-size: 16px; }
 
 /* What an update brings: the changelog's own lines between the version on the screen and the one on offer. */
 .pd-news { padding: 14px; border-radius: 12px; background: var(--accent-soft); }
