@@ -212,6 +212,10 @@ def rounded(value):
         return None
     return round(value, 3) if math.isfinite(value) else None
 
+# Home Assistant on the Supervisor's own network, for what its proxy (/core/api) does not pass: a media source's files.
+SUPERVISOR_CORE_INFO = 'http://supervisor/core/info'
+SUPERVISOR_CORE_HOST = 'homeassistant'
+
 class HomeAssistant:
     registry_interval = 600
 
@@ -967,9 +971,9 @@ class HomeAssistant:
         # (/media/local/..., /immich/...): the photo comes from Home Assistant itself, at the internal address it names,
         # by the signature resolve_media gave the path (`authSig`), with no token of the app's.
         if address.startswith('/') and self.base == 'http://supervisor/core/api' and not parsed.path.startswith('/api/'):
+            if 'authSig=' not in (parsed.query or ''):
+                raise ValueError('Home Assistant gave this photo no signature')
             direct = await self.internal_url()
-            if not direct or 'authSig=' not in (parsed.query or ''):
-                raise ValueError('no way to Home Assistant for this photo')
             url, headers = f'{direct}{address}', {}
             # A home on https with its own certificate: the request carries no secret (the signature is the photo's own,
             # from Home Assistant), so the certificate is not checked here, as a browser in the house would need telling to.
@@ -979,14 +983,39 @@ class HomeAssistant:
 
     async def internal_url(self):
         """Home Assistant's own internal address (websocket network/url, its Network settings), without a trailing slash,
-        or '' when it has none; asked once."""
-        if getattr(self, '_internal_url', None) is None:
-            try:
-                urls = await self.request('network/url')
-                self._internal_url = str((urls or {}).get('internal') or '').rstrip('/')
-            except Exception:  # noqa: BLE001 - an older Home Assistant, or no rights: the proxy only
-                self._internal_url = ''
-        return self._internal_url
+        kept once Home Assistant names one. When it names none, or the question fails, Home Assistant's address on the
+        Supervisor's own network (core_address, GitHub #496), and the question is asked again the next time."""
+        if getattr(self, '_internal_url', None):
+            return self._internal_url
+        try:
+            urls = await self.request('network/url')
+            internal = str((urls or {}).get('internal') or '').rstrip('/')
+        except Exception:  # noqa: BLE001 - an older Home Assistant, or no rights: the Supervisor's address
+            internal = ''
+        if internal:
+            self._internal_url = internal
+            return internal
+        return await self.core_address()
+
+    async def core_address(self):
+        """Where an app reaches Home Assistant on the Supervisor's own network: the host `homeassistant`, on the port and
+        scheme the Supervisor names for it (/core/info, which needs no role), kept once it answered; port 8123 on http
+        while it does not."""
+        if getattr(self, '_core_address', None):
+            return self._core_address
+        try:
+            async with self.session.get(SUPERVISOR_CORE_INFO, headers={'Authorization': 'Bearer ' + self.token},
+                                        timeout=ClientTimeout(total=10)) as response:
+                response.raise_for_status()
+                data = (await response.json()).get('data') or {}
+            port = int(data.get('port') or 8123)
+            if not 0 < port < 65536:
+                raise ValueError('no port')
+            self._core_address = f"{'https' if data.get('ssl') is True else 'http'}://{SUPERVISOR_CORE_HOST}:{port}"
+            return self._core_address
+        except Exception as error:  # noqa: BLE001 - Home Assistant's default address, and the Supervisor asked again next time
+            LOG.info('Home Assistant\'s address from the Supervisor could not be read (%s); trying port 8123', type(error).__name__)
+            return f'http://{SUPERVISOR_CORE_HOST}:8123'
 
     async def browse_image(self, entity, picture):
         """A thumbnail of a player's library (app 0.4.42): Home Assistant's proxy for that player's library (Sonos, Music

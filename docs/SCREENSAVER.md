@@ -173,7 +173,12 @@ has.
   Assistant's websocket (`media_source/browse_media`, three levels deep, at most 500 photos, again after an hour),
   walks it per screen, and fetches the next photo before its turn: `media_source/resolve_media` names its address and
   the app fetches it with its own token (`HomeAssistant.media_file`: a path of Home Assistant's, or a public address,
-  never a redirect, at most 25 MB). A photo that cannot be read is passed over; five in a row read the folder again.
+  never a redirect, at most 25 MB). Under the Supervisor, whose proxy passes `/api/` alone, a media source's file
+  (`/media/local/...`) comes from Home Assistant itself by the signature `resolve_media` gave it: at the internal
+  address its Network settings name, or, when they name none, at `homeassistant` on the port and scheme the
+  Supervisor's `/core/info` names (`HomeAssistant.core_address`); a failed question is asked again for the next photo.
+  A photo that cannot be read is passed over, and the log says why (`saver_photos.reason`: the error and its message,
+  every address taken out); five in a row read the folder again.
   With `motion: slow` the word carries `"mv": 1` and the app cuts a photo that fills the glass `MOTION_OVERSCAN` (8 %)
   larger (the place's `move`, none where that does not fit the screen's picture cap: `picture_service`); the screen shows the glass's
   piece of it and moves it by `picture_motion.h` (`saver_motion_start`, `saver_motion_tick` every 250 ms, a new offset
