@@ -1917,6 +1917,9 @@
       "off": "Désactivé"
     },
     "empty": {
+      "loading": {
+        "title": "Chargement de ta configuration…"
+      },
       "choose": {
         "title": "Choisissez un écran",
         "text": "Choisissez un de vos écrans à gauche pour modifier ses tuiles, sa barre supérieure et ses paramètres."

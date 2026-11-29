@@ -1917,6 +1917,9 @@
       "off": "Wył."
     },
     "empty": {
+      "loading": {
+        "title": "Wczytywanie konfiguracji…"
+      },
       "choose": {
         "title": "Wybierz ekran",
         "text": "Wybierz jeden ze swoich ekranów po lewej, aby zmienić jego kafelki, górny pasek i ustawienia."

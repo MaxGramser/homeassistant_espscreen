@@ -1917,6 +1917,9 @@
       "off": "Desactivado"
     },
     "empty": {
+      "loading": {
+        "title": "Cargando tu configuración…"
+      },
       "choose": {
         "title": "Elige una pantalla",
         "text": "Elige una de tus pantallas a la izquierda para cambiar sus mosaicos, su barra superior y su configuración."

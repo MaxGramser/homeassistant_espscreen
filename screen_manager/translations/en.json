@@ -1917,6 +1917,9 @@
       "off": "Off"
     },
     "empty": {
+      "loading": {
+        "title": "Loading your configuration…"
+      },
       "choose": {
         "title": "Choose a screen",
         "text": "Pick one of your screens on the left to change its tiles, top bar and settings."

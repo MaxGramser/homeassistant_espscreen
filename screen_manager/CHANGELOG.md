@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **The editor says it is loading.** When you open Tessera, the page no longer shows Start with a screen for a moment while it reads your screens: it says it is loading your configuration until they are there.
+
 - **The Preview shows an e-paper screen as it prints.** For a reTerminal E1001 or Sticky, the Preview and the screen's picture on the overview now draw the page in the panel's black and white, with the same still forms, letters and pictures the screen prints, from the screen's own firmware. Before, they showed it in colour like any other screen. The page you build on stays in colour.
 
 - **A long name and a graph end softly.** A tile's name or second line that rolls by no longer stops at a hard cut: it fades out at its end while it waits, and at both ends while it rolls. A line that stands on an album cover or a camera picture keeps its plain cut, since a fade there would smear the picture. A sensor's graph on a tile fades in and out at its sides and its fill fades towards the bottom, so it no longer starts with a straight edge. The editor shows the same. This needs the screen's new firmware.

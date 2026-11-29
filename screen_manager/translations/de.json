@@ -1917,6 +1917,9 @@
       "off": "Aus"
     },
     "empty": {
+      "loading": {
+        "title": "Deine Konfiguration wird geladen…"
+      },
       "choose": {
         "title": "Wähle einen Bildschirm",
         "text": "Wähle links einen deiner Bildschirme, um seine Kacheln, Kopfleiste und Einstellungen zu ändern."

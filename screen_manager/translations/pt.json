@@ -1917,6 +1917,9 @@
       "off": "Desligado"
     },
     "empty": {
+      "loading": {
+        "title": "A carregar a tua configuração…"
+      },
       "choose": {
         "title": "Escolha um ecrã",
         "text": "Escolha um dos seus ecrãs à esquerda para alterar os mosaicos, a barra superior e as definições."

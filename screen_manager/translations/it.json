@@ -1917,6 +1917,9 @@
       "off": "Spento"
     },
     "empty": {
+      "loading": {
+        "title": "Caricamento della tua configurazione…"
+      },
       "choose": {
         "title": "Scegli uno schermo",
         "text": "Scegli uno dei tuoi schermi a sinistra per modificarne i riquadri, la barra superiore e le impostazioni."

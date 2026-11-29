@@ -1917,6 +1917,9 @@
       "off": "Ki"
     },
     "empty": {
+      "loading": {
+        "title": "A konfigurációd betöltése…"
+      },
       "choose": {
         "title": "Válassz kijelzőt",
         "text": "Válaszd ki bal oldalt az egyik kijelződet a csempék, a felső sáv és a beállítások módosításához."

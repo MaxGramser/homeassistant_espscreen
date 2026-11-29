@@ -1917,6 +1917,9 @@
       "off": "Uit"
     },
     "empty": {
+      "loading": {
+        "title": "Je configuratie laden…"
+      },
       "choose": {
         "title": "Kies een scherm",
         "text": "Kies links een van je schermen om de tegels, de bovenbalk en de instellingen aan te passen."
