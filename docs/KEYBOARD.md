@@ -18,7 +18,11 @@ It is in two parts, as the touch feedback is (docs/PLUGINS.md, "Touch feedback")
   the caller's page above it, it takes the whole glass, so its keys stay at least 6.5 mm high, and it gets a close key
   in front of the field.
 - Three pages: letters, digits (`123`) and signs (`#+=`). The first letter is a capital.
-- Holding a letter shows its accents in a strip above it (é è ê ë for e); a tap takes one. Holding backspace keeps
+- Holding a letter shows its accents in a strip above it (é è ê ë for e, æ last under a); a tap takes one. A tap
+  anywhere else on the sheet, a key under the strip or backspace too, closes the strip and types and erases nothing
+  (`keyboard::close_accents`). The strip lies over the keys: the plan lifts it into the layer above
+  (`calendar_card::Scene::lift`), which the painter draws after everything else, so no letter of a key under it shows
+  through. On a glass of ink its line is a key's rim (`Box::rim`, `theme::shape_rim`). Holding backspace keeps
   erasing.
 - A tap on a key darkens it at once, and a key repaints only the keyboard's own sheet, never the caller's page.
 - The field shows the end of a long text, and the hint while it is empty.
@@ -104,7 +108,8 @@ A layout is a table in `keyboard.h`, like `qwerty()`:
 - the letters and the capitals, a page of digits and a page of signs, each with the same number of keys;
 - three rows of letters, at most 10, 10 and 7 keys (the third row stands between shift and backspace, the first two on
   a grid of ten, a shorter row in its middle);
-- the accents of a letter, at most six, in lower and upper case;
+- the accents of a letter, at most ten (`keyboard::MOST_ACCENTS`: a strip of ten is as wide as the grid of ten keys,
+  so it fits on every glass), in lower and upper case;
 - the labels of the keys that change the page (`123`, `#+=`, `abc`).
 
 Add the table and a line in `keyboard::layout()`, and the planner, the sheet and every caller take it as it is.
@@ -139,14 +144,16 @@ the same code differently; a symbol of the keyboard in its image is what says it
 - `tests/test_keyboard.cpp`: the keyboard alone, on the faces of six boards: what a key types and the limit of the
   field, every place inside the glass and every key a finger can hit, a second layout, a send key that is a word or a
   caller's icon, the row of suggestions with and without its room, the accents of a letter, the whole glass.
+  `accent_strip`: æ and Æ under a, a tap beside the strip and backspace close it without typing or erasing, the strip
+  and its letters in the layer above with a rim, and a strip of ten inside the sheet of every board.
 - `tests/test_keyboard_glyphs.py`: every character of every layout is in the screens' fonts.
 - `tests/test_keyboard.cpp` (`entity_field`): characters and not bytes, the faded send key under `least`, a start
   value, the cursor (typing and erasing in the middle, never two spaces side by side), the dots of a masked field and
   the keys without their field, on six boards.
 - `tests/test_todo.cpp`: the keyboard as the to-do card uses it.
 - `tests/test_text_edit.cpp`: the keyboard as a text entity's field uses it.
-- `tools/render/run.py --only todo`: the real firmware typing on the host (the to-do card's keyboard, its accents and
-  its names offered); `--only text` a text entity's field, a password's, the faded check and a value sent.
+- `tools/render/run.py --only todo`: the real firmware typing on the host (the to-do card's keyboard, its accents,
+  the strip of a over the first row closed by a tap beside it and by backspace, and its names offered); `--only text` a text entity's field, a password's, the faded check and a value sent.
 
 ## The places a change touches
 

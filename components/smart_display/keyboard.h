@@ -29,9 +29,11 @@ namespace cc = calendar_card;
 // ---- A layout: three rows of letters (at most 10, 10 and 7 keys: the third stands between shift and backspace), the
 // same number of keys on every page, and the labels of the keys that change the page. A new layout is a new table
 // like qwerty() and a line in layout(); the planner and the callers stay as they are.
+// The most accents a letter has: a strip of ten is as wide as the grid of ten keys under it, so it fits on every glass.
+constexpr int MOST_ACCENTS = 10;
 struct Accents {
-  const char *key;            // the letter, as the lower-case page has it
-  const char *lower[6], *upper[6];  // at most six each, nullptr after the last
+  const char *key;  // the letter, as the lower-case page has it
+  const char *lower[MOST_ACCENTS], *upper[MOST_ACCENTS];  // nullptr after the last
 };
 struct Layout {
   const char *name;
@@ -55,7 +57,7 @@ inline const Layout &qwerty() {
   static const char *const SIGNS[26] = {"[", "]", "{", "}", "#", "%", "^", "*", "=", "_", "\\", "|", "~", "<", ">", "$", "£", "¥", "·",
                                         ".", ",", "?", "!", "'", "°", "…"};
   static const Accents ACCENTS[] = {
-      {"a", {"á", "à", "â", "ä", "ã", "å"}, {"Á", "À", "Â", "Ä", "Ã", "Å"}},
+      {"a", {"á", "à", "â", "ä", "ã", "å", "æ"}, {"Á", "À", "Â", "Ä", "Ã", "Å", "Æ"}},
       {"e", {"é", "è", "ê", "ë", "ę", nullptr}, {"É", "È", "Ê", "Ë", "Ę", nullptr}},
       {"i", {"í", "ì", "î", "ï", nullptr, nullptr}, {"Í", "Ì", "Î", "Ï", nullptr, nullptr}},
       {"o", {"ó", "ò", "ô", "ö", "õ", "ø"}, {"Ó", "Ò", "Ô", "Ö", "Õ", "Ø"}},
@@ -132,7 +134,7 @@ struct Entry {
 inline const char *const *page_keys(const Layout &l, uint8_t page, bool shift) {
   return page == 1 ? l.digits : page == 2 ? l.signs : shift ? l.capitals : l.letters;
 }
-// The accents of a letter key, at most six; none for a key that has none.
+// The accents of a letter key, at most MOST_ACCENTS; none for a key that has none.
 inline std::vector<const char *> accents_of(const Layout &l, int key, bool shift) {
   std::vector<const char *> out;
   if (key < 0 || key >= keys(l)) return out;
@@ -216,6 +218,13 @@ inline bool hold(Entry &e, int key, const Spec &k) {
   if (e.page != 0 || accents_of(layout_of(k), key, e.shift).empty()) return false;
   e.accents = key;
   return true;
+}
+// A tap on the sheet beside an open accent strip (a key under it, backspace, the field): the strip closes, and the tap
+// types and erases nothing. Returns whether a strip was open.
+inline bool close_accents(Entry &e) {
+  const bool open = e.accents >= 0;
+  e.accents = -1;
+  return open;
 }
 // A new entry, empty or with a text to change (a rename, a text entity's value): what is typed goes at its end.
 inline void reset(Entry &e, const std::string &text = "") {
@@ -365,7 +374,8 @@ inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, con
   key(x0, y4, wide, e.page ? lay.to_letters : lay.to_digits, K_PAGE, false, special);
   key(x0 + wide + g, y4, inner - 2 * wide - 2 * g, "", K_SPACE);
   key(x0 + inner - wide, y4, wide, I_CHECK, K_ENTER, true, special, ready ? cc::Paint{cc::INK} : cc::Paint{cc::SUBTLE});
-  // A letter's accents, in a strip above it: a tap takes one.
+  // A letter's accents, in a strip above it: a tap takes one, a tap anywhere else on the sheet closes it (PANEL,
+  // close_accents). The strip is the layer above (Scene::lift): the letters of the keys under it are not drawn through.
   const auto strip = accents_of(lay, e.accents, e.shift);
   if (e.page == 0 && !strip.empty()) {
     const int row = e.accents < lay.rows[0] ? 0 : e.accents < lay.rows[0] + lay.rows[1] ? 1 : 2;
@@ -373,8 +383,10 @@ inline Place plan(cc::Scene &s, const cc::Measure &m, int W, int H, int top, con
     const int kx = x_of[row] + col * (kwid + g), ky = y0 + row * (keyh + g);
     const int n = int(strip.size()), w = n * kwid + 2 * g, h = keyh + 2 * g;
     const int px = std::min(x0 + inner - w, std::max(x0, kx - g)), py = ky - h - g / 2;
-    hit(s, sx, sy, kw, sh, PANEL);  // a tap beside the strip takes no key under it
-    cc::Box b; b.x = px; b.y = py; b.w = w; b.h = h; b.radius = radius + g; b.paint = {cc::RAISED}; b.border = 1; b.line = {cc::RAISED_LINE};
+    hit(s, out.whole ? 0 : sx, sy, out.whole ? W : kw, sh, PANEL);  // a tap beside the strip takes no key under it
+    s.lift();
+    // Its line is a key's rim on a glass of ink, where the strip's paper is no shape on the card's paper without it.
+    cc::Box b; b.x = px; b.y = py; b.w = w; b.h = h; b.radius = radius + g; b.paint = {cc::RAISED}; b.border = 1; b.line = {cc::RAISED_LINE}; b.rim = true;
     s.boxes.push_back(b);
     for (int i = 0; i < n; ++i) {
       if (i == 0) box(s, px + g, py + g, kwid, keyh, radius, {cc::ACCENT});

@@ -125,7 +125,9 @@ struct Paint { Role role = INK; uint8_t cal = 0; };
 constexpr uint8_t FREE_COLOUR = 254, BUSY_COLOUR = 255;
 inline Paint cal(Role r, uint8_t c) { return Paint{r, c}; }
 // `cw` > 0: drawn only inside (cx, cy, cw, ch), so a rounded shape can be cut to a strip of itself (the card's edge).
-struct Box { int x = 0, y = 0, w = 0, h = 0, radius = 0; Paint paint; uint8_t opa = 255; int border = 0; Paint line; int cx = 0, cy = 0, cw = 0, ch = 0; };
+// `rim`: its line is at least the one a glass gives a shape (theme::shape_rim, the rim of paper on a glass of ink), for
+// a part that stands over others as a key does (the keyboard's accent strip).
+struct Box { int x = 0, y = 0, w = 0, h = 0, radius = 0; Paint paint; uint8_t opa = 255; int border = 0; Paint line; int cx = 0, cy = 0, cw = 0, ch = 0; bool rim = false; };
 enum Align : uint8_t { LEFT, CENTRE, RIGHT };
 struct Text { int x = 0, y = 0, w = 0; Face face = SMALL; Paint paint; Align align = LEFT; std::string s; };
 enum HitKind : uint8_t { HIT_NONE, HIT_EVENT, HIT_DAY, HIT_VIEW_KEY, HIT_TODAY, HIT_PREV, HIT_NEXT, HIT_CLOSE, HIT_VIEW, HIT_SHEET, HIT_SCRIM,
@@ -137,7 +139,11 @@ struct Scene {
   std::vector<Text> texts;
   std::vector<Hit> hits;
   int height = 0;  // a scrolling part's full height
-  void clear() { boxes.clear(); texts.clear(); hits.clear(); height = 0; }
+  // Where the layer above begins: the boxes and texts from these on are painted after all the others, so a part that
+  // lies over the rest (the keyboard's accent strip) is not drawn through by the texts under it. None until lift().
+  size_t above_boxes = SIZE_MAX, above_texts = SIZE_MAX;
+  void lift() { above_boxes = boxes.size(); above_texts = texts.size(); }
+  void clear() { boxes.clear(); texts.clear(); hits.clear(); height = 0; above_boxes = above_texts = SIZE_MAX; }
 };
 
 // ---- The board: line heights and widths of its faces, and its icon circle.

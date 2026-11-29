@@ -3078,6 +3078,19 @@ class Run:
             await self.tap(*spot[letter])
         await asyncio.sleep(0.4)
         await self.render('todo-typed')
+        # Held, A shows its accents over the first row, Æ the last, its letters over the keys under it (GitHub #498). A
+        # tap beside the strip (m) closes it and types nothing, and so does backspace, which erases nothing.
+        await self.hold(*spot['a'])
+        await asyncio.sleep(0.4)
+        await self.render('todo-accents-a')
+        await self.tap(*spot['m'])
+        await asyncio.sleep(0.4)
+        await self.render('todo-accents-closed')
+        await self.hold(*spot['a'])
+        await asyncio.sleep(0.4)
+        await self.tap(*spot['back'])
+        await asyncio.sleep(0.4)
+        await self.render('todo-accents-backspace')
         # Held, a letter shows its accents; a tap takes the first.
         await self.hold(*spot['e'])
         await asyncio.sleep(0.4)
