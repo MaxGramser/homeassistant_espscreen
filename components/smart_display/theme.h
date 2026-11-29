@@ -271,12 +271,18 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
 // (components/paper_glass/paper_ink.h). Dark trades paper and ink, as it trades white and graphite on a lit glass.
 // The names say what a tone is for, so a panel with coloured inks gets its own (an accent, a warning) as more of them,
 // with nothing above this table changing.
-enum class Ink : uint8_t { PAPER, INK, SOFT, FIRM };
+// And one more for a panel of four greys alone, WASH: a quarter of the grey nearest the paper in the paper, which
+// prints as one pixel of that grey in four. It is the page there: the panel's own light grey is far darker than a
+// card, and this is the lightest ground that still sets a card of paper off. Its dots are the grey next to the
+// paper, so a word of ink on it keeps its edges, which a raster of ink dots does not give (the ink audit tells the
+// two apart: tools/render/ink_audit.py).
+enum class Ink : uint8_t { PAPER, INK, SOFT, FIRM, WASH };
 constexpr uint32_t ink_value(Ink ink, bool in_dark) {
   switch (ink) {
     case Ink::PAPER: return in_dark ? 0x000000 : 0xFFFFFF;
     case Ink::INK: return in_dark ? 0xFFFFFF : 0x000000;
     case Ink::SOFT: return in_dark ? 0x555555 : 0xAAAAAA;
+    case Ink::WASH: return in_dark ? 0x181818 : 0xEAEAEA;
     default: return in_dark ? 0xAAAAAA : 0x555555;
   }
 }
@@ -366,8 +372,15 @@ inline const bool &dark = Looks::now;
 // theme_parts.h. Nothing outside the theme asks it; a card asks for a part. A constant false in a build that cannot
 // stand on a glass of ink, which drops the ink table and the ink stylesheet from that build.
 GLASS_KIND_ANSWER bool inked() { return glass_kind::ink(); }
+// Whether the panel prints four greys and not two inks: there the two tones between paper and ink are inks of the
+// panel, even and without a raster.
+GLASS_KIND_ANSWER bool greys() { return glass_kind::inks() == 4; }
 // A role on paper: its own tone where the table names one, else the tone nearest its colour in that look.
 inline uint32_t ink_of(Role role, bool in_dark) {
+  // In four greys the page is the wash, everywhere, and a card is paper on it: what sets a card off is its tone
+  // against the page, as on a lit glass, and no line of ink around every card. In two inks a tone that light is no
+  // tone at all (a dot of ink in sixteen reads as dirt), so there the page stays paper and a card keeps its line.
+  if (greys() && (role == PAGE || role == PAGE_SOFT || role == PAGE_PRESSED)) return ink_value(Ink::WASH, in_dark);
   for (const auto &own : INKS) if (own.role == role) return ink_value(own.ink, in_dark);
   return nearest_ink(in_dark ? ROLES[role].dark : ROLES[role].light);
 }
@@ -615,6 +628,39 @@ inline void toggle(lv_obj_t *track, lv_obj_t *knob, bool on, uint32_t on_colour)
 inline void knob(lv_obj_t *o, bool on) {
   if (inked() && o) put(o, LV_STYLE_BG_COLOR, lv_color_hex(toggle_knob(on)), 0);
 }
+// One stretch of the area under a line, from (ax, ay) to (bx, by) down to `base`, in the tone theme::area() gave. A
+// share of a colour is two triangles, as it always was. An even tone is a rectangle with one triangle on it: two
+// triangles of a solid tone meet along a slanted seam whose soft pixels are lighter than the tone, and on a glass of
+// ink those print as specks.
+inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_value_precise_t ax, lv_value_precise_t ay,
+                       lv_value_precise_t bx, lv_value_precise_t by, lv_value_precise_t base) {
+  lv_draw_triangle_dsc_t dsc;
+  lv_draw_triangle_dsc_init(&dsc);
+  dsc.color = tone;
+  dsc.opa = opa;
+  if (opa < LV_OPA_COVER) {
+    dsc.p[0] = {ax, ay}; dsc.p[1] = {bx, by}; dsc.p[2] = {bx, base};
+    lv_draw_triangle(layer, &dsc);
+    dsc.p[1] = dsc.p[2]; dsc.p[2] = {ax, base};
+    lv_draw_triangle(layer, &dsc);
+    return;
+  }
+  const lv_value_precise_t low = ay > by ? ay : by;
+  if (low < base) {
+    lv_draw_rect_dsc_t box;
+    lv_draw_rect_dsc_init(&box);
+    box.bg_color = dsc.color;
+    box.bg_opa = LV_OPA_COVER;
+    const lv_area_t at = {static_cast<int32_t>(ax), static_cast<int32_t>(low), static_cast<int32_t>(bx), static_cast<int32_t>(base) - 1};
+    lv_draw_rect(layer, &box, &at);
+  }
+  if (ay != by) {
+    dsc.p[0] = {ax, ay}; dsc.p[1] = {bx, by};
+    dsc.p[2] = ay < by ? lv_point_precise_t{ax, by} : lv_point_precise_t{bx, ay};
+    lv_draw_triangle(layer, &dsc);
+  }
+}
+
 // A part on an object: its ground, how much of it shows, and on a glass of ink the line around it, or none. On a
 // glass that is lit an object's border is its maker's and is left alone. What stands on the part (dress.ink) is the
 // maker's to give to its glyph or its word.

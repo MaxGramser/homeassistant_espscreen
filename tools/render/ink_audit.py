@@ -14,7 +14,10 @@ It needs two things of a picture, and run.py gives both for every picture of a b
            'T' the box a text's ink lies in, 'G' a ground that covers what is under it, 'P' a picture,
            'B' a key that is bare: paper on paper with no rim
   raster   where the paper glass's own ink step printed a raster (tools/render/paper_ink_tool.cpp, `raster`):
-           a picture of the glass, white where a pixel lay between two inks in an even stretch of its tone
+           a picture of the glass, white where a pixel lay between two inks in an even stretch of its tone, and a
+           dark grey (under 128) where that raster is the page's wash on a panel of four greys: a quarter of the
+           grey next to the paper, in the paper. A word of ink on the wash keeps its edges, so it is no fault;
+           only the white counts
 
 Free of the render and of ESPHome, so tests/test_ink_audit.py runs it on pictures of its own.
 """

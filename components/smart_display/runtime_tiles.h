@@ -2613,7 +2613,7 @@ inline void render_slot(size_t slot) {
   // Custom parts follow the card palette: text like the title, lines/dots in the accent.
   // The sun path sets its own colours on every render, the sunlit area under its arc too: taking the
   // accent here made that area orange after a palette change and yellow again after the next minute.
-  if(w.extra_mode!="sunpath")w.fill_color=color;
+  if(w.extra_mode!="sunpath")w.fill_color=lv_color_hex(theme::area(theme::state(state_color)).ground);
   // The media tile (firmware 0.2.64+) paints its own parts on every render: keys, the bar and the cover's placeholder
   // in the media colours, not the card's.
   if(w.extra_mode=="bedside"){}  // render_bedside paints its own parts

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **An e-paper screen with four greys has a soft grey page and white tiles.** Every tile had a black line around it on a white page, which made a page heavy. On a screen that prints four greys the page is now a very light grey everywhere, under the top bar and the page dots too, and a tile is white on it with a fine grey line instead of a black one, the way a page looks on an lcd screen. The area under a graph's line is an even grey instead of dots. This is drawn and checked on the computer and not yet seen on a real e-paper screen.
+
 - **The Preview starts faster, most of all on a phone.** The screen's firmware that the Preview runs in your browser was an 18 MB download each time it was not cached, because Home Assistant sends it uncompressed. The app now sends it packed, about 6 MB, and the editor unpacks it itself, so over a phone or a remote connection the Preview starts drawing in about a third of the time. The app itself takes less space too.
 
 - **The overview keeps a screen's live picture when one refresh fails.** When the app did not answer one refresh, the overview went back to the editor's drawing of that screen for the rest of the visit. It now keeps the screen's own picture and asks again, and only goes back to the drawing when the firmware cannot run at all.

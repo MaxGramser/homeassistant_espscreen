@@ -43,6 +43,14 @@ class Faults(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn('"Living room" stands in a raster at 20,20', found[0])
 
+    def test_words_on_the_wash_of_four_greys_are_no_fault(self):
+        # The page of a panel of four greys: a quarter of the grey next to the paper, which the ink step's tool marks
+        # as a dark grey and not as white. A word of ink on it keeps its edges.
+        mask = raster()
+        mask.paste(96, (0, 0, W, H))
+        found, judged = self.judge(mask, [('T', (20, 20, 99, 43), 'Living room')])
+        self.assertEqual((found, judged), ([], 1))
+
     def test_words_of_a_raster_are_a_fault(self):
         # Grey letters: the raster is in the strokes alone, a quarter of the box.
         mask = raster(*[(20 + n * 8, 20, 21 + n * 8, 43) for n in range(10)])

@@ -92,7 +92,7 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 | keys drawn inside a card of any colour | `key_on(card, depth)` | a shade away from the card | the card itself (its maker gives it a rim) |
 | a card under a finger | `pressed(card)`, `pressed(face)` | an eighth of the way to black (to white in dark) | the card: nothing prints under a finger |
 | the card's colour in this look | `surface(face)`, `surface(own)` | the card, a swatch or an instrument's face | paper; an instrument's face its own |
-| the hairline around a card | `outline(face)`, `outline(own)` | a shade of the card's colour, or the line's role | the line's role, which is ink |
+| the hairline around a card | `outline(face)`, `outline(own)` | a shade of the card's colour, or the line's role | two inks: ink; four greys: the lighter grey, an even hairline |
 | a key in a colour of its own | `key_swatch(name)` | that colour | none |
 | the line that sets a key off its card | `hairline()` | one pixel | the rim of paper, two pixels |
 | the line a ground needs to be a shape at all | `shape_rim()` | none | the rim of paper |
@@ -108,6 +108,7 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 | a tile's own disc | `tile_disc(colour, available, key)` | the same | the same pair; unreachable: the glyph alone, a key tile in its ring |
 | the words a key tile carries on its circle | `on_key(colour, available)` | ink | paper on a circle of ink, ink on one of paper |
 | one half of a switch between two views | `half(chosen)` | the card with ink words, or the track with muted ones | ink with its words open, or the track |
+| the soft area under a line (a graph, the sun's arc) | `area(colour)` | a share of the line's colour | two inks: the same share, a raster; four greys: the lighter grey, even |
 | a dot of a pager | `pager_dot(current, rest, opa)` | ink, or the rest's role at its strength | ink, every one |
 | how many dots wide the dot of the page on the glass is | `pager_span()` | one: a dot like the others | three: a pill among dots |
 | a key that is a haze | `haze(words, opa)` | the words' colour at that strength | the tone under those words, in a ring |
@@ -201,6 +202,10 @@ The host render holds it for every picture it takes of a board whose glass is in
 - The paper glass's own ink step says where it printed a raster (`paper_ink::block`'s `rastered`,
   `tools/render/paper_ink_tool.cpp`).
 - A text that shows is at fault when a raster lies in its box, or a picture lies under it with no ground between.
+- One raster is no fault under a word: the page's wash on a panel of four greys (`theme.h`'s `WASH`, a quarter of the
+  grey next to the paper, in the paper). Its dots are too near the paper to break a letter of ink, and it is what
+  sets a card of paper off from the page. The ink step's tool marks it apart (a third or less of that grey's step
+  from an end of the scale), and every other raster under a word fails as before.
 
 It holds a second rule the same way: a key shows where a finger taps it. On a lit glass a key is a shade away from
 its card. On a glass of ink that shade is the card's own paper, so the key is a shape only by its rim

@@ -138,6 +138,23 @@ What the table says, and why:
 
 - **Only ink is a line.** What sets a card or a key off from the page is a pale line on a lit glass; on paper it is
   ink (`LINE`, `RAISED_LINE`).
+- **In four greys the page is a wash, and a card is paper on it.** A line of ink around every card was the heaviest
+  thing on a page. On a panel of four greys (`theme::greys()`, from `glass_kind::inks()`) the page (`PAGE`,
+  `PAGE_SOFT`, `PAGE_PRESSED`) is the table's `WASH` everywhere, under the top bar and the page bar too, as the page
+  is one colour on a lit glass: a quarter of the grey next to the paper, in the paper, which prints as one pixel of
+  that grey in four. The panel's own light grey, even as it is, is far darker than a card and made a page heavy the
+  other way; the wash is the lightest ground that still sets a card of paper off. A card's line (`theme::outline`)
+  is the lighter grey, an even hairline one pixel wide, on the wash and on a section's panel of paper alike. Keys
+  keep their paper and their rim of ink wherever they stand, and the area under a graph's line or the sun's arc is
+  the lighter grey, even (`theme::area`), where a share of the line's colour printed as dots. A word on the page (the
+  top bar's title, a tile with no card, a starting screen) stands on the wash: its dots are the grey next to the
+  paper, so a letter of ink keeps its edges, and the ink audit lets this one raster be under a word
+  (docs/GLASS_KINDS.md, "The audit"). In two inks none of this applies: a tone that light is a dot of ink in sixteen,
+  which reads as dirt, so the page stays paper and a card keeps its line of ink. `tools/render/run.py <variant> --only
+  pager` draws a page of cards and a page with two sections in both looks.
+  Drawn and checked on the host render in four greys; **not yet printed on a real panel**: how the wash reads at a
+  panel's dot size beside its paper, how light the panel's light grey is, and what a partial refresh leaves in a
+  page of it are open.
 - **Words and glyphs are ink**, whatever grey ranks them on a lit glass: a raster through a letter breaks it.
 - **The accent is ink, and what stands on it is paper**: a chosen segment, a toggle that is on, a key that acts.
 - **What carries a glyph, a word or a knob is paper with a rim of ink**, never a raster. A glyph on a ground of raster
