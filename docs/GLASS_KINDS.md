@@ -202,11 +202,18 @@ The host render holds it for every picture it takes of a board whose glass is in
 - The paper glass's own ink step says where it printed a raster (`paper_ink::block`'s `rastered`,
   `tools/render/paper_ink_tool.cpp`).
 - A text that shows is at fault when a raster lies in its box, or a picture lies under it with no ground between.
-- One raster is no fault under a word: the page's wash on a panel of four greys (`theme.h`'s `WASH`, a quarter of the
-  grey next to the paper, in the paper). Its dots are too near the paper to break a letter of ink, and it is what
-  sets a card of paper off from the page. The ink step's tool marks it apart (a third or less of that grey's step
-  from an end of the scale), and every other raster under a word fails as before. Only a word of ink may stand on
-  it: the judge looks at the word's own tone in the picture, and a faint or a grey word on the wash is a fault.
+- One raster is no fault under a word: the page's ground, which is what sets a card of paper off from the page
+  (docs/PAPER.md, "The theme's ink table"). What it is depends on the inks:
+  - on a panel of four greys the wash (`theme.h`'s `WASH`), a quarter of the grey next to the paper, in the paper.
+    Its dots are too near the paper to break a letter of ink. The ink step's tool marks it apart as a raster a
+    third or less of that grey's step from an end of the scale;
+  - on a panel of two inks the speck (`SPECK`), two dots of ink in sixteen, and two of paper in sixteen of ink in
+    the dark look. The tool marks it apart as a raster of at most two dots in sixteen at an end of the scale.
+
+  Every other raster under a word fails as before, a heavier tint in two inks included. Only a word of ink may
+  stand on the ground: the judge looks at the word's own tone in the picture, and a faint or a grey word there is a
+  fault (in two inks such a word is a raster itself, and fails as one). `tests/test_ink_audit.py` holds both
+  grounds, the two-ink one through the tool itself.
 
 It holds a second rule the same way: a key shows where a finger taps it. On a lit glass a key is a shade away from
 its card. On a glass of ink that shade is the card's own paper, so the key is a shape only by its rim

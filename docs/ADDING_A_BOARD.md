@@ -220,8 +220,8 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
 - `tools/render/host.py` `HARDWARE_BLOCKS`, when the board brings a hardware block the host build must take out (the
   Waveshare 7B's `waveshare_io_ch32v003`).
 - A glass of e-paper: `features/paper.yaml` in place of the backlight, the panel as `paper_panel` with the driver's
-  partial refresh on (`full_update_every: 255`, `update_interval: never`), `PAPER_INKS` when the panel prints four
-  greys, `LVGL_BUFFER_SIZE: "100%"` where the board has the PSRAM, the touch panel's axes against the panel's own
+  partial refresh on (`full_update_every: 255`, `update_interval: never`), `features/paper-greys.yaml` when the panel prints four
+  greys as well (docs/PAPER.md, "Four greys"), `LVGL_BUFFER_SIZE: "100%"` where the board has the PSRAM, the touch panel's axes against the panel's own
   pixels (the panel is never turned, so try a tap in each corner), and the ESPHome version its panel's driver needs as
   the board file's `min_version` ("A board's own ESPHome" above). Its keys and its buzzer are `features/page-keys.yaml` and `features/buzzer.yaml`.
   docs/PAPER.md has the whole list and what the shared tree does with it (the reTerminal Sticky did).

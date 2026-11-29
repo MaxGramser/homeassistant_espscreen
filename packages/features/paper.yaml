@@ -15,7 +15,8 @@
 # - Its letters and icons are built without soft edges. A panel of two inks cannot show them, they cost a quarter of
 #   the flash, and on the glass they read sharper (a reTerminal Sticky, 2026-11-27).
 substitutions:
-  # The inks the panel prints with: 2 is black and white. A board whose panel prints four greys states 4.
+  # The inks the panel prints with: 2 is black and white. A board whose panel prints four greys and nothing else
+  # states 4; one that prints them when its owner asks includes features/paper-greys.yaml (PAPER_GREYS).
   PAPER_INKS: "2"
   LVGL_WAITS_FOR_GLASS: "true"
   FONT_TEXT_BPP: 1
@@ -37,3 +38,4 @@ display:
     inks: ${PAPER_INKS}
     partial: ${PAPER_PARTIAL}
     minutely: ${PAPER_MINUTELY}
+    greys: ${PAPER_GREYS}

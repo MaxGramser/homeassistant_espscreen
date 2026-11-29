@@ -76,6 +76,8 @@ substitutions:
   PAPER_PARTIAL: "true"
   # "true": what comes by itself prints at the turn of the clock's minute, at most once a minute and with the clock.
   PAPER_MINUTELY: "false"
+  # The inks with the board's setting Greys on (features/paper-greys.yaml states 4); 0: the panel has no such choice.
+  PAPER_GREYS: "0"
   LVGL_WAITS_FOR_GLASS: "false"
   FONT_TEXT_BPP: 4                                 # the text and digit fonts' bits a pixel (a number, as ESPHome reads it)
   # 0: the bedside clock takes the display step, never digits of its own (hardware/flash-4mb.yaml, looks/shared/digits.yaml).
@@ -100,6 +102,7 @@ substitutions:
   BOOT_AUDIO: ""                                   # features/audio-player.yaml or chip-speaker.yaml: the speaker, the microphone
   BOOT_WAKE_WHEN_MOVED: ""                         # features/wake-when-moved.yaml: its switch
   BOOT_BUZZER: ""                                  # features/buzzer.yaml: the tick under a finger, and Tap sound
+  BOOT_PAPER_GREYS: ""                             # features/paper-greys.yaml: Greys, on a panel that has them
   BOOT_SPEAKER_PART: ""                            # the speaker's codec (packages/hardware/parts/)
   BOOT_MIC_CONTROLS: ""                            # the microphones' gain and ALC (parts/es7210-controls.yaml)
   BOOT_MICROPHONE_PART: ""                         # the microphones' codec and its transport (parts/es7210.yaml)
@@ -235,6 +238,8 @@ esphome:
           // shows a switch where the others show a percentage. ESP Screens reads the same fact from boards.json.
           settings_screen::dimmable = ${BACKLIGHT_DIMMABLE};
           settings_screen::lit = glass_kind::lit();
+          // Whether the glass prints greys now (the board's setting Greys): the word `greys` in Screen features.
+          settings_screen::greys = []() { return glass_kind::greys(); };
           // Whether this board's screen can go dark at all (firmware 0.2.91+): the Waveshare's backlight boost pulls
           // the 3.3 V rail under the brownout level when it switches on from a dark screen, so that board has no
           // standby and no night. The rows, the entities and the add-on's Settings follow the same fact.
@@ -475,6 +480,7 @@ esphome:
           ${BOOT_AUDIO}
           ${BOOT_WAKE_WHEN_MOVED}
           ${BOOT_BUZZER}
+          ${BOOT_PAPER_GREYS}
           ${BOOT_SPEAKER_PART}
           ${BOOT_MIC_CONTROLS}
           ${BOOT_MICROPHONE_PART}
@@ -1847,6 +1853,7 @@ text_sensor:
   # and the app falls back to the table only for firmware from before this sensor and for a screen that is offline.
   # docs/ADDING_A_BOARD.md says how an ability is added.
   - platform: template
+    id: screen_features
     name: "Screen features"
     entity_category: diagnostic
     lambda: 'return {settings_screen::features()};'

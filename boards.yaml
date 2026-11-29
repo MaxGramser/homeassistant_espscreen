@@ -243,18 +243,20 @@ reterminalsticky:
   # Seeed's 3.97-inch magnetic e-paper display: the first board whose glass is paper (docs/PAPER.md). Tried by the
   # project on its own unit with the SSD1677 panel; Seeed also ships the board with an SSD2677, which ESPHome does not
   # drive yet.
-  # Its extra under Screen settings (docs/SETTINGS.md, "A board's own settings").
-  settings: [wake_when_moved, tap_sound]
+  # Its extras under Screen settings (docs/SETTINGS.md, "A board's own settings"). Greys: the panel prints black and
+  # white with a partial refresh until its owner turns four greys on (docs/PAPER.md, "Four greys").
+  settings: [wake_when_moved, tap_sound, greys]
 
 reterminale1001:
   file: seeed-reterminal-e1001.yaml
   name: reTerminal E1001
   model: Seeed reTerminal E1001
   status: experimental
-  # Seeed's 7.5-inch e-paper display in four greys, without touch: a paper glass whose pages turn with its three
-  # keys (docs/RETERMINAL_E1001.md). Not yet tried on a unit of the project's own.
-  # Its extra under Screen settings (docs/SETTINGS.md, "A board's own settings").
-  settings: [tap_sound]
+  # Seeed's 7.5-inch e-paper display, without touch: a paper glass whose pages turn with its three keys
+  # (docs/RETERMINAL_E1001.md). Not yet tried on a unit of the project's own.
+  # Its extras under Screen settings (docs/SETTINGS.md, "A board's own settings"). Greys: the panel prints black and
+  # white with a partial refresh until its owner turns four greys on (docs/PAPER.md, "Four greys").
+  settings: [tap_sound, greys]
 
 freenovefnk0104s:
   file: freenove-fnk0104s.yaml

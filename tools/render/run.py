@@ -323,9 +323,10 @@ def free(port):
 class Run:
     """One variant's program, driven over its API."""
 
-    def __init__(self, build, out, pictures, camera, only=None):
+    def __init__(self, build, out, pictures, camera, only=None, greys=False):
         self.build, self.item, self.out, self.pictures, self.camera = build, build.variant, out, pictures, camera
         self.only = only
+        self.greys = greys  # with the board's setting Greys on (--greys)
         PAPER_INKS[0] = build.inks
         self.screen = screen_of(build.variant)
         self.lines, self.warnings, self.failures = [], [], []
@@ -5030,6 +5031,17 @@ class Run:
         self.dark_switch = dark
         self.swipe_switch = next(e for e in entities if getattr(e, 'name', '') == 'Swipe between pages')
         self.subscribe_logs()
+        # The board's setting Greys (features/paper-greys.yaml), where the board has it: set as this run wants it, off
+        # or on, since the program keeps its switches over a restart. On, the program prints four greys from here, as a
+        # screen does when its owner turns the switch: the pictures and the audit are the four inks' (build.inks).
+        greys = next((e for e in entities if getattr(e, 'name', '') == 'Greys' and type(e).__name__ == 'SwitchInfo'), None)
+        if self.greys and (greys is None or not self.build.greys):
+            raise RuntimeError('--greys: this board has no setting Greys (features/paper-greys.yaml)')
+        if greys is not None:
+            self.client.switch_command(greys.key, bool(self.greys))
+            await asyncio.sleep(0.5)
+            if self.greys:
+                self.build.inks = PAPER_INKS[0] = self.build.greys
         if 'render_skip_calibration' in self.services:
             await self.call('render_skip_calibration')
         await self.call('render_time', epoch=int(MOMENT.timestamp()))
@@ -5219,6 +5231,9 @@ def main():
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '
                         'with one of its choice: the cells of a page for the way each variant hangs')
+    parser.add_argument('--greys', action='store_true', help='with the board\'s setting Greys on (docs/PAPER.md, "Four greys"): '
+                        'a board of e-paper that prints four greys when its owner asks is rendered in them, switched '
+                        'while the program runs, as on a screen; without it such a board is rendered in black and white')
     parser.add_argument('--port-base', type=int, help='the first API port (default host.PORT_BASE); another worktree may use it')
     args = parser.parse_args()
     # The programs write their pictures from their own folder, so every path they get is absolute.
@@ -5265,7 +5280,7 @@ def main():
             print(f'{item.key}: BUILD FAILED\n{output[-2000:]}', flush=True)
             continue
         built = time.monotonic()
-        run = Run(build, args.out / item.key, pictures, camera, 'plugin' if args.plugin else args.only)
+        run = Run(build, args.out / item.key, pictures, camera, 'plugin' if args.plugin else args.only, greys=args.greys)
         try:
             summary = asyncio.run(run.run())
         except Exception as error:  # a program that crashed or stopped answering

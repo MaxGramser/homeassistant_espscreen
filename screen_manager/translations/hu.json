@@ -164,6 +164,7 @@
       "volume": "Hangerő",
       "wake_when_moved": "Ébresztés mozgatásra",
       "tap_sound": "Érintési hang",
+      "greys": "Szürkeárnyalatok",
       "backlight_pwm": "Háttérvilágítás PWM",
       "dimmest_level": "Legsötétebb szint",
       "dark_mode": "Sötét mód",
@@ -1290,6 +1291,10 @@
         "tap_sound": {
           "label": "Érintési hang",
           "hint": "Rövid kattanás, amint a képernyő érintést vagy gombot érzékel, még mielőtt az e-papír kirajzolná a választ."
+        },
+        "greys": {
+          "label": "Szürkeárnyalatok",
+          "hint": "Négy szürkeárnyalattal nyomtat fekete-fehér helyett. Lágyabb képet ad, de ilyenkor minden változás néhány másodpercig tart és az egész panel felvillan, a maguktól változó értékek pedig percenként egyszer jelennek meg. Kikapcsolva a képernyő fekete-fehérben nyomtat és gyorsan válaszol."
         },
         "backlight_pwm": {
           "label": "Háttérvilágítás PWM",

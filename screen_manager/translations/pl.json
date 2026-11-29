@@ -164,6 +164,7 @@
       "volume": "Głośność",
       "wake_when_moved": "Wybudź przy ruchu",
       "tap_sound": "Dźwięk dotyku",
+      "greys": "Odcienie szarości",
       "backlight_pwm": "PWM podświetlenia",
       "dimmest_level": "Najniższy poziom",
       "dark_mode": "Tryb ciemny",
@@ -1290,6 +1291,10 @@
         "tap_sound": {
           "label": "Dźwięk dotyku",
           "hint": "Krótkie tyknięcie, gdy ekran wykryje dotyk lub przycisk, zanim e-papier wydrukuje odpowiedź."
+        },
+        "greys": {
+          "label": "Odcienie szarości",
+          "hint": "Drukuje w czterech odcieniach szarości zamiast w czerni i bieli. Obraz jest łagodniejszy, ale każda zmiana trwa wtedy kilka sekund i powoduje mignięcie całego panelu, a wartości zmieniające się samoczynnie pojawiają się raz na minutę. Po wyłączeniu ekran drukuje w czerni i bieli i reaguje szybko."
         },
         "backlight_pwm": {
           "label": "PWM podświetlenia",

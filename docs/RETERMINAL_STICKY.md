@@ -1,16 +1,17 @@
 # Seeed reTerminal Sticky
 
 A 3.97-inch 800 x 480 panel of e-paper with GT911 capacitive touch, on an ESP32-S3R8 with 32 MB of flash and 8 MB of
-octal PSRAM, running on a 750 mAh battery. It is the first board whose glass is paper: it prints in four greys,
-keeps its page without a light, and takes a few seconds to change (docs/PAPER.md has how the firmware treats such
+octal PSRAM, running on a 750 mAh battery. It is the first board whose glass is paper: it prints in black and white, or in four
+greys when its owner turns Greys on, keeps its page without a light, and takes a part of a second to a few seconds
+to change (docs/PAPER.md has how the firmware treats such
 a glass). Board key `reterminalsticky`, status experimental, board file `packages/boards/seeed-reterminal-sticky.yaml`.
 The pins come from Seeed's hardware overview and its ESPHome example for the board.
 
 ## Which board
 
 Seeed ships the reTerminal Sticky with one of two panel controllers. This board file drives the **SSD1677** panel,
-through ESPHome's `epaper_spi` model `Seeed-reTerminal-Sticky-Gray4`, and that is the one the project tried, in black
-and white. The other, an
+through ESPHome's `epaper_spi` model `Seeed-reTerminal-Sticky-Gray4`, and that is the panel the project tried, in
+black and white with ESPHome's black and white model for it. The other, an
 **SSD2677**, is not driven by ESPHome yet: a unit with that panel is not covered.
 
 The board needs ESPHome 2026.11.0 or later, and its board file says so (`min_version`): that version has the
@@ -20,7 +21,7 @@ model of four greys and the fuel gauge's component.
 
 | Part | Chip, pins | In Tessera |
 |---|---|---|
-| Panel | SSD1677 over SPI: clock GPIO13, MOSI GPIO14, MISO GPIO12; its other pins come with ESPHome's model | `epaper_spi` as `paper_panel`, under the paper glass of `features/paper.yaml` |
+| Panel | SSD1677 over SPI: clock GPIO13, MOSI GPIO14, MISO GPIO12; its other pins come with ESPHome's model | `epaper_spi` as `paper_panel`, under the paper glass of `features/paper.yaml`; `features/paper-greys.yaml` for the switch Greys |
 | Touch | GT911 at 0x5D on `touch_bus` (SCL GPIO2, SDA GPIO3, 400 kHz), interrupt GPIO21, reset GPIO41, supply GPIO42 | `features/capacitive-touch.yaml`, with `TOUCH_SWAP_XY` |
 | Power hold | GPIO45 and GPIO46, both held high | the board file |
 | Charger | BQ25616, charging while GPIO39 is low | the board file switches it on |
@@ -78,10 +79,15 @@ only ticks; it is not the screen's speaker and plays none of the app's sounds.
 
 ## On the glass
 
-- Pages print in four greys: black, a dark and a light grey, and white (docs/PAPER.md, "Four greys"). The panel's
-  greys come with a whole refresh only, which flashes the panel, so every print is a whole one. What Home Assistant
-  changes prints on the turn of the minute, with the clock; the answer to a tap or a key, an alert and a ring at the
-  door print at once (docs/PAPER.md, "Printing").
+- Pages print in black and white, a tone between as a pattern of dots, with the panel's partial refresh: a tap is
+  answered in a part of a second, and the whole panel refreshes with its flash only at a turn of the page, a card
+  that opens or closes, a new layout and as the screen comes to rest (docs/PAPER.md, "Printing"). The page is a
+  light ground of fine dots and a tile is white on it, with a line of ink.
+- **Greys** prints four greys instead: black, a dark and a light grey, and white (docs/PAPER.md, "Four greys"). It
+  is off at first, under Extras on the screen, under Screen settings in the app and in Home Assistant, and takes
+  effect at once. The panel's greys come with a whole refresh only, which flashes the panel, so with Greys on every
+  print is a whole one of seconds. What Home Assistant changes then prints on the turn of the minute, with the
+  clock; the answer to a tap or a key, an alert and a ring at the door print at once.
 - A slider is one bar that fills in steps, with a minus and a plus at its ends (docs/PAPER.md, "A level").
 - Nothing moves by itself (docs/PAPER.md, "A still glass"): a clock has no second hand, a timer counts down in whole
   minutes and in steps of ten seconds inside its last, and a camera tile takes a new still every ten
@@ -90,8 +96,8 @@ only ticks; it is not the screen's speaker and plays none of the app's sounds.
   set, a clock in ink, and without one the page stays in a calm look, what each tile tells without its sliders, keys
   and page bar (docs/PAPER.md, "Standby is rest"). The first tap or key only wakes it, and so does picking the board
   up: **Wake when moved** is on at first, under Extras, in the app and in Home Assistant.
-- Pictures (camera tiles, an alert's snapshot, media artwork) come from the app in the four greys, their shades between as
-  grain (docs/PAPER.md, "Pictures").
+- Pictures (camera tiles, an alert's snapshot, media artwork) come from the app in the inks the screen prints with,
+  two or four, their shades between as grain (docs/PAPER.md, "Pictures").
 
 ## Tried on the glass
 
@@ -101,8 +107,16 @@ partial refresh; greys of 25, 50 and 75 % and a word at 40 % as rasters; soft ed
 that fell away on a ground of raster; and a tap in each corner, read from the screen's own log, for the touch
 panel's axes.
 
-All of that was in black and white with a partial refresh, the board's mode until it took four greys. Not seen on a
-panel yet: the four greys, their order in the light and the dark look, and how long a whole print in greys takes.
+All of that was in black and white with a partial refresh, through ESPHome's black and white model of the panel.
+The board now names the model of four greys, whose partial update is that same black and white one and whose whole
+update always runs the waveform of four greys, with Greys off too. Not seen on a panel yet, each worth a photo:
+
+- with Greys off: that a partial print looks as it did, how long a whole print takes and how it flashes now that it
+  is the waveform of greys with a picture of black and white, and how the page's ground of fine dots reads at
+  arm's length, around a word most of all;
+- the switch Greys, both ways: one whole print in the other inks, and no trace of the page before;
+- with Greys on: the four greys, their order in the light and the dark look (the theme's light grey lighter than
+  its dark one), how long a print takes, and one print a minute for what changes by itself.
 
 Not used: the microphone, the microSD slot and the clock. Not tried: a unit with the SSD2677 panel.
 

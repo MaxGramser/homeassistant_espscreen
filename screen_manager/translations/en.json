@@ -164,6 +164,7 @@
       "volume": "Volume",
       "wake_when_moved": "Wake when moved",
       "tap_sound": "Tap sound",
+      "greys": "Greys",
       "backlight_pwm": "Backlight PWM",
       "dimmest_level": "Dimmest level",
       "dark_mode": "Dark mode",
@@ -1290,6 +1291,10 @@
         "tap_sound": {
           "label": "Tap sound",
           "hint": "A short tick the moment the screen hears a tap or a key, before its e-paper has printed the answer."
+        },
+        "greys": {
+          "label": "Greys",
+          "hint": "Print in four greys instead of black and white. It looks softer, but every change then takes a few seconds and flashes the whole panel, and values that change by themselves show once a minute. Off, the screen prints black and white and answers quickly."
         },
         "backlight_pwm": {
           "label": "Backlight PWM",

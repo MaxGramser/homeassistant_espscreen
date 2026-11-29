@@ -80,11 +80,16 @@ inline bool lit = true;
 // whose backlight was rewired to a PWM pin (docs/WAVESHARE7.md) really does dim, and the table would keep saying it
 // cannot. The screen is the one that knows. One line per ability below, and the add-on skips a word it does not
 // know (FEATURES in screen_manager/app/core.py), so this list may grow without an older app minding.
+// Whether the glass prints greys now, bound by the profile to the kind of glass (glass_kind::greys).
+inline bool (*greys)() = nullptr;
 inline std::string features() {
   const struct { bool able; const char *word; } list[] = {
     {dimmable, "dimmable"},     // the backlight takes levels, not only lit or dark
     {can_standby, "standby"},   // the screen can go dark and come back
     {!lit, "paper"},            // its glass is ink without a light: no brightness and no night
+    // its glass prints four greys now (the board's setting Greys, features/paper-greys.yaml): the app paints the
+    // pictures it sends in four inks, and in two for a paper screen that does not say so
+    {greys && greys(), "greys"},
     // it has a battery the top bar can show (firmware 0.41.0, runtime_tiles::find_battery, docs/BATTERY.md)
     {static_cast<bool>(battery_status::level), "battery"},
   };

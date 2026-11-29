@@ -101,8 +101,8 @@ int main() {
     // The sun is a disc of ink, the moon a ring.
     assert(orb(ha::SUNNY, true).ground == ink_tone && orb(ha::SUNNY, true).rim == 0);
     assert(orb(hex(MOON), false).ground == paper_tone && orb(hex(MOON), false).rim == PAPER_RIM);
-    // The stage is the page itself, with ink on it, and takes no colour from a cover.
-    assert(stage_ground(0x3A2F6B) == paper_tone && stage_ink() == ink_tone && !stage_coloured(true));
+    // The stage is the page itself, its light ground with ink on it, and takes no colour from a cover.
+    assert(stage_ground(0x3A2F6B) == hex(PAGE) && stage_ink() == ink_tone && !stage_coloured(true));
     // A haze is the tone its ink stands on, in a ring of that ink: on the page, and on the dark stage of a picture.
     assert(haze(ink_tone, 40).ground == paper_tone && haze(ink_tone, 40).line == ink_tone && haze(ink_tone, 40).rim == PAPER_RIM);
     assert(haze(hex(CAMERA_INK), 56).ground == 0x000000 && haze(hex(CAMERA_INK), 56).line == hex(CAMERA_INK));

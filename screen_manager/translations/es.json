@@ -164,6 +164,7 @@
       "volume": "Volumen",
       "wake_when_moved": "Despertar al moverlo",
       "tap_sound": "Sonido al tocar",
+      "greys": "Tonos de gris",
       "backlight_pwm": "PWM de retroiluminación",
       "dimmest_level": "Nivel mínimo",
       "dark_mode": "Modo oscuro",
@@ -1290,6 +1291,10 @@
         "tap_sound": {
           "label": "Sonido al tocar",
           "hint": "Un breve tic en cuanto la pantalla detecta un toque o una tecla, antes de que el papel electrónico haya impreso la respuesta."
+        },
+        "greys": {
+          "label": "Tonos de gris",
+          "hint": "Imprime en cuatro tonos de gris en lugar de blanco y negro. Se ve más suave, pero cada cambio tarda entonces unos segundos y hace parpadear todo el panel, y los valores que cambian solos se muestran una vez por minuto. Desactivado, la pantalla imprime en blanco y negro y responde rápido."
         },
         "backlight_pwm": {
           "label": "PWM de retroiluminación",

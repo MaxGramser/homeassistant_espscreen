@@ -26,9 +26,11 @@ for instead, and the tests that hold it.
 Paper uses seams the firmware already had (docs/ARCHITECTURE.md), and adds no fourth.
 
 - **The kind of glass.** `glass_kind.h` reads the panel's inks from the paper glass and names what follows, each for
-  the part that depends on it: `ink` (the theme), `still` (motion), `keeps` (standby), `lit` (the settings). No other
-  file asks which glass this is (`tests/test_glass_kinds.py`), and in a build without a paper glass every answer is
-  a constant, so a lit board carries none of the ink.
+  the part that depends on it: `ink` (the theme), `still` (motion), `keeps` (standby), `lit` (the settings), `greys`
+  (the theme's two tones between, and the word the screen says to the app). No other file asks which glass this is
+  (`tests/test_glass_kinds.py`), and in a build without a paper glass every answer is a constant, so a lit board
+  carries none of the ink. The inks are a fact of the moment: a panel that prints four greys when its owner asks
+  changes them while it runs ("Four greys"), and everything above reads them when it draws.
 
 - **The glass, per panel kind.** `components/paper_glass/` is a display platform, `paper_glass`: the display LVGL draws
   on (`my_display`), wrapped around a display of ESPHome's `epaper_spi`, which stays ESPHome's own, untouched: its
@@ -37,7 +39,7 @@ Paper uses seams the firmware already had (docs/ARCHITECTURE.md), and adds no fo
   `tests/test_live_view.py`).
 - **The capability record.** `hw::caps()` carries `inks` (0 on a glass that is lit and shows colours, 2 for black and
   white, 4 for four greys) and `still`, for the app and the plugins. A glass of ink has no `motion`, whatever else
-  the build has. The hello to the app carries `inks` (`hw.cpp`; `tests/test_hw.cpp`).
+  the build has. The hello to the app carries the `inks` of that moment (`hw.cpp`; `tests/test_hw.cpp`).
 - **Theme, motion and standby.** `theme.h` has an ink table beside its colour table, and every part a card is made
   of has a form for each glass (`theme_parts.h`, with `theme_lit.h` and `theme_ink.h`). `screen_motion.h`, which
   does the plain thing on a glass without motion as it does on a CYD, also holds the other end of its rule: on a
@@ -138,23 +140,32 @@ What the table says, and why:
 
 - **Only ink is a line.** What sets a card or a key off from the page is a pale line on a lit glass; on paper it is
   ink (`LINE`, `RAISED_LINE`).
-- **In four greys the page is a wash, and a card is paper on it.** A line of ink around every card was the heaviest
-  thing on a page. On a panel of four greys (`theme::greys()`, from `glass_kind::inks()`) the page (`PAGE`,
-  `PAGE_SOFT`, `PAGE_PRESSED`) is the table's `WASH` everywhere, under the top bar and the page bar too, as the page
-  is one colour on a lit glass: a quarter of the grey next to the paper, in the paper, which prints as one pixel of
-  that grey in four. The panel's own light grey, even as it is, is far darker than a card and made a page heavy the
-  other way; the wash is the lightest ground that still sets a card of paper off. A card's line (`theme::outline`)
-  is the lighter grey, an even hairline one pixel wide, on the wash and on a section's panel of paper alike. Keys
-  keep their paper and their rim of ink wherever they stand, and the area under a graph's line or the sun's arc is
-  the lighter grey, even (`theme::area`), where a share of the line's colour printed as dots. A word on the page (the
-  top bar's title, a tile with no card, a starting screen) stands on the wash: its dots are the grey next to the
-  paper, so a letter of ink keeps its edges, and the ink audit lets this one raster be under a word
-  (docs/GLASS_KINDS.md, "The audit"). In two inks none of this applies: a tone that light is a dot of ink in sixteen,
-  which reads as dirt, so the page stays paper and a card keeps its line of ink. `tools/render/run.py <variant> --only
-  pager` draws a page of cards and a page with two sections in both looks.
-  Drawn and checked on the host render in four greys; **not yet printed on a real panel**: how the wash reads at a
-  panel's dot size beside its paper, how light the panel's light grey is, and what a partial refresh leaves in a
-  page of it are open.
+- **The page is a light ground, and a card is paper on it.** As on a lit glass, the page (`PAGE`, `PAGE_SOFT`,
+  `PAGE_PRESSED`) is one tone a little darker than a card, everywhere: under the top bar, the tiles and the page
+  bar. What the ground is depends on the inks the glass prints with at that moment:
+  - **In two inks it is the speck** (`Ink::SPECK`): two dots of ink in sixteen, which the ink step prints as a fixed
+    raster that hangs on each pixel's place, so a partial refresh has nothing to move in it. In the dark look it is
+    two dots of paper in sixteen of ink. A card on it is paper with its line of ink, so a tile stands out twice.
+    Two dots and not one: both were rendered on the reTerminal Sticky's look book (2026-11-29) and judged there,
+    not on glass. One dot in sixteen is a square grid of loose dots four pixels apart, which read as single dots
+    and not as a tone, the more so at the 124 dpi of the larger panel, and no neutral grey can ask for it: the band
+    of lumas that prints one dot is two steps wide, and RGB565 has no grey in it. Two dots lie in a diagonal
+    pattern less than three pixels apart, the pattern of a printed halftone, which the eye takes for a tone sooner.
+  - **In four greys it is the wash** (`Ink::WASH`, `theme::greys()`): a quarter of the grey next to the paper, in
+    the paper, which prints as one pixel of that grey in four. The panel's own light grey, even as it is, is far
+    darker than a card and made a page heavy; the wash is the lightest ground that still sets a card of paper off.
+    A card's line (`theme::outline`) is then the lighter grey, an even hairline one pixel wide, on the wash and on
+    a section's panel of paper alike, and the area under a graph's line or the sun's arc is the lighter grey, even
+    (`theme::area`), where a share of the line's colour printed as dots.
+
+  Keys keep their paper and their rim of ink wherever they stand. A word on the page (the top bar's title, a tile
+  with no card, a starting screen) stands on the ground, and the ink audit lets this one raster be under a word of
+  ink (docs/GLASS_KINDS.md, "The audit"). `tools/render/run.py <variant> --only pager` draws a page of cards and a
+  page with two sections in both looks, and with `--greys` in four greys.
+  Drawn and checked on the host render in both ink counts; **not yet printed on a real panel**: how the speck and
+  the wash read at a panel's dot size beside its paper, whether the dots around a letter of ink on the speck
+  trouble its edges on glass, how light the panel's light grey is, and what a partial refresh leaves in a page of
+  either are open.
 - **Words and glyphs are ink**, whatever grey ranks them on a lit glass: a raster through a letter breaks it.
 - **The accent is ink, and what stands on it is paper**: a chosen segment, a toggle that is on, a key that acts.
 - **What carries a glyph, a word or a knob is paper with a rim of ink**, never a raster. A glyph on a ground of raster
@@ -245,6 +256,7 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
 | An answer that drew this much of the glass in one round is printed whole | `view_area`, nine tenths |
 | A panel without a partial refresh gathers longer | `poster()`: a quiet of 3 s, a most of 15 s |
 | A glass that prints on the minute keeps what comes by itself for the turn of the minute | `minutely`, `on_the_minute()`; the turn's print waits at most `minute_settle_ms`, 1.5 s, for the clock |
+| A glass may take other rules while it runs | `Printer::take()`: what waited is forgotten, the next print is whole |
 
 - **A burst is one print.** Four values from Home Assistant within a second, a card's parts, a page's tiles: each
   restarts the quiet, and one refresh shows all of them. A stream that never leaves a quiet prints at the most.
@@ -294,6 +306,11 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
   in the minute. A turn with nothing to show prints nothing. A key's answer, news and a whole refresh that was
   asked for do not wait for it, nor does the first print after a start. Before a turn was heard, or when none came
   for a minute and two seconds (no clock), it prints as a poster does.
+- **A glass may change its rules while it runs.** A panel that prints black and white with a partial refresh, and
+  four greys with every print whole, prints by the rules of the one its owner chose ("Four greys"): the board's own
+  without greys, those of a glass that prints on the minute with them. At the change (`paper::greys`,
+  `Printer::take`) what waited to be printed is forgotten, since it was drawn in the other inks and the theme draws
+  the whole glass again, and the first print by the new rules is a whole one.
 
 How the firmware tells it: the board's touch listener says when a finger lands and lifts and a page key says it was
 pressed (`glass_moment::finger`, `glass_moment::key`, in `packages/core.yaml` and `features/page-keys.yaml`), and the
@@ -303,7 +320,8 @@ is on while a layout's pages are being built (`prepare_start` to `prepare_done` 
 page is one print, and `glass_moment::whole` asks for a whole refresh where something else takes the whole glass or
 it stays long: that first page, a turn of the page (`show_page`), a card that opens or closes (`show_detail`,
 `hide_detail`), a change of look (`restyle`), and the screensaver a glass shows while it rests.
-`glass_moment::minute` says the clock's minute turned, for a glass that prints on the minute.
+`glass_moment::minute` says the clock's minute turned, for a glass that prints on the minute, and
+`glass_moment::greys` that the owner turned the board's setting Greys on or off.
 
 ## A still glass
 
@@ -520,6 +538,9 @@ uv run --no-project --python 3.13 --with pillow \
 - **`--grid 2x4`** builds the screen with another grid than the board file's own, as New screen does when someone
   chooses one. Most rounds bring a layout that needs two columns, so on this board standing up, whose own grid is one
   column, they stop with "Invalid tile position" without it.
+- **`--greys`** turns the board's setting Greys on as the program starts, as an owner does on a screen, and every
+  picture is then the panel's four greys. Without it a board that has the setting is rendered in black and white,
+  as a screen starts.
 - **`--only paper` is the look book**: every page of the demo layout, the card a hold opens on every tile, the colour
   card's example, the alerts, the settings pages the screen has (its Extras as `settings-extras`), the page at rest,
   and every clock face as the screensaver, in both looks. One picture each and no checks (`Run.look_book`). What the screen
@@ -544,9 +565,11 @@ uv run --no-project --python 3.13 --with pillow \
 The editor's Preview (and every screen's picture on the overview) is the same firmware in the browser
 (docs/EMULATOR_ARCHITECTURE.md), and a board of e-paper is shown there as its glass prints it:
 
-- The editor hands the preview the board's inks (`inks` in `boards.json`, a screen's shape, `inksOf` in
-  `web/src/stores/screen.ts`) before it starts (`preview_inks` in `web/wasm/firmware_preview.cpp`), as a paper screen
-  knows its inks before anything is drawn. The theme takes the ink stylesheet, every widget its still form
+- The editor hands the preview the screen's inks (a screen's shape, `inksOf` in `web/src/stores/screen.ts`) before
+  it starts (`preview_inks` in `web/wasm/firmware_preview.cpp`), as a paper screen knows its inks before anything is
+  drawn. They are the inks that screen prints with now (`core.inks_of`): four when it says the word `greys` in its
+  Screen features, which is its setting Greys turned on, and else what its board starts with (`inks` in
+  `boards.json`, two for both boards of today). A preview of a screen that is not installed yet takes the board's. The theme takes the ink stylesheet, every widget its still form
   (`still_glass::watch`), and the settings those of a glass without light, as packages/core.yaml's boot does.
 - Every frame goes through `paper_ink::block()`, the paper glass's own ink step, cut to RGB565 as the glass is
   flushed: the canvas shows the panel's inks, the pixels the host render takes. An ink is read back as the render's
@@ -582,12 +605,16 @@ display:
     update_interval: never
 ```
 
+A board whose panel can print four greys as well includes `features/paper-greys.yaml` beside it, which brings the
+switch Greys and states `PAPER_GREYS` ("Four greys").
+
 `features/paper.yaml` puts the paper glass on that panel as `my_display`, at the board's `PANEL_W` and `PANEL_H`, and
 says once what follows from paper for every such board:
 
 | Substitution | On paper | Why |
 |---|---|---|
-| `PAPER_INKS` | `"2"`; a board whose panel prints four greys states `"4"` | the inks the ink step and the capability record read |
+| `PAPER_INKS` | `"2"`; a board whose panel prints four greys and nothing else states `"4"` | the inks the glass starts with, which the ink step and the capability record read |
+| `PAPER_GREYS` | `"0"`; `"4"` from `features/paper-greys.yaml` | the inks with the board's setting Greys on (the platform's `greys`); `PAPER_INKS`, `PAPER_PARTIAL` and `PAPER_MINUTELY` say how the glass prints without them |
 | `LVGL_WAITS_FOR_GLASS` | `"true"` | LVGL draws only while the panel is not refreshing (`update_when_display_idle`) |
 | `FONT_TEXT_BPP`, `FONT_ICON_BPP` | `1` | letters and icons built without soft edges: two inks cannot show them, they cost a quarter of the flash, and on the Sticky's glass they read sharper (2026-11-27) |
 | `SET_BACKLIGHT`, `BOOT_BACKLIGHT`, `OTA_BACKLIGHT` | empty | the three places the shared tree sets a light: a level over a time, the light at boot, the light for an update. `features/backlight.yaml` fills them, a glass without a light leaves them empty |
@@ -615,36 +642,99 @@ held sends the screen to standby) and names the three pins; one with a buzzer on
 and names `BUZZER_PIN`. Neither is tied to paper, but both answer where the glass is slow.
 
 The platform's own options are in `components/paper_glass/display.py`: `panel`, `dimensions`, `inks` (2 or 4) and
-`partial` (false for a panel without a partial refresh, which then prints by the poster's rules) and `minutely`
-(prints on the turn of the minute, "Printing").
+`partial` (false for a panel without a partial refresh, which then prints by the poster's rules), `minutely`
+(prints on the turn of the minute, "Printing"), `greys` (4 for a panel that prints four greys when its owner asks)
+and `grey_panel` (the display that prints those greys, where it is another driver than `panel`).
 
 ## Four greys
 
-The reTerminal E1001's panel (a UC8179, the Waveshare 7.5-inch V2's) can print four greys. ESPHome's `epaper_spi`
-drives that panel in black and white only, so the paper glass brings a model of its own for it,
-`seeed-reterminal-e1001-gray4` (`components/paper_glass/gray4.py`), which joins `epaper_spi`'s models as the paper
-glass's platform loads: the board names it as any other model. Its driver class (`epaper_uc8179_gray4.h`) keeps two
-bits a pixel, the same four bands the ink step writes the middles of, and sends them as the controller's two planes
-of one bit, the low bits (0x10) and the high ones (0x13), inverted: on an E1001 code 11 prints black and 00 white
-(muse-gadget-sdk's E1001 driver, tested on a unit; Seeed_GFX sends the bits as they are). The waveform of greys is
-the driver's: it loads Seeed's five tables (Seeed_GFX2, MIT) into the panel's
-registers before each refresh. Only some batches of the panel carry a waveform of greys in their memory, which a
-temperature of 0x5F picks (Waveshare's `EPD_7IN5_V2_Init_4Gray`); Seeed's library reads which batch it has and loads
-the tables on every other one, and a panel without it, told 0x5F, printed black and white and left the greys a
-mess. That waveform has no partial form: every refresh of the model is whole, so the board states
-`PAPER_PARTIAL: "false"` and `PAPER_MINUTELY: "true"` and its glass changes on the minute, with the clock
-("Printing").
+Both boards of e-paper have a panel that can print four greys. Printing them has a price: the waveform of greys has
+no partial form on either panel, so every print in greys is a whole refresh of seconds that flashes the panel. As
+the only way to print that is too slow for a screen someone taps, so greys are the owner's choice, and a screen
+starts without them.
 
-The reTerminal Sticky's panel (an SSD1677) prints four greys too, and there the driver is ESPHome's own: its model
-`Seeed-reTerminal-Sticky-Gray4` sends the same two bits a pixel as the controller's two planes and starts the
-waveform of greys the panel carries in its memory. That waveform has no partial form either, so the Sticky states the
-same three substitutions and `full_update_every: 1`. ESPHome's model can refresh a part in black and white between
-whole prints, which takes the greys off the whole panel until the next whole one; the board does not ask for it.
+### Greys, a setting of the board
 
-With four inks the theme's two tones between (`SOFT`, `FIRM`) are greys instead of rasters, and the app paints a
-picture in the four greys (`core.inks_of`). The letters stay one bit a pixel. The driver is built only where a board
-names the model (`USE_EPAPER_UC8179_GRAY4`). Not seen on a panel yet: docs/RETERMINAL_E1001.md says what to look
-for.
+`features/paper-greys.yaml` brings a switch, **Greys**, as one of the board's own settings (docs/SETTINGS.md, "A
+board's own settings"): in Home Assistant, on the screen under Extras and in the app. It is off at first and kept
+over a restart.
+
+| | Greys off (as a screen starts) | Greys on |
+|---|---|---|
+| Inks | two: black and white, a tone between as the ink step's raster | four: black, a dark and a light grey, white |
+| A print | the panel's partial refresh; a whole one where the printer asks for it (the first print, a new layout, a turn of the page, a card, the screen coming to rest, the count of traces) | every print whole |
+| What comes by itself | after the short quiet, a stream no sooner than five seconds after the last print | on the turn of the minute, with the clock |
+| The page | the speck, and a card with its line of ink | the wash, and a card with a hairline of grey |
+| Pictures from the app | in two inks | in four greys |
+
+Turning it takes effect at once, without an install. One call says it to the glass (`glass_moment::greys`, which is
+`paper::greys` in `paper.h`), and everything else follows from the one fact it changes, the inks of the moment
+(`paper::inks()`, `glass_kind::inks()`):
+
+- **the ink step** reads the inks at every flush (`paper_glass.cpp`);
+- **the printer** takes the other rules, the board's own without greys and `on_the_minute()` with them, forgets
+  what waited in the other inks and makes its next print a whole one (`Printer::take`, "Printing");
+- **the theme** reads its tones again and draws the whole glass again (`theme::reink()`, which is what a change of
+  look does plus the layers over the page), so `SOFT`, `FIRM` and the page's ground are greys or rasters by the
+  inks of now. No card and no part of `theme_parts.h` asks about the setting: they ask `theme::greys()`, as before;
+- **the app** learns it from the screen's own words: the screen says `greys` beside `paper` in its Screen features
+  (`settings_screen::features`, told again at once), `core.inks_of` reads four for such a screen and two for a
+  paper screen of these boards without the word, and the pictures it sends (a cover, a camera's still, an icon) and
+  the editor's Preview of that screen follow. The hello's `inks` says the same. A picture the screen already holds
+  stays as it was sent until it is fetched again.
+
+The switch restores before the glass is set up, and the glass starts in the inks it says (`paper::state`), so a
+screen with Greys on boots in greys. Firmware from before the setting has no such switch and no such word, and the
+eleven-key settings block is not involved: it is an entity of the board, as Wake when moved is.
+
+`tests/test_paper_print.cpp` holds the change of rules both ways, `tests/test_glass_kind.cpp` the one call (before
+and after the glass states its panel, on a panel with and without greys to offer), `tests/test_settings_screen.cpp`
+the word, and `tests/test_board_catalog.py` what the app reads of it.
+
+### The drivers
+
+**The reTerminal Sticky** (an SSD1677) prints both through one driver, ESPHome's own model
+`Seeed-reTerminal-Sticky-Gray4`. It keeps two bits a pixel, sends them as the controller's two planes, and has two
+kinds of update: a whole one with the waveform of four greys the panel carries in its memory, and a partial one in
+black and white (the board states `monochrome_partial_updates: true` and `full_update_every: 255`, and the paper
+glass asks for the whole ones). A partial update takes the greys off the whole panel until the next whole one, which
+is why Greys on means every print whole. With Greys off the picture holds black and white only, and a whole print,
+where the printer asks for one, still runs the waveform of four greys: the driver has no other whole update. How
+long that takes with a picture of two inks, and how its flash looks beside the black and white driver's, is not
+measured.
+
+**The reTerminal E1001** (a UC8179, the Waveshare 7.5-inch V2's) has two drivers on the same pins, and the paper
+glass draws on and updates one of them at a time (`grey_panel` of the platform, `paper_glass.h`):
+
+- Without greys it is ESPHome's own model `Seeed-reTerminal-E1001`, black and white, with its fast whole refresh
+  and its partial refresh: the driver the board ran with before it had greys.
+- With greys it is the paper glass's model `seeed-reterminal-e1001-gray4` (`components/paper_glass/gray4.py`), which
+  joins `epaper_spi`'s models as the paper glass's platform loads. Its driver class (`epaper_uc8179_gray4.h`) keeps
+  two bits a pixel, the same four bands the ink step writes the middles of, and sends them as the controller's two
+  planes of one bit, the low bits (0x10) and the high ones (0x13), inverted: on an E1001 code 11 prints black and
+  00 white (muse-gadget-sdk's E1001 driver, tested on a unit; Seeed_GFX sends the bits as they are). The waveform
+  of greys is the driver's: it loads Seeed's five tables (Seeed_GFX2, MIT) into the panel's registers before each
+  refresh. Only some batches of the panel carry a waveform of greys in their memory, which a temperature of 0x5F
+  picks (Waveshare's `EPD_7IN5_V2_Init_4Gray`); Seeed's library reads which batch it has and loads the tables on
+  every other one, and a panel without it, told 0x5F, printed black and white and left the greys a mess. It is
+  built only where a board names the model (`USE_EPAPER_UC8179_GRAY4`).
+
+Two drivers and not one class that does both: ESPHome's class for the panel in black and white is `final`, so the
+grey driver cannot inherit its fast and partial refresh, and a copy of it would be ours to keep in step. Each
+driver resets the panel and sends its whole setup at the start of every update, so neither leans on what the other
+left in the controller; the pins state that they are used twice (`allow_other_uses`), only one driver updates at a
+time, and the glass makes the first print on the other driver a whole one, which is where ESPHome's black and white
+driver sends both of its planes again. Each keeps a picture of its own in PSRAM (48 KB and 96 KB).
+
+The letters stay one bit a pixel in both.
+
+**Not seen on a panel**: nobody has seen either board's greys on glass, nor this switch. On the Sticky that is the
+greys themselves, their order in both looks and the time of a whole print; on the E1001 also the change from one
+driver to the other on a real controller, and that the panel answers the black and white driver's partial refresh
+after a print in greys. docs/RETERMINAL_STICKY.md and docs/RETERMINAL_E1001.md say what to look for. What is
+proven is on a computer: both boards build, the host render draws every page in both states with the switch turned
+while the program runs, and on the Sticky the pictures of Greys on are pixel for pixel those of a program that
+started in four greys.
 
 ## What is not built yet
 
@@ -658,11 +748,14 @@ for.
   and a night; only the screen's page and the app leave them out.
 - **Sleep on a battery.** A screen at rest dozes its Wi-Fi and keeps its chip awake. The panel would keep its page
   through a deep sleep; nothing puts the chip there yet.
-- **Four greys on glass.** The reTerminal E1001 and the Sticky state four ("Four greys"); neither has been seen on a
-  panel in greys yet.
-- **Greys at rest, a part while in use.** A glass with a finger on it would answer faster with a partial refresh in
-  black and white and print its greys again as it comes to rest. ESPHome's model for the Sticky has that partial
-  form; the paper glass would have to print each kind in its own inks.
+- **Four greys on glass.** Both boards print them when their owner turns Greys on ("Four greys"); neither has been
+  seen on a panel in greys yet, nor has the switch.
+- **Greys at rest, a part while in use.** The owner chooses one or the other with Greys. A glass that does both by
+  itself, black and white with a partial refresh while a finger is on it and its greys again as it comes to rest,
+  is the same change of inks made by the standby instead of a switch (`paper::greys`); nothing does that yet, and
+  it wants to be seen on glass first, since the page would change its look twice.
+- **A picture after a change of inks.** A cover or an icon the screen already holds stays in the inks it was sent
+  in until it is fetched again (a camera's still within seconds, a cover at the next track).
 - **Letters with soft edges.** With every print a whole one in four greys, letters of two bits a pixel would keep
   a grey edge; the fonts of paper are one bit.
 - **Coloured inks.** The ink step prints greys. The printer has the rules of a panel without a partial refresh
@@ -687,10 +780,10 @@ for.
 - `packages/core.yaml`: `PAPER_INKS`, `LVGL_WAITS_FOR_GLASS`, `FONT_TEXT_BPP`, the three backlight hooks,
   `still_glass::watch`, the standby's `keeps`, the settings' `lit`, the power saving's `freeze`, the touch listener's
   `glass_moment::finger`.
-- `packages/features/paper.yaml`, and `page-keys.yaml` and `buzzer.yaml` for a board that has them; the board file's
-  `paper_panel`.
-- `screen_manager/app/`: `boards.json` `inks` (from `PAPER_INKS`, `tools/generate_board_shapes.py`), `is_paper` and
-  `PAPER_KEYS` in `core.py`, the settings view in `server.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
+- `packages/features/paper.yaml`, `paper-greys.yaml` for a board whose panel prints greys when asked, and
+  `page-keys.yaml` and `buzzer.yaml` for a board that has them; the board file's `paper_panel`.
+- `screen_manager/app/`: `boards.json` `inks` and `greys` (from `PAPER_INKS` and `PAPER_GREYS`,
+  `tools/generate_board_shapes.py`), `inks_of`, `is_paper` and `PAPER_KEYS` in `core.py`, the settings view in `server.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
   `screen_manager/translations/`.
 - The editor's Preview: `web/wasm/firmware_preview.cpp` (`preview_inks`, the ink step in the flush), `inksOf` in
   `web/src/stores/screen.ts`, `FirmwarePreview.vue` and the views that show it, `web/wasm/test_paper.mjs`.

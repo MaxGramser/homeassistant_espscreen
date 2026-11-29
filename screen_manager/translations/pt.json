@@ -164,6 +164,7 @@
       "volume": "Volume",
       "wake_when_moved": "Acordar ao mover",
       "tap_sound": "Som ao tocar",
+      "greys": "Tons de cinzento",
       "backlight_pwm": "PWM da retroiluminação",
       "dimmest_level": "Nível mais baixo",
       "dark_mode": "Modo escuro",
@@ -1290,6 +1291,10 @@
         "tap_sound": {
           "label": "Som ao tocar",
           "hint": "Um breve tique assim que o ecrã deteta um toque ou uma tecla, antes de o papel eletrónico imprimir a resposta."
+        },
+        "greys": {
+          "label": "Tons de cinzento",
+          "hint": "Imprime em quatro tons de cinzento em vez de preto e branco. Fica mais suave, mas cada alteração demora então alguns segundos e faz piscar todo o painel, e os valores que mudam sozinhos aparecem uma vez por minuto. Desligado, o ecrã imprime a preto e branco e responde depressa."
         },
         "backlight_pwm": {
           "label": "PWM da retroiluminação",

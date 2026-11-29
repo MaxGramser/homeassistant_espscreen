@@ -164,6 +164,7 @@
       "volume": "Volume",
       "wake_when_moved": "Riattiva se mosso",
       "tap_sound": "Suono al tocco",
+      "greys": "Toni di grigio",
       "backlight_pwm": "PWM retroilluminazione",
       "dimmest_level": "Livello minimo",
       "dark_mode": "Modalità scura",
@@ -1290,6 +1291,10 @@
         "tap_sound": {
           "label": "Suono al tocco",
           "hint": "Un breve tic appena lo schermo rileva un tocco o un tasto, prima che la carta elettronica abbia stampato la risposta."
+        },
+        "greys": {
+          "label": "Toni di grigio",
+          "hint": "Stampa in quattro toni di grigio invece che in bianco e nero. Il risultato è più morbido, ma ogni modifica richiede allora qualche secondo e fa lampeggiare tutto il pannello, e i valori che cambiano da soli compaiono una volta al minuto. Disattivato, lo schermo stampa in bianco e nero e risponde in fretta."
         },
         "backlight_pwm": {
           "label": "PWM retroilluminazione",

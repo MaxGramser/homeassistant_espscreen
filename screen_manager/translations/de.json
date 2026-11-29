@@ -164,6 +164,7 @@
       "volume": "Lautstärke",
       "wake_when_moved": "Bei Bewegung aufwecken",
       "tap_sound": "Tippton",
+      "greys": "Graustufen",
       "backlight_pwm": "Hintergrundlicht-PWM",
       "dimmest_level": "Dunkelste Stufe",
       "dark_mode": "Dunkler Modus",
@@ -1290,6 +1291,10 @@
         "tap_sound": {
           "label": "Tippton",
           "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt, noch bevor das E-Paper die Antwort gedruckt hat."
+        },
+        "greys": {
+          "label": "Graustufen",
+          "hint": "In vier Graustufen statt in Schwarzweiß drucken. Das wirkt weicher, aber jede Änderung dauert dann ein paar Sekunden und lässt das ganze Panel aufblitzen, und Werte, die sich von selbst ändern, erscheinen einmal pro Minute. Aus druckt der Bildschirm schwarzweiß und reagiert schnell."
         },
         "backlight_pwm": {
           "label": "Hintergrundlicht-PWM",

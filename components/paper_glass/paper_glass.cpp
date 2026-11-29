@@ -32,10 +32,12 @@ void PaperGlass::setup() {
     return;
   }
   the_glass = this;
-  paper::inks() = this->inks_;
+  // What the panel prints: its inks and rules without greys, and the inks with them. The owner's choice of greys
+  // may be known already (a switch restores before this), and paper.h reads it.
+  paper_print::Rules rules = this->partial_ ? paper_print::Rules() : paper_print::poster();
+  rules.minutely = this->minutely_;
+  paper::state(this->inks_, rules, this->greys_);
   auto &printer = paper::printer();
-  if (!this->partial_) printer.rules = paper_print::poster();
-  printer.rules.minutely = this->minutely_;
   printer.glass.print = [](bool whole) { the_glass->print_(whole); };
   printer.glass.later = [](uint32_t ms) {
     the_glass->set_timeout("print", ms, []() { paper::printer().tick(millis()); });
@@ -49,23 +51,29 @@ void PaperGlass::dump_config() {
                 "Paper glass:\n"
                 "  Inks: %u\n"
                 "  Partial refresh: %s\n"
-                "  Prints on the minute: %s",
-                this->inks_, YESNO(this->partial_), YESNO(this->minutely_));
+                "  Prints on the minute: %s\n"
+                "  Inks with Greys on: %u%s\n"
+                "  Inks now: %u",
+                this->inks_, YESNO(this->partial_), YESNO(this->minutely_), this->greys_,
+                this->grey_panel_ != nullptr ? " (a driver of its own)" : "", paper::inks());
 }
 
 // While the panel refreshes this loop runs, which is what holds LVGL's drawing; the panel going idle ends it.
 void PaperGlass::loop() {
-  if (this->printing_ && this->panel_->is_updating()) return;
+  if (this->printing_ && this->printed_on_->is_updating()) return;
   this->printing_ = false;
   this->disable_loop();
   paper::printer().printed(millis());
 }
 
 void PaperGlass::print_(bool whole) {
-  if (whole) this->panel_->request_full_update();
+  auto *panel = this->now_();
+  // The first print on another driver is whole: it resets the panel and sends all of its own picture.
+  if (whole || panel != this->printed_on_) panel->request_full_update();
+  this->printed_on_ = panel;
   this->printing_ = true;
   this->enable_loop();
-  this->panel_->update();
+  panel->update();
 }
 
 void PaperGlass::update() {
@@ -81,13 +89,14 @@ void PaperGlass::update() {
 }
 
 void PaperGlass::fill(Color color) {
-  this->panel_->fill(color);
+  this->now_()->fill(color);
   this->drawn_pixels_ += static_cast<uint32_t>(this->get_width()) * this->get_height();
 }
 
 void HOT PaperGlass::draw_pixel_at(int x, int y, Color color) {
-  const uint8_t g = paper_ink::grey(paper_ink::level(paper_ink::luma(color.r, color.g, color.b), x, y, this->inks_), this->inks_);
-  this->panel_->draw_pixel_at(x, y, Color(g, g, g));
+  const uint8_t inks = paper::inks();
+  const uint8_t g = paper_ink::grey(paper_ink::level(paper_ink::luma(color.r, color.g, color.b), x, y, inks), inks);
+  this->now_()->draw_pixel_at(x, y, Color(g, g, g));
   this->drawn_pixels_++;
 }
 
@@ -98,8 +107,10 @@ void HOT PaperGlass::draw_pixels_internal(int x_start, int y_start, int w, int h
                                           int x_pad) {
   if (w <= 0 || h <= 0) return;
   this->drawn_pixels_ += static_cast<uint32_t>(w) * h;
+  auto *panel = this->now_();
+  const uint8_t inks = paper::inks();
   if (bitness != display::COLOR_BITNESS_565 || this->band_ == nullptr || static_cast<size_t>(w) > this->band_pixels_) {
-    this->panel_->draw_pixels_at(x_start, y_start, w, h, ptr, bitness, big_endian, x_offset, y_offset, x_pad);
+    panel->draw_pixels_at(x_start, y_start, w, h, ptr, bitness, big_endian, x_offset, y_offset, x_pad);
     return;
   }
   const int stride = x_offset + w + x_pad;
@@ -108,9 +119,9 @@ void HOT PaperGlass::draw_pixels_internal(int x_start, int y_start, int w, int h
   for (int row = 0; row < h; row += rows_a_band) {
     const int rows = std::min(rows_a_band, h - row);
     const uint32_t began = micros();
-    paper_ink::block(source, this->band_, w, h, stride, row, rows, x_start, y_start, big_endian, this->inks_);
+    paper_ink::block(source, this->band_, w, h, stride, row, rows, x_start, y_start, big_endian, inks);
     const uint32_t inked = micros();
-    this->panel_->draw_pixels_at(x_start, y_start + row, w, rows, this->band_, display::COLOR_BITNESS_565, big_endian);
+    panel->draw_pixels_at(x_start, y_start + row, w, rows, this->band_, display::COLOR_BITNESS_565, big_endian);
     this->ink_us_ += inked - began;
     this->driver_us_ += micros() - inked;
   }

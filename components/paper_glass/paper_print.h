@@ -40,6 +40,9 @@
 //   clock) stood still, one whole print shows it all, so the glass changes at most once a minute and always with the
 //   clock. A key's answer, news, a whole refresh that was asked for and the first print do not wait for it. Without a
 //   turn heard lately (no clock yet) it prints as a poster does.
+// - A glass may change its rules while it runs (take): a panel that prints black and white with a partial refresh, or
+//   four greys with every print whole and on the minute, as its owner sets it (paper.h, greys). What was drawn in the
+//   other inks is void, the glass is drawn again, and the first print by the new rules is a whole one.
 //
 // It knows no LVGL, no driver and no clock of its own: the paper glass (components/paper_glass) tells it what
 // happened with the time it happened at, and does what it is told through Glass.
@@ -137,6 +140,15 @@ class Printer {
     whole_next_ = true;
     asked_at_ = now;
     tick(now);
+  }
+  // Other rules from now on: the glass prints in other inks (paper.h, greys). What waited to be printed was drawn in
+  // the inks before and is drawn again whole, so it is forgotten, and the next print is a whole one: no trace of the
+  // other inks stays, and a panel whose greys a partial refresh took off gets them back.
+  void take(const Rules &next, uint32_t now) {
+    rules = next;
+    dirty_ = answer_ = view_ = false;
+    area_ = 0;
+    whole_next(now);
   }
   // The clock's minute turned (a glass that prints on the minute, Rules::minutely).
   void minute(uint32_t now) {

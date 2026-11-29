@@ -36,12 +36,25 @@ class Catalog(unittest.TestCase):
         # The editor's Preview prints a board of e-paper in its inks (docs/PAPER.md, "In the editor's Preview"): a
         # preview screen takes them from New screen's board choice, a screen from its shape. A board whose glass is lit
         # says 0, so the Preview stays in colour.
+        # Both boards of e-paper print black and white until their owner turns Greys on (the board's own setting,
+        # docs/PAPER.md "Four greys"): `inks` is what a screen starts with, `greys` what the setting turns on.
         for board in ('reterminale1001', 'reterminalsticky'):
-            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 4, board)
-            self.assertEqual(core.shape_of({'board': board}).get('inks'), 4, board)
+            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 2, board)
+            self.assertEqual(core.SHAPES[board].get('greys'), 4, board)
+            self.assertIn('greys', core.SHAPES[board]['catalog']['settings'], board)
+            self.assertEqual(core.shape_of({'board': board}).get('inks'), 2, board)
             # A screen that reports its own canvas keeps its board's inks.
             reported = core.board_shape(core.SHAPES[board])
-            self.assertEqual(core.shape_of({'board': board, 'shape': {k: reported[k] for k in ('width', 'height', 'columns', 'rows')}}).get('inks'), 4, board)
+            self.assertEqual(core.shape_of({'board': board, 'shape': {k: reported[k] for k in ('width', 'height', 'columns', 'rows')}}).get('inks'), 2, board)
+            # The inks of a screen are its own (core.inks_of): one that is not installed yet, is offline or runs a
+            # firmware that says nothing prints what its board starts with; one that says `greys` prints the greys.
+            self.assertEqual(core.inks_of({'board': board}), 2, board)
+            self.assertEqual(core.inks_of({'board': board, 'features': 'standby paper battery'}), 2, board)
+            self.assertEqual(core.inks_of({'board': board, 'features': 'standby paper greys battery'}), 4, board)
+        # The word needs `paper` beside it, and means four on a board this app has no greys for.
+        self.assertEqual(core.inks_of({'board': 'guition', 'features': 'dimmable standby greys'}), 0)
+        self.assertEqual(core.inks_of({'board': 'a board this app never heard of', 'features': 'standby paper greys'}), 4)
+        self.assertEqual(core.inks_of({'board': 'a board this app never heard of', 'features': 'standby paper'}), 2)
         for board in ('cyd', 'guition', 'jc8012p4a1'):
             self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 0, board)
             self.assertFalse(core.shape_of({'board': board}).get('inks'), board)

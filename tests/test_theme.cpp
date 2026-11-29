@@ -3,6 +3,7 @@
 // clang++ -std=c++17 -Wall -Wextra -Werror -I. tests/test_theme.cpp -o /tmp/test_theme && /tmp/test_theme
 #define THEME_TEST
 #include "components/smart_display/theme.h"
+#include "components/paper_glass/paper_ink.h"
 #include <cassert>
 #include <cmath>
 #include <cstdlib>
@@ -187,12 +188,28 @@ int main() {
   for (bool in_dark : {false, true}) {
     look(in_dark);
     const uint32_t paper_tone = in_dark ? 0x000000 : 0xFFFFFF, ink_tone = in_dark ? 0xFFFFFF : 0x000000;
+    const uint32_t speck = in_dark ? 0x202020 : 0xE0E0E0;
     for (int role = 0; role < ROLE_COUNT; ++role) {
       const uint32_t tone = hex(static_cast<Role>(role));
-      assert(tone == 0x000000 || tone == 0x555555 || tone == 0xAAAAAA || tone == 0xFFFFFF);
+      // One of the four tones; the page alone is its own ground, the speck.
+      const bool page = role == PAGE || role == PAGE_SOFT || role == PAGE_PRESSED;
+      assert(page ? tone == speck : tone == 0x000000 || tone == 0x555555 || tone == 0xAAAAAA || tone == 0xFFFFFF);
     }
-    // The page and the card are clean paper, with no stray dot of a near-white; what frames a card is a line of ink.
-    assert(hex(PAGE) == paper_tone && hex(CARD) == paper_tone && hex(RAISED) == paper_tone && hex(LINE) == ink_tone);
+    // The page is a light ground, a little darker than a card, as on a lit glass: the speck, which the ink step
+    // prints as two dots of ink in sixteen (in the dark look two of paper in sixteen of ink). The pixel as the glass
+    // is flushed it (RGB565) lies in the band of exactly those two dots (paper_ink.h: thresholds 232 and 248, or 8
+    // and 24), clear of the band that prints as plain paper and of a third dot.
+    {
+      const uint8_t g = static_cast<uint8_t>(speck & 0xFF);
+      const uint8_t l = paper_ink::luma565(static_cast<uint16_t>(((g >> 3) << 11) | ((g >> 2) << 5) | (g >> 3)));
+      int dots = 0;
+      for (int y = 0; y < 4; ++y)
+        for (int x = 0; x < 4; ++x) dots += paper_ink::level(l, x, y, 2) == (in_dark ? 1 : 0);
+      assert(dots == 2);
+    }
+    // A card is clean paper on it, with no stray dot of a near-white, and what frames a card is a line of ink.
+    assert(!greys() && hex(PAGE) == speck && hex(PAGE_SOFT) == speck && hex(PAGE) != hex(CARD));
+    assert(hex(CARD) == paper_tone && hex(RAISED) == paper_tone && hex(LINE) == ink_tone);
     // Every word and glyph is ink on that paper, whatever grey ranks it on a lit glass.
     for (Role words : {INK, INK_SOFT, MUTED, SUBTLE, SLATE, ROW_ICON, CHEVRON, ICON_OFF, ACCENT_ICON})
       assert(hex(words) == ink_tone);
@@ -248,10 +265,10 @@ int main() {
     for (Role ground : {KEY, TRACK, TOGGLE_OFF, STEPPER_KEY}) assert(hex(ground) == paper_tone && rimmed(ground));
     assert(hex(LINE) == ink_tone);
   }
-  // Two inks keep the page of paper and the card's line of ink: the grey would be a raster under every word there.
+  // Two inks keep the card's line of ink on the page's speck: a hairline of grey is no ink there.
   paper::inks() = 2;
   look(false);
-  assert(!greys() && hex(PAGE) == 0xFFFFFF && outline(Face{}) == 0x000000);
+  assert(!greys() && hex(PAGE) == 0xE0E0E0 && hex(CARD) == 0xFFFFFF && outline(Face{}) == 0x000000);
   // What is the same in both looks on a lit glass stays what it is: a camera's black page, a QR code.
   look(false);
   assert(hex(CAMERA_PAGE) == 0x000000 && hex(QR_DARK) == 0x000000 && hex(QR_LIGHT) == 0xFFFFFF);

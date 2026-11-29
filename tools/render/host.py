@@ -264,7 +264,8 @@ def host_file(text, chain, rel):
                 chain.displays += re.findall(r'(?m)^    id: (\w+)', block)
                 # A glass of paper (components/paper_glass) is a display around another, its `panel`: ESPHome's own
                 # e-paper driver, which is hardware and has no stand-in. The SDL display stands for the glass alone.
-                chain.panels += re.findall(r'(?m)^    panel: (\w+)', block)
+                # A panel that prints greys with a driver of its own has two (`grey_panel`, the reTerminal E1001).
+                chain.panels += re.findall(r'(?m)^    (?:grey_)?panel: (\w+)', block)
             chain.notes.append(f'{rel}: dropped {key}:')
     before = text
     text = swap_items(text, 'sensor', fuel_gauge)
@@ -968,6 +969,7 @@ class Build:
         # plugin.yaml as a package and its components as a local external component.
         self.plugin = Path(plugin).resolve() if plugin else None
         self.inks = 0  # the inks of a board on paper, known once package() has read its chain
+        self.greys = 0  # and its inks with the board's setting Greys on (features/paper-greys.yaml), 0 without one
         # Another grid than the board file's own, (columns, rows), as New screen builds a screen with one of its choice:
         # the substitutions the app writes into such a screen's YAML, for the way this variant hangs.
         self.grid = tuple(grid) if grid else None
@@ -1019,7 +1021,11 @@ class Build:
         # A board on paper (a display that wraps a panel): the program is told its inks, as the paper glass tells a screen.
         inks = re.search(r'(?m)^  PAPER_INKS: "?(\d)"?', chain_text) if chain.panels else None
         self.inks = int(inks[1]) if inks else 0
-        paper = f'\npaper_glass:\n  inks: {self.inks}\n' if self.inks else ''
+        # And the inks its setting Greys turns on (PAPER_GREYS): the program's switch Greys changes them as a screen's
+        # does (tools/render/run.py --greys renders with it on).
+        greys = re.search(r'(?m)^  PAPER_GREYS: "?(\d)"?', chain_text) if self.inks else None
+        self.greys = int(greys[1]) if greys else 0
+        paper = f'\npaper_glass:\n  inks: {self.inks}\n  greys: {self.greys}\n' if self.inks else ''
         paper_component = ', paper_glass' if self.inks else ''
         actions = ACTIONS + PROBES + ALARM_PROBE + MEDIA_PROBE + SAVER_PROBE + VACUUM_PROBE + TALK_PROBE + (SKIP_CALIBRATION if 'screen_calibration::' in chain_text else '')
         turned = f'\n  LVGL_ROTATION: "{item.rotation}"' if item.rotation else ''

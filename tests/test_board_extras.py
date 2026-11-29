@@ -101,11 +101,11 @@ class TheBoards(unittest.TestCase):
         # The core's hooks are empty, so only a board that lists settings (boards.yaml `settings`) adds rows; that the
         # Extras page then shows exactly when there are rows is tests/test_settings_screen.cpp (has_board_rows).
         core = profiles.substitutions_of(profiles.CORE)
-        for hook in ('BOOT_AUDIO', 'BOOT_WAKE_WHEN_MOVED', 'BOOT_BUZZER', 'BOOT_SPEAKER_PART', 'BOOT_MIC_CONTROLS',
-                     'BOOT_MICROPHONE_PART', 'BOOT_BOARD_SETTINGS'):
+        for hook in ('BOOT_AUDIO', 'BOOT_WAKE_WHEN_MOVED', 'BOOT_BUZZER', 'BOOT_PAPER_GREYS', 'BOOT_SPEAKER_PART',
+                     'BOOT_MIC_CONTROLS', 'BOOT_MICROPHONE_PART', 'BOOT_BOARD_SETTINGS'):
             self.assertEqual(core.get(hook), '', f'packages/core.yaml sets {hook}: it is a board\'s hook, empty in the core')
         # A feature's row comes with the feature: no board file carries the row of a setting a feature brings.
-        for feature, key in (('wake-when-moved', 'wake_when_moved'), ('buzzer', 'tap_sound')):
+        for feature, key in (('wake-when-moved', 'wake_when_moved'), ('buzzer', 'tap_sound'), ('paper-greys', 'greys')):
             self.assertIn(f'settings_{key},', (profiles.ROOT / f'packages/features/{feature}.yaml').read_text())
             for path in profiles.BOARDS.values():
                 self.assertNotIn(f'settings_{key},', path.read_text(), f'{path.name}: the row of {key} is {feature}.yaml\'s')

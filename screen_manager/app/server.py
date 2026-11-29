@@ -5256,6 +5256,10 @@ def create_app(manager, development=False):
             # And the grid it was built with, when its own YAML chose one (app 0.4.31 rows, app 0.4.85 columns and rows).
             screen['built_grid'] = manager.built_as(screen, profiles).get('built_grid')
             screen['shape'] = shape_of(screen)
+            # The inks its glass prints with now (core.inks_of): its own word where it says one, since a panel that
+            # prints four greys when its owner asks (the board's setting Greys) starts in black and white; its
+            # board's otherwise. Its Preview and its picture on the overview are drawn in these (inksOf in the editor).
+            screen['shape'] = {**screen['shape'], 'inks': core.inks_of(screen)}
             # A screen that takes another grid runs on the one its saved layout gives it, offline too (firmware 0.53.0+):
             # the mockup shows that grid, not the one the screen reported before the layout reached it.
             if screen['grids'] and source:

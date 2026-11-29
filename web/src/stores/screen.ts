@@ -24,9 +24,10 @@ import { useUiStore } from "./ui";
 export const drawsPictures = (screen?: Screen) =>
   screen?.pictures ?? (screen?.shape?.catalog as Partial<BoardChoice> | undefined)?.camera ?? true;
 
-// The inks a screen's glass prints with (boards.json `inks`, docs/PAPER.md): 2 or 4 for e-paper, 0 for a glass that is
-// lit. Its preview then shows what the panel prints (FirmwarePreview's `inks`): the add-on gives a screen's shape its
-// board's, a preview screen takes it from its board.
+// The inks a screen's glass prints with (docs/PAPER.md): 2 or 4 for e-paper, 0 for a glass that is lit. Its preview
+// then shows what the panel prints (FirmwarePreview's `inks`). The add-on gives a screen's shape the inks that screen
+// prints with now (core.inks_of: four where it says its setting Greys is on, else what its board starts with,
+// boards.json `inks`); a preview screen, which is no screen yet, takes what its board starts with.
 export const inksOf = (screen?: Screen): number =>
   Number(screen?.shape?.inks ?? (screen?.shape?.catalog as Partial<BoardChoice> | undefined)?.inks ?? 0) || 0;
 

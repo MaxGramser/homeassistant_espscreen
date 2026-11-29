@@ -614,6 +614,83 @@ static void on_the_minute_without_a_clock_it_is_a_poster() {
   assert(trail.size() == 3);
 }
 
+// A glass may take other rules while it runs (paper.h, greys): black and white with a partial refresh, or four greys
+// with every print whole and on the minute.
+static void other_rules_while_it_runs() {
+  // From black and white to greys: what waited was drawn in the other inks and is forgotten, the glass is drawn
+  // again, and that print is a whole one, which waits for no minute.
+  fresh();
+  p.printed(now_ms);
+  run(10000);
+  trail.clear();
+  p.drawn(100, now_ms);  // a value, in black and white, not printed yet
+  run(100);
+  p.take(on_the_minute(), now_ms);
+  assert(!p.waiting() && p.rules.minutely && !p.rules.partial);
+  p.drawn(1000, now_ms);  // the theme paints everything again in four greys
+  run(2999);
+  assert(trail.empty());  // the longer quiet of a glass whose every print is whole
+  run(1);
+  assert(trail == std::vector<std::string>{"whole"});
+  panel_done(2000);
+  // By the new rules from there: what comes by itself waits for the minute, and prints whole.
+  p.minute(now_ms);  // the clock is heard: a turn with nothing to show prints nothing
+  run(2000);
+  assert(trail.size() == 1);
+  p.drawn(50, now_ms);
+  run(20000);
+  assert(trail.size() == 1);
+  p.minute(now_ms);
+  p.drawn(20, now_ms);  // the clock
+  run(1500);
+  assert(trail == (std::vector<std::string>{"whole", "whole"}));
+  panel_done(2000);
+  // A key's answer does not wait for the minute, and is whole as every print in greys.
+  p.finger(false, now_ms);
+  p.drawn(300, now_ms);
+  run(400);
+  assert(trail.size() == 3 && trail.back() == "whole");
+  panel_done(2000);
+
+  // Back to black and white: one whole print takes the greys off, and then a part at a time again, not on the minute.
+  run(10000);
+  trail.clear();
+  p.drawn(100, now_ms);
+  p.take(Rules{}, now_ms);
+  assert(!p.waiting() && !p.rules.minutely && p.rules.partial);
+  p.drawn(1000, now_ms);  // everything again, in two inks
+  run(1500);
+  assert(trail == std::vector<std::string>{"whole"});
+  panel_done(2000);
+  run(10000);
+  p.drawn(50, now_ms);  // a value by itself: after the quiet, as a part, with no minute heard
+  run(350);
+  assert(trail == (std::vector<std::string>{"whole", "part"}));
+  panel_done();
+  assert(p.worn() == 50);
+
+  // Changed from Home Assistant, with no finger near: the whole print comes after the short quiet of what was drawn.
+  fresh(on_the_minute());
+  p.printed(now_ms);
+  run(30000);
+  trail.clear();
+  p.take(Rules{}, now_ms);
+  run(100);
+  assert(trail.empty());
+  p.drawn(1000, now_ms);
+  run(350);
+  assert(trail == std::vector<std::string>{"whole"});
+  panel_done(2000);
+  // Nothing drawn again (nothing was bound to draw): the whole print that was asked for still comes.
+  fresh();
+  p.printed(now_ms);
+  run(10000);
+  trail.clear();
+  p.take(on_the_minute(), now_ms);
+  run(3000);
+  assert(trail == std::vector<std::string>{"whole"});
+}
+
 static void the_clock_may_wrap() {
   fresh();
   now_ms = 0xFFFFFF00u;
@@ -648,6 +725,7 @@ int main() {
   on_the_minute_a_page_and_a_layout_do_not_wait();
   on_the_minute_a_turn_while_busy_keeps_its_print();
   on_the_minute_without_a_clock_it_is_a_poster();
+  other_rules_while_it_runs();
   the_clock_may_wrap();
   std::puts("paper_print: ok");
   return 0;

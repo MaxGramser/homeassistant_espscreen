@@ -305,6 +305,7 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
 
 1. **The entity.** In the file of the hardware it belongs to: a feature when every board with that hardware has it
    (`features/wake-when-moved.yaml` for Wake when moved, `features/buzzer.yaml` for Tap sound,
+   `features/paper-greys.yaml` for Greys on a panel of e-paper that prints four greys when asked,
    `features/audio-player.yaml` for the speaker's volume, the microphone and a call's switches,
    `features/chip-speaker.yaml` for a second chip's volume), a part (`hardware/parts/es7210-controls.yaml` for the
    microphones' gain, `hardware/parts/echo-cancel.yaml` for echo cancellation), or the board file for what only that
@@ -323,7 +324,7 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
 
 2. **The row on the screen.** A row in `settings_screen::board_rows`, in the same file as the entity, through that
    file's own hook in `packages/core.yaml`: `BOOT_AUDIO` (`audio-player.yaml`, `chip-speaker.yaml`),
-   `BOOT_WAKE_WHEN_MOVED`, `BOOT_BUZZER`, `BOOT_MIC_CONTROLS` (`es7210-controls.yaml`), `BOOT_MICROPHONE_PART`
+   `BOOT_WAKE_WHEN_MOVED`, `BOOT_BUZZER`, `BOOT_PAPER_GREYS`, `BOOT_MIC_CONTROLS` (`es7210-controls.yaml`), `BOOT_MICROPHONE_PART`
    (`echo-cancel.yaml`) and `BOOT_BOARD_SETTINGS` (the board file), each empty in the core. A row is built with the same
    builders as the core's rows and bound to the entity. A switch is a `toggle`:
 
@@ -356,6 +357,10 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
    (`tests/test_board_extras.py` holds the screen's rows against it). The key is the entity's name as ESPHome writes it in an id ("Wake when moved" is
    `wake_when_moved`); `tools/generate_board_shapes.py` stops when no entity of the board's files has that name, and
    writes the list into `boards.json`.
+
+A switch that does something the moment it turns does it in its own `turn_on_action` and `turn_off_action`, as
+Greys does (`features/paper-greys.yaml`: the glass is told its inks and the theme paints again). A switch restores
+its state before most of the screen is set up, so such an action must be safe to run that early.
 
 The app finds the entity in Home Assistant's entity registry by that name on the screen's own device
 (`screen_manager/app/entity_settings.py`, the same code a plugin's settings use), and changes only an entity the board

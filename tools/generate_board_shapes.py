@@ -221,6 +221,9 @@ def shapes():
                  'can_standby': values.get('CAN_STANDBY', 'true').strip('"') != 'false',
                  # The inks of a glass that prints (docs/PAPER.md): 0 for a glass that is lit, 2 for black and
                  # white, 4 for four greys. A glass of ink has no light, so no brightness, dark look or night.
+                 # A board whose panel prints greys when its owner asks (features/paper-greys.yaml) states the inks it
+                 # starts with here, and the inks with Greys on as `greys` below: a screen that says `greys` in its
+                 # features prints those (core.inks_of).
                  'inks': int(str(values.get('PAPER_INKS', '0')).strip('"') or 0),
                  # The oldest ESPHome that builds it (profiles.esphome_floor). New screen leaves out a board the app's
                  # own ESPHome is too old for (firmware.offered).
@@ -313,6 +316,11 @@ def shapes():
             for side in both.values():
                 side['camera'] = camera_of(values, side)
             shape['camera'] = dict(both['landscape']['camera'])
+        # The inks with the board's setting Greys on (features/paper-greys.yaml, PAPER_GREYS); only on a board whose
+        # panel has that choice.
+        greys = int(str(values.get('PAPER_GREYS', '0')).strip('"') or 0)
+        if greys:
+            shape['greys'] = greys
         # The icons its packages add to the icon fonts themselves; only on a board that has any.
         icons = added_icons(board)
         if icons:

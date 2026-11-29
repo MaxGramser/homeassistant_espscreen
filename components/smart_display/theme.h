@@ -271,18 +271,22 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
 // (components/paper_glass/paper_ink.h). Dark trades paper and ink, as it trades white and graphite on a lit glass.
 // The names say what a tone is for, so a panel with coloured inks gets its own (an accent, a warning) as more of them,
 // with nothing above this table changing.
-// And one more for a panel of four greys alone, WASH: a quarter of the grey nearest the paper in the paper, which
-// prints as one pixel of that grey in four. It is the page there: the panel's own light grey is far darker than a
-// card, and this is the lightest ground that still sets a card of paper off. Its dots are the grey next to the
-// paper, so a word of ink on it keeps its edges, which a raster of ink dots does not give (the ink audit tells the
-// two apart: tools/render/ink_audit.py).
-enum class Ink : uint8_t { PAPER, INK, SOFT, FIRM, WASH };
+// And one more, the page's ground, a tone a little darker than a card of paper, as the page is on a lit glass. On a
+// panel of four greys it is WASH: a quarter of the grey nearest the paper in the paper, which prints as one pixel of
+// that grey in four. The panel's own light grey is far darker than a card, and this is the lightest ground that
+// still sets a card of paper off. Its dots are the grey next to the paper, so a word of ink on it keeps its edges.
+// On a panel of two inks it is SPECK: two dots of ink in sixteen, the sparsest raster that reads as an even tone
+// (one dot in sixteen reads as dirt on the page, and a neutral grey cannot even ask for it: RGB565 has no grey whose
+// luma falls in that narrow band). The ink audit lets a word of ink stand on either, and on nothing else that is a
+// raster (tools/render/ink_audit.py).
+enum class Ink : uint8_t { PAPER, INK, SOFT, FIRM, WASH, SPECK };
 constexpr uint32_t ink_value(Ink ink, bool in_dark) {
   switch (ink) {
     case Ink::PAPER: return in_dark ? 0x000000 : 0xFFFFFF;
     case Ink::INK: return in_dark ? 0xFFFFFF : 0x000000;
     case Ink::SOFT: return in_dark ? 0x555555 : 0xAAAAAA;
     case Ink::WASH: return in_dark ? 0x181818 : 0xEAEAEA;
+    case Ink::SPECK: return in_dark ? 0x202020 : 0xE0E0E0;
     default: return in_dark ? 0xAAAAAA : 0x555555;
   }
 }
@@ -374,13 +378,13 @@ inline const bool &dark = Looks::now;
 GLASS_KIND_ANSWER bool inked() { return glass_kind::ink(); }
 // Whether the panel prints four greys and not two inks: there the two tones between paper and ink are inks of the
 // panel, even and without a raster.
-GLASS_KIND_ANSWER bool greys() { return glass_kind::inks() == 4; }
+GLASS_KIND_ANSWER bool greys() { return glass_kind::greys(); }
 // A role on paper: its own tone where the table names one, else the tone nearest its colour in that look.
 inline uint32_t ink_of(Role role, bool in_dark) {
-  // In four greys the page is the wash, everywhere, and a card is paper on it: what sets a card off is its tone
-  // against the page, as on a lit glass, and no line of ink around every card. In two inks a tone that light is no
-  // tone at all (a dot of ink in sixteen reads as dirt), so there the page stays paper and a card keeps its line.
-  if (greys() && (role == PAGE || role == PAGE_SOFT || role == PAGE_PRESSED)) return ink_value(Ink::WASH, in_dark);
+  // The page is a light ground everywhere, a little darker than a card, which is paper on it: as on a lit glass, the
+  // page is one tone under the top bar, the tiles and the page bar. In four greys it is the wash, and the card's
+  // tone against it is what sets the card off; in two inks it is the speck, and a card keeps its line of ink too.
+  if (role == PAGE || role == PAGE_SOFT || role == PAGE_PRESSED) return ink_value(greys() ? Ink::WASH : Ink::SPECK, in_dark);
   for (const auto &own : INKS) if (own.role == role) return ink_value(own.ink, in_dark);
   return nearest_ink(in_dark ? ROLES[role].dark : ROLES[role].light);
 }
@@ -831,12 +835,28 @@ inline void (*redraw)() = nullptr;
 // The one way the look changes. Every paint is filled again, what code painted itself follows through redraw(), and the
 // glass is drawn again once, whole. A look the screen already has costs nothing, so the setting may be applied on every
 // change.
+inline void repaint();
 inline void set_dark(bool on) {
 #ifdef USE_HOST
   if (looks_open) ESP_LOGE("card_look", "set_dark FAIL: the screen's look changed inside %d open card look(s)", looks_open);
 #endif
   if (on == screen_dark && on == dark) return;
   Looks::screen_ = Looks::now_ = on;
+  repaint();
+}
+// The glass prints in other inks from now on (glass_moment::greys, the board's setting Greys): every tone is read
+// again, as after a change of look, and everything on the glass is drawn again, the layers over the page too. Before
+// the profile bound what it draws again nothing is painted yet, and the first paint reads the inks as they are.
+inline void reink() {
+  if (!redraw) return;
+  repaint();
+  if (auto *display = lv_display_get_default()) {
+    lv_obj_invalidate(lv_display_get_layer_top(display));
+    lv_obj_invalidate(lv_display_get_layer_sys(display));
+  }
+}
+// Every paint filled again and everything drawn again, in the look and the inks of now.
+inline void repaint() {
   if (paints) paints();
   for (size_t i = 0; i < own.size(); ++i) if (own[i]) fill(own[i], static_cast<Paint>(i));
   // fill() only changes colours, and LVGL reads a colour when it draws: all a new colour asks of a widget is to be drawn

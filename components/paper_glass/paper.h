@@ -4,6 +4,11 @@
 // its setup; a screen without one has zero inks, and every call here does nothing there, so the shared code asks
 // nothing before it calls.
 //
+// The inks are a fact of the moment, not of the build: a panel that can print greys prints black and white with a
+// partial refresh until its owner turns Greys on (greys(), the board's setting; docs/PAPER.md, "Four greys"). Every
+// layer above reads inks() when it draws, so the one call changes the theme's tones, the ink step, the printer's
+// rules and what the app is told.
+//
 // Free of LVGL and ESPHome, so a PC test and the editor's preview include it as it is.
 #include <cstdint>
 
@@ -21,6 +26,43 @@ inline bool is() { return inks() != 0; }
 inline paper_print::Printer &printer() {
   static paper_print::Printer p;
   return p;
+}
+
+// What this screen's panel can print, as the paper glass states it once: the inks and the printer's rules without
+// greys, and the inks with them (0 for a panel that has none to offer). With greys every print is a whole one of
+// seconds, so the rules are then those of a glass that prints on the minute. `on` is the owner's choice, which may
+// be said before the glass has stated anything (a switch restores before a display is set up).
+struct Panel {
+  uint8_t plain = 0, grey = 0;
+  paper_print::Rules rules;
+  bool on = false;
+};
+inline Panel &panel() {
+  static Panel p;
+  return p;
+}
+inline bool greys_on() { return panel().on && panel().grey != 0; }
+// The paper glass (or a program on paper without a panel) says what its panel prints. The first print after a start
+// is a whole one whatever the rules.
+inline void state(uint8_t plain, const paper_print::Rules &rules, uint8_t grey = 0) {
+  auto &p = panel();
+  p.plain = plain;
+  p.rules = rules;
+  p.grey = grey;
+  inks() = greys_on() ? p.grey : p.plain;
+  printer().rules = greys_on() ? paper_print::on_the_minute() : p.rules;
+}
+// Greys on or off, the board's setting. True when the glass prints in other inks from now on: whoever painted it
+// paints it again (theme::reink), and the next print is a whole one.
+inline bool greys(bool on, uint32_t now) {
+  auto &p = panel();
+  p.on = on;
+  if (!is()) return false;  // nothing stated yet: state() reads the choice
+  const uint8_t next = greys_on() ? p.grey : p.plain;
+  if (next == inks()) return false;
+  inks() = next;
+  printer().take(greys_on() ? paper_print::on_the_minute() : p.rules, now);
+  return true;
 }
 
 // A finger lies on the glass or lifted from it: nothing prints under it, and what is drawn after it is its answer.

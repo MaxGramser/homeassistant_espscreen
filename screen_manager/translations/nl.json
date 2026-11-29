@@ -164,6 +164,7 @@
       "volume": "Volume",
       "wake_when_moved": "Wakker bij bewegen",
       "tap_sound": "Tikgeluid",
+      "greys": "Grijstinten",
       "backlight_pwm": "Achtergrondlicht-PWM",
       "dimmest_level": "Laagste stand",
       "dark_mode": "Donkere modus",
@@ -1290,6 +1291,10 @@
         "tap_sound": {
           "label": "Tikgeluid",
           "hint": "Een korte tik zodra het scherm een aanraking of toets hoort, nog voor het e-paper het antwoord heeft gedrukt."
+        },
+        "greys": {
+          "label": "Grijstinten",
+          "hint": "Druk in vier grijstinten in plaats van zwart-wit. Dat oogt zachter, maar elke wijziging duurt dan een paar seconden en laat het hele paneel knipperen, en waarden die vanzelf veranderen verschijnen eens per minuut. Uit drukt het scherm zwart-wit en reageert het snel."
         },
         "backlight_pwm": {
           "label": "Achtergrondlicht-PWM",

@@ -2336,7 +2336,8 @@
    "order": 26,
    "recommended": false,
    "settings": [
-    "tap_sound"
+    "tap_sound",
+    "greys"
    ],
    "status": "experimental",
    "touch": ""
@@ -2360,10 +2361,11 @@
    "watch_icon": 13,
    "watch_value": 28
   },
+  "greys": 4,
   "height": 480,
   "hotspot": true,
   "icon_bpp": 1,
-  "inks": 4,
+  "inks": 2,
   "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
@@ -2484,7 +2486,8 @@
    "recommended": false,
    "settings": [
     "wake_when_moved",
-    "tap_sound"
+    "tap_sound",
+    "greys"
    ],
    "status": "experimental",
    "touch": "GT911"
@@ -2508,10 +2511,11 @@
    "watch_icon": 25,
    "watch_value": 53
   },
+  "greys": 4,
   "height": 480,
   "hotspot": true,
   "icon_bpp": 1,
-  "inks": 4,
+  "inks": 2,
   "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
@@ -9741,7 +9745,8 @@
    "order": 26,
    "recommended": false,
    "settings": [
-    "tap_sound"
+    "tap_sound",
+    "greys"
    ],
    "status": "experimental",
    "touch": ""
@@ -9765,10 +9770,11 @@
    "watch_icon": 13,
    "watch_value": 28
   },
+  "greys": 4,
   "height": 480,
   "hotspot": true,
   "icon_bpp": 1,
-  "inks": 4,
+  "inks": 2,
   "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
@@ -9889,7 +9895,8 @@
    "recommended": false,
    "settings": [
     "wake_when_moved",
-    "tap_sound"
+    "tap_sound",
+    "greys"
    ],
    "status": "experimental",
    "touch": "GT911"
@@ -9913,10 +9920,11 @@
    "watch_icon": 25,
    "watch_value": 53
   },
+  "greys": 4,
   "height": 480,
   "hotspot": true,
   "icon_bpp": 1,
-  "inks": 4,
+  "inks": 2,
   "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
@@ -12888,7 +12896,8 @@
    "order": 26,
    "recommended": false,
    "settings": [
-    "tap_sound"
+    "tap_sound",
+    "greys"
    ],
    "status": "experimental",
    "touch": ""
@@ -12912,10 +12921,11 @@
    "watch_icon": 13,
    "watch_value": 28
   },
+  "greys": 4,
   "height": 480,
   "hotspot": true,
   "icon_bpp": 1,
-  "inks": 4,
+  "inks": 2,
   "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
@@ -13036,7 +13046,8 @@
    "recommended": false,
    "settings": [
     "wake_when_moved",
-    "tap_sound"
+    "tap_sound",
+    "greys"
    ],
    "status": "experimental",
    "touch": "GT911"
@@ -13060,10 +13071,11 @@
    "watch_icon": 25,
    "watch_value": 53
   },
+  "greys": 4,
   "height": 480,
   "hotspot": true,
   "icon_bpp": 1,
-  "inks": 4,
+  "inks": 2,
   "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,

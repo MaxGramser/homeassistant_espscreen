@@ -14,14 +14,19 @@ inks and decides when the panel refreshes.
         dimensions: {width: 800, height: 480}
         inks: 2
 
-`inks` is how many greys the panel prints with, 2 or 4. `partial: false` is for a panel that has no partial refresh:
+`inks` is how many greys the panel prints with, 2 or 4. `greys: 4` is for a panel that prints black and white with a
+partial refresh and four greys when its owner turns Greys on (features/paper-greys.yaml; docs/PAPER.md, "Four
+greys"): `inks`, `partial` and `minutely` then say how it prints without greys, and with them every print is a whole
+one on the minute. Where the greys are another driver's than the black and white (the reTerminal E1001: ESPHome's own
+model and the paper glass's model of four greys, on the same pins), `grey_panel` names that second display; where one
+driver does both (the reTerminal Sticky's), there is none. `partial: false` is for a panel that has no partial refresh:
 every print is then a whole one, after a longer quiet. `minutely: true` keeps what comes by itself for the turn of the
 clock's minute, so the glass changes at most once a minute and always with the clock: for a panel whose prints are
 whole ones of seconds, in greys (paper_print.h, Rules::minutely). The size is stated because ESPHome's LVGL asks for
 it before any display exists; it is the panel's own.
 
 The panel of four greys of the reTerminal E1001 is a model of its own (gray4.py): ESPHome's epaper_spi drives that
-panel in black and white only.
+panel in black and white only, so that board has both, and names the model of four greys as `grey_panel`.
 """
 import esphome.codegen as cg
 import esphome.config_validation as cv
@@ -38,6 +43,8 @@ CONF_PANEL = "panel"
 CONF_INKS = "inks"
 CONF_PARTIAL = "partial"
 CONF_MINUTELY = "minutely"
+CONF_GREYS = "greys"
+CONF_GREY_PANEL = "grey_panel"
 
 paper_glass_ns = cg.esphome_ns.namespace("paper_glass")
 PaperGlass = paper_glass_ns.class_("PaperGlass", cg.PollingComponent, display.Display)
@@ -55,6 +62,14 @@ def _describe(config):
     return config
 
 
+def _greys(config):
+    if CONF_GREY_PANEL in config and not config[CONF_GREYS]:
+        raise cv.Invalid("grey_panel is the driver of the greys: state greys: 4 with it", path=[CONF_GREY_PANEL])
+    if config[CONF_GREYS] and config[CONF_INKS] != 2:
+        raise cv.Invalid("greys: 4 is what a panel prints with Greys on; without them it prints inks: 2", path=[CONF_GREYS])
+    return config
+
+
 CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
@@ -66,8 +81,11 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_INKS, default=2): cv.one_of(2, 4, int=True),
             cv.Optional(CONF_PARTIAL, default=True): cv.boolean,
             cv.Optional(CONF_MINUTELY, default=False): cv.boolean,
+            cv.Optional(CONF_GREYS, default=0): cv.one_of(0, 4, int=True),
+            cv.Optional(CONF_GREY_PANEL): cv.use_id(EPaperBase),
         }
     ).extend(cv.polling_component_schema("never")),
+    _greys,
     _describe,
 )
 
@@ -79,5 +97,8 @@ async def to_code(config):
     cg.add(var.set_inks(config[CONF_INKS]))
     cg.add(var.set_partial(config[CONF_PARTIAL]))
     cg.add(var.set_minutely(config[CONF_MINUTELY]))
+    cg.add(var.set_greys(config[CONF_GREYS]))
+    if CONF_GREY_PANEL in config:
+        cg.add(var.set_grey_panel(await cg.get_variable(config[CONF_GREY_PANEL])))
     # The display itself is built under this define (paper_glass.h): a program on paper without a panel has none.
     cg.add_define("USE_PAPER_GLASS")
