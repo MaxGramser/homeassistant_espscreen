@@ -4600,7 +4600,7 @@
       "not_kept": "Ce navigateur n’a pas pu enregistrer l’écran d’aperçu : son stockage est plein ou bloqué.",
       "loading": {
         "firmware": "Chargement du firmware de l'écran",
-        "firmware_text": "L'aperçu exécute le firmware de l'écran dans votre navigateur. La première fois, il télécharge environ 18 Mo.",
+        "firmware_text": "L'aperçu exécute le firmware de l'écran dans votre navigateur. La première fois, il télécharge environ 6 Mo.",
         "slow_firmware": "Chargement en cours. Sur un téléphone ou une connexion lente, le premier téléchargement peut prendre jusqu'à une minute.",
         "pages": "Dessin des pages",
         "pages_text": "L'application envoie la disposition et les états de Home Assistant.",

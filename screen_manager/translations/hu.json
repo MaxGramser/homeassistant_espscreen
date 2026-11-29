@@ -4600,7 +4600,7 @@
       "not_kept": "Ez a böngésző nem tudta tárolni az előnézeti kijelzőt: a tárhelye megtelt vagy le van tiltva.",
       "loading": {
         "firmware": "A képernyő firmware-ének betöltése",
-        "firmware_text": "Az előnézet a képernyő saját firmware-ét futtatja a böngésződben. Először körülbelül 18 MB-ot tölt le.",
+        "firmware_text": "Az előnézet a képernyő saját firmware-ét futtatja a böngésződben. Először körülbelül 6 MB-ot tölt le.",
         "slow_firmware": "Még tölt. Telefonon vagy lassú kapcsolaton az első letöltés akár egy percig is tarthat.",
         "pages": "Az oldalak rajzolása",
         "pages_text": "Az alkalmazás elküldi az elrendezést és az állapotokat a Home Assistantból.",

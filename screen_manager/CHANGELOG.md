@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **The Preview starts faster, most of all on a phone.** The screen's firmware that the Preview runs in your browser was an 18 MB download each time it was not cached, because Home Assistant sends it uncompressed. The app now sends it packed, about 6 MB, and the editor unpacks it itself, so over a phone or a remote connection the Preview starts drawing in about a third of the time. The app itself takes less space too.
+
 - **The overview keeps a screen's live picture when one refresh fails.** When the app did not answer one refresh, the overview went back to the editor's drawing of that screen for the rest of the visit. It now keeps the screen's own picture and asks again, and only goes back to the drawing when the firmware cannot run at all.
 
 - **The Preview says what it is doing while it starts.** The Preview of a screen could stay white for a while and say nothing, most of all the first time on a phone or a slow connection, when the screen's firmware (about 18 MB) is still downloading. It now says in the screen's place that it is loading the screen's firmware, then that it is drawing the pages, that it is still busy when that takes longer, and that the app does not answer when it does not, while it tries again by itself. When the firmware cannot start, the Preview shows the editor's drawing of the pages and says why.

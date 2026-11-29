@@ -4600,7 +4600,7 @@
       "not_kept": "Questo browser non ha potuto salvare lo schermo di anteprima: la sua memoria è piena o bloccata.",
       "loading": {
         "firmware": "Caricamento del firmware dello schermo",
-        "firmware_text": "L'anteprima esegue il firmware dello schermo nel tuo browser. La prima volta scarica circa 18 MB.",
+        "firmware_text": "L'anteprima esegue il firmware dello schermo nel tuo browser. La prima volta scarica circa 6 MB.",
         "slow_firmware": "Caricamento in corso. Su un telefono o con una connessione lenta il primo download può richiedere fino a un minuto.",
         "pages": "Disegno delle pagine",
         "pages_text": "L'app invia il layout e gli stati da Home Assistant.",

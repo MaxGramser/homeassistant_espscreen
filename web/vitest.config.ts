@@ -1,6 +1,6 @@
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vitest/config";
-import { editorTexts, translations } from "./vite.config";
+import { editorTexts, packedFirmware, translations } from "./vite.config";
 import { firmwareTheme } from "./firmware-theme";
 import { previewAgePlugin } from "./preview-age";
 
@@ -9,7 +9,7 @@ import { previewAgePlugin } from "./preview-age";
 // editor's texts (tests/setup.ts), in English, compiled as for the page; vue-i18n keeps its compiler here, for the
 // texts the tests add themselves.
 export default defineConfig({
-  plugins: [editorTexts(), firmwareTheme(), previewAgePlugin(), translations(false), vue()],
+  plugins: [editorTexts(), packedFirmware(), firmwareTheme(), previewAgePlugin(), translations(false), vue()],
   test: {
     environment: "jsdom",
     include: ["tests/**/*.spec.ts"],

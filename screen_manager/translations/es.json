@@ -4600,7 +4600,7 @@
       "not_kept": "Este navegador no pudo guardar la pantalla de vista previa: su almacenamiento está lleno o bloqueado.",
       "loading": {
         "firmware": "Cargando el firmware de la pantalla",
-        "firmware_text": "La vista previa ejecuta el propio firmware de la pantalla en tu navegador. La primera vez descarga unos 18 MB.",
+        "firmware_text": "La vista previa ejecuta el propio firmware de la pantalla en tu navegador. La primera vez descarga unos 6 MB.",
         "slow_firmware": "Todavía cargando. En un teléfono o con una conexión lenta, la primera descarga puede tardar hasta un minuto.",
         "pages": "Dibujando las páginas",
         "pages_text": "La aplicación envía el diseño y los estados de Home Assistant.",

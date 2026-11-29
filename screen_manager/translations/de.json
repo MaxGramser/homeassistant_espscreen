@@ -4600,7 +4600,7 @@
       "not_kept": "Dieser Browser konnte den Vorschau-Bildschirm nicht speichern: Sein Speicher ist voll oder gesperrt.",
       "loading": {
         "firmware": "Firmware des Bildschirms wird geladen",
-        "firmware_text": "Die Vorschau führt die eigene Firmware des Bildschirms in deinem Browser aus. Beim ersten Mal werden etwa 18 MB heruntergeladen.",
+        "firmware_text": "Die Vorschau führt die eigene Firmware des Bildschirms in deinem Browser aus. Beim ersten Mal werden etwa 6 MB heruntergeladen.",
         "slow_firmware": "Wird noch geladen. Auf einem Telefon oder bei einer langsamen Verbindung kann der erste Download bis zu einer Minute dauern.",
         "pages": "Seiten werden gezeichnet",
         "pages_text": "Die App sendet das Layout und die Zustände aus Home Assistant.",

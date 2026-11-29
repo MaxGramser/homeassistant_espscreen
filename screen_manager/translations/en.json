@@ -4109,7 +4109,7 @@
       "not_kept": "This browser couldn't store the preview screen: its storage is full or blocked.",
       "loading": {
         "firmware": "Loading the screen's firmware",
-        "firmware_text": "The preview runs the screen's own firmware in your browser. The first time it downloads about 18 MB.",
+        "firmware_text": "The preview runs the screen's own firmware in your browser. The first time it downloads about 6 MB.",
         "slow_firmware": "Still loading. On a phone or a slow connection the first download can take up to a minute.",
         "pages": "Drawing the pages",
         "pages_text": "The app sends the layout and the states from Home Assistant.",

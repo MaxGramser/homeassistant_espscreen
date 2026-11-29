@@ -4600,7 +4600,7 @@
       "not_kept": "Ta przeglądarka nie mogła zapisać ekranu podglądu: jej pamięć jest pełna lub zablokowana.",
       "loading": {
         "firmware": "Ładowanie firmware ekranu",
-        "firmware_text": "Podgląd uruchamia własny firmware ekranu w Twojej przeglądarce. Za pierwszym razem pobiera około 18 MB.",
+        "firmware_text": "Podgląd uruchamia własny firmware ekranu w Twojej przeglądarce. Za pierwszym razem pobiera około 6 MB.",
         "slow_firmware": "Nadal trwa ładowanie. Na telefonie lub przy wolnym połączeniu pierwsze pobieranie może potrwać do minuty.",
         "pages": "Rysowanie stron",
         "pages_text": "Aplikacja wysyła układ i stany z Home Assistant.",
