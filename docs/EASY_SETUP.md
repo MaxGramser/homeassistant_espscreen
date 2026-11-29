@@ -454,7 +454,7 @@ that screen and says where it is set.
 
 | Substitution | Boards | What it changes |
 |---|---|---|
-| `DISPLAY_MODEL` | CYD, Hosyond, Tab5 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5 |
+| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
 | `DISPLAY_DATA_RATE` | CYD, Hosyond | the display's SPI clock (`40MHz`; some boards want `20MHz`) |
 | `DISPLAY_INVERT_COLORS` | CYD, Hosyond | `true` for a panel that shows its colours inverted |
 | `FLASH_SIZE` | Waveshare 4.3 | the flash chip (`16MB`, or `8MB` on boards that carry an N8R8). Set it when the screen is installed over USB: an update over the air keeps the flash's partition table |

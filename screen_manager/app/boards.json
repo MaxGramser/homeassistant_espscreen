@@ -4633,7 +4633,12 @@
   "can_standby": true,
   "catalog": {
    "calibrate": false,
-   "choices": {},
+   "choices": {
+    "DISPLAY_MODEL": [
+     "ST7703",
+     "JD9365"
+    ]
+   },
    "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
@@ -12042,7 +12047,12 @@
   "can_standby": true,
   "catalog": {
    "calibrate": false,
-   "choices": {},
+   "choices": {
+    "DISPLAY_MODEL": [
+     "ST7703",
+     "JD9365"
+    ]
+   },
    "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
@@ -15193,7 +15203,12 @@
   "can_standby": true,
   "catalog": {
    "calibrate": false,
-   "choices": {},
+   "choices": {
+    "DISPLAY_MODEL": [
+     "ST7703",
+     "JD9365"
+    ]
+   },
    "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",

@@ -180,6 +180,10 @@ wavesharep4:
   name: Waveshare
   model: ESP32-P4-86-Panel-ETH-2RO
   status: new
+  choices:
+    # Newer units carry a JD9365DA LCD instead of the ST7703 and stay black with its sequence (GitHub #437); the
+    # JD9365's table is the one four people with such a unit run (docs/WAVESHAREP4.md, "Which LCD").
+    DISPLAY_MODEL: [ST7703, JD9365]
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, microphone_gain, automatic_gain, echo_cancellation]
 

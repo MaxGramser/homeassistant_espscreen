@@ -5,10 +5,13 @@ PSRAM that the other P4 boards had (2026-10-25). So: the chip's variant is named
 file with a Wi-Fi co-processor on SDIO (esp32_hosted, which only the P4 boards have) includes it, and the core keeps
 the options the P4's memory work rests on."""
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+import profiles  # noqa: E402
 HARDWARE = ROOT / 'packages' / 'hardware'
 CORE = HARDWARE / 'esp32p4-core.yaml'
 
@@ -96,9 +99,21 @@ class P4Core(unittest.TestCase):
             text = '\n'.join(path.read_text() for path in (board, *includes(board)))
             self.assertNotIn('DSI_PLATFORM', text, board.name)
             self.assertNotIn('mipi_dsi_v3', text, board.name)
-            self.assertEqual(len(re.findall(r'(?m)^  - platform: mipi_dsi\s*$', text)), 1, board.name)
+            # One display, also on a board that takes its LCD by a substitution (the Waveshare P4 86 panel's
+            # DISPLAY_MODEL, hardware/wavesharep4-lcd/): each LCD it may take brings exactly one.
+            for files in self.lcd_variants(board):
+                found = sum(len(re.findall(r'(?m)^  - platform: mipi_dsi\s*$', path.read_text())) for path in files)
+                self.assertEqual(found, 1, f'{board.name}: {[path.name for path in files]}')
             seen += 1
         self.assertGreaterEqual(seen, 14)
+
+    @staticmethod
+    def lcd_variants(board):
+        """The files a board is built from, once per file its `${...}` includes may pick: the chain with the board's
+        own values, and, for each further file those includes may name, that chain with it in place of the default."""
+        default = profiles.chain(board)
+        extra = [path for path in profiles.chain(board, all_variants=True) if path not in default]
+        return [default] + [[path, *[p for p in default if p.parent != path.parent]] for path in extra]
 
 
 if __name__ == '__main__':
