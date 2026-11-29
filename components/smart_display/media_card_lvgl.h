@@ -164,6 +164,7 @@ inline lv_color_t ground_under(lv_obj_t *o){
 // has no animation and so no band. The roll is LVGL's own: its offset is the label's, its round the animation's.
 inline void marquee_edges(lv_event_t *e){
   auto *label=static_cast<lv_obj_t*>(lv_event_get_current_target(e));
+  CardScope look(label);
   lv_anim_t *a=lv_anim_get(label,nullptr);
   if(!a||a->start_value!=0||a->end_value>=0||!theme::shades())return;
   const int band=soft_edge_width(),distance=-a->end_value,shift=std::clamp<int>(-reinterpret_cast<lv_label_t*>(label)->offset.x,0,distance);

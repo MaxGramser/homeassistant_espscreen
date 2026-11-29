@@ -106,6 +106,7 @@ class CardLook(unittest.TestCase):
             'look_trade.h': "the trade of a card's styles (lv_obj_t::styles)",
             'touch_feedback_lvgl.h': "an event's filter (lv_event_dsc_t)",
             'glass_core.cpp': "lv_inv_area, lv_area_intersect and the display's list",
+            'media_card_lvgl.h': "a rolling label's offset (lv_label_t), which its soft edges follow",
         }
         private = sorted(name for name, text in sources().items() if '#include "lvgl_private.h"' in text)
         self.assertEqual(private, sorted(allowed), 'a file includes lvgl_private.h without a reason named in this test')

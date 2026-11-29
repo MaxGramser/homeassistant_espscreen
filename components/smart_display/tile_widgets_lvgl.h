@@ -394,6 +394,7 @@ inline void extra_draw(lv_event_t *e) {
 // And the whole graph, line and fill, fades in at its left and out at its right, where it was cut straight.
 inline void extra_edges(lv_event_t *e) {
   auto *owner=extra_of(e);
+  CardScope look(static_cast<lv_obj_t *>(lv_event_get_current_target(e)));
   if(!owner || owner->fill_w<=0 || !owner->fill_points || !theme::shades())return;
   auto &w=*owner;
   const int band=std::min(soft_edge_width()*3/4,w.fill_w/6);
