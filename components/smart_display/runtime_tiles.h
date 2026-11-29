@@ -3794,8 +3794,8 @@ inline uint32_t memory_short_at = 0;
 // When the layout on the screen landed (page_receiver.cpp), 0 while there is none: the screen says its room only once
 // it has settled (tile_memory::SETTLE_MS).
 inline uint32_t layout_landed_at = 0;
-// The room this moment: what the tiles could take before the screen's worst moment would touch the low water, and
-// the room the tile list holds without asking the heap (spare_tiles).
+// The room this moment: what the tiles could take before the screen's worst moment would leave it less than the floor
+// (tile_memory::FLOOR), and the room the tile list holds without asking the heap (spare_tiles).
 inline size_t memory_room_now() { watch_memory(); return heap_low ? memory_worst.room() + spare_tiles() : 0; }
 // Whether the screen says its room yet (firmware 0.51.0): from the first time a whole layout has settled on it. Until
 // then its worst moment is still to come (the first minute after a start is where it usually is), and the app shows

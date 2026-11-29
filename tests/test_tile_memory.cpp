@@ -48,8 +48,8 @@ int main() {
   Worst w;
   assert(!w.seen && w.room() == 0 && w.falls(100 * KB));
   // A 4-inch board with a 480 x 480 glass, as measured on 2026-11-29 with 13,204 bytes of tiles: 23,316 bytes at its
-  // lowest once its pages were turned and its cards opened, and 11,980 after more of an evening. The tiles fill 46 %
-  // of what they may take, then 77 %: the screen that read as 200 %, and ran well.
+  // lowest once its pages were turned and its cards opened, and 11,980 a quarter of an hour later. The tiles fill
+  // 46 % of what they may take, then 77 %: the screen that read as 200 %, and ran well.
   w.see(23316, 13204);
   assert(w.seen && w.lowest == 23316 && w.cost == 13204 && w.room() == 23316 + 13204 - FLOOR);
   assert(13204 * 100 / w.room() == 46);

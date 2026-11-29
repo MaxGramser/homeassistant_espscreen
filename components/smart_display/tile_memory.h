@@ -70,8 +70,9 @@ inline constexpr size_t LOW_WATER = 16 * 1024;
 // where it would stop working. Every plain allocation takes memory inside the chip, and one that finds no block is an
 // abort; with half of what is free in the largest block, 8 KB free leaves one of 4 KB, which a state's text and the
 // link's buffers still fit. A screen that had been down to 4.2 KB was still running when it reported (2026-11-24), and a
-// 4-inch board with a 480 x 480 glass passes 12 KB in ordinary use, without anything to see. A judgement, not a
-// measurement: nobody ran a screen into the ground to find the line.
+// 4-inch board with a 480 x 480 glass that three more API clients than Home Assistant's took to 5.9 KB went on too
+// (2026-11-29); its ordinary evening leaves it 18 to 23 KB. A judgement, not a measurement: nobody ran a screen into
+// the ground to find the line.
 inline constexpr size_t FLOOR = 8 * 1024;
 
 // The screen's worst moment since it started: the least it had free inside the chip, and what its tiles took then

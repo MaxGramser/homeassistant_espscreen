@@ -119,7 +119,7 @@ arrives in that moment goes without its extras. The floor is where a screen woul
 takes memory inside the chip, and one that finds no block is an abort. With about half of what is free in the largest
 block, 8 KB free leaves a block of 4 KB, which a state's text and the link's buffers still fit. It is a judgement, not
 a measurement. What it rests on: a screen that had been down to 4.2 KB was still running when it reported, and a
-4-inch board passes 12 KB in ordinary use.
+4-inch board that three more API clients than Home Assistant's took to 5.9 KB went on as well.
 
 The tiles' cost is the one of the moment the mark fell, so the room stays put when a layout changes: removing tiles
 lowers the share at once, adding them raises it at once, and neither waits for the next dip. A low from before any tile
@@ -145,8 +145,15 @@ not what to remove. For each screen the tiles at its lowest moment are taken as 
 does not say.
 
 The first screen was read again on the new firmware, with the same layout
-(docs/open-issues/little-memory-inside-on-480-glass.md has the readings): 23.3 KB at its lowest once its nine pages had
-been turned and its 24 cards opened, which is 47 %, and 12.0 KB a quarter of an hour later, which is 78 %.
+(docs/open-issues/little-memory-inside-on-480-glass.md has the readings). Its ordinary evening, with its nine pages
+turned and its 24 cards opened, left it 18.4 to 23.3 KB at its lowest, which is 47 to 56 %. What takes that board
+lower is not its tiles and not its cards: it is who talks to it. Three test programs at once on its API beside Home
+Assistant took it to 5.9 KB (121 %), which is the pill being right: that screen was 6 KB from running out. A low of
+12.0 KB (78 %) the night before has no step to its name yet.
+
+What the tiles are measured against is the screen's whole life, then, and something that has nothing to do with the
+tiles can fill it: a link too many, a picture that loads as a state arrives. The words behind the pill say what the
+screen measured for its tiles, not that tiles are what took it.
 
 How close the prices come, measured on the bench with layouts filled to the budget: on a board with PSRAM the prices
 count about a tenth more than the tiles take (128 tiles of a heavy mix: 48 KB counted, 43 KB taken); on the CYD they

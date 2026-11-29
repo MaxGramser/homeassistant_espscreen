@@ -87,7 +87,9 @@ night:
 |---|---|---|
 | Three minutes after a start | 29.2 KB | 38 % |
 | After its nine pages were turned and all 24 cards opened, the camera's among them | 23.3 KB | 47 % |
-| A quarter of an hour later | 12.0 KB | 78 % |
+| A quarter of an hour after that, by a step that was not found again (below) | 12.0 KB | 78 % |
+| After a fresh start, with one test program reading its log beside Home Assistant | 18.4 KB | 56 % |
+| With three test programs on its API at once | 5.9 KB | 121 % |
 | By the old rule, any of these moments | | 104 to 270 %, "Too full" |
 
 Its health line says what the room is made of: `free_8bit=35084 lowest=23316 tiles_then=13204 room=20136` (that room
@@ -99,14 +101,30 @@ screen starts to spare memory. With the low at 23.3 KB that read 66 %. Then the 
 low water, and read 150 %, with nothing to see on it and its `short` flag never set: a screen passes the low water and
 comes back. So the line became the floor, where a screen would stop working, and the same low reads 78 %.
 
-**What took it to 12 KB is not known.** It fell between two readings fourteen minutes apart in which the card sweep
-ended, a second API client connected twice (one to switch its Debug mode off, one to read its sensors) and the editor
-was opened on its page. `heap_watch` logs a new low only when it falls 16 KB further, so the log does not say. The
-experiment is cheap: after a start, one step at a time between two health lines (a card, a second client, two
-more clients), and see which step lowers `lowest`.
+**What takes it low is who talks to it, not what is on it.** After a fresh start, one step between two health lines,
+with one test program on its API to read them (its low stood at 18.4 KB by then):
 
-What stays open beside that is the board, not the pill: a live camera tile still gets no stream there (the same log
-line as above, on the new firmware), and an everyday layout takes the board to 12 KB.
+| Step | Lowest after it |
+|---|---|
+| Nothing for five minutes, the app restarted meanwhile | 18,448, no lower |
+| All nine pages turned | 18,384, 64 bytes lower |
+| The camera's card open for 20 s | no lower |
+| The media player's card | no lower |
+| The vacuum's card, with its map | no lower |
+| The to-do list's card | no lower |
+| A second test program connects, lists the entities and reads the states for 20 s | no lower |
+| Two more do that at once | 5,856, which is 12.5 KB lower |
+
+Three more clients at once left it 5.9 KB, without a restart: connections cost this board what its pages and cards do
+not. The 12.0 KB of the first reading has no step to its name yet. In the fourteen minutes it fell in, the card sweep
+ended, one test program connected to switch Debug mode off, another to read the sensors (one at a time, which did
+nothing in the table above), and the editor was opened on the screen's page. Still to try: Debug mode switched while a
+client listens, and the editor's page opened, each between two health lines. What rested free also went from 36.4 to
+31.7 KB over those forty minutes of cards being opened; whether that comes back was not watched.
+
+What stays open is the board, not the pill: a live camera tile still gets no stream there (the same log line as above,
+on the new firmware), and every API client beside Home Assistant costs it kilobytes it does not have. An ESPHome log
+window, a troubleshooting report's 45 seconds of log and a second Home Assistant are such clients.
 
 ## Candidates
 
