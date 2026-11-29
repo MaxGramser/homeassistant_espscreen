@@ -138,6 +138,14 @@ inline HeadRow head_row(const Widgets &w, bool large, int circle, int room, int 
   h.text_x = head_text_x(h.circle, large);
   return h;
 }
+// Whether a head's two lines give way to one: the name and the state share a line, the state at the right as in a
+// row of Home Assistant, when the two lines (`lines`: the name, the look's gap and the state) centred on the `room`
+// would end past the card's padding under it (`pad`). The second line may hang into the padding, as it does on a
+// short cell; past it the card's foot cuts its letters. A card of a full row never comes here (the layout audit holds
+// its two lines inside the room); a card in a section does, where the section's title takes its room from the rows.
+inline bool head_shares_line(int room, int pad, int lines) {
+  return std::max(0, (room - lines) / 2) + lines > room + pad;
+}
 // A card's strip is thin (8 px on a CYD card), so the whole card belongs to it: a finger that lands above the strip
 // still drags it. A press that never moves taps or holds the card instead (slider_event), so nothing is lost.
 inline int slider_zone(const Widgets &w, int strip) {

@@ -113,16 +113,24 @@ export function cardRoom(shape: Shape, p: CardPlace) {
   return { pad, padY, width: cardContent(shape, p.across, p.columns, p.column) - (p.margin ?? 0), height: Math.max(0, height - 2 - 2 * padY), outer: height };
 }
 
-export type TextBox = { x: number; y: number; width: number; size: number; line: number; weight: number; center?: boolean };
+export type TextBox = { x: number; y: number; width: number; size: number; line: number; weight: number; center?: boolean; right?: boolean };
 export type Circle = { x: number; y: number; size: number } & ReturnType<typeof circleIcon>;
 export type Head = { circle: Circle; title: TextBox; value: TextBox | null };
+
+/** Whether a head's two lines give way to one (tile_widgets_lvgl.h head_shares_line): the two lines (`lines`: the name,
+ * the look's gap and the state) centred on the `room` would end past the card's padding under it (`pad`). The second
+ * line may hang into the padding; past it the card's foot cuts its letters. A card in a section one row high comes
+ * here, where the section's title takes its room from that one row. */
+export const headSharesLine = (room: number, pad: number, lines: number) => Math.max(0, Math.trunc((room - lines) / 2)) + lines > room + pad;
 
 /** The head of a card of one row (runtime_tiles head_row, render): the icon circle at the left, centred on the card's
  * room; the name and its line as two lines beside it, centred together, or the name alone in the middle. `panel` is the
  * room a control at the right takes with its gap (layout_panel's panel_w), `code` the icon's glyph; `nameStep` false
- * for the head of a full card, whose name never takes the larger step. */
+ * for the head of a full card, whose name never takes the larger step. A card of one row gives `line`, its state's
+ * words: in a room too low for the two lines (headSharesLine) they share one, the name at the left and the state at
+ * the right in at most 55 % of the line, as runtime_tiles' one_line lays it out. A full card's head gives none. */
 export function cardHead(shape: Shape, look: CardLook, room: { width: number; height: number; padY: number; outer?: number }, panel: number, code: string,
-  withValue: boolean, wide = false, nameStep = true): Head {
+  withValue: boolean, wide = false, nameStep = true, line = ""): Head {
   const { large, px, compact } = uiScale(shape);
   // A card of one cell at least twice the look's cell high (a tall glass with few rows) stands its icon above its name
   // and its line, centred, as a full card does (runtime_tiles render).
@@ -142,11 +150,23 @@ export function cardHead(shape: Shape, look: CardLook, room: { width: number; he
   const roomy = nameStep && !large && room.width - panel >= mm(30);
   const titleSize = roomy ? look.sublabelBig : look.label, titleLine = lineOf(titleSize), valueLine = lineOf(look.sublabel);
   const gap = px(large ? 6 : 1);
-  const circle = Math.max(1, Math.min(look.circle, room.height + 2 * room.padY - 2 * px(large ? 6 : 3)));
-  const titleY = Math.max(0, Math.trunc((room.height - (titleLine + (withValue ? gap + valueLine : 0))) / 2));
+  // The circle may stand in the card's padding and its border's pixel (head_row counts LVGL's space, which is both).
+  const circle = Math.max(1, Math.min(look.circle, room.height + 2 * room.padY + 2 - 2 * px(large ? 6 : 3)));
+  const shared = withValue && line !== "" && headSharesLine(room.height, room.padY, titleLine + gap + valueLine);
+  const titleY = Math.max(0, Math.trunc((room.height - (titleLine + (withValue && !shared ? gap + valueLine : 0))) / 2));
   const x = circle + px(large ? 10 : 12), width = Math.max(1, room.width - x - panel);
+  const at = { x: 0, y: Math.trunc((room.height - circle) / 2), size: circle, ...circleIcon(look, code, circle) };
+  if (shared) {
+    // The state at the right of the name's line, their feet level; the name takes what is left less a gap.
+    const valueW = Math.max(1, Math.min(Math.trunc(textPx(line, look.sublabel, 400)) + 2, Math.trunc((width * 55) / 100)));
+    return {
+      circle: at,
+      title: { x, y: titleY, width: Math.max(1, width - valueW - px(large ? 6 : 3)), size: titleSize, line: titleLine, weight: roomy ? 400 : look.labelWeight },
+      value: { x: x + width - valueW, y: titleY + titleLine - valueLine, width: valueW, size: look.sublabel, line: valueLine, weight: 400, right: true },
+    };
+  }
   return {
-    circle: { x: 0, y: Math.trunc((room.height - circle) / 2), size: circle, ...circleIcon(look, code, circle) },
+    circle: at,
     title: { x, y: titleY, width, size: titleSize, line: titleLine, weight: roomy ? 400 : look.labelWeight },
     value: withValue ? { x, y: titleY + titleLine + gap, width, size: look.sublabel, line: valueLine, weight: 400 } : null,
   };

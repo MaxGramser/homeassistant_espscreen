@@ -372,19 +372,32 @@ class Sections(unittest.TestCase):
             path = Path(tmp) / 'screens.json'
             path.write_text(json.dumps(screens))
             out = subprocess.run(['node', str(WEB / 'wasm/layout_audit.mjs'), str(path)], check=True, capture_output=True, text=True).stdout
-        cls.cards = {}
+        cls.cards, cls.heads = {}, {}
         for report in json.loads(out):
             if 'error' in report:
                 raise AssertionError(f"{report['screen']}: {report['error']}")
             objects = {o['id']: o for o in report['objects']}
-            box = objects[report['cards'][0]['object']]
+            root = report['cards'][0]['object']
+            box = objects[root]
             cls.cards[(report['screen'], report['layout'])] = (box['x1'], box['y1'], box['x2'], box['y2'])
+            labels = [o for o in report['objects'] if o['card'] == 0 and o['parent'] == root and o['type'] == 'label' and not o['icon']]
+            cls.heads[(report['screen'], report['layout'])] = {'box': box, 'title': labels[0], 'value': labels[1]}
+        # The head's faces are the preview's: one look per density, with the frame and fonts of the first board that has
+        # them (CardHead below), so the editor gets the same for the head's own numbers.
+        sys.path.insert(0, str(WEB / 'wasm'))
+        import preview_profiles  # noqa: E402
+        drawn = {(dpi, look): core.SHAPES[entry] for dpi, look, entry in preview_profiles.variants()}
+        looks = [{**shape, 'fonts': drawn[(shape['dpi'], shape['look'])]['fonts'], 'spacing': drawn[(shape['dpi'], shape['look'])]['spacing'],
+                  'icon_bpp': drawn[(shape['dpi'], shape['look'])]['icon_bpp']} for _, _, shape in cls.shapes]
         with tempfile.TemporaryDirectory() as tmp:
             cls.ts = run_ts('''
-console.log(JSON.stringify(DATA.shapes.map((shape: any) => {
-  const m = sectionMetrics(shape);
-  return { left: m.pad, rows1: insideMargins(m, 1, 0, 0), rows2: insideMargins(m, 2, 0, 0) };
-})));''', {'shapes': [shape for _, _, shape in cls.shapes]}, tmp)
+console.log(JSON.stringify(DATA.shapes.map((shape: any, i: number) => {
+  const m = sectionMetrics(shape), low = insideMargins(m, 1, 0, 0), s = DATA.looks[i];
+  const place = { across: s.columns, down: s.rows, column: 0, row: 0, columns: 1, rows: 1, paged: false };
+  const head = (room: any) => ({ room, head: cardHead(s, cardLook(s), room, 0, "F0335", true, false, true, "On") });
+  return { left: m.pad, rows1: low, rows2: insideMargins(m, 2, 0, 0),
+    heads: { loose: head(cardRoom(s, place)), rows1: head(cardRoom(s, { ...place, inner: -(low.top + low.bottom), margin: m.pad })) } };
+})));''', {'shapes': [shape for _, _, shape in cls.shapes], 'looks': looks}, tmp)
 
     def test_every_board_that_draws_sections_is_here(self):
         self.assertGreater(len(self.shapes), 10)
@@ -415,6 +428,37 @@ console.log(JSON.stringify(DATA.shapes.map((shape: any) => {
                     self.assertEqual((x1 - loose[0], y1 - loose[1], loose[3] - y2), (ts['left'], ts[rows]['top'], ts[rows]['bottom']),
                                      f'{key} {rows}: the padding at the section\'s side, the room above the card (its header) '
                                      'and the room below it: the firmware preview first, the editor second')
+
+    def test_a_card_too_low_for_two_lines_shares_one(self):
+        """A section one row high takes its header from that one row. Where the room left is too low for the name and the
+        state as two lines, they share one line, the state at the right (tile_widgets_lvgl.h head_shares_line,
+        runtime_tiles one_line; model/card-layout.ts headSharesLine, cardHead): on the same boards in the firmware
+        preview and the editor, at the same height, and nowhere does the state's line end past the card's padding,
+        where the card's foot cut its letters in half (a reTerminal D1001, 2026-11-29)."""
+        shares = 0
+        for (key, _, shape), ts in zip(self.shapes, self.ts):
+            if key in self.KNOWN:
+                continue
+            for rows in ('loose', 'rows1'):
+                fw, mine = self.heads[(key, rows)], ts['heads'][rows]
+                room, head = mine['room'], mine['head']
+                x0, y0 = fw['box']['x1'] + 1 + room['pad'], fw['box']['y1'] + 1 + room['padY']
+                title, value = fw['title'], fw['value']
+                one = value['y1'] < title['y2'] and value['x1'] > title['x1']  # beside the name, not under it
+                shares += one
+                with self.subTest(shape=key, section=rows):
+                    self.assertEqual(bool(head['value'].get('right')), one,
+                                     f'{key} {rows}: whether the name and the state share one line: the editor first, the firmware preview second')
+                    self.assertEqual([head['title']['x'], head['title']['y'], head['title']['line']],
+                                     [title['x1'] - x0, title['y1'] - y0, title['line_height']], f'{key} {rows}: the name')
+                    self.assertEqual([head['value']['y'], head['value']['x'] + head['value']['width'], head['value']['line']],
+                                     [value['y1'] - y0, value['x2'] + 1 - x0, value['line_height']],
+                                     f'{key} {rows}: the state\'s line and where it ends at the right')
+                    self.assertLessEqual(value['y2'], fw['box']['y2'] - 1, f'{key} {rows}: the state\'s line ends inside the card\'s border')
+                    if not one:
+                        self.assertLessEqual(value['y2'] - (fw['box']['y1'] + 1 + room['padY']) + 1, room['height'] + room['padY'],
+                                             f'{key} {rows}: two lines stand only where the second ends in the card\'s padding at most')
+        self.assertGreater(shares, 0, 'no board has a card too low for two lines in a section of one row: the case this test holds is gone')
 
 
 class WatchCard(unittest.TestCase):

@@ -172,7 +172,11 @@ shows as a box on the screen, so a new one goes into all five lists and `GLYPHS`
   spacing. A full-page card's head is one cell of the look (`ui::cell_height()`), never more than 30 % of the
   card, not one row of the board. A strip card (a slider or a graph under the head) keeps its two lines while
   the value's letters stay above the strip; when the strip would cover them, the name and the value share one
-  line, the value at the right. The strip and the head are laid out for the look's cell (`ui::cell_height()`);
+  line, the value at the right. A card without a strip does the same when its room is too low for the two lines
+  (`head_shares_line`): the second line may hang into the card's padding, and where it would end past it, the
+  card's foot would cut its letters, so the two share one line. That is a card in a section one row high, whose
+  title takes its room from that one row (docs/PAGES.md, "Sections"); a card of a full row always holds its two
+  lines. The strip and the head are laid out for the look's cell (`ui::cell_height()`);
   a taller cell has surplus, and a graph, the card's picture rather than a control, takes all of it: on the
   10.1-inch Guition (162 px where the look wants 108) the name and the value keep the look's place at the top
   and the graph runs under them to the bottom of the card, instead of standing thin under a head centred in the

@@ -391,7 +391,10 @@ row come out of the section's own tiles, shared evenly by its rows, so every til
 panel's top and foot stay on the rows beside it. A tile of rows `k1` to `k2` of a section of `n` rows gets the margins
 `header - k1·d` above and `(k2 + 1)·d - header` below, `d = (header + gap) / n`, rounded half away from zero in whole
 pixels, and the grid's gap at the section's sides (`section_layout.h inside`, `tests/test_section_layout.cpp`; the
-editor's `insideMargins` in `web/src/model/sections.ts`, `web/tests/sections.spec.ts`, the same cases).
+editor's `insideMargins` in `web/src/model/sections.ts`, `web/tests/sections.spec.ts`, the same cases). A section one
+row high leaves its cards the least room: where that is too low for a card's name and state as two lines, they share
+one line, the state at the right (docs/RESPONSIVE.md, the head of a card; `tests/test_editor_parity.py` holds the
+firmware and the editor to the same boards and the same pixels).
 
 **Making and changing a section** (editor):
 

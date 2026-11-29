@@ -231,7 +231,7 @@ export function useTileCard(props: TileCardProps) {
     const r = room.value, f = face.value;
     if (!r || !["standard", "wide"].includes(f.kind) || shape.value.rows !== 1 || !(f.display === "standard" || (f.display === "cover" && domain.value === "media_player")) || f.coverRow || f.modeBar
       || goesTo.value || props.tile.options?.inline === "slider") return null;
-    return cardHead(doc.screenShape, look.value, r, panel.value?.taken ?? 0, icon.value, Boolean(texts.line), f.wide);
+    return cardHead(doc.screenShape, look.value, r, panel.value?.taken ?? 0, icon.value, Boolean(texts.line), f.wide, true, texts.line);
   });
   // A card more than a row high as the glass lays it out (runtime_tiles render_tall, model/tall-layout.ts): its heading,
   // the body's words in the face that fits, its controls in their row, or one centred stack; a blind's slats keep the
@@ -346,7 +346,8 @@ export function useTileCard(props: TileCardProps) {
     const frame = { borderRadius: glassPx(look.value.radius), ...(r ? { padding: `${glassPx(r.padY)} ${glassPx(r.pad)}` } : {}) };
     if (!r || !h) return { frame, head: null, panel: null, name: texts.name, line: texts.line };
     const text = (box: NonNullable<typeof h.value>) => ({ left: glassPx(box.x), top: glassPx(box.y), width: glassPx(box.width), fontSize: glassPx(box.size),
-      lineHeight: glassPx(box.line), fontWeight: String(box.weight), ...(box.center ? { textAlign: "center" as const } : {}) });
+      lineHeight: glassPx(box.line), fontWeight: String(box.weight), ...(box.center ? { textAlign: "center" as const } : {}),
+      ...(box.right ? { textAlign: "right" as const } : {}) });
     return { frame,
       head: { box: { left: glassPx(r.pad), top: glassPx(r.padY), width: glassPx(r.width), height: glassPx(r.height) },
         circle: circleStyle(h.circle),

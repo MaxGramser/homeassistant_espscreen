@@ -2387,17 +2387,21 @@ inline void render_slot(size_t slot) {
   // the gap, as on a CYD); when the strip would touch them, the name and the value share one line, the value at
   // the right as in a row of Home Assistant (three rows on a 4.3 inch: 39 px above the strip for 58 px of lines).
   const lv_font_t *value_face=lv_obj_get_style_text_font(w.value,LV_PART_MAIN);
+  // The plain head (a single or double-width card, with or without a panel) stands by the one rule, head_row,
+  // centred on the room it got on this grid. The watch and the strip cards place their smaller circle themselves.
+  const bool plain=!watch && !(mini||graph_strip);
+  // A card without a strip shares the line the same way when its room is too low for two (tile_widgets_lvgl.h
+  // head_shares_line): a card in a section one row high, whose title takes its room from that one row (a reTerminal
+  // D1001, 2026-11-29: 33 px of room for 51 px of lines, and the state's line ended 4 px under the card's foot).
   // A strip card places its own head, so the one rule (head_row) does not reach it: it centres a lone name here,
   // by the same "there is only one line" branch it already had for a head squeezed by its strip.
-  const bool one_line=(mini||graph_strip) && (value.empty() ||
+  const bool one_line=plain ? !value.empty() && head_shares_line(header_height,lv_obj_get_style_pad_bottom(w.tile,LV_PART_MAIN),text_height)
+      : (mini||graph_strip) && (value.empty() ||
       text_y+title_height+line_gap+value_height-value_face->base_line+(ui::px(2))>header_height+(ui::px(large_tile?6:3)));
   if(one_line){text_height=title_height;text_y=std::max(0,(header_height-title_height)/2);}
   const lv_font_t *icon_font=watch && watch_icon_font ? watch_icon_font : (mini||graph_strip) && mini_icon_font ? mini_icon_font : w.icon_font;
   if(lv_obj_get_style_text_font(w.icon,LV_PART_MAIN)!=icon_font)set_font(w.icon,icon_font);center_icon(w.icon);
-  // The plain head (a single or double-width card, with or without a panel) stands by the one rule, head_row,
-  // centred on the room it got on this grid. The watch and the strip cards place their smaller circle themselves.
-  const bool plain=!watch && !(mini||graph_strip);
-  const HeadRow head=plain?head_row(w,large_tile,circle_size,header_height,title_height,value.empty()?0:value_height):HeadRow{};
+  const HeadRow head=plain?head_row(w,large_tile,circle_size,header_height,title_height,value.empty()||one_line?0:value_height):HeadRow{};
   if(plain){circle_size=head.circle;lv_obj_set_size(w.circle,circle_size,circle_size);}
   int text_x=watch?0:plain?head.text_x:circle_size+(ui::px(large_tile?8:6));
   lv_obj_set_pos(w.title,text_x,watch?0:plain?head.title_y:text_y);
@@ -3434,8 +3438,9 @@ inline bool check_tile_geometry() {
         fits=fits && value.y2<track.y1 && track.y2<=content.y2;
       }
     }else if(!custom){
-      // The value stands under the name, or beside it on a strip card whose cell is short (one_line); a big value
-      // on a short cell may end its line in the padding (never past the border).
+      // The value stands under the name, or beside it on a card whose room is too low for two lines (one_line: a
+      // strip card on a short cell, a card in a section one row high); a big value on a short cell may end its line
+      // in the padding (never past the border).
       lv_area_t card;lv_obj_get_coords(w.tile,&card);
       const bool big_value=w.index<model.count && model.tiles[w.index].display=="watch";
       // A big value stands under the name on every cell, a short one too (render_slot's watch block, firmware 0.35.0):
