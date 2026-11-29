@@ -27,7 +27,7 @@ restarts, or between the bridge and the firmware), and no other build starts in 
 - As asked, one after the other.
 - What a person follows on the page goes first: New screen, Firmware & USB and the YAML check (`attended`) go before
   the updates and plugin builds that wait. They never stop the build that runs.
-- A build that runs is never stopped for another.
+- A build that runs is never stopped for another. Only a person stops one (Cancelling a build, below).
 
 ## One build per screen
 
@@ -59,7 +59,8 @@ Reinstall from dev, a plugin that joins it) leaves the round, so it is never lef
 Every build has an id. The line goes to the editor with every live answer of the app, the inventory it pushes over its
 event stream (`light_payload`): `line` holds what runs, what waits in order (with its turn, `place`, and the profile it
 waits for, `after`) and the last builds that ended (`ENDED`, newest first), with how each ended (`ENDS`: `success`,
-`failed`, `skipped`, `interrupted`, or `retry` for an update that goes once more at the end of the line), its `reason`
+`failed`, `skipped`, `interrupted`, `cancelled` for one a person stopped, or `retry` for an update that goes once more at
+the end of the line), its `reason`
 and the memory it had. `builds` (`Manager.builds`) is, from the same look at the line, the build on its way for each
 screen (`id`, `by`, `state`, `place`, `phase`, `plugins`, `stage`); a YAML check builds nothing and has no record
 there. Every change of the line asks for a live answer (`BuildQueue._changed`), and so
@@ -74,6 +75,31 @@ In the editor, the builds store (`web/src/stores/builds.ts`) is the one place th
 `loadBuildLog`. `useLineBuild` (in `composables/useFirmwareJob.ts`) follows one build by its id: New screen, Firmware &
 USB and the YAML check use it. A view keeps only which build it follows. Never follow a build by "the firmware job that
 runs now": the next build starts at once, and its job is another one.
+
+## Cancelling a build
+
+A person can cancel a build that waits or runs (GitHub #499), for instance the build a plugin install starts when they
+would rather build on another computer. `POST api/firmware/builds/{id}/cancel` (`BuildQueue.cancel`) answers with the
+build, and refuses one that ended already or that the line no longer knows.
+
+- A build that waits leaves the line at once (`drop`). The builds after it move up a turn.
+- A build that runs has its task cancelled. That stops whatever step it is at: ESPHome's process group is stopped
+  (`Firmware.run`, the same as when the app stops), a compile on the build server sends the server `cancel_job` for the
+  job it sent, also before the server answered it (`BuildServer.compile`), and a build that gave the slot up while its
+  screen restarts and is checked stops waiting. Its log ends with `Cancelled.`, and the firmware answer's job says
+  `cancelled`.
+- A build cancelled after it began but before its steps started ends without running a step.
+
+It ends `cancelled`, never `failed`: nothing failed, so the rest of its round goes on, no Home Assistant notification is
+left, and the next build in the line starts. What it brought for the screen's plugins settles as a failed build does
+(`Plugins._built`): the screen still runs what it ran, so the plugins file goes back to that, and the plugin stays listed
+with the kind `cancelled` and its key to build again. The plugins an update took along (`join_accepted`) settle the same
+way, so the next look at the plugins (`Plugins.settle`) does not start the build again by itself. What already went onto
+the screen before the cancel stays said (`installed`).
+
+In the editor the builds store's `cancelBuild` is the one way to cancel: it asks first (useConfirm, in red) and then sends
+the request. The head's list of builds (`BuildList.vue`) has a cross on each row, a screen's build note (`BuildLog.vue`)
+and Firmware & USB have a Cancel build key; `canCancel` says where it is offered.
 
 ## Kept logs
 
@@ -161,6 +187,7 @@ Plugins tab (`PluginFailures.vue`):
 | `network` | a download the build needs did not come | tried once more by itself at once; then a key to try again |
 | `interrupted` | the app restarted during the build | built once more by itself after the start (above); this kind is a second cut |
 | `build` | anything else | the log, and the issue at the maker |
+| `cancelled` | a person cancelled the build (Cancelling a build, above) | a key to build it again; no issue, no notification |
 
 A failure is said in Home Assistant too: one notification per screen (`tessera_plugins_<screen>`), taken away by the
 next build that goes well (`Plugins._tell_home_assistant`, through `ha_notice.py`, the one way this app leaves a
@@ -373,5 +400,6 @@ the offer.
    Name its kind in `KINDS`, `Manager.builds` and the editor's `Build` type (`web/src/types.ts`, `Build.by`; a kind
    that builds nothing, as the YAML check, stays out of `Build.by` and comes in `LineBuild.by` alone). A new outcome
    goes in `ENDS` and in `LineState` there; `tests/test_build_kinds_editor.py` holds the editor's types to both.
-3. What must happen once it ended, whatever the outcome, goes in `build.ends`.
+3. What must happen once it ended, whatever the outcome, goes in `build.ends`. A build can end `cancelled` at any step
+   (`BuildQueue.cancel`): its steps see `asyncio.CancelledError` and let it pass.
 4. Test it in `tests/test_build_queue.py`.

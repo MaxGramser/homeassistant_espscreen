@@ -1707,7 +1707,7 @@ class Plugins:
                                          'log': record.get('log'),
                                          # Why it failed (build_failures.failure_kind), also for a failure kept before
                                          # kinds were: the editor reads the kind alone.
-                                         'kind': record.get('kind') or (('interrupted' if record.get('reason') == 'interrupted'
+                                         'kind': record.get('kind') or ((record.get('reason') if record.get('reason') in ('interrupted', 'cancelled')
                                                                          else 'build') if record.get('state') == 'failed' else None),
                                          'waited': record.get('waited'),
                                          # The version it ran before its last update, to go back to (go_back).
@@ -2346,7 +2346,11 @@ class Plugins:
         ok = build.installed
         reason = None if ok else (build_reason(build.logs) if build.logs else str(build.reason or build.state))
         kind = None
-        if not ok:
+        if not ok and build.state == 'cancelled':
+            # A person cancelled it (GitHub #499): the screen still runs what it ran, as after a failure, but nothing
+            # is to blame and Home Assistant hears nothing of it. The plugin stays listed, to build again.
+            reason = kind = 'cancelled'
+        elif not ok:
             blamed = bool(build.logs and self.blame(build.screen, build.logs))
             kind = failure_kind(build.logs, build.memory, blamed)
         self._settle_build(build.screen, [p for p in build.plugins['add'] if p not in again], ok, reason, build.log,
@@ -2378,7 +2382,7 @@ class Plugins:
             elif record.get('previous'):
                 back = dict({k: v for k, v in record['previous'].items() if k != 'resumed'}, state='active',
                             failed_update={'version': record.get('version'), 'ref': record.get('ref'), 'reason': reason,
-                                           'log': log, 'kind': kind or ('interrupted' if reason == 'interrupted' else None),
+                                           'log': log, 'kind': kind or (reason if reason in ('interrupted', 'cancelled') else None),
                                            'source': record.get('source'), 'parts': record.get('parts'),
                                            'values': record.get('values')})
                 self.store.put(inbox, back)
@@ -2387,7 +2391,7 @@ class Plugins:
                 # The build's log kept on disk (build_logs.py): the editor offers it with the failure.
                 self.store.put(inbox, {**{k: v for k, v in record.items() if k != 'resumed'}, 'state': 'failed',
                                        'reason': reason, 'log': log,
-                                       'kind': kind or ('interrupted' if reason == 'interrupted' else None)})
+                                       'kind': kind or (reason if reason in ('interrupted', 'cancelled') else None)})
                 rewrite = True
         if rewrite:
             self._know_tiles()
@@ -2397,8 +2401,8 @@ class Plugins:
     def _tell_home_assistant(self, inbox, ok, added, reason, kind=None):
         """A plugin build that failed is said in Home Assistant too (a notification, one per screen), for whoever does not
         have the editor open; one that built takes it away again. A restart of the app is no failure: its build goes once
-        more by itself."""
-        if not added or reason == 'interrupted':
+        more by itself; nor is a build a person cancelled."""
+        if not added or reason in ('interrupted', 'cancelled'):
             return
         try:
             loop = asyncio.get_running_loop()

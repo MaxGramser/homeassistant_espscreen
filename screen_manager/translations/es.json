@@ -887,6 +887,7 @@
         "host": "Introduce la dirección IP o el nombre de host de la pantalla que corresponda.",
         "grid": "Elige una cuadrícula que esta pantalla admita.",
         "build_gone": "Esta compilación ya no se conoce. Las más recientes están en Firmware y USB.",
+        "build_ended": "Esta compilación ya ha terminado.",
         "log_gone": "Este registro de compilación ya no se guarda.",
         "friendly_name_quote": "El nombre de una pantalla no puede llevar \" ni \\. Escribe 4 pulgadas como 4in, por ejemplo.",
         "chip_revision": "La revisión del chip debe ser un número entero, como 302 para v3.2."
@@ -2492,6 +2493,7 @@
       },
       "failed_update": "La versión {version} no se compiló para {screen}, así que volvió a {current}, la que ejecuta.",
       "interrupted": "La app se reinició durante la compilación.",
+      "cancelled": "Se canceló la compilación.",
       "stars": {
         "label": "Estrellas para {name}",
         "of_five": "{n} de 5 estrellas",
@@ -2575,7 +2577,8 @@
           "offline_wait": "Se compiló, pero {screen} no estaba disponible. Se instala solo cuando la pantalla vuelva.",
           "network": "Una descarga necesaria no llegó, tampoco en un segundo intento. Vuelve a probar en un momento.",
           "build": "El registro dice por qué.",
-          "interrupted": "La app se reinició durante la compilación, y otra vez en el intento siguiente."
+          "interrupted": "La app se reinició durante la compilación, y otra vez en el intento siguiente.",
+          "cancelled": "La compilación se canceló antes de terminar."
         },
         "build_server": "Configurar un servidor de compilación"
       },
@@ -3833,7 +3836,8 @@
         "interrupted": "Detenida, la app se reinició",
         "running": "Compilando",
         "other": "Terminada",
-        "retry": "Otra vez, al final de la cola"
+        "retry": "Otra vez, al final de la cola",
+        "cancelled": "Cancelada"
       }
     },
     "installer": {
@@ -4790,7 +4794,15 @@
       },
       "done": "{screen} está lista.",
       "done_confirmed": "{screen} está lista y dice que ejecuta lo compilado.",
-      "show_why": "Ver por qué"
+      "show_why": "Ver por qué",
+      "cancel": {
+        "button": "Cancelar compilación",
+        "label": "Cancelar la compilación de {name}",
+        "confirm_waiting": "¿Quitar la compilación de {name} de la cola? Aún no ha empezado.",
+        "confirm_running": "¿Detener ahora la compilación de {name}? Empieza la siguiente compilación de la cola.",
+        "go": "Cancelar compilación",
+        "done": "Se canceló la compilación de {name}."
+      }
     },
     "grid": {
       "title": "Cuadrícula",

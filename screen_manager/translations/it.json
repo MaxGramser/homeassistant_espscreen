@@ -887,6 +887,7 @@
         "host": "Inserisci l'indirizzo IP o il nome host dello schermo giusto.",
         "grid": "Scegli una griglia che questo schermo accetta.",
         "build_gone": "Questa compilazione non è più nota. Le più recenti sono in Firmware e USB.",
+        "build_ended": "Questa compilazione è già terminata.",
         "log_gone": "Questo log di compilazione non è più conservato.",
         "friendly_name_quote": "Il nome di uno schermo non può contenere \" né \\. Scrivi 4 pollici come 4in, per esempio.",
         "chip_revision": "La revisione del chip deve essere un numero intero, come 302 per v3.2."
@@ -2492,6 +2493,7 @@
       },
       "failed_update": "La versione {version} non si è compilata per {screen}, quindi è tornato a {current}, quella che esegue.",
       "interrupted": "L'app si è riavviata durante la compilazione.",
+      "cancelled": "La compilazione è stata annullata.",
       "stars": {
         "label": "Stelle per {name}",
         "of_five": "{n} stelle su 5",
@@ -2575,7 +2577,8 @@
           "offline_wait": "È stato compilato, ma {screen} non era raggiungibile. Si installa da solo appena lo schermo torna.",
           "network": "Un download necessario non è arrivato, nemmeno al secondo tentativo. Riprova tra un momento.",
           "build": "Il log dice perché.",
-          "interrupted": "L'app si è riavviata durante la compilazione, e di nuovo nel tentativo successivo."
+          "interrupted": "L'app si è riavviata durante la compilazione, e di nuovo nel tentativo successivo.",
+          "cancelled": "La compilazione è stata annullata prima della fine."
         },
         "build_server": "Configura un server di compilazione"
       },
@@ -3833,7 +3836,8 @@
         "interrupted": "Interrotta, l'app si è riavviata",
         "running": "In corso",
         "other": "Terminata",
-        "retry": "Di nuovo, in fondo alla coda"
+        "retry": "Di nuovo, in fondo alla coda",
+        "cancelled": "Annullata"
       }
     },
     "installer": {
@@ -4790,7 +4794,15 @@
       },
       "done": "{screen} è pronto.",
       "done_confirmed": "{screen} è pronto e dice di eseguire ciò che è stato compilato.",
-      "show_why": "Mostra perché"
+      "show_why": "Mostra perché",
+      "cancel": {
+        "button": "Annulla compilazione",
+        "label": "Annulla la compilazione di {name}",
+        "confirm_waiting": "Togliere la compilazione di {name} dalla coda? Non è ancora iniziata.",
+        "confirm_running": "Fermare ora la compilazione di {name}? Parte la compilazione successiva in coda.",
+        "go": "Annulla compilazione",
+        "done": "La compilazione di {name} è stata annullata."
+      }
     },
     "grid": {
       "title": "Griglia",

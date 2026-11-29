@@ -887,6 +887,7 @@
         "host": "Introduza o endereço IP ou o nome do anfitrião do ecrã pretendido.",
         "grid": "Escolha uma grelha que este ecrã aceite.",
         "build_gone": "Esta compilação já não é conhecida. As mais recentes estão em Firmware e USB.",
+        "build_ended": "Esta compilação já terminou.",
         "log_gone": "Este registo de compilação já não é guardado.",
         "friendly_name_quote": "O nome de um ecrã não pode ter \" nem \\. Escreve 4 polegadas como 4in, por exemplo.",
         "chip_revision": "A revisão do chip tem de ser um número inteiro, como 302 para v3.2."
@@ -2492,6 +2493,7 @@
       },
       "failed_update": "A versão {version} não compilou para {screen}, por isso voltou a {current}, a que está a correr.",
       "interrupted": "A app reiniciou durante a compilação.",
+      "cancelled": "A compilação foi cancelada.",
       "stars": {
         "label": "Estrelas para {name}",
         "of_five": "{n} de 5 estrelas",
@@ -2575,7 +2577,8 @@
           "offline_wait": "Foi compilado, mas {screen} não estava acessível. Instala-se sozinho assim que o ecrã voltar.",
           "network": "Uma transferência necessária não chegou, nem numa segunda tentativa. Tenta de novo daqui a pouco.",
           "build": "O registo diz porquê.",
-          "interrupted": "A app reiniciou durante a compilação, e outra vez na tentativa seguinte."
+          "interrupted": "A app reiniciou durante a compilação, e outra vez na tentativa seguinte.",
+          "cancelled": "A compilação foi cancelada antes de terminar."
         },
         "build_server": "Configurar um servidor de compilação"
       },
@@ -3833,7 +3836,8 @@
         "interrupted": "Parada, a app reiniciou",
         "running": "A compilar",
         "other": "Terminada",
-        "retry": "De novo, no fim da fila"
+        "retry": "De novo, no fim da fila",
+        "cancelled": "Cancelada"
       }
     },
     "installer": {
@@ -4790,7 +4794,15 @@
       },
       "done": "{screen} está pronto.",
       "done_confirmed": "{screen} está pronto e diz que corre o que foi compilado.",
-      "show_why": "Ver porquê"
+      "show_why": "Ver porquê",
+      "cancel": {
+        "button": "Cancelar compilação",
+        "label": "Cancelar a compilação de {name}",
+        "confirm_waiting": "Retirar a compilação de {name} da fila? Ainda não começou.",
+        "confirm_running": "Parar agora a compilação de {name}? Começa a compilação seguinte da fila.",
+        "go": "Cancelar compilação",
+        "done": "A compilação de {name} foi cancelada."
+      }
     },
     "grid": {
       "title": "Grelha",

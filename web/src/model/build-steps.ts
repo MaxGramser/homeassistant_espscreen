@@ -33,9 +33,9 @@ export function stepsOf(build: (Build | LineBuild) & { verified?: boolean | null
   const at = stepAt(build as LineBuild);
   const index = ORDER.indexOf(at);
   // How the step it got to ended: failed; goes once more at the end of the line (retry: it waits); left out because its
-  // round stopped before its turn (skipped: nothing failed here).
+  // round stopped before its turn, or cancelled by a person (skipped: nothing failed here).
   const stopped: StepState | null = state === "failed" || state === "interrupted" ? "failed" : state === "retry" ? "waits"
-    : state === "skipped" ? "skipped" : null;
+    : state === "skipped" || state === "cancelled" ? "skipped" : null;
   return ORDER.map((key, i) => ({
     key,
     state: i < index ? "done" : i === index ? (stopped ?? "now") : stopped ? "skipped" : "todo",

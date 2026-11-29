@@ -6231,6 +6231,14 @@ def create_app(manager, development=False):
         except ValueError:
             raise ValueError(t('addon.errors.firmware.build_gone')) from None
         return web.json_response(manager.build_queue.log(number))
+    async def firmware_build_cancel(request):
+        """A person cancels a build of the line, waiting or running (BuildQueue.cancel, GitHub #499): the answer is that
+        build; it ends `cancelled` and the next one starts."""
+        try:
+            number = int(request.match_info['build'])
+        except ValueError:
+            raise ValueError(t('addon.errors.firmware.build_gone')) from None
+        return web.json_response(manager.build_queue.view(manager.build_queue.cancel(number)))
     async def firmware_logs(request):
         """Every build log kept on disk, newest first (build_logs.py): what each build was and how it ended."""
         return web.json_response({'logs': manager.build_logs.listed()})
@@ -6487,6 +6495,7 @@ def create_app(manager, development=False):
     app.router.add_get('/api/firmware', firmware_status)
     app.router.add_post('/api/firmware/jobs', firmware_start)
     app.router.add_get('/api/firmware/builds/{build}/log', firmware_build_log)
+    app.router.add_post('/api/firmware/builds/{build}/cancel', firmware_build_cancel)
     app.router.add_get('/api/firmware/logs', firmware_logs)
     app.router.add_get('/api/firmware/logs/{key}', firmware_log_file)
     app.router.add_get('/api/firmware/profiles/{file}/override', firmware_override)

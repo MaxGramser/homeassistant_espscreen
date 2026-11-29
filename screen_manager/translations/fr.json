@@ -887,6 +887,7 @@
         "host": "Saisissez l'adresse IP ou le nom d'hôte de l'écran voulu.",
         "grid": "Choisissez une grille que cet écran accepte.",
         "build_gone": "Cette compilation n'est plus connue. Les plus récentes sont sous Firmware et USB.",
+        "build_ended": "Cette compilation est déjà terminée.",
         "log_gone": "Ce journal de compilation n'est plus conservé.",
         "friendly_name_quote": "Le nom d'un écran ne peut pas contenir \" ni \\. Écris 4 pouces comme 4in, par exemple.",
         "chip_revision": "La révision de la puce doit être un nombre entier, comme 302 pour v3.2."
@@ -2492,6 +2493,7 @@
       },
       "failed_update": "La version {version} ne s'est pas compilée pour {screen}, il est donc revenu à {current}, celle qu'il exécute.",
       "interrupted": "L'application a redémarré pendant la compilation.",
+      "cancelled": "La compilation a été annulée.",
       "stars": {
         "label": "Étoiles pour {name}",
         "of_five": "{n} étoiles sur 5",
@@ -2575,7 +2577,8 @@
           "offline_wait": "Il a été compilé, mais {screen} n'était pas joignable. Il s'installe tout seul dès que l'écran revient.",
           "network": "Un téléchargement nécessaire n'est pas arrivé, même au second essai. Réessaie dans un instant.",
           "build": "Le journal dit pourquoi.",
-          "interrupted": "L'app a redémarré pendant la compilation, et encore pendant l'essai suivant."
+          "interrupted": "L'app a redémarré pendant la compilation, et encore pendant l'essai suivant.",
+          "cancelled": "La compilation a été annulée avant la fin."
         },
         "build_server": "Configurer un serveur de compilation"
       },
@@ -3833,7 +3836,8 @@
         "interrupted": "Arrêtée, l'app a redémarré",
         "running": "En cours",
         "other": "Terminée",
-        "retry": "De nouveau, en fin de file"
+        "retry": "De nouveau, en fin de file",
+        "cancelled": "Annulée"
       }
     },
     "installer": {
@@ -4790,7 +4794,15 @@
       },
       "done": "{screen} est prêt.",
       "done_confirmed": "{screen} est prêt et dit exécuter ce qui a été compilé.",
-      "show_why": "Voir pourquoi"
+      "show_why": "Voir pourquoi",
+      "cancel": {
+        "button": "Annuler la compilation",
+        "label": "Annuler la compilation de {name}",
+        "confirm_waiting": "Retirer la compilation de {name} de la file ? Elle n'a pas encore commencé.",
+        "confirm_running": "Arrêter maintenant la compilation de {name} ? La compilation suivante de la file commence.",
+        "go": "Annuler la compilation",
+        "done": "La compilation de {name} a été annulée."
+      }
     },
     "grid": {
       "title": "Grille",

@@ -38,8 +38,9 @@ const whyAlong = (row: { step: { for: string[] }; plugin: Plugin }) => {
 // An update that asks for other rights waits for the person's yes, shown above the update key.
 const askConsent = computed(() => plugins.realScreens().some((s) => plugins.installedOn(s, props.plugin.id) && plugins.needsConsent(s, props.plugin)));
 const agreed = computed(() => !askConsent.value || Boolean(plugins.consented[props.plugin.id]));
-// Why a build did not go: the app restarted during it, or the first line of what the build said.
-const reasonText = (reason: string) => (reason === "interrupted" ? t("editor.plugins.interrupted") : reason.split("\n")[0]);
+// Why a build did not go: the app restarted during it, a person cancelled it, or the first line of what the build said.
+const reasonText = (reason: string) => (reason === "interrupted" ? t("editor.plugins.interrupted")
+  : reason === "cancelled" ? t("editor.plugins.cancelled") : reason.split("\n")[0]);
 </script>
 
 <template>

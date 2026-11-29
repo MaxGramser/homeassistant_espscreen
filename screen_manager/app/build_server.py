@@ -655,6 +655,9 @@ class BuildServer:
         self.changed()
         number = secrets.token_hex(12)
         job = None
+        # The job the server was last sent, from its first frame on: what a cancel names, also before its ack came
+        # (GitHub #499: a person cancels while the bundle goes over or the server has not answered yet).
+        asked = None
         try:
             phase('bundle')
             bundle = await make_bundle(profile, root, env, log)
@@ -674,11 +677,13 @@ class BuildServer:
                 log(f'A plugin part changed: {name} empties its build folder for this screen first.')
                 phase('send')
                 self._phase('send')
-                job = await self._submit(link, secrets.token_hex(12), profile, bundle, stem, 'clean')
+                asked = secrets.token_hex(12)
+                job = await self._submit(link, asked, profile, bundle, stem, 'clean')
                 await self._follow(job, log, lambda step: None, name)
             log(f'Build server: sending the YAML to {name} ({max(1, round(len(bundle) / 1024))} KB).')
             phase('send')
             self._phase('send')
+            asked = number
             job = await self._submit(link, number, profile, bundle, stem, 'compile')
             phase('queued')
             self._phase('queued')
@@ -703,9 +708,10 @@ class BuildServer:
             self.save()
             return images
         except asyncio.CancelledError:
-            if job is not None:
+            # Stopped here (a person cancelled the build, the app stops): the server stops the job it was sent.
+            if asked is not None:
                 with contextlib.suppress(Exception):
-                    await link.send({'type': 'cancel_job', 'job_id': number})
+                    await link.send({'type': 'cancel_job', 'job_id': asked})
             raise
         except Fallback as fallback:
             self.last = {'file': profile.name, 'where': 'here', 'server': name, 'reason': fallback.reason, 'at': time.time()}

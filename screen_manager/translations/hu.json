@@ -887,6 +887,7 @@
         "host": "Add meg a kívánt kijelző IP-címét vagy hosztnevét.",
         "grid": "Válassz olyan rácsot, amelyet ez a kijelző elfogad.",
         "build_gone": "Ez a fordítás már nem ismert. A legújabbak a Firmware és USB alatt vannak.",
+        "build_ended": "Ez a fordítás már befejeződött.",
         "log_gone": "Ezt a fordítási naplót már nem őrizzük.",
         "friendly_name_quote": "A kijelző neve nem tartalmazhat \" vagy \\ jelet. A 4 hüvelyket írd például 4in-nek.",
         "chip_revision": "A chip revíziója egész szám legyen, például 302 a v3.2-hez."
@@ -2492,6 +2493,7 @@
       },
       "failed_update": "A(z) {version} verzió nem fordult le a(z) {screen} számára, ezért visszaállt a futó {current} verzióra.",
       "interrupted": "Az app újraindult a fordítás közben.",
+      "cancelled": "A fordítást leállították.",
       "stars": {
         "label": "Csillagok ehhez: {name}",
         "of_five": "{n} csillag az 5-ből",
@@ -2575,7 +2577,8 @@
           "offline_wait": "Lefordult, de {screen} nem volt elérhető. Magától települ, amint a kijelző visszatér.",
           "network": "Egy szükséges letöltés nem érkezett meg, a második próbára sem. Próbáld újra egy kicsit később.",
           "build": "A naplóból kiderül, miért.",
-          "interrupted": "Az app fordítás közben újraindult, és az utána következő próbánál is."
+          "interrupted": "Az app fordítás közben újraindult, és az utána következő próbánál is.",
+          "cancelled": "A fordítást leállították, mielőtt elkészült volna."
         },
         "build_server": "Fordítószerver beállítása"
       },
@@ -3833,7 +3836,8 @@
         "interrupted": "Leállt, az app újraindult",
         "running": "Folyamatban",
         "other": "Befejeződött",
-        "retry": "Újra, a sor végén"
+        "retry": "Újra, a sor végén",
+        "cancelled": "Leállítva"
       }
     },
     "installer": {
@@ -4790,7 +4794,15 @@
       },
       "done": "{screen} kész.",
       "done_confirmed": "{screen} kész, és jelzi, hogy a lefordítottat futtatja.",
-      "show_why": "Miért?"
+      "show_why": "Miért?",
+      "cancel": {
+        "button": "Fordítás leállítása",
+        "label": "{name} fordításának leállítása",
+        "confirm_waiting": "Kiveszed {name} fordítását a sorból? Még nem indult el.",
+        "confirm_running": "Leállítod most {name} fordítását? A sorban következő fordítás indul.",
+        "go": "Fordítás leállítása",
+        "done": "{name} fordítása leállítva."
+      }
     },
     "grid": {
       "title": "Rács",

@@ -887,6 +887,7 @@
         "host": "Enter the IP address or hostname of the intended screen.",
         "grid": "Choose a grid this screen takes.",
         "build_gone": "This build is no longer known. The newest builds are under Firmware & USB.",
+        "build_ended": "This build has already ended.",
         "log_gone": "This build log is no longer kept.",
         "friendly_name_quote": "A screen's name cannot hold \" or \\. Write 4 inch as 4in, for example.",
         "chip_revision": "The chip revision must be a whole number, such as 302 for v3.2."
@@ -3342,7 +3343,8 @@
         "interrupted": "Stopped, the app restarted",
         "running": "Building",
         "other": "Ended",
-        "retry": "Again, at the end of the line"
+        "retry": "Again, at the end of the line",
+        "cancelled": "Canceled"
       }
     },
     "installer": {
@@ -4619,6 +4621,7 @@
       },
       "failed_update": "Version {version} did not build for {screen}, so it went back to {current}, the one it runs.",
       "interrupted": "The app restarted during the build.",
+      "cancelled": "The build was canceled.",
       "stars": {
         "label": "Stars for {name}",
         "of_five": "{n} of 5 stars",
@@ -4701,7 +4704,8 @@
           "offline_wait": "It was built, but {screen} was not reachable. It installs by itself once the screen is back.",
           "network": "A download it needs did not come, also on a second try. Try again in a moment.",
           "build": "The log says why.",
-          "interrupted": "The app restarted during the build, and again during the try after it."
+          "interrupted": "The app restarted during the build, and again during the try after it.",
+          "cancelled": "The build was canceled before it was done."
         },
         "build_server": "Set up a build server"
       },
@@ -4790,7 +4794,15 @@
       },
       "done": "{screen} is ready.",
       "done_confirmed": "{screen} is ready, and says it runs what was built.",
-      "show_why": "Show why"
+      "show_why": "Show why",
+      "cancel": {
+        "button": "Cancel build",
+        "label": "Cancel the build of {name}",
+        "confirm_waiting": "Take the build of {name} out of the line? It has not started yet.",
+        "confirm_running": "Stop the build of {name} now? The next build in line starts.",
+        "go": "Cancel build",
+        "done": "The build of {name} was canceled."
+      }
     },
     "grid": {
       "title": "Grid",

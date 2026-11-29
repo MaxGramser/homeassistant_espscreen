@@ -53,7 +53,7 @@ ARTIFACTS = {'storage.json': json.dumps({'name': 'kitchen'}).encode(), 'idedata.
 
 class Receiver:
     """The server's side: one static key, pairing by a one-time key or by a person (`accept`), and builds whose outcome
-    the test chooses (`outcome`: completed, failed, provision, drop)."""
+    the test chooses (`outcome`: completed, failed, provision, drop, or hold: it runs until the app cancels it)."""
 
     def __init__(self):
         self.private = bytes(range(1, 33))
@@ -64,6 +64,7 @@ class Receiver:
         self.version = '2026.9.1'
         self.targets = []
         self.jobs = []   # the target of each submitted job: compile, or clean first for a fresh build
+        self.cancelled, self.running = [], asyncio.Event()   # the jobs the app cancelled (cancel_job); one runs
 
     @property
     def pin(self):
@@ -151,10 +152,16 @@ class Receiver:
                     if self.outcome == 'drop':
                         await ws.close()
                         return
+                    if self.outcome == 'hold':
+                        self.running.set()
+                        continue
                     status = {'completed': 'completed', 'failed': 'failed', 'provision': 'failed'}[self.outcome]
                     await send({'type': 'job_state_changed', 'job_id': header['job_id'], 'status': status,
                                 'error_message': NO_INSTALL if self.outcome == 'provision' else 'compile failed' if status == 'failed' else '',
                                 **({'failure_reason': 'provision'} if self.outcome == 'provision' else {})})
+            elif kind == 'cancel_job':
+                self.cancelled.append(frame['job_id'])
+                await send({'type': 'job_state_changed', 'job_id': frame['job_id'], 'status': 'cancelled', 'error_message': ''})
             elif kind == 'download_artifacts':
                 data = tarball(ARTIFACTS)
                 chunks = [data[i:i + 1000] for i in range(0, len(data), 1000)]
@@ -365,6 +372,27 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(caught.exception.reason, 'lost')
         # Only a server that could not install ESPHome has its words kept for the card.
         self.assertNotIn('detail', self.server.last)
+
+    async def test_a_build_cancelled_in_the_app_is_cancelled_on_the_server(self):
+        """GitHub #499: a person cancels a build that runs on the server (BuildQueue.cancel stops its task); the server
+        is told to cancel its job, and the link stays up for the next build."""
+        await self.paired()
+        self.receiver.outcome = 'hold'
+        task = asyncio.get_running_loop().create_task(self.build())
+        await asyncio.wait_for(self.receiver.running.wait(), 5)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        for _ in range(100):
+            if self.receiver.cancelled:
+                break
+            await asyncio.sleep(0.02)
+        self.assertEqual(len(self.receiver.cancelled), 1)
+        self.assertIsNone(self.server.building)
+        self.assertEqual(self.server.connection, 'online')
+        self.receiver.outcome = 'completed'
+        images = await self.build()
+        self.assertTrue(images['factory'].is_file())
 
     async def test_off_or_away_the_build_falls_back(self):
         with self.assertRaises(Fallback) as caught:

@@ -3,6 +3,7 @@
 // card): how far it is, or its turn while it waits, and its log, folded away until someone opens it. It reads the builds
 // store: buildOf (the add-on's Manager.builds) and the build line (lineOf, the newest build of the screen's profile) for
 // the lines. After a build that failed it stays, with that build's own log, until the next build of the screen starts.
+// While the build waits or runs it can be cancelled from here, after a yes (GitHub #499).
 import { computed, onMounted, ref, watch } from "vue";
 import { useClock } from "../composables/useClock";
 import { useStickToBottom } from "../composables/useStickToBottom";
@@ -50,6 +51,7 @@ useStickToBottom(box, () => lines.value.length);
     <p v-else-if="build" class="build-note"><span class="spin small" aria-hidden="true"></span>{{ name ? `${screen.name} · ` : "" }}{{ waitingText(build) }}</p>
     <p v-else-if="done" class="build-note done"><Icon name="check-circle" />{{ t(last?.verified ? "editor.build.done_confirmed" : "editor.build.done", { screen: screen.name }) }}</p>
     <p v-else class="build-note failed"><Icon name="alert-circle-outline" />{{ t("editor.build.failed", { screen: screen.name }) }}<a v-if="last?.log" class="btn quiet mini" :href="buildLogHref(last.log)" :download="`${last.log}.log`"><Icon name="tray-arrow-down" />{{ t("editor.plugins.download_log") }}</a></p>
+    <button v-if="builds.canCancel(build)" type="button" class="btn quiet mini build-cancel" data-action="cancel" @click="builds.cancelBuild(build!, screen.name)"><Icon name="close" />{{ t("editor.build.cancel.button") }}</button>
     <BuildSteps :build="build || last" />
     <details v-if="lines.length" class="follow-log" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
       <summary><Icon name="code-braces" />{{ t(open ? "editor.installer.hide_log" : "editor.installer.show_log") }}<button v-if="open" type="button" class="btn quiet mini" @click.prevent="ui.copyText(lines.join('\n'), null, 'log')">{{ t("editor.common.copy") }}</button></summary>

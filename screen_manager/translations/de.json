@@ -887,6 +887,7 @@
         "host": "Gib die IP-Adresse oder den Hostnamen des gewünschten Bildschirms ein.",
         "grid": "Wähle ein Raster, das dieser Bildschirm annimmt.",
         "build_gone": "Dieser Build ist nicht mehr bekannt. Die neuesten Builds stehen unter Firmware & USB.",
+        "build_ended": "Dieser Build ist bereits beendet.",
         "log_gone": "Dieses Build-Protokoll wird nicht mehr aufbewahrt.",
         "friendly_name_quote": "Der Name eines Bildschirms darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
         "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2."
@@ -2492,6 +2493,7 @@
       },
       "failed_update": "Version {version} ließ sich für {screen} nicht erstellen, daher ging es zurück zu {current}, der Version, die läuft.",
       "interrupted": "Die App wurde während des Erstellens neu gestartet.",
+      "cancelled": "Der Build wurde abgebrochen.",
       "stars": {
         "label": "Sterne für {name}",
         "of_five": "{n} von 5 Sternen",
@@ -2575,7 +2577,8 @@
           "offline_wait": "Es wurde erstellt, aber {screen} war nicht erreichbar. Es wird von selbst installiert, sobald der Bildschirm zurück ist.",
           "network": "Ein nötiger Download kam nicht, auch nicht beim zweiten Versuch. Versuche es gleich noch einmal.",
           "build": "Das Protokoll sagt, warum.",
-          "interrupted": "Die App startete während des Builds neu, und noch einmal beim Versuch danach."
+          "interrupted": "Die App startete während des Builds neu, und noch einmal beim Versuch danach.",
+          "cancelled": "Der Build wurde abgebrochen, bevor er fertig war."
         },
         "build_server": "Build-Server einrichten"
       },
@@ -3833,7 +3836,8 @@
         "interrupted": "Abgebrochen, die App startete neu",
         "running": "Läuft",
         "other": "Beendet",
-        "retry": "Noch einmal, am Ende der Reihe"
+        "retry": "Noch einmal, am Ende der Reihe",
+        "cancelled": "Abgebrochen"
       }
     },
     "installer": {
@@ -4790,7 +4794,15 @@
       },
       "done": "{screen} ist fertig.",
       "done_confirmed": "{screen} ist fertig und meldet, dass er das Erstellte ausführt.",
-      "show_why": "Grund zeigen"
+      "show_why": "Grund zeigen",
+      "cancel": {
+        "button": "Build abbrechen",
+        "label": "Build von {name} abbrechen",
+        "confirm_waiting": "Den Build von {name} aus der Warteschlange nehmen? Er hat noch nicht begonnen.",
+        "confirm_running": "Den Build von {name} jetzt abbrechen? Der nächste Build in der Warteschlange beginnt.",
+        "go": "Build abbrechen",
+        "done": "Der Build von {name} wurde abgebrochen."
+      }
     },
     "grid": {
       "title": "Raster",

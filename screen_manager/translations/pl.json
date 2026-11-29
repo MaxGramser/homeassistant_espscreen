@@ -887,6 +887,7 @@
         "host": "Wpisz adres IP lub nazwę hosta właściwego ekranu.",
         "grid": "Wybierz siatkę, którą ten ekran przyjmuje.",
         "build_gone": "Ta kompilacja nie jest już znana. Najnowsze są w sekcji Firmware i USB.",
+        "build_ended": "Ta kompilacja już się zakończyła.",
         "log_gone": "Ten dziennik kompilacji nie jest już przechowywany.",
         "friendly_name_quote": "Nazwa ekranu nie może zawierać \" ani \\. Napisz na przykład 4 cale jako 4in.",
         "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2."
@@ -2492,6 +2493,7 @@
       },
       "failed_update": "Wersja {version} nie skompilowała się dla {screen}, więc wrócił do {current}, wersji, którą działa.",
       "interrupted": "Aplikacja uruchomiła się ponownie podczas kompilacji.",
+      "cancelled": "Kompilacja została anulowana.",
       "stars": {
         "label": "Gwiazdki dla {name}",
         "of_five": "{n} z 5 gwiazdek",
@@ -2575,7 +2577,8 @@
           "offline_wait": "Została skompilowana, ale {screen} był nieosiągalny. Zainstaluje się sama, gdy ekran wróci.",
           "network": "Potrzebne pobieranie nie dotarło, także przy drugiej próbie. Spróbuj ponownie za chwilę.",
           "build": "Dziennik mówi dlaczego.",
-          "interrupted": "Aplikacja uruchomiła się ponownie podczas kompilacji, i znowu przy następnej próbie."
+          "interrupted": "Aplikacja uruchomiła się ponownie podczas kompilacji, i znowu przy następnej próbie.",
+          "cancelled": "Kompilację anulowano, zanim się skończyła."
         },
         "build_server": "Skonfiguruj serwer kompilacji"
       },
@@ -3833,7 +3836,8 @@
         "interrupted": "Przerwana, aplikacja uruchomiła się ponownie",
         "running": "W toku",
         "other": "Zakończona",
-        "retry": "Ponownie, na końcu kolejki"
+        "retry": "Ponownie, na końcu kolejki",
+        "cancelled": "Anulowana"
       }
     },
     "installer": {
@@ -4790,7 +4794,15 @@
       },
       "done": "{screen} jest gotowy.",
       "done_confirmed": "{screen} jest gotowy i potwierdza, że działa to, co skompilowano.",
-      "show_why": "Pokaż dlaczego"
+      "show_why": "Pokaż dlaczego",
+      "cancel": {
+        "button": "Anuluj kompilację",
+        "label": "Anuluj kompilację {name}",
+        "confirm_waiting": "Usunąć kompilację {name} z kolejki? Jeszcze się nie zaczęła.",
+        "confirm_running": "Zatrzymać teraz kompilację {name}? Ruszy następna kompilacja z kolejki.",
+        "go": "Anuluj kompilację",
+        "done": "Kompilacja {name} została anulowana."
+      }
     },
     "grid": {
       "title": "Siatka",

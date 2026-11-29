@@ -887,6 +887,7 @@
         "host": "Vul het IP-adres of de hostnaam van het bedoelde scherm in.",
         "grid": "Kies een raster dat dit scherm aanneemt.",
         "build_gone": "Deze build is niet meer bekend. De nieuwste builds staan onder Firmware & USB.",
+        "build_ended": "Deze build is al klaar.",
         "log_gone": "Dit build-log wordt niet meer bewaard.",
         "friendly_name_quote": "De naam van een scherm mag geen \" of \\ bevatten. Schrijf 4 inch bijvoorbeeld als 4in.",
         "chip_revision": "De chipversie moet een heel getal zijn, zoals 302 voor v3.2."
@@ -3342,7 +3343,8 @@
         "interrupted": "Gestopt, de app herstartte",
         "running": "Bezig",
         "other": "Afgelopen",
-        "retry": "Opnieuw, achteraan in de rij"
+        "retry": "Opnieuw, achteraan in de rij",
+        "cancelled": "Geannuleerd"
       }
     },
     "installer": {
@@ -4619,6 +4621,7 @@
       },
       "failed_update": "Versie {version} bouwde niet voor {screen}, dus die ging terug naar {current}, de versie die hij draait.",
       "interrupted": "De app startte opnieuw tijdens de build.",
+      "cancelled": "De build is geannuleerd.",
       "stars": {
         "label": "Sterren voor {name}",
         "of_five": "{n} van 5 sterren",
@@ -4701,7 +4704,8 @@
           "offline_wait": "Hij is gebouwd, maar {screen} was niet bereikbaar. Hij installeert vanzelf zodra het scherm terug is.",
           "network": "Een download die hij nodig heeft kwam niet, ook niet bij een tweede poging. Probeer het zo nog eens.",
           "build": "In het log staat waarom.",
-          "interrupted": "De app herstartte tijdens de build, en opnieuw tijdens de poging daarna."
+          "interrupted": "De app herstartte tijdens de build, en opnieuw tijdens de poging daarna.",
+          "cancelled": "De build is geannuleerd voordat hij klaar was."
         },
         "build_server": "Build server instellen"
       },
@@ -4790,7 +4794,15 @@
       },
       "done": "{screen} is klaar.",
       "done_confirmed": "{screen} is klaar en meldt dat hij draait wat er gebouwd is.",
-      "show_why": "Toon waarom"
+      "show_why": "Toon waarom",
+      "cancel": {
+        "button": "Build annuleren",
+        "label": "Build van {name} annuleren",
+        "confirm_waiting": "De build van {name} uit de wachtrij halen? Hij is nog niet begonnen.",
+        "confirm_running": "De build van {name} nu stoppen? De volgende build in de wachtrij begint.",
+        "go": "Build annuleren",
+        "done": "De build van {name} is geannuleerd."
+      }
     },
     "grid": {
       "title": "Raster",
