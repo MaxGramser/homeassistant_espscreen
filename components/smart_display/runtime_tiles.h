@@ -2538,9 +2538,10 @@ inline void render_slot(size_t slot) {
   // Home Assistant's colour for the state (tile_controls::accent), and a lamp's own colour while it is on.
   uint32_t accent=lock_tile?lock_accent(t):tile_controls::accent(t);
   // A lamp's own colour goes through Home Assistant's contrast rule before it reaches the glass
-  // (tile_controls::lamp_color, shared with the lamp page of a group): a white bulb keeps the amber of a lamp that is on.
-  if(d=="light" && on && t.has_hs_color)
-    accent=tile_controls::lamp_color(t.hue,t.saturation);
+  // (tile_controls::lamp_accent, which the colour card's brightness row asks too, and lamp_color under it, shared with
+  // the lamp page of a group): a white bulb keeps the amber of a lamp that is on.
+  if(d=="light" && on)
+    accent=tile_controls::lamp_accent(t);
   // Everything the pass below reads, compared whole (PaintedFrom): a card whose background alone changed (firmware 0.17.0)
   // or whose colour alone changed (GitHub #349) is painted again, one whose inputs are all as they were is not.
   const PaintedFrom from{palette_state, uint64_t(paint), accent, w.key, t.is_page(), letterboxed(w), slider_bar_shown(t, slider_on), w.extra_mode};

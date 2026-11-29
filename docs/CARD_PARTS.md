@@ -99,6 +99,13 @@ rebuild only when their rows or lamps change. Their changes are wishes (docs/OPT
 colour card's brightness row sends what the tile's own slider sends), so they show what the tile holds and keep no
 state of Home Assistant of their own.
 
+A lamp is one colour wherever it is shown. Its tile's icon and slider, its colour card's brightness and its card on a
+group's lamp page all take the lamp's own colour through Home Assistant's contrast rule (`tile_controls::lamp_accent`
+for a tile's lamp, `lamp_color` under it), and the pale track under a brightness fill on a card is `lamp_track`:
+amber's own for a white bulb or a lamp that names no colour, a tint of the lamp's colour for any other. Home
+Assistant's own brightness control takes the light's colour the same way. `web/wasm/test_colour_card.mjs` holds the
+colour card to it, `tests/test_tile_controls.cpp` the rule.
+
 ## Which cards paint themselves
 
 - **Climate and humidifier:** the mode keys, the fan and swing rows, the number, the - and + at the ends of the span,

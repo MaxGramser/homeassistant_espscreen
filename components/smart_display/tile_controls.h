@@ -261,6 +261,13 @@ inline uint32_t lamp_color(int hue, int saturation) {
   if (saturation < 10) return theme::ha::AMBER;
   return hsv_rgb(static_cast<unsigned>(((hue % 360) + 360) % 360), static_cast<unsigned>(std::min(100, std::max(40, saturation))), 100);
 }
+// The colour a lamp's own controls take: its colour where Home Assistant names one (lamp_color), else the amber of a
+// lamp that is on. The tile's face and the colour card's brightness row both ask here, so a lamp is one colour on
+// its tile and on its card (Home Assistant's ha-state-control-light-brightness takes the light's rgb_color the same way).
+inline uint32_t lamp_accent(const Tile &t) { return t.has_hs_color ? lamp_color(t.hue, t.saturation) : theme::ha::AMBER; }
+// The pale track under a lamp's brightness fill on a card: amber's own for an amber lamp, else the tile's tint of the
+// lamp's colour. The lamp page of a group and the colour card's brightness row both ask here.
+inline uint32_t lamp_track(uint32_t color) { return color == theme::ha::AMBER ? theme::hex(theme::AMBER_TRACK) : theme::tint(color, 51); }
 // The colour of a tile while Home Assistant calls it active (Tile::active; anything inactive is grey): its
 // stateColorCss() (frontend src/common/entity/state_color.ts) for the domains it colours by state, and a colour of
 // our own per kind for those it draws in one neutral blue, such as scenes, selects, numbers and sensors (0.2.3).

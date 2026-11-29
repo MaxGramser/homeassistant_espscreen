@@ -666,5 +666,21 @@ int main() {
   assert(lamp_color(30, 5) == theme::ha::AMBER && lamp_color(200, 9) == theme::ha::AMBER);
   assert(lamp_color(30, 10) == lamp_color(30, 40) && lamp_color(30, 25) == lamp_color(30, 40));
   assert(lamp_color(30, 60) == hsv_rgb(30, 60, 100) && lamp_color(30, 60) != theme::ha::AMBER && lamp_color(390, 60) == lamp_color(30, 60));
+  // A lamp's controls take that colour wherever the lamp is shown: its tile's face and its colour card's brightness
+  // both ask lamp_accent. A lamp that names no colour, and a white bulb, keep the amber of a lamp that is on.
+  {
+    Tile lamp = make("light.a", "on");
+    assert(lamp_accent(lamp) == theme::ha::AMBER);
+    lamp.has_hs_color = true; lamp.hue = 180; lamp.saturation = 100;
+    assert(lamp_accent(lamp) == lamp_color(180, 100) && lamp_accent(lamp) != theme::ha::AMBER);
+    lamp.saturation = 20;
+    assert(lamp_accent(lamp) == lamp_color(180, 40));
+    lamp.saturation = 5;
+    assert(lamp_accent(lamp) == theme::ha::AMBER);
+    // The pale track under its fill on a card: amber's own for an amber lamp, a tint of its colour for any other.
+    const uint32_t cyan = lamp_color(180, 100);
+    assert(lamp_track(theme::ha::AMBER) == theme::hex(theme::AMBER_TRACK));
+    assert(lamp_track(cyan) == theme::tint(cyan, 51) && lamp_track(cyan) != theme::hex(theme::AMBER_TRACK) && lamp_track(cyan) != cyan);
+  }
   return 0;
 }

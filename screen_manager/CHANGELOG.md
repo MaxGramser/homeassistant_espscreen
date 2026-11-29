@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **A lamp's brightness on its colour card takes the lamp's colour.** Hold a tile of a lamp with a colour and its card opens with a row for the colour, the white shade and the brightness. The brightness bar there stayed amber whatever colour the lamp had, while the lamp's tile and a group's page of lamps already showed it in the lamp's own colour, as Home Assistant does. The card's bar follows the lamp now, and changes with it when you pick another colour.
+
 - **A tile in a section of one row keeps its state readable.** A section's title takes its room from the tiles in it, and in a section one row high that left a tile too low for its two lines: the second one, its state, was cut in half by the tile's lower edge. Such a tile now writes its name and its state on one line, the state at the right, the way a tile with a slider already did when it ran short of room. The editor draws it the same.
 
 - **The library is sized by its whole edge.** The library's height was changed with a small tab in the middle of its top edge. The whole edge is held now, and on a wide page the strip between the page and the library with it, so there is nothing to aim at. A line lights up on the edge under the pointer, as on the edges of the sidebar and the inspector, and a double click gives the library the height it starts with.

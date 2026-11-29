@@ -10,6 +10,7 @@
 // the slider it is, which that glass draws as a level like every slider (still_glass_lvgl.h).
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -19,9 +20,11 @@
 namespace light_controls {
 inline int clamp(int value, int low, int high) { return std::max(low, std::min(high, value)); }
 // What the rows show: the light as its tile holds it, a wish included. `color` and `temperature` say which of the
-// first two rows it has (its colour modes); brightness is 0 while it is off.
+// first two rows it has (its colour modes); brightness is 0 while it is off. `accent` is the colour its brightness
+// takes: the lamp's own where it has one, as on its tile (tile_controls::lamp_accent).
 struct Values {
   int hue = 0, kelvin = 3000, minimum = 0, maximum = 0, brightness = 0;
+  uint32_t accent = 0;
   bool color = false, temperature = false;
   // A white-shade slider needs the light's own range; until Home Assistant names it the row waits.
   bool temperature_ready() const { return minimum >= 1000 && maximum <= 15000 && maximum > minimum; }
@@ -38,6 +41,7 @@ struct Values {
 #include "screen_input.h"
 #include "screen_motion.h"
 #include "theme.h"
+#include "tile_controls.h"
 #include <functional>
 namespace light_controls {
 struct Row {
@@ -119,7 +123,10 @@ inline void preview(Row &row) {
     // An off light shows only the track, as in Home Assistant, until the slider moves.
     lv_obj_set_style_bg_opa(row.slider, row.off ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_INDICATOR);
     lv_obj_set_style_bg_opa(row.slider, row.off ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_KNOB);
-    lv_obj_set_style_bg_color(row.slider, theme::color(row.off ? theme::TRACK : theme::AMBER_TRACK), LV_PART_MAIN);
+    // The fill in the lamp's own colour on that colour's pale track, as its tile and a group's lamp page draw it
+    // (tile_controls::lamp_accent, lamp_track): a lamp is one colour wherever it is shown.
+    lv_obj_set_style_bg_color(row.slider, lv_color_hex(shown.accent), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(row.slider, row.off ? theme::color(theme::TRACK) : lv_color_hex(tile_controls::lamp_track(shown.accent)), LV_PART_MAIN);
     if (row.off) lv_label_set_text(row.value, screen_text::tr(screen_text::txt::ha_off));
     else lv_label_set_text(row.value, screen_text::percent(value).c_str());
   }
@@ -341,7 +348,7 @@ inline void setup(lv_obj_t *parent, const lv_font_t *font, int width, int height
       lv_obj_set_style_radius(row.slider, corner, LV_PART_INDICATOR);
       lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_MAIN);
       lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_INDICATOR);
-      lv_obj_set_style_bg_color(row.slider, lv_color_hex(theme::ha::AMBER), LV_PART_INDICATOR);
+      // Its fill and its track take the lamp's colour as the light is painted (preview), not here.
       // White handle inside the end of the fill, as on the tiles (runtime_tiles::slider_handle).
       int handle = ui::px(large ? 4 : 3), back = std::max(1, track_h / 8) + handle / 2, half = track_h >> 1;
       lv_obj_set_style_bg_opa(row.slider, LV_OPA_COVER, LV_PART_KNOB);
