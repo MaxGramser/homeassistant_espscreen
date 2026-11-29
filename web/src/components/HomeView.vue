@@ -48,7 +48,10 @@ const views = computed(() => inv.inventory.screens.map((screen) => {
   return { screen, view, live, layout: record?.format === "pages-v2" ? record.layout : null };
 }));
 const drawn = reactive(new Set<string>());
+// A firmware that went no further (it did not load, or a frame threw) gives a screen its mockup back for this visit; a
+// refresh the app refused or did not answer does not, the preview asks again by itself (FirmwarePreview.vue `failed`).
 const failed = reactive(new Set<string>());
+function stopped(id: string, final: boolean) { if (final) failed.add(id); }
 const liveWidth = (shape: { width: number; height: number }) => `min(100%, ${Math.round(STAGE * shape.width / shape.height)}px)`;
 const online = computed(() => inv.inventory.screens.filter((screen) => screen.online).length);
 const scale = (style: Record<string, string>, shape: { width: number; height: number }) => {
@@ -87,7 +90,7 @@ onMounted(entities.loadOverview);
           <span v-if="live && layout && !failed.has(screen.id)" class="home-live" :style="{ width: liveWidth(live) }" aria-hidden="true">
             <FirmwarePreview :key="`${screen.id}:${JSON.stringify(live)}`" :width="live.width" :height="live.height" :dpi="live.dpi"
               :columns="live.columns" :rows="live.rows" :layout="layout" :pictures="drawsPictures(screen)" :inks="inksOf(screen)" :dark="screen.settings?.values?.dark_mode === true" :plugins-of="screen" still
-              @ready="drawn.add(screen.id)" @failed="failed.add(screen.id)" />
+              @ready="drawn.add(screen.id)" @failed="(_message: string, final: boolean) => stopped(screen.id, final)" />
           </span>
           <span v-if="view && !(live && layout && drawn.has(screen.id) && !failed.has(screen.id))" class="home-glass"
             :style="{ zoom: scale(view.style, view.shape) }" aria-hidden="true">
