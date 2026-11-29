@@ -26,7 +26,8 @@ packages:
   audio: !include ../hardware/guition-p4-audio.yaml
   # The BOOT key, GPIO35 (in a window on the back of the black case), as the standby key: a press puts the screen
   # in standby or wakes it.
-  # GPIO35 also reaches the Ethernet chip's TXD1, which no board file drives; Ethernet would take the pin from the key.
+  # GPIO35 also reaches the Ethernet chip's TXD1, which no board file drives. A screen that adds Ethernet in its own
+  # YAML gives the pin up with `binary_sensor: - id: !remove board_button` (GitHub #497, docs/JC1060P470.md, "Ethernet").
   standby_key: !include ../features/standby-key.yaml
 
 substitutions:

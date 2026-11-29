@@ -399,7 +399,9 @@ user button, the power key of the Waveshare 3.5-inch and the Waveshare 4-inch re
 BOOT key (on the back or the edge of the board). The Guition 4848S040, the Waveshare 4.3-inch, 4.3C, 5-inch, 7-inch and
 7B and the WT32-SC01 Plus have their BOOT key on a pin the display uses, the Waveshare 86 panel hangs in the wall with
 its BOOT key on the Ethernet line, and the M5Stack Tab5's key belongs to its power chip, so these have none. The key
-is also the **Button** entity in Home Assistant.
+is also the **Button** entity in Home Assistant. On an ESP32-P4 board the BOOT key is GPIO35, which Ethernet takes as
+well: a screen that adds an `ethernet:` block in its own YAML removes the key in the same place
+(`binary_sensor: - id: !remove board_button`), as [JC1060P470.md](JC1060P470.md), "Ethernet", shows.
 The default standby time is ten minutes. For offline devices, the screen blocks
 actions. If the connection to Home Assistant drops, the screen immediately shows
 "HA not connected"; if the app sends nothing for two rounds (about five minutes),
