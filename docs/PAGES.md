@@ -177,6 +177,15 @@ already there, and anything past the screen's tile limit or page limit are left 
 went on. Paste, cut and removing several tiles are each one undo step. The pasted tiles stay chosen, so they can be
 moved or pasted again at once.
 
+A paste goes into a section when the marked cell is one of its cells (Paste Here in an empty cell's menu), or, with no
+cell marked, when the chosen tiles all stand in one section: the group keeps its arrangement where it fits in the
+section whole, else the tiles take the section's free cells in reading order from the marked cell (or from the
+section's first cell). Each stays wholly inside the section and a full-page tile never goes in. What the section has
+no room for is pasted as anywhere else on the page; the section does not grow for a paste, as it does for a drop
+(`pasteTiles` in `web/src/model/tile-clipboard.ts`). Marking a cell puts the cursor in the library's search: ⌘V there
+pastes the copied tiles while the search is empty and a cell is marked or tiles are chosen, and pastes text once
+something is typed in it.
+
 Under the list stand the settings the chosen tiles share (`web/src/editor/shared-settings.ts`,
 `web/src/components/inspector/SharedSettings.vue`), under the same headings as in one tile's inspector. A setting shows
 when every chosen tile offers it with the same choices: three blinds of the same kind share what a blind can be set to
