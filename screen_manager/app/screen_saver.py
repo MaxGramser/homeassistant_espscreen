@@ -72,6 +72,10 @@ MEDIA_SOURCE = re.compile(r'^media-source://[^\s]{1,500}$')
 # each with its state or its icon alone (content `state` or `icon`, with the icon `auto`, `none` or a named one).
 # `face` (clock_faces): the clock's face, `digital` (every screen), `glass`, `classic` or `bauhaus`; `numerals` the numbers
 # on Glass (0, 4 or 12), `seconds` its seconds hand, `look` dark, light or the screen's own (`auto`).
+# `minute_hand`: a face's minute hand, True or False as the editor set it, or None for what the screen's glass starts
+# with (minute_hand below): none on e-paper, one on every other glass. Without it the face shows its hour hand alone,
+# has no seconds hand, and the screen draws it again every ten minutes instead of every minute (firmware
+# still_glass.h). A choice saved before the option has no such key and so keeps None.
 FACES = ('digital', 'glass', 'classic', 'bauhaus')
 LOOKS = ('dark', 'light', 'auto')
 NUMERALS = (0, 4, 12)
@@ -79,7 +83,8 @@ NUMERALS = (0, 4, 12)
 # plugin's face of the clock as well. `plugins`: per plugin face or step its options as the editor set them and the entity
 # it belongs to (a step of a plugin of an entity), {key: {'options': {...}, 'entity': ''}}.
 DEFAULT = {'show': False, 'media': '', 'camera': '', 'order': list(KINDS), 'off': [], 'weather': 'auto', 'more': [],
-           'items': [], 'face': 'digital', 'numerals': 4, 'seconds': True, 'look': 'dark', 'photos': dict(PHOTOS_DEFAULT),
+           'items': [], 'face': 'digital', 'numerals': 4, 'seconds': True, 'minute_hand': None, 'look': 'dark',
+           'photos': dict(PHOTOS_DEFAULT),
            'media_face': '', 'photos_face': '', 'plugins': {}, 'play_on': {}}
 ITEMS_MAX = 4
 PLAY_ON_NAMES = 8
@@ -144,6 +149,10 @@ def validate(value):
         if not isinstance(value['seconds'], bool):
             raise ValueError('screensaver seconds')
         result['seconds'] = value['seconds']
+    if 'minute_hand' in value:
+        if value['minute_hand'] is not None and not isinstance(value['minute_hand'], bool):
+            raise ValueError('screensaver minute_hand')
+        result['minute_hand'] = value['minute_hand']
     if 'order' in value:
         result['order'] = valid_order(value['order'])
     if 'off' in value:
@@ -371,22 +380,32 @@ def face_of(kind, choice, plugins):
     return chosen if plugin_key(chosen) and plugins and (plugins.get('faces') or {}).get(chosen) == kind else ''
 
 
-def face(choice):
-    """The clock's face as the screen reads it (`cf`), or None for the digital clock."""
+def minute_hand(choice, paper):
+    """Whether the clock's face has its minute hand on a screen whose glass is e-paper (`paper`) or not: what the
+    choice says, and where it says nothing, none on e-paper (a print every minute, a battery's charge) and one on
+    every other glass."""
+    chosen = choice.get('minute_hand')
+    return chosen if isinstance(chosen, bool) else not paper
+
+
+def face(choice, paper=False):
+    """The clock's face as the screen reads it (`cf`), or None for the digital clock. `m` is its minute hand (firmware
+    before it reads past the key), and a face without one has no seconds hand."""
     if choice.get('face', 'digital') not in FACES[1:]:
         return None
-    return {'f': choice['face'], 'n': choice.get('numerals', 4), 's': 1 if choice.get('seconds', True) else 0,
-            'l': choice.get('look', 'dark')}
+    minutes = minute_hand(choice, paper)
+    return {'f': choice['face'], 'n': choice.get('numerals', 4), 's': 1 if minutes and choice.get('seconds', True) else 0,
+            'm': 1 if minutes else 0, 'l': choice.get('look', 'dark')}
 
 
 def message(choice, states, pictures, short, media_extras, ground=None, keys=False, now=None, held='', bar=None, broken=(),
-            faces=False, photos=None, plugins=None):
+            faces=False, photos=None, plugins=None, paper=False):
     """The screen message for what the screensaver shows now. `short(text, n)` cuts a text the way every message does,
     `media_extras(attrs)` is the media card's (core.media_extras), `ground(entity, attrs)` the cover's colours, `keys`
     whether the screen's screensaver has keys (KEYS_FEATURE), `held` the player it shows now, `bar(item)` the top bar's
     wire item for one of the clock's entity items (header_bar.entity_item), or None for a screen that takes none,
     `broken` the players whose cover could not be fetched (player), `faces` whether the screen draws the clock's faces
-    (FACES_FEATURE), `photos` the photos step of this screen ({'ready', 'mark', 'index', 'count', 'album'}, None for a
+    (FACES_FEATURE), `paper` whether its glass is e-paper (core.is_paper, for a face's minute hand), `photos` the photos step of this screen ({'ready', 'mark', 'index', 'count', 'album'}, None for a
     screen without it), `plugins` its plugins' savers ({'faces': {key: step}, 'steps': {key: data or None}}, None for a
     screen without them).
 
@@ -414,7 +433,7 @@ def message(choice, states, pictures, short, media_extras, ground=None, keys=Fal
             if row:
                 result['wi'] = row
         # The clock's face (clock_faces): only to a screen that draws them; older firmware and lite boards read past it.
-        chosen = face(choice) if faces and not own else None
+        chosen = face(choice, paper) if faces and not own else None
         if chosen:
             result['cf'] = chosen
         if own:

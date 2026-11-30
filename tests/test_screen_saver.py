@@ -35,7 +35,7 @@ PLAYING = {'state': 'playing', 'attributes': {'friendly_name': 'Living room', 'm
                                               'media_duration': 200, 'entity_picture': '/api/media_player_proxy/x?cache=1'}}
 DOOR = {'state': 'idle', 'attributes': {'friendly_name': 'Front door'}}
 CHOICE = {'show': True, 'media': PLAYER, 'camera': CAMERA, 'order': ['media', 'photos', 'camera', 'clock'], 'off': [], 'weather': 'auto', 'more': [], 'items': [],
-          'face': 'digital', 'numerals': 4, 'seconds': True, 'look': 'dark',
+          'face': 'digital', 'numerals': 4, 'seconds': True, 'minute_hand': None, 'look': 'dark',
           'photos': {'source': '', 'every': 60, 'order': 'shuffle', 'fit': 'auto', 'motion': 'still'}, 'media_face': '', 'photos_face': '', 'plugins': {}, 'play_on': {}}
 
 
@@ -225,11 +225,50 @@ class Choice(unittest.TestCase):
                 screen_saver.validate(wrong)
         clock = {**CHOICE, 'off': ['media', 'camera'], 'face': 'bauhaus', 'look': 'light'}
         drawn = screen_saver.message(clock, {}, True, short, media_extras, faces=True)
-        self.assertEqual(drawn['cf'], {'f': 'bauhaus', 'n': 4, 's': 1, 'l': 'light'})
+        self.assertEqual(drawn['cf'], {'f': 'bauhaus', 'n': 4, 's': 1, 'm': 1, 'l': 'light'})
         self.assertNotIn('cf', screen_saver.message(clock, {}, True, short, media_extras))
         self.assertNotIn('cf', screen_saver.message({**clock, 'face': 'digital'}, {}, True, short, media_extras, faces=True))
         # A face is the clock's: a cover or a camera carries none.
         self.assertNotIn('cf', screen_saver.message({**CHOICE, 'face': 'glass'}, {PLAYER: PLAYING}, True, short, media_extras, faces=True))
+
+    def test_a_face_has_its_minute_hand_or_its_hour_hand_alone(self):
+        """The face's minute hand (`m` in `cf`): the editor's choice, and where it made none, none on e-paper and one on
+        every other glass. Without it the screen draws the face every ten minutes, so it has no seconds hand either."""
+        self.assertIsNone(screen_saver.DEFAULT['minute_hand'])
+        clock = {**CHOICE, 'off': ['media', 'camera'], 'face': 'classic'}
+        # A choice saved before the option has no such key: it keeps working, and takes what its glass starts with.
+        old = {key: value for key, value in clock.items() if key != 'minute_hand'}
+        self.assertIsNone(screen_saver.validate(old)['minute_hand'])
+        for choice in (clock, old):
+            lit = screen_saver.message(choice, {}, True, short, media_extras, faces=True)
+            self.assertEqual((lit['cf']['m'], lit['cf']['s']), (1, 1))
+            ink = screen_saver.message(choice, {}, True, short, media_extras, faces=True, paper=True)
+            self.assertEqual((ink['cf']['m'], ink['cf']['s']), (0, 0))
+        # What the editor set holds on either glass.
+        for chosen, paper in ((True, True), (True, False), (False, True), (False, False)):
+            kept = screen_saver.validate({**clock, 'minute_hand': chosen})
+            self.assertIs(kept['minute_hand'], chosen)
+            self.assertIs(screen_saver.minute_hand(kept, paper), chosen)
+            cf = screen_saver.message(kept, {}, True, short, media_extras, faces=True, paper=paper)['cf']
+            self.assertEqual((cf['m'], cf['s']), (1, 1) if chosen else (0, 0))
+        # With its minute hand the seconds hand is the choice's own.
+        cf = screen_saver.message({**clock, 'minute_hand': True, 'seconds': False}, {}, True, short, media_extras, faces=True, paper=True)['cf']
+        self.assertEqual((cf['m'], cf['s']), (1, 0))
+        for wrong in ({'minute_hand': 1}, {'minute_hand': 'off'}, {'minute_hand': 0}):
+            with self.assertRaises(ValueError, msg=wrong):
+                screen_saver.validate(wrong)
+        # The clock in numbers has no hands: no face goes out for it, whatever the glass.
+        self.assertNotIn('cf', screen_saver.message({**clock, 'face': 'digital'}, {}, True, short, media_extras, faces=True, paper=True))
+        # It is kept as chosen, and None (as the glass) is the default that is not written down.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'screensavers.json'
+            savers = screen_saver.ScreenSavers(path)
+            savers.set('d1', {'minute_hand': False})
+            self.assertIs(screen_saver.ScreenSavers(path).get('d1')['minute_hand'], False)
+            savers.set('d1', {'minute_hand': None})
+            self.assertNotIn('d1', screen_saver.ScreenSavers(path).choices)
+            path.write_text('{"version": 1, "screens": {"d2": {"show": true, "face": "glass", "seconds": true}}}')
+            self.assertIsNone(screen_saver.ScreenSavers(path).get('d2')['minute_hand'])
 
     def test_the_clock_shows_the_outside_temperature(self):
         """App 0.4.52: under the clock the outside temperature, whole degrees in Home Assistant's own unit, from its
@@ -571,6 +610,22 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             m.savers.set('d1', CHOICE)
             self.assertEqual(m.saver_entities('text.d1_tiles'), {PLAYER, CAMERA})
             self.assertEqual(m.saver_message(screen)['k'], 'media')
+
+    async def test_a_face_starts_without_its_minute_hand_on_a_screen_of_e_paper(self):
+        """The app knows the glass (core.is_paper): a choice that says nothing of the minute hand goes out with one to a
+        glass that is lit and without one to e-paper, and what the editor set goes out as it is."""
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            m = Manager(with_screen_grid(self.ha()), Path(tmp) / 'screens.json')
+            screen = m.screen('text.d1_tiles')
+            m.page_senders[screen['id']] = SimpleNamespace(features=(screen_saver.FACES_FEATURE,))
+            m.savers.set('d1', {'show': True, 'face': 'classic', 'off': ['media', 'photos', 'camera']})
+            paper = {**screen, 'inks': 2}
+            self.assertEqual((m.saver_message(screen)['cf']['m'], m.saver_message(paper)['cf']['m']), (1, 0))
+            m.savers.set('d1', {**m.savers.get('d1'), 'minute_hand': True})
+            self.assertEqual((m.saver_message(screen)['cf']['m'], m.saver_message(paper)['cf']['m']), (1, 1))
+            m.savers.set('d1', {**m.savers.get('d1'), 'minute_hand': False})
+            self.assertEqual((m.saver_message(screen)['cf']['m'], m.saver_message(paper)['cf']['m']), (0, 0))
 
 
 if __name__ == '__main__':

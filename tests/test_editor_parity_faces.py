@@ -72,10 +72,12 @@ class ClockFaces(unittest.TestCase):
     """The screensaver's clock faces (module clock_faces, docs/SCREENSAVER.md): the colours of each look (clock_faces::ink,
     theme::clock and theme::bauhaus), where Glass's ring leaves the glass along every tick (ring_edge), and Bauhaus at a
     moment: its grid of squares, each one's colours, shape and turn of that shape, and where its clock stands and how
-    large (bauhaus). twelveFits is the editor's own offer (the firmware draws twelve numerals wherever it is asked),
+    large (bauhaus), also without its minute hand, when a face is drawn for the ten minutes it stands for (stood, with
+    the step of still_glass.h). twelveFits is the editor's own offer (the firmware draws twelve numerals wherever it is asked),
     so it has nothing here to be held to."""
 
     CPP = r'''#define THEME_TEST
+#include "components/smart_display/still_glass.h"
 #include "components/smart_display/theme.h"
 #include "components/smart_display/ui_scale.h"
 #include <algorithm>
@@ -90,7 +92,7 @@ static const int LV_RADIUS_CIRCLE = 0x7FFF;
 namespace theme { inline uint32_t rgb(uint32_t v) { return v; } }
 namespace screen_motion { inline bool still() { return false; } }
 namespace esphome { struct ESPTime { int hour = 0, minute = 0, second = 0, day_of_year = 1; bool is_valid() const { return true; } }; }
-struct SaverFace { bool seconds = true; };
+struct SaverFace { bool seconds = true, minute_hand = true; bool hour_alone() const { return !minute_hand; } };
 struct Square { int x, y, w, h; uint32_t ground, fig; int shape, extra; };
 static std::vector<Square> squares;
 static std::vector<lv_obj_t *> made;
@@ -116,6 +118,7 @@ inline lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t colo
 inline int shape_of(int s) { squares.back().shape = s; return s; }
 inline int extra_of(int e) { squares.back().extra = e; return e; }
 inline void clock_at(float x, float y, float r) { clock_placed = true; clock_x = x; clock_y = y; clock_r = r; }
+@STOOD@
 @ANGLES@
 @HANDS@
 @SECOND_MARKS@
@@ -159,6 +162,17 @@ int main() {
       for (const auto &q : squares) std::printf(" %d,%d,%d,%d,%u,%u,%d,%d", q.x, q.y, q.w, q.h, q.ground, q.fig, q.shape, q.extra);
       std::printf(" | %.3f %.3f %.3f\n", clock_x, clock_y, clock_r);
     }
+    // Without its minute hand: the face as draw() hands it the time, the step of ten minutes it stands for.
+    for (const auto &at : MOMENTS) {
+      squares.clear(); clock_placed = false;
+      esphome::ESPTime now; now.day_of_year = at[0]; now.hour = at[1]; now.minute = at[2]; now.second = at[3];
+      SaverFace f; f.minute_hand = false; Ink k;
+      const esphome::ESPTime then = stood(f, now);
+      bauhaus(&stage_obj, f, k, g.w, g.h, then);
+      std::printf("stood %d", then.minute);
+      for (const auto &q : squares) std::printf(" %d,%d,%d,%d,%u,%u,%d,%d", q.x, q.y, q.w, q.h, q.ground, q.fig, q.shape, q.extra);
+      std::printf(" | %.3f %.3f %.3f\n", clock_x, clock_y, clock_r);
+    }
   }
 }
 '''
@@ -175,7 +189,13 @@ const art = DATA.glasses.map((g: number[]) => DATA.moments.map((m: number[]) => 
   return { squares: a.squares.map((q) => [q.x, q.y, q.w, q.h, int(q.ground), int(q.fig), q.shape, q.extra].join(",")).join(" "),
     clock: [a.cx, a.cy, a.r], tones: [int(a.dial), int(a.hand), int(a.red)].join(" ") };
 })));
-console.log(JSON.stringify({ ink, edges, art }));'''
+const still = DATA.glasses.map((g: number[]) => DATA.moments.map((m: number[]) => {
+  const then = stood(new Date(m[0], m[1] - 1, m[2], m[3], m[4], 40), false);
+  const a = bauhaus(g[0], g[1], then, false);
+  return { minute: then.getMinutes(), seconds: then.getSeconds(), clock: [a.cx, a.cy, a.r],
+    squares: a.squares.map((q) => [q.x, q.y, q.w, q.h, int(q.ground), int(q.fig), q.shape, q.extra].join(",")).join(" ") };
+}));
+console.log(JSON.stringify({ ink, edges, art, still, step: CLOCK_STEP_MINUTES }));'''
 
     @classmethod
     def setUpClass(cls):
@@ -189,6 +209,7 @@ console.log(JSON.stringify({ ink, edges, art }));'''
         bauhaus = swap(bauhaus, clock, clock + ' clock_at(cx, cy, R);', where)
         parts = {
             'PI': piece(r'^constexpr float PI = .*?;$', text, 'PI', where),
+            'STOOD': piece(r'^inline esphome::ESPTime stood\(.*?^\}', text, 'stood()', where),
             'PAINT': piece(r'^struct Paint \{.*?^\};', text, 'struct Paint', where),
             'ANGLES': '\n'.join(piece(rf'^inline float {name}\(.*?$', text, name, where)
                                 for name in ('hour_angle', 'minute_angle', 'second_angle')),
@@ -213,7 +234,7 @@ console.log(JSON.stringify({ ink, edges, art }));'''
             data = {'glasses': [[w, h, float(e[1]), float(e[2])] for (_, w, h, _, _), e in zip(cls.glasses, edges)],
                     'moments': MOMENTS}
             # In a zone with summer time, where a day of the year counted from a date in winter is an hour short.
-            cls.ts = run_model('import { bauhaus, faceInk, ringEdge } from "@MODEL@/clock-faces";', cls.TS, data, tmp,
+            cls.ts = run_model('import { CLOCK_STEP_MINUTES, bauhaus, faceInk, ringEdge, stood } from "@MODEL@/clock-faces";', cls.TS, data, tmp,
                                {'TZ': 'Europe/Amsterdam'})
 
     def lines(self, tag):
@@ -244,6 +265,23 @@ console.log(JSON.stringify({ ink, edges, art }));'''
                 self.assertAlmostEqual(a, b, delta=0.01, msg=f"{where}: the clock's {part}")
             self.assertEqual(mine['tones'], tones[int(dark)], f'{where}: the dial, the hands and the marks')
 
+
+    def test_a_face_without_its_minute_hand_is_drawn_for_its_step_of_ten_minutes(self):
+        step = int(re.search(r'CLOCK_STEP_MINUTES = (\d+);', (ROOT / 'components/smart_display/still_glass.h').read_text()).group(1))
+        self.assertEqual(self.ts['step'], step, 'CLOCK_STEP_MINUTES is not still_glass.h\'s')
+        fw = self.lines('stood')
+        cases = [(g, m) for g in self.glasses for m in MOMENTS]
+        ts = [at for per_glass in self.ts['still'] for at in per_glass]
+        self.assertEqual((len(fw), len(ts)), (len(cases), len(cases)))
+        for (glass, moment), theirs, mine in zip(cases, fw, ts):
+            where = f'{glass[0]} {glass[1]}x{glass[2]} at {moment} without the minute hand'
+            head, clock = theirs.split(' | ')
+            minute, _, squares = head.partition(' ')
+            self.assertEqual((mine['minute'], mine['seconds']), (int(minute), 0), f'{where}: the minute it is drawn for')
+            self.assertEqual(mine['minute'], moment[4] - moment[4] % step, where)
+            self.assertEqual(mine['squares'], squares, f'{where}: the squares')
+            for a, b, part in zip(mine['clock'], map(float, clock.split()), ('x', 'y', 'radius')):
+                self.assertAlmostEqual(a, b, delta=0.01, msg=f"{where}: the clock's {part}")
 
 
 # What a meter's tile writes: the number, its unit, the two together, the name, the icon, the range's ends and the span,

@@ -3502,6 +3502,8 @@
         "numerals": "Számok",
         "numerals_none": "Nincs",
         "seconds": "Másodpercmutató",
+        "minute_hand": "Percmutató",
+        "minute_hand_hint": "Nélküle az óra csak az óramutatót mutatja, és tízpercenként változik: ez kíméli az akkumulátort, és nyugodtan hagyja az e-papír kijelzőt.",
         "face_alone_hint": "Ez a számlap csak az időt mutatja. A hőmérséklet és az entitások a Klasszikus és a Digitális számlapon látszanak.",
         "face_moves_hint": "A számlap percenként kicsit elmozdul, a Bauhaus pedig tízpercenként új képet fest, így semmi sem marad sokáig ugyanazokon a pixeleken.",
         "plugin_add": "Hozzáadás bővítményekből",

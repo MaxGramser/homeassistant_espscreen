@@ -3502,6 +3502,8 @@
         "numerals": "Ziffern",
         "numerals_none": "Keine",
         "seconds": "Sekundenzeiger",
+        "minute_hand": "Minutenzeiger",
+        "minute_hand_hint": "Ohne ihn zeigt die Uhr nur den Stundenzeiger und ändert sich alle zehn Minuten: Das schont einen Akku und hält ein E-Paper-Display ruhig.",
         "face_alone_hint": "Dieses Zifferblatt zeigt nur die Uhrzeit. Temperatur und Entitäten stehen auf Klassisch und Digital.",
         "face_moves_hint": "Das Zifferblatt verschiebt sich jede Minute ein wenig, und Bauhaus malt alle zehn Minuten ein neues Bild, damit nichts lange auf denselben Pixeln steht.",
         "plugin_add": "Aus Plugins hinzufügen",

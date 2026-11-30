@@ -1,21 +1,24 @@
 <script setup lang="ts">
 // One of the screensaver clock's faces in miniature (app: Screensaver, Clock), in the glass's own proportions and drawn
 // by the firmware's rules (model/clock-faces.ts): Glass, Classic or Bauhaus. Its letters are the browser's, so only the
-// places, the sizes and the colours are the screen's.
+// places, the sizes and the colours are the screen's. Without its minute hand a face shows its hour hand alone, has no
+// seconds hand and is drawn for the ten minutes it stands for, as on the screen.
 import { computed } from "vue";
-import { bauhaus, faceInk, ringEdge, type SaverFaceKind } from "../model/clock-faces";
+import { bauhaus, faceInk, ringEdge, stood, type SaverFaceKind } from "../model/clock-faces";
 
 const props = defineProps<{
-  kind: Exclude<SaverFaceKind, "digital">; dark: boolean; numerals: number; seconds: boolean; width: number; height: number; at: Date;
+  kind: Exclude<SaverFaceKind, "digital">; dark: boolean; numerals: number; seconds: boolean; minuteHand: boolean; width: number; height: number; at: Date;
   /** Classic's day beside or under its dial, in the screen's words. */
   weekday?: string; day?: number; month?: string; short?: string;
 }>();
 
 const W = computed(() => props.width), H = computed(() => props.height), S = computed(() => Math.min(props.width, props.height));
 const k = computed(() => faceInk(props.dark));
-const hourA = computed(() => ((props.at.getHours() % 12) + props.at.getMinutes() / 60) * (Math.PI / 6));
-const minuteA = computed(() => props.at.getMinutes() * (Math.PI / 30));
-const secondA = computed(() => props.at.getSeconds() * (Math.PI / 30));
+const now = computed(() => stood(props.at, props.minuteHand));
+const secondsHand = computed(() => props.seconds && props.minuteHand);
+const hourA = computed(() => ((now.value.getHours() % 12) + now.value.getMinutes() / 60) * (Math.PI / 6));
+const minuteA = computed(() => now.value.getMinutes() * (Math.PI / 30));
+const secondA = computed(() => now.value.getSeconds() * (Math.PI / 30));
 const ray = (cx: number, cy: number, a: number, from: number, to: number) =>
   ({ x1: cx + Math.sin(a) * from, y1: cy - Math.cos(a) * from, x2: cx + Math.sin(a) * to, y2: cy - Math.cos(a) * to });
 
@@ -23,12 +26,12 @@ const ray = (cx: number, cy: number, a: number, from: number, to: number) =>
 function handsOf(cx: number, cy: number, hour: number, minute: number, second: number, tail: number, blade: number) {
   const out: { x1: number; y1: number; x2: number; y2: number; w: number; c: string }[] = [];
   const rim = props.dark ? 0 : Math.max(1, blade / 7);
-  for (const [a, len] of [[hourA.value, hour], [minuteA.value, minute]] as const) {
+  for (const [a, len] of [[hourA.value, hour], ...(props.minuteHand ? [[minuteA.value, minute]] : [])] as [number, number][]) {
     const stem = Math.max(S.value * 0.012, len * 0.16);
     if (rim) out.push({ ...ray(cx, cy, a, 0, stem), w: blade / 3 + 2 * rim, c: k.value.edge }, { ...ray(cx, cy, a, stem, len), w: blade + 2 * rim, c: k.value.edge });
     out.push({ ...ray(cx, cy, a, 0, stem), w: blade / 3, c: k.value.hand }, { ...ray(cx, cy, a, stem, len), w: blade, c: k.value.hand });
   }
-  if (props.seconds) out.push({ ...ray(cx, cy, secondA.value, -tail, second), w: Math.max(1, S.value * 0.0055), c: k.value.accent });
+  if (secondsHand.value) out.push({ ...ray(cx, cy, secondA.value, -tail, second), w: Math.max(1, S.value * 0.0055), c: k.value.accent });
   return { lines: out, cx, cy, r: blade * 0.62, rim };
 }
 
@@ -84,7 +87,7 @@ const classic = computed(() => {
 });
 
 // ---- Bauhaus
-const art = computed(() => bauhaus(W.value, H.value, props.at, props.dark));
+const art = computed(() => bauhaus(W.value, H.value, now.value, props.dark));
 </script>
 
 <template>
@@ -95,7 +98,7 @@ const art = computed(() => bauhaus(W.value, H.value, props.at, props.dark));
       <text v-for="n in glass.numerals" :key="n.text" :x="n.x" :y="n.y" :font-size="glass.size" :fill="k.ink" text-anchor="middle" dominant-baseline="central">{{ n.text }}</text>
       <line v-for="(l, i) in glass.hands.lines" :key="`h${i}`" v-bind="l" :stroke="l.c" :stroke-width="l.w" stroke-linecap="round" />
       <circle v-if="glass.hands.rim" :cx="glass.hands.cx" :cy="glass.hands.cy" :r="glass.hands.r + glass.hands.rim" :fill="k.edge" />
-      <circle :cx="glass.hands.cx" :cy="glass.hands.cy" :r="glass.hands.r" :fill="seconds ? k.accent : k.hand" />
+      <circle :cx="glass.hands.cx" :cy="glass.hands.cy" :r="glass.hands.r" :fill="secondsHand ? k.accent : k.hand" />
     </template>
     <template v-else-if="kind === 'classic'">
       <circle :cx="classic.cx" :cy="classic.cy" :r="classic.R" :fill="k.raised" />
@@ -119,7 +122,7 @@ const art = computed(() => bauhaus(W.value, H.value, props.at, props.dark));
       </g>
       <line v-for="(l, i) in classic.hands.lines" :key="`h${i}`" v-bind="l" :stroke="l.c" :stroke-width="l.w" stroke-linecap="round" />
       <circle v-if="classic.hands.rim" :cx="classic.hands.cx" :cy="classic.hands.cy" :r="classic.hands.r + classic.hands.rim" :fill="k.edge" />
-      <circle :cx="classic.hands.cx" :cy="classic.hands.cy" :r="classic.hands.r" :fill="seconds ? k.accent : k.hand" />
+      <circle :cx="classic.hands.cx" :cy="classic.hands.cy" :r="classic.hands.r" :fill="secondsHand ? k.accent : k.hand" />
     </template>
     <template v-else>
       <svg v-for="(q, i) in art.squares" :key="i" :x="q.x" :y="q.y" :width="q.w" :height="q.h">
@@ -134,8 +137,8 @@ const art = computed(() => bauhaus(W.value, H.value, props.at, props.dark));
       <circle v-for="i in 12" :key="`d${i}`" :cx="art.cx + Math.sin((i * Math.PI) / 6) * art.r * 0.84" :cy="art.cy - Math.cos((i * Math.PI) / 6) * art.r * 0.84"
         :r="i % 3 ? art.r * 0.025 : art.r * 0.05" :fill="i % 3 ? art.hand : art.red" />
       <line v-bind="ray(art.cx, art.cy, hourA, 0, art.r * 0.48)" :stroke="art.hand" :stroke-width="art.r * 0.09" stroke-linecap="round" />
-      <line v-bind="ray(art.cx, art.cy, minuteA, 0, art.r * 0.72)" :stroke="art.hand" :stroke-width="art.r * 0.06" stroke-linecap="round" />
-      <line v-if="seconds" v-bind="ray(art.cx, art.cy, secondA, 0, art.r * 0.78)" :stroke="art.red" :stroke-width="art.r * 0.022" stroke-linecap="round" />
+      <line v-if="minuteHand" v-bind="ray(art.cx, art.cy, minuteA, 0, art.r * 0.72)" :stroke="art.hand" :stroke-width="art.r * 0.06" stroke-linecap="round" />
+      <line v-if="secondsHand" v-bind="ray(art.cx, art.cy, secondA, 0, art.r * 0.78)" :stroke="art.red" :stroke-width="art.r * 0.022" stroke-linecap="round" />
       <circle :cx="art.cx" :cy="art.cy" :r="art.r * 0.07" :fill="art.red" />
     </template>
   </svg>

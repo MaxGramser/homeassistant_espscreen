@@ -3009,6 +3009,8 @@
         "numerals": "Cijfers",
         "numerals_none": "Geen",
         "seconds": "Secondewijzer",
+        "minute_hand": "Minutenwijzer",
+        "minute_hand_hint": "Zonder toont de klok alleen de uurwijzer en verandert ze elke tien minuten: dat spaart een batterij en houdt een e-paperscherm rustig.",
         "face_alone_hint": "Deze wijzerplaat toont alleen de tijd. De temperatuur en de entiteiten staan op Klassiek en Digitaal.",
         "face_moves_hint": "De wijzerplaat schuift elke minuut een fractie op en Bauhaus schildert elke tien minuten een nieuw beeld, zodat niets lang op dezelfde pixels staat.",
         "plugin_add": "Toevoegen uit plugins",

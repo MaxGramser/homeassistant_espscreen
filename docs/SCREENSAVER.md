@@ -96,14 +96,19 @@ choice shown as a small picture of your own glass:
   in red, yellow, blue, black and cream, with a round clock on top.
 
 For Glass, Classic and Bauhaus, **Look** is Dark, Light, or the screen's own Dark mode, and **Seconds hand** turns the
-seconds hand on or off. Glass and Bauhaus show the time alone: the temperature and the entities stand on Classic and
+seconds hand on or off. **Minute hand** does the same for the minute hand. Without it the face shows its hour hand
+alone, which tells the time by where it stands between two hours, and the screen draws the clock again every ten
+minutes instead of every minute. That saves a battery and keeps an e-paper screen calm, since every drawing there is a
+print. A face without its minute hand has no seconds hand either. The minute hand starts off on a screen of e-paper and
+on on every other screen; the digital clock always keeps its minutes. Glass and Bauhaus show the time alone: the temperature and the entities stand on Classic and
 Digital. Every size follows the glass and every letter is one of the screen's own font steps, so a face fills a small
 square screen and a wide 10-inch screen alike.
 
 A face never stands still long enough to mark the glass. Glass and Classic move up to a millimetre every minute, along
 a slow circle; you do not see it, but nothing stays on the same pixels for hours. Bauhaus gives one square a new shape
 every minute and paints a whole new picture every ten minutes, and its clock moves to another spot near the middle
-with each new picture. The seconds hand redraws only the strip of glass it passes. Boards with 4 MB of flash (the CYD
+with each new picture. A face without its minute hand takes the same steps once every ten minutes. The seconds hand
+redraws only the strip of glass it passes. Boards with 4 MB of flash (the CYD
 and its kin) have no room for the faces and keep the digital clock, and so does a screen whose firmware predates them.
 
 **Photos** (app 0.4.89). The photos of a folder of Home Assistant's media, one after the other over the whole glass.
@@ -160,9 +165,17 @@ has.
   (`tests/test_header_bar.cpp`). The editor uses the top bar's entity list (`EntityItemPicker.vue`) and its add, move
   and remove (`itemList` in `stores/topbar.ts`), and edits one entity in `SaverClock.vue`, under the row.
 - **The clock's faces** are the module `clock_faces` (docs/MODULES.md), so only a board of the full tier compiles them.
-  The choice holds `face` (`digital`, `glass`, `classic` or `bauhaus`), `numerals` (0, 4 or 12), `seconds` and `look`
-  (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in the clock's message
-  (`screen_saver.face`): `f`, `n`, `s` (1 or 0) and `l`. The firmware draws them in
+  The choice holds `face` (`digital`, `glass`, `classic` or `bauhaus`), `numerals` (0, 4 or 12), `seconds`,
+  `minute_hand` and `look` (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in
+  the clock's message (`screen_saver.face`): `f`, `n`, `s` (1 or 0), `m` (1 or 0) and `l`. `minute_hand` is true, false
+  or, in a choice that never set it, nothing: then `screen_saver.minute_hand` takes false for a screen of e-paper
+  (`core.is_paper`) and true for any other, and the editor shows the same (`minuteHandOf` in
+  `web/src/model/clock-faces.ts`). The app always sends `m`, and `s` as 0 with it; firmware from before the option
+  reads past `m`, and firmware that hears no `m` from an older app takes the same default from its own glass
+  (`saver_minute_hand_default`). A face without its minute hand is drawn for the step of ten minutes it stands for
+  (`still_glass.h`, `CLOCK_STEP_MINUTES` and `clock_minute`; `clock_faces::stood`, `stood` in the editor), and the
+  screensaver draws it again only when that step changes (`SaverFace::drawn_for`, `saver_minute_now`). The firmware
+  draws the faces in
   `components/smart_display/module_clock_faces.h` with the colours of `theme.h` (`CLOCK_HAND` and `BAUHAUS_*`, read by
   the face's own look), and the editor's picture of them is `SaverFace.vue` with the same rules in
   `web/src/model/clock-faces.ts`, Bauhaus's composition from the same hash. The clock is drawn whole again every minute

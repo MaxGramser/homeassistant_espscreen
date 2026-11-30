@@ -18,6 +18,14 @@ static void a_countdown_in_steps() {
   assert(clock_minute(0) == 0 && clock_minute(9) == 0 && clock_minute(10) == 10 && clock_minute(19) == 10);
   assert(clock_minute(14 * 60 + 38) == 14 * 60 + 30 && clock_minute(23 * 60 + 59) == 23 * 60 + 50);
   assert(60 % CLOCK_STEP_MINUTES == 0);  // the steps meet the hour
+  // With its minute hand a face is drawn for every minute; without it, once for each step, so six times an hour.
+  int with = 0, without = 0;
+  for (int m = 1; m < 24 * 60; ++m) {
+    with += clock_drawn_for(m, true) != clock_drawn_for(m - 1, true);
+    without += clock_drawn_for(m, false) != clock_drawn_for(m - 1, false);
+  }
+  assert(with == 24 * 60 - 1 && without == 24 * 6 - 1);
+  assert(clock_drawn_for(14 * 60 + 38, true) == 14 * 60 + 38 && clock_drawn_for(14 * 60 + 38, false) == 14 * 60 + 30);
   // It only ever goes down as the time does, and changes at most once in ten seconds.
   uint32_t last = counted(600), changes = 0;
   for (int s = 600; s >= 0; --s) {

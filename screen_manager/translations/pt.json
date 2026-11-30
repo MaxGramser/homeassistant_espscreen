@@ -3502,6 +3502,8 @@
         "numerals": "Números",
         "numerals_none": "Nenhum",
         "seconds": "Ponteiro dos segundos",
+        "minute_hand": "Ponteiro dos minutos",
+        "minute_hand_hint": "Sem ele, o relógio mostra só o ponteiro das horas e muda a cada dez minutos: poupa a bateria e mantém calmo um ecrã e-paper.",
         "face_alone_hint": "Este mostrador mostra só a hora. A temperatura e as entidades aparecem no Clássico e no Digital.",
         "face_moves_hint": "O mostrador desloca-se um pouco a cada minuto e o Bauhaus pinta uma imagem nova a cada dez minutos, para que nada fique muito tempo nos mesmos píxeis.",
         "plugin_add": "Adicionar de plugins",

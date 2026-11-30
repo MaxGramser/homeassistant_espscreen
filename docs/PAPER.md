@@ -476,7 +476,10 @@ A glass that keeps its picture without a light has no dark (`screen_standby.h`, 
   A clock face there is paper with everything on it in ink, or the other way round in its dark look
   (`module_clock_faces.cpp`, `ink()`; the digital clock in `saver_lvgl.h`): a pale face would be a raster over the
   whole glass, and a white hand with a pale rim next to nothing. Its hands are solid with a rim of the face's tone,
-  it has no seconds hand, and it does not drift. On Bauhaus the school's black is ink, its cream paper and its
+  it has no seconds hand, and it does not drift. A face with hands starts without its minute hand here: it shows its
+  hour hand alone and is printed again every ten minutes, not every minute (`still_glass.h`, `CLOCK_STEP_MINUTES`
+  and `clock_minute`). That is the face's own option, Minute hand in the editor, which is off to start with on a
+  glass of ink and on everywhere else (docs/SCREENSAVER.md); the clock in numbers keeps its minutes. On Bauhaus the school's black is ink, its cream paper and its
   three colours the two tones between, fields with nothing on them; the clock on them is ink alone.
   A screensaver over a picture (a player's cover, a camera) has its words and its keys on a band of black across the
   foot of the glass, and the picture ends where the band begins (`saver_words`): the shade the app paints into a

@@ -3502,6 +3502,8 @@
         "numerals": "Chiffres",
         "numerals_none": "Aucun",
         "seconds": "Trotteuse",
+        "minute_hand": "Aiguille des minutes",
+        "minute_hand_hint": "Sans elle, l'horloge n'affiche que l'aiguille des heures et change toutes les dix minutes : cela économise une batterie et garde un écran e-paper calme.",
         "face_alone_hint": "Ce cadran n'affiche que l'heure. La température et les entités s'affichent sur Classique et Numérique.",
         "face_moves_hint": "Le cadran se décale un peu chaque minute et Bauhaus peint une nouvelle image toutes les dix minutes, pour que rien ne reste longtemps sur les mêmes pixels.",
         "plugin_add": "Ajouter depuis les plugins",

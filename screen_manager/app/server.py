@@ -4002,7 +4002,8 @@ class Manager:
                 self.photos.forget(screen.get('id'))
         message = screen_saver.message(choice, self.ha.states, pictures, short, media_extras, self.player_ground, keys,
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
-                                       broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice))
+                                       broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice),
+                                       paper=is_paper(screen))
         # A plugin's face or step gets its options with the manifest's defaults, as a plugin tile does (plugin API 0.14).
         if 'pf' in message and core.plugins_enabled():
             message['pf']['o'] = self.plugins.saver_values(screen.get('id'), message['pf']['p'], message['pf']['o'])

@@ -3502,6 +3502,8 @@
         "numerals": "Numeri",
         "numerals_none": "Nessuno",
         "seconds": "Lancetta dei secondi",
+        "minute_hand": "Lancetta dei minuti",
+        "minute_hand_hint": "Senza, l'orologio mostra solo la lancetta delle ore e cambia ogni dieci minuti: risparmia la batteria e tiene tranquillo uno schermo e-paper.",
         "face_alone_hint": "Questo quadrante mostra solo l'ora. La temperatura e le entità compaiono su Classico e Digitale.",
         "face_moves_hint": "Il quadrante si sposta un poco ogni minuto e Bauhaus dipinge un'immagine nuova ogni dieci minuti, così niente resta a lungo sugli stessi pixel.",
         "plugin_add": "Aggiungi dai plugin",

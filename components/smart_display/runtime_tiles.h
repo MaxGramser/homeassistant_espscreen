@@ -313,13 +313,24 @@ inline bool pictures_awake() { return awake() || saver_pictures; }
 // the cover's colour (the picture is made again when either changes). Where the track is, is no part of it.
 // The clock's face (module clock_faces, app `cf`): the digital clock every screen has, or Glass, Classic or Bauhaus on
 // a screen with the module. Its numerals (Glass: 0, 4 or 12), its seconds hand, and its look: dark, light or the screen's.
+// Its minute hand (app `m`): without it a face with hands shows its hour hand alone and stands for a step of ten
+// minutes (still_glass.h, clock_minute), so it has no seconds hand either. The clock in numbers keeps its minutes.
 struct SaverFace {
   enum Kind : uint8_t { DIGITAL, GLASS, CLASSIC, BAUHAUS };
   enum Look : uint8_t { DARK, LIGHT, FOLLOW };
   uint8_t kind = DIGITAL, numerals = 4, look = DARK;
-  bool seconds = true;
-  bool operator==(const SaverFace &o) const { return kind == o.kind && numerals == o.numerals && look == o.look && seconds == o.seconds; }
+  bool seconds = true, minute_hand = true;
+  // Whether this face is drawn for the step of ten minutes instead of the minute.
+  bool hour_alone() const { return kind != DIGITAL && !minute_hand; }
+  // The minute of the day the face is drawn for, and so when it is drawn again.
+  int drawn_for(int minute_of_day) const { return still_glass::clock_drawn_for(minute_of_day, !hour_alone()); }
+  bool operator==(const SaverFace &o) const {
+    return kind == o.kind && numerals == o.numerals && look == o.look && seconds == o.seconds && minute_hand == o.minute_hand;
+  }
 };
+// A face's minute hand where the app does not say (an app before the option): none on a glass where nothing moves,
+// which is drawn again for every minute it shows, and one on every other glass.
+inline bool saver_minute_hand_default() { return !screen_motion::still(); }
 // The photos step's picture on the wire (screen_saver.PHOTOS_ENTITY): no entity of Home Assistant's, the step itself.
 inline const std::string SAVER_PHOTOS = "saver.photos";
 struct SaverChoice {

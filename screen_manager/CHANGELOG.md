@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **A clock face can show its hour hand alone.** The screensaver's clock faces with hands (Glass, Classic and Bauhaus) have a new switch, Minute hand, beside Seconds hand. With it off the face shows the hour hand alone and the screen draws the clock again every ten minutes instead of every minute, which saves a battery and keeps an e-paper screen calm. It starts off on a screen of e-paper and on on every other screen, and a face without its minute hand has no seconds hand. The digital clock keeps its minutes.
+
 - **Paste Here pastes into a section (GitHub #474).** Paste Here on an empty cell of a section put the tiles outside the section, on the first free cell of the page. They now go into the section, in the same arrangement where they fit, else on its free cells from that one on; what the section has no room for goes on the page as before. With a tile of a section chosen, ⌘V or Ctrl+V pastes into that section too. And when a marked cell had put the cursor in the library's search, ⌘V or Ctrl+V pasted text there instead of the tiles: while nothing is typed in the search it now pastes the tiles.
 
 - **A plugin tile's text keeps what you type (GitHub #493).** In the inspector, a plugin option that takes text or an optional number emptied itself every few seconds while you typed, because the editor refreshes the states and redrew the options with the value they had. The box now keeps what you type until you leave it or press Enter, and then saves it.

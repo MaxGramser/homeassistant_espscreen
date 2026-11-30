@@ -316,10 +316,8 @@ inline lv_obj_t *saver_glass() {
 inline int saver_minute = -1;
 inline int saver_minute_now() {
   const auto now = now_time ? now_time() : esphome::ESPTime{};
-  if (!now.is_valid()) return -1;
-  const int minute = now.hour * 60 + now.minute;
-  // A face with hands on a still glass stands for ten minutes (still_glass.h); a clock in numbers keeps its minutes.
-  return screen_motion::still() && saver_next.face.kind != SaverFace::DIGITAL ? still_glass::clock_minute(minute) : minute;
+  // A face without its minute hand stands for ten minutes (SaverFace::drawn_for); a clock in numbers keeps its minutes.
+  return now.is_valid() ? saver_next.face.drawn_for(now.hour * 60 + now.minute) : -1;
 }
 inline void saver_show() {
   saver_now = saver_next;

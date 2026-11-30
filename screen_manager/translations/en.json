@@ -3009,6 +3009,8 @@
         "numerals": "Numbers",
         "numerals_none": "None",
         "seconds": "Seconds hand",
+        "minute_hand": "Minute hand",
+        "minute_hand_hint": "Without it the clock shows the hour hand alone and changes every ten minutes, which saves a battery and keeps an e-paper screen calm.",
         "face_alone_hint": "This face shows the time alone. The temperature and the entities show on Classic and Digital.",
         "face_moves_hint": "The face moves a little every minute, and Bauhaus paints a new picture every ten minutes, so nothing stays on the same pixels for long.",
         "plugin_add": "Add from plugins",
