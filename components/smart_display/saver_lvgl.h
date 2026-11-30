@@ -285,7 +285,21 @@ inline void saver_keys_draw() {
   key(2, l.play, saver_now.state == "playing" ? tile_controls::glyph::PAUSE : tile_controls::glyph::PLAY, tile_icon_font(), true);
 }
 
+// The page under a screensaver that covers the whole glass is not drawn. It lies on the screen under the top layer,
+// where the minute, the battery and every value from Home Assistant keep changing it; each change had LVGL draw that
+// piece again with the saver over it, a round of drawing for a picture that came out the same (a reTerminal Sticky
+// at rest drew four or five times a minute under a clock that stood, 2026-11-30). Hidden, the screen takes its
+// changes into the model and its cards and draws nothing; shown again it is drawn whole, as a wake draws it anyway.
+// Only under a saver that is its own opaque glass: a picture's saver is the full view, with a page of its own.
+inline bool saver_covers = false;
+inline void saver_cover(bool on) {
+  if (on == saver_covers) return;
+  saver_covers = on;
+  if (on) lv_obj_add_flag(lv_screen_active(), LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_remove_flag(lv_screen_active(), LV_OBJ_FLAG_HIDDEN);
+}
 inline void saver_hide() {
+  saver_cover(false);
   saver_follow_due = false;
   plugin_host::saver_hide();
 #ifdef SD_MOD_CLOCK_FACES
@@ -369,6 +383,7 @@ inline void saver_show() {
   }
   saver_root = saver_glass();
   saver_clock_draw();
+  saver_cover(true);
   ESP_LOGI("saver", "clock");
 }
 // Another track, another cover or another picture step while a picture stands (firmware 0.32.0+): the view stays, with

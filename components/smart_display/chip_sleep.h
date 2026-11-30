@@ -27,7 +27,7 @@ inline void allow(bool on) {
 #ifdef CONFIG_PM_ENABLE
   static esp_pm_lock_handle_t awake = nullptr;
   static bool held = false;
-  if (awake == nullptr && esp_pm_lock_create(ESP_PM_CPU_FREQ_MAX, 0, "screen awake", &awake) != ESP_OK) return;
+  if (awake == nullptr && esp_pm_lock_create(ESP_PM_CPU_FREQ_MAX, 0, "screen_awake", &awake) != ESP_OK) return;
   if (on != held) return;  // already so
   if (on) {
     esp_pm_lock_release(awake);
