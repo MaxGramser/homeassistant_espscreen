@@ -50,6 +50,6 @@ script:
       - lambda: |-
           // True when the glass prints in other inks from now on: paint it again, and tell the app at once.
           if (!glass_moment::greys(greys, millis())) return;
-          ESP_LOGI("paper", "Greys %s", greys ? "on: four greys, every print whole, on the minute" : "off: black and white, a part at a time");
+          ESP_LOGI("paper", "Greys %s", greys ? "on: four greys" : "off: black and white, a part at a time");
           theme::reink();
           id(screen_features).update();
