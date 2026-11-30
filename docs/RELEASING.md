@@ -108,7 +108,9 @@ release" below, and `tools/release.py status` says which of the two it is.
 
 1. **Freeze dev.** Nobody pushes to dev until the release is out; whoever has work in progress keeps it on a branch of
    their own. `tools/release.py status` lists the commits since main, the notes under `## Unreleased` and the firmware
-   it is. When main has commits dev lacks (a hotfix, a docs change), merge `origin/main` into dev first.
+   it is. When main has commits dev lacks (a hotfix, a docs change), merge `origin/main` into dev first. The tool
+   works on dev, or on a branch that follows `origin/dev`: Git lets one checkout hold a branch, so a second working
+   tree of the repository is on a branch of its own name, and what the tool pushes names dev as its target.
 2. **Prepare.** `tools/release.py prepare` writes the release's edits into the working tree: the app version (the last
    number up, or `--version`), the app's name without " (dev)", the CHANGELOG heading in place of `## Unreleased` with the firmware it ships with, the
    firmware numbers `tools/affected_boards.py` works out (the shared one in `packages/core.yaml` and

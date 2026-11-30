@@ -262,7 +262,13 @@ def fetch():
 
 
 def branch():
-    return git('rev-parse', '--abbrev-ref', 'HEAD')
+    """The branch a release is made on. A branch that follows origin/dev counts as dev: Git lets one checkout hold a
+    branch, so a second working tree of the repository (a worktree) can never be on `dev` itself while the first one
+    is, and everything this tool pushes names its target (`HEAD:refs/heads/dev`), never the local branch."""
+    here = git('rev-parse', '--abbrev-ref', 'HEAD')
+    if here != WORK and git('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}', check=False) == f'origin/{WORK}':
+        return WORK
+    return here
 
 
 def clean():
