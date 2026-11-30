@@ -24,4 +24,13 @@ constexpr uint32_t counted(uint32_t seconds) {
 constexpr uint32_t PICTURE_MS = 10000;
 constexpr uint32_t picture_every(uint32_t lit_ms) { return lit_ms > PICTURE_MS ? lit_ms : PICTURE_MS; }
 
+// A clock with hands, as a still glass shows it: its hour hand alone, moved every ten minutes. A minute hand asks
+// for a print every minute, each a round of drawing and a refresh, and on a screen that rests on a battery that was
+// close to half of what it spent (a reTerminal Sticky under its clock, 2026-11-30). The hour hand alone tells the
+// time by where it stands between two hours, and in ten minutes it moves five degrees, so the time it shows is as
+// true ten minutes later as a glance can read. A clock in numbers keeps its minutes: it has no other way to be true.
+// The minute of the day a face with hands is drawn for:
+constexpr int CLOCK_STEP_MINUTES = 10;
+constexpr int clock_minute(int minute_of_day) { return minute_of_day - minute_of_day % CLOCK_STEP_MINUTES; }
+
 }  // namespace still_glass

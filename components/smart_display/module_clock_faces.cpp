@@ -126,7 +126,13 @@ inline Ink ink(const SaverFace &f) {
   return k;
 }
 
-// ---- where the hands stand. The hour and the minute hand move once a minute, when the clock is drawn again.
+// ---- where the hands stand. The hour and the minute hand move once a minute, when the clock is drawn again. On a
+// still glass a face has its hour hand alone, which moves every ten minutes (still_glass.h, clock_minute).
+inline bool minute_hand() { return !screen_motion::still(); }
+inline esphome::ESPTime stood(esphome::ESPTime t) {
+  if (screen_motion::still() && t.is_valid()) t.minute = static_cast<uint8_t>(still_glass::clock_minute(t.minute));
+  return t;
+}
 inline float hour_angle(const esphome::ESPTime &t) { return (t.hour % 12 + t.minute / 60.f) * PI / 6; }
 inline float minute_angle(const esphome::ESPTime &t) { return t.minute * PI / 30; }
 inline float second_angle(int second) { return second * PI / 30; }
@@ -154,7 +160,7 @@ inline void hands(Paint &p, const Hands &h, const esphome::ESPTime &t) {
     p.line(h.cx + dx * stem, h.cy + dy * stem, h.cx + dx * len, h.cy + dy * len, h.blade, h.hand);
   };
   hand(hour_angle(t), h.hour);
-  hand(minute_angle(t), h.minute);
+  if (minute_hand()) hand(minute_angle(t), h.minute);
   const float r = h.blade * 0.62f;
   if (h.rim) p.dot(h.cx, h.cy, r + std::max(1, h.blade / 7), h.edge);
   p.dot(h.cx, h.cy, r, h.hand);
@@ -479,7 +485,7 @@ inline void bauhaus(lv_obj_t *stage, const SaverFace &f, const Ink &k, int W, in
   auto &hp = painter(stage, &layer);
   const int w = std::max(6, (int) (R * 0.09f));
   hp.line(cx, cy, cx + std::sin(hour_angle(now)) * R * 0.48f, cy - std::cos(hour_angle(now)) * R * 0.48f, w, hand);
-  hp.line(cx, cy, cx + std::sin(minute_angle(now)) * R * 0.72f, cy - std::cos(minute_angle(now)) * R * 0.72f, w * 2 / 3, hand);
+  if (minute_hand()) hp.line(cx, cy, cx + std::sin(minute_angle(now)) * R * 0.72f, cy - std::cos(minute_angle(now)) * R * 0.72f, w * 2 / 3, hand);
   hp.dot(cx, cy, w * 0.75f, mark);
   const Hands h{cx, cy, 0, 0, R * 0.78f, 0, w, 0, std::max(2, w / 4), hand, hand, mark, mark, false, f.seconds && !screen_motion::still()};
   if (h.seconds) second_marks(hp, h, now.second);
@@ -493,9 +499,11 @@ inline lv_point_t drift(const esphome::ESPTime &now) {
   const auto at = saver_view::drift(now.hour * 60 + now.minute, ui::mm(1));
   return {(int32_t) at.x, (int32_t) at.y};
 }
-void draw(lv_obj_t *root, const SaverFace &f, const esphome::ESPTime &now, const std::vector<header_bar::Item> &row,
+void draw(lv_obj_t *root, const SaverFace &f, const esphome::ESPTime &at, const std::vector<header_bar::Item> &row,
                  const std::string &degrees) {
   forget();
+  // The time the face is drawn for: this minute, or on a still glass the step of ten minutes it stands for.
+  const esphome::ESPTime now = stood(at);
   const int W = overlay_card::screen_width(), Hh = overlay_card::screen_height();
   const Ink k = ink(f);
   lv_obj_set_style_bg_color(root, theme::rgb(k.face), 0);
