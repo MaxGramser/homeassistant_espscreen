@@ -87,7 +87,7 @@ for (const dark of [false, true]) {
   assert.equal(four.coloured, 0, `${look}: a glass of four inks shows no colour`);
   const greys = [...four.greys].sort((a, b) => a - b);
   assert.ok(greys.every((g) => [0, 91, 204, 255].includes(g)), `${look}: only the four greys of the panel (${greys})`);
-  assert.ok(greys.includes(66) || greys.includes(132), `${look}: a grey between paper and ink is printed (${greys})`);
+  assert.ok(greys.includes(91) || greys.includes(204), `${look}: a grey between paper and ink is printed (${greys})`);
   paper.tick(60);
   assert.equal(differ(first, paper.frame()), 0, `${look}: a still glass of four inks runs nothing by itself`);
 }
