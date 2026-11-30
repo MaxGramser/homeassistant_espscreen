@@ -279,6 +279,7 @@ inline void leaf(int direction) {
   const int view = std::clamp(static_cast<int>((lv_obj_get_scroll_x(strip) + w / 2) / w) + direction, 0, views - 1);
   lv_obj_scroll_to_x(strip, view * w, screen_motion::still() ? LV_ANIM_OFF : LV_ANIM_ON);
   paint_dots(view);
+  ESP_LOGI("dock", "view %d of %d", view + 1, views);
 }
 
 inline lv_obj_t *block(lv_obj_t *parent, int x, int y, int w, int h, int radius, uint32_t colour) {
@@ -475,8 +476,9 @@ inline bool build(bool finger) {
     }
     paint_dots(first_view);
     lv_obj_scroll_to_x(strip, first_view * W, LV_ANIM_OFF);
-    // A key at each end of the dots' row, a third of the drawer wide, down to the drawer's foot.
-    const int keys_y = grab + band, keys_h = drawer_h - keys_y;
+    // A key at each end of the dots' row, a third of the drawer wide. Its chevron stands on the line of the dots:
+    // the key reaches as far above that line as the drawer's foot lies below it.
+    const int dots_mid = grab + band + dots_h / 2, keys_h = 2 * (drawer_h - dots_mid), keys_y = dots_mid - keys_h / 2;
     page_bar::half(drawer, 0, keys_y, W / 3, keys_h, true, pad, leaf);
     page_bar::half(drawer, W - W / 3, keys_y, W / 3, keys_h, false, pad, leaf);
   }

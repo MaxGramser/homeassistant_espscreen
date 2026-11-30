@@ -675,7 +675,22 @@ class Run:
         while time.monotonic() - clock < 1.0:
             frames.append((time.monotonic() - clock, await self.snapshot(self.out / '_frame.ppm')))
         (self.out / '_frame.ppm').unlink(missing_ok=True)
-        await self.render('dock')
+        shown = await self.render('dock')
+        # Where the pages do not fit the drawer at once it has dots, and a key at each end of them: the right one
+        # leafs a drawer's width on, the left one back (module_dock.h, leaf). A glass that shows them all has none.
+        start_keys = len(self.lines)
+        await self.tap(width - 14, height - 14)
+        await asyncio.sleep(0.9)
+        if any('[dock' in l and 'view 2 of' in l for l in self.lines[start_keys:]):
+            if (await self.render('dock-next')).tobytes() == shown.tobytes():
+                self.failures.append('dock: the key at the end of the dots leafed, and the drawer looks the same')
+            await self.tap(14, height - 14)
+            await asyncio.sleep(0.9)
+            if (await self.render('_dock-back', keep=False)).tobytes() != shown.tobytes():
+                self.failures.append('dock: the key at the start of the dots did not bring the first pages back')
+        elif any('[dock' in l and 'shows' not in l for l in self.lines[start_keys:]) is False and self.only == 'dock' and \
+                shows and int(shows[2]) > 8:
+            self.failures.append('dock: more pages than a drawer holds, and the key at the end of the dots did nothing')
         if len(frames) > 1:
             durations = [max(20, int(1000 * (b[0] - a[0]))) for a, b in zip(frames, frames[1:])] + [1200]
             frames[0][1].save(self.out / 'dock-open.gif', save_all=True, append_images=[f for _, f in frames[1:]],
