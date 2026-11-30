@@ -243,8 +243,11 @@ has.
 - **The page under the clock is not drawn** (`saver_cover`). The page lies on the screen under the top layer, where
   the minute, a battery's level and every value from Home Assistant keep changing it, and LVGL drew each changed
   piece again with the clock over it: a round of drawing for a picture that came out the same. While Tessera's own
-  clock stands, digital or a face, the screen under it is hidden: its cards take their changes and draw nothing, and
-  when the screensaver goes the page is drawn whole, as a wake draws it anyway. This holds for the clock alone,
+  clock stands, digital or a face, every part of the screen under it is hidden but one: its cards take their changes
+  and draw nothing, and when the screensaver goes the page is drawn whole, as a wake draws it anyway. The one part
+  left is the clear sheet that takes the tap which wakes the screen (`saver_wake_sheet`, the core's
+  `dim_wake_overlay`), which lies on that same screen: hidden with the rest, no finger wakes the screen. The host
+  render taps a screen awake under its clock for this (`clock_saver_wakes` in `tools/render/run.py`). This holds for the clock alone,
   which is an opaque glass of its own. A cover, a camera and a photo are the full view, which has a page of its
   own, and a plugin's face or step is left as it was.
 - **On a screen of e-paper** (docs/PAPER.md, "Printing") the screensaver comes with one whole refresh, asked for

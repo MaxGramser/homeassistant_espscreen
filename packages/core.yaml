@@ -344,6 +344,9 @@ esphome:
             // One owner for the backlight's level, the board's script set_backlight (features/backlight.yaml); a glass
             // without a light of its own has nothing here (features/paper.yaml).
             glass.light = [](int level, int ms) { ${SET_BACKLIGHT} };
+            // The one part of the screen a covering screensaver leaves in sight: the sheet below, which takes the tap
+            // that wakes the screen (saver_lvgl.h, saver_cover).
+            runtime_tiles::saver_wake_sheet = id(dim_wake_overlay);
             glass.overlay = [](bool shown) {
               if (!shown) { lv_obj_add_flag(id(dim_wake_overlay), LV_OBJ_FLAG_HIDDEN); return; }
               lv_obj_clear_flag(id(dim_wake_overlay), LV_OBJ_FLAG_HIDDEN);

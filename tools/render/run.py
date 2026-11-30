@@ -2073,11 +2073,27 @@ class Run:
         for name, message in faces:
             await self.send({'v': 1, 'op': 'saver', **message})
             await keep(name, 1.5)
+        await self.clock_saver_wakes()
         await self.call('render_standby', enter=0)
         await asyncio.sleep(0.6)
         await home()
         await keep('awake-again')
         return made
+
+    async def clock_saver_wakes(self):
+        """Under the clock as its screensaver, a tap on the glass wakes the screen. The clock covers the whole glass and
+        the page under it is not drawn (saver_lvgl.h, saver_cover); the sheet that takes the waking tap lies on that
+        page's screen, and the day the page was first hidden it was hidden with it: no finger woke a screen any more
+        (a Guition 4-inch, 2026-11-30). Woken by Home Assistant, as every other check here leaves standby, it woke."""
+        await self.call('render_standby', enter=1)
+        await self.send({'v': 1, 'op': 'saver', 'k': 'clock'})
+        await asyncio.sleep(1.5)
+        if not (await self.standby_state())['dimmed']:
+            raise RuntimeError('saver: the screen did not rest under its clock')
+        await self.tap(40, 40)
+        await asyncio.sleep(1.0)
+        if (await self.standby_state())['dimmed']:
+            raise RuntimeError('saver: a tap on the glass under the clock did not wake the screen')
 
     async def standby_state(self):
         """What ui_state says of standby and pages: the standby clock (idle), the page clock (use), dimmed and the page."""
@@ -4189,6 +4205,7 @@ class Run:
             if (await probe())[0]:
                 raise RuntimeError('saver: a tap beside the keys did not wake the screen')
             await self.call('render_standby', enter=1)
+        await self.clock_saver_wakes()
         await self.call('render_standby', enter=0)
         return 0
 

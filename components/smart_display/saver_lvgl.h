@@ -288,15 +288,38 @@ inline void saver_keys_draw() {
 // The page under a screensaver that covers the whole glass is not drawn. It lies on the screen under the top layer,
 // where the minute, the battery and every value from Home Assistant keep changing it; each change had LVGL draw that
 // piece again with the saver over it, a round of drawing for a picture that came out the same (a reTerminal Sticky
-// at rest drew four or five times a minute under a clock that stood, 2026-11-30). Hidden, the screen takes its
+// at rest drew four or five times a minute under a clock that stood, 2026-11-30). Hidden, the page takes its
 // changes into the model and its cards and draws nothing; shown again it is drawn whole, as a wake draws it anyway.
 // Only under a saver that is its own opaque glass: a picture's saver is the full view, with a page of its own.
+//
+// What is hidden is each part of the screen but one: the sheet that takes the tap which wakes a screen in standby
+// (saver_wake_sheet, the core's dim_wake_overlay) lies on that same screen, clear, over everything. Hiding the
+// screen itself hid the sheet with it, and no finger woke a screen under its clock any more (a Guition 4-inch,
+// 2026-11-30, the day this was built).
+inline lv_obj_t *saver_wake_sheet = nullptr;  // set once by the core
+inline std::vector<lv_obj_t *> saver_covered;  // the parts hidden now
 inline bool saver_covers = false;
 inline void saver_cover(bool on) {
   if (on == saver_covers) return;
   saver_covers = on;
-  if (on) lv_obj_add_flag(lv_screen_active(), LV_OBJ_FLAG_HIDDEN);
-  else lv_obj_remove_flag(lv_screen_active(), LV_OBJ_FLAG_HIDDEN);
+  if (!on) {
+    // A part that went meanwhile (a page built anew) is no child any more and is left alone.
+    auto *screen = lv_screen_active();
+    const uint32_t n = lv_obj_get_child_count(screen);
+    for (auto *part : saver_covered)
+      for (uint32_t i = 0; i < n; ++i)
+        if (lv_obj_get_child(screen, i) == part) { lv_obj_remove_flag(part, LV_OBJ_FLAG_HIDDEN); break; }
+    saver_covered.clear();
+    return;
+  }
+  auto *screen = lv_screen_active();
+  const uint32_t n = lv_obj_get_child_count(screen);
+  for (uint32_t i = 0; i < n; ++i) {
+    auto *part = lv_obj_get_child(screen, i);
+    if (part == saver_wake_sheet || lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) continue;
+    lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
+    saver_covered.push_back(part);
+  }
 }
 inline void saver_hide() {
   saver_cover(false);
