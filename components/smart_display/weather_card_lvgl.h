@@ -248,7 +248,8 @@ inline void render_weather_detail(const Tile &t,bool large,int width,int height,
   const int fy=top+now_h+gap,fh=area_h-now_h-gap;
   auto *days=detail_card(pad,fy,area_w,fh);
   int cy=card_pad;
-  if(best.title){weather_key(days,card_pad,card_pad,weather_view==1);cy+=weather_key_h()+gi;}
+  // The switch stands over the middle of the columns it changes.
+  if(best.title){weather_key(days,card_pad+std::max(0,(inner-weather_key_w())/2),card_pad,weather_view==1);cy+=weather_key_h()+gi;}
   if(!x.forecast.size()&&!weather_view){detail_text(days,tr(txt::weather_no_forecast),card_pad,cy,inner,small,LV_TEXT_ALIGN_LEFT,theme::MUTED);}
   else weather_chart_object(days,card_pad,cy,inner,fh-cy-card_pad,weather_chart_of(t,weather_view==1));
   card_shaped(t,picture_card_shape);

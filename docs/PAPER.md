@@ -579,7 +579,7 @@ The editor's Preview (and every screen's picture on the overview) is the same fi
 - Every frame goes through `paper_ink::block()`, the paper glass's own ink step, cut to RGB565 as the glass is
   flushed: the canvas shows the panel's inks, the pixels the host render takes. An ink is read back as the render's
   ink tool reads it (`tools/render/paper_ink_tool.cpp`), so the canvas and a render have the same greys: 0 and 255 for
-  two inks, 0, 66, 132 and 255 for four.
+  two inks, 0, 91, 204 and 255 for four, the greys as a panel shows them (`paper_ink::seen`).
 - The preview's profile of such a board is built from its own file, so its fonts are the board's, without soft edges.
 - Its pictures come in the panel's inks: the preview asks with the inks (`preview_images.screen_of`), and the app paints
   them as for such a screen.

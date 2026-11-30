@@ -39,6 +39,9 @@ class PaperGlass : public display::Display {
   // The inks with Greys on (0: the panel has none to offer), and the driver that prints them where it is another.
   void set_greys(uint8_t greys) { this->greys_ = greys; }
   void set_grey_panel(epaper_spi::EPaperBase *panel) { this->grey_panel_ = panel; }
+  // The driver keeps and makes greys in a partial refresh: with Greys on the glass prints by the rules of a panel
+  // with a partial refresh, not on the minute.
+  void set_grey_parts(bool grey_parts) { this->grey_parts_ = grey_parts; }
   void set_partial(bool partial) { this->partial_ = partial; }
   void set_minutely(bool minutely) { this->minutely_ = minutely; }
 
@@ -79,6 +82,7 @@ class PaperGlass : public display::Display {
   uint8_t inks_{2};
   uint8_t greys_{0};
   bool partial_{true};
+  bool grey_parts_{};
   bool minutely_{};  // what comes by itself prints at the turn of the minute (paper_print.h)
   bool printing_{};
 };

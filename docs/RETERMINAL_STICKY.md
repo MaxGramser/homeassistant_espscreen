@@ -26,7 +26,7 @@ model of four greys and the fuel gauge's component.
 | Power hold | GPIO45 and GPIO46, both held high | the board file |
 | Charger | BQ25616, charging while GPIO39 is low | the board file switches it on |
 | Battery | BQ27220 fuel gauge on `board_bus` (SCL GPIO0, SDA GPIO1, 400 kHz) | level, voltage and current every 30 s; the level is what the top bar shows (docs/BATTERY.md) |
-| Keys | three: GPIO5, GPIO6 and GPIO4, each low while pressed | `features/page-keys.yaml`: the page before, the next page, home |
+| Keys | three: GPIO5, GPIO6 and GPIO4, each low while pressed | `features/page-keys.yaml`: the page before, the next page, standby (held: the first page) |
 | Buzzer | GPIO48 | `features/buzzer.yaml`: a tick under a finger and a key |
 | Temperature, humidity | SHT40 at 0x44 on `board_bus` | two sensors in Home Assistant, every 60 s |
 | Motion | LSM6DS3TR-C on `board_bus`, read every 100 ms | Wake when moved, `features/wake-when-moved.yaml`, with its switch under Extras |
@@ -67,9 +67,10 @@ picture.
 
 ## The keys and the buzzer
 
-The two page keys turn one page, as a swipe from the edge does. The home key, pressed, brings the first page with
-everything closed; held for 0.7 s it sends the screen to standby. In standby the first press of a key only wakes
-the screen, as the first tap does. Each key is also a binary sensor in Home Assistant
+The two page keys turn one page, as a swipe from the edge does. The third key, the one that stands apart, is the
+standby: pressed, it sends the screen to standby (the page at rest, or the screensaver where one is set) and wakes
+it again; held for 0.7 s it brings the first page with everything closed. In standby the first press of a page key
+only wakes the screen, as the first tap does. Each key is also a binary sensor in Home Assistant
 (Key previous, Key next, Key home), for an automation of its own.
 
 The buzzer answers before the glass can: a tick of 20 ms at 2700 Hz the moment a finger lands on something that takes

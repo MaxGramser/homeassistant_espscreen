@@ -76,6 +76,9 @@ substitutions:
   PAPER_PARTIAL: "true"
   # "true": what comes by itself prints at the turn of the clock's minute, at most once a minute and with the clock.
   PAPER_MINUTELY: "false"
+  # "true": the panel's driver keeps and makes greys in a partial refresh (the reTerminal Sticky), so with Greys on
+  # the glass prints a part at a time too, and not on the minute.
+  PAPER_GREY_PARTS: "false"
   # The inks with the board's setting Greys on (features/paper-greys.yaml states 4); 0: the panel has no such choice.
   PAPER_GREYS: "0"
   LVGL_WAITS_FOR_GLASS: "false"
@@ -346,8 +349,14 @@ esphome:
               lv_obj_move_foreground(id(dim_wake_overlay));
             };
             // The screensaver lies over everything on the top layer without a tap of its own: the overlay takes the touch.
-            // What a glass of ink keeps while it rests is printed whole: it stands for hours.
-            glass.saver = [](bool lit) { if (lit) glass_moment::whole(millis()); runtime_tiles::saver_sync(lit); };
+            // What a glass of ink keeps while it rests is printed whole as it comes: it stands for hours. Only as it
+            // comes: the standby says this again every minute it lasts (show), and a whole refresh with each of them
+            // flashed a resting screen once a minute (a reTerminal Sticky under its clock, 2026-11-30).
+            glass.saver = [](bool lit) {
+              const bool was = runtime_tiles::saver_on();
+              runtime_tiles::saver_sync(lit);
+              if (lit && !was && runtime_tiles::saver_on()) glass_moment::whole(millis());
+            };
             glass.saver_wake = []() { const bool was = runtime_tiles::saver_on(); runtime_tiles::saver_wake(); return was; };
             glass.close_settings = []() { settings_screen::close(); };
             glass.close_cards = []() { id(close_cards).execute(); };

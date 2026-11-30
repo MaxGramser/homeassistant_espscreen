@@ -39,3 +39,4 @@ display:
     partial: ${PAPER_PARTIAL}
     minutely: ${PAPER_MINUTELY}
     greys: ${PAPER_GREYS}
+    grey_parts: ${PAPER_GREY_PARTS}

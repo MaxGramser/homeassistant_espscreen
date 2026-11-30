@@ -71,7 +71,8 @@ int main(int argc, char **argv) {
       out[i] = rastered[i] ? (wash ? 96 : 255) : 0;
       continue;
     }
-    out[i] = static_cast<uint8_t>((five << 3) | (five >> 2));
+    // The ink as a panel shows it (paper_ink::seen), not the grey the driver is told.
+    out[i] = paper_ink::seen(paper_ink::level_of(static_cast<uint8_t>((five << 3) | (five >> 2)), inks), inks);
   }
   printf("P5\n%d %d\n255\n", width, height);
   fwrite(out.data(), 1, pixels, stdout);

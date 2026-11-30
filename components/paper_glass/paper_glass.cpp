@@ -36,7 +36,7 @@ void PaperGlass::setup() {
   // may be known already (a switch restores before this), and paper.h reads it.
   paper_print::Rules rules = this->partial_ ? paper_print::Rules() : paper_print::poster();
   rules.minutely = this->minutely_;
-  paper::state(this->inks_, rules, this->greys_);
+  paper::state(this->inks_, rules, this->greys_, this->grey_parts_ ? paper_print::Rules() : paper_print::on_the_minute());
   auto &printer = paper::printer();
   printer.glass.print = [](bool whole) { the_glass->print_(whole); };
   printer.glass.later = [](uint32_t ms) {
@@ -52,10 +52,11 @@ void PaperGlass::dump_config() {
                 "  Inks: %u\n"
                 "  Partial refresh: %s\n"
                 "  Prints on the minute: %s\n"
-                "  Inks with Greys on: %u%s\n"
+                "  Inks with Greys on: %u%s%s\n"
                 "  Inks now: %u",
                 this->inks_, YESNO(this->partial_), YESNO(this->minutely_), this->greys_,
-                this->grey_panel_ != nullptr ? " (a driver of its own)" : "", paper::inks());
+                this->grey_panel_ != nullptr ? " (a driver of its own)" : "",
+                this->grey_parts_ ? " (greys in a partial refresh)" : "", paper::inks());
 }
 
 // While the panel refreshes this loop runs, which is what holds LVGL's drawing; the panel going idle ends it.
@@ -70,6 +71,9 @@ void PaperGlass::print_(bool whole) {
   auto *panel = this->now_();
   // The first print on another driver is whole: it resets the panel and sends all of its own picture.
   if (whole || panel != this->printed_on_) panel->request_full_update();
+  // One line a print: what a glass on a battery spends is its prints, and which were whole is what its owner sees.
+  ESP_LOGI(TAG, "Print: %s (%u parts and %u wholes before it)", whole || panel != this->printed_on_ ? "whole" : "a part",
+           (unsigned) paper::printer().parts(), (unsigned) paper::printer().wholes());
   this->printed_on_ = panel;
   this->printing_ = true;
   this->enable_loop();

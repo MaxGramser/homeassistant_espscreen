@@ -51,8 +51,9 @@ substitutions:
   # LVGL draws the whole glass into one buffer in PSRAM: a refresh of the panel is one picture, never a row of strips.
   LVGL_BUFFER_SIZE: "100%"
   # The glass prints black and white with the panel's partial refresh (features/paper.yaml's two inks), and four
-  # greys with every print whole and on the minute once Greys is on (features/paper-greys.yaml; docs/PAPER.md,
-  # "Four greys").
+  # greys once Greys is on (features/paper-greys.yaml; docs/PAPER.md, "Four greys"). Its driver keeps and makes
+  # greys in a partial refresh, so with greys too a whole refresh comes only where the whole glass changes.
+  PAPER_GREY_PARTS: "true"
 
   # The touch panel counts its x along the panel's short side and its y along the long one: swapped against the
   # panel's pixels, without a mirror. Measured with a tap in each corner (2026-11-27): the corner at the panel's
@@ -160,15 +161,16 @@ touchscreen:
     interrupt_pin: GPIO21
     reset_pin: GPIO41
 
-# The panel, as ESPHome drives it: the model carries its pins, its size and its init sequence. Its whole update prints
-# with the panel's own waveform of four greys, and its partial update is black and white, which takes the greys off
-# the whole panel until the next whole one (monochrome_partial_updates says the board knows). The paper glass asks
-# for the whole ones (full_update_every 255 leaves them to it): each print with Greys on, and without them where the
-# printer says so, when the picture holds black and white only.
+# The panel: ESPHome's model of this board in four greys, with the paper glass's driver class on it
+# (components/paper_glass/grey_parts.py). The model carries the pins, the size and the init sequence. A whole update
+# prints with the panel's own waveform of four greys; a partial one is black and white, and the driver then lays the
+# greys over what changed with a waveform of its own, so the rest of the panel keeps its greys
+# (monochrome_partial_updates says the board knows the partial update is black and white). The paper glass asks for
+# the whole ones (full_update_every 255 leaves them to it).
 display:
   - platform: epaper_spi
     id: paper_panel
-    model: Seeed-reTerminal-Sticky-Gray4
+    model: seeed-reterminal-sticky-grey-parts
     full_update_every: 255
     monochrome_partial_updates: true
     update_interval: never

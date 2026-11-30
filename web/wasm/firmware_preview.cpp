@@ -69,11 +69,12 @@ void print_in_ink(const lv_area_t *area, const uint8_t *pixels) {
   for (int y = 0; y < rows; ++y) {
     for (int x = 0; x < columns; ++x) {
       const size_t i = size_t(y) * columns + x;
-      // An ink is a grey (paper_ink::grey565): its five bits of red are the grey, widened as the host render's ink tool
-      // widens them (tools/render/paper_ink_tool.cpp), so the canvas shows the very greys a render of the board does:
-      // 0 and 255 for two inks, 0, 66, 132 and 255 for four.
+      // An ink is a grey (paper_ink::grey565): its five bits of red are the grey. The canvas shows it as a panel
+      // does (paper_ink::seen), as the host render's ink tool does (tools/render/paper_ink_tool.cpp), so it shows the
+      // very greys a render of the board does: 0 and 255 for two inks, 0, 91, 204 and 255 for four.
       const uint32_t five = ink_out[i * 2 + 1] >> 3;
-      const uint32_t g = five << 3 | five >> 2;
+      const uint8_t inks = paper::inks();
+      const uint32_t g = paper_ink::seen(paper_ink::level_of(uint8_t(five << 3 | five >> 2), inks), inks);
       framebuffer[size_t(area->y1 + y) * width + area->x1 + x] = g | g << 8 | g << 16 | 0xFF000000u;
     }
   }

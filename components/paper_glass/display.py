@@ -20,7 +20,9 @@ greys"): `inks`, `partial` and `minutely` then say how it prints without greys, 
 one on the minute. Where the greys are another driver's than the black and white (the reTerminal E1001: ESPHome's own
 model and the paper glass's model of four greys, on the same pins), `grey_panel` names that second display; where one
 driver does both (the reTerminal Sticky's), there is none. `partial: false` is for a panel that has no partial refresh:
-every print is then a whole one, after a longer quiet. `minutely: true` keeps what comes by itself for the turn of the
+every print is then a whole one, after a longer quiet. `grey_parts: true` is for a panel whose driver keeps and makes
+greys in a partial refresh (grey_parts.py, the reTerminal Sticky): with Greys on it prints as a panel with a partial
+refresh does, a whole refresh only where the whole glass changes, and not on the minute. `minutely: true` keeps what comes by itself for the turn of the
 clock's minute, so the glass changes at most once a minute and always with the clock: for a panel whose prints are
 whole ones of seconds, in greys (paper_print.h, Rules::minutely). The size is stated because ESPHome's LVGL asks for
 it before any display exists; it is the panel's own.
@@ -35,6 +37,8 @@ from esphome.const import CONF_DIMENSIONS, CONF_HEIGHT, CONF_ID, CONF_WIDTH
 
 # The E1001's panel in four greys joins epaper_spi's models as this platform loads, before any display is validated.
 from . import gray4  # noqa: F401  pylint: disable=unused-import
+# And the Sticky's panel with greys in a partial refresh.
+from . import grey_parts  # noqa: F401  pylint: disable=unused-import
 
 CODEOWNERS = []
 # No DEPENDENCIES: `panel` names a display of the epaper_spi platform, which is what brings that driver in.
@@ -45,6 +49,7 @@ CONF_PARTIAL = "partial"
 CONF_MINUTELY = "minutely"
 CONF_GREYS = "greys"
 CONF_GREY_PANEL = "grey_panel"
+CONF_GREY_PARTS = "grey_parts"
 
 paper_glass_ns = cg.esphome_ns.namespace("paper_glass")
 PaperGlass = paper_glass_ns.class_("PaperGlass", cg.PollingComponent, display.Display)
@@ -83,6 +88,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_MINUTELY, default=False): cv.boolean,
             cv.Optional(CONF_GREYS, default=0): cv.one_of(0, 4, int=True),
             cv.Optional(CONF_GREY_PANEL): cv.use_id(EPaperBase),
+            cv.Optional(CONF_GREY_PARTS, default=False): cv.boolean,
         }
     ).extend(cv.polling_component_schema("never")),
     _greys,
@@ -98,6 +104,7 @@ async def to_code(config):
     cg.add(var.set_partial(config[CONF_PARTIAL]))
     cg.add(var.set_minutely(config[CONF_MINUTELY]))
     cg.add(var.set_greys(config[CONF_GREYS]))
+    cg.add(var.set_grey_parts(config[CONF_GREY_PARTS]))
     if CONF_GREY_PANEL in config:
         cg.add(var.set_grey_panel(await cg.get_variable(config[CONF_GREY_PANEL])))
     # The display itself is built under this define (paper_glass.h): a program on paper without a panel has none.

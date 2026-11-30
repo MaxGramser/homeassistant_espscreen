@@ -271,21 +271,20 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
 // (components/paper_glass/paper_ink.h). Dark trades paper and ink, as it trades white and graphite on a lit glass.
 // The names say what a tone is for, so a panel with coloured inks gets its own (an accent, a warning) as more of them,
 // with nothing above this table changing.
-// And one more, the page's ground, a tone a little darker than a card of paper, as the page is on a lit glass. On a
-// panel of four greys it is WASH: a quarter of the grey nearest the paper in the paper, which prints as one pixel of
-// that grey in four. The panel's own light grey is far darker than a card, and this is the lightest ground that
-// still sets a card of paper off. Its dots are the grey next to the paper, so a word of ink on it keeps its edges.
+// And the page's ground, a tone a little darker than a card of paper, as the page is on a lit glass. On a panel of
+// four greys it is SOFT, the grey next to the paper, even: on a panel that grey is light, about four fifths of the
+// paper's white (a reTerminal Sticky, 2026-11-30), so a card of paper stands off it and a word of ink reads on it. A
+// raster of that grey in the paper, which the page was at first, cannot be told from the paper on a panel.
 // On a panel of two inks it is SPECK: two dots of ink in sixteen, the sparsest raster that reads as an even tone
 // (one dot in sixteen reads as dirt on the page, and a neutral grey cannot even ask for it: RGB565 has no grey whose
-// luma falls in that narrow band). The ink audit lets a word of ink stand on either, and on nothing else that is a
+// luma falls in that narrow band). The ink audit lets a word of ink stand on it, and on nothing else that is a
 // raster (tools/render/ink_audit.py).
-enum class Ink : uint8_t { PAPER, INK, SOFT, FIRM, WASH, SPECK };
+enum class Ink : uint8_t { PAPER, INK, SOFT, FIRM, SPECK };
 constexpr uint32_t ink_value(Ink ink, bool in_dark) {
   switch (ink) {
     case Ink::PAPER: return in_dark ? 0x000000 : 0xFFFFFF;
     case Ink::INK: return in_dark ? 0xFFFFFF : 0x000000;
     case Ink::SOFT: return in_dark ? 0x555555 : 0xAAAAAA;
-    case Ink::WASH: return in_dark ? 0x181818 : 0xEAEAEA;
     case Ink::SPECK: return in_dark ? 0x202020 : 0xE0E0E0;
     default: return in_dark ? 0xAAAAAA : 0x555555;
   }
@@ -382,9 +381,10 @@ GLASS_KIND_ANSWER bool greys() { return glass_kind::greys(); }
 // A role on paper: its own tone where the table names one, else the tone nearest its colour in that look.
 inline uint32_t ink_of(Role role, bool in_dark) {
   // The page is a light ground everywhere, a little darker than a card, which is paper on it: as on a lit glass, the
-  // page is one tone under the top bar, the tiles and the page bar. In four greys it is the wash, and the card's
-  // tone against it is what sets the card off; in two inks it is the speck, and a card keeps its line of ink too.
-  if (role == PAGE || role == PAGE_SOFT || role == PAGE_PRESSED) return ink_value(greys() ? Ink::WASH : Ink::SPECK, in_dark);
+  // page is one tone under the top bar, the tiles and the page bar. In four greys it is the grey next to the paper,
+  // and the card's tone against it is what sets the card off; in two inks it is the speck, and a card keeps its
+  // line of ink too.
+  if (role == PAGE || role == PAGE_SOFT || role == PAGE_PRESSED) return ink_value(greys() ? Ink::SOFT : Ink::SPECK, in_dark);
   for (const auto &own : INKS) if (own.role == role) return ink_value(own.ink, in_dark);
   return nearest_ink(in_dark ? ROLES[role].dark : ROLES[role].light);
 }
