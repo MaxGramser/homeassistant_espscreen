@@ -78,6 +78,7 @@ class PaperGlass : public display::Display {
   uint8_t *band_{};          // a few rows of ink, between LVGL's pixels and the driver
   size_t band_pixels_{};     // how many pixels the band holds
   uint32_t drawn_pixels_{};  // pixels flushed since the last update()
+  int32_t drawn_x0_{INT32_MAX}, drawn_y0_{INT32_MAX}, drawn_x1_{-1}, drawn_y1_{-1};  // and the box they lie in
   uint32_t ink_us_{}, driver_us_{};  // what they took: as ink, and into the driver's buffer
   uint8_t inks_{2};
   uint8_t greys_{0};

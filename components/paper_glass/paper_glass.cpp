@@ -87,6 +87,16 @@ void PaperGlass::update() {
   if (permille >= 500)
     ESP_LOGI(TAG, "%u pixels: %u ms as ink, %u ms into the driver", (unsigned) this->drawn_pixels_,
              (unsigned) (this->ink_us_ / 1000), (unsigned) (this->driver_us_ / 1000));
+  // What a round drew, beside the line of the print it leads to: a print of a few pixels every few seconds is
+  // something that draws for nobody.
+  // LVGL ends a round with this call also when the round drew nothing (what changed was hidden, or under something
+  // that covers it). Nothing drawn is nothing to print: told to the printer it was a print of an unchanged glass,
+  // four or five a minute on a screen at rest (a reTerminal Sticky, 2026-11-30).
+  if (this->drawn_pixels_ == 0) return;
+  ESP_LOGI(TAG, "Drawn: %u pixels from %d,%d to %d,%d", (unsigned) this->drawn_pixels_, (int) this->drawn_x0_,
+           (int) this->drawn_y0_, (int) this->drawn_x1_, (int) this->drawn_y1_);
+  this->drawn_x0_ = this->drawn_y0_ = INT32_MAX;
+  this->drawn_x1_ = this->drawn_y1_ = -1;
   this->drawn_pixels_ = 0;
   this->ink_us_ = this->driver_us_ = 0;
   paper::printer().drawn(static_cast<uint16_t>(permille), millis());
@@ -111,6 +121,10 @@ void HOT PaperGlass::draw_pixels_internal(int x_start, int y_start, int w, int h
                                           int x_pad) {
   if (w <= 0 || h <= 0) return;
   this->drawn_pixels_ += static_cast<uint32_t>(w) * h;
+  this->drawn_x0_ = std::min<int32_t>(this->drawn_x0_, x_start);
+  this->drawn_y0_ = std::min<int32_t>(this->drawn_y0_, y_start);
+  this->drawn_x1_ = std::max<int32_t>(this->drawn_x1_, x_start + w - 1);
+  this->drawn_y1_ = std::max<int32_t>(this->drawn_y1_, y_start + h - 1);
   auto *panel = this->now_();
   const uint8_t inks = paper::inks();
   if (bitness != display::COLOR_BITNESS_565 || this->band_ == nullptr || static_cast<size_t>(w) > this->band_pixels_) {
