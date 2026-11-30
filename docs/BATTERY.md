@@ -286,7 +286,7 @@ Two files share the work, and the rule between them is the one to keep:
   in `packages/core.yaml`) and sets what else a resting board on a battery does:
   - the radio sleeps over several beacons and not over one (`screen_power::long_doze`, ESP-IDF's maximum modem
     sleep), so what Home Assistant sends waits a few tenths of a second for the next beacon the radio hears;
-  - ESPHome's own loop comes round five times a second and not sixty (`REST_LOOP_MS`, 200): every round is a wake.
+  - ESPHome's own loop comes round five times a second and not sixty (`BATTERY_REST_LOOP_MS`, 200): every round is a wake.
     What must be heard at once, a key, the touch panel or a message from Home Assistant, wakes the loop by itself.
 
 A screen that is awake behaves as on a board without the file. The log says `the chip may sleep` and `the chip

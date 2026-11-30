@@ -16,7 +16,7 @@
 # chip's own USB (USB Serial/JTAG): the chip drops that connection when it sleeps.
 substitutions:
   # How often ESPHome's loop comes round while the screen rests, in ms (16 while it is awake).
-  REST_LOOP_MS: "200"
+  BATTERY_REST_LOOP_MS: "200"
   BOOT_SLEEPS_AT_REST: |-
     chip_sleep::allow(false);
     screen_power::long_doze = true;
@@ -24,7 +24,7 @@ substitutions:
       // ESPHome's own loop comes round less often while the chip may sleep: every round is a wake. What must be
       // heard at once (a key, the touch panel, a message of Home Assistant) wakes the loop by itself.
       static const uint32_t awake_ms = App.get_loop_interval();
-      App.set_loop_interval(on ? ${REST_LOOP_MS} : awake_ms);
+      App.set_loop_interval(on ? ${BATTERY_REST_LOOP_MS} : awake_ms);
       chip_sleep::allow(on);
       ESP_LOGI("power", on ? "the chip may sleep" : "the chip stays awake");
     };
