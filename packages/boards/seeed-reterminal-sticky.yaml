@@ -18,6 +18,8 @@ packages:
   paper: !include ../features/paper.yaml
   # The panel prints four greys when its owner turns Greys on (features/paper-greys.yaml).
   paper_greys: !include ../features/paper-greys.yaml
+  # On its battery the chip sleeps while the screen rests (features/sleeps-at-rest.yaml).
+  sleeps: !include ../features/sleeps-at-rest.yaml
   camera: !include ../features/camera.yaml
   self_test: !include ../features/self-test.yaml
   snapshot: !include ../features/snapshot.yaml

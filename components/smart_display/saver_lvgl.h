@@ -312,8 +312,15 @@ inline lv_obj_t *saver_glass() {
   lv_obj_move_to_index(root, 0);
   return root;
 }
+// The minute the clock on the glass was drawn for, as minutes of the day; -1: no time yet, or no clock.
+inline int saver_minute = -1;
+inline int saver_minute_now() {
+  const auto now = now_time ? now_time() : esphome::ESPTime{};
+  return now.is_valid() ? now.hour * 60 + now.minute : -1;
+}
 inline void saver_show() {
   saver_now = saver_next;
+  saver_minute = saver_minute_now();
   // A plugin's face or step (plugin API 0.14): the plugin draws on the glass; the step's picture is a place of its own
   // (step:), loaded by the plugin host, so the full view stays closed.
   if (saver_plugin_draws(saver_now)) {
@@ -402,6 +409,9 @@ inline void saver_sync(bool lit) {
   // The camera and the cover stand as they are while nothing changed; the clock is drawn again, a minute later. A
   // plugin's saver stays and draws on its own clock (on_tick).
   if (shown && saver_next == saver_now && (saver_now.kind != "clock" || !saver_now.plugin.empty())) return;
+  // The clock too, within its minute: this is asked every minute and again whenever Home Assistant's time arrives,
+  // and a clock drawn twice in a minute is a glass drawn for nothing (two prints of a paper glass, seen 2026-11-30).
+  if (shown && saver_next == saver_now && saver_minute >= 0 && saver_minute == saver_minute_now()) return;
   // The same plugin's saver for the same step with a new word: it paints that in place (on_state). Other options make
   // it anew, as Tessera's own face is drawn again for another look: a saver reads its options in show().
   if (saver_view::paints_in_place(saver_now, saver_next, saver_root != nullptr, saver_plugin_draws(saver_next))) {

@@ -97,6 +97,7 @@ substitutions:
   CAMERA_PAINT_FILL: ""                            # the paint styles a feature brings (theme::paints)
   CALIBRATION_PAINT_FILL: ""
   BOOT_CAMERA_HOOKS: ""                            # after the gesture: the camera images (features/camera.yaml)
+  BOOT_SLEEPS_AT_REST: ""                          # features/sleeps-at-rest.yaml: how the chip sleeps while the screen rests
   BOOT_CARDS_TAIL: ""                              # after the cards' hooks, before the settings page's
   # A board's extras on the settings page (docs/SETTINGS.md, "A board's own settings"): rows a feature, a part or the
   # board file puts in settings_screen::board_rows, each through a hook of its own, in this order. A screen without
@@ -438,6 +439,7 @@ esphome:
           // there is LVGL's own: a key of the screensaver among them, which must not wake the screen (a render of
           // the reTerminal Sticky, 2026-11-27: volume up on the screensaver woke it).
           screen_power::wake = []() { if (!glass_kind::keeps()) screen_standby::the().wake(millis()); };
+          ${BOOT_SLEEPS_AT_REST}
           // Feedback a finger hears or feels (touch_feedback.h): none for the push that wakes a dimmed screen, nor in a calibration.
           touch_feedback::quiet = []() { return screen_standby::the().in_standby() || id(calibration_active); };
           {
