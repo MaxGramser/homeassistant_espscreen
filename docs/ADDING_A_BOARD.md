@@ -221,13 +221,16 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
   Waveshare 7B's `waveshare_io_ch32v003`).
 - A glass of e-paper: `features/paper.yaml` in place of the backlight, the panel as `paper_panel` with the driver's
   partial refresh on (`full_update_every: 255`, `update_interval: never`), `features/paper-greys.yaml` when the panel prints four
-  greys as well (docs/PAPER.md, "Four greys"), `LVGL_BUFFER_SIZE: "100%"` where the board has the PSRAM, the touch panel's axes against the panel's own
+  greys as well (docs/PAPER.md, "Four greys"; `PAPER_GREY_PARTS: "true"` where its driver makes greys in a partial refresh), `LVGL_BUFFER_SIZE: "100%"` where the board has the PSRAM, the touch panel's axes against the panel's own
   pixels (the panel is never turned, so try a tap in each corner), and the ESPHome version its panel's driver needs as
   the board file's `min_version` ("A board's own ESPHome" above). Its keys and its buzzer are `features/page-keys.yaml` and `features/buzzer.yaml`.
   docs/PAPER.md has the whole list and what the shared tree does with it (the reTerminal Sticky did).
 - A battery: a sensor in the `battery` device class (and a `battery_charging` binary sensor when the board can tell)
   in its files (the board file, or the features below), which the firmware finds and the top bar shows. `packages/features/battery-voltage.yaml` and
-  `battery-adc.yaml` turn a voltage on a pin into one (docs/BATTERY.md).
+  `battery-adc.yaml` turn a voltage on a pin into one (docs/BATTERY.md). A board that runs on its battery may
+  include `packages/features/sleeps-at-rest.yaml`, which lets the chip sleep while the screen rests (docs/BATTERY.md,
+  "A screen that rests"): not on a board whose log or flashing runs over the chip's own USB, which the chip drops
+  when it sleeps.
 - A speaker and microphones: `packages/features/audio.yaml`, with the board's I2S buses, DAC and ADC in its own file,
   and how its DAC turns ESPHome's volume into decibels (`AUDIO_DAC_DB_AT_0`, `AUDIO_DAC_DB_AT_1`, from the codec's
   datasheet or ESPHome's driver), so 0 to 100 % runs evenly in decibels up to the DAC's full scale. A board whose

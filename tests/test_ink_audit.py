@@ -46,8 +46,9 @@ class Faults(unittest.TestCase):
         self.assertIn('"Living room" stands in a raster at 20,20', found[0])
 
     def test_words_on_the_wash_of_four_greys_are_no_fault(self):
-        # The page of a panel of four greys: a quarter of the grey next to the paper, which the ink step's tool marks
-        # as a dark grey and not as white. A word of ink on it keeps its edges.
+        # What the page of a panel of four greys was at first: a quarter of the grey next to the paper, which the ink
+        # step's tool marks as a dark grey and not as white. A word of ink on it keeps its edges. The page is an even
+        # grey there now (theme.h's SOFT); the tool still gives the mark to a raster that pale, and this holds the judge.
         mask = raster()
         mask.paste(96, (0, 0, W, H))
         found, judged = self.judge(mask, [('T', (20, 20, 99, 43), 'Living room')])
@@ -66,7 +67,7 @@ class Faults(unittest.TestCase):
     def test_the_page_of_two_inks_is_a_ground_a_word_of_ink_stands_on(self):
         # The page of a panel of two inks is the speck (theme.h): two dots of ink in sixteen, and in the dark look two
         # of paper in sixteen of ink. The ink step's own tool (tools/render/paper_ink_tool.cpp) marks it as the page's
-        # ground, as it marks the wash of four greys, and any heavier raster as a raster. So a word of ink on the page
+        # ground, as it marks a raster as pale in four greys, and any heavier raster as a raster. So a word of ink on the page
         # passes, a faint word on it fails, and a word on a tint fails as it always did.
         import os
         import shutil

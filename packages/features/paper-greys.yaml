@@ -3,9 +3,11 @@
 #
 # Off, as a screen starts: the glass prints black and white, tones between as a raster, with the panel's quick partial
 # refresh; a whole refresh comes only where the printer asks for one (the first print, a new layout, a turn of the
-# page, the screen coming to rest, the count of traces). On: four greys, every print a whole one of seconds with a
-# flash, and what comes by itself prints on the turn of the minute, with the clock. The waveform of greys has no
-# partial form on the panels this is for.
+# page, the screen coming to rest, the count of traces). On: four greys. Where the panel's waveform of greys has no
+# partial form and its driver makes no greys in a part (the reTerminal E1001), every print is then a whole one of
+# seconds with a flash, and what comes by itself prints on the turn of the minute, with the clock. Where the driver
+# keeps and makes greys in a partial refresh (the reTerminal Sticky, PAPER_GREY_PARTS), the glass prints a part at
+# a time as it does without greys. The line this file logs at the switch names the first case on both.
 #
 # The switch is the board's own setting (docs/SETTINGS.md, "A board's own settings"): in Home Assistant, under the
 # screen's Extras (its row comes with this file, BOOT_PAPER_GREYS) and in the app; the board lists `greys` in its

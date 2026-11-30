@@ -204,11 +204,12 @@ The host render holds it for every picture it takes of a board whose glass is in
 - A text that shows is at fault when a raster lies in its box, or a picture lies under it with no ground between.
 - One raster is no fault under a word: the page's ground, which is what sets a card of paper off from the page
   (docs/PAPER.md, "The theme's ink table"). What it is depends on the inks:
-  - on a panel of four greys the wash (`theme.h`'s `WASH`), a quarter of the grey next to the paper, in the paper.
-    Its dots are too near the paper to break a letter of ink. The ink step's tool marks it apart as a raster a
-    third or less of that grey's step from an end of the scale;
   - on a panel of two inks the speck (`SPECK`), two dots of ink in sixteen, and two of paper in sixteen of ink in
-    the dark look. The tool marks it apart as a raster of at most two dots in sixteen at an end of the scale.
+    the dark look. The tool marks it apart as a raster of at most two dots in sixteen at an end of the scale;
+  - on a panel of four greys the page is the grey next to the paper, even (`SOFT`): an ink, with no raster for the
+    audit to excuse. The tool still marks a raster a third or less of a grey's step from an end of the scale
+    apart, as it did while the page was such a raster. The page no longer is one, so there that mark only lets
+    a word of ink stand on some other raster that pale.
 
   Every other raster under a word fails as before, a heavier tint in two inks included. Only a word of ink may
   stand on the ground: the judge looks at the word's own tone in the picture, and a faint or a grey word there is a

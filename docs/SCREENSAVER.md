@@ -178,9 +178,12 @@ has.
   draws the faces in
   `components/smart_display/module_clock_faces.h` with the colours of `theme.h` (`CLOCK_HAND` and `BAUHAUS_*`, read by
   the face's own look), and the editor's picture of them is `SaverFace.vue` with the same rules in
-  `web/src/model/clock-faces.ts`, Bauhaus's composition from the same hash. The clock is drawn whole again every minute
-  (`apply_screen_settings`), which moves Glass and Classic (`clock_faces::drift`) and Bauhaus; `saver_tick` moves the
-  seconds hand every second and invalidates only its old and new box (`clock_faces::tick`).
+  `web/src/model/clock-faces.ts`, Bauhaus's composition from the same hash. The clock is drawn whole again once for
+  each minute, which moves Glass and Classic (`clock_faces::drift`) and Bauhaus. `apply_screen_settings` asks for it
+  on the minute and once more whenever Home Assistant's time arrives; `saver_sync` keeps the minute the clock on the
+  glass was drawn for (`saver_minute`) and leaves a clock that already shows it, since a second drawing in the same
+  minute is a second print on a screen of e-paper. `saver_tick` moves the seconds hand every second and invalidates
+  only its old and new box (`clock_faces::tick`).
 - **The photos** (app 0.4.89, `screen_manager/app/saver_photos.py`): the choice keeps `photos` (`source`, a
   `media-source://` id; `every`; `order`, `shuffle` or `in_order`; `fit`). The app reads the folder through Home
   Assistant's websocket (`media_source/browse_media`, three levels deep, at most 500 photos, again after an hour),
@@ -237,6 +240,18 @@ has.
   Then `apply_screen_settings` sets the standby level as before and `saver_sync` draws it, when that level is above 0,
   on LVGL's top layer, under an alert, with no clickable object: the touch falls through to the dim overlay, which
   wakes the screen, and `wake_tap` leaves the tile under it alone. A new word in standby redraws at once.
+- **The page under the clock is not drawn** (`saver_cover`). The page lies on the screen under the top layer, where
+  the minute, a battery's level and every value from Home Assistant keep changing it, and LVGL drew each changed
+  piece again with the clock over it: a round of drawing for a picture that came out the same. While Tessera's own
+  clock stands, digital or a face, the screen under it is hidden: its cards take their changes and draw nothing, and
+  when the screensaver goes the page is drawn whole, as a wake draws it anyway. This holds for the clock alone,
+  which is an opaque glass of its own. A cover, a camera and a photo are the full view, which has a page of its
+  own, and a plugin's face or step is left as it was.
+- **On a screen of e-paper** (docs/PAPER.md, "Printing") the screensaver comes with one whole refresh, asked for
+  as it comes and not again while it stands (`glass.saver` in `packages/core.yaml`); the standby says every minute
+  that its screensaver is to show, and a whole refresh each time flashed a resting screen once a minute. A round of
+  LVGL that drew nothing is not handed to the printer. So a clock at rest is one print for each time it changes:
+  once a minute, or once in ten minutes for a face without its minute hand.
 - **The picture.** A cover and a camera both open the camera's full view without its keys, its name and its spinner.
   Its request carries `saver` (`media` or `camera`), and the app answers with `t: "saver"` and a link to one picture of
   the screen's whole full box (`picture_paint`, the fit `saver`): the camera or the cover cut to the glass, or on long glass

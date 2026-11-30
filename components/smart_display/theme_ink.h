@@ -71,8 +71,9 @@ inline uint32_t pressed(uint32_t card) { return card; }
 inline uint32_t surface(Face f) { return f.kind == Face::INSTRUMENT ? hex(INSTRUMENT) : paper(); }
 inline uint32_t surface(uint32_t) { return paper(); }
 // A card's line. In two inks it is ink: on the page's speck it closes the card's shape, and paper on a section's
-// panel of paper is no shape without it. In four greys it is the lighter grey, an even hairline: on the page's wash
-// it closes the card's shape, and on a section's panel of paper it is what makes a card of paper a shape.
+// panel of paper is no shape without it. In four greys it is the lighter grey, an even hairline: on the page, which
+// is that grey, it is one with the ground and the card's paper is its shape, and on a section's panel of paper it is
+// what makes a card of paper a shape.
 inline uint32_t outline(uint32_t) { return greys() ? ink_value(Ink::SOFT, dark) : hex(LINE); }
 inline uint32_t outline(Face f) { return f.kind == Face::INSTRUMENT ? hex(INSTRUMENT_LINE) : outline(uint32_t{0}); }
 inline uint32_t pressed(Face f) { return surface(f); }

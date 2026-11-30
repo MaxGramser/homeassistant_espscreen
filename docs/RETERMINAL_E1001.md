@@ -19,14 +19,16 @@ driver has from that version.
 As a screen starts, the panel prints black and white with ESPHome's own driver for it and its partial refresh: a
 change is a short refresh of the part that changed, and the whole panel refreshes with its flash at a turn of the
 page, a new layout and as the screen comes to rest (docs/PAPER.md, "Printing"). The page is a light ground of fine
-dots and a tile is white on it, with a line of ink.
+dots and a tile is white on it, with a line of ink. In four greys the page is an even light grey, and a tile is
+white on it with a fine line of that grey.
 
 **Greys**, under Screen settings in the app and in Home Assistant (the screen's own Extras page needs a finger),
 prints four greys instead: black, a dark and a light grey, and white (docs/PAPER.md, "Four greys"). It takes effect
 at once, without an install. The waveform of greys, which a driver of the paper glass loads into the panel (not
 every batch has one of its own), has no partial refresh, so with Greys on every print is a whole one of a few
 seconds, and the glass changes on the turn of the minute, with the clock: what Home Assistant changed in the minute
-is printed together then. A key's page turn, an alert and a ring at the door print at once.
+is printed together then. A key's page turn, an alert and a ring at the door print at once. The reTerminal
+Sticky's driver makes greys in a partial refresh; this board's does not, so here the rule of whole prints stays.
 
 The two are two drivers on the same pins, of which one prints at a time (`packages/hardware/seeed-reterminal-e1001.yaml`).
 Neither has been seen on a unit of the project's own, and the change from one to the other has not either.
@@ -50,7 +52,7 @@ the other inks each time, and that the panel still answers a partial refresh aft
 |---|---|---|
 | Panel | UC8179 over SPI: clock GPIO7, MOSI GPIO9, MISO GPIO8; CS GPIO10, DC GPIO11, reset GPIO12, busy GPIO13 come with ESPHome's model | `epaper_spi` twice on those pins: ESPHome's `Seeed-reTerminal-E1001` as `paper_panel` (black and white, partial refresh) and `seeed-reterminal-e1001-gray4` as `paper_grey_panel` (the paper glass's, docs/PAPER.md "Four greys"), under the paper glass of `features/paper.yaml`; `features/paper-greys.yaml` for the switch Greys |
 | Touch | none | `features/no-touch.yaml`, a touchscreen of the platform `no_touch` that never reports |
-| Keys | three on the top: left GPIO5, right GPIO4, green GPIO3, each low while pressed | `features/page-keys.yaml`: the page before, the next page, home |
+| Keys | three on the top: left GPIO5, right GPIO4, green GPIO3, each low while pressed | `features/page-keys.yaml`: the page before, the next page, standby (held: the first page) |
 | Buzzer | GPIO45 | `features/buzzer.yaml`: a tick under a key |
 | Battery | its voltage on GPIO1 through a divider of two, read while GPIO21 is high | `features/battery-adc.yaml` and `features/battery-voltage.yaml`, every 60 s; the level is what the top bar shows (docs/BATTERY.md) |
 | Temperature, humidity | SHT40 at 0x44 on `touch_bus` (SDA GPIO19, SCL GPIO20; named as every board's bus, though no touch panel is on it) | two sensors in Home Assistant, every 60 s |
@@ -64,10 +66,11 @@ the other inks each time, and that the panel still answers a partial refresh aft
 
 Everything the firmware draws is the same as on every other board. What needs a finger is not there:
 
-- **The keys turn the pages.** The left key is the page before, the right key the next. The green key, pressed, brings
-  the first page with everything closed; held for 0.7 s it sends the screen to standby. In standby the first press of
-  a key only wakes the screen. Each key is also a binary sensor in Home Assistant (Key previous, Key next, Key home),
-  for an automation of its own.
+- **The keys turn the pages.** The left key is the page before, the right key the next. The green key is the
+  standby: pressed, it sends the screen to standby (the page at rest, or the screensaver where one is set) and
+  wakes it again; held for 0.7 s it brings the first page with everything closed. In standby the first press of a
+  page key only wakes the screen. Each key is also a binary sensor in Home Assistant (Key previous, Key next,
+  Key home, the green key's name from when it was the home key), for an automation of its own.
 - **A tile shows and is not pressed.** A lamp, a thermostat or a player is changed in Home Assistant, in the app or on
   another screen, and the tile follows.
 - **The settings are changed in the app and in Home Assistant.** The hold on the top bar that opens the screen's own

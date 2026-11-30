@@ -28,6 +28,9 @@ Three rules keep this safe:
 - **A card keeps its index in every set.** Its callbacks name that index or `&widgets[index]`, and a callback only fires
   on the glass, where `widgets[index]` is that very card. A set is only ever exchanged whole.
 - **A card is only drawn while it is on the glass** (or while `warm_page` has put it there for one pass, below).
+  And not while the screensaver's clock covers the whole glass: the screen under it is hidden then (`saver_cover` in
+  `saver_lvgl.h`), so the cards of the page take their changes and LVGL draws none of them until the clock goes
+  (docs/SCREENSAVER.md, "How it works").
 - **What a kept page lacks follows from change numbers, not from flags.** Every change a card could show takes the next
   number when it is asked for (`kept_pages::Changes`): a tile's state, everything at once (Home Assistant going or
   coming back, the look, the page bar), or a minute on a card that shows the time (`shows_time`: clocks, timers, the

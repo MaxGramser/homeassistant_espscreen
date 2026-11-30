@@ -41,7 +41,8 @@
 //   clock. A key's answer, news, a whole refresh that was asked for and the first print do not wait for it. Without a
 //   turn heard lately (no clock yet) it prints as a poster does.
 // - A glass may change its rules while it runs (take): a panel that prints black and white with a partial refresh, or
-//   four greys with every print whole and on the minute, as its owner sets it (paper.h, greys). What was drawn in the
+//   four greys by the rules its panel states for them, as its owner sets it (paper.h, greys): every print whole and
+//   on the minute, or a part at a time where the driver keeps greys in a partial refresh. What was drawn in the
 //   other inks is void, the glass is drawn again, and the first print by the new rules is a whole one.
 //
 // It knows no LVGL, no driver and no clock of its own: the paper glass (components/paper_glass) tells it what

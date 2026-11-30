@@ -15,11 +15,12 @@ It needs two things of a picture, and run.py gives both for every picture of a b
            'B' a key that is bare: paper on paper with no rim
   raster   where the paper glass's own ink step printed a raster (tools/render/paper_ink_tool.cpp, `raster`):
            a picture of the glass, white where a pixel lay between two inks in an even stretch of its tone, and a
-           dark grey (under 128) where that raster is the page's ground: on a panel of four greys the wash, a
-           quarter of the grey next to the paper, in the paper; on a panel of two inks the speck, two dots of ink
-           in sixteen. A word of ink on that ground is no fault: it is what the page is, under the top bar's title
-           and a tile without a card. A word on it that is not the ink at the other end of the scale (a faint
-           word, a grey one) is
+           dark grey (under 128) where that raster is the page's ground: on a panel of two inks the speck, two
+           dots of ink in sixteen. A word of ink on that ground is no fault: it is what the page is, under the top
+           bar's title and a tile without a card. A word on it that is not the ink at the other end of the scale
+           (a faint word, a grey one) is. On a panel of four greys the page is an even grey and no raster; the
+           tool gives the same mark to a raster a third or less of a grey's step from an end of the scale, which
+           the page was at first (the wash the fault's words still name)
 
 Free of the render and of ESPHome, so tests/test_ink_audit.py runs it on pictures of its own.
 """
@@ -110,7 +111,7 @@ def faults(name, raster, seen, glass=None):
             found.append(f'{name}: "{words[:40]}" stands in a raster at {box[0]},{box[1]} '
                          f'({dots} pixels of it in a box of {box[2] - box[0] + 1} x {box[3] - box[1] + 1})')
         elif glass and sum(marks[64:128]) > most:
-            # On the page's ground (the wash of four greys, the speck of two inks): only a word of the ink at the other
+            # On the page's ground (the speck of two inks, or in four greys a raster as pale): only a word of the ink at the other
             # end of the scale may stand there. The ground is light in the light look and dark in the dark one; the
             # word must be the opposite end.
             tones = glass.convert('L').crop(core).histogram()
