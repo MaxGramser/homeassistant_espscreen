@@ -20,7 +20,7 @@ packages:
   touch: !include ../features/no-touch.yaml
   # The glass is paper: no backlight, a printer between LVGL and the panel (features/paper.yaml).
   paper: !include ../features/paper.yaml
-  # The panel prints four greys when its owner turns Greys on (features/paper-greys.yaml).
+  # The panel prints four greys with Greys on, which this board starts without (features/paper-greys.yaml).
   paper_greys: !include ../features/paper-greys.yaml
   camera: !include ../features/camera.yaml
   self_test: !include ../features/self-test.yaml

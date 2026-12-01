@@ -12,9 +12,10 @@
 // the only one that draws on it and the only one that updates it. The driver stays ESPHome's own, untouched: its
 // models, its partial refresh, its busy pin.
 //
-// A panel that can print greys prints black and white until its owner turns Greys on (paper.h, greys): the inks of
-// the moment are paper::inks(), read at every flush and every print. Such a panel is one driver that does both (the
-// reTerminal Sticky's: a whole update in four greys, a partial one in black and white), or two drivers on the same
+// A panel that can print greys prints black and white or four greys as its setting Greys says (paper.h, greys): the
+// inks of the moment are paper::inks(), read at every flush and every print. Such a panel is one driver that does both
+// (the reTerminal Sticky's: a whole update in four greys, a partial one in black and white with the greys laid over
+// what changed), or two drivers on the same
 // pins, one for each (the reTerminal E1001's: ESPHome's own in black and white with its partial refresh, and the
 // model of four greys, `grey_panel`). With two, the glass draws on the one whose inks it prints and updates only
 // that one, and the first print on the other is a whole one, so each driver starts from a panel it reset itself.

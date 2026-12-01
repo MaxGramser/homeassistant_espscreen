@@ -20,7 +20,7 @@ namespace hw {
 
 namespace {
 
-// The inks the glass prints with now, for the app: read here alone. A panel that prints greys when its owner asks
+// The inks the glass prints with now, for the app: read here alone. A panel whose greys are a setting
 // (glass_moment::greys) changes them while it runs, so the hello says them as they are when it leaves.
 uint8_t inks_now() { return glass_kind::inks(); }
 
@@ -78,7 +78,7 @@ void hello(JsonObject root) {
   if (c.live_video && glass::turn() != 0) caps["picture_turn"] = glass::turn();
   caps["live_tiles"] = c.live_tiles;
   // A paper glass: the app sends its pictures in these inks and its values at a calm pace (docs/PAPER.md). The inks
-  // of now, not of the start: a panel that prints greys when its owner asks changes them while it runs.
+  // of now, not of the start: a panel whose greys are a setting changes them while it runs.
   if (c.inks) caps["inks"] = inks_now();
   caps["psram_kb"] = c.psram_bytes / 1024;
   caps["internal_kb"] = c.internal_bytes / 1024;

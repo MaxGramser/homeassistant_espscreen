@@ -15,7 +15,7 @@ inks and decides when the panel refreshes.
         inks: 2
 
 `inks` is how many greys the panel prints with, 2 or 4. `greys: 4` is for a panel that prints black and white with a
-partial refresh and four greys when its owner turns Greys on (features/paper-greys.yaml; docs/PAPER.md, "Four
+partial refresh and four greys with its setting Greys on (features/paper-greys.yaml; docs/PAPER.md, "Four
 greys"): `inks`, `partial` and `minutely` then say how it prints without greys, and with them every print is a whole
 one on the minute unless `grey_parts` says otherwise. Where the greys are another driver's than the black and white (the reTerminal E1001: ESPHome's own
 model and the paper glass's model of four greys, on the same pins), `grey_panel` names that second display; where one

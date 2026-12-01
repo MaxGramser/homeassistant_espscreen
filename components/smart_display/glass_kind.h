@@ -4,8 +4,8 @@
 // paper"; each part asks the consequence it depends on, under that consequence's own name, here.
 //
 //   the board's file     a display of the platform paper_glass with its inks (features/paper.yaml), or none
-//   paper::inks()        this screen's inks, said by the paper glass before anything is drawn; a panel that prints
-//                        greys when its owner asks changes them while it runs (glass_moment::greys)
+//   paper::inks()        this screen's inks, said by the paper glass before anything is drawn; a panel whose greys
+//                        are a setting changes them while it runs (glass_moment::greys)
 //   glass_kind (here)    ink, still, keeps, lit: what follows, each for the part that depends on it
 //   who asks             theme.h (ink: the stylesheet of ink), screen_motion.h (still), the binder for
 //                        screen_standby.h (keeps), settings_screen.h and the binder (lit), hw.cpp (inks, for the app)

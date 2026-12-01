@@ -4,8 +4,8 @@
 // its setup; a screen without one has zero inks, and every call here does nothing there, so the shared code asks
 // nothing before it calls.
 //
-// The inks are a fact of the moment, not of the build: a panel that can print greys prints black and white with a
-// partial refresh until its owner turns Greys on (greys(), the board's setting; docs/PAPER.md, "Four greys"). Every
+// The inks are a fact of the moment, not of the build: a panel that can print greys prints black and white or four
+// greys as its setting Greys says, on or off at first as its board states (greys(); docs/PAPER.md, "Four greys"). Every
 // layer above reads inks() when it draws, so the one call changes the theme's tones, the ink step, the printer's
 // rules and what the app is told.
 //
