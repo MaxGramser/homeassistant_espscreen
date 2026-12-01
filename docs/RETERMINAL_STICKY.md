@@ -4,7 +4,7 @@ A 3.97-inch 800 x 480 panel of e-paper with GT911 capacitive touch, on an ESP32-
 octal PSRAM, running on a 750 mAh battery. It is the first board whose glass is paper: it prints in four greys, or in black and white
 when its owner turns Greys off, keeps its page without a light, and takes a part of a second to a few seconds
 to change (docs/PAPER.md has how the firmware treats such
-a glass). Board key `reterminalsticky`, status experimental, board file `packages/boards/seeed-reterminal-sticky.yaml`.
+a glass). Board key `reterminalsticky`, status stable and recommended, board file `packages/boards/seeed-reterminal-sticky.yaml`.
 The pins come from Seeed's hardware overview and its ESPHome example for the board.
 
 ## Which board
