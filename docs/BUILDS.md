@@ -276,9 +276,11 @@ but ESPHome does not support remote builds there, and neither does Tessera.
   runs here as before: the update over Wi-Fi, USB, the download for the browser, the bridge and the wide partition
   table on boards with 4 MB of flash (`esphome upload --file`).
 - An update builds, then installs, the same YAML: the install takes the build just made instead of asking the server
-  again. A YAML that takes its packages from a branch (`ref: dev` or `ref: main`) is the same text after every push,
-  as the server fetches the branch itself, so its build is taken again only within two minutes, the update it was
-  made for; a release tag or a commit builds the same whenever (`REUSE_MOVING_SECONDS`, `follows_branch`).
+  again. A YAML that takes its packages from a ref that moves is the same text after every push, as the server
+  fetches the ref itself, so its build is taken again only within two minutes, the update it was made for. Only a
+  release tag (`screens-v0.4.110`) or a full commit hash of 40 characters builds the same whenever; every other ref
+  may move, a branch by any name (`main`, `dev`, `release-candidate`, a hotfix branch), a short hash, and a YAML that
+  names no ref at all (`REUSE_MOVING_SECONDS`, `follows_branch`).
 - The page says where a build runs and at which step (packing, sending, waiting, building, fetching), and the Build
   server card says how the last build went.
 

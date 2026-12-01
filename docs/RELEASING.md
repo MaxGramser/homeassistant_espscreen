@@ -264,6 +264,14 @@ it is skipped on a laptop and fails in CI, and a preview older than the firmware
 commit before your next push. The release commit changes the firmware number, so rebuild it there
 locally with `sh web/wasm/build.sh` (Emscripten) and `cd web && npm run build`, and commit it with the release.
 
+The built editor says whether its preview is older than the firmware (`web/preview-age.ts`). A commit on a firmware
+path after the preview's last commit only raises the question; the answer is the same check `tools/check.sh` runs,
+`web/wasm/generate_renderer_manifest.py --check`, so a change the preview is not built from (a pin in a board file)
+leaves the preview current and asks for no rebuild. That check needs a Python with PyYAML and jinja2: `npm run build`
+takes the one `PYTHON` names, else `python3`, and without one it goes by the commits alone and prints a line that
+says so. Build the bundle that is committed with the same Python `tools/check.sh` runs with, or CI's "bundle in Git
+is fresh" builds another one.
+
 The job builds for about ten minutes and dev moves meanwhile, so it keeps to one rule: a built file is committed on
 the head it was built from, and is never merged or rebased. The WebAssembly is made from the firmware sources alone
 (`web/wasm/generate_renderer_manifest.py --check` knows which), so one build of it is good for every later head on

@@ -330,6 +330,49 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         await self.build(text=tagged)
         self.assertEqual(len(self.receiver.bundles), 2)
 
+    async def test_a_release_candidate_pushed_anew_builds_again(self):
+        # 2026-12-01: installs from release-candidate, pushed anew for every change of a release, ended well with the
+        # firmware of the day before, because only main and dev counted as branches.
+        await self.paired()
+        candidate = ('substitutions:\n  GITHUB_REF: "release-candidate"\npackages:\n  display:\n'
+                     '    url: https://github.com/example/screens\n    ref: release-candidate\n')
+        await self.build(text=candidate)
+        digest, images, pin, at = self.server.built['kitchen.yaml']
+        self.server.built['kitchen.yaml'] = (digest, images, pin, at - build_server.REUSE_MOVING_SECONDS - 1)
+        logs = []
+        await self.build(logs, text=candidate)
+        self.assertEqual(len(self.receiver.bundles), 2)
+        self.assertFalse(any('the same as in the build' in line for line in logs))
+
+    def test_a_ref_moves_unless_it_is_a_release_tag_or_a_full_commit(self):
+        profile = self.data / 'ref.yaml'
+        commit = '256c44ea0f3b9d1e5a7c8b6d4e2f0a1b3c5d7e9f'
+        package = 'packages:\n  display:\n    url: https://github.com/example/screens\n    ref: {}\n'
+
+        def moves(text):
+            profile.write_text(text)
+            return build_server.follows_branch(profile)
+
+        for ref in ('main', 'dev', 'release-candidate', 'hotfix-blue-screen', 'someones-branch', '"dev"', "'main'",
+                    'release-candidate   # the upgrade test', '${GITHUB_REF}', 'v1.2.3', 'screens-v', 'screens-v0.57.0-rc1',
+                    commit[:7], commit[:12], commit[:39], commit + 'a', commit[:39] + 'g', ''):
+            self.assertTrue(moves(package.format(ref)), ref)
+        for ref in ('screens-v0.57.0', 'screens-v0.4.110', '"screens-v0.57.0"', "'screens-v0.57.0'",
+                    'screens-v0.57.0   # the release this app is', commit, f'"{commit}"', f'{commit} # pinned by hand'):
+            self.assertFalse(moves(package.format(ref)), ref)
+        # Every ref the YAML names: the components and fonts come from GITHUB_REF.
+        tagged = package.format('screens-v0.57.0')
+        self.assertFalse(moves('substitutions:\n  GITHUB_REF: "screens-v0.57.0"\n' + tagged))
+        self.assertTrue(moves('substitutions:\n  GITHUB_REF: "release-candidate"\n' + tagged))
+        self.assertTrue(moves(tagged + '  plugin:\n    url: https://github.com/example/plugins\n    ref: main\n'))
+        self.assertFalse(moves(tagged.replace('\n', '\r\n')))
+        # A YAML that names no ref says nothing of its sources, and one that cannot be read neither.
+        self.assertTrue(moves('esphome: {}'))
+        self.assertTrue(moves('packages:\n  display: github://example/screens/packages/guition.yaml@dev\n'))
+        self.assertTrue(build_server.follows_branch(self.data / 'gone.yaml'))
+        profile.write_bytes(b'\xff\xfe ref: \xff')
+        self.assertTrue(build_server.follows_branch(profile))
+
     async def test_a_build_that_fails_on_the_server_fails(self):
         await self.paired()
         self.receiver.outcome = 'failed'

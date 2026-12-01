@@ -386,7 +386,7 @@ class BuildServer:
         self.task = None          # the link while paired, or the wait for the person to accept
         self.building = None      # what the server builds for this app now: {'file', 'phase', 'started'}
         # Per profile the bundle the server built last, its images and when: an update builds, then installs, the same
-        # YAML, and the second asks the server nothing when nothing changed. A YAML that follows a branch (follows_branch)
+        # YAML, and the second asks the server nothing when nothing changed. A YAML whose ref may move (follows_branch)
         # is the same YAML after a push too, so its build is taken again only within the same update.
         self.built = {}
         self._private = None
@@ -809,21 +809,29 @@ class BuildServer:
             return data
 
 
-# A screen's YAML whose packages come from a branch (`ref: dev` or `ref: main`, the app's channels) builds something
-# else after every push with the same text: the server fetches the branch as it builds, the bundle carries only the
-# YAML. Its build is taken again only this long after it was made, the build and the install of one update; a
-# release tag or a commit always builds the same. Seen 2026-10-29: a reinstall from dev took the build of 37 minutes
-# before and installed the firmware the screen already had.
+# A screen's YAML whose packages come from a ref that moves builds something else after every push with the same text:
+# the server fetches the ref as it builds, the bundle carries only the YAML. Its build is taken again only this long
+# after it was made, the build and the install of one update. The rule is about what a ref is, never a list of names:
+# a ref that always means the same sources is a release tag (`screens-v0.4.110`) or a full commit hash (40 hex
+# characters), and everything else may move: main, dev, release-candidate, a hotfix branch, a short hash (which may be
+# a branch's name), a substitution, a name nobody here knows. Every ref the YAML names counts: the `ref:` of a package
+# and GITHUB_REF, which the package fetches its components and fonts with; a YAML that names none says nothing of its
+# sources and counts as moving too. Seen 2026-10-29: a reinstall from dev took the build of 37 minutes before and
+# installed the firmware the screen already had. Seen 2026-12-01, when only main and dev counted as moving: two rounds
+# of installs from release-candidate, pushed anew in between, ended well with the firmware of the day before.
 REUSE_MOVING_SECONDS = 120
-MOVING_REF = re.compile(r'(?m)^[ \t]+ref:[ \t]*["\']?(?:main|dev)["\']?[ \t]*(?:#.*)?$')
+REF_LINE = re.compile(r'(?m)^[ \t]+(?:ref|GITHUB_REF):[ \t]*(.*)$')
+FIXED_REF = re.compile(r'(["\']?)(?:screens-v\d+(?:\.\d+)*|[0-9a-fA-F]{40})\1[ \t]*(?:#.*)?')
 
 
 def follows_branch(profile):
-    """True when the screen's YAML takes a package from a branch (MOVING_REF); also when it cannot be read."""
+    """True when the sources of the screen's YAML may move: a ref it names is no release tag and no full commit hash
+    (FIXED_REF), or it names none; also when it cannot be read."""
     try:
-        return bool(MOVING_REF.search(Path(profile).read_text()))
+        refs = REF_LINE.findall(Path(profile).read_text())
     except (OSError, UnicodeDecodeError):
         return True
+    return not refs or not all(FIXED_REF.fullmatch(ref) for ref in refs)
 
 
 async def make_bundle(profile, root, env, log):

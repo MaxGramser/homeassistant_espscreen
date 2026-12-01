@@ -81,10 +81,22 @@ that item into the font with that id, as ESPHome does, and fails when no font ha
 
 A preview that is older than the firmware says so itself. CI rebuilds the preview and the editor after every firmware
 change on dev (`.github/workflows/preview.yml`); when that job fails, the editor that was built last is a developer's,
-and `web/preview-age.ts` has told it, from the commits, that the firmware changed after the preview was last built. The
-preview pane then shows one quiet line with the date. An editor built by CI never shows it. The built editor carries the
-dates only while the preview is stale: a current preview says nothing that changes from one commit to the next, so the
-bundle in Git equals a build of the same sources (`tools/check.sh`, "bundle in Git is fresh").
+and `web/preview-age.ts` has told it that the firmware changed after the preview was last built. The preview pane then
+shows one quiet line with the date. An editor built by CI never shows it. The built editor carries the dates only while
+the preview is stale: a current preview says nothing that changes from one commit to the next, so the bundle in Git
+equals a build of the same sources (`tools/check.sh`, "bundle in Git is fresh").
+
+The build asks two questions, the cheap one first. By the commits: did a commit change a firmware path (the paths
+`preview.yml` watches) after the last commit that changed the preview? No is current. Yes is not yet stale, because
+such a commit need not change the preview at all (a pin in a board file, a comment in a feature file), and the preview
+built again would then be the same file, with nothing to commit that could ever make the commits say current. So the
+build then asks the preview's own check, `web/wasm/generate_renderer_manifest.py --check`, which hashes exactly what
+the preview is built from: the manifest in Git matches and the preview is current, or the check says "Stale firmware
+preview" and it is stale. When the check cannot run (no Python, PyYAML or jinja2 missing) the answer of the commits
+stands and the build prints a line that says so. The check runs with the Python the environment variable `PYTHON`
+names, else `python3`. `tools/check.sh` and `web/wasm/land.py` hand their own Python to the build; a build by hand
+sets it (`PYTHON=.venv-portal/bin/python npm run build`) when the plain `python3` lacks those modules, so that the
+bundle that goes into Git is the one CI builds.
 
 ## Plugins
 
