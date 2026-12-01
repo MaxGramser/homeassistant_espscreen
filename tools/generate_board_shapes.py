@@ -221,9 +221,9 @@ def shapes():
                  'can_standby': values.get('CAN_STANDBY', 'true').strip('"') != 'false',
                  # The inks of a glass that prints (docs/PAPER.md): 0 for a glass that is lit, 2 for black and
                  # white, 4 for four greys. A glass of ink has no light, so no brightness, dark look or night.
-                 # A board whose panel prints greys when its owner asks (features/paper-greys.yaml) states the inks it
-                 # starts with here, and the inks with Greys on as `greys` below: a screen that says `greys` in its
-                 # features prints those (core.inks_of).
+                 # A board whose panel prints greys by a setting (features/paper-greys.yaml) states the inks with
+                 # Greys off here, the inks with Greys on as `greys` below and, where a new screen starts with Greys
+                 # on, `greys_at_first`: a screen that says `greys` in its features prints those (core.inks_of).
                  'inks': int(str(values.get('PAPER_INKS', '0')).strip('"') or 0),
                  # The oldest ESPHome that builds it (profiles.esphome_floor). New screen leaves out a board the app's
                  # own ESPHome is too old for (firmware.offered).
@@ -321,6 +321,10 @@ def shapes():
         greys = int(str(values.get('PAPER_GREYS', '0')).strip('"') or 0)
         if greys:
             shape['greys'] = greys
+            # And whether a new screen of it starts with Greys on (PAPER_GREYS_AT_FIRST, the switch's restore mode):
+            # the inks of a screen that has not said its own yet (core.inks_at_first).
+            if values.get('PAPER_GREYS_AT_FIRST', '').strip('"') == 'RESTORE_DEFAULT_ON':
+                shape['greys_at_first'] = True
         # The icons its packages add to the icon fonts themselves; only on a board that has any.
         icons = added_icons(board)
         if icons:

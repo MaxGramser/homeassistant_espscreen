@@ -760,22 +760,32 @@ def has_module(screen, name):
 # the picture it keeps while it rests, and so does its dark look (ink and paper traded).
 PAPER_FEATURE = 'paper'
 # A paper screen whose panel prints four greys now says so (firmware settings_screen::features, the board's setting
-# Greys, docs/PAPER.md "Four greys"): a panel that can print them starts in black and white.
+# Greys, docs/PAPER.md "Four greys"). What a screen that has not said so yet starts with is its board's
+# (inks_at_first).
 GREYS_FEATURE = 'greys'
 PAPER_KEYS = ('brightness', 'standby_brightness', 'night_enabled', 'night_start', 'night_end', 'night_brightness')
+
+def inks_at_first(shape):
+    """The inks a new screen of this board prints with (boards.json): its `greys` where the board starts with its
+    setting Greys on (`greys_at_first`, the board file's PAPER_GREYS_AT_FIRST), its `inks` otherwise. The one place
+    that says it: a screen that has not said its features yet, New screen's board choice and the preview made of it."""
+    return int((shape.get('greys') if shape.get('greys_at_first') else 0) or shape.get('inks') or 0)
 
 def inks_of(screen):
     """The inks this screen's glass prints with now: 0 for a glass that is lit, 2 for black and white, 4 for four
     greys. A screen says it itself in its features: `paper greys` prints the greys of its board (`greys` in
     boards.json, four where the app has none for it), and `paper` without that word prints black and white on a
     board whose greys are a setting (the board's own Greys, off) and its board's `inks` on any other. A screen that
-    says nothing (offline, not installed yet) prints its board's `inks`, which is what such a board starts with. A
+    says nothing (offline, not installed yet) prints what its board starts with (inks_at_first). A
     board this app does not know is a glass that is lit unless the screen says `paper`. The editor's preview, a screen
     of its own here, says the inks it draws (preview_images.screen_of)."""
     if isinstance(screen, dict) and screen.get('inks') in (2, 4):
         return screen['inks']
     shape = SHAPES.get(board_of(screen), {})
-    words = features_of(screen) or ()
+    said = features_of(screen)
+    if said is None:
+        return inks_at_first(shape)
+    words = said
     if PAPER_FEATURE in words and GREYS_FEATURE in words:
         return int(shape.get('greys') or 4)
     inks = shape.get('inks') or 0

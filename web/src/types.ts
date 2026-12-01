@@ -388,7 +388,7 @@ export type Screen = {
     // The bits a pixel of its icon fonts (boards.json icon_bpp): the editor sizes and places an icon in its circle by
     // the box ESPHome builds at them (model/card-layout.ts circleIcon).
     icon_bpp?: number;
-    // The inks its glass prints with (boards.json inks, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.
+    // The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.
     inks?: number } | null;
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it
   // draws them now (an older firmware does not, and gets the same tiles without them).

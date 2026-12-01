@@ -29,7 +29,7 @@ Paper uses seams the firmware already had (docs/ARCHITECTURE.md), and adds no fo
   the part that depends on it: `ink` (the theme), `still` (motion), `keeps` (standby), `lit` (the settings), `greys`
   (the theme's two tones between, and the word the screen says to the app). No other file asks which glass this is
   (`tests/test_glass_kinds.py`), and in a build without a paper glass every answer is a constant, so a lit board
-  carries none of the ink. The inks are a fact of the moment: a panel that prints four greys when its owner asks
+  carries none of the ink. The inks are a fact of the moment: a panel whose greys are a setting
   changes them while it runs ("Four greys"), and everything above reads them when it draws.
 
 - **The glass, per panel kind.** `components/paper_glass/` is a display platform, `paper_glass`: the display LVGL draws
@@ -581,8 +581,8 @@ uv run --no-project --python 3.13 --with pillow \
   chooses one. Most rounds bring a layout that needs two columns, so on this board standing up, whose own grid is one
   column, they stop with "Invalid tile position" without it.
 - **`--greys`** turns the board's setting Greys on as the program starts, as an owner does on a screen, and every
-  picture is then the panel's four greys. Without it a board that has the setting is rendered in black and white,
-  as a screen starts.
+  picture is then the panel's four greys. Without it the run turns the setting off, and a board that has it is
+  rendered in black and white, whatever the board starts with.
 - **`--only paper` is the look book**: every page of the demo layout, the card a hold opens on every tile, the colour
   card's example, the alerts, the settings pages the screen has (its Extras as `settings-extras`), the page at rest,
   and every clock face as the screensaver, in both looks. One picture each and one check, the pages' own (below)
@@ -615,8 +615,9 @@ The editor's Preview (and every screen's picture on the overview) is the same fi
 - The editor hands the preview the screen's inks (a screen's shape, `inksOf` in `web/src/stores/screen.ts`) before
   it starts (`preview_inks` in `web/wasm/firmware_preview.cpp`), as a paper screen knows its inks before anything is
   drawn. They are the inks that screen prints with now (`core.inks_of`): four when it says the word `greys` in its
-  Screen features, which is its setting Greys turned on, and else what its board starts with (`inks` in
-  `boards.json`, two for both boards of today). A preview of a screen that is not installed yet takes the board's. The theme takes the ink stylesheet, every widget its still form
+  Screen features, which is its setting Greys turned on, two when it says `paper` without it, and for a screen that has said nothing
+  yet what its board starts with (`core.inks_at_first`: four on the reTerminal Sticky, two on the reTerminal
+  E1001). A preview of a screen that is not installed yet takes the same, from New screen's board choice. The theme takes the ink stylesheet, every widget its still form
   (`still_glass::watch`), and the settings those of a glass without light, as packages/core.yaml's boot does.
 - Every frame goes through `paper_ink::block()`, the paper glass's own ink step, cut to RGB565 as the glass is
   flushed: the canvas shows the panel's inks, the pixels the host render takes. An ink is read back as the render's
@@ -662,8 +663,9 @@ says once what follows from paper for every such board:
 
 | Substitution | On paper | Why |
 |---|---|---|
-| `PAPER_INKS` | `"2"`; a board whose panel prints four greys and nothing else states `"4"` | the inks the glass starts with, which the ink step and the capability record read |
+| `PAPER_INKS` | `"2"`; a board whose panel prints four greys and nothing else states `"4"` | the inks of the glass without the setting Greys, which the ink step and the capability record read |
 | `PAPER_GREYS` | `"0"`; `"4"` from `features/paper-greys.yaml` | the inks with the board's setting Greys on (the platform's `greys`); `PAPER_INKS`, `PAPER_PARTIAL` and `PAPER_MINUTELY` say how the glass prints without them |
+| `PAPER_GREYS_AT_FIRST` | `RESTORE_DEFAULT_OFF` from `features/paper-greys.yaml`; `RESTORE_DEFAULT_ON` on a board whose greys cost no whole refresh (the reTerminal Sticky) | how the switch Greys stands on a new screen; `boards.json` says it to the app as `greys_at_first` |
 | `LVGL_WAITS_FOR_GLASS` | `"true"` | LVGL draws only while the panel is not refreshing (`update_when_display_idle`) |
 | `FONT_TEXT_BPP`, `FONT_ICON_BPP` | `1` | letters and icons built without soft edges: two inks cannot show them, they cost a quarter of the flash, and on the Sticky's glass they read sharper (2026-11-27) |
 | `SET_BACKLIGHT`, `BOOT_BACKLIGHT`, `OTA_BACKLIGHT` | empty | the three places the shared tree sets a light: a level over a time, the light at boot, the light for an update. `features/backlight.yaml` fills them, a glass without a light leaves them empty |
@@ -702,21 +704,27 @@ too).
 
 Both boards of e-paper have a panel that can print four greys. Printing them has a price: the waveform of greys a
 panel carries or is given has no partial form on either panel, so a print with it is a whole refresh of seconds
-that flashes the panel. So greys are the owner's choice, and a screen starts without them. What the choice costs
-differs by board, because the two drivers differ ("The drivers"):
+that flashes the panel. So greys are the owner's choice. What the choice costs differs by board, because the two
+drivers differ ("The drivers"), and so does what a new screen starts with:
 
-- **On the reTerminal E1001** every print in greys is that whole refresh, and the glass prints on the minute.
+- **On the reTerminal E1001** every print in greys is that whole refresh, and the glass prints on the minute. A
+  new screen starts without greys.
 - **On the reTerminal Sticky** the driver makes greys in a partial refresh too. With Greys on the glass prints a
   part at a time as it does without them, and a whole refresh comes only where the whole glass changes: a turn of
   the page, a card that opens or closes, a new layout, the screen coming to rest, the screensaver as it comes.
+  Greys cost no whole refresh there, so a new screen starts with them.
 
 ### Greys, a setting of the board
 
 `features/paper-greys.yaml` brings a switch, **Greys**, as one of the board's own settings (docs/SETTINGS.md, "A
-board's own settings"): in Home Assistant, on the screen under Extras and in the app. It is off at first and kept
-over a restart.
+board's own settings"): in Home Assistant, on the screen under Extras and in the app. It is kept over a restart.
+How it stands on a new screen is the board's: off unless the board file states
+`PAPER_GREYS_AT_FIRST: RESTORE_DEFAULT_ON`, as the reTerminal Sticky's does, and a screen whose switch was set
+before keeps what it was set to. The app reads the same from `boards.json` (`greys_at_first`,
+`core.inks_at_first`) for a screen that has not said its inks yet, so New screen and the Preview of a new
+Sticky are in four greys and those of a new E1001 in black and white.
 
-| | Greys off (as a screen starts) | Greys on |
+| | Greys off (as an E1001 starts) | Greys on (as a Sticky starts) |
 |---|---|---|
 | Inks | two: black and white, a tone between as the ink step's raster | four: black, a dark and a light grey, white |
 | A print | the panel's partial refresh; a whole one where the printer asks for it (the first print, a new layout, a turn of the page, a card, the screen coming to rest, the count of traces) | on the E1001 every print whole; on the Sticky as with Greys off, a partial refresh that keeps and makes greys, and a whole one where the printer asks for it |
@@ -738,8 +746,8 @@ Turning it takes effect at once, without an install. One call says it to the gla
   inks of now. No card and no part of `theme_parts.h` asks about the setting: they ask `theme::greys()`, as before;
 - **the app** learns it from the screen's own words: the screen says `greys` beside `paper` in its Screen features
   (`settings_screen::features`, told again at once), `core.inks_of` reads four for such a screen and two for a
-  paper screen of these boards without the word, and the pictures it sends (a cover, a camera's still, an icon) and
-  the editor's Preview of that screen follow. The hello's `inks` says the same. A picture the screen already holds
+  paper screen of these boards without the word (what the board starts with while a screen says nothing), and
+  the pictures it sends (a cover, a camera's still, an icon) and the editor's Preview of that screen follow. The hello's `inks` says the same. A picture the screen already holds
   stays as it was sent until it is fetched again.
 
 The switch restores before the glass is set up, and the glass starts in the inks it says (`paper::state`), so a
@@ -876,10 +884,11 @@ pictures of Greys on are pixel for pixel those of a program that started in four
   `still_glass::watch`, the standby's `keeps`, the settings' `lit`, the power saving's `freeze`, the touch listener's
   `glass_moment::finger`.
 - `packages/features/paper.yaml`, `paper-greys.yaml` for a board whose panel prints greys when asked (and
-  `PAPER_GREY_PARTS` where its driver makes them in a part), `page-keys.yaml` and `buzzer.yaml` for a board that
+  `PAPER_GREY_PARTS` where its driver makes them in a part, `PAPER_GREYS_AT_FIRST` where a new screen starts with
+  them), `page-keys.yaml` and `buzzer.yaml` for a board that
   has them, and `sleeps-at-rest.yaml` for one on a battery; the board file's `paper_panel`.
-- `screen_manager/app/`: `boards.json` `inks` and `greys` (from `PAPER_INKS` and `PAPER_GREYS`,
-  `tools/generate_board_shapes.py`), `inks_of`, `is_paper` and `PAPER_KEYS` in `core.py`, the settings view in `server.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
+- `screen_manager/app/`: `boards.json` `inks`, `greys` and `greys_at_first` (from `PAPER_INKS`, `PAPER_GREYS` and
+  `PAPER_GREYS_AT_FIRST`, `tools/generate_board_shapes.py`), `inks_at_first`, `inks_of`, `is_paper` and `PAPER_KEYS` in `core.py`, the settings view in `server.py`, the preview's inks in `preview_images.py`; the names of colours and shades in
   `screen_manager/translations/`.
 - The editor's Preview: `web/wasm/firmware_preview.cpp` (`preview_inks`, the ink step in the flush), `inksOf` in
   `web/src/stores/screen.ts`, `FirmwarePreview.vue` and the views that show it, `web/wasm/test_paper.mjs`.

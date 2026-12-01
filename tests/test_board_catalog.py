@@ -36,21 +36,38 @@ class Catalog(unittest.TestCase):
         # The editor's Preview prints a board of e-paper in its inks (docs/PAPER.md, "In the editor's Preview"): a
         # preview screen takes them from New screen's board choice, a screen from its shape. A board whose glass is lit
         # says 0, so the Preview stays in colour.
-        # Both boards of e-paper print black and white until their owner turns Greys on (the board's own setting,
-        # docs/PAPER.md "Four greys"): `inks` is what a screen starts with, `greys` what the setting turns on.
-        for board in ('reterminale1001', 'reterminalsticky'):
-            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 2, board)
-            self.assertEqual(core.SHAPES[board].get('greys'), 4, board)
-            self.assertIn('greys', core.SHAPES[board]['catalog']['settings'], board)
+        # Both boards of e-paper print black and white or four greys by the board's own setting Greys (docs/PAPER.md
+        # "Four greys"): `inks` is the glass with Greys off, `greys` what the setting turns on. What a new screen
+        # starts with is the board file's (PAPER_GREYS_AT_FIRST, boards.json `greys_at_first`): the Sticky, whose
+        # greys cost no whole refresh, with Greys on, the E1001 with Greys off.
+        for board, at_first in (('reterminale1001', 2), ('reterminalsticky', 4)):
+            shape = core.SHAPES[board]
+            self.assertEqual(shape.get('inks'), 2, board)
+            self.assertEqual(shape.get('greys'), 4, board)
+            self.assertEqual(bool(shape.get('greys_at_first')), at_first == 4, board)
+            self.assertEqual(core.inks_at_first(shape), at_first, board)
+            # New screen's board choice, of which a preview screen is made, says what a new screen prints with.
+            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], at_first, board)
+            self.assertIn('greys', shape['catalog']['settings'], board)
             self.assertEqual(core.shape_of({'board': board}).get('inks'), 2, board)
             # A screen that reports its own canvas keeps its board's inks.
-            reported = core.board_shape(core.SHAPES[board])
+            reported = core.board_shape(shape)
             self.assertEqual(core.shape_of({'board': board, 'shape': {k: reported[k] for k in ('width', 'height', 'columns', 'rows')}}).get('inks'), 2, board)
             # The inks of a screen are its own (core.inks_of): one that is not installed yet, is offline or runs a
-            # firmware that says nothing prints what its board starts with; one that says `greys` prints the greys.
-            self.assertEqual(core.inks_of({'board': board}), 2, board)
+            # firmware that says nothing prints what its board starts with; one that says its features decides
+            # for itself, `greys` or not, on either board.
+            self.assertEqual(core.inks_of({'board': board}), at_first, board)
+            self.assertEqual(core.inks_of({'board': board, 'features': 'not a list of features!'}), at_first, board)
             self.assertEqual(core.inks_of({'board': board, 'features': 'standby paper battery'}), 2, board)
             self.assertEqual(core.inks_of({'board': board, 'features': 'standby paper greys battery'}), 4, board)
+        # The board file is where it is said, and nowhere else: the switch takes its start from the same name.
+        self.assertEqual(profiles.board_values('reterminalsticky')['PAPER_GREYS_AT_FIRST'], 'RESTORE_DEFAULT_ON')
+        self.assertEqual(profiles.board_values('reterminale1001')['PAPER_GREYS_AT_FIRST'], 'RESTORE_DEFAULT_OFF')
+        # A board without the setting starts with its own inks, whatever else it says.
+        self.assertEqual(core.inks_at_first({'inks': 2}), 2)
+        self.assertEqual(core.inks_at_first({'inks': 2, 'greys': 4}), 2)
+        self.assertEqual(core.inks_at_first({'inks': 2, 'greys_at_first': True}), 2)
+        self.assertEqual(core.inks_at_first({}), 0)
         # The word needs `paper` beside it, and means four on a board this app has no greys for.
         self.assertEqual(core.inks_of({'board': 'guition', 'features': 'dimmable standby greys'}), 0)
         self.assertEqual(core.inks_of({'board': 'a board this app never heard of', 'features': 'standby paper greys'}), 4)

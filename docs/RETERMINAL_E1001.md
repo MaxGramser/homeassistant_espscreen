@@ -22,13 +22,14 @@ page, a new layout and as the screen comes to rest (docs/PAPER.md, "Printing"). 
 dots and a tile is white on it, with a line of ink. In four greys the page is an even light grey, and a tile is
 white on it with a fine line of that grey.
 
-**Greys**, under Screen settings in the app and in Home Assistant (the screen's own Extras page needs a finger),
-prints four greys instead: black, a dark and a light grey, and white (docs/PAPER.md, "Four greys"). It takes effect
+**Greys**, off at first, under Screen settings in the app and in Home Assistant (the screen's own Extras page needs
+a finger), prints four greys instead: black, a dark and a light grey, and white (docs/PAPER.md, "Four greys"). It takes effect
 at once, without an install. The waveform of greys, which a driver of the paper glass loads into the panel (not
 every batch has one of its own), has no partial refresh, so with Greys on every print is a whole one of a few
 seconds, and the glass changes on the turn of the minute, with the clock: what Home Assistant changed in the minute
 is printed together then. A key's page turn, an alert and a ring at the door print at once. The reTerminal
-Sticky's driver makes greys in a partial refresh; this board's does not, so here the rule of whole prints stays.
+Sticky's driver makes greys in a partial refresh and that board starts with Greys on; this board's does not, so
+here the rule of whole prints stays and Greys starts off.
 
 The two are two drivers on the same pins, of which one prints at a time (`packages/hardware/seeed-reterminal-e1001.yaml`).
 Neither has been seen on a unit of the project's own, and the change from one to the other has not either.

@@ -360,7 +360,9 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
 
 A switch that does something the moment it turns does it in its own `turn_on_action` and `turn_off_action`, as
 Greys does (`features/paper-greys.yaml`: the glass is told its inks and the theme paints again). A switch restores
-its state before most of the screen is set up, so such an action must be safe to run that early.
+its state before most of the screen is set up, so such an action must be safe to run that early. How a feature's
+switch stands on a new screen is a substitution of the feature that a board file may state
+(`WAKE_WHEN_MOVED_AT_FIRST`, `PAPER_GREYS_AT_FIRST`: `RESTORE_DEFAULT_OFF` or `RESTORE_DEFAULT_ON`).
 
 The app finds the entity in Home Assistant's entity registry by that name on the screen's own device
 (`screen_manager/app/entity_settings.py`, the same code a plugin's settings use), and changes only an entity the board

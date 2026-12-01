@@ -1,13 +1,18 @@
 # ESP Screens - Greys: a panel of e-paper that can print four greys prints them when its owner asks (docs/PAPER.md,
 # "Four greys"). A board whose panel has them includes this file beside features/paper.yaml.
 #
-# Off, as a screen starts: the glass prints black and white, tones between as a raster, with the panel's quick partial
+# Off: the glass prints black and white, tones between as a raster, with the panel's quick partial
 # refresh; a whole refresh comes only where the printer asks for one (the first print, a new layout, a turn of the
 # page, the screen coming to rest, the count of traces). On: four greys. Where the panel's waveform of greys has no
 # partial form and its driver makes no greys in a part (the reTerminal E1001), every print is then a whole one of
 # seconds with a flash, and what comes by itself prints on the turn of the minute, with the clock. Where the driver
 # keeps and makes greys in a partial refresh (the reTerminal Sticky, PAPER_GREY_PARTS), the glass prints a part at
 # a time as it does without greys. The line this file logs at the switch names the first case on both.
+#
+# Off at first (PAPER_GREYS_AT_FIRST): a new screen prints black and white until its owner turns Greys on. A board
+# whose greys cost no whole refresh states PAPER_GREYS_AT_FIRST: RESTORE_DEFAULT_ON and starts in four greys (the
+# reTerminal Sticky). A screen whose switch was set before keeps what it was set to. The app and the editor read the
+# same word for a screen that has not said its inks yet (boards.json `greys_at_first`, core.inks_at_first).
 #
 # The switch is the board's own setting (docs/SETTINGS.md, "A board's own settings"): in Home Assistant, under the
 # screen's Extras (its row comes with this file, BOOT_PAPER_GREYS) and in the app; the board lists `greys` in its
@@ -18,6 +23,7 @@ substitutions:
   # The inks with Greys on (the platform's `greys`, components/paper_glass/display.py). PAPER_INKS, PAPER_PARTIAL and
   # PAPER_MINUTELY say how the glass prints without them.
   PAPER_GREYS: "4"
+  PAPER_GREYS_AT_FIRST: RESTORE_DEFAULT_OFF
   BOOT_PAPER_GREYS: |-
     settings_screen::board_rows.push_back(settings_screen::toggle(screen_text::txt::settings_greys,
         []() -> int32_t { return id(paper_greys).state ? 1 : 0; },
@@ -32,7 +38,7 @@ switch:
     icon: "mdi:gradient-horizontal"
     entity_category: config
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
+    restore_mode: ${PAPER_GREYS_AT_FIRST}
     turn_on_action:
       - script.execute:
           id: paper_greys_set

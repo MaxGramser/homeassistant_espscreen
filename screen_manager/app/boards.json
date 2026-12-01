@@ -2512,6 +2512,7 @@
    "watch_value": 53
   },
   "greys": 4,
+  "greys_at_first": true,
   "height": 480,
   "hotspot": true,
   "icon_bpp": 1,
@@ -9926,6 +9927,7 @@
    "watch_value": 53
   },
   "greys": 4,
+  "greys_at_first": true,
   "height": 480,
   "hotspot": true,
   "icon_bpp": 1,
@@ -13082,6 +13084,7 @@
    "watch_value": 53
   },
   "greys": 4,
+  "greys_at_first": true,
   "height": 480,
   "hotspot": true,
   "icon_bpp": 1,

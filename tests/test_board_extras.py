@@ -109,6 +109,19 @@ class TheBoards(unittest.TestCase):
             self.assertIn(f'settings_{key},', (profiles.ROOT / f'packages/features/{feature}.yaml').read_text())
             for path in profiles.BOARDS.values():
                 self.assertNotIn(f'settings_{key},', path.read_text(), f'{path.name}: the row of {key} is {feature}.yaml\'s')
+        # How a feature's switch stands on a new screen is the feature's substitution, off unless a board states
+        # otherwise: the reTerminal Sticky wakes when moved and prints greys from its start, the E1001 prints black
+        # and white (docs/PAPER.md, "Four greys").
+        for feature, name in (('wake-when-moved', 'WAKE_WHEN_MOVED_AT_FIRST'), ('paper-greys', 'PAPER_GREYS_AT_FIRST')):
+            text = (profiles.ROOT / f'packages/features/{feature}.yaml').read_text()
+            self.assertIn(f'  {name}: RESTORE_DEFAULT_OFF\n', text)
+            self.assertIn(f'restore_mode: ${{{name}}}\n', text)
+            self.assertNotIn('restore_mode: RESTORE_', text, f'{feature}.yaml: its switch starts as {name} says')
+        starts = {board: profiles.board_values(board).get('PAPER_GREYS_AT_FIRST') for board in profiles.BOARDS}
+        self.assertEqual({board: start for board, start in starts.items() if start},
+                         {'reterminalsticky': 'RESTORE_DEFAULT_ON', 'reterminale1001': 'RESTORE_DEFAULT_OFF'})
+        self.assertIn('restore_mode: RESTORE_DEFAULT_ON', profiles.merged('packages/reterminalsticky.yaml').split('name: "Greys"')[1][:400])
+        self.assertIn('restore_mode: RESTORE_DEFAULT_OFF', profiles.merged('packages/reterminale1001.yaml').split('name: "Greys"')[1][:400])
         for board in profiles.BOARDS:
             listed = bool(profiles.CATALOG[board].get('settings'))
             rows = 'board_rows.push_back' in profiles.resolved(f'packages/{board}.yaml')

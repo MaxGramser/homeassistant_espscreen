@@ -1,8 +1,8 @@
 # Seeed reTerminal Sticky
 
 A 3.97-inch 800 x 480 panel of e-paper with GT911 capacitive touch, on an ESP32-S3R8 with 32 MB of flash and 8 MB of
-octal PSRAM, running on a 750 mAh battery. It is the first board whose glass is paper: it prints in black and white, or in four
-greys when its owner turns Greys on, keeps its page without a light, and takes a part of a second to a few seconds
+octal PSRAM, running on a 750 mAh battery. It is the first board whose glass is paper: it prints in four greys, or in black and white
+when its owner turns Greys off, keeps its page without a light, and takes a part of a second to a few seconds
 to change (docs/PAPER.md has how the firmware treats such
 a glass). Board key `reterminalsticky`, status experimental, board file `packages/boards/seeed-reterminal-sticky.yaml`.
 The pins come from Seeed's hardware overview and its ESPHome example for the board.
@@ -107,13 +107,14 @@ is in docs/open-issues/reterminal-sticky-at-rest.md.
 
 ## On the glass
 
-- Pages print in black and white, a tone between as a pattern of dots, with the panel's partial refresh: a tap is
+- With Greys off, pages print in black and white, a tone between as a pattern of dots, with the panel's partial refresh: a tap is
   answered in a part of a second, and the whole panel refreshes with its flash only at a turn of the page, a card
   that opens or closes, a new layout and as the screen comes to rest (docs/PAPER.md, "Printing"). The page is a
   light ground of fine dots and a tile is white on it, with a line of ink.
 - **Greys** prints four greys instead: black, a dark and a light grey, and white (docs/PAPER.md, "Four greys"). It
-  is off at first, under Extras on the screen, under Screen settings in the app and in Home Assistant, and takes
-  effect at once. With Greys on the glass still prints a part at a time: a black-and-white partial refresh, and
+  is on at first, since greys cost no whole refresh on this board (`PAPER_GREYS_AT_FIRST` in the board file), and
+  a screen whose switch was set before keeps what it was set to. It is under Extras on the screen, under Screen
+  settings in the app and in Home Assistant, and takes effect at once. With Greys on the glass still prints a part at a time: a black-and-white partial refresh, and
   then a short pass that lays the greys over the pixels that changed, with a waveform of the driver's own. The
   whole panel refreshes with its flash where it does without greys: a turn of the page, a card that opens or
   closes, a new layout, the screen coming to rest and the screensaver as it comes. The page is then an even light

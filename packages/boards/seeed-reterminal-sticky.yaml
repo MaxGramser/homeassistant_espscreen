@@ -16,7 +16,7 @@ packages:
   touch: !include ../features/capacitive-touch.yaml
   # The glass is paper: no backlight, a printer between LVGL and the panel (features/paper.yaml).
   paper: !include ../features/paper.yaml
-  # The panel prints four greys when its owner turns Greys on (features/paper-greys.yaml).
+  # The panel prints four greys with Greys on, as this board starts (features/paper-greys.yaml).
   paper_greys: !include ../features/paper-greys.yaml
   # On its battery the chip sleeps while the screen rests (features/sleeps-at-rest.yaml).
   sleeps: !include ../features/sleeps-at-rest.yaml
@@ -53,9 +53,12 @@ substitutions:
   # LVGL draws the whole glass into one buffer in PSRAM: a refresh of the panel is one picture, never a row of strips.
   LVGL_BUFFER_SIZE: "100%"
   # The glass prints black and white with the panel's partial refresh (features/paper.yaml's two inks), and four
-  # greys once Greys is on (features/paper-greys.yaml; docs/PAPER.md, "Four greys"). Its driver keeps and makes
+  # greys while Greys is on (features/paper-greys.yaml; docs/PAPER.md, "Four greys"). Its driver keeps and makes
   # greys in a partial refresh, so with greys too a whole refresh comes only where the whole glass changes.
   PAPER_GREY_PARTS: "true"
+  # So a new screen starts with Greys on: here they cost no whole refresh. A screen whose owner set the switch keeps
+  # that choice.
+  PAPER_GREYS_AT_FIRST: RESTORE_DEFAULT_ON
 
   # The touch panel counts its x along the panel's short side and its y along the long one: swapped against the
   # panel's pixels, without a mirror. Measured with a tap in each corner (2026-11-27): the corner at the panel's
