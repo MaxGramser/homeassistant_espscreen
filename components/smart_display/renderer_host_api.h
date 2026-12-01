@@ -11,6 +11,9 @@ extern "C" {
 
 // Browser adapter exports. These wrap the existing firmware renderer; the board
 // target continues to use ESPHome's generated display/input setup.
+// The inks of a glass of e-paper (2 or 4; 0 for a glass that is lit), before preview_init: the preview then prints
+// every frame in them (docs/PAPER.md, "In the editor's Preview").
+int preview_inks(int inks);
 int preview_init(int width, int height, int dpi, int columns, int rows);
 const char *preview_receive(const char *protocol_json);
 // Outgoing ESPHome requests and their normal action responses; neither renders UI.

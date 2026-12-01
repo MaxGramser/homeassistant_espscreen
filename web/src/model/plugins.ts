@@ -240,8 +240,9 @@ export type Installed = {
   state?: "building" | "active" | "failed"; reason?: string | null;
   // The key of the failed build's log the add-on keeps on disk (build_logs.py): buildLogHref downloads it.
   log?: string | null;
-  // Why the last build failed (plugins.py failure_kind): plugin, memory, offline, network, build or interrupted.
-  kind?: "plugin" | "memory" | "offline" | "network" | "build" | "interrupted" | null;
+  // Why the last build failed (plugins.py failure_kind): plugin, memory, offline, network, build or interrupted; or
+  // cancelled, a build a person stopped (GitHub #499).
+  kind?: "plugin" | "memory" | "offline" | "network" | "build" | "interrupted" | "cancelled" | null;
   // The version it ran before its last update, to go back to (go_back), and whether the screen said after the build
   // that it runs it (false: it came back without it).
   before?: string | null; verified?: boolean | null;
@@ -281,7 +282,7 @@ export function anonymous(line: string, screen: Pick<Screen, "name" | "node" | "
  * fault of the plugin. In English, as the makers read it. */
 export function issueUrl(failure: PluginFailure, screen: Pick<Screen, "name" | "node" | "update" | "board" | "firmware">): string | null {
   const repo = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+/.exec(failure.plugin.repo || "")?.[0];
-  if (!repo || failure.why === "interrupted") return null;
+  if (!repo || failure.why === "interrupted" || failure.why === "cancelled") return null;
   const name = failure.plugin.name.en || text(failure.plugin.name);
   const title = `${name} ${failure.version} did not build${screen.board ? ` on ${screen.board}` : ""}`;
   const body = [

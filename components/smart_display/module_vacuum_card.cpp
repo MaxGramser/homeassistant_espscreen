@@ -118,6 +118,9 @@ inline lv_obj_t *key_obj(int x, int y, int w, int h, int cmd, uint32_t color, in
   lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
   lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
   lv_obj_set_style_radius(o, radius, 0);
+  // A key in the track's tone is the card's own paper on a glass of ink: its rim is its shape there (theme::rim,
+  // which does nothing on a glass that is lit). A key in the card's tone has its hairline from its maker.
+  if (color == theme::hex(theme::TRACK)) theme::rim(o, true);
   lv_obj_set_style_opa(o, LV_OPA_50, LV_STATE_DISABLED);
   lv_obj_add_event_cb(o, [](lv_event_t *e) { detail_command(static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)))); },
                       LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(cmd)));
@@ -494,12 +497,16 @@ inline void pager_key(int x, int y, int k, bool forward, bool off, const Metrics
   if (off) lv_obj_add_state(key, LV_STATE_DISABLED);
 }
 inline void pager(int x, int y, int w, int k, int page_now, int pages, const Metrics &m) {
-  const int dot = ui::px(8), dg = ui::px(10), dw = pages * dot + (pages - 1) * dg;
+  // The dot of the page in view is as wide as the glass has it (theme::pager_span), the row centred with it.
+  const int dot = ui::px(8), dg = ui::px(10), wide = dot * theme::pager_span();
+  const int dw = pages * dot + (page_now >= 0 && page_now < pages ? wide - dot : 0) + (pages - 1) * dg;
   pager_key(x, y, k, false, page_now == 0, m);
   pager_key(x + w - k, y, k, true, page_now >= pages - 1, m);
-  for (int i = 0; i < pages; ++i) {
+  for (int i = 0, left = x + w / 2 - dw / 2; i < pages; ++i) {
     const theme::Dress look = theme::pager_dot(i == page_now, theme::TICK);
-    theme::rim(detail_shape(detail_root, x + w / 2 - dw / 2 + i * (dot + dg), y + (k - dot) / 2, dot, dot, look.ground, dot / 2), look.rim > 0);
+    const int span = i == page_now ? wide : dot;
+    theme::rim(detail_shape(detail_root, left, y + (k - dot) / 2, span, dot, look.ground, dot / 2), look.rim > 0);
+    left += span + dg;
   }
 }
 inline int heading_h(const Metrics &m) { return line_of(m.small) + ui::px(8); }
@@ -897,6 +904,7 @@ inline void rebuild() {
   lv_async_call([](void *) { if (detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN)) show_detail(detail_index); }, nullptr);
 }
 inline void open_view(View v) { view = v; page = 0; rebuild(); }
+void open_rooms() { open_view(ROOMS); }
 // The back key: a view returns to the card; on the card it closes it.
 bool back() {
   if (view == MAIN) return false;

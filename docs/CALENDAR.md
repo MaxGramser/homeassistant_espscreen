@@ -88,6 +88,10 @@ It follows Home Assistant's rules: a start without a time is an all-day event wh
 times keeps its own time zone and is shown in Home Assistant's, and a calendar's colour is the one set for it in Home
 Assistant, else the colour Home Assistant's calendar panel gives it.
 
+A title, a place and the notes are written as the screen can draw them: an emoji in a title becomes the icon that
+stands for it on a screen that draws icons in a text ("🎂 Anna" on a birthdays calendar shows a cake before the name),
+and a character the screen cannot draw is left out (docs/ICONS.md, "An icon in a text").
+
 The events travel in the tile's state message (`x.cal`), nearest first, within a fixed budget of the message; an event
 that does not fit is counted and shown as "more", never dropped in silence. A screen without PSRAM keeps up to 48
 events, one with PSRAM up to 80, and the app sends no more than the screen keeps, the nearest first.

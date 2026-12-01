@@ -15,6 +15,7 @@ toolchain.prepare()
 if not shutil.which('em++'):
     raise SystemExit('Emscripten is required; activate emsdk before building the preview.')
 toolchain.check_compiler()
+toolchain.check_lvgl()
 lvgl = toolchain.lvgl()
 toolchain.arduino_json()
 run([sys.executable, ROOT / 'web/wasm/generate_host_ui.py'])
@@ -23,8 +24,12 @@ run([sys.executable, ROOT / 'web/wasm/generate_renderer_manifest.py', ROOT])
 # The flags, the ceilings and the modules the preview is built with: toolchain.py, shared with a plugin's module.
 flags = toolchain.flags()
 preview_modules = toolchain.modules().preview_modules()
-key = hashlib.sha256((ROOT / 'web/wasm/lv_conf.h').read_bytes() +
-                     subprocess.check_output(['emcc', '--version']) + b'lvgl9.5.0-O2-visible').hexdigest()[:16]
+# LVGL's objects are kept between builds in a folder named by what they are compiled from and as: LVGL's version and its
+# configuration, the compiler, and the defines (toolchain.defines(): the flags without the folders, which differ from one
+# checkout to the next and change no object). A new LVGL or a changed define builds them anew.
+key = hashlib.sha256(b'\0'.join([toolchain.LVGL_VERSION.encode(), (ROOT / 'web/wasm/lv_conf.h').read_bytes(),
+                                 subprocess.check_output(['emcc', '--version']),
+                                 ' '.join(toolchain.defines()).encode()])).hexdigest()[:16]
 objects = CACHE / f'wasm-{key}'
 objects.mkdir(exist_ok=True)
 
@@ -50,8 +55,9 @@ for name, source_path in [('adapter', ROOT / 'web/wasm/firmware_preview.cpp'),
                           ('energy', ROOT / 'components/smart_display/energy_view.cpp'),
                           ('calendar', ROOT / 'components/smart_display/calendar_view.cpp'),
                           ('meter', ROOT / 'components/smart_display/meter_view.cpp'),
-                          *[(name, ROOT / f'components/smart_display/module_{name}.cpp') for name in preview_modules
-                            if (ROOT / f'components/smart_display/module_{name}.cpp').is_file()],
+                          *[(unit, ROOT / f'components/smart_display/module_{unit}.cpp') for name in preview_modules
+                            for unit in toolchain.modules().units_of(name)
+                            if (ROOT / f'components/smart_display/module_{unit}.cpp').is_file()],
                           ('plugins', ROOT / 'components/smart_display/plugin_host.cpp'),
                           ('hooks', ROOT / 'components/smart_display/screen_hooks.cpp')]:
     obj = objects / f'{name}.o'
@@ -60,7 +66,7 @@ for name, source_path in [('adapter', ROOT / 'web/wasm/firmware_preview.cpp'),
 exports = ['init', 'receive', 'next_action', 'action_response', 'time', 'touch', 'cancel', 'render', 'frame', 'page', 'diagnostics', 'layout']
 exports += ['next_image', 'image_buffer', 'image_ready', 'pictures', 'card', 'card_builds', 'dark', 'language']
 exports += ['settings', 'extras', 'settings_controls', 'next_setting', 'keep_pages']
-exports += ['plugin', 'plugin_abi', 'show', 'cards']
+exports += ['plugin', 'plugin_abi', 'show', 'cards', 'inks']
 out = ROOT / 'web/src/wasm'
 out.mkdir(exist_ok=True)
 # MAIN_MODULE=1: a main module that keeps every symbol, so a plugin's module finds LVGL, the plugin API and the C++

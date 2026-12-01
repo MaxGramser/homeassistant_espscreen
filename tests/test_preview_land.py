@@ -4,8 +4,8 @@
 Two repositories on this machine stand in for GitHub and the job's runner: `origin.git` is the branch everyone pushes
 to, `runner` is the job's shallow clone, and `dev` is everyone else. The two builds are cheap stand-ins with the real
 ones' shape (STUB below): the WebAssembly is a function of the firmware sources alone, the editor's bundle is a
-function of the WebAssembly, web/src and what the commits say of the preview's age, and its file is named after its
-content, so two builds of it cannot be merged. Every test runs web/wasm/land.py as the job does and reads the result
+function of the WebAssembly, web/src and what web/preview-age.ts says of the preview's age, and its file is named after
+its content, so two builds of it cannot be merged. Every test runs web/wasm/land.py as the job does and reads the result
 from origin.
 """
 import os
@@ -35,11 +35,18 @@ def git(*args):
     return subprocess.run(['git', *args], cwd=root, text=True, capture_output=True)
 
 
+def current():
+    """generate_renderer_manifest.py --check, which reads every generated header too."""
+    manifest, headers = generated / 'manifest.h', {path.name for path in generated.glob('*.h')}
+    return headers == {'manifest.h', f'ui_{fingerprint()[:6]}.h'} and manifest.read_text() == fingerprint()
+
+
 def stale():
-    """web/preview-age.ts: the firmware's paths changed in a commit that came after the preview's last one."""
+    """web/preview-age.ts: the firmware's paths changed in a commit that came after the preview's last one, and the
+    preview's own check does not say that the preview is still the one its sources build to."""
     firmware = git('log', '-1', '--format=%H', '--', 'components', 'packages').stdout.strip()
     preview = git('log', '-1', '--format=%H', '--', 'web/src/wasm/firmware_preview.wasm').stdout.strip()
-    return firmware != preview and git('merge-base', '--is-ancestor', preview, firmware).returncode == 0
+    return firmware != preview and git('merge-base', '--is-ancestor', preview, firmware).returncode == 0 and not current()
 
 
 if sys.argv[1] == 'build':      # web/wasm/build.sh: the firmware sources, and nothing else
@@ -49,9 +56,8 @@ if sys.argv[1] == 'build':      # web/wasm/build.sh: the firmware sources, and n
     generated.mkdir(parents=True)
     (generated / 'manifest.h').write_text(fingerprint())
     (generated / f'ui_{fingerprint()[:6]}.h').write_text('ui')      # a file that comes with these sources and goes with them
-elif sys.argv[1] == 'check':    # generate_renderer_manifest.py --check, which reads every generated header too
-    manifest, headers = generated / 'manifest.h', {path.name for path in generated.glob('*.h')}
-    sys.exit(0 if headers == {'manifest.h', f'ui_{fingerprint()[:6]}.h'} and manifest.read_text() == fingerprint() else 1)
+elif sys.argv[1] == 'check':    # generate_renderer_manifest.py --check
+    sys.exit(0 if current() else 1)
 elif sys.argv[1] == 'editor':   # npm run build
     # The branch moves while the job builds the editor: the next line of `moves`, when the test left one.
     moves = pathlib.Path(os.environ.get('STUB_MOVES', ''))
@@ -231,6 +237,22 @@ class Landing(unittest.TestCase):
         run = bench.land()
         self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
         self.assertEqual(bench.head(), bench.start)
+
+    def test_a_later_commit_the_preview_is_not_made_from_leaves_it_current(self):
+        # 2026-12-01: a board file changed after the preview was built. The preview built again is the same file, so
+        # no commit could make the commits say "current", and every editor built from that tree called it stale.
+        bench = self.bench
+        self.landed(bench.land(), on=bench.start)
+        bench.git(bench.dev, 'pull', '--quiet', 'origin', 'dev')
+        bench.push(bench.commit(bench.dev, 'a pin', {'packages/board.yaml': 'pin 2'}, 'editor'))
+        self.assertIn('app 1|wasm of card 2|stale=False', bench.show(bench.files('screen_manager/app/static/assets')[0]))
+        self.assertEqual(bench.fresh_build_differs(), '')
+        # A commit the preview is made from, without its preview, is stale as before.
+        bench.push(bench.commit(bench.dev, 'the card again', {'components/card.h': 'card 3'}, 'editor'))
+        self.assertIn('app 1|wasm of card 2|stale=True', bench.show(bench.files('screen_manager/app/static/assets')[0]))
+
+    def test_the_editor_is_built_with_the_python_that_checked_the_preview(self):
+        self.assertIn("env={**os.environ, 'PYTHON': sys.executable}", LAND.read_text())
 
     def test_an_editor_that_does_not_build_fails(self):
         bench = self.bench

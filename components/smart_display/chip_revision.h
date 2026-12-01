@@ -10,6 +10,7 @@
 //
 // It knows the chip and the revision ESP-IDF reads from the eFuses, nothing about a board or what a revision means:
 // the YAML layer of a chip family decides that. tests/test_chip_revision.cpp proves the words on a PC.
+// Also held by tests/test_chip_revision.py: the app reads its words back.
 #include <cstdio>
 #include <string>
 

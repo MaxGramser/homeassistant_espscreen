@@ -24,6 +24,14 @@ inline constexpr Memory MEMORY[] = {{"alarm_control_panel", 160, true}, {"automa
 // The screen's own cards that keep more than their type, priced by their entity first (catalogue/screen.yaml `cards`).
 inline constexpr Memory CARDS[] = {{"screen.energy", 6144, true}, {"screen.text", 2048, true}};
 
+// The direct controls each type has on a tile (catalogue `controls`), in the catalogue's order: a panel is drawn
+// only for a control its type has (tile_controls::has_control, panel_available).
+struct Control { const char *domain; const char *key; };
+inline constexpr Control CONTROLS[] = {{"automation", "toggle"}, {"automation", "run"}, {"button", "run"}, {"climate", "setpoint"}, {"climate", "mode"}, {"climate", "setpoint_mode"}, {"cover", "buttons"}, {"cover", "position"}, {"cover", "tilt"}, {"cover", "buttons_tilt"}, {"cover", "position_tilt"}, {"fan", "toggle"}, {"fan", "speed"}, {"humidifier", "setpoint"}, {"humidifier", "slider"}, {"humidifier", "mode"}, {"humidifier", "setpoint_mode"}, {"humidifier", "toggle"}, {"input_boolean", "toggle"}, {"input_button", "run"}, {"input_number", "stepper"}, {"input_number", "slider"}, {"input_select", "stepper"}, {"light", "toggle"}, {"light", "brightness"}, {"light", "presets"}, {"light", "brightness_presets"}, {"media_player", "volume"}, {"media_player", "playback"}, {"media_player", "volume_playback"}, {"number", "stepper"}, {"number", "slider"}, {"remote", "toggle"}, {"scene", "run"}, {"script", "run"}, {"select", "stepper"}, {"switch", "toggle"}, {"timer", "buttons"}, {"vacuum", "buttons"}, {"vacuum", "map"}, {"vacuum", "rooms"}, {"vacuum", "routines"}, {"vacuum", "map_rooms"}};
+// Which of its controls the small slider beside a tile's name is, per type that has one (catalogue `inline`
+// `control`, tile_controls::inline_kind).
+inline constexpr Control INLINE[] = {{"cover", "position"}, {"fan", "speed"}, {"input_number", "slider"}, {"light", "brightness"}, {"media_player", "volume"}, {"number", "slider"}};
+
 namespace alarm_control_panel {
 inline constexpr uint32_t ARM_AWAY = 2;
 inline constexpr uint32_t ARM_CUSTOM_BYPASS = 16;

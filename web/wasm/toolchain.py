@@ -14,7 +14,10 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = Path(os.environ.get('PREVIEW_CACHE', ROOT / '../.cache')).resolve()
-LVGL_VERSION = '9.5.0'
+# The LVGL a screen is built with: LVGL_VERSION in esphome/components/lvgl/__init__.py of the ESPHome the app builds with
+# (screen_manager/Dockerfile). It stands here too, because a plugin's module is built without ESPHome (build_plugin.py);
+# build.py refuses another one (check_lvgl), and tests/test_plugin_module.py fails when they part.
+LVGL_VERSION = '9.6.0'
 ARDUINO_JSON_VERSION = '7.4.3'
 # What a plugin's code may include of the core, by ESPHome's path for it (web/wasm/host_include): the plugin API and
 # the few headers of ESPHome a tile needs. The number below is taken over these and everything they include.
@@ -102,6 +105,17 @@ def check_compiler():
     have = subprocess.check_output(['emcc', '--version']).splitlines()[0].decode()
     if f' {compiler()} ' not in f'{have} ':
         raise SystemExit(f'Use Emscripten {compiler()} (emsdk install {compiler()}), as CI does; this is: {have}')
+
+
+def check_lvgl():
+    """Refuses to build the preview with another LVGL than the installed ESPHome builds a screen with: the generated UI
+    is that ESPHome's code, and it calls the LVGL it pins."""
+    from importlib.metadata import version
+    from esphome.components.lvgl import LVGL_VERSION as screens
+    if screens != LVGL_VERSION:
+        raise SystemExit(f'ESPHome {version("esphome")} builds a screen with LVGL {screens} and the preview pins '
+                         f'{LVGL_VERSION}: set LVGL_VERSION in web/wasm/toolchain.py to it, then check web/wasm/lv_conf.h '
+                         'against its options (web/wasm/README.md, "Building")')
 
 
 def plugin_abi():

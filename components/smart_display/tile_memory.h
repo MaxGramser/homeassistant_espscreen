@@ -9,6 +9,7 @@
 // keeps all of it inside.
 //
 // Pure arithmetic, free of LVGL and ESPHome, so tests/test_tile_memory.cpp checks it on a PC.
+// Also held by tests/test_tile_memory.py: every type states a price, and the add-on prices a tile as the screen does.
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -60,12 +61,28 @@ inline uint32_t page_cost(unsigned entity_items, unsigned sections, const Board 
 inline bool own_action(const std::string &tap) { return tap == "action"; }
 inline bool own_line(const std::string &subtitle) { return subtitle.compare(0, 5, "attr:") == 0; }
 
-// Memory the tiles may never take: a layout switch dips about 20 KB below where it settles, a picture that loads takes
-// another 20 to 25 KB for a moment, and the Wi-Fi link and the API need room to breathe. Below it, the screen stopped
-// answering on the bench before it restarted, which is worse than a restart.
-inline constexpr size_t RESERVE = 40 * 1024;
+// Memory the tiles may never take: what a screen keeps free at rest, with its tiles in place, for its busy moments.
+// 10 KB since 2026-11-29. It was 40 KB, for the dips a screen was expected to have (a layout that lands, a picture that
+// loads, a link that reconnects), and no board has those alike: a 4-inch board with a 480 x 480 glass rests at 35 to
+// 55 KB free whatever is on it, so that reserve alone was more than it had, and a layout that ran well for weeks read as
+// 200 % of its room (docs/open-issues/little-memory-inside-on-480-glass.md).
+//
+// What the dips are was measured on that board, second by second from its start (2026-11-29). The deep one, 27 KB, comes
+// as the layout arrives, before a tile stands: it does not grow with the tiles, so it is none of their business. With
+// its tiles in place a new layout took the board at most 10 KB under its rest. An API client that reads its log beside
+// Home Assistant took it 17 KB under, which this reserve does not cover: the share measures the layout, and says a
+// screen is full a little late rather than long before it is. A choice on those numbers, not a line that was found by
+// running a screen into the ground.
+//
+// The lowest the heap has been since the start was tried as the measure for a day and taken out again: on the same
+// board, with the same tiles, it said 37 % after one start and 79 % after the next. The low falls while the layout
+// arrives, in one start before its tiles count and in another after, and it creeps down for as long as a screen is on
+// (a P4 board's fell another 10 KB in the four minutes after its tiles stood, at rest). It says how a start went, not
+// what a layout takes.
+inline constexpr size_t RESERVE = 10 * 1024;
 // Below this much free inside the chip a state still sets a tile's state, but no tile gets a new block of extras
-// (Tile::set_extra): tiles turn plainer instead of the screen restarting, and the app is told (`short`).
+// (Tile::set_extra): tiles turn plainer instead of the screen restarting, and the app is told (`short`). A screen may
+// dip under it for a moment and nobody sees it: only a state that arrives in that moment goes without its extras.
 inline constexpr size_t LOW_WATER = 16 * 1024;
 
 // The room for tiles: what is free now plus what the tiles on the screen already take, less the reserve. Measured with
@@ -79,13 +96,14 @@ inline size_t room(size_t free_now, size_t layout_cost) {
 // One sample a minute.
 inline constexpr uint32_t SAMPLE_MS = 60000;
 // How long a layout settles before the room is sampled (firmware 0.51.0). The first minute after a start or a new layout
-// sits some 25 KB below where the screen settles: Home Assistant sends every state at once, the cards are built and the
-// pages prepared. A sample from that minute is not what the screen has, and on a board with little memory to spare (an
-// 800 x 480 or larger RGB panel) it fell below the reserve, so the screen said it had no room at all.
+// sits below where the screen settles: Home Assistant sends every state at once, the cards are built and the pages
+// prepared (in their first ten seconds a 4-inch board with a 480 x 480 glass went 13 KB under where it settled and a
+// CYD 8 KB, 2026-11-29). A sample from that minute is not what the screen has, so until it is over the screen says
+// nothing about its room and the editor shows that it is measuring.
 inline constexpr uint32_t SETTLE_MS = 60000;
 
 // Whether the room is sampled now: with a whole layout in place (`landed`, the moment it landed, 0 for none yet) that has
-// been there for SETTLE_MS, and a minute after the last sample.
+// been there for SETTLE_MS, and a minute after the last sample. The clock may wrap.
 inline bool sample_due(uint32_t now, uint32_t landed, bool have_samples, uint32_t sampled_at) {
   if (!landed || now - landed < SETTLE_MS) return false;
   return !have_samples || now - sampled_at >= SAMPLE_MS;

@@ -13,4 +13,5 @@ controls:
   slider:
     needs: {actions: [input_number.set_value]}
 inline:
+  control: slider
   needs: {actions: [input_number.set_value]}

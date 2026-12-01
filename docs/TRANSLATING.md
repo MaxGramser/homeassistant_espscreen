@@ -131,13 +131,22 @@ list of its own in both places, letters the text font (Roboto) has.
 
 ### Plurals
 
+A language's `_meta.plural` names its rule. The languages column names every language ESP Screens has
+(`screen_manager/translations/`), and after them, in italics, languages that would take the same rule.
+
 | Rule | Languages | Forms |
 | --- | --- | --- |
-| `one_other` | English, Dutch, German, Italian, Spanish, Portuguese (Portugal), the Nordic languages | one \| other: `1 hour ago \| {n} hours ago` |
-| `one_upto_1` | French, Brazilian Portuguese | the first form for 0 and 1 |
+| `one_other` | English (US and UK), Dutch, German, Hungarian, Italian, Portuguese, Spanish; _the Nordic languages_ | one \| other: `1 hour ago \| {n} hours ago` |
+| `one_upto_1` | French; _Brazilian Portuguese_ | the first form for 0 and 1 |
 | `slavic_pl` | Polish | one \| few (2-4, 22-24, ...) \| many |
-| `east_slavic` | Russian, Ukrainian | one \| few \| many |
-| `none` | Chinese, Japanese, Korean | one form |
+| `east_slavic` | Russian; _Ukrainian_ | one \| few \| many |
+| `none` | _Chinese, Japanese, Korean_ | one form |
+
+The rules are written four times, each where it runs: `PLURAL_RULES` in `components/smart_display/screen_text_gen.py`
+(the screens, as C++), `PLURAL` in `screen_manager/app/i18n.py`, `PLURAL_RULES` in `web/src/i18n.ts`, and the number of
+forms of each in `FORMS` of `tools/i18n.py`. `tests/test_language_region.py` holds them to one another: the same names,
+the same form for every number from -30 to 130, and as many forms as `FORMS` says; and it fails when this table leaves
+out a language file from the row of its rule.
 
 ### The `_meta` block
 

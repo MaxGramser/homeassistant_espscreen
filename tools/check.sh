@@ -18,7 +18,7 @@
 #   --affected                       with --firmware: only the boards a build of the change needs (affected_boards.py --build-keys);
 #                                    nothing to build when it reaches none (docs/BOARD_RELEASES.md); a change that reaches
 #                                    every board builds the sample instead (app 0.4.32), and on an ESPHome older than the
-#                                    add-on's only MIN_VERSION_SAMPLE plus a board per changed file the CYD doesn't build
+#                                    add-on's only MIN_VERSION_SAMPLE plus a board per changed file that one doesn't build
 #   --sample                         with --firmware: the four boards of tools/profiles.py SAMPLE (CYD and Guition always);
 #                                    with --render: the three of RENDER_SAMPLE (the smallest, a middle and the largest glass)
 #   --every-board                    with --firmware --affected: every board the change reaches, also when that is all of them
@@ -43,7 +43,9 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-PYTHON=${PYTHON:-python3}
+# Exported: the editor's build asks the preview's own check with it (web/preview-age.ts), so the bundle it makes is the
+# one every other build with this Python makes.
+export PYTHON=${PYTHON:-python3}
 CXX=${CXX:-clang++}
 read -r -a ESPHOME_CMD <<< "${ESPHOME:-esphome}"
 
@@ -135,7 +137,10 @@ python_packages() {
   "$PYTHON" - <<'EOF' || return 1
 import importlib.util, sys
 wanted = {'aiohttp': 'aiohttp', 'yaml': 'PyYAML', 'PIL': 'Pillow', 'fontTools': 'fonttools', 'jinja2': 'jinja2',
-          'noise': 'noiseprotocol'}
+          'noise': 'noiseprotocol',
+          # The add-on's ESPHome (screen_manager/Dockerfile), with its FreeType: the icon boxes of tools/generate_icons.py
+          # and tests/test_icon_glyphs.py are what its font component builds.
+          'esphome': 'esphome', 'freetype': 'freetype-py'}
 missing = [package for module, package in wanted.items() if importlib.util.find_spec(module) is None]
 print(sys.executable, sys.version.split()[0])
 # Without them the server and camera tests skip themselves, and a skipped test proves nothing.
@@ -223,9 +228,14 @@ translations_check() { cd "$ROOT" && "$PYTHON" tools/i18n.py check > "$WORK/i18n
 editor_install() { cd "$ROOT/web" && npm ci --no-audit --no-fund; }
 editor_tests() { cd "$ROOT/web" && npm test; }
 editor_lint() { cd "$ROOT/web" && npm run lint; }
-# The editor's mockup against the firmware's numbers (tests/test_editor_parity.py): it needs web/node_modules, which the
-# Python tests above run before, so it runs here again, where a missing piece is a failure and not a skip.
-editor_parity() { cd "$ROOT" && EDITOR_PARITY=1 "$PYTHON" -m unittest tests.test_editor_parity; }
+# The editor's mockup against the firmware's numbers (tests/test_editor_parity.py, its faces in
+# tests/test_editor_parity_faces.py, its icons in their circles in tests/test_icon_glyphs.py, its plural rules in
+# tests/test_language_region.py): they need web/node_modules,
+# which the Python tests above run before, so they run here again, where a missing piece is a failure and not a skip.
+editor_parity() {
+  cd "$ROOT" && EDITOR_PARITY=1 "$PYTHON" -m unittest tests.test_editor_parity tests.test_editor_parity_faces tests.test_icon_glyphs \
+    tests.test_language_region.NotationTests.test_plural_rules_of_the_editor_match_the_addons
+}
 editor_types() { cd "$ROOT/web" && npm run check; }
 # The preview is the one the firmware sources build to, and its tests pass: web/wasm/test.sh is the one list of them,
 # which the job that rebuilds the preview runs too (.github/workflows/preview.yml).
@@ -343,15 +353,11 @@ for name in profiles.PROFILES:
 choosing=0
 if ((${#only[@]})); then choosing=1; fi
 
-# A board's own ESPHome floor: its board file's `min_version` when it has one, else the core's. A board that asks
-# for more than the ESPHome running here is skipped instead of failed, which is what CI's min_version build needs
-# (docs/ADDING_A_BOARD.md; the 10.1-inch Guition asks for 2026.8.0 while the packages promise 2026.6.2).
+# A board's own ESPHome floor (profiles.esphome_floor, the rule New screen and the host render read too): the newest
+# `min_version` of its files and the core's. A board that asks for more than the ESPHome running here is skipped
+# instead of failed, which is what CI's min_version build needs (docs/ADDING_A_BOARD.md, "A board's own ESPHome").
 board_needs() {  # board_needs <board> -> its min_version
-  cd "$ROOT" && "$PYTHON" -c 'import re, sys; sys.path.insert(0, "tools"); import profiles
-board = sys.argv[1]
-text = profiles.BOARDS[board].read_text()
-found = re.search(r"(?m)^  min_version: (\S+)", text) or re.search(r"(?m)^  min_version: (\S+)", profiles.CORE.read_text())
-print(found.group(1))' "$1"
+  cd "$ROOT" && "$PYTHON" -c 'import sys; sys.path.insert(0, "tools"); import profiles; print(profiles.esphome_floor(sys.argv[1]))' "$1"
 }
 
 older_version() {  # older_version A B -> true when A is older than B
@@ -590,7 +596,7 @@ if ((want_firmware && affected)); then
     running=$("${ESPHOME_CMD[@]}" version 2>/dev/null | sed -n 's/^Version: //p') || running=""
     if [[ -n $running ]] && older_version "$running" "$pinned"; then
       # On an ESPHome older than the add-on's (CI's min_version leg) the same shared code says what it refuses on one
-      # board (app 0.4.41): the CYD, plus a board for each changed file the CYD doesn't build.
+      # board (app 0.4.41): tools/profiles.py MIN_VERSION_SAMPLE, plus a board for each changed file that one doesn't build.
       if ! keys=$(cd "$ROOT" && "$PYTHON" tools/affected_boards.py --older-sample ${CHECK_BASE:+--base "$CHECK_BASE"}); then
         echo "tools/affected_boards.py failed, so which boards to build is unknown: nothing was built." >&2
         exit 2

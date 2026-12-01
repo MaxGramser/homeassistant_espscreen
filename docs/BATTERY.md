@@ -236,7 +236,8 @@ gauge on the board's I2C bus. Its board file reads the gauge every 30 seconds:
 
 The charger charges while its enable line is low, and the board file holds it there. On its battery the board stays on
 only while two lines of its power latch are high, which the board file sets before anything else
-(docs/RETERMINAL_STICKY.md).
+(docs/RETERMINAL_STICKY.md). It is the first board whose chip sleeps while its screen rests ("A screen that rests"
+below).
 
 ## A dark screen saves power
 
@@ -257,6 +258,56 @@ A screen whose glass is e-paper has no dark: its standby is rest, with the page 
 "Standby is rest"). Its Wi-Fi dozes at rest in the same way, and its drawing does not pause, so the page keeps
 following Home Assistant.
 
+## A screen that rests
+
+With the radio dozing, and the drawing paused where the glass is dark, what is left on a battery is the chip itself,
+awake at full speed with nothing to do. A board that runs on a battery can let it sleep: it includes
+`packages/features/sleeps-at-rest.yaml`, and nothing else; the file needs no pin. The reTerminal Sticky does.
+
+What the file turns on is ESPHome's own power management with ESP-IDF's automatic light sleep
+(`esp32_power_management`, `enable_light_sleep`): the chip sleeps whenever no task has work, and its clock falls
+from 240 MHz to the crystal's 40 MHz when it idles, a frequency every bus of the chip keeps its timing at. It wakes
+for a beacon of the router, a timer, a reading of a sensor, a print of a paper glass, and an interrupt of a key or
+of the touch panel, and goes on where it was. So Wi-Fi and Home Assistant stay connected, what Home Assistant sends
+still arrives, and a key or a finger wakes the screen at once. This is light sleep, not deep sleep: the chip keeps
+its memory and its connections.
+
+Two files share the work, and the rule between them is the one to keep:
+
+- **When** the chip may sleep is `screen_power.h`'s to say, as it says when the radio dozes and when the drawing
+  pauses: its `sleepy` is called with true as the saving of a screen at rest starts (`enter()`), and with false as
+  the first thing of every wake (`leave()`), before the radio and the drawing come back. A screen that is awake
+  never sleeps, so a finger never waits for a chip to wake. No card, no board file and no feature decides the
+  moment. `tests/test_screen_power.cpp` holds it.
+- **How** is `chip_sleep.h` and the feature file. `chip_sleep.h` is one switch, `chip_sleep::allow()`: a lock of
+  ESP-IDF's power management that keeps the chip awake at full speed, held from the start and let go only while the
+  screen rests. It knows nothing of the screen, and in a build without power management (every board that does not
+  include the file, and the host) it does nothing. The feature file binds the two at boot (`BOOT_SLEEPS_AT_REST`
+  in `packages/core.yaml`) and sets what else a resting board on a battery does:
+  - the radio sleeps over several beacons and not over one (`screen_power::long_doze`, ESP-IDF's maximum modem
+    sleep), so what Home Assistant sends waits a few tenths of a second for the next beacon the radio hears;
+  - ESPHome's own loop comes round five times a second and not sixty (`BATTERY_REST_LOOP_MS`, 200): every round is a wake.
+    What must be heard at once, a key, the touch panel or a message from Home Assistant, wakes the loop by itself.
+
+A screen that is awake behaves as on a board without the file. The log says `the chip may sleep` and `the chip
+stays awake` under the tag `power`, and `chip_sleep::times` counts how often the chip was let sleep since the
+start.
+
+**Not for a board whose log or flashing runs over the chip's own USB** (USB Serial/JTAG): the chip drops that
+connection when it sleeps. The Sticky's log and flashing go over a USB bridge on UART0.
+
+A chip that sleeps saves only what the rest of the firmware lets it: every round of drawing and every print of a
+paper glass is a wake. So the same work took out what drew or printed for nobody on a resting screen
+(docs/SCREENSAVER.md, "How it works"; docs/PAPER.md, "Printing"): the screensaver's clock drawn twice in a minute,
+the page drawn under a clock that covers it, and a print for a round of LVGL that drew nothing.
+
+Measured on a reTerminal Sticky at rest under its clock, on the fuel gauge's current read every 30 seconds
+(2026-11-30): about 0.55 before, about 0.32 with light sleep, about 0.29 with the long doze and the slower loop,
+and about 0.20 with the clock drawn once for each minute. These are the gauge's readings as they came. Their unit
+is not known for certain, so they say how the steps compare and not how much current flows, and they are no
+promise of how long a charge lasts: that was not measured. What a resting Sticky still spends, and the
+candidates not yet measured, are in docs/open-issues/reterminal-sticky-at-rest.md.
+
 ## Places a change touches
 
 - `components/smart_display/battery_status.h`: Home Assistant's icon rules, "low", and the reading.
@@ -266,6 +317,9 @@ following Home Assistant.
 - `packages/core.yaml`: the call at boot, `battery` in the hello, and the charging and alert icons in the status font
   (the level icons are tile icons already).
 - `packages/features/battery-voltage.yaml` and `battery-adc.yaml`: the recipe for a voltage.
+- A chip that sleeps at rest: `packages/features/sleeps-at-rest.yaml`, `components/smart_display/chip_sleep.h`,
+  `sleepy` and `long_doze` in `screen_power.h` with `tests/test_screen_power.cpp`, and `BOOT_SLEEPS_AT_REST` in
+  `packages/core.yaml`.
 - `screen_manager/app/core.py` (`BATTERY_*`, `has_battery`), `header_bar.py` and `server.py`; `tools/profiles.py`
   (`battery`) for `boards.json`; `tools/generate_page_rules.py`.
 - `web/src/model/topbar.ts`, `TopbarAdd.vue` and `TopbarInspector.vue`; the texts in every language.

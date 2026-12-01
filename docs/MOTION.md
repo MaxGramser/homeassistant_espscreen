@@ -14,8 +14,9 @@ drawing the page again, or without the drawing being seen.
 ## The hard rule
 
 A screen has motion only when `hw::caps().motion` is true (`hw.h`): a full-tier screen (8 MB of flash or more) whose
-frame buffer a task may write (`glass::direct()`). That is every ESP32-P4 board and the ESP32-S3 boards with an RGB
-panel and pictures. A lite screen, the CYD first, never has it, and neither does a board that draws over SPI.
+frame buffer a task may write (`glass::direct()`), on a glass that is not still (`glass_kind::still()`, which
+`hw.cpp` hands the record). That is every ESP32-P4 board and the ESP32-S3 boards with an RGB panel and pictures. A
+lite screen, the CYD first, never has it, and neither does a board that draws over SPI or a glass of ink.
 
 The same calls work on every screen. Without motion they do what the code did before: LVGL shows and hides the
 overlay, and a change is made at once. No caller asks which kind of screen it is on, and a new board takes its side of

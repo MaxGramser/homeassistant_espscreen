@@ -80,7 +80,7 @@ Then continue with step 3. Or add it by hand:
 Tessera opens on **Your screens**: every screen in the house with its home page as it looks
 right now. Click a screen to change it; the logo at the top of the sidebar brings you back.
 
-This app includes the tested ESPHome 2026.9.0 CLI and runs within your HA login.
+This app includes the tested ESPHome 2026.11.1 CLI and runs within your HA login.
 A second ESPHome management page, MQTT, blueprint, or long-lived token is not needed.
 Use the GitHub version for updates; a local test add-on is a separate app.
 
@@ -243,9 +243,10 @@ hurts, for any screen:
    → ESPHome** and enter the screen's IP address (from its USB log or your router) and port 6053.
 2. When Home Assistant asks for an encryption key, paste the screen's API key: **api → encryption → key** in its YAML,
    or **Copy API key** in Tessera for a screen Tessera knows. Not the OTA password.
-3. Actions: Tessera turns **Allow the device to perform Home Assistant actions** on for a screen added this way too,
-   right after it is added or as soon as Home Assistant ignores one of its taps. In Home Assistant it is the ESPHome
-   integration's **Configure**.
+3. Actions: Tessera turns **Allow the device to perform Home Assistant actions** on for a screen added this way too:
+   within its first 15 minutes in Home Assistant while Tessera runs (`FRESH_ENTRY` in `ha_pairing.py`), and otherwise
+   as soon as Home Assistant reports that it ignored one of the screen's taps (a repair, which Tessera reads when Home
+   Assistant announces it and every minute besides). In Home Assistant it is the ESPHome integration's **Configure**.
 
 ## 4. Choose and edit your tiles
 
@@ -399,7 +400,9 @@ user button, the power key of the Waveshare 3.5-inch and the Waveshare 4-inch re
 BOOT key (on the back or the edge of the board). The Guition 4848S040, the Waveshare 4.3-inch, 4.3C, 5-inch, 7-inch and
 7B and the WT32-SC01 Plus have their BOOT key on a pin the display uses, the Waveshare 86 panel hangs in the wall with
 its BOOT key on the Ethernet line, and the M5Stack Tab5's key belongs to its power chip, so these have none. The key
-is also the **Button** entity in Home Assistant.
+is also the **Button** entity in Home Assistant. On an ESP32-P4 board the BOOT key is GPIO35, which Ethernet takes as
+well: a screen that adds an `ethernet:` block in its own YAML removes the key in the same place
+(`binary_sensor: - id: !remove board_button`), as [JC1060P470.md](JC1060P470.md), "Ethernet", shows.
 The default standby time is ten minutes. For offline devices, the screen blocks
 actions. If the connection to Home Assistant drops, the screen immediately shows
 "HA not connected"; if the app sends nothing for two rounds (about five minutes),
@@ -452,7 +455,7 @@ that screen and says where it is set.
 
 | Substitution | Boards | What it changes |
 |---|---|---|
-| `DISPLAY_MODEL` | CYD, Hosyond, Tab5 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5 |
+| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
 | `DISPLAY_DATA_RATE` | CYD, Hosyond | the display's SPI clock (`40MHz`; some boards want `20MHz`) |
 | `DISPLAY_INVERT_COLORS` | CYD, Hosyond | `true` for a panel that shows its colours inverted |
 | `FLASH_SIZE` | Waveshare 4.3 | the flash chip (`16MB`, or `8MB` on boards that carry an N8R8). Set it when the screen is installed over USB: an update over the air keeps the flash's partition table |

@@ -461,7 +461,11 @@ export function validatePages(layout: PageLayout, grid: PageGrid, before?: PageL
         occupied.add(cell);
       }
       const entity = entityOf(layout, tile);
-      try { validateCardOptions(tile, entity, footprintSize(tile, grid)); }
+      try {
+        validateCardOptions(tile, entity, footprintSize(tile, grid));
+        // The bedside clock fills its page, always (page_layout.validate_document, GitHub #475).
+        if (entity === "screen.nightstand" && footprintSize(tile, grid) !== "full") throw new Error(t("addon.errors.pages.bedside_full"));
+      }
       catch (error: any) {
         if (kept.get(tile.id) !== JSON.stringify(tile))
           throw new Error(t("addon.errors.pages.on_tile", { page: layout.pages.indexOf(page) + 1,

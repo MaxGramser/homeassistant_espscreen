@@ -70,7 +70,8 @@ inline lv_obj_t *key(lv_obj_t *parent, const Rect &at, const char *glyph, lv_eve
   lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(key, theme::color(theme::KEY), 0);
+  // On a glass of ink the key's grey is the card's own paper: the rim is what shows where a finger taps.
+  theme::ground(key, theme::KEY);
   lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
   auto *label = lv_label_create(key);
   lv_obj_remove_flag(label, LV_OBJ_FLAG_CLICKABLE);

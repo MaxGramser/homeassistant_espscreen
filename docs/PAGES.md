@@ -12,7 +12,11 @@ A screen's page says what matters in one look, in two rows with one job each (`S
 
 - **The head** says where you are and whether it is well: the screen's name, the tabs **Layout**, **Screen settings**
   and **Plugins**, one pill for the screen's state, and **Save & send**, the only filled key on the page, which is there
-  only while something is unsaved.
+  only while something is unsaved. Its three parts never lie over each other (`.main-head` in `web/src/styles/app.css`):
+  the pill and Save & send take what their words need, the tabs stand in the middle while both sides have room, and the
+  name gives way first. Where the head is under 900 px on a wide page, which is so on a laptop while the inspector is
+  open, the tabs are their icons, each with its word as its name and its tip. They are that whether or not something is
+  unsaved, so the tabs do not change shape as you type.
 - **The pill** says one thing, the worst that is going on (`headStatus` in `web/src/model/screen-status.ts`): the screen
   away, restarting with its update, a layout larger than its memory for tiles, one that takes 80 % of it or more,
   changes that are not sent, a layout on its way, one that just arrived. While none of that is so it is grey and says
@@ -28,6 +32,28 @@ A screen's page says what matters in one look, in two rows with one job each (`S
 
 A phone keeps its own head and dock (app 0.4.40): the line under the screen's name says its state, and the dock holds
 Add tile and Save & send.
+
+### The mockup's scale
+
+A page in the editor is a picture of a screen that may hang in another room, so inside a tile it has to look as it does
+on that screen, and the page as a whole has to be comfortable to work on. The two are kept apart
+(`web/src/stores/canvas.ts`):
+
+- **The layout is the glass in the hand.** A page is laid out with its glass as large as it is in life (`lifeGlass`,
+  96 CSS pixels to the inch from the board's density), the scale the mockup's letters, icons and controls are drawn
+  for. So a name that fits its tile on the screen fits it in the editor, and one the screen cuts is cut here too.
+- **The page is shown scaled whole** to the width that suits the editor (`pageWidth`, `pageScale`; the `.device-fit`
+  wrapper in `DevicePage.vue`): at least 300 px on its shorter side, as large as in life where the room allows, never
+  larger than its room, times the zoom. A 2.8 inch screen is shown about twice as large as it is, a tablet a little
+  smaller, and both keep their proportions. Before, the page's boxes followed that width while its letters stayed as
+  they were, so a small screen's tiles looked roomier and a tablet's fuller than the real ones.
+- **What the editor lays over a tile** to work on it (the key that removes it, the handles that size it) is no part of
+  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at.
+- A size computed in the mockup's code is a layout size: `canvas.deviceStyle` and `--glass` are the layout's, and
+  `canvas.pageWidth` is what a part outside the glass needs (the page to add, the map's cards). A board that does not
+  say its density, and a phone, whose page is as wide as the phone, are laid out at the size they are shown at.
+
+The library's shelf follows the same rule with a width of its own ("The library").
 
 ### The panes
 
@@ -46,6 +72,15 @@ ground beside the sidebar. A margin keeps them apart, never a gap of the grid: a
 behind. A narrow page keeps the three flush with the lines they had, and on a phone the library and the inspector are
 sheets, so there the wrappers are no boxes at all (`display: contents`). A new pane of a screen's page goes in the
 shell's grid as a card of its own, never inside the page's card.
+
+Every pane that has a size of its own is sized by its edge, one way for all three: the sidebar's right edge
+(`.side-resize`), the inspector's left one (`.drawer-resize`) and the library's top one (`.lib-resize`). The whole edge
+is held, never a tab on it. A line in the accent lies on the edge under the pointer and while it is held, the arrow
+keys move a focused edge, and a double click gives the size the pane starts with (`useResizeHandle` in
+`web/src/composables/`). The library's edge is an element of its own before the drawer in the dock, because the drawer
+cuts off what leaves its box; on a wide page it also takes the ground between the page and the library, so nobody has to
+aim at a line. On a narrow page the library is held to the bottom of the window, and there its dock is what sticks:
+the library fills its dock, so it has no room of its own to stick in.
 
 **Row** is the default: the pages side by side, as you swipe through them on the screen. Drag entities from the library onto the page grid, or select an empty cell and add an entity. Each page has a header with its number, its title, a **Home** label on the Home page and one **···** menu: **Page settings**, **Edit top bar**, **Set as Home**, **Duplicate page**, **New empty page with this top bar** and **Remove page**. Page settings hold the page title (the screen title, which every page without its own title shows, is one click under it), **Set as Home**, **Show in page dots and swipe navigation**, **Show a Home control on this page**, the page order and the page's top bar. Every page can have different top-bar items. Copying a bar creates independent items on the chosen pages.
 
@@ -74,13 +109,20 @@ The library shows what a tile can show on a shelf or in a list, switched at its 
 
 - **The shelf** (the default): every entity as one tile, the mockup's own card (`TileCard`), in a strip of the screen's
   glass for each room. The strip is a wide page of the screen: its tiles stand in the screen's own cells, each on the
-  cells it takes on a page, with the glass's own gaps, at one scale, so a low drawer shows many and they compare. Three
-  lines of tiles fill the drawer's height; a taller drawer shows them larger, up to their size on the page, and then
-  more lines.
+  cells it takes on a page, with the glass's own gaps, at one scale, so they compare. Under every tile stands the
+  entity's name on a line of its own, since a tile's own name shares its room with a slider or a curve and the name is
+  what a thing is found by; on the shelf a name never rolls.
+- **The shelf's scale is its own**, not the page mockup's, which follows the room a page has: a tile is laid out with the
+  glass as large as in the hand (`lifeGlass` in `web/src/stores/canvas.ts`, the scale the mockup's letters are drawn
+  for), so inside it everything has the proportions it has on the screen, and is then scaled whole so one cell is
+  between 128 and 168 px wide (`CELL` in `Library.vue`). A small screen's tiles stand a little larger than life, a large
+  one's a little smaller, and the shelf reads the same on a 2.8 inch screen and on a tablet. A tile is the same size
+  whatever the drawer's height: a taller drawer shows more lines, and a low one opens at least a line high.
 - **Which tile** is the view's choice (`shelfSample` in `web/src/editor/library-tiles.ts`). **Best fit** shows each
   entity at the size that suits its type best: the size its type names in the catalogue (`shelf`, docs/CATALOGUE.md
-  "The library's tiles": a light as a row of two with its slider, a player as two rows with its cover), else the size
-  the tile starts at. **1 x 1**, **2 x 1** and **2 x 2** (the tall size where the grid has no 2 x 2) show every entity at
+  "The library's tiles": a light as a row of two with its slider, a player as a row of two with its cover), else the
+  size the tile starts at, and never higher than one row where the entity has such a size, so the shelf's lines stand
+  even. **1 x 1**, **2 x 1** and **2 x 2** (the tall size where the grid has no 2 x 2) show every entity at
   that size, and one that does not take it at the largest it takes under it, so nothing leaves the shelf for the size
   it is shown at. A click puts that very tile on the marked cell or the first free one, a drag where it is let go, and
   Enter adds the result the arrows stand on as the shelf shows it.
@@ -135,6 +177,15 @@ already there, and anything past the screen's tile limit or page limit are left 
 went on. Paste, cut and removing several tiles are each one undo step. The pasted tiles stay chosen, so they can be
 moved or pasted again at once.
 
+A paste goes into a section when the marked cell is one of its cells (Paste Here in an empty cell's menu), or, with no
+cell marked, when the chosen tiles all stand in one section: the group keeps its arrangement where it fits in the
+section whole, else the tiles take the section's free cells in reading order from the marked cell (or from the
+section's first cell). Each stays wholly inside the section and a full-page tile never goes in. What the section has
+no room for is pasted as anywhere else on the page; the section does not grow for a paste, as it does for a drop
+(`pasteTiles` in `web/src/model/tile-clipboard.ts`). Marking a cell puts the cursor in the library's search: ⌘V there
+pastes the copied tiles while the search is empty and a cell is marked or tiles are chosen, and pastes text once
+something is typed in it.
+
 Under the list stand the settings the chosen tiles share (`web/src/editor/shared-settings.ts`,
 `web/src/components/inspector/SharedSettings.vue`), under the same headings as in one tile's inspector. A setting shows
 when every chosen tile offers it with the same choices: three blinds of the same kind share what a blind can be set to
@@ -157,7 +208,9 @@ Popover with a Combobox) for anything picked from the user's own Home Assistant,
 as the library's Tiles and List; the older hand-made `.seg` rows move to it as they are touched.
 Such a list can run to dozens of items, so it needs a search field and a list that scrolls inside the window. When
 Reka has a part for what you need (Combobox, Popover, Tooltip, Dialog, Tabs, Slider, ...), wrap it in
-`web/src/components/ui/` first and use that wrapper. The inspector groups a tile's settings in five cards (Text, Look,
+`web/src/components/ui/` first and use that wrapper. Some views still have a native `<select>` or a list made by hand
+(its own search field and arrow keys): `web/tests/hand-made-controls.spec.ts` names each with how many, fails on a new
+one, and only shrinks as a view moves to the wrappers. The inspector groups a tile's settings in five cards (Text, Look,
 Size and place, Controls, Icon and color) and a page's in three (Title, Navigation, Top bar). The icons of the
 editor's own controls are Material Design Icons, listed in `web/src/model/ui-icons.json`.
 
@@ -165,12 +218,16 @@ editor's own controls are Material Design Icons, listed in `web/src/model/ui-ico
 
 What is open is in the page's address, and nowhere else: the editor has one router (vue-router with a hash history,
 `web/src/router.ts`, since the page lives in Home Assistant's ingress iframe where only the hash is the page's own).
-`#/` is the overview, `#/screens/<inbox id>` a screen, `#/settings`, `#/new-screen`, `#/firmware`, `#/alerts` and
-`#/plugins` the pages of the app, `#/settings/<part>` one part of Settings, `#/override/<profile>` a screen's Override
-YAML, `?settings=<part>` on a screen's address one part of its Settings tab (see "Settings" below), and
-`?chat=layoutbot` on a screen's address its open Layoutbot chat (docs/LAYOUTBOT.md, "Where the chat stands"). A reload opens the same again
-once the inventory has arrived (the session follows the address, `followAddress`), the browser's Back and Forward
-walk through what was open, a link to a screen can be kept, and the addresses from before the router (`#settings`)
+`#/` is the overview, `#/screens/<inbox id>` a screen, `#/screens/<inbox id>/report` its troubleshooting report
+(docs/REPORTS.md) and `#/screens/<inbox id>/icons` the icons it takes beside the fixed set (docs/ICONS.md).
+`#/settings`, `#/new-screen`, `#/firmware`, `#/events` and `#/plugins` are the pages of the app, `#/settings/<part>`
+one part of Settings, and `#/events/<kind>` one part of Events (`alerts`, `doorbell`, `alarm` or `calls`); `#/alerts`,
+the address of the Alerts page before Events, opens `#/events/alerts`. `#/override/<profile>` is a screen's Override
+YAML (`#/override` alone says the screen has no profile), and any other address opens the overview. On a screen's
+address, `?settings=<part>` opens one part of its Settings tab (see "Settings" below) and `?chat=layoutbot` its
+Layoutbot chat (docs/LAYOUTBOT.md, "Where the chat stands"). `tests/test_editor_addresses.py` holds this list to the
+routes of `web/src/router.ts`. A reload opens the same again once the inventory has arrived (the session follows
+the address, `followAddress`), the browser's Back and Forward walk through what was open, a link to a screen can be kept, and the addresses from before the router (`#settings`)
 still work. Home Assistant's sidebar shows the editor in a frame whose address nobody sees, and makes it anew on a
 reload at the bare address: the route is mirrored into the hash of Home Assistant's own address
 (`/app/<slug>#/screens/...`, which can be copied), kept in the tab as well (`sessionStorage`), and a frame that starts
@@ -267,6 +324,17 @@ Choose any page as Home. Home controls, automatic return and return on standby u
 
 Every page initially participates in the bottom paginator and sequential swipes. Turn off **Show in page dots and swipe navigation** to opt a page out. Links and the existing numeric Show page action can still open it. Numeric actions follow the current editor order; links stored in the layout follow stable page IDs.
 
+### A page's id
+
+Every page has an id of its own, sixteen hex characters made when the page is made (`PAGE_ID` in `page_layout.py`). It stays with the page however the pages are ordered and whichever others are removed, a copy of a page gets a new one, and it ends with the page. A page's number is only its place. So whatever names a page from outside the layout names it by its id:
+
+- **The screen's `show_page` action** takes the id or the number as its `page` (`page_protocol::ask`, `Pages::asked`; firmware dev). The screen already holds every page's id, from its page message. An id that is no page of the layout opens nothing and leaves a line in the log; it never opens another page. A number opens that place, as before. `page` is text so that it takes both: Home Assistant hands a number in an automation over as text.
+- **The layout sensor** (`sensor.esp_screens_<node>`) lists the pages as `page_list`, each with its `number`, `id` and `title` (`page_list` in `page_layout.py`, `layout_snapshot` in `core.py`).
+- **The tile events** take an id wherever they take a `page` or a `from_page` (`event_page_ids` in `core.py`), and refuse one that is no page of the screen.
+- **The editor** shows the id under a page's settings, with Copy id.
+
+The Claude skill tells an assistant to use the id (`claude_skill.py`, "Open a page on a screen"). `tests/test_page_protocol.cpp` proves that an id keeps naming its page when a page before it goes, and `tests/test_show_page.py` the action, the sensor and the events.
+
 An excluded page is a detail page:
 
 - With the bottom bar enabled, that strip shows **Back**. It reserves the same space on all pages, so navigating does not resize tiles.
@@ -300,7 +368,7 @@ Controls remain an explicit choice in the tile inspector. Increasing height pres
 
 A thermostat's tile says its mode, the temperature it is set to and the room's temperature under its name: "Cool · 19° · Now 22.5°" (firmware 0.68.0, `tile_controls::climate_tile_line`). While the second line is **Automatic**, chips under it choose the parts: **Mode**, **Action** (what it is doing, Home Assistant's `hvac_action`), **Set to** and **Now**. The choice is kept in the tile's second line as `show:` and the parts in that order (`show:mode,now`), and the three parts a thermostat says by itself are stored as nothing at all. A thermostat that is off says Off and, when chosen, the room's temperature. Where the tile's own − and + show the temperature it is set to, the line leaves it out, and a tile too narrow for the whole line drops the room's temperature first, then the mode (`tile_controls::climate_tile_shorter`), so the temperature it is set to stays readable beside a long word for the mode. A screen with older firmware reads `show:` as Automatic and says its own line.
 
-A tile's name and its second line roll by when they are too wide for the tile: LVGL's own circular scroll, after a short reading pause and with a pause each round, each round easing in and out (gently off, quickest midway, slowing to a stop where it began: `marquee_ease`), and they stand still when they fit (firmware dev, `Tile::name_scroll` and `Tile::sub_scroll`, the same `marquee()` a player's title uses). Two switches under Second line turn each off, **Roll a long name** and **Roll a long second line**; only the off choice is stored, as `name_scroll` and `sub_scroll` set to `off` (in the page document `labelScroll` and `subtitleScroll`). Off, the name ends in dots and the second line takes its shorter wording or dots, as before; a line that rolls keeps all its words, so it takes no shorter wording. A big number never rolls: it takes a smaller face. The editor's mockup rolls them the same way (`MarqueeText`). A screen with older firmware reads neither option and ends both in dots. `tools/render/run.py <variant> --only marquee` draws a rolling line and name and the same two with their roll off on the host, frame by frame (`marquee-NN.png`, the times in `marquee.txt`), and warns when nothing moved.
+A tile's name and its second line roll by when they are too wide for the tile: LVGL's own circular scroll, after a short reading pause and with a pause each round, each round easing in and out (gently off, quickest midway, slowing to a stop where it began: `marquee_ease`), and they stand still when they fit (firmware dev, `Tile::name_scroll` and `Tile::sub_scroll`, the same `marquee()` a player's title uses). Two switches under Second line turn each off, **Roll a long name** and **Roll a long second line**; only the off choice is stored, as `name_scroll` and `sub_scroll` set to `off` (in the page document `labelScroll` and `subtitleScroll`). Off, the name ends in dots and the second line takes its shorter wording or dots, as before; a line that rolls keeps all its words, so it takes no shorter wording. A big number never rolls: it takes a smaller face. A rolling line ends softly instead of being cut (dev): over a band of about 3 mm at each side the words fade into the card (`marquee_edges`, a gradient in the card's colour drawn over the label), at its end while it waits and at both ends while it rolls, the leading band growing in and out with the roll so no letter pops. A line that stands on a picture of its card (an album cover, a camera, a favourite) keeps its cut, since a band in the card's colour would smear the picture (`on_picture`). A graph on a tile ends the same way: its fill fades towards the bottom and the graph fades in and out at its sides (`extra_draw`, `extra_edges`). A glass of ink shows neither. The editor's mockup rolls them the same way (`MarqueeText`). with the same soft ends A screen with older firmware reads neither option and ends both in dots. `tools/render/run.py <variant> --only marquee` draws a rolling line and name and the same two with their roll off on the host, frame by frame (`marquee-NN.png`, the times in `marquee.txt`), and warns when nothing moved.
 
 The layout measures the available content rectangle, active fonts and physical touch sizes. Optional text gives way before touch targets. A control group that cannot fit an unusually dense custom grid is left in the detail view instead of drawing overlapping buttons. Source artwork is cropped, dimmed and rounded by the add-on at exactly the tile's pixels, one picture per tile (docs/CAMERA.md, "A picture per tile"), and each picture is bounded by the size cap on its own; a missing or changed picture returns to the normal tile palette. The editor fetches prepared pixels through its relative Ingress API, never a Home Assistant token or source URL.
 
@@ -343,7 +411,10 @@ row come out of the section's own tiles, shared evenly by its rows, so every til
 panel's top and foot stay on the rows beside it. A tile of rows `k1` to `k2` of a section of `n` rows gets the margins
 `header - k1·d` above and `(k2 + 1)·d - header` below, `d = (header + gap) / n`, rounded half away from zero in whole
 pixels, and the grid's gap at the section's sides (`section_layout.h inside`, `tests/test_section_layout.cpp`; the
-editor's `insideMargins` in `web/src/model/sections.ts`, `web/tests/sections.spec.ts`, the same cases).
+editor's `insideMargins` in `web/src/model/sections.ts`, `web/tests/sections.spec.ts`, the same cases). A section one
+row high leaves its cards the least room: where that is too low for a card's name and state as two lines, they share
+one line, the state at the right (docs/RESPONSIVE.md, the head of a card; `tests/test_editor_parity.py` holds the
+firmware and the editor to the same boards and the same pixels).
 
 **Making and changing a section** (editor):
 

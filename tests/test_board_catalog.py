@@ -32,6 +32,50 @@ class Catalog(unittest.TestCase):
             self.assertTrue((ROOT / 'checkout' / f'{board}.yaml').is_file(), board)
             self.assertEqual(profiles.board_values(board)['BOARD_ID'].strip('"'), board, 'the word its firmware reports')
 
+    def test_a_board_of_e_paper_says_its_inks_to_new_screen_and_to_its_screens(self):
+        # The editor's Preview prints a board of e-paper in its inks (docs/PAPER.md, "In the editor's Preview"): a
+        # preview screen takes them from New screen's board choice, a screen from its shape. A board whose glass is lit
+        # says 0, so the Preview stays in colour.
+        # Both boards of e-paper print black and white or four greys by the board's own setting Greys (docs/PAPER.md
+        # "Four greys"): `inks` is the glass with Greys off, `greys` what the setting turns on. What a new screen
+        # starts with is the board file's (PAPER_GREYS_AT_FIRST, boards.json `greys_at_first`): the Sticky, whose
+        # greys cost no whole refresh, with Greys on, the E1001 with Greys off.
+        for board, at_first in (('reterminale1001', 2), ('reterminalsticky', 4)):
+            shape = core.SHAPES[board]
+            self.assertEqual(shape.get('inks'), 2, board)
+            self.assertEqual(shape.get('greys'), 4, board)
+            self.assertEqual(bool(shape.get('greys_at_first')), at_first == 4, board)
+            self.assertEqual(core.inks_at_first(shape), at_first, board)
+            # New screen's board choice, of which a preview screen is made, says what a new screen prints with.
+            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], at_first, board)
+            self.assertIn('greys', shape['catalog']['settings'], board)
+            self.assertEqual(core.shape_of({'board': board}).get('inks'), 2, board)
+            # A screen that reports its own canvas keeps its board's inks.
+            reported = core.board_shape(shape)
+            self.assertEqual(core.shape_of({'board': board, 'shape': {k: reported[k] for k in ('width', 'height', 'columns', 'rows')}}).get('inks'), 2, board)
+            # The inks of a screen are its own (core.inks_of): one that is not installed yet, is offline or runs a
+            # firmware that says nothing prints what its board starts with; one that says its features decides
+            # for itself, `greys` or not, on either board.
+            self.assertEqual(core.inks_of({'board': board}), at_first, board)
+            self.assertEqual(core.inks_of({'board': board, 'features': 'not a list of features!'}), at_first, board)
+            self.assertEqual(core.inks_of({'board': board, 'features': 'standby paper battery'}), 2, board)
+            self.assertEqual(core.inks_of({'board': board, 'features': 'standby paper greys battery'}), 4, board)
+        # The board file is where it is said, and nowhere else: the switch takes its start from the same name.
+        self.assertEqual(profiles.board_values('reterminalsticky')['PAPER_GREYS_AT_FIRST'], 'RESTORE_DEFAULT_ON')
+        self.assertEqual(profiles.board_values('reterminale1001')['PAPER_GREYS_AT_FIRST'], 'RESTORE_DEFAULT_OFF')
+        # A board without the setting starts with its own inks, whatever else it says.
+        self.assertEqual(core.inks_at_first({'inks': 2}), 2)
+        self.assertEqual(core.inks_at_first({'inks': 2, 'greys': 4}), 2)
+        self.assertEqual(core.inks_at_first({'inks': 2, 'greys_at_first': True}), 2)
+        self.assertEqual(core.inks_at_first({}), 0)
+        # The word needs `paper` beside it, and means four on a board this app has no greys for.
+        self.assertEqual(core.inks_of({'board': 'guition', 'features': 'dimmable standby greys'}), 0)
+        self.assertEqual(core.inks_of({'board': 'a board this app never heard of', 'features': 'standby paper greys'}), 4)
+        self.assertEqual(core.inks_of({'board': 'a board this app never heard of', 'features': 'standby paper'}), 2)
+        for board in ('cyd', 'guition', 'jc8012p4a1'):
+            self.assertEqual(firmware_module.BOARD_CHOICES[board]['inks'], 0, board)
+            self.assertFalse(core.shape_of({'board': board}).get('inks'), board)
+
     def test_the_add_on_offers_the_catalog_in_its_order(self):
         self.assertEqual(list(core.BOARD_KEYS), list(profiles.CATALOG))
         self.assertEqual(list(firmware_module.BOARD_CHOICES), list(profiles.CATALOG))
@@ -57,8 +101,13 @@ class Catalog(unittest.TestCase):
         self.assertEqual(SHAPES['reterminalsticky']['esphome'], '2026.11.0')
         core_floor = re.search(r'(?m)^  min_version: (\S+)', profiles.CORE.read_text()).group(1)
         self.assertEqual(SHAPES['guition']['esphome'], core_floor)
-        older, newer = firmware_module.offered('2026.9.0'), firmware_module.offered('2026.11.0')
+        older, newer = firmware_module.offered('2026.9.1'), firmware_module.offered('2026.11.0')
         self.assertNotIn('reterminalsticky', older)
+        # Every ESP32-P4 board asks for 2026.9.1, the first ESPHome whose display driver starts a chip of revision 3
+        # (docs/CHIP_REVISIONS.md, tests/test_p4_core.py): the ESPHome before it is offered none of them.
+        p4 = [board for board in profiles.CATALOG if SHAPES[board]['esphome'] == '2026.9.1']
+        self.assertEqual(len(p4), 14)
+        self.assertFalse(set(p4) & set(firmware_module.offered('2026.9.0')))
         # The paper boards: the reTerminal Sticky, and the reTerminal E1001 whose paper glass needs the same driver.
         self.assertEqual([board for board in profiles.CATALOG if board not in older], ['reterminalsticky', 'reterminale1001'])
         self.assertEqual(list(newer), list(profiles.CATALOG))

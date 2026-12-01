@@ -164,6 +164,7 @@
       "volume": "Volume",
       "wake_when_moved": "Wakker bij bewegen",
       "tap_sound": "Tikgeluid",
+      "greys": "Grijstinten",
       "backlight_pwm": "Achtergrondlicht-PWM",
       "dimmest_level": "Laagste stand",
       "dark_mode": "Donkere modus",
@@ -810,6 +811,7 @@
         "no_room": "Er is geen plek meer op dit scherm.",
         "screen_full": "Dit scherm heeft al 1 tegel; verwijder er eerst een. | Dit scherm heeft al {n} tegels; verwijder er eerst een.",
         "page_range": "Kies een pagina tussen 1 en {last}.",
+        "page_gone": "Geen pagina met de id {id} op dit scherm.",
         "spot_range": "Kies een plek tussen 0 en {last}.",
         "row_needs_page": "Noem de pagina voor die rij of kolom.",
         "row_range": "Kies een rij tussen 1 en {last}.",
@@ -885,6 +887,7 @@
         "host": "Vul het IP-adres of de hostnaam van het bedoelde scherm in.",
         "grid": "Kies een raster dat dit scherm aanneemt.",
         "build_gone": "Deze build is niet meer bekend. De nieuwste builds staan onder Firmware & USB.",
+        "build_ended": "Deze build is al klaar.",
         "log_gone": "Dit build-log wordt niet meer bewaard.",
         "friendly_name_quote": "De naam van een scherm mag geen \" of \\ bevatten. Schrijf 4 inch bijvoorbeeld als 4in.",
         "chip_revision": "De chipversie moet een heel getal zijn, zoals 302 voor v3.2."
@@ -948,6 +951,7 @@
         "adaptation": "Deze rasterwijziging kon niet worden opgeslagen. Sla het scherm eerst één keer op met het raster dat het nu heeft en wijzig daarna het raster. Heeft iemand dit scherm intussen in een ander venster opgeslagen, laad het dan eerst opnieuw.",
         "normalization": "De tegelinstellingen moeten worden aangepast voordat de pagina kan worden opgeslagen",
         "on_tile": "Pagina {page}, tegel “{tile}”: {problem}",
+        "bedside_full": "De nachtkastjesklok vult altijd zijn hele pagina. Maak hem weer zo groot als de pagina, of verwijder hem.",
         "ambiguous_tile": "De tegelopdracht heeft meerdere mogelijke bronnen; geef de pagina op",
         "save_first": "Sla eerst de pagina-indeling op voordat je de instellingen opslaat",
         "destination_exists": "Het doelscherm heeft al een opgeslagen indeling",
@@ -1289,6 +1293,10 @@
         "tap_sound": {
           "label": "Tikgeluid",
           "hint": "Een korte tik zodra het scherm een aanraking of toets hoort, nog voor het e-paper het antwoord heeft gedrukt."
+        },
+        "greys": {
+          "label": "Grijstinten",
+          "hint": "Druk in vier grijstinten in plaats van zwart-wit. Dat oogt zachter, maar elke wijziging duurt dan een paar seconden en laat het hele paneel knipperen, en waarden die vanzelf veranderen verschijnen eens per minuut. Uit drukt het scherm zwart-wit en reageert het snel."
         },
         "backlight_pwm": {
           "label": "Achtergrondlicht-PWM",
@@ -1760,6 +1768,10 @@
         "copied": "JSON van de indeling gekopieerd.",
         "selected": "JSON van de indeling is geselecteerd. Kopieer met Ctrl+C of Command+C."
       },
+      "page_id": {
+        "copied": "Pagina-id gekopieerd.",
+        "selected": "Pagina-id is geselecteerd. Kopieer met Ctrl+C of Command+C."
+      },
       "action_name": {
         "copied": "Actienaam gekopieerd.",
         "selected": "Actienaam is geselecteerd. Kopieer met Ctrl+C of Command+C."
@@ -1912,6 +1924,9 @@
       "off": "Uit"
     },
     "empty": {
+      "loading": {
+        "title": "Je configuratie laden…"
+      },
       "choose": {
         "title": "Kies een scherm",
         "text": "Kies links een van je schermen om de tegels, de bovenbalk en de instellingen aan te passen."
@@ -2950,6 +2965,11 @@
         "players_title": "Spelers",
         "players": "Spelers, de eerste bovenaan",
         "players_hint": "De eerste die speelt, verschijnt met zijn hoes.",
+        "play_on_open": "Waar {name} meetelt",
+        "play_on_title": "Alleen als hij speelt op",
+        "play_on_anywhere": "Overal",
+        "play_on_only": "Alleen op {devices}",
+        "play_on_summary": "{name} op {devices}",
         "player_add": "Speler toevoegen",
         "player_search": "Spelers zoeken",
         "player_none": "Geen speler gevonden",
@@ -2989,6 +3009,8 @@
         "numerals": "Cijfers",
         "numerals_none": "Geen",
         "seconds": "Secondewijzer",
+        "minute_hand": "Minutenwijzer",
+        "minute_hand_hint": "Zonder toont de klok alleen de uurwijzer en verandert ze elke tien minuten: dat spaart een batterij en houdt een e-paperscherm rustig.",
         "face_alone_hint": "Deze wijzerplaat toont alleen de tijd. De temperatuur en de entiteiten staan op Klassiek en Digitaal.",
         "face_moves_hint": "De wijzerplaat schuift elke minuut een fractie op en Bauhaus schildert elke tien minuten een nieuw beeld, zodat niets lang op dezelfde pixels staat.",
         "plugin_add": "Toevoegen uit plugins",
@@ -3208,6 +3230,7 @@
           "busy": "Bezig met een andere build",
           "offline": "Niet bereikbaar",
           "pending": "Wacht op jouw akkoord",
+          "update": "Moet bijgewerkt worden",
           "refused": "Niet meer gekoppeld",
           "mismatch": "Vingerafdruk veranderd"
         },
@@ -3218,6 +3241,8 @@
         "send_hint": "Uit, of als de server onbereikbaar is: dan wordt hier gebouwd.",
         "version_same": "Bouwt met ESPHome {version}, dezelfde als Tessera.",
         "version_other": "Bouwt met ESPHome {ours}, die Tessera gebruikt. De server installeert die één keer, naast zijn eigen {theirs}.",
+        "update_text": "{name} kon ESPHome {ours} niet installeren, de versie waarmee Tessera bouwt. Daarom wordt elk scherm hier gebouwd, wat veel langer duurt. Werk ESPHome op de buildserver bij naar {ours} of nieuwer en bouw dan opnieuw. Hieronder staat wat de server zelf meldde: kan hij deze ESPHome helemaal niet installeren, gebruik dan een andere computer als buildserver.",
+        "update_how": "Zo werk je hem bij",
         "building": "{file} bouwen · {step}",
         "last_server": "Laatste build: {file} op deze server in {time}.",
         "last_here": "Laatste build: {file} hier gebouwd, {reason}.",
@@ -3265,6 +3290,7 @@
         "builds": {
           "title": "Bouwen",
           "server": "Op buildserver {name}",
+          "server_update": "Buildserver {name} moet bijgewerkt worden",
           "server_pending": "Buildserver {name} wacht op goedkeuring",
           "no_server": "Gebouwd in deze app"
         },
@@ -3320,7 +3346,8 @@
         "interrupted": "Gestopt, de app herstartte",
         "running": "Bezig",
         "other": "Afgelopen",
-        "retry": "Opnieuw, achteraan in de rij"
+        "retry": "Opnieuw, achteraan in de rij",
+        "cancelled": "Geannuleerd"
       }
     },
     "installer": {
@@ -3880,6 +3907,9 @@
       "edit_topbar": "Bewerk de topbalk van deze pagina",
       "order": "Paginavolgorde",
       "order_hint": "Show page-acties met een nummer volgen deze volgorde. Paginategels blijven naar dezelfde pagina wijzen.",
+      "automation_id": "Id voor automatiseringen",
+      "automation_id_hint": "Gebruik deze id als pagina in een Show page-actie. Hij blijft bij deze pagina als je pagina's herordent of verwijdert; een paginanummer niet.",
+      "copy_id": "Id kopiëren",
       "map_position": "Positie op de kaart",
       "left": "Naar links",
       "up": "Omhoog",
@@ -4091,7 +4121,18 @@
       "control": "Tikken bedienen apparaten",
       "control_hint": "Als dit aan staat, kunnen tikken Home Assistant-apparaten bedienen en de instellingen van dit paneel wijzigen. Als dit uit staat, zijn hardware-instellingen alleen-lezen en blijven andere wijzigingen in de preview.",
       "skipped": "Voorbeeldscherm {names} kon niet worden geladen en is overgeslagen.",
-      "not_kept": "Deze browser kon het voorbeeldscherm niet bewaren: de opslag is vol of geblokkeerd."
+      "not_kept": "Deze browser kon het voorbeeldscherm niet bewaren: de opslag is vol of geblokkeerd.",
+      "loading": {
+        "firmware": "Firmware van het scherm laden",
+        "firmware_text": "De voorvertoning draait de eigen firmware van het scherm in je browser. De eerste keer wordt ongeveer 6 MB gedownload.",
+        "slow_firmware": "Nog bezig met laden. Op een telefoon of een trage verbinding kan de eerste download tot een minuut duren.",
+        "pages": "Pagina's tekenen",
+        "pages_text": "De app stuurt de indeling en de standen uit Home Assistant.",
+        "slow_pages": "Nog aan het wachten op de app. Een grote indeling met veel afbeeldingen duurt langer.",
+        "no_answer": "De app antwoordt nog niet ({message}). Over tien seconden vraagt hij het opnieuw.",
+        "failed": "De voorvertoning kon niet starten",
+        "fallback": "De eigen firmware van het scherm kon niet worden getoond ({message}), dus je ziet in plaats daarvan de tekening van de pagina's uit de editor."
+      }
     },
     "inspector": {
       "kind": {
@@ -4583,6 +4624,7 @@
       },
       "failed_update": "Versie {version} bouwde niet voor {screen}, dus die ging terug naar {current}, de versie die hij draait.",
       "interrupted": "De app startte opnieuw tijdens de build.",
+      "cancelled": "De build is geannuleerd.",
       "stars": {
         "label": "Sterren voor {name}",
         "of_five": "{n} van 5 sterren",
@@ -4665,7 +4707,8 @@
           "offline_wait": "Hij is gebouwd, maar {screen} was niet bereikbaar. Hij installeert vanzelf zodra het scherm terug is.",
           "network": "Een download die hij nodig heeft kwam niet, ook niet bij een tweede poging. Probeer het zo nog eens.",
           "build": "In het log staat waarom.",
-          "interrupted": "De app herstartte tijdens de build, en opnieuw tijdens de poging daarna."
+          "interrupted": "De app herstartte tijdens de build, en opnieuw tijdens de poging daarna.",
+          "cancelled": "De build is geannuleerd voordat hij klaar was."
         },
         "build_server": "Build server instellen"
       },
@@ -4736,7 +4779,7 @@
           "unavailable": "hier is geen buildserver",
           "lost": "de verbinding met de buildserver viel weg",
           "refused_job": "de buildserver nam hem niet aan",
-          "provision": "de buildserver kon ESPHome niet installeren",
+          "provision": "de buildserver kon ESPHome niet installeren en moet bijgewerkt worden",
           "cancelled": "hij is op de buildserver gestopt",
           "fetch": "de firmware kwam niet terug",
           "bundle": "de YAML kon niet worden ingepakt"
@@ -4754,7 +4797,15 @@
       },
       "done": "{screen} is klaar.",
       "done_confirmed": "{screen} is klaar en meldt dat hij draait wat er gebouwd is.",
-      "show_why": "Toon waarom"
+      "show_why": "Toon waarom",
+      "cancel": {
+        "button": "Build annuleren",
+        "label": "Build van {name} annuleren",
+        "confirm_waiting": "De build van {name} uit de wachtrij halen? Hij is nog niet begonnen.",
+        "confirm_running": "De build van {name} nu stoppen? De volgende build in de wachtrij begint.",
+        "go": "Build annuleren",
+        "done": "De build van {name} is geannuleerd."
+      }
     },
     "grid": {
       "title": "Raster",

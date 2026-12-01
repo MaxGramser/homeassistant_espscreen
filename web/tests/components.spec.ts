@@ -1,6 +1,6 @@
 import { loadLayout, loadTiles, loadPages, loadTitles, appendTiles, screenFixture, current } from "./helpers/fixtures";
 // The components that draw the state: a tile with live values, the library's filters, the ⌘K search.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -486,7 +486,7 @@ describe("Library: the drawer along the bottom, with every domain in one column 
 
   it("selects nothing on the page while its edge is dragged", async () => {
     const library = mount(Library, { attachTo: document.body });
-    const grip = library.find(".lib-grip").element as HTMLElement;
+    const grip = library.find(".lib-resize").element as HTMLElement;
     grip.setPointerCapture = () => {};
     const down = Object.assign(new Event("pointerdown", { bubbles: true, cancelable: true }), { clientY: 400, pointerId: 1 });
     grip.dispatchEvent(down);
@@ -507,13 +507,20 @@ describe("Library: the drawer along the bottom, with every domain in one column 
     vi.stubGlobal("innerHeight", 1000);
     library = mount(Library, { attachTo: document.body });
     expect(height()).toContain("height: 300px");
-    await library.find(".lib-grip").trigger("keydown", { key: "ArrowUp" });
+    await library.find(".lib-resize").trigger("keydown", { key: "ArrowUp" });
     expect(height()).toContain("height: 340px");
     library.unmount();
     // The height chosen is kept, also in a smaller window.
     vi.stubGlobal("innerHeight", 720);
     library = mount(Library, { attachTo: document.body });
     expect(height()).toContain("height: 340px");
+    // A double click on the edge gives the height it starts with in this window, as the sidebar's and the inspector's
+    // edges give their own, and that is the height kept from then on.
+    await library.find(".lib-resize").trigger("dblclick");
+    expect(height()).toContain("height: 216px");
+    library.unmount();
+    library = mount(Library, { attachTo: document.body });
+    expect(height()).toContain("height: 216px");
     library.unmount();
     vi.stubGlobal("innerHeight", 1000);
     // A browser that blocks storage (a private window, an iframe without it) throws on every read and write: the drawer
@@ -522,9 +529,9 @@ describe("Library: the drawer along the bottom, with every domain in one column 
     vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked, clear: blocked });
     library = mount(Library, { attachTo: document.body });
     expect(height()).toContain("height: 300px");
-    await library.find(".lib-grip").trigger("keydown", { key: "ArrowUp" });
+    await library.find(".lib-resize").trigger("keydown", { key: "ArrowUp" });
     expect(height()).toContain("height: 340px");
-    const grip = library.find(".lib-grip").element as HTMLElement;
+    const grip = library.find(".lib-resize").element as HTMLElement;
     grip.setPointerCapture = () => {};
     grip.dispatchEvent(Object.assign(new Event("pointerdown", { bubbles: true, cancelable: true }), { clientY: 400, pointerId: 1 }));
     grip.dispatchEvent(new Event("pointerup", { bubbles: true }));
@@ -991,6 +998,32 @@ describe("HomeView: every screen with its home page (app 0.4.0)", () => {
     // The next test starts on the fixture's own grid again.
     doc.documentGrid = null;
   });
+  // One rule for every owner of a FirmwarePreview: a refresh the app refused or did not answer is not the end (the
+  // preview says so and asks again by itself), only a final failure takes the live picture away. The dialog holds it in
+  // page-editor.spec.ts, the editor's faces in plugin-faces.spec.ts, the overview here.
+  it("keeps a screen's live picture on a refresh that failed, and gives its mockup back only when the firmware stops", async () => {
+    useInventoryStore().inventory.screens = [screenFixture({ ...useInventoryStore().inventory.screens[0],
+      shape: { width: 480, height: 480, columns: 2, rows: 3, dpi: 124 } } as any)];
+    useScreenStore().selected = null;
+    loadLayout(null);
+    const home = mount(HomeView, { global: { stubs: { FirmwarePreview: { name: "FirmwarePreview", template: "<i class=\"firmware-stub\" />", emits: ["ready", "failed"] } } } });
+    const live = home.findComponent({ name: "FirmwarePreview" });
+    expect(live.exists()).toBe(true);
+    live.vm.$emit("ready"); await nextTick();
+    expect(home.find(".home-glass").exists()).toBe(false);
+    live.vm.$emit("failed", "502 Bad Gateway", false); await nextTick();
+    expect(home.find(".firmware-stub").exists()).toBe(true);
+    expect(home.find(".home-glass").exists()).toBe(false);
+    live.vm.$emit("failed", "no WebAssembly", true); await nextTick();
+    expect(home.find(".firmware-stub").exists()).toBe(false);
+    expect(home.find(".home-glass").exists()).toBe(true);
+    doc.documentGrid = null;
+  });
+  it("knows every owner of a firmware preview, each held to that rule by a test", () => {
+    const owners = readdirSync("src/components").filter((name) => name.endsWith(".vue") && name !== "FirmwarePreview.vue"
+      && readFileSync(`src/components/${name}`, "utf8").includes("<FirmwarePreview")).sort();
+    expect(owners).toEqual(["GlassFaces.vue", "HomeView.vue", "NavigationPreview.vue"]);
+  });
 });
 
 describe("Screen settings: a key held down", () => {
@@ -1455,6 +1488,8 @@ describe("the library's shelf (docs/PAGES.md, \"The library\")", () => {
     // The mockup's own card, one an entity, without words under it.
     expect(shelf.findAll(".sample .tile").length).toBe(1);
     expect(shelf.find(".sample-foot").exists()).toBe(false);
+    // Its name stands under it, on a line of its own.
+    expect(shelf.find(".shelf-name").text().length).toBeGreaterThan(0);
     await library.findAll(".lib-view button").at(-1)!.trigger("click");
     expect(useUiStore().libraryView).toBe("list");
     expect(localStorage.getItem("esp-screens.library-view")).toBe("list");

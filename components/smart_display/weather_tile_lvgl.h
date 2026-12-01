@@ -261,7 +261,8 @@ inline void render_forecast(Widgets &w,const Tile &t,bool large,int width,int he
     if(!c.rain.empty()&&std::isfinite(f.rain)&&f.rain>=30)words(base+4,text,c.rain,LV_TEXT_ALIGN_CENTER,screen_text::percent((int)std::lround(f.rain)),rain);
   }
 }
-// Smoothed trend of the manager's 24 history samples with a soft fill beneath.
+// Smoothed trend of the manager's 24 history samples with a soft fill beneath, which fades towards the bottom, and soft
+// ends at both sides (fill_w: extra_draw, extra_edges).
 inline void render_graph(Widgets &w,const Tile &t,bool large,int x,int y,int width,int height) {
   begin_extra(w,"graph",x+width,y+height);
   float minimum=INFINITY,maximum=-INFINITY;for(float v:t.history)if(std::isfinite(v)){minimum=std::min(minimum,v);maximum=std::max(maximum,v);}
@@ -274,7 +275,7 @@ inline void render_graph(Widgets &w,const Tile &t,bool large,int x,int y,int wid
   if(n==1){raw[1]=raw[0];raw[1].x=(lv_value_precise_t)(width-1);n=2;}
   unsigned count=smooth(raw,n,w.points,POINT_BUFFER,width,height);
   part_line(w,0,w.points,count,stroke,x,y);
-  w.fill_points=w.points;w.fill_count=count;w.fill_x=x;w.fill_y=y;w.fill_base=height;w.fill_opa=theme::fill_opacity();
+  w.fill_points=w.points;w.fill_count=count;w.fill_x=x;w.fill_y=y;w.fill_base=height;w.fill_opa=theme::area(0).opa;w.fill_w=width;
 }
 // Sun path: horizon, an arc from sunrise to sunset and the sun at the current
 // position (or below the horizon at night). Wide cards only.
@@ -319,7 +320,7 @@ inline void render_sunpath(Widgets &w,const Tile &t,bool large,int width,int hei
   const theme::Dress orb=theme::orb(disc,day);
   lv_obj_set_style_bg_color(body,lv_color_hex(orb.ground),0);
   theme::rim(body,orb.rim>0);
-  if(day){w.fill_points=travelled;w.fill_count=filled+2;w.fill_x=0;w.fill_y=0;w.fill_base=horizon;w.fill_color=lv_color_hex(theme::ha::SUNNY);w.fill_opa=theme::fill_opacity();}
+  if(day){w.fill_points=travelled;w.fill_count=filled+2;w.fill_x=0;w.fill_y=0;w.fill_base=horizon;const theme::Dress under=theme::area(theme::ha::SUNNY);w.fill_color=lv_color_hex(under.ground);w.fill_opa=under.opa;}
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

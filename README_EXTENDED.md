@@ -641,13 +641,19 @@ the Wake, Motion and Sleep of the same screen included.
 
 Every screen has the action **`esphome.<screen>_show_page`** (firmware 0.2.87+). It puts one page of the
 screen's tiles in front, the way a **Go to page** tile does when someone taps it: the screen wakes if it
-was in standby, an open card or the settings page closes, and that page is shown. `page` is the number the
-editor shows, 1 for the first page; a number past the last page opens the last page.
+was in standby, an open card or the settings page closes, and that page is shown.
+
+`page` is the page's id or its number. The id is sixteen characters that stay with the page however you
+order your pages and whichever others you remove: copy it in the editor, under the page's settings, or read
+it from `page_list` in the screen's sensor. Use it in automations. When that page is removed, the action
+opens nothing. A number is the page's place, 1 for the first page, and a number past the last page opens the
+last page; after you reorder or remove pages the same number opens another page. A page's id needs the
+firmware that came with it: an older screen takes numbers alone.
 
 ```yaml
 action: esphome.living_room_screen_show_page
 data:
-  page: 4
+  page: "3f9a0c1d2e4b5a67"   # or a number, such as 4
 ```
 
 Put a full-page player on page 4 and let an automation call this when the player starts an album, or open

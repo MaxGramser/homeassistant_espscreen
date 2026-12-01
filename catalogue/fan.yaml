@@ -15,4 +15,5 @@ controls:
   speed:
     needs: {actions: [fan.set_percentage]}
 inline:
+  control: speed
   needs: {actions: [fan.set_percentage]}

@@ -330,7 +330,13 @@
       }
     },
     "plugins": {
-      "changes": "What changed"
+      "changes": "What changed",
+      "cancelled": "The build was cancelled.",
+      "failures": {
+        "why": {
+          "cancelled": "The build was cancelled before it was done."
+        }
+      }
     },
     "alerts": {
       "wizard": {
@@ -343,6 +349,16 @@
           "color": "Colour",
           "own_color": "Its own colour"
         }
+      }
+    },
+    "build": {
+      "cancel": {
+        "done": "The build of {name} was cancelled."
+      }
+    },
+    "firmware": {
+      "kept_state": {
+        "cancelled": "Cancelled"
       }
     }
   },

@@ -1,5 +1,5 @@
-# ESP Screens - Seeed Studio reTerminal E1001, experimental: a 7.5-inch 800 x 480 panel of black and white e-paper (a
-# UC8179, ESPHome's epaper_spi model Seeed-reTerminal-E1001), without touch, on an ESP32-S3 with 32 MB of flash and
+# ESP Screens - Seeed Studio reTerminal E1001, experimental: a 7.5-inch 800 x 480 panel of e-paper (a UC8179: black
+# and white with ESPHome's epaper_spi model Seeed-reTerminal-E1001, four greys on request), without touch, on an ESP32-S3 with 32 MB of flash and
 # 8 MB of PSRAM, on a battery of 2000 mAh. A paper glass as the reTerminal Sticky's (docs/PAPER.md), and the first
 # board that takes no finger: its pages turn with the three keys on its top (features/no-touch.yaml).
 #
@@ -20,6 +20,8 @@ packages:
   touch: !include ../features/no-touch.yaml
   # The glass is paper: no backlight, a printer between LVGL and the panel (features/paper.yaml).
   paper: !include ../features/paper.yaml
+  # The panel prints four greys with Greys on, which this board starts without (features/paper-greys.yaml).
+  paper_greys: !include ../features/paper-greys.yaml
   camera: !include ../features/camera.yaml
   self_test: !include ../features/self-test.yaml
   snapshot: !include ../features/snapshot.yaml
@@ -53,6 +55,9 @@ substitutions:
   SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
   # LVGL draws the whole glass into one buffer in PSRAM: a refresh of the panel is one picture, never a row of strips.
   LVGL_BUFFER_SIZE: "100%"
+  # The glass prints black and white with the panel's partial refresh (features/paper.yaml's two inks), and four
+  # greys with every print whole and on the minute once Greys is on (features/paper-greys.yaml; the two drivers are
+  # in hardware/seeed-reterminal-e1001.yaml; docs/PAPER.md, "Four greys").
   # No touch controller to name in ESP Screens (the platform no_touch is none).
   TOUCH_CONTROLLER: ""
 
@@ -67,10 +72,3 @@ substitutions:
   BATTERY_PIN: GPIO1
   BATTERY_FULL_VOLTS: "4.15"
   BATTERY_UPDATE_INTERVAL: "60s"
-
-  # The board's own settings page (docs/SETTINGS.md, "A board's own settings"). Without a finger it is not opened on
-  # the glass; the row is still the switch's place under Screen settings in the app.
-  BOOT_BOARD_SETTINGS: |-
-    settings_screen::board_rows.push_back(settings_screen::toggle(screen_text::txt::settings_tap_sound,
-        []() -> int32_t { return id(tap_sound).state ? 1 : 0; },
-        [](int32_t on) { if (on) id(tap_sound).turn_on(); else id(tap_sound).turn_off(); }));

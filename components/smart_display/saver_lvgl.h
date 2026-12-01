@@ -285,7 +285,44 @@ inline void saver_keys_draw() {
   key(2, l.play, saver_now.state == "playing" ? tile_controls::glyph::PAUSE : tile_controls::glyph::PLAY, tile_icon_font(), true);
 }
 
+// The page under a screensaver that covers the whole glass is not drawn. It lies on the screen under the top layer,
+// where the minute, the battery and every value from Home Assistant keep changing it; each change had LVGL draw that
+// piece again with the saver over it, a round of drawing for a picture that came out the same (a reTerminal Sticky
+// at rest drew four or five times a minute under a clock that stood, 2026-11-30). Hidden, the page takes its
+// changes into the model and its cards and draws nothing; shown again it is drawn whole, as a wake draws it anyway.
+// Only under a saver that is its own opaque glass: a picture's saver is the full view, with a page of its own.
+//
+// What is hidden is each part of the screen but one: the sheet that takes the tap which wakes a screen in standby
+// (saver_wake_sheet, the core's dim_wake_overlay) lies on that same screen, clear, over everything. Hiding the
+// screen itself hid the sheet with it, and no finger woke a screen under its clock any more (a Guition 4-inch,
+// 2026-11-30, the day this was built).
+inline lv_obj_t *saver_wake_sheet = nullptr;  // set once by the core
+inline std::vector<lv_obj_t *> saver_covered;  // the parts hidden now
+inline bool saver_covers = false;
+inline void saver_cover(bool on) {
+  if (on == saver_covers) return;
+  saver_covers = on;
+  if (!on) {
+    // A part that went meanwhile (a page built anew) is no child any more and is left alone.
+    auto *screen = lv_screen_active();
+    const uint32_t n = lv_obj_get_child_count(screen);
+    for (auto *part : saver_covered)
+      for (uint32_t i = 0; i < n; ++i)
+        if (lv_obj_get_child(screen, i) == part) { lv_obj_remove_flag(part, LV_OBJ_FLAG_HIDDEN); break; }
+    saver_covered.clear();
+    return;
+  }
+  auto *screen = lv_screen_active();
+  const uint32_t n = lv_obj_get_child_count(screen);
+  for (uint32_t i = 0; i < n; ++i) {
+    auto *part = lv_obj_get_child(screen, i);
+    if (part == saver_wake_sheet || lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) continue;
+    lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
+    saver_covered.push_back(part);
+  }
+}
 inline void saver_hide() {
+  saver_cover(false);
   saver_follow_due = false;
   plugin_host::saver_hide();
 #ifdef SD_MOD_CLOCK_FACES
@@ -312,8 +349,16 @@ inline lv_obj_t *saver_glass() {
   lv_obj_move_to_index(root, 0);
   return root;
 }
+// The minute the clock on the glass was drawn for, as minutes of the day; -1: no time yet, or no clock.
+inline int saver_minute = -1;
+inline int saver_minute_now() {
+  const auto now = now_time ? now_time() : esphome::ESPTime{};
+  // A face without its minute hand stands for ten minutes (SaverFace::drawn_for); a clock in numbers keeps its minutes.
+  return now.is_valid() ? saver_next.face.drawn_for(now.hour * 60 + now.minute) : -1;
+}
 inline void saver_show() {
   saver_now = saver_next;
+  saver_minute = saver_minute_now();
   // A plugin's face or step (plugin API 0.14): the plugin draws on the glass; the step's picture is a place of its own
   // (step:), loaded by the plugin host, so the full view stays closed.
   if (saver_plugin_draws(saver_now)) {
@@ -361,6 +406,7 @@ inline void saver_show() {
   }
   saver_root = saver_glass();
   saver_clock_draw();
+  saver_cover(true);
   ESP_LOGI("saver", "clock");
 }
 // Another track, another cover or another picture step while a picture stands (firmware 0.32.0+): the view stays, with
@@ -402,6 +448,9 @@ inline void saver_sync(bool lit) {
   // The camera and the cover stand as they are while nothing changed; the clock is drawn again, a minute later. A
   // plugin's saver stays and draws on its own clock (on_tick).
   if (shown && saver_next == saver_now && (saver_now.kind != "clock" || !saver_now.plugin.empty())) return;
+  // The clock too, within its minute: this is asked every minute and again whenever Home Assistant's time arrives,
+  // and a clock drawn twice in a minute is a glass drawn for nothing (two prints of a paper glass, seen 2026-11-30).
+  if (shown && saver_next == saver_now && saver_minute >= 0 && saver_minute == saver_minute_now()) return;
   // The same plugin's saver for the same step with a new word: it paints that in place (on_state). Other options make
   // it anew, as Tessera's own face is drawn again for another look: a saver reads its options in show().
   if (saver_view::paints_in_place(saver_now, saver_next, saver_root != nullptr, saver_plugin_draws(saver_next))) {

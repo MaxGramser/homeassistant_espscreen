@@ -164,6 +164,7 @@
       "volume": "Volume",
       "wake_when_moved": "Wake when moved",
       "tap_sound": "Tap sound",
+      "greys": "Greys",
       "backlight_pwm": "Backlight PWM",
       "dimmest_level": "Dimmest level",
       "dark_mode": "Dark mode",
@@ -810,6 +811,7 @@
         "no_room": "This screen has no room left.",
         "screen_full": "This screen already has 1 tile; remove one first. | This screen already has {n} tiles; remove one first.",
         "page_range": "Choose a page between 1 and {last}.",
+        "page_gone": "No page with the id {id} on this screen.",
         "spot_range": "Choose a spot between 0 and {last}.",
         "row_needs_page": "Name the page for that row or column.",
         "row_range": "Choose a row between 1 and {last}.",
@@ -885,6 +887,7 @@
         "host": "Enter the IP address or hostname of the intended screen.",
         "grid": "Choose a grid this screen takes.",
         "build_gone": "This build is no longer known. The newest builds are under Firmware & USB.",
+        "build_ended": "This build has already ended.",
         "log_gone": "This build log is no longer kept.",
         "friendly_name_quote": "A screen's name cannot hold \" or \\. Write 4 inch as 4in, for example.",
         "chip_revision": "The chip revision must be a whole number, such as 302 for v3.2."
@@ -948,6 +951,7 @@
         "adaptation": "This change of grid could not be saved. Save the screen once on the grid it has now, then change the grid. If someone saved this screen in another window meanwhile, reload it first.",
         "normalization": "Tile options need normalization before saving the page document",
         "on_tile": "Page {page}, tile “{tile}”: {problem}",
+        "bedside_full": "The bedside clock always fills its page. Make it the whole page again, or remove it.",
         "ambiguous_tile": "Tile event has an ambiguous source; specify its page",
         "save_first": "Save a page document before saving document settings",
         "destination_exists": "Destination screen already has a saved layout",
@@ -1289,6 +1293,10 @@
         "tap_sound": {
           "label": "Tap sound",
           "hint": "A short tick the moment the screen hears a tap or a key, before its e-paper has printed the answer."
+        },
+        "greys": {
+          "label": "Greys",
+          "hint": "Print in four greys instead of black and white. It looks softer, but every change then takes a few seconds and flashes the whole panel, and values that change by themselves show once a minute. Off, the screen prints black and white and answers quickly."
         },
         "backlight_pwm": {
           "label": "Backlight PWM",
@@ -1760,6 +1768,10 @@
         "copied": "Layout JSON copied.",
         "selected": "Layout JSON is selected. Copy with Ctrl+C or Command+C."
       },
+      "page_id": {
+        "copied": "Page id copied.",
+        "selected": "Page id is selected. Copy with Ctrl+C or Command+C."
+      },
       "action_name": {
         "copied": "Action name copied.",
         "selected": "Action name is selected. Copy with Ctrl+C or Command+C."
@@ -1912,6 +1924,9 @@
       "off": "Off"
     },
     "empty": {
+      "loading": {
+        "title": "Loading your configuration…"
+      },
       "choose": {
         "title": "Choose a screen",
         "text": "Pick one of your screens on the left to change its tiles, top bar and settings."
@@ -2950,6 +2965,11 @@
         "players_title": "Players",
         "players": "Players, the first at the top",
         "players_hint": "The first one that plays shows, with its cover.",
+        "play_on_open": "Where {name} counts",
+        "play_on_title": "Only while it plays on",
+        "play_on_anywhere": "Anywhere",
+        "play_on_only": "Only on {devices}",
+        "play_on_summary": "{name} on {devices}",
         "player_add": "Add a player",
         "player_search": "Search players",
         "player_none": "No player matches",
@@ -2989,6 +3009,8 @@
         "numerals": "Numbers",
         "numerals_none": "None",
         "seconds": "Seconds hand",
+        "minute_hand": "Minute hand",
+        "minute_hand_hint": "Without it the clock shows the hour hand alone and changes every ten minutes, which saves a battery and keeps an e-paper screen calm.",
         "face_alone_hint": "This face shows the time alone. The temperature and the entities show on Classic and Digital.",
         "face_moves_hint": "The face moves a little every minute, and Bauhaus paints a new picture every ten minutes, so nothing stays on the same pixels for long.",
         "plugin_add": "Add from plugins",
@@ -3208,6 +3230,7 @@
           "busy": "Busy with another build",
           "offline": "Not reachable",
           "pending": "Waiting for you to accept",
+          "update": "Needs an update",
           "refused": "Not paired anymore",
           "mismatch": "Fingerprint changed"
         },
@@ -3218,6 +3241,8 @@
         "send_hint": "Off, or when the server can't be reached: builds run here.",
         "version_same": "Builds with ESPHome {version}, the same as Tessera.",
         "version_other": "Builds with ESPHome {ours}, which Tessera uses. The server installs it once, beside its own {theirs}.",
+        "update_text": "{name} could not install ESPHome {ours}, which Tessera builds with, so every screen is built here instead, which takes much longer. Update ESPHome on the build server to {ours} or newer, then build again. What the server said is below: if it cannot install this ESPHome at all, use another computer as the build server.",
+        "update_how": "How to update it",
         "building": "Building {file} · {step}",
         "last_server": "Last build: {file} on this server in {time}.",
         "last_here": "Last build: {file} ran here, {reason}.",
@@ -3265,6 +3290,7 @@
         "builds": {
           "title": "Builds",
           "server": "On build server {name}",
+          "server_update": "Build server {name} has to be updated",
           "server_pending": "Build server {name} waits to be accepted",
           "no_server": "Built in this app"
         },
@@ -3320,7 +3346,8 @@
         "interrupted": "Stopped, the app restarted",
         "running": "Building",
         "other": "Ended",
-        "retry": "Again, at the end of the line"
+        "retry": "Again, at the end of the line",
+        "cancelled": "Canceled"
       }
     },
     "installer": {
@@ -3880,6 +3907,9 @@
       "edit_topbar": "Edit this page’s top bar",
       "order": "Page order",
       "order_hint": "Numeric Show page commands follow this order. Named page links keep their destination.",
+      "automation_id": "Id for automations",
+      "automation_id_hint": "Use this id as the page in a Show page action. It stays with this page when you reorder or remove pages; a page number does not.",
+      "copy_id": "Copy id",
       "map_position": "Position on the map",
       "left": "Move left",
       "up": "Move up",
@@ -4091,7 +4121,18 @@
       "control": "Taps control devices",
       "control_hint": "When on, taps can control Home Assistant devices and change this panel's settings. When off, hardware settings are read-only and other changes stay in the preview.",
       "skipped": "Preview screen {names} could not be loaded and was left out.",
-      "not_kept": "This browser couldn't store the preview screen: its storage is full or blocked."
+      "not_kept": "This browser couldn't store the preview screen: its storage is full or blocked.",
+      "loading": {
+        "firmware": "Loading the screen's firmware",
+        "firmware_text": "The preview runs the screen's own firmware in your browser. The first time it downloads about 6 MB.",
+        "slow_firmware": "Still loading. On a phone or a slow connection the first download can take up to a minute.",
+        "pages": "Drawing the pages",
+        "pages_text": "The app sends the layout and the states from Home Assistant.",
+        "slow_pages": "Still waiting for the app. A large layout with many pictures takes longer.",
+        "no_answer": "The app does not answer yet ({message}). It asks again in ten seconds.",
+        "failed": "The preview could not start",
+        "fallback": "The screen's own firmware could not be shown ({message}), so you see the editor's drawing of the pages instead."
+      }
     },
     "inspector": {
       "kind": {
@@ -4583,6 +4624,7 @@
       },
       "failed_update": "Version {version} did not build for {screen}, so it went back to {current}, the one it runs.",
       "interrupted": "The app restarted during the build.",
+      "cancelled": "The build was canceled.",
       "stars": {
         "label": "Stars for {name}",
         "of_five": "{n} of 5 stars",
@@ -4665,7 +4707,8 @@
           "offline_wait": "It was built, but {screen} was not reachable. It installs by itself once the screen is back.",
           "network": "A download it needs did not come, also on a second try. Try again in a moment.",
           "build": "The log says why.",
-          "interrupted": "The app restarted during the build, and again during the try after it."
+          "interrupted": "The app restarted during the build, and again during the try after it.",
+          "cancelled": "The build was canceled before it was done."
         },
         "build_server": "Set up a build server"
       },
@@ -4736,7 +4779,7 @@
           "unavailable": "no build server here",
           "lost": "the link to the build server dropped",
           "refused_job": "the build server did not take it",
-          "provision": "the build server could not install ESPHome",
+          "provision": "the build server could not install ESPHome and has to be updated",
           "cancelled": "it was stopped on the build server",
           "fetch": "the firmware did not come back",
           "bundle": "the YAML could not be packed"
@@ -4754,7 +4797,15 @@
       },
       "done": "{screen} is ready.",
       "done_confirmed": "{screen} is ready, and says it runs what was built.",
-      "show_why": "Show why"
+      "show_why": "Show why",
+      "cancel": {
+        "button": "Cancel build",
+        "label": "Cancel the build of {name}",
+        "confirm_waiting": "Take the build of {name} out of the line? It has not started yet.",
+        "confirm_running": "Stop the build of {name} now? The next build in line starts.",
+        "go": "Cancel build",
+        "done": "The build of {name} was canceled."
+      }
     },
     "grid": {
       "title": "Grid",

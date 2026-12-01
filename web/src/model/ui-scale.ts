@@ -3,7 +3,9 @@
 // draws them at the size the glass does instead of sizes of its own.
 export type Shape = { width?: number; height?: number; dpi?: number; look?: string;
   fonts?: { watch_value?: number; sublabel_big?: number; sublabel?: number; icon_mini?: number; label?: number; headline?: number; watch_icon?: number; setpoint?: number; icon?: number };
-  spacing?: Spacing; section?: { band: number; title_top: number }; label_weight?: number };
+  spacing?: Spacing; section?: { band: number; title_top: number }; label_weight?: number;
+  // The bits a pixel of its icon fonts (boards.json icon_bpp, FONT_ICON_BPP): ESPHome builds a glyph's box by them.
+  icon_bpp?: number };
 // The glass's grid (boards.json "spacing"): its margin, the gaps between columns and between rows, a card's padding, where
 // the tile area starts under the top bar (SCROLL_Y), the page bar's height (PAGE_BAR_H), a card's icon circle and its
 // corner (TILE_RADIUS).
@@ -111,7 +113,7 @@ export const textWidth = (text: string, size: number) => Math.round([...text].re
     : /[iljtf!|:;']/.test(ch) ? 0.27 : /[mwMW@]/.test(ch) ? 0.85 : /[A-Z]/.test(ch) ? 0.64 : 0.53), 0) * size);
 
 // What the setpoint's digits carry (packages/core.yaml setpoint_digits); a word keeps the card's own faces.
-const SETPOINT_GLYPHS = new Set([..."-.,°%0123456789"]);
+export const SETPOINT_GLYPHS = new Set([..."-.,°%0123456789"]);
 
 export type WatchCard = {
   /** The icon and the name above the number; else the name small in the corner, the number under it and no icon. */

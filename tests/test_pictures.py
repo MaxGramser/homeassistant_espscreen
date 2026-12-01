@@ -955,7 +955,9 @@ class Service(unittest.IsolatedAsyncioTestCase):
 
 class FirmwareQuestions(unittest.TestCase):
     """Every owner's question as the firmware builds it (tests/fixtures/picture_questions.cpp): its JSON read as this app
-    reads a question, and its old fields read as this app reads an older screen, give the same question."""
+    reads a question, and its old fields read as this app reads an older screen, give the same question; the JSON
+    carries every value the firmware's question holds (the fixture prints its fields beside it), in no key the app
+    does not read (picture_question.KEYS)."""
 
     @classmethod
     def setUpClass(cls):
@@ -984,7 +986,7 @@ class FirmwareQuestions(unittest.TestCase):
 
     def test_every_owner_reads_the_same_both_ways(self):
         self.assertEqual(len(self.lines), 14)
-        for name, text, old in self.lines:
+        for name, text, old, _ in self.lines:
             with self.subTest(name):
                 screen = P4 if 'full view' in name else GUITION
                 new, old_q = self.both(name, text, old, screen)
@@ -1001,6 +1003,43 @@ class FirmwareQuestions(unittest.TestCase):
                 # A tile's pace is its layout's (Sources reads the tile's refresh); an older screen never said it.
                 if new.owner.kind != 'tile':
                     self.assertEqual(new.pace, old_q.pace)
+
+    def test_the_json_carries_what_the_question_holds(self):
+        # The old fields above leave out what an older app never read (the formats, the cap, a plugin's key and entity,
+        # a tile's pace), so here the JSON is held against the question's own fields as the firmware set them.
+        for name, text, _, fixed in self.lines:
+            with self.subTest(name):
+                held = json.loads(fixed)
+                self.assertEqual(held['max_bytes'], pq.MAX_BYTES, 'picture_store::MAX_BYTES is picture_question.MAX_BYTES')
+                screen = P4 if 'full view' in name else GUITION
+                new = pq.parse(text, 7, tuple(pq.box(screen, 'full')))
+                self.assertIsNotNone(new)
+                tile = held['owner'] in ('tile', 'plugin_tile')
+                self.assertEqual(new.owner, pq.Owner(held['owner'], held['index'] if tile else -1, held['key'], held['of']))
+                self.assertEqual(new.box, tuple(held['box']))
+                self.assertEqual(new.dark, held['dark'])
+                self.assertEqual(new.cap, pq.cap_of(held['cap']))
+                self.assertEqual(new.formats, tuple(held['formats']))
+                self.assertEqual(new.pace, held['pace'])
+                self.assertEqual(new.live, tuple(held['live']) if all(held['live']) else ())
+                self.assertEqual(new.sound, held['sound'])
+                # A key the app does not read would be lost on the way.
+                self.assertLessEqual(set(json.loads(text)), set(pq.KEYS), 'picture_question.KEYS')
+        by_name = {name: (pq.parse(text, 7, (1280, 800)), json.loads(fixed)) for name, text, _, fixed in self.lines}
+        # The values the fixture sets, so a field both sides drop shows too.
+        self.assertEqual(by_name['camera tile'][0].pace, 15000)
+        self.assertEqual(by_name['camera tile'][0].owner, pq.Owner('tile', 3, '', 'camera.porch'))
+        self.assertEqual(by_name['camera full view'][0].cap, (pq.LARGE_SIDE, 2 << 20))
+        self.assertEqual(by_name['plugin card'][0].owner, pq.Owner('plugin_card', -1, 'plugin:cinema.film', 'media_player.tv'))
+        self.assertEqual(by_name['map opened'][0].formats, ('bmp8', 'bmp24'))
+        self.assertEqual(by_name['camera full view, live'][0].live, (1280, 715))
+
+    def test_the_app_reads_every_key_it_names(self):
+        # KEYS is the list parse and owner_of read, no more: each key is read by name there.
+        import inspect
+        code = inspect.getsource(pq.parse) + inspect.getsource(pq.owner_of)
+        for key in pq.KEYS:
+            self.assertRegex(code, rf"""(get\('{key}'|\['{key}'\]|per\('{key}')""", key)
 
 
 # ----- every source for every owner, the whole way -----

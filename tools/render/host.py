@@ -40,7 +40,7 @@ import profiles  # noqa: E402
 # Top-level blocks that are ESP32 hardware wherever they live (board file or hardware package).
 HARDWARE_BLOCKS = ('esp32', 'psram', 'spi', 'i2c', 'ch422g', 'pca9554', 'tca9554', 'waveshare_io_ch32v003', 'esp_ldo',
                    'esp32_hosted', 'display', 'esp32_rmt', 'i2s_audio', 'flash_layout', 'xl9535', 'motion',
-                   'pi4ioe5v6408')
+                   'pi4ioe5v6408', 'power_management')
 # An item anywhere that stands on a chip of the I2C bus the host leaves out (a clock, a motion sensor, an expander's pin)
 # goes with it, and so does an item that names one of those (a clock's write).
 ON_I2C = re.compile(r'(?m)^    i2c_id: |\b(xl9535|pi4ioe5v6408): |^    (lsm6ds|motion)_id: |\bpcf8563\b')
@@ -112,14 +112,12 @@ def variant(key):
 
 
 def esphome_floor(tree, file):
-    """The ESPHome a board of `tree` asks for, as (year, month, patch): the `min_version` of its board file when it has
-    one, else the core's (tools/check.sh board_needs reads the same two). The host copy of the board file keeps that
+    """The ESPHome the board of a board file in `tree` asks for, as (year, month, patch): profiles.esphome_floor, the
+    rule New screen and tools/check.sh (board_needs) read too. The host copy of the board file keeps its `min_version`
     line, so ESPHome refuses the host build on an older one as it would the firmware's."""
-    for path in (Path(tree) / 'packages' / 'boards' / file, Path(tree) / 'packages' / 'core.yaml'):
-        found = re.search(r'(?m)^  min_version: (\d+)\.(\d+)\.(\d+)', path.read_text())
-        if found:
-            return tuple(map(int, found.groups()))
-    return (0, 0, 0)
+    board = next(key for key, entry in profiles.CATALOG.items() if entry['file'] == file)
+    floor = profiles.esphome_floor(board, tree)
+    return tuple(map(int, floor.split('.'))) if floor else (0, 0, 0)
 
 
 # ---- a little YAML surgery on text, so comments and ESPHome tags (!extend, !remove, !lambda) stay as they are
@@ -266,7 +264,8 @@ def host_file(text, chain, rel):
                 chain.displays += re.findall(r'(?m)^    id: (\w+)', block)
                 # A glass of paper (components/paper_glass) is a display around another, its `panel`: ESPHome's own
                 # e-paper driver, which is hardware and has no stand-in. The SDL display stands for the glass alone.
-                chain.panels += re.findall(r'(?m)^    panel: (\w+)', block)
+                # A panel that prints greys with a driver of its own has two (`grey_panel`, the reTerminal E1001).
+                chain.panels += re.findall(r'(?m)^    (?:grey_)?panel: (\w+)', block)
             chain.notes.append(f'{rel}: dropped {key}:')
     before = text
     text = swap_items(text, 'sensor', fuel_gauge)
@@ -970,6 +969,7 @@ class Build:
         # plugin.yaml as a package and its components as a local external component.
         self.plugin = Path(plugin).resolve() if plugin else None
         self.inks = 0  # the inks of a board on paper, known once package() has read its chain
+        self.greys = 0  # and its inks with the board's setting Greys on (features/paper-greys.yaml), 0 without one
         # Another grid than the board file's own, (columns, rows), as New screen builds a screen with one of its choice:
         # the substitutions the app writes into such a screen's YAML, for the way this variant hangs.
         self.grid = tuple(grid) if grid else None
@@ -1021,7 +1021,11 @@ class Build:
         # A board on paper (a display that wraps a panel): the program is told its inks, as the paper glass tells a screen.
         inks = re.search(r'(?m)^  PAPER_INKS: "?(\d)"?', chain_text) if chain.panels else None
         self.inks = int(inks[1]) if inks else 0
-        paper = f'\npaper_glass:\n  inks: {self.inks}\n' if self.inks else ''
+        # And the inks its setting Greys turns on (PAPER_GREYS): the program's switch Greys changes them as a screen's
+        # does (tools/render/run.py --greys renders with it on).
+        greys = re.search(r'(?m)^  PAPER_GREYS: "?(\d)"?', chain_text) if self.inks else None
+        self.greys = int(greys[1]) if greys else 0
+        paper = f'\npaper_glass:\n  inks: {self.inks}\n  greys: {self.greys}\n' if self.inks else ''
         paper_component = ', paper_glass' if self.inks else ''
         actions = ACTIONS + PROBES + ALARM_PROBE + MEDIA_PROBE + SAVER_PROBE + VACUUM_PROBE + TALK_PROBE + (SKIP_CALIBRATION if 'screen_calibration::' in chain_text else '')
         turned = f'\n  LVGL_ROTATION: "{item.rotation}"' if item.rotation else ''

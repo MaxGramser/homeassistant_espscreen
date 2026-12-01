@@ -346,6 +346,19 @@ int main() {
   const bool lit_before = lit;
   lit = false; dimmable = false; can_standby = true;
   assert(features() == "standby paper");
+  // A panel that prints four greys now says so (the board's setting Greys, features/paper-greys.yaml): the app
+  // paints its pictures in four inks then, and in two for a paper screen without the word.
+  static bool greys_now = false;
+  greys = []() { return greys_now; };
+  assert(features() == "standby paper");
+  greys_now = true;
+  assert(features() == "standby paper greys");
+  greys = nullptr;
+  assert(features() == "standby paper");
+  // A screen whose text fonts have their icon font behind them (text_icons.h) says it draws an icon in a text.
+  text_icons::bound = true;
+  assert(features() == "standby paper text_icons");
+  text_icons::bound = false;
   for (const auto &row : light_rows) {
     const bool stays = row.label == screen_text::txt::settings_dark_mode || row.label == screen_text::txt::settings_auto_standby ||
                        row.label == screen_text::txt::settings_after;

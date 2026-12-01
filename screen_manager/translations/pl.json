@@ -164,6 +164,7 @@
       "volume": "Głośność",
       "wake_when_moved": "Wybudź przy ruchu",
       "tap_sound": "Dźwięk dotyku",
+      "greys": "Odcienie szarości",
       "backlight_pwm": "PWM podświetlenia",
       "dimmest_level": "Najniższy poziom",
       "dark_mode": "Tryb ciemny",
@@ -810,6 +811,7 @@
         "no_room": "Na tym ekranie nie ma już miejsca.",
         "screen_full": "Ten ekran ma już 1 kafelek; najpierw go usuń. | Ten ekran ma już {n} kafelki; najpierw usuń jeden z nich. | Ten ekran ma już {n} kafelków; najpierw usuń jeden z nich.",
         "page_range": "Wybierz stronę od 1 do {last}.",
+        "page_gone": "Na tym ekranie nie ma strony o identyfikatorze {id}.",
         "spot_range": "Wybierz miejsce od 0 do {last}.",
         "row_needs_page": "Podaj stronę dla tego wiersza lub kolumny.",
         "row_range": "Wybierz wiersz od 1 do {last}.",
@@ -885,6 +887,7 @@
         "host": "Wpisz adres IP lub nazwę hosta właściwego ekranu.",
         "grid": "Wybierz siatkę, którą ten ekran przyjmuje.",
         "build_gone": "Ta kompilacja nie jest już znana. Najnowsze są w sekcji Firmware i USB.",
+        "build_ended": "Ta kompilacja już się zakończyła.",
         "log_gone": "Ten dziennik kompilacji nie jest już przechowywany.",
         "friendly_name_quote": "Nazwa ekranu nie może zawierać \" ani \\. Napisz na przykład 4 cale jako 4in.",
         "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2."
@@ -948,6 +951,7 @@
         "adaptation": "Nie udało się zapisać tej zmiany siatki. Zapisz ekran raz z jego obecną siatką, a potem zmień siatkę. Jeśli ktoś w międzyczasie zapisał ten ekran w innym oknie, najpierw go przeładuj.",
         "normalization": "Opcje kafelków wymagają normalizacji przed zapisaniem strony",
         "on_tile": "Strona {page}, kafelek „{tile}”: {problem}",
+        "bedside_full": "Zegar przy łóżku zawsze wypełnia całą stronę. Przywróć go na całą stronę albo usuń.",
         "ambiguous_tile": "Zdarzenie kafelka ma niejednoznaczne źródło; podaj jego stronę",
         "save_first": "Zapisz układ stron przed zapisaniem ustawień",
         "destination_exists": "Ekran docelowy ma już zapisany układ",
@@ -1289,6 +1293,10 @@
         "tap_sound": {
           "label": "Dźwięk dotyku",
           "hint": "Krótkie tyknięcie, gdy ekran wykryje dotyk lub przycisk, zanim e-papier wydrukuje odpowiedź."
+        },
+        "greys": {
+          "label": "Odcienie szarości",
+          "hint": "Drukuje w czterech odcieniach szarości zamiast w czerni i bieli. Obraz jest łagodniejszy, ale każda zmiana trwa wtedy kilka sekund i powoduje mignięcie całego panelu, a wartości zmieniające się samoczynnie pojawiają się raz na minutę. Po wyłączeniu ekran drukuje w czerni i bieli i reaguje szybko."
         },
         "backlight_pwm": {
           "label": "PWM podświetlenia",
@@ -1760,6 +1768,10 @@
         "copied": "Skopiowano JSON układu.",
         "selected": "JSON układu jest zaznaczony. Skopiuj skrótem Ctrl+C lub Command+C."
       },
+      "page_id": {
+        "copied": "Skopiowano identyfikator strony.",
+        "selected": "Identyfikator strony jest zaznaczony. Skopiuj przez Ctrl+C lub Command+C."
+      },
       "action_name": {
         "copied": "Skopiowano nazwę akcji.",
         "selected": "Nazwa akcji jest zaznaczona. Skopiuj skrótem Ctrl+C lub Command+C."
@@ -1912,6 +1924,9 @@
       "off": "Wył."
     },
     "empty": {
+      "loading": {
+        "title": "Wczytywanie konfiguracji…"
+      },
       "choose": {
         "title": "Wybierz ekran",
         "text": "Wybierz jeden ze swoich ekranów po lewej, aby zmienić jego kafelki, górny pasek i ustawienia."
@@ -2479,6 +2494,7 @@
       },
       "failed_update": "Wersja {version} nie skompilowała się dla {screen}, więc wrócił do {current}, wersji, którą działa.",
       "interrupted": "Aplikacja uruchomiła się ponownie podczas kompilacji.",
+      "cancelled": "Kompilacja została anulowana.",
       "stars": {
         "label": "Gwiazdki dla {name}",
         "of_five": "{n} z 5 gwiazdek",
@@ -2562,7 +2578,8 @@
           "offline_wait": "Została skompilowana, ale {screen} był nieosiągalny. Zainstaluje się sama, gdy ekran wróci.",
           "network": "Potrzebne pobieranie nie dotarło, także przy drugiej próbie. Spróbuj ponownie za chwilę.",
           "build": "Dziennik mówi dlaczego.",
-          "interrupted": "Aplikacja uruchomiła się ponownie podczas kompilacji, i znowu przy następnej próbie."
+          "interrupted": "Aplikacja uruchomiła się ponownie podczas kompilacji, i znowu przy następnej próbie.",
+          "cancelled": "Kompilację anulowano, zanim się skończyła."
         },
         "build_server": "Skonfiguruj serwer kompilacji"
       },
@@ -3441,6 +3458,11 @@
         "players_title": "Odtwarzacze",
         "players": "Odtwarzacze, pierwszy na górze",
         "players_hint": "Pierwszy, który odtwarza, pojawia się z okładką.",
+        "play_on_open": "Gdzie liczy się {name}",
+        "play_on_title": "Tylko gdy gra na",
+        "play_on_anywhere": "Wszędzie",
+        "play_on_only": "Tylko na {devices}",
+        "play_on_summary": "{name} na {devices}",
         "player_add": "Dodaj odtwarzacz",
         "remove_player": "Usuń: {name}",
         "keys_hint": "Odtwarzanie, pauza i głośność działają na wygaszaczu. Dotknięcie w innym miejscu budzi ekran.",
@@ -3480,6 +3502,8 @@
         "numerals": "Cyfry",
         "numerals_none": "Brak",
         "seconds": "Wskazówka sekundowa",
+        "minute_hand": "Wskazówka minutowa",
+        "minute_hand_hint": "Bez niej zegar pokazuje samą wskazówkę godzinową i zmienia się co dziesięć minut: oszczędza to baterię i daje spokój ekranowi e-papierowemu.",
         "face_alone_hint": "Ta tarcza pokazuje tylko godzinę. Temperatura i encje są na tarczach Klasyczna i Cyfrowa.",
         "face_moves_hint": "Tarcza co minutę lekko się przesuwa, a Bauhaus co dziesięć minut maluje nowy obraz, więc nic nie zostaje długo na tych samych pikselach.",
         "plugin_add": "Dodaj z wtyczek",
@@ -3699,6 +3723,7 @@
           "busy": "Zajęty inną kompilacją",
           "offline": "Nieosiągalny",
           "pending": "Czeka na akceptację",
+          "update": "Wymaga aktualizacji",
           "refused": "Już nie sparowany",
           "mismatch": "Odcisk się zmienił"
         },
@@ -3709,6 +3734,8 @@
         "send_hint": "Wyłączone lub gdy serwer jest nieosiągalny: kompilacje działają tutaj.",
         "version_same": "Kompiluje z ESPHome {version}, tym samym co Tessera.",
         "version_other": "Kompiluje z ESPHome {ours}, którego używa Tessera. Serwer instaluje go raz, obok własnego {theirs}.",
+        "update_text": "{name} nie mógł zainstalować ESPHome {ours}, wersji, którą kompiluje Tessera. Dlatego każdy ekran jest kompilowany tutaj, co trwa znacznie dłużej. Zaktualizuj ESPHome na serwerze kompilacji do {ours} lub nowszej wersji i skompiluj ponownie. Poniżej jest to, co zgłosił serwer: jeśli w ogóle nie może zainstalować tego ESPHome, użyj innego komputera jako serwera kompilacji.",
+        "update_how": "Jak go zaktualizować",
         "building": "Kompilowanie {file} · {step}",
         "last_server": "Ostatnia kompilacja: {file} na tym serwerze w {time}.",
         "last_here": "Ostatnia kompilacja: {file} działała tutaj, {reason}.",
@@ -3756,6 +3783,7 @@
         "builds": {
           "title": "Kompilacja",
           "server": "Na serwerze kompilacji {name}",
+          "server_update": "Serwer kompilacji {name} wymaga aktualizacji",
           "server_pending": "Serwer kompilacji {name} czeka na akceptację",
           "no_server": "Kompilowane w tej aplikacji"
         },
@@ -3811,7 +3839,8 @@
         "interrupted": "Przerwana, aplikacja uruchomiła się ponownie",
         "running": "W toku",
         "other": "Zakończona",
-        "retry": "Ponownie, na końcu kolejki"
+        "retry": "Ponownie, na końcu kolejki",
+        "cancelled": "Anulowana"
       }
     },
     "installer": {
@@ -4371,6 +4400,9 @@
       "edit_topbar": "Edytuj górny pasek tej strony",
       "order": "Kolejność stron",
       "order_hint": "Polecenia z numerami stron używają tej kolejności. Nazwane linki zachowują cel.",
+      "automation_id": "Identyfikator dla automatyzacji",
+      "automation_id_hint": "Użyj tego identyfikatora jako strony w akcji Show page. Zostaje przy tej stronie, gdy zmieniasz kolejność stron lub je usuwasz; numer strony nie.",
+      "copy_id": "Kopiuj identyfikator",
       "map_position": "Pozycja na mapie",
       "left": "Przesuń w lewo",
       "up": "Przesuń w górę",
@@ -4582,7 +4614,18 @@
       "control": "Dotknięcia sterują urządzeniami",
       "control_hint": "Po włączeniu dotknięcia mogą sterować urządzeniami Home Assistant i zmieniać ustawienia tego panelu. Po wyłączeniu ustawienia sprzętu są tylko do odczytu, a pozostałe zmiany pozostają w podglądzie.",
       "skipped": "Nie udało się wczytać ekranu podglądu {names}; został pominięty.",
-      "not_kept": "Ta przeglądarka nie mogła zapisać ekranu podglądu: jej pamięć jest pełna lub zablokowana."
+      "not_kept": "Ta przeglądarka nie mogła zapisać ekranu podglądu: jej pamięć jest pełna lub zablokowana.",
+      "loading": {
+        "firmware": "Ładowanie firmware ekranu",
+        "firmware_text": "Podgląd uruchamia własny firmware ekranu w Twojej przeglądarce. Za pierwszym razem pobiera około 6 MB.",
+        "slow_firmware": "Nadal trwa ładowanie. Na telefonie lub przy wolnym połączeniu pierwsze pobieranie może potrwać do minuty.",
+        "pages": "Rysowanie stron",
+        "pages_text": "Aplikacja wysyła układ i stany z Home Assistant.",
+        "slow_pages": "Nadal czekam na aplikację. Duży układ z wieloma obrazami trwa dłużej.",
+        "no_answer": "Aplikacja jeszcze nie odpowiada ({message}). Zapyta ponownie za dziesięć sekund.",
+        "failed": "Nie udało się uruchomić podglądu",
+        "fallback": "Nie udało się pokazać firmware ekranu ({message}), więc widzisz rysunek stron z edytora."
+      }
     },
     "inspector": {
       "kind": {
@@ -4736,7 +4779,7 @@
           "unavailable": "brak tu serwera kompilacji",
           "lost": "połączenie z serwerem kompilacji zostało zerwane",
           "refused_job": "serwer kompilacji jej nie przyjął",
-          "provision": "serwer kompilacji nie mógł zainstalować ESPHome",
+          "provision": "serwer kompilacji nie mógł zainstalować ESPHome i wymaga aktualizacji",
           "cancelled": "zatrzymano ją na serwerze kompilacji",
           "fetch": "firmware nie wrócił",
           "bundle": "nie udało się spakować YAML"
@@ -4754,7 +4797,15 @@
       },
       "done": "{screen} jest gotowy.",
       "done_confirmed": "{screen} jest gotowy i potwierdza, że działa to, co skompilowano.",
-      "show_why": "Pokaż dlaczego"
+      "show_why": "Pokaż dlaczego",
+      "cancel": {
+        "button": "Anuluj kompilację",
+        "label": "Anuluj kompilację {name}",
+        "confirm_waiting": "Usunąć kompilację {name} z kolejki? Jeszcze się nie zaczęła.",
+        "confirm_running": "Zatrzymać teraz kompilację {name}? Ruszy następna kompilacja z kolejki.",
+        "go": "Anuluj kompilację",
+        "done": "Kompilacja {name} została anulowana."
+      }
     },
     "grid": {
       "title": "Siatka",

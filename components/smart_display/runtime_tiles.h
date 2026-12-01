@@ -270,9 +270,10 @@ inline bool prepare_busy() { return preparing.active; }
 inline bool navigation_ready() {
   return protocol_problem == ProtocolProblem::none && transfer.whole(model.ready()) && !preparing.foreground;
 }
-// A page Home Assistant asked for (show_page) before the layout was ready, 1 up, 0 for none: a layout that came while the
-// screen stood dark is prepared once it is lit, and the page opens then (core.yaml's open_page, from the 1 s interval).
-inline int wanted_page = 0;
+// A page Home Assistant asked for (show_page) before the layout was ready, by its id or its number
+// (page_protocol::Ask), not asked for none: a layout that came while the screen stood dark is prepared once it is
+// lit, and the page opens then (core.yaml's open_page, from the 1 s interval).
+inline page_protocol::Ask wanted_page;
 inline uint64_t previous_page_id = 0;
 inline bool had_previous_page = false;
 inline uint32_t history_view_id = 0, options_view_id = 0, camera_view_id = 0, cover_view_id = 0, vacuum_map_view_id = 0;
@@ -312,13 +313,24 @@ inline bool pictures_awake() { return awake() || saver_pictures; }
 // the cover's colour (the picture is made again when either changes). Where the track is, is no part of it.
 // The clock's face (module clock_faces, app `cf`): the digital clock every screen has, or Glass, Classic or Bauhaus on
 // a screen with the module. Its numerals (Glass: 0, 4 or 12), its seconds hand, and its look: dark, light or the screen's.
+// Its minute hand (app `m`): without it a face with hands shows its hour hand alone and stands for a step of ten
+// minutes (still_glass.h, clock_minute), so it has no seconds hand either. The clock in numbers keeps its minutes.
 struct SaverFace {
   enum Kind : uint8_t { DIGITAL, GLASS, CLASSIC, BAUHAUS };
   enum Look : uint8_t { DARK, LIGHT, FOLLOW };
   uint8_t kind = DIGITAL, numerals = 4, look = DARK;
-  bool seconds = true;
-  bool operator==(const SaverFace &o) const { return kind == o.kind && numerals == o.numerals && look == o.look && seconds == o.seconds; }
+  bool seconds = true, minute_hand = true;
+  // Whether this face is drawn for the step of ten minutes instead of the minute.
+  bool hour_alone() const { return kind != DIGITAL && !minute_hand; }
+  // The minute of the day the face is drawn for, and so when it is drawn again.
+  int drawn_for(int minute_of_day) const { return still_glass::clock_drawn_for(minute_of_day, !hour_alone()); }
+  bool operator==(const SaverFace &o) const {
+    return kind == o.kind && numerals == o.numerals && look == o.look && seconds == o.seconds && minute_hand == o.minute_hand;
+  }
 };
+// A face's minute hand where the app does not say (an app before the option): none on a glass where nothing moves,
+// which is drawn again for every minute it shows, and one on every other glass.
+inline bool saver_minute_hand_default() { return !screen_motion::still(); }
 // The photos step's picture on the wire (screen_saver.PHOTOS_ENTITY): no entity of Home Assistant's, the step itself.
 inline const std::string SAVER_PHOTOS = "saver.photos";
 struct SaverChoice {
@@ -701,6 +713,9 @@ struct Widgets {
   int media_bar_w=0;
   // Soft area under a polyline (graph, sun path), painted by the extra container's draw event.
   const lv_point_precise_t *fill_points{}; unsigned fill_count=0; int fill_x=0, fill_y=0, fill_base=0; lv_color_t fill_color{}; lv_opa_t fill_opa=0;
+  // A graph's soft edges (dev, 11-29): its fill fades towards the bottom and the whole graph in and out at its sides,
+  // over fill_w from fill_x (render_graph); 0 for none.
+  int fill_w=0;
   // Direct controls on a wide card: a panel at the right with pill keys, a -/+ pill,
   // a slider or a toggle. Objects are rebuilt only when the control set changes.
   lv_obj_t *panel{}; std::string panel_mode; bool panel_dirty=false, panel_full=false, panel_tall=false; uint8_t panel_pair=0; int panel_w=0; uint16_t panel_layout_w=0,panel_layout_h=0;
@@ -1880,7 +1895,11 @@ inline void style_tall(Widgets &w,const Tile &t){
   if(tile_controls::thermostat(t)&&w.extra_mode=="tall"&&w.panel_mode=="setpoint"&&w.pill&&(w.hand_r==1||w.hand_r==2)){
     const bool row=w.hand_r==1;
     lv_obj_set_style_bg_opa(w.pill,row?LV_OPA_COVER:LV_OPA_TRANSP,0);set_color(w.pill,LV_STYLE_BG_COLOR,theme::color(theme::TRACK));
+    // On a glass of ink a key is paper in a rim (theme::rim): the pill's rim holds its two keys on a row, and the keys
+    // that stand alone beside a big number each have their own. Without it a plus and a minus stood loose on the card.
+    theme::rim(w.pill,row);
     for(int n=0;n<2;++n)if(w.keys[n]){
+      theme::rim(w.keys[n],!row);
       set_color(w.keys[n],LV_STYLE_BG_COLOR,theme::color(row?theme::STEPPER_KEY:theme::TRACK));
       set_color(w.keys[n],LV_STYLE_BG_COLOR,theme::color(row?theme::STEPPER_KEY_PRESSED:theme::KEY_PRESSED),LV_STATE_PRESSED);
       if(w.key_icons[n])set_color(w.key_icons[n],LV_STYLE_TEXT_COLOR,theme::color(theme::INK));
@@ -2387,17 +2406,21 @@ inline void render_slot(size_t slot) {
   // the gap, as on a CYD); when the strip would touch them, the name and the value share one line, the value at
   // the right as in a row of Home Assistant (three rows on a 4.3 inch: 39 px above the strip for 58 px of lines).
   const lv_font_t *value_face=lv_obj_get_style_text_font(w.value,LV_PART_MAIN);
+  // The plain head (a single or double-width card, with or without a panel) stands by the one rule, head_row,
+  // centred on the room it got on this grid. The watch and the strip cards place their smaller circle themselves.
+  const bool plain=!watch && !(mini||graph_strip);
+  // A card without a strip shares the line the same way when its room is too low for two (tile_widgets_lvgl.h
+  // head_shares_line): a card in a section one row high, whose title takes its room from that one row (a reTerminal
+  // D1001, 2026-11-29: 33 px of room for 51 px of lines, and the state's line ended 4 px under the card's foot).
   // A strip card places its own head, so the one rule (head_row) does not reach it: it centres a lone name here,
   // by the same "there is only one line" branch it already had for a head squeezed by its strip.
-  const bool one_line=(mini||graph_strip) && (value.empty() ||
+  const bool one_line=plain ? !value.empty() && head_shares_line(header_height,lv_obj_get_style_pad_bottom(w.tile,LV_PART_MAIN),text_height)
+      : (mini||graph_strip) && (value.empty() ||
       text_y+title_height+line_gap+value_height-value_face->base_line+(ui::px(2))>header_height+(ui::px(large_tile?6:3)));
   if(one_line){text_height=title_height;text_y=std::max(0,(header_height-title_height)/2);}
   const lv_font_t *icon_font=watch && watch_icon_font ? watch_icon_font : (mini||graph_strip) && mini_icon_font ? mini_icon_font : w.icon_font;
   if(lv_obj_get_style_text_font(w.icon,LV_PART_MAIN)!=icon_font)set_font(w.icon,icon_font);center_icon(w.icon);
-  // The plain head (a single or double-width card, with or without a panel) stands by the one rule, head_row,
-  // centred on the room it got on this grid. The watch and the strip cards place their smaller circle themselves.
-  const bool plain=!watch && !(mini||graph_strip);
-  const HeadRow head=plain?head_row(w,large_tile,circle_size,header_height,title_height,value.empty()?0:value_height):HeadRow{};
+  const HeadRow head=plain?head_row(w,large_tile,circle_size,header_height,title_height,value.empty()||one_line?0:value_height):HeadRow{};
   if(plain){circle_size=head.circle;lv_obj_set_size(w.circle,circle_size,circle_size);}
   int text_x=watch?0:plain?head.text_x:circle_size+(ui::px(large_tile?8:6));
   lv_obj_set_pos(w.title,text_x,watch?0:plain?head.title_y:text_y);
@@ -2534,9 +2557,10 @@ inline void render_slot(size_t slot) {
   // Home Assistant's colour for the state (tile_controls::accent), and a lamp's own colour while it is on.
   uint32_t accent=lock_tile?lock_accent(t):tile_controls::accent(t);
   // A lamp's own colour goes through Home Assistant's contrast rule before it reaches the glass
-  // (tile_controls::lamp_color, shared with the lamp page of a group): a white bulb keeps the amber of a lamp that is on.
-  if(d=="light" && on && t.has_hs_color)
-    accent=tile_controls::lamp_color(t.hue,t.saturation);
+  // (tile_controls::lamp_accent, which the colour card's brightness row asks too, and lamp_color under it, shared with
+  // the lamp page of a group): a white bulb keeps the amber of a lamp that is on.
+  if(d=="light" && on)
+    accent=tile_controls::lamp_accent(t);
   // Everything the pass below reads, compared whole (PaintedFrom): a card whose background alone changed (firmware 0.17.0)
   // or whose colour alone changed (GitHub #349) is painted again, one whose inputs are all as they were is not.
   const PaintedFrom from{palette_state, uint64_t(paint), accent, w.key, t.is_page(), letterboxed(w), slider_bar_shown(t, slider_on), w.extra_mode};
@@ -2600,9 +2624,12 @@ inline void render_slot(size_t slot) {
   // Custom parts follow the card palette: text like the title, lines/dots in the accent.
   // The sun path sets its own colours on every render, the sunlit area under its arc too: taking the
   // accent here made that area orange after a palette change and yellow again after the next minute.
-  if(w.extra_mode!="sunpath")w.fill_color=color;
+  if(w.extra_mode!="sunpath")w.fill_color=lv_color_hex(theme::area(theme::state(state_color)).ground);
   // The media tile (firmware 0.2.64+) paints its own parts on every render: keys, the bar and the cover's placeholder
   // in the media colours, not the card's.
+  // A clock's minute hand and its centre stand on the card, not on a disc: the icon's colour on a card, which on a
+  // glass of ink is ink (the disc's own ink is paper there, and the hand was not there).
+  const lv_color_t hand_color=available?lv_color_hex(theme::icon(state_color)):icon_color;
   if(w.extra_mode=="bedside"){}  // render_bedside paints its own parts
   else if(w.extra_mode=="calm"||w.extra_mode=="flip")paint_face(w,title_color,value_color,icon_color);
   else for(unsigned i=0;i<w.parts.size() && w.extra_mode!="media" && w.extra_mode!="tall" && w.extra_mode!="cover_tilt" && w.extra_mode!="forecast" && w.extra_mode!="forecast_rows" && w.extra_mode!="week" && w.extra_mode!="favorite" && w.extra_mode!="energy" && w.extra_mode!="calendar_card" && w.extra_mode!="meter_card";++i){
@@ -2610,8 +2637,8 @@ inline void render_slot(size_t slot) {
     bool muted=w.extra_mode=="sunpath" ? i>=1 : w.extra_mode=="calendar" ? i==15||i==17 : w.extra_mode=="digital" ? i==16||i==17 : i==16;
     if(lv_obj_check_type(p,&lv_label_class))set_color(p,LV_STYLE_TEXT_COLOR,muted?value_color:title_color);
     else if(w.extra_mode=="sunpath")continue;
-    else if(lv_obj_check_type(p,&lv_line_class))set_color(p,LV_STYLE_LINE_COLOR,w.extra_mode=="graph"?color:i==18?lv_color_hex(theme::foreground(theme::ha::ALARM)):i<12?value_color:i==13?icon_color:title_color);
-    else set_color(p,LV_STYLE_BG_COLOR,i==14?icon_color:value_color);
+    else if(lv_obj_check_type(p,&lv_line_class))set_color(p,LV_STYLE_LINE_COLOR,w.extra_mode=="graph"?color:i==18?lv_color_hex(theme::foreground(theme::ha::ALARM)):i<12?value_color:i==13?hand_color:title_color);
+    else set_color(p,LV_STYLE_BG_COLOR,i==14?hand_color:value_color);
   }
   lap(swipe_profile::PALETTE);
 }
@@ -3434,8 +3461,9 @@ inline bool check_tile_geometry() {
         fits=fits && value.y2<track.y1 && track.y2<=content.y2;
       }
     }else if(!custom){
-      // The value stands under the name, or beside it on a strip card whose cell is short (one_line); a big value
-      // on a short cell may end its line in the padding (never past the border).
+      // The value stands under the name, or beside it on a card whose room is too low for two lines (one_line: a
+      // strip card on a short cell, a card in a section one row high); a big value on a short cell may end its line
+      // in the padding (never past the border).
       lv_area_t card;lv_obj_get_coords(w.tile,&card);
       const bool big_value=w.index<model.count && model.tiles[w.index].display=="watch";
       // A big value stands under the name on every cell, a short one too (render_slot's watch block, firmware 0.35.0):
@@ -3556,6 +3584,14 @@ inline bool check_tile_geometry() {
 inline unsigned page_count() {
   std::array<Placement,TILES_MAX> placement;
   return place(model,placement);
+}
+// The page an automation asked for (show_page), 1 up, and 0 for an id that is no page of this layout: by its id through
+// the pages the app sent (page_protocol::Pages::asked), by its number as it always was (open_page holds it to the
+// pages there are). A layout from before pages had ids knows numbers alone.
+inline int asked_page(const page_protocol::Ask &ask) {
+  if (!ask.asked) return 0;
+  if (ask.by_id) return enabled ? model.page_data.asked(ask) : 0;
+  return std::max(1, ask.number);
 }
 // A page switch lands whole (firmware 0.2.93+): the swipe pass places the new page (page number,
 // card widths) and draws every one of its cards before the loop goes on, so the refresh after it
@@ -3986,6 +4022,9 @@ inline void show_page(int &page, lv_obj_t *previous, lv_obj_t *next, lv_obj_t *n
   // A swipe past the first or last page: the page on screen is already right, so nothing is
   // drawn again. A layout change always lands in range or on a different page.
   if(requested!=page && page==applied_page)return;
+  // Another page takes the glass, whoever turned it (a finger, a key, Home Assistant, Back to page 1 by itself). On a
+  // glass of ink that is one whole print: printed as a part, the page before still shows in this one.
+  if(applied_page>=0 && page!=applied_page)glass_moment::whole(esphome::millis());
   if(applied_page<0 || page==applied_page || !room_label){apply_page(page);return;}
   swipe_profile::begin(applied_page,page);
   swipe_profile::FillTimer timer;
@@ -4518,7 +4557,8 @@ inline void swipe_glow(Edge edge) {
   lv_anim_set_completed_cb(&fade, [](lv_anim_t *) {
     if (swipe_glow_obj) lv_obj_add_flag(swipe_glow_obj, LV_OBJ_FLAG_HIDDEN);
   });
-  lv_anim_start(&fade);
+  // Started as this glass starts an animation (a still glass never gets here: it shows no glow).
+  screen_motion::start(&fade);
 }
 
 namespace touch_input {

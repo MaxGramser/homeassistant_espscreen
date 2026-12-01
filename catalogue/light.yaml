@@ -29,4 +29,5 @@ controls:
     screen: {feature: light_presets, else: brightness}
     one_row: presets
 inline:
+  control: brightness
   needs: {actions: [{action: light.turn_on, field: brightness_pct}]}

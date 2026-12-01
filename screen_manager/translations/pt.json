@@ -164,6 +164,7 @@
       "volume": "Volume",
       "wake_when_moved": "Acordar ao mover",
       "tap_sound": "Som ao tocar",
+      "greys": "Tons de cinzento",
       "backlight_pwm": "PWM da retroiluminação",
       "dimmest_level": "Nível mais baixo",
       "dark_mode": "Modo escuro",
@@ -810,6 +811,7 @@
         "no_room": "Já não há espaço neste ecrã.",
         "screen_full": "Este ecrã já tem {n} mosaico; remova um primeiro. | Este ecrã já tem {n} mosaicos; remova um primeiro.",
         "page_range": "Escolha uma página entre 1 e {last}.",
+        "page_gone": "Nenhuma página com o id {id} neste ecrã.",
         "spot_range": "Escolha um espaço entre 0 e {last}.",
         "row_needs_page": "Indique a página dessa linha ou coluna.",
         "row_range": "Escolha uma linha entre 1 e {last}.",
@@ -885,6 +887,7 @@
         "host": "Introduza o endereço IP ou o nome do anfitrião do ecrã pretendido.",
         "grid": "Escolha uma grelha que este ecrã aceite.",
         "build_gone": "Esta compilação já não é conhecida. As mais recentes estão em Firmware e USB.",
+        "build_ended": "Esta compilação já terminou.",
         "log_gone": "Este registo de compilação já não é guardado.",
         "friendly_name_quote": "O nome de um ecrã não pode ter \" nem \\. Escreve 4 polegadas como 4in, por exemplo.",
         "chip_revision": "A revisão do chip tem de ser um número inteiro, como 302 para v3.2."
@@ -948,6 +951,7 @@
         "adaptation": "Não foi possível guardar esta alteração da grelha. Guarde o ecrã uma vez com a grelha que tem agora e depois altere a grelha. Se alguém guardou este ecrã entretanto noutra janela, recarregue-o primeiro.",
         "normalization": "As opções dos cartões precisam de ser normalizadas antes de guardar a página",
         "on_tile": "Página {page}, cartão «{tile}»: {problem}",
+        "bedside_full": "O relógio de cabeceira ocupa sempre a página inteira. Volte a pô-lo em página inteira ou remova-o.",
         "ambiguous_tile": "O evento do cartão tem uma origem ambígua; indica a página",
         "save_first": "Guarda a disposição das páginas antes de guardar as definições",
         "destination_exists": "O ecrã de destino já tem uma disposição guardada",
@@ -1289,6 +1293,10 @@
         "tap_sound": {
           "label": "Som ao tocar",
           "hint": "Um breve tique assim que o ecrã deteta um toque ou uma tecla, antes de o papel eletrónico imprimir a resposta."
+        },
+        "greys": {
+          "label": "Tons de cinzento",
+          "hint": "Imprime em quatro tons de cinzento em vez de preto e branco. Fica mais suave, mas cada alteração demora então alguns segundos e faz piscar todo o painel, e os valores que mudam sozinhos aparecem uma vez por minuto. Desligado, o ecrã imprime a preto e branco e responde depressa."
         },
         "backlight_pwm": {
           "label": "PWM da retroiluminação",
@@ -1760,6 +1768,10 @@
         "copied": "JSON do layout copiado.",
         "selected": "O JSON do layout está selecionado. Copie-o com Ctrl+C ou Command+C."
       },
+      "page_id": {
+        "copied": "Id da página copiado.",
+        "selected": "O id da página está selecionado. Copie com Ctrl+C ou Command+C."
+      },
       "action_name": {
         "copied": "Nome da ação copiado.",
         "selected": "O nome da ação está selecionado. Copie-o com Ctrl+C ou Command+C."
@@ -1912,6 +1924,9 @@
       "off": "Desligado"
     },
     "empty": {
+      "loading": {
+        "title": "A carregar a tua configuração…"
+      },
       "choose": {
         "title": "Escolha um ecrã",
         "text": "Escolha um dos seus ecrãs à esquerda para alterar os mosaicos, a barra superior e as definições."
@@ -2479,6 +2494,7 @@
       },
       "failed_update": "A versão {version} não compilou para {screen}, por isso voltou a {current}, a que está a correr.",
       "interrupted": "A app reiniciou durante a compilação.",
+      "cancelled": "A compilação foi cancelada.",
       "stars": {
         "label": "Estrelas para {name}",
         "of_five": "{n} de 5 estrelas",
@@ -2562,7 +2578,8 @@
           "offline_wait": "Foi compilado, mas {screen} não estava acessível. Instala-se sozinho assim que o ecrã voltar.",
           "network": "Uma transferência necessária não chegou, nem numa segunda tentativa. Tenta de novo daqui a pouco.",
           "build": "O registo diz porquê.",
-          "interrupted": "A app reiniciou durante a compilação, e outra vez na tentativa seguinte."
+          "interrupted": "A app reiniciou durante a compilação, e outra vez na tentativa seguinte.",
+          "cancelled": "A compilação foi cancelada antes de terminar."
         },
         "build_server": "Configurar um servidor de compilação"
       },
@@ -3441,6 +3458,11 @@
         "players_title": "Leitores",
         "players": "Leitores, o primeiro em cima",
         "players_hint": "O primeiro a tocar aparece, com a sua capa.",
+        "play_on_open": "Onde {name} conta",
+        "play_on_title": "Só quando toca em",
+        "play_on_anywhere": "Em qualquer lado",
+        "play_on_only": "Só em {devices}",
+        "play_on_summary": "{name} em {devices}",
         "player_add": "Adicionar um leitor",
         "remove_player": "Remover {name}",
         "keys_hint": "Reproduzir, pausa e volume funcionam na proteção de ecrã. Um toque noutro sítio acorda o ecrã.",
@@ -3480,6 +3502,8 @@
         "numerals": "Números",
         "numerals_none": "Nenhum",
         "seconds": "Ponteiro dos segundos",
+        "minute_hand": "Ponteiro dos minutos",
+        "minute_hand_hint": "Sem ele, o relógio mostra só o ponteiro das horas e muda a cada dez minutos: poupa a bateria e mantém calmo um ecrã e-paper.",
         "face_alone_hint": "Este mostrador mostra só a hora. A temperatura e as entidades aparecem no Clássico e no Digital.",
         "face_moves_hint": "O mostrador desloca-se um pouco a cada minuto e o Bauhaus pinta uma imagem nova a cada dez minutos, para que nada fique muito tempo nos mesmos píxeis.",
         "plugin_add": "Adicionar de plugins",
@@ -3699,6 +3723,7 @@
           "busy": "Ocupado com outra compilação",
           "offline": "Inacessível",
           "pending": "À espera que aceite",
+          "update": "Precisa de uma atualização",
           "refused": "Já não emparelhado",
           "mismatch": "Impressão digital mudou"
         },
@@ -3709,6 +3734,8 @@
         "send_hint": "Desligado, ou se o servidor estiver inacessível: as compilações correm aqui.",
         "version_same": "Compila com o ESPHome {version}, o mesmo que o Tessera.",
         "version_other": "Compila com o ESPHome {ours}, que o Tessera usa. O servidor instala-o uma vez, ao lado do seu {theirs}.",
+        "update_text": "{name} não conseguiu instalar o ESPHome {ours}, a versão com que o Tessera compila. Por isso cada ecrã é compilado aqui, o que demora muito mais. Atualize o ESPHome no servidor de compilação para {ours} ou mais recente e compile de novo. Abaixo está o que o servidor indicou: se ele não conseguir de todo instalar este ESPHome, use outro computador como servidor de compilação.",
+        "update_how": "Como atualizá-lo",
         "building": "A compilar {file} · {step}",
         "last_server": "Última compilação: {file} neste servidor em {time}.",
         "last_here": "Última compilação: {file} correu aqui, {reason}.",
@@ -3756,6 +3783,7 @@
         "builds": {
           "title": "Compilação",
           "server": "No servidor de compilação {name}",
+          "server_update": "O servidor de compilação {name} tem de ser atualizado",
           "server_pending": "O servidor de compilação {name} aguarda aprovação",
           "no_server": "Compilado nesta app"
         },
@@ -3811,7 +3839,8 @@
         "interrupted": "Parada, a app reiniciou",
         "running": "A compilar",
         "other": "Terminada",
-        "retry": "De novo, no fim da fila"
+        "retry": "De novo, no fim da fila",
+        "cancelled": "Cancelada"
       }
     },
     "installer": {
@@ -4371,6 +4400,9 @@
       "edit_topbar": "Editar a barra superior desta página",
       "order": "Ordem das páginas",
       "order_hint": "Os comandos numéricos seguem esta ordem. As ligações de página com nome mantêm o destino.",
+      "automation_id": "Id para automações",
+      "automation_id_hint": "Use este id como página numa ação Show page. Fica com esta página quando reordena ou remove páginas; um número de página não.",
+      "copy_id": "Copiar id",
       "map_position": "Posição no mapa",
       "left": "Mover para a esquerda",
       "up": "Mover para cima",
@@ -4582,7 +4614,18 @@
       "control": "Os toques controlam dispositivos",
       "control_hint": "Quando ativado, os toques podem controlar dispositivos do Home Assistant e alterar as definições deste painel. Quando desativado, as definições de hardware são só de leitura e as restantes alterações ficam na pré-visualização.",
       "skipped": "Não foi possível carregar o ecrã de pré-visualização {names}; foi deixado de fora.",
-      "not_kept": "Este navegador não conseguiu guardar o ecrã de pré-visualização: o armazenamento está cheio ou bloqueado."
+      "not_kept": "Este navegador não conseguiu guardar o ecrã de pré-visualização: o armazenamento está cheio ou bloqueado.",
+      "loading": {
+        "firmware": "A carregar o firmware do ecrã",
+        "firmware_text": "A pré-visualização executa o próprio firmware do ecrã no seu navegador. Da primeira vez descarrega cerca de 6 MB.",
+        "slow_firmware": "Ainda a carregar. Num telemóvel ou numa ligação lenta, a primeira transferência pode demorar até um minuto.",
+        "pages": "A desenhar as páginas",
+        "pages_text": "A aplicação envia o esquema e os estados do Home Assistant.",
+        "slow_pages": "Ainda à espera da aplicação. Um esquema grande com muitas imagens demora mais.",
+        "no_answer": "A aplicação ainda não responde ({message}). Volta a pedir daqui a dez segundos.",
+        "failed": "Não foi possível iniciar a pré-visualização",
+        "fallback": "Não foi possível mostrar o firmware do ecrã ({message}), por isso vê o desenho das páginas do editor."
+      }
     },
     "inspector": {
       "kind": {
@@ -4736,7 +4779,7 @@
           "unavailable": "não há servidor de compilação aqui",
           "lost": "a ligação ao servidor de compilação caiu",
           "refused_job": "o servidor de compilação não a aceitou",
-          "provision": "o servidor de compilação não conseguiu instalar o ESPHome",
+          "provision": "o servidor de compilação não conseguiu instalar o ESPHome e tem de ser atualizado",
           "cancelled": "foi parada no servidor de compilação",
           "fetch": "o firmware não voltou",
           "bundle": "não foi possível empacotar o YAML"
@@ -4754,7 +4797,15 @@
       },
       "done": "{screen} está pronto.",
       "done_confirmed": "{screen} está pronto e diz que corre o que foi compilado.",
-      "show_why": "Ver porquê"
+      "show_why": "Ver porquê",
+      "cancel": {
+        "button": "Cancelar compilação",
+        "label": "Cancelar a compilação de {name}",
+        "confirm_waiting": "Retirar a compilação de {name} da fila? Ainda não começou.",
+        "confirm_running": "Parar agora a compilação de {name}? Começa a compilação seguinte da fila.",
+        "go": "Cancelar compilação",
+        "done": "A compilação de {name} foi cancelada."
+      }
     },
     "grid": {
       "title": "Grelha",

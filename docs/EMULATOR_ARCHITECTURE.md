@@ -17,6 +17,24 @@ The host owns transport, time and input. Firmware owns tile placement, sizing,
 colours, glyph selection, detail rendering and page transitions. No browser tile
 renderer is a fallback. There are no HTML page dots over the framebuffer.
 
+Until its first frame the Preview says in the canvas's place what it is doing (`FirmwarePreview.vue`, `phase`): loading
+the firmware, then drawing the pages while it waits for the app's first answer. A step that takes longer
+than six seconds says it is still busy and why that can be, and an app that does not answer is named with its error
+while the preview asks again by itself ten seconds on. Only a firmware that goes no further (it did not load, or a
+frame threw) gives the dialog the editor's own drawing of the pages, with a line that says so and why. A still preview
+(the overview's, the editor's faces) says nothing: its owner keeps its own drawing until the firmware's is there.
+
+The binary is about 18 MB, and Home Assistant's ingress compresses no WebAssembly. So the build ships it packed: the
+editor's build (`packedFirmware` in `web/vite.config.ts`) writes `firmware_preview.wasm` gzipped, about 6 MB, as an
+asset of its own (`firmware_preview-<hash>.bin`), and the editor unpacks it itself with the browser's
+`DecompressionStream` before it hands the bytes to Emscripten (`web/src/wasm/load.ts`). The packing is fflate's, in
+JavaScript (`web/packed-firmware.ts`), not node's zlib, whose output differs from one machine to another: the bundle in
+Git has to be the very bytes CI builds, and `web/tests/packed-firmware.spec.ts` holds the hash of a fixed packing. It is named `.bin` and is
+served without a Content-Encoding, so no server or proxy on the way unpacks it first. The build drops Emscripten's own
+reference to the unpacked file, so the bundle in Git and in the image carries the packed binary alone. `npm run dev`
+and the tests take the file as it is, and the loader tells the two apart by their first bytes. The firmware's
+plugins are unaffected: their modules come from the add-on and are linked from memory.
+
 Taps control the Home Assistant instance connected to Screen Manager, including
 real devices if that instance has them. The host copies the firmware's existing
 ESPHome service requests into a queue, relays them through a CSRF-protected endpoint,
@@ -24,6 +42,14 @@ and supplies Home Assistant's success/refusal to the firmware's normal callbacks
 Live entity changes and a post-command refresh use the manager's device state packets.
 There is no browser switch simulation or duplicate thermostat action logic. Commands
 must target an existing entity and an action Home Assistant offers for that entity.
+
+The modules of the full tier that draw from what the add-on sends are built in (`preview` in
+`components/smart_display/modules.py`, every source file of each by its `units`), so the preview draws a robot's larger
+tile and its card, sections, the to-do list and the text card as a screen of that tier does (docs/MODULES.md).
+
+A board of e-paper is previewed on paper (docs/PAPER.md, "In the editor's Preview"): the browser gives the
+preview the board's inks before it starts (`preview_inks`), the firmware takes the glass of ink from there, and the
+flush runs the paper glass's own ink step (`paper_ink.h`) over every frame.
 
 Holding the title bar opens `settings_screen.h`, using the same boot geometry, fonts and navigation as
 the panel. `settings_transport.h` binds its rows to the selected panel's settings and board Extras.
@@ -41,7 +67,8 @@ When updating firmware:
 
 1. Run the regular firmware checks (`tools/check.sh --firmware`).
 2. Run `web/wasm/build.sh` against that same checkout. It uses the add-on's pinned
-   ESPHome version and regenerates every font/style profile from the shared YAML.
+   ESPHome version and the LVGL that ESPHome pins (`LVGL_VERSION` in `web/wasm/toolchain.py`,
+   refused when the two differ), and regenerates every font/style profile from the shared YAML.
 3. Run the WASM runtime tests at the supported profiles and the normal repository checks.
 4. Build the editor and include its generated static assets in the change.
 
@@ -54,10 +81,22 @@ that item into the font with that id, as ESPHome does, and fails when no font ha
 
 A preview that is older than the firmware says so itself. CI rebuilds the preview and the editor after every firmware
 change on dev (`.github/workflows/preview.yml`); when that job fails, the editor that was built last is a developer's,
-and `web/preview-age.ts` has told it, from the commits, that the firmware changed after the preview was last built. The
-preview pane then shows one quiet line with the date. An editor built by CI never shows it. The built editor carries the
-dates only while the preview is stale: a current preview says nothing that changes from one commit to the next, so the
-bundle in Git equals a build of the same sources (`tools/check.sh`, "bundle in Git is fresh").
+and `web/preview-age.ts` has told it that the firmware changed after the preview was last built. The preview pane then
+shows one quiet line with the date. An editor built by CI never shows it. The built editor carries the dates only while
+the preview is stale: a current preview says nothing that changes from one commit to the next, so the bundle in Git
+equals a build of the same sources (`tools/check.sh`, "bundle in Git is fresh").
+
+The build asks two questions, the cheap one first. By the commits: did a commit change a firmware path (the paths
+`preview.yml` watches) after the last commit that changed the preview? No is current. Yes is not yet stale, because
+such a commit need not change the preview at all (a pin in a board file, a comment in a feature file), and the preview
+built again would then be the same file, with nothing to commit that could ever make the commits say current. So the
+build then asks the preview's own check, `web/wasm/generate_renderer_manifest.py --check`, which hashes exactly what
+the preview is built from: the manifest in Git matches and the preview is current, or the check says "Stale firmware
+preview" and it is stale. When the check cannot run (no Python, PyYAML or jinja2 missing) the answer of the commits
+stands and the build prints a line that says so. The check runs with the Python the environment variable `PYTHON`
+names, else `python3`. `tools/check.sh` and `web/wasm/land.py` hand their own Python to the build; a build by hand
+sets it (`PYTHON=.venv-portal/bin/python npm run build`) when the plain `python3` lacks those modules, so that the
+bundle that goes into Git is the one CI builds.
 
 ## Plugins
 

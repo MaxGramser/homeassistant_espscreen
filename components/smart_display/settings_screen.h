@@ -2,14 +2,17 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstring>
 #include <iterator>
 #include <cstdio>
 #include <string>
+#include <type_traits>
 #include <vector>
 #include "battery_status.h"
 #include "screen_hooks.h"
 #include "screen_settings.h"
 #include "screen_text.h"
+#include "text_icons.h"
 #include "ui_scale.h"
 
 // The settings page on the screen itself (firmware 0.2.44+). It changes the same values ESP Screen
@@ -32,11 +35,22 @@ namespace settings_screen {
 // stores no choice, so a default of on would turn it on for every screen out there with the update. A screen set
 // up with New screen starts with it on instead: its own YAML says SWIPE_PAGES_DEFAULT "1", which the boot
 // lambda of packages/core.yaml puts here before runtime_tiles::load_settings() reads a stored choice.
-inline int32_t swipe_pages = 0, rotation = 0, auto_home = 1, auto_home_seconds = 120, dark_mode = 0, page_buttons = 1, loop_pages = 1;
-// The house at the far left of the top bar (firmware 0.2.100+): one tap and the screen is back on page 1, from
-// wherever it stands. On page 1 there is nowhere to go, so it is not drawn there and the page title starts at the
+// The house at the far left of the top bar (firmware 0.2.100+, home_button): one tap and the screen is back on page 1,
+// from wherever it stands. On page 1 there is nowhere to go, so it is not drawn there and the page title starts at the
 // margin as it always did. Off, the bar is exactly what it was.
-inline int32_t home_button = 1;
+// They are one record, `beside` (the add-on's SETTINGS_BESIDE_BLOCK, the same keys), which set() compares whole as it
+// compares the frozen block: a value added here takes part without a line of its own there. Each keeps its name in
+// this namespace, a reference into the record, which is how the rest of the firmware reaches it.
+struct Beside {
+  int32_t swipe_pages = 0, rotation = 0, auto_home = 1, auto_home_seconds = 120, dark_mode = 0, page_buttons = 1,
+          loop_pages = 1, home_button = 1;
+  bool operator==(const Beside &other) const { return std::memcmp(this, &other, sizeof(Beside)) == 0; }
+};
+static_assert(std::has_unique_object_representations_v<Beside>, "int32_t values alone, so they compare byte for byte");
+inline Beside beside;
+inline int32_t &swipe_pages = beside.swipe_pages, &rotation = beside.rotation, &auto_home = beside.auto_home,
+               &auto_home_seconds = beside.auto_home_seconds, &dark_mode = beside.dark_mode,
+               &page_buttons = beside.page_buttons, &loop_pages = beside.loop_pages, &home_button = beside.home_button;
 // Debug mode: the screen's whole log while on (INFO, and DEBUG where its YAML builds that level), its warnings and
 // errors alone while off, which is how a screen starts. Every line the screen writes, to its UART or to a subscriber of
 // its log in Home Assistant or Tessera, came with a flash on the live tiles of a Guition 10.1 (2026-10-27,
@@ -67,13 +81,20 @@ inline bool lit = true;
 // whose backlight was rewired to a PWM pin (docs/WAVESHARE7.md) really does dim, and the table would keep saying it
 // cannot. The screen is the one that knows. One line per ability below, and the add-on skips a word it does not
 // know (FEATURES in screen_manager/app/core.py), so this list may grow without an older app minding.
+// Whether the glass prints greys now, bound by the profile to the kind of glass (glass_kind::greys).
+inline bool (*greys)() = nullptr;
 inline std::string features() {
   const struct { bool able; const char *word; } list[] = {
     {dimmable, "dimmable"},     // the backlight takes levels, not only lit or dark
     {can_standby, "standby"},   // the screen can go dark and come back
     {!lit, "paper"},            // its glass is ink without a light: no brightness and no night
+    // its glass prints four greys now (the board's setting Greys, features/paper-greys.yaml): the app paints the
+    // pictures it sends in four inks, and in two for a paper screen that does not say so
+    {greys && greys(), "greys"},
     // it has a battery the top bar can show (firmware 0.41.0, runtime_tiles::find_battery, docs/BATTERY.md)
     {static_cast<bool>(battery_status::level), "battery"},
+    // it draws an icon that stands in a text (firmware 0.70.0, text_icons.h): the app sends a known emoji as its icon
+    {text_icons::bound, "text_icons"},
   };
   std::string words;
   for (const auto &item : list) {
@@ -205,9 +226,7 @@ enum class SetResult : uint8_t { unknown, same, changed };
 inline SetResult set(const std::string &key, int32_t value) {
   auto &s = screen_settings::current;
   const auto before = s;
-  const int32_t before_swipe = swipe_pages, before_rotation = rotation, before_home = auto_home,
-                before_home_seconds = auto_home_seconds, before_dark = dark_mode, before_buttons = page_buttons,
-                before_home_button = home_button, before_loop = loop_pages;
+  const Beside before_beside = beside;
   int32_t reported = 0;
   auto flag = [](int32_t v) -> int32_t { return v ? 1 : 0; };
   if (key == "standby_enabled") reported = s.standby_enabled = flag(value);
@@ -236,10 +255,7 @@ inline SetResult set(const std::string &key, int32_t value) {
   else if (key == "loop_pages") reported = loop_pages = flag(value);
   else if (key == "home_button") reported = home_button = flag(value);
   else return SetResult::unknown;
-  if (s == before && swipe_pages == before_swipe && rotation == before_rotation && auto_home == before_home &&
-      auto_home_seconds == before_home_seconds && dark_mode == before_dark && page_buttons == before_buttons &&
-      home_button == before_home_button && loop_pages == before_loop)
-    return SetResult::same;
+  if (s == before && beside == before_beside) return SetResult::same;
   changed(key.c_str(), reported);
   return SetResult::changed;
 }

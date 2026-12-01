@@ -180,6 +180,10 @@ wavesharep4:
   name: Waveshare
   model: ESP32-P4-86-Panel-ETH-2RO
   status: new
+  choices:
+    # Newer units carry a JD9365DA LCD instead of the ST7703 and stay black with its sequence (GitHub #437); the
+    # JD9365's table is the one four people with such a unit run (docs/WAVESHAREP4.md, "Which LCD").
+    DISPLAY_MODEL: [ST7703, JD9365]
   # Its extras under Screen settings, in this order (docs/SETTINGS.md, "A board's own settings").
   settings: [media_player, microphone, call_ringtone, do_not_disturb, call_voice_switching, microphone_gain, automatic_gain, echo_cancellation]
 
@@ -243,18 +247,20 @@ reterminalsticky:
   # Seeed's 3.97-inch magnetic e-paper display: the first board whose glass is paper (docs/PAPER.md). Tried by the
   # project on its own unit with the SSD1677 panel; Seeed also ships the board with an SSD2677, which ESPHome does not
   # drive yet.
-  # Its extra under Screen settings (docs/SETTINGS.md, "A board's own settings").
-  settings: [wake_when_moved, tap_sound]
+  # Its extras under Screen settings (docs/SETTINGS.md, "A board's own settings"). Greys: the panel prints black and
+  # white with a partial refresh until its owner turns four greys on (docs/PAPER.md, "Four greys").
+  settings: [wake_when_moved, tap_sound, greys]
 
 reterminale1001:
   file: seeed-reterminal-e1001.yaml
   name: reTerminal E1001
   model: Seeed reTerminal E1001
   status: experimental
-  # Seeed's 7.5-inch e-paper display in black and white, without touch: a paper glass whose pages turn with its three
-  # keys (docs/RETERMINAL_E1001.md). Not yet tried on a unit of the project's own.
-  # Its extra under Screen settings (docs/SETTINGS.md, "A board's own settings").
-  settings: [tap_sound]
+  # Seeed's 7.5-inch e-paper display, without touch: a paper glass whose pages turn with its three keys
+  # (docs/RETERMINAL_E1001.md). Not yet tried on a unit of the project's own.
+  # Its extras under Screen settings (docs/SETTINGS.md, "A board's own settings"). Greys: the panel prints black and
+  # white with a partial refresh until its owner turns four greys on (docs/PAPER.md, "Four greys").
+  settings: [tap_sound, greys]
 
 freenovefnk0104s:
   file: freenove-fnk0104s.yaml

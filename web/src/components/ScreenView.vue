@@ -33,7 +33,7 @@ import { useScreenStore } from "../stores/screen";
 import { useSessionStore } from "../stores/session";
 import { useInventoryStore } from "../stores/inventory";
 import { removeTile } from "../editor/tiles";
-import { copyChosen, cutChosen, pasteCopied, removeTiles, selectPage } from "../editor/clipboard";
+import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, selectPage } from "../editor/clipboard";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 
@@ -156,8 +156,13 @@ const inMenu = (e: KeyboardEvent) => Boolean((e.target as HTMLElement)?.closest?
 // ⌘ or Ctrl with C, X, V or A, meant for the tiles: on the layout, with no field, menu or question in the way.
 function clipboardKey(e: KeyboardEvent) {
   return (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && ["c", "x", "v", "a"].includes(e.key.toLowerCase()) && !e.defaultPrevented
-    && ui.tab === "layout" && !ui.route && !ui.palette && Boolean(doc.layout) && !isEditableTarget(e.target) && !inMenu(e);
+    && ui.tab === "layout" && !ui.route && !ui.palette && Boolean(doc.layout) && (!isEditableTarget(e.target) || pasteOverSearch(e)) && !inMenu(e);
 }
+// A cell marked on the page puts the cursor in the library's search, to find a tile for it (DevicePage.vue pickCell).
+// ⌘V there, while nothing is typed in it, is meant for that cell or for the tiles chosen on the page (GitHub #474): the
+// copied tiles are pasted, not the text. Once something is typed, the field takes the paste as any field does.
+const pasteOverSearch = (e: KeyboardEvent) => e.key.toLowerCase() === "v" && (e.target as HTMLElement | null)?.id === "search" && !ui.search
+  && (insp.insertAt >= 0 || insp.chosenTiles.length > 0) && Boolean(copiedTiles());
 useEventListener(document, "keydown", beforeKey, { capture: true });
 useEventListener(document, "keydown", onKey);
 </script>
@@ -179,14 +184,19 @@ useEventListener(document, "keydown", onKey);
       <p v-if="ui.phone" class="phone-status" :class="{ dirty: doc.dirty }" :title="statusText"><span class="dot" :class="statusKind"></span>{{ phoneStatus }}</p>
     </div>
     <div v-if="!ui.phone" class="seg tabs" role="tablist" :aria-label="screen.name">
-      <button type="button" id="tab-layout" role="tab" :aria-pressed="ui.tab === 'layout' ? 'true' : 'false'" :aria-selected="ui.tab === 'layout'" @click="ui.tab = 'layout'">
-        <Icon name="view-dashboard-outline" />{{ t("editor.screen_view.tabs.layout") }}
+      <!-- A tab's word is a part of its own: where the head is too narrow for the three words beside the screen's state,
+           the tabs are their icons (.tab-word in app.css), and the word stays the tab's name and its tip. -->
+      <button type="button" id="tab-layout" role="tab" :aria-pressed="ui.tab === 'layout' ? 'true' : 'false'" :aria-selected="ui.tab === 'layout'"
+        :aria-label="t('editor.screen_view.tabs.layout')" :title="t('editor.screen_view.tabs.layout')" @click="ui.tab = 'layout'">
+        <Icon name="view-dashboard-outline" /><span class="tab-word">{{ t("editor.screen_view.tabs.layout") }}</span>
       </button>
-      <button v-if="!screen.virtual || doc.gridWay" type="button" id="tab-settings" role="tab" :aria-pressed="ui.tab === 'settings' ? 'true' : 'false'" :aria-selected="ui.tab === 'settings'" @click="ui.tab = 'settings'; insp.closeInspector()">
-        <Icon name="cog-outline" />{{ t("editor.screen_view.tabs.settings") }}
+      <button v-if="!screen.virtual || doc.gridWay" type="button" id="tab-settings" role="tab" :aria-pressed="ui.tab === 'settings' ? 'true' : 'false'" :aria-selected="ui.tab === 'settings'"
+        :aria-label="t('editor.screen_view.tabs.settings')" :title="t('editor.screen_view.tabs.settings')" @click="ui.tab = 'settings'; insp.closeInspector()">
+        <Icon name="cog-outline" /><span class="tab-word">{{ t("editor.screen_view.tabs.settings") }}</span>
       </button>
-      <button v-if="!screen.virtual && plugins.pluginsEnabled" type="button" id="tab-plugins" role="tab" :aria-pressed="ui.tab === 'plugins' ? 'true' : 'false'" :aria-selected="ui.tab === 'plugins'" @click="ui.tab = 'plugins'; insp.closeInspector()">
-        <Icon name="puzzle-outline" />{{ t("editor.screen_view.tabs.plugins") }}
+      <button v-if="!screen.virtual && plugins.pluginsEnabled" type="button" id="tab-plugins" role="tab" :aria-pressed="ui.tab === 'plugins' ? 'true' : 'false'" :aria-selected="ui.tab === 'plugins'"
+        :aria-label="t('editor.screen_view.tabs.plugins')" :title="t('editor.screen_view.tabs.plugins')" @click="ui.tab = 'plugins'; insp.closeInspector()">
+        <Icon name="puzzle-outline" /><span class="tab-word">{{ t("editor.screen_view.tabs.plugins") }}</span>
         <span v-if="builds.buildOf(screen)?.by === 'plugins'" class="spin small" role="img" :aria-label="t('editor.build.plugins')"></span>
       </button>
     </div>

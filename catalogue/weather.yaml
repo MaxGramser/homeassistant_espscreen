@@ -4,6 +4,12 @@
 domain: weather
 shelf: wide                 # the size the library shows it at
 memory: {bytes: 1152, extras: true}
+# Beside every tile's attributes (catalogue/_tile.yaml), to a screen whose hello says weather_week (weather_week.h)
+# alone: what its card's week shows beside the temperature, as Home Assistant's more-info dialog does, the wind's
+# bearing, the air pressure, the visibility and the unit of the rain. An older screen keeps its message as it was.
+attributes:
+  - names: [wind_bearing, pressure, pressure_unit, visibility, visibility_unit, precipitation_unit]
+    screen: {feature: weather_week}
 displays:
   standard: {}
   watch: {}

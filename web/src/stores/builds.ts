@@ -215,6 +215,32 @@ export const useBuildsStore = defineStore("builds", () => {
     await inv.refresh(false).catch(() => null);
     return build;
   }
+  /** A person cancels a build that waits or runs (GitHub #499), after a yes: it ends `cancelled`, never failed, and
+   * the next build of the line starts. `name` is what the question calls it: the screen's name, else its profile. */
+  const cancelling = ref<number[]>([]);
+  async function cancelBuild(build: { id?: number | null; state: string }, name: string): Promise<boolean> {
+    const id = build.id;
+    if (id === null || id === undefined || cancelling.value.includes(id)) return false;
+    const yes = await askConfirm(t(build.state === "queued" ? "editor.build.cancel.confirm_waiting" : "editor.build.cancel.confirm_running", { name }),
+      { confirm: t("editor.build.cancel.go"), danger: true });
+    if (!yes) return false;
+    cancelling.value = [...cancelling.value, id];
+    try {
+      await send(`firmware/builds/${id}/cancel`, "POST", {});
+      ui.toast(t("editor.build.cancel.done", { name }));
+      await inv.refresh(false).catch(() => null);
+      return true;
+    } catch (e: any) {
+      ui.toast(e.message);
+      return false;
+    } finally {
+      cancelling.value = cancelling.value.filter((other) => other !== id);
+    }
+  }
+  /** Whether a build can be cancelled now: it waits or runs, and no cancel of it is on its way. */
+  const canCancel = (build: { id?: number | null; state: string } | null | undefined) =>
+    Boolean(build && build.id !== null && build.id !== undefined && (build.state === "queued" || build.state === "running")
+      && !cancelling.value.includes(build.id));
   // The log of a build that ended is the add-on's to keep (api/firmware/builds/{id}/log), asked once per build; the log of
   // the one that runs is the firmware answer's own (`logs`), which every poll brings.
   const endedLogs = ref<Record<number, string[]>>({});
@@ -279,8 +305,8 @@ export const useBuildsStore = defineStore("builds", () => {
   onScopeDispose(() => { flight = null; });
 
   return {
-    updating, ...lookups({ buildOf, building, isBuilding, buildText, buildProgress, whatsNew, lineBuild, lineForgot, lineOf, lineEnded, buildLogOf }),
+    updating, ...lookups({ buildOf, building, isBuilding, buildText, buildProgress, whatsNew, lineBuild, lineForgot, lineOf, lineEnded, buildLogOf, canCancel }),
     anyBuilding, buildingScreens, prune, forget, watched, line, devChannel,
-    startUpdate, runUpdateAll, setAutoUpdate, setUpdateHour, askBuild, cleaningFiles, cleanBuildFiles, declineBuildFiles, setAutoClean, loadBuildLog, keptLogs, loadKeptLogs, refreshKeptLogs, endedKey, answer, firmwareJob, fetchFirmware, loadFirmwareJob,
+    startUpdate, runUpdateAll, setAutoUpdate, setUpdateHour, askBuild, cancelBuild, cancelling, cleaningFiles, cleanBuildFiles, declineBuildFiles, setAutoClean, loadBuildLog, keptLogs, loadKeptLogs, refreshKeptLogs, endedKey, answer, firmwareJob, fetchFirmware, loadFirmwareJob,
   };
 });

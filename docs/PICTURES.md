@@ -6,12 +6,12 @@ one service in ESP Screen Manager:
 | Route | Direction | What travels | Where it is drawn | Boards |
 |---|---|---|---|---|
 | **Stills** | ESP Screen Manager to the screen, pulled | one picture, made for exactly its place, once or at a pace | LVGL, from the picture store | every board that draws pictures |
-| **Streams** | ESP Screen Manager to the screen, streamed | JPEGs, one after the other, for a rectangle of the glass | past LVGL, straight into the panel's frame buffer | a board whose chip decodes JPEG in hardware (the ESP32-P4) |
+| **Streams** | ESP Screen Manager to the screen, streamed | JPEGs, one after the other, for a rectangle of the glass | past LVGL, straight into the panel's frame buffer | a board whose engine copies pixels onto a glass a task may write: an ESP32-P4, and an ESP32-S3 with PSRAM and an RGB panel (docs/CAMERA.md, "Live on an ESP32-S3") |
 | **Capture** | the screen to Home Assistant | the screen's own camera, as an ESPHome camera | not on the glass | a board whose files name a camera sensor (`camera_sensor`) |
 
 docs/CAMERA.md says what a person sees of cameras on a screen; docs/PLUGINS.md what a plugin may do with pictures.
-This file is the design every one of them follows; docs/PICTURE_ARCHITECTURE.md is the code under it, the layers it is
-built in and the seams between them.
+This file is the design every one of them follows; docs/PICTURE_ARCHITECTURE.md is the map of the code under it: the
+layers it is built in, what each may know, and where a change of each kind goes.
 
 ## The words
 
@@ -47,41 +47,54 @@ A source is a short text. The kinds:
 | `/api/image/serve/...`, `/api/image_proxy/...`, `/local/...` | a picture Home Assistant serves | a plugin tile or card of an entity |
 
 A plugin uses the same kinds as the core where they make sense for it (`cover`, `camera`, `entity`, `step` and
-addresses), with one rule set for both: `pictures/sources.py` decides, never a list of its own beside it. The core can
+addresses), with one rule set for both: `screen_manager/app/picture_sources.py` decides, never a list of its own beside it. The core can
 show nothing a plugin of the same entity cannot.
 
 ## The question
 
 A screen asks with Home Assistant's event `esphome.screen_camera`, as it always has, with the fields of its session
 (`inbox`, `session`, `rev`), the question's number `n` (one count for every owner) and the question itself as compact
-JSON in `q`:
+JSON in `q`. A camera tile set to Live on an ESP32-P4, as the firmware writes it (`picture_question::json`):
 
 ```json
 {
+  "o": "tile",
+  "i": 3,
+  "for": "camera.porch",
   "src": ["tile:3"],
   "box": [480, 270],
   "at": [[0, 0, 480, 270, 12, 0]],
   "fit": ["cover"],
-  "bg": "1C1C1E",
+  "bg": ["1C1C1E"],
   "look": "d",
-  "cap": 1310720,
-  "fmt": ["bmp8", "bmp24"],
+  "fmt": ["jpeg", "bmp8", "bmp24"],
   "pace": 15000,
-  "live": [480, 270]
+  "live": [480, 270],
+  "sound": 1
 }
 ```
 
+- `o`: who asks, one of `picture_question.OWNERS` (`tile`, `view`, `card`, `saver`, `library`, `plugin_tile`,
+  `plugin_card`, `plugin_saver`). `i`: a tile's index, for `tile` and `plugin_tile`. `p`: a plugin's type
+  (`plugin:<plugin>.<tile|card|saver>`), for a plugin's owner. `for`: the entity a tile, a map, a plugin's card or step
+  shows. The app reads them first (`picture_question.owner_of`) and answers no question without a known owner.
 - `src`: one source per place, or one source for every place.
 - `box`: the picture's size in pixels. `at`: each place in it, `[x, y, w, h, radius, shade]` (shade 0 or 170: the
   dark band under words). One place covering the box is the common case.
 - `fit`, and where a place asks for more, `fx`: per place, `cover` (filled, cut to the place) or `contain` (whole, on
   the ground), and effects: `turn` (`left`, `right`), `mirror`, `dim` (a screensaver's darkening), `move` (a photo cut
   larger for slow motion).
-- `bg`: the colour behind rounded corners and around a contained picture. `look`: `d` or `l`, the screen's look.
-- `cap`: the most bytes one decoded picture may take on this screen. `fmt`: the formats its decoder takes, best first.
+- `bg`: per place, the colour behind rounded corners and around a contained picture. `look`: `d` or `l`, the screen's
+  look.
+- `cap`: the most bytes one decoded picture may take on this screen, written only where that is more than every screen
+  takes (`picture_store::MAX_BYTES`, 1310720), on a board whose store keeps more (`picture_store::cap_for`: a third of
+  its budget, 2 MB on a P4). `fmt`: the formats its decoder takes, best first.
 - `pace`: milliseconds until the next picture of a source that changes by itself (a camera); 0 or absent for once.
 - `live`, and `sound`: this screen can stream to that rectangle, with the camera's sound. Absent on a board that does
   not stream. A source that streams (a camera) is then answered with a stream; any other with a still.
+
+These are all the keys the app reads (`picture_question.KEYS`); it ignores any other, so a key the firmware added
+without the app would be lost on the way, and the test of the two sides refuses one (below, "How it is tested").
 
 The answer is the screen message every picture has always come in, with `t` = `q` and the question's number:
 
@@ -141,8 +154,9 @@ A picture the store does not take over stays its slot's own download, and its ow
 another picture. That happens where every one of the store's places (`picture_store::ENTRIES`, 48) holds a picture a
 card still draws, on the glass or on a kept page, and in tools/render's host program without `KEPT_PAGES_HOST=1`, which
 has no store at all; every board that draws pictures has PSRAM and so a store. Such a picture has one turn in its slot
-(`picture_loader::Loader::in_slot`): once it left the slot for another owner's picture it stands aside while that one is
-drawn from it, and a picture for a page out of sight never takes a slot from the glass. So of several pictures that
+(`picture_loader::Loader::in_slot`, which the runtime binds to what each slot's download holds): once it left the slot for
+another owner's picture it stands aside while that one is drawn from it (`Loader::stands_aside`), and a picture for a
+page out of sight never takes a slot from the glass. So of several pictures that
 share a slot without a place in the store, each loads once and the last one stays. Without that rule they loaded in
 turn without end, each download taking the last picture off the glass (tests/test_picture_loader.cpp: 240 downloads a
 minute for four tiles, four with the rule).
@@ -176,8 +190,15 @@ a JPEG is (baseline, whole MCUs of 16, the shown size and the flat places' corne
 exact again) is one profile on both sides, `picture_jpeg.h` and `picture_paint.encode`, kept equal by `tests/test_camera.py`. A
 photograph (a camera, a cover, a photo, a poster) goes in the format the screen named first, JPEG on a P4 or an S3 with PSRAM; a drawn picture
 (a map, a vacuum's map: lines, words and flat colours, which JPEG blurs) goes as the first BMP the screen takes. Streams
-are JPEG on every P4 (`live_view`); the P4 has a hardware H.264 encoder but no decoder, so the app decodes a camera's
-H.264 and sends JPEG (`camera_source.py`, `live_pictures.py`).
+are JPEG on every board that streams (`live_view`); the P4 has a hardware H.264 encoder but no decoder, so the app decodes a camera's
+H.264 and sends JPEG (`camera_source.py`, `live_pictures.py`). An S3 that streams decodes the same JPEG with its CPU.
+
+A glass of ink (e-paper, docs/PAPER.md "Pictures") builds with the software engine on any chip (`engine_build.py`), so
+its pictures come as BMP rows, and the app paints each one in the screen's inks before it sends it
+(`picture_paint.inked`, from `core.inks_of`, which reads the board's `inks` or the screen's `paper` feature): the inks
+are part of the painted picture's key in `picture_service.py`, so a screen of ink and a lit one never share a picture.
+`tests/test_picture_paint.py` proves the inks and holds the app's greys equal to the screen's ink step
+(`paper_ink::grey`).
 
 ## Capture: the screen's own camera
 
@@ -239,6 +260,12 @@ to a place as the app's stream is now. Its camera going out is a capture (`captu
   304s; the streams.
 - The screen, on a PC: the question built by every owner, its legacy fields, the answer routed by number, the store
   taking buffers without copies and keeping its budget with streams running.
+- Both sides at once: `tests/test_pictures.py` (`FirmwareQuestions`) compiles every owner's question as the firmware
+  builds it (`tests/fixtures/picture_questions.cpp`) and reads its JSON as the app reads a question and its legacy
+  fields as the app reads an older screen. Both give the same question; the JSON carries every value the firmware's
+  question holds (the owner and its key and entity, the formats, the cap, the pace), which the fixture prints beside
+  it; and it uses no key the app does not read (`picture_question.KEYS`). The JPEG profile, the shade's numbers and
+  the inks are held equal the same way (`tests/test_camera.py`, `tests/test_picture_paint.py`).
 - tools/render: every owner's question on a small, a middle and the largest glass; Tessera's own plugins built and
   drawn against the core of the same commit.
 - On glass: a reTerminal D1001 (streams full screen and on tiles, stills, the photos screensaver, plugin pictures, its

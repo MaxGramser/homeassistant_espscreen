@@ -4,6 +4,9 @@
 domain: cover
 shelf: wide                 # the size the library shows it at
 memory: {bytes: 96, extras: true}
+# Beside every tile's attributes (catalogue/_tile.yaml): whether Home Assistant only assumes its state, for its open and
+# close as Home Assistant's dialog has them (firmware 0.57.0).
+attributes: [assumed_state]
 displays:
   standard: {}
   watch: {}
@@ -39,6 +42,7 @@ controls:
     screen: {firmware: 0.3.1}
     one_row: position
 inline:
+  control: position
   needs: {actions: [cover.set_cover_position]}
 # Where the slats stand open (`tilt_open`, a tile's choice in the editor, the first the default). Home Assistant's rule
 # is 100: its tilt runs from 0 closed to 100 fully open. Some blinds report 50 as open and 0 and 100 as closed one way

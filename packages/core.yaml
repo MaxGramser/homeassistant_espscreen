@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.68.0"
+  SCREEN_FIRMWARE_VERSION: "0.70.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -71,6 +71,16 @@ substitutions:
   # four greys); 0 is a glass that is lit and shows colours. On paper LVGL draws only while the panel is not
   # refreshing, and the letters are built without soft edges, which a panel of two inks cannot show.
   PAPER_INKS: "0"
+  # The panel refreshes only what changed between whole refreshes; "false" for a panel without a partial refresh, or
+  # one whose greys only a whole refresh shows: every print is then whole, after a longer quiet (docs/PAPER.md).
+  PAPER_PARTIAL: "true"
+  # "true": what comes by itself prints at the turn of the clock's minute, at most once a minute and with the clock.
+  PAPER_MINUTELY: "false"
+  # "true": the panel's driver keeps and makes greys in a partial refresh (the reTerminal Sticky), so with Greys on
+  # the glass prints a part at a time too, and not on the minute.
+  PAPER_GREY_PARTS: "false"
+  # The inks with the board's setting Greys on (features/paper-greys.yaml states 4); 0: the panel has no such choice.
+  PAPER_GREYS: "0"
   LVGL_WAITS_FOR_GLASS: "false"
   FONT_TEXT_BPP: 4                                 # the text and digit fonts' bits a pixel (a number, as ESPHome reads it)
   # 0: the bedside clock takes the display step, never digits of its own (hardware/flash-4mb.yaml, looks/shared/digits.yaml).
@@ -87,10 +97,16 @@ substitutions:
   CAMERA_PAINT_FILL: ""                            # the paint styles a feature brings (theme::paints)
   CALIBRATION_PAINT_FILL: ""
   BOOT_CAMERA_HOOKS: ""                            # after the gesture: the camera images (features/camera.yaml)
+  BOOT_SLEEPS_AT_REST: ""                          # features/sleeps-at-rest.yaml: how the chip sleeps while the screen rests
   BOOT_CARDS_TAIL: ""                              # after the cards' hooks, before the settings page's
-  # A board's extras on the settings page (docs/SETTINGS.md, "A board's own settings"): rows a feature or the board file
-  # puts in settings_screen::board_rows. A screen without any has no Extras page.
-  BOOT_AUDIO: ""                                   # features/audio.yaml: the speaker's bus, the microphone
+  # A board's extras on the settings page (docs/SETTINGS.md, "A board's own settings"): rows a feature, a part or the
+  # board file puts in settings_screen::board_rows, each through a hook of its own, in this order. A screen without
+  # any has no Extras page, and the order of the rows is the board's `settings` in boards.yaml
+  # (tests/test_board_extras.py).
+  BOOT_AUDIO: ""                                   # features/audio-player.yaml or chip-speaker.yaml: the speaker, the microphone
+  BOOT_WAKE_WHEN_MOVED: ""                         # features/wake-when-moved.yaml: its switch
+  BOOT_BUZZER: ""                                  # features/buzzer.yaml: the tick under a finger, and Tap sound
+  BOOT_PAPER_GREYS: ""                             # features/paper-greys.yaml: Greys, on a panel that has them
   BOOT_SPEAKER_PART: ""                            # the speaker's codec (packages/hardware/parts/)
   BOOT_MIC_CONTROLS: ""                            # the microphones' gain and ALC (parts/es7210-controls.yaml)
   BOOT_MICROPHONE_PART: ""                         # the microphones' codec and its transport (parts/es7210.yaml)
@@ -169,6 +185,11 @@ esphome:
           if (id(screen_lvgl).get_rotation() != hung) id(screen_lvgl).set_rotation(hung);
       - lambda: |-
           ${BOOT_TOUCH}
+          // The standby's two clocks (the standby time and Back to page 1) count from the start, on every board, with a
+          // touch panel or without. Each touch file started them on its own until a board without one did not: its
+          // host program, whose millis() is far from 0, rested at once and sent every page back to page 1 within a
+          // second (the reTerminal E1001's render, 2026-11-29).
+          screen_standby::the().touch(millis());
       - lambda: |-
           auto &settings = screen_settings::current;
           settings.standby_enabled = std::string("${AUTO_DIM}") == "true";
@@ -205,6 +226,12 @@ esphome:
           runtime_tiles::label_font = id(label)->get_lv_font();
           // A plain card's name where it has room, in the compact look (runtime_tiles::name_font, firmware 0.6.0+).
           runtime_tiles::wide_name_font = id(${WIDE_NAME_FONT})->get_lv_font();
+          // An icon that stands in a text (text_icons.h): each text font gets the icon font that fits its line behind it,
+          // so the icon ESP Screens sends for an emoji in a title or a name is drawn where a box was.
+          text_icons::bind({id(headline)->get_lv_font(), id(watch_value)->get_lv_font(), id(label)->get_lv_font(),
+                            id(sublabel)->get_lv_font(), id(sublabel_big)->get_lv_font()},
+                           {id(materialdesign_icons)->get_lv_font(), id(materialdesign_icons_mini)->get_lv_font(),
+                            id(watch_icon)->get_lv_font()});
           // Top bar (0.2.32+): values in the text font, icons in the small icon font; the clock
           // label lends its margin and drawing order and stays hidden in runtime mode.
           runtime_tiles::header_text_font = id(sublabel_big)->get_lv_font();
@@ -226,6 +253,8 @@ esphome:
           // shows a switch where the others show a percentage. ESP Screens reads the same fact from boards.json.
           settings_screen::dimmable = ${BACKLIGHT_DIMMABLE};
           settings_screen::lit = glass_kind::lit();
+          // Whether the glass prints greys now (the board's setting Greys): the word `greys` in Screen features.
+          settings_screen::greys = []() { return glass_kind::greys(); };
           // Whether this board's screen can go dark at all (firmware 0.2.91+): the Waveshare's backlight boost pulls
           // the 3.3 V rail under the brownout level when it switches on from a dark screen, so that board has no
           // standby and no night. The rows, the entities and the add-on's Settings follow the same fact.
@@ -321,14 +350,23 @@ esphome:
             // One owner for the backlight's level, the board's script set_backlight (features/backlight.yaml); a glass
             // without a light of its own has nothing here (features/paper.yaml).
             glass.light = [](int level, int ms) { ${SET_BACKLIGHT} };
+            // The one part of the screen a covering screensaver leaves in sight: the sheet below, which takes the tap
+            // that wakes the screen (saver_lvgl.h, saver_cover).
+            runtime_tiles::saver_wake_sheet = id(dim_wake_overlay);
             glass.overlay = [](bool shown) {
               if (!shown) { lv_obj_add_flag(id(dim_wake_overlay), LV_OBJ_FLAG_HIDDEN); return; }
               lv_obj_clear_flag(id(dim_wake_overlay), LV_OBJ_FLAG_HIDDEN);
               lv_obj_move_foreground(id(dim_wake_overlay));
             };
             // The screensaver lies over everything on the top layer without a tap of its own: the overlay takes the touch.
-            // What a glass of ink keeps while it rests is printed whole: it stands for hours.
-            glass.saver = [](bool lit) { if (lit) glass_moment::whole(millis()); runtime_tiles::saver_sync(lit); };
+            // What a glass of ink keeps while it rests is printed whole as it comes: it stands for hours. Only as it
+            // comes: the standby says this again every minute it lasts (show), and a whole refresh with each of them
+            // flashed a resting screen once a minute (a reTerminal Sticky under its clock, 2026-11-30).
+            glass.saver = [](bool lit) {
+              const bool was = runtime_tiles::saver_on();
+              runtime_tiles::saver_sync(lit);
+              if (lit && !was && runtime_tiles::saver_on()) glass_moment::whole(millis());
+            };
             glass.saver_wake = []() { const bool was = runtime_tiles::saver_on(); runtime_tiles::saver_wake(); return was; };
             glass.close_settings = []() { settings_screen::close(); };
             glass.close_cards = []() { id(close_cards).execute(); };
@@ -354,7 +392,7 @@ esphome:
               runtime_tiles::alert_two_buttons = !card.button2.empty();
               lv_label_set_text(id(alert_button2_label), card.button2.c_str());
               runtime_tiles::alert_key(id(alert_ok), id(alert_ok_label), card.button_color);
-              runtime_tiles::alert_key(id(alert_button2), id(alert_button2_label), card.button2_color);
+              runtime_tiles::alert_key(id(alert_button2), id(alert_button2_label), card.button2_color, true);
               runtime_tiles::alert_place(false);
               screen_hooks::run_alert_show();
             };
@@ -410,6 +448,7 @@ esphome:
           // there is LVGL's own: a key of the screensaver among them, which must not wake the screen (a render of
           // the reTerminal Sticky, 2026-11-27: volume up on the screensaver woke it).
           screen_power::wake = []() { if (!glass_kind::keeps()) screen_standby::the().wake(millis()); };
+          ${BOOT_SLEEPS_AT_REST}
           // Feedback a finger hears or feels (touch_feedback.h): none for the push that wakes a dimmed screen, nor in a calibration.
           touch_feedback::quiet = []() { return screen_standby::the().in_standby() || id(calibration_active); };
           {
@@ -464,6 +503,9 @@ esphome:
           runtime_tiles::bind_pages();
           ${BOOT_CARDS_TAIL}
           ${BOOT_AUDIO}
+          ${BOOT_WAKE_WHEN_MOVED}
+          ${BOOT_BUZZER}
+          ${BOOT_PAPER_GREYS}
           ${BOOT_SPEAKER_PART}
           ${BOOT_MIC_CONTROLS}
           ${BOOT_MICROPHONE_PART}
@@ -653,25 +695,34 @@ api:
     # Home Assistant automations: esphome.<device>_show_page puts a page of tiles on the screen (README,
     # "Open a page from an automation"), the way a Go to page tile does: a player that starts an album can
     # bring up the page with its full-page player. The screen wakes, a card or the settings page closes,
-    # and Back to page 1 counts from now, as after a touch. `page` is the number the editor shows, 1 up;
-    # a number past the last page opens the last page. An alert that is showing stays in front of it.
+    # and Back to page 1 counts from now, as after a touch. `page` is the page's own id, sixteen hex characters that
+    # stay with the page however the pages are ordered (the layout sensor's `page_list`, the editor's Copy id), or the
+    # number the editor shows, 1 up: a place, which names another page once the pages are ordered anew. An id that is
+    # no page of this screen opens nothing, never another page; a number past the last page opens the last page
+    # (page_protocol::ask). It is text so that it takes both: Home Assistant hands an automation's `page: 4` over as "4".
+    # An alert that is showing stays in front of it.
     # The screen wakes first: a layout that came while it stood dark is prepared only once it is lit, and before it is
     # ready the page waits (runtime_tiles::wanted_page) and opens then, from the 1 s interval below.
     - action: show_page
       variables:
-        page: int
+        page: string
       then:
         - lambda: |-
+            const page_protocol::Ask ask = page_protocol::ask(page);
+            if (!ask.asked) {
+              ESP_LOGW("navigation", "show page: \"%s\" is no page id and no number", page.c_str());
+              return;
+            }
             screen_standby::the().use(millis());
             screen_standby::the().wake(millis());
             glass_moment::news(millis());  // asked for now: a glass of ink prints it at once
             if (!runtime_tiles::navigation_ready()) {
-              runtime_tiles::wanted_page = std::max(1, (int) page);
-              ESP_LOGI("navigation", "show page %d waits until the pages are ready", runtime_tiles::wanted_page);
+              runtime_tiles::wanted_page = ask;
+              ESP_LOGI("navigation", "show page %s waits until the pages are ready", page.c_str());
               return;
             }
-            runtime_tiles::wanted_page = 0;
-            id(open_page).execute(page);
+            runtime_tiles::wanted_page = {};
+            id(open_page).execute(runtime_tiles::asked_page(ask));
 
     # Diagnostics: the busy sheet of a tile, without touching the glass or Home Assistant.
     - action: preview_busy
@@ -887,6 +938,9 @@ api:
                     // bar_cards (firmware 0.56.0): an entity's item in the top bar opens its tile's card (hold_card), so ESP
                     // Screens names that tile in the item (`d`) and sends a tile without a cell for an entity on no tile.
                     features.add("bar_cards");
+                    // text_icons (firmware 0.70.0, text_icons.h): the text fonts have an icon font behind them, so ESP
+                    // Screens sends a known emoji in a name or a title as the icon that stands for it, not left out.
+                    if (text_icons::bound) features.add("text_icons");
                     // clock_faces (module clock_faces, tier full): the screensaver's clock draws Glass, Classic and Bauhaus,
                     // so ESP Screens sends the face chosen for it (`cf` of the op "saver").
                     #ifdef SD_MOD_CLOCK_FACES
@@ -990,9 +1044,9 @@ interval:
       - lambda: 'glass_moment::rest(screen_standby::the().at_rest(), millis());'
       # A page Home Assistant asked for while the pages were being prepared (show_page) opens once they are ready.
       - lambda: |-
-          if (runtime_tiles::wanted_page > 0 && runtime_tiles::navigation_ready()) {
-            const int page = runtime_tiles::wanted_page;
-            runtime_tiles::wanted_page = 0;
+          if (runtime_tiles::wanted_page.asked && runtime_tiles::navigation_ready()) {
+            const int page = runtime_tiles::asked_page(runtime_tiles::wanted_page);
+            runtime_tiles::wanted_page = {};
             id(open_page).execute(page);
           }
 
@@ -1015,6 +1069,8 @@ time:
           - script.execute:
               id: apply_screen_settings
               minute: true
+          # A glass that prints on the minute (docs/PAPER.md, "Printing") prints once the clock above is drawn.
+          - lambda: 'glass_moment::minute(millis());'
 
 globals:
   - id: rendered_frames
@@ -1408,6 +1464,10 @@ font:
       - "\U000F0458" # repeat-once
       - "\U000F0803" # account-music
       - "\U000F024B" # folder
+      - "\U000F00EB" # cake-variant
+      - "\U000F0E44" # gift
+      - "\U000F1056" # party-popper
+      - "\U000F04CE" # star
       - "\U000F00EE" # calendar-blank
       - "\U000F00EF" # calendar-check
       - "\U000F10D4" # clipboard-list
@@ -1659,12 +1719,15 @@ sensor:
             #ifdef USE_ESP32
             // The part of it a byte-wise malloc can use (firmware 0.34.0+): on the classic ESP32 the figure above also
             // counts IRAM that takes 32-bit words only. The tile budget and LVGL's own buffers live on this one.
-            // `room=measuring` until a layout has settled (firmware 0.51.0).
+            // `room=measuring` until a layout has settled (firmware 0.51.0). `lowest` is the least of it there has been
+            // since the screen started: said for a reader of the log, the room is not worked out from it (tile_memory.h
+            // says why, RESERVE).
             if (runtime_tiles::memory_known(esphome::millis()))
-              ESP_LOGI("health", "free_8bit=%u room=%u", (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
-                       (unsigned) runtime_tiles::memory_room(esphome::millis()));
+              ESP_LOGI("health", "free_8bit=%u lowest=%u room=%u", (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                       (unsigned) runtime_tiles::heap_low(), (unsigned) runtime_tiles::memory_room(esphome::millis()));
             else
-              ESP_LOGI("health", "free_8bit=%u room=measuring", (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+              ESP_LOGI("health", "free_8bit=%u lowest=%u room=measuring", (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                       (unsigned) runtime_tiles::heap_low());
             // The least stack the loop task (LVGL, the tiles, the API) ever had left since boot: a layout replacement
             // runs deepest. loop_task_stack_size in hardware/esp-idf.yaml is sized from this line (firmware 0.3.1+).
             // Under loop_stack::FLOOR it warns, so it shows without Debug mode (loop_stack.h).
@@ -1822,6 +1885,7 @@ text_sensor:
   # and the app falls back to the table only for firmware from before this sensor and for a screen that is offline.
   # docs/ADDING_A_BOARD.md says how an ability is added.
   - platform: template
+    id: screen_features
     name: "Screen features"
     entity_category: diagnostic
     lambda: 'return {settings_screen::features()};'
@@ -2561,7 +2625,7 @@ lvgl:
 script:
   # A page opened for someone to look at (show_page, which also starts Back to page 1's clock): the settings page and
   # every card close, as go_home does, and the page is drawn the way a swipe draws it. 1 is the first page, and a number
-  # past the last page lands on the last page, never outside.
+  # past the last page lands on the last page, never outside; 0 is an id that is no page here, and opens nothing.
   # Both run from the loop's next pass (delay 0ms), never at the bottom of the API's call that asked for them (the
   # show_page action, a layout's commit): a page and its cards are the deepest the loop task builds, and on top of the
   # API and the parser they came within 40 bytes of its 16 KB on a Guition 10.1 (2026-11-16; docs/ARCHITECTURE.md,
@@ -2573,6 +2637,8 @@ script:
     then:
       - delay: 0ms
       - lambda: |-
+          // An id that is no page of this layout (its page is gone): nothing opens, never another page.
+          if (page < 1) { ESP_LOGW("navigation", "show page: no page with that id on this screen"); return; }
           settings_screen::close();
           const int pages = runtime_tiles::enabled ? std::max(1, (int) runtime_tiles::page_count())
                                                    : (runtime_tiles::model.count > 6 ? 2 : 1);

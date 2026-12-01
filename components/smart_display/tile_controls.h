@@ -3,6 +3,7 @@
 // own entity rows. Pure logic only: which keys a card shows, what they send, how
 // a -/+ step lands on the entity's grid, and the status line beside them. The
 // LVGL drawing lives in runtime_tiles.h; tests/test_tile_controls.cpp covers this.
+// Also held by tests/test_tile_controls.py: the editor's choices, their checks and what goes on the wire.
 #include "tile_catalogue.h"
 #include "alarm_panel.h"
 #include "lock_panel.h"
@@ -105,15 +106,19 @@ inline std::string text_shown(const Tile &t) {
 // Panel kinds: keys (a row of pill buttons), stepper (-/+ pill), slider, toggle, run.
 inline bool is_key_row(const std::string &c) { return c == "buttons" || c == "playback" || c == "chevrons"; }
 inline bool is_slider(const std::string &c) { return c == "volume" || c == "brightness" || c == "speed" || c == "position" || c == "slider"; }
+// Whether a type has this direct control (catalogue/<type>.yaml `controls`, tile_catalogue.h CONTROLS): a panel is
+// drawn only for a control of the tile's own type.
+inline bool has_control(const std::string &domain, const std::string &key) {
+  for (const auto &control : tile_catalogue::CONTROLS)
+    if (domain == control.domain && key == control.key) return true;
+  return false;
+}
 // The slider "a small slider on the tile" asks for, per domain: what a light, a fan, a blind, a player or a
-// number has to slide. A double-width card draws it as the panel's slider beside the name; a domain without
-// one (a switch) has no small slider either.
+// number has to slide, the control the catalogue names (`inline: {control}`, tile_catalogue.h INLINE). A double-width
+// card draws it as the panel's slider beside the name; a domain without one (a switch) has no small slider either.
 inline std::string inline_kind(const std::string &domain) {
-  if (domain == "light") return "brightness";
-  if (domain == "fan") return "speed";
-  if (domain == "cover") return "position";
-  if (domain == "media_player") return "volume";
-  if (domain == "number" || domain == "input_number") return "slider";
+  for (const auto &slider : tile_catalogue::INLINE)
+    if (domain == slider.domain) return slider.key;
   return {};
 }
 // The extra slat choice lives in the existing controls field. The primary group
@@ -256,6 +261,13 @@ inline uint32_t lamp_color(int hue, int saturation) {
   if (saturation < 10) return theme::ha::AMBER;
   return hsv_rgb(static_cast<unsigned>(((hue % 360) + 360) % 360), static_cast<unsigned>(std::min(100, std::max(40, saturation))), 100);
 }
+// The colour a lamp's own controls take: its colour where Home Assistant names one (lamp_color), else the amber of a
+// lamp that is on. The tile's face and the colour card's brightness row both ask here, so a lamp is one colour on
+// its tile and on its card (Home Assistant's ha-state-control-light-brightness takes the light's rgb_color the same way).
+inline uint32_t lamp_accent(const Tile &t) { return t.has_hs_color ? lamp_color(t.hue, t.saturation) : theme::ha::AMBER; }
+// The pale track under a lamp's brightness fill on a card: amber's own for an amber lamp, else the tile's tint of the
+// lamp's colour. The lamp page of a group and the colour card's brightness row both ask here.
+inline uint32_t lamp_track(uint32_t color) { return color == theme::ha::AMBER ? theme::hex(theme::AMBER_TRACK) : theme::tint(color, 51); }
 // The colour of a tile while Home Assistant calls it active (Tile::active; anything inactive is grey): its
 // stateColorCss() (frontend src/common/entity/state_color.ts) for the domains it colours by state, and a colour of
 // our own per kind for those it draws in one neutral blue, such as scenes, selects, numbers and sensors (0.2.3).
@@ -960,7 +972,8 @@ inline Action key_action(const Tile &t, int command, const std::string &arg = ""
       if (d == "automation") return {"automation.trigger", "", ""};
       return {};
     case TOGGLE:
-      if (d == "light" || d == "switch" || d == "input_boolean" || d == "fan" || d == "automation" || d == "remote" || d == "humidifier") return {d + (t.state == "on" ? ".turn_off" : ".turn_on"), "", ""};
+      // The switch of a type whose catalogue has it (`toggle` among its controls).
+      if (has_control(d, "toggle")) return {d + (t.state == "on" ? ".turn_off" : ".turn_on"), "", ""};
       return {};
     default: return {};
   }
@@ -1139,20 +1152,20 @@ inline bool panel_available(const Tile &t) {
   if(is_key_row(mode)){std::array<Key,3> keys;return keys_for(t,keys)>0;}
   // A thermostat's modes are its mode bar (climate_bar_keys), the same one as under its -/+ (firmware 0.19.0).
   if(mode=="mode"){std::array<Key,6> keys;return thermostat(t)&&climate_bar_keys(t,keys)>0;}
-  if(mode=="brightness")return domain=="light"&&light_dims(t);
+  // Every other panel is one of the type's own controls (the tile catalogue), drawn where the entity can do it.
+  if(!has_control(domain,mode))return false;
+  if(mode=="brightness")return light_dims(t);
 #ifdef SD_MOD_LIGHT_PRESETS
   // A light's presets: the keys where the tile has any; with the slider over them, the slider at least.
-  if(mode=="presets")return domain=="light"&&light_dims(t)&&t.presets;
-  if(mode=="brightness_presets")return domain=="light"&&light_dims(t);
+  if(mode=="presets")return light_dims(t)&&t.presets;
+  if(mode=="brightness_presets")return light_dims(t);
 #endif
-  if(mode=="speed")return domain=="fan"&&(t.supported&feature::FAN_SPEED);
-  if(mode=="position")return domain=="cover"&&(t.supported&feature::COVER_POSITION);
-  if(mode=="volume")return domain=="media_player"&&(t.supported&(feature::MEDIA_VOLUME_SET|feature::MEDIA_VOLUME_MUTE));
-  if(mode=="setpoint")return (domain=="climate"&&(t.supported&(feature::CLIMATE_TEMPERATURE|feature::CLIMATE_RANGE)))||domain=="humidifier"; // one or a range (firmware 0.19.0)
-  if(mode=="slider"||mode=="stepper")return domain=="number"||domain=="input_number"||(mode=="slider"&&domain=="humidifier");
-  if(mode=="toggle")return domain=="light"||domain=="switch"||domain=="input_boolean"||domain=="fan"||domain=="automation"||domain=="remote"||domain=="humidifier";
-  if(mode=="run")return domain=="scene"||domain=="script"||domain=="button"||domain=="input_button"||domain=="automation";
-  return false;
+  if(mode=="speed")return t.supported&feature::FAN_SPEED;
+  if(mode=="position")return t.supported&feature::COVER_POSITION;
+  if(mode=="volume")return t.supported&(feature::MEDIA_VOLUME_SET|feature::MEDIA_VOLUME_MUTE);
+  if(mode=="setpoint")return domain!="climate"||(t.supported&(feature::CLIMATE_TEMPERATURE|feature::CLIMATE_RANGE)); // one or a range (firmware 0.19.0)
+  // A number's -/+ and slider, a humidifier's slider, a switch, a run key: the type having it is enough.
+  return mode=="slider"||mode=="stepper"||mode=="toggle"||mode=="run";
 }
 
 inline Tap tap_route(const Tile &t, bool hold) {

@@ -216,6 +216,9 @@ function screenSizes(): string[] {
 }
 export function tileSizeChoices(tile: Tile): Size[] {
   const doc = useDocumentStore(), { grid } = doc.editorLayout, taller = useInventoryStore().tallerTilesEnabled;
+  // The bedside clock fills its page, always (docs/BEDSIDE.md): the screen draws its time and keys only over the whole
+  // page, and the add-on refuses a smaller one (GitHub #475), so no handle makes it smaller.
+  if (tile.entity === "screen.nightstand") return ["full"];
   const choices: Size[] = ["single", "wide"];
   const said = screenSizes();
   // A forecast or the sun's path needs width: nothing one column wide and taller than a row.

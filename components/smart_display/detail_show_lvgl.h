@@ -15,6 +15,9 @@ inline void show_detail(unsigned index){
   if(alarm_pad.open&&t.entity!=alarm_pad.entity)alarm_close_pad();
   // A card that opens starts on a day (an hour for a tile whose graph or forecast shows hours); switching ranges keeps it open.
   if(!detail_root||lv_obj_has_flag(detail_root,LV_OBJ_FLAG_HIDDEN)||detail_index!=index){
+    // It takes the whole glass from the page: on a glass of ink one whole print (a card built again while it is open
+    // asks for none).
+    glass_moment::whole(esphome::millis());
     history_hours=t.history_hours==1?1:24;history_asked_entity.clear();select_page=0;
     // A weather card opens on the hours where its tile shows them (render_weather_detail falls back to the days).
     weather_view=t.display=="hourly"?1:0;

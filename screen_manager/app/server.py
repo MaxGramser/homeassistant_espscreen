@@ -72,6 +72,7 @@ import plugin_pictures
 import map_tiles
 import valetudo_map
 import tile_icons
+import drawn_text
 import home_facts
 import text_tile
 import template_service
@@ -85,14 +86,14 @@ from core import alarm_extras, lock_extras, ALERT_EVENT, board_of, BROADCAST_DIS
 from core import SECTIONS_FEATURE, ENERGY_TILE, MAP_TILE_MIN_FIRMWARE, WEATHER_WEEK, calibrate_entity, can_standby, dimmable, is_paper, PAPER_KEYS, SETTING_ENTITIES, SETTING_RULES, STANDBY_KEYS, setting_action, setting_entities, setting_from_state, state_word
 from core import BAR_CARDS_FEATURE, BOARD_KEYS, has_battery, has_module, is_key, drawn_controls, FAVORITE_KINDS, SCREENSAVER_MIN_FIRMWARE, short, plugin_tile
 from core import (FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, Grid, page_target, PAGE_TILE_REPEAT_MIN_FIRMWARE, ENTITY_REPEAT_MIN_FIRMWARE, ROTATION_MIN_FIRMWARE, SHAPES, firmware_features, grid_of, orientation_at,
-                  packed_slots, run_tile_event, screen_firmware, shape_of, turns_of, update_in_tessera, version_text)
+                  packed_slots, event_page_ids, run_tile_event, screen_firmware, shape_of, turns_of, update_in_tessera, version_text)
 import header_bar
 import history_card
 import i18n
 from i18n import REQUEST_LANGUAGE, TRANSLATIONS, Region, english, screen_t, shown, t
 from zoneinfo import ZoneInfo
 from layout_store import LayoutStore, Conflict
-from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, compile_tiles, grid_of_record, screen_grid_of_record,
+from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, compile_tiles, grid_of_record, page_list, screen_grid_of_record,
                          legacy_projection, legacy_edit, validate_document, bar_items, replace_tiles, CompiledLayouts, fingerprint,
                          flattened)
 from layout_migrations import migrate_legacy
@@ -211,6 +212,10 @@ def rounded(value):
     except (TypeError, ValueError):
         return None
     return round(value, 3) if math.isfinite(value) else None
+
+# Home Assistant on the Supervisor's own network, for what its proxy (/core/api) does not pass: a media source's files.
+SUPERVISOR_CORE_INFO = 'http://supervisor/core/info'
+SUPERVISOR_CORE_HOST = 'homeassistant'
 
 class HomeAssistant:
     registry_interval = 600
@@ -967,9 +972,9 @@ class HomeAssistant:
         # (/media/local/..., /immich/...): the photo comes from Home Assistant itself, at the internal address it names,
         # by the signature resolve_media gave the path (`authSig`), with no token of the app's.
         if address.startswith('/') and self.base == 'http://supervisor/core/api' and not parsed.path.startswith('/api/'):
+            if 'authSig=' not in (parsed.query or ''):
+                raise ValueError('Home Assistant gave this photo no signature')
             direct = await self.internal_url()
-            if not direct or 'authSig=' not in (parsed.query or ''):
-                raise ValueError('no way to Home Assistant for this photo')
             url, headers = f'{direct}{address}', {}
             # A home on https with its own certificate: the request carries no secret (the signature is the photo's own,
             # from Home Assistant), so the certificate is not checked here, as a browser in the house would need telling to.
@@ -979,14 +984,39 @@ class HomeAssistant:
 
     async def internal_url(self):
         """Home Assistant's own internal address (websocket network/url, its Network settings), without a trailing slash,
-        or '' when it has none; asked once."""
-        if getattr(self, '_internal_url', None) is None:
-            try:
-                urls = await self.request('network/url')
-                self._internal_url = str((urls or {}).get('internal') or '').rstrip('/')
-            except Exception:  # noqa: BLE001 - an older Home Assistant, or no rights: the proxy only
-                self._internal_url = ''
-        return self._internal_url
+        kept once Home Assistant names one. When it names none, or the question fails, Home Assistant's address on the
+        Supervisor's own network (core_address, GitHub #496), and the question is asked again the next time."""
+        if getattr(self, '_internal_url', None):
+            return self._internal_url
+        try:
+            urls = await self.request('network/url')
+            internal = str((urls or {}).get('internal') or '').rstrip('/')
+        except Exception:  # noqa: BLE001 - an older Home Assistant, or no rights: the Supervisor's address
+            internal = ''
+        if internal:
+            self._internal_url = internal
+            return internal
+        return await self.core_address()
+
+    async def core_address(self):
+        """Where an app reaches Home Assistant on the Supervisor's own network: the host `homeassistant`, on the port and
+        scheme the Supervisor names for it (/core/info, which needs no role), kept once it answered; port 8123 on http
+        while it does not."""
+        if getattr(self, '_core_address', None):
+            return self._core_address
+        try:
+            async with self.session.get(SUPERVISOR_CORE_INFO, headers={'Authorization': 'Bearer ' + self.token},
+                                        timeout=ClientTimeout(total=10)) as response:
+                response.raise_for_status()
+                data = (await response.json()).get('data') or {}
+            port = int(data.get('port') or 8123)
+            if not 0 < port < 65536:
+                raise ValueError('no port')
+            self._core_address = f"{'https' if data.get('ssl') is True else 'http'}://{SUPERVISOR_CORE_HOST}:{port}"
+            return self._core_address
+        except Exception as error:  # noqa: BLE001 - Home Assistant's default address, and the Supervisor asked again next time
+            LOG.info('Home Assistant\'s address from the Supervisor could not be read (%s); trying port 8123', type(error).__name__)
+            return f'http://{SUPERVISOR_CORE_HOST}:8123'
 
     async def browse_image(self, entity, picture):
         """A thumbnail of a player's library (app 0.4.42): Home Assistant's proxy for that player's library (Sonos, Music
@@ -2357,7 +2387,8 @@ class Manager:
         tile = tiles[index]
         tz = getattr(self.ha, 'time_zone', None) or timezone.utc
         fetched = await self.calendar_events(tile)
-        found = calendar_feed.detail(tile, fetched, tz, day, cal, start, end)
+        with self.drawing(inbox, screen):
+            found = calendar_feed.detail(tile, fetched, tz, day, cal, start, end)
         action = self.transport(inbox, screen)
         if not action:
             return
@@ -3407,10 +3438,12 @@ class Manager:
             block = text_tile.block('')
         return state_message(index, tile, self.ha.states, {'md': block} if block else None)
 
-    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None):
+    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None, vacuum_card_drawn=False):
         """The state message of one tile: state, options, extras, and the history the background task holds. `lamps`:
         the screen takes a light group's lamps (its hello said `group_lamps`, firmware 0.3.9+). `features`: the other
-        flags its hello said (page_delivery), None where the screen's hello is not known. `inbox`: the screen it goes to."""
+        flags its hello said (page_delivery), None where the screen's hello is not known. `inbox`: the screen it goes to.
+        `vacuum_card_drawn`: the editor's firmware preview, which is built with the vacuum card's module
+        (components/smart_display/modules.py) and so draws a vacuum's larger tile and card without saying a hello."""
         # A plugin's tile (docs/PLUGINS.md): no entity behind it; its options and the data of its fetch, from the plugin of
         # that id this screen runs.
         if plugin_tile(tile['entity']):
@@ -3466,7 +3499,7 @@ class Manager:
             ha_catalogue.chip_words(extra,tile['entity'],self.ha.states,device,getattr(self.ha,'state_words',None))
             # The card of the module (vacuum_card.py): its map, its rooms, its routines and why it stopped, to a screen
             # that draws them (its hello says vacuum_card).
-            if features is not None and vacuum_card.FEATURE in features:
+            if vacuum_card_drawn or (features is not None and vacuum_card.FEATURE in features):
                 card=self.vacuum_block(tile['entity'],device)
                 if card:
                     extra={**(extra or {}),'vc':card}
@@ -3610,8 +3643,15 @@ class Manager:
         return await page_service.sync_pages(self, inbox=inbox, record=record, screen=screen, dirty=dirty, force=force, context=context)
 
     async def sync_one(self, inbox, layout, force=False, screen=None, dirty=None):
-        with tile_icons.carrying(self.icons.on_screen(inbox)):
+        with self.drawing(inbox, screen):
             return await self._sync_screen(inbox, layout, force, screen, dirty)
+
+    def drawing(self, inbox, screen=None):
+        """`with self.drawing(inbox):` what is written inside is for this screen: the icons of its own it carries beside
+        the fixed set, and whether its firmware draws an icon that stands in a text (core.draws_text_icons: its hello or
+        its Screen features), so an emoji in a name or a title is that icon there and is left out elsewhere."""
+        said = getattr(self.page_senders.get(inbox), 'features', None) or ()
+        return drawn_text.drawing(self.icons.on_screen(inbox), core.draws_text_icons(screen or self.screen(inbox) or {}, said))
 
     async def _sync_screen(self, inbox, layout, force=False, screen=None, dirty=None):
         """Send the screen what it lacks; True when something went out.
@@ -3969,9 +4009,10 @@ class Manager:
             photos = self.photos.state(screen.get('id'), choice['photos']) if wanted else {'ready': False}
             if not wanted:
                 self.photos.forget(screen.get('id'))
-        message = screen_saver.message(choice, self.ha.states, pictures, short, media_extras, self.player_ground, keys,
+        message = screen_saver.message(choice, self.ha.states, pictures, core.words, media_extras, self.player_ground, keys,
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
-                                       broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice))
+                                       broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice),
+                                       paper=is_paper(screen))
         # A plugin's face or step gets its options with the manifest's defaults, as a plugin tile does (plugin API 0.14).
         if 'pf' in message and core.plugins_enabled():
             message['pf']['o'] = self.plugins.saver_values(screen.get('id'), message['pf']['p'], message['pf']['o'])
@@ -3988,7 +4029,7 @@ class Manager:
                                       getattr(self.ha, 'time_zone', None), getattr(self.ha, 'state_words', None))[0]
 
     async def sync_saver(self, inbox, screen):
-        with tile_icons.carrying(self.icons.on_screen(inbox)):
+        with self.drawing(inbox, screen):
             return await self._sync_saver(inbox, screen)
 
     async def _sync_saver(self, inbox, screen):
@@ -4467,7 +4508,9 @@ class Manager:
             # meanwhile makes a new revision, and a layout laid over the one before it would undo that save without a
             # word: start again from what is there now. Two saves in a row within one wait is as rare as it gets.
             before = self.store.get(inbox)   # a copy of the record as stored: a save meanwhile shows as another one
-            layout, tile = run_tile_event(self.layouts.get(inbox) or {'title': screen['name'], 'tiles': []}, TILE_EVENTS[event_type], data,
+            # A page named by its id (the sensor's page_list) becomes its number of this moment, for the rules below.
+            named = event_page_ids(data, [page_id for page_id, _ in page_list(before)])
+            layout, tile = run_tile_event(self.layouts.get(inbox) or {'title': screen['name'], 'tiles': []}, TILE_EVENTS[event_type], named,
                                           firmware >= PAGE_TILE_REPEAT_MIN_FIRMWARE, self.layout_grid(inbox, screen).for_firmware(firmware),
                                           firmware >= ENTITY_REPEAT_MIN_FIRMWARE)
             await self.check_supported(inbox, layout)
@@ -4513,7 +4556,8 @@ class Manager:
             layout, node = self.layouts.get(inbox), screen.get('node')
             if not layout or not node:
                 continue
-            snapshot = layout_snapshot(screen, layout, self.layout_grid(inbox, screen).for_firmware(self.firmware_version(inbox, screen)))
+            snapshot = layout_snapshot(screen, layout, self.layout_grid(inbox, screen).for_firmware(self.firmware_version(inbox, screen)),
+                                       page_list(self.store.get(inbox)))
             if self.published.get(inbox) == snapshot:
                 continue
             try:
@@ -5251,6 +5295,10 @@ def create_app(manager, development=False):
             # And the grid it was built with, when its own YAML chose one (app 0.4.31 rows, app 0.4.85 columns and rows).
             screen['built_grid'] = manager.built_as(screen, profiles).get('built_grid')
             screen['shape'] = shape_of(screen)
+            # The inks its glass prints with now (core.inks_of): its own word where it says one, since a panel's
+            # greys are a setting of the board (Greys) its owner may have turned; what its board starts with
+            # otherwise (core.inks_at_first). Its Preview and its picture on the overview are drawn in these (inksOf in the editor).
+            screen['shape'] = {**screen['shape'], 'inks': core.inks_of(screen)}
             # A screen that takes another grid runs on the one its saved layout gives it, offline too (firmware 0.53.0+):
             # the mockup shows that grid, not the one the screen reported before the layout reached it.
             if screen['grids'] and source:
@@ -5916,7 +5964,10 @@ def create_app(manager, development=False):
         # A template tile of the preview is rendered now, not at the sync loop's next pass.
         if any(tile.get('entity') == text_tile.TEXT_TILE for tile in tiles):
             await manager.sync_templates()
-        values = [await manager.tile_message(index, tile, lamps=True) for index, tile in enumerate(tiles)]
+        # The preview is built with the vacuum card's module (modules.py `preview`): a vacuum's tile gets its card's block.
+        # The preview is this app's own firmware: it draws an icon that stands in a text (drawn_text.py).
+        with drawn_text.drawing({}, True):
+            values = [await manager.tile_message(index, tile, lamps=True, vacuum_card_drawn=True) for index, tile in enumerate(tiles)]
         # `examples`: the slots whose tile is shown with its plugin's own example, where it has one, instead of what it
         # reads now. A tile that is on no page yet (the library's tiles of a plugin at each size) would only say that
         # it waits to be set up (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards").
@@ -6221,6 +6272,14 @@ def create_app(manager, development=False):
         except ValueError:
             raise ValueError(t('addon.errors.firmware.build_gone')) from None
         return web.json_response(manager.build_queue.log(number))
+    async def firmware_build_cancel(request):
+        """A person cancels a build of the line, waiting or running (BuildQueue.cancel, GitHub #499): the answer is that
+        build; it ends `cancelled` and the next one starts."""
+        try:
+            number = int(request.match_info['build'])
+        except ValueError:
+            raise ValueError(t('addon.errors.firmware.build_gone')) from None
+        return web.json_response(manager.build_queue.view(manager.build_queue.cancel(number)))
     async def firmware_logs(request):
         """Every build log kept on disk, newest first (build_logs.py): what each build was and how it ended."""
         return web.json_response({'logs': manager.build_logs.listed()})
@@ -6477,6 +6536,7 @@ def create_app(manager, development=False):
     app.router.add_get('/api/firmware', firmware_status)
     app.router.add_post('/api/firmware/jobs', firmware_start)
     app.router.add_get('/api/firmware/builds/{build}/log', firmware_build_log)
+    app.router.add_post('/api/firmware/builds/{build}/cancel', firmware_build_cancel)
     app.router.add_get('/api/firmware/logs', firmware_logs)
     app.router.add_get('/api/firmware/logs/{key}', firmware_log_file)
     app.router.add_get('/api/firmware/profiles/{file}/override', firmware_override)

@@ -49,6 +49,9 @@ shape and is always built again: correct, only slower. So a card moves onto this
   paint and not a new shape.
 - A wish (docs/OPTIMISTIC.md) writes its value into the tile and calls `card_repaint`; nothing else is needed for a card
   that paints itself.
+- A paint takes a colour from a role of the theme or from a part (`theme_parts.h`), and never asks which glass the card
+  is on: a state it shows by colour needs a form on a glass of ink, which a part has (docs/GLASS_KINDS.md, "Rules for
+  a card").
 
 ## Writing a paint function
 
@@ -60,7 +63,8 @@ shape and is always built again: correct, only slower. So a card moves onto this
   segments reads the thermostat's rows once (`climate_row_paint`).
 - A key that fades for a reason of its own (- at the end of the span, a blind at its end stop) also fades while the
   card waits: `paint_state(key, LV_STATE_DISABLED, card_blocked || own_reason)`. `tick()` sets `card_blocked` and
-  repaints the card when it changes, so the two never fight over the key.
+  repaints the card when it changes, so the two never fight over the key. How faint a waiting key is differs by
+  glass and is the theme's (`gone()` and `whole()` in `theme_parts.h`), not the card's.
 - Building the card calls the same paint through `card_bind`, so the builder leaves out what the paint sets.
 
 ## Testing
@@ -70,7 +74,8 @@ glass. For every case it opens a card, sends a state with the same shape, and wa
 again (`preview_card_builds`), and the glass is pixel for pixel the card built anew with that state (`preview_card`).
 A part that shows a value but was never bound, or a value missing from the shape, fails it with the pixels that differ.
 A new card that paints itself adds its cases there. `tests/test_optimistic_rule.py` checks that the bound cards name
-their shape and that a change tries a paint before it builds.
+their shape, the cards of the modules that `show_detail` hands the glass to included, and that a change tries a paint
+before it builds.
 
 ## Security cards
 
@@ -94,6 +99,13 @@ rebuild only when their rows or lamps change. Their changes are wishes (docs/OPT
 colour card's brightness row sends what the tile's own slider sends), so they show what the tile holds and keep no
 state of Home Assistant of their own.
 
+A lamp is one colour wherever it is shown. Its tile's icon and slider, its colour card's brightness and its card on a
+group's lamp page all take the lamp's own colour through Home Assistant's contrast rule (`tile_controls::lamp_accent`
+for a tile's lamp, `lamp_color` under it), and the pale track under a brightness fill on a card is `lamp_track`:
+amber's own for a white bulb or a lamp that names no colour, a tint of the lamp's colour for any other. Home
+Assistant's own brightness control takes the light's colour the same way. `web/wasm/test_colour_card.mjs` holds the
+colour card to it, `tests/test_tile_controls.cpp` the rule.
+
 ## Which cards paint themselves
 
 - **Climate and humidifier:** the mode keys, the fan and swing rows, the number, the - and + at the ends of the span,
@@ -109,6 +121,14 @@ state of Home Assistant of their own.
   direction it moves in and its end stops, the icon of a door that only opens and closes.
 - **Select:** the chosen option and its tick. **Remote:** the power key and the chosen activity.
 - **Vacuum:** the chips of its rows and its state line.
+- **The robot's card** (module vacuum_card, `module_vacuum_card.cpp`): its status, the line under it, the battery's
+  bar, the map, the start key, the chips of its rows and the room tiles with their hint. Its state, battery, view,
+  rooms, routines and rows are its shape.
+- **A calendar's and a to-do list's full screen** (`calendar_view.cpp`, module todo `module_todo.cpp`): the whole view,
+  painted again in place where it is scrolled when new events or a new list arrive. Their shape is the entity alone.
+- **A text's field** (module text_edit, `module_text_edit.cpp`): it binds nothing. Its shape is the entity, whether
+  Home Assistant has it and the field's limits, so a new value keeps the page and what is typed, as Home Assistant's
+  own field does.
 - **Timer and sun:** their words.
 - **Every card's status line** under the name.
 
