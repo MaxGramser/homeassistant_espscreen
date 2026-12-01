@@ -3606,7 +3606,7 @@
         "buy": "Kopen",
         "buy_discount": "Kopen · {discount}",
         "note": "Affiliatelinks: je betaalt hetzelfde of minder.",
-        "code": "Koop je op een andere manier bij {shop}? Gebruik code {code}.",
+        "code": "Voor de korting bij {shop}: gebruik code {code} bij het afrekenen.",
         "off": "{n}% korting"
       }
     },

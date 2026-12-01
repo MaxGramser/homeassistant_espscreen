@@ -4099,7 +4099,7 @@
         "buy": "Vásárlás",
         "buy_discount": "Vásárlás · {discount}",
         "note": "Partnerlinkek: ugyanannyit vagy kevesebbet fizetsz.",
-        "code": "Máshogy vásárolsz a(z) {shop} oldalán? Használd a(z) {code} kódot.",
+        "code": "A(z) {shop} kedvezményéhez fizetéskor használd a(z) {code} kódot.",
         "off": "{n}% kedvezmény"
       }
     },

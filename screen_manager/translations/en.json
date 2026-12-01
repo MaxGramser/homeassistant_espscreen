@@ -3606,7 +3606,7 @@
         "buy": "Buy",
         "buy_discount": "Buy · {discount}",
         "note": "Affiliate links: you pay the same or less.",
-        "code": "Shopping at {shop} another way? Use code {code}.",
+        "code": "For the discount at {shop}, use code {code} at checkout.",
         "off": "{n}% off"
       }
     },

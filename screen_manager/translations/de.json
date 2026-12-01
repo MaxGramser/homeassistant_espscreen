@@ -4099,7 +4099,7 @@
         "buy": "Kaufen",
         "buy_discount": "Kaufen · {discount}",
         "note": "Affiliate-Links: Du zahlst gleich viel oder weniger.",
-        "code": "Kaufst du anders bei {shop}? Nutze den Code {code}.",
+        "code": "Für den Rabatt bei {shop}: Nutze beim Bezahlen den Code {code}.",
         "off": "{n} % Rabatt"
       }
     },
