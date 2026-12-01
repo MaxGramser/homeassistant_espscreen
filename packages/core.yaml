@@ -226,6 +226,12 @@ esphome:
           runtime_tiles::label_font = id(label)->get_lv_font();
           // A plain card's name where it has room, in the compact look (runtime_tiles::name_font, firmware 0.6.0+).
           runtime_tiles::wide_name_font = id(${WIDE_NAME_FONT})->get_lv_font();
+          // An icon that stands in a text (text_icons.h): each text font gets the icon font that fits its line behind it,
+          // so the icon ESP Screens sends for an emoji in a title or a name is drawn where a box was.
+          text_icons::bind({id(headline)->get_lv_font(), id(watch_value)->get_lv_font(), id(label)->get_lv_font(),
+                            id(sublabel)->get_lv_font(), id(sublabel_big)->get_lv_font()},
+                           {id(materialdesign_icons)->get_lv_font(), id(materialdesign_icons_mini)->get_lv_font(),
+                            id(watch_icon)->get_lv_font()});
           // Top bar (0.2.32+): values in the text font, icons in the small icon font; the clock
           // label lends its margin and drawing order and stays hidden in runtime mode.
           runtime_tiles::header_text_font = id(sublabel_big)->get_lv_font();
@@ -932,6 +938,9 @@ api:
                     // bar_cards (firmware 0.56.0): an entity's item in the top bar opens its tile's card (hold_card), so ESP
                     // Screens names that tile in the item (`d`) and sends a tile without a cell for an entity on no tile.
                     features.add("bar_cards");
+                    // text_icons (firmware 0.70.0, text_icons.h): the text fonts have an icon font behind them, so ESP
+                    // Screens sends a known emoji in a name or a title as the icon that stands for it, not left out.
+                    if (text_icons::bound) features.add("text_icons");
                     // clock_faces (module clock_faces, tier full): the screensaver's clock draws Glass, Classic and Bauhaus,
                     // so ESP Screens sends the face chosen for it (`cf` of the op "saver").
                     #ifdef SD_MOD_CLOCK_FACES
@@ -1455,6 +1464,10 @@ font:
       - "\U000F0458" # repeat-once
       - "\U000F0803" # account-music
       - "\U000F024B" # folder
+      - "\U000F00EB" # cake-variant
+      - "\U000F0E44" # gift
+      - "\U000F1056" # party-popper
+      - "\U000F04CE" # star
       - "\U000F00EE" # calendar-blank
       - "\U000F00EF" # calendar-check
       - "\U000F10D4" # clipboard-list

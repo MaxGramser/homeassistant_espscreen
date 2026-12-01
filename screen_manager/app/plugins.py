@@ -2696,7 +2696,7 @@ class Plugins:
         for option, _ in picked:
             entities.update(fitted.get(option['id']) or {})
         name = tile.get('name') or (part or {}).get('name') or (entry.text(kind['name']) if kind else tile_id)
-        message = {'v': 1, 'op': 'state', 'i': index, 'entity': tile['entity'], 'name': core.short(name, 80),
+        message = {'v': 1, 'op': 'state', 'i': index, 'entity': tile['entity'], 'name': core.words(name, 80),
                    'state': 'ok', 'a': {}, 'o': wire}
         if part or fitted.get(('data',)) or entities:
             message['x'] = {**(part or {}), **(fitted.get(('data',)) or {}), **({'entities': entities} if entities else {})}

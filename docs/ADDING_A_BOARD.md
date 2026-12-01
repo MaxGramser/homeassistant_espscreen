@@ -191,6 +191,8 @@ whose backlight was rewired to a PWM pin (`docs/WAVESHARE7.md`) really does dim,
 saying it cannot. An ability is one row on each side: a line in the `features` list of the sensor in
 `packages/core.yaml`, and a row in `FEATURES` in `screen_manager/app/core.py` naming the boards.json key it falls
 back to. A word the add-on does not know is skipped, so new firmware may report one an older add-on never heard of.
+A word that says what the firmware draws and not what the board has (`text_icons`, docs/ICONS.md "An icon in a text")
+has no row in boards.json and no fallback: a firmware that never said it does not do it.
 
 The board file carries its own `BOARD_ID` (the screen reports it; `tools/new_board.py` sets it). The Rotation select
 comes from the core, with the angles the glass allows. Its entry in `boards.yaml`, the catalog, says what the board is

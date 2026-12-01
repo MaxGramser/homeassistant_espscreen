@@ -145,9 +145,18 @@ another page's cards are bound measures the same font.
 
 The five text fonts carry the same characters (firmware 0.36.0+): every printable ASCII character, the letters European
 languages write with, and three hearts (♡ ♥ ❤) from `fonts/NotoSansSymbols2-hearts.ttf` through ESPHome's `extras:`,
-as Roboto has none. The add-on's `header_bar.GLYPHS` is the same set (`tests/test_header_bar.py`), and `core.short`
-drops the invisible characters an emoji carries, which LVGL would otherwise draw as a box. A character outside the set
-shows as a box on the screen, so a new one goes into all five lists and `GLYPHS` together.
+as Roboto has none. The add-on's `header_bar.GLYPHS` is the same set (`tests/test_header_bar.py`; the set itself is
+`GLYPHS` in `screen_manager/app/drawn_text.py`), so a new character goes into all five lists and `GLYPHS` together.
+
+LVGL draws a box for a character a font lacks, so the add-on sends none. A text that is only shown (a tile's name, a
+sensor's state, an event's title, place and notes, a track's title and artist, a room, a to-do item, the top bar) goes
+through `core.words` (`drawn_text.py`), which keeps the characters of the set, folds a letter with an accent the fonts
+lack to the letter they have, turns a known emoji into the icon that stands for it (docs/ICONS.md, "An icon in a
+text"), and leaves out the rest, with the space it leaves doubled or at an end: "🎂 Anna" without an icon is "Anna".
+A word the screen sends back to Home Assistant as it got it (a select's option, a light's effect, a player's source, a
+text entity's value) goes through `core.short`, which only cuts it and drops the invisible characters an emoji
+carries: taking a character out of such a word would send Home Assistant a word it does not know, so there a
+character outside the set still shows as a box.
 
 ## What the firmware does with it
 

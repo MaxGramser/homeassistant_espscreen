@@ -19,6 +19,7 @@ import meter
 import text_tile
 import catalogue
 import tile_icons
+from drawn_text import STEERING, one_mu, short, words  # noqa: F401 (others read them from here)
 import chip_revision
 
 # The entity types a tile shows, as the tile catalogue has them (catalogue/*.yaml, catalogue.py): a type exists here only
@@ -219,6 +220,8 @@ TEXT_DOMAINS = ('text.', 'input_text.')
 # Home Assistant's longest state is 255 characters (MAX_LENGTH_STATE_STATE): a text's value travels whole, so its field
 # on the screen never sends back a value cut short; any other state is cut to what a tile shows.
 STATE_BYTES, TEXT_STATE_BYTES = 160, 4 * 255
+# The attributes of a tile that are only shown, never read as a state or sent back: they go through `words`.
+SHOWN_ATTRS = frozenset(('media_title',))
 # The hello flag of a screen that draws the weather card's week (weather_week.h): seven days with their weekday, the
 # next 48 hours with their hour, and the attributes catalogue/weather.yaml sends such a screen alone.
 WEATHER_WEEK = 'weather_week'
@@ -1406,19 +1409,20 @@ def min_firmware(layout):
     needed = [version for used, version in gates if used]
     return max(needed) if needed else None
 
-def one_mu(text):
-    """The Greek small letter mu (U+03BC), which Home Assistant writes in "μg/m³", as the micro sign (U+00B5) the
-    screens have a glyph for. ESPHome's "µs" and most integrations already use the micro sign."""
-    return str(text).replace('μ', 'µ')
+# A text for a screen is one of two kinds (drawn_text.py, imported above). `words(value, limit)` is a text that is only
+# shown (a name, a title, a room): what the screen's fonts cannot draw is left out of it, and a known emoji is the icon
+# that stands for it on a screen that draws icons in a text (TEXT_ICONS_FEATURE). `short(value, limit)` is a word the
+# screen sends back to Home Assistant as it got it (a select's option, an effect, a source) or reads as a state: it is
+# only cut, with the micro sign for a mu (one_mu) and without the characters that steer an emoji (STEERING).
 
-# Characters that only steer how the one before them is drawn: the variation selectors after an emoji's base ("❤️" is
-# U+2764 U+FE0F) and the joiner between emoji. The screens have no glyph for them and LVGL draws a box for a missing
-# one, so they go (app 0.4.60): firmware 0.36.0 draws the U+2764 before it as a heart.
-STEERING = dict.fromkeys(map(ord, '\ufe0e\ufe0f\u200d'))
+# A screen whose text fonts have an icon font behind them (firmware 0.70.0, components/smart_display/text_icons.h) says
+# so in its Screen features and in its hello: it draws the icon the app sends for an emoji in a text.
+TEXT_ICONS_FEATURE = 'text_icons'
 
-def short(value, limit):
-    """A text the screen can draw, cut to `limit` bytes of UTF-8 without breaking a character."""
-    return one_mu(value).translate(STEERING).encode('utf-8')[:limit].decode('utf-8', errors='ignore')
+def draws_text_icons(screen, said=()):
+    """Whether this screen draws an icon that stands in a text: the word in its hello (`said`) or in its Screen
+    features. No board decides it: a firmware that never said so gets its texts without."""
+    return TEXT_ICONS_FEATURE in (said or ()) or TEXT_ICONS_FEATURE in (features_of(screen) or ())
 
 # ----- Tiles from a Home Assistant event (app 0.2.51) -----
 # Claude in Home Assistant, or any automation, can put something on a screen without opening the editor:
@@ -2446,7 +2450,7 @@ VACUUM_FAN_SPEED = catalogue.bits('vacuum', 'FAN_SPEED')
 
 def vacuum_label(value):
     key = VACUUM_LABELS.get(value)
-    return short(screen_t(key) if key else str(value).replace('_', ' ').capitalize(), 24)
+    return words(screen_t(key) if key else str(value).replace('_', ' ').capitalize(), 24)
 
 def vacuum_related(entity, device, states):
     """Entities on the vacuum's device that its card reads, by role: the 'mode' and 'water' selects, the
@@ -2534,7 +2538,7 @@ def vacuum_extras(tile, states, device):
     result.update(device_power(attrs, related, states))
     room = states.get(related.get('room'), {}).get('state')
     if isinstance(room, str) and room not in ('', 'unknown', 'unavailable', 'none'):
-        result['room'] = short(room, 32)
+        result['room'] = words(room, 32)
     return result or None
 
 SIGNATURES = frozenset(('token', 'authSig'))
@@ -2575,7 +2579,7 @@ def media_extras(attrs):
     for key, name in (('artist', 'media_artist'), ('album', 'media_album_name')):
         value = attrs.get(name)
         if isinstance(value, str) and value.strip():
-            result[key] = short(value.strip(), 80)
+            result[key] = words(value.strip(), 80)
     for key, name in (('dur', 'media_duration'), ('pos', 'media_position')):
         value = attrs.get(name)
         if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and 0 <= value <= 10_000_000:
@@ -2789,7 +2793,7 @@ def attribute_word(entity_id, attribute, value, attributes, entry, words):
 def state_message(index, tile, states, extra=None, precision=None, entry=None, units=None, week=False):
     if tile['entity'] in BUILTIN:
         message = {'v': 1, 'op': 'state', 'i': index, 'entity': tile['entity'],
-                   'name': short(tile['name'] or builtin_name(tile['entity']), 80), 'state': 'ok', 'a': {}}
+                   'name': words(tile['name'] or builtin_name(tile['entity']), 80), 'state': 'ok', 'a': {}}
         # The same wire form as any tile, so a chosen icon travels as its codepoint (app 0.2.74+).
         options = screen_options(tile, {})
         if options is not None:
@@ -2815,7 +2819,8 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
             if math.isfinite(value) and abs(value) <= (2**31 if key == 'supported_features' else 1000000):
                 bounded[key] = value
         elif isinstance(value, str):
-            bounded[key] = short(value, 48)
+            # What a player plays is only shown; any other word can be one the screen reads or sends back.
+            bounded[key] = (words if key in SHOWN_ATTRS else short)(value, 48)
         elif isinstance(value, list):
             # Attribute lists have bounded lengths, strings and numeric ranges.
             # A select's options run to sixteen (firmware 0.3.3 pages through them; older firmware keeps the first eight).
@@ -2829,9 +2834,10 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
         bounded['target_temp_step'] = 1 if units.get('temperature') == '°F' else 0.5
     options = screen_options(tile, attrs, state.get('state'), entry)
     return {'v': 1, 'op': 'state', 'i': index, 'entity': tile['entity'],
-            'name': short(tile['name'] or attrs.get('friendly_name') or tile['entity'], 80),
-            'state': short(rounded_state(state.get('state', 'unavailable'), precision) if tile['entity'].startswith('sensor.') else state.get('state', 'unavailable'),
-                           TEXT_STATE_BYTES if tile['entity'].startswith(TEXT_DOMAINS) else STATE_BYTES), 'a': bounded,
+            'name': words(tile['name'] or attrs.get('friendly_name') or tile['entity'], 80),
+            # A sensor's state is only shown; any other can be a word the screen reads or sends back (an option, a text).
+            'state': words(rounded_state(state.get('state', 'unavailable'), precision), STATE_BYTES) if tile['entity'].startswith('sensor.')
+                     else short(state.get('state', 'unavailable'), TEXT_STATE_BYTES if tile['entity'].startswith(TEXT_DOMAINS) else STATE_BYTES), 'a': bounded,
             **({'o': options} if options is not None else {}), **({'x': extra} if extra else {})}
 
 def drawn_controls(message, features):

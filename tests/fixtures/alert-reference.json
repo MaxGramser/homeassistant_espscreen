@@ -507,6 +507,22 @@
   {
    "name": "folder",
    "cp": "F024B"
+  },
+  {
+   "name": "cake-variant",
+   "cp": "F00EB"
+  },
+  {
+   "name": "gift",
+   "cp": "F0E44"
+  },
+  {
+   "name": "party-popper",
+   "cp": "F1056"
+  },
+  {
+   "name": "star",
+   "cp": "F04CE"
   }
  ]
 }

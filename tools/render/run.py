@@ -3309,11 +3309,16 @@ class Run:
         await both('text-settled')
         return 1
 
-    async def calendar_panel(self, grid):
+    async def calendar_panel(self, grid, emoji=False):
         """The calendar card (firmware 0.56.0) on this board: a whole page and smaller cards of three calendars with the
         bench's test events (tests/fixtures/calendar/bench.json) moved to the screen's day, the full screen a finger
-        opens, its hours dragged by a finger, light and dark."""
+        opens, its hours dragged by a finger, light and dark.
+
+        `emoji` (the round "emoji", docs/ICONS.md "An icon in a text"): the family calendar's events and the tiles' names
+        carry emoji, written as for a screen that draws an icon in a text. One with an icon is that icon on the line, one
+        without is left out, and no picture has a box in it."""
         import calendar_feed
+        import drawn_text
         from core import extras, state_message
         tz = MOMENT.tzinfo
         fixture = json.loads((REPO / 'tests/fixtures/calendar/bench.json').read_text())
@@ -3329,6 +3334,21 @@ class Run:
                    for entity, events in fixture['events'].items()}
         states = {entity: {**value, 'state': 'on' if entity == 'calendar.work' else 'off'} for entity, value in fixture['states'].items()}
         states['sensor.hall'] = {'state': '21.5', 'attributes': {'unit_of_measurement': '°C', 'friendly_name': 'Hall'}}
+        family, work, hall = 'Family', 'Work', 'Hall'
+        if emoji:
+            from datetime import timedelta
+
+            def at(minutes):
+                return (MOMENT + timedelta(minutes=minutes)).isoformat()
+            today = MOMENT.date()
+            # A birthday that runs now (the tile's line), what comes after it, and a day's event: emoji with an icon
+            # (a cake, a party, a gift, a star, a tree, a plane), one of the hearts, and two without (a tooth, a flag).
+            fetched['calendar.family'] = [
+                {'start': at(-10), 'end': at(50), 'summary': '🎂 Anna 🎉', 'description': 'Bring the 🎁 and a ⭐', 'location': '🏠 Home'},
+                {'start': at(120), 'end': at(180), 'summary': '🦷 Dentist ✈️ 🇳🇱 then 💙', 'description': ''},
+                {'start': today.isoformat(), 'end': (today + timedelta(days=1)).isoformat(), 'summary': '🎄 Tree day', 'description': ''}]
+            family, work, hall = '🎂 Birthdays', 'Work 💼', '🌡️ Hall 🦷'
+            states['sensor.hall']['state'] = '☀️ Sunny 🦷'
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
         both = ['calendar.family', 'calendar.rooms']
 
@@ -3352,11 +3372,13 @@ class Run:
             tiles = send_layout.compile_tiles(record['layout'], grid)
             bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
             values = []
-            for i, t in enumerate(tiles):
-                extra = extras(t, states, None, None, None, MOMENT) or {}
-                if t['entity'].startswith('calendar.'):
-                    extra = {**extra, 'cal': calendar_feed.card(t, fetched, states, {}, tz, MOMENT)}
-                values.append(state_message(i, t, states, extra))
+            # The render's firmware is this tree's: it draws an icon that stands in a text (drawn_text.py).
+            with drawn_text.drawing({}, True):
+                for i, t in enumerate(tiles):
+                    extra = extras(t, states, None, None, None, MOMENT) or {}
+                    if t['entity'].startswith('calendar.'):
+                        extra = {**extra, 'cal': calendar_feed.card(t, fetched, states, {}, tz, MOMENT)}
+                    values.append(state_message(i, t, states, extra))
             await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
             await self.call('render_page', page=0)
             await self.page_done(0)
@@ -3367,11 +3389,18 @@ class Run:
             await self.render(name + '-dark')
             self.client.switch_command(self.dark_switch.key, False)
             await asyncio.sleep(1.5)
-        await show('calendar-sizes', [dict(entity='calendar.family', name='Family', options={'calendars': ['calendar.work']}),
-                                      dict(entity='calendar.work', name='Work', options={'size': 'square', 'calendars': both}),
+        if emoji:
+            await show('emoji-sizes', [dict(entity='sensor.hall', name=hall, options={}),
+                                       dict(entity='calendar.family', name=family, options={}),
+                                       dict(entity='calendar.family', name=family, options={'size': 'wide'}),
+                                       dict(entity='sensor.hall', name=hall, options={'size': 'wide'})])
+            await show('emoji-full', [dict(entity='calendar.family', name=family, options={'size': 'full', 'calendars': ['calendar.work']})])
+            return 1
+        await show('calendar-sizes', [dict(entity='calendar.family', name=family, options={'calendars': ['calendar.work']}),
+                                      dict(entity='calendar.work', name=work, options={'size': 'square', 'calendars': both}),
                                       dict(entity='calendar.rooms', name='Room A', options={'size': 'tall', 'places': ['Room A'], 'style': 'busy_free', 'soon': 15}),
-                                      dict(entity='sensor.hall', name='Hall', options={})])
-        await show('calendar-full', [dict(entity='calendar.work', name='Work', options={'size': 'full', 'calendars': both})])
+                                      dict(entity='sensor.hall', name=hall, options={})])
+        await show('calendar-full', [dict(entity='calendar.work', name=work, options={'size': 'full', 'calendars': both})])
         spots = await self.slots()
         if 'calendar.work' in spots:
             await self.tap(*spots['calendar.work'])
@@ -5187,6 +5216,8 @@ class Run:
             return 1, await self.weather_panel(grid)
         if self.only == 'calendar':
             return 1, await self.calendar_panel(grid)
+        if self.only == 'emoji':
+            return 1, await self.calendar_panel(grid, emoji=True)
         if self.only == 'todo':
             return 1, await self.todo_panel(grid)
         if self.only == 'text':
@@ -5299,7 +5330,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'climate', 'weather', 'calendar', 'todo', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

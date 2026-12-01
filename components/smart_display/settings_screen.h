@@ -12,6 +12,7 @@
 #include "screen_hooks.h"
 #include "screen_settings.h"
 #include "screen_text.h"
+#include "text_icons.h"
 #include "ui_scale.h"
 
 // The settings page on the screen itself (firmware 0.2.44+). It changes the same values ESP Screen
@@ -92,6 +93,8 @@ inline std::string features() {
     {greys && greys(), "greys"},
     // it has a battery the top bar can show (firmware 0.41.0, runtime_tiles::find_battery, docs/BATTERY.md)
     {static_cast<bool>(battery_status::level), "battery"},
+    // it draws an icon that stands in a text (firmware 0.70.0, text_icons.h): the app sends a known emoji as its icon
+    {text_icons::bound, "text_icons"},
   };
   std::string words;
   for (const auto &item : list) {

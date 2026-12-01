@@ -72,6 +72,7 @@ import plugin_pictures
 import map_tiles
 import valetudo_map
 import tile_icons
+import drawn_text
 import home_facts
 import text_tile
 import template_service
@@ -2386,7 +2387,8 @@ class Manager:
         tile = tiles[index]
         tz = getattr(self.ha, 'time_zone', None) or timezone.utc
         fetched = await self.calendar_events(tile)
-        found = calendar_feed.detail(tile, fetched, tz, day, cal, start, end)
+        with self.drawing(inbox, screen):
+            found = calendar_feed.detail(tile, fetched, tz, day, cal, start, end)
         action = self.transport(inbox, screen)
         if not action:
             return
@@ -3641,8 +3643,15 @@ class Manager:
         return await page_service.sync_pages(self, inbox=inbox, record=record, screen=screen, dirty=dirty, force=force, context=context)
 
     async def sync_one(self, inbox, layout, force=False, screen=None, dirty=None):
-        with tile_icons.carrying(self.icons.on_screen(inbox)):
+        with self.drawing(inbox, screen):
             return await self._sync_screen(inbox, layout, force, screen, dirty)
+
+    def drawing(self, inbox, screen=None):
+        """`with self.drawing(inbox):` what is written inside is for this screen: the icons of its own it carries beside
+        the fixed set, and whether its firmware draws an icon that stands in a text (core.draws_text_icons: its hello or
+        its Screen features), so an emoji in a name or a title is that icon there and is left out elsewhere."""
+        said = getattr(self.page_senders.get(inbox), 'features', None) or ()
+        return drawn_text.drawing(self.icons.on_screen(inbox), core.draws_text_icons(screen or self.screen(inbox) or {}, said))
 
     async def _sync_screen(self, inbox, layout, force=False, screen=None, dirty=None):
         """Send the screen what it lacks; True when something went out.
@@ -4000,7 +4009,7 @@ class Manager:
             photos = self.photos.state(screen.get('id'), choice['photos']) if wanted else {'ready': False}
             if not wanted:
                 self.photos.forget(screen.get('id'))
-        message = screen_saver.message(choice, self.ha.states, pictures, short, media_extras, self.player_ground, keys,
+        message = screen_saver.message(choice, self.ha.states, pictures, core.words, media_extras, self.player_ground, keys,
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
                                        broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice),
                                        paper=is_paper(screen))
@@ -4020,7 +4029,7 @@ class Manager:
                                       getattr(self.ha, 'time_zone', None), getattr(self.ha, 'state_words', None))[0]
 
     async def sync_saver(self, inbox, screen):
-        with tile_icons.carrying(self.icons.on_screen(inbox)):
+        with self.drawing(inbox, screen):
             return await self._sync_saver(inbox, screen)
 
     async def _sync_saver(self, inbox, screen):
@@ -5956,7 +5965,9 @@ def create_app(manager, development=False):
         if any(tile.get('entity') == text_tile.TEXT_TILE for tile in tiles):
             await manager.sync_templates()
         # The preview is built with the vacuum card's module (modules.py `preview`): a vacuum's tile gets its card's block.
-        values = [await manager.tile_message(index, tile, lamps=True, vacuum_card_drawn=True) for index, tile in enumerate(tiles)]
+        # The preview is this app's own firmware: it draws an icon that stands in a text (drawn_text.py).
+        with drawn_text.drawing({}, True):
+            values = [await manager.tile_message(index, tile, lamps=True, vacuum_card_drawn=True) for index, tile in enumerate(tiles)]
         # `examples`: the slots whose tile is shown with its plugin's own example, where it has one, instead of what it
         # reads now. A tile that is on no page yet (the library's tiles of a plugin at each size) would only say that
         # it waits to be set up (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards").

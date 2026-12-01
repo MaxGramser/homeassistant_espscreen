@@ -266,6 +266,12 @@ FIXED = (
     ('repeat-once', 'F0458'),
     ('account-music', 'F0803'),
     ('folder', 'F024B'),
+    # An icon that stands in a text (firmware 0.70.0, drawn_text.EMOJI): the emoji a birthday or a party in a calendar
+    # is written with, which no other icon of the set can stand for.
+    ('cake-variant', 'F00EB'),
+    ('gift', 'F0E44'),
+    ('party-popper', 'F1056'),
+    ('star', 'F04CE'),
 )
 
 # Home Assistant's own default icons for the domains a tile or the top bar shows (frontend/get_icons, `entity_component`,
