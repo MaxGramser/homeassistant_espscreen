@@ -91,6 +91,8 @@ inline lv_obj_t *button_words(lv_obj_t *button,const lv_font_t *font,uint32_t co
 // so a segmented row on a short panel is still hittable (overlay_card::touchable).
 // A segment's look, chosen or not.
 inline void segment_paint(lv_obj_t *segment,bool selected){
+  // A segment is a part of its row: on paper the row has the rim, and a segment that is not chosen is its word alone.
+  theme::rim(segment,false);
   set_number(segment,LV_STYLE_BG_OPA,selected?LV_OPA_COVER:LV_OPA_TRANSP);
   set_color(segment,LV_STYLE_BG_COLOR,theme::color(selected?theme::ACCENT:theme::ACCENT_TINT),LV_STATE_PRESSED);
   if(auto *words=lv_obj_get_child(segment,0))set_color(words,LV_STYLE_TEXT_COLOR,theme::color(selected?theme::ON_ACCENT:theme::INK));
@@ -160,7 +162,7 @@ inline bool detail_status_brief=false;
 inline lv_obj_t *climate_round_key(const climate_card::Rect &r,const char *icon,const lv_font_t *font,theme::Role fill,theme::Role ink,int command){
   auto *key=detail_button("",r.x,r.y,r.w,r.h,command);
   lv_obj_set_style_radius(key,LV_RADIUS_CIRCLE,0);
-  lv_obj_set_style_bg_color(key,theme::color(fill),0);
+  theme::ground(key,fill);
   lv_obj_set_style_bg_color(key,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);
   auto *glyph=lv_obj_get_child(key,0);
   if(font)lv_obj_set_style_text_font(glyph,font,0);

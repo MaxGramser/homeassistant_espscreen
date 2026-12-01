@@ -40,8 +40,10 @@ inline void saver_clock_draw() {
   if (digits) digit_box(digits, top, digits_h);
   // Black with white digits in both looks (firmware 0.31.0+): a screensaver gives as little light as it can. Before,
   // the clock stood on the page's own colour, a lit white glass in the light look.
-  lv_obj_set_style_bg_color(saver_root, theme::color(theme::CAMERA_PAGE), 0);
-  const uint32_t ink = media_ink(), soft = theme::mix(ink, theme::hex(theme::CAMERA_PAGE), 150);
+  // The clock stands on the stage (theme::stage_ground): where there is no light to save, that is the page itself.
+  lv_obj_set_style_bg_color(saver_root, lv_color_hex(theme::stage_ground(theme::hex(theme::CAMERA_PAGE))), 0);
+  const uint32_t ink = theme::stage_ink();
+  const uint32_t soft = theme::soft(ink, theme::hex(theme::CAMERA_PAGE), 150);
   const auto l = saver_view::clock(width, height, digits_h, date.empty() ? 0 : date_h, date.empty() ? 0 : gap);
   const int time_w = digits ? text_width(time, digits) : width;
   const auto row = saver_view::clock_row(width, time_w, ampm_w, space);
@@ -104,10 +106,28 @@ inline void saver_words() {
       if (saver_view::fits(shape, taller, width, height)) { w = taller; saver_view::before_keys(w, keys, margin); }
     }
   }
-  for (lv_obj_t **words : {&saver_first, &saver_second}) if (*words) { lv_obj_delete(*words); *words = nullptr; }
+  for (lv_obj_t **words : {&saver_first, &saver_second, &saver_band}) if (*words) { lv_obj_delete(*words); *words = nullptr; }
   saver_words_due = false;
-  saver_first = saver_text(camera_root, font, media_ink(), w.first, first, LV_TEXT_ALIGN_LEFT);
-  if (second_h) saver_second = saver_text(camera_root, second_font, theme::mix(media_ink(), 0, 200), w.second, second, LV_TEXT_ALIGN_LEFT);
+  // Where the glass shades nothing a picture is no ground for words (docs/PAPER.md): the shade the app paints into
+  // its foot is a raster there, and white words and a key's sign fell away into it. The words and the keys stand on a
+  // band of black across the foot of the glass, from a little above the highest of them, and the picture ends where
+  // the band begins.
+  if (!theme::shades()) {
+    int top = w.first.y;
+    for (const auto &r : {keys.plus, keys.minus, keys.play}) if (r.w > 0) top = std::min(top, r.y);
+    top = std::max(0, top - margin / 2);
+    saver_band = lv_obj_create(camera_root);
+    lv_obj_remove_style_all(saver_band);
+    lv_obj_remove_flag(saver_band, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
+    lv_obj_set_pos(saver_band, 0, top);
+    lv_obj_set_size(saver_band, width, height - top);
+    lv_obj_set_style_bg_color(saver_band, theme::color(theme::CAMERA_PAGE), 0);
+    lv_obj_set_style_bg_opa(saver_band, LV_OPA_COVER, 0);
+  }
+  // The words stand on the picture's own dark ground on every glass: its ink, never the media card's.
+  const uint32_t words = theme::hex(theme::CAMERA_INK);
+  saver_first = saver_text(camera_root, font, words, w.first, first, LV_TEXT_ALIGN_LEFT);
+  if (second_h) saver_second = saver_text(camera_root, second_font, theme::soft(words, 0, 200), w.second, second, LV_TEXT_ALIGN_LEFT);
   saver_keys_draw();
 }
 // The keys: white rounds over the darkened cover, the play key whole and the two volume keys a haze with a white sign,
@@ -230,7 +250,7 @@ inline void saver_keys_draw() {
   for (lv_obj_t *&key : saver_keys) if (key) { lv_obj_delete(key); key = nullptr; }
   if (!camera_root || !saver_camera || saver_bare || saver_now.kind != "media") return;
   const auto l = saver_key_layout();
-  const uint32_t ink = media_ink();
+  const uint32_t ink = theme::hex(theme::CAMERA_INK);  // on the screensaver's own dark ground
   const lv_font_t *small = mini_icon_font ? mini_icon_font : detail_font;
   auto key = [&](int n, const media_card::Rect &r, const char *glyph, const lv_font_t *font, bool primary) {
     if (r.w <= 0) return;
@@ -242,10 +262,9 @@ inline void saver_keys_draw() {
     lv_obj_set_pos(o, r.x, r.y);
     lv_obj_set_size(o, r.w, r.h);
     lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_bg_color(o, theme::rgb(ink), 0);
-    lv_obj_set_style_bg_opa(o, primary ? LV_OPA_COVER : 56, 0);
-    lv_obj_set_style_bg_color(o, theme::rgb(primary ? theme::mix(ink, 0, 200) : ink), LV_STATE_PRESSED);
-    lv_obj_set_style_bg_opa(o, primary ? LV_OPA_COVER : 110, LV_STATE_PRESSED);
+    // The play key whole in the picture's ink, a volume key a haze of it (theme::haze).
+    theme::wear(o, primary ? theme::Dress{ink, ink} : theme::haze(ink, 56));
+    theme::wear(o, primary ? theme::Dress{theme::mix(ink, 0, 200), ink} : theme::haze(ink, 110), LV_STATE_PRESSED);
     auto *icon = lv_label_create(o);
     lv_obj_remove_flag(icon, LV_OBJ_FLAG_CLICKABLE);
     if (font) lv_obj_set_style_text_font(icon, font, 0);
@@ -266,7 +285,44 @@ inline void saver_keys_draw() {
   key(2, l.play, saver_now.state == "playing" ? tile_controls::glyph::PAUSE : tile_controls::glyph::PLAY, tile_icon_font(), true);
 }
 
+// The page under a screensaver that covers the whole glass is not drawn. It lies on the screen under the top layer,
+// where the minute, the battery and every value from Home Assistant keep changing it; each change had LVGL draw that
+// piece again with the saver over it, a round of drawing for a picture that came out the same (a reTerminal Sticky
+// at rest drew four or five times a minute under a clock that stood, 2026-11-30). Hidden, the page takes its
+// changes into the model and its cards and draws nothing; shown again it is drawn whole, as a wake draws it anyway.
+// Only under a saver that is its own opaque glass: a picture's saver is the full view, with a page of its own.
+//
+// What is hidden is each part of the screen but one: the sheet that takes the tap which wakes a screen in standby
+// (saver_wake_sheet, the core's dim_wake_overlay) lies on that same screen, clear, over everything. Hiding the
+// screen itself hid the sheet with it, and no finger woke a screen under its clock any more (a Guition 4-inch,
+// 2026-11-30, the day this was built).
+inline lv_obj_t *saver_wake_sheet = nullptr;  // set once by the core
+inline std::vector<lv_obj_t *> saver_covered;  // the parts hidden now
+inline bool saver_covers = false;
+inline void saver_cover(bool on) {
+  if (on == saver_covers) return;
+  saver_covers = on;
+  if (!on) {
+    // A part that went meanwhile (a page built anew) is no child any more and is left alone.
+    auto *screen = lv_screen_active();
+    const uint32_t n = lv_obj_get_child_count(screen);
+    for (auto *part : saver_covered)
+      for (uint32_t i = 0; i < n; ++i)
+        if (lv_obj_get_child(screen, i) == part) { lv_obj_remove_flag(part, LV_OBJ_FLAG_HIDDEN); break; }
+    saver_covered.clear();
+    return;
+  }
+  auto *screen = lv_screen_active();
+  const uint32_t n = lv_obj_get_child_count(screen);
+  for (uint32_t i = 0; i < n; ++i) {
+    auto *part = lv_obj_get_child(screen, i);
+    if (part == saver_wake_sheet || lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) continue;
+    lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
+    saver_covered.push_back(part);
+  }
+}
 inline void saver_hide() {
+  saver_cover(false);
   saver_follow_due = false;
   plugin_host::saver_hide();
 #ifdef SD_MOD_CLOCK_FACES
@@ -293,8 +349,16 @@ inline lv_obj_t *saver_glass() {
   lv_obj_move_to_index(root, 0);
   return root;
 }
+// The minute the clock on the glass was drawn for, as minutes of the day; -1: no time yet, or no clock.
+inline int saver_minute = -1;
+inline int saver_minute_now() {
+  const auto now = now_time ? now_time() : esphome::ESPTime{};
+  // A face without its minute hand stands for ten minutes (SaverFace::drawn_for); a clock in numbers keeps its minutes.
+  return now.is_valid() ? saver_next.face.drawn_for(now.hour * 60 + now.minute) : -1;
+}
 inline void saver_show() {
   saver_now = saver_next;
+  saver_minute = saver_minute_now();
   // A plugin's face or step (plugin API 0.14): the plugin draws on the glass; the step's picture is a place of its own
   // (step:), loaded by the plugin host, so the full view stays closed.
   if (saver_plugin_draws(saver_now)) {
@@ -342,6 +406,7 @@ inline void saver_show() {
   }
   saver_root = saver_glass();
   saver_clock_draw();
+  saver_cover(true);
   ESP_LOGI("saver", "clock");
 }
 // Another track, another cover or another picture step while a picture stands (firmware 0.32.0+): the view stays, with
@@ -383,6 +448,9 @@ inline void saver_sync(bool lit) {
   // The camera and the cover stand as they are while nothing changed; the clock is drawn again, a minute later. A
   // plugin's saver stays and draws on its own clock (on_tick).
   if (shown && saver_next == saver_now && (saver_now.kind != "clock" || !saver_now.plugin.empty())) return;
+  // The clock too, within its minute: this is asked every minute and again whenever Home Assistant's time arrives,
+  // and a clock drawn twice in a minute is a glass drawn for nothing (two prints of a paper glass, seen 2026-11-30).
+  if (shown && saver_next == saver_now && saver_minute >= 0 && saver_minute == saver_minute_now()) return;
   // The same plugin's saver for the same step with a new word: it paints that in place (on_state). Other options make
   // it anew, as Tessera's own face is drawn again for another look: a saver reads its options in show().
   if (saver_view::paints_in_place(saver_now, saver_next, saver_root != nullptr, saver_plugin_draws(saver_next))) {

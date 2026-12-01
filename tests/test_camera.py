@@ -551,6 +551,75 @@ class Photos(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(session.calls[-1], ('http://supervisor/core/api/image/serve/abc/512x512', 'Bearer token', False))
         self.assertEqual(session.options[-1], {})
 
+    async def test_without_an_internal_address_a_photo_comes_from_the_supervisors_address(self):
+        # GitHub #496: a Home Assistant whose Network settings name no internal address passed over every photo of a
+        # folder under /media. Its address on the Supervisor's own network serves them, on the port and scheme the
+        # Supervisor names; a question that fails is asked again next time instead of being kept.
+        class Session(RecordingSession):
+            def __init__(self, info):
+                super().__init__()
+                self.info = info
+
+            def get(self, url, headers=None, timeout=None, allow_redirects=True, **options):
+                if url != 'http://supervisor/core/info':
+                    return super().get(url, headers, timeout, allow_redirects)
+                self.calls.append((url, (headers or {}).get('Authorization'), allow_redirects))
+                info = self.info
+
+                class Response:
+                    def raise_for_status(self):
+                        if isinstance(info, Exception):
+                            raise info
+
+                    async def json(self):
+                        return {'result': 'ok', 'data': info}
+
+                    async def __aenter__(self):
+                        return self
+
+                    async def __aexit__(self, *error):
+                        return False
+                return Response()
+
+        answers = []
+
+        async def network(kind, **data):
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        session = Session({'port': 8123, 'ssl': False})
+        ha = HomeAssistant(session, 'http://supervisor/core/api', 'token')
+        ha.request = network
+        answers[:] = [{'internal': None, 'external': None}, TimeoutError(), {'internal': 'http://192.168.1.10:8123/'}]
+        self.assertEqual(await ha.media_file('/media/local/a.jpg?authSig=x'), b'picture')
+        self.assertEqual(session.calls[-2:], [('http://supervisor/core/info', 'Bearer token', True),
+                                              ('http://homeassistant:8123/media/local/a.jpg?authSig=x', None, False)])
+        # The failed question is not kept: the next photo asks again (and the Supervisor's answer is kept).
+        await ha.media_file('/media/local/b.jpg?authSig=y')
+        self.assertEqual(session.calls[-1], ('http://homeassistant:8123/media/local/b.jpg?authSig=y', None, False))
+        self.assertEqual([call[0] for call in session.calls].count('http://supervisor/core/info'), 1)
+        # Once Home Assistant names its internal address, that one is used and kept.
+        await ha.media_file('/media/local/c.jpg?authSig=z')
+        self.assertEqual(session.calls[-1], ('http://192.168.1.10:8123/media/local/c.jpg?authSig=z', None, False))
+        await ha.media_file('/media/local/d.jpg?authSig=w')
+        self.assertEqual(session.calls[-1][0], 'http://192.168.1.10:8123/media/local/d.jpg?authSig=w')
+        self.assertEqual(answers, [])
+        # A Home Assistant on https on another port; and a Supervisor that does not answer, its default address.
+        ha = HomeAssistant(Session({'port': 8443, 'ssl': True}), 'http://supervisor/core/api', 'token')
+        ha.request = network
+        answers[:] = [{'internal': ''}]
+        self.assertEqual(await ha.internal_url(), 'https://homeassistant:8443')
+        ha = HomeAssistant(Session(OSError('down')), 'http://supervisor/core/api', 'token')
+        ha.request = network
+        answers[:] = [{'internal': ''}]
+        self.assertEqual(await ha.internal_url(), 'http://homeassistant:8123')
+        self.assertIsNone(getattr(ha, '_core_address', None))
+        # A photo without Home Assistant's signature says so.
+        with self.assertRaisesRegex(ValueError, 'no signature'):
+            await ha.media_file('/media/local/a.jpg')
+
 
 class Clock:
     def __init__(self): self.now = 1000.0

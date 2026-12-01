@@ -71,9 +71,10 @@ def _engine_of(full_config):
         return engine_build.ENGINES["software"]
     from esphome.components.esp32 import get_esp32_variant
 
+    paper = any((item or {}).get("platform") == "paper_glass" for item in full_config.get("display") or [])
     return engine_build.ENGINES[
         engine_build.picture_engine(str(get_esp32_variant()).lower(), bool(full_config.get("lvgl")),
-                                    "psram" in full_config)
+                                    "psram" in full_config, paper)
     ]
 
 
@@ -216,10 +217,25 @@ async def _engine(config):
 
 
 # ---- Plugins (docs/PLUGINS.md) ----
-# The plugin API this core offers: plugin_api.h's PLUGIN_API_MAJOR/MINOR and the add-on's plugin_manifest.PLUGIN_API
-# (a test keeps the three equal). A plugin builds on the same major from its own minor up, unless a minor between its
+def plugin_api(header=None):
+    """(major, minor) of the plugin API this core offers, read from plugin_api.h, where it is written once
+    (PLUGIN_API_MAJOR, PLUGIN_API_MINOR). The add-on's plugin_manifest.PLUGIN_API stands alone, since the plugins
+    repository's check runs that file by itself; a test keeps the two equal."""
+    import re
+
+    if header is None:
+        with open(os.path.join(os.path.dirname(__file__), "plugin_api.h"), encoding="utf-8") as file:
+            header = file.read()
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", header, flags=re.S)
+    numbers = [re.search(rf"\b{name}\s*=\s*(\d+)\b", code) for name in ("PLUGIN_API_MAJOR", "PLUGIN_API_MINOR")]
+    if not all(numbers):
+        raise RuntimeError("plugin_api.h states PLUGIN_API_MAJOR and PLUGIN_API_MINOR")
+    return tuple(int(number.group(1)) for number in numbers)
+
+
+# The plugin API this core offers. A plugin builds on the same major from its own minor up, unless a minor between its
 # own and this one changed the meaning of a name while the major is 0 (PLUGIN_API_BREAKS, the same as plugin_manifest.py's).
-PLUGIN_API = (0, 29)
+PLUGIN_API = plugin_api()
 PLUGIN_API_BREAKS = {0: (4,)}
 PLUGIN_MANIFEST = "tessera-plugin.yaml"
 

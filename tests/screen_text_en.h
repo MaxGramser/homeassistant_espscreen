@@ -3,7 +3,7 @@
 #pragma once
 #include "components/smart_display/screen_text.h"
 
-static_assert(screen_text::KEYS_HASH == 0xB4CD132Bu && screen_text::KEY_COUNT == 568,
+static_assert(screen_text::KEYS_HASH == 0xD7F25241u && screen_text::KEY_COUNT == 582,
               "screen_text_keys.h does not match screen_manager/translations/en.json: run tools/i18n.py header");
 const char *const screen_text::TABLE[] = {
     ".",
@@ -133,10 +133,13 @@ const char *const screen_text::TABLE[] = {
     "Screen",
     "This screen",
     "Extras",
+    "Display",
     "Microphone",
     "Volume",
     "Volume",
     "Wake when moved",
+    "Tap sound",
+    "Greys",
     "Backlight PWM",
     "Dimmest level",
     "Dark mode",
@@ -206,6 +209,17 @@ const char *const screen_text::TABLE[] = {
     "Brightness",
     "Waiting...",
     "Presets",
+    "Warm",
+    "Neutral",
+    "Cool",
+    "Red",
+    "Orange",
+    "Yellow",
+    "Green",
+    "Cyan",
+    "Blue",
+    "Purple",
+    "Pink",
     "Effect",
     "Nothing to choose",
     "Loading...",

@@ -1,7 +1,7 @@
-// The picture engine of an ESP32-P4 (picture_engine.h says what and why): the hardware JPEG decoder and the PPA, moved
-// out of live_view.cpp as they were (docs/PICTURE_ARCHITECTURE.md, section 6, step 4). The decoder's configuration,
-// the whole MCUs it writes (picture_jpeg.h), the PPA's block copy with its scale and turn, and the client with the
-// glass's bursts are the streams' before the move, written once here for the streams and the stills alike.
+// The picture engine of an ESP32-P4 (picture_engine.h says what and why): the hardware JPEG decoder and the PPA
+// (docs/PICTURE_ARCHITECTURE.md, 3.2). The decoder's configuration, the whole MCUs it writes (picture_jpeg.h), the
+// PPA's block copy with its scale and turn, and the client with the glass's bursts are written once here, for the
+// streams and the stills alike.
 #include "picture_engine.h"
 #if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
 #include <atomic>

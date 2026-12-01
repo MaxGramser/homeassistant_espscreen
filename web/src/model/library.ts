@@ -22,10 +22,16 @@ export const FILTERS = [
   "", PLUGIN_FILTER, "light", "climate", "humidifier", "switch", "binary_sensor", "button", "script", "automation", "fan", "cover", "scene", "vacuum", "sensor",
   "media_player", "camera", "remote", "weather", "number", "select", "person", "timer", "screen", "alarm_control_panel", "lock", "calendar", "todo", "text",
 ];
-// A kind that takes a second domain along: an input helper with its entity, the sun with the weather.
-const ALIAS: Record<string, string> = { camera: "image", switch: "input_boolean", number: "input_number", select: "input_select", weather: "sun", button: "input_button", text: "input_text" };
+// A kind that takes a second domain along: an input helper with its entity, the sun with the weather. Every type of
+// the catalogue is a filter or rides along with one (web/tests/catalogue.spec.ts).
+export const ALIAS: Record<string, string> = { camera: "image", switch: "input_boolean", number: "input_number", select: "input_select", weather: "sun", button: "input_button", text: "input_text" };
 /** How many rows stand on the page at first, and how many more come as the list is scrolled. */
 export const ROWS_AT_ONCE = 120;
+/** How the library shows what a tile can show (docs/PAGES.md "The library"): on its shelf, every entity as one tile at the
+ * size that suits its type best or at one size for all, or as the list of entities. */
+export type ShelfView = "best" | "small" | "wide" | "large";
+export type LibraryView = ShelfView | "list";
+export const LIBRARY_VIEWS: LibraryView[] = ["best", "small", "wide", "large", "list"];
 
 /** How many tiles each entity has on the screen. */
 export function tileCounts(tiles: readonly Tile[]) {

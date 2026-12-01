@@ -23,6 +23,10 @@ ESPHome supports many panels by name, and then one line sets the pins, the timin
 A board that is not in those lists needs its pins, its init sequence and its timings from the manufacturer's
 example, which is the one genuinely difficult part of a new board.
 
+A board with an ESP32-P4 states `min_version: 2026.9.1` or newer in its board file: ESPHome's `mipi_dsi` starts a chip
+of revision 3 from that version on, and a board of any P4 model may carry one ([CHIP_REVISIONS.md](CHIP_REVISIONS.md),
+"The ESP32-P4"). `tests/test_p4_core.py` fails without it.
+
 ## 3. A base configuration from ESPHome
 
 A board file is its hardware, the facts of its glass, and the packages it includes (docs/PROFILES.md). Step 4 writes
@@ -30,6 +34,12 @@ it from the board that resembles the new one most; what you replace by hand are 
 `touchscreen`, the `output` that drives the backlight (always `id: gpio_backlight_pwm`), `i2c`/`spi`, `esp32` (board,
 variant, flash size) and `psram`. Keep the ids the other boards use (`my_display`, `ts_touch`, `gpio_backlight_pwm`):
 the shared tree, the features and owners' overrides find the parts by them.
+
+Those sections stay in the board file because the panels, the touch and the chips have no part of their own yet
+(docs/PROFILES.md, "Parts"). `tests/test_board_declarations.py` holds the rule that a board file is moving to
+declarations only: it lists, per top-level key, the board files that still hold it, and `tools/new_board.py` lists the
+new board under each key it copied. What already is a part (a codec, an amplifier, the camera's sensor) is declared,
+never written out in the board file again.
 
 Then choose what the board includes:
 
@@ -42,8 +52,10 @@ Then choose what the board includes:
 - one look: `looks/standard.yaml`, or `looks/compact.yaml` for glass too small for it;
 - how its touch panel is read: `features/capacitive-touch.yaml` (GT911, GSL3670: pixels, no calibration) or
   `features/resistive-touch.yaml` (XPT2046: calibrated on the glass, and the board states the raw range it measured,
-  `TOUCH_CAL_*`);
-- `features/backlight.yaml`, and `features/backlight-always-on.yaml` after it for a backlight that must never go dark;
+  `TOUCH_CAL_*`), or `features/no-touch.yaml` for a board without a touch panel (docs/PAPER.md);
+- `features/backlight.yaml`, and `features/backlight-always-on.yaml` after it for a backlight that must never go dark.
+  A board whose glass is e-paper includes `features/paper.yaml` instead: it has no light, and its panel is a display of
+  ESPHome's `epaper_spi` named `paper_panel`, with no `gpio_backlight_pwm` (docs/PAPER.md, "What a board states");
 - `features/standby-key.yaml` on a board that can go dark: its own key if it has one the chip reads, else its BOOT key
   (GPIO0 on the ESP32 and ESP32-S3, GPIO35 on the ESP32-P4). Check the schematic or the vendor's code, and leave it out
   when other hardware drives that pin (`esphome config` says so when the display uses it, not when a chip ESPHome does
@@ -59,7 +71,8 @@ Then choose what the board includes:
   in the full log, and for a moment as the newest line under a screen's update in the sidebar. The note stays because
   an expander's pin refuses `ignore_strapping_warning`, and one definition serves both;
 - `features/wake-when-moved.yaml` on a board with a motion sensor (accelerometer and gyroscope): name it `board_motion`,
-  read it every 100 ms, list `wake_when_moved` in its boards.yaml `settings` and push its row in `BOOT_BOARD_SETTINGS`;
+  read it every 100 ms and list `wake_when_moved` in its boards.yaml `settings`; the row under Extras comes with the
+  feature;
 - with PSRAM: `features/camera.yaml`, `features/self-test.yaml`, and `features/snapshot.yaml` when there is memory for
   a second frame;
 - its audio as parts: name the parts, give the pins, done. `hardware/parts/es7210.yaml` for an ES7210's microphones,
@@ -81,6 +94,23 @@ and into PSRAM when it is not; a half or more always goes into PSRAM. So 8 % and
 96 KB on 800 × 480 but 154 KB on 1024 × 600. On glass that large, a quarter (307 KB) never fits inside the chip and
 always lands in PSRAM, which keeps the inside free for the rest (the Waveshare 7B).
 
+### A board's own ESPHome
+
+A board whose panel, touch or chip needs a newer ESPHome than the packages promise (`min_version` in
+`packages/core.yaml`) states that version under `esphome: min_version:`, in its board file or in the hardware file that
+needs it. The oldest ESPHome that builds the board is then the newest `min_version` of its files and the core's
+(`esphome_floor` in `tools/profiles.py`), and everything that builds follows that one number. While the app's own ESPHome
+(`screen_manager/Dockerfile`) is older, New screen leaves the board out (`offered` in `screen_manager/app/firmware.py`,
+from `esphome` in boards.json), so nobody can start a build that ESPHome would refuse, and `tools/check.sh --firmware`
+and `tools/render/run.py` skip the board's build; a render that names the board fails and says which version it needs.
+Build such a board with the ESPHome it asks for:
+
+```
+ESPHOME="uvx --python 3.13 --from esphome==<its version> esphome" tools/check.sh --firmware --board <key>
+```
+
+and `tools/render/run.py` the same way, with that ESPHome's Python (docs/PAPER.md shows the whole command for a render).
+
 ## 4. The layout: two grids, and sizes the look works out
 
 ```
@@ -101,8 +131,10 @@ its packages, its hardware sections and its own hardware values (a backlight fre
 figures), which stay the template's until you replace them; `tools/check_packages.py` refuses a hardware section that
 is still the template's word for word. `--width` and `--height` are the canvas of the screen lying down and `--rotation`
 the LVGL angle that lays the panel out that way, so the board file states the panel's own pixels (`PANEL_W`,
-`PANEL_H`) and that angle (`ROTATION_LANDSCAPE`). It then states its density (`DISPLAY_DPI`, with the decimals it has)
-and its grid the two ways the screen can hang (`GRID_COLS`, `GRID_ROWS`, `GRID_COLS_PORTRAIT`, `GRID_ROWS_PORTRAIT`).
+`PANEL_H`) and, when it is not 0, that angle (`ROTATION_LANDSCAPE`: the core's is 0, and `tools/check_packages.py`
+refuses a board line that only repeats it). It then states its density (`DISPLAY_DPI`, with the decimals it has) and
+its grid the two ways the screen can hang (`GRID_COLS`, `GRID_ROWS`, and `GRID_COLS_PORTRAIT`, `GRID_ROWS_PORTRAIT`
+when standing up differs).
 Every size comes from the look, scaled to that density, so a tile, a letter and a key keep their size in millimetres,
 and what depends on the canvas the firmware works out on the glass (see below).
 
@@ -133,7 +165,7 @@ nothing falls outside its area), and saves every page, the alerts (a camera pict
 pictures) and Dark mode as PNGs under `.esphome/render/out/<board>/`, with a sheet of all of them. A board whose glass
 is not square is done standing up as well (`<board>-portrait`). That catches a cramped forecast, a clipped name or a
 card that falls outside its area without a board on the desk. `tools/check.sh --render` does it for every board and
-`tools/check.sh --render --sample` for the smallest, a middle and the largest glass, plus Tab5's high-density profile (`RENDER_SAMPLE` in
+`tools/check.sh --render --sample` for the smallest, a middle and the largest glass (`RENDER_SAMPLE` in
 `tools/profiles.py`). Renders run by hand, not in CI. docs/TESTING.md says what it checks and what only the glass shows.
 
 ## 6. Then the board itself
@@ -159,6 +191,8 @@ whose backlight was rewired to a PWM pin (`docs/WAVESHARE7.md`) really does dim,
 saying it cannot. An ability is one row on each side: a line in the `features` list of the sensor in
 `packages/core.yaml`, and a row in `FEATURES` in `screen_manager/app/core.py` naming the boards.json key it falls
 back to. A word the add-on does not know is skipped, so new firmware may report one an older add-on never heard of.
+A word that says what the firmware draws and not what the board has (`text_icons`, docs/ICONS.md "An icon in a text")
+has no row in boards.json and no fallback: a firmware that never said it does not do it.
 
 The board file carries its own `BOARD_ID` (the screen reports it; `tools/new_board.py` sets it). The Rotation select
 comes from the core, with the angles the glass allows. Its entry in `boards.yaml`, the catalog, says what the board is
@@ -168,8 +202,9 @@ differs between boards sold under one name, the `choices` someone makes when a s
 Screens needs: New screen and the screen list draw every board from the catalog and the board's own files (the size in
 inches from its pixels and density, the touch controller from its `touchscreen:` platform (or `TOUCH_CONTROLLER` if its driver name differs), a touch calibration on the first
 start from `features/resistive-touch.yaml`), so no board is written into the editor or its translations. After a
-change to its board file, run `tools/generate_board_shapes.py` again, and after its
-`boards.yaml` entry `tools/generate_issue_templates.py`, which lists it in the board dropdown of the GitHub issue forms.
+change to its board file, run `tools/generate_board_shapes.py` again. `tools/new_board.py` also ran
+`tools/generate_issue_templates.py`, which lists the board in the dropdown of the GitHub issue form; after a later
+change to its `boards.yaml` entry, run that again too (`tools/check.sh` fails until it is).
 
 What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8012P4A1 V2 each did):
 
@@ -177,21 +212,27 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
   `ts_touch`, `gpio_backlight_pwm`, and `touch_bus` for the I2C bus of the touch panel. `tools/check_packages.py` fails
   a board that calls its bus otherwise.
 
-- `tools/i18n.py` `LINT_KEEP`: the board file's `DEVICE_FRIENDLY_NAME` ("My <Name>") is English in the firmware's
-  YAML, and `tools/i18n.py lint` fails until it is listed there.
 - `screen_manager/app/claude_skill.py` `DESCRIPTION` names the boards from the catalog, and must stay at 200
-  characters or fewer (`tests/test_show_page.py`). A new manufacturer's name can push it over, and the tests that
-  quote its board list (`tests/test_show_page.py`, `tests/test_claude_skill.py`, `tests/test_alerts_reference.py`)
-  then need the new name.
+  characters or fewer (`tests/test_show_page.py`). A new manufacturer's name can push it over, and
+  `tests/test_show_page.py`, which quotes that list, then needs the new name.
 - The firmware preview builds one renderer per density and look in `boards.json` (`web/wasm/preview_profiles.py`), from
   the first checkout entry of each pair. A board that brings a new pair, or sorts first for an existing one, changes
   the preview: `web/wasm/generate_renderer_manifest.py --check` fails until it is rebuilt (`sh web/wasm/build.sh`, or
   `.github/workflows/preview.yml` on the branch).
 - `tools/render/host.py` `HARDWARE_BLOCKS`, when the board brings a hardware block the host build must take out (the
   Waveshare 7B's `waveshare_io_ch32v003`).
+- A glass of e-paper: `features/paper.yaml` in place of the backlight, the panel as `paper_panel` with the driver's
+  partial refresh on (`full_update_every: 255`, `update_interval: never`), `features/paper-greys.yaml` when the panel prints four
+  greys as well (docs/PAPER.md, "Four greys"; `PAPER_GREY_PARTS: "true"` where its driver makes greys in a partial refresh), `LVGL_BUFFER_SIZE: "100%"` where the board has the PSRAM, the touch panel's axes against the panel's own
+  pixels (the panel is never turned, so try a tap in each corner), and the ESPHome version its panel's driver needs as
+  the board file's `min_version` ("A board's own ESPHome" above). Its keys and its buzzer are `features/page-keys.yaml` and `features/buzzer.yaml`.
+  docs/PAPER.md has the whole list and what the shared tree does with it (the reTerminal Sticky did).
 - A battery: a sensor in the `battery` device class (and a `battery_charging` binary sensor when the board can tell)
-  in its hardware file, which the firmware finds and the top bar shows. `packages/features/battery-voltage.yaml` and
-  `battery-adc.yaml` turn a voltage on a pin into one (docs/BATTERY.md).
+  in its files (the board file, or the features below), which the firmware finds and the top bar shows. `packages/features/battery-voltage.yaml` and
+  `battery-adc.yaml` turn a voltage on a pin into one (docs/BATTERY.md). A board that runs on its battery may
+  include `packages/features/sleeps-at-rest.yaml`, which lets the chip sleep while the screen rests (docs/BATTERY.md,
+  "A screen that rests"): not on a board whose log or flashing runs over the chip's own USB, which the chip drops
+  when it sleeps.
 - A speaker and microphones: `packages/features/audio.yaml`, with the board's I2S buses, DAC and ADC in its own file,
   and how its DAC turns ESPHome's volume into decibels (`AUDIO_DAC_DB_AT_0`, `AUDIO_DAC_DB_AT_1`, from the codec's
   datasheet or ESPHome's driver), so 0 to 100 % runs evenly in decibels up to the DAC's full scale. A board whose
@@ -203,8 +244,9 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
   A camera clocked from a pin takes LEDC timer 0 and channel 0: give the board's own PWM outputs another channel. The screen is then a media player in
   Home Assistant, and plugins that need a speaker or a microphone fit it.
 - Settings of its own, for hardware the other boards do not have (a volume, a microphone switch, waking when the board
-  is moved): an ESPHome entity in its files, a row on the screen through `BOOT_BOARD_SETTINGS`, words in the
-  translations and the key in its `boards.yaml` entry. They show under Extras on the screen, in the app's Screen
+  is moved): an ESPHome entity in its files, a row on the screen through the hook of the file that has the entity
+  (`BOOT_BOARD_SETTINGS` for the board file's own), words in the translations and the key in its `boards.yaml` entry,
+  in the order of the hooks. They show under Extras on the screen, in the app's Screen
   settings and in Home Assistant, all three the same entity (docs/SETTINGS.md, "A board's own settings").
 - A camera on the MIPI-CSI port: the board powers the sensor at start and names its I2C bus in `CAMERA_I2C` (the
   feature `camera_sensor`); the Screen camera plugin drives it.

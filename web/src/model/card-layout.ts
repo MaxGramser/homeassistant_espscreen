@@ -4,6 +4,15 @@
 // card of one row draws at its right (layout_panel, panel_metrics). In glass pixels: the mockup multiplies them by the
 // glass's scale (stores/canvas.ts --glass), so a card is drawn as the glass draws it on every board, not at sizes of
 // the editor's own. tests/test_editor_parity.py holds these to the firmware.
+//
+// An icon in its circle (docs/ICONS.md, "An icon in its circle") is sized and placed by the box ESPHome built around
+// its glyph, as center_icon measures it on the glass: icon-glyphs.json holds that box for every glyph of the fixed set
+// at every board's icon face and keys' face and bits a pixel, asked of ESPHome itself (screen_manager/app/glyph_boxes.py,
+// written by tools/generate_icons.py), and the add-on sends the same for a screen's own icons (knowGlyphs).
+// icon-ink.json holds each glyph's outline, which is how the browser draws it; it gives the estimate for a face the
+// boxes do not hold. tests/test_icon_glyphs.py holds the face and the place of every glyph on every board to ESPHome's
+// glyphs and center_icon's rule.
+import glyphs from "./icon-glyphs.json";
 import ink from "./icon-ink.json";
 import type { CardOrientation } from "../types";
 import { textPx } from "./text-fit";
@@ -17,26 +26,74 @@ export function cardLook(shape: Shape) {
   const face = (name: keyof NonNullable<Shape["fonts"]>, standard: number, compact: number) => fonts[name] ?? Math.max(8, px(large ? standard : compact));
   return { large, radius: frame.radius, pad: frame.tile_pad, circle: frame.circle, labelWeight: labelWeight(shape),
     label: face("label", 18, 11), sublabel: face("sublabel", 16, 11), sublabelBig: face("sublabel_big", 21, 14), headline: face("headline", 27, 18),
-    watch: face("watch_value", 38, 22), setpoint: face("setpoint", 64, 40), icon: face("icon", 42, 28), iconMini: face("icon_mini", 26, 18) };
+    watch: face("watch_value", 38, 22), setpoint: face("setpoint", 64, 40), icon: face("icon", 42, 28), iconMini: face("icon_mini", 26, 18),
+    // The bits a pixel of its icon fonts (boards.json icon_bpp, FONT_ICON_BPP), which ESPHome builds a glyph's box by;
+    // a shape stored without it has none, and its icons take the estimate (inkBox).
+    iconBpp: shape.icon_bpp };
 }
 export type CardLook = ReturnType<typeof cardLook>;
 
-// The ink of icons a screen took on top of the fixed set (stores/screenIcons.ts), which icon-ink.json does not hold.
+// The boxes ESPHome built: per face ("<size>/<bits a pixel>") and glyph its width and height (glyph_boxes.py's form:
+// two characters a glyph in the order of `codes`, each 48 more than its number).
+export type GlyphTable = { esphome?: string; codes: string[]; faces: Record<string, string> };
+const built = new Map<string, Map<string, { w: number; h: number }>>();
+/** Boxes of a screen's own icons from the add-on (stores/screenIcons.ts), beside the fixed set's. */
+export function knowGlyphs(table: GlyphTable) {
+  for (const [face, text] of Object.entries(table.faces)) {
+    const known = built.get(face) ?? new Map<string, { w: number; h: number }>();
+    built.set(face, known);
+    table.codes.forEach((code, i) => known.set(code.toUpperCase(), { w: text.charCodeAt(2 * i) - 48, h: text.charCodeAt(2 * i + 1) - 48 }));
+  }
+}
+knowGlyphs(glyphs);
+
+// The outlines of icons a screen took on top of the fixed set (stores/screenIcons.ts), which icon-ink.json does not hold.
 const ownInk: Record<string, number[]> = {};
 export function knowInk(code: string, bounds: number[]) { ownInk[code.toUpperCase()] = bounds; }
+const outline = (code: string) => {
+  const bounds = ownInk[code] || (ink as Record<string, number[] | number>)[code];
+  return Array.isArray(bounds) ? bounds : null;
+};
 
-/** A glyph's ink at `size` pixels, as the glass rasterises it (freetype's box around the outline). */
-export function inkBox(code: string, size: number) {
-  const bounds = ownInk[code.toUpperCase()] || (ink as Record<string, number[] | number>)[code.toUpperCase()];
-  if (!Array.isArray(bounds)) return null;
+/** A glyph's ink at `size` pixels in a font of `bpp` bits a pixel: the box ESPHome built, where the tables hold it.
+ * Elsewhere (a shape stored without its fonts or bits, an own icon the add-on has no boxes of) an estimate,
+ * the box around the glyph's outline at that size, which FreeType's hinting, a font of 1 or 2 bits and ESPHome's crop
+ * of the pixels it set can make a pixel or two larger or smaller than the glass has it (`built` false). */
+export function inkBox(code: string, size: number, bpp?: number) {
+  const key = code.toUpperCase(), box = bpp ? built.get(`${size}/${bpp}`)?.get(key) : undefined;
+  if (box) return { ...box, built: true };
+  const bounds = outline(key);
+  if (!bounds) return null;
   const [x0, y0, x1, y1] = bounds, k = size / ink.upm;
-  return { w: Math.ceil(x1 * k) - Math.floor(x0 * k), h: Math.ceil(y1 * k) - Math.floor(y0 * k) };
+  return { w: Math.ceil(x1 * k) - Math.floor(x0 * k), h: Math.ceil(y1 * k) - Math.floor(y0 * k), built: false };
 }
-/** The face an icon takes in a circle of `side` (center_icon): the card's icon font, or the keys' smaller one where the
- * glyph's ink would reach past 78 % of the circle across its diagonal (a bulb steps down on a Guition, a thermometer not). */
-export function iconFace(look: CardLook, code: string, side: number, face = look.icon) {
-  const box = inkBox(code, face), limit = Math.floor((side * 78) / 100);
-  return box && face !== look.iconMini && side > 0 && box.w * box.w + box.h * box.h > limit * limit ? look.iconMini : face;
+
+const PLAY = "F040A";  // tile_controls::glyph::PLAY
+const half = (n: number) => Math.trunc(n / 2);
+/** An icon in a circle of `side` as center_icon puts it, starting from `face`: the face it takes, the card's icon font or
+ * the keys' smaller one where the corners of its ink would reach past 78 % of the circle (a bulb steps down on an
+ * E1001, a thermometer not), and how far the browser's glyph moves from the middle of the circle (`dx`, `dy`, glass
+ * pixels) to stand where the glass draws it. center_icon moves the label LVGL centres in the circle by the middle of the
+ * glyph's ink, so the ink's left edge stands at half the circle less half the box, whatever the glyph's offsets (a play
+ * triangle a sixth of its width to the right): `ink`, in the circle's pixels. The browser centres the glyph's em box,
+ * and the ink of its outline stands off that by the glyph's own design. A glyph without ink (words, an empty label)
+ * keeps the plain middle. */
+export function circleIcon(look: CardLook, code: string, side: number, face = look.icon) {
+  const key = code.toUpperCase();
+  let box = inkBox(key, face, look.iconBpp);
+  if (!box?.w || !box.h) return { icon: face, dx: 0, dy: 0, ink: null };
+  const limit = Math.floor((side * 78) / 100);
+  if (side > 0 && face !== look.iconMini && box.w * box.w + box.h * box.h > limit * limit) {
+    const small = inkBox(key, look.iconMini, look.iconBpp);
+    if (small?.w && small.h) { face = look.iconMini; box = small; }
+  }
+  const placed = { x: half(side) - half(box.w) + (key === PLAY ? Math.trunc((box.w + 3) / 6) : 0), y: half(side) - half(box.h), w: box.w, h: box.h, built: box.built };
+  const bounds = outline(key);
+  if (!bounds) return { icon: face, dx: 0, dy: 0, ink: placed };
+  // The browser's em box, centred in the circle with a line height of one em: its baseline the font's ascent down.
+  const [x0, y0, x1, y1] = bounds, k = face / ink.upm;
+  const inkX = (side - face) / 2 + ((x0 + x1) / 2) * k, inkY = (side - face) / 2 + (ink.ascent - (y0 + y1) / 2) * k;
+  return { icon: face, dx: placed.x + box.w / 2 - inkX, dy: placed.y + box.h / 2 - inkY, ink: placed };
 }
 
 /** The padding above and below every card of this grid (bind_card): 4 where the grid's first cell, as the card was
@@ -57,15 +114,24 @@ export function cardRoom(shape: Shape, p: CardPlace) {
   return { pad, padY, width: cardContent(shape, p.across, p.columns, p.column) - (p.margin ?? 0), height: Math.max(0, height - 2 - 2 * padY), outer: height };
 }
 
-export type TextBox = { x: number; y: number; width: number; size: number; line: number; weight: number; center?: boolean };
-export type Head = { circle: { x: number; y: number; size: number; icon: number }; title: TextBox; value: TextBox | null };
+export type TextBox = { x: number; y: number; width: number; size: number; line: number; weight: number; center?: boolean; right?: boolean };
+export type Circle = { x: number; y: number; size: number } & ReturnType<typeof circleIcon>;
+export type Head = { circle: Circle; title: TextBox; value: TextBox | null };
+
+/** Whether a head's two lines give way to one (tile_widgets_lvgl.h head_shares_line): the two lines (`lines`: the name,
+ * the look's gap and the state) centred on the `room` would end past the card's padding under it (`pad`). The second
+ * line may hang into the padding; past it the card's foot cuts its letters. A card in a section one row high comes
+ * here, where the section's title takes its room from that one row. */
+export const headSharesLine = (room: number, pad: number, lines: number) => Math.max(0, Math.trunc((room - lines) / 2)) + lines > room + pad;
 
 /** The head of a card of one row (runtime_tiles head_row, render): the icon circle at the left, centred on the card's
  * room; the name and its line as two lines beside it, centred together, or the name alone in the middle. `panel` is the
  * room a control at the right takes with its gap (layout_panel's panel_w), `code` the icon's glyph; `nameStep` false
- * for the head of a full card, whose name never takes the larger step. */
+ * for the head of a full card, whose name never takes the larger step. A card of one row gives `line`, its state's
+ * words: in a room too low for the two lines (headSharesLine) they share one, the name at the left and the state at
+ * the right in at most 55 % of the line, as runtime_tiles' one_line lays it out. A full card's head gives none. */
 export function cardHead(shape: Shape, look: CardLook, room: { width: number; height: number; padY: number; outer?: number }, panel: number, code: string,
-  withValue: boolean, wide = false, nameStep = true, orientation?: CardOrientation): Head {
+  withValue: boolean, wide = false, nameStep = true, line = "", orientation?: CardOrientation): Head {
   const { large, px, compact } = uiScale(shape);
   // A card of one cell at least twice the look's cell high (a tall glass with few rows) stands its icon above its name
   // and its line, centred, as a full card does (runtime_tiles render).
@@ -81,7 +147,7 @@ export function cardHead(shape: Shape, look: CardLook, room: { width: number; he
     const titleLine = lineOf(look.label), valueLine = lineOf(look.sublabel);
     const top = Math.max(0, Math.trunc((room.height - (circle + gap + titleLine + between + valueLine)) / 2));
     return {
-      circle: { x: Math.trunc((room.width - circle) / 2), y: top, size: circle, icon: iconFace(look, code, circle) },
+      circle: { x: Math.trunc((room.width - circle) / 2), y: top, size: circle, ...circleIcon(look, code, circle) },
       title: { x: 0, y: top + circle + gap, width: room.width, size: look.label, line: titleLine, weight: look.labelWeight, center: true },
       value: withValue ? { x: 0, y: top + circle + gap + titleLine + between, width: room.width, size: look.sublabel, line: valueLine, weight: 400, center: true } : null,
     };
@@ -92,11 +158,23 @@ export function cardHead(shape: Shape, look: CardLook, room: { width: number; he
   const roomy = nameStep && !large && room.width - panel >= mm(30);
   const titleSize = roomy ? look.sublabelBig : look.label, titleLine = lineOf(titleSize), valueLine = lineOf(look.sublabel);
   const gap = px(large ? 6 : 1);
-  const circle = Math.max(1, Math.min(look.circle, room.height + 2 * room.padY - 2 * px(large ? 6 : 3)));
-  const titleY = Math.max(0, Math.trunc((room.height - (titleLine + (withValue ? gap + valueLine : 0))) / 2));
+  // The circle may stand in the card's padding and its border's pixel (head_row counts LVGL's space, which is both).
+  const circle = Math.max(1, Math.min(look.circle, room.height + 2 * room.padY + 2 - 2 * px(large ? 6 : 3)));
+  const shared = withValue && line !== "" && headSharesLine(room.height, room.padY, titleLine + gap + valueLine);
+  const titleY = Math.max(0, Math.trunc((room.height - (titleLine + (withValue && !shared ? gap + valueLine : 0))) / 2));
   const x = circle + px(large ? 10 : 12), width = Math.max(1, room.width - x - panel);
+  const at = { x: 0, y: Math.trunc((room.height - circle) / 2), size: circle, ...circleIcon(look, code, circle) };
+  if (shared) {
+    // The state at the right of the name's line, their feet level; the name takes what is left less a gap.
+    const valueW = Math.max(1, Math.min(Math.trunc(textPx(line, look.sublabel, 400)) + 2, Math.trunc((width * 55) / 100)));
+    return {
+      circle: at,
+      title: { x, y: titleY, width: Math.max(1, width - valueW - px(large ? 6 : 3)), size: titleSize, line: titleLine, weight: roomy ? 400 : look.labelWeight },
+      value: { x: x + width - valueW, y: titleY + titleLine - valueLine, width: valueW, size: look.sublabel, line: valueLine, weight: 400, right: true },
+    };
+  }
   return {
-    circle: { x: 0, y: Math.trunc((room.height - circle) / 2), size: circle, icon: iconFace(look, code, circle) },
+    circle: at,
     title: { x, y: titleY, width, size: titleSize, line: titleLine, weight: roomy ? 400 : look.labelWeight },
     value: withValue ? { x, y: titleY + titleLine + gap, width, size: look.sublabel, line: valueLine, weight: 400 } : null,
   };

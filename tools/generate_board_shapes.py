@@ -219,6 +219,15 @@ def shapes():
                  # board out when it switches on again, so that board has no standby and no night, and the settings
                  # panel leaves those out as the screen itself does.
                  'can_standby': values.get('CAN_STANDBY', 'true').strip('"') != 'false',
+                 # The inks of a glass that prints (docs/PAPER.md): 0 for a glass that is lit, 2 for black and
+                 # white, 4 for four greys. A glass of ink has no light, so no brightness, dark look or night.
+                 # A board whose panel prints greys by a setting (features/paper-greys.yaml) states the inks with
+                 # Greys off here, the inks with Greys on as `greys` below and, where a new screen starts with Greys
+                 # on, `greys_at_first`: a screen that says `greys` in its features prints those (core.inks_of).
+                 'inks': int(str(values.get('PAPER_INKS', '0')).strip('"') or 0),
+                 # The oldest ESPHome that builds it (profiles.esphome_floor). New screen leaves out a board the app's
+                 # own ESPHome is too old for (firmware.offered).
+                 'esphome': profiles.esphome_floor(board),
                  # The alert card's two line heights (firmware 0.2.103+): with the canvas, the density and the look they
                  # are what screen_alert::layout needs to size an alert's picture (picture_question.alert_box).
                  'alert': alert_lines(values),
@@ -250,6 +259,10 @@ def shapes():
                                                                    # name_font): the mockup draws a card's head with
                                                                    # them as the glass does (app 0.4.90).
                                                                    ('icon', 'FONT_ICON_SIZE'))},
+                 # The bits a pixel of its icon fonts (FONT_ICON_BPP: the look's, 1 on paper): ESPHome builds a glyph's
+                 # box from them, which the screen sizes and centres an icon in its circle by, and so does the editor
+                 # (docs/ICONS.md, "An icon in its circle").
+                 'icon_bpp': int(str(values['FONT_ICON_BPP']).strip('"')),
                  # The glass's grid in its own pixels (the look's GRID_MARGIN, GRID_GAP_X and TILE_PAD): the editor's
                  # mockup works out a card's width from them as runtime_tiles::rest_content_width does (app 0.4.32).
                  # And its height (app 0.4.74): the tile area runs from under the top bar (SCROLL_Y) to the page bar
@@ -303,6 +316,15 @@ def shapes():
             for side in both.values():
                 side['camera'] = camera_of(values, side)
             shape['camera'] = dict(both['landscape']['camera'])
+        # The inks with the board's setting Greys on (features/paper-greys.yaml, PAPER_GREYS); only on a board whose
+        # panel has that choice.
+        greys = int(str(values.get('PAPER_GREYS', '0')).strip('"') or 0)
+        if greys:
+            shape['greys'] = greys
+            # And whether a new screen of it starts with Greys on (PAPER_GREYS_AT_FIRST, the switch's restore mode):
+            # the inks of a screen that has not said its own yet (core.inks_at_first).
+            if values.get('PAPER_GREYS_AT_FIRST', '').strip('"') == 'RESTORE_DEFAULT_ON':
+                shape['greys_at_first'] = True
         # The icons its packages add to the icon fonts themselves; only on a board that has any.
         icons = added_icons(board)
         if icons:

@@ -51,7 +51,13 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   sizes to TypeScript (`web/src/model/`), and this test compiles the real C++ headers, runs the real TypeScript and,
   where LVGL's grid decides, asks the firmware preview, on every board shape: the scale, the pill and mode bar, card
   widths and heights, the top bar, a Big number card (its head, faces and places, with and without the page bar),
-  tile sizes and spans, and the colours of a tile. Change one side and it fails until the other follows. `tests/test_setting_ranges.py` does the same for the range of every screen setting, in all five places it
+  tile sizes and spans, and the colours of a tile. Change one side and it fails until the other follows.
+  `tests/test_editor_parity_faces.py` does the same for a sensor's meter (meter_card.h's plan, on a sweep of rooms) and
+  the screensaver's clock faces (module_clock_faces.cpp's Bauhaus and Glass ring), and `tests/test_language_region.py`
+  for the editor's plural rules. `tests/test_icon_glyphs.py` holds every icon of the fixed set in its circle on every
+  board: the face and the place runtime_tiles' own `center_icon` gives it, compiled against a font that answers with the
+  glyph ESPHome's `glyph_to_glyphinfo` builds, against the editor's `circleIcon` (docs/ICONS.md, "An icon in its
+  circle"); it needs the add-on's ESPHome. `tools/check.sh` runs all four with `EDITOR_PARITY=1` after its `npm ci`. `tests/test_setting_ranges.py` does the same for the range of every screen setting, in all five places it
   is written.
 - **No feature bit counted by hand** (`tests/test_feature_bits.py`): the firmware, the add-on and the editor test Home
   Assistant's `supported_features` only through the constants generated from the catalogue (docs/CATALOGUE.md).
@@ -60,6 +66,8 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
 - **Generated files are current**: `tools/check_packages.py` (the boards define every name the core uses, and no board
   file repeats what it would get anyway), and the `--check` of `tools/generate_board_shapes.py`,
   `generate_entries.py`, `generate_issue_templates.py`, `generate_icons.py` and `generate_catalogue.py`.
+  `generate_icons.py` asks ESPHome for the box of every icon (docs/ICONS.md, "An icon in its circle"), so it needs the
+  add-on's ESPHome (`screen_manager/Dockerfile`), which `tools/check.sh` asks for with the other Python packages.
 - **Firmware numbers** (`tools/affected_boards.py --verify`): a change that reaches a board raises that board's
   number (docs/BOARD_RELEASES.md).
 - **Home Assistant's facts**: `catalogue/_ha.json` and `catalogue/_remote_commands.json` are snapshots read from Home
@@ -76,7 +84,9 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   firmware sources, and its tests at four glass shapes (`web/wasm/test.sh`, the one list of them: a test that is not
   in it runs nowhere). `.github/workflows/preview.yml` rebuilds it when the firmware sources move, runs the same list
   and commits it to the branch (docs/RELEASING.md, "Firmware preview", says how it lands on a branch that moves);
-  locally, `sh web/wasm/build.sh` with Emscripten builds it. `tests/test_preview_land.py` proves the landing.
+  locally, `sh web/wasm/build.sh` with Emscripten builds it. `tests/test_preview_land.py` proves the landing. A new
+  ESPHome in the app's image makes it stale too, and is built with it in the same change (docs/RELEASING.md, "ESPHome
+  versions").
 
 ### Running a test
 
@@ -122,8 +132,9 @@ from `tests/fixtures/overrides/` on its board, and applies the flash budget to e
   with plugins. A change to the plugin API that no plugin builds against any more (a signature, a name) fails here,
   on the add-on's ESPHome, before a release instead of on a screen.
 - On an ESPHome older than the add-on's (the packages' `min_version`), a change that reaches every board builds one
-  board, `MIN_VERSION_SAMPLE` in `tools/profiles.py` (the CYD), plus a board for each changed file the CYD doesn't
-  build (`tools/affected_boards.py --older-sample`). What an older ESPHome refuses is a newer option or API in the
+  board, `MIN_VERSION_SAMPLE` in `tools/profiles.py` (the Guition 4848S040, since the CYD's own file asks for the
+  add-on's ESPHome), plus a board for each changed file that one doesn't build
+  (`tools/affected_boards.py --older-sample`). What an older ESPHome refuses is a newer option or API in the
   shared YAML and C++, the same on every board, so one board says it.
 - CI's firmware job builds with the ESPHome the add-on ships and with the packages' `min_version`, on the boards the
   push reaches as above, and every board on both every night and when started by hand.
@@ -151,9 +162,25 @@ For each variant it:
   in dots for a moment and then whole is a failure;
 - shows the alerts and one with a camera picture, and reads the card back as it opens, before the picture, and right
   after the picture arrives: every part inside the card, nothing over anything else;
+- checks that every page is still on the glass once its picture is taken, and that two pages with other tiles give
+  other pictures;
 - saves every page, the alerts and Dark mode as PNGs under `.esphome/render/out`, with a sheet of all of them. To
   compare with an earlier commit, render a checkout of it with `--tree <checkout> --out .esphome/render/base` and run
   `tools/compare_renders.py` on the two folders.
+
+The run must be the program's only API client. A Home Assistant on the same computer that was once given a host
+program as a device (its ESPHome integration keeps the address and the port) connects to the next program that listens
+there, and the self test then stops with `An API client stayed connected during the gesture`: its swipe without a link
+finds a link. Stop that Home Assistant for the run, or give the run other ports (`--port-base`).
+
+Two renders of one tree are not the same in every picture, so before a difference is laid at a change, render the
+older tree a second time and see whether that picture differs there too. What moves by itself stands elsewhere in
+each run: the spinner of the starting screens and of the favourites that wait, the circle of an alarm that arrives or
+arms, the rolling line of the media card's full view. Everything else is the same to the pixel, which is what a
+change that should draw nothing new is held to. A host program without `KEPT_PAGES_HOST=1` keeps one download at a
+time, so on the media round's favourites page the tile that loaded last has its picture and the others have none,
+the same in every run. A tree from before 2026-11-28 loaded those pictures in turn, and there the favourites and the
+library's albums differ from run to run.
 
 `--tree` also shows that a new check fails before its fix: run this checkout's `run.py` with `--tree` set to a worktree
 of the commit before the fix and `--work` set to a folder of its own, so the two builds do not share one. The harness
@@ -161,6 +188,13 @@ is today's, the firmware the older one. The `hello_again` round was shown failin
 
 What it cannot show: colours and timing of a real panel, a real finger on real glass, memory and heat, and anything a
 real Home Assistant or camera adds.
+
+A board whose glass is e-paper is built on paper there, and its pictures come out as the panel's inks: the theme's
+ink table, the still glass and the ink step are the firmware's own. `--only paper` makes a look book of such a board,
+and `tools/render/sheets.py` puts a folder of renders on contact sheets. Every picture of such a board goes through
+the ink audit (`tools/render/ink_audit.py`, docs/GLASS_KINDS.md "The audit"): a glyph or a word that stands on a
+raster or on a picture fails the round and is listed in `ink-audit.txt` beside the pictures. docs/PAPER.md, "Seeing it
+without a screen", has the commands and what each round shows.
 
 ### The plugin host
 

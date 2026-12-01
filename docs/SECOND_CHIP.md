@@ -34,6 +34,9 @@ without the check and with types from 0xA0; Tessera's types stay below that, so 
 | `TRY` | screen | play your own two notes |
 | `STATUS` | chip | the samples taken in and played, 50 times a second while a sound is open |
 
+`chip_protocol.h` also names `LOG` (0xF0), text for whoever listens on the chip's USB port. No firmware sends it yet,
+and its number is not below 0xA0 as the others are.
+
 The screen asks `HELLO` every two seconds until a chip answers and every ten after that. A chip with another firmware
 never answers; then the screen has no sound, says so to the app (`hw::speaker_now`) and waits for nothing. A chip that
 restarted answers with another start number, and the screen tells it its volume again.
@@ -109,4 +112,21 @@ screen then works as before, without sound.
 ## Tests
 
 `tests/test_chip_protocol.cpp` (the frames and the room), `tests/test_sounds.py` (a buzzer's sounds and their volume),
-`tests/test_board_steps.py` (the built file and its record).
+`tests/test_board_steps.py` (the built file and its record, and every frame type: its number the same in the header,
+`tools/chip.py` and the editor's `web/src/model/board-steps.ts`, and its name on this page).
+
+## Places a change touches
+
+- **A frame type, or a field of one**: `components/chip_link/chip_protocol.h`, which both ends build; the screen's side
+  in `components/chip_link/` (`chip_link.cpp`, and `chip_speaker.cpp` for the sound); the chip's own sources,
+  `chips/<name>/src`; the table above; `tools/chip.py`, and `web/src/model/board-steps.ts` for what the editor asks over
+  the chip's USB port; `tests/test_chip_protocol.cpp`. A type keeps below 0xA0, away from Seeed's own.
+- **The chip's firmware**: its sources under `chips/<name>/src`, and `chip_protocol.h`, which its `chip.json` names
+  among its `sources`, so a change of the header is a change of the chip's firmware too; a raised
+  `chips/<name>/version.txt`, so a screen whose chip runs the older one is offered the update; and a run of
+  `tools/build_chips.py`, which writes `screen_manager/app/chips/<name>.uf2` and `.json` (its `--check`, which
+  `tests/test_board_steps.py` runs, fails until it ran).
+- **A new chip**: a folder under `chips/` with its sources, its `build.sh`, its `version.txt` and its `chip.json` (its
+  name, the build's target, its port's USB ids, its drive's name, the sources it takes from outside its folder), a
+  `chip_firmware` step of its board (docs/BOARD_STEPS.md), and what the board file includes for it
+  (`packages/features/chip-speaker.yaml` for a speaker).

@@ -328,6 +328,40 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((response.status, (await response.json())['u']), (200, ''))
         self.assertEqual((await self.client.get('/api/firmware-preview/images/abcdefghijklmnop.bmp')).status, 404)
 
+    async def test_the_preview_of_a_glass_of_ink_gets_its_pictures_in_ink(self):
+        # The preview of a board of e-paper (docs/PAPER.md, FirmwarePreview's inks) asks with the board's inks, and the
+        # app paints its pictures as it paints them for such a screen (picture_paint.inked): black and white only.
+        import io
+        from PIL import Image
+        from unittest.mock import AsyncMock
+        import core
+        import preview_images
+        self.ha.states['media_player.test'] = {'state': 'playing', 'attributes': {'entity_picture': '/cover'}}
+        self.manager.snapshots.picture = lambda entity: '/cover'
+        source = io.BytesIO()
+        Image.new('RGB', (160, 80), (220, 30, 70)).save(source, 'PNG')
+        self.manager.snapshots.fetch_cover = AsyncMock(return_value=source.getvalue())
+        command = {'service': 'esphome.screen_camera', 'event': True, 'data': {
+            'entity': 'media_player.test', 'size': '120', 'bg': '123456',
+            'session': '1111111111111111', 'rev': '3333333333333333', 'view': '3'}}
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 2})), 2)
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480})), 0)
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 7})), 0)
+        self.assertEqual(core.inks_of(preview_images.screen_of({'width': 800, 'height': 480, 'inks': 4})), 4)
+        # Two inks: black and white. Four: the panel's four greys (picture_paint.INKS), the cover's red among them.
+        for inks, allowed in ((2, {0, 255}), (4, {0, 64, 128, 255})):
+            body = {'request': command, 'shape': {'width': 800, 'height': 480, 'inks': inks}}
+            response = await self.client.post('/api/firmware-preview/image', json=body, headers=self.headers)
+            self.assertEqual(response.status, 200, await response.text())
+            token = (await response.json())['u'].rsplit('/', 1)[1]
+            pixels = await self.client.get('/api/firmware-preview/images/' + token)
+            self.assertEqual(pixels.status, 200)
+            with Image.open(io.BytesIO(await pixels.read())) as image:
+                greys = {sum(pixel) // 3 for pixel in image.convert('RGB').getdata()}
+            self.assertLessEqual(greys, allowed, f'a picture for a glass of {inks} inks is in its greys alone')
+            if inks == 4:
+                self.assertTrue(greys & {64, 128}, f'a picture for a glass of four inks keeps a grey between ({greys})')
+
     async def test_firmware_cover_strip_uses_the_shared_atlas_and_missing_art_placeholder(self):
         import io
         import json
@@ -451,6 +485,26 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
         data['shape']['columns'] = 0
         response = await self.client.post('/api/firmware-preview', json=data, headers=self.headers)
         self.assertEqual(response.status, 400)
+
+    async def test_the_preview_gets_a_vacuums_card_block(self):
+        # The preview is built with the vacuum card's module (modules.py `preview`), so a vacuum's tile there gets the
+        # block a screen whose hello says vacuum_card gets (its map, its rooms): its larger tile draws its face, not a
+        # headline (docs/VACUUM.md). A screen that said no such hello still gets none.
+        self.ha.states['vacuum.robot'] = {'state': 'docked', 'attributes': {'friendly_name': 'Robot', 'supported_features': 16384}}
+        card = {'map': {'e': 'image.robot_home', 'm': '1'}, 'rooms': [['kitchen', 'Kitchen', 'F0B7C', 0]]}
+        self.manager.vacuum_block = lambda entity, device=None: card if entity == 'vacuum.robot' else None
+        legacy = {'title': 'Robot', 'tiles': [{'entity': 'vacuum.robot', 'name': 'Robot', 'slot': 0,
+                                               'options': {'size': 'square', 'controls': 'rooms'}}]}
+        imported = await self.client.post('/api/firmware-preview/import', json={
+            'document': legacy, 'sourceGrid': {'columns': 2, 'rows': 3}}, headers=self.headers)
+        self.assertEqual(imported.status, 200, await imported.text())
+        data = {'shape': {'width': 720, 'height': 720, 'columns': 2, 'rows': 3}, 'layout': (await imported.json())['layout']}
+        response = await self.client.post('/api/firmware-preview', json=data, headers=self.headers)
+        self.assertEqual(response.status, 200, await response.text())
+        sent = [v for v in (await response.json())['values'] if v.get('entity') == 'vacuum.robot']
+        self.assertEqual([v['x']['vc'] for v in sent], [card])
+        plain = await self.manager.tile_message(0, {'entity': 'vacuum.robot', 'name': 'Robot', 'slot': 0, 'options': {}})
+        self.assertNotIn('vc', plain.get('x') or {})
 
     async def test_firmware_preview_takes_what_the_largest_board_takes(self):
         """A screen with more than the eight pages every screen once had gets its preview (core.PREVIEW_CEILINGS, the

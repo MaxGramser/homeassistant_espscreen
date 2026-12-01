@@ -31,6 +31,9 @@ const props = withDefaults(defineProps<{
   pictures?: boolean;
   // The screen's Dark mode (its settings), drawn as the firmware draws it.
   dark?: boolean;
+  // The inks of a glass of e-paper (stores/screen.ts inksOf, docs/PAPER.md): the firmware draws on paper and every frame
+  // is the panel's inks, as the screen prints it. 0 for a glass that is lit.
+  inks?: number;
   screen?: Screen;
   // The screen whose plugins draw their own tiles here (default: `screen`); the home page names it without binding the
   // screen's settings.
@@ -40,7 +43,7 @@ const props = withDefaults(defineProps<{
   // The slots of the layout whose tile is shown with its type's own example (a plugin's example of its tile) instead
   // of what it reads now: a tile that is on no page yet has nothing of its own to show.
   examples?: number[];
-}>(), { still: false, controls: true, pictures: true, dark: false, manual: false });
+}>(), { still: false, controls: true, pictures: true, dark: false, manual: false, inks: 0 });
 // `synced`: the firmware has the layout and its values as they are now. `changed`: the tiles (their indexes in the
 // layout) whose values came in new this time, or null when the whole layout did.
 // `failed` says with `final` whether that was the end: a refresh the add-on refused or did not answer is asked again
@@ -48,6 +51,20 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ ready: []; failed: [message: string, final: boolean]; synced: [changed: number[] | null] }>();
 const canvas = ref<HTMLCanvasElement | null>(null);
 const error = ref("");
+// Where the preview is on its way to the first frame, said in the canvas's place until it is drawn (not on a still
+// preview, whose owner keeps its own drawing meanwhile): the firmware is loading (its binary, 17 MB, and the plugins'
+// code), the pages are being asked of the app, or the first frame is drawn. `final`: it went no further.
+const phase = ref<"firmware" | "pages" | "drawn">("firmware");
+const final = ref(false);
+// A step that takes longer than this still says it is busy, and why it can.
+const SLOW = 6000;
+const slow = ref(false);
+const slowly = useTimeoutFn(() => { slow.value = true; }, SLOW, { immediate: false });
+function reach(next: typeof phase.value) {
+  if (phase.value === next) return;
+  phase.value = next; slow.value = false;
+  if (next === "drawn") slowly.stop(); else slowly.start();
+}
 const actionError = ref("");
 let module: FirmwarePreviewModule | null = null;
 let disposed = false, generation = 0, pointer: number | null = null, synced = false, ready = false;
@@ -169,9 +186,10 @@ function time() {
   module?._preview_time(Math.floor(performance.now()), Math.floor(now.getTime() / 1000), -now.getTimezoneOffset() * 60);
 }
 
-function fail(message: string, final = false) {
+function fail(message: string, last = false) {
   error.value = message;
-  emit("failed", message, final);
+  if (last) { final.value = true; slowly.stop(); }
+  emit("failed", message, last);
 }
 
 async function receive() {
@@ -242,7 +260,7 @@ function paint() {
   if (!module || !canvas.value) return;
   step();
   show();
-  if (synced && !ready) { ready = true; emit("ready"); }
+  if (synced && !ready) { ready = true; reach("drawn"); emit("ready"); }
 }
 
 function draw() {
@@ -321,7 +339,7 @@ async function sendActions() {
 async function requestImage(request: Record<string, unknown>) {
   try {
     const packet = await send<Record<string, unknown>>('firmware-preview/image', 'POST', {
-      request, shape: { width: props.width, height: props.height, ...(props.dpi ? { dpi: props.dpi } : {}) },
+      request, shape: { width: props.width, height: props.height, ...(props.dpi ? { dpi: props.dpi } : {}), ...(props.inks ? { inks: props.inks } : {}) },
     }, { signal: downloads.signal });
     // The real decoder also guards the image view counter. Keep an old
     // layout/session response out of the current protocol sequence.
@@ -409,6 +427,7 @@ function cancel() {
 }
 
 onMounted(async () => {
+  slowly.start();
   try {
     // The plugins' code is waited for (stores/plugin-code.ts). A preview that left meanwhile makes no firmware: the
     // overview's previews do when the page opens on a screen, and each firmware is the whole binary made anew.
@@ -417,6 +436,9 @@ onMounted(async () => {
     const loaded = await loadFirmware(plugins);
     if (disposed) return;
     module = loaded;
+    reach("pages");
+    // A glass of ink before anything is drawn, as a paper screen knows its inks at its start.
+    module._preview_inks?.(props.inks);
     if (!module._preview_init(props.width, props.height, props.dpi ?? 170, props.columns, props.rows)) {
       throw new Error(t("editor.preview.invalid_shape"));
     }
@@ -454,12 +476,21 @@ const staleSince = age.preview ? new Date(age.preview).toLocaleDateString() : ""
 </script>
 
 <template>
-  <div class="firmware-preview" :class="{ still }" :style="{ aspectRatio: `${width} / ${height}` }">
+  <div class="firmware-preview" :class="{ still, waiting: !still && phase !== 'drawn' }" :style="{ aspectRatio: `${width} / ${height}` }">
+    <!-- Until the first frame: what the preview is doing, in words, where the screen will be. -->
+    <div v-if="!still && phase !== 'drawn'" class="firmware-preview-status" :class="{ failed: final }" role="status" aria-live="polite">
+      <span v-if="!final" class="spin" aria-hidden="true"></span>
+      <b>{{ final ? t("editor.preview.loading.failed") : phase === "firmware" ? t("editor.preview.loading.firmware") : t("editor.preview.loading.pages") }}</b>
+      <p v-if="final">{{ error }}</p>
+      <p v-else-if="error">{{ t("editor.preview.loading.no_answer", { message: error }) }}</p>
+      <p v-else-if="slow">{{ phase === "firmware" ? t("editor.preview.loading.slow_firmware") : t("editor.preview.loading.slow_pages") }}</p>
+      <p v-else>{{ phase === "firmware" ? t("editor.preview.loading.firmware_text") : t("editor.preview.loading.pages_text") }}</p>
+    </div>
     <canvas ref="canvas" :width="width" :height="height" :aria-label="t('editor.preview.canvas')"
       @pointerdown.prevent="contact" @pointermove="contact" @pointerup="contact" @pointercancel="cancel" @lostpointercapture="cancel"></canvas>
   </div>
   <!-- The preview this editor ships is older than the firmware (web/preview-age.ts): said here, where it is looked at. -->
   <p v-if="age.stale && !still" class="firmware-preview-note" role="status">{{ t("editor.preview.stale", { date: staleSince }) }}</p>
   <p v-if="actionError && !still" class="firmware-preview-error" role="alert">{{ actionError }}</p>
-  <p v-if="error && !still" class="firmware-preview-error" role="alert">{{ error }}</p>
+  <p v-if="error && !still && phase === 'drawn'" class="firmware-preview-error" role="alert">{{ error }}</p>
 </template>

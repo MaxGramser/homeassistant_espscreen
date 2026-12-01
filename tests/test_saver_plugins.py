@@ -385,6 +385,36 @@ class Photos(unittest.TestCase):
             self.assertEqual(state['mark'], saver_photos.mark('media-source://x/1.jpg'))
         asyncio.run(run())
 
+    def test_a_passed_over_photo_says_why_and_never_which(self):
+        # GitHub #496: the log said only "ValueError". It says the error's message now, with no address in it: a
+        # photo's address names the photo and carries Home Assistant's signature for it.
+        async def run():
+            listing = {'children': [{'media_content_id': 'media-source://x/holiday.jpg', 'media_class': 'image'}]}
+
+            async def request(kind, **data):
+                return listing if kind == 'media_source/browse_media' else {'url': '/media/local/holiday.jpg?authSig=secret'}
+
+            async def fetch(address):
+                raise ValueError(f'Home Assistant gave no answer for {address} at http://homeassistant:8123{address}')
+
+            photos = saver_photos.Photos(request, fetch, clock=lambda: 0.0)
+            with self.assertLogs(saver_photos.LOG, 'INFO') as logs:
+                for _ in range(3):
+                    photos.state('screen', {'source': 'media-source://x', 'order': 'in_order', 'every': 60})
+                    for _ in range(5):
+                        await asyncio.sleep(0)
+            line = next(line for line in logs.output if 'passed over' in line)
+            self.assertIn('(ValueError: Home Assistant gave no answer for <address> at <address>)', line)
+            for secret in ('holiday', 'authSig', 'secret', '/media'):
+                self.assertNotIn(secret, '\n'.join(logs.output))
+        asyncio.run(run())
+
+    def test_an_http_error_says_its_status_and_reason_alone(self):
+        error = OSError('404, message=Not Found, url=http://homeassistant:8123/media/local/a.jpg?authSig=x')
+        error.status, error.message = 404, 'Not Found'
+        self.assertEqual(saver_photos.reason(error), 'OSError: 404 Not Found')
+        self.assertEqual(saver_photos.reason(ValueError()), 'ValueError')
+
     def test_a_heic_may_have_fewer_pixels_than_a_jpeg(self):
         # A JPEG is read small (draft); a HEIC is decoded whole, so a telephone's 48 MP passes and little more.
         from types import SimpleNamespace

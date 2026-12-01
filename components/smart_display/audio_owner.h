@@ -21,6 +21,7 @@
 //
 // Pure: no ESPHome, no FreeRTOS, no LVGL. tests/test_audio_owner.cpp drives it on a PC. The screen has one Owner
 // (audio_owner::the()); live_view, module_doorbell, the audio YAML and the plugin API (tessera::audio) all go through it.
+// Also held by tests/test_audio_owner.py: its wiring.
 #include <cstdint>
 #include <cstdio>
 #include <functional>

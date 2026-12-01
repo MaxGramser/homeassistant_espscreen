@@ -27,7 +27,7 @@ restarts, or between the bridge and the firmware), and no other build starts in 
 - As asked, one after the other.
 - What a person follows on the page goes first: New screen, Firmware & USB and the YAML check (`attended`) go before
   the updates and plugin builds that wait. They never stop the build that runs.
-- A build that runs is never stopped for another.
+- A build that runs is never stopped for another. Only a person stops one (Cancelling a build, below).
 
 ## One build per screen
 
@@ -58,10 +58,12 @@ Reinstall from dev, a plugin that joins it) leaves the round, so it is never lef
 
 Every build has an id. The line goes to the editor with every live answer of the app, the inventory it pushes over its
 event stream (`light_payload`): `line` holds what runs, what waits in order (with its turn, `place`, and the profile it
-waits for, `after`) and the last builds that ended (`ENDED`, newest first), with how each ended (`success`, `failed`,
-`skipped`, `interrupted`), its `reason` and the memory it had. `builds` (`Manager.builds`) is, from the same look at the
-line, the build on its way for each screen (`id`, `by`, `state`, `place`, `phase`, `plugins`, `stage`); a YAML check
-builds nothing and has no record there. Every change of the line asks for a live answer (`BuildQueue._changed`), and so
+waits for, `after`) and the last builds that ended (`ENDED`, newest first), with how each ended (`ENDS`: `success`,
+`failed`, `skipped`, `interrupted`, `cancelled` for one a person stopped, or `retry` for an update that goes once more at
+the end of the line), its `reason`
+and the memory it had. `builds` (`Manager.builds`) is, from the same look at the line, the build on its way for each
+screen (`id`, `by`, `state`, `place`, `phase`, `plugins`, `stage`); a YAML check builds nothing and has no record
+there. Every change of the line asks for a live answer (`BuildQueue._changed`), and so
 does a new ESPHome step or memory plan of the build that runs (`Firmware._changed`).
 
 Logs are too large for every live answer. ESPHome's log of the build that runs is in the firmware answer
@@ -73,6 +75,31 @@ In the editor, the builds store (`web/src/stores/builds.ts`) is the one place th
 `loadBuildLog`. `useLineBuild` (in `composables/useFirmwareJob.ts`) follows one build by its id: New screen, Firmware &
 USB and the YAML check use it. A view keeps only which build it follows. Never follow a build by "the firmware job that
 runs now": the next build starts at once, and its job is another one.
+
+## Cancelling a build
+
+A person can cancel a build that waits or runs (GitHub #499), for instance the build a plugin install starts when they
+would rather build on another computer. `POST api/firmware/builds/{id}/cancel` (`BuildQueue.cancel`) answers with the
+build, and refuses one that ended already or that the line no longer knows.
+
+- A build that waits leaves the line at once (`drop`). The builds after it move up a turn.
+- A build that runs has its task cancelled. That stops whatever step it is at: ESPHome's process group is stopped
+  (`Firmware.run`, the same as when the app stops), a compile on the build server sends the server `cancel_job` for the
+  job it sent, also before the server answered it (`BuildServer.compile`), and a build that gave the slot up while its
+  screen restarts and is checked stops waiting. Its log ends with `Cancelled.`, and the firmware answer's job says
+  `cancelled`.
+- A build cancelled after it began but before its steps started ends without running a step.
+
+It ends `cancelled`, never `failed`: nothing failed, so the rest of its round goes on, no Home Assistant notification is
+left, and the next build in the line starts. What it brought for the screen's plugins settles as a failed build does
+(`Plugins._built`): the screen still runs what it ran, so the plugins file goes back to that, and the plugin stays listed
+with the kind `cancelled` and its key to build again. The plugins an update took along (`join_accepted`) settle the same
+way, so the next look at the plugins (`Plugins.settle`) does not start the build again by itself. What already went onto
+the screen before the cancel stays said (`installed`).
+
+In the editor the builds store's `cancelBuild` is the one way to cancel: it asks first (useConfirm, in red) and then sends
+the request. The head's list of builds (`BuildList.vue`) has a cross on each row, a screen's build note (`BuildLog.vue`)
+and Firmware & USB have a Cancel build key; `canCancel` says where it is offered.
 
 ## Kept logs
 
@@ -100,7 +127,9 @@ and `GET api/firmware/logs/{key}` sends one as a file. In the editor:
   `web/src/model/plugins.ts`), naming no screen or home; the person attaches the log they downloaded.
 - A plugin's details and the screen's build note (`BuildLog.vue`) offer the same download.
 - The screen's Plugins tab lists its last builds with their logs (`BuildHistory.vue`).
-- Firmware & USB lists every kept log, to download.
+- Firmware & USB shows the log of the build it follows first, as tall as the window allows (at least 320 px, up to
+  two thirds of the window) and following its last line unless the reader scrolled up, and folds every kept log away
+  under it, closed until it is opened, to download (GitHub #473).
 
 ## Building ahead
 
@@ -158,6 +187,7 @@ Plugins tab (`PluginFailures.vue`):
 | `network` | a download the build needs did not come | tried once more by itself at once; then a key to try again |
 | `interrupted` | the app restarted during the build | built once more by itself after the start (above); this kind is a second cut |
 | `build` | anything else | the log, and the issue at the maker |
+| `cancelled` | a person cancelled the build (Cancelling a build, above) | a key to build it again; no issue, no notification |
 
 A failure is said in Home Assistant too: one notification per screen (`tessera_plugins_<screen>`), taken away by the
 next build that goes well (`Plugins._tell_home_assistant`, through `ha_notice.py`, the one way this app leaves a
@@ -246,9 +276,11 @@ but ESPHome does not support remote builds there, and neither does Tessera.
   runs here as before: the update over Wi-Fi, USB, the download for the browser, the bridge and the wide partition
   table on boards with 4 MB of flash (`esphome upload --file`).
 - An update builds, then installs, the same YAML: the install takes the build just made instead of asking the server
-  again. A YAML that takes its packages from a branch (`ref: dev` or `ref: main`) is the same text after every push,
-  as the server fetches the branch itself, so its build is taken again only within two minutes, the update it was
-  made for; a release tag or a commit builds the same whenever (`REUSE_MOVING_SECONDS`, `follows_branch`).
+  again. A YAML that takes its packages from a ref that moves is the same text after every push, as the server
+  fetches the ref itself, so its build is taken again only within two minutes, the update it was made for. Only a
+  release tag (`screens-v0.4.110`) or a full commit hash of 40 characters builds the same whenever; every other ref
+  may move, a branch by any name (`main`, `dev`, `release-candidate`, a hotfix branch), a short hash, and a YAML that
+  names no ref at all (`REUSE_MOVING_SECONDS`, `follows_branch`).
 - The page says where a build runs and at which step (packing, sending, waiting, building, fetching), and the Build
   server card says how the last build went.
 
@@ -261,11 +293,34 @@ A build runs here, as without a build server, and its log and the page say why, 
 - the link drops during the build, the server does not take the build, cannot install the ESPHome version, or the
   firmware does not come back.
 
-When the log says the server could not install ESPHome, the build server's own log says why. On an Intel Mac, a
-package of ESPHome 2026.9 has no ready-made build and needs Rust to be compiled there
-(github.com/esphome/esphome/issues/20286): install Rust on that computer, pin the package that needs it to its last
-release with a ready-made build (`PIP_CONSTRAINT` pointing at a file with `cbor2==5.9.0`, in the build server's
-environment), or use another computer as the build server.
+When the server could not install the ESPHome this app builds with, it cannot build until that is put right, and the
+page says so: the Build server card in Settings shows **Needs an update**, the Builds row of Settings says the same,
+and the card gives the advice (update ESPHome on the build server to the app's version or newer, or use another
+computer when it cannot install that ESPHome at all) with what the server itself said under it (`last.detail` in the
+card's view): its own sentence and the last lines of its pip run, where the reason stands. The app keeps both ends of
+that text and takes a password out of an index's address (`_said`). Until then every screen is built here.
+
+A server on another ESPHome than the app's is fine as it is, older or newer: installing the app's version beside its
+own is what it is for, and the card tells nobody to update for that. A server on the very version the app builds with
+installs nothing.
+
+A Mac with an Intel chip is the case that cannot be updated out of. Packages ESPHome depends on stopped shipping
+ready-made builds for it:
+
+- ESPHome 2026.9 needs a `cbor2` that is built with Rust there (github.com/esphome/esphome/issues/20286). Install
+  Rust on that computer, or pin the package to its last release with a ready-made build (`PIP_CONSTRAINT` pointing at
+  a file with `cbor2==5.9.0`, in the build server's environment).
+- ESPHome 2026.11.1 cannot be installed with pip on an Intel Mac at all, whatever is installed there: it pins
+  `cryptography==50.0.2`, which has no build for Intel Macs, while its own `aioesphomeapi` asks for `cryptography<49`
+  on such a Mac, so pip ends with `ResolutionImpossible`; and its `smp` asks for `cbor2` 6, which is built with Rust
+  there. Updating the build server does not help, since the build server's own ESPHome 2026.11 would have to be
+  installed the same way. Use another computer as the build server. The way round for someone who keeps the Intel
+  Mac: with Rust installed, make the environment the server looks for by hand
+  (`<its folder>/.esphome/.remote_builds/venvs/esphome-<version>`: a venv with `esphome==<version>` installed without
+  its dependencies, then everything ESPHome's package asks for except its pin of `cryptography`, and
+  `cryptography==48.0.1`). The server uses an environment that is there when `python -m esphome version` in it says
+  that version, and asks pip only when it is not. It has to be made again for every ESPHome the app moves to.
+  `docs/open-issues/build-server-cannot-install-esphome-2026-11.md` has how this was found.
 
 A build that fails on the server itself (a compile error) fails: the same YAML fails here too, after a much longer
 wait. Its log is the server's.
@@ -280,7 +335,8 @@ wait. Its log is the server's.
   and docs/API.md): a WebSocket on port 6055, a Noise XX handshake (`Noise_XX_25519_ChaChaPoly_SHA256`), then
   encrypted JSON frames. It has no version number; a frame the app does not know is ignored, and anything it cannot
   read ends the session, which means a build here. Asked upstream: github.com/orgs/esphome/discussions/3910.
-- `tests/test_build_server.py` runs a small server in the test that speaks the server's side. To try the real one:
+- `tests/test_build_server.py` runs a small server in the test that speaks the server's side, and
+  `web/tests/build-server-card.spec.ts` holds the card's advice to update a server. To try the real one:
   `uvx --from 'esphome-device-builder[esphome]' esphome-device-builder --remote-build-only <folder>`.
 
 ## Build files
@@ -343,6 +399,9 @@ the offer.
 1. Give its steps as a coroutine that takes the build and returns `'success'`, `'failed'` or `'skipped'`. Every ESPHome
    action in it goes through `BuildQueue.step`.
 2. Add it with `BuildQueue.add(by, file, run, ...)`, or `attended(request)` for one ESPHome action a person follows.
-   Name its kind in `KINDS`, `Manager.builds` and the editor's `Build` type.
-3. What must happen once it ended, whatever the outcome, goes in `build.ends`.
+   Name its kind in `KINDS`, `Manager.builds` and the editor's `Build` type (`web/src/types.ts`, `Build.by`; a kind
+   that builds nothing, as the YAML check, stays out of `Build.by` and comes in `LineBuild.by` alone). A new outcome
+   goes in `ENDS` and in `LineState` there; `tests/test_build_kinds_editor.py` holds the editor's types to both.
+3. What must happen once it ended, whatever the outcome, goes in `build.ends`. A build can end `cancelled` at any step
+   (`BuildQueue.cancel`): its steps see `asyncio.CancelledError` and let it pass.
 4. Test it in `tests/test_build_queue.py`.

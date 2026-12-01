@@ -10,7 +10,8 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import profiles  # noqa: E402
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import claude_skill  # noqa: E402
-from core import FIRMWARE_VERSION, SHOW_PAGE_MIN_FIRMWARE  # noqa: E402
+from core import FIRMWARE_VERSION, SHOW_PAGE_MIN_FIRMWARE, event_page_ids, layout_snapshot  # noqa: E402
+import page_layout  # noqa: E402
 
 PROFILES = ('checkout/cyd.yaml', 'checkout/guition.yaml', 'packages/cyd.yaml', 'packages/guition.yaml')
 
@@ -33,39 +34,87 @@ class ShowPage(unittest.TestCase):
         for name, text in self.profiles.items():
             block = action(text, 'show_page')
             self.assertTrue(block, f'{name}: no show_page action')
-            self.assertIn('page: int', block, name)
+            # Text, so that it takes a page's id as well as a number: Home Assistant hands `page: 4` over as "4".
+            self.assertIn('page: string', block, name)
+            self.assertIn('page_protocol::ask(page)', block, name)
+            # Neither an id nor a number: nothing happens, and the screen stays as it was.
+            self.assertLess(block.index('if (!ask.asked)'), block.index('screen_standby::the().use(millis());'), name)
             # Opened for someone to look at: Back to page 1 counts from now, and a dimmed screen lights up, first: a
             # layout that came while it stood dark is prepared only once it is lit, and the page waits for that.
             self.assertLess(block.index('screen_standby::the().wake(millis());'), block.index('runtime_tiles::navigation_ready()'), name)
-            self.assertIn('runtime_tiles::wanted_page = std::max(1, (int) page);', block, name)
-            self.assertIn('id(open_page).execute(page);', block, name)
+            self.assertIn('runtime_tiles::wanted_page = ask;', block, name)
+            self.assertIn('id(open_page).execute(runtime_tiles::asked_page(ask));', block, name)
             opened = re.search(r'^  - id: open_page\n(.*?)(?=^  - id: )', text, re.M | re.S)
             self.assertTrue(opened, name)
             opened = opened[1]
             self.assertIn('screen_standby::the().use(millis());', block, name)
             # The settings page and every card close, as go_home does; the page is drawn the way a swipe draws it.
             self.assertIn('settings_screen::close();', opened, name)
+            # An id whose page is gone opens nothing, before anything closes: never another page.
+            self.assertLess(opened.index('if (page < 1)'), opened.index('settings_screen::close();'), name)
             self.assertIn('runtime_tiles::go_to_page(std::clamp((int) page, 1, pages) - 1, false);', opened, name)
             # 1 is the first page, and a number past the last page lands on the last page, never outside.
             self.assertIn('std::clamp((int) page, 1, pages) - 1', opened, name)
             self.assertIn('runtime_tiles::page_count()', opened, name)
             # A page that waited opens once the pages are ready, from the 1 s interval.
-            self.assertIn('runtime_tiles::wanted_page > 0 && runtime_tiles::navigation_ready()', text, name)
+            self.assertIn('runtime_tiles::wanted_page.asked && runtime_tiles::navigation_ready()', text, name)
 
     def test_the_skill_and_the_guide_explain_it(self):
         text = claude_skill.text()
         self.assertIn('## Open a page on a screen', text)
         section = text.split('## Open a page on a screen', 1)[1].split('\n## ', 1)[0]
         for needle in ('esphome.<device_name>_show_page', f'firmware {SHOW_PAGE_MIN_FIRMWARE} or newer', 'page: 4',
-                       '1 for the first page', 'switch.<screen>_back_to_page_1'):
+                       '1 for the first page', 'switch.<screen>_back_to_page_1',
+                       # The id is the way to name a page: it stays with the page, a number is only its place.
+                       '**Use the page\'s id, always**', "**The page's id (preferred)**", 'page: "3f9a0c1d2e4b5a67"',
+                       '`page_list`', 'it never opens another page instead'):
             self.assertIn(needle, section)
         self.assertIn('open a page', claude_skill.DESCRIPTION)
         # claude.ai takes at most 200 characters, and the boards are the catalog's.
         self.assertLessEqual(len(claude_skill.DESCRIPTION), 200)
-        self.assertIn('CYD, Guition, Waveshare, Hosyond, Sunton, M5Stack Tab5, reTerminal D1001, CrowPanel, SenseCAP, Freenove and WT32', claude_skill.DESCRIPTION)
+        # A line of boards is named once: reTerminal for the D1001 and the Sticky (claude_skill._lines).
+        self.assertIn('CYD, Guition, Waveshare, Hosyond, Sunton, M5Stack Tab5, reTerminal, CrowPanel, SenseCAP, Freenove and WT32', claude_skill.DESCRIPTION)
+        self.assertEqual(claude_skill._lines(['CYD', 'reTerminal D1001', 'M5Stack Tab5', 'reTerminal Sticky']),
+                         ['CYD', 'reTerminal', 'M5Stack Tab5'])
         guide = (ROOT / 'README_EXTENDED.md').read_text(encoding='utf-8')
         self.assertIn('## Open a page from an automation', guide)
         self.assertIn(f'esphome.<screen>_show_page`** (firmware {SHOW_PAGE_MIN_FIRMWARE}+)', guide)
+
+
+class PageIds(unittest.TestCase):
+    """A page is named by its id from outside the layout (docs/PAGES.md, "A page's id"): the sensor lists every page's
+    id, and an event that names a page by its id reaches that page wherever it stands now."""
+    IDS = ['1111111111111111', '2222222222222222', 'abcdef0123456789']
+
+    def test_the_sensor_lists_every_page_with_its_id_title_and_number(self):
+        layout = {'title': 'Hall', 'tiles': []}
+        snapshot = layout_snapshot({'name': 'Hall', 'node': 'hall'}, layout, None, [(self.IDS[0], ''), (self.IDS[2], 'Coming home')])
+        self.assertEqual(snapshot['page_list'], [{'number': 1, 'id': self.IDS[0], 'title': ''},
+                                                 {'number': 2, 'id': self.IDS[2], 'title': 'Coming home'}])
+        # A layout from before pages has no ids to list, and says what it always did.
+        self.assertNotIn('page_list', layout_snapshot({'name': 'Hall', 'node': 'hall'}, layout))
+
+    def test_a_stored_document_gives_its_pages_in_order(self):
+        page = lambda page_id, title: {'id': page_id, 'topbar': {'title': title}}
+        record = {'format': page_layout.FORMAT, 'layout': {'pages': [page(self.IDS[0], {'source': 'screen'}),
+                                                                        page(self.IDS[1], {'source': 'text', 'text': 'Coming home'})]}}
+        self.assertEqual(page_layout.page_list(record), [(self.IDS[0], ''), (self.IDS[1], 'Coming home')])
+        self.assertEqual(page_layout.page_list({'format': 'legacy', 'tiles': []}), [])
+        self.assertEqual(page_layout.page_list(None), [])
+
+    def test_an_event_names_a_page_by_its_id_wherever_the_page_stands(self):
+        data = {'entity': 'light.hall', 'page': 'abcdef0123456789', 'from_page': ' 2222222222222222 '}
+        self.assertEqual(event_page_ids(data, self.IDS), {'entity': 'light.hall', 'page': 3, 'from_page': 2})
+        # The first page goes: the same ids, the pages one place earlier.
+        self.assertEqual(event_page_ids(data, self.IDS[1:]), {'entity': 'light.hall', 'page': 2, 'from_page': 1})
+        # A number stays a number, and an event that names no page stays as it was.
+        self.assertEqual(event_page_ids({'page': 2}, self.IDS), {'page': 2})
+        self.assertEqual(event_page_ids({'entity': 'light.hall'}, self.IDS), {'entity': 'light.hall'})
+        # An id that is no page of the screen is refused, never taken for another page.
+        with self.assertRaises(ValueError):
+            event_page_ids({'page': 'ffffffffffffffff'}, self.IDS)
+        with self.assertRaises(ValueError):
+            event_page_ids({'page': self.IDS[0]}, [])
 
 
 if __name__ == '__main__':

@@ -37,14 +37,18 @@ def revision_of(inbox):
 
 
 def screen_of(shape, inbox=INBOX):
-    """The preview as a screen: its glass and density as the mockup draws it, the firmware of this app, and a picture of
-    the whole glass for a full view."""
+    """The preview as a screen: its glass and density as the mockup draws it, the firmware of this app, a picture of
+    the whole glass for a full view, and the inks of a glass of e-paper."""
     width, height = shape['width'], shape['height']
     reported = {'width': width, 'height': height, 'columns': shape.get('columns') or 1,
                 'camera': {'full': [width, height], 'thumb': [width, max(1, height // 2)]}}
     if isinstance(shape.get('dpi'), (int, float)):
         reported['dpi'] = shape['dpi']
-    return {'id': inbox, 'name': 'the preview', 'online': True, 'shape': reported, 'firmware': core.FIRMWARE_VERSION}
+    screen = {'id': inbox, 'name': 'the preview', 'online': True, 'shape': reported, 'firmware': core.FIRMWARE_VERSION}
+    # A board of e-paper (docs/PAPER.md): its pictures in the panel's inks, as the app paints them for such a screen.
+    if shape.get('inks') in (2, 4):
+        screen['inks'] = shape['inks']
+    return screen
 
 
 async def answer(manager, data):

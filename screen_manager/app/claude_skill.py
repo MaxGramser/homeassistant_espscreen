@@ -20,7 +20,7 @@ from core import (ALERT_ACTION_FIELD, ALERT_ACTION2_FIELD, ALERT_CHOICE_ACTION, 
                   CONTROLS, COVER_TILE_MIN_FIRMWARE, DISPLAYS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FULL_PAGE_MIN_FIRMWARE, LIVE_MIN_FIRMWARE,
                   PAGE_TILE_REPEAT_MIN_FIRMWARE, ENTITY_REPEAT_MIN_FIRMWARE, SETTINGS_PAGE_MIN_FIRMWARE, TILE_BACKGROUNDS, TILE_EVENTS, TILE_RESULT_EVENT,
                   WAKE_SLEEP_MIN_FIRMWARE, SETTING_ENTITIES_MIN_FIRMWARE, DARK_MODE_MIN_FIRMWARE, PAGE_BUTTONS_MIN_FIRMWARE,
-                  HOME_BUTTON_MIN_FIRMWARE, SHOW_PAGE_MIN_FIRMWARE)
+                  HOME_BUTTON_MIN_FIRMWARE, SETTING_RULES, SHOW_PAGE_MIN_FIRMWARE)
 # Full-page tiles, navigation tiles and one tile per cell of the screen's pages.
 FULL_PAGE_VERSION = '.'.join(str(part) for part in FULL_PAGE_MIN_FIRMWARE)
 LIVE_VERSION = '.'.join(str(part) for part in LIVE_MIN_FIRMWARE)
@@ -38,6 +38,11 @@ def _and(items):
 
 # The boards, by the names and sizes of the catalog (boards.yaml through boards.json), so the skill never names a board
 # the add-on does not know or leaves one out.
+def _range(key, unit=''):
+    """A setting's range as SETTING_RULES has it, the ends the screen and its entity keep too ("60 to 86400")."""
+    _, low, high = SETTING_RULES[key]
+    return f'{low} to {high}' + (f' {unit}' if unit else '')
+
 def _board(board):
     catalog = SHAPES[board].get('catalog', {})
     inch = catalog.get('inch')
@@ -52,8 +57,16 @@ def _grids():
     return '; '.join(f'{columns} × {rows} on {_and(boards)}' for (columns, rows), boards in grids.items())
 
 NAMES = list(dict.fromkeys(SHAPES[board].get('catalog', {}).get('name', board) for board in BOARD_KEYS))
-# The words after the boards are few, so the catalog's names have the room: each maker a new board brings adds its name.
-DESCRIPTION = f'ESP Screens ({_and(NAMES)}) in Home Assistant: order tiles, show alerts, open a page, keep awake.'
+
+def _lines(names):
+    """The names with a maker's line of boards said once, by the word their names start with: 'reTerminal' for the
+    reTerminal D1001 and the reTerminal Sticky. A name that starts like no other stays whole (M5Stack Tab5)."""
+    first = [name.split()[0] for name in names]
+    return list(dict.fromkeys(name if first.count(name.split()[0]) == 1 else name.split()[0] for name in names))
+
+# The words after the boards are few, so the catalog's names have the room: each maker a new board brings adds its name,
+# and a second board of a line it already names adds nothing (_lines).
+DESCRIPTION = f'ESP Screens ({_and(_lines(NAMES))}) in Home Assistant: order tiles, show alerts, open a page, keep awake.'
 TYPES = {'string': 'text', 'int': 'number', 'bool': 'on/off'}
 
 def skill_dir(config=None):
@@ -158,7 +171,7 @@ Everything else shows its name and state, and opens a card of its own on a long 
 
 ### Reading a screen first
 
-Every screen also publishes what it shows, as `sensor.esp_screens_<device name>`: the state is the number of tiles, and the attributes hold `title`, the grid of its pages (`columns`, `rows`, `max_pages` and `max_tiles`), `pages` and `tiles` with `entity`, `name`, `page`, `row`, `column`, `slot`, `size`, `controls` and `display` per tile (and `to_page` for a `screen.page_<n>` tile), every copy of an entity on its own. The `column` is `left` or `right` on a two-column screen and a number counted from 1 on any other. Read that before moving things around, so you know what is already there and where.
+Every screen also publishes what it shows, as `sensor.esp_screens_<device name>`: the state is the number of tiles, and the attributes hold `title`, the grid of its pages (`columns`, `rows`, `max_pages` and `max_tiles`), `pages`, `page_list` (every page's `number`, `id` and `title`; the id stays with the page, the number is only its place) and `tiles` with `entity`, `name`, `page`, `row`, `column`, `slot`, `size`, `controls` and `display` per tile (and `to_page` for a `screen.page_<n>` tile), every copy of an entity on its own. The `column` is `left` or `right` on a two-column screen and a number counted from 1 on any other. Read that before moving things around, so you know what is already there and where.
 
 Ordering a page means naming the tiles that are on it, in the order you want:
 
@@ -170,6 +183,8 @@ actions:
       page: 1
       entities: [light.kitchen, light.dining, vacuum.s8]
 ```
+
+Wherever an event takes a `page` or a `from_page`, it takes the page's number or its id from `page_list`; an id that is no page of the screen is refused.
 
 A tile from another page has to be moved there first (`esp_screens_move_tile` with `page`). Leave `page` out to order the whole screen: the entities you name come first, the rest keeps its order behind them.
 
@@ -339,14 +354,23 @@ actions:
 
 ## Open a page on a screen
 
-Every screen has the action `esphome.<device_name>_show_page` (firmware {SHOW_PAGE_MIN_FIRMWARE} or newer). It puts one page of the screen's tiles in front, the way a Go to page tile does when someone taps it: the screen wakes if it was in standby, an open card or the settings page closes, and that page is shown. An alert that is showing stays in front. `page` is the page number the editor shows, 1 for the first page; a number past the last page opens the last page. Read the screen first ([Reading a screen first](#reading-a-screen-first)) to see which page holds what.
+Every screen has the action `esphome.<device_name>_show_page` (firmware {SHOW_PAGE_MIN_FIRMWARE} or newer). It puts one page of the screen's tiles in front, the way a Go to page tile does when someone taps it: the screen wakes if it was in standby, an open card or the settings page closes, and that page is shown. An alert that is showing stays in front.
+
+`page` names the page, and there are two ways to name one. **Use the page's id, always**, unless the user asks for a place:
+
+- **The page's id (preferred)**: sixteen characters such as `3f9a0c1d2e4b5a67`, which stay with that page for as long as it exists, however the pages are ordered and whichever other pages are removed. Read it from `page_list` in the screen's sensor ([Reading a screen first](#reading-a-screen-first)), which gives every page's `id`, `title` and `number`; the editor shows it too, under the page's settings, with a Copy button. When the page is removed, the action opens nothing and the screen's log says so: it never opens another page instead.
+- **The page's number**: 1 for the first page, as the editor shows it; a number past the last page opens the last page. A number is a place, not a page: once the user reorders or removes pages, the same number opens another page. Use it only when the user means the place ("the first page", "whatever is last").
 
 ```yaml
 actions:
   - action: esphome.living_room_screen_show_page
     data:
-      page: 4
+      page: "3f9a0c1d2e4b5a67"   # the page titled "Coming home"; a comment like this says which page the id is
 ```
+
+Write the id in quotes, so that YAML reads it as text whatever characters it has.
+
+When an automation you find uses a number (`page: 4`), offer to replace it with the id of the page that number means now. A screen whose firmware is from before page ids refuses an id (Home Assistant says it expected a whole number): update the screen, or use the number there.
 
 Typical use: the page with a full-page player when a media player starts playing, or the page with a camera tile when the doorbell rings. Like a touch, it starts Back to page 1 counting from that moment, so the screen goes back to page 1 on its own time unless `switch.<screen>_back_to_page_1` is off; call the action again to keep the page up. Nothing is saved on the screen, so an automation may call it as often as it likes.
 
@@ -360,14 +384,14 @@ Every screen has these entities in Home Assistant, on its ESPHome device. `<scre
 | `button.<screen>_motion` | Wake for an automation that runs on motion. It wakes the screen the same way, except right after someone sent it to standby by hand (Sleep, the board's key, the home button held): then it waits until it was not pressed for a minute, so walking away does not light the screen again. Firmware 0.64.0 or newer; on older firmware press Wake. |
 | `button.<screen>_sleep` | Puts the screen in standby right away, also with Auto standby off, and closes an alert that is showing. It stays in standby until someone taps it, Wake is pressed or an alert arrives. Firmware {WAKE_SLEEP_MIN_FIRMWARE} or newer. |
 | `switch.<screen>_auto_standby` | On: the screen dims after the standby time without a touch. A screen that cannot go dark ({_and(f'the {_board(b)}' for b in BOARD_KEYS if not SHAPES[b].get('can_standby', True))}, app 0.2.106) has none of the standby and night entities in this table, nor Wake and Sleep: it is always on. Off: the screen wakes up and stays on, except after Sleep, which holds until Wake, a tap or an alert. Firmware {AUTO_STANDBY_MIN_FIRMWARE} or newer. |
-| `number.<screen>_standby_after` | Seconds without a touch before standby, 60 to 86400. |
-| `number.<screen>_normal_brightness` | Brightness while in use, 5 to 100 %. |
-| `number.<screen>_standby_brightness` | Brightness in standby, 0 to 100 %, at most the normal brightness. |
-| `number.<screen>_night_brightness` | Brightness in standby during the night hours, 0 to 100 %. |
+| `number.<screen>_standby_after` | Seconds without a touch before standby, {_range('standby_seconds')}. |
+| `number.<screen>_normal_brightness` | Brightness while in use, {_range('brightness', '%')}. |
+| `number.<screen>_standby_brightness` | Brightness in standby, {_range('standby_brightness', '%')}, at most the normal brightness. |
+| `number.<screen>_night_brightness` | Brightness in standby during the night hours, {_range('night_brightness', '%')}. |
 | `switch.<screen>_dark_mode` | On: the dark look, a black page with graphite cards and soft white text, for a screen beside a bed or in a dark room. Off: the light look. Firmware {DARK_MODE_MIN_FIRMWARE} or newer. |
 | `switch.<screen>_night_mode` | Night mode: the night brightness between the two times below. Firmware {SETTING_ENTITIES_MIN_FIRMWARE} or newer, like every row below it. |
 | `time.<screen>_night_starts`, `time.<screen>_night_ends` | The night hours; set them with `time.set_value`. |
-| `switch.<screen>_back_to_page_1` | On: after `number.<screen>_back_to_page_1_after` seconds without a touch (30 to 3600) the screen closes a card and goes back to page 1. Pressing Wake, an alert or Auto standby don't count as a touch. |
+| `switch.<screen>_back_to_page_1` | On: after `number.<screen>_back_to_page_1_after` seconds without a touch ({_range('auto_home_seconds')}) the screen closes a card and goes back to page 1. Pressing Wake, an alert or Auto standby don't count as a touch. |
 | `switch.<screen>_back_to_page_1_on_standby` | On: going into standby also goes back to page 1. |
 | `switch.<screen>_swipe_between_pages` | On: swipe between pages. |
 | `switch.<screen>_page_buttons` | On: the Previous and Next bar under the tiles on a screen with more than one page. Off: no bar, the tiles take its room, and only swiping or Go to page tiles change the page. Firmware {PAGE_BUTTONS_MIN_FIRMWARE} or newer. |

@@ -423,6 +423,9 @@ std::string receive(const std::string &payload) {
       model.configured = true;
       if (shown_page) *shown_page = model.page_data.restore(previous_page_id, had_previous_page);
       if (layout_changed) layout_changed();
+      // A new layout takes the whole glass: on a glass of ink one whole print, at once, also where no pages are built
+      // ahead (one page, no room for kept pages) and on a glass that prints on the minute (paper_print.h).
+      glass_moment::whole(esphome::millis());
       prepare_start();  // every other page built ahead (firmware 0.3.2+)
       last_received = esphome::millis();
       // The room is sampled once this layout has settled (tile_memory::SETTLE_MS, firmware 0.51.0).
@@ -632,15 +635,17 @@ std::string receive(const std::string &payload) {
         next.row = std::move(row);
       }
 #ifdef SD_MOD_CLOCK_FACES
-      // The clock's face (module clock_faces, app `cf`): which one, its numerals, its seconds hand and its look. A face
-      // this firmware does not know leaves the digital clock.
+      // The clock's face (module clock_faces, app `cf`): which one, its numerals, its seconds hand, its minute hand and
+      // its look. A face this firmware does not know leaves the digital clock. A face without its minute hand stands
+      // for ten minutes, so it has no seconds hand either.
       if (next.kind == "clock" && root["cf"].is<JsonObject>()) {
         auto cf = root["cf"];
         const std::string face = string(cf["f"], 12), look = string(cf["l"], 8);
         next.face.kind = face == "glass" ? SaverFace::GLASS : face == "classic" ? SaverFace::CLASSIC : face == "bauhaus" ? SaverFace::BAUHAUS : SaverFace::DIGITAL;
         const int numerals = cf["n"].is<int>() ? cf["n"].as<int>() : 4;
         next.face.numerals = numerals == 0 || numerals == 12 ? numerals : 4;
-        next.face.seconds = !cf["s"].is<int>() || cf["s"].as<int>() != 0;
+        next.face.minute_hand = cf["m"].is<int>() ? cf["m"].as<int>() != 0 : saver_minute_hand_default();
+        next.face.seconds = next.face.minute_hand && (!cf["s"].is<int>() || cf["s"].as<int>() != 0);
         next.face.look = look == "light" ? SaverFace::LIGHT : look == "auto" ? SaverFace::FOLLOW : SaverFace::DARK;
       }
 #endif

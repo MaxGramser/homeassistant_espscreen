@@ -12,8 +12,8 @@ def module_sources(root):
     spec = importlib.util.spec_from_file_location("smart_display_modules", root / "components/smart_display/modules.py")
     modules = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modules)
-    return [path for name in modules.preview_modules()
-            for path in [root / f"components/smart_display/module_{name}.cpp"] if path.is_file()]
+    return [path for name in modules.preview_modules() for unit in modules.units_of(name)
+            for path in [root / f"components/smart_display/module_{unit}.cpp"] if path.is_file()]
 
 
 root = Path(next((arg for arg in sys.argv[1:] if not arg.startswith('--')), Path(__file__).resolve().parents[2])).resolve()
@@ -58,10 +58,10 @@ for path in files:
 # the renderer but changing its look, glyph set or boot bindings does.
 sys.path.insert(0, str(root / 'tools'))
 import profiles
-from preview_profiles import variants
+from preview_profiles import density, variants
 for dpi, look, profile in variants():
     raw = profiles.raw_substitutions(root / profile)
-    raw['DISPLAY_DPI'] = str(dpi)
+    raw['DISPLAY_DPI'] = density(dpi, raw)
     values = profiles.evaluate(raw)
     resolved = profiles.resolve(profiles.CORE.read_text(), values)
     for section in ('esphome', 'font', 'image', 'lvgl'):

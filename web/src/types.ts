@@ -216,12 +216,16 @@ export type SaverPhotos = { source: string; every: number; order: "shuffle" | "i
 export type SaverPluginSetting = { options: Record<string, PluginValue>; entity: string };
 // `weather` (app 0.4.52): the temperature under the clock, "auto" for Home Assistant's first weather entity, "" for none.
 // `more` (app 0.4.54): the players the music step tries after `media`, in their order.
+// `play_on` (GitHub #182): per player, the devices it counts on by Home Assistant's `source` of it (Spotify Connect's
+// device); a player without names counts wherever it plays.
 // `face` and the rest (module clock_faces): the clock's face, Glass's numerals, the seconds hand and the face's look;
+// `minute_hand` its minute hand as chosen, or null for what the screen's glass starts with (model/clock-faces.ts minuteHandOf);
 // `face` may also be a plugin's face of the clock, and `media_face`, `photos_face` a plugin's face of those steps ('' for
 // the screen's own). `plugins`: the options and entity of each plugin face or step, by its key.
 export type ScreensaverChoice = { show: boolean; media: string; camera: string; order: SaverStep[]; off: SaverStep[]; weather?: string; more?: string[]; items?: HeaderItem[];
-  face?: "digital" | "glass" | "classic" | "bauhaus" | PluginSaverKey; numerals?: number; seconds?: boolean; look?: "dark" | "light" | "auto";
-  photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting> };
+  face?: "digital" | "glass" | "classic" | "bauhaus" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto";
+  photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting>;
+  play_on?: Record<string, string[]> };
 // `faces`: the screen's board has the clock's faces (docs/MODULES.md). `photos_step`: the screen's firmware takes the photos step.
 export type ScreensaverView = ScreensaverChoice & { ready: boolean; pictures: boolean; standby: boolean; faces?: boolean; photos_step?: boolean };
 export type SettingsView = { owner: string; keys: string[]; values: Record<string, any>; unavailable: string[]; rotations?: number[]; switches?: string[]; calibrate?: boolean };
@@ -258,7 +262,9 @@ export type BoardChoice = BoardCatalog & {
   square: boolean; orientations: Partial<Record<Orientation, BoardOrientation>>;
   width: number; height: number; dpi: number; look?: string; camera: boolean; dimmable: boolean; can_standby: boolean;
   // Its fonts and its grid's sizes in glass pixels (boards.json, app 0.4.74), for a preview screen's mockup.
-  fonts?: NonNullable<Screen["shape"]>["fonts"]; spacing?: NonNullable<Screen["shape"]>["spacing"];
+  fonts?: NonNullable<Screen["shape"]>["fonts"]; spacing?: NonNullable<Screen["shape"]>["spacing"]; icon_bpp?: number;
+  // The inks its glass prints with: 2 or 4 for e-paper (docs/PAPER.md).
+  inks?: number;
   // The chip its firmware is built for, as esptool names it ("ESP32-S3"): the browser flasher checks the board on the cable.
   chip?: string | null;
   // Whether it opens a Wi-Fi hotspot when its network is gone (app 0.4.32; 4 MB boards have no room for it).
@@ -381,7 +387,12 @@ export type Screen = {
     // card's corner and its icon's face (fonts.icon) from app 0.4.90.
     spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number };
     // A section's band on this glass (boards.json, module_sections.h): its height and its title's top in it.
-    section?: { band: number; title_top: number; ink_top?: number; line?: number } } | null;
+    section?: { band: number; title_top: number; ink_top?: number; line?: number };
+    // The bits a pixel of its icon fonts (boards.json icon_bpp): the editor sizes and places an icon in its circle by
+    // the box ESPHome builds at them (model/card-layout.ts circleIcon).
+    icon_bpp?: number;
+    // The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.
+    inks?: number } | null;
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it
   // draws them now (an older firmware does not, and gets the same tiles without them).
   sections?: boolean; sections_drawn?: boolean;
@@ -460,7 +471,8 @@ export type BuildServerView = {
   connection: "off" | "connecting" | "online" | "offline" | "refused" | "mismatch"; error: string;
   queue: { idle: boolean; running: boolean; queue_depth: number } | null;
   building: { file: string; phase: BuildServerStep; started: number } | null;
-  last: { file: string; where: "server" | "here"; server: string; seconds?: number; reason?: string; failed?: boolean; at: number } | null;
+  // `detail`: what the server said of an ESPHome it could not install (reason "provision"), the end of its pip run.
+  last: { file: string; where: "server" | "here"; server: string; seconds?: number; reason?: string; detail?: string; failed?: boolean; at: number } | null;
 };
 // What Look it up finds at an address: the server's name, its ESPHome, its fingerprint, and whether it wants the one-time
 // key a headless server prints.
@@ -469,7 +481,8 @@ export type BuildServerPreview = { host: string; port: number; pin: string; name
 // in order and the last ones that ended, newest first. `check` is a YAML check. While it waits, `place` is its turn and
 // `after` the profile that builds now; while it runs, ESPHome's `stage` and the build's `memory`; once it ended, why
 // (`reason`) and the memory it had. Its log is asked by its id (stores/builds.ts loadBuildLog).
-export type LineState = "queued" | "running" | "success" | "failed" | "skipped" | "interrupted" | "retry";
+// `cancelled`: a person stopped it (api/firmware/builds/{id}/cancel, GitHub #499), never a failure.
+export type LineState = "queued" | "running" | "success" | "failed" | "skipped" | "interrupted" | "retry" | "cancelled";
 export type LineBuild = {
   id: number; by: Build["by"] | "check"; file: string | null; screen?: string | null; action: string; target?: string;
   state: LineState; asked: number; started: number | null; finished: number | null; phase?: string | null; plugins?: string[];

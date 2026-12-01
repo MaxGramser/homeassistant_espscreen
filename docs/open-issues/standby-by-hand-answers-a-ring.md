@@ -24,6 +24,10 @@ The road, step by step:
 The standby time running out never ends a ring: a ring holds the screen lit (`tests/test_screen_standby.cpp`,
 `a_standby_by_hand_closes_a_ring`).
 
+2026-11-30: the third key of `features/page-keys.yaml` is a board's key now (`screen_standby::key`), where it was
+the home key, whose hold refused under a ring. So the reTerminal Sticky and the reTerminal E1001 have this road
+too: their third key pressed during a ring is a standby by hand. Not tried on either.
+
 ## The question
 
 Two readings of the same moment:

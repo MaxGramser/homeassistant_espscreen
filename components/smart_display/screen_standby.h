@@ -25,6 +25,12 @@
 // page 1 is built one pass of the loop later, where the loop task's stack has the room (docs/ARCHITECTURE.md, "The
 // loop's stack"); a screensaver that opened before it was closed by it again (GitHub #457).
 //
+// A glass that keeps its picture without a light (paper, docs/PAPER.md) has no dark: its standby is rest. It shows the
+// screensaver where one is set, and else its page in a calm look (Glass::calm): what tells something stays, what a
+// finger works is gone with the page bar, so the standby is seen. A finger or a key wakes it as on every screen: that
+// first press brings the page back and does nothing more. The saving of a screen at rest is the same either way
+// (screen_power.h).
+//
 // Two clocks. The standby time counts from the last touch, wake, alert that ended or Auto standby turned on
 // (since_touch). Back to page 1 counts from the last touch or page Home Assistant opened (since_use), so a wake on every
 // motion holds no card or second page up.
@@ -74,8 +80,11 @@ struct Glass {
   uint32_t (*home_after)() = []() -> uint32_t { return 0; };  // Back to page 1 after so many seconds; 0: off
   int (*standby_level)() = []() { return 0; };        // the backlight's level in standby now (night or day)
 
+  bool (*keeps)() = []() { return false; };           // the glass shows its picture without a light (paper)
+
   void (*light)(int, int) = [](int, int) {};          // the backlight to a level (percent), over so many ms
   void (*overlay)(bool) = [](bool) {};                // the sheet over a screen in standby that takes the waking tap
+  void (*calm)(bool) = [](bool) {};                   // the page's calm look: at rest on a glass that keeps its picture
   void (*saver)(bool) = [](bool) {};                  // the screensaver follows: in standby with the backlight lit
   bool (*saver_wake)() = []() { return false; };      // the screensaver goes; true when one was up
   void (*close_settings)() = []() {};                 // the settings page closes
@@ -105,6 +114,19 @@ class Standby {
     touch(now);
     finger_ = down;
   }
+  // In standby with nothing to light: the backlight at 0, or a glass that keeps its picture. What the power saving
+  // of screen_power.h asks before it starts (its `dark`).
+  bool at_rest() const { return dimmed_ && (glass.keeps() || glass.standby_level() == 0); }
+  // Something that is no finger is about to act on the page (a board's page key). True: it may, and the screen counts
+  // as touched. False: the screen was in standby, and that press woke it instead.
+  bool act(uint32_t now) {
+    if (dimmed_) {
+      wake_from("a key of the board", Wake::KEY, now);
+      return false;
+    }
+    touch(now);
+    return true;
+  }
   // The screen was used without a finger (Home Assistant opened a page): Back to page 1 counts from now.
   void use(uint32_t now) { last_use_ = now; }
   // The standby time alone starts again: Auto standby turned on, an alert that ended.
@@ -115,19 +137,23 @@ class Standby {
   // Auto standby turned off lights a screen the time dimmed, never one someone sent to standby by hand.
   void show() {
     if (dimmed_ && !screen_settings::current.standby_enabled && !hand_) dimmed_ = false;
+    const bool keeps = glass.keeps();
     const int level = dimmed_ ? glass.standby_level() : static_cast<int>(screen_settings::current.brightness);
     glass.light(level, dimmed_ ? FADE_OUT_MS : FADE_IN_MS);
-    // Dark (a level of 0): the power saving of screen_power.h, once the backlight has faded out. ESPHome puts its own
-    // Wi-Fi mode back when it connects again, so a screen that is saving dozes again here, within the minute.
-    if (dimmed_ && level == 0) {
+    // Dark (a level of 0), or at rest on a glass that keeps its picture: the power saving of screen_power.h, once the
+    // backlight has faded out. ESPHome puts its own Wi-Fi mode back when it connects again, so a screen that is saving
+    // dozes again here, within the minute.
+    if (dimmed_ && (level == 0 || keeps)) {
       if (screen_power::saving) screen_power::doze_wifi(true);
       else screen_power::rest();
     } else {
       stop(POWER);
       screen_power::leave();
     }
+    // A glass that keeps its picture shows its page calm while it rests, under the screensaver where one is set.
+    if (keeps) glass.calm(dimmed_);
     glass.overlay(dimmed_);
-    glass.saver(dimmed_ && level > 0);
+    glass.saver(dimmed_ && (level > 0 || keeps));
   }
 
   // ---- out of standby ----
@@ -147,6 +173,7 @@ class Standby {
   // heard, and the page comes in sight under that light. From the dark it fades in.
   void wake(uint32_t now) {
     lit(now);
+    if (glass.keeps()) glass.calm(false);
     const bool from_saver = glass.saver_wake();
     glass.light(static_cast<int>(screen_settings::current.brightness), from_saver ? 0 : FADE_IN_MS);
     glass.overlay(false);

@@ -30,7 +30,8 @@ packages:
   audio: !include ../hardware/guition-p4-audio.yaml
   # The BOOT key, GPIO35 (in a window on the back of the black case), as the standby key: a press puts the screen
   # in standby or wakes it.
-  # GPIO35 also reaches the Ethernet chip's TXD1, which no board file drives; Ethernet would take the pin from the key.
+  # GPIO35 also reaches the Ethernet chip's TXD1, which no board file drives. A screen that adds Ethernet in its own
+  # YAML gives the pin up with `binary_sensor: - id: !remove board_button` (GitHub #497, docs/JC1060P470.md, "Ethernet").
   standby_key: !include ../features/standby-key.yaml
 
 substitutions:
@@ -80,7 +81,9 @@ esphome:
   # This board asks for more ESPHome than the packages' own min_version (packages/core.yaml): its audio (the
   # speaker_source media player, the resamplers) is built and tried on 2026.9.0, as on the other boards with a speaker.
   # A board file's min_version wins over the core's.
-  min_version: 2026.9.0
+  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
+  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
+  min_version: 2026.9.1
 
 # The panel as ESPHome's own `model: JC1060P470` describes it (the JD9165's timings and init table), written out in full
 # for the two things that model cannot say: the panel's hardware reset and a wait after it. With the model alone the
@@ -90,8 +93,7 @@ esphome:
 # takes the table only 120 ms after a reset. ESPHome adds the pixel format, the orientation and the display-on
 # commands itself.
 display:
-  # mipi_dsi, or mipi_dsi_v3 on rev3 silicon: the chip revision decides (hardware/esp32p4-core.yaml).
-  - platform: ${DSI_PLATFORM}
+  - platform: mipi_dsi
     id: my_display
     model: CUSTOM
     update_interval: never

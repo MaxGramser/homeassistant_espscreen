@@ -9,7 +9,7 @@ copied by hand.
 
 ```
 catalogue/<type>.yaml       our options for one entity type: controls, displays, the small slider, taps, guards
-catalogue/_tile.yaml        what every tile has: its taps, its named sizes, the hours a graph shows
+catalogue/_tile.yaml        what every tile has: its taps, its named sizes, the hours a graph shows, the attributes it sends
 catalogue/_ha.json          Home Assistant's facts for every type we have, read from its source (tools/read_ha_source.py)
 catalogue/_remote_commands.json  the commands a remote of each integration takes (tools/read_remote_commands.py)
         |
@@ -17,8 +17,9 @@ catalogue/_remote_commands.json  the commands a remote of each integration takes
         v
 screen_manager/app/catalogue.json        read by screen_manager/app/catalogue.py (the add-on)
 web/src/model/catalogue.json             read by web/src/model/catalogue.ts (the editor)
-components/smart_display/tile_catalogue.h  the firmware: the types it draws, Home Assistant's flags by name
+components/smart_display/tile_catalogue.h  the firmware: the types it draws, their controls, Home Assistant's flags by name
 screen_manager/app/remote_commands.json  the add-on: the commands it offers in Send command, per integration
+screen_manager/app/state_colours.json    the add-on: Home Assistant's state colours as theme.h names them, for the top bar
 ```
 
 At run time the add-on does not guess what a device can do. It asks the user's Home Assistant: the actions Home
@@ -100,8 +101,10 @@ controls:                     # direct controls on a card; the first is the defa
     one_row: setpoint                     # what a card one row high draws instead
     room: {feature: cover_rows}           # a screen with this feature lays the control out by its card's room (cover_tile.h)
 grow: [setpoint_mode]         # what a tile that grows suggests first, the richest first (see "A tile that grows")
-showcase: graph               # the face the library's Tiles view shows it in from two cells up (see "The library's tiles")
+showcase: graph               # the face the library shows it in from two cells up (see "The library's tiles")
+shelf: wide                   # the size the library's shelf shows it at: single, wide or square (see "The library's tiles")
 inline:                       # the small slider beside the name
+  control: brightness         # which of the type's controls it is: the screen and the editor draw that control's slider
   needs: {actions: [{action: light.turn_on, field: brightness_pct}]}
 toggle: {actions: [lock.lock]}   # what On / off as a tap needs; without this key: <domain>.toggle listed by Home Assistant
 taps: [run]                   # taps of this type beyond every tile's
@@ -114,13 +117,22 @@ energy: {flow: [dots, lines]}  # the energy card's choices (screen.yaml only), t
 keypad:                       # a remote's card: per integration, the command each key sends
   apple_tv: {up: up, down: down, left: left, right: right, ok: select, back: menu, ...}
 key: false                    # may not stand as a key under the bedside clock
+attributes: [min_humidity, mode]   # attributes of its entity it sends the screen beside every tile's (see "attributes")
 favorite:                     # what a favourite sets as it starts, each where the player meets its needs; needs the favorite display
   shuffle: {needs: {actions: [media_player.shuffle_set]}}
 ```
 
 A type's `grow` names only its own controls, and its `showcase` only one of its own displays. A control may also say `sizes: {full: false}` (not on a full-page card), and the keys of an option are `needs`,
-`screen`, `sizes`, `wide`, `rows`, `of`, `one_row`, `fallback`, `range` and `room`; `tools/generate_catalogue.py` refuses any
-other key (`TOP`, `OPTION`). A `keypad` has up, down, left, right and OK for every integration it names and the other
+`screen`, `sizes`, `wide`, `rows`, `of`, `one_row`, `fallback`, `range` and `room`; the small slider's are `control`, one of
+the type's own controls, and `needs`; `tools/generate_catalogue.py` refuses any other key (`TOP`, `OPTION`, `INLINE`).
+
+Which controls a type has and which of them its small slider is reach the firmware as two tables in
+`tile_catalogue.h` (`CONTROLS`, `INLINE`): `tile_controls::panel_available` draws a panel only for a control of the
+tile's own type (`has_control`) and adds what the entity must be able to do (a flag, a list of modes), the switch of a
+toggle panel asks the same table, and `inline_kind` reads the small slider from it. The editor asks `controlKeys` and
+`inlineKind` in `model/catalogue.ts` (`availableControl` in `model/tall-controls.ts`, `inlineControlKind` in
+`model/layout.ts`). `tests/test_catalogue_controls.cpp` and `web/tests/catalogue.spec.ts` run every type against every
+control and fail where either draws a control its file does not name. A `keypad` has up, down, left, right and OK for every integration it names and the other
 keys (`back`, `home`, `play`, `volume_up`, `volume_down`, `mute`) where the remote has them, and every command must be
 one `catalogue/_remote_commands.json` lists for that integration.
 
@@ -132,6 +144,13 @@ the tile itself and its extras). `catalogue/_tile.yaml` says what a tile's own c
 `tools/generate_catalogue.py` refuses a type without it, so a new type cannot leave the budget guessing.
 `catalogue/screen.yaml` may also give one of the screen's own cards a price of its own (`cards: {energy: {bytes,
 extras}}`), counted by its entity (`screen.energy`) before the type's: the energy card keeps far more than a clock.
+
+**`attributes`**, what a tile of the type sends the screen of its entity's attributes beside every tile's
+(`catalogue/_tile.yaml` `attributes`): Home Assistant's names, each once and none every tile sends already. A group
+`{names: [...], screen: {feature: weather_week}}` goes only to a screen whose hello names that feature (a weather's
+week). `core.state_message` sends what `catalogue.attributes` lists and nothing else; `tests/test_catalogue.py`
+(`Attributes`) holds the messages to `tests/fixtures/state-messages.json`, what the add-on sent before the lists moved
+here.
 
 **`needs`**, what an entity must have:
 
@@ -178,13 +197,19 @@ writes the suggestion with the new size as one step of undo, and `web/src/compon
 
 ## The library's tiles
 
-The library's Tiles view (docs/PAGES.md, "The library") shows every entity as the tiles it can be, at up to three
+The library (docs/PAGES.md, "The library") knows every entity as the tiles it can be, at up to three
 sizes, each as rich as the screen draws it there:
 
 - From two cells up a tile takes the face its type names in `showcase` (a sensor's curve, a player's album cover, a
   camera's live picture), where the inspector would offer it for this entity on this board and the save takes it.
 - Of the control sets that fit the size, it takes the one with the most parts (a thermostat's temperature with its
   modes, a light's brightness with its presets), the type's `grow` order deciding between equals.
+- The shelf shows one tile an entity, at the size its type names in `shelf`: a row of two for a type whose tile needs
+  the room for a control or a picture (a light's slider, a thermostat's setpoint, a player's cover, a camera's
+  picture). A type without `shelf` stands at the size its tile starts at, one cell for most (a sensor, a switch, a
+  scene), and one row high where it can be. Two rows of two is a size to choose, never the shelf's own: a home has
+  hundreds of sensors, and a shelf of curves and covers reads as none. On a screen that has no such size the entity
+  stands at the largest it takes under it.
 - A type without `showcase` keeps its usual face. A weather has none yet: the editor's mockup does not draw a forecast.
 
 `web/src/editor/library-tiles.ts` holds the rule. It only chooses among what the catalogue and the add-on's rules
@@ -192,44 +217,67 @@ already offer, so it adds no capability of its own.
 
 ## Adding an entity type
 
-1. **The firmware first**: how a tile and its card draw the type (`components/smart_display`), with tests.
-2. **The editor's mockup**: how the tile looks in the editor (`web/src/components/TileCard.vue`).
+1. **The firmware first**: how a tile and its card draw the type (`components/smart_display`), with tests. A card
+   says what a thing is and never asks which glass it is on: read docs/GLASS_KINDS.md, "Rules for a card", and
+   docs/PAPER.md, "The rule for whoever makes a control", before the first line of it.
+2. **The editor's mockup**: how the tile looks in the editor. Its words and whether it counts as on are
+   `web/src/model/tile-text.ts`; a face of its own, where it has one, is a kind in `web/src/model/tile-face.ts` and a
+   component under `web/src/components/tile/`, which `TileCard.vue` picks by that kind.
 3. **Home Assistant's facts**: make sure `catalogue/_ha.json` has the type (see below).
-4. **The file**: `catalogue/<type>.yaml` with `firmware:` set to the version from step 1, its displays and controls,
-   its `memory` measured on the bench as docs/TILE_MEMORY.md says, and the words of its controls in
+4. **The file**: `catalogue/<type>.yaml` with `firmware:` set to the firmware that first draws it (the next shared
+   number, which `tools/affected_boards.py` prints), its displays and controls, its `memory` (an example state in
+   `tools/tile_memory_examples.json`, the estimate of `python tools/estimate_tile_memory.py <type>`, and the bench's
+   measurement when one is at hand: docs/TILE_MEMORY.md), and the words of its controls in
    `screen_manager/translations/en.json` (then the other languages).
 5. Run `tools/generate_catalogue.py`, `python tests/catalogue_conformance.py`, `python tests/memory_conformance.py`, add a case to `KINDS` in
    `tests/test_layout_audit.py` (it fails until the type has one, or an `EXCLUDED` entry with the reason the preview
    cannot draw it), and run `tools/check.sh`.
+6. Look at the tile and its card once on a glass of e-paper: `tools/render/run.py reterminalsticky-portrait` with the
+   round that draws it (docs/PAPER.md, "Seeing it without a screen"). The ink audit reads every picture of that
+   board, and no other check draws a paper board: the render sample has none.
 
 ### What a new type touches
 
 The remote tile (firmware 0.22.0, with its keypad and its commands per integration) touched all of these. A file
 marked *generated* is written by the tool named and never edited by hand.
 
-- **Firmware** (`components/smart_display`): `runtime_tiles.h` draws the tile and its card (`icon_for`, the palette's
-  lists, which taps open a card), `runtime_model.h` holds any new state field, `page_receiver.cpp` reads the new
-  attributes, and `tile_controls.h` has hand-written domain lists (toggle, colour). Tests in `tests/test_tile_controls.cpp`
-  and a C++ test of the card's layout.
-- **Catalogue**: `catalogue/<type>.yaml`; `catalogue/_ha.json` (generated by `tools/read_ha_source.py`). A type that
-  needs a new key of its own (as `keypad` and `map` did) adds it to `TOP` in `tools/generate_catalogue.py` and reads it
-  in `screen_manager/app/catalogue.py`. `tools/generate_catalogue.py` then writes its four outputs (generated, see "How
-  it fits together").
-- **Add-on** (`screen_manager/app`): the attributes the screen needs in `ATTRS` in `core.py`; `DOMAIN_ICONS` and the
-  domains `accent()` treats as on in `header_bar.py`; the default icons in `tile_icons.py` (`HA_DEFAULTS`, `DEFAULTS`,
-  which mirrors the firmware's `icon_for`, and `BIG_GLYPHS`). Then `tools/generate_icons.py` (generated: the glyph lists
-  in `packages/core.yaml`, `web/src/assets/tile-icons.woff`, `components/smart_display/tile_icon_names.h`) and
-  `tools/generate_page_rules.py` (generated: `web/src/model/page-rules.json`, held by `tests/test_page_conformance.py`).
-- **Editor** (`web/src`): `components/Library.vue` (`FILTERS` and `tone()`), `components/TileCard.vue` (`isOn`,
-  `status`), `model/layout.ts` (`domains`), `model/tile-palette.ts` and `model/tall-controls.ts` (their domain lists).
-  Then `npm test && npm run build`, and commit `screen_manager/app/static` (generated) with it.
+- **Firmware** (`components/smart_display`): the tile renderer is `runtime_tiles.h` with its parts (`*_lvgl.h`). A
+  type's places in it: `tile_controls.h` has the lists written by hand per domain (`accent` for its colour,
+  `runtime_card_domain` and `tap_route` for what a tap and a hold do) and what `panel_available` asks of an entity
+  beyond its type having the control (its controls and small slider come from the catalogue), `tile_tap_lvgl.h` a tap
+  of the type's own, `detail_show_lvgl.h` its card (one branch per type), `tile_words_lvgl.h` `icon_for` (the icon
+  when the add-on sends none), `runtime_model.h` any new state field and whether the type counts as available and
+  active, `page_receiver.cpp` the new attributes. A state the card shows by colour takes a part of `theme_parts.h`
+  (docs/GLASS_KINDS.md, "Adding a part"). Tests in `tests/test_tile_controls.cpp` and a C++ test of the card's layout.
+- **Catalogue**: `catalogue/<type>.yaml`, with the attributes the screen needs beside every tile's (`attributes`, see
+  "The keys of a type's file"); `catalogue/_ha.json` (generated by `tools/read_ha_source.py`). A type that needs a new
+  key of its own (as `keypad` and `map` did) adds it to `TOP` in `tools/generate_catalogue.py` and reads it in
+  `screen_manager/app/catalogue.py`. `tools/generate_catalogue.py` then writes its outputs (generated, see "How it
+  fits together").
+- **Add-on** (`screen_manager/app`): `DOMAIN_ICONS` and the domains `accent()` treats as on in `header_bar.py` (the
+  colour itself is the tile's, held to `tile_controls::accent` by `tests/test_editor_parity.py`); the default icons in
+  `tile_icons.py` (`HA_DEFAULTS`, `DEFAULTS`, which mirrors the firmware's `icon_for`, and `BIG_GLYPHS`). Then
+  `tools/generate_icons.py` (generated: the glyph lists in `packages/core.yaml`, `web/src/assets/tile-icons.woff`,
+  `components/smart_display/tile_icon_names.h`) and `tools/generate_page_rules.py` (generated:
+  `web/src/model/page-rules.json`, held by `tests/test_page_conformance.py`).
+- **Editor** (`web/src`): `model/library.ts` (`FILTERS`, `ALIAS`, `entryTone`), `model/layout.ts` (`domains` for its
+  sign and colours, `ACTS_ON_TAP` and `SWITCHES_ON_TAP` for what a tap does, held to `tap_route` by
+  `tests/test_editor_parity.py`), `model/tile-text.ts` (`stateText`, `isOn`), `model/tile-palette.ts` (its domain
+  lists), `model/tall-controls.ts` when a control of the type needs a flag or a list (its controls themselves come
+  from the catalogue); `model/tile-face.ts` and a component under `components/tile/` when the type has a face of its
+  own, and `model/auto-layout.ts` when Auto layout should treat it as more than a plain tile.
+  `web/tests/catalogue.spec.ts` fails on a type without its sign or its place in the library. Then
+  `npm test && npm run build`, and commit `screen_manager/app/static` (generated) with it.
 - **Translations**: in every full language under `screen_manager/translations/` (`tools/i18n.py check` fails on a
   missing key): `addon.labels.controls.<type>.<control>`, `editor.library.filters.<type>` and `editor.domains.<type>`.
 - **Firmware preview** (generated): `web/wasm/generate_renderer_manifest.py --check` fails once the firmware sources
   moved; `sh web/wasm/build.sh` rebuilds it, or `.github/workflows/preview.yml` does on the branch (docs/RELEASING.md).
-- **Tests**: a `KINDS` case in `tests/test_layout_audit.py`; `tests/catalogue_conformance.py` rewrites
-  `tests/fixtures/catalogue-conformance.json` (generated); a `tests/test_<type>_tiles.py`; and the existing tests that
-  list domains by hand. A render stage in `tools/render/run.py` when the card has a moment worth drawing.
+- **Tests**: a `KINDS` case in `tests/test_layout_audit.py`; an example state in `tools/tile_memory_examples.json`
+  (`tests/test_tile_memory.py` fails on a type without one); `tests/catalogue_conformance.py` rewrites
+  `tests/fixtures/catalogue-conformance.json` (generated); a `tests/test_<type>_tiles.py`. The parity of firmware and
+  editor (`tests/test_editor_parity.py`) takes its types from the catalogue, and `tests/test_glass_kinds.py` fails on
+  a card that asks which glass it is on. A render stage in `tools/render/run.py` when the card has a moment worth
+  drawing, and the same stage on a board of e-paper (step 6).
 - **Release**: `tools/affected_boards.py`, then the shared firmware number (`SCREEN_FIRMWARE_VERSION` in
   `packages/core.yaml`, `FIRMWARE_VERSION` in `screen_manager/app/core.py`), `tools/generate_board_shapes.py`,
   `screen_manager/config.yaml` and the CHANGELOG (docs/BOARD_RELEASES.md, "A shared fix or feature"); the user docs

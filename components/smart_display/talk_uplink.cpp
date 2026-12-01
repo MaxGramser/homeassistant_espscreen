@@ -1,7 +1,9 @@
 // The talk uplink's task (talk_uplink.h, docs/CALLS.md).
+// Its test: tests/test_talk_uplink.cpp.
 #include "talk_uplink.h"
 
 #if defined(USE_MICROPHONE) && defined(USE_LIVE_VIEW)
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <atomic>
@@ -16,7 +18,7 @@
 #include "esphome/components/microphone/microphone_source.h"
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
-#include "picture_fetch.h"
+#include "http_get.h"
 #include "psram_task.h"
 #include "roomy.h"
 
@@ -92,13 +94,13 @@ bool send_frame(int fd, const uint8_t *data, size_t length) {
 void task_main(void *arg) {
   auto *r = static_cast<Run *>(arg);
   bool in_psram = psram_task::in_psram(r->task);
-  picture_fetch::Address address;
+  http_get::Address address;
   address.ok = true;
   address.host = r->host;
   address.port = r->port;
   address.path = r->path;
   State ended = State::FAILED;
-  const int fd = picture_fetch::connect_to(address, 5000);
+  const int fd = http_get::connect_to(address, 5000);
   if (fd < 0) {
     ESP_LOGW(TAG, "no connection to %s:%u", r->host.c_str(), r->port);
   } else {
@@ -108,7 +110,7 @@ void task_main(void *arg) {
     setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &send_wait, sizeof send_wait);
     timeval read_wait{0, 200 * 1000};
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &read_wait, sizeof read_wait);
-    if (picture_fetch::send_all(fd, request_head(r->host, r->path))) {
+    if (http_get::send_all(fd, request_head(r->host, r->path))) {
       // The add-on's answer comes once the session to the camera stands.
       char head[256];
       size_t have = 0;
@@ -118,7 +120,7 @@ void task_main(void *arg) {
         const int n = recv(fd, head + have, sizeof head - have - 1, 0);
         if (n > 0) {
           have += n;
-          const auto h = picture_fetch::parse_head(head, have);
+          const auto h = http_get::parse_head(head, have);
           if (h.complete) { status = h.status; break; }
           if (have >= sizeof head - 1) break;
         } else if (n == 0 || (errno != EAGAIN && errno != EWOULDBLOCK)) {
@@ -201,7 +203,7 @@ State state() {
 bool start(const std::string &url) {
   state();  // the last run's end, if any
   if (!microphone || !source || run) return false;
-  const auto address = picture_fetch::split(url);
+  const auto address = http_get::split(url);
   if (!address.ok) return false;
   auto *r = new Run;
   r->host = address.host;

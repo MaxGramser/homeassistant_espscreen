@@ -57,6 +57,24 @@ describe("the app's Settings in parts", () => {
     expect(mount(AppSettingsView).find("#settings-parts .chip.update").text()).toBe("1 update");
   });
 
+  it("says on the Builds row that its build server has to be updated", () => {
+    // The server could not install the ESPHome this app builds with (docs/BUILDS.md, "When it builds here instead"): the
+    // row says so and carries a badge, so nobody has to open the part to learn why every build is slow.
+    const server = { host: "192.168.1.20", port: 6055, name: "Workstation", esphome: "2026.10.1", state: "paired", since: 1, emoji: [] };
+    const paired = { rev: 1, available: true, enabled: true, esphome: "2026.11.1", own: { pin: "", emoji: [] }, server, connection: "online", error: "", queue: null, building: null };
+    const builds = () => mount(AppSettingsView).findAll("#settings-parts .set-link")[1];
+    useInventoryStore().inventory.build_server = { ...paired, last: { file: "kitchen.yaml", where: "server", server: "Workstation", seconds: 95, at: 1 } } as any;
+    expect(builds().find("small").text()).toBe("On build server Workstation");
+    expect(builds().find(".chip.update").exists()).toBe(false);
+    useInventoryStore().inventory.build_server = { ...paired, last: { file: "kitchen.yaml", where: "here", server: "Workstation", reason: "provision", at: 2 } } as any;
+    expect(builds().find("small").text()).toBe("Build server Workstation has to be updated");
+    expect(builds().find(".chip.update").text()).toBe("Needs an update");
+    // Another reason for a build here is no reason to update anything.
+    useInventoryStore().inventory.build_server = { ...paired, last: { file: "kitchen.yaml", where: "here", server: "Workstation", reason: "offline", at: 3 } } as any;
+    expect(builds().find("small").text()).toBe("On build server Workstation");
+    expect(builds().find(".chip.update").exists()).toBe(false);
+  });
+
   it("shows the list for a part this app does not have", async () => {
     await router.push("/settings/language");
     delete useInventoryStore().inventory.language;

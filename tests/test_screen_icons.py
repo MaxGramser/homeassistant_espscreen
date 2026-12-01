@@ -177,6 +177,27 @@ class ScreenIconsTest(unittest.TestCase):
         self.icons.before_build(update)
         self.assertEqual(self.icons.font_lines(INBOX), [])
 
+    def test_the_editor_gets_the_boxes_esphome_built_for_its_own_icons(self):
+        # Two characters an icon at each face of its board's circles (glyph_boxes.py), from mdi_glyphs.json; what they
+        # are is ESPHome's, held by tests/test_icon_glyphs.py.
+        board = core.SHAPES[BIG]
+        glyphs = self.icons.choose(INBOX, EXTRA)['glyphs']
+        self.assertEqual(glyphs['codes'], sorted(tile_icons.mdi()[name][0] for name in EXTRA))
+        self.assertEqual(sorted(glyphs['faces']), sorted(f"{board['fonts'][name]}/{board['icon_bpp']}" for name in ('icon', 'icon_mini')))
+        self.assertTrue(all(len(text) == 2 * len(EXTRA) for text in glyphs['faces'].values()))
+
+    def test_without_boxes_the_editor_estimates_them(self):
+        # A board this app has no shape of, or a face the table lacks: no boxes, and the editor measures the outline
+        # (model/card-layout.ts inkBox), as it does for a screen of an older app.
+        self.icons.choose(INBOX, EXTRA)
+        self.manager.screens_list[0]['board'] = 'a-board-from-elsewhere'
+        self.assertIsNone(self.icons.view(INBOX)['glyphs'])
+        self.manager.screens_list[0]['board'] = BIG
+        original = screen_icons.glyph_boxes.every
+        screen_icons.glyph_boxes.every = lambda: {'esphome': '0', 'codes': [], 'faces': {}}
+        self.addCleanup(setattr, screen_icons.glyph_boxes, 'every', original)
+        self.assertIsNone(self.icons.view(INBOX)['glyphs'])
+
     def test_a_screen_without_a_profile_gets_the_file(self):
         self.manager.updates.resolve = lambda screen: (None, None)
         self.icons.choose(INBOX, EXTRA)

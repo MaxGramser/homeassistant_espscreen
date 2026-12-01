@@ -276,6 +276,7 @@ void labelled_key(lv_obj_t *root, int cx, int cy, int d, uint32_t fill, const ch
 }
 
 void show_ring() {
+  glass_moment::news(esphome::millis());  // a call comes in (a glass of ink prints it at once)
   auto *root = new_card();
   who(root, screen_text::tr(with_video ? screen_text::txt::call_video : screen_text::txt::call_audio), true);
   const int d = key_d() * 4 / 3, w = overlay_card::screen_width(), h = overlay_card::screen_height();
@@ -302,7 +303,9 @@ void show_end() {
 }
 
 // ---- In the call: the keys ----
-uint32_t on_off(bool off) { return off ? 0xFFFFFF : theme::hex(theme::CAMERA_TRACK); }
+// A key that is on is the dark track with its glyph in ON_ACCENT; one that is off trades them, a disc of ON_ACCENT
+// (white in both looks) with its glyph in the page's dark.
+uint32_t on_off(bool off) { return theme::hex(off ? theme::ON_ACCENT : theme::CAMERA_TRACK); }
 
 void paint_keys() {
   const uint32_t ink = theme::hex(theme::ON_ACCENT), dark = theme::hex(theme::CAMERA_PAGE);
@@ -532,7 +535,7 @@ void fill_list() {
     int right = width;
     const auto key = [&](bool video) {
       right -= d;
-      auto *k = disc(line, right, (row_h - d) / 2, d, theme::tint(green(), 40), video ? VIDEO : PHONE, mini_icon_font, theme::icon(green()));
+      auto *k = disc(line, right, (row_h - d) / 2, d, theme::field(green(), 40), video ? VIDEO : PHONE, mini_icon_font, theme::icon(green()));
       lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
       if (video) lv_obj_add_flag(k, LV_OBJ_FLAG_USER_1);
       lv_obj_add_event_cb(k, dial_cb, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(static_cast<intptr_t>(index)));

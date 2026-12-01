@@ -56,6 +56,7 @@
 - [WAVESHARE43C.md](WAVESHARE43C.md): the Waveshare ESP32-S3-Touch-LCD-4.3C, the 4.3-inch glass with the 7B's expander.
 - [WAVESHARE5.md](WAVESHARE5.md): the Waveshare ESP32-S3-Touch-LCD-5, the 4.3-inch's board with 5-inch glass.
 - [WAVESHAREP4.md](WAVESHAREP4.md): the Waveshare ESP32-P4-86-Panel-ETH-2RO, 4 inch, 720 × 720, using Wi-Fi.
+- [P4_AUDIO.md](P4_AUDIO.md): that panel's audio: gain and echo cancellation.
 - [WAVESHAREP47B.md](WAVESHAREP47B.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-7B, 7 inch, rev3 ESP32-P4.
 - [WAVESHAREP47.md](WAVESHAREP47.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-7, 7 inch, 1280 × 720.
 - [WAVESHARE101.md](WAVESHARE101.md): the Waveshare ESP32-P4-WIFI6-Touch-LCD-10.1, 10.1 inch, 1280 × 800, with pre-v3 or rev3
@@ -65,6 +66,11 @@
 - [HOSYOND40.md](HOSYOND40.md): the Hosyond 4-inch ESP32-32E.
 - [FREENOVEFNK0104S.md](FREENOVEFNK0104S.md): the Freenove FNK0104S, 4 inch.
 - [SENSECAP_INDICATOR.md](SENSECAP_INDICATOR.md): the Seeed SenseCAP Indicator D1 series with the GX panel, 4 inch.
+- [RETERMINALD1001.md](RETERMINALD1001.md): the Seeed reTerminal D1001, 8 inch, 800 × 1280, on a battery.
+- [RETERMINAL_STICKY.md](RETERMINAL_STICKY.md): the Seeed reTerminal Sticky, 3.97 inch, 800 × 480, the first board
+  whose glass is e-paper: its pins, its keys and buzzer, how it hangs and what has been tried.
+- [RETERMINAL_E1001.md](RETERMINAL_E1001.md): the Seeed reTerminal E1001, 7.5 inch, 800 × 480, e-paper without
+  touch: its pins, its keys, what a screen without a finger does and what is still unknown.
 - [SUNTON8048S070.md](SUNTON8048S070.md): the Sunton ESP32-8048S070, 7 inch.
 
 ## Recipes for changing the code
@@ -91,6 +97,11 @@
 - [OPTIMISTIC.md](OPTIMISTIC.md): a finger's change shown at once and squared with Home Assistant afterwards, the one
   way every control does it.
 - [MOTION.md](MOTION.md): the one layer for what moves or changes the whole glass, and which screens have it.
+- [GLASS_KINDS.md](GLASS_KINDS.md): where a glass that is lit and a glass of ink part: the one fact, the parts a
+  card asks for and their two stylesheets, the rules for a card, and the ink audit that holds them (also a recipe).
+- [PAPER.md](PAPER.md): a glass of e-paper as a kind of panel: the paper glass between LVGL and ESPHome's driver, how
+  a colour becomes an ink, when the panel prints, a slider as a level that fills in steps, standby as rest, what a board states
+  and what is not built yet (also a recipe).
 - [CARD_PARTS.md](CARD_PARTS.md): a card built once and painted in place when a value changes, instead of built again.
 - [KEYBOARD.md](KEYBOARD.md): the screens' own keyboard: what a caller asks of it, how it tells the caller what was
   typed, and adding a layout (a recipe).
@@ -102,11 +113,14 @@
   layout really takes.
 - [FLASH_LAYOUT.md](FLASH_LAYOUT.md): the partition table of a board with 4 MB of flash, and how a screen gets it
   without losing its settings (the technical side of UPDATING_4MB_SCREENS.md).
+- [PICTURES.md](PICTURES.md): every picture a screen shows as one system: the three routes, the one question a
+  screen asks and the one service in the app that answers it. Read it before CAMERA.md.
 - [CAMERA.md](CAMERA.md): camera pictures and album covers, from Home Assistant to the screen.
 - [SCREEN_FILES.md](SCREEN_FILES.md): the files a screen downloads from the app (the sounds first), named by their
   content on the port of the pictures, and adding a kind of file (a recipe).
-- [PICTURE_ARCHITECTURE.md](PICTURE_ARCHITECTURE.md): the building blocks under pictures and cameras in the firmware,
-  the app and the Screen camera plugin, their seams, and the layers they are moved into (a design with its recipe).
+- [PICTURE_ARCHITECTURE.md](PICTURE_ARCHITECTURE.md): the map of the code under pictures and cameras in the firmware,
+  the app and the Screen camera plugin: the files of each layer and what each may know, where every fact of the
+  hardware and every limit is read, and the places a new chip, panel kind or consumer of the engine touches (a recipe).
 - [PLATFORM_PLAN.md](PLATFORM_PLAN.md): what Tessera builds next on the ESP32-P4 and in what order: the hardware layer
   (parts, the capability record `hw::caps()`, the audio owner), memory and live cameras with limits, the doorbell's
   talk-back prepared; each section says what is built and what is left.

@@ -97,6 +97,10 @@ cut square with the tile's rounded corners, delivered as described below.
   so the picture on a tile is a fraction of a second old when it comes, not a whole pace. A new
   track replaces the cover of its tile and sends no camera again; a page of covers alone loads once per track. The
   picture comes whole every time, never as a 304. Nobody loading means nothing fetched, as with the camera full screen.
+- **On a glass of ink** (e-paper, docs/PAPER.md "What counts time") each picture is a print, so a camera's still
+  comes every ten seconds at most (`runtime_tiles::picture_pace`, which takes `still_glass::picture_every`;
+  `tests/test_still_glass.cpp`); a tile set to a slower pace keeps its own. Such a glass streams nothing, so a tile set
+  to Live shows stills at that pace, painted in the screen's inks (docs/PICTURES.md, "Formats").
 - **No picture smaller for another.** The size cap (below) holds for each picture alone, so a page of five 2 × 2
   cameras on the 10-inch glass shows every one at the full size of its tile, whatever else the page holds.
 - **After the other pictures.** One picture loads at a time, the most urgent first: the alert's picture, the camera
@@ -286,9 +290,10 @@ often a Raspberry Pi, so each kind of camera takes the cheapest road:
 - Any other camera (a snapshot camera, an ESPHome camera, a picture an integration draws) gives its snapshot, asked again
   as soon as the last one came, at most 15 a second. A JPEG the P4 decodes as it is (baseline, at most 1920 pixels a
   side) goes out untouched, which costs the app nothing; anything else is made into one.
-- A camera whose WebRTC does not start within 20 seconds sends its snapshots instead, and tries WebRTC again every
-  minute while anyone watches it, its snapshots going on meanwhile: a camera back from its privacy mode, or a go2rtc
-  that was away, plays live again without the screen closing it. The log says the first failure and, once, when it
+- A camera whose WebRTC does not start within 20 seconds sends its snapshots instead, and tries WebRTC again after 5
+  seconds (`WEBRTC_FIRST_RETRY_SECONDS`, once each time it is opened: a battery doorbell that needs about 20 seconds
+  to wake streams by then) and then every minute while anyone watches it, its snapshots going on meanwhile: a camera
+  back from its privacy mode, or a go2rtc that was away, plays live again without the screen closing it. The log says the first failure and, once, when it
   works again (`Live camera.door: WebRTC works again at try 3, after 121 s of snapshots`).
 
 **Every frame looked at** (`camera_source.FrameWatch`). Each decoded WebRTC frame is checked before a screen gets it:
@@ -641,6 +646,11 @@ through, how much it matters, and how the app is asked for it. One loader decide
   owner still holds stays, so a page that comes back has its pictures at once; when the store is full, by bytes or by
   places, the picture used longest ago that nothing draws makes way (`picture_store.h`). The screen's log says what
   the store holds whenever that changes (`store: 5 pictures, 578 of 1638 KB (cover tile tile cover tile), 0 to go`).
+- **A picture without a place in the store has one turn.** When every place of the store holds a picture a card still
+  draws, the next picture stays its slot's own download and goes when that slot loads another
+  (`picture_loader::Loader::in_slot` says which picture each slot holds). One that left its slot that way stands aside
+  while the other owner's picture is drawn from it (`Loader::stands_aside`), so the last one stays and nothing loads
+  twice; a picture for a page out of sight never takes a slot from the glass (docs/PICTURES.md, "Memory").
 
 ## The screen's own camera as video in Home Assistant
 
@@ -794,8 +804,8 @@ back whole.
 
 ## For developers
 
-- The layers under all of this, on the screen, in the app and in the Screen camera plugin, and where the code is still
-  being moved into them: docs/PICTURE_ARCHITECTURE.md.
+- The layers under all of this, on the screen, in the app and in the Screen camera plugin, what each knows and where a
+  change of each kind goes: docs/PICTURE_ARCHITECTURE.md.
 - The app's side is one picture system, docs/PICTURES.md: `picture_question.py` (the question and its answer),
   `picture_legacy.py` (an older screen's fields read as the same question), `picture_sources.py` (what each address
   is, fetched once per camera and checked against the layout), `picture_paint.py` (sizing, cutting, the shade and the
@@ -809,9 +819,14 @@ back whole.
   refreshes, answers without a picture and failures).
 - `components/smart_display/tile_picture.h`: a tile's own picture, its frame, its key, the question and how an answer
   finds its tile, and the parts of a plugin tile's picture (`tests/test_tile_picture.cpp`).
-- `components/smart_display/runtime_tiles.h`: what each picture wants (`pictures_round` and the `*_want` functions
-  beside it), the full-screen view, the alert picture, the tiles' pictures (`card_picture_wants`, `tile_ask`,
-  `tile_picture_place`), the store (`picture_of`, `pictures_collect`) and the `camera` message.
+- The parts of the tile renderer that draw pictures with LVGL, each in `components/smart_display/`:
+  `picture_rounds_lvgl.h` (what each picture wants every round: `pictures_round`, `camera_want`, `alert_want`,
+  `card_cover_want`, `tile_picture_want`, `card_picture_wants`; and what came of a download, `picture_done`),
+  `picture_store_lvgl.h` (the store bound to PSRAM: `picture_of`, `pictures_collect`, `picture_cap`),
+  `tile_picture_lvgl.h` (a tile's own picture: `tile_ask`, `tile_picture_place`), `full_view_lvgl.h` (the full view:
+  `camera_open`, `camera_close`, `camera_request`), `camera_view_lvgl.h` (what the full view, the alert and the
+  doorbell remember of a picture, the alert card's layout) and `camera_answer_lvgl.h` (the `camera` message:
+  `camera_answer`, and the board's picture tick, `camera_tick`).
 - `components/smart_display/picture_jpeg.h`: the JPEG a screen takes, one profile with the app's `picture_paint`
   (`tests/test_picture_jpeg.cpp`, and `tests/test_camera.py` for the two sides).
 - `components/smart_display/picture_fetch.h` and `picture_fetch.cpp`: the download beside the main loop, one task per
@@ -820,13 +835,20 @@ back whole.
   cards (the camera full screen and the cover, the alert's picture, the tiles' own pictures), the 50 ms hand-off of a
   finished download, the `LV_USE_IMAGE` flag, the alert frame, and the diagnostic action `preview_camera` (an entity
   opens it, an empty entity closes it).
-- `tests/test_camera.py`: the app side and the words both sides share.
-- `components/smart_display/picture_engine.h` and `picture_engine_p4.cpp`: the picture engine (docs/PICTURE_ARCHITECTURE.md):
-  which formats this screen's decoder takes whole, the hardware JPEG decoder for the stills and the streams alike, and the
-  PPA copy with its scale and turn, through the guard; the software engine is the BMP rows of `picture_fetch`.
-- `components/smart_display/glass.h` and `glass_dsi.cpp`: the panel as a surface (docs/PICTURE_ARCHITECTURE.md): its
-  size and turn, the frame buffer a stream writes past LVGL, the one-writer lock LVGL holds for a refresh and a stream's
-  task for a copy, the rooms LVGL keeps out of, the panel's underrun count and the PPA bursts of every client.
+- `tests/test_camera.py`: the app side and the numbers both sides share (the JPEG profile, the shade, the caps);
+  `tests/test_pictures.py` (`FirmwareQuestions`): the question as the firmware builds it, read by the app both ways,
+  with every value the firmware's question holds and no key the app does not read (`picture_question.KEYS`).
+- `components/smart_display/picture_engine.h`: the picture engine (docs/PICTURE_ARCHITECTURE.md): which formats this
+  screen's decoder takes whole, the limits each engine sets (`limits()`), where a picture goes (`fit`, `cut`) and the
+  copy (`blit`). `picture_engine_p4.cpp`: the P4's hardware JPEG decoder for the stills and the streams alike, and the
+  PPA copy with its scale and turn, through the guard (`ppa_guard.cpp`, `ppa_trace.h`). `picture_engine_s3.cpp`: an
+  S3's software decoder (esp_new_jpeg) and a copy by the CPU. Every other build, and every glass of ink, has the
+  header's inline stubs and the BMP rows of `picture_fetch` (`engine_build.py` chooses).
+- `components/smart_display/glass.h`: the panel as a surface (docs/PICTURE_ARCHITECTURE.md): its size and turn, the
+  frame buffer a stream writes past LVGL, the one-writer lock LVGL holds for a refresh and a stream's task for a copy,
+  the rooms LVGL keeps out of. `glass_core.cpp` has what every panel kind shares (the lock, LVGL's refresh hooks, the
+  rooms); `glass_dsi.cpp` a P4's MIPI-DSI panel (its underrun count and the PPA bursts of every client, with
+  `glass_dsi_refresh.cpp` for the panel's DMA); `glass_rgb.cpp` an S3's RGB panel.
 - `screen_manager/app/camera_source.py`: a camera live on a P4, the source per camera (WebRTC or snapshots, its stills
   first, its sound) (`tests/test_camera_source.py`); `live_pictures.py`: the JPEG of a frame for a screen's room
   (`tests/test_live_pictures.py`); `live_stream.py`: the links, the stream and a tile's pace (`live_pace`)

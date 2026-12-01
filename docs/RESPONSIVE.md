@@ -120,11 +120,14 @@ the editor, and the screen keeps what it was given. Nothing is built for it.
 
 ## One set of fonts
 
-Every board builds the same fifteen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
+Every board builds the same sixteen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
 `label`, `sublabel_big`, `headline`, `watch_value`), four digit steps (`clock_digits`, `setpoint_digits`,
-`display_digits`, `bedside_digits`), five icon sizes and the brand wordmark, all in `packages/core.yaml` with `bpp: 4`.
-The icon fonts take their bits from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one, which
-halves their flash on the boards with 4 MB. The tile titles (`label`) take their weight from the look too
+`display_digits`, `bedside_digits`), six icon fonts (five sizes and the top bar's status font) and the brand
+wordmark, all in `packages/core.yaml`; `tests/test_font_set.py` holds the set. The text, digit and wordmark fonts take
+their bits from `FONT_TEXT_BPP`: 4, and 1 on a glass of ink (`packages/features/paper.yaml`), whose panel shows no
+soft edge. The icon fonts take theirs from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one,
+which halves their flash on the boards with 4 MB, and 1 on paper; `boards.json` carries them as `icon_bpp`, by which
+the editor measures an icon as ESPHome builds it (docs/ICONS.md, "An icon in its circle"). The tile titles (`label`) take their weight from the look too
 (`TILE_NAME_FONT_FILE`): bold in the standard look, medium in the compact one, where bold at 11 px ran its letters
 together on a small, cheap glass. Medium keeps the width and the same glyphs, so it costs no flash; a pixel of letter
 spacing was tried and cut names short. `tools/font_metrics.py` `font_file` reads such a file with the board's values,
@@ -142,9 +145,18 @@ another page's cards are bound measures the same font.
 
 The five text fonts carry the same characters (firmware 0.36.0+): every printable ASCII character, the letters European
 languages write with, and three hearts (♡ ♥ ❤) from `fonts/NotoSansSymbols2-hearts.ttf` through ESPHome's `extras:`,
-as Roboto has none. The add-on's `header_bar.GLYPHS` is the same set (`tests/test_header_bar.py`), and `core.short`
-drops the invisible characters an emoji carries, which LVGL would otherwise draw as a box. A character outside the set
-shows as a box on the screen, so a new one goes into all five lists and `GLYPHS` together.
+as Roboto has none. The add-on's `header_bar.GLYPHS` is the same set (`tests/test_header_bar.py`; the set itself is
+`GLYPHS` in `screen_manager/app/drawn_text.py`), so a new character goes into all five lists and `GLYPHS` together.
+
+LVGL draws a box for a character a font lacks, so the add-on sends none. A text that is only shown (a tile's name, a
+sensor's state, an event's title, place and notes, a track's title and artist, a room, a to-do item, the top bar) goes
+through `core.words` (`drawn_text.py`), which keeps the characters of the set, folds a letter with an accent the fonts
+lack to the letter they have, turns a known emoji into the icon that stands for it (docs/ICONS.md, "An icon in a
+text"), and leaves out the rest, with the space it leaves doubled or at an end: "🎂 Anna" without an icon is "Anna".
+A word the screen sends back to Home Assistant as it got it (a select's option, a light's effect, a player's source, a
+text entity's value) goes through `core.short`, which only cuts it and drops the invisible characters an emoji
+carries: taking a character out of such a word would send Home Assistant a word it does not know, so there a
+character outside the set still shows as a box.
 
 ## What the firmware does with it
 
@@ -169,7 +181,11 @@ shows as a box on the screen, so a new one goes into all five lists and `GLYPHS`
   spacing. A full-page card's head is one cell of the look (`ui::cell_height()`), never more than 30 % of the
   card, not one row of the board. A strip card (a slider or a graph under the head) keeps its two lines while
   the value's letters stay above the strip; when the strip would cover them, the name and the value share one
-  line, the value at the right. The strip and the head are laid out for the look's cell (`ui::cell_height()`);
+  line, the value at the right. A card without a strip does the same when its room is too low for the two lines
+  (`head_shares_line`): the second line may hang into the card's padding, and where it would end past it, the
+  card's foot would cut its letters, so the two share one line. That is a card in a section one row high, whose
+  title takes its room from that one row (docs/PAGES.md, "Sections"); a card of a full row always holds its two
+  lines. The strip and the head are laid out for the look's cell (`ui::cell_height()`);
   a taller cell has surplus, and a graph, the card's picture rather than a control, takes all of it: on the
   10.1-inch Guition (162 px where the look wants 108) the name and the value keep the look's place at the top
   and the graph runs under them to the bottom of the card, instead of standing thin under a head centred in the
@@ -206,6 +222,12 @@ shows as a box on the screen, so a new one goes into all five lists and `GLYPHS`
   no tier, the tile keeps the older forms of `forecast_tile.h`. The columns are the forecast's own days: a list that
   starts tomorrow (Buienradar in the evening) counts the line's hours from tomorrow's midnight
   (`first_day_from_today`, GitHub #280), so today's hours never stand under tomorrow's column.
+- A weather tile set to the next hours (display `hourly`, for an entity with Home Assistant's hourly forecast) keeps
+  the same head and draws the card's Hourly view under it where `weather_chart::hours_fit` holds: the curve, the
+  rain per hour and the time axis. Where it does not (a card of one row), the hours become columns
+  (`weather_week::hour_columns`): from the running hour, each with its time, its icon and its temperature alone, in
+  the week's form of one line only (`plan(..., one_line)`). A card too low even for that (the CYD's double card) takes
+  the forms of `forecast_tile.h` with the same columns and no pill. The card a tap opens starts on Hourly.
 - A thermostat tile of more than one row (`climate_tile.h`) has two groups: the number between - and +, and a
   bar with one segment per mode. Off is not on the bar; the tile's circle switches the thermostat on and off.
   With room the number stands large with the bar under it; otherwise the stepper and the bar share one row, or
@@ -372,9 +394,10 @@ Inside a card the mockup draws in the glass's own pixels too, scaled by the page
 (`TILE_RADIUS`), padding, icon circle and fonts from `boards.json` (`fonts.icon` is the card's icon face,
 `spacing.radius` its corner), written in the screens' Roboto at the firmware's weights (a name is 700, a line 400),
 and every part where the firmware puts it. `web/src/model/card-layout.ts` ports a card of one row (`head_row`,
-`name_font`, `center_icon`, which steps an icon down to the keys' face where its ink does not fit its circle, and the
-control at a wide card's right, `layout_panel`); `tall-layout.ts` a card more than a row high (`tall_tile.h`,
-`climate_tile.h` and `render_tall`); `media-layout.ts` a player over a whole page (`media_card.h`). A name too long
+`name_font`, `center_icon`, which steps an icon down to the keys' face where its ink does not fit its circle and
+centres it on that ink, by the box ESPHome built at the board's face and bits a pixel (docs/ICONS.md, "An icon in its
+circle"), and the control at a wide card's right, `layout_panel`); `tall-layout.ts` a card more than a row high
+(`tall_tile.h`, `climate_tile.h` and `render_tall`); `media-layout.ts` a player over a whole page (`media_card.h`). A name too long
 for its room is cut with the three dots LVGL writes, measured in Roboto. `tests/test_editor_parity.py` holds the
 heads to the WebAssembly build on every board (`CardHead`) and the tall, thermostat and media layouts to the C++ on a
 sweep of rooms (`TallGeometry`). A card carried in a drag keeps all of it: it is carried in a copy of its glass.

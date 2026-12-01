@@ -1,5 +1,7 @@
 #pragma once
-// A camera live, full screen, on the ESP32-P4 boards (docs/CAMERA.md, "Live on the P4 boards").
+// A camera live, full screen, on the ESP32-P4 boards (docs/CAMERA.md, "Live on the P4 boards"), and a live tile's
+// picture on an ESP32-S3 with PSRAM and an RGB panel, whose CPU copies it (engine_build.py says which build has the
+// streams; docs/PICTURE_ARCHITECTURE.md, 3.9). What follows is the P4's case, where the numbers were measured.
 //
 // A camera opened full screen refreshes its still every four seconds on every board (camera_view.h). A P4 can do far
 // more: its hardware JPEG decoder makes a 1280 x 800 picture in 11 ms, and with the larger TCP window the P4 boards
@@ -19,6 +21,7 @@
 // What a PC can check is here, free of sockets, LVGL and ESP-IDF (tests/test_live_view.cpp): the stream's framing,
 // where a rectangle of the screen lies on the panel, and where a picture goes; and the rules of its sound
 // (tests/test_live_sound.cpp). live_view.cpp has the task.
+// Also held by tests/test_live_view.py: what a build brings it (p4_build.py, engine_build.py).
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -31,7 +34,7 @@
 #include "audio_owner.h"
 #include "glass.h"
 #include "picture_engine.h"
-#include "picture_fetch.h"
+#include "http_get.h"
 // USE_LIVE_VIEW comes with ESPHome's defines (smart_display/__init__.py); a PC test has none and builds without it.
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"
@@ -280,7 +283,7 @@ class Reader {
       if (!this->in_body_) {
         const size_t take = std::min(size, MAX_HEAD - this->head_.size());
         this->head_.append(reinterpret_cast<const char *>(data), take);
-        const auto h = picture_fetch::parse_head(this->head_.data(), this->head_.size());
+        const auto h = http_get::parse_head(this->head_.data(), this->head_.size());
         if (!h.complete) {
           if (this->head_.size() >= MAX_HEAD) this->broken_ = true;
           data += take;

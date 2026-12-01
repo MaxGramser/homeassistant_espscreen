@@ -8,7 +8,7 @@ import { buildLogHref, type KeptLog } from "../stores/builds";
 
 defineProps<{ logs: KeptLog[]; label: "file" | "kind" }>();
 
-const KNOWN_STATES = ["success", "failed", "interrupted", "running", "retry"];
+const KNOWN_STATES = ["success", "failed", "interrupted", "running", "retry", "cancelled"];
 const KNOWN_KINDS = ["update", "plugins", "install", "icons"];
 const when = (at?: number) => (at ? new Date(at * 1000).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" }) : "");
 const state = (s: string) => t(`editor.firmware.kept_state.${KNOWN_STATES.includes(s) ? s : "other"}`);

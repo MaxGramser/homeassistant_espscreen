@@ -68,8 +68,9 @@ stay at least 6.5 mm high.
 - Adding a name that is already on the list as a completed item opens that item again instead of writing it twice, and
   a name that is already open is not added a second time.
 
-Every character a key types is one the screens' fonts have. A name with a character the fonts lack (an emoji typed on
-a phone) shows an empty box in its place.
+Every character a key types is one the screens' fonts have. A name with an emoji typed on a phone shows the icon that
+stands for it where there is one, and a character the fonts lack is left out of the name on the screen (docs/ICONS.md,
+"An icon in a text"). The item keeps its name in Home Assistant until it is renamed on the screen.
 
 ## The card's choices
 

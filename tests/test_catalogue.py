@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import catalogue  # noqa: E402
+import core  # noqa: E402
 from core import span_of  # noqa: E402
 
 # The generator by its file: tools/ on the path would put tools/i18n.py before the add-on's own i18n.
@@ -45,6 +46,11 @@ class Generated(unittest.TestCase):
         self.assertEqual(set(self.normalise()['domains']), {path.stem for path in (ROOT / 'catalogue').glob('*.yaml') if not path.name.startswith('_')})
         self.assertNotIn('valve', catalogue.DOMAINS)
         self.assertEqual(set(self.facts['domains']), set(catalogue.DOMAINS) - {'screen'})
+
+    def test_a_type_with_a_tile_is_not_listed_as_top_bar_only(self):
+        # The top bar takes every tile type and, besides, the ones in HEADER_ONLY_DOMAINS: a type that got its file
+        # (humidifier and input_text stayed on that list after they became tiles) is taken off it.
+        self.assertEqual(sorted(core.HEADER_ONLY_DOMAINS & set(catalogue.DOMAINS)), [])
 
     def test_a_new_type_says_from_which_firmware_a_screen_draws_it(self):
         types = copy.deepcopy(self.types)
@@ -86,6 +92,64 @@ class Generated(unittest.TestCase):
         with self.assertRaisesRegex(generate_catalogue.CatalogueError, 'unknown colour'):
             self.normalise(types)
 
+    def test_a_small_slider_is_one_of_the_types_controls(self):
+        types = copy.deepcopy(self.types)
+        types['light']['inline']['control'] = 'speed'
+        with self.assertRaisesRegex(generate_catalogue.CatalogueError, 'light.yaml inline: control names'):
+            self.normalise(types)
+
+    def test_a_type_sends_each_attribute_once(self):
+        types = copy.deepcopy(self.types)
+        types['humidifier']['attributes'].append('brightness')
+        with self.assertRaisesRegex(generate_catalogue.CatalogueError, 'one every tile sends'):
+            self.normalise(types)
+        types = copy.deepcopy(self.types)
+        types['weather']['attributes'][0]['screen'] = {'firmware': '0.40.0'}
+        with self.assertRaisesRegex(generate_catalogue.CatalogueError, 'unknown firmware'):
+            self.normalise(types)
+
+
+class Attributes(unittest.TestCase):
+    """The attributes a tile sends the screen come from the catalogue (catalogue/_tile.yaml, a type's `attributes`,
+    catalogue.attributes), where core.py kept them in lists by hand. tests/fixtures/state-messages.json holds what
+    core.state_message built from those lists for every example of tools/tile_memory_examples.json and for an entity of
+    every type that carries every attribute name the add-on knew, for a screen with and without the weather's week: the
+    same message, key for key and byte for byte (in sorted order: the lists were sets, sent in no order of their own)."""
+
+    FIXTURE = json.loads((ROOT / 'tests/fixtures/state-messages.json').read_text())
+
+    def test_every_message_is_what_the_lists_by_hand_sent(self):
+        every = self.FIXTURE['every']
+        values = {'words': lambda key: f'value of {key}', 'numbers': lambda key: 7}
+        wrong = []
+        for case in self.FIXTURE['messages']:
+            attributes = case.get('attributes')
+            if attributes is None:
+                attributes = {key: True if key in core.BOOL_ATTRS else values[case['every']](key) for key in every}
+            states = {case['entity']: {'state': case['state'], 'attributes': attributes}}
+            tile = {'entity': case['entity'], 'name': '', 'options': {}}
+            for week, expected in ((False, case['message']), (True, case.get('week', case['message']))):
+                message = json.dumps(core.state_message(0, tile, states, week=week), ensure_ascii=False, sort_keys=True,
+                                     separators=(',', ':'))
+                if message != expected:
+                    wrong.append(f'{case["case"]}, week {week}')
+        self.assertEqual(wrong, [])
+        self.assertGreater(len(self.FIXTURE['messages']), 100)
+
+    def test_a_types_own_attributes_go_with_it_alone(self):
+        self.assertEqual(catalogue.attributes('light'), catalogue.TILE_ATTRIBUTES)
+        self.assertIn('mode', catalogue.attributes('humidifier'))
+        self.assertNotIn('mode', catalogue.attributes('automation'))
+        self.assertNotIn('assumed_state', catalogue.attributes('switch'))
+        self.assertNotIn('pressure', catalogue.attributes('weather'))
+        self.assertIn('pressure', catalogue.attributes('weather', [core.WEATHER_WEEK]))
+
+    def test_the_memory_estimate_takes_the_add_ons_text_types(self):
+        spec = importlib.util.spec_from_file_location('estimate_tile_memory', ROOT / 'tools/estimate_tile_memory.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertIs(module.TEXT_DOMAINS, core.TEXT_DOMAINS)
+
 
 class Offers(unittest.TestCase):
     def offers(self, entity, flags=None, actions=(), **attributes):
@@ -108,9 +172,9 @@ class Offers(unittest.TestCase):
         self.assertTrue(catalogue.offers('light.a', state(), ['light.turn_on'], fields=lambda action, field: True)['inline'])
 
     def test_displays_follow_what_the_entity_has(self):
-        self.assertEqual(self.offers('weather.a', 2)['displays'], ['standard', 'watch'])        # hourly only: no days
+        self.assertEqual(self.offers('weather.a', 2)['displays'], ['standard', 'watch', 'hourly'])  # hourly only: no days
         self.assertEqual(self.offers('weather.a', 1)['displays'], ['standard', 'watch', 'forecast'])
-        self.assertEqual(self.offers('weather.a')['displays'], ['standard', 'watch', 'forecast'])  # unavailable keeps it
+        self.assertEqual(self.offers('weather.a')['displays'], ['standard', 'watch', 'forecast', 'hourly'])  # unavailable keeps them
         line = catalogue.offers('sensor.t', state(), [], history=lambda entity, st: 'line')['displays']
         text = catalogue.offers('sensor.s', state(), [], history=lambda entity, st: 'state')['displays']
         self.assertEqual((line, text), (['standard', 'watch', 'graph', 'meter'], ['standard', 'watch']))
@@ -192,6 +256,15 @@ class Screens(unittest.TestCase):
         self.assertTrue(catalogue.device_holds('vacuum', 'rooms', 'vacuum.a', has()))       # the areas ask nothing of the device
         self.assertFalse(catalogue.device_holds('vacuum', 'map_rooms', 'vacuum.a', has()))  # the map with the rooms needs the map
         self.assertTrue(catalogue.device_holds('vacuum', 'buttons', 'vacuum.a', has()))
+
+    def test_the_hours_go_to_a_screen_whose_hello_says_it_draws_them(self):
+        sent = lambda display, features: catalogue.drawn_controls(
+            {'entity': 'weather.a', 'o': {'size': 'wide', 'display': display}, 'a': {}}, features)['o']['display']
+        self.assertEqual(sent('hourly', frozenset({'weather_week', 'weather_hours'})), 'hourly')
+        self.assertEqual(sent('hourly', frozenset({'weather_week'})), 'forecast')    # an older screen: the days
+        self.assertEqual(sent('hourly', None), 'hourly')                              # the editor's preview: as it is
+        self.assertEqual(sent('forecast', frozenset()), 'forecast')
+        self.assertEqual(catalogue.gates({'entity': 'weather.a', 'options': {'display': 'hourly'}}), [])  # no update asked
 
     def test_what_a_layout_asks_of_a_screens_firmware(self):
         gate = lambda entity, **options: sorted(version for version, _ in catalogue.gates({'entity': entity, 'options': options}))

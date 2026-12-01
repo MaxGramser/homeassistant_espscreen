@@ -4,7 +4,7 @@
 // runtime_tiles render_tall makes with them (which face a body's words take, where the controls stand). Pure: the
 // words and what the card controls come in, the faces' widths are measured in the screens' Roboto (text-fit.ts).
 import type { CardLook } from "./card-layout";
-import { iconFace } from "./card-layout";
+import { circleIcon, type Circle } from "./card-layout";
 import { textPx } from "./text-fit";
 import { presetPanel, presetSizes } from "./light-presets";
 import { lineOf, touchMin, uiScale, type Shape } from "./ui-scale";
@@ -137,7 +137,7 @@ export type TallInput = {
   presets?: number; presetCell?: boolean;
 };
 export type TallCard = {
-  circle: { x: number; y: number; size: number; icon: number } | null;
+  circle: Circle | null;
   title: TallText | null; value: TallText | null; body: TallText[];
   panel: { kind: string; x: number; y: number; w: number; h: number; keyW: number; keyH: number; gap: number; knob: number; slider: Rect | null; keys: Rect | null;
     standing: Rect | null; dots?: { x: number; y: number; size: number }[] } | null;
@@ -178,7 +178,7 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
     ({ x, y, w, size: f.size, weight: f.weight, line: lineOf(f.size), align, text: t, muted });
   const out: TallCard = { circle: null, title: null, value: null, body: [], panel: null, climate: null };
   const stack = (a: NonNullable<ReturnType<typeof tallAction>>, name: Face) => {
-    out.circle = { x: a.icon.x, y: a.icon.y, size: a.icon.w, icon: iconFace(look, input.code, a.icon.w, a.icon.w >= look.circle ? look.icon : look.iconMini) };
+    out.circle = { x: a.icon.x, y: a.icon.y, size: a.icon.w, ...circleIcon(look, input.code, a.icon.w, a.icon.w >= look.circle ? look.icon : look.iconMini) };
     out.title = text(input.name, name, a.title.x, a.title.y, a.title.w, "center");
     out.value = a.state.h > 0 && input.line ? text(input.line, small, a.state.x, a.state.y, a.state.w, "center", true) : null;
   };
@@ -200,7 +200,7 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
   let iconSize = look.icon;
   if (circle < look.circle) { circle = Math.min(look.circle, l.header.h, div(width, 2)); iconSize = circle >= look.circle ? look.icon : look.iconMini; }
   const tx = circle + gap, tw = Math.max(1, width - tx), lines = nameH + (l.state ? stateH : 0), ty = div(l.header.h - lines, 2);
-  out.circle = { x: 0, y: div(l.header.h - circle, 2), size: circle, icon: iconFace(look, input.code, circle, iconSize) };
+  out.circle = { x: 0, y: div(l.header.h - circle, 2), size: circle, ...circleIcon(look, input.code, circle, iconSize) };
   out.title = text(input.name, label, tx, ty, tw, "left");
   out.value = l.state && input.line ? text(input.line, small, tx, ty + nameH, tw, "left", true) : null;
   const dropRepeat = (headline: string) => {

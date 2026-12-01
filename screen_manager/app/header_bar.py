@@ -11,26 +11,23 @@ Wire format, one message after the layout: {"v":1,"op":"header","items":[...]} w
 "c" (accent colour RRGGBB). An entity's item also has "d", the index of the tile whose card a tap on it opens, for a
 screen that takes cards from its top bar (core.BAR_CARDS_FEATURE, firmware 0.56.0+).
 """
+import json
 import math
-import unicodedata
 from datetime import datetime, time
 from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
 
 import durations
 import tile_icons
 from core import (BAR_STATUS_FEATURE, BAR_STATUS_MIN_FIRMWARE, BATTERY_CONTENTS, BATTERY_FEATURE, BATTERY_MIN_FIRMWARE, BATTERY_SHOWS,
                   HEADER_BUILTIN, HEADER_CONTENTS, HEADER_MAX_ITEMS, HEADER_MIN_FIRMWARE, HEADER_SHOWS, HEADER_STATUS, PLUGIN_ITEM_CONTENTS,
-                  WIFI_CONTENTS, WIFI_SHOWS, epoch, header_items, local_clock, one_mu, short, state_word)
+                  WIFI_CONTENTS, WIFI_SHOWS, epoch, header_items, local_clock, short, state_word)
 import i18n
 from i18n import TRANSLATIONS, screen_number, screen_t, t
+from drawn_text import GLYPHS, LEGACY_GLYPHS, SCRIPT_GLYPHS, drawable  # noqa: F401 (the sets are read from here)
 
-# Characters the top bar's text font carries on both boards (`sublabel_big` in the profiles;
-# tests/test_header_bar.py keeps them equal). Anything else folds to its base letter or goes.
-# The characters the screen's text fonts carry (the sublabel_big glyph list; tests/test_header_bar.py keeps them equal):
-# every letter European languages write with since app 0.2.90, and every printable ASCII character and three hearts since firmware 0.36.0.
-GLYPHS = frozenset('<>—&@!,.?"%()+-_:°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz/…·•\'#*=;²³µ–$^~|`[]{}\\×©®™¢¥§♡♥❤ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĄąĆćĘęŁłŃńŚśŹźŻżČčĎďĚěŇňŘřŠšŤťŮůŽžĹĺĽľŔŕŐőŰűĂăȘșȚțĐđĀāĒēĢģĪīĶķĻļŅņŪūĖėĮįŲųĞğİıŞşĊċĠġĦħŴŵŶŷĿŀŒœŸ„“”‘’«»‹›¿¡€£')
-# The letters of firmware from before the languages (0.2.75 and older), which gets what it can draw.
-LEGACY_GLYPHS = frozenset("<>—&@!,.?\"%()+-_:°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyzäöüÄÖÜß/…·'#*=;²³µéèëêïîóôàáâçñúû–")
+# The characters the screens' text fonts carry live in drawn_text.py, with the one rule for a text a screen can draw;
+# tests/test_header_bar.py keeps GLYPHS equal to the fonts under this name.
 TEXT_BYTES = 40
 # The months in English, the language of reference (tests/test_header_bar.py); a screen gets them in its own language
 # (short_date, app 0.2.90).
@@ -114,30 +111,21 @@ DOMAIN_ICONS = {
 # Their state is the moment they last ran or fired: the bar shows how long ago.
 MOMENT_DOMAINS = frozenset(['scene', 'button', 'input_button', 'event'])
 INACTIVE = frozenset(['off', 'closed', 'not_home', 'idle', 'docked', 'standby', 'locked', 'disarmed', 'paused', 'below_horizon'])
-AMBER, GREEN, RED, BLUE, ORANGE, TEAL = 'FFB300', '43A047', 'E53935', '2196F3', 'FF6F22', '009688'
+# Home Assistant's state colours as the screen draws them (components/smart_display/theme.h, namespace ha), which
+# tools/generate_catalogue.py writes beside this file, as the add-on's image holds no firmware sources: the top bar
+# colours an entity as its tile does (tile_controls::accent; tests/test_editor_parity.py, Colours).
+STATE_COLOURS = json.loads(Path(__file__).with_name('state_colours.json').read_text(encoding='utf-8'))['colours']
+AMBER, GREEN, RED, BLUE, LIGHT_BLUE, CYAN, ORANGE, DEEP_ORANGE, TEAL = (
+    STATE_COLOURS[name] for name in ('AMBER', 'GREEN', 'RED', 'BLUE', 'LIGHT_BLUE', 'CYAN', 'ORANGE', 'DEEP_ORANGE', 'TEAL'))
 # Binary sensor classes Home Assistant draws red while on (--state-binary_sensor-<class>-on-color); the screen's
 # tile_controls::alarm_class has the same list (app 0.2.85).
 ALARM_CLASSES = frozenset(['battery', 'carbon_monoxide', 'gas', 'heat', 'lock', 'moisture', 'problem', 'safety', 'smoke',
                            'sound', 'tamper'])
 
-# The letters of a language written in another script, which a screen built in that language carries beside GLYPHS
-# (packages/core.yaml's SCRIPT_GLYPHS_<SCRIPT>, a test keeps the two equal; docs/TRANSLATING.md, "Letters"): its
-# translation file's `_meta.script` names the list.
-SCRIPT_GLYPHS = {'cyrillic': frozenset('АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё№')}
-
 def clean_text(text):
-    """Text the screen can draw: known glyphs, the letters of its language's own script, accents folded to the base
-    letter, at most TEXT_BYTES."""
-    glyphs = LEGACY_GLYPHS if i18n.legacy_screen() else GLYPHS | SCRIPT_GLYPHS.get(i18n.screen_script(), frozenset())
-    out = []
-    for char in unicodedata.normalize('NFC', one_mu(text)):
-        if char in glyphs:
-            out.append(char)
-            continue
-        base = unicodedata.normalize('NFKD', char)[0]
-        if base in glyphs:
-            out.append(base)
-    return short(''.join(out).strip(), TEXT_BYTES)
+    """Text the screen can draw (drawn_text.drawable: known glyphs, the letters of its language's own script, accents
+    folded to the base letter, a known emoji as its icon where the screen draws one), at most TEXT_BYTES."""
+    return short(drawable(text).strip(), TEXT_BYTES)
 
 def number_text(value, precision=None):
     """A number as Home Assistant writes it, in the screens' number format (app 0.2.90): "1,234.5", "1.234,5" or
@@ -269,25 +257,28 @@ def active(entity, state):
     return raw not in INACTIVE
 
 def accent(entity, state):
-    """Icon colour while an entity is active, like Home Assistant's badges; None keeps the calm grey."""
+    """Icon colour while an entity is active, like Home Assistant's badges (its --state-*-color, the tile's colour);
+    None keeps the calm grey."""
     raw = state.get('state') if state else None
     domain = entity.split('.')[0]
     attrs = (state or {}).get('attributes') or {}
     if domain == 'binary_sensor' and raw == 'on':
         return RED if attrs.get('device_class') in ALARM_CLASSES else AMBER
-    if domain in ('light', 'switch', 'input_boolean', 'automation', 'remote', 'fan') and raw == 'on':
+    if domain in ('light', 'switch', 'input_boolean', 'automation', 'remote') and raw == 'on':
         return AMBER
+    if domain == 'fan' and raw == 'on':
+        return CYAN
     if domain in ('person', 'device_tracker') and raw == 'home':
         return GREEN
     if domain == 'climate' and raw in ('heat', 'cool'):
-        return ORANGE if raw == 'heat' else BLUE
+        return DEEP_ORANGE if raw == 'heat' else BLUE
     # Home Assistant's own state colours: armed and locked green, on their way orange, alarm and open red.
     if domain == 'alarm_control_panel':
         return RED if raw == 'triggered' else ORANGE if raw in ('arming', 'pending', 'disarming') else GREEN if raw and raw.startswith('armed') else None
     if domain == 'lock':
         return GREEN if raw == 'locked' else ORANGE if raw in ('locking', 'unlocking', 'opening') else RED if raw in ('unlocked', 'open', 'jammed') else None
     if domain == 'media_player' and raw == 'playing':
-        return BLUE
+        return LIGHT_BLUE
     # A humidifier is Home Assistant's blue while it is on, drying or humidifying alike (--state-humidifier-on-color).
     if domain == 'humidifier' and raw == 'on':
         return BLUE

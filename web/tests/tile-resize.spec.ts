@@ -231,6 +231,11 @@ it("resizes a plugin's tile by its edge without giving it controls (GitHub #224)
   expect(tile().options?.controls).toBeUndefined();
 });
 
+it("never offers the bedside clock a size smaller than its page (GitHub #475)", () => {
+  const clock = { ...tile(), entity: 'screen.nightstand', options: { size: 'full' } };
+  expect(tileSizeChoices(clock)).toEqual(['full']);
+});
+
 it("frees a plugin's tile that got controls before when it is resized (GitHub #224)", async () => {
   await pluginTile();
   doc.document!.pages[0].tiles[0].interaction = { controls: 'none' } as never;

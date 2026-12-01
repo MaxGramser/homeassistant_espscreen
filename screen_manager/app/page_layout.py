@@ -13,7 +13,7 @@ import secrets
 
 from i18n import t
 import tile_icons
-from core import (BUILTIN, entity_id, plugin_entity, plugin_tile, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, HEADER_MAX_ITEMS, KEY_HOLDERS, STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES,
+from core import (BUILTIN, NIGHTSTAND, builtin_name, entity_id, plugin_entity, plugin_tile, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, HEADER_MAX_ITEMS, KEY_HOLDERS, STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES,
                   STORE_MAX_SECTIONS, STORE_MAX_TILES, Grid, is_key, span_of,
                   span_offered, placed, header_items, page_target, tile_size, validate_header, validate_layout)
 
@@ -297,6 +297,15 @@ def _section(section, grid, seen, taken):
     if cells & taken:
         raise LayoutError(t('addon.errors.pages.section_overlap'))
     taken |= cells
+
+
+def page_list(record):
+    """A stored page document's pages in order, (id, title) each, the title empty for a page that shows the screen's
+    own; empty for a layout from before pages. What the layout sensor publishes and an event's page id is read by."""
+    if not isinstance(record, dict) or record.get("format") != FORMAT:
+        return []
+    return [(page["id"], page["topbar"]["title"].get("text", "") if page["topbar"]["title"]["source"] == "text" else "")
+            for page in record["layout"]["pages"]]
 
 
 def grid_of_record(record):
@@ -621,7 +630,12 @@ def validate_document(data, grid):
                     if home is not None and (tile.get("appearance") or {}).get("presentation") == "full":
                         raise LayoutError(t('addon.errors.pages.section_tiles'))
         for tile, row, column in placed_tiles(page):
-            _tile(at_cell(tile, row, column), 0, grid, {p["id"]: i for i, p in enumerate(pages)}, data["homePageId"], seen)
+            compiled, _ = _tile(at_cell(tile, row, column), 0, grid, {p["id"]: i for i, p in enumerate(pages)}, data["homePageId"], seen)
+            # The bedside clock fills its page, always (docs/BEDSIDE.md): the screen draws its time and its keys only
+            # over the whole page, so a smaller one is refused by name instead of the legacy validator's general word.
+            if compiled["entity"] == NIGHTSTAND and compiled.get("options", {}).get("size") != "full":
+                raise LayoutError(t('addon.errors.pages.on_tile', page=pages.index(page) + 1,
+                                    tile=compiled["name"] or builtin_name(NIGHTSTAND, t), problem=t('addon.errors.pages.bedside_full')))
     flat = {"title": data["title"], "tiles": compile_tiles(data, grid), "pages": len(pages)}
     checked = validate_layout(flat, grid=grid)
     # The legacy validator sorts by slot and normalizes documented defaults.
@@ -629,10 +643,14 @@ def validate_document(data, grid):
     if checked["title"] != data["title"]:
         raise LayoutError(t('addon.errors.pages.normalization'))
     if checked["tiles"] != flat["tiles"]:
-        # The tile that is refused is named, with its page, so the person can find it (and change or delete it).
-        shown = {tile["slot"]: tile for tile in checked["tiles"]}
-        tile = next((tile for tile in flat["tiles"] if shown.get(tile["slot"]) != tile), flat["tiles"][0])
-        raise LayoutError(t('addon.errors.pages.on_tile', page=tile["slot"] // (grid.columns * grid.rows) + 1,
+        # The tile that is refused is named, with its page, so the person can find it (and change or delete it). A key
+        # of a bedside clock has no slot of its own (GitHub #475): it is found by its clock and its place there (`in`,
+        # `key`), and named on its clock's page.
+        where = lambda tile: ("slot", tile["slot"]) if "slot" in tile else ("key", tile.get("in"), tile.get("key"))
+        shown = {where(tile): tile for tile in checked["tiles"]}
+        tile = next((tile for tile in flat["tiles"] if shown.get(where(tile)) != tile), flat["tiles"][0])
+        holder = tile if "slot" in tile else next((h for h in flat["tiles"] if "slot" in h and h["entity"] == tile["in"]), None)
+        raise LayoutError(t('addon.errors.pages.on_tile', page=(holder["slot"] // (grid.columns * grid.rows) + 1) if holder else 1,
                             tile=tile.get("name") or tile["entity"], problem=t('addon.errors.pages.normalization')))
     return deepcopy(data)
 

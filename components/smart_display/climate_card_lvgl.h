@@ -133,6 +133,9 @@ inline void climate_hold(lv_event_t *e){
 // the target in full while the device has work to do, a dot at the humidity now and a white knob at the target.
 inline void humidity_ring(const Tile &t,const climate_card::Rect &card,const climate_card::Rect &minus,const climate_card::Rect &plus,bool large){
 #if LV_USE_ARC
+  // Only on a glass that shades: the ring is a track and a part at half strength, and where those are rasters the
+  // number and the line above it say the same.
+  if(!theme::shades())return;
   const int d=std::min(plus.x-minus.right()-ui::px(large?16:8),card.h-ui::px(large?16:8));
   if(d<ui::px(70))return;
   const int cx=card.cx(),cy=card.cy(),w=std::max(ui::px(large?10:6),d/14);
@@ -181,13 +184,13 @@ inline int climate_card_mode_keys=0;  // how many mode keys the open card has
 // The power key: lit while the device runs in any mode.
 inline void climate_power_paint(lv_obj_t *key,const Tile &t,const CardPart &){
   const bool off=tile_controls::climate_off(t);
-  set_color(key,LV_STYLE_BG_COLOR,theme::color(off?theme::KEY:theme::ACCENT_TINT));
-  if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(off?theme::ICON_OFF:theme::ACCENT_ICON));
+  theme::ground(key,off?theme::KEY:theme::KEY_ON);
+  if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(off?theme::ICON_OFF:theme::KEY_ON_ICON));
 }
 // The number between - and +: the value being set, grey while the device is off.
 inline void climate_number_paint(lv_obj_t *number,const Tile &t,const CardPart &){
   label(number,climate_number_text(t));
-  set_color(number,LV_STYLE_TEXT_COLOR,theme::color(tile_controls::climate_off(t)?theme::OFF:theme::INK));
+  set_color(number,LV_STYLE_TEXT_COLOR,tile_controls::climate_off(t)?lv_color_hex(theme::absent()):theme::color(theme::INK));
 }
 // - or + (arg -1 or 1): faded at the end of the device's span.
 inline void climate_limit_paint(lv_obj_t *key,const Tile &t,const CardPart &part){
@@ -200,8 +203,8 @@ inline void climate_limit_paint(lv_obj_t *key,const Tile &t,const CardPart &part
 inline void climate_mode_paint(lv_obj_t *key,const Tile &t,const CardPart &part){
   const bool selected=!tile_controls::climate_off(t)&&part.value==tile_controls::current_mode(t);
   const uint32_t colour=tile_controls::humidifier(t)?tile_controls::accent(t):tile_controls::mode_color(part.value);
-  set_color(key,LV_STYLE_BG_COLOR,selected?lv_color_hex(colour):theme::color(theme::CARD));
-  set_number(key,LV_STYLE_BORDER_WIDTH,selected?0:1);
+  set_color(key,LV_STYLE_BG_COLOR,selected?lv_color_hex(theme::chosen(colour)):theme::color(theme::CARD));
+  set_number(key,LV_STYLE_BORDER_WIDTH,selected?0:theme::hairline());
   if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(selected?theme::ON_ACCENT:theme::SLATE));
 }
 // A segment of the fan or swing row (arg: the row's kind, value: its choice).
@@ -268,8 +271,8 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   // The power key, across from the back key: lit while the device runs in any mode. It is there while it can do
   // something (tile_controls::climate_power): a card is built again when that changes (climate_shape).
   climate_card_mode_keys=0;
-  if(tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,mini,off?theme::KEY:theme::ACCENT_TINT,
-                              off?theme::ICON_OFF:theme::ACCENT_ICON,CLIMATE_POWER),t,climate_power_paint);
+  if(tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,mini,off?theme::KEY:theme::KEY_ON,
+                              off?theme::ICON_OFF:theme::KEY_ON_ICON,CLIMATE_POWER),t,climate_power_paint);
   if(!l.status.empty()){
     detail_status=card_bind(detail_text(detail_root,"",l.status.x,l.status.y,l.status.w,text,LV_TEXT_ALIGN_CENTER,theme::MUTED),t,card_status_paint);
   }

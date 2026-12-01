@@ -59,6 +59,8 @@ beforeEach(() => {
   usePluginsStore().installed = { "text.hall": INSTALLED } as any;
   usePluginsStore().loaded = true;
   vi.mocked(createModule).mockImplementation(() => Promise.resolve({ ...firmware } as any));
+  // The firmware's binary as `npm run dev` serves it, not packed (src/wasm/load.ts unpack).
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array([0x00, 0x61, 0x73, 0x6d]))));
   vi.mocked(send).mockResolvedValue(bundle());
   vi.mocked(getJson).mockResolvedValue([{ id: "bus", version: "1.0.0", url: "api/plugins/bus/module?abi=x&screen=text.hall&v=1.0.0" }]);
   vi.mocked(api).mockResolvedValue(new Response(new Uint8Array([0, 97, 115, 109])));

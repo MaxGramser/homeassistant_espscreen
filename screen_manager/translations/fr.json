@@ -158,10 +158,13 @@
       "screen": "Écran",
       "this_screen": "Cet écran",
       "extras": "Extras",
+      "display": "Affichage",
       "microphone": "Microphone",
       "media_player": "Volume",
       "volume": "Volume",
       "wake_when_moved": "Réveil au mouvement",
+      "tap_sound": "Son au toucher",
+      "greys": "Niveaux de gris",
       "backlight_pwm": "PWM du rétroéclairage",
       "dimmest_level": "Niveau le plus bas",
       "dark_mode": "Mode sombre",
@@ -238,7 +241,18 @@
       "color_temperature": "Température de couleur",
       "brightness": "Luminosité",
       "waiting": "Attente...",
-      "presets": "Préréglages"
+      "presets": "Préréglages",
+      "shade_warm": "Chaud",
+      "shade_neutral": "Neutre",
+      "shade_cool": "Froid",
+      "color_red": "Rouge",
+      "color_orange": "Orange",
+      "color_yellow": "Jaune",
+      "color_green": "Vert",
+      "color_cyan": "Cyan",
+      "color_blue": "Bleu",
+      "color_purple": "Violet",
+      "color_pink": "Rose"
     },
     "effects": {
       "effect": "Effet",
@@ -797,6 +811,7 @@
         "no_room": "Cet écran n'a plus de place.",
         "screen_full": "Cet écran a déjà {n} tuile ; retirez-en une d'abord. | Cet écran a déjà {n} tuiles ; retirez-en une d'abord.",
         "page_range": "Choisissez une page entre 1 et {last}.",
+        "page_gone": "Aucune page avec l'identifiant {id} sur cet écran.",
         "spot_range": "Choisissez un emplacement entre 0 et {last}.",
         "row_needs_page": "Indiquez la page de cette ligne ou de cette colonne.",
         "row_range": "Choisissez une ligne entre 1 et {last}.",
@@ -820,6 +835,7 @@
         "no_small_slider": "{name} n'a rien qu'un petit curseur puisse régler dans Home Assistant.",
         "no_graph": "{name} n'a pas de valeurs numériques pour tracer un graphique.",
         "no_forecast": "{name} n'a pas de prévisions journalières dans Home Assistant.",
+        "no_hourly": "{name} n'a pas de prévisions horaires dans Home Assistant.",
         "no_meter": "{name} n'a pas de valeurs numériques à afficher sur une jauge.",
         "no_control": "Home Assistant ne propose pas cette commande directe pour {name}."
       },
@@ -871,6 +887,7 @@
         "host": "Saisissez l'adresse IP ou le nom d'hôte de l'écran voulu.",
         "grid": "Choisissez une grille que cet écran accepte.",
         "build_gone": "Cette compilation n'est plus connue. Les plus récentes sont sous Firmware et USB.",
+        "build_ended": "Cette compilation est déjà terminée.",
         "log_gone": "Ce journal de compilation n'est plus conservé.",
         "friendly_name_quote": "Le nom d'un écran ne peut pas contenir \" ni \\. Écris 4 pouces comme 4in, par exemple.",
         "chip_revision": "La révision de la puce doit être un nombre entier, comme 302 pour v3.2."
@@ -934,6 +951,7 @@
         "adaptation": "Ce changement de grille n'a pas pu être enregistré. Enregistrez l'écran une fois avec sa grille actuelle, puis changez la grille. Si quelqu'un a enregistré cet écran entre-temps dans une autre fenêtre, rechargez-le d'abord.",
         "normalization": "Les options des tuiles doivent être normalisées avant d’enregistrer la page",
         "on_tile": "Page {page}, tuile « {tile} » : {problem}",
+        "bedside_full": "L’horloge de chevet occupe toujours toute sa page. Remettez-la sur toute la page ou supprimez-la.",
         "ambiguous_tile": "La source de l’événement de tuile est ambiguë ; précisez sa page",
         "save_first": "Enregistrez la disposition des pages avant ses paramètres",
         "destination_exists": "L’écran de destination possède déjà une disposition enregistrée",
@@ -1272,6 +1290,14 @@
         "wake_when_moved": {
           "label": "Réveil au mouvement",
           "hint": "L’écran sort de veille quand quelqu’un le prend, le déplace ou le heurte. Il sent l’écran lui-même, pas quelqu’un qui passe."
+        },
+        "tap_sound": {
+          "label": "Son au toucher",
+          "hint": "Un court tic dès que l'écran perçoit un appui ou une touche, avant que le papier électronique ait imprimé la réponse."
+        },
+        "greys": {
+          "label": "Niveaux de gris",
+          "hint": "Imprime en quatre niveaux de gris au lieu du noir et blanc. Le rendu est plus doux, mais chaque changement prend alors quelques secondes et fait clignoter tout le panneau, et les valeurs qui changent d'elles-mêmes s'affichent une fois par minute. Désactivé, l'écran imprime en noir et blanc et répond vite."
         },
         "backlight_pwm": {
           "label": "PWM du rétroéclairage",
@@ -1728,7 +1754,8 @@
       "events": "Événements",
       "settings": "Paramètres",
       "new_screen_detail": "Connecter et installer",
-      "manual": "Manuel"
+      "manual": "Manuel",
+      "overview": "Vue d’ensemble"
     },
     "api": {
       "failed": "Cela n'a pas fonctionné. Actualisez la page et réessayez."
@@ -1741,6 +1768,10 @@
       "layout_json": {
         "copied": "JSON de la mise en page copié.",
         "selected": "Le JSON de la mise en page est sélectionné. Copiez-le avec Ctrl+C ou Command+C."
+      },
+      "page_id": {
+        "copied": "Identifiant de page copié.",
+        "selected": "L'identifiant de page est sélectionné. Copiez avec Ctrl+C ou Command+C."
       },
       "action_name": {
         "copied": "Nom de l'action copié.",
@@ -1894,6 +1925,9 @@
       "off": "Désactivé"
     },
     "empty": {
+      "loading": {
+        "title": "Chargement de ta configuration…"
+      },
       "choose": {
         "title": "Choisissez un écran",
         "text": "Choisissez un de vos écrans à gauche pour modifier ses tuiles, sa barre supérieure et ses paramètres."
@@ -1974,7 +2008,12 @@
         "group_layout": "Disposition",
         "group_advanced": "Avancé"
       },
-      "sending": "Envoi"
+      "sending": "Envoi",
+      "status": {
+        "full": "Plein · {n} %",
+        "close": "Mémoire {n} %",
+        "changes": "Modifications"
+      }
     },
     "layout": {
       "removed": "Tuile retirée : {name}",
@@ -2078,9 +2117,10 @@
       "no_room": "Sans pièce",
       "tiles": {
         "view": "Comment la bibliothèque montre les entités",
-        "tiles": "Tuiles",
+        "best": "Idéal",
         "list": "Liste",
-        "tiles_title": "Montrer chaque entité sous forme des tuiles qu'elle peut être, à leurs tailles",
+        "best_title": "Afficher chaque entité avec la tuile qui convient le mieux à son type. Pointez une tuile pour voir toutes ses tailles.",
+        "size_title": "Afficher chaque entité en {size}, ou dans la plus grande taille qu’elle a en dessous",
         "list_title": "Montrer les entités sous forme de liste",
         "placed": "Sur cet écran",
         "add_size": "Ajouter {name} comme tuile de {columns} × {rows}"
@@ -2455,6 +2495,7 @@
       },
       "failed_update": "La version {version} ne s'est pas compilée pour {screen}, il est donc revenu à {current}, celle qu'il exécute.",
       "interrupted": "L'application a redémarré pendant la compilation.",
+      "cancelled": "La compilation a été annulée.",
       "stars": {
         "label": "Étoiles pour {name}",
         "of_five": "{n} étoiles sur 5",
@@ -2538,7 +2579,8 @@
           "offline_wait": "Il a été compilé, mais {screen} n'était pas joignable. Il s'installe tout seul dès que l'écran revient.",
           "network": "Un téléchargement nécessaire n'est pas arrivé, même au second essai. Réessaie dans un instant.",
           "build": "Le journal dit pourquoi.",
-          "interrupted": "L'app a redémarré pendant la compilation, et encore pendant l'essai suivant."
+          "interrupted": "L'app a redémarré pendant la compilation, et encore pendant l'essai suivant.",
+          "cancelled": "La compilation a été annulée avant la fin."
         },
         "build_server": "Configurer un serveur de compilation"
       },
@@ -2639,7 +2681,8 @@
     "displays": {
       "standard": "standard",
       "watch": "grande valeur",
-      "forecast": "prévisions météo",
+      "forecast": "prévisions journalières",
+      "hourly": "prévisions horaires",
       "graph": "graphique",
       "meter": "jauge",
       "digital": "horloge numérique",
@@ -2686,7 +2729,8 @@
         "flip": "Horloge à volets",
         "standard": "Nom et état",
         "watch": "Grande valeur",
-        "forecast": "Prévisions météo",
+        "forecast": "Prévisions journalières",
+        "hourly": "Prévisions horaires",
         "graph": "Graphique",
         "meter": "Jauge",
         "sunpath": "Course du soleil",
@@ -2701,6 +2745,7 @@
         "map_needs_firmware": "Une carte nécessite le firmware 0.20.0 ou plus récent : appuyez sur Mettre à jour sur l'écran après l'enregistrement.",
         "no_graph": "Home Assistant n'a pas de valeurs numériques pour cette entité : le graphique reste donc vide. Choisissez un autre affichage.",
         "no_forecast": "Ce service météo n'a pas de prévisions journalières dans Home Assistant. Choisissez un autre affichage.",
+        "no_hourly": "Ce service météo n'a pas de prévisions horaires dans Home Assistant. Choisissez un autre affichage.",
         "no_meter": "Home Assistant n'a pas de valeurs numériques pour cette entité : la jauge reste donc vide. Choisissez un autre affichage.",
         "meter_needs_firmware": "Une jauge nécessite le firmware 0.56.0 ou plus récent : appuyez sur Mettre à jour sur l'écran après l'enregistrement.",
         "tall_cover_hint": "",
@@ -3421,6 +3466,11 @@
         "players_title": "Lecteurs",
         "players": "Lecteurs, le premier en haut",
         "players_hint": "Le premier qui joue s'affiche, avec sa pochette.",
+        "play_on_open": "Où {name} compte",
+        "play_on_title": "Seulement quand il joue sur",
+        "play_on_anywhere": "Partout",
+        "play_on_only": "Seulement sur {devices}",
+        "play_on_summary": "{name} sur {devices}",
         "player_add": "Ajouter un lecteur",
         "remove_player": "Retirer {name}",
         "keys_hint": "Lecture, pause et volume fonctionnent sur l'économiseur d'écran. Un appui ailleurs réveille l'écran.",
@@ -3460,6 +3510,8 @@
         "numerals": "Chiffres",
         "numerals_none": "Aucun",
         "seconds": "Trotteuse",
+        "minute_hand": "Aiguille des minutes",
+        "minute_hand_hint": "Sans elle, l'horloge n'affiche que l'aiguille des heures et change toutes les dix minutes : cela économise une batterie et garde un écran e-paper calme.",
         "face_alone_hint": "Ce cadran n'affiche que l'heure. La température et les entités s'affichent sur Classique et Numérique.",
         "face_moves_hint": "Le cadran se décale un peu chaque minute et Bauhaus peint une nouvelle image toutes les dix minutes, pour que rien ne reste longtemps sur les mêmes pixels.",
         "plugin_add": "Ajouter depuis les plugins",
@@ -3679,6 +3731,7 @@
           "busy": "Occupé par une autre compilation",
           "offline": "Injoignable",
           "pending": "En attente de votre accord",
+          "update": "Mise à jour nécessaire",
           "refused": "Plus associé",
           "mismatch": "Empreinte modifiée"
         },
@@ -3689,6 +3742,8 @@
         "send_hint": "Désactivé, ou si le serveur est injoignable : la compilation se fait ici.",
         "version_same": "Compile avec ESPHome {version}, comme Tessera.",
         "version_other": "Compile avec ESPHome {ours}, celui qu'utilise Tessera. Le serveur l'installe une fois, à côté de son propre {theirs}.",
+        "update_text": "{name} n'a pas pu installer ESPHome {ours}, la version avec laquelle Tessera compile. Chaque écran est donc compilé ici, ce qui prend beaucoup plus de temps. Mettez ESPHome à jour sur le serveur de compilation vers {ours} ou plus récent, puis compilez à nouveau. Ce que le serveur a indiqué figure ci-dessous : s'il ne peut pas du tout installer cet ESPHome, utilisez un autre ordinateur comme serveur de compilation.",
+        "update_how": "Comment le mettre à jour",
         "building": "Compilation de {file} · {step}",
         "last_server": "Dernière compilation : {file} sur ce serveur en {time}.",
         "last_here": "Dernière compilation : {file} faite ici, {reason}.",
@@ -3736,6 +3791,7 @@
         "builds": {
           "title": "Compilation",
           "server": "Sur le serveur de compilation {name}",
+          "server_update": "Le serveur de compilation {name} doit être mis à jour",
           "server_pending": "Le serveur de compilation {name} attend l’accord",
           "no_server": "Compilé dans cette app"
         },
@@ -3791,7 +3847,8 @@
         "interrupted": "Arrêtée, l'app a redémarré",
         "running": "En cours",
         "other": "Terminée",
-        "retry": "De nouveau, en fin de file"
+        "retry": "De nouveau, en fin de file",
+        "cancelled": "Annulée"
       }
     },
     "installer": {
@@ -4351,6 +4408,9 @@
       "edit_topbar": "Modifier la barre supérieure de cette page",
       "order": "Ordre des pages",
       "order_hint": "Les commandes numériques suivent cet ordre. Les liens de page nommés conservent leur destination.",
+      "automation_id": "Identifiant pour les automatisations",
+      "automation_id_hint": "Utilisez cet identifiant comme page dans une action Show page. Il reste attaché à cette page quand vous réordonnez ou supprimez des pages ; un numéro de page, non.",
+      "copy_id": "Copier l'identifiant",
       "map_position": "Position sur la carte",
       "left": "Déplacer à gauche",
       "up": "Déplacer vers le haut",
@@ -4562,7 +4622,18 @@
       "control": "Les appuis commandent les appareils",
       "control_hint": "Si cette option est activée, les appuis peuvent contrôler les appareils Home Assistant et modifier les réglages de ce panneau. Sinon, les réglages matériels sont en lecture seule et les autres modifications restent dans l’aperçu.",
       "skipped": "L’écran d’aperçu {names} n’a pas pu être chargé et a été ignoré.",
-      "not_kept": "Ce navigateur n’a pas pu enregistrer l’écran d’aperçu : son stockage est plein ou bloqué."
+      "not_kept": "Ce navigateur n’a pas pu enregistrer l’écran d’aperçu : son stockage est plein ou bloqué.",
+      "loading": {
+        "firmware": "Chargement du firmware de l'écran",
+        "firmware_text": "L'aperçu exécute le firmware de l'écran dans votre navigateur. La première fois, il télécharge environ 6 Mo.",
+        "slow_firmware": "Chargement en cours. Sur un téléphone ou une connexion lente, le premier téléchargement peut prendre jusqu'à une minute.",
+        "pages": "Dessin des pages",
+        "pages_text": "L'application envoie la disposition et les états de Home Assistant.",
+        "slow_pages": "En attente de l'application. Une grande disposition avec beaucoup d'images prend plus de temps.",
+        "no_answer": "L'application ne répond pas encore ({message}). Elle redemande dans dix secondes.",
+        "failed": "L'aperçu n'a pas pu démarrer",
+        "fallback": "Le firmware de l'écran n'a pas pu être affiché ({message}), vous voyez donc à la place le dessin des pages de l'éditeur."
+      }
     },
     "inspector": {
       "kind": {
@@ -4716,7 +4787,7 @@
           "unavailable": "pas de serveur de compilation ici",
           "lost": "la connexion au serveur de compilation a été perdue",
           "refused_job": "le serveur de compilation ne l'a pas accepté",
-          "provision": "le serveur de compilation n'a pas pu installer ESPHome",
+          "provision": "le serveur de compilation n'a pas pu installer ESPHome et doit être mis à jour",
           "cancelled": "elle a été arrêtée sur le serveur de compilation",
           "fetch": "le firmware n'est pas revenu",
           "bundle": "le YAML n'a pas pu être préparé"
@@ -4734,7 +4805,15 @@
       },
       "done": "{screen} est prêt.",
       "done_confirmed": "{screen} est prêt et dit exécuter ce qui a été compilé.",
-      "show_why": "Voir pourquoi"
+      "show_why": "Voir pourquoi",
+      "cancel": {
+        "button": "Annuler la compilation",
+        "label": "Annuler la compilation de {name}",
+        "confirm_waiting": "Retirer la compilation de {name} de la file ? Elle n'a pas encore commencé.",
+        "confirm_running": "Arrêter maintenant la compilation de {name} ? La compilation suivante de la file commence.",
+        "go": "Annuler la compilation",
+        "done": "La compilation de {name} a été annulée."
+      }
     },
     "grid": {
       "title": "Grille",
