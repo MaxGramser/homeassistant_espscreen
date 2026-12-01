@@ -66,9 +66,25 @@ class ShopsTest(unittest.TestCase):
         store = shops.Shops()
         self.assertIsNone(asyncio.run(store.photo('reterminald1001')))
         store.shops = shops.clean([ROW])
-        store.photos['reterminald1001'] = (b'jpeg', 'image/jpeg')
+        store.photos['reterminald1001'] = (b'jpeg', 'image/jpeg', ROW['photo'])
         self.assertEqual(asyncio.run(store.photo('reterminald1001')), (b'jpeg', 'image/jpeg'))
         self.assertIsNone(asyncio.run(store.photo('guition')))
+
+    def test_a_new_photo_on_the_website_is_asked_again(self):
+        clock, answers = Clock(), [[ROW], [{**ROW, 'photo': ROW['photo'].replace('stand-d1001', 'stand-d1001-v2')}]]
+        store = shops.Shops(clock=clock)
+
+        async def fetch():
+            return shops.clean(answers.pop(0))
+        store.fetch = fetch
+
+        async def run():
+            await store.list()
+            store.photos['reterminald1001'] = (b'old', 'image/jpeg', ROW['photo'])
+            clock.now += shops.SHOPS_TTL
+            await store.list()
+            return dict(store.photos)
+        self.assertEqual(asyncio.run(run()), {})
 
 
 if __name__ == '__main__':
