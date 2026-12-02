@@ -86,7 +86,7 @@
         "nov",
         "dic"
       ],
-      "top_bar": "{weekday} {day} {month}",
+      "top_bar": "{weekday_min} {day} {month}",
       "full": "{weekday} {day} {month}",
       "day_month": "{day} {month}",
       "weekday_time": "{weekday} {time}"
@@ -102,17 +102,17 @@
     "status": {
       "connecting": "In attesa di Home Assistant",
       "waiting": "In attesa di Tessera",
-      "loading_tiles": "Caricamento riquadri...",
+      "loading_tiles": "Caricamento tessere...",
       "preparing_pages": "Preparazione pagine {n}/{total}",
       "ha_not_connected": "HA non connesso",
       "manager_not_active": "Tessera non attivo",
-      "choose_tiles": "Scegli i riquadri in HA",
+      "choose_tiles": "Scegli le tessere in HA",
       "home": "Casa",
       "no_network": "Nessuna rete",
       "configuration_problem": "Problema di configurazione.\nAggiorna il componente aggiuntivo.",
       "configuration_version": "Problema di configurazione.\nControlla le versioni dello schermo e del componente aggiuntivo.",
       "wifi_problem": "Problema di connessione Wi-Fi",
-      "wifi_hotspot": "Collegati all’hotspot {name} per risolvere.\nPassword: {password}",
+      "wifi_hotspot": "Collegati all'hotspot {name} per risolvere.\nPassword: {password}",
       "wifi_usb": "Controlla nome e password del Wi-Fi, poi reinstalla questo schermo via USB.",
       "wifi_connecting": "Connessione al Wi-Fi",
       "wifi_address": "Richiesta indirizzo",
@@ -120,12 +120,12 @@
       "wifi_password": "Password non accettata",
       "wifi_weak": "Segnale troppo debole ({dbm} dBm)",
       "wifi_failed": "Connessione non riuscita, nuovo tentativo",
-      "loading_tiles_count": "Caricamento riquadri {n}/{total}",
+      "loading_tiles_count": "Caricamento tessere {n}/{total}",
       "hint_home_assistant": "Tessera aggiunge questo schermo appena Home Assistant lo raggiunge a questo indirizzo.",
       "hint_tessera": "L'app Tessera Screen Manager è in esecuzione in Home Assistant?",
-      "first_tiles": "Scegli i tuoi riquadri",
+      "first_tiles": "Scegli le tue tessere",
       "first_tiles_open": "Apri Tessera in Home Assistant",
-      "first_tiles_pick": "Scegli i riquadri per {name}",
+      "first_tiles_pick": "Scegli le tessere per {name}",
       "first_tiles_save": "Premi Salva e invia",
       "updating": "Aggiornamento firmware {percent}",
       "update_restart": "Aggiornato, riavvio",
@@ -137,7 +137,7 @@
       "logbook_page": "comandato su {screen}, pagina {page}"
     },
     "preparing": {
-      "default": "Sistemando i riquadri",
+      "default": "Sistemando le tessere",
       "light": "Una sbirciata alle tue luci",
       "media": "Spolverando le copertine",
       "camera": "Lucidando gli obiettivi",
@@ -182,7 +182,7 @@
       "also_on_standby": "Anche in standby",
       "swipe_between_pages": "Scorri tra le pagine",
       "page_buttons": "Pulsanti pagina",
-      "home_button": "Mostra il pulsante home",
+      "home_button": "Mostra il pulsante Home",
       "rotation": "Rotazione",
       "address": "Indirizzo",
       "firmware": "Firmware",
@@ -199,7 +199,7 @@
       "hours_minutes": "{h} h {m}",
       "wifi": "Wi-Fi",
       "tessera": "Tessera",
-      "debug_mode": "Debug mode",
+      "debug_mode": "Modalità debug",
       "plugins": "Plugin",
       "microphone_gain": "Guadagno microfono",
       "automatic_gain": "Guadagno automatico",
@@ -207,7 +207,7 @@
       "do_not_disturb": "Non disturbare",
       "call_voice_switching": "Alternanza voce",
       "echo_cancellation": "Cancellazione eco",
-      "loop_pages": "Pagine in ciclo"
+      "loop_pages": "Ciclo continuo pagine"
     },
     "doorbell": {
       "sound_on": "Audio attivo",
@@ -313,9 +313,9 @@
       "high": "Max {value}",
       "low": "Min {value}",
       "times": "una volta | {n} volte",
-      "loading": "Caricamento storico...",
-      "empty": "Nessuno storico in questo periodo",
-      "unavailable": "Nessuno storico disponibile"
+      "loading": "Caricamento cronologia...",
+      "empty": "Nessuna cronologia in questo periodo",
+      "unavailable": "Nessuna cronologia disponibile"
     },
     "media": {
       "muted": "Muto",
@@ -323,7 +323,7 @@
       "loading": "Caricamento",
       "library": "Libreria",
       "choose_speaker": "Scegli un altoparlante",
-      "library_hint": "Tocca una copertina nella libreria",
+      "library_hint": "Tocca una copertina nella libreria per riprodurla",
       "library_failed": "La libreria non risponde",
       "library_empty": "Niente qui",
       "starting_on": "Avvio su {speaker}"
@@ -356,9 +356,9 @@
       "no_image": "Nessuna immagine da questa telecamera",
       "loading": "Caricamento immagine",
       "live": "Dal vivo",
-      "recording": "Registrazione",
+      "recording": "Registrando",
       "tap_to_view": "Tocca per vedere",
-      "no_image_yet": "Niente immagine"
+      "no_image_yet": "Ancora nessuna immagine"
     },
     "calibration": {
       "title": "Segui la calibrazione",
@@ -389,7 +389,7 @@
       "unavailable": "Non disponibile",
       "climate": {
         "off": "Spento",
-        "heat": "Riscaldamento",
+        "heat": "Caldo",
         "cool": "Freddo",
         "heat_cool": "Caldo/Freddo",
         "auto": "Automatico",
@@ -397,14 +397,14 @@
         "fan_only": "Ventilazione"
       },
       "hvac_action": {
-        "heating": "Riscaldamento",
+        "heating": "Riscaldando",
         "cooling": "Raffreddando",
         "idle": "Inattivo",
         "off": "Spento",
-        "drying": "In deumidificazione",
-        "fan": "Ventilatore",
-        "preheating": "Preriscaldamento",
-        "defrosting": "Defrosting"
+        "drying": "Deumidificando",
+        "fan": "Ventilando",
+        "preheating": "Preriscaldando",
+        "defrosting": "Sbrinando"
       },
       "cover": {
         "open": "Aperto",
@@ -413,7 +413,7 @@
         "closing": "In chiusura"
       },
       "media": {
-        "playing": "In esecuzione",
+        "playing": "In riproduzione",
         "paused": "In pausa",
         "idle": "Inattivo",
         "standby": "In attesa"
@@ -478,7 +478,7 @@
         "motion_on": "Rilevato",
         "motion_off": "Assente",
         "moving_on": "In movimento",
-        "moving_off": "Non si muove",
+        "moving_off": "Fermo",
         "occupancy_on": "Rilevato",
         "occupancy_off": "Assente",
         "opening_on": "Aperto",
@@ -493,7 +493,7 @@
         "problem_off": "OK",
         "running_on": "In esecuzione",
         "running_off": "Non in esecuzione",
-        "safety_on": "Non Sicuro",
+        "safety_on": "Non sicuro",
         "safety_off": "Sicuro",
         "smoke_on": "Rilevato",
         "smoke_off": "Assente",
@@ -518,7 +518,7 @@
         "low": "Basso/a",
         "medium": "Medio/a",
         "high": "Alto/a",
-        "middle": "Mezzo",
+        "middle": "Centrale",
         "focus": "Focalizzato",
         "diffuse": "Diffuso",
         "top": "Superiore",
@@ -542,7 +542,7 @@
         "pending": "In attesa",
         "arming": "In attivazione",
         "disarming": "In disattivazione",
-        "triggered": "Innescato"
+        "triggered": "Scattato"
       },
       "alarm_mode": {
         "armed_home": "In casa",
@@ -564,8 +564,8 @@
       "lock": {
         "locked": "Bloccato/a",
         "unlocked": "Sbloccato/a",
-        "locking": "In chiusura",
-        "unlocking": "In apertura",
+        "locking": "In blocco",
+        "unlocking": "In sblocco",
         "open": "Aperto",
         "opening": "In apertura",
         "jammed": "Inceppata"
@@ -589,7 +589,7 @@
         "baby": "Neonati"
       },
       "humidifier_action": {
-        "humidifying": "Umidificazione",
+        "humidifying": "Umidificando",
         "drying": "Deumidificando",
         "idle": "Inattivo",
         "off": "Spento"
@@ -724,7 +724,7 @@
       "no_reason": "nessun motivo indicato",
       "ha_unreachable": "Home Assistant non è raggiungibile al momento. Riprova tra poco.",
       "too_large": "Questa richiesta è troppo grande.",
-      "invalid_input": "Dati non validi. Controlla il nome, il tipo di schermo e i riquadri scelti.",
+      "invalid_input": "Dati non validi. Controlla il nome, il tipo di schermo e le tessere scelte.",
       "unknown_screen": "Schermo sconosciuto.",
       "not_paired": "Questo non è uno schermo ESP associato. Ricarica la panoramica.",
       "choose_icon": "Scegli un'icona dall'elenco.",
@@ -740,39 +740,39 @@
         "rotation_quarter": "Solo uno schermo quadrato può ruotare di un quarto di giro; questo si capovolge (180°)."
       },
       "layout": {
-        "invalid": "Disposizione non valida.",
+        "invalid": "Layout non valido.",
         "title": "Dai allo schermo un titolo di al massimo 96 byte.",
         "page_title": "Dai a una pagina un titolo di al massimo 96 byte.",
         "page_titles": "Uno schermo ha al massimo 1 pagina. | Uno schermo ha al massimo {n} pagine.",
-        "tiles_max": "Scegli al massimo 1 riquadro. | Scegli al massimo {n} riquadri.",
+        "tiles_max": "Scegli al massimo 1 tessera. | Scegli al massimo {n} tessere.",
         "unsupported": "Questa entità non è supportata.",
         "once": "L'orologio da comodino può stare una sola volta su uno schermo.",
-        "tile_name": "Il nome di un riquadro può contenere al massimo 80 byte.",
-        "unknown_settings": "Impostazioni del riquadro sconosciute.",
-        "navigation_size": "Un riquadro di navigazione ha dimensione normale o larghezza doppia.",
+        "tile_name": "Il nome di una tessera può contenere al massimo 80 byte.",
+        "unknown_settings": "Impostazioni della tessera sconosciute.",
+        "navigation_size": "Una tessera di navigazione ha dimensione normale o larghezza doppia.",
         "background": "Scegli un colore di sfondo pastello dalla tavolozza.",
-        "invalid_setting": "Impostazione del riquadro non valida: {setting}",
+        "invalid_setting": "Impostazione della tessera non valida: {setting}",
         "no_toggle": "Questa entità non supporta un'azione di accensione e spegnimento.",
-        "builtin_action": "Un riquadro integrato nello schermo non può eseguire un'azione.",
+        "builtin_action": "Una tessera integrata nello schermo non può eseguire un'azione.",
         "no_mini_slider": "Questa entità non supporta il piccolo cursore.",
-        "history_hours": "Storico: scegli 1, 6 o 24 ore.",
+        "history_hours": "Cronologia: scegli 1, 6 o 24 ore.",
         "refresh": "Immagine dal vivo: aggiorna ogni 5, 10, 15 o 30 secondi.",
         "watch_or_slider": "Scegli valore grande o piccolo cursore.",
         "no_direct_control": "Questa entità non supporta questo controllo diretto.",
-        "position": "Posizione del riquadro non valida; ricarica la pagina di gestione.",
-        "full_page_top": "Un riquadro a pagina intera inizia in cima alla sua pagina.",
-        "wide_left": "Un riquadro a larghezza doppia inizia nella colonna di sinistra.",
-        "same_spot": "Due riquadri sono nello stesso spazio.",
+        "position": "Posizione della tessera non valida; ricarica la pagina di gestione.",
+        "full_page_top": "Una tessera a pagina intera inizia in cima alla sua pagina.",
+        "wide_left": "Una tessera a larghezza doppia inizia nella colonna di sinistra.",
+        "same_spot": "Due tessere sono nello stesso spazio.",
         "pages": "Uno schermo ha 1 pagina. | Uno schermo ha da 1 a {n} pagine.",
-        "eight_pages": "Questi riquadri non stanno nelle pagine di questo schermo; rimuovi un riquadro o rimpiccioliscine uno.",
+        "eight_pages": "Queste tessere non ci stanno nelle pagine di questo schermo; rimuovi una tessera o rimpiccioliscine una.",
         "camera_unsupported": "Questo schermo non può mostrare le immagini della telecamera.",
         "map_unsupported": "Questo schermo non può mostrare una mappa.",
-        "map_entities": "Una mappa mostra al massimo {n} persone e tracker, ognuno una volta, accanto alla persona del riquadro.",
-        "firmware_first": "Per questi riquadri installa prima sullo schermo il firmware {version} o più recente.",
+        "map_entities": "Una mappa mostra al massimo {n} persone e tracker, ciascuno una sola volta, oltre alla persona della tessera.",
+        "firmware_first": "Per queste tessere installa prima sullo schermo il firmware {version} o più recente.",
         "entity_gone": "Un'entità scelta non esiste più. Cerca la nuova entità.",
-        "ids_too_long": "Insieme, gli ID entità di questi riquadri sono troppo lunghi per stare in un solo messaggio allo schermo; rimuovi qualche riquadro.",
+        "ids_too_long": "Insieme, gli ID entità di queste tessere sono troppo lunghi per stare in un solo messaggio allo schermo; rimuovi qualche tessera.",
         "favorite_play": "Scegli cosa riproduce questo preferito.",
-        "text_template": "Un riquadro modello ha bisogno di un modello di al massimo 4000 caratteri."
+        "text_template": "Una tessera modello ha bisogno di un modello di al massimo 4000 caratteri."
       },
       "top_bar": {
         "invalid": "Barra superiore non valida; ricarica la pagina di gestione.",
@@ -800,25 +800,25 @@
         "not_for_a_screen": "{entity} non può andare su uno schermo.",
         "not_on_screen": "{entity} non è su questo schermo.",
         "add_it_first": "{entity} non è su questo schermo; aggiungila prima.",
-        "key_stays": "{entity} sta sotto l'orologio da comodino; spostalo lì nell'editor.",
+        "key_stays": "{entity} sta sotto l'orologio da comodino; spostala lì nell'editor.",
         "not_on_spot": "{entity} non è nello spazio {slot}.",
         "not_on_page": "{entity} non è a pagina {page}.",
         "move_where": "Indica la pagina o lo spazio in cui spostarla.",
         "spot_taken": "Quello spazio è occupato da {entity}; indicane un altro o sposta prima quell'entità.",
-        "page_not_empty": "La pagina {page} non è vuota; un riquadro a pagina intera ha bisogno di una pagina tutta sua.",
-        "no_empty_page": "Nessuna pagina è vuota; un riquadro a pagina intera ha bisogno di una pagina tutta sua.",
+        "page_not_empty": "La pagina {page} non è vuota; una tessera a pagina intera ha bisogno di una pagina tutta sua.",
+        "no_empty_page": "Nessuna pagina è vuota; una tessera a pagina intera ha bisogno di una pagina tutta sua.",
         "page_full": "La pagina {page} è piena.",
         "no_room": "Questo schermo non ha più spazio.",
-        "screen_full": "Questo schermo ha già 1 riquadro; rimuovine prima uno. | Questo schermo ha già {n} riquadri; rimuovine prima uno.",
+        "screen_full": "Questo schermo ha già 1 tessera; rimuovine prima una. | Questo schermo ha già {n} tessere; rimuovine prima una.",
         "page_range": "Scegli una pagina tra 1 e {last}.",
-        "page_gone": "Nessuna pagina con l'id {id} su questo schermo.",
+        "page_gone": "Nessuna pagina con l'ID {id} su questo schermo.",
         "spot_range": "Scegli uno spazio tra 0 e {last}.",
         "row_needs_page": "Indica la pagina di quella riga o colonna.",
         "row_range": "Scegli una riga tra 1 e {last}.",
         "column": "La colonna deve essere left o right.",
         "column_range": "Scegli una colonna tra 1 e {last}; left e right sono la prima e l'ultima.",
-        "full_page_alone": "Un riquadro a pagina intera occupa tutta la pagina {page}; lì non ci sta nient'altro.",
-        "does_not_fit": "Non ci sta a pagina {page}; un riquadro a larghezza doppia occupa due spazi.",
+        "full_page_alone": "Una tessera a pagina intera occupa tutta la pagina {page}; lì non ci sta nient'altro.",
+        "does_not_fit": "Non ci sta a pagina {page}; una tessera a larghezza doppia occupa due spazi.",
         "size": "Questo schermo non ha tessere di {size}. Dimensioni possibili: {sizes}.",
         "order_needed": "Indica le entità nell'ordine che vuoi.",
         "order_not_on_screen": "Non su questo schermo: {entities}.",
@@ -904,7 +904,7 @@
         "all_updated": "Tutti gli schermi raggiungibili sono già aggiornati.",
         "reinstall_dev": "Reinstallare lo stesso firmware è possibile solo sul canale dev.",
         "all_on_the_way": "Ogni schermo con un aggiornamento lo ha già in arrivo.",
-        "nothing_to_reinstall": "Ora nessuno schermo può essere reinstallato: ognuno è offline, già in arrivo o senza profilo in questa app.",
+        "nothing_to_reinstall": "Ora nessuno schermo può essere reinstallato: ciascuno è offline, già in aggiornamento o senza profilo in questa app.",
         "hour": "Scegli un'ora da 0 a 23."
       },
       "remove": {
@@ -929,13 +929,13 @@
         "order": "Ordine delle pagine non valido",
         "delete": "Impossibile eliminare questa pagina",
         "size": "Dimensione della tessera non supportata",
-        "adapt_pages": "Questa disposizione ha più pagine di quelle supportate dallo schermo di destinazione",
+        "adapt_pages": "Questo layout ha più pagine di quelle supportate dallo schermo di destinazione",
         "adapt_full": "Una pagina contiene più tessere di quante ne possa ospitare la griglia di destinazione. Nessuna tessera è stata rimossa.",
         "select_link": "Seleziona una tessera di navigazione per cambiarne la destinazione",
         "import_grid": "Questa vecchia esportazione non indica la griglia. Importarla con {columns} × {rows} celle per pagina?",
         "source_grid": "La griglia di origine è sconosciuta; collega prima questo schermo",
         "migration_pending": "Completa la migrazione in sospeso di questo schermo prima di modificarlo o aggiornarlo",
-        "migration_unreadable": "Impossibile leggere la vecchia disposizione. Ripristina il backup o ricomincia da zero per questo schermo.",
+        "migration_unreadable": "Impossibile leggere il vecchio layout. Ripristina il backup o ricomincia da zero per questo schermo.",
         "storage_json": "JSON salvato non valido; i dati restano invariati",
         "storage_duplicate": "Chiavi duplicate nel JSON salvato",
         "storage_nonfinite": "Valore non finito nel JSON salvato",
@@ -947,20 +947,20 @@
         "workspace_refs": "Riferimenti alle pagine non validi sulla mappa",
         "workspace_position": "Posizione non valida sulla mappa",
         "workspace_conflict": "La mappa è stata modificata in un altro editor",
-        "layout_conflict": "La disposizione è stata modificata in un altro editor; ricarica e confronta la bozza",
+        "layout_conflict": "Il layout è stato modificato in un altro editor; ricarica e confronta la bozza",
         "adaptation": "Questo cambio di griglia non è stato salvato. Salva lo schermo una volta con la griglia che ha ora, poi cambia la griglia. Se nel frattempo qualcuno ha salvato questo schermo in un'altra finestra, ricaricalo prima.",
         "normalization": "Le opzioni delle tessere devono essere normalizzate prima di salvare la pagina",
         "on_tile": "Pagina {page}, tessera «{tile}»: {problem}",
         "bedside_full": "L’orologio da comodino occupa sempre tutta la sua pagina. Rimettilo a pagina intera o rimuovilo.",
         "ambiguous_tile": "L’evento della tessera ha un’origine ambigua; specifica la pagina",
         "save_first": "Salva la disposizione delle pagine prima delle relative impostazioni",
-        "destination_exists": "Lo schermo di destinazione ha già una disposizione salvata",
+        "destination_exists": "Lo schermo di destinazione ha già un layout salvato",
         "update_tall": "Aggiorna lo schermo per usare queste dimensioni di tessera",
-        "memory": "Lo schermo non ha abbastanza memoria libera per questo layout. Usa meno riquadri.",
+        "memory": "Lo schermo non ha abbastanza memoria libera per questo layout. Usa meno tessere.",
         "grid_range": "Questo schermo non accetta una griglia di queste dimensioni. Scegli un’altra griglia accanto all’anteprima.",
         "section_title": "Una sezione ha bisogno di un nome di al massimo 48 byte.",
-        "section_tiles": "I riquadri di una sezione devono stare al suo interno, e un riquadro a pagina intera non sta mai in una sezione.",
-        "section_overlap": "Sezioni e riquadri liberi non possono occupare le stesse celle.",
+        "section_tiles": "Le tessere di una sezione devono stare al suo interno, e una tessera a pagina intera non sta mai in una sezione.",
+        "section_overlap": "Sezioni e tessere libere non possono occupare le stesse celle.",
         "sections_full": "Una pagina ha al massimo 16 sezioni."
       },
       "feedback": {
@@ -988,7 +988,7 @@
         "misfit_board": "{name} è fatto per altre schede.",
         "misfit_psram": "{name} ha bisogno di una scheda con PSRAM.",
         "misfit_blocked": "{name} è bloccato: questa versione è dannosa o guasta.",
-        "firmware": "Il firmware di questo schermo non conosce ancora i plugin. Aggiornalo e i riquadri del plugin compariranno.",
+        "firmware": "Il firmware di questo schermo non supporta ancora i plugin. Aggiornalo e le tessere dei plugin compariranno.",
         "file": "Il file dei plugin non è valido.",
         "other_include": "Lo YAML di questo schermo ha già un altro include tessera_plugins.",
         "link_invalid": "Questo non è un link a un repository GitHub (https://github.com/proprietario/repository).",
@@ -999,10 +999,10 @@
         "consent": "{name} chiede permessi diversi da prima. Guarda cosa può fare ora e accetta, poi aggiorna.",
         "requires_unknown": "{name} richiede il plugin {other}, che non è nell'elenco dei plugin.",
         "requires_misfit": "{name} richiede {other}, che non va bene per questo schermo.",
-        "feature_missing": "{name} richiede un {feature}, e niente che lo fornisca va bene per questo schermo.",
-        "feature_conflict": "Uno schermo ha un solo {feature}, e {names} ne fornirebbero uno ciascuno.",
+        "feature_missing": "{name} richiede {feature}, ma nessun plugin che fornisca questa funzione è adatto a questo schermo.",
+        "feature_conflict": "Uno schermo supporta un solo elemento per {feature}, mentre {names} lo fornirebbero ciascuno.",
         "needed_by": "{others} ha bisogno di {name}: rimuovili insieme.",
-        "choose": "Scegli quale plugin fornisce il {feature} per {name}.",
+        "choose": "Scegli quale plugin fornisce {feature} per {name}.",
         "other_origin": "Questo schermo usa un altro plugin chiamato {name}, da {origin}. Passa a questo nei suoi dettagli.",
         "misfit_esphome": "{name} richiede ESPHome {version} o più recente per compilare.",
         "like_consent": "Accetta prima che il tuo mi piace conti in un numero pubblico.",
@@ -1088,19 +1088,19 @@
       }
     },
     "status": {
-      "first_tiles": "Scegli i tuoi primi riquadri",
+      "first_tiles": "Scegli le tue prime tessere",
       "saved": "Salvato; in attesa di sincronizzazione",
-      "firmware_needed": "Disposizione salvata; per questi riquadri serve il firmware {version}+",
-      "too_large": "Disposizione salvata; troppo grande per un solo messaggio allo schermo, rimuovi qualche riquadro",
+      "firmware_needed": "Layout salvato; per queste tessere serve il firmware {version}+",
+      "too_large": "Layout salvato; troppo grande per un solo messaggio allo schermo, rimuovi qualche tessera",
       "sent": "Inviato a Home Assistant",
       "offline": "Schermo offline; modifiche salvate",
       "retrying": "Invio non riuscito; nuovo tentativo automatico",
       "screen": {
         "synced": "Sincronizzato",
-        "loading_tiles": "Caricamento dei riquadri",
+        "loading_tiles": "Caricamento delle tessere",
         "layout_received": "Layout ricevuto",
         "resend_needed": "Serve un nuovo invio",
-        "ready": "Pronto per i riquadri",
+        "ready": "Pronto per le tessere",
         "error": "Errore: {reason}"
       },
       "applying": "Applicazione del layout",
@@ -1109,9 +1109,9 @@
     "updates": {
       "offline": "Lo schermo era offline; nuovo tentativo la prossima volta.",
       "unknown_target": "Profilo o indirizzo IP sconosciuto; aggiorna questo schermo manualmente.",
-      "build_failed": "Compilazione o installazione non riuscita; vedi il registro in Firmware e USB.",
-      "plugin_update_needed": "{name} non si compila con questo firmware. Aggiorna il plugin {name} a {version} nella pagina Plugins, poi aggiorna di nuovo lo schermo.",
-      "plugin_failed": "{name} {version} non si compila con questo firmware e non c'è ancora una versione più recente. Rimuovi il plugin {name} nella pagina Plugins per aggiornare lo schermo senza; il log è in Firmware & USB.",
+      "build_failed": "Compilazione o installazione non riuscita; vedi il log in Firmware e USB.",
+      "plugin_update_needed": "{name} non si compila con questo firmware. Aggiorna il plugin {name} a {version} nella pagina Plugin, poi aggiorna di nuovo lo schermo.",
+      "plugin_failed": "{name} {version} non si compila con questo firmware e non c'è ancora una versione più recente. Rimuovi il plugin {name} nella pagina Plugin per aggiornare lo schermo senza di esso; vedi il log in Firmware e USB.",
       "build_memory": "Memoria insufficiente per compilare il firmware: devono essere liberi circa {need} e ce ne sono {free}. Ferma qualche componente aggiuntivo per un po' o dai più memoria alla macchina; vedi Firmware e USB.",
       "build_memory_limit": "Memoria insufficiente per compilare il firmware, anche con un compilatore alla volta. Ferma qualche componente aggiuntivo per un po' o dai più memoria alla macchina; vedi Firmware e USB.",
       "no_report": "Lo schermo non si è ripresentato con il firmware {version}; controlla lo schermo.",
@@ -1178,9 +1178,9 @@
         "cover": {
           "buttons": "Apri, ferma, chiudi",
           "position": "Cursore della posizione",
-          "tilt": "",
-          "buttons_tilt": "",
-          "position_tilt": ""
+          "tilt": "Inclinazione lamelle",
+          "buttons_tilt": "Apri, ferma, chiudi e inclinazione lamelle",
+          "position_tilt": "Posizione e inclinazione lamelle"
         },
         "media_player": {
           "volume": "Volume e muto",
@@ -1296,7 +1296,7 @@
         },
         "greys": {
           "label": "Toni di grigio",
-          "hint": "Stampa in quattro toni di grigio invece che in bianco e nero. Il risultato è più morbido, ma ogni modifica richiede allora qualche secondo e fa lampeggiare tutto il pannello, e i valori che cambiano da soli compaiono una volta al minuto. Disattivato, lo schermo stampa in bianco e nero e risponde in fretta."
+          "hint": "Visualizza in quattro toni di grigio invece che in bianco e nero. Il risultato è più morbido, ma ogni modifica richiede qualche secondo e fa lampeggiare tutto il pannello, e i valori che cambiano da soli si aggiornano una volta al minuto. Se disattivati, lo schermo usa il bianco e nero e risponde in fretta."
         },
         "backlight_pwm": {
           "label": "PWM retroilluminazione",
@@ -1354,7 +1354,7 @@
         },
         "color": {
           "label": "Colore",
-          "help": "Uno dei nove colori pastello dei riquadri. Vuoto dà la scheda bianca."
+          "help": "Uno dei nove colori pastello delle tessere. Vuoto dà la scheda bianca."
         },
         "button_text": {
           "label": "Testo del pulsante",
@@ -1577,7 +1577,7 @@
         "cog": "Impostazioni",
         "broom": "Pulizie",
         "diabetes": "Diabete",
-        "phone": "Phone"
+        "phone": "Telefono"
       }
     },
     "screen": {
@@ -1610,7 +1610,7 @@
         "armed": "Attivo",
         "arming": "In attivazione",
         "pending": "In attesa",
-        "triggered": "Innescato",
+        "triggered": "Scattato",
         "active": "Attivo",
         "up": "Sorto",
         "down": "Tramontato",
@@ -1664,7 +1664,7 @@
       "fields": {
         "camera": {
           "label": "Telecamera",
-          "help": "L'entità camera del campanello. Uno schermo che trasmette (un ESP32-P4) la mostra dal vivo con l'audio; ogni altro mostra la sua immagine in un avviso. Obbligatoria."
+          "help": "L'entità telecamera del campanello. Uno schermo che supporta lo streaming (un ESP32-P4) la mostra dal vivo con l'audio; ogni altro schermo mostra la sua immagine in un avviso. Obbligatoria."
         },
         "title": {
           "label": "Titolo",
@@ -1679,7 +1679,7 @@
           "help": "Secondi in cui lo squillo resta se nessuno lo tocca, da {min} a {max}. Vuoto è {default}. Un tocco lo tiene aperto."
         },
         "keep_minutes": {
-          "label": "Conserva perso",
+          "label": "Conserva perse",
           "help": "Minuti per cui una chiamata senza risposta resta nella barra in alto degli schermi con la sua vista, contati dalla chiamata, da 1 a {most}. Vuoto o 0: finché qualcuno non la apre."
         },
         "sound": {
@@ -1688,7 +1688,7 @@
         },
         "chime": {
           "label": "Campanello",
-          "help": "Se lo schermo suona il suo campanello quando suonano, dove ha un altoparlante. Vuoto o true: lo suona. false: squilla senza, e la vista si apre lo stesso."
+          "help": "Se lo schermo riproduce la suoneria quando qualcuno suona, dove ha un altoparlante. Vuoto o true: la riproduce. false: resta silenzioso, ma la vista si apre comunque."
         },
         "lock": {
           "label": "Serratura",
@@ -1704,7 +1704,7 @@
         }
       },
       "endings": {
-        "answered": "Qualcuno l'ha toccato: risposto e chiuso sugli altri schermi",
+        "answered": "Qualcuno l'ha toccato: chiamata risposta e chiusa sugli altri schermi",
         "closed": "Il suo tasto di chiusura, o altro che lo ha chiuso",
         "missed": "Nessuno l'ha toccato prima del timeout",
         "seen": "Uno squillo perso è stato riaperto dalla barra in alto"
@@ -1715,9 +1715,9 @@
       "notes": {
         "unknown": "{entity} tralasciato: non è un'entità di questo Home Assistant.",
         "no_page": "Non esiste la pagina {page}.",
-        "kept": "Layoutbot ha dimenticato {count} dei tuoi riquadri: sono sparsi nell'ultima pagina."
+        "kept": "Layoutbot ha dimenticato {count} delle tue tessere: sono rimaste libere nell'ultima pagina."
       },
-      "nothing_to_restructure": "Su questa pagina non ci sono ancora riquadri di dispositivi da ristrutturare. Aggiungine qualcuno e chiedi di nuovo."
+      "nothing_to_restructure": "Su questa pagina non ci sono ancora tessere di dispositivi da riorganizzare. Aggiungine qualcuna e chiedi di nuovo."
     },
     "sounds": {
       "test": "Prova della suoneria"
@@ -1765,12 +1765,12 @@
         "selected": "La chiave API è selezionata. Copiala con Ctrl+C o Command+C."
       },
       "layout_json": {
-        "copied": "JSON della disposizione copiato.",
-        "selected": "Il JSON della disposizione è selezionato. Copialo con Ctrl+C o Command+C."
+        "copied": "JSON del layout copiato.",
+        "selected": "Il JSON del layout è selezionato. Copialo con Ctrl+C o Command+C."
       },
       "page_id": {
-        "copied": "Id della pagina copiato.",
-        "selected": "L'id della pagina è selezionato. Copia con Ctrl+C o Command+C."
+        "copied": "ID della pagina copiato.",
+        "selected": "L'ID della pagina è selezionato. Copialo con Ctrl+C o Command+C."
       },
       "action_name": {
         "copied": "Nome dell'azione copiato.",
@@ -1794,15 +1794,15 @@
       },
       "screen_name": {
         "copied": "Nome dello schermo copiato.",
-        "selected": "Il nome dello schermo è selezionato. Copialo con Ctrl+C o Comando+C."
+        "selected": "Il nome dello schermo è selezionato. Copialo con Ctrl+C o Command+C."
       },
       "log": {
         "copied": "Log copiato.",
-        "selected": "Il log è selezionato. Copia con Ctrl+C o Comando+C."
+        "selected": "Il log è selezionato. Copialo con Ctrl+C o Command+C."
       },
       "address": {
         "copied": "Indirizzo copiato.",
-        "selected": "L'indirizzo è selezionato. Copialo con Ctrl+C o Comando+C."
+        "selected": "L'indirizzo è selezionato. Copialo con Ctrl+C o Command+C."
       }
     },
     "sidebar": {
@@ -1820,13 +1820,13 @@
         "available": "Aggiornamento {version}",
         "no_profile": "Nessun profilo ESPHome trovato con questo nome dispositivo.",
         "whats_new": "Novità",
-        "full_log": "Registro completo",
+        "full_log": "Log completo",
         "short": "Aggiornamento",
         "reinstall": "Reinstalla da dev",
-        "reinstall_why": "Ricompila questo schermo dal dev più recente e lo installa via Wi-Fi. Su dev il numero di versione resta uguale, quindi un nuovo dev non viene mai offerto come aggiornamento.",
+        "reinstall_why": "Ricompila questo schermo dalla versione dev più recente e la installa via Wi-Fi. Su dev il numero di versione resta uguale, quindi una nuova versione dev non viene mai offerta come aggiornamento.",
         "in_tessera": "Aggiorna prima in Tessera",
-        "in_tessera_why": "Aggiorna prima questo schermo qui in Tessera. Ha ancora la suddivisione della flash della sua prima installazione e il firmware attuale non ci sta più, quindi ESPHome Device Builder non può aggiornarlo. Tessera lo porta lungo la strada alla nuova suddivisione e ne mantiene le impostazioni. Dopo, funzionano entrambe le vie.",
-        "reinstall_short": "Compila la dev più recente e la installa via Wi-Fi."
+        "in_tessera_why": "Aggiorna prima questo schermo qui in Tessera. Ha ancora la suddivisione della flash della sua prima installazione e il firmware attuale non ci sta più, quindi ESPHome Device Builder non può aggiornarlo. Tessera lo passa automaticamente alla nuova suddivisione durante l'aggiornamento e ne mantiene le impostazioni. Dopo, funzionano entrambi i metodi.",
+        "reinstall_short": "Compila la versione dev più recente e la installa via Wi-Fi."
       },
       "host": {
         "hint": "L'indirizzo IP, una sola volta; poi il nuovo firmware lo comunica da solo.",
@@ -1835,10 +1835,10 @@
         "start": "Avvia"
       },
       "pending": {
-        "installed": "Installato. In attesa che si colleghi alla tua Wi-Fi...",
+        "installed": "Installato. In attesa che si colleghi al tuo Wi-Fi...",
         "downloaded": "Firmware scaricato. Installalo sullo schermo con ESPHome Web.",
         "not_flashed": "Non ancora installato: Firmware e USB → {file}.",
-        "adding": "Sulla tua Wi-Fi. Lo sto preparando...",
+        "adding": "Sul tuo Wi-Fi. Lo sto preparando...",
         "failed": "Tessera non riesce ad aggiungerlo da solo a Home Assistant. Aggiungilo in Impostazioni → Dispositivi e servizi, con la chiave API qui sotto."
       },
       "copy_api_key": "Copia chiave API",
@@ -1861,7 +1861,7 @@
         "title": "Rimuovere {name}?",
         "ha": "Da Home Assistant: il dispositivo con le sue entità, ovunque siano usate.",
         "profile": "Dalla cartella ESPHome: {file} e quello che ha compilato.",
-        "layout": "Da questa app: i suoi riquadri, le sue impostazioni e la sua cronologia degli aggiornamenti.",
+        "layout": "Da questa app: le sue tessere, le sue impostazioni e la sua cronologia degli aggiornamenti.",
         "online": "Questo schermo è ancora collegato. Cancellalo o scollegalo prima, altrimenti Home Assistant lo ritrova.",
         "confirm": "Rimuovi",
         "done": "{name} è stato rimosso.",
@@ -1886,7 +1886,7 @@
       "identify": "Identifica questo schermo",
       "identify_detail": "Fa lampeggiare la retroilluminazione e mostra una scheda",
       "identify_needs": "Richiede un firmware più recente",
-      "export": "Esporta disposizione",
+      "export": "Esporta layout",
       "export_detail": "Scarica e copia come JSON",
       "placeholder": "Cerca schermi, entità, azioni…",
       "empty": "Nessun risultato. Scrivi parte del nome di uno schermo, di un'entità o di un'azione."
@@ -1929,7 +1929,7 @@
       },
       "choose": {
         "title": "Scegli uno schermo",
-        "text": "Scegli uno dei tuoi schermi a sinistra per modificarne i riquadri, la barra superiore e le impostazioni."
+        "text": "Scegli uno dei tuoi schermi a sinistra per modificarne le tessere, la barra superiore e le impostazioni."
       },
       "start": {
         "title": "Inizia con uno schermo",
@@ -1941,17 +1941,17 @@
       "title": "I tuoi schermi",
       "summary": "{online} di {count} online",
       "open": "Apri {name}",
-      "no_layout": "Nessun layout ancora",
+      "no_layout": "Ancora nessun layout",
       "in_tessera": "Aggiorna prima in Tessera"
     },
     "broken": {
       "screens": "1 schermo | {n} schermi",
       "summary": {
-        "missing": "1 riquadro su {screens} mostra un'entità che non esiste più | {n} riquadri su {screens} mostrano un'entità che non esiste più",
-        "unavailable": "1 riquadro su {screens} mostra un'entità non disponibile da un po' | {n} riquadri su {screens} mostrano un'entità non disponibile da un po'",
-        "mixed": "1 riquadro su {screens} mostra un'entità mancante o non disponibile | {n} riquadri su {screens} mostrano un'entità mancante o non disponibile"
+        "missing": "1 tessera su {screens} mostra un'entità che non esiste più | {n} tessere su {screens} mostrano un'entità che non esiste più",
+        "unavailable": "1 tessera su {screens} mostra un'entità non disponibile da un po' | {n} tessere su {screens} mostrano un'entità non disponibile da un po'",
+        "mixed": "1 tessera su {screens} mostra un'entità mancante o non disponibile | {n} tessere su {screens} mostrano un'entità mancante o non disponibile"
       },
-      "short": "1 riquadro da controllare | {n} riquadri da controllare",
+      "short": "1 tessera da controllare | {n} tessere da controllare",
       "review": "Vedi",
       "hide": "Nascondi",
       "missing": "Non più in Home Assistant",
@@ -1964,7 +1964,7 @@
       "fix": {
         "choose": "Scegli un'altra entità",
         "missing": "Home Assistant non ha più questa entità",
-        "missing_hint": "È stata rimossa o rinominata. Scegli cosa mostra ora questo riquadro.",
+        "missing_hint": "È stata rimossa o rinominata. Scegli cosa mostra ora questa tessera.",
         "unavailable_hint": "Home Assistant non ne ha notizie da un po'. Scegli un'altra entità o aspetta che torni.",
         "search": "Cerca entità"
       }
@@ -1972,8 +1972,8 @@
     "screen_view": {
       "confirm": {
         "switch": "Hai modifiche non salvate. Aprire comunque un altro schermo?",
-        "copy": "Sostituire la disposizione non salvata con una copia di quella dell'altro schermo?",
-        "import": "Sostituire la disposizione non salvata con quella importata?"
+        "copy": "Sostituire il layout non salvato con una copia di quello dell'altro schermo?",
+        "import": "Sostituire il layout non salvato con quello importato?"
       },
       "saved": {
         "current": "Salvato. Il tuo schermo si sta aggiornando.",
@@ -1984,7 +1984,7 @@
       "offline": "Offline · modifiche salvate",
       "tabs": {
         "plugins": "Plugin",
-        "layout": "Disposizione",
+        "layout": "Layout",
         "settings": "Impostazioni schermo"
       },
       "sent": "Salvato · inviato allo schermo",
@@ -1994,12 +1994,12 @@
         "identify": "Identifica",
         "identify_hint": "fa lampeggiare lo schermo",
         "identify_needs": "Richiede il firmware 0.2.31 o più recente",
-        "copy": "Copia disposizione da…",
+        "copy": "Copia layout da…",
         "copy_screens": "{n} schermo | {n} schermi",
         "copy_none": "nessun altro schermo",
-        "copy_tiles": "{n} riquadro | {n} riquadri",
-        "export": "Esporta disposizione",
-        "import": "Importa disposizione…",
+        "copy_tiles": "{n} tessera | {n} tessere",
+        "export": "Esporta layout",
+        "import": "Importa layout…",
         "override": "YAML personalizzato",
         "override_none": "Nessun profilo ESPHome trovato per questo schermo",
         "update": "Aggiorna firmware",
@@ -2015,40 +2015,40 @@
       }
     },
     "layout": {
-      "removed": "Riquadro rimosso: {name}",
-      "no_room": "Non c'è spazio per questo riquadro a pagina {page}.",
-      "no_free_page": "Nessuna pagina è libera per un riquadro a pagina intera. Libera prima una pagina.",
-      "page_taken": "Questo schermo ha già un riquadro che porta a pagina {page}.",
-      "copied": "Disposizione di {name} copiata. Salva e invia quando ti sembra giusta.",
-      "imported": "Disposizione importata. Salva e invia quando ti sembra giusta.",
-      "not_json": "Questo non è JSON. Esporta prima una disposizione, oppure incollane una da un altro Tessera.",
-      "count": "{n} pagina · {tiles} / {limit} riquadri | {n} pagine · {tiles} / {limit} riquadri",
+      "removed": "Tessera rimossa: {name}",
+      "no_room": "Non c'è spazio per questa tessera a pagina {page}.",
+      "no_free_page": "Nessuna pagina è libera per una tessera a pagina intera. Libera prima una pagina.",
+      "page_taken": "Questo schermo ha già una tessera che porta a pagina {page}.",
+      "copied": "Layout di {name} copiato. Salva e invia quando ti sembra giusto.",
+      "imported": "Layout importato. Salva e invia quando ti sembra giusto.",
+      "not_json": "Questo non è JSON. Esporta prima un layout, oppure incollane uno da un altro Tessera.",
+      "count": "{n} pagina · {tiles} / {limit} tessere | {n} pagine · {tiles} / {limit} tessere",
       "no_tiles": "Aggiungi la tua prima luce, scena o dispositivo dalla libreria.",
-      "page_removed": "La pagina {page} è sparita.",
-      "page_removed_tiles": "La pagina {page} e un riquadro sono spariti. | La pagina {page} e {n} riquadri sono spariti.",
-      "positions_hint": "Gli spazi vuoti e le posizioni fisse funzionano a partire dal firmware 0.2.26. Fino a quell'aggiornamento, questo schermo (firmware {firmware}) sposta i riquadri verso il primo spazio libero.",
-      "aria": "Disposizione dello schermo",
+      "page_removed": "Pagina {page} rimossa.",
+      "page_removed_tiles": "Pagina {page} e 1 tessera rimosse. | Pagina {page} e {n} tessere rimosse.",
+      "positions_hint": "Gli spazi vuoti e le posizioni fisse funzionano a partire dal firmware 0.2.26. Fino a quell'aggiornamento, questo schermo (firmware {firmware}) sposta le tessere verso il primo spazio libero.",
+      "aria": "Layout dello schermo",
       "add_page": "Aggiungi pagina",
       "max_pages": "Al massimo 1 pagina | Al massimo {n} pagine",
       "help": {
         "title": "Come funziona",
         "change_label": "Modifica",
-        "change": "Fai clic su un riquadro o su una barra superiore.",
+        "change": "Fai clic su una tessera o su una barra superiore.",
         "add_label": "Aggiungi",
         "add": "Fai clic su uno spazio vuoto, poi su qualcosa nella libreria. Oppure trascinalo sulla pagina.",
         "move_label": "Sposta",
-        "move": "Trascina un riquadro. Rilascialo sulla pagina successiva per una nuova pagina.",
+        "move": "Trascina una tessera. Rilasciala sulla pagina successiva per una nuova pagina.",
         "copy_label": "Copia",
-        "copy": "Tieni premuto {mod} o Maiusc e fai clic sui riquadri, oppure trascina un riquadro di selezione da accanto. {copy}, poi {paste} su un'altra pagina o un altro schermo.",
+        "copy": "Tieni premuto {mod} o Maiusc e fai clic sulle tessere, oppure trascina un'area di selezione partendo dallo spazio accanto. {copy}, poi {paste} su un'altra pagina o un altro schermo.",
         "pages_label": "Pagine",
         "pages": "Trascina una pagina dal suo numero. Il resto è nel suo menu ···.",
         "map_label": "Mappa",
-        "map": "Mostra dove porta ogni riquadro Vai alla pagina.",
+        "map": "Mostra dove porta ogni tessera Vai alla pagina.",
         "preview_label": "Anteprima",
-        "preview": "Prova lo scorrimento e i riquadri di pagina. In casa non si accende nulla."
+        "preview": "Prova lo scorrimento e le tessere di pagina. In casa non viene azionato nulla."
       },
       "copy_needs_migration": "Apri una volta lo schermo di origine perché il suo layout passi alle pagine, poi copialo.",
-      "removed_several": "1 riquadro rimosso | {n} riquadri rimossi"
+      "removed_several": "1 tessera rimossa | {n} tessere rimosse"
     },
     "page": {
       "label": "Pagina {page}",
@@ -2057,9 +2057,9 @@
       "move_title": "Trascina questa pagina in un altro punto della fila, o usa ← e →",
       "move_aria": "Sposta la pagina {page}",
       "cell": {
-        "title": "Spazio vuoto. Fai clic per aggiungere un riquadro qui, o trascinane uno.",
-        "aria": "Spazio vuoto {slot} a pagina {page}: aggiungi qui il prossimo riquadro",
-        "next": "Il prossimo riquadro va qui",
+        "title": "Spazio vuoto. Fai clic per aggiungere una tessera qui, o trascinane una.",
+        "aria": "Spazio vuoto {slot} a pagina {page}: aggiungi qui la prossima tessera",
+        "next": "La prossima tessera va qui",
         "empty": "Vuoto"
       }
     },
@@ -2067,7 +2067,7 @@
       "plugins": "Plugin",
       "title": "Libreria",
       "entities": "{n} entità | {n} entità",
-      "search": "Cerca per nome, dispositivo o area…",
+      "search": "Cerca per nome, area, dispositivo o tipo…",
       "search_label": "Aggiungi un'entità",
       "filters": {
         "all": "Tutti",
@@ -2103,29 +2103,29 @@
       "room": "Area",
       "hide_placed": "Nascondi quelle già inserite",
       "hide_placed_title": "Nascondi ciò che è già su questo schermo",
-      "again": "Già su questo schermo; aggiungilo di nuovo per un altro riquadro",
+      "again": "Già su questo schermo; aggiungila di nuovo per un'altra tessera",
       "all_placed": "Tutto ciò che è qui è già su questo schermo.",
       "none_found": "Nessuna entità trovata. Prova un altro nome, un'altra area o un altro filtro.",
       "found_elsewhere": "Niente in questa selezione, ma 1 entità corrisponde nell'intera libreria. | Niente in questa selezione, ma {n} entità corrispondono nell'intera libreria.",
       "search_everything": "Mostra tutti i risultati",
-      "full": "Questo schermo può contenere 1 riquadro. | Questo schermo può contenere {n} riquadri.",
-      "full_update": "Questo schermo può contenere 1 riquadro; aggiorna il suo firmware per averne 48. | Questo schermo può contenere {n} riquadri; aggiorna il suo firmware per averne 48.",
+      "full": "Questo schermo può contenere 1 tessera. | Questo schermo può contenere {n} tessere.",
+      "full_update": "Questo schermo può contenere 1 tessera; aggiorna il suo firmware per averne 48. | Questo schermo può contenere {n} tessere; aggiorna il suo firmware per averne 48.",
       "hint": "Trascina su una pagina, o tocca + per aggiungere al primo spazio libero. ⌘K cerca ovunque.",
       "resize": "Trascina per ridimensionare la libreria",
       "filter_label": "Filtra per tipo",
-      "no_room": "Senza stanza",
+      "no_room": "Senza area",
       "tiles": {
         "view": "Come la libreria mostra le entità",
         "best": "Ideale",
         "list": "Elenco",
-        "best_title": "Mostra ogni entità come la tessera più adatta al suo tipo. Punta una tessera per vedere tutte le sue misure.",
+        "best_title": "Mostra ogni entità come la tessera più adatta al suo tipo. Passa il puntatore su una tessera per vedere tutte le sue misure.",
         "size_title": "Mostra ogni entità in {size}, o nella misura più grande che ha sotto",
         "list_title": "Mostra le entità come elenco",
         "placed": "Su questo schermo",
-        "add_size": "Aggiungi {name} come riquadro {columns} × {rows}"
+        "add_size": "Aggiungi {name} come tessera {columns} × {rows}"
       },
       "extras": {
-        "title": "{n} extra | {n} extra",
+        "title": "1 extra | {n} extra",
         "config": "Impostazioni",
         "diagnostic": "Diagnostica",
         "hidden": "Nascosta in Home Assistant"
@@ -2133,7 +2133,7 @@
     },
     "plugins": {
       "title": "Plugin",
-      "intro": "Extra per i tuoi schermi: riquadri per una pagina, qualcosa in più che può fare tutto lo schermo, o hardware sulla scheda. Un plugin viene integrato nel firmware di uno schermo, quindi scegli per ogni schermo quali riceve.",
+      "intro": "Extra per i tuoi schermi: tessere per una pagina, qualcosa in più che può fare tutto lo schermo, o hardware sulla scheda. Un plugin viene integrato nel firmware di uno schermo, quindi scegli per ogni schermo quali riceve.",
       "risk": {
         "title": "I plugin sono a tuo rischio",
         "text": "Ogni plugin usa una parte della memoria e del tempo di calcolo di uno schermo. Alcuni vanno bene insieme, ma molti alla volta (per esempio un assistente vocale, un proxy Bluetooth e una fotocamera) possono riempire la memoria e rendere uno schermo lento, bloccarlo o farlo riavviare. Puoi provarci, ma aggiungine uno o due alla volta e controlla che lo schermo resti stabile. Se inizia a dare problemi, togli prima i più recenti.",
@@ -2215,12 +2215,12 @@
       },
       "adds": {
         "title": "Cosa aggiunge",
-        "tile": "Riquadro «{name}»",
+        "tile": "Tessera «{name}»",
         "tile_sizes": "Da {min} a {max} su una pagina",
         "tile_sizes_or_page": "Da {min} a {max} su una pagina, o l'intera pagina",
         "tile_only_page": "L'intera pagina",
         "tap": "Azione al tocco «{name}»",
-        "tap_on": "Sui riquadri di {domains}",
+        "tap_on": "Sulle tessere di {domains}",
         "card": "«{name}», una vista tutta sua sullo schermo",
         "bar": "Elemento della barra superiore «{name}»",
         "settings": "Impostazioni",
@@ -2286,7 +2286,7 @@
       },
       "update_all": "Aggiorna {n} schermo a {version} | Aggiorna {n} schermi a {version}",
       "tab": {
-        "intro": "I plugin che usa {screen}, e cosa si può aggiungere. Ogni modifica compila un nuovo firmware per questo schermo.",
+        "intro": "I plugin usati da {screen} e quelli che puoi aggiungere. Ciò che aggiungi viene installato insieme, in un'unica compilazione di questo schermo.",
         "all": "Tutti i plugin",
         "here": "Su questo schermo",
         "add": "Aggiungi",
@@ -2303,7 +2303,7 @@
         "choose_pin": "Scegli un pin",
         "part_kb": "{kb} KB in più",
         "secret_set": "Impostato. Inseriscine uno nuovo per sostituirlo.",
-        "part_needs": "Richiede un {what} sullo schermo"
+        "part_needs": "Richiede sullo schermo: {what}"
       },
       "readme": {
         "title": "Leggimi"
@@ -2326,7 +2326,7 @@
         "title": "Questo aggiornamento chiede permessi diversi",
         "agree": "Accetto ciò che può fare ora"
       },
-      "settings_missing": "Non ancora su questo schermo: arriva con la prossima build del plugin.",
+      "settings_missing": "Non ancora su questo schermo: arriva con la prossima compilazione del plugin.",
       "changes": "Cosa è cambiato",
       "tray": {
         "title": "Pronto da installare",
@@ -2372,8 +2372,8 @@
         },
         "share": {
           "title": "Condividilo con tutti",
-          "text": "Funziona bene? Iscrivilo alla community e comparirà qui per tutti, direttamente dal tuo repository. Resti tu l’autore.",
-          "action": "Iscrivi"
+          "text": "Funziona bene? Inseriscilo nell'elenco della community e comparirà qui per tutti, direttamente dal tuo repository. Resti tu l’autore.",
+          "action": "Inserisci nell'elenco"
         }
       },
       "settings": {
@@ -2381,7 +2381,7 @@
         "live": "Su questo schermo",
         "live_note": "Una modifica vale subito.",
         "shared": "Per tutti gli schermi",
-        "shared_note": "Compilato una volta, per ogni schermo con questo plugin.",
+        "shared_note": "Inserito una volta, vale per ogni schermo con questo plugin.",
         "build": "Durante la compilazione",
         "build_note": "Una modifica ricompila {screen}.",
         "save_build": "Salva e compila",
@@ -2390,14 +2390,14 @@
       },
       "tabs": {
         "all": "Tutti",
-        "tiles": "Riquadri",
-        "screensavers": "Salvaschermi",
+        "tiles": "Tessere",
+        "screensavers": "Salvaschermo",
         "functions": "Funzioni",
         "hardware": "Hardware",
         "in_use": "In uso"
       },
       "types": {
-        "tiles": "Riquadri",
+        "tiles": "Tessere",
         "screensavers": "Salvaschermo",
         "functions": "Funzione",
         "hardware": "Hardware"
@@ -2416,7 +2416,7 @@
         "photos": "Foto e arte",
         "fun": "Giochi e svago",
         "voice": "Voce e suono",
-        "tech": "Tecnica"
+        "tech": "Tecnologia"
       },
       "topic_filter": "Argomenti",
       "sort": {
@@ -2424,12 +2424,12 @@
         "popular": "Più apprezzati",
         "new": "Più recenti",
         "name": "Nome",
-        "rated": "Più votati",
+        "rated": "Meglio valutati",
         "used": "Più usati"
       },
       "none_in_tab": {
         "all": "Ancora nessun plugin.",
-        "tiles": "Ancora nessun plugin con riquadri.",
+        "tiles": "Ancora nessun plugin con tessere.",
         "screensavers": "Ancora nessun plugin salvaschermo.",
         "functions": "Ancora nessun plugin per tutto lo schermo.",
         "hardware": "Ancora nessun plugin hardware."
@@ -2444,11 +2444,11 @@
       },
       "along": {
         "title": "Arriva insieme",
-        "brings": "fornisce il {what}",
+        "brings": "fornisce: {what}",
         "needed_by": "serve a {name}",
         "came_with": "Arrivato con {names}.",
         "needed_now": "{names} ha bisogno di questo plugin.",
-        "choose": "Quale plugin fornisce il {what}?"
+        "choose": "Quale plugin fornisce {what}?"
       },
       "remove_ask": {
         "needed": "{names} ha bisogno di {name}, quindi viene rimosso anche quello.",
@@ -2457,7 +2457,7 @@
         "both": "Rimuovi insieme",
         "go": "Rimuovi"
       },
-      "blocked_now": "Questa versione è bloccata ({why}) e esce alla prossima compilazione. Aggiorna a una più recente.",
+      "blocked_now": "Questa versione è bloccata ({why}) e verrà rimossa alla prossima compilazione. Aggiorna a una versione più recente.",
       "other_origin": "Questo schermo usa un altro plugin con questo nome, da {origin}. Non viene aggiornato da qui.",
       "switch": "Passa a quello di {origin}",
       "needs": {
@@ -2492,12 +2492,12 @@
         "none": "L'autore non ha scritto note per questo aggiornamento.",
         "history": "Tutte le versioni"
       },
-      "failed_update": "La versione {version} non si è compilata per {screen}, quindi è tornato a {current}, quella che esegue.",
+      "failed_update": "La compilazione della versione {version} per {screen} non è riuscita, quindi lo schermo è tornato alla {current}, quella attualmente in esecuzione.",
       "interrupted": "L'app si è riavviata durante la compilazione.",
       "cancelled": "La compilazione è stata annullata.",
       "stars": {
         "label": "Stelle per {name}",
-        "of_five": "{n} stelle su 5",
+        "of_five": "{n} su 5 stelle",
         "say": {
           "1": "Non funziona",
           "2": "Scarso",
@@ -2548,7 +2548,7 @@
         "note": "Nessuno schermo usa questo plugin. Rimuovilo dall'elenco per dimenticare il link.",
         "note_folder": "Nessuno schermo usa questo plugin dalla sua cartella. Rimuovendolo, la cartella passa in config/tessera-plugins/.removed/{id}, dove puoi eliminarla definitivamente."
       },
-      "runs_elsewhere": "{screen} esegue la versione {running}, compilata altrove. Compilandola qui vi si installa la versione {version}.",
+      "runs_elsewhere": "{screen} esegue la versione {running}, compilata altrove. Compilandolo qui verrà installata la versione {version}.",
       "suggest": {
         "why": {
           "camera": "Questa scheda ha una fotocamera."
@@ -2570,7 +2570,7 @@
         "no_log": "Di questa compilazione non è stato conservato alcun log.",
         "details": "Dettagli",
         "report": "Segnala a {maker}",
-        "report_hint": "Segnalare apre una issue sul GitHub dell'autore, già compilata. Allega il log scaricato.",
+        "report_hint": "Facendo clic si apre una segnalazione sul GitHub dell'autore, già compilata. Allega il log scaricato.",
         "why": {
           "plugin": "Si è fermato nel codice del plugin stesso, che il suo autore può correggere.",
           "memory": "Questo Home Assistant ha esaurito la memoria durante la compilazione. Un server di compilazione su un altro computer lo compila senza quel limite.",
@@ -2589,7 +2589,7 @@
       }
     },
     "plugin_tile": {
-      "from": "Un riquadro del plugin {plugin}",
+      "from": "Una tessera del plugin {plugin}",
       "details": "Dettagli del plugin",
       "options": "Opzioni",
       "choose": "Scegli…",
@@ -2597,9 +2597,9 @@
       "more": "Più",
       "from_fetch": "Le scelte vengono dalla fonte di dati del plugin stesso, tramite Tessera.",
       "on_screen": "Sullo schermo",
-      "sizes": "Da {min} a {max}; trascina un bordo del riquadro per cambiarne le dimensioni.",
-      "sizes_or_page": "Da {min} a {max}, o l'intera pagina; trascina un bordo del riquadro per cambiarne le dimensioni.",
-      "sizes_only_page": "Questo riquadro occupa sempre un'intera pagina.",
+      "sizes": "Da {min} a {max}; trascina un bordo della tessera per cambiarne le dimensioni.",
+      "sizes_or_page": "Da {min} a {max}, o l'intera pagina; trascina un bordo della tessera per cambiarne le dimensioni.",
+      "sizes_only_page": "Questa tessera occupa sempre un'intera pagina.",
       "whole_page": "Pagina intera",
       "placeholder": "L'editor mostra un segnaposto: ciò che il plugin disegna appare sullo schermo stesso.",
       "now": "ora",
@@ -2614,7 +2614,7 @@
       "none_found": "Nessun risultato",
       "remove": "Rimuovi {name}",
       "type": "Scrivi e premi Invio",
-      "full": "Lo schermo non accetta altro per questo riquadro: le sue opzioni sono piene.",
+      "full": "Lo schermo non accetta altro per questa tessera: le sue opzioni sono piene.",
       "count": "{n} di {max}",
       "show_all": "Mostra tutte le entità",
       "show_fitting": "Mostra solo quelle adatte",
@@ -2625,20 +2625,20 @@
       "fill_device_count": "1 sensore | {n} sensori"
     },
     "memory": {
-      "label": "Memoria per i riquadri",
+      "label": "Memoria per le tessere",
       "share": "{n} %",
-      "title": "Questi riquadri occupano {need} dei {room} KB che questo schermo ha per i riquadri. Una previsione, un termostato o un lettore multimediale occupa più di una luce o di un interruttore.",
-      "over": "È più di quanto lo schermo abbia misurato per i riquadri. Puoi comunque salvare: se lo schermo resta senza memoria, alcuni riquadri mostrano meno, oppure rifiuta il layout.",
-      "short": "Alcuni riquadri ora mostrano meno: lo schermo è rimasto a corto di memoria.",
+      "title": "Queste tessere occupano {need} dei {room} KB che questo schermo ha per le tessere. Una previsione, un termostato o un lettore multimediale occupa più di una luce o di un interruttore.",
+      "over": "È più di quanto lo schermo abbia misurato per le tessere. Puoi comunque salvare: se lo schermo resta senza memoria, alcune tessere mostrano meno dettagli, oppure rifiuta il layout.",
+      "short": "Alcune tessere ora mostrano meno dettagli: lo schermo è rimasto a corto di memoria.",
       "last_known": "Come l’ha indicato lo schermo l’ultima volta che era online.",
-      "full_library": "La memoria dello schermo per i riquadri è quasi piena. Puoi comunque aggiungere riquadri.",
-      "confirm_close": "Con questo riquadro la memoria dello schermo per i riquadri è piena al {n} %. Aggiungerlo comunque?",
-      "confirm_over": "Con questo riquadro il layout richiede più memoria di quanta lo schermo ne abbia misurata per i riquadri ({n} %). Se lo schermo resta senza memoria, alcuni riquadri mostrano meno, oppure rifiuta il layout. Aggiungerlo comunque?",
+      "full_library": "La memoria dello schermo per le tessere è quasi piena. Puoi comunque aggiungere tessere.",
+      "confirm_close": "Con questa tessera la memoria dello schermo per le tessere è piena al {n} %. Aggiungerla comunque?",
+      "confirm_over": "Con questa tessera il layout richiede più memoria di quanta lo schermo ne abbia misurata per le tessere ({n} %). Se lo schermo resta senza memoria, alcune tessere mostrano meno dettagli, oppure rifiuta il layout. Aggiungerla comunque?",
       "measuring": "Misurazione",
-      "measuring_title": "Lo schermo misura la sua memoria per i riquadri quando i riquadri sono a posto, circa un minuto dopo l'avvio o dopo un nuovo layout.",
+      "measuring_title": "Lo schermo misura la sua memoria per le tessere quando le tessere si sono stabilizzate, circa un minuto dopo l'avvio o dopo un nuovo layout.",
       "none": "Nessuno spazio",
-      "none_title": "Lo schermo ora non ha memoria libera per i riquadri. Puoi comunque salvare: se lo schermo resta senza memoria, alcuni riquadri mostrano meno, oppure rifiuta il layout.",
-      "confirm_none": "Lo schermo ora non ha memoria libera per i riquadri. Se resta senza memoria, alcuni riquadri mostrano meno, oppure rifiuta il layout. Aggiungere comunque questo riquadro?"
+      "none_title": "Lo schermo ora non ha memoria libera per le tessere. Puoi comunque salvare: se lo schermo resta senza memoria, alcune tessere mostrano meno dettagli, oppure rifiuta il layout.",
+      "confirm_none": "Lo schermo ora non ha memoria libera per le tessere. Se resta senza memoria, alcune tessere mostrano meno dettagli, oppure rifiuta il layout. Aggiungere comunque questa tessera?"
     },
     "domains": {
       "light": "Luce",
@@ -2709,9 +2709,9 @@
       "goes_to": {
         "label": "Porta alla pagina",
         "empty": "{page} (vuota)",
-        "needs_firmware": "I riquadri di navigazione richiedono il firmware 0.2.62: premi prima Aggiorna per questo schermo.",
+        "needs_firmware": "Le tessere di navigazione richiedono il firmware 0.2.62: premi prima Aggiorna per questo schermo.",
         "no_page": "Questo schermo non ha la pagina {page}, quindi un tocco apre la sua ultima pagina. Scegli un'altra pagina.",
-        "hint": "Un tocco sul riquadro apre quella pagina."
+        "hint": "Un tocco sulla tessera apre quella pagina."
       },
       "display": {
         "label": "Visualizzazione",
@@ -2728,10 +2728,10 @@
         "sunpath": "Percorso del sole",
         "live": "Immagine dal vivo",
         "live_needs_firmware": "Un'immagine dal vivo richiede il firmware 0.2.77 o più recente: premi Aggiorna sullo schermo dopo il salvataggio.",
-        "live_card_hint": "L'immagine riempie il riquadro, aggiornata al ritmo qui sotto finché la pagina è sullo schermo. Un tocco la apre ancora a schermo intero.",
-        "live_card_needs_firmware": "Un'immagine che riempie il riquadro richiede il firmware 0.3.7 o più recente: premi Aggiorna sullo schermo dopo il salvataggio. Fino ad allora lo schermo mostra una piccola immagine al posto dell'icona.",
+        "live_card_hint": "L'immagine riempie la tessera, aggiornata al ritmo qui sotto finché la pagina è sullo schermo. Un tocco continua ad aprirla a schermo intero.",
+        "live_card_needs_firmware": "Un'immagine che riempie la tessera richiede il firmware 0.3.7 o più recente: premi Aggiorna sullo schermo dopo il salvataggio. Fino ad allora lo schermo mostra una piccola immagine al posto dell'icona.",
         "cover": "Copertina",
-        "cover_needs_firmware": "La copertina sul riquadro richiede il firmware 0.2.78 o più recente: premi Aggiorna sullo schermo dopo il salvataggio.",
+        "cover_needs_firmware": "La copertina sulla tessera richiede il firmware 0.2.78 o più recente: premi Aggiorna sullo schermo dopo il salvataggio.",
         "map": "Mappa",
         "map_hint": "Dove si trovano questa persona e quelle che aggiungi, su una mappa tranquilla nei colori dello schermo. Home Assistant fornisce le strade di OpenStreetMap; lo schermo riceve solo l'immagine, mai una posizione. Viene ridisegnata quando qualcuno si sposta. Un tocco la apre a tutto schermo.",
         "map_needs_firmware": "Una mappa richiede il firmware 0.20.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato.",
@@ -2740,15 +2740,15 @@
         "no_hourly": "Questo servizio meteo non ha previsioni orarie in Home Assistant. Scegli un'altra visualizzazione.",
         "no_meter": "Home Assistant non ha valori numerici per questa entità, quindi l'indicatore resta vuoto. Scegli un'altra visualizzazione.",
         "meter_needs_firmware": "Un indicatore richiede il firmware 0.56.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato.",
-        "tall_cover_hint": "",
+        "tall_cover_hint": "Usa la copertina dell'album come sfondo oscurato. Senza copertina resta visibile la tessera normale.",
         "face_needs_firmware": "Questo orologio richiede il firmware 0.3.6 o successivo: premi Aggiorna sullo schermo dopo aver salvato. Fino ad allora lo schermo mostra l'orologio digitale.",
-        "map_tile_needs_firmware": "Il riquadro mappa richiede il firmware 0.21.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato.",
+        "map_tile_needs_firmware": "La tessera mappa richiede il firmware 0.21.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato.",
         "favorite": "Preferito",
-        "favorite_hint": "Una playlist, un album o un artista di questo lettore, avviato con un tocco sul suo altoparlante; un tocco durante la riproduzione mette in pausa, tenendo premuto si apre il lettore. Dove lo schermo mostra immagini, la copertina riempie il riquadro.",
+        "favorite_hint": "Una playlist, un album o un artista di questo lettore, che parte sul suo altoparlante con un tocco; un tocco durante la riproduzione mette in pausa, tenendo premuto si apre il lettore. Dove lo schermo mostra immagini, la copertina riempie la tessera.",
         "favorite_needs_firmware": "Un preferito richiede il firmware 0.24.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato."
       },
       "refresh": {
-        "label": "Aggiorna",
+        "label": "Aggiornamento",
         "seconds": "Ogni {n} s",
         "live": "Dal vivo",
         "paused": "Live in pausa",
@@ -2759,7 +2759,7 @@
       "picture": {
         "fit": {
           "label": "Immagine",
-          "fill": "Riempi il riquadro",
+          "fill": "Riempi la tessera",
           "contain": "Immagine intera"
         },
         "overlay": {
@@ -2823,19 +2823,19 @@
         },
         "chosen": {
           "label": "Sulla mappa",
-          "hint": "Chi segue questa mappa, ognuno con il proprio colore. Un tracker è un telefono, un'auto o un tag di cui Home Assistant conosce la posizione."
+          "hint": "Chi viene seguito da questa mappa, ognuno con il proprio colore. Un tracker è un telefono, un'auto o un tag di cui Home Assistant conosce la posizione."
         }
       },
       "controls": {
-        "label": "Controllo diretto sul riquadro",
+        "label": "Controllo diretto sulla tessera",
         "not_offered": "Home Assistant non offre questo controllo per questa entità, quindi sullo schermo resta vuoto. Scegline un altro.",
-        "full_hint": "In basso nel riquadro a pagina intera; un tocco altrove funziona come impostato qui sotto.",
-        "wide_hint": "A destra del riquadro a larghezza doppia, come le righe in Home Assistant. Un tocco sul nome funziona come impostato qui sotto.",
-        "needs_firmware": "Lo schermo mostra il controllo diretto a partire dal firmware 0.2.19; fino ad allora il riquadro resta com'era.",
-        "tall_hint": "Scegli i controlli mostrati nell’altezza in più. Un riquadro che cresce suggerisce il set più completo che ci sta; la tua scelta resta.",
-        "room_hint": "Lo schermo li disegna dove il riquadro ha spazio (firmware 0.57.0 o successivo): sotto il nome su un riquadro singolo, accanto su uno a doppia larghezza. Dove non ci stanno, il riquadro resta com'è senza.",
-        "tilt": "",
-        "tilt_hint": ""
+        "full_hint": "In basso nella tessera a pagina intera; un tocco altrove funziona come impostato qui sotto.",
+        "wide_hint": "A destra della tessera a larghezza doppia, come le righe in Home Assistant. Un tocco sul nome funziona come impostato qui sotto.",
+        "needs_firmware": "Lo schermo mostra il controllo diretto a partire dal firmware 0.2.19; fino ad allora la tessera resta com'era.",
+        "tall_hint": "Scegli i controlli mostrati nell’altezza in più. Una tessera che cresce suggerisce il set più completo che ci sta; la tua scelta resta.",
+        "room_hint": "Lo schermo li disegna dove la tessera ha spazio (firmware 0.57.0 o successivo): sotto il nome su una tessera singola, accanto su una a doppia larghezza. Dove non ci stanno, la tessera resta com'è senza.",
+        "tilt": "Inclinazione lamelle",
+        "tilt_hint": "Aggiunge il cursore o i tasti di inclinazione delle lamelle supportati quando c'è abbastanza spazio. Sulle tessere più piccole, usa la vista dettagli. La scelta per apertura/chiusura resta invariata."
       },
       "presets": {
         "label": "Preimpostazioni",
@@ -2858,7 +2858,7 @@
         "levels": "Mostra la luminosità sulle preimpostazioni",
         "levels_hint": "Scrive la luminosità in piccolo in ogni cerchio. Una preimpostazione di sola luminosità la mostra sempre.",
         "hint": "Un tocco su una preimpostazione regola la luce in un colpo; l'anello indica quella che la luce mostra. Fai clic su una per cambiarla, trascinala per cambiare l'ordine.",
-        "hint_empty": "Fino a quattro tasti rotondi, come i colori preferiti di Home Assistant, ognuno con la sua luminosità. Una nuova parte da ciò che la luce mostra ora.",
+        "hint_empty": "Fino a quattro tasti rotondi, come i colori preferiti di Home Assistant, ognuno con la sua luminosità. Uno nuovo parte da ciò che la luce mostra ora.",
         "own": "Impostazione propria",
         "device": "Preset della lampada",
         "effect": "Effetto",
@@ -2881,20 +2881,20 @@
         "no_toggle": "Home Assistant non può accendere e spegnere questa entità, quindi un tocco non fa nulla. Scegli un'altra opzione.",
         "toggle_needs_firmware": "Lo schermo accende e spegne questa entità a partire dal firmware 0.2.58: premi Aggiorna per questo schermo. Fino ad allora un tocco apre la sua scheda.",
         "automation_needs_firmware": "Le automazioni richiedono il firmware 0.7.0 dello schermo: premi prima Aggiorna per questo schermo.",
-        "hold": "Tieni premuto il riquadro per aprire la sua scheda.",
-        "hold_run": "Tieni premuto il riquadro per eseguirne le azioni.",
-        "hold_toggle": "Tieni premuto il riquadro per attivarla o disattivarla.",
-        "hold_light": "Tieni premuto il riquadro per luminosità e colore, per quanto la luce li supporti.",
-        "hold_fan": "Tieni premuto il riquadro per la velocità, se il ventilatore ne ha una.",
-        "hold_history": "Tieni premuto il riquadro per la sua cronologia.",
-        "hold_timer": "Tieni premuto il riquadro per annullare il timer.",
+        "hold": "Tieni premuta la tessera per aprire la sua scheda.",
+        "hold_run": "Tieni premuta la tessera per eseguirne le azioni.",
+        "hold_toggle": "Tieni premuta la tessera per attivarla o disattivarla.",
+        "hold_light": "Tieni premuta la tessera per luminosità e colore, se supportati dalla luce.",
+        "hold_fan": "Tieni premuta la tessera per la velocità, se il ventilatore ne ha una.",
+        "hold_history": "Tieni premuta la tessera per la sua cronologia.",
+        "hold_timer": "Tieni premuta la tessera per annullare il timer.",
         "detail_no_toggle": "Un tocco apre la scheda e non accende né spegne più. Con {auto}, un tocco accende o spegne e tenere premuto apre la scheda."
       },
       "guard": {
         "label": "Sblocco qui",
         "confirm": "Dopo conferma",
         "lock_only": "Mai",
-        "confirm_hint": "Una serratura bloccata si apre solo dopo un secondo tocco sul riquadro o sul tasto. Bloccare richiede sempre un tocco.",
+        "confirm_hint": "Una serratura bloccata si apre solo dopo un secondo tocco sulla tessera o sul tasto. Bloccare richiede sempre un tocco.",
         "lock_only_hint": "Questo schermo può bloccare ma mai sbloccare o aprire. Utile per uno schermo in ingresso, in garage o nella cameretta."
       },
       "tilt_open": {
@@ -2914,7 +2914,7 @@
         "text_aria": "Cosa dice la seconda riga",
         "text_placeholder": "Le tue parole",
         "hint_auto": "Quello che lo schermo calcola da sé: una luminosità, una temperatura, quando è stato eseguito uno script.",
-        "hint_none": "Il riquadro mostra il suo nome e niente sotto.",
+        "hint_none": "La tessera mostra il suo nome e niente sotto.",
         "hint_attr": "Un valore di questa entità, con il nome e la forma di Home Assistant.",
         "hint_text": "Le stesse parole, qualunque cosa faccia l'entità.",
         "parts_aria": "Cosa dice la riga del termostato",
@@ -2922,20 +2922,20 @@
         "part_action": "Azione",
         "part_target": "Impostata",
         "part_now": "Ora",
-        "hint_parts": "Scegli cosa dice la riga. Dove il − e il + del riquadro mostrano già la temperatura impostata, la riga la omette."
+        "hint_parts": "Scegli cosa dice la riga. Dove il − e il + della tessera mostrano già la temperatura impostata, la riga la omette."
       },
       "scroll": {
         "name": "Scorri un nome lungo",
-        "name_hint": "Un nome troppo largo per il riquadro scorre in tondo e si ferma quando entra. Disattivato, finisce con dei puntini.",
+        "name_hint": "Un nome troppo largo per la tessera scorre in modo continuo e resta fermo se rientra nello spazio. Se disattivato, termina con i puntini.",
         "line": "Scorri una seconda riga lunga",
-        "line_hint": "Una seconda riga troppo larga per il riquadro scorre in tondo e si ferma quando entra. Disattivato, finisce con dei puntini o una forma più corta."
+        "line_hint": "Una seconda riga troppo larga per la tessera scorre in modo continuo e resta ferma se rientra nello spazio. Se disattivato, termina con i puntini o una forma più corta."
       },
       "slider": {
-        "label": "Piccolo cursore sul riquadro",
+        "label": "Piccolo cursore sulla tessera",
         "nothing": "Home Assistant non ha nulla che un cursore possa regolare per questa entità. Scegli No."
       },
       "history": {
-        "label": "Storico",
+        "label": "Cronologia",
         "hours": "{n} ora | {n} ore"
       },
       "background": {
@@ -2948,12 +2948,12 @@
       },
       "sections": {
         "look": "Aspetto",
-        "controls": "Comandi",
+        "controls": "Controlli",
         "style": "Icona e colore"
       },
       "keys": {
-        "hint": "Trascina una lampada, una temperatura o una serratura sui posti rotondi sotto l'ora, oppure tocca un posto e scegli. Sono riquadri: toccane uno per impostarlo.",
-        "under": "Sotto l'orologio da comodino: un riquadro nella sua forma rotonda. Un tocco fa ciò che fa su un riquadro, e tenerlo premuto apre la sua scheda.",
+        "hint": "Trascina una lampada, una temperatura o una serratura negli spazi rotondi sotto l'ora, oppure tocca uno spazio e scegli. Sono tessere: toccane una per impostarla.",
+        "under": "Sotto l'orologio da comodino: una tessera nella sua forma rotonda. Un tocco fa ciò che fa su una tessera, e tenerla premuta apre la sua scheda.",
         "name_shown": "Nome sotto il tasto",
         "name_shown_hint": "Spento mostra solo il cerchio."
       },
@@ -2975,13 +2975,13 @@
         "shuffle": "Casuale",
         "shuffle_hint": "Impostato all’avvio. Con la riproduzione casuale salta un brano, così il primo è già casuale. \"Com’è\" lascia il lettore com’è.",
         "shuffle_keep": "Com’è",
-        "shuffle_on": "Acceso",
-        "shuffle_off": "Spento",
+        "shuffle_on": "Attivo",
+        "shuffle_off": "Disattivo",
         "repeat": "Ripeti",
         "repeat_hint": "Impostato all’avvio. \"Com’è\" lascia il lettore com’è.",
-        "repeat_off": "Spento",
+        "repeat_off": "Disattivo",
         "repeat_all": "Ripeti tutto",
-        "repeat_one": "Ripeti una volta",
+        "repeat_one": "Ripeti un brano",
         "repeat_keep": "Com’è"
       },
       "energy": {
@@ -3004,13 +3004,13 @@
           "busy_free": "Libero o occupato",
           "busy_free_hint": "Libero, Inizia a breve o Occupato in grande, la prossima prenotazione e quanto dura",
           "room": "Stato e prenotazione",
-          "room_hint": "Libero od Occupato in grande, in verde o rosso, fino a quando, e tasti che prenotano la sala adesso"
+          "room_hint": "Libero o Occupato in grande, in verde o rosso, fino a quando, e tasti che prenotano la sala adesso"
         },
         "calendars": {
           "label": "Calendari",
           "hint": "Fino a {n} calendari su una scheda, ognuno nel suo colore di Home Assistant.",
           "count": "{n} calendario | {n} calendari",
-          "own": "Questo riquadro",
+          "own": "Questa tessera",
           "none": "Home Assistant non ha altri calendari."
         },
         "filter": {
@@ -3054,11 +3054,11 @@
           "month": "Mese"
         },
         "week_start": "La settimana inizia",
-        "week_start_hint": "Oggi tiene in vista i prossimi giorni; lunedì mostra la settimana del calendario.",
+        "week_start_hint": "Oggi tiene in vista i prossimi giorni; Lunedì mostra la settimana del calendario.",
         "week_start_today": "Oggi",
         "week_start_monday": "Lunedì",
         "hours": "Ore",
-        "hours_hint": "Le ore che mostra la settimana. Automatico segue gli eventi, almeno dalle otto alle otto; ciò che resta fuori viene contato.",
+        "hours_hint": "Le ore che mostra la settimana. Automatico segue gli eventi, almeno dalle 8 alle 20; ciò che resta fuori viene contato.",
         "hours_auto": "Automatico",
         "week_numbers": "Numeri delle settimane",
         "week_numbers_hint": "Nel mese, a sinistra di ogni settimana.",
@@ -3099,7 +3099,7 @@
         "up_to": "fino a",
         "above": "oltre",
         "swatch_aria": "Colore del segmento {n}: {color}",
-        "own_color": "Il colore proprio del riquadro",
+        "own_color": "Il colore proprio della tessera",
         "threshold_aria": "Soglia {n}",
         "thresholds_wrong": "Ogni soglia deve essere più alta della precedente.",
         "reset": "Ripristina predefiniti",
@@ -3125,11 +3125,11 @@
           "blue-grey": "Grigio blu"
         }
       },
-      "anchor_hint": "Fai clic sull'icona per sceglierne un'altra, o sul nome per rinominare il riquadro",
+      "anchor_hint": "Fai clic sull'icona per sceglierne un'altra, o sul nome per rinominare la tessera",
       "grow": {
         "title": "Spazio per più controlli",
-        "applied": "A {columns} × {rows} ci stanno più controlli. Scegli cosa mostra questo riquadro; puoi cambiarlo dopo in Controlli.",
-        "offered": "A {columns} × {rows} questo riquadro ha spazio per questi. Scegli cosa mostra; puoi cambiarlo dopo in Controlli.",
+        "applied": "A {columns} × {rows} ci stanno più controlli. Scegli cosa mostra questa tessera; puoi cambiarlo dopo in Controlli.",
+        "offered": "A {columns} × {rows} questa tessera ha spazio per questi. Scegli cosa mostra; puoi cambiarlo dopo in Controlli.",
         "suggested": "Suggerito",
         "none": "Nessun controllo",
         "never": "Non mostrare più",
@@ -3137,7 +3137,7 @@
       },
       "look": {
         "title": "Che aspetto deve avere?",
-        "text": "Questo sensore parte come indicatore. Punta su un aspetto per vederlo sul riquadro; puoi cambiarlo dopo in Visualizzazione.",
+        "text": "Questo sensore parte come indicatore. Passa il puntatore su un aspetto per vederlo sulla tessera; puoi cambiarlo dopo in Visualizzazione.",
         "ring": "Indicatore: anello",
         "tape": "Indicatore: scala",
         "bar": "Indicatore: barra",
@@ -3149,7 +3149,7 @@
       },
       "text": {
         "title": "Modello",
-        "hint": "Scrivi testo con modelli di Home Assistant, come in Strumenti per sviluppatori › Modello. Home Assistant lo compila, e lo schermo mostra il risultato e lo tiene aggiornato. Se il risultato è vuoto, il riquadro scompare.",
+        "hint": "Scrivi testo con modelli di Home Assistant, come in Strumenti per sviluppatori › Modello. Home Assistant lo compila, e lo schermo mostra il risultato e lo tiene aggiornato. Se il risultato è vuoto, la tessera scompare.",
         "manual": "Come scrivere un modello",
         "field": "Modello",
         "placeholder": "Scrivi del testo, oppure {'{{'} per leggere uno stato…",
@@ -3184,7 +3184,7 @@
           "weather": "Meteo",
           "lights_heading": "Luci accese",
           "all_off": "Tutte le luci sono spente",
-          "open_heading": "Aperto",
+          "open_heading": "Aperte",
           "now": "Ora",
           "humidity": "Umidità"
         },
@@ -3209,8 +3209,8 @@
           "none": "Come in Home Assistant",
           "alpha_asc": "Nome, dalla A alla Z",
           "alpha_desc": "Nome, dalla Z alla A",
-          "duedate_asc": "Scadenza, la prima prima",
-          "duedate_desc": "Scadenza, l'ultima prima"
+          "duedate_asc": "Scadenza, dalla più vicina",
+          "duedate_desc": "Scadenza, dalla più lontana"
         },
         "completed": "Elementi completati",
         "completed_hint": "Sotto quelli da fare, barrati, dove c'è spazio",
@@ -3231,7 +3231,7 @@
         "who_hint_one": "Un tocco chiama subito questo schermo.",
         "everyone": "Scegli dall'elenco",
         "kind": "Tipo di chiamata",
-        "kind_hint": "Il video richiede il plugin Screen camera con la sua parte Video su entrambi gli schermi, altrimenti è una chiamata con audio.",
+        "kind_hint": "Il video richiede il plugin Fotocamera dello schermo con la sua parte Video su entrambi gli schermi, altrimenti è una chiamata con audio.",
         "video": "Video dove possibile",
         "sound": "Solo audio"
       },
@@ -3241,14 +3241,14 @@
       }
     },
     "precision": {
-      "label": "Visualizza la precisione",
+      "label": "Precisione di visualizzazione",
       "default": "Predefinito ({value})",
       "note": "È l'impostazione di Home Assistant per questo sensore, quindi cambia anche lì.",
       "unregistered": "Questo sensore non ha un ID univoco, quindi Home Assistant non conserva impostazioni per esso."
     },
     "tile_card": {
-      "label": "{name}, spazio {slot} a pagina {page}. Enter: configura, tasti freccia: sposta",
-      "remove": "Rimuovi riquadro",
+      "label": "{name}, spazio {slot} a pagina {page}. Invio: configura, tasti freccia: sposta",
+      "remove": "Rimuovi tessera",
       "remove_named": "Rimuovi {name}"
     },
     "action": {
@@ -3303,16 +3303,16 @@
       "screen_name": "Titolo dello schermo",
       "screen_name_hint": "Ogni pagina senza un titolo proprio mostra questo.",
       "no_title_hint": "Lascia vuoto per mostrare solo il logo.",
-      "item_label": "{name}, spazio {slot}. Enter: configura, frecce: sposta",
+      "item_label": "{name}, spazio {slot}. Invio: configura, frecce: sposta",
       "max": "Massimo 1 elemento | Massimo {n} elementi",
       "add_title": "Aggiungi l'ora, la data, l'orologio analogico o un'entità",
       "hint": {
-        "overflow": "Non tutto sta accanto al nome: lo schermo tralascia gli elementi tratteggiati. Rimuovine uno o scegli un nome più corto.",
+        "overflow": "Non ci sta tutto accanto al nome: lo schermo tralascia gli elementi tratteggiati. Rimuovine uno o scegli un nome più corto.",
         "needs_firmware": "Sensori, data e orologio analogico compaiono a partire dal firmware {version}; fino a quell'aggiornamento questo schermo mostra il nome e, se l'ora è nella barra, l'orologio."
       },
       "detail": {
         "hidden": "Nascosto: non attivo al momento",
-        "overflow": "Non sta accanto al nome",
+        "overflow": "Non ci sta accanto al nome",
         "hidden_signal": "Nascosto finché il segnale è buono",
         "hidden_link": "Nascosto finché tutto è connesso",
         "hidden_battery": "Nascosto finché la batteria è sopra il 20 %"
@@ -3361,7 +3361,7 @@
       "right_move": "Sposta a destra",
       "strip": {
         "left_title": "Titolo e pulsante Home",
-        "left_hint": "Lato sinistro · si imposta in {page}",
+        "left_hint": "Lato sinistro · si imposta nelle impostazioni di {page}",
         "place": "Elemento {place} di {count}",
         "hint": "Tocca un elemento della barra per impostarlo. Trascinalo a sinistra o a destra per spostarlo, o fuori dalla barra per rimuoverlo.",
         "copy": "Copia questa barra su altre pagine",
@@ -3393,9 +3393,9 @@
         "home_on_standby": "Anche in standby",
         "swipe_pages": "Scorri tra le pagine",
         "page_buttons": "Pulsanti pagina",
-        "home_button": "Mostra il pulsante home",
+        "home_button": "Mostra il pulsante Home",
         "rotation": "Rotazione",
-        "loop_pages": "Pagine in ciclo"
+        "loop_pages": "Ciclo continuo pagine"
       },
       "actions": {
         "calibrate": {
@@ -3457,9 +3457,9 @@
         "later": "Prova dopo",
         "players_title": "Lettori",
         "players": "Lettori, il primo in alto",
-        "players_hint": "Il primo che suona appare con la sua copertina.",
+        "players_hint": "Appare il primo in riproduzione, con la sua copertina.",
         "play_on_open": "Dove conta {name}",
-        "play_on_title": "Solo quando suona su",
+        "play_on_title": "Solo mentre è in riproduzione su",
         "play_on_anywhere": "Ovunque",
         "play_on_only": "Solo su {devices}",
         "play_on_summary": "{name} su {devices}",
@@ -3543,7 +3543,7 @@
         "photos_fit_fill_hint": "Ogni foto riempie lo schermo, tagliata ai bordi.",
         "photos_fit_whole_hint": "Ogni foto si vede intera, sul suo colore.",
         "photos_motion": "Movimento",
-        "photos_motion_still": "Ferma",
+        "photos_motion_still": "Fermo",
         "photos_motion_slow": "Lento",
         "photos_motion_still_hint": "Ogni foto resta ferma.",
         "photos_motion_slow_hint": "Una foto che riempie il vetro scorre lentamente, un pixel alla volta. Gli schermi da 10 pollici tengono le foto ferme: una foto più grande non entra nella loro memoria."
@@ -3559,7 +3559,7 @@
       "parts": {
         "display": {
           "title": "Schermo",
-          "grid": "{columns} × {rows} riquadri"
+          "grid": "{columns} × {rows} tessere"
         },
         "standby": {
           "title": "Standby e notte",
@@ -3613,12 +3613,12 @@
         "current": "Tutti gli schermi hanno il firmware {version}.",
         "available_mixed": "È disponibile un aggiornamento per {n} schermo. | È disponibile un aggiornamento per {n} schermi.",
         "current_mixed": "Tutti gli schermi sono aggiornati.",
-        "all": "Aggiorna 1 schermo | Aggiorna tutti i {n} schermi",
+        "all": "Aggiorna 1 schermo | Aggiorna tutti gli schermi ({n})",
         "whats_new": "Novità del firmware {version}",
         "auto_label": "Aggiorna automaticamente ogni notte",
-        "reinstall_all": "Reinstalla 1 schermo da dev | Reinstalla tutti i {n} schermi da dev",
-        "reinstall_all_hint": "Compila la dev più recente per ogni schermo, uno dopo l'altro, e la installa via Wi-Fi. Su dev il numero di versione resta uguale, quindi una nuova dev non viene mai offerta come aggiornamento.",
-        "reinstall_all_confirm": "Reinstallare 1 schermo dalla dev più recente? Si riavvia appena ha il firmware. | Reinstallare {n} schermi dalla dev più recente? Vengono compilati uno dopo l'altro e ognuno si riavvia appena ha il suo firmware.",
+        "reinstall_all": "Reinstalla 1 schermo da dev | Reinstalla tutti gli schermi da dev ({n})",
+        "reinstall_all_hint": "Compila la versione dev più recente per ogni schermo, uno dopo l'altro, e la installa via Wi-Fi. Su dev il numero di versione resta uguale, quindi una nuova versione dev non viene mai offerta come aggiornamento.",
+        "reinstall_all_confirm": "Reinstallare 1 schermo dalla versione dev più recente? Si riavvia appena ha il firmware. | Reinstallare {n} schermi dalla versione dev più recente? Vengono compilati uno dopo l'altro e ognuno si riavvia appena ha il suo firmware.",
         "reinstall_all_go": "Reinstalla",
         "auto_hint_hour": "Tra le {from} e le {to}, uno schermo alla volta. Si ferma a un errore e lo segnala in Home Assistant.",
         "hour_label": "Inizia alle",
@@ -3640,7 +3640,7 @@
         "screens": "Schermi con video: {names}",
         "no_screens": "Nessuno schermo ha ancora il video: aggiungi Fotocamera dello schermo, con la parte Video, a uno schermo P4 con fotocamera.",
         "writes": "Scrive la cartella {path}; installare di nuovo la sostituisce. Tessera aggiunge da sé ogni schermo con video.",
-        "no_home_assistant": "Questa app funziona separata da Home Assistant, quindi non può mettere a posto l'integrazione da sola. Scaricala, estrai lo zip nella cartella di configurazione di Home Assistant (dove si trova configuration.yaml) e riavvia Home Assistant.",
+        "no_home_assistant": "Questa app funziona separata da Home Assistant, quindi non può installare l'integrazione da sola. Scaricala, estrai lo zip nella cartella di configurazione di Home Assistant (dove si trova configuration.yaml) e riavvia Home Assistant.",
         "download": "Scarica l'integrazione"
       },
       "claude": {
@@ -3685,7 +3685,7 @@
         "saved_language": "Salvato. Ogni schermo passa alla nuova lingua con il suo prossimo aggiornamento."
       },
       "alerts": {
-        "text": "Una scheda a tutto schermo da un'automazione, su uno schermo o su tutti. La guida rapida contiene i nomi delle azioni, i campi, le icone e i colori, e un modulo per provarne uno.",
+        "text": "Una scheda a tutto schermo da un'automazione, su uno schermo o su tutti. La guida rapida contiene i nomi delle azioni, i campi, le icone e i colori, e un modulo per provarne una.",
         "detail": "Notifiche a schermo intero, da un'automazione"
       },
       "build_server": {
@@ -3739,14 +3739,14 @@
         "building": "Compilazione di {file} · {step}",
         "last_server": "Ultima compilazione: {file} su questo server in {time}.",
         "last_here": "Ultima compilazione: {file} eseguita qui, {reason}.",
-        "last_failed": "Ultima compilazione: {file} non riuscita su questo server. Il registro spiega perché.",
+        "last_failed": "Ultima compilazione: {file} non riuscita su questo server. Il log spiega perché.",
         "minutes": "{m} min {s} s",
         "seconds": "{s} s",
         "pair_again": "Abbina di nuovo",
         "forget": "Dimentica",
         "forget_confirm": "Dimenticare {name}? Gli schermi tornano a compilarsi qui. Per rimuovere Tessera anche lì, toglilo dai dispositivi abbinati del server di compilazione.",
         "forget_go": "Dimentica",
-        "unavailable": "Questo Tessera non può comunicare con un server di compilazione."
+        "unavailable": "Questa installazione di Tessera non può comunicare con un server di compilazione."
       },
       "build_files": {
         "title": "File di compilazione",
@@ -3812,7 +3812,7 @@
     },
     "firmware": {
       "title": "Compila e installa il firmware degli schermi",
-      "intro": "La CLI di ESPHome integrata usa il tuo profilo (YAML con le chiavi) e i tuoi segreti. Scegli il profilo dello schermo, poi una porta USB (schermo collegato alla macchina di Home Assistant), {ota} con il nome host, oppure {download} per mettere il firmware sullo schermo dal tuo computer. {check} verifica soltanto, {build} compila, {install} mette il firmware sullo schermo. I tuoi riquadri restano come sono in Tessera. La prima compilazione richiede qualche minuto.",
+      "intro": "La CLI di ESPHome integrata usa il tuo profilo (YAML con le chiavi) e i tuoi segreti. Scegli il profilo dello schermo, poi una porta USB (schermo collegato alla macchina di Home Assistant), {ota} con il nome host, oppure {download} per mettere il firmware sullo schermo dal tuo computer. {check} verifica soltanto, {build} compila, {install} mette il firmware sullo schermo. Le tue tessere restano come sono in Tessera. La compilazione può richiedere 20 minuti o più su una macchina Home Assistant come un Raspberry Pi, soprattutto la prima volta. È normale.",
       "ota": "Wi-Fi / OTA",
       "download": "Scarica",
       "check": "Verifica",
@@ -3857,7 +3857,7 @@
         "no_dimming": "Retroilluminazione sempre accesa",
         "standby": "Standby e notte",
         "no_standby": "Niente standby",
-        "tiles": "Fino a {n} riquadri su {pages} pagine",
+        "tiles": "Fino a {n} tessere su {pages} pagine",
         "calibration": "Calibrazione del touch al primo avvio"
       },
       "choice": {
@@ -3890,7 +3890,7 @@
         "ready": "Il Wi-Fi viene dal tuo secrets.yaml di ESPHome.",
         "invalid": "Il secrets.yaml nella cartella di ESPHome non è YAML valido. Correggi prima il file; non verrà sovrascritto.",
         "other": "Un’altra rete",
-        "other_note": "Ogni schermo viene compilato con questa Wi-Fi; quelli che hai già la prendono al prossimo aggiornamento."
+        "other_note": "Ogni schermo viene compilato con questo Wi-Fi; quelli che hai già lo prendono al prossimo aggiornamento."
       },
       "no_cli": "In questa installazione manca la CLI di ESPHome; puoi solo salvare il profilo.",
       "progress": {
@@ -3903,10 +3903,10 @@
         "uploading": "Non scollegare ancora il cavo USB.",
         "building": "La compilazione può richiedere 20 minuti o più su un computer di Home Assistant come un Raspberry Pi, soprattutto la prima volta. È normale. Puoi lasciare questa pagina: l'installazione continua e la ritrovi in Nuovo schermo.",
         "building_download": "La compilazione può richiedere 20 minuti o più su un computer di Home Assistant come un Raspberry Pi, soprattutto la prima volta. È normale. Puoi lasciare questa pagina: la compilazione continua e la ritrovi in Nuovo schermo.",
-        "downloaded": "Installalo sullo schermo dal tuo computer. Compare qui appena è sulla tua Wi-Fi.",
-        "booted": "Lo schermo si avvia, si collega alla tua Wi-Fi ed entra in Home Assistant da solo.",
-        "booted_calibrate": "Lo schermo si avvia e si collega alla tua Wi-Fi. Prima chiede una calibrazione del tocco: tocca le croci. Poi entra in Home Assistant da solo.",
-        "see_log": "Vedi il registro qui sotto.",
+        "downloaded": "Installalo sullo schermo dal tuo computer. Compare qui appena è sul tuo Wi-Fi.",
+        "booted": "Lo schermo si avvia, si collega al tuo Wi-Fi ed entra in Home Assistant da solo.",
+        "booted_calibrate": "Lo schermo si avvia e si collega al tuo Wi-Fi. Prima chiede una calibrazione del touch: tocca le croci. Poi entra in Home Assistant da solo.",
+        "see_log": "Vedi il log qui sotto.",
         "waiting": "Prima c'è 1 compilazione. Questa parte da sola subito dopo, e puoi lasciare questa pagina. | Prima ci sono {n} compilazioni. Questa parte da sola subito dopo, e puoi lasciare questa pagina.",
         "waiting_browser": "Prima c'è 1 compilazione. Questa parte da sola subito dopo. Tieni aperta questa pagina: scrive lo schermo appena il firmware è compilato. | Prima ci sono {n} compilazioni. Questa parte da sola subito dopo. Tieni aperta questa pagina: scrive lo schermo appena il firmware è compilato."
       },
@@ -3926,7 +3926,7 @@
         "ha_bold": "Vai in Home Assistant → Impostazioni → Dispositivi e servizi.",
         "key": "{bold} qui sotto se Home Assistant chiede una chiave di crittografia.",
         "key_bold": "Incolla la chiave API",
-        "actions": "{bold} integrazione ESPHome → Configura → «Allow the device to perform Home Assistant actions». Senza questo, lo schermo vede tutto ma non controlla nulla.",
+        "actions": "{bold} integrazione ESPHome → Configura → «Consenti al dispositivo di eseguire azioni di Home Assistant». Senza questa opzione, lo schermo vede tutto ma non controlla nulla.",
         "actions_bold": "Consenti le azioni di HA:"
       },
       "retry": "Riprova",
@@ -3949,9 +3949,9 @@
       "hide_log": "Nascondi dettagli",
       "model": "Che modello è?",
       "arrive": {
-        "missing": "{name} non è ancora sulla tua Wi-Fi",
-        "hotspot": "Guarda lo schermo: mostra un hotspot e la sua password. Collegati con il telefono e scegli lì la Wi-Fi giusta. Oppure imposta qui la Wi-Fi giusta e reinstalla.",
-        "no_hotspot": "Probabilmente il nome o la password della Wi-Fi sono sbagliati. Imposta qui la Wi-Fi giusta e reinstalla, con lo schermo ancora collegato al cavo.",
+        "missing": "{name} non è ancora sul tuo Wi-Fi",
+        "hotspot": "Guarda lo schermo: mostra un hotspot e la sua password. Collegati con il telefono e scegli lì il Wi-Fi giusto. Oppure imposta qui il Wi-Fi giusto e reinstalla.",
+        "no_hotspot": "Probabilmente il nome o la password del Wi-Fi sono sbagliati. Imposta qui il Wi-Fi giusto e reinstalla, con lo schermo ancora collegato al cavo.",
         "change": "Cambia Wi-Fi e reinstalla"
       },
       "known": {
@@ -3964,18 +3964,18 @@
       },
       "memory": {
         "low_title": "Poca memoria libera sulla macchina Home Assistant",
-        "low": "Ci sono {free} di memoria libera, quindi il firmware si compila con meno compilatori alla volta ({jobs} invece di {cores}). Ci vuole più tempo, ma ci sta.",
+        "low": "Ci sono {free} di memoria libera, quindi il firmware si compila con meno compilatori alla volta ({jobs} invece di {cores}). Ci vuole più tempo, ma rientra nella memoria.",
         "tight_title": "Alla macchina Home Assistant potrebbe mancare memoria",
         "tight": "Compilare il firmware richiede circa {need} di memoria libera e ce ne sono {free}. Prova con un compilatore alla volta. Se la compilazione si ferma, ferma qualche componente aggiuntivo per un po' o dai più memoria alla macchina e riprova.",
         "retry_title": "La memoria è finita; la compilazione continua con un compilatore",
-        "retry": "Il sistema ha fermato il compilatore perché la memoria è finita (erano liberi {free} all'inizio della compilazione). La compilazione continua con un compilatore alla volta, da dove si era fermata. Ci vuole più tempo, ma ci sta.",
+        "retry": "Il sistema ha fermato il compilatore perché la memoria è finita (erano liberi {free} all'inizio della compilazione). La compilazione continua con un compilatore alla volta, da dove si era fermata. Ci vuole più tempo, ma rientra nella memoria.",
         "out_title": "Memoria insufficiente per compilare il firmware",
         "out": "Compilare il firmware richiede circa {need} di memoria libera e questa macchina Home Assistant ne ha {free}. Ferma qualche componente aggiuntivo per un po' o dai più memoria alla macchina, poi riprova.",
         "limit_title": "Memoria insufficiente per compilare il firmware",
         "limit": "La memoria è finita, anche con un compilatore alla volta. Ferma qualche componente aggiuntivo per un po' o dai più memoria alla macchina, poi riprova."
       },
       "grid": "Griglia",
-      "grid_hint": "La griglia proposta è la migliore per questo schermo. Puoi cambiarla, e l’orientamento, più tardi accanto alle pagine nell’editor, senza ricompilare.",
+      "grid_hint": "La griglia proposta è la migliore per questo schermo. Puoi cambiarla, insieme all'orientamento, più tardi accanto alle pagine nell'editor, senza ricompilare.",
       "grid_best": "Torna alla migliore",
       "waits_turn": "Ora si sta compilando un altro schermo. Questo aspetta il suo turno e parte da solo subito dopo.",
       "name_quote": "Un nome non può contenere \" né \\. Scrivi 4 pollici come 4in, per esempio.",
@@ -4002,16 +4002,16 @@
           "experimental": "Sperimentale"
         },
         "model_title": "Quale versione hai?",
-        "model_lead": "Il {name} esiste in {n} versioni. Si assomigliano, ma ognuna ha bisogno del suo software. Sul retro della scheda c'è scritto quale hai.",
+        "model_lead": "Il modello {name} esiste in {n} versioni. Si assomigliano, ma ognuna ha bisogno del suo software. Sul retro della scheda c'è scritto quale hai.",
         "choice_lead": "Le schede vendute con questo nome differiscono per un componente. La maggior parte delle persone può lasciare la scelta proposta.",
-        "model_usual": "La più venduta. Non sai quale? Scegli questa.",
+        "model_usual": "La più comune. Non sai quale hai? Scegli questa.",
         "name_title": "Come si chiama questo schermo?",
         "name_lead": "Di solito la stanza in cui verrà appeso.",
         "name_placeholder": "Cucina",
-        "rooms": "Stanze in Home Assistant",
+        "rooms": "Aree in Home Assistant",
         "hang_title": "Come sarà appeso?",
         "hang_lead": "Puoi cambiarlo più tardi, senza reinstallare.",
-        "tiles_a_page": "{n} riquadro per pagina | {n} riquadri per pagina",
+        "tiles_a_page": "{n} tessera per pagina | {n} tessere per pagina",
         "plugins_title": "Questo schermo può fare di più",
         "plugins_lead": "Con questi plugin il suo hardware può fare di più. Attiva ciò che vuoi usare.",
         "plugins_later": "Puoi attivarli o disattivarli più tardi nella pagina Plugin.",
@@ -4021,15 +4021,15 @@
         "wifi_ready": "Lo schermo si collega allo stesso Wi-Fi degli altri tuoi dispositivi ESPHome.",
         "cable_title": "Dove è collegato il cavo?",
         "cable_lead": "Lo schermo riceve il suo software una sola volta, tramite un cavo USB. Poi tutto passa dal Wi-Fi.",
-        "cable_here": "In questo computer",
+        "cable_here": "A questo computer",
         "cable_here_detail": "Il computer su cui stai leggendo. Funziona in Chrome e Edge.",
-        "cable_ha": "Nel tuo Home Assistant",
+        "cable_ha": "Al tuo Home Assistant",
         "cable_ha_detail": "Il dispositivo su cui gira Home Assistant, come un Raspberry Pi o un Home Assistant Green.",
         "here_title": "Collega il cavo a questo computer",
         "here_plug": "Collega lo schermo a questo computer con un cavo USB per i dati.",
         "here_click": "Clicca qui sotto su Installa.",
         "here_pick": "Il browser chiede quale dispositivo: scegli lo schermo e clicca su Connetti.",
-        "file_title": "Riceverai un file da mettergli sopra",
+        "file_title": "Riceverai un file da installare sullo schermo",
         "file_lead": "Tessera crea un file, che metti sullo schermo con ESPHome Web in Chrome o Edge.",
         "ha_title": "Collega il cavo al tuo Home Assistant",
         "ha_lead": "Non a questo computer, ma al dispositivo su cui gira Home Assistant. Lo vediamo appena è collegato.",
@@ -4098,7 +4098,7 @@
         "lead": "Acquistane uno tramite Tessera e una piccola parte della vendita va allo sviluppo di Tessera.",
         "buy": "Acquista",
         "buy_discount": "Acquista · {discount}",
-        "note": "Link di affiliazione: paghi lo stesso o meno.",
+        "note": "Link di affiliazione: paghi lo stesso prezzo o meno.",
         "code": "Acquisti da {shop} in un altro modo? Usa il codice {code}.",
         "off": "{n}% di sconto"
       }
@@ -4163,7 +4163,7 @@
       "copy_yaml": "Copia YAML",
       "all": {
         "title": "Tutti gli schermi insieme",
-        "text": "Attiva l'evento {show} con gli stessi campi ed Tessera inoltra l'avviso a ogni schermo online, compresi quelli che aggiungerai in seguito. {dismiss} lo rimuove ovunque. In un'automazione, aggiungi l'azione {event} o incolla l'esempio in {edit}. Tralascia i campi che non usi. Perché funzioni, Tessera deve essere in esecuzione.",
+        "text": "Attiva l'evento {show} con gli stessi campi e Tessera inoltra l'avviso a ogni schermo online, compresi quelli che aggiungerai in seguito. {dismiss} lo rimuove ovunque. In un'automazione, aggiungi l'azione {event} o incolla l'esempio in {edit}. Tralascia i campi che non usi. Perché funzioni, Tessera deve essere in esecuzione.",
         "event": "Attiva manualmente evento"
       },
       "fields": {
@@ -4181,7 +4181,7 @@
         },
         "bytes": "{limits} byte",
         "seconds": "da 0 a 86400 s",
-        "camera_limit": "Tutti tranne il CYD, firmware 0.2.57+",
+        "camera_limit": "Tutti gli schermi tranne il CYD, firmware 0.2.57+",
         "screen_limit": "App 0.2.133+"
       },
       "icons": {
@@ -4194,7 +4194,7 @@
         "none": "Nessuna icona per «{query}». I nomi sconosciuti mostrano il triangolo di avvertimento ({fallback})."
       },
       "colors": {
-        "text": "Inserisci il nome in {field}. Sono le tonalità pastello dei riquadri, con testo scuro. Un nome vuoto o sconosciuto dà la scheda bianca. Tocca per copiare."
+        "text": "Inserisci il nome in {field}. Sono le tonalità pastello delle tessere, con testo scuro. Un nome vuoto o sconosciuto dà la scheda bianca. Tocca per copiare."
       },
       "behaviour": {
         "wakes": "{bold} Un avviso riattiva subito uno schermo attenuato o spento e compare sopra ogni pagina, ogni scheda luce aperta e il livello di standby.",
@@ -4235,7 +4235,7 @@
       },
       "one": {
         "title": "Uno schermo, con una telecamera o un'azione del pulsante",
-        "text": "Aggiungi {screen} allo stesso evento e solo quello schermo riceve l'avviso. È così che un singolo schermo mostra un'immagine della {camera} o esegue un'{action} dal suo pulsante: l'azione propria dello schermo non ha campi per questo. Dopo {screen} va uno dei valori dell'elenco qui sotto.",
+        "text": "Aggiungi {screen} allo stesso evento e solo quello schermo riceve l'avviso. È così che un singolo schermo mostra un'immagine della telecamera ({camera}) o esegue un'azione ({action}) dal suo pulsante: l'azione propria dello schermo non ha campi per questo. Dopo {screen} va uno dei valori dell'elenco qui sotto.",
         "more": "Qualche schermo? Indica un elenco, come {list}. Funziona anche una stanza, che raggiunge ogni schermo al suo interno. Un nome che non corrisponde a nessuno schermo non invia nulla; il log di Tessera Screen Manager elenca allora gli schermi che conosce.",
         "value": "Dopo screen:",
         "name": "Nome in Home Assistant",
@@ -4266,7 +4266,7 @@
         "steps": {
           "trigger": {
             "title": "Cosa lo avvia?",
-            "help": "Scegli cosa fa comparire l'avviso: un sensore che si accende, un aiutante interruttore, un pulsante o un evento. La usi in un'automazione che hai già? Allora puoi saltare questo passo."
+            "help": "Scegli cosa fa comparire l'avviso: un sensore che si accende, un aiutante di tipo interruttore, un pulsante o un evento. Lo usi in un'automazione che hai già? Allora puoi saltare questo passo."
           },
           "words": {
             "title": "Cosa dice?",
@@ -4286,7 +4286,7 @@
           },
           "add": {
             "title": "Concludi",
-            "help": "Rendila un'automazione a sé, oppure copia l'azione in un'automazione che hai già."
+            "help": "Trasformalo in un'automazione a sé, oppure copia l'azione in un'automazione che hai già."
           },
           "buttons": {
             "title": "Quali pulsanti?",
@@ -4351,7 +4351,7 @@
       "checking_profile": "ESPHome sta verificando il profilo…",
       "checking_stage": "ESPHome sta verificando il profilo… {stage}",
       "valid": "Il profilo completo è valido. Puoi compilare e installare senza rischi.",
-      "rejected": "ESPHome ha rifiutato il profilo completo. Vedi Firmware e USB per il registro completo.",
+      "rejected": "ESPHome ha rifiutato il profilo completo. Vedi Firmware e USB per il log completo.",
       "confirm_example": "Sostituire il testo attuale con l'esempio?",
       "example_loaded": "Esempio caricato. Salvalo quando vuoi.",
       "confirm_clear": "Cancellare lo YAML personalizzato locale?",
@@ -4367,19 +4367,19 @@
       "todo_more": "+{x} altri"
     },
     "pages": {
-      "repaired": "Pagina {page}, tessera «{tile}»: tolto ciò che non andava ({what}).",
-      "repaired_tile": "Pagina {page}: tessera «{tile}» tolta, non andava più.",
+      "repaired": "Pagina {page}, tessera «{tile}»: rimosso ciò che non era adatto ({what}).",
+      "repaired_tile": "Pagina {page}: tessera «{tile}» rimossa, non ci stava più.",
       "mode": "Modalità editor",
       "simple": "Semplice",
-      "advanced": "Avanzato",
-      "redo": "Ripristina",
+      "advanced": "Avanzata",
+      "redo": "Ripeti",
       "title": "Titolo della pagina",
       "title_hint": "Lascia vuoto per usare il titolo dello schermo.",
       "is_home": "Pagina iniziale",
       "set_home": "Imposta come pagina iniziale",
       "drag_home": "Pagina iniziale. Trascina su un’altra pagina per cambiare la pagina iniziale.",
       "include_navigation": "Mostra nei punti di pagina e nella navigazione a scorrimento",
-      "migration_dropped": "Non è stato possibile trasferire {count} riquadri: {names}. Il layout originale è conservato in screens.v1.backup.json.",
+      "migration_dropped": "Non è stato possibile trasferire {count} tessere: {names}. Il layout originale è conservato in screens.v1.backup.json.",
       "dismiss_migration": "Chiudi avviso",
       "start_fresh": "Ricomincia da zero per questo schermo",
       "start_fresh_confirm": "Iniziare con una pagina vuota su questo schermo? Il layout originale rimane nel backup di migrazione. Gli altri schermi non cambiano.",
@@ -4399,17 +4399,17 @@
       "clock_control": "Ora",
       "edit_topbar": "Modifica la barra superiore di questa pagina",
       "order": "Ordine delle pagine",
-      "order_hint": "I comandi numerici seguono questo ordine. I collegamenti alle pagine mantengono la destinazione.",
-      "automation_id": "Id per le automazioni",
-      "automation_id_hint": "Usa questo id come pagina in un'azione Show page. Resta con questa pagina quando riordini o rimuovi pagine; un numero di pagina no.",
-      "copy_id": "Copia id",
+      "order_hint": "I comandi numerici Show page seguono questo ordine. I collegamenti alle pagine per nome mantengono la loro destinazione.",
+      "automation_id": "ID per le automazioni",
+      "automation_id_hint": "Usa questo ID come pagina in un'azione Show page. Resta con questa pagina quando riordini o rimuovi pagine; un numero di pagina no.",
+      "copy_id": "Copia ID",
       "map_position": "Posizione sulla mappa",
       "left": "Sposta a sinistra",
       "up": "Sposta in alto",
       "down": "Sposta in basso",
       "right": "Sposta a destra",
       "routes": "Collegamenti tra pagine",
-      "no_routes": "Nessun riquadro di navigazione collega questa pagina ad altre.",
+      "no_routes": "Nessuna tessera di navigazione collega questa pagina ad altre.",
       "edit_page": "Modifica pagina",
       "copy_conflict": "Una copia completa duplicherebbe le entità su questo schermo. Puoi creare una pagina vuota con la stessa barra superiore.",
       "duplicate": "Duplica pagina",
@@ -4423,7 +4423,7 @@
       "zoom_reset": "Torna al 100%",
       "choose_destination": "Scegli la pagina di destinazione.",
       "move_map": "Sposta {name} sulla mappa",
-      "change_destination": "Cambia la destinazione di un riquadro di navigazione su {name}",
+      "change_destination": "Cambia la destinazione di una tessera di navigazione su {name}",
       "deeplink": "Collegamento diretto",
       "page_settings": "Impostazioni pagina",
       "back_map": "Torna alla mappa",
@@ -4433,8 +4433,8 @@
       "reload_saved": "Carica versione salvata",
       "keep_mine": "Mantieni il mio layout e salva",
       "shared_bar": "Questo schermo usa ancora elementi condivisi nella barra superiore. Le modifiche valgono per tutte le pagine fino all’aggiornamento del firmware.",
-      "unreachable": "Non c’è un percorso dalla pagina iniziale a {pages}. Aggiungi un riquadro di navigazione o includi la pagina nella navigazione.",
-      "no_way_home": "Non c’è un percorso da {pages} alla pagina iniziale. Aggiungi un riquadro di ritorno o attiva il pulsante Home.",
+      "unreachable": "Non c’è un percorso dalla pagina iniziale a {pages}. Aggiungi una tessera di navigazione o includi la pagina nella navigazione.",
+      "no_way_home": "Non c’è un percorso da {pages} alla pagina iniziale. Aggiungi una tessera di ritorno o attiva il pulsante Home.",
       "navigation": "Navigazione tra pagine",
       "previous": "Pagina precedente",
       "next": "Pagina successiva",
@@ -4453,9 +4453,9 @@
       "history_label": "Cronologia registrata, {hours} ore",
       "history_loading": "Caricamento cronologia…",
       "history_empty": "Nessuna cronologia registrata",
-      "grid_changed": "La griglia dello schermo è cambiata. Controlla le posizioni prima di salvare o inviare.",
+      "grid_changed": "La griglia dello schermo è cambiata. Controlla le posizioni delle tessere prima di salvare o inviare.",
       "grid_review": "Controlla adattamento della griglia",
-      "grid_review_hint": "Confronta le posizioni salvate a sinistra con quelle proposte a destra. Le tessere che non stanno più passano a una nuova pagina subito dopo la propria. Nulla viene inviato finché non salvi.",
+      "grid_review_hint": "Confronta le posizioni salvate a sinistra con quelle proposte a destra. Le tessere che non ci stanno più passano a una nuova pagina subito dopo la propria. Nulla viene inviato finché non salvi.",
       "grid_accept": "Usa queste posizioni",
       "selected_full": "Questa pagina è piena. Seleziona una cella vuota su un’altra pagina.",
       "choose_page": "Pagina",
@@ -4466,9 +4466,9 @@
       "preview": "Anteprima",
       "page_menu": "Pagina {page}: altro",
       "home_chip": "Home",
-      "detail_chip": "Da un riquadro",
+      "detail_chip": "Da una tessera",
       "cells_used": "Spazi usati",
-      "tiles_go": "Se ne va 1 riquadro | Se ne vanno {n} riquadri",
+      "tiles_go": "Verrà rimossa anche 1 tessera | Verranno rimosse anche {n} tessere",
       "connections": "Collegamenti",
       "connections_selected": "Selezione",
       "sections": {
@@ -4477,7 +4477,7 @@
       },
       "home_hint": "Il pulsante Home e lo scorrimento verso l’alto portano qui.",
       "bar_entities": "Anche a destra",
-      "actions_blocked": "Home Assistant non permette ancora a questo schermo di eseguire azioni, quindi toccare un riquadro non fa nulla.",
+      "actions_blocked": "Home Assistant non permette ancora a questo schermo di eseguire azioni, quindi toccare una tessera non fa nulla.",
       "allow_actions": "Consenti azioni",
       "actions_allowed": "{name} ora può comandare i tuoi dispositivi.",
       "part_page": "La pagina: titolo e navigazione",
@@ -4564,13 +4564,13 @@
       "errors": {
         "no_port": "Nessuna porta scelta. Se lo schermo non era nell'elenco:",
         "blocked": "Il browser non consente a questa pagina di usare le porte USB. Controlla le autorizzazioni del sito nel browser, oppure scegli Scarica.",
-        "busy": "La porta dello schermo è usata da un altro programma o scheda, come un monitor seriale o ESPHome Web. Chiudilo e riprova.",
+        "busy": "La porta dello schermo è usata da un altro programma o da un'altra scheda, come un monitor seriale o ESPHome Web. Chiudilo e riprova.",
         "connect": "La scheda non ha risposto. Tieni premuto il pulsante BOOT sulla scheda mentre scegli la porta, finché l'installazione non inizia, e riprova. Anche scollegare e ricollegare il cavo può aiutare.",
         "silent": "Su quella porta non ha risposto nulla entro {seconds} secondi, quindi non è stato installato nulla. Se il browser ha mostrato più di una porta per lo schermo, riprova e scegli l'altra. Altrimenti tieni premuto il pulsante BOOT sulla scheda mentre scegli la porta e riprova.",
         "other_chip": "Quella porta appartiene al secondo chip della scheda (un RP2040), non al chip su cui gira lo schermo. Non è stato installato nulla. Riprova e scegli l'altra porta della scheda; su un SenseCAP Indicator è quella chiamata USB Serial.",
         "wrong_chip": "La scheda collegata ha un chip {found}, ma il firmware di questo schermo è per un {expected}. Collega lo schermo giusto o scegli la sua scheda.",
         "wrong_image": "Il firmware compilato da Tessera è per un {expected}, ma la scheda collegata ha un {found}. Non è stato scritto nulla.",
-        "wrong_revision": "Il firmware creato da Tessera è per le revisioni del chip da {from} a {to}, ma il chip sul cavo è {found}. Non è stato scritto nulla. Ricomincia, così Tessera lo crea per questo chip.",
+        "wrong_revision": "Il firmware compilato da Tessera è per le revisioni del chip da {from} a {to}, ma il chip collegato è {found}. Non è stato scritto nulla. Ricomincia, così Tessera lo compila per questo chip.",
         "disconnected": "Lo schermo è stato scollegato. Ricollegalo e riprova.",
         "download": "Impossibile recuperare il firmware da Tessera: {error}",
         "failed": "L'installazione non è riuscita: {error}"
@@ -4629,7 +4629,7 @@
     },
     "inspector": {
       "kind": {
-        "tile": "Riquadro",
+        "tile": "Tessera",
         "page": "Pagina",
         "bar": "Barra superiore"
       },
@@ -4639,20 +4639,20 @@
       "leave_question": "Hai modifiche non salvate. Andare comunque alla panoramica?",
       "discard_open": "Scarta e apri",
       "discard_leave": "Scarta ed esci",
-      "replace_layout": "Sostituisci disposizione",
+      "replace_layout": "Sostituisci layout",
       "import": "Importa",
       "start_fresh": "Ricomincia da zero",
       "calibrate": "Avvia calibrazione",
       "add_anyway": "Aggiungi comunque",
       "use_example": "Sostituisci con l'esempio",
-      "clear_override": "Cancella il YAML personalizzato"
+      "clear_override": "Cancella lo YAML personalizzato"
     },
     "undo": {
       "undo": "Annulla: {what}",
-      "redo": "Ripristina: {what}",
+      "redo": "Ripeti: {what}",
       "undone": "Annullato: {what}",
-      "redone": "Ripristinato: {what}",
-      "a_tile": "riquadro",
+      "redone": "Ripetuto: {what}",
+      "a_tile": "tessera",
       "what": {
         "grid": "griglia cambiata in {grid}",
         "page_added": "pagina {page} aggiunta",
@@ -4661,12 +4661,12 @@
         "page_moved": "pagina spostata in posizione {page}",
         "pages_moved": "pagine riordinate",
         "tile_added": "aggiunta di {name}",
-        "tiles_added": "aggiunta di 1 riquadro | aggiunta di {n} riquadri",
+        "tiles_added": "aggiunta di 1 tessera | aggiunta di {n} tessere",
         "tile_removed": "rimozione di {name}",
-        "tiles_removed": "rimozione di 1 riquadro | rimozione di {n} riquadri",
+        "tiles_removed": "rimozione di 1 tessera | rimozione di {n} tessere",
         "tile_moved": "spostamento di {name}",
         "tile_moved_page": "spostamento di {name} a pagina {page}",
-        "tiles_moved": "spostamento di 1 riquadro | spostamento di {n} riquadri",
+        "tiles_moved": "spostamento di 1 tessera | spostamento di {n} tessere",
         "tile_link": "{name} ora apre la pagina {page}",
         "tile_renamed": "nuovo nome per {name}",
         "tile_look": "visualizzazione di {name} cambiata",
@@ -4675,10 +4675,10 @@
         "tile_color": "sfondo di {name} cambiato",
         "tile_tap": "tocco di {name} cambiato",
         "tile_option": "impostazioni di {name} cambiate",
-        "tiles_changed": "1 riquadro cambiato | {n} riquadri cambiati",
+        "tiles_changed": "1 tessera cambiata | {n} tessere cambiate",
         "screen_title": "titolo dello schermo cambiato",
         "page_title": "titolo della pagina {page} cambiato",
-        "home_page": "la pagina {page} è ora la pagina iniziale",
+        "home_page": "pagina {page} impostata come pagina iniziale",
         "page_buttons": "pulsanti pagina della pagina {page} cambiati",
         "home_key": "pulsante Home della pagina {page} cambiato",
         "top_bar": "barra superiore della pagina {page} cambiata",
@@ -4687,9 +4687,9 @@
         "map_arranged": "mappa disposta dalla pagina iniziale",
         "stood_up": "schermo messo in verticale",
         "laid_down": "schermo messo in orizzontale",
-        "layout_copied": "disposizione copiata da {name}",
-        "layout_imported": "disposizione importata",
-        "changed": "disposizione cambiata",
+        "layout_copied": "layout copiato da {name}",
+        "layout_imported": "layout importato",
+        "changed": "layout cambiato",
         "restored": "modifiche non salvate ripristinate",
         "taken_over": "modifiche dell'altra scheda riprese qui",
         "auto_layout": "il layout creato per te",
@@ -4720,16 +4720,16 @@
     "phone": {
       "menu": "Menu",
       "screens": "Schermi",
-      "add_tile": "Aggiungi riquadro",
+      "add_tile": "Aggiungi tessera",
       "add_to_cell": "Va al posto {cell} di {page}",
       "add_to_page": "Va al primo posto libero di {page}",
       "added": "{name} aggiunto",
       "page_of": "{n} di {total}",
       "pages": "Pagine",
-      "page_tiles": "{n} riquadro | {n} riquadri",
+      "page_tiles": "{n} tessera | {n} tessere",
       "pages_order": "Pagine e ordine",
-      "hint": "Tocca un riquadro per modificarlo.",
-      "hint_pages": "Tocca un riquadro per modificarlo. Scorri per la pagina successiva.",
+      "hint": "Tocca una tessera per modificarla.",
+      "hint_pages": "Tocca una tessera per modificarla. Scorri per la pagina successiva.",
       "on_screen": "È tutto sullo schermo",
       "not_sent": "Modificato, non ancora inviato",
       "more_settings": "Altre impostazioni",
@@ -4754,7 +4754,7 @@
       "later": "Non ora"
     },
     "build": {
-      "plugins": "Compila con i suoi plugin",
+      "plugins": "Compilazione con i suoi plugin",
       "install": "Installazione",
       "failed": "L'ultima compilazione di {screen} non è riuscita. Il log dice perché.",
       "title": "In compilazione",
@@ -4768,7 +4768,7 @@
       "server": {
         "bundle": "Preparazione dello YAML",
         "send": "Invio a {name}",
-        "queued": "In attesa di {name}",
+        "queued": "In coda su {name}",
         "build": "Compilazione su {name}",
         "fetch": "Recupero del firmware",
         "here": "Compilazione qui · {reason}",
@@ -4785,7 +4785,7 @@
           "bundle": "non è stato possibile preparare lo YAML"
         }
       },
-      "icons": "Compila con le sue icone",
+      "icons": "Compilazione con le sue icone",
       "steps": {
         "title": "Passi della compilazione",
         "wait": "Attende il suo turno",
@@ -4815,40 +4815,40 @@
       "columns_more": "Più colonne",
       "rows_less": "Meno righe",
       "rows_more": "Più righe",
-      "hint": "Le tessere che non stanno più in una pagina passano a una nuova pagina subito dopo. Lo schermo riceve la nuova griglia quando salvi.",
+      "hint": "Le tessere che non ci stanno più in una pagina passano a una nuova pagina subito dopo. Lo schermo riceve la nuova griglia quando salvi.",
       "update_first": "Aggiorna questo schermo per scegliere qui la sua griglia.",
-      "pages_added": "1 pagina aggiunta per le tessere che non stavano più | {n} pagine aggiunte per le tessere che non stavano più",
-      "new_page": "Nuova pagina per ciò che non stava più",
+      "pages_added": "1 pagina aggiunta per le tessere che non ci stavano più | {n} pagine aggiunte per le tessere che non ci stavano più",
+      "new_page": "Nuova pagina per ciò che non ci stava più",
       "too_many_pages": "Su {grid} queste tessere richiedono {needed} pagine, e questo schermo ne accetta {most}. Togli delle tessere o scegli un’altra griglia; non è cambiato nulla.",
       "way": "Orientamento",
       "landscape": "Orizzontale",
       "portrait": "Verticale",
-      "turn_hint": "Quando ruota, lo schermo si riavvia una volta per misurare la nuova immagine."
+      "turn_hint": "Quando ruota, lo schermo si riavvia una volta per misurare la nuova area di visualizzazione."
     },
     "clipboard": {
-      "copied": "1 riquadro copiato. Incollalo con {key} su qualsiasi pagina o schermo | {n} riquadri copiati. Incollali con {key} su qualsiasi pagina o schermo",
-      "cut": "1 riquadro tagliato | {n} riquadri tagliati",
-      "pasted": "1 riquadro incollato | {n} riquadri incollati",
-      "pasted_pages": "{n} riquadri incollati, il resto su una nuova pagina | {n} riquadri incollati, il resto su {pages} nuove pagine",
-      "pasted_some": "{n} riquadri su {total} incollati. Questo schermo non ha spazio per gli altri",
-      "none_fit": "Niente incollato. Questo schermo non ha spazio per questi riquadri",
+      "copied": "1 tessera copiata. Incollala con {key} su qualsiasi pagina o schermo | {n} tessere copiate. Incollale con {key} su qualsiasi pagina o schermo",
+      "cut": "1 tessera tagliata | {n} tessere tagliate",
+      "pasted": "1 tessera incollata | {n} tessere incollate",
+      "pasted_pages": "{n} tessere incollate, il resto su una nuova pagina | {n} tessere incollate, il resto su {pages} nuove pagine",
+      "pasted_some": "Incollate {n} di {total} tessere. Questo schermo non ha spazio per le altre",
+      "none_fit": "Nessuna tessera incollata. Questo schermo non ha spazio per queste tessere",
       "empty": "Ancora niente copiato"
     },
     "selection": {
-      "title": "1 riquadro | {n} riquadri",
+      "title": "1 tessera | {n} tessere",
       "leave": "Togli {name} dalla selezione",
       "copy": "Copia",
-      "hint": "{copy} copia i riquadri con tutte le loro impostazioni. Scegli una pagina o una cella, qui o su un altro schermo, e premi {paste}.",
-      "remove": "Rimuovi riquadro | Rimuovi {n} riquadri",
+      "hint": "{copy} copia le tessere con tutte le loro impostazioni. Scegli una pagina o una cella, qui o su un altro schermo, e premi {paste}.",
+      "remove": "Rimuovi tessera | Rimuovi {n} tessere",
       "shared": {
-        "hint": "Una modifica qui vale per tutti i {n} riquadri.",
+        "hint": "Una modifica qui vale per tutte le {n} tessere.",
         "mixed": "Diverso"
       }
     },
     "menu": {
       "cut": "Taglia",
       "move_to": "Sposta nella pagina",
-      "add_here": "Aggiungi un riquadro qui",
+      "add_here": "Aggiungi una tessera qui",
       "paste_here": "Incolla qui"
     },
     "report": {
@@ -4867,7 +4867,7 @@
       "crash_line": "{reason}, {when}, {seen}",
       "crash_seen": "visto una volta questa settimana | visto {n} volte questa settimana",
       "crash_lines": "Righe decodificate",
-      "full": "Includi anche la disposizione delle mie pagine, i nomi delle entità e le altre righe del log di Home Assistant. Aiuta molto a trovare la causa.",
+      "full": "Includi anche il layout delle mie pagine, i nomi delle entità e le altre righe del log di Home Assistant. Aiuta molto a trovare la causa.",
       "note_label": "Cosa è successo? (facoltativo)",
       "note_hint": "Cosa hai visto, cosa hai fatto subito prima e quanto spesso succede.",
       "email_label": "La tua email (facoltativa)",
@@ -4943,7 +4943,7 @@
     },
     "events": {
       "eyebrow": "Eventi · da Home Assistant",
-      "intro": "Cosa un'automazione di Home Assistant può inviare ai tuoi schermi. Scegli tu il trigger, gli schermi e cosa mostrano.",
+      "intro": "Ciò che Home Assistant mostra sui tuoi schermi: gli avvisi e gli squilli del campanello inviati dalle tue automazioni, e il tuo allarme quando scatta.",
       "alerts": "Avvisi",
       "doorbell": "Campanello",
       "wizard": {
@@ -5007,7 +5007,7 @@
       }
     },
     "doorbell": {
-      "intro": "Qualcuno suona e i tuoi schermi mostrano la porta. Un'automazione invia l'evento con la telecamera del campanello: uno schermo P4 si riattiva, suona un avviso e apre la telecamera dal vivo con l'audio; ogni altro schermo mostra la sua immagine in un avviso. Funziona qualsiasi campanello, qualunque sia il trigger.",
+      "intro": "Qualcuno suona e i tuoi schermi mostrano la porta. Un'automazione invia l'evento con la telecamera del campanello: uno schermo P4 si riattiva, riproduce un suono di campanello e apre la telecamera dal vivo con l'audio; ogni altro schermo mostra la sua immagine in un avviso. Funziona qualsiasi campanello, qualunque cosa avvii l'automazione.",
       "example": {
         "title": "Porta d'ingresso",
         "when": "Proprio ora",
@@ -5032,11 +5032,11 @@
       },
       "after": {
         "title": "Dopo",
-        "text": "Una volta per squillo l'app invia {answered} quando qualcuno ha risposto su uno schermo, o {missed} quando nessuno l'ha fatto. Entrambi portano la telecamera e il titolo; answered nomina anche lo schermo.",
+        "text": "Una volta per squillo l'app invia {answered} se qualcuno ha risposto su uno schermo, oppure {missed} se nessuno ha risposto. Entrambi includono la telecamera e il titolo; il primo indica anche lo schermo.",
         "dismiss": "Per chiudere uno squillo su ogni schermo, ad esempio quando la porta si apre:"
       },
       "yaml": {
-        "missed_alias": "Campanello perso sul mio telefono",
+        "missed_alias": "Campanello senza risposta sul mio telefono",
         "missed_message": "Qualcuno ha suonato",
         "description": "Creata negli Eventi di Tessera: un campanello sugli schermi."
       },
@@ -5044,7 +5044,7 @@
         "title": "Nuova automazione del campanello",
         "camera_hint": "Uno schermo P4 la trasmette dal vivo con l'audio se la telecamera ce l'ha; gli altri schermi mostrano la sua immagine.",
         "screens_hint": "Nessuno scelto: tutti gli schermi.",
-        "limits": "Non tutti i campanelli possono tutto: l'audio arriva solo se lo stream della telecamera lo ha. Parlare arriverà più avanti.",
+        "limits": "Non tutti i campanelli possono fare tutto: l'audio c'è solo se il flusso della telecamera lo include. Rispondere a voce arriverà più avanti.",
         "more_cameras": "Un'altra telecamera…",
         "timeout_hint": "Quanto resta aperta una chiamata se nessuno tocca lo schermo. Vuoto: il valore predefinito.",
         "summary": {
@@ -5144,29 +5144,29 @@
       "nothing": "Nessuna icona ha questo nome.",
       "fixed": "Già su ogni schermo",
       "full": "Questo schermo non ha più spazio.",
-      "in_use": "{icon} è su {n} riquadro di questo schermo. Mostrerà la sua icona automatica dopo la prossima compilazione. | {icon} è su {n} riquadri di questo schermo. Mostreranno la loro icona automatica dopo la prossima compilazione.",
+      "in_use": "{icon} è su {n} tessera di questo schermo. Mostrerà la sua icona automatica dopo la prossima compilazione. | {icon} è su {n} tessere di questo schermo. Mostreranno la loro icona automatica dopo la prossima compilazione.",
       "remove": "Rimuovi",
       "own_yaml": "Questo schermo viene compilato dal proprio YAML. Salva questo come {file} accanto a esso, aggiungi la riga qui sotto sotto packages: e compilalo lì.",
       "loading": "Caricamento delle icone…",
       "card_title": "Icone",
       "card_hint": "Aggiungi fino a {room} icone a quelle che questo schermo ha già.",
       "card_button": "Scegli icone",
-      "card_count": "{n} aggiunte",
+      "card_count": "Aggiunte: {n}",
       "card_waiting": "{n} in attesa di compilazione",
       "card_no_room": "Questa scheda ha 4 MB di flash, senza spazio per altre icone."
     },
     "sections": {
       "untitled": "Sezione",
       "kind": "Sezione",
-      "choose_tiles": "Scegli prima i riquadri della sezione.",
-      "one_page": "I riquadri di una sezione stanno su una pagina: scegli riquadri di una pagina.",
-      "already_in": "Uno di questi riquadri è già in una sezione. Toglilo prima, o scegli riquadri liberi.",
-      "no_full": "Un riquadro a pagina intera non può stare in una sezione.",
-      "too_tall": "Questi riquadri richiedono più righe di quelle della pagina. Scegline meno o allarga la sezione.",
-      "no_room": "Qui non c'è spazio: altri riquadri o sezioni sono d'intralcio.",
+      "choose_tiles": "Scegli prima le tessere della sezione.",
+      "one_page": "Le tessere di una sezione stanno sulla stessa pagina: scegli tessere della stessa pagina.",
+      "already_in": "Una di queste tessere è già in una sezione. Toglila prima, o scegli tessere libere.",
+      "no_full": "Una tessera a pagina intera non può stare in una sezione.",
+      "too_tall": "Queste tessere richiedono più righe di quelle della pagina. Scegline meno o allarga la sezione.",
+      "no_room": "Qui non c'è spazio: altre tessere o sezioni sono d'intralcio.",
       "no_room_page": "Nessuno spazio per la sezione a pagina {page}.",
-      "removed": "Sezione rimossa, i suoi riquadri restano al loro posto",
-      "removed_with_tiles": "Sezione rimossa con i suoi riquadri",
+      "removed": "Sezione rimossa, le sue tessere restano al loro posto",
+      "removed_with_tiles": "Sezione rimossa con le sue tessere",
       "resize_columns": "Rendi la sezione più larga o più stretta",
       "resize_rows": "Rendi la sezione più alta o più bassa",
       "head_title": "Trascina per spostare la sezione, clicca per le impostazioni",
@@ -5176,11 +5176,11 @@
       "make": "Crea una sezione",
       "add": "Aggiungi una sezione",
       "add_here": "Aggiungi una sezione qui",
-      "library_hint": "Un gruppo di riquadri con un titolo",
+      "library_hint": "Un gruppo di tessere con un titolo",
       "make_now": "Crea la sezione",
       "name_placeholder": "Nome, per esempio Luci",
       "in_section": "In questa sezione",
-      "update_screen": "Il firmware di questo schermo non disegna ancora le sezioni: mostra gli stessi riquadri senza di esse. Aggiorna lo schermo per vederle.",
+      "update_screen": "Il firmware di questo schermo non disegna ancora le sezioni: mostra le stesse tessere senza di esse. Aggiorna lo schermo per vederle.",
       "head": "Titolo",
       "no_icon": "Nessuna icona",
       "summary": "Riepilogo",
@@ -5196,17 +5196,17 @@
       "wider": "Più larga",
       "lower": "Più bassa",
       "taller": "Più alta",
-      "size_hint": "Una sezione cresce solo nelle celle vuote. Se diventa troppo stretta per i suoi riquadri, scorrono in ordine di lettura.",
-      "loose_hint": "1 riquadro libero sta accanto a una sezione. I riquadri liberi si leggono meglio in una riga propria sopra le sezioni. | {n} riquadri liberi stanno accanto a una sezione. I riquadri liberi si leggono meglio in una riga propria sopra le sezioni.",
+      "size_hint": "Una sezione cresce solo nelle celle vuote. Se diventa troppo stretta per le sue tessere, si ridispongono in ordine di lettura.",
+      "loose_hint": "1 tessera libera sta accanto a una sezione. Le tessere libere si leggono meglio in una riga propria sopra le sezioni. | {n} tessere libere stanno accanto a una sezione. Le tessere libere si leggono meglio in una riga propria sopra le sezioni.",
       "loose_row": "Fanne una riga",
-      "short_grid": "Su una griglia di {rows} righe il titolo di una sezione toglie molto spazio ai suoi riquadri: ognuno è alto circa {with} mm invece di {without} mm. I riquadri fuori dalle sezioni mantengono la loro altezza.",
+      "short_grid": "Su una griglia di {rows} righe il titolo di una sezione toglie molto spazio alle sue tessere: ognuna è alta circa {with} mm invece di {without} mm. Le tessere fuori dalle sezioni mantengono la loro altezza.",
       "remove": "Rimuovi sezione",
-      "remove_with_tiles": "Rimuovi sezione e riquadri",
+      "remove_with_tiles": "Rimuovi sezione e tessere",
       "settings": "Impostazioni della sezione",
       "contrast": "Sfondo a contrasto",
       "contrast_hint": "Il pannello nel colore opposto della pagina, scuro di giorno e chiaro in modalità scura, perché questa sezione risalti.",
-      "contrast_tiles": "Riquadri anche a contrasto",
-      "contrast_tiles_hint": "L'intera sezione nell'altro aspetto, anche le schede dei riquadri: schede scure su pannello scuro di giorno, chiare in modalità scura."
+      "contrast_tiles": "Anche le tessere a contrasto",
+      "contrast_tiles_hint": "L'intera sezione nel tema opposto, anche le schede delle tessere: schede scure su pannello scuro di giorno, chiare in modalità scura."
     },
     "auto": {
       "groups": {
@@ -5229,16 +5229,16 @@
       "all_lights": "Tutte le luci",
       "two_rooms": "{a} e {b}",
       "room_list": "{list} e {last}",
-      "more_rooms": "{a} e altri {n}",
+      "more_rooms": "{a} (+{n})",
       "button": "Layout automatico",
       "button_title": "Crea pagine dalle tue aree e dai tuoi dispositivi di Home Assistant",
       "title": "Creare un layout per te",
-      "intro": "Tessera guarda le tue aree e i tuoi dispositivi in Home Assistant e crea pagine per questo schermo: una pagina o sezione per stanza, il meteo, l'allarme, le persone e le telecamere della casa insieme, riquadri più grandi dove lo schermo ha spazio. Puoi annullare e cambiare tutto dopo.",
+      "intro": "Tessera guarda le tue aree e i tuoi dispositivi in Home Assistant e crea pagine per questo schermo: una pagina o sezione per stanza, il meteo, l'allarme, le persone e le telecamere della casa insieme, tessere più grandi dove lo schermo ha spazio. Puoi annullare e cambiare tutto dopo.",
       "reading": "Lettura della tua casa…",
       "failed": "Non è stato possibile leggere la tua casa: {error}",
-      "nothing": "Tessera non ha ancora trovato nulla da mostrare su questo schermo. Assegna un'area ai tuoi dispositivi in Home Assistant o aggiungi riquadri dalla libreria.",
+      "nothing": "Tessera non ha ancora trovato nulla da mostrare su questo schermo. Assegna un'area ai tuoi dispositivi in Home Assistant o aggiungi tessere dalla libreria.",
       "nothing_new": "Tutto ciò che Tessera metterebbe su questo schermo c'è già.",
-      "summary": "{pages} pagina · {tiles} riquadri | {pages} pagine · {tiles} riquadri",
+      "summary": "{pages} pagina · {tiles} tessere | {pages} pagine · {tiles} tessere",
       "summary_sections": "{n} sezione | {n} sezioni",
       "from_rooms": "da una stanza | da {n} stanze",
       "left_out": "Un'altra entità non ha trovato posto su questo schermo; è nella libreria. | Altre {n} entità non hanno trovato posto su questo schermo; sono nella libreria.",
@@ -5246,7 +5246,7 @@
       "replace_hint": "Lo schermo riceve queste pagine al posto di quelle attuali.",
       "append": "Aggiungere dopo le pagine attuali",
       "append_hint": "Le pagine attuali restano, le nuove vengono dopo, con ciò che non è ancora sullo schermo.",
-      "append_full": "Su questo schermo non restano pagine o riquadri liberi. Sostituisci le pagine o fai prima spazio.",
+      "append_full": "Su questo schermo non restano pagine o tessere libere. Sostituisci le pagine o fai prima spazio.",
       "make": "Crea il layout",
       "made": "Un layout di {pages} pagina è pronto. Annulla lo toglie. | Un layout di {pages} pagine è pronto. Annulla lo toglie.",
       "offer_title": "Vuoi che crei un primo layout per te?",
@@ -5258,9 +5258,9 @@
       "name": "Layoutbot",
       "open": "Chiedi a Layoutbot",
       "close": "Chiudi",
-      "hello": "Ciao! Dimmi cosa deve mostrare questo schermo e ne organizzo le pagine. Cambio solo la disposizione, mai i tuoi dispositivi.",
-      "privacy": "Uso {agent} di Home Assistant. La tua domanda, le pagine dei tuoi schermi e gli id, i nomi e le aree delle tue entità vanno lì.",
-      "model_hint": "Lavoro molto meglio con un modello più grande che con il più economico. In Home Assistant, aggiungi un AI Task per me alla tua integrazione IA, disattiva «Impostazioni del modello consigliate», scegli un modello più grande e selezionalo in cima a questa chat.",
+      "hello": "Ciao! Dimmi cosa deve mostrare questo schermo e ne organizzo le pagine. Cambio solo il layout, mai i tuoi dispositivi.",
+      "privacy": "Uso {agent} di Home Assistant. La tua domanda, le pagine dei tuoi schermi e gli ID, i nomi e le aree delle tue entità vengono inviati lì.",
+      "model_hint": "Lavoro molto meglio con un modello più grande che con il più economico. In Home Assistant, aggiungi un'Attività IA per me alla tua integrazione IA, disattiva «Impostazioni del modello consigliate», scegli un modello più grande e selezionalo in cima a questa chat.",
       "model_link": "Apri le integrazioni",
       "placeholder": "Crea una pagina con…",
       "ask": "Chiedi",
@@ -5302,8 +5302,8 @@
       },
       "what": {
         "pages": "1 nuova pagina | {n} nuove pagine",
-        "added": "1 riquadro aggiunto | {n} riquadri aggiunti",
-        "removed": "1 riquadro tolto | {n} riquadri tolti",
+        "added": "1 tessera aggiunta | {n} tessere aggiunte",
+        "removed": "1 tessera tolta | {n} tessere tolte",
         "changed": "pagina {pages} cambiata | pagine {pages} cambiate"
       },
       "connect": {
@@ -5312,16 +5312,16 @@
         "body": "Organizzo le pagine di questo schermo a partire da una frase, come «tutte le luci su una pagina, una sezione per stanza». Per farlo uso l'IA che colleghi a Home Assistant: aggiungi una di queste integrazioni e al resto penso io.",
         "cloud": "Nel cloud, con la tua chiave",
         "local": "Sul tuo computer",
-        "after": "Va bene qualsiasi integrazione IA con AI Tasks. Una volta aggiunta, controlla di nuovo qui.",
+        "after": "Va bene qualsiasi integrazione IA con Attività IA. Una volta aggiunta, controlla di nuovo qui.",
         "again": "Controlla di nuovo"
       },
       "notes": {
-        "page_full": "La pagina {page} è piena, quindi {count} riquadro è stato tralasciato. | La pagina {page} è piena, quindi {count} riquadri sono stati tralasciati.",
-        "memory_full": "La memoria dello schermo è piena, quindi {count} riquadro è stato tralasciato. | La memoria dello schermo è piena, quindi {count} riquadri sono stati tralasciati.",
-        "left_out": "Lo schermo non aveva spazio per {count} altro riquadro. | Lo schermo non aveva spazio per altri {count} riquadri.",
+        "page_full": "La pagina {page} è piena, quindi {count} tessera è stata tralasciata. | La pagina {page} è piena, quindi {count} tessere sono state tralasciate.",
+        "memory_full": "La memoria dello schermo è piena, quindi {count} tessera è stata tralasciata. | La memoria dello schermo è piena, quindi {count} tessere sono state tralasciate.",
+        "left_out": "Lo schermo non aveva spazio per {count} altra tessera. | Lo schermo non aveva spazio per altre {count} tessere.",
         "no_page": "Non esiste la pagina {page}.",
-        "not_drawn": "Lo schermo non disegna alcun riquadro per {count} entità. | Lo schermo non disegna alcun riquadro per {count} entità.",
-        "restructure_no_room": "Ristrutturando non ci sarebbe spazio per {count} dei tuoi riquadri, quindi ho lasciato le pagine come erano. | Ristrutturando non ci sarebbe spazio per {count} dei tuoi riquadri, quindi ho lasciato le pagine come erano."
+        "not_drawn": "Lo schermo non disegna alcuna tessera per {count} entità. | Lo schermo non disegna alcuna tessera per {count} entità.",
+        "restructure_no_room": "Riorganizzando non ci sarebbe spazio per {count} delle tue tessere, quindi ho lasciato le pagine come erano. | Riorganizzando non ci sarebbe spazio per {count} delle tue tessere, quindi ho lasciato le pagine come erano."
       },
       "update_app": "Aggiorna l'app Tessera: questo editor colloca da sé i piani di Layoutbot.",
       "scope": {
@@ -5333,13 +5333,13 @@
     "alarm": {
       "hero_title": "Quando scatta l'allarme",
       "hero_text": "Qualcuno entra o scatta l'allarme: i tuoi schermi si risvegliano da soli e aprono il tastierino in rosso, con il tempo rimasto. Digita il codice e l'allarme si spegne. Non serve alcuna automazione; Tessera segue il tuo allarme in Home Assistant.",
-      "none": "Home Assistant non ha alcun pannello di allarme. Aggiungine uno, come Manual alarm o Alarmo, e comparirà qui.",
+      "none": "Home Assistant non ha alcun pannello di allarme. Aggiungine uno, come Allarme manuale o Alarmo, e comparirà qui.",
       "no_code": "Questo allarme non chiede un codice per essere disattivato, quindi gli schermi aprono la sua scheda con un tasto Disattiva invece del tastierino.",
       "screens_label": "Schermi che aprono il tastierino",
       "every_screen": "Tutti gli schermi",
       "every_screen_hint": "Anche uno schermo aggiunto in seguito. Disattivalo per scegliere tu gli schermi.",
-      "none_chosen": "Nessuno schermo apre il tastierino da solo. Il riquadro dell'allarme lo apre comunque con un tocco.",
-      "older": "Serve un aggiornamento del firmware per aprirlo senza il riquadro dell'allarme su una pagina.",
+      "none_chosen": "Nessuno schermo apre il tastierino da solo. La tessera dell'allarme lo apre comunque con un tocco.",
+      "older": "Serve un aggiornamento del firmware per aprirlo senza la tessera dell'allarme su una pagina.",
       "send_label": "Invia il codice dopo",
       "send_off": "Tasto OK",
       "send_off_hint": "Il codice parte quando tocchi OK. Home Assistant non dice quante cifre ha un codice.",
@@ -5350,11 +5350,11 @@
       "how_keys": "I tasti occupano tutto lo spazio dello schermo, fino alle dimensioni del tastierino di un telefono grande. Cancella toglie l'ultima cifra.",
       "how_wrong": "Tre codici errati bloccano il tastierino per 30 secondi, e ogni codice errato successivo raddoppia il tempo, fino a 15 minuti. Home Assistant viene a sapere di ciascuno con l'evento esphome.screen_alarm_code_refused, mai con il codice.",
       "how_code": "Il codice va a Home Assistant con l'azione, come lo invia la sua scheda di allarme, e viene cancellato subito sullo schermo. Uno schermo non lo salva né lo registra mai.",
-      "how_tile": "Metti l'allarme anche su una pagina: un tocco sul suo riquadro apre in qualsiasi momento la scheda con un tasto per modalità."
+      "how_tile": "Metti l'allarme anche su una pagina: un tocco sulla sua tessera apre in qualsiasi momento la scheda con un tasto per ogni modalità."
     },
     "calls": {
       "hero_title": "Chiamate",
-      "hero_text": "Quando uno schermo ne chiama un altro, lo schermo chiamato suona. Scegli qui sotto con cosa suona: una suoneria ha la sua pausa e si ripete finché qualcuno risponde. Una nuova scelta arriva allo schermo con il suo prossimo squillo, senza bisogno di aggiornare."
+      "hero_text": "Quando uno schermo ne chiama un altro, lo schermo chiamato suona. Scegli qui sotto con cosa suona: una suoneria ha la sua pausa e si ripete finché qualcuno non risponde. Una nuova scelta arriva allo schermo con il suo prossimo squillo, senza bisogno di aggiornare."
     },
     "sounds": {
       "kinds": {
@@ -5416,7 +5416,7 @@
         "of_most": "di al massimo {most} s",
         "made": "Cosa si fa al suono",
         "no_bass": "Senza bassi",
-        "soft_ends": "Bordi morbidi",
+        "soft_ends": "Inizio e fine sfumati",
         "even_level": "Volume uniforme",
         "repeats": "Si ripete"
       }
