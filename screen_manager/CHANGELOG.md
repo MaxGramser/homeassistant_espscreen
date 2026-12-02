@@ -6,6 +6,10 @@
 
 - **A vacuum's map that cannot be read is not fetched over and over.** When a robot's map came in a format Tessera does not read, the app fetched it again with every change of the tile and wrote a line in the log each time. It now waits until the map changes, and at least five minutes.
 
+- **The Preview draws a layout with a Call tile.** A layout with a Call tile stayed on "Loading tiles" in the Preview and in the screen's picture on the overview, because the Preview refused that tile. It now draws the tile, and a tap on it does nothing there. The screens themselves were fine.
+
+- **An emoji is an icon in the Preview too.** The cake in front of a birthday showed as an empty box in the Preview and on the overview, while the screen showed the icon.
+
 ## 0.4.112 (firmware 0.71.0)
 
 - **A screen with a speaker no longer restarts when a sound starts.** A screen with a speaker could restart as a sound started to play, more often the more sounds it played: a tap sound, a ring, a chime, an alert's sound or a live camera's sound. On a Guition 7-inch with the tap sound and a camera with sound it came after 20 to 30 taps. ESPHome's speaker prepares its buffer as it starts, and the screen handed it the first piece of a sound at that very moment. The screen now waits until the speaker runs, a few hundredths of a second, before it hands it a sound.

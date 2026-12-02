@@ -214,8 +214,10 @@ inline bool valid_entity(const std::string &entity) {
     // screen.text (module text_card, firmware 0.58.0+): a template Home Assistant renders, as rows the app sends.
     if (entity == "screen.text") return true;
 #endif
-#ifdef SD_MOD_CALL
-    // screen.call (module call): opens the list of the house's screens, or calls one (docs/CALLS.md).
+#if defined(SD_MOD_CALL) || defined(ESP_SCREEN_HOST)
+    // screen.call (module call): opens the list of the house's screens, or calls one (docs/CALLS.md). The editor's
+    // preview (ESP_SCREEN_HOST) is built without the module, since a browser calls nobody, and takes the tile all the
+    // same: it is drawn as any built-in tile and a tap does nothing. Refusing it would refuse the whole layout.
     if (entity == "screen.call") return true;
 #endif
     return page_entity(entity) && page_number(entity) <= grid.pages();

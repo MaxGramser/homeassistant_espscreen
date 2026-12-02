@@ -265,6 +265,10 @@ effects_page::icon_font = materialdesign_icons_mini;
 settings_screen::title_font = headline;
 settings_screen::row_font = sublabel_big;
 settings_screen::icon_font = materialdesign_icons_mini;
+text_icons::bind({headline, watch_value, label,
+                            sublabel, sublabel_big},
+                           {materialdesign_icons, materialdesign_icons_mini,
+                            watch_icon});
 settings_screen::hold_limit = 23;
 settings_screen::tap_limit = 0;
 settings_screen::attach_hold(lv_screen_active(), 0, 0,
