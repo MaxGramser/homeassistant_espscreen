@@ -3885,7 +3885,11 @@ class Manager:
                         await self.ping(inbox, screen)
                 except Exception as error:
                     self.sent.pop(inbox, None)
-                    if inbox in self.page_senders: self.page_senders[inbox].disconnected()
+                    if inbox in self.page_senders:
+                        # An answer that did not come says nothing of what the screen holds (docs/PAGES.md).
+                        sender = self.page_senders[inbox]
+                        if isinstance(error, TimeoutError): sender.timed_out()
+                        else: sender.disconnected()
                     self.status[inbox] = english('addon.status.retrying')
                     LOG.warning('Retrying screen sync (%s)', type(error).__name__)
                     await asyncio.sleep(1)

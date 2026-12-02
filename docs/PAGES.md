@@ -512,6 +512,21 @@ minute, among them the camera tile's stream starting again about a quarter of a 
 change, the same restart on the same board logged "no longer fresh (... transfer active/not begun ...)" and every card
 drawn twice.
 
+## An answer that does not come
+
+Every message of a session waits at most 5 seconds for the screen's answer (`ANSWER_TIMEOUT_SECONDS`). On a lossy link
+one message or one answer is lost now and then, and a layout is dozens of messages, so a lost one must not start it over:
+
+- **The same packet goes out once more**, with the same sequence number (`Sender._packet`). A screen that took the first
+  one answers `Packet::duplicate` without doing it again. A hello is never sent twice, so a screen that is gone costs no
+  second wait.
+- **When that fails too**, the session ends and the next pass opens a new one (`Sender.timed_out`). What the screen said
+  it can do stays, and so do the values it acknowledged (`held`). If the new session's begin finds the same layout active,
+  only the values without an answer go out; the bars always do. A screen that restarted holds no layout, so it gets all
+  of it. Any other failure, or a screen Home Assistant says is offline, forgets the values.
+
+`tests/test_page_delivery.py` proves both, with lost messages and lost answers.
+
 ## Storage and recovery
 
 Layouts live in the add-on's `/data/screens.json`. Wi-Fi, API and OTA keys remain in the screen's ESPHome configuration. Layout exports contain no connection credentials.

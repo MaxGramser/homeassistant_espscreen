@@ -352,6 +352,9 @@ class Sender:
         self.failed_revision = None
         self.failure = None
         self.values, self.bars, self.sums = [], [], []
+        # The revision whose live values (`values`) the screen acknowledged and still holds after an answer that did not
+        # come, or None: the next delivery then sends only what it lacks (docs/PAGES.md, "An answer that does not come").
+        self.held = None
         self.phase = "waiting"
         self.protocol = None
         self.tile_sizes = {"single", "wide", "full"}
@@ -390,7 +393,15 @@ class Sender:
         None when it never said (then no feature is held against a layout)."""
         return self.features if self.protocol is not None else self.last_features
 
+    def timed_out(self):
+        """An answer did not come: the session ends, but what the screen can do and the values it acknowledged stay. The
+        next delivery opens with a hello, which says anew what it can do, and its begin says whether it still holds the
+        layout."""
+        self.session = self.confirmed = None
+        self.phase = "waiting"
+
     def disconnected(self):
+        self.held = None
         self.session = self.confirmed = self.protocol = None
         self.tile_sizes = {"single", "wide", "full"}
         self.bar_values = False
@@ -504,7 +515,14 @@ class Sender:
         if self.sequence > 0xFFFFFFFF:
             raise DeliveryError("A fresh screen session is required")
         packet = bounded({**message, "v": PROTOCOL, "session": self.session, "seq": self.sequence, "rev": revision})
-        answer = await self.send(packet)
+        try:
+            answer = await self.send(packet)
+        except TimeoutError:
+            # Once more, the same packet to the byte: a screen that took it answers without doing it again
+            # (page_protocol::Packet::duplicate), and one that never got it takes it now. A screen that is gone fails on
+            # its hello, which is never sent twice.
+            LOG.info("%s did not answer %s in time; sent once more", self.name or "A screen", message["op"])
+            answer = await self.send(packet)
         if not isinstance(answer, dict) or any(answer.get(k) != v for k, v in
                 (("protocol", PROTOCOL), ("session", self.session), ("seq", self.sequence), ("rev", revision))):
             # Rejected packets do not advance the device's sequence. Preserve its
@@ -614,7 +632,9 @@ class Sender:
                     answer = await self._packet(begin, revision)
                     self.revision = revision
                     current()
-                    if not answer.get("applied"):
+                    resumed = bool(answer.get("applied"))
+                    if not resumed:
+                        self.held = None
                         for message in [*initial_bars, *initial_tiles]:
                             await self._packet(message, revision)
                             current()
@@ -626,13 +646,24 @@ class Sender:
                     # figures only a hello's or a ping's, so this is not heard()).
                     if grids_of(answer) is not None:
                         self.grids = self.last_grids = grids_of(answer)
-                    # A resumed active revision still needs the latest values.
-                    self.values, self.bars = [], []
+                    # A resumed active revision still needs the latest values: all of them, or after an answer that did
+                    # not come those the screen did not acknowledge. A screen that restarted holds no layout, so its
+                    # begin is never a resumed one.
+                    if not (resumed and self.held == revision):
+                        self.values = []
+                    self.bars = []
+                    self.held = revision
                     # The page messages just sent carry the summaries as they are now.
                     self.sums = deepcopy(sums)
+                # The layout is on the screen: from here on each value counts as held once it is acknowledged.
+                self.held = revision
+                self.values = [*self.values[:len(live_values)], *[None] * (len(live_values) - len(self.values))]
                 for i, message in enumerate(live_values):
-                    if i >= len(self.values) or message != self.values[i]:
+                    if message != self.values[i]:
+                        # Unknown until its answer: lost, or on the screen with only the answer lost.
+                        self.values[i] = None
                         await self._packet(message, revision)
+                        self.values[i] = deepcopy(message)
                         current()
                 updates = bar_value_messages(bars, self.bars, self.max_bar_items or FIRMWARE_MAX_BAR_ITEMS) if self.bar_values else (
                     page_message(page, i, items, initial=False)
@@ -645,17 +676,22 @@ class Sender:
                     await self._packet(message, revision)
                     current()
                 self.sums = deepcopy(sums)
-                self.values, self.bars = deepcopy(live_values), deepcopy(bars)
+                self.bars = deepcopy(bars)
                 self.confirmed, self.phase = revision, "applied"
                 self.structure, self.appearance = structure, appearance
                 self.failed_revision = self.failure = None
                 return revision
             except Refused as error:
                 self.failed_revision, self.failure = revision, error.message
+                self.held = None
                 self.session = self.confirmed = None
                 self.phase = "refused"
                 raise
+            except TimeoutError:
+                self.timed_out()
+                raise
             except (Exception, asyncio.CancelledError):
+                self.held = None
                 self.session = self.confirmed = None
                 self.phase = "waiting"
                 raise
@@ -668,6 +704,9 @@ class Sender:
                 if not answer.get("applied"): raise DeliveryError("Screen needs synchronization")
                 self.heard(answer)
                 return True
+            except TimeoutError:
+                self.timed_out()
+                raise
             except (Exception, asyncio.CancelledError):
                 self.disconnected()
                 raise
@@ -675,7 +714,7 @@ class Sender:
     async def auxiliary(self, message, *, session, revision):
         """Drop a response if the request's view/configuration was superseded."""
         async with self.lock:
-            if self.session != session or self.confirmed != revision: return False
+            if not self.session or self.session != session or self.confirmed != revision: return False
             message = {k: v for k, v in message.items() if k not in ("v", "session", "seq", "rev")}
             await self._packet(message, revision)
             return True
