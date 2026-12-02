@@ -621,6 +621,11 @@ them with the `button.press` action:
   home button held): the person is still walking away, so Motion waits until it has not been pressed for a minute,
   and the next press after that lights the screen. Wake always wakes, at once.
 
+To follow a presence sensor you don't need an automation: pick the sensor in **Sensor standby**, in the Standby
+card of the screen's settings. The screen wakes when it turns on and goes to standby a delay after it turns off,
+dark or with the screensaver. See [Standby from a sensor](docs/SCREENSAVER.md#standby-from-a-sensor). The buttons
+are for anything else.
+
 No button saves anything on the screen, so an automation may press them as often as it likes,
 on every motion too: press Motion for that. That is the difference with the **Auto standby** switch, which is a setting.
 To reach several screens at once, list their buttons:

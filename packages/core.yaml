@@ -211,6 +211,7 @@ esphome:
           runtime_tiles::firmware_version = "${SCREEN_FIRMWARE_VERSION}";
           runtime_tiles::now_time = []() { return id(homeassistant_time).now(); };
           runtime_tiles::screen_awake = []() { return !screen_standby::the().in_standby(); };
+          runtime_tiles::glass_level = []() { return screen_standby::the().level_now(); };
           // The screensaver (firmware 0.29.0+): a new word from ESP Screens in standby sets the level and the glass again.
           runtime_tiles::saver_changed = []() { id(apply_screen_settings).execute(false); };
           runtime_tiles::mini_icon_font = id(materialdesign_icons_mini)->get_lv_font();
@@ -338,6 +339,8 @@ esphome:
             };
             glass.home_after = []() -> uint32_t { return runtime_tiles::auto_home ? (uint32_t) runtime_tiles::auto_home_seconds : 0; };
             glass.standby_level = []() { return runtime_tiles::standby_level(); };
+            // Whether the app is alive: a standby that follows a sensor lets go of its word when the app goes silent.
+            glass.app_alive = []() { return runtime_tiles::feed_alive(); };
             glass.keeps = []() { return glass_kind::keeps(); };
             // Only a glass that keeps its picture rests in a calm page (screen_standby.h asks `keeps` first), so only a
             // build with such a glass carries what makes one. One print either way there: whole as the screen comes
@@ -895,6 +898,9 @@ api:
                     // saver_photos (app 0.4.89): the screensaver's photos step, a folder of Home Assistant's media, one photo
                     // after the other over the whole glass. Only a board that draws pictures shows them.
                     if (runtime_tiles::camera_supported()) features.add("saver_photos");
+                    // sensor_standby (app next, firmware next): the standby follows an on and off entity, `op sensor`.
+                    // Only a board whose screen can go dark.
+                    if (settings_screen::can_standby) features.add("sensor_standby");
                     // speaker_groups (firmware 0.26.0+, app speakers.py): a player's speakers with a key to join or leave
                     // the group and each one's volume, its inputs behind a key of their own, and the speaker it follows.
                     features.add("speaker_groups");
@@ -1804,7 +1810,7 @@ sensor:
     lambda: |-
       #ifdef USE_ESP32
         if (!heap_caps_get_total_size(MALLOC_CAP_SPIRAM)) return 0;
-        if (!screen_standby::the().in_standby() || runtime_tiles::standby_level() != 0) return {};
+        if (!screen_standby::the().dark()) return {};
         return heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
       #else
         return 0;

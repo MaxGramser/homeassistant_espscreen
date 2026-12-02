@@ -3053,7 +3053,26 @@
         "photos_motion_still": "Still",
         "photos_motion_slow": "Slow",
         "photos_motion_still_hint": "Each photo stands still.",
-        "photos_motion_slow_hint": "A photo that fills the glass moves slowly across it, a pixel at a time. The 10-inch screens keep their photos still: a larger photo does not fit their memory."
+        "photos_motion_slow_hint": "A photo that fills the glass moves slowly across it, a pixel at a time. The 10-inch screens keep their photos still: a larger photo does not fit their memory.",
+        "sensor": {
+          "entity": "Sensor standby",
+          "delay": "Standby when it turns off",
+          "screen_off": "Screen off",
+          "choose": "Choose a sensor",
+          "clear": "Remove the sensor",
+          "search": "Search sensors",
+          "empty": "No sensor matches",
+          "now": "Right away",
+          "delay_15": "15 s",
+          "delay_30": "30 s",
+          "delay_60": "1 min",
+          "delay_120": "2 min",
+          "delay_300": "5 min",
+          "delay_600": "10 min",
+          "hint": "When the sensor turns on, the screen wakes and Auto standby's time runs as usual. When it turns off, the screen goes to standby after this delay, also with Auto standby off.",
+          "needs_firmware": "Update this screen to use a sensor for its standby.",
+          "missing": "The sensor no longer exists. Choose another."
+        }
       },
       "plugins": {
         "title": "Plugins",

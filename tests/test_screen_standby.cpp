@@ -18,6 +18,7 @@ static bool keeps_picture = false, saver_set = true;  // a paper glass; a screen
 static uint32_t home_seconds = 0;
 static int level = 20;
 static int alerts_closed = 0;
+static bool alive = true;  // the add-on's feed to the sensor is alive
 static Standby s;  // the standby of the case that runs
 
 static void told(const std::string &what) { trail.push_back(what); }
@@ -52,6 +53,7 @@ static void fresh() {
   home_seconds = 0;
   level = 20;
   alerts_closed = 0;
+  alive = true;
   screen_settings::current = {};
   screen_power::saving = screen_power::touching = screen_power::settling = screen_power::was_tap = false;
   screen_power::freeze = [](bool on) { told(on ? "freeze" : "draw"); };
@@ -78,6 +80,7 @@ static void fresh() {
   s.glass.apply = []() { told("apply"); s.show(); };
   s.glass.later = [](uint32_t ms) { timer_set = true; timer_at = now_ms + ms; };
   s.glass.say = [](const char *line) { log_lines.push_back(line); };
+  s.glass.app_alive = []() { return alive; };
 }
 // When the two clocks last started.
 static uint32_t touch_at() { return now_ms - s.since_touch(now_ms); }
@@ -700,6 +703,256 @@ static void the_clocks() {
   assert(touch_at() == now_ms && use_at() == used);
 }
 
+static void the_sensor_wakes_and_the_timer_runs() {
+  // On: the timer runs, and its standby is an ordinary one, never the dark kind.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::DARK, 60000, now_ms);
+  s.sensor(Sensor::ON, Empty::DARK, 60000, now_ms);
+  after(600 * 1000); s.tick(now_ms);
+  assert(!s.in_standby());
+  after(1); s.tick(now_ms); pass();
+  assert(s.in_standby() && !s.by_sensor() && has("light 20 in 1500"));
+  // Still on: no turn, it stays; off and then on wakes it.
+  s.sensor(Sensor::ON, Empty::DARK, 60000, now_ms);
+  assert(s.in_standby());
+  s.sensor(Sensor::OFF, Empty::DARK, 60000, now_ms);
+  s.sensor(Sensor::ON, Empty::DARK, 60000, now_ms);
+  assert(!s.in_standby());
+  // Auto standby off with the sensor on: lit however long; off still gives the room-empty standby.
+  fresh();
+  screen_settings::current.standby_enabled = false;
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  after(3600 * 1000); s.tick(now_ms);
+  assert(!s.in_standby());
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  after(60000); s.tick(now_ms); pass();
+  assert(s.in_standby() && s.by_sensor());
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  // Off: standby one delay later, not before; a touch in between counts the delay from the touch.
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  after(30000); s.touch(now_ms);
+  after(59999); s.tick(now_ms);
+  assert(!s.in_standby());
+  after(1); s.tick(now_ms); pass();
+  assert(s.in_standby() && s.by_sensor() && has("light 20 in 1500"));
+  // The turn to on wakes it at once.
+  s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  assert(!s.in_standby() && !s.by_sensor());
+  // A flapping sensor while in use: the delay counts from the last turn to off.
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms); after(50000);
+  s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms); after(5000);
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms); after(59000); s.tick(now_ms);
+  assert(!s.in_standby());
+  after(1000); s.tick(now_ms); pass();
+  assert(s.in_standby() && s.by_sensor());
+  // Auto standby off: the sensor still sends it to standby, and show() does not light it again.
+  fresh();
+  screen_settings::current.standby_enabled = false;
+  s.sensor(Sensor::OFF, Empty::SAVER, 0, now_ms);
+  after(TOUCH_HOLD_MS); s.tick(now_ms); pass(); s.show();
+  assert(s.in_standby());
+}
+
+static void the_empty_room_can_be_dark() {
+  fresh();
+  s.sensor(Sensor::OFF, Empty::DARK, 0, now_ms);
+  after(TOUCH_HOLD_MS); s.tick(now_ms); pass();
+  assert(s.in_standby() && has("light 0 in 1500") && !saver_up);
+  // A new kind during the sensor standby does not show it again: the level stays until the next standby.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 0, now_ms);
+  after(TOUCH_HOLD_MS); s.tick(now_ms); pass();
+  assert(has("light 20 in 1500"));
+  trail.clear();
+  s.sensor(Sensor::OFF, Empty::DARK, 0, now_ms);
+  pass();
+  assert(s.in_standby() && trail.empty());
+  // A standby by hand keeps the standby level, whatever the kind.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::DARK, 60000, now_ms);
+  s.standby_by_hand("Home Assistant's Sleep", now_ms); pass();
+  assert(has("light 20 in 1500"));
+  // Screen off on: a timer standby that began with someone there goes dark once the room is empty for the delay,
+  // without page 1 or the cards closing again.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::DARK, 60000, now_ms);
+  s.sensor(Sensor::ON, Empty::DARK, 60000, now_ms);
+  after(600 * 1000 + 1); s.tick(now_ms); pass();
+  assert(s.in_standby() && !s.by_sensor() && has("light 20 in 1500"));
+  trail.clear();
+  s.sensor(Sensor::OFF, Empty::DARK, 60000, now_ms);
+  after(59999); s.tick(now_ms); pass();
+  assert(!s.dark() && trail.empty());
+  after(1); s.tick(now_ms); pass();
+  assert(s.dark() && s.by_sensor() && has("light 0 in 1500") && !saver_up);
+  assert(!has("page 1") && !has("close cards") && !has("close settings"));
+  trail.clear(); after(1000); s.tick(now_ms);
+  assert(trail.empty());
+  // The turn to on wakes it as any sensor standby.
+  s.sensor(Sensor::ON, Empty::DARK, 60000, now_ms);
+  assert(!s.in_standby());
+  // Screen off off: the timer standby stays at the standby level.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  after(600 * 1000 + 1); s.tick(now_ms); pass();
+  trail.clear();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  after(60000); s.tick(now_ms); pass();
+  assert(s.in_standby() && !s.by_sensor() && s.level_now() == 20 && trail.empty());
+  // A standby by hand is not darkened by the empty room: Sleep keeps its own level.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::DARK, 60000, now_ms);
+  s.sensor(Sensor::ON, Empty::DARK, 60000, now_ms);
+  s.standby_by_hand("Home Assistant's Sleep", now_ms); pass();
+  trail.clear();
+  s.sensor(Sensor::OFF, Empty::DARK, 60000, now_ms);
+  after(60000); s.tick(now_ms); pass();
+  assert(s.in_standby() && s.by_hand() && !s.dark() && s.level_now() == 20 && trail.empty());
+}
+
+static void a_standby_by_hand_and_the_sensor() {
+  // Sleep while someone is there: the sensor's quick off and on as they walk away is ignored.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  s.standby_by_hand("Home Assistant's Sleep", now_ms); pass();
+  after(3000); s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  after(4000); s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  assert(s.in_standby() && logged("Wake from the sensor held: standby by hand"));
+  // Off for the whole delay, then on: someone came.
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  after(60000); s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  assert(!s.in_standby());
+  // Already off when the standby by hand began: the count starts at the standby.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  after(120000); s.standby_by_hand("the board's key", now_ms); pass();
+  after(10000); s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  assert(s.in_standby());
+}
+
+static void the_sensor_word_lost() {
+  // Unknown to on wakes nothing.
+  fresh();
+  s.standby_by_time(now_ms); pass();
+  s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  assert(s.in_standby());
+  // A timer standby with a known word is woken by a real turn from off to on.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  s.standby_by_time(now_ms); pass();
+  s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  assert(!s.in_standby() && logged("Wake from the sensor, screen in standby"));
+  // A lit screen with the word on falls back to the timer, counted from the loss, not from the last touch.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  after(300 * 1000); s.tick(now_ms);
+  assert(!s.in_standby());
+  alive = false; s.tick(now_ms);
+  assert(s.sensor_word() == Sensor::UNKNOWN && !s.in_standby() && touch_at() == now_ms);
+  after(600 * 1000 + 1); s.tick(now_ms); pass();
+  assert(s.in_standby() && !s.by_sensor());
+  // A dark sensor standby stays dark when the word is lost.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::DARK, 0, now_ms);
+  after(TOUCH_HOLD_MS); s.tick(now_ms); pass();
+  s.sensor_lost(now_ms); trail.clear(); s.show();
+  assert(s.in_standby() && s.by_sensor() && has("light 0 in 1500") && !has("light 20 in 1500"));
+}
+
+static void the_sensor_respects_what_holds_the_glass() {
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 0, now_ms);
+  owners = ALERT;
+  after(TOUCH_HOLD_MS); s.tick(now_ms);
+  assert(!s.in_standby());
+  owners = 0; s.tick(now_ms); pass();
+  assert(s.in_standby());
+}
+
+static void a_dark_sensor_standby_saves_power_at_any_level() {
+  // The dark kind goes to 0 whatever the standby level is, and a screen at 0 saves power: the answer is the standby's.
+  fresh();
+  level = 20;
+  s.sensor(Sensor::OFF, Empty::DARK, 60000, now_ms);
+  after(60000); s.tick(now_ms); pass();
+  assert(s.in_standby() && s.dark() && has("light 0 in 1500"));
+  after(screen_power::REST_MS);
+  assert(screen_power::saving && has("freeze"));
+  // The screensaver kind at a level of 20 is not dark.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  after(60000); s.tick(now_ms); pass();
+  assert(s.in_standby() && !s.dark() && s.level_now() == 20);
+  after(screen_power::REST_MS);
+  assert(!screen_power::saving);
+}
+
+static void the_clock_wraps() {
+  // Thirty days with the sensor off: a touch still holds the screen lit for the delay.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  after(60000); s.tick(now_ms); pass();
+  assert(s.in_standby());
+  after(30u * 24 * 3600 * 1000); s.wake(now_ms); s.touch(now_ms);
+  after(1000); s.tick(now_ms);
+  assert(!s.in_standby());
+  after(58999); s.tick(now_ms);
+  assert(!s.in_standby());
+  after(1000); s.tick(now_ms); pass();
+  assert(s.in_standby());
+  // A standby by hand thirty days after the turn to off: the first on is held, as the delay since the standby says.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  after(30u * 24 * 3600 * 1000);
+  s.standby_by_hand("Home Assistant's Sleep", now_ms); pass();
+  after(1000); s.sensor(Sensor::ON, Empty::SAVER, 60000, now_ms);
+  assert(s.in_standby() && logged("Wake from the sensor held: standby by hand"));
+}
+
+static void a_touch_holds_an_empty_room_lit() {
+  // A delay of 0: a touch keeps the screen lit for TOUCH_HOLD_MS, then standby.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 0, now_ms);
+  after(TOUCH_HOLD_MS); s.tick(now_ms); pass();
+  assert(s.in_standby());
+  s.wake(now_ms); s.touch(now_ms);
+  after(29000); s.tick(now_ms);
+  assert(!s.in_standby());
+  after(1000); s.tick(now_ms); pass();
+  assert(s.in_standby());
+  // A delay longer than the hold keeps the rule of the delay from the touch.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::SAVER, 60000, now_ms);
+  after(60000); s.touch(now_ms);
+  after(59999); s.tick(now_ms);
+  assert(!s.in_standby());
+  after(1); s.tick(now_ms); pass();
+  assert(s.in_standby());
+}
+
+static void sleep_on_a_dark_room_stays_dark() {
+  // Home Assistant's Sleep on a dark sensor standby: it becomes a standby by hand and stays at 0.
+  fresh();
+  s.sensor(Sensor::OFF, Empty::DARK, 60000, now_ms);
+  after(60000); s.tick(now_ms); pass();
+  assert(s.in_standby() && has("light 0 in 1500"));
+  trail.clear();
+  s.standby_by_hand("Home Assistant's Sleep", now_ms); pass();
+  assert(s.in_standby() && s.by_hand() && s.dark() && has("light 0 in 1500") && !has("light 20 in 1500"));
+  // Lit again, the next Sleep on a lit screen goes to the standby level.
+  s.wake(now_ms);
+  s.standby_by_hand("Home Assistant's Sleep", now_ms); pass();
+  assert(s.in_standby() && !s.dark() && has("light 20 in 1500"));
+}
+
 int main() {
   the_standby_time();
   a_dark_standby_saves_power();
@@ -716,5 +969,14 @@ int main() {
   the_home_key_held();
   back_to_page_1();
   the_clocks();
+  the_sensor_wakes_and_the_timer_runs();
+  the_empty_room_can_be_dark();
+  a_standby_by_hand_and_the_sensor();
+  the_sensor_word_lost();
+  the_sensor_respects_what_holds_the_glass();
+  a_dark_sensor_standby_saves_power_at_any_level();
+  the_clock_wraps();
+  a_touch_holds_an_empty_room_lit();
+  sleep_on_a_dark_room_stays_dark();
   std::puts("screen_standby ok");
 }
