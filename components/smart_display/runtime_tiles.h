@@ -3841,7 +3841,7 @@ inline size_t memory_room_now() { return heap_room ? tile_memory::room(heap_room
 inline bool memory_short(uint32_t now) { return memory_short_at && now - memory_short_at < 600000; }
 // Short of memory with a layout in place (page_receiver.cpp): the tiles off the glass give up their extras, which their
 // next state brings back (the app sends every tile again at its keepalive), so the Wi-Fi link and the API keep room to
-// breathe. Once a minute at most: a screen that stays short should not spend its loop on it.
+// breathe. An alarm and a lock keep theirs (coded()): without it they would ask for no code. Once a minute at most: a screen that stays short should not spend its loop on it.
 inline uint32_t shed_at = 0;
 inline void shed_extras() {
   const uint32_t now = esphome::millis();
@@ -3851,7 +3851,7 @@ inline void shed_extras() {
   for (const auto &w : widgets) if (w.tile && w.index < shown.size()) shown.set(w.index);
   size_t freed = 0;
   for (size_t i = 0; i < model.count && i < model.tiles.size(); ++i)
-    if (!shown.test(i) && model.tiles[i].extra_ptr()) { model.tiles[i].set_extra(Extra()); ++freed; }
+    if (!shown.test(i) && model.tiles[i].extra_ptr() && !model.tiles[i].coded()) { model.tiles[i].set_extra(Extra()); ++freed; }
   ESP_LOGW("memory", "short of memory: %u tiles off the glass let go of their extras, %u B free", (unsigned) freed,
            (unsigned) (heap_room ? heap_room() : 0));
 }

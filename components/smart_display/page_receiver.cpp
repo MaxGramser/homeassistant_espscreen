@@ -1003,8 +1003,11 @@ std::string receive(const std::string &payload) {
     // Short of memory inside the chip (tile_memory.h, firmware 0.34.0+): the state and its attributes still arrive, but
     // what only some tiles carry waits, and a tile without a block of extras gets none, so a layout past what the screen
     // holds makes tiles plainer instead of restarting the screen.
-    const bool lean = heap_room && heap_room() < tile_memory::LOW_WATER;
-    if (lean) {
+    const bool short_now = heap_room && heap_room() < tile_memory::LOW_WATER;
+    // Whether an alarm or a lock asks for a code is never left out (coded()): without it the screen would offer no
+    // keypad and send the action bare.
+    const bool lean = short_now && !tile.coded();
+    if (short_now) {
       memory_short_at = std::max<uint32_t>(1, esphome::millis());
       shed_extras();
     }
@@ -1555,7 +1558,13 @@ std::string receive(const std::string &payload) {
     }
     refresh_tile(index, redraw_log::TileWhy::state);
     if (active_index == static_cast<int>(index)) detail_update(tile);
-    if (tile.domain() == "alarm_control_panel") alarm_state_arrived(index, before);
+    if (tile.domain() == "alarm_control_panel") {
+      alarm_state_arrived(index, before);
+      // Why the integration did not do what was asked, where it says (the app's alarm_screens.refusal): a message of its
+      // own beside the state, so nothing of it is kept on the tile.
+      JsonVariant af = root["x"]["af"];
+      if (af[0].is<uint32_t>()) alarm_told(tile.entity, af[0].as<uint32_t>(), string(af[1], 8), string(af[2], 48));
+    }
     if (tile.domain() == "lock") lock_state_arrived(index, before);
     refresh_detail(index);
     result = model.ready() ? "Synced" : "Loading tiles";

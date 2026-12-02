@@ -1,5 +1,9 @@
 ## Unreleased
 
+- **Alarmo and the keypad.** Alarmo does nothing with a wrong code and tells nobody but its own event. A screen therefore waited ten seconds before it said a code was not accepted, a third of a short entry delay. It now says Wrong code at once and you can try again. When Alarmo will not arm because a door or a window is open, that no longer counts as a wrong code: the card says what is open. On Events, the Alarm tab said that Alarmo asks no code to disarm whenever it was off and arming needs no code; it no longer does. A screen updated to the new firmware is needed for the first two.
+
+- **A screen short of memory always asks for an alarm's or a lock's code.** A screen with very little memory left leaves out what only some tiles carry, and whether an alarm or a lock asks for a code was part of that: its keypad stayed away. It is now always kept.
+
 - **Tiles reach a screen on a poor connection sooner.** When one answer of a screen did not come in time, the app started over: the whole layout again, or every tile's value again. It now sends the one message again first, and after a second miss it only sends the values the screen had not confirmed yet. A screen that stays behind on a poor connection catches up with far fewer messages.
 
 - **A vacuum's map that cannot be read is not fetched over and over.** When a robot's map came in a format Tessera does not read, the app fetched it again with every change of the tile and wrote a line in the log each time. It now waits until the map changes, and at least five minutes.

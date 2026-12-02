@@ -695,6 +695,8 @@ struct Tile {
   }
   Choice *choice(char kind) { return extra_box.ptr ? extra_box.ptr->choice(kind) : nullptr; }
   const Choice *choice(char kind) const { for (auto &c : extra().choices) if (c.kind == kind) return &c; return nullptr; }
+  // A tile whose extras say whether it asks for a code (an alarm, a lock): they stay when memory is short.
+  bool coded() const { return domain()=="alarm_control_panel" || domain()=="lock"; }
   bool is_switch() const { return domain()=="switch" || domain()=="input_boolean" || domain()=="automation"; }
   // An automation tile set to run its actions on a tap (the tap option "run", firmware 0.7.0+): it looks like a script's
   // button, and holding it switches the automation on or off. Set to anything else, a tap switches and holding runs.
