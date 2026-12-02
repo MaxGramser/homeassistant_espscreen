@@ -57,6 +57,7 @@ substitutions:
   FONT_LABEL_SIZE: ${ [8, (18 * LOOK_SCALE | float) | round | int] | max }        # tile titles
   WIDE_NAME_FONT: "label"             # the standard look keeps one name size (runtime_tiles::name_font)
   TILE_NAME_FONT_FILE: "Roboto-700.ttf"  # tile titles in bold (the compact look takes medium)
+  TILE_NAME_HAN_FILE: "NotoSansTC-han-700.ttf"  # the same letters in Chinese, at that weight (tools/make_han_faces.py builds them)
   FONT_SUBLABEL_SIZE: ${ [8, (16 * LOOK_SCALE | float) | round | int] | max }     # tile values and small text
   FONT_SUBLABEL_BIG_SIZE: ${ [8, (21 * LOOK_SCALE | float) | round | int] | max } # the top bar and settings rows
   FONT_ICON_SIZE: ${ [8, (42 * LOOK_SCALE | float) | round | int] | max }         # tile icons

@@ -3,6 +3,8 @@
 # You can modify this file to suit your needs.
 /.esphome/
 /secrets.yaml
+# The upstream font build tools/make_han_faces.py subsets from (docs/TRANSLATING.md): never committed, only downloaded.
+/tools/.cache/
 # A build from checkout/ (checkout/README.md): its secrets and ESPHome's build files sit next to it.
 /checkout/.esphome/
 /checkout/secrets.yaml
