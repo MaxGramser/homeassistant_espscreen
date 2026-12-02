@@ -1,3 +1,7 @@
+## Unreleased
+
+- **A screen with a speaker no longer restarts when a sound starts.** A screen with a speaker could restart as a sound started to play, more often the more sounds it played: a tap sound, a ring, a chime, an alert's sound or a live camera's sound. On a Guition 7-inch with the tap sound and a camera with sound it came after 20 to 30 taps. ESPHome's speaker prepares its buffer as it starts, and the screen handed it the first piece of a sound at that very moment. The screen now waits until the speaker runs, a few hundredths of a second, before it hands it a sound.
+
 ## 0.4.111 (firmware 0.70.0)
 
 - **An emoji in a title or a name is an icon, and no longer an empty box.** A calendar of birthdays writes its events with a cake in front, and a screen showed an empty box there, because its fonts have letters and no emoji. A screen now shows the icon that stands for the emoji (a cake, a party popper, a gift, a star, a plane, a car, a house, a dog, the sun: about a hundred icons for some two hundred emoji), in an event's title, place and notes, a tile's name, a sensor's state, a track's title, a to-do item and the top bar. An emoji without an icon, and any other character a screen cannot draw, is left out of the text. A screen that has not been updated yet shows the text without the emoji. A select's options, a light's effects and a player's sources stay as Home Assistant names them.
