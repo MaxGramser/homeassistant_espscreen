@@ -1,7 +1,5 @@
 ## Unreleased
 
-- **The reTerminal Sticky is stable and recommended.** Seeed's 3.97-inch e-paper screen (the SSD1677 panel) joins the recommended boards at the top of New screen.
-
 - **Tiles reach a screen on a poor connection sooner.** When one answer of a screen did not come in time, the app started over: the whole layout again, or every tile's value again. It now sends the one message again first, and after a second miss it only sends the values the screen had not confirmed yet. A screen that stays behind on a poor connection catches up with far fewer messages.
 
 - **A vacuum's map that cannot be read is not fetched over and over.** When a robot's map came in a format Tessera does not read, the app fetched it again with every change of the tile and wrote a line in the log each time. It now waits until the map changes, and at least five minutes.

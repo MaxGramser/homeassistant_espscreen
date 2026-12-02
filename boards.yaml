@@ -243,8 +243,7 @@ reterminalsticky:
   file: seeed-reterminal-sticky.yaml
   name: reTerminal Sticky
   model: Seeed reTerminal Sticky
-  status: stable
-  recommended: true
+  status: experimental
   # Seeed's 3.97-inch magnetic e-paper display: the first board whose glass is paper (docs/PAPER.md). Tested by the
   # project on its own unit with the SSD1677 panel; Seeed also ships the board with an SSD2677, which ESPHome does not
   # drive yet.

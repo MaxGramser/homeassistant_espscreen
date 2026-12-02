@@ -18,7 +18,6 @@ ESPHome Device Builder is optional:
 | Guition, 4 inch | ESP32-S3-4848S040, 480×480, ST7701S and GT911 |
 | Guition, 10.1 inch V3 | JC8012P4A1 V3, 1280×800, JD9365 MIPI-DSI and GSL3680, rev3 ESP32-P4 ([details](JC8012P4A1.md)) |
 | reTerminal D1001, 8 inch | Seeed reTerminal D1001, 800×1280, JD9365 MIPI-DSI and GSL3670, ESP32-P4 ([details](RETERMINALD1001.md)) |
-| reTerminal Sticky, 3.97 inch e-paper | Seeed reTerminal Sticky with the SSD1677 panel, 800×480, four greys and GT911, ESP32-S3, battery ([details](RETERMINAL_STICKY.md)) |
 
 **More boards.** A proven board works but does less (a CYD has room for few tiles and no pictures). A new one runs on
 a few screens so far; an experimental one is built and rendered but not yet tried on the hardware. Expect rough edges

@@ -2483,13 +2483,13 @@
    "model": "Seeed reTerminal Sticky",
    "name": "reTerminal Sticky",
    "order": 25,
-   "recommended": true,
+   "recommended": false,
    "settings": [
     "wake_when_moved",
     "tap_sound",
     "greys"
    ],
-   "status": "stable",
+   "status": "experimental",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
@@ -9898,13 +9898,13 @@
    "model": "Seeed reTerminal Sticky",
    "name": "reTerminal Sticky",
    "order": 25,
-   "recommended": true,
+   "recommended": false,
    "settings": [
     "wake_when_moved",
     "tap_sound",
     "greys"
    ],
-   "status": "stable",
+   "status": "experimental",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
@@ -13055,13 +13055,13 @@
    "model": "Seeed reTerminal Sticky",
    "name": "reTerminal Sticky",
    "order": 25,
-   "recommended": true,
+   "recommended": false,
    "settings": [
     "wake_when_moved",
     "tap_sound",
     "greys"
    ],
-   "status": "stable",
+   "status": "experimental",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
