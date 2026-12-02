@@ -34,7 +34,7 @@ says 2.8-inch round.
 ## Hardware
 
 - **Display:** the `st7701s` platform with Waveshare's pins, porches and init sequence (the 2.8inch_RGB_LCD demo:
-  ESP-IDF `main.c` and Arduino `ESP_Panel_Board_Custom.h` agree), 16 MHz pixel clock, `color_order: bgr`. Colour ramps
+  ESP-IDF `main.c` and Arduino ESP_Panel_Board_Custom.h agree), 16 MHz pixel clock, `color_order: bgr`. Colour ramps
   (grey, red, green, blue) are smooth on the glass with this pin order.
 - **Not `mipi_rgb`:** with no `reset_pin`, ESPHome 2026.10's `mipi_rgb` puts a software reset (0x01, 10 ms) in front of
   the init sequence. On this panel that gave blue and green vertical streaks, which stayed through a flash of known
