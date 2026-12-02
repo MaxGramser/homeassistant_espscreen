@@ -149,3 +149,32 @@ describe("a step in the drawer", () => {
     expect(insp.inspector).toBeNull();
   });
 });
+
+describe("standby from a sensor", () => {
+  const sensor = { sensor: "binary_sensor.hall_presence", sensor_off: "off" as const, sensor_delay: 60, sensor_ready: true };
+  it("drops the Auto standby hint, and lets Show in standby be used, while a sensor brings the screensaver", () => {
+    const hint = "Turn on Auto standby to use it.";
+    const show = (wrapper: ReturnType<typeof mount>) => wrapper.find('[data-setting="screensaver"]').classes().includes("inactive");
+    useScreenStore().currentScreen!.settings = { owner: "x", keys: ["standby_enabled"], values: { standby_enabled: false }, unavailable: [] };
+    useScreenStore().currentScreen!.screensaver = saver({ sensor: "", sensor_ready: true });
+    let wrapper = mount(ScreensaverCard);
+    expect(wrapper.text()).toContain(hint);
+    expect(show(wrapper)).toBe(true);
+    // A sensor whose empty room shows the screensaver: the screensaver shows without Auto standby.
+    useScreenStore().currentScreen!.screensaver = saver({ ...sensor, sensor_off: "saver" });
+    wrapper = mount(ScreensaverCard);
+    expect(wrapper.text()).not.toContain(hint);
+    expect(show(wrapper)).toBe(false);
+    // One whose empty room goes dark never shows it: the hint stays, and so does the dimmed row.
+    useScreenStore().currentScreen!.screensaver = saver({ ...sensor, sensor_off: "off" });
+    wrapper = mount(ScreensaverCard);
+    expect(wrapper.text()).toContain(hint);
+    expect(show(wrapper)).toBe(true);
+    // Firmware that takes no sensor never reaches the screensaver that way.
+    useScreenStore().currentScreen!.screensaver = saver({ ...sensor, sensor_off: "saver", sensor_ready: false });
+    wrapper = mount(ScreensaverCard);
+    expect(wrapper.text()).toContain(hint);
+    expect(show(wrapper)).toBe(true);
+    expect(useScreensaverStore().saverReachable).toBe(false);
+  });
+});

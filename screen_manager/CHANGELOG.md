@@ -1,6 +1,7 @@
 ## Unreleased
 
 - **The reTerminal Sticky is stable and recommended.** Seeed's 3.97-inch e-paper screen (the SSD1677 panel) joins the recommended boards at the top of New screen.
+- **Standby from a sensor.** In a screen's Standby card, under Auto standby, **Sensor standby** takes a presence sensor (a binary sensor, an input boolean or a switch). When it turns on, the screen wakes, and Auto standby's time runs as usual. When it turns off, the screen goes to standby after a delay you choose (**Standby when it turns off**, right away to 10 minutes), with Auto standby on or off, and with **Screen off** the glass goes dark, also when the screen was already in standby. A touch keeps it lit for at least 30 seconds while the room is empty. Needs the screen's next firmware update.
 
 ## 0.4.111 (firmware 0.70.0)
 
