@@ -269,10 +269,37 @@
       "no_rooms": "No areas mapped",
       "no_rooms_how": "Map the robot's segments to areas in Home Assistant, in the vacuum's settings.",
       "routines_note": "Made in the robot's own app"
+    },
+    "doorbell": {
+      "tap_talk": "Tap to talk",
+      "talking": "Talking",
+      "tap_stop": "Tap to stop",
+      "connecting": "Connecting",
+      "talk_busy": "Someone else is talking",
+      "talk_failed": "No connection"
+    },
+    "call": {
+      "title": "Call",
+      "calling": "Calling",
+      "calling_video": "Calling with video",
+      "video": "Video call",
+      "audio": "Call",
+      "decline": "Decline",
+      "answer": "Answer",
+      "ended": "Call ended",
+      "declined": "Declined",
+      "busy": "In another call",
+      "no_answer": "No answer",
+      "quiet": "Do not disturb",
+      "gone": "Not reachable",
+      "available": "Available",
+      "sound_only": "Available with sound only",
+      "in_call": "In a call",
+      "offline": "Offline",
+      "missed_at": "Missed call"
     }
   },
   "editor": {
-    "installer": {},
     "tile": {
       "controls": {
         "tall_hint": "",
@@ -303,7 +330,13 @@
       }
     },
     "plugins": {
-      "changes": "What changed"
+      "changes": "What changed",
+      "cancelled": "The build was cancelled.",
+      "failures": {
+        "why": {
+          "cancelled": "The build was cancelled before it was done."
+        }
+      }
     },
     "alerts": {
       "wizard": {
@@ -317,6 +350,16 @@
           "own_color": "Its own colour"
         }
       }
+    },
+    "build": {
+      "cancel": {
+        "done": "The build of {name} was cancelled."
+      }
+    },
+    "firmware": {
+      "kept_state": {
+        "cancelled": "Cancelled"
+      }
     }
   },
   "addon": {
@@ -327,6 +370,11 @@
           "buttons_tilt": "Open, stop, close and slat tilt",
           "position_tilt": "Position and slat tilt"
         }
+      }
+    },
+    "screen": {
+      "builtin": {
+        "call": "Call"
       }
     }
   }

@@ -23,10 +23,10 @@ ENGINES = {
     "p4": {
         "defines": ("PICTURE_ENGINE_P4", "GLASS_DSI", "USE_LIVE_VIEW"),
         # The linker wraps the engine and the glass need: the panel picked up as ESP-IDF makes it, the panel watch's
-        # frame callback beside the display's and every PPA client's bursts (glass_dsi.cpp), and the guard of every
-        # turned copy (ppa_guard.cpp).
+        # frame callback beside the display's and every PPA client's bursts (glass_dsi.cpp), the panel's DMA channel as
+        # ESP-IDF creates it (glass_dsi_refresh.cpp), and the guard of every turned copy (ppa_guard.cpp).
         "wraps": ("esp_lcd_new_panel_dpi", "esp_lcd_dpi_panel_register_event_callbacks", "ppa_register_client",
-                  "ppa_do_scale_rotate_mirror"),
+                  "ppa_do_scale_rotate_mirror", "dw_gdma_new_channel"),
         "components": (),
     },
     "s3": {
@@ -41,10 +41,12 @@ ENGINES = {
 }
 
 
-def picture_engine(variant, has_lvgl, has_psram=False):
+def picture_engine(variant, has_lvgl, has_psram=False, paper=False):
     """The engine a build gets: 'p4' for an ESP32-P4 with LVGL, 's3' for an ESP32-S3 with LVGL and PSRAM, else
-    'software'. `variant` as ESPHome names it, lowercase."""
-    if not has_lvgl:
+    'software'. `variant` as ESPHome names it, lowercase. A build whose glass is paper (a display of the paper_glass
+    platform, docs/PAPER.md) is 'software' on any chip: its panel has no frame buffer a task writes and shows no
+    stream, and its stills come as BMP rows in the panel's inks."""
+    if not has_lvgl or paper:
         return "software"
     if variant == "esp32p4":
         return "p4"

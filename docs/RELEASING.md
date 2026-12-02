@@ -102,11 +102,15 @@ an app of that version must find its tag.
 ## The release
 
 About once a week, or when a fix can't wait for the next one, everything on dev goes out as one release. `tools/release.py`
-does the steps that can go wrong by hand, and refuses when something is missing.
+does the steps that can go wrong by hand, and refuses when something is missing. These are the steps of a release that
+changes a firmware source; one that changes only the app and the editor takes the short route of "An app and editor
+release" below, and `tools/release.py status` says which of the two it is.
 
 1. **Freeze dev.** Nobody pushes to dev until the release is out; whoever has work in progress keeps it on a branch of
    their own. `tools/release.py status` lists the commits since main, the notes under `## Unreleased` and the firmware
-   it is. When main has commits dev lacks (a hotfix, a docs change), merge `origin/main` into dev first.
+   it is. When main has commits dev lacks (a hotfix, a docs change), merge `origin/main` into dev first. The tool
+   works on dev, or on a branch that follows `origin/dev`: Git lets one checkout hold a branch, so a second working
+   tree of the repository is on a branch of its own name, and what the tool pushes names dev as its target.
 2. **Prepare.** `tools/release.py prepare` writes the release's edits into the working tree: the app version (the last
    number up, or `--version`), the app's name without " (dev)", the CHANGELOG heading in place of `## Unreleased` with the firmware it ships with, the
    firmware numbers `tools/affected_boards.py` works out (the shared one in `packages/core.yaml` and
@@ -122,13 +126,17 @@ does the steps that can go wrong by hand, and refuses when something is missing.
    `config.yaml`'s version, the first CHANGELOG heading and the firmware it names, keeps the CHANGELOG headings unique
    and newest first, holds the firmware numbers to core and board (a shared release the next X.Y.0, a board fix a
    revision on it), and checks that every `fonts/...` file the packages fetch from GitHub is in the tree. Then
-   `tools/release.py ci` starts CI on that commit: `tools/check.sh` and every board on both ESPHome versions, about an
-   hour. The upgrade test can run meanwhile.
+   `tools/release.py ci` starts CI on that commit: `tools/check.sh`, then every board on the app's ESPHome and on the
+   packages' `min_version`, and on the newest ESPHome release as a warning. The checks take three quarters of an
+   hour and the boards three to four hours after them (2026-11, 34 boards), so start it first and run the upgrade test
+   meanwhile. When a fix cannot wait that long, `publish --without-ci` says so in so many words: use it only with the
+   whole check passed on the commit, the upgrade test done, and a change small enough to say why the boards will
+   build, and read the run to its end afterwards.
 5. **The upgrade test.** `tools/release.py candidate` pushes the branch `release-candidate`: this commit with the
    published packages pointing at it, so a test screen builds the release from GitHub, the way it will from main.
-   docs/TESTING.md, "6. The upgrade", is the test: the test Home Assistant (Max's home Home Assistant, with the Mac
-   mini as its build server, since 2026-10-29) on main's app and firmware, then the app of the release, then each
-   screen's own Update; the `deploy-home` skill's `release-test` runs it and writes the report. Its builds fetch every
+   docs/TESTING.md, "6. The upgrade", is the test: the test Home Assistant (the owner's home Home Assistant, with
+   its build server) on main's app and firmware, then the app of the release, then each
+   screen's own Update. Its builds fetch every
    component and font from GitHub, which is also the test that the remote YAML is complete.
 6. **Publish.** Write the GitHub release notes in English, in a file, the way the earlier releases read. Then
    `tools/release.py publish --notes <file> --yes`: it checks that HEAD is pushed, green in CI and the commit the
@@ -140,18 +148,72 @@ does the steps that can go wrong by hand, and refuses when something is missing.
    So before anything is published, `publish` checks that the plugins' check is green on their dev, that every plugin
    of dev's index fits this release's plugin API, and that their dev merges into their main without a conflict outside
    `index.json`, `likes.json` and `stats.json`; any of these refuses the release. Right after main moved, it merges their dev into
-   their main, runs their index workflow on main (built against the released core), and checks main's index: it names
+   their main, runs their index workflow on main (built against the released core; a run that a run of the hour pushed out
+   is started once more), and checks main's index: it names
    this plugin API, every plugin in it fits, every plugin dev offered is there in at least that version, and their check
-   is green on main. Then their dev moves up to main, so every app offers the plugins the same day. A step that fails
+   is green on main. Then their dev moves up to main, so every app offers the plugins the same day. Last it looks at the
+   editor's modules (docs/EMULATOR_ARCHITECTURE.md, "Plugins"): every plugin main offers must have its module, or the
+   reason it has none, for the number of this release's preview on the plugins repository's branch `modules`. What is
+   missing is built by the plugins' workflow `modules`, waited for and looked at again; a plugin still without one
+   leaves the release not done. A step that fails
    leaves the release out and says what is left: `tools/release.py plugins --yes` finishes it, again from the start (a
    main that has dev already only gets its index built and checked). `status` and `prepare` say what the plugins bring;
    `--without-plugins` publishes without them when there is a reason. A hotfix leaves the plugins alone.
-7. **After.** Point the test screens back at main (`deploy_home.py main`: the GitHub app, now the release, builds them). Users find the update in the App store and update Tessera Screen
+7. **After.** Put the test Home Assistant on the app from GitHub, now the release, and have it build the test screens from main. Users find the update in the App store and update Tessera Screen
    Manager; for new screen features they use **Update** on the screen in Tessera (or the nightly round), and ESPHome
    Device Builder's Install, Wirelessly, on the existing device works too: the updated app points every screen's YAML
    at the new release's tag when it starts ("Which firmware a screen builds"). Every issue the release's CHANGELOG section names gets a short
 reply (which version has it, and how to get it) and is closed; `publish` lists them. Keep an eye on new issues that
 day.
+
+## An app and editor release
+
+A release that changes only the app (`screen_manager/`) and the editor (`web/`, its bundle in
+`screen_manager/app/static`, the `editor` and `addon` texts of the translations, docs, tests, tools) builds no screen
+anything new. A new firmware number, a rebuilt preview, CI on every board and the upgrade test would prove nothing
+about it, so it takes a short route. What changed picks the route, never a flag: `tools/affected_boards.py` sorts every
+path that differs from main, and the route is the short one when none of them is a firmware source. A firmware source
+is:
+
+- a path that reaches a board: the core, a board file or a package a board includes, `components/`, `fonts/`, an
+  entry file, and the `screen` section of a translation file. The section decides, not the file: a text under
+  `editor` or `addon` reaches no screen, a text under `screen` is firmware for every board;
+- any other file under `packages/`, `components/`, `fonts/` or `checkout/`, also when it reaches no screen that exists
+  yet (a new board, a change in comments alone);
+- `screen_manager/Dockerfile`, which names the ESPHome the app builds every screen with;
+- `web/wasm/`, the preview's own code (not `web/wasm/generated/`, which its build writes).
+
+`tools/affected_boards.py --app-only` answers the question alone: exit 0 for the short route, exit 1 with the files
+when a firmware source changed.
+
+1. **Freeze dev and look.** `tools/release.py status` says "App and editor only" and lists the short checks. When it
+   names a firmware number instead, this is "The release" above.
+2. **Prepare.** `tools/release.py prepare` bumps the app version in `screen_manager/config.yaml`, takes " (dev)" off
+   the app's name and turns `## Unreleased` into the release's heading. The firmware number stays: the heading names
+   the firmware main already has, `packages/core.yaml`, `FIRMWARE_VERSION` and `boards.json` are not touched, and the
+   preview is not rebuilt.
+3. **Check.** `PYTHON=.venv-portal/bin/python tools/check.sh --app`, one command:
+   - first that this still is an app and editor release (it stops there when a firmware source changed);
+   - the Python tests, `tests/test_release_lint.py` among them;
+   - the generated files of the app and the editor: board shapes, entry files, issue templates, icons, the tile
+     catalogue;
+   - `tools/i18n.py check`, every language against English;
+   - that the firmware preview in Git is the one the firmware sources build to (asked, not rebuilt);
+   - the editor: `npm ci`, `npm test`, lint, both `vue-tsc` passes, its sizes against the firmware's, `npm run build`,
+     and that the bundle in `screen_manager/app/static` in Git is that build.
+
+   It runs no C++ tests, no preview tests, no firmware builds and no renders.
+4. **Commit and push**: `Release X.Y.Z (firmware A.B.C): what it brings`, with the firmware number main has.
+5. **Publish.** Write the GitHub release notes in a file, then `tools/release.py publish --notes <file> --yes`. It asks
+   for no CI run and no `release-candidate`, and takes neither `--without-ci` nor `--without-upgrade-test`: it runs
+   `tools/check.sh --app` on the pushed commit itself, and publishes only when every check passed. Everything else is
+   as in step 6 of "The release": the tag, main, the GitHub release, the app named "(dev)" on dev again, and the
+   plugins. Without `--yes` it says what it would do and runs nothing.
+6. **After**, as in step 7 of "The release". No screen is offered an update, so there is none to run.
+
+With a firmware source among the changes, `publish` is the full release again: it refuses without green CI and a
+candidate of that commit, and its refusal names the files that make it one. A hotfix that changes only the app or the
+editor takes this route on its `hotfix` branch.
 
 ## A hotfix
 
@@ -159,6 +221,14 @@ For something broken for users now, that can't wait for the next release: a scre
 doesn't start, data that is lost. Make a branch from main (`hotfix-<what>`), fix it there with its line under
 `## Unreleased`, and take steps 2 to 7 above on that branch (`prepare` and `publish` accept a branch whose name starts
 with `hotfix`). Then merge main into dev, so the next release has the fix and counts its numbers on from it.
+
+The upgrade test of a hotfix has one step in another order. The test Home Assistant installs the released app from
+main and the dev app from dev, and a hotfix's app is on neither until it is published. So before publishing the test
+is: main's app with main's firmware on the test screens, then the release candidate built by that app on each of them
+("The other order" in docs/TESTING.md), with the documents and settings compared before and after. Right after
+publishing, the released app takes its own update from the store, as every user's does, and a screen takes its Update
+there. A push of the release commit also starts the preview job on the hotfix branch, which may land a commit of its
+own on it: fetch before the next push, and put the release commit on top of what is there.
 
 ## The checks of a release
 
@@ -190,9 +260,42 @@ checks would flag is listed in its `KNOWN` and `TOUCH_FLOORS` with the code behi
 it is skipped on a laptop and fails in CI, and a preview older than the firmware sources fails everywhere.
 **Firmware preview.** The editor's preview is the shared firmware compiled to WebAssembly (web/wasm/README.md), and
 `tools/check.sh` fails when it is older than the firmware sources, which every firmware number bump makes it. On dev,
-`.github/workflows/preview.yml` rebuilds it after a push that changed the firmware and commits it to dev (a few
-minutes): pull that commit before your next push. The release commit changes the firmware number, so rebuild it there
+`.github/workflows/preview.yml` rebuilds it after a push that changed the firmware and commits it to dev: pull that
+commit before your next push. The release commit changes the firmware number, so rebuild it there
 locally with `sh web/wasm/build.sh` (Emscripten) and `cd web && npm run build`, and commit it with the release.
+
+The built editor says whether its preview is older than the firmware (`web/preview-age.ts`). A commit on a firmware
+path after the preview's last commit only raises the question; the answer is the same check `tools/check.sh` runs,
+`web/wasm/generate_renderer_manifest.py --check`, so a change the preview is not built from (a pin in a board file)
+leaves the preview current and asks for no rebuild. That check needs a Python with PyYAML and jinja2: `npm run build`
+takes the one `PYTHON` names, else `python3`, and without one it goes by the commits alone and prints a line that
+says so. Build the bundle that is committed with the same Python `tools/check.sh` runs with, or CI's "bundle in Git
+is fresh" builds another one.
+
+The job builds for about ten minutes and dev moves meanwhile, so it keeps to one rule: a built file is committed on
+the head it was built from, and is never merged or rebased. The WebAssembly is made from the firmware sources alone
+(`web/wasm/generate_renderer_manifest.py --check` knows which), so one build of it is good for every later head on
+which that check passes. The editor's bundle is made from the WebAssembly and `web/src`, and its files are named after
+their content, so two builds of it cannot be merged: it is built again on the head it lands on, which takes about a
+minute. `web/wasm/land.py` does the landing, and what it does follows from the head dev has by then:
+
+- The head already has a current preview (someone built it by hand): nothing to land.
+- The built preview fits the head, because the head is still the one the job started from or the firmware sources did
+  not change since: the editor is built on that head, and both go to dev as one commit.
+- The firmware sources changed while the job built: the run is out of date. It ends without a commit and without
+  failing, because the push that changed them started a run of its own.
+- dev moved again between taking the head and the push, so the push is refused: the same again on the new head, a
+  few times (`ATTEMPTS` in `land.py`), and then the run fails.
+
+A run that builds is never cancelled, or none would finish on a day with a push every few minutes. One run per branch
+runs at a time, the run of the newest push waits behind it, and a push that arrives while one waits takes its place
+(GitHub's `concurrency` without `cancel-in-progress`). So a run that failed says something is broken: the preview does
+not build, one of its tests fails, or the editor does not build on the head of dev. A run that passed without a commit
+was overtaken, and the run after it has the work. The preview lands once the firmware sources stand still for the
+length of one build, whatever else is pushed in that time. The preview's tests are one list, `web/wasm/test.sh`, which
+the job and `tools/check.sh` both run, and `tests/test_preview_land.py` walks the landing between two repositories on
+one machine, with a branch that moves during the build.
+
 docs/TESTING.md describes the levels of testing, up to the whole chain through a real Home Assistant. Compile sequentially: profiles with the same `DEVICE_NAME` share one build folder,
 and a parallel build can make an upload pick the wrong `firmware.bin` (the check builds are called `check-<board>` and
 build under `.esphome/check`, apart from the profiles of real screens). Check that no secrets are in Git.
@@ -231,9 +334,14 @@ from at most 256 KB back, and ESP-IDF puts a function's literals in front of the
 header of the component compiles into `main.cpp`, so growing code there can push a function out of reach. The build
 then fails at the link step with `dangerous relocation: l32r: literal target out of range`, often on an S3 board
 while the CYD still links. The fix is its own compilation unit for a large part (the protocol parser has lived in
-`components/smart_display/page_receiver.cpp` since 0.3.8), not a global compiler flag. To see the margin, compare
-in a build's `.map` the address of a function's `.literal.<name>` with the end of its `.text.<name>`: 0.3.8 left
-about 14 KB on the S3 boards and 66 KB on the CYD. The ESP32-P4 is RISC-V and has no such limit.
+`components/smart_display/page_receiver.cpp` since 0.3.8, the picture loader's bodies in `picture_loader.cpp` since
+2026-11-24), not a global compiler flag. `tools/literal_margin.py BUILD.map` prints the margin: for each function, the
+distance from its own `.literal.<name>` to the end of its own `.text.<name>`, against the 256 KB reach, the tightest
+first. `tools/check.sh --firmware` runs it on every build and fails under `LITERAL_FLOOR` (8 KB). It reads the map from
+ESP-IDF's build folder, or from PlatformIO's (`.pioenvs/<name>/firmware.map`) where an older ESPHome builds there. 0.3.8 left about
+14 KB on the S3 boards and 66 KB on the CYD; on 2026-11-24 the S3 boards failed at -16 KB (picture_loader::Loader::end,
+an inline function laid out far from its literals) and stood at 24 KB on the Guition and 50 KB on the CYD once the loader
+left main.cpp. The ESP32-P4 is RISC-V and has no such limit.
 
 Before a release, test app start, saving, restarting and updating with existing layouts, reconnecting to Home
 Assistant and an ESP restart (the upgrade test walks them), and a new card on real hardware. A good build doesn't
@@ -245,11 +353,27 @@ Screens build their firmware from the packages of their app's release (or main, 
 ESPHome builds them: this add-on's (`screen_manager/Dockerfile`), an add-on not updated yet, or the owner's ESPHome Device Builder. So a release
 uses nothing the packages' `min_version` (in `packages/core.yaml`) lacks, and CI's firmware job builds with both the
 add-on's ESPHome and `min_version` to catch a form that is too new. On `min_version` a change that reaches every board
-builds the CYD alone (`MIN_VERSION_SAMPLE` in `tools/profiles.py`), plus a board for each changed file the CYD doesn't
+builds one board (`MIN_VERSION_SAMPLE` in `tools/profiles.py`), plus a board for each changed file that one doesn't
 build: the shared code is the same on every board. Raise `min_version` only in a release of its own.
 One move waits for that release: `ota:` with `encryption:` and the api key in `core.installation_yaml()` in place of
 the OTA password. A board that needs a newer ESPHome states its own
 `min_version` in its board file; `tools/check.sh` then skips it on an older ESPHome instead of failing.
+
+**The app stays on ESPHome 2026.11** (since 2026-11-28), for a year at least. The `FROM` of `screen_manager/Dockerfile`
+moves only when the maintainer asks for a step to another ESPHome, a patch release of 2026.11 included: never as part
+of other work, and no update bot moves it. A step reaches the whole product at once (the preview and the icon boxes
+below, and every build server, which has to install the new version beside its own: docs/BUILDS.md, "When it builds
+here instead"), so a fix that a newer ESPHome has is made here, or written down in docs/open-issues/. Staying does not
+hold back the ESPHome users build with: an ESPHome Device Builder moves every month, and a package cannot refuse a
+newer one. So a release keeps building with the Device Builder's newer ESPHome too ("The checks of a release"), and a
+troubleshooting report is read with the ESPHome its screen was compiled with, which the report states
+(docs/REPORTS.md).
+
+When a step is asked for, moving the app's ESPHome (the `FROM` of `screen_manager/Dockerfile`) means running
+`sh web/wasm/build.sh` with it in the same change: the preview's generator reads the code that ESPHome generates and
+builds with the LVGL it pins
+(web/wasm/README.md, "Building"). And `tools/generate_icons.py`, which writes the box that ESPHome builds around every
+icon for the editor (docs/ICONS.md, "An icon in its circle") and refuses another ESPHome than the app's.
 
 ## Compile caches made ahead
 

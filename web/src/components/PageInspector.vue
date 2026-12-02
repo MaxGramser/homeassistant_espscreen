@@ -22,13 +22,18 @@ import { duplicateEditorPage, pageCopyable, pageTitleShown, movePage, pageTitle,
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 import { useEntitiesStore } from "../stores/entities";
+import { useUiStore } from "../stores/ui";
 import { glyph } from "../model/topbar";
+import { allTiles } from "../model/page-tiles";
 
 const scr = useScreenStore();
 const topbar = useTopbarStore();
 const doc = useDocumentStore();
 const insp = useInspectorStore();
 const entities = useEntitiesStore();
+const ui = useUiStore();
+// The page's id as text on the page: what a copy selects where the clipboard is not offered (plain http).
+const idText = ref<HTMLElement | null>(null);
 
 const props = defineProps<{ id: string }>();
 const page = computed(() => doc.document?.pages.find((item) => item.id === props.id));
@@ -39,7 +44,7 @@ const home = computed(() => doc.document?.homePageId === props.id);
 const point = computed(() => doc.workspacePositions()[props.id] || { x: 0, y: 0 });
 const routes = computed(() => doc.document ? connections(doc.document).filter((route) => route.from === props.id || route.to === props.id) : []);
 const name = (id: string) => { const page = doc.document?.pages.find((item) => item.id === id); return page ? titleOf(doc.document!, page) : ""; };
-const canCopy = computed(() => pageCopyable(page.value?.tiles));
+const canCopy = computed(() => pageCopyable(page.value ? allTiles(page.value) : undefined));
 function editRoute(tileId: string) { const tile = doc.layout?.tiles.find((item) => item.id === tileId); if (tile) insp.openTile(tile); }
 // One page and the screen's title are one thing: a single field. A page that kept a title of its own from a longer
 // row keeps its own field, so nothing is set that nobody can see.
@@ -60,7 +65,7 @@ watch(() => insp.naming, async (asked) => {
 }, { immediate: true });
 const orders = computed(() => (doc.document?.pages || []).map((_, at) => [at, String(at + 1)] as [number, string]));
 const barItems = computed(() => topbar.topbarItems(index.value));
-const tiles = computed(() => page.value?.tiles.length || 0);
+const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
 // The Dock, on a board that has it, for a page of the swipe: a detail page is never in it.
 const hasDock = computed(() => Boolean(scr.currentScreen?.dock && page.value && !page.value.navigation.excludeFromPagination));
 const part = computed(() => (hasDock.value && insp.pagePart === "dock" ? "dock" : "page"));
@@ -133,6 +138,14 @@ const cells = computed(() => Math.min(12, (doc.documentGrid?.columns || 2) * (do
           <span class="f-label"><span id="page-order-label">{{ t('editor.pages.order') }}</span><HelpTip :text="t('editor.pages.order_hint')" /></span>
           <Segmented id="page-order" :choices="orders" :value="index" aria-labelledby="page-order-label" @pick="(to) => movePage(index, Number(to))" />
         </div>
+        <!-- The page's own id (docs/PAGES.md "A page's id"): what an automation names the page by, since its number is only its place. -->
+        <div class="f page-id">
+          <span class="f-label"><span>{{ t('editor.pages.automation_id') }}</span><HelpTip :text="t('editor.pages.automation_id_hint')" /></span>
+          <div class="page-id-row">
+            <code ref="idText" class="page-id-text">{{ id }}</code>
+            <button type="button" class="btn quiet mini page-id-copy" @click="ui.copyText(id, idText, 'page_id')"><Icon name="content-copy" />{{ t('editor.pages.copy_id') }}</button>
+          </div>
+        </div>
       </Section>
 
       <Section v-if="doc.editorMode === 'advanced'" :title="t('editor.pages.view_map')" icon="sitemap-outline">
@@ -180,4 +193,6 @@ const cells = computed(() => Math.min(12, (doc.documentGrid?.columns || 2) * (do
 .route-row > .ui-icon { color: var(--accent); }
 .route-page { padding: 1px 7px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
 .route-end { margin-left: auto; color: var(--muted) !important; }
+.page-id-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.page-id-text { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
 </style>

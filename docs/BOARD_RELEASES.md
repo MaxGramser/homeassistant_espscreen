@@ -29,7 +29,7 @@ How a path is sorted:
 | Changed path | Reaches |
 |---|---|
 | `packages/core.yaml`, `components/smart_display`, `fonts/` | every board |
-| a component under `components/` that some boards load as a platform (`xpt2046`, `mipi_dsi_v3`, `gsl3680_v3`) | the boards whose entry files load it |
+| a component under `components/` that some boards load as a platform (`xpt2046`, `gsl3680_v3`) | the boards whose entry files load it |
 | the `screen` section of a file in `screen_manager/translations/` (the texts the firmware compiles in) | every board |
 | a new file in `screen_manager/translations/` (a new language: no screen speaks it yet, and one set to it is offered its update anyway) | no firmware |
 | a board file under `packages/boards/`, or its entry files `packages/<board>.yaml` and `checkout/<board>.yaml` | that board |
@@ -236,8 +236,8 @@ Anything in `packages/core.yaml`, `components/`, `fonts/` or the screen texts, o
    A change that reaches every board builds the sample of four in `tools/profiles.py` `SAMPLE` (the CYD and the
    Guition always, and two that differ in chip, flash or glass), and the flash budget of every 4 MB board it builds applies (docs/RELEASING.md
    step 2). `--affected --every-board`, or `--firmware` alone, builds every board when a change needs it; CI does that
-   every night. On the packages' `min_version` ESPHome the same `--affected` build is one board, the CYD
-   (`MIN_VERSION_SAMPLE`), plus a board for each changed file the CYD doesn't build. The renders draw `RENDER_SAMPLE`:
+   every night. On the packages' `min_version` ESPHome the same `--affected` build is one board
+   (`MIN_VERSION_SAMPLE`), plus a board for each changed file that one doesn't build. The renders draw `RENDER_SAMPLE`:
    the smallest, a middle and the largest glass. They run by hand, not in CI.
 
 ## The app alone

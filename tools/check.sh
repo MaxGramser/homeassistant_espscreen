@@ -5,13 +5,20 @@
 #   tools/check.sh                   the Python tests, every tests/*.cpp, the package check, the icon generator's --check, the editor's
 #                                    tests, its sizes against the firmware's, types and build, and whether the editor bundle in Git
 #                                    equals that build
+#   tools/check.sh --app             the short list of an app and editor release (docs/RELEASING.md, "An app and editor release"):
+#                                    first that nothing a screen's firmware is built from changed since main
+#                                    (tools/affected_boards.py --app-only; it stops there when something did), then the Python
+#                                    tests, the generated files, tools/i18n.py check, the editor's tests, lint, types, sizes and
+#                                    build, the bundle in Git, and that the firmware preview in Git is current. No C++ tests,
+#                                    no preview tests or rebuild, no firmware builds, no renders; it goes alone
 #   tools/check.sh --firmware        compiles every board profile (tools/profiles.py) and applies the flash budget to every
-#                                    board with 4 MB of flash (the CYD's rule, docs/RELEASING.md step 2)
+#                                    board with 4 MB of flash (the CYD's rule, docs/RELEASING.md step 2) and the Xtensa
+#                                    literal margin to every build (tools/literal_margin.py, LITERAL_FLOOR)
 #   --board KEY                      with --firmware: only this board (repeat for more); a fix for one board builds one
 #   --affected                       with --firmware: only the boards a build of the change needs (affected_boards.py --build-keys);
 #                                    nothing to build when it reaches none (docs/BOARD_RELEASES.md); a change that reaches
 #                                    every board builds the sample instead (app 0.4.32), and on an ESPHome older than the
-#                                    add-on's only MIN_VERSION_SAMPLE plus a board per changed file the CYD doesn't build
+#                                    add-on's only MIN_VERSION_SAMPLE plus a board per changed file that one doesn't build
 #   --sample                         with --firmware: the four boards of tools/profiles.py SAMPLE (CYD and Guition always);
 #                                    with --render: the three of RENDER_SAMPLE (the smallest, a middle and the largest glass)
 #   --every-board                    with --firmware --affected: every board the change reaches, also when that is all of them
@@ -36,15 +43,18 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-PYTHON=${PYTHON:-python3}
+# Exported: the editor's build asks the preview's own check with it (web/preview-age.ts), so the bundle it makes is the
+# one every other build with this Python makes.
+export PYTHON=${PYTHON:-python3}
 CXX=${CXX:-clang++}
 read -r -a ESPHOME_CMD <<< "${ESPHOME:-esphome}"
 
 usage() { sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; }
 
-want_fast=1 want_firmware=0 want_render=0 saw_firmware=0 saw_all=0 saw_render=0 baseline="" only=() affected=0 sample=0 every_board=0
+want_app=0 want_fast=1 want_firmware=0 want_render=0 saw_firmware=0 saw_all=0 saw_render=0 baseline="" only=() affected=0 sample=0 every_board=0
 while (($#)); do
   case $1 in
+    --app) want_app=1 ;;
     --firmware) saw_firmware=1 ;;
     --all) saw_all=1 ;;
     --render) saw_render=1 ;;
@@ -64,6 +74,12 @@ while (($#)); do
   esac
   shift
 done
+if ((want_app)); then
+  if ((saw_firmware || saw_all || saw_render || affected || sample || every_board || ${#only[@]})) || [[ -n $baseline ]]; then
+    echo "--app goes alone: it is the list of a release that changes no firmware" >&2; exit 2
+  fi
+  want_fast=0
+fi
 if ((saw_firmware || saw_all)); then want_firmware=1; fi
 if ((saw_firmware && !saw_all)); then want_fast=0; fi
 if ((saw_render)); then want_render=1; if ((!saw_all && !saw_firmware)); then want_fast=0; fi; fi
@@ -121,7 +137,10 @@ python_packages() {
   "$PYTHON" - <<'EOF' || return 1
 import importlib.util, sys
 wanted = {'aiohttp': 'aiohttp', 'yaml': 'PyYAML', 'PIL': 'Pillow', 'fontTools': 'fonttools', 'jinja2': 'jinja2',
-          'noise': 'noiseprotocol'}
+          'noise': 'noiseprotocol',
+          # The add-on's ESPHome (screen_manager/Dockerfile), with its FreeType: the icon boxes of tools/generate_icons.py
+          # and tests/test_icon_glyphs.py are what its font component builds.
+          'esphome': 'esphome', 'freetype': 'freetype-py'}
 missing = [package for module, package in wanted.items() if importlib.util.find_spec(module) is None]
 print(sys.executable, sys.version.split()[0])
 # Without them the server and camera tests skip themselves, and a skipped test proves nothing.
@@ -191,34 +210,39 @@ firmware_numbers_raised() {
 }
 # The translations (app 0.2.90, docs/TRANSLATING.md): every language against English, the key header the firmware
 # builds against, and no English left in the firmware's code.
+# An app and editor release (--app): nothing a screen's firmware or its preview is built from changed since main.
+app_only() {
+  local out status=0
+  cd "$ROOT" || return 1
+  out=$("$PYTHON" tools/affected_boards.py --app-only 2>&1) || status=$?
+  echo "$out"
+  ((status != 1)) || echo "This is a firmware release: run tools/check.sh, and take the steps of docs/RELEASING.md, \"The release\"."
+  return "$status"
+}
+# The texts alone (--app): every language against English. The key header and the firmware's own code are the
+# firmware's, and a changed screen text is no app and editor release.
+translations_texts() { cd "$ROOT" && "$PYTHON" tools/i18n.py check > "$WORK/i18n.txt"; }
+# The preview in Git is the one the firmware sources build to (--app): asked, never rebuilt or tested here.
+preview_current() { cd "$ROOT" && "$PYTHON" web/wasm/generate_renderer_manifest.py --check; }
 translations_check() { cd "$ROOT" && "$PYTHON" tools/i18n.py check > "$WORK/i18n.txt" && "$PYTHON" tools/i18n.py header --check && "$PYTHON" tools/i18n.py lint; }
 editor_install() { cd "$ROOT/web" && npm ci --no-audit --no-fund; }
 editor_tests() { cd "$ROOT/web" && npm test; }
 editor_lint() { cd "$ROOT/web" && npm run lint; }
-# The editor's mockup against the firmware's numbers (tests/test_editor_parity.py): it needs web/node_modules, which the
-# Python tests above run before, so it runs here again, where a missing piece is a failure and not a skip.
-editor_parity() { cd "$ROOT" && EDITOR_PARITY=1 "$PYTHON" -m unittest tests.test_editor_parity; }
+# The editor's mockup against the firmware's numbers (tests/test_editor_parity.py, its faces in
+# tests/test_editor_parity_faces.py, its icons in their circles in tests/test_icon_glyphs.py, its plural rules in
+# tests/test_language_region.py): they need web/node_modules,
+# which the Python tests above run before, so they run here again, where a missing piece is a failure and not a skip.
+editor_parity() {
+  cd "$ROOT" && EDITOR_PARITY=1 "$PYTHON" -m unittest tests.test_editor_parity tests.test_editor_parity_faces tests.test_icon_glyphs \
+    tests.test_language_region.NotationTests.test_plural_rules_of_the_editor_match_the_addons
+}
 editor_types() { cd "$ROOT/web" && npm run check; }
+# The preview is the one the firmware sources build to, and its tests pass: web/wasm/test.sh is the one list of them,
+# which the job that rebuilds the preview runs too (.github/workflows/preview.yml).
 firmware_preview() {
   cd "$ROOT" || return 1
   "$PYTHON" web/wasm/generate_renderer_manifest.py --check || return 1
-  node web/wasm/test_profiles.mjs || return 1
-  node web/wasm/test_runtime.mjs || return 1
-  node web/wasm/test_card_parts.mjs || return 1
-  node web/wasm/test_look.mjs || return 1
-  node web/wasm/test_colour_card.mjs || return 1
-  node web/wasm/test_cover_keys.mjs || return 1
-  node web/wasm/test_top_bar_cards.mjs || return 1
-  node web/wasm/test_images.mjs || return 1
-  PREVIEW_WIDTH=720 PREVIEW_HEIGHT=720 PREVIEW_DPI=254 node web/wasm/test_images.mjs || return 1
-  PREVIEW_WIDTH=720 PREVIEW_HEIGHT=720 PREVIEW_DPI=254 node web/wasm/test_runtime.mjs || return 1
-  PREVIEW_WIDTH=800 PREVIEW_HEIGHT=480 PREVIEW_COLUMNS=3 node web/wasm/test_runtime.mjs || return 1
-  node web/wasm/test_weather_detail.mjs || return 1
-  node web/wasm/test_climate_detail.mjs || return 1
-  # The grid a layout brings (firmware 0.53.0+): begin changes it, a card per cell, a grid it does not take refused.
-  node web/wasm/test_grid.mjs || return 1
-  # The firmware's own Settings page in the preview: hold, Extras, a write only with Taps control devices, Back.
-  node web/wasm/test_settings.mjs || return 1
+  PYTHON="$PYTHON" sh web/wasm/test.sh
 }
 editor_build() { cd "$ROOT/web" && npm run build; }
 
@@ -329,15 +353,11 @@ for name in profiles.PROFILES:
 choosing=0
 if ((${#only[@]})); then choosing=1; fi
 
-# A board's own ESPHome floor: its board file's `min_version` when it has one, else the core's. A board that asks
-# for more than the ESPHome running here is skipped instead of failed, which is what CI's min_version build needs
-# (docs/ADDING_A_BOARD.md; the 10.1-inch Guition asks for 2026.8.0 while the packages promise 2026.6.2).
+# A board's own ESPHome floor (profiles.esphome_floor, the rule New screen and the host render read too): the newest
+# `min_version` of its files and the core's. A board that asks for more than the ESPHome running here is skipped
+# instead of failed, which is what CI's min_version build needs (docs/ADDING_A_BOARD.md, "A board's own ESPHome").
 board_needs() {  # board_needs <board> -> its min_version
-  cd "$ROOT" && "$PYTHON" -c 'import re, sys; sys.path.insert(0, "tools"); import profiles
-board = sys.argv[1]
-text = profiles.BOARDS[board].read_text()
-found = re.search(r"(?m)^  min_version: (\S+)", text) or re.search(r"(?m)^  min_version: (\S+)", profiles.CORE.read_text())
-print(found.group(1))' "$1"
+  cd "$ROOT" && "$PYTHON" -c 'import sys; sys.path.insert(0, "tools"); import profiles; print(profiles.esphome_floor(sys.argv[1]))' "$1"
 }
 
 older_version() {  # older_version A B -> true when A is older than B
@@ -409,6 +429,19 @@ EOF
 }
 
 flash_budget() { flash_report "$1" budget; }
+
+# literal_margin BOARD: on the ESP32 and the ESP32-S3, the room left before a function of main.cpp falls out of an
+# l32r's reach of its literals (docs/RELEASING.md, "The Xtensa literal range"; tools/literal_margin.py). Under LITERAL_FLOOR
+# KB it fails, before the link does: 2026-11-24 the S3 boards stood at about 25 KB after the picture loader left main.cpp,
+# the link having failed at -16 KB before. An ESP32-P4 (RISC-V) has no literals and passes.
+LITERAL_FLOOR=8
+literal_margin() {
+  # Where the build leaves its map: ESP-IDF's own build folder, or PlatformIO's with an older ESPHome (2026.6).
+  local map="$ESPHOME_DATA_DIR/build/check-$1/build/check-$1.map"
+  [[ -f $map ]] || map="$ESPHOME_DATA_DIR/build/check-$1/.pioenvs/check-$1/firmware.map"
+  [[ -f $map ]] || { echo "no map: $map"; return 1; }
+  "$PYTHON" "$ROOT/tools/literal_margin.py" "$map" --floor "$LITERAL_FLOOR"
+}
 
 # The bridge (packages/bridge.yaml, app 0.4.56): the firmware a screen with ESPHome's own table for 4 MB runs for a
 # minute while ESP Screen Manager replaces that table, when its own firmware no longer fits the old slot
@@ -518,6 +551,34 @@ if ((want_fast)); then
   fi
 fi
 
+if ((want_app)); then
+  run "App and editor only" app_only
+  if ((last_ok)); then
+    run "Python packages" python_packages
+    run "Python tests" python_tests
+    run "Board shapes for the manager" shapes_current
+    run "Entry files of every board" entries_current
+    run "Issue template boards" issue_templates_current
+    run "Icons match tile_icons.py" icons_current
+    run "Tile catalogue" catalogue_current
+    run "Translations: every language" translations_texts
+    run "Firmware preview in Git is current" preview_current
+    run "Editor: npm ci" editor_install
+    if ((last_ok)); then
+      run "Editor: tests (Vitest)" editor_tests
+      run "Editor: lint (ESLint)" editor_lint
+      run "Editor: the firmware's numbers" editor_parity
+      run "Editor: types (vue-tsc)" editor_types
+      run "Editor: build" editor_build
+      if ((last_ok)); then run "Editor: bundle in Git is fresh" editor_bundle; else skip "Editor: bundle in Git is fresh" "no build"; fi
+    else
+      skip "Editor: tests, types, build" "npm ci failed"
+    fi
+  else
+    skip "The checks of an app and editor release" "a firmware source changed"
+  fi
+fi
+
 if ((want_firmware && affected)); then
   # The boards a build of the change needs (tools/affected_boards.py --build-keys: the boards it reaches, and every board
   # when the build's own tools, entries, fixtures or ESPHome changed); none means nothing needs a build. A tool that
@@ -535,7 +596,7 @@ if ((want_firmware && affected)); then
     running=$("${ESPHOME_CMD[@]}" version 2>/dev/null | sed -n 's/^Version: //p') || running=""
     if [[ -n $running ]] && older_version "$running" "$pinned"; then
       # On an ESPHome older than the add-on's (CI's min_version leg) the same shared code says what it refuses on one
-      # board (app 0.4.41): the CYD, plus a board for each changed file the CYD doesn't build.
+      # board (app 0.4.41): tools/profiles.py MIN_VERSION_SAMPLE, plus a board for each changed file that one doesn't build.
       if ! keys=$(cd "$ROOT" && "$PYTHON" tools/affected_boards.py --older-sample ${CHECK_BASE:+--base "$CHECK_BASE"}); then
         echo "tools/affected_boards.py failed, so which boards to build is unknown: nothing was built." >&2
         exit 2
@@ -577,6 +638,7 @@ if ((want_firmware)); then
         continue
       fi
       run "Firmware: $board" compile_board "$board"
+      if ((last_ok)); then run "Literal margin: $board" literal_margin "$board"; fi
       if [[ $board == guition ]]; then
         if ((last_ok)); then run "Firmware: a plugin in the Guition" compile_plugin; else skip "Firmware: a plugin in the Guition" "no build"; fi
       fi

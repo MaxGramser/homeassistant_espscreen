@@ -294,6 +294,11 @@ def serves_304(screen):
 
 
 # ----- the question as a screen asks it (`q`) -----
+# Every key of `q` this app reads (parse, owner_of): a key a screen writes beyond these is lost on the way, so
+# tests/test_pictures.py (FirmwareQuestions) holds the firmware's JSON (picture_question.h, json) within them.
+KEYS = ('o', 'i', 'p', 'for', 'src', 'box', 'at', 'fit', 'bg', 'fx', 'look', 'cap', 'fmt', 'pace', 'live', 'sound')
+
+
 def _int(value, low, high):
     if type(value) is not int or not low <= value <= high:
         raise ValueError(value)

@@ -12,6 +12,7 @@ picker is closed and always shows what Home Assistant has at that moment.
 import json
 
 import catalogue
+import drawn_text
 
 # LightEntityFeature.EFFECT, from Home Assistant's source through the tile catalogue (catalogue/_ha.json).
 EFFECT = catalogue.bits('light', 'EFFECT')
@@ -131,7 +132,7 @@ def rows(entity, device, states, entries=None, words=None, icon_of=None, device_
         eid = item['entity_id']
         state = states[eid]
         attrs = state.get('attributes') or {}
-        row = {'e': eid, 'n': _short(names[eid], 32), 's': _short(state.get('state') if isinstance(state.get('state'), str) else '', NAME_LIMIT),
+        row = {'e': eid, 'n': _short(drawn_text.drawable(names[eid]), 32), 's': _short(state.get('state') if isinstance(state.get('state'), str) else '', NAME_LIMIT),
                'c': len(attrs.get('options') or [])}
         icon = icon_of(eid, state.get('state'), attrs, entries.get(eid, item)) if icon_of else None
         if icon:
@@ -144,7 +145,7 @@ def rows(entity, device, states, entries=None, words=None, icon_of=None, device_
         eid = item['entity_id']
         state = states[eid]
         attrs = state.get('attributes') or {}
-        row = {'e': eid, 'n': _short(names[eid], 32), 'lo': _number(attrs.get('min'), 0), 'hi': _number(attrs.get('max'), 100),
+        row = {'e': eid, 'n': _short(drawn_text.drawable(names[eid]), 32), 'lo': _number(attrs.get('min'), 0), 'hi': _number(attrs.get('max'), 100),
                'st': _number(attrs.get('step'), 1)}
         value = _number(state.get('state'), None)
         if value is not None:

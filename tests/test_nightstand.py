@@ -12,7 +12,6 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "screen_manager/app"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from core import (NIGHTSTAND, NIGHTSTAND_MIN_FIRMWARE, Grid, layout_snapshot, min_firmware, run_tile_event, screen_options,
                   state_message, validate_layout)
 from layout_migrations import migrate_legacy
@@ -80,6 +79,27 @@ class NightstandTests(unittest.TestCase):
         document = record([CLOCK, *KEYS])["layout"]
         document["pages"][0]["tiles"][0]["content"] = {"kind": "builtin", "name": "clock"}
         with self.assertRaises(LayoutError):
+            validate_document(document, Grid())
+
+    def test_a_smaller_clock_with_keys_is_refused_by_name_not_by_an_exception(self):
+        # GitHub #475: a bedside clock made smaller than its page, a light under it, Save & Send. The legacy validator
+        # makes the clock the whole page again, and naming the changed tile read a slot every key lacks (KeyError).
+        for presentation, (columns, rows) in (("wide", (2, 1)), (None, (1, 1))):
+            document = record([CLOCK, KEYS[0]])["layout"]
+            clock = document["pages"][0]["tiles"][0]
+            clock["placement"].update(columns=columns, rows=rows)
+            clock["appearance"].pop("presentation", None)
+            if presentation:
+                clock["appearance"]["presentation"] = presentation
+            with self.subTest(presentation=presentation), self.assertRaisesRegex(LayoutError, "Bedside clock.*always fills its page"):
+                validate_document(document, Grid())
+
+    def test_a_key_that_does_not_pass_is_named_on_its_clocks_page(self):
+        # A key the legacy validator changes (a lock's default guard, which is never stored) is found by its clock and
+        # its place there.
+        document = record([CLOCK, KEYS[2]])["layout"]
+        document["pages"][0]["tiles"][0]["children"][0]["interaction"] = {"guard": "confirm"}
+        with self.assertRaisesRegex(LayoutError, "Page 1, tile “Front door”"):
             validate_document(document, Grid())
 
     def test_the_screen_gets_a_key_as_a_tile_naming_its_clock(self):

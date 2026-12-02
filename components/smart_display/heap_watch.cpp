@@ -1,5 +1,6 @@
 // What asks the internal RAM for room (heap_watch.h says why): the lowest since boot and the allocations that failed,
 // kept across a reset and logged with the config dump.
+// Its test: tests/test_heap_watch.cpp.
 #include "heap_watch.h"
 #include "glass.h"
 #include "esphome/core/defines.h"

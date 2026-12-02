@@ -24,3 +24,16 @@ def variants():
     # A custom 720px/4-inch display can be designed before hardware support exists.
     profiles.setdefault((254, 'standard'), 'checkout/guition.yaml')
     return [(dpi, look, entry) for (dpi, look), entry in sorted(profiles.items())]
+
+
+def density(dpi, raw):
+    """The DISPLAY_DPI a profile is built with, from its board's raw substitutions: that board's own density, with the
+    decimals its file states, when it is the density the profile stands for. Every size the look works out is then the
+    one that board's firmware has: at 124.4 dpi an icon circle is 40 px, at a rounded 124 it is 39, a pixel off the
+    screen. A profile made for a density no board has (the 254 dpi design target borrows the Guition's file) takes its
+    own number. The generator and the manifest's fingerprint both ask here."""
+    own = str(raw.get('DISPLAY_DPI', '')).strip('"')
+    try:
+        return own if own and round(float(own)) == dpi else str(dpi)
+    except ValueError:
+        return str(dpi)

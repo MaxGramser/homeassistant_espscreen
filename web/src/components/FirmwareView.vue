@@ -1,12 +1,17 @@
 <script setup lang="ts">
-// Shared firmware workspace; always a concrete profile and upload target.
+// Shared firmware workspace; always a concrete profile and upload target. The log of the build it shows comes first,
+// as tall as the window allows and following its last line; the kept logs of older builds fold away under it, closed
+// until someone opens them (GitHub #473). The build it shows can be cancelled from here (GitHub #499).
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useFirmwareJob, useLineBuild } from "../composables/useFirmwareJob";
+import { useStickToBottom } from "../composables/useStickToBottom";
 import { t } from "../i18n";
 import { afterBrowserBuild, ESPHOME_WEB, firmwareImage, memoryText as memoryOf, usbTarget } from "../model/firmware-job";
 import { serverStep } from "../model/screen-status";
 import type { ServerSide } from "../types";
 import BrowserFlash from "./BrowserFlash.vue";
+import KeptLogList from "./KeptLogList.vue";
+import Icon from "./ui/Icon.vue";
 import { flashSupport } from "../flasher/logic";
 import { useBrowserFlash } from "../flasher/session";
 import { useBuildsStore } from "../stores/builds";
@@ -76,10 +81,24 @@ const statusText = computed(() => {
   const job = data.value.job;
   return job ? `${job.file} · ${job.action} · ${job.state}${job.state === "running" ? where(job) : ""}` : t("editor.firmware.choose");
 });
+// Every build's log the add-on keeps on disk (build_logs.py), also past a restart: the builds store's one list, asked
+// when the page opens and followed from then on.
+const keptLogs = computed(() => builds.keptLogs);
+onMounted(() => void builds.loadKeptLogs());
 // What the add-on says about the memory the build has (build_memory.py, app 0.4.65), under the status line.
 const memoryText = computed(() => memoryOf(followed.build.value ?? data.value?.job)?.text || "");
 // The log of the build this page asked for once it is known, else whatever builds now.
 const logLines = computed(() => (followed.build.value && followed.build.value.state !== "queued" ? followed.logs.value : data.value?.logs || []));
+const logBox = ref<HTMLElement | null>(null);
+// The live log follows its last line, unless the reader scrolled up to read.
+useStickToBottom(logBox, () => logLines.value.length, { near: 48 });
+// The build Cancel stops: the one this page asked for while it is on its way, else the one that runs in the line.
+const current = computed(() => {
+  const own = followed.build.value;
+  if (own && !builds.lineEnded(own)) return own;
+  return builds.line.find((build) => build.state === "running") ?? null;
+});
+const cancel = () => { if (current.value) void builds.cancelBuild(current.value, current.value.file || t("editor.firmware.title")); };
 const downloadReady = computed(() => target.value === "download" && !!file.value && !!data.value?.downloads?.includes(file.value));
 const image = computed(() => firmwareImage(file.value));
 async function run(action: "validate" | "build" | "install") {
@@ -100,7 +119,7 @@ async function runBrowser() {
   const name = file.value;
   if (!(await flash.connect(chipOf(name)))) return;
   try {
-    const build = await builds.askBuild({ file: name, action: "download", target: "" });
+    const build = await builds.askBuild({ file: name, action: "download", target: "", chip_revision: flash.state.revision });
     asked.value = { id: build.id, file: name, browser: true };
   } catch (e: any) {
     flash.cancel();
@@ -161,6 +180,7 @@ onBeforeUnmount(() => flash.cancel());
         <button type="button" class="btn quiet" id="firmware-build" :disabled="disabled" @click="run('build')">{{ t("editor.firmware.build") }}</button>
         <button type="button" class="btn primary" id="firmware-install" :disabled="installDisabled" @click="run('install')">{{ target === "download" ? t("editor.firmware.build_download") : target === "browser" ? t("editor.webflash.go") : t("editor.firmware.install") }}</button>
         <span v-if="running" class="spin"></span>
+        <button v-if="builds.canCancel(current)" type="button" class="btn quiet" id="firmware-cancel" @click="cancel"><Icon name="close" />{{ t("editor.build.cancel.button") }}</button>
       </div>
       <p id="firmware-status" class="status-line" role="status">{{ statusText }}</p>
       <p v-if="memoryText" id="firmware-memory" class="notice warn">{{ memoryText }}</p>
@@ -175,6 +195,12 @@ onBeforeUnmount(() => flash.cancel());
         </i18n-t>
       </div>
     </div>
-    <pre id="firmware-log" class="log">{{ logLines.join("\n") }}</pre>
+    <pre id="firmware-log" ref="logBox" class="log firmware-log">{{ logLines.join("\n") }}</pre>
+    <details class="kept-logs" id="firmware-kept-logs">
+      <summary><Icon name="chevron-right" />{{ t("editor.firmware.kept_title") }}<small v-if="keptLogs.length">{{ keptLogs.length }}</small></summary>
+      <p class="kept-note">{{ t("editor.firmware.kept_note") }}</p>
+      <p v-if="!keptLogs.length" class="kept-note">{{ t("editor.firmware.kept_none") }}</p>
+      <KeptLogList v-else :logs="keptLogs" label="file" />
+    </details>
   </div>
 </template>

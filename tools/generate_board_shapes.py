@@ -19,9 +19,12 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager' / 'app'))
 import alert_layout  # noqa: E402
+import board_steps  # noqa: E402
 import font_metrics  # noqa: E402
 import profiles  # noqa: E402
 
@@ -56,12 +59,30 @@ def orientations(values):
                          'min': list(least), 'max': [int(values['GRID_MAX_COLUMNS_PORTRAIT']), int(values['GRID_MAX_ROWS_PORTRAIT'])]}}
 
 
+def section_metrics(values):
+    """The band of a section's title in the glass's pixels (module_sections.h band, title_top) and the font's room above
+    its capitals: the inset is the grid's gap (the panel's padding) plus a card's own padding."""
+    core = (profiles.ROOT / 'packages/core.yaml').read_text()
+    font, size = profiles.ROOT / font_metrics.font_file(core, 'label', values), int(values['FONT_LABEL_SIZE'])
+    inset = int(values['GRID_GAP_Y']) + int(values['TILE_PAD'])
+    ink = font_metrics.ink_top(font, size)
+    return {'band': inset - ink + font_metrics.line_height(font, size), 'title_top': inset - ink, 'ink_top': ink,
+            'line': font_metrics.line_height(font, size)}
+
+
+def label_weight(values):
+    """The weight of a tile's name on this board (Roboto-700 bold, Roboto-500 medium on the compact look), read from the
+    file its font is built from, so the editor's mockup draws the name as the glass does."""
+    core = profiles.CORE.read_text()
+    return int(re.fullmatch(r'fonts/Roboto-(\d+)\.ttf', font_metrics.font_file(core, 'label', values))[1])
+
+
 def alert_lines(values):
     """The line heights of the alert card's two fonts on this board, which its layout needs (title and subtitle)."""
     core = profiles.CORE.read_text()
-    return {'title_line': font_metrics.line_height(profiles.ROOT / font_metrics.font_file(core, 'headline'),
+    return {'title_line': font_metrics.line_height(profiles.ROOT / font_metrics.font_file(core, 'headline', values),
                                                    int(values['FONT_HEADLINE_SIZE'])),
-            'line': font_metrics.line_height(profiles.ROOT / font_metrics.font_file(core, 'sublabel_big'),
+            'line': font_metrics.line_height(profiles.ROOT / font_metrics.font_file(core, 'sublabel_big', values),
                                              int(values['FONT_SUBLABEL_BIG_SIZE']))}
 
 
@@ -82,6 +103,10 @@ def catalog_of(board, values, lying):
             raise SystemExit(f'boards.yaml: {board} needs a {key}')
     if entry['status'] not in STATUSES:
         raise SystemExit(f'boards.yaml: {board} status is one of {", ".join(STATUSES)}')
+    # Recommended (app 0.4.102): the project's pick, which New screen shows first and apart; only a stable board is one.
+    recommended = entry.get('recommended', False)
+    if not isinstance(recommended, bool) or (recommended and entry['status'] != 'stable'):
+        raise SystemExit(f'boards.yaml: {board} recommended is true or false, and true only for a stable board')
     choices = {}
     for key, options in (entry.get('choices') or {}).items():
         options = [str(option) for option in options or []]
@@ -103,13 +128,19 @@ def catalog_of(board, values, lying):
     for key in settings:
         if not re.fullmatch(r'[a-z0-9_]+', key) or key not in named:
             raise SystemExit(f'boards.yaml: {board} lists the setting {key}, which no entity of its files is named')
+    # A board's own steps (docs/BOARD_STEPS.md): checked by the code that serves them, so a step of a kind nobody wrote,
+    # or for a chip the app has no firmware for, stops the build of this file.
+    try:
+        steps = board_steps.checked(entry.get('steps'))
+    except ValueError as error:
+        raise SystemExit(f'boards.yaml: {board}: {error}') from None
     return {'order': list(profiles.CATALOG).index(board), 'name': entry['name'].strip(), 'model': entry['model'].strip(),
-            'status': entry['status'],
+            'status': entry['status'], 'recommended': recommended,
             'inch': round(math.hypot(lying['width'], lying['height']) / float(values['DISPLAY_DPI']), 1),
             # A controller can use a driver's protocol under another platform name (ST7121 on st7123).
             'touch': values.get('TOUCH_CONTROLLER', touch[1].split('_')[0].upper() if touch else '').strip('"'),
             'calibrate': any(path.name == 'resistive-touch.yaml' for path in chain),
-            'choices': choices, 'settings': settings}
+            'choices': choices, 'settings': settings, **({'steps': steps} if steps else {})}
 
 
 def chip_of(board):
@@ -148,6 +179,24 @@ def camera_of(values, side):
     return boxes
 
 
+# The fonts a screen's own icons join (screen_icons.FONTS, docs/ICONS.md).
+ICON_FONTS = ('materialdesign_icons', 'materialdesign_icons_mini', 'watch_icon')
+
+
+def added_icons(board):
+    """{font: [codepoint]} of the glyphs this board's packages add to the icon fonts with `!extend`, beyond the fixed
+    set of packages/core.yaml (a call's keys in features/audio-player.yaml). ESPHome stops at a glyph a font is given
+    twice, so a screen's own icons leave these out of that font (screen_icons.font_lines)."""
+    flow = r'(\[(?:\'[^\']*\'|"(?:[^"\\]|\\.)*"|[^\]\'"])*\])'
+    source, found = profiles.merged(f'packages/{board}.yaml'), {}
+    for font in ICON_FONTS:
+        points = {f'{ord(char):05X}' for flow_list in re.findall(r'id: !extend ' + font + r'\n\s+glyphs: ' + flow, source)
+                  for item in yaml.safe_load(flow_list) for char in item}
+        if points:
+            found[font] = sorted(points)
+    return found
+
+
 def shapes():
     """{entry file: shape} for every entry a screen's YAML can include, plus the board names themselves."""
     found = {}
@@ -170,9 +219,24 @@ def shapes():
                  # board out when it switches on again, so that board has no standby and no night, and the settings
                  # panel leaves those out as the screen itself does.
                  'can_standby': values.get('CAN_STANDBY', 'true').strip('"') != 'false',
+                 # The inks of a glass that prints (docs/PAPER.md): 0 for a glass that is lit, 2 for black and
+                 # white, 4 for four greys. A glass of ink has no light, so no brightness, dark look or night.
+                 # A board whose panel prints greys by a setting (features/paper-greys.yaml) states the inks with
+                 # Greys off here, the inks with Greys on as `greys` below and, where a new screen starts with Greys
+                 # on, `greys_at_first`: a screen that says `greys` in its features prints those (core.inks_of).
+                 'inks': int(str(values.get('PAPER_INKS', '0')).strip('"') or 0),
+                 # The oldest ESPHome that builds it (profiles.esphome_floor). New screen leaves out a board the app's
+                 # own ESPHome is too old for (firmware.offered).
+                 'esphome': profiles.esphome_floor(board),
                  # The alert card's two line heights (firmware 0.2.103+): with the canvas, the density and the look they
                  # are what screen_alert::layout needs to size an alert's picture (picture_question.alert_box).
                  'alert': alert_lines(values),
+                 # A section's band (docs/PAGES.md "Sections", module_sections.h): the title's capitals as far from the
+                 # panel's top as from its side, so the band is that inset less the font's room above its capitals,
+                 # plus the font's line. The mockup's rows and titles take these, so a card is as high as on the glass.
+                 'section': section_metrics(values),
+                 # The weight of a tile's name (TILE_NAME_FONT_FILE of the look): the mockup draws its names in it.
+                 'label_weight': label_weight(values),
                  # The sizes of the faces a card's controls draw their numbers in (app 0.4.32): the editor's mockup picks
                  # among them as runtime_tiles::stepper_keys does, the largest that fits, instead of sizes of its own;
                  # and the icons of a card's keys, which a thermostat's mode bar measures its words beside.
@@ -195,6 +259,10 @@ def shapes():
                                                                    # name_font): the mockup draws a card's head with
                                                                    # them as the glass does (app 0.4.90).
                                                                    ('icon', 'FONT_ICON_SIZE'))},
+                 # The bits a pixel of its icon fonts (FONT_ICON_BPP: the look's, 1 on paper): ESPHome builds a glyph's
+                 # box from them, which the screen sizes and centres an icon in its circle by, and so does the editor
+                 # (docs/ICONS.md, "An icon in its circle").
+                 'icon_bpp': int(str(values['FONT_ICON_BPP']).strip('"')),
                  # The glass's grid in its own pixels (the look's GRID_MARGIN, GRID_GAP_X and TILE_PAD): the editor's
                  # mockup works out a card's width from them as runtime_tiles::rest_content_width does (app 0.4.32).
                  # And its height (app 0.4.74): the tile area runs from under the top bar (SCROLL_Y) to the page bar
@@ -212,6 +280,8 @@ def shapes():
                  # a board with 4 MB of flash, where it would take some 90 KB of the update slot (profiles.hotspot).
                  # The manager writes a new screen's YAML by it and takes both out of an older one before it builds.
                  'hotspot': profiles.hotspot(board),
+                 # Whether a screen of this board may take icons of its own (docs/ICONS.md): not on 4 MB of flash, full as it is.
+                 'own_icons': profiles.flash_mb(board) > 4,
                  # Whether its flash takes the wide table (firmware 0.33.1+, profiles.wide_slots): the manager then
                  # writes `allow_partition_access` into a screen's own YAML and sends a screen that still has
                  # ESPHome's table the wide one after an update (docs/FLASH_LAYOUT.md).
@@ -246,6 +316,19 @@ def shapes():
             for side in both.values():
                 side['camera'] = camera_of(values, side)
             shape['camera'] = dict(both['landscape']['camera'])
+        # The inks with the board's setting Greys on (features/paper-greys.yaml, PAPER_GREYS); only on a board whose
+        # panel has that choice.
+        greys = int(str(values.get('PAPER_GREYS', '0')).strip('"') or 0)
+        if greys:
+            shape['greys'] = greys
+            # And whether a new screen of it starts with Greys on (PAPER_GREYS_AT_FIRST, the switch's restore mode):
+            # the inks of a screen that has not said its own yet (core.inks_at_first).
+            if values.get('PAPER_GREYS_AT_FIRST', '').strip('"') == 'RESTORE_DEFAULT_ON':
+                shape['greys_at_first'] = True
+        # The icons its packages add to the icon fonts themselves; only on a board that has any.
+        icons = added_icons(board)
+        if icons:
+            shape['added_icons'] = icons
         found[board] = shape
     for entry, board in profiles.ENTRIES.items():
         found[entry] = found[board]

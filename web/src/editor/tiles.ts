@@ -5,6 +5,7 @@
 import { t } from "../i18n";
 import { askConfirm } from "../composables/useConfirm";
 import { dimensions, effectiveControls, entriesOf, isFull, isWide, newTile, pageTarget, sizeOf, type Size } from "../model/layout";
+import { wideDisplay } from "../model/catalogue";
 import { memoryCrossing } from "../model/memory";
 import { suggestedPageTitle } from "../model/page-naming";
 import { validateCardOptions } from "../model/page-validation";
@@ -12,6 +13,7 @@ import * as pages from "../model/pages";
 import { isTallSize, sizeColumns, sizesOn, spanOf, spanOffered } from "../model/sizes";
 import { canonicalOptions, coupledOptions, growthOf, type TilePanel } from "../model/tile-options";
 import { PLUGIN_TILE_OPTIONS } from "../model/plugins";
+import { startLook } from "../model/sensor-look";
 import { energyFits } from "../model/ui-scale";
 import { useDocumentStore } from "../stores/document";
 import { useEntitiesStore } from "../stores/entities";
@@ -20,7 +22,8 @@ import { useInventoryStore } from "../stores/inventory";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
-import type { ChildTile, Layout, Tile } from "../types";
+import { addPage } from "./pages";
+import type { ChildTile, Layout, Tile, SectionBlock } from "../types";
 
 const toast = (message: string) => useUiStore().toast(message);
 // The tile as the draft has it now: a tile from an older drawing of the mockup is found again by its id.
@@ -44,7 +47,7 @@ export function confirmMemory(entity: string): true | Promise<boolean> {
 // ---- Placing tiles ----
 // Apply an arrangement; a new tile joins the layout. True when anything changed.
 // `field`: typing in one field is one step of undo (app 0.4.2), as with editDocument.
-export function commitArrangement(result: { tile: Tile; slot: number }[], field?: string) {
+export function commitArrangement(result: { tile: Tile; slot: number }[], field?: string, blocks?: SectionBlock[]) {
   const doc = useDocumentStore();
   if (!doc.document || !doc.documentGrid) return false;
   try {
@@ -54,7 +57,7 @@ export function commitArrangement(result: { tile: Tile; slot: number }[], field?
     const count = Math.max(draft.pages.length, ...result.filter(({ tile }) => !tile.id).map(({ tile }) => pageTarget(tile.entity)));
     if (count > doc.editorLayout.grid.pages) throw new Error(t("addon.errors.pages.pages_full"));
     while (draft.pages.length < count) draft.pages.push(pages.emptyPage(draft.pages.at(-1)!.topbar));
-    const arranged = pages.arrangeTiles(draft, doc.screenGridOf(doc.documentGrid), result);
+    const arranged = pages.arrangeTiles(draft, doc.screenGridOf(doc.documentGrid), result, blocks);
     const existing = new Set(doc.document.pages.map((page) => page.id));
     for (const page of arranged.pages) if (!existing.has(page.id)) {
       const title = suggestedPageTitle(page, useInventoryStore().inventory.entities);
@@ -77,11 +80,22 @@ export function placeTile(tile: Tile, target: number) {
  * on this glass (app 0.4.77), since a 2 x 2 card is too low for it on some. */
 export function startTile(id: string): Tile {
   const tile = newTile(id, useScreenStore().coversByDefault);
+  // A sensor whose state is a number starts as a meter, its look and range fitting what it measures (model/sensor-look.ts),
+  // and LookTip offers the others once it landed.
+  if (id.startsWith("sensor.")) {
+    const look = startLook(id, useEntitiesStore().liveStates[id], useScreenStore().supports);
+    return look ? { ...tile, options: canonicalOptions(id, { ...tile.options, ...look }, false) } : tile;
+  }
   // A calendar card shows more as it gets more room (firmware 0.56.0): it starts 2 x 2 where the screen takes that size,
   // else double width, else in one cell.
   if (id.startsWith("calendar.")) {
     const sizes = tileSizeChoices(tile), size = ["square", "wide"].find((choice) => sizes.includes(choice as Size));
     return size ? { ...tile, options: { ...tile.options, size } } : tile;
+  }
+  // A plugin's tile starts at the smallest size its manifest takes: a tile of 2 x 2 and up never stands in one cell.
+  if (usePluginsStore().pluginTileOf(id)) {
+    const size = smallestPluginSize(tile);
+    return size && size !== "single" ? { ...tile, options: { ...tile.options, size } } : tile;
   }
   if (id !== "screen.energy") return tile;
   const { grid } = useDocumentStore().editorLayout;
@@ -90,8 +104,9 @@ export function startTile(id: string): Tile {
   return { ...tile, options: { ...tile.options, size: fitting.includes("square") ? "square" : fitting[0] ?? "full" } };
 }
 // A click in the picker: the marked empty cell or key place, else the selected page's first free cell. Never silently
-// spill a library click onto another page.
-export async function addTile(id: string) {
+// spill a library click onto another page. `ready`: the tile as the library's Tiles view showed it (a size and its
+// controls); a new one otherwise.
+export async function addTile(id: string, ready?: Tile) {
   const doc = useDocumentStore(), insp = useInspectorStore(), scr = useScreenStore();
   if (!doc.layout || (!scr.repeatable(id) && doc.layout.tiles.some((t) => t.entity === id)) || doc.layout.tiles.length >= doc.tileLimit) return;
   // Past the screen's memory the tile waits for the answer; otherwise it goes on at once.
@@ -112,27 +127,47 @@ export async function addTile(id: string) {
     }
     return;
   }
-  const tile = startTile(id), { grid, firstFree, occupied } = doc.editorLayout;
+  // A sensor's look follows what Home Assistant says of it: read it first when the library has not yet.
+  if (id.startsWith("sensor.") && !useEntitiesStore().liveStates[id]) await useEntitiesStore().reloadState(id);
+  if (!doc.layout) return;
+  const before = tileIds();
+  const tile = ready ?? startTile(id), { grid, firstFree, occupied } = doc.editorLayout;
   const page = Math.max(0, doc.document!.pages.findIndex((page) => page.id === doc.selectedPageId));
   const at = marked?.kind === "cell" ? marked.slot : -1;
   const target = at >= 0 ? at : firstFree(occupied(entriesOf(layout)), sizeOf(tile), page * grid.slots);
   const slot = at >= 0 || target < (page + 1) * grid.slots ? target : -1;
   insp.insert = null;
-  if (slot < 0) return toast(t("editor.pages.selected_full"));
+  // A full page takes nothing silently from elsewhere; the person may put the tile on a new page of its own instead.
+  if (slot < 0) {
+    const roomForPage = doc.document!.pages.length < grid.pages;
+    return roomForPage
+      ? useUiStore().toast(t("editor.pages.selected_full"), { label: t("editor.pages.place_on_new_page"), run: () => { if (addPage()) void addTile(id); } })
+      : toast(t("editor.pages.selected_full"));
+  }
   if (slot >= 0 && placeTile(tile, slot)) {
     const added = doc.layout!.tiles.find((item) => item.entity === id && item.slot === slot);
     if (added && useUiStore().phone) doc.markAdded(added);
     else if (added) insp.openTile(added);
+    offerLook(id, before);
   }
+}
+/** The ids of the open layout's tiles now, to tell a tile just added from those that were there. */
+export const tileIds = () => new Set((useDocumentStore().layout?.tiles ?? []).map((item) => item.id));
+/** A sensor just added as a meter: the tip beside it offers its other looks (LookTip), unless the person put the tips
+ * away. */
+export function offerLook(entity: string, before: Set<string | undefined>) {
+  const ui = useUiStore();
+  const added = useDocumentStore().layout?.tiles.find((item) => item.entity === entity && item.id && !before.has(item.id) && item.in === undefined);
+  if (added?.id && added.options?.display === "meter" && ui.lookTips && !ui.phone) ui.lookTip = { tileId: added.id };
 }
 export function removeTile(tile: Tile) {
   if (!tile.id) return;
   const doc = useDocumentStore();
   if (doc.editDocument((draft) => {
     for (const page of draft.pages) {
-      page.tiles = page.tiles.filter((item) => item.id !== tile.id);
+      pages.keepTiles(page, (item) => item.id !== tile.id);
       // A key goes from under its clock; a clock takes its keys with it.
-      for (const item of page.tiles) if (item.children) {
+      for (const item of pages.allTiles(page)) if (item.children) {
         item.children = item.children.filter((child) => child.id !== tile.id);
         if (!item.children.length) delete item.children;
       }
@@ -156,7 +191,12 @@ export function moveTileToPage(tile: Tile, page: number) {
 export function otherPages(tile: Tile) {
   const doc = useDocumentStore(), { pageOf } = doc.editorLayout;
   if (tile.in !== undefined || tile.entity === "screen.nightstand" || !doc.document) return [];
-  return doc.document.pages.map((page, index) => ({ index, name: pages.titleOf(doc.document!, page) || t("editor.page.label", { page: index + 1 }) }))
+  // The page's number always, and its title after it: pages often share a title (the screen's name), and the number is
+  // what tells them apart.
+  return doc.document.pages.map((page, index) => {
+    const number = t("editor.page.label", { page: index + 1 }), title = pages.titleOf(doc.document!, page);
+    return { index, name: title && title !== number ? `${number} · ${title}` : number };
+  })
     .filter((page) => page.index !== pageOf(tile.slot));
 }
 /** Moves a tile to the first free cell of another page, and the editor goes there with it. */
@@ -176,10 +216,13 @@ function screenSizes(): string[] {
 }
 export function tileSizeChoices(tile: Tile): Size[] {
   const doc = useDocumentStore(), { grid } = doc.editorLayout, taller = useInventoryStore().tallerTilesEnabled;
+  // The bedside clock fills its page, always (docs/BEDSIDE.md): the screen draws its time and keys only over the whole
+  // page, and the add-on refuses a smaller one (GitHub #475), so no handle makes it smaller.
+  if (tile.entity === "screen.nightstand") return ["full"];
   const choices: Size[] = ["single", "wide"];
   const said = screenSizes();
   // A forecast or the sun's path needs width: nothing one column wide and taller than a row.
-  const narrow = ["forecast", "sunpath"].includes(String(tile.options?.display));
+  const narrow = wideDisplay(tile.entity.split(".")[0], tile.options?.display);
   if (taller) for (const size of ["tall", "square"] as const) {
     if (!said.includes(size) || grid.rows < 2 || (size === "square" && grid.columns < 2)) continue;
     if (size === "tall" && narrow) continue;
@@ -191,14 +234,9 @@ export function tileSizeChoices(tile: Tile): Size[] {
     if (!span || !spanOffered(span.columns, span.rows, grid) || (span.rows > 1 && !taller) || (span.columns === 1 && narrow)) continue;
     choices.push(size as Size);
   }
-  // A plugin's tile takes the sizes between its manifest's smallest and largest (design, docs: the plugins proposal).
   const plugin = usePluginsStore().pluginTileOf(tile.entity);
   if (!pageTarget(tile.entity) && !plugin) choices.push("full");
-  if (plugin) {
-    const least = dimensions(plugin.tile.min as Size, grid), most = dimensions(plugin.tile.max as Size, grid);
-    return choices.filter((size) => { const d = dimensions(size, grid);
-      return d.columns >= least.columns && d.rows >= least.rows && d.columns <= most.columns && d.rows <= most.rows; });
-  }
+  if (plugin) return pluginSizes(plugin.tile, choices, grid);
   // The energy card's diagram takes a size it fits (app 0.4.77): on a small glass a page of its own, never a single cell.
   if (tile.entity === "screen.energy") return choices.filter((size) => {
     const { columns, rows } = dimensions(size, grid);
@@ -206,13 +244,29 @@ export function tileSizeChoices(tile: Tile): Size[] {
   });
   return choices;
 }
+/** A plugin's tile takes the rectangles between its manifest's `min` and `max`, and the whole page with `full: true` or
+ * where its `max` reaches the grid (a 3 x 3 tile on a grid of 3 x 3 is the whole page; plugin API 0.25). */
+function pluginSizes(tile: { min: string | null; max: string | null; full?: boolean }, choices: Size[], grid: { columns: number; rows: number }): Size[] {
+  if (!tile.min || !tile.max) return tile.full ? ["full"] : [];
+  const least = dimensions(tile.min as Size, grid), most = dimensions(tile.max as Size, grid);
+  const sizes = choices.filter((size) => { const d = dimensions(size, grid);
+    return d.columns >= least.columns && d.rows >= least.rows && d.columns <= most.columns && d.rows <= most.rows; });
+  const reaches = most.columns >= grid.columns && most.rows >= grid.rows && least.columns <= grid.columns && least.rows <= grid.rows;
+  return tile.full || reaches ? [...sizes, "full"] : sizes;
+}
+/** The smallest size a plugin's tile takes on this screen, for a new tile and for leaving the whole page. */
+export function smallestPluginSize(tile: Tile): Size | null {
+  const { grid } = useDocumentStore().editorLayout;
+  const area = (size: Size) => { const d = dimensions(size, grid); return d.columns * d.rows; };
+  return tileSizeChoices(tile).sort((a, b) => area(a) - area(b))[0] ?? null;
+}
 /** Edge resizing keeps the anchor and every neighbouring tile in place. */
 export function resizeChoices(tile: Tile, axis: "columns" | "rows"): Size[] {
   const doc = useDocumentStore(), current = currentView(tile), { grid, fits, occupied } = doc.editorLayout;
   if (!current || !doc.layout || (axis === "rows" && !useInventoryStore().tallerTilesEnabled)) return [];
   const before = dimensions(sizeOf(current), grid), other = axis === "columns" ? "rows" : "columns";
   const taken = occupied(entriesOf(doc.layout).filter((entry) => entry.tile.id !== current.id));
-  const owned = doc.document?.pages.flatMap((page) => page.tiles).find((item) => item.id === current.id);
+  const owned = doc.document?.pages.flatMap(pages.allTiles).find((item) => item.id === current.id);
   return tileSizeChoices(current).filter((size) => {
     // The handles are the only way to size a tile (app 0.4.32), the whole page too: it keeps its top left corner, so a
     // tile there grows into the page and a page shrinks back into a tile.
@@ -241,7 +295,7 @@ export function resizeTile(tile: Tile, size: Size, axis: "columns" | "rows") {
   const growth = grown ? growthOf(current, tilePanel(current), before, size) : null;
   const upgrade = growth?.suggested && growth.suggested !== growth.drawn ? growth.suggested : null;
   const done = doc.editDocument((draft) => {
-    const owned = draft.pages.flatMap((page) => page.tiles).find((item) => item.id === current.id)!;
+    const owned = draft.pages.flatMap(pages.allTiles).find((item) => item.id === current.id)!;
     // Gaining height exposes choices, it never opts into a default control.
     // A Go to page tile has no controls at all (app 0.4.1): writing 'none' there made the add-on refuse the resize. Nor
     // has a plugin's tile (GitHub #224): it keeps only PLUGIN_TILE_OPTIONS, so a tile that got one before saves again.
@@ -278,7 +332,7 @@ export function setTileOption(tile: Tile, key: string, value: unknown, field?: s
   const domain = tile.entity.split(".")[0], caps = useEntitiesStore().capabilities[tile.entity], wasSize = sizeOf(tile);
   // Beyond single, wide and the whole page, a size is one the screen said it takes (tall and square 0.3.1, spans 0.19.0).
   if (key === "size" && !["single", "wide", "full"].includes(String(value)) && ((isTallSize(value) && !inv.tallerTilesEnabled) || !screenSizes().includes(String(value)))) return;
-  if (key === "size" && isTallSize(value) && sizeColumns(value) === 1 && ["forecast", "sunpath"].includes(String(tile.options?.display))) return;
+  if (key === "size" && isTallSize(value) && sizeColumns(value) === 1 && wideDisplay(domain, tile.options?.display)) return;
   // Perform action is a choice with a second step (app 0.4.0, GitHub #47): nothing is stored until an action is chosen,
   // which comes here as `action` and brings the tap choice with it.
   if (key === "tap" && value === "action" && !tile.options?.action) return;
@@ -287,7 +341,7 @@ export function setTileOption(tile: Tile, key: string, value: unknown, field?: s
   tile.options = coupledOptions(tile.options, key, value, Boolean(inv.inventory.controls?.[domain]));
   if (key === "size" && isTallSize(value) && dimensions(wasSize, grid).rows === 1 && !("controls" in tile.options))
     tile.options.controls = previousControls || "none";
-  if (key === "display" && ["forecast", "sunpath"].includes(value as string) && !isWide(tile)) tile.options.size = "wide";
+  if (key === "display" && wideDisplay(domain, value) && !isWide(tile)) tile.options.size = "wide";
   // A card that becomes wide gets the first direct control Home Assistant offers when the usual one isn't there.
   const catalogue = inv.inventory.controls?.[domain];
   if (key === "size" && value !== "full" && sizeColumns(value) > 1 && caps && catalogue && !("controls" in tile.options) && !caps.controls.includes(catalogue.default))
@@ -342,7 +396,7 @@ export function retargetPageTile(tile: Tile, page: number) {
   }
   return doc.editDocument((draft) => {
     while (draft.pages.length < page) draft.pages.push(pages.emptyPage(draft.pages.at(-1)!.topbar));
-    const source = draft.pages.flatMap((item) => item.tiles).find((item) => item.id === tile.id);
+    const source = draft.pages.flatMap(pages.allTiles).find((item) => item.id === tile.id);
     if (!source || source.content.kind !== "navigation") throw new Error(t("addon.errors.pages.tile_missing"));
     // A link that follows Home stays one when the page it is sent to is the home page (app 0.4.2): it keeps following Home
     // when another page becomes it, instead of turning into a fixed link to this page.
@@ -354,7 +408,7 @@ export function retargetPageTile(tile: Tile, page: number) {
 // typing in one of the action's fields is one step of undo, as typing a name is.
 export function setTileAction(tile: Tile, action: { action: string; data?: Record<string, unknown> }, field?: string) {
   return useDocumentStore().editDocument((draft) => {
-    const found = draft.pages.flatMap((page) => page.tiles).find((item) => item.id === tile.id);
+    const found = draft.pages.flatMap(pages.allTiles).find((item) => item.id === tile.id);
     if (!found) throw new Error(t("addon.errors.pages.tile_missing"));
     found.interaction.tap = "action";
     found.interaction.action = pages.clone(action);
@@ -362,7 +416,7 @@ export function setTileAction(tile: Tile, action: { action: string; data?: Recor
 }
 export function setTileName(tile: Tile, value: string) {
   useDocumentStore().editDocument((draft) => {
-    const tiles = draft.pages.flatMap((page) => page.tiles);
+    const tiles = draft.pages.flatMap(pages.allTiles);
     const found = tiles.find((item) => item.id === tile.id) || tiles.flatMap((item) => item.children || []).find((child) => child.id === tile.id);
     if (found) found.appearance.label = value;
   }, `tile:${tile.id}`);
@@ -376,7 +430,7 @@ export function keyToCell(tile: Tile, slot: number) {
   const cells = grid.columns * grid.rows, columns = grid.columns;
   return doc.editDocument((draft) => {
     let child: ChildTile | undefined;
-    for (const page of draft.pages) for (const item of page.tiles) if (item.children) {
+    for (const page of draft.pages) for (const item of pages.allTiles(page)) if (item.children) {
       const found = item.children.find((c) => c.id === tile.id);
       if (found) { child = found; item.children = item.children.filter((c) => c !== found); if (!item.children.length) delete item.children; }
     }
@@ -391,7 +445,7 @@ export function keyToCell(tile: Tile, slot: number) {
  * goes along: its name, icon and tap. */
 export function placeKey(tile: Tile, holder: Tile, key: number) {
   return useDocumentStore().editDocument((draft) => {
-    const tiles = draft.pages.flatMap((page) => page.tiles), clock = tiles.find((item) => item.id === holder.id);
+    const tiles = draft.pages.flatMap(pages.allTiles), clock = tiles.find((item) => item.id === holder.id);
     if (!clock) return;
     const children = clock.children || [];
     const from = tile.id ? children.findIndex((child) => child.id === tile.id) : -1;
@@ -400,8 +454,8 @@ export function placeKey(tile: Tile, holder: Tile, key: number) {
       [children[from], children[to]] = [children[to], children[from]];
     } else {
       if (tile.id) for (const page of draft.pages) {
-        page.tiles = page.tiles.filter((item) => item.id !== tile.id);
-        for (const item of page.tiles) if (item !== clock && item.children) item.children = item.children.filter((child) => child.id !== tile.id);
+        pages.keepTiles(page, (item) => item.id !== tile.id);
+        for (const item of pages.allTiles(page)) if (item !== clock && item.children) item.children = item.children.filter((child) => child.id !== tile.id);
       }
       const child = pages.childOf(tile, tile.id || pages.instanceId());
       if (key < children.length) children[key] = child; else children.push(child);

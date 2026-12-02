@@ -10,12 +10,18 @@
 //   Home Assistant still sees the screen and can wake it. ESPHome's high-performance request can't do this: it only
 //   lets go of a `none` the YAML does not have, and every screen's YAML has it.
 //
+// - the chip itself, on a board that can (features/sleeps-at-rest.yaml, a board on a battery): it sleeps between
+//   the things it has to do, a beacon of the router, a reading of a sensor, a print of a paper glass. That file
+//   says how (ESPHome's power management, a lock held while the screen is awake); this one says when, through
+//   `sleepy`. A screen that is awake never sleeps: a finger must not wait for a chip to wake.
+//
 // rest() saves REST_MS after the screen went dark, once the backlight has faded out; leave() comes first in every
 // wake, before the backlight comes up. A touch on the dark glass resumes drawing at once (touched()), so the touch
 // reaches the wake overlay as it always did. SETTLE_MS after the finger lifted, once LVGL has had the release, a screen
 // that is still dark had a tap LVGL did not see: one of TAP_MS or more wakes it, a shorter one is noise on the glass
-// and the screen rests again. One wait does both (later) (core.yaml, screen_power_wait). Small on purpose: every byte counts on
-// the 4 MB boards. Free of LVGL and ESPHome; core.yaml hands it the hooks at boot.
+// and the screen rests again. One wait does both (later), on the standby's timer (screen_standby.h, POWER). Small on
+// purpose: every byte counts on the 4 MB boards. Free of LVGL and ESPHome; core.yaml hands it the hooks at boot.
+// Its test: tests/test_screen_power.cpp.
 #include <cstdint>
 // In the firmware: ESP-IDF's Wi-Fi (core.yaml keeps no #if of its own: a line starting with # is Jinja there).
 #if __has_include("esphome/core/defines.h")
@@ -32,10 +38,15 @@ inline void (*freeze)(bool) = nullptr;     // LVGL paused (true) or drawing (fal
 inline void (*later)(uint32_t) = nullptr;  // due() after so many ms
 inline bool (*dark)() = nullptr;           // the glass is dark
 inline void (*wake)() = nullptr;           // wakes the screen
+inline void (*sleepy)(bool) = nullptr;     // the chip may sleep between its work (true), or stays awake (false)
 
 constexpr uint32_t REST_MS = 2000, SETTLE_MS = 100, TAP_MS = 30;
 
 inline bool saving = false, touching = false, settling = false, was_tap = false;
+// The radio sleeps over several beacons while it dozes, not over one (a board on a battery, sleeps-at-rest.yaml): what
+// Home Assistant sends then waits a few tenths of a second for the next beacon the radio hears, and a chip that may
+// sleep sleeps that much longer at a time.
+inline bool long_doze = false;
 inline uint32_t touch_start = 0;
 
 // The radio dozes (modem sleep), or gets back the mode ESPHome gave it from the YAML. Also the minute's check of a
@@ -49,7 +60,8 @@ inline void doze_wifi(bool doze) {
   if (doze) {
     if (!dozing) own = now;
     dozing = true;
-    if (now == WIFI_PS_NONE) esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
+    const wifi_ps_type_t doze_mode = long_doze ? WIFI_PS_MAX_MODEM : WIFI_PS_MIN_MODEM;
+    if (now == WIFI_PS_NONE || (long_doze && now == WIFI_PS_MIN_MODEM)) esp_wifi_set_ps(doze_mode);
   } else if (dozing) {
     dozing = false;
     if (now != own) esp_wifi_set_ps(own);
@@ -64,12 +76,14 @@ inline void enter() {
   saving = true;
   doze_wifi(true);
   if (freeze) freeze(true);
+  if (sleepy) sleepy(true);
 }
 
 inline void leave() {
   settling = false;
   if (!saving) return;
   saving = false;
+  if (sleepy) sleepy(false);  // awake before anything else: the radio and the drawing come back at full speed
   doze_wifi(false);
   if (freeze) freeze(false);
 }

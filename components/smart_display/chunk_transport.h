@@ -4,6 +4,7 @@
 namespace runtime_tiles {
 // HA text.set_value is limited to 255 characters. Chunks contain base64 ASCII.
 // A complete, ordered message is required before any configuration is applied.
+// Its test: tests/test_chunk_transport.cpp.
 class Chunks {
  public:
   std::string data;

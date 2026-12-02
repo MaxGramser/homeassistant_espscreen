@@ -4,6 +4,7 @@
 #include "lvgl.h"
 #include "meter_card.h"
 #include "theme.h"
+#include "draw_text.h"
 
 #include <algorithm>
 #include <array>
@@ -64,7 +65,7 @@ inline void words(lv_layer_t *layer, const mc::Text &t, const lv_font_t *f, uint
   // The plan fitted the line to its box; a glyph's overhang may not wrap a left-aligned line onto a second.
   if (t.align == mc::LEFT) d.flag = LV_TEXT_FLAG_EXPAND;
   lv_area_t a{ox + t.x, oy + t.y, ox + t.x + std::max(1, t.w) - 1, oy + t.y + lv_font_get_line_height(f) - 1};
-  lv_draw_label(layer, &d, &a);
+  draw_text::label(layer, d, a);
 }
 inline void paint_ring(lv_layer_t *layer, const Look &v, int ox, int oy) {
   const auto &p = v.plan;
@@ -81,7 +82,7 @@ inline void paint_ring(lv_layer_t *layer, const Look &v, int ox, int oy) {
       rect(layer, x - p.thick / 2, y - p.thick / 2, p.thick, p.thick, c, LV_RADIUS_CIRCLE);
     } else arc(layer, cx, cy, p.d, p.thick, 150, 150 + f * 240, c);
   }
-  rect(layer, cx - p.disc / 2, cy - p.disc / 2, p.disc, p.disc, known ? theme::tint(raw, theme::dark ? 70 : 45) : theme::hex(theme::TRACK), LV_RADIUS_CIRCLE);
+  rect(layer, cx - p.disc / 2, cy - p.disc / 2, p.disc, p.disc, known ? theme::field(raw, theme::dark ? 70 : 45) : theme::hex(theme::TRACK), LV_RADIUS_CIRCLE);
   const lv_font_t *f = v.faces[p.icon];
   if (f && !v.icon.empty()) {
     mc::Text t;
@@ -157,17 +158,11 @@ inline void paint_graph(lv_layer_t *layer, const Look &v, int ox, int oy) {
     pts[k] = {static_cast<lv_value_precise_t>(b.x + lw / 2.0f + (b.w - lw) * t / (n - 1)),
               static_cast<lv_value_precise_t>(std::clamp(py, float(b.y), float(b.bottom())))};
   }
-  lv_draw_triangle_dsc_t fill;
-  lv_draw_triangle_dsc_init(&fill);
-  fill.color = lv_color_hex(c);
-  fill.opa = theme::fill_opacity();
+  const theme::Dress under = theme::area(c);
   const lv_value_precise_t base = b.bottom();
   for (int k = 0; k + 1 < POINTS; ++k) {
     const auto &a = pts[k], &e = pts[k + 1];
-    fill.p[0] = a; fill.p[1] = e; fill.p[2] = {e.x, base};
-    lv_draw_triangle(layer, &fill);
-    fill.p[1] = fill.p[2]; fill.p[2] = {a.x, base};
-    lv_draw_triangle(layer, &fill);
+    theme::area_under(layer, lv_color_hex(under.ground), under.opa, a.x, a.y, e.x, e.y, base);
   }
   lv_draw_line_dsc_t line;
   lv_draw_line_dsc_init(&line);

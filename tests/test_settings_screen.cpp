@@ -18,6 +18,11 @@ int main() {
   // ---- the duration ladder: seconds low down, quarters of an hour up top, and symmetric ----
   assert(ladder_step(60) == 30 && ladder_step(600) == 60 && ladder_step(1800) == 300);
   assert(ladder_step(3600) == 900 && ladder_step(36000) == 1800);
+  // The same edges web/tests/settings.spec.ts steps the editor's ladderStep over: the two ladders are one.
+  {
+    const int32_t edges[] = {299, 300, 899, 900, 3599, 3600, 7199, 7200}, steps[] = {30, 60, 60, 300, 300, 900, 900, 1800};
+    for (int i = 0; i < 8; i++) assert(ladder_step(edges[i]) == steps[i]);
+  }
   Row timeout = duration(screen_text::txt::settings_after, nullptr, nullptr, 30, 3600);
   assert(stepped(timeout, 120, 1) == 150 && stepped(timeout, 120, -1) == 90);
   assert(stepped(timeout, 300, 1) == 360 && stepped(timeout, 360, -1) == 300);
@@ -92,7 +97,7 @@ int main() {
   // rows go, the Night page goes from the menu, and the switch that ties page 1 to standby goes with them.
   {
     const Row &auto_standby = row_named(light, "Auto standby");
-    const Row &standby_after = row_named(light, "Standby after");
+    const Row &standby_after = row_named(light, "After");  // as under Back to Home: "Standby after" was cut on a narrow glass
     const Row &standby_switch = row_named(light, "Screen on in standby");
     const Row &night_page = row_named(pages[0], "Night");
     const Row &night_mode = row_named(pages[2], "Night mode");
@@ -132,10 +137,21 @@ int main() {
     buttons.write(1);
     assert(page_buttons == 1);
   }
-  // The home key in the top bar (firmware 0.2.100+): on by default, the row right after Page buttons.
+  // Loop pages: on by default, the row right after Page buttons.
+  {
+    const Row &looping = row_named(screen, "Loop pages");
+    assert(looping.kind == Kind::toggle && &looping == &row_named(screen, "Page buttons") + 1);
+    assert(loop_pages == 1 && value_text(looping) == "On");
+    looping.write(0);
+    assert(loop_pages == 0 && value_text(looping) == "Off");
+    assert(set("loop_pages", 0) == SetResult::same);
+    looping.write(1);
+    assert(loop_pages == 1);
+  }
+  // The home key in the top bar (firmware 0.2.100+): on by default, the row after Loop pages.
   {
     const Row &key = row_named(screen, "Show home button");
-    assert(key.kind == Kind::toggle && &key == &row_named(screen, "Page buttons") + 1);
+    assert(key.kind == Kind::toggle && &key == &row_named(screen, "Loop pages") + 1);
     assert(home_button == 1 && value_text(key) == "On");
     key.write(0);
     assert(home_button == 0 && value_text(key) == "Off");
@@ -325,6 +341,42 @@ int main() {
   dimmable = true;  can_standby = true;   assert(features() == "dimmable standby battery");
   dimmable = false; can_standby = false;  assert(features() == "battery");
   battery_status::level = nullptr;
+  // A glass of ink has no light (docs/PAPER.md): it says so, and has no row for a brightness or a night. Standby
+  // stays: it is the picture the glass keeps while it rests. So does the dark look: ink and paper traded.
+  const bool lit_before = lit;
+  lit = false; dimmable = false; can_standby = true;
+  assert(features() == "standby paper");
+  // A panel that prints four greys now says so (the board's setting Greys, features/paper-greys.yaml): the app
+  // paints its pictures in four inks then, and in two for a paper screen without the word.
+  static bool greys_now = false;
+  greys = []() { return greys_now; };
+  assert(features() == "standby paper");
+  greys_now = true;
+  assert(features() == "standby paper greys");
+  greys = nullptr;
+  assert(features() == "standby paper");
+  // A screen whose text fonts have their icon font behind them (text_icons.h) says it draws an icon in a text.
+  text_icons::bound = true;
+  assert(features() == "standby paper text_icons");
+  text_icons::bound = false;
+  for (const auto &row : light_rows) {
+    const bool stays = row.label == screen_text::txt::settings_dark_mode || row.label == screen_text::txt::settings_auto_standby ||
+                       row.label == screen_text::txt::settings_after;
+    assert(visible_row(row) == stays);
+  }
+  for (const auto &row : night_rows) assert(!visible_row(row));
+  // Its first page is Display there, in the menu and over the page, and Night, with no row left, is no page: asked
+  // for by its number it is the menu. A number past the last page is none on any screen.
+  assert(std::string(page_title(pages[1])) == "Display");
+  assert(visible_row(row_named(pages[0], "Display")) && !visible_row(row_named(pages[0], "Brightness")));
+  assert(offered(0) && offered(1) && !offered(2) && offered(3) && offered(4) && !offered(99));
+  lit = true;
+  assert(std::string(page_title(pages[1])) == "Brightness" && offered(2));
+  assert(!visible_row(row_named(pages[0], "Display")) && visible_row(row_named(pages[0], "Brightness")));
+  for (const auto &row : light_rows)
+    if (row.label == screen_text::txt::settings_standby_lit) assert(visible_row(row));
+  assert(visible_row(night_rows[0]));
+  lit = lit_before;
   dimmable = dimmable_before; can_standby = standby_before;
 
   // ---- a plugin's rows (docs/PLUGINS.md): their own words, read and written through their context ----

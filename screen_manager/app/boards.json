@@ -1,5 +1,27 @@
 {
  "checkout/crowpanel101.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 18,
    "title_line": 22
@@ -24,9 +46,13 @@
    "model": "Advanced 10.1 ESP32-P4",
    "name": "CrowPanel",
    "order": 22,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching"
    ],
    "status": "experimental",
    "touch": "GT911"
@@ -35,13 +61,14 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 118,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
@@ -56,6 +83,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -66,8 +96,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -121,7 +155,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 27,
+   "ink_top": 3,
+   "line": 14,
+   "title_top": 13
+  },
   "spacing": {
    "circle": 37,
    "gap": 8,
@@ -156,6 +197,7 @@
    "model": "ESP32-2432S028",
    "name": "CYD",
    "order": 0,
+   "recommended": false,
    "settings": [],
    "status": "stable",
    "touch": "XPT2046"
@@ -164,8 +206,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
+  "esphome": "2026.9.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -180,6 +223,9 @@
   },
   "height": 240,
   "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -217,7 +263,14 @@
     "width": 240
    }
   },
+  "own_icons": false,
   "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
   "spacing": {
    "circle": 36,
    "gap": 6,
@@ -247,6 +300,7 @@
    "model": "ESP32-2432S028 ILI9342",
    "name": "CYD",
    "order": 1,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "XPT2046"
@@ -255,8 +309,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -271,6 +326,9 @@
   },
   "height": 240,
   "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -308,7 +366,14 @@
     "width": 240
    }
   },
+  "own_icons": false,
   "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
   "spacing": {
    "circle": 36,
    "gap": 6,
@@ -337,7 +402,8 @@
    "inch": 4.0,
    "model": "FNK0104S",
    "name": "Freenove",
-   "order": 25,
+   "order": 27,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "FT63X6"
@@ -346,8 +412,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 144,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -362,6 +429,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -372,8 +442,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -407,7 +481,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 35,
+   "ink_top": 3,
+   "line": 18,
+   "title_top": 17
+  },
   "spacing": {
    "circle": 46,
    "gap": 10,
@@ -447,6 +528,7 @@
    "model": "ESP32-S3-4848S040",
    "name": "Guition",
    "order": 2,
+   "recommended": true,
    "settings": [
     "backlight_pwm",
     "dimmest_level"
@@ -458,8 +540,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -474,6 +557,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -484,8 +570,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -539,7 +629,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -569,16 +666,18 @@
    "model": "ESP32-32E E32R40T",
    "name": "Hosyond",
    "order": 11,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "new",
    "touch": "XPT2046"
   },
   "chip": "ESP32",
   "columns": 2,
   "dimmable": true,
   "dpi": 146,
+  "esphome": "2026.9.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -593,6 +692,9 @@
   },
   "height": 320,
   "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -630,7 +732,14 @@
     "width": 320
    }
   },
+  "own_icons": false,
   "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
   "spacing": {
    "circle": 37,
    "gap": 6,
@@ -646,6 +755,28 @@
   "width": 480
  },
  "checkout/jc1060p470.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 25,
    "title_line": 32
@@ -675,24 +806,30 @@
    "model": "JC1060P470",
    "name": "Guition",
    "order": 9,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -707,6 +844,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -717,8 +857,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -772,7 +916,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -788,6 +939,28 @@
   "width": 1024
  },
  "checkout/jc1060p470v2.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 25,
    "title_line": 32
@@ -812,17 +985,23 @@
    "model": "JC1060P470 V2",
    "name": "Guition",
    "order": 10,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -830,7 +1009,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -845,6 +1024,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -855,8 +1037,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -910,7 +1096,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -950,16 +1143,18 @@
    "model": "JC3248W535",
    "name": "Guition",
    "order": 12,
+   "recommended": false,
    "settings": [],
-   "status": "new",
+   "status": "stable",
    "touch": "AXS15231"
   },
   "chip": "ESP32-S3",
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -974,6 +1169,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -984,8 +1182,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -1039,7 +1241,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 52,
    "gap": 12,
@@ -1055,6 +1264,28 @@
   "width": 480
  },
  "checkout/jc4880p443.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 32,
    "title_line": 40
@@ -1079,9 +1310,14 @@
    "model": "JC4880P443",
    "name": "Guition",
    "order": 21,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
    "status": "experimental",
    "touch": "GT911"
@@ -1090,6 +1326,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -1097,7 +1334,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -1112,6 +1349,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -1122,8 +1362,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -1177,7 +1421,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 49,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 22
+  },
   "spacing": {
    "circle": 69,
    "gap": 12,
@@ -1193,6 +1444,28 @@
   "width": 800
  },
  "checkout/jc8012p4a1.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -1217,9 +1490,14 @@
    "model": "JC8012P4A1",
    "name": "Guition",
    "order": 4,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
    "status": "new",
    "touch": "GSL3670"
@@ -1228,6 +1506,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -1235,7 +1514,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -1250,6 +1529,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -1260,8 +1542,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -1315,7 +1601,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -1331,6 +1624,28 @@
   "width": 1280
  },
  "checkout/jc8012p4a1v2.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -1355,9 +1670,14 @@
    "model": "JC8012P4A1 V2",
    "name": "Guition",
    "order": 15,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
    "status": "experimental",
    "touch": "GSL3680"
@@ -1366,6 +1686,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -1373,7 +1694,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -1388,6 +1709,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -1398,8 +1722,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -1453,7 +1781,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -1469,6 +1804,28 @@
   "width": 1280
  },
  "checkout/jc8012p4a1v3.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -1493,17 +1850,23 @@
    "model": "JC8012P4A1 V3",
    "name": "Guition",
    "order": 5,
+   "recommended": true,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GSL3680"
   },
   "chip": "ESP32-P4",
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -1511,7 +1874,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -1526,6 +1889,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -1536,8 +1902,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -1591,7 +1961,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -1631,6 +2008,7 @@
    "model": "JC8048W550C_I",
    "name": "Guition",
    "order": 18,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -1639,8 +2017,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 187,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -1655,6 +2034,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -1665,8 +2047,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -1720,7 +2106,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 43,
+   "ink_top": 5,
+   "line": 23,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 59,
    "gap": 12,
@@ -1736,6 +2129,28 @@
   "width": 800
  },
  "checkout/reterminald1001.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 27,
    "title_line": 35
@@ -1760,18 +2175,24 @@
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
    "order": 20,
+   "recommended": true,
    "settings": [
     "media_player",
     "microphone",
-    "wake_when_moved"
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "wake_when_moved",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GSL3670"
   },
   "chip": "ESP32-P4",
   "columns": 5,
   "dimmable": true,
   "dpi": 189,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -1779,7 +2200,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
@@ -1794,6 +2215,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -1804,8 +2228,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -1859,7 +2287,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 43,
+   "ink_top": 5,
+   "line": 23,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 60,
    "gap": 12,
@@ -1874,6 +2309,306 @@
   "wide_slots": false,
   "width": 1280
  },
+ "checkout/reterminale1001.yaml": {
+  "alert": {
+   "line": 18,
+   "title_line": 23
+  },
+  "battery": true,
+  "board": "reterminale1001",
+  "camera": {
+   "full": [
+    800,
+    480
+   ],
+   "thumb": [
+    285,
+    160
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 7.5,
+   "model": "Seeed reTerminal E1001",
+   "name": "reTerminal E1001",
+   "order": 26,
+   "recommended": false,
+   "settings": [
+    "tap_sound",
+    "greys"
+   ],
+   "status": "experimental",
+   "touch": ""
+  },
+  "chip": "ESP32-S3",
+  "columns": 4,
+  "dimmable": false,
+  "dpi": 124,
+  "esphome": "2026.11.0",
+  "features": [],
+  "firmware": "0.71.0",
+  "fonts": {
+   "headline": 20,
+   "icon": 31,
+   "icon_home": 25,
+   "icon_mini": 19,
+   "label": 13,
+   "setpoint": 47,
+   "sublabel": 12,
+   "sublabel_big": 15,
+   "watch_icon": 13,
+   "watch_value": 28
+  },
+  "greys": 4,
+  "height": 480,
+  "hotspot": true,
+  "icon_bpp": 1,
+  "inks": 2,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      800,
+      480
+     ],
+     "thumb": [
+      285,
+      160
+     ]
+    },
+    "columns": 4,
+    "height": 480,
+    "max": [
+     7,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 4,
+    "width": 800
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      480,
+      800
+     ],
+     "thumb": [
+      285,
+      160
+     ]
+    },
+    "columns": 2,
+    "height": 800,
+    "max": [
+     4,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 7,
+    "width": 480
+   }
+  },
+  "own_icons": true,
+  "rows": 4,
+  "section": {
+   "band": 29,
+   "ink_top": 4,
+   "line": 15,
+   "title_top": 14
+  },
+  "spacing": {
+   "circle": 40,
+   "gap": 9,
+   "gap_y": 9,
+   "margin": 12,
+   "page_bar": 34,
+   "radius": 16,
+   "tile_pad": 9,
+   "top": 42
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 800
+ },
+ "checkout/reterminalsticky.yaml": {
+  "alert": {
+   "line": 34,
+   "title_line": 43
+  },
+  "battery": true,
+  "board": "reterminalsticky",
+  "camera": {
+   "full": [
+    800,
+    480
+   ],
+   "thumb": [
+    310,
+    174
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 4.0,
+   "model": "Seeed reTerminal Sticky",
+   "name": "reTerminal Sticky",
+   "order": 25,
+   "recommended": true,
+   "settings": [
+    "wake_when_moved",
+    "tap_sound",
+    "greys"
+   ],
+   "status": "stable",
+   "touch": "GT911"
+  },
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dimmable": false,
+  "dpi": 235,
+  "esphome": "2026.11.0",
+  "features": [],
+  "firmware": "0.71.0",
+  "fonts": {
+   "headline": 37,
+   "icon": 58,
+   "icon_home": 47,
+   "icon_mini": 36,
+   "label": 25,
+   "setpoint": 88,
+   "sublabel": 22,
+   "sublabel_big": 29,
+   "watch_icon": 25,
+   "watch_value": 53
+  },
+  "greys": 4,
+  "greys_at_first": true,
+  "height": 480,
+  "hotspot": true,
+  "icon_bpp": 1,
+  "inks": 2,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      800,
+      480
+     ],
+     "thumb": [
+      310,
+      174
+     ]
+    },
+    "columns": 2,
+    "height": 480,
+    "max": [
+     3,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 2,
+    "width": 800
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      480,
+      800
+     ],
+     "thumb": [
+      381,
+      214
+     ]
+    },
+    "columns": 1,
+    "height": 800,
+    "max": [
+     2,
+     7
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 4,
+    "width": 480
+   }
+  },
+  "own_icons": true,
+  "rows": 2,
+  "section": {
+   "band": 52,
+   "ink_top": 6,
+   "line": 29,
+   "title_top": 23
+  },
+  "spacing": {
+   "circle": 75,
+   "gap": 12,
+   "gap_y": 12,
+   "margin": 16,
+   "page_bar": 65,
+   "radius": 30,
+   "tile_pad": 17,
+   "top": 68
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 800
+ },
  "checkout/sensecapd1.yaml": {
   "alert": {
    "line": 25,
@@ -1881,6 +2616,16 @@
   },
   "battery": false,
   "board": "sensecapd1",
+  "camera": {
+   "full": [
+    480,
+    480
+   ],
+   "thumb": [
+    395,
+    222
+   ]
+  },
   "can_standby": true,
   "catalog": {
    "calibrate": false,
@@ -1889,16 +2634,29 @@
    "model": "Indicator D1, D1S, D1L, D1Pro (GX)",
    "name": "SenseCAP",
    "order": 24,
-   "settings": [],
-   "status": "experimental",
+   "recommended": true,
+   "settings": [
+    "volume"
+   ],
+   "status": "stable",
+   "steps": [
+    {
+     "chip": "indicator-rp2040",
+     "id": "buzzer",
+     "kind": "chip_firmware"
+    }
+   ],
    "touch": "FT6336U"
   },
   "chip": "ESP32-S3",
   "columns": 2,
   "dimmable": true,
   "dpi": 172,
-  "features": [],
-  "firmware": "0.60.0",
+  "esphome": "2026.9.0",
+  "features": [
+   "speaker"
+  ],
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -1913,6 +2671,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -1923,11 +2684,25 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
+    "camera": {
+     "full": [
+      480,
+      480
+     ],
+     "thumb": [
+      395,
+      222
+     ]
+    },
     "columns": 2,
     "height": 480,
     "max": [
@@ -1943,6 +2718,16 @@
     "width": 480
    },
    "portrait": {
+    "camera": {
+     "full": [
+      480,
+      480
+     ],
+     "thumb": [
+      395,
+      222
+     ]
+    },
     "columns": 2,
     "height": 480,
     "max": [
@@ -1958,7 +2743,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 55,
    "gap": 12,
@@ -1998,16 +2790,18 @@
    "model": "ESP32-8048S070",
    "name": "Sunton",
    "order": 14,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
   "columns": 4,
   "dimmable": true,
   "dpi": 133,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -2022,6 +2816,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -2032,8 +2829,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -2087,7 +2888,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 31,
+   "ink_top": 3,
+   "line": 16,
+   "title_top": 15
+  },
   "spacing": {
    "circle": 42,
    "gap": 9,
@@ -2103,6 +2911,28 @@
   "width": 800
  },
  "checkout/tab5.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 42,
    "title_line": 55
@@ -2132,9 +2962,13 @@
    "model": "Tab5",
    "name": "M5Stack Tab5",
    "order": 16,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "echo_cancellation"
    ],
    "status": "new",
@@ -2144,6 +2978,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 294,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -2151,7 +2986,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -2166,6 +3001,9 @@
   },
   "height": 720,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -2176,8 +3014,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -2231,7 +3073,14 @@
     "width": 720
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 62,
+   "ink_top": 7,
+   "line": 36,
+   "title_top": 26
+  },
   "spacing": {
    "circle": 93,
    "gap": 12,
@@ -2247,6 +3096,28 @@
   "width": 1280
  },
  "checkout/waveshare101.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -2270,10 +3141,14 @@
    "inch": 10.1,
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1",
    "name": "Waveshare",
-   "order": 29,
+   "order": 31,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
@@ -2285,13 +3160,14 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -2306,6 +3182,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -2316,8 +3195,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -2371,7 +3254,195 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
+  "spacing": {
+   "circle": 47,
+   "gap": 11,
+   "gap_y": 11,
+   "margin": 14,
+   "page_bar": 41,
+   "radius": 19,
+   "tile_pad": 11,
+   "top": 50
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 1280
+ },
+ "checkout/waveshare101v3.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
+  "alert": {
+   "line": 21,
+   "title_line": 28
+  },
+  "battery": false,
+  "board": "waveshare101v3",
+  "camera": {
+   "full": [
+    1280,
+    800
+   ],
+   "thumb": [
+    343,
+    193
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 10.1,
+   "model": "ESP32-P4-WIFI6-Touch-LCD-10.1 V3",
+   "name": "Waveshare",
+   "order": 32,
+   "recommended": true,
+   "settings": [
+    "media_player",
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "microphone_gain",
+    "automatic_gain",
+    "echo_cancellation"
+   ],
+   "status": "stable",
+   "touch": "GT911"
+  },
+  "chip": "ESP32-P4",
+  "columns": 5,
+  "dimmable": true,
+  "dpi": 149,
+  "esphome": "2026.9.1",
+  "features": [
+   "speaker",
+   "microphone",
+   "media_player",
+   "bluetooth"
+  ],
+  "firmware": "0.71.0",
+  "fonts": {
+   "headline": 24,
+   "icon": 37,
+   "icon_home": 30,
+   "icon_mini": 23,
+   "label": 16,
+   "setpoint": 56,
+   "sublabel": 14,
+   "sublabel_big": 18,
+   "watch_icon": 16,
+   "watch_value": 33
+  },
+  "height": 800,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 16,
+  "max_tiles": 256,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      1280,
+      800
+     ],
+     "thumb": [
+      343,
+      193
+     ]
+    },
+    "columns": 5,
+    "height": 800,
+    "max": [
+     8,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 270,
+    "rows": 5,
+    "width": 1280
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      800,
+      1280
+     ],
+     "thumb": [
+      343,
+      193
+     ]
+    },
+    "columns": 5,
+    "height": 1280,
+    "max": [
+     6,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 5,
+    "width": 800
+   }
+  },
+  "own_icons": true,
+  "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -2410,7 +3481,8 @@
    "inch": 4.0,
    "model": "ESP32-S3-LCD-Driver-Board (2.8inch round)",
    "name": "Waveshare",
-   "order": 31,
+   "order": 34,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -2419,8 +3491,9 @@
   "columns": 2,
   "dimmable": false,
   "dpi": 171,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 22,
    "icon": 34,
@@ -2435,6 +3508,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -2445,8 +3521,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -2500,7 +3580,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 25,
+   "ink_top": 4,
+   "line": 15,
+   "title_top": 10
+  },
   "spacing": {
    "circle": 43,
    "gap": 7,
@@ -2530,6 +3617,7 @@
    "model": "ESP32-S3-Touch-LCD-3.5",
    "name": "Waveshare",
    "order": 8,
+   "recommended": false,
    "settings": [],
    "status": "new",
    "touch": "FT63X6"
@@ -2538,8 +3626,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -2554,6 +3643,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -2564,8 +3656,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -2599,7 +3695,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 52,
    "gap": 12,
@@ -2644,6 +3747,7 @@
    "model": "ESP32-S3-Touch-LCD-4.3",
    "name": "Waveshare",
    "order": 3,
+   "recommended": false,
    "settings": [],
    "status": "stable",
    "touch": "GT911"
@@ -2652,8 +3756,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 217,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -2668,6 +3773,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -2678,8 +3786,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -2733,7 +3845,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 50,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 23
+  },
   "spacing": {
    "circle": 69,
    "gap": 12,
@@ -2772,7 +3891,8 @@
    "inch": 4.3,
    "model": "ESP32-S3-Touch-LCD-4.3C",
    "name": "Waveshare",
-   "order": 30,
+   "order": 33,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -2781,8 +3901,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -2797,6 +3918,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -2807,8 +3931,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -2862,7 +3990,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 50,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 23
+  },
   "spacing": {
    "circle": 69,
    "gap": 12,
@@ -2902,6 +4037,7 @@
    "model": "ESP32-S3-Touch-LCD-4B",
    "name": "Waveshare",
    "order": 7,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -2910,8 +4046,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -2926,6 +4063,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -2936,8 +4076,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -2991,7 +4135,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -3031,6 +4182,7 @@
    "model": "ESP32-S3-Touch-LCD-4 V4.0",
    "name": "Waveshare",
    "order": 23,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -3039,8 +4191,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -3055,6 +4208,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -3065,8 +4221,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -3120,7 +4280,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -3160,6 +4327,7 @@
    "model": "ESP32-S3-Touch-LCD-5",
    "name": "Waveshare",
    "order": 17,
+   "recommended": false,
    "settings": [],
    "status": "new",
    "touch": "GT911"
@@ -3168,8 +4336,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 187,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -3184,6 +4353,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -3194,8 +4366,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -3249,7 +4425,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 43,
+   "ink_top": 5,
+   "line": 23,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 59,
    "gap": 12,
@@ -3289,16 +4472,18 @@
    "model": "ESP32-S3-Touch-LCD-7",
    "name": "Waveshare",
    "order": 6,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
   "columns": 4,
   "dimmable": false,
   "dpi": 133,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -3313,6 +4498,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -3323,8 +4511,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -3378,7 +4570,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 31,
+   "ink_top": 3,
+   "line": 16,
+   "title_top": 15
+  },
   "spacing": {
    "circle": 42,
    "gap": 9,
@@ -3418,16 +4617,18 @@
    "model": "ESP32-S3-Touch-LCD-7B",
    "name": "Waveshare",
    "order": 13,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -3442,6 +4643,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -3452,8 +4656,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -3507,7 +4715,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -3523,6 +4738,28 @@
   "width": 1024
  },
  "checkout/wavesharep4.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 36,
    "title_line": 47
@@ -3542,32 +4779,42 @@
   "can_standby": true,
   "catalog": {
    "calibrate": false,
-   "choices": {},
+   "choices": {
+    "DISPLAY_MODEL": [
+     "ST7703",
+     "JD9365"
+    ]
+   },
    "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
    "order": 19,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
   "columns": 2,
   "dimmable": true,
   "dpi": 255,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -3582,6 +4829,9 @@
   },
   "height": 720,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -3592,8 +4842,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -3647,7 +4901,14 @@
     "width": 720
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 55,
+   "ink_top": 7,
+   "line": 32,
+   "title_top": 23
+  },
   "spacing": {
    "circle": 81,
    "gap": 12,
@@ -3663,6 +4924,28 @@
   "width": 720
  },
  "checkout/wavesharep47.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 30,
    "title_line": 39
@@ -3686,10 +4969,14 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7",
    "name": "Waveshare",
-   "order": 28,
+   "order": 30,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
@@ -3701,13 +4988,14 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 210,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
@@ -3722,6 +5010,9 @@
   },
   "height": 720,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -3732,8 +5023,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -3787,7 +5082,14 @@
     "width": 720
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 48,
+   "ink_top": 5,
+   "line": 26,
+   "title_top": 22
+  },
   "spacing": {
    "circle": 67,
    "gap": 12,
@@ -3803,6 +5105,28 @@
   "width": 1280
  },
  "checkout/wavesharep47b.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 25,
    "title_line": 32
@@ -3826,10 +5150,14 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7B",
    "name": "Waveshare",
-   "order": 27,
+   "order": 29,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
@@ -3841,13 +5169,14 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -3862,6 +5191,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -3872,8 +5204,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -3927,7 +5263,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -3966,7 +5309,8 @@
    "inch": 3.5,
    "model": "WT32-SC01 Plus",
    "name": "WT32",
-   "order": 26,
+   "order": 28,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "FT63X6"
@@ -3975,8 +5319,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -3991,6 +5336,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -4001,8 +5349,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -4056,7 +5408,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 52,
    "gap": 12,
@@ -4072,6 +5431,28 @@
   "width": 480
  },
  "crowpanel101": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 18,
    "title_line": 22
@@ -4096,9 +5477,13 @@
    "model": "Advanced 10.1 ESP32-P4",
    "name": "CrowPanel",
    "order": 22,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching"
    ],
    "status": "experimental",
    "touch": "GT911"
@@ -4107,13 +5492,14 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 118,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
@@ -4128,6 +5514,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -4138,8 +5527,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -4193,7 +5586,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 27,
+   "ink_top": 3,
+   "line": 14,
+   "title_top": 13
+  },
   "spacing": {
    "circle": 37,
    "gap": 8,
@@ -4228,6 +5628,7 @@
    "model": "ESP32-2432S028",
    "name": "CYD",
    "order": 0,
+   "recommended": false,
    "settings": [],
    "status": "stable",
    "touch": "XPT2046"
@@ -4236,8 +5637,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
+  "esphome": "2026.9.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -4252,6 +5654,9 @@
   },
   "height": 240,
   "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -4289,7 +5694,14 @@
     "width": 240
    }
   },
+  "own_icons": false,
   "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
   "spacing": {
    "circle": 36,
    "gap": 6,
@@ -4319,6 +5731,7 @@
    "model": "ESP32-2432S028 ILI9342",
    "name": "CYD",
    "order": 1,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "XPT2046"
@@ -4327,8 +5740,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -4343,6 +5757,9 @@
   },
   "height": 240,
   "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -4380,7 +5797,14 @@
     "width": 240
    }
   },
+  "own_icons": false,
   "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
   "spacing": {
    "circle": 36,
    "gap": 6,
@@ -4409,7 +5833,8 @@
    "inch": 4.0,
    "model": "FNK0104S",
    "name": "Freenove",
-   "order": 25,
+   "order": 27,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "FT63X6"
@@ -4418,8 +5843,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 144,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -4434,6 +5860,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -4444,8 +5873,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -4479,7 +5912,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 35,
+   "ink_top": 3,
+   "line": 18,
+   "title_top": 17
+  },
   "spacing": {
    "circle": 46,
    "gap": 10,
@@ -4519,6 +5959,7 @@
    "model": "ESP32-S3-4848S040",
    "name": "Guition",
    "order": 2,
+   "recommended": true,
    "settings": [
     "backlight_pwm",
     "dimmest_level"
@@ -4530,8 +5971,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -4546,6 +5988,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -4556,8 +6001,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -4611,7 +6060,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -4641,16 +6097,18 @@
    "model": "ESP32-32E E32R40T",
    "name": "Hosyond",
    "order": 11,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "new",
    "touch": "XPT2046"
   },
   "chip": "ESP32",
   "columns": 2,
   "dimmable": true,
   "dpi": 146,
+  "esphome": "2026.9.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -4665,6 +6123,9 @@
   },
   "height": 320,
   "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -4702,7 +6163,14 @@
     "width": 320
    }
   },
+  "own_icons": false,
   "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
   "spacing": {
    "circle": 37,
    "gap": 6,
@@ -4718,6 +6186,28 @@
   "width": 480
  },
  "jc1060p470": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 25,
    "title_line": 32
@@ -4747,24 +6237,30 @@
    "model": "JC1060P470",
    "name": "Guition",
    "order": 9,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -4779,6 +6275,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -4789,8 +6288,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -4844,7 +6347,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -4860,6 +6370,28 @@
   "width": 1024
  },
  "jc1060p470v2": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 25,
    "title_line": 32
@@ -4884,17 +6416,23 @@
    "model": "JC1060P470 V2",
    "name": "Guition",
    "order": 10,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -4902,7 +6440,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -4917,6 +6455,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -4927,8 +6468,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -4982,7 +6527,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -5022,16 +6574,18 @@
    "model": "JC3248W535",
    "name": "Guition",
    "order": 12,
+   "recommended": false,
    "settings": [],
-   "status": "new",
+   "status": "stable",
    "touch": "AXS15231"
   },
   "chip": "ESP32-S3",
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -5046,6 +6600,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -5056,8 +6613,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -5111,7 +6672,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 52,
    "gap": 12,
@@ -5127,6 +6695,28 @@
   "width": 480
  },
  "jc4880p443": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 32,
    "title_line": 40
@@ -5151,9 +6741,14 @@
    "model": "JC4880P443",
    "name": "Guition",
    "order": 21,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
    "status": "experimental",
    "touch": "GT911"
@@ -5162,6 +6757,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -5169,7 +6765,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -5184,6 +6780,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -5194,8 +6793,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -5249,7 +6852,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 49,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 22
+  },
   "spacing": {
    "circle": 69,
    "gap": 12,
@@ -5265,6 +6875,28 @@
   "width": 800
  },
  "jc8012p4a1": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -5289,9 +6921,14 @@
    "model": "JC8012P4A1",
    "name": "Guition",
    "order": 4,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
    "status": "new",
    "touch": "GSL3670"
@@ -5300,6 +6937,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -5307,7 +6945,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -5322,6 +6960,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -5332,8 +6973,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -5387,7 +7032,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -5403,6 +7055,28 @@
   "width": 1280
  },
  "jc8012p4a1v2": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -5427,9 +7101,14 @@
    "model": "JC8012P4A1 V2",
    "name": "Guition",
    "order": 15,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
    "status": "experimental",
    "touch": "GSL3680"
@@ -5438,6 +7117,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -5445,7 +7125,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -5460,6 +7140,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -5470,8 +7153,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -5525,7 +7212,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -5541,6 +7235,28 @@
   "width": 1280
  },
  "jc8012p4a1v3": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -5565,17 +7281,23 @@
    "model": "JC8012P4A1 V3",
    "name": "Guition",
    "order": 5,
+   "recommended": true,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GSL3680"
   },
   "chip": "ESP32-P4",
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -5583,7 +7305,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -5598,6 +7320,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -5608,8 +7333,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -5663,7 +7392,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -5703,6 +7439,7 @@
    "model": "JC8048W550C_I",
    "name": "Guition",
    "order": 18,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -5711,8 +7448,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 187,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -5727,6 +7465,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -5737,8 +7478,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -5792,7 +7537,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 43,
+   "ink_top": 5,
+   "line": 23,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 59,
    "gap": 12,
@@ -5808,6 +7560,28 @@
   "width": 800
  },
  "packages/crowpanel101.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 18,
    "title_line": 22
@@ -5832,9 +7606,13 @@
    "model": "Advanced 10.1 ESP32-P4",
    "name": "CrowPanel",
    "order": 22,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching"
    ],
    "status": "experimental",
    "touch": "GT911"
@@ -5843,13 +7621,14 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 118,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
@@ -5864,6 +7643,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -5874,8 +7656,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -5929,7 +7715,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 27,
+   "ink_top": 3,
+   "line": 14,
+   "title_top": 13
+  },
   "spacing": {
    "circle": 37,
    "gap": 8,
@@ -5964,6 +7757,7 @@
    "model": "ESP32-2432S028",
    "name": "CYD",
    "order": 0,
+   "recommended": false,
    "settings": [],
    "status": "stable",
    "touch": "XPT2046"
@@ -5972,8 +7766,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
+  "esphome": "2026.9.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -5988,6 +7783,9 @@
   },
   "height": 240,
   "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -6025,7 +7823,14 @@
     "width": 240
    }
   },
+  "own_icons": false,
   "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
   "spacing": {
    "circle": 36,
    "gap": 6,
@@ -6055,6 +7860,7 @@
    "model": "ESP32-2432S028 ILI9342",
    "name": "CYD",
    "order": 1,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "XPT2046"
@@ -6063,8 +7869,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -6079,6 +7886,9 @@
   },
   "height": 240,
   "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -6116,7 +7926,14 @@
     "width": 240
    }
   },
+  "own_icons": false,
   "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
   "spacing": {
    "circle": 36,
    "gap": 6,
@@ -6145,7 +7962,8 @@
    "inch": 4.0,
    "model": "FNK0104S",
    "name": "Freenove",
-   "order": 25,
+   "order": 27,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "FT63X6"
@@ -6154,8 +7972,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 144,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -6170,6 +7989,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -6180,8 +8002,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -6215,7 +8041,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 35,
+   "ink_top": 3,
+   "line": 18,
+   "title_top": 17
+  },
   "spacing": {
    "circle": 46,
    "gap": 10,
@@ -6255,6 +8088,7 @@
    "model": "ESP32-S3-4848S040",
    "name": "Guition",
    "order": 2,
+   "recommended": true,
    "settings": [
     "backlight_pwm",
     "dimmest_level"
@@ -6266,8 +8100,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -6282,6 +8117,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -6292,8 +8130,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -6347,7 +8189,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -6377,16 +8226,18 @@
    "model": "ESP32-32E E32R40T",
    "name": "Hosyond",
    "order": 11,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "new",
    "touch": "XPT2046"
   },
   "chip": "ESP32",
   "columns": 2,
   "dimmable": true,
   "dpi": 146,
+  "esphome": "2026.9.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -6401,6 +8252,9 @@
   },
   "height": 320,
   "hotspot": false,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -6438,7 +8292,14 @@
     "width": 320
    }
   },
+  "own_icons": false,
   "rows": 3,
+  "section": {
+   "band": 22,
+   "ink_top": 3,
+   "line": 13,
+   "title_top": 9
+  },
   "spacing": {
    "circle": 37,
    "gap": 6,
@@ -6454,6 +8315,28 @@
   "width": 480
  },
  "packages/jc1060p470.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 25,
    "title_line": 32
@@ -6483,24 +8366,30 @@
    "model": "JC1060P470",
    "name": "Guition",
    "order": 9,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -6515,6 +8404,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -6525,8 +8417,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -6580,7 +8476,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -6596,6 +8499,28 @@
   "width": 1024
  },
  "packages/jc1060p470v2.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 25,
    "title_line": 32
@@ -6620,17 +8545,23 @@
    "model": "JC1060P470 V2",
    "name": "Guition",
    "order": 10,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -6638,7 +8569,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -6653,6 +8584,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -6663,8 +8597,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -6718,7 +8656,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -6758,16 +8703,18 @@
    "model": "JC3248W535",
    "name": "Guition",
    "order": 12,
+   "recommended": false,
    "settings": [],
-   "status": "new",
+   "status": "stable",
    "touch": "AXS15231"
   },
   "chip": "ESP32-S3",
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -6782,6 +8729,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -6792,8 +8742,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -6847,7 +8801,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 52,
    "gap": 12,
@@ -6863,6 +8824,28 @@
   "width": 480
  },
  "packages/jc4880p443.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 32,
    "title_line": 40
@@ -6887,9 +8870,14 @@
    "model": "JC4880P443",
    "name": "Guition",
    "order": 21,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
    "status": "experimental",
    "touch": "GT911"
@@ -6898,6 +8886,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -6905,7 +8894,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -6920,6 +8909,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -6930,8 +8922,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -6985,7 +8981,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 49,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 22
+  },
   "spacing": {
    "circle": 69,
    "gap": 12,
@@ -7001,6 +9004,28 @@
   "width": 800
  },
  "packages/jc8012p4a1.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -7025,9 +9050,14 @@
    "model": "JC8012P4A1",
    "name": "Guition",
    "order": 4,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
    "status": "new",
    "touch": "GSL3670"
@@ -7036,6 +9066,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -7043,7 +9074,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -7058,6 +9089,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -7068,8 +9102,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -7123,7 +9161,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -7139,6 +9184,28 @@
   "width": 1280
  },
  "packages/jc8012p4a1v2.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -7163,9 +9230,14 @@
    "model": "JC8012P4A1 V2",
    "name": "Guition",
    "order": 15,
+   "recommended": false,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
    "status": "experimental",
    "touch": "GSL3680"
@@ -7174,6 +9246,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -7181,7 +9254,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -7196,6 +9269,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -7206,8 +9282,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -7261,7 +9341,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -7277,6 +9364,28 @@
   "width": 1280
  },
  "packages/jc8012p4a1v3.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -7301,17 +9410,23 @@
    "model": "JC8012P4A1 V3",
    "name": "Guition",
    "order": 5,
+   "recommended": true,
    "settings": [
     "media_player",
-    "microphone"
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GSL3680"
   },
   "chip": "ESP32-P4",
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -7319,7 +9434,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -7334,6 +9449,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -7344,8 +9462,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -7399,7 +9521,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -7439,6 +9568,7 @@
    "model": "JC8048W550C_I",
    "name": "Guition",
    "order": 18,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -7447,8 +9577,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 187,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -7463,6 +9594,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -7473,8 +9607,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -7528,7 +9666,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 43,
+   "ink_top": 5,
+   "line": 23,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 59,
    "gap": 12,
@@ -7544,6 +9689,28 @@
   "width": 800
  },
  "packages/reterminald1001.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 27,
    "title_line": 35
@@ -7568,18 +9735,24 @@
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
    "order": 20,
+   "recommended": true,
    "settings": [
     "media_player",
     "microphone",
-    "wake_when_moved"
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "wake_when_moved",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GSL3670"
   },
   "chip": "ESP32-P4",
   "columns": 5,
   "dimmable": true,
   "dpi": 189,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -7587,7 +9760,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
@@ -7602,6 +9775,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -7612,8 +9788,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -7667,7 +9847,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 43,
+   "ink_top": 5,
+   "line": 23,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 60,
    "gap": 12,
@@ -7682,6 +9869,306 @@
   "wide_slots": false,
   "width": 1280
  },
+ "packages/reterminale1001.yaml": {
+  "alert": {
+   "line": 18,
+   "title_line": 23
+  },
+  "battery": true,
+  "board": "reterminale1001",
+  "camera": {
+   "full": [
+    800,
+    480
+   ],
+   "thumb": [
+    285,
+    160
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 7.5,
+   "model": "Seeed reTerminal E1001",
+   "name": "reTerminal E1001",
+   "order": 26,
+   "recommended": false,
+   "settings": [
+    "tap_sound",
+    "greys"
+   ],
+   "status": "experimental",
+   "touch": ""
+  },
+  "chip": "ESP32-S3",
+  "columns": 4,
+  "dimmable": false,
+  "dpi": 124,
+  "esphome": "2026.11.0",
+  "features": [],
+  "firmware": "0.71.0",
+  "fonts": {
+   "headline": 20,
+   "icon": 31,
+   "icon_home": 25,
+   "icon_mini": 19,
+   "label": 13,
+   "setpoint": 47,
+   "sublabel": 12,
+   "sublabel_big": 15,
+   "watch_icon": 13,
+   "watch_value": 28
+  },
+  "greys": 4,
+  "height": 480,
+  "hotspot": true,
+  "icon_bpp": 1,
+  "inks": 2,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      800,
+      480
+     ],
+     "thumb": [
+      285,
+      160
+     ]
+    },
+    "columns": 4,
+    "height": 480,
+    "max": [
+     7,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 4,
+    "width": 800
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      480,
+      800
+     ],
+     "thumb": [
+      285,
+      160
+     ]
+    },
+    "columns": 2,
+    "height": 800,
+    "max": [
+     4,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 7,
+    "width": 480
+   }
+  },
+  "own_icons": true,
+  "rows": 4,
+  "section": {
+   "band": 29,
+   "ink_top": 4,
+   "line": 15,
+   "title_top": 14
+  },
+  "spacing": {
+   "circle": 40,
+   "gap": 9,
+   "gap_y": 9,
+   "margin": 12,
+   "page_bar": 34,
+   "radius": 16,
+   "tile_pad": 9,
+   "top": 42
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 800
+ },
+ "packages/reterminalsticky.yaml": {
+  "alert": {
+   "line": 34,
+   "title_line": 43
+  },
+  "battery": true,
+  "board": "reterminalsticky",
+  "camera": {
+   "full": [
+    800,
+    480
+   ],
+   "thumb": [
+    310,
+    174
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 4.0,
+   "model": "Seeed reTerminal Sticky",
+   "name": "reTerminal Sticky",
+   "order": 25,
+   "recommended": true,
+   "settings": [
+    "wake_when_moved",
+    "tap_sound",
+    "greys"
+   ],
+   "status": "stable",
+   "touch": "GT911"
+  },
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dimmable": false,
+  "dpi": 235,
+  "esphome": "2026.11.0",
+  "features": [],
+  "firmware": "0.71.0",
+  "fonts": {
+   "headline": 37,
+   "icon": 58,
+   "icon_home": 47,
+   "icon_mini": 36,
+   "label": 25,
+   "setpoint": 88,
+   "sublabel": 22,
+   "sublabel_big": 29,
+   "watch_icon": 25,
+   "watch_value": 53
+  },
+  "greys": 4,
+  "greys_at_first": true,
+  "height": 480,
+  "hotspot": true,
+  "icon_bpp": 1,
+  "inks": 2,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      800,
+      480
+     ],
+     "thumb": [
+      310,
+      174
+     ]
+    },
+    "columns": 2,
+    "height": 480,
+    "max": [
+     3,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 2,
+    "width": 800
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      480,
+      800
+     ],
+     "thumb": [
+      381,
+      214
+     ]
+    },
+    "columns": 1,
+    "height": 800,
+    "max": [
+     2,
+     7
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 4,
+    "width": 480
+   }
+  },
+  "own_icons": true,
+  "rows": 2,
+  "section": {
+   "band": 52,
+   "ink_top": 6,
+   "line": 29,
+   "title_top": 23
+  },
+  "spacing": {
+   "circle": 75,
+   "gap": 12,
+   "gap_y": 12,
+   "margin": 16,
+   "page_bar": 65,
+   "radius": 30,
+   "tile_pad": 17,
+   "top": 68
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 800
+ },
  "packages/sensecapd1.yaml": {
   "alert": {
    "line": 25,
@@ -7689,6 +10176,16 @@
   },
   "battery": false,
   "board": "sensecapd1",
+  "camera": {
+   "full": [
+    480,
+    480
+   ],
+   "thumb": [
+    395,
+    222
+   ]
+  },
   "can_standby": true,
   "catalog": {
    "calibrate": false,
@@ -7697,16 +10194,29 @@
    "model": "Indicator D1, D1S, D1L, D1Pro (GX)",
    "name": "SenseCAP",
    "order": 24,
-   "settings": [],
-   "status": "experimental",
+   "recommended": true,
+   "settings": [
+    "volume"
+   ],
+   "status": "stable",
+   "steps": [
+    {
+     "chip": "indicator-rp2040",
+     "id": "buzzer",
+     "kind": "chip_firmware"
+    }
+   ],
    "touch": "FT6336U"
   },
   "chip": "ESP32-S3",
   "columns": 2,
   "dimmable": true,
   "dpi": 172,
-  "features": [],
-  "firmware": "0.60.0",
+  "esphome": "2026.9.0",
+  "features": [
+   "speaker"
+  ],
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -7721,6 +10231,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -7731,11 +10244,25 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
+    "camera": {
+     "full": [
+      480,
+      480
+     ],
+     "thumb": [
+      395,
+      222
+     ]
+    },
     "columns": 2,
     "height": 480,
     "max": [
@@ -7751,6 +10278,16 @@
     "width": 480
    },
    "portrait": {
+    "camera": {
+     "full": [
+      480,
+      480
+     ],
+     "thumb": [
+      395,
+      222
+     ]
+    },
     "columns": 2,
     "height": 480,
     "max": [
@@ -7766,7 +10303,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 55,
    "gap": 12,
@@ -7806,16 +10350,18 @@
    "model": "ESP32-8048S070",
    "name": "Sunton",
    "order": 14,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
   "columns": 4,
   "dimmable": true,
   "dpi": 133,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -7830,6 +10376,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -7840,8 +10389,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -7895,7 +10448,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 31,
+   "ink_top": 3,
+   "line": 16,
+   "title_top": 15
+  },
   "spacing": {
    "circle": 42,
    "gap": 9,
@@ -7911,6 +10471,28 @@
   "width": 800
  },
  "packages/tab5.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 42,
    "title_line": 55
@@ -7940,9 +10522,13 @@
    "model": "Tab5",
    "name": "M5Stack Tab5",
    "order": 16,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "echo_cancellation"
    ],
    "status": "new",
@@ -7952,6 +10538,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 294,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -7959,7 +10546,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -7974,6 +10561,9 @@
   },
   "height": 720,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -7984,8 +10574,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -8039,7 +10633,14 @@
     "width": 720
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 62,
+   "ink_top": 7,
+   "line": 36,
+   "title_top": 26
+  },
   "spacing": {
    "circle": 93,
    "gap": 12,
@@ -8055,6 +10656,28 @@
   "width": 1280
  },
  "packages/waveshare101.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -8078,10 +10701,14 @@
    "inch": 10.1,
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1",
    "name": "Waveshare",
-   "order": 29,
+   "order": 31,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
@@ -8093,13 +10720,14 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -8114,6 +10742,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -8124,8 +10755,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -8179,7 +10814,195 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
+  "spacing": {
+   "circle": 47,
+   "gap": 11,
+   "gap_y": 11,
+   "margin": 14,
+   "page_bar": 41,
+   "radius": 19,
+   "tile_pad": 11,
+   "top": 50
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 1280
+ },
+ "packages/waveshare101v3.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
+  "alert": {
+   "line": 21,
+   "title_line": 28
+  },
+  "battery": false,
+  "board": "waveshare101v3",
+  "camera": {
+   "full": [
+    1280,
+    800
+   ],
+   "thumb": [
+    343,
+    193
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 10.1,
+   "model": "ESP32-P4-WIFI6-Touch-LCD-10.1 V3",
+   "name": "Waveshare",
+   "order": 32,
+   "recommended": true,
+   "settings": [
+    "media_player",
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "microphone_gain",
+    "automatic_gain",
+    "echo_cancellation"
+   ],
+   "status": "stable",
+   "touch": "GT911"
+  },
+  "chip": "ESP32-P4",
+  "columns": 5,
+  "dimmable": true,
+  "dpi": 149,
+  "esphome": "2026.9.1",
+  "features": [
+   "speaker",
+   "microphone",
+   "media_player",
+   "bluetooth"
+  ],
+  "firmware": "0.71.0",
+  "fonts": {
+   "headline": 24,
+   "icon": 37,
+   "icon_home": 30,
+   "icon_mini": 23,
+   "label": 16,
+   "setpoint": 56,
+   "sublabel": 14,
+   "sublabel_big": 18,
+   "watch_icon": 16,
+   "watch_value": 33
+  },
+  "height": 800,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 16,
+  "max_tiles": 256,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      1280,
+      800
+     ],
+     "thumb": [
+      343,
+      193
+     ]
+    },
+    "columns": 5,
+    "height": 800,
+    "max": [
+     8,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 270,
+    "rows": 5,
+    "width": 1280
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      800,
+      1280
+     ],
+     "thumb": [
+      343,
+      193
+     ]
+    },
+    "columns": 5,
+    "height": 1280,
+    "max": [
+     6,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 5,
+    "width": 800
+   }
+  },
+  "own_icons": true,
+  "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -8218,7 +11041,8 @@
    "inch": 4.0,
    "model": "ESP32-S3-LCD-Driver-Board (2.8inch round)",
    "name": "Waveshare",
-   "order": 31,
+   "order": 34,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -8227,8 +11051,9 @@
   "columns": 2,
   "dimmable": false,
   "dpi": 171,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 22,
    "icon": 34,
@@ -8243,6 +11068,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -8253,8 +11081,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -8308,7 +11140,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 25,
+   "ink_top": 4,
+   "line": 15,
+   "title_top": 10
+  },
   "spacing": {
    "circle": 43,
    "gap": 7,
@@ -8338,6 +11177,7 @@
    "model": "ESP32-S3-Touch-LCD-3.5",
    "name": "Waveshare",
    "order": 8,
+   "recommended": false,
    "settings": [],
    "status": "new",
    "touch": "FT63X6"
@@ -8346,8 +11186,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -8362,6 +11203,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -8372,8 +11216,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -8407,7 +11255,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 52,
    "gap": 12,
@@ -8452,6 +11307,7 @@
    "model": "ESP32-S3-Touch-LCD-4.3",
    "name": "Waveshare",
    "order": 3,
+   "recommended": false,
    "settings": [],
    "status": "stable",
    "touch": "GT911"
@@ -8460,8 +11316,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 217,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -8476,6 +11333,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -8486,8 +11346,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -8541,7 +11405,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 50,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 23
+  },
   "spacing": {
    "circle": 69,
    "gap": 12,
@@ -8580,7 +11451,8 @@
    "inch": 4.3,
    "model": "ESP32-S3-Touch-LCD-4.3C",
    "name": "Waveshare",
-   "order": 30,
+   "order": 33,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -8589,8 +11461,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -8605,6 +11478,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -8615,8 +11491,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -8670,7 +11550,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 50,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 23
+  },
   "spacing": {
    "circle": 69,
    "gap": 12,
@@ -8710,6 +11597,7 @@
    "model": "ESP32-S3-Touch-LCD-4B",
    "name": "Waveshare",
    "order": 7,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -8718,8 +11606,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -8734,6 +11623,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -8744,8 +11636,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -8799,7 +11695,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -8839,6 +11742,7 @@
    "model": "ESP32-S3-Touch-LCD-4 V4.0",
    "name": "Waveshare",
    "order": 23,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -8847,8 +11751,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -8863,6 +11768,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -8873,8 +11781,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -8928,7 +11840,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -8968,6 +11887,7 @@
    "model": "ESP32-S3-Touch-LCD-5",
    "name": "Waveshare",
    "order": 17,
+   "recommended": false,
    "settings": [],
    "status": "new",
    "touch": "GT911"
@@ -8976,8 +11896,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 187,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -8992,6 +11913,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -9002,8 +11926,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -9057,7 +11985,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 43,
+   "ink_top": 5,
+   "line": 23,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 59,
    "gap": 12,
@@ -9097,16 +12032,18 @@
    "model": "ESP32-S3-Touch-LCD-7",
    "name": "Waveshare",
    "order": 6,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
   "columns": 4,
   "dimmable": false,
   "dpi": 133,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -9121,6 +12058,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -9131,8 +12071,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -9186,7 +12130,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 31,
+   "ink_top": 3,
+   "line": 16,
+   "title_top": 15
+  },
   "spacing": {
    "circle": 42,
    "gap": 9,
@@ -9226,16 +12177,18 @@
    "model": "ESP32-S3-Touch-LCD-7B",
    "name": "Waveshare",
    "order": 13,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -9250,6 +12203,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -9260,8 +12216,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -9315,7 +12275,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -9331,6 +12298,28 @@
   "width": 1024
  },
  "packages/wavesharep4.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 36,
    "title_line": 47
@@ -9350,32 +12339,42 @@
   "can_standby": true,
   "catalog": {
    "calibrate": false,
-   "choices": {},
+   "choices": {
+    "DISPLAY_MODEL": [
+     "ST7703",
+     "JD9365"
+    ]
+   },
    "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
    "order": 19,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
   "columns": 2,
   "dimmable": true,
   "dpi": 255,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -9390,6 +12389,9 @@
   },
   "height": 720,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -9400,8 +12402,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -9455,7 +12461,14 @@
     "width": 720
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 55,
+   "ink_top": 7,
+   "line": 32,
+   "title_top": 23
+  },
   "spacing": {
    "circle": 81,
    "gap": 12,
@@ -9471,6 +12484,28 @@
   "width": 720
  },
  "packages/wavesharep47.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 30,
    "title_line": 39
@@ -9494,10 +12529,14 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7",
    "name": "Waveshare",
-   "order": 28,
+   "order": 30,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
@@ -9509,13 +12548,14 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 210,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
@@ -9530,6 +12570,9 @@
   },
   "height": 720,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -9540,8 +12583,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -9595,7 +12642,14 @@
     "width": 720
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 48,
+   "ink_top": 5,
+   "line": 26,
+   "title_top": 22
+  },
   "spacing": {
    "circle": 67,
    "gap": 12,
@@ -9611,6 +12665,28 @@
   "width": 1280
  },
  "packages/wavesharep47b.yaml": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 25,
    "title_line": 32
@@ -9634,10 +12710,14 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7B",
    "name": "Waveshare",
-   "order": 27,
+   "order": 29,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
@@ -9649,13 +12729,14 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -9670,6 +12751,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -9680,8 +12764,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -9735,7 +12823,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -9774,7 +12869,8 @@
    "inch": 3.5,
    "model": "WT32-SC01 Plus",
    "name": "WT32",
-   "order": 26,
+   "order": 28,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "FT63X6"
@@ -9783,8 +12879,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -9799,6 +12896,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -9809,8 +12909,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -9864,7 +12968,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 52,
    "gap": 12,
@@ -9880,6 +12991,28 @@
   "width": 480
  },
  "reterminald1001": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 27,
    "title_line": 35
@@ -9904,18 +13037,24 @@
    "model": "reTerminal D1001",
    "name": "reTerminal D1001",
    "order": 20,
+   "recommended": true,
    "settings": [
     "media_player",
     "microphone",
-    "wake_when_moved"
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "wake_when_moved",
+    "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GSL3670"
   },
   "chip": "ESP32-P4",
   "columns": 5,
   "dimmable": true,
   "dpi": 189,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -9923,7 +13062,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
@@ -9938,6 +13077,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -9948,8 +13090,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -10003,7 +13149,14 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 43,
+   "ink_top": 5,
+   "line": 23,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 60,
    "gap": 12,
@@ -10018,6 +13171,306 @@
   "wide_slots": false,
   "width": 1280
  },
+ "reterminale1001": {
+  "alert": {
+   "line": 18,
+   "title_line": 23
+  },
+  "battery": true,
+  "board": "reterminale1001",
+  "camera": {
+   "full": [
+    800,
+    480
+   ],
+   "thumb": [
+    285,
+    160
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 7.5,
+   "model": "Seeed reTerminal E1001",
+   "name": "reTerminal E1001",
+   "order": 26,
+   "recommended": false,
+   "settings": [
+    "tap_sound",
+    "greys"
+   ],
+   "status": "experimental",
+   "touch": ""
+  },
+  "chip": "ESP32-S3",
+  "columns": 4,
+  "dimmable": false,
+  "dpi": 124,
+  "esphome": "2026.11.0",
+  "features": [],
+  "firmware": "0.71.0",
+  "fonts": {
+   "headline": 20,
+   "icon": 31,
+   "icon_home": 25,
+   "icon_mini": 19,
+   "label": 13,
+   "setpoint": 47,
+   "sublabel": 12,
+   "sublabel_big": 15,
+   "watch_icon": 13,
+   "watch_value": 28
+  },
+  "greys": 4,
+  "height": 480,
+  "hotspot": true,
+  "icon_bpp": 1,
+  "inks": 2,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      800,
+      480
+     ],
+     "thumb": [
+      285,
+      160
+     ]
+    },
+    "columns": 4,
+    "height": 480,
+    "max": [
+     7,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 4,
+    "width": 800
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      480,
+      800
+     ],
+     "thumb": [
+      285,
+      160
+     ]
+    },
+    "columns": 2,
+    "height": 800,
+    "max": [
+     4,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 7,
+    "width": 480
+   }
+  },
+  "own_icons": true,
+  "rows": 4,
+  "section": {
+   "band": 29,
+   "ink_top": 4,
+   "line": 15,
+   "title_top": 14
+  },
+  "spacing": {
+   "circle": 40,
+   "gap": 9,
+   "gap_y": 9,
+   "margin": 12,
+   "page_bar": 34,
+   "radius": 16,
+   "tile_pad": 9,
+   "top": 42
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 800
+ },
+ "reterminalsticky": {
+  "alert": {
+   "line": 34,
+   "title_line": 43
+  },
+  "battery": true,
+  "board": "reterminalsticky",
+  "camera": {
+   "full": [
+    800,
+    480
+   ],
+   "thumb": [
+    310,
+    174
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 4.0,
+   "model": "Seeed reTerminal Sticky",
+   "name": "reTerminal Sticky",
+   "order": 25,
+   "recommended": true,
+   "settings": [
+    "wake_when_moved",
+    "tap_sound",
+    "greys"
+   ],
+   "status": "stable",
+   "touch": "GT911"
+  },
+  "chip": "ESP32-S3",
+  "columns": 2,
+  "dimmable": false,
+  "dpi": 235,
+  "esphome": "2026.11.0",
+  "features": [],
+  "firmware": "0.71.0",
+  "fonts": {
+   "headline": 37,
+   "icon": 58,
+   "icon_home": 47,
+   "icon_mini": 36,
+   "label": 25,
+   "setpoint": 88,
+   "sublabel": 22,
+   "sublabel_big": 29,
+   "watch_icon": 25,
+   "watch_value": 53
+  },
+  "greys": 4,
+  "greys_at_first": true,
+  "height": 480,
+  "hotspot": true,
+  "icon_bpp": 1,
+  "inks": 2,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 24,
+  "max_tiles": 128,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      800,
+      480
+     ],
+     "thumb": [
+      310,
+      174
+     ]
+    },
+    "columns": 2,
+    "height": 480,
+    "max": [
+     3,
+     4
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 2,
+    "width": 800
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      480,
+      800
+     ],
+     "thumb": [
+      381,
+      214
+     ]
+    },
+    "columns": 1,
+    "height": 800,
+    "max": [
+     2,
+     7
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 90,
+    "rows": 4,
+    "width": 480
+   }
+  },
+  "own_icons": true,
+  "rows": 2,
+  "section": {
+   "band": 52,
+   "ink_top": 6,
+   "line": 29,
+   "title_top": 23
+  },
+  "spacing": {
+   "circle": 75,
+   "gap": 12,
+   "gap_y": 12,
+   "margin": 16,
+   "page_bar": 65,
+   "radius": 30,
+   "tile_pad": 17,
+   "top": 68
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 800
+ },
  "sensecapd1": {
   "alert": {
    "line": 25,
@@ -10025,6 +13478,16 @@
   },
   "battery": false,
   "board": "sensecapd1",
+  "camera": {
+   "full": [
+    480,
+    480
+   ],
+   "thumb": [
+    395,
+    222
+   ]
+  },
   "can_standby": true,
   "catalog": {
    "calibrate": false,
@@ -10033,16 +13496,29 @@
    "model": "Indicator D1, D1S, D1L, D1Pro (GX)",
    "name": "SenseCAP",
    "order": 24,
-   "settings": [],
-   "status": "experimental",
+   "recommended": true,
+   "settings": [
+    "volume"
+   ],
+   "status": "stable",
+   "steps": [
+    {
+     "chip": "indicator-rp2040",
+     "id": "buzzer",
+     "kind": "chip_firmware"
+    }
+   ],
    "touch": "FT6336U"
   },
   "chip": "ESP32-S3",
   "columns": 2,
   "dimmable": true,
   "dpi": 172,
-  "features": [],
-  "firmware": "0.60.0",
+  "esphome": "2026.9.0",
+  "features": [
+   "speaker"
+  ],
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -10057,6 +13533,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10067,11 +13546,25 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
+    "camera": {
+     "full": [
+      480,
+      480
+     ],
+     "thumb": [
+      395,
+      222
+     ]
+    },
     "columns": 2,
     "height": 480,
     "max": [
@@ -10087,6 +13580,16 @@
     "width": 480
    },
    "portrait": {
+    "camera": {
+     "full": [
+      480,
+      480
+     ],
+     "thumb": [
+      395,
+      222
+     ]
+    },
     "columns": 2,
     "height": 480,
     "max": [
@@ -10102,7 +13605,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 55,
    "gap": 12,
@@ -10142,16 +13652,18 @@
    "model": "ESP32-8048S070",
    "name": "Sunton",
    "order": 14,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
   "columns": 4,
   "dimmable": true,
   "dpi": 133,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -10166,6 +13678,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10176,8 +13691,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -10231,7 +13750,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 31,
+   "ink_top": 3,
+   "line": 16,
+   "title_top": 15
+  },
   "spacing": {
    "circle": 42,
    "gap": 9,
@@ -10247,6 +13773,28 @@
   "width": 800
  },
  "tab5": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 42,
    "title_line": 55
@@ -10276,9 +13824,13 @@
    "model": "Tab5",
    "name": "M5Stack Tab5",
    "order": 16,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "echo_cancellation"
    ],
    "status": "new",
@@ -10288,6 +13840,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 294,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
@@ -10295,7 +13848,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -10310,6 +13863,9 @@
   },
   "height": 720,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -10320,8 +13876,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -10375,7 +13935,14 @@
     "width": 720
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 62,
+   "ink_top": 7,
+   "line": 36,
+   "title_top": 26
+  },
   "spacing": {
    "circle": 93,
    "gap": 12,
@@ -10391,6 +13958,28 @@
   "width": 1280
  },
  "waveshare101": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 21,
    "title_line": 28
@@ -10414,10 +14003,14 @@
    "inch": 10.1,
    "model": "ESP32-P4-WIFI6-Touch-LCD-10.1",
    "name": "Waveshare",
-   "order": 29,
+   "order": 31,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
@@ -10429,13 +14022,14 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -10450,6 +14044,9 @@
   },
   "height": 800,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -10460,8 +14057,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -10515,7 +14116,195 @@
     "width": 800
    }
   },
+  "own_icons": true,
   "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
+  "spacing": {
+   "circle": 47,
+   "gap": 11,
+   "gap_y": 11,
+   "margin": 14,
+   "page_bar": 41,
+   "radius": 19,
+   "tile_pad": 11,
+   "top": 50
+  },
+  "tier": "full",
+  "wide_slots": false,
+  "width": 1280
+ },
+ "waveshare101v3": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
+  "alert": {
+   "line": 21,
+   "title_line": 28
+  },
+  "battery": false,
+  "board": "waveshare101v3",
+  "camera": {
+   "full": [
+    1280,
+    800
+   ],
+   "thumb": [
+    343,
+    193
+   ]
+  },
+  "can_standby": true,
+  "catalog": {
+   "calibrate": false,
+   "choices": {},
+   "inch": 10.1,
+   "model": "ESP32-P4-WIFI6-Touch-LCD-10.1 V3",
+   "name": "Waveshare",
+   "order": 32,
+   "recommended": true,
+   "settings": [
+    "media_player",
+    "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
+    "microphone_gain",
+    "automatic_gain",
+    "echo_cancellation"
+   ],
+   "status": "stable",
+   "touch": "GT911"
+  },
+  "chip": "ESP32-P4",
+  "columns": 5,
+  "dimmable": true,
+  "dpi": 149,
+  "esphome": "2026.9.1",
+  "features": [
+   "speaker",
+   "microphone",
+   "media_player",
+   "bluetooth"
+  ],
+  "firmware": "0.71.0",
+  "fonts": {
+   "headline": 24,
+   "icon": 37,
+   "icon_home": 30,
+   "icon_mini": 23,
+   "label": 16,
+   "setpoint": 56,
+   "sublabel": 14,
+   "sublabel_big": 18,
+   "watch_icon": 16,
+   "watch_value": 33
+  },
+  "height": 800,
+  "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
+  "look": "standard",
+  "max_bar_items": 12,
+  "max_pages": 16,
+  "max_tiles": 256,
+  "modules": [
+   "dock",
+   "vacuum_card",
+   "cover_groups",
+   "clock_faces",
+   "doorbell",
+   "call",
+   "text_card",
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
+  ],
+  "orientations": {
+   "landscape": {
+    "camera": {
+     "full": [
+      1280,
+      800
+     ],
+     "thumb": [
+      343,
+      193
+     ]
+    },
+    "columns": 5,
+    "height": 800,
+    "max": [
+     8,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 270,
+    "rows": 5,
+    "width": 1280
+   },
+   "portrait": {
+    "camera": {
+     "full": [
+      800,
+      1280
+     ],
+     "thumb": [
+      343,
+      193
+     ]
+    },
+    "columns": 5,
+    "height": 1280,
+    "max": [
+     6,
+     8
+    ],
+    "min": [
+     1,
+     1
+    ],
+    "rotation": 0,
+    "rows": 5,
+    "width": 800
+   }
+  },
+  "own_icons": true,
+  "rows": 5,
+  "section": {
+   "band": 38,
+   "ink_top": 3,
+   "line": 19,
+   "title_top": 19
+  },
   "spacing": {
    "circle": 47,
    "gap": 11,
@@ -10554,7 +14343,8 @@
    "inch": 4.0,
    "model": "ESP32-S3-LCD-Driver-Board (2.8inch round)",
    "name": "Waveshare",
-   "order": 31,
+   "order": 34,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -10563,8 +14353,9 @@
   "columns": 2,
   "dimmable": false,
   "dpi": 171,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 22,
    "icon": 34,
@@ -10579,6 +14370,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 2,
+  "inks": 0,
+  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10589,8 +14383,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -10644,7 +14442,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 25,
+   "ink_top": 4,
+   "line": 15,
+   "title_top": 10
+  },
   "spacing": {
    "circle": 43,
    "gap": 7,
@@ -10674,6 +14479,7 @@
    "model": "ESP32-S3-Touch-LCD-3.5",
    "name": "Waveshare",
    "order": 8,
+   "recommended": false,
    "settings": [],
    "status": "new",
    "touch": "FT63X6"
@@ -10682,8 +14488,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -10698,6 +14505,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10708,8 +14518,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -10743,7 +14557,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 52,
    "gap": 12,
@@ -10788,6 +14609,7 @@
    "model": "ESP32-S3-Touch-LCD-4.3",
    "name": "Waveshare",
    "order": 3,
+   "recommended": false,
    "settings": [],
    "status": "stable",
    "touch": "GT911"
@@ -10796,8 +14618,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 217,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -10812,6 +14635,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10822,8 +14648,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -10877,7 +14707,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 50,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 23
+  },
   "spacing": {
    "circle": 69,
    "gap": 12,
@@ -10916,7 +14753,8 @@
    "inch": 4.3,
    "model": "ESP32-S3-Touch-LCD-4.3C",
    "name": "Waveshare",
-   "order": 30,
+   "order": 33,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -10925,8 +14763,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -10941,6 +14780,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10951,8 +14793,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -11006,7 +14852,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 50,
+   "ink_top": 5,
+   "line": 27,
+   "title_top": 23
+  },
   "spacing": {
    "circle": 69,
    "gap": 12,
@@ -11046,6 +14899,7 @@
    "model": "ESP32-S3-Touch-LCD-4B",
    "name": "Waveshare",
    "order": 7,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -11054,8 +14908,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -11070,6 +14925,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -11080,8 +14938,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -11135,7 +14997,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -11175,6 +15044,7 @@
    "model": "ESP32-S3-Touch-LCD-4 V4.0",
    "name": "Waveshare",
    "order": 23,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "GT911"
@@ -11183,8 +15053,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -11199,6 +15070,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -11209,8 +15083,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -11264,7 +15142,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -11304,6 +15189,7 @@
    "model": "ESP32-S3-Touch-LCD-5",
    "name": "Waveshare",
    "order": 17,
+   "recommended": false,
    "settings": [],
    "status": "new",
    "touch": "GT911"
@@ -11312,8 +15198,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 187,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -11328,6 +15215,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -11338,8 +15228,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -11393,7 +15287,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 43,
+   "ink_top": 5,
+   "line": 23,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 59,
    "gap": 12,
@@ -11433,16 +15334,18 @@
    "model": "ESP32-S3-Touch-LCD-7",
    "name": "Waveshare",
    "order": 6,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
   "columns": 4,
   "dimmable": false,
   "dpi": 133,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -11457,6 +15360,9 @@
   },
   "height": 480,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -11467,8 +15373,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -11522,7 +15432,14 @@
     "width": 480
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 31,
+   "ink_top": 3,
+   "line": 16,
+   "title_top": 15
+  },
   "spacing": {
    "circle": 42,
    "gap": 9,
@@ -11562,16 +15479,18 @@
    "model": "ESP32-S3-Touch-LCD-7B",
    "name": "Waveshare",
    "order": 13,
+   "recommended": false,
    "settings": [],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-S3",
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.7.0",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -11586,6 +15505,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -11596,8 +15518,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -11651,7 +15577,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -11667,6 +15600,28 @@
   "width": 1024
  },
  "wavesharep4": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 36,
    "title_line": 47
@@ -11686,32 +15641,42 @@
   "can_standby": true,
   "catalog": {
    "calibrate": false,
-   "choices": {},
+   "choices": {
+    "DISPLAY_MODEL": [
+     "ST7703",
+     "JD9365"
+    ]
+   },
    "inch": 4.0,
    "model": "ESP32-P4-86-Panel-ETH-2RO",
    "name": "Waveshare",
    "order": 19,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "new",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
   "columns": 2,
   "dimmable": true,
   "dpi": 255,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -11726,6 +15691,9 @@
   },
   "height": 720,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -11736,8 +15704,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -11791,7 +15763,14 @@
     "width": 720
    }
   },
+  "own_icons": true,
   "rows": 3,
+  "section": {
+   "band": 55,
+   "ink_top": 7,
+   "line": 32,
+   "title_top": 23
+  },
   "spacing": {
    "circle": 81,
    "gap": 12,
@@ -11807,6 +15786,28 @@
   "width": 720
  },
  "wavesharep47": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 30,
    "title_line": 39
@@ -11830,10 +15831,14 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7",
    "name": "Waveshare",
-   "order": 28,
+   "order": 30,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
@@ -11845,13 +15850,14 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 210,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
@@ -11866,6 +15872,9 @@
   },
   "height": 720,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -11876,8 +15885,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -11931,7 +15944,14 @@
     "width": 720
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 48,
+   "ink_top": 5,
+   "line": 26,
+   "title_top": 22
+  },
   "spacing": {
    "circle": 67,
    "gap": 12,
@@ -11947,6 +15967,28 @@
   "width": 1280
  },
  "wavesharep47b": {
+  "added_icons": {
+   "materialdesign_icons": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ],
+   "materialdesign_icons_mini": [
+    "F036D",
+    "F03F5",
+    "F03FA",
+    "F0567",
+    "F0568",
+    "F05CB",
+    "F0A45",
+    "F0ED4"
+   ]
+  },
   "alert": {
    "line": 25,
    "title_line": 32
@@ -11970,10 +16012,14 @@
    "inch": 7.0,
    "model": "ESP32-P4-WIFI6-Touch-LCD-7B",
    "name": "Waveshare",
-   "order": 27,
+   "order": 29,
+   "recommended": false,
    "settings": [
     "media_player",
     "microphone",
+    "call_ringtone",
+    "do_not_disturb",
+    "call_voice_switching",
     "microphone_gain",
     "automatic_gain",
     "echo_cancellation"
@@ -11985,13 +16031,14 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
+  "esphome": "2026.9.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -12006,6 +16053,9 @@
   },
   "height": 600,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -12016,8 +16066,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -12071,7 +16125,14 @@
     "width": 600
    }
   },
+  "own_icons": true,
   "rows": 4,
+  "section": {
+   "band": 41,
+   "ink_top": 4,
+   "line": 21,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 54,
    "gap": 12,
@@ -12110,7 +16171,8 @@
    "inch": 3.5,
    "model": "WT32-SC01 Plus",
    "name": "WT32",
-   "order": 26,
+   "order": 28,
+   "recommended": false,
    "settings": [],
    "status": "experimental",
    "touch": "FT63X6"
@@ -12119,8 +16181,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
+  "esphome": "2026.6.2",
   "features": [],
-  "firmware": "0.60.0",
+  "firmware": "0.71.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -12135,6 +16198,9 @@
   },
   "height": 320,
   "hotspot": true,
+  "icon_bpp": 4,
+  "inks": 0,
+  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -12145,8 +16211,12 @@
    "cover_groups",
    "clock_faces",
    "doorbell",
+   "call",
    "text_card",
-   "light_presets"
+   "light_presets",
+   "todo",
+   "text_edit",
+   "sections"
   ],
   "orientations": {
    "landscape": {
@@ -12200,7 +16270,14 @@
     "width": 320
    }
   },
+  "own_icons": true,
   "rows": 2,
+  "section": {
+   "band": 40,
+   "ink_top": 4,
+   "line": 20,
+   "title_top": 20
+  },
   "spacing": {
    "circle": 52,
    "gap": 12,

@@ -5,7 +5,7 @@ import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SaverClock from "../src/components/SaverClock.vue";
-import { bauhaus, mix32, ringEdge, twelveFits } from "../src/model/clock-faces";
+import { bauhaus, minuteHandOf, mix32, ringEdge, stood, twelveFits } from "../src/model/clock-faces";
 import type { Inventory, ScreensaverView } from "../src/types";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useScreenStore } from "../src/stores/screen";
@@ -16,9 +16,9 @@ const saver = (patch: Partial<ScreensaverView> = {}): ScreensaverView => ({
   show: true, media: "", more: [], camera: "", order: ["media", "camera", "clock"], off: [], weather: "auto", items: [],
   ready: true, pictures: true, standby: true, faces: true, ...patch,
 });
-function screen(width: number, height: number, patch: Partial<ScreensaverView> = {}) {
+function screen(width: number, height: number, patch: Partial<ScreensaverView> = {}, inks = 0) {
   useInventoryStore().inventory = {
-    screens: [{ id: "hall", name: "Hall", virtual: true, shape: { width, height }, screensaver: saver(patch) }],
+    screens: [{ id: "hall", name: "Hall", virtual: true, shape: { width, height, ...(inks ? { inks } : {}) }, screensaver: saver(patch) }],
     entities: [{ id: "weather.home", name: "Home" }], builtin: [], header: { max_items: 6, builtin: [] },
   } as unknown as Inventory;
   useScreenStore().selected = "hall";
@@ -51,6 +51,43 @@ describe("the clock's faces", () => {
     expect(wrapper.find("#saver-weather").exists()).toBe(false);
     expect(wrapper.text()).toContain("Numbers");
     expect(wrapper.text()).toContain("Seconds hand");
+  });
+
+  it("has its minute hand, or its hour hand alone as a screen of e-paper starts with", async () => {
+    // What is chosen holds; where nothing is, none on e-paper and one on every other glass.
+    expect([minuteHandOf(undefined, false), minuteHandOf(null, true), minuteHandOf(true, true), minuteHandOf(false, false)]).toEqual([true, false, true, false]);
+    // Without it a face is drawn for the ten minutes it stands for (the firmware's still_glass.h).
+    const at = new Date(2026, 9, 16, 10, 38, 20);
+    expect(stood(at, true)).toBe(at);
+    expect(stood(at, false)).toEqual(new Date(2026, 9, 16, 10, 30));
+    expect(stood(new Date(2026, 9, 16, 23, 59, 59), false)).toEqual(new Date(2026, 9, 16, 23, 50));
+
+    screen(480, 480, { face: "bauhaus" });
+    const wrapper = mount(SaverClock, { props: { index: -1 } });
+    const hands = () => wrapper.findAll(".saver-glass.face svg > line").length;
+    const key = (id: string) => wrapper.find(`#${id} [role="switch"]`);
+    expect(wrapper.text()).toContain("Minute hand");
+    expect(useScreensaverStore().minuteHand).toBe(true);
+    expect([key("saver-minute-hand").attributes("aria-checked"), key("saver-seconds").attributes("aria-checked")]).toEqual(["true", "true"]);
+    expect(hands()).toBe(3);
+    await key("saver-minute-hand").trigger("click");
+    await nextTick();
+    expect(useScreenStore().currentScreen!.screensaver!.minute_hand).toBe(false);
+    // The hour hand alone: no seconds hand either, and its switch waits for the minute hand.
+    expect(hands()).toBe(1);
+    expect(key("saver-seconds").attributes("aria-checked")).toBe("false");
+    expect(key("saver-seconds").attributes("disabled")).toBeDefined();
+    expect(useScreenStore().currentScreen!.screensaver!.seconds ?? true).toBe(true);
+
+    // A screen of e-paper that chose nothing starts without it, and gets it when asked.
+    screen(800, 480, { face: "bauhaus" }, 2);
+    const paper = mount(SaverClock, { props: { index: -1 } });
+    expect(useScreensaverStore().minuteHand).toBe(false);
+    expect(paper.findAll(".saver-glass.face svg > line").length).toBe(1);
+    await paper.find('#saver-minute-hand [role="switch"]').trigger("click");
+    await nextTick();
+    expect(useScreenStore().currentScreen!.screensaver!.minute_hand).toBe(true);
+    expect(paper.findAll(".saver-glass.face svg > line").length).toBe(3);
   });
 
   it("offers twelve numerals only on glass about as wide as it is tall", () => {
