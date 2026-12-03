@@ -16,7 +16,7 @@ esp32:
   flash_size: 16MB
   cpu_frequency: 240MHz
 
-# The ESP32-S3R8's 8 MB of octal PSRAM; ESPHome's S3BOX model requires it.
+# The ESP32-S3R8's 8 MB of octal PSRAM.
 psram:
   mode: octal
   speed: 80MHz
@@ -63,29 +63,29 @@ touchscreen:
     interrupt_pin: GPIO4
     reset_pin: GPIO2
 
-# ESPHome's S3BOX model carries the init sequence; this panel takes it with its colours inverted, in RGB order,
-# data/command on GPIO41 and chip select on GPIO42, at 8 MHz, as in the configuration this file comes from. The panel
-# scans 320 x 240; swapping its axes turns that onto a 240 x 320 canvas standing up, the touch panel's own axes, and
-# LVGL's quarter turn (ROTATION_LANDSCAPE 90, which mipi_spi does as a flip of x and a swap) sends the panel the
-# same picture as the configuration's mirror along x. As on the CYD with an ILI9342 (cyd-2432s028-ili9342.yaml), which
-# also says why it needs ESPHome 2026.7.0 or newer. Waveshare's demo drives the panel's reset on GPIO39 and the bus
-# at 80 MHz; neither has been tried with this model yet.
+# The ST7789, through ESPHome's model for it: 240 x 320 standing up, which is the canvas and the touch panel's own axes,
+# turned half round, with its colours inverted and in BGR order, data/command on GPIO41 and chip select on GPIO42, at
+# 8 MHz. LVGL's quarter turn (ROTATION_LANDSCAPE 90) lays it down, and mipi_spi does that in the panel itself.
+#
+# Not the model S3BOX, which also gives a picture: its init sequence is an ILI9341's and leaves this panel's VCOM (0xBB)
+# unset, and the home page then stayed visible as a shadow on every other page, also after a restart (a V1 board,
+# 2026-12-03). Waveshare's demo drives the panel's reset on GPIO39 and the bus at 80 MHz; neither has been tried here.
 display:
   - platform: mipi_spi
     id: my_display
-    model: S3BOX
+    model: ST7789V
     spi_id: lcd_spi
     dc_pin: GPIO41
     cs_pin: GPIO42
     invert_colors: true
-    color_order: rgb
+    color_order: bgr
     data_rate: 8MHz
     dimensions:
       width: 240
       height: 320
     transform:
-      swap_xy: true
-      mirror_x: false
-      mirror_y: false
+      swap_xy: false
+      mirror_x: true
+      mirror_y: true
     update_interval: never
     auto_clear_enabled: false

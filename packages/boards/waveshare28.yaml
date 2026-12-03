@@ -1,5 +1,5 @@
 # ESP Screens - Waveshare ESP32-S3-Touch-LCD-2.8 (V1), experimental: a 2.8-inch 240 x 320 panel (an ST7789 over SPI,
-# driven through ESPHome's mipi_spi model S3BOX) with CST328 capacitive touch over I2C, on an ESP32-S3R8
+# driven through ESPHome's mipi_spi model ST7789V) with CST328 capacitive touch over I2C, on an ESP32-S3R8
 # with 16 MB flash and 8 MB octal PSRAM.
 #
 # The pins are those of Waveshare's V1 demo (ESP32-S3-Touch-LCD-2.8-Demo, ESP-IDF and Arduino). The display and touch
@@ -40,7 +40,7 @@ substitutions:
   PANEL_W: "240"
   PANEL_H: "320"
   DISPLAY_DPI: "142.857"
-  # The LVGL angle that lays this canvas out lying down (320 x 240), the way the panel scans. Standing up is the 0.
+  # The LVGL angle that lays this canvas out lying down (320 x 240). Standing up is the 0.
   ROTATION_LANDSCAPE: "90"
   # The CST328 reports the canvas's axes, each the other way round (taps measured in all four corners lying down on a
   # V1 board, 2026-11-27): a half turn, which packages/core.yaml turns into the touchscreen's transform.

@@ -26,10 +26,11 @@ The remote package is `packages/waveshare28.yaml` and the checkout entry `checko
 
 - Lying down 320 x 240, two columns of three cells; standing up 240 x 320, one column of four. The compact look at
   143 dpi, the size and resolution of the CYD.
-- The panel is driven through ESPHome's `mipi_spi` model `S3BOX`, with its colours inverted and in RGB order, at 8 MHz.
-  It scans 320 x 240; the board file swaps its axes onto a 240 x 320 canvas standing up and turns that a quarter
-  (`ROTATION_LANDSCAPE: "90"`) to lie down, as on the CYD with an ILI9342. Waveshare's demo drives it at 80 MHz with a
-  reset line on GPIO39; neither has been tried with this model yet, so a full redraw is slow.
+- The panel is driven through ESPHome's `mipi_spi` model `ST7789V`, with its colours inverted and in BGR order, at 8 MHz.
+  Its canvas is 240 x 320 standing up, and `ROTATION_LANDSCAPE: "90"` turns that a quarter to lie down. Waveshare's demo
+  drives it at 80 MHz with a reset line on GPIO39; neither has been tried here yet, so a full redraw is slow.
+- Do not use the model `S3BOX` for this panel, although it gives a picture. Its init sequence is written for an ILI9341
+  and leaves a voltage of the ST7789 unset (VCOM), and a page that stood for long stayed visible as a shadow on the others.
 - The backlight is a PWM pin (GPIO5) at 1220 Hz: brightness is a percentage, and standby, night mode, Sleep, Wake and the
   alert's flashes are enabled.
 - The CST328 reports pixels in the canvas's axes, each the other way round (`TOUCH_MIRROR_X` and `TOUCH_MIRROR_Y`),
@@ -57,7 +58,7 @@ The remote package is `packages/waveshare28.yaml` and the checkout entry `checko
 GPIO3 and GPIO45 are strapping pins of the ESP32-S3, wired to the touch panel and the display on this board.
 
 - [Waveshare's wiki for the board](https://docs.waveshare.com/ESP32-S3-Touch-LCD-2.8), with the V1 and V2 demos.
-- [ESPHome mipi_spi](https://esphome.io/components/display/mipi_spi/), model `S3BOX`.
+- [ESPHome mipi_spi](https://esphome.io/components/display/mipi_spi/), model `ST7789V`.
 
 ## What to report while testing
 
