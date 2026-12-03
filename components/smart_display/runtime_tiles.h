@@ -110,6 +110,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #endif
 #include "plugin_api.h"
 #include "plugin_host.h"
+#include "plugin_wish.h"
 #include "screen_hooks.h"
 #include "touch_feedback.h"
 #include "light_card.h"

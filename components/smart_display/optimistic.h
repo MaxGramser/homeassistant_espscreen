@@ -70,6 +70,10 @@ enum class Field : uint8_t {
   KELVIN,
   // A light's preset (module light_presets): its brightness and white shade or colour at once, "80|k2700" (docs/LIGHT_PRESETS.md).
   PRESET,
+  // A step a plugin wishes for (plugin API 0.31, plugin_wish.h): sent once the finger rests.
+  NUMBER,           // the state of a number or input_number
+  TEMPERATURE,      // a thermostat's or water heater's target
+  VOLUME,           // a player's volume, 0-100
   // A text's value (text, input_text: state = the text), sent from its field (module text_edit, docs/TEXT_ENTITY.md).
   TEXT,
 };

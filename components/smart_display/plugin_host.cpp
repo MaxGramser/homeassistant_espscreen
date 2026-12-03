@@ -315,34 +315,56 @@ bool action(const char *service, const std::string &entity, JsonVariantConst fie
   return true;
 }
 
-// A finger's wish (0.14): the screensaver's player has its own (rt::saver_wish), a tile's entity goes through the tile's
-// (rt::wish, every tile and card of it shows it), and an entity no tile shows only gets the action: nothing on the glass
-// shows its value but the plugin's own parts, which follow Home Assistant's word.
+// A finger's wish (0.14, 0.31): the screensaver's player has its own (rt::saver_wish); any other goes through the one
+// wish of the screen (rt::wish_entity), so every tile, card and popup that shows the entity has the value at once, a
+// plugin's through its data. Where nothing on the screen knows the value now, there is nothing to show or put back: the
+// action goes out alone.
 bool wish(const std::string &entity, Wish field, const std::string &value) {
   using F = optimistic::Field;
-  if (!rt::entity_id(entity) || entity.rfind("screen.", 0) == 0) return false;
-  const std::string domain = entity.substr(0, entity.find('.'));
-  F f;
-  std::string service, key, data;
-  if (field == Wish::PLAYING || field == Wish::MUTED) {
-    if (domain != "media_player" || (value != "1" && value != "0")) return false;
-    f = field == Wish::PLAYING ? F::PLAYING : F::MUTED;
-    service = field == Wish::PLAYING ? "media_player.media_play_pause" : "media_player.volume_mute";
-    if (field == Wish::MUTED) { key = "is_volume_muted"; data = value == "1" ? "true" : "false"; }
-  } else {
-    if (value != "on" && value != "off") return false;
-    f = F::ON_OFF;
-    service = domain + (value == "on" ? ".turn_on" : ".turn_off");
+  if (!rt::entity_id(entity) || entity.rfind("screen.", 0) == 0 || !rt::fresh()) return false;
+  F f = F::ON_OFF;
+  switch (field) {
+    case Wish::PLAYING: f = F::PLAYING; break;
+    case Wish::MUTED: f = F::MUTED; break;
+    case Wish::ON_OFF: f = F::ON_OFF; break;
+    case Wish::SHUFFLE: f = F::SHUFFLE; break;
+    case Wish::REPEAT: f = F::REPEAT; break;
+    case Wish::VOLUME: f = F::VOLUME; break;
+    case Wish::OPTION: f = F::OPTION; break;
+    case Wish::NUMBER: f = F::NUMBER; break;
+    case Wish::TEMPERATURE: f = F::TEMPERATURE; break;
+    case Wish::HVAC_MODE: f = F::HVAC_MODE; break;
+    case Wish::FAN_MODE: f = F::FAN_MODE; break;
+    case Wish::SWING_MODE: f = F::SWING_MODE; break;
+    case Wish::HUMIDIFIER_MODE: f = F::HUMIDIFIER_MODE; break;
   }
-  if (domain == "media_player" && rt::saver_now.kind == "media" && rt::saver_now.entity == entity)
-    return rt::saver_wish(f, value, service.c_str(), key.c_str(), data.c_str());
-  for (size_t i = 0; i < rt::model.count; ++i)
-    if (rt::model.tiles[i].entity == entity) {
-      auto &t = rt::model.tiles[i];
-      rt::wish(t, f, value, service, key, data, f == F::ON_OFF ? std::string() : rt::media_entity(t));
-      return true;
-    }
-  return rt::action(service, entity, key, data);
+  plugin_wish::Call c;
+  if (!plugin_wish::call(f, entity.substr(0, entity.find('.')), value, c)) return false;
+  if ((f == F::PLAYING || f == F::MUTED) && rt::saver_now.kind == "media" && rt::saver_now.entity == entity)
+    return rt::saver_wish(f, c.value, c.service.c_str(), c.key.c_str(), c.data.c_str());
+  // What the screen shows now: a tile of the entity, else a plugin's tile that hears of it.
+  std::string shown, target;
+  bool known = false;
+  for (size_t i = 0; i < rt::model.count && !known; ++i) {
+    const auto &t = rt::model.tiles[i];
+    if (t.entity != entity) continue;
+    shown = rt::wish_read(t, f);
+    known = !shown.empty() && (f != F::ON_OFF || shown == "on" || shown == "off");
+    if (f != F::ON_OFF && known) target = rt::media_entity(t);
+  }
+  for (size_t i = 0; i < rt::model.count && !known; ++i)
+    if (rt::model.tiles[i].is_plugin()) known = plugin_host::wish_read(rt::model.tiles[i], entity, f, shown);
+  if (!known) {
+    rt::action(c.service, entity, c.key, c.data);
+    return true;
+  }
+  // A thermostat's line under its mode would still say what the mode before it did (climate_mode_wish).
+  if (f == F::HVAC_MODE)
+    for (size_t i = 0; i < rt::model.count; ++i)
+      if (rt::model.tiles[i].entity == entity)
+        if (auto *x = rt::model.tiles[i].extra_ptr()) { x->hvac_action.clear(); x->state_word.clear(); }
+  return rt::wish_entity(entity, f, shown, c.value, c.service, c.key, c.data, target, "", false, "", "",
+                         plugin_wish::step(f) ? plugin_wish::STEP_QUIET : 0);
 }
 
 bool open_card(const char *plugin_id, const char *card, const std::string &entity, int tile, const std::string &title) {
@@ -1071,6 +1093,83 @@ static roomy::Text card_data(int tile) {
   return out;
 }
 
+// ---- A finger's wish in a plugin tile's data (0.31) ----
+// Every part of the data that is `entity`: the tile's own, and those its entity options chose (x.entities.<option>).
+template <class Run> static void entity_parts(const rt::Tile &t, JsonObject data, const std::string &entity, Run run) {
+  const auto &x = t.extra();
+  if (x.plugin_entity == entity) run(data);
+  JsonObject entities = data["entities"];
+  if (entities.isNull() || x.plugin_options.empty()) return;
+  JsonDocument options(&json_memory);
+  if (deserializeJson(options, x.plugin_options.data(), x.plugin_options.size())) return;
+  for (JsonPair part : entities)
+    if (entity == (options[part.key()] | "") && part.value().is<JsonObject>()) run(part.value().as<JsonObject>());
+}
+// Whether the data may hold the entity at all, before it is parsed.
+static bool hears_of(const rt::Tile &t, const std::string &entity) {
+  const auto &x = t.extra();
+  if (x.plugin_state.empty()) return false;
+  return x.plugin_entity == entity ||
+         std::string_view(x.plugin_options.data(), x.plugin_options.size()).find(entity) != std::string_view::npos;
+}
+static bool part_read(JsonObject part, optimistic::Field field, std::string &value) {
+  using K = plugin_wish::Kind;
+  const auto at = plugin_wish::place(field);
+  const std::string state = part["state"] | "";
+  if (state.empty() || state == "unavailable" || state == "unknown") return false;
+  JsonVariant a = part["attributes"][at.attribute];
+  double n = 0;
+  switch (at.kind) {
+    case K::STATE: value = state; return true;
+    case K::STATE_NUMBER: if (!plugin_wish::parse(state, n)) return false; value = plugin_wish::number(n); return true;
+    case K::ON_OFF: value = state; return state == "on" || state == "off";
+    case K::PLAYING: value = media_card::playing(state) ? "1" : "0"; return state != "off" && state != "standby";
+    case K::TEXT: value = a | ""; return !value.empty();
+    case K::FLAG: if (!a.is<bool>()) return false; value = a.as<bool>() ? "1" : "0"; return true;
+    case K::NUMBER: if (!a.is<double>()) return false; value = plugin_wish::number(a.as<double>()); return true;
+    case K::LEVEL: if (!a.is<double>()) return false; value = plugin_wish::number(std::round(a.as<double>() * 100)); return true;
+    default: return false;
+  }
+}
+bool wish_read(const rt::Tile &t, const std::string &entity, optimistic::Field field, std::string &value) {
+  if (!hears_of(t, entity)) return false;
+  JsonDocument doc(&json_memory);
+  const auto &state = t.extra().plugin_state;
+  if (deserializeJson(doc, state.data(), state.size())) return false;
+  bool found = false;
+  entity_parts(t, doc.as<JsonObject>(), entity, [&](JsonObject part) { if (!found) found = part_read(part, field, value); });
+  return found;
+}
+bool wish_write(rt::Tile &t, const std::string &entity, optimistic::Field field, const std::string &value) {
+  using K = plugin_wish::Kind;
+  const auto at = plugin_wish::place(field);
+  if (at.kind == K::NONE || !hears_of(t, entity)) return false;
+  JsonDocument doc(&json_memory);
+  const auto &state = t.extra().plugin_state;
+  if (deserializeJson(doc, state.data(), state.size())) return false;
+  bool changed = false;
+  entity_parts(t, doc.as<JsonObject>(), entity, [&](JsonObject part) {
+    std::string now;
+    if (!part_read(part, field, now) || now == value) return;
+    JsonObject a = part["attributes"];
+    const double n = std::strtod(value.c_str(), nullptr);
+    switch (at.kind) {
+      case K::PLAYING: part["state"] = value == "1" ? "playing" : "paused"; break;
+      case K::TEXT: a[at.attribute] = value; break;
+      case K::FLAG: a[at.attribute] = value == "1"; break;
+      case K::NUMBER: a[at.attribute] = n; break;
+      case K::LEVEL: a[at.attribute] = n / 100; break;
+      default: part["state"] = value; break;
+    }
+    changed = true;
+  });
+  if (!changed) return false;
+  roomy::Text out;
+  serializeJson(doc, out);
+  t.edit_extra().plugin_state = std::move(out);
+  return true;
+}
+
 static void card_state(OpenCard &open, bool force) {
   const roomy::Text data = card_data(open.tile);
   const size_t state = hash(data);
@@ -1213,6 +1312,8 @@ struct OpenPopup {
   std::string key;                // plugin:<plugin>.<popup id> of the manifest's `popups` (0.27), "" for a popup without
   std::vector<Place> places;      // its places for pictures (0.27), in the order it made them
   std::string art_key;            // the picture its places want, "" for none
+  int tile = -1;                  // the tile it was shown from, whose data it hears (0.31), -1 for none
+  size_t state = 0;               // the data it was last given (a hash), 0 for none yet
 };
 static OpenPopup *popup_open = nullptr;
 std::vector<Place> *popup_places() { return popup_open ? &popup_open->places : nullptr; }
@@ -1250,6 +1351,27 @@ template <typename Run> static bool popup_call(OpenPopup *open, Run &&run) {
   const bool still = popup_open == open;
   popup_bury();
   return still;
+}
+// What the tile it was shown from says now (0.31), when that changed; false when the popup went in its call.
+static bool popup_state(OpenPopup *open) {
+  if (open->tile < 0) return true;
+  const roomy::Text data = card_data(open->tile);
+  const size_t state = hash(data);
+  if (data.empty() || state == open->state) return true;
+  open->state = state;
+  JsonDocument doc(&json_memory);
+  if (deserializeJson(doc, data.data(), data.size())) return true;
+  return popup_call(open, [&](tessera::Popup &p) { p.on_state(doc.as<JsonObjectConst>()); });
+}
+// The open card and popup hear a wish's value after the call that wished, never within it.
+static void wish_views(void *) {
+  if (OpenCard *open = shown) call(open, [&](tessera::Card &) { card_state(*open, false); });
+  if (popup_open) popup_state(popup_open);
+}
+void wish_shown() {
+  if (!shown && !popup_open) return;
+  lv_async_call_cancel(wish_views, nullptr);
+  lv_async_call(wish_views, nullptr);
 }
 static void popup_paint(OpenPopup &open) {
   rt::set_color(open.scrim, LV_STYLE_BG_COLOR, theme::color(theme::SCRIM));
@@ -1307,6 +1429,8 @@ static void popup_beside(lv_event_t *) {
 bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()> make, tessera::PopupWidth wide,
                 const std::string &popup_key) {
   if (!plugin || !make) return false;
+  // The tile or the card whose call this is: the popup hears that tile's data (0.31).
+  const int from = making ? static_cast<int>(making->index) : calling && shown ? shown->tile : -1;
   // A dark screen lights up first, as tessera::wake does (a lit one counts its standby time from now): a popup is
   // something to see, so it is no sensing and lights a standby by hand too (screen_standby.h).
   if (plugin_host::wake) plugin_host::wake(std::string("plugin ") + plugin->plugin_id(), false);
@@ -1325,6 +1449,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   open->plugin = plugin;
   open->dark = theme::dark;
   open->key = popup_key;
+  open->tile = from;
   const bool large = ::ui::large();
   open->scrim = lv_obj_create(lv_layer_top());
   // Hidden until the popup has made its parts, so LVGL draws no dim over the whole glass: screen_motion::show lays it.
@@ -1398,6 +1523,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   popup_open = open;
   const tessera::PopupContext context{open->room, width, height, m.key, corner};
   if (!popup_call(open, [&](tessera::Popup &p) { p.open(context); })) return true;
+  if (!popup_state(open)) return true;
   // Where the close key stands once the card is as high as what the popup made, for the log (and the render's taps).
   lv_obj_update_layout(open->scrim);
   screen_motion::show(open->scrim, open->card);
@@ -1425,7 +1551,9 @@ static void popup_interval(uint32_t now_ms) {
   popup_call(open, [&](tessera::Popup &p) { p.on_interval(now_ms); });
 }
 static void popup_tick(uint32_t epoch) {
-  if (OpenPopup *open = popup_open) popup_call(open, [&](tessera::Popup &p) { p.on_tick(epoch); });
+  OpenPopup *open = popup_open;
+  if (!open || !popup_state(open)) return;
+  popup_call(open, [&](tessera::Popup &p) { p.on_tick(epoch); });
 }
 
 // ---- Pictures in places that are not a tile's: a card's, a popup's, a screensaver's (plugin API 0.13, 0.14, 0.27) ----
@@ -2390,6 +2518,9 @@ bool saver_backdrop(const std::string &) { return false; }
 void saver_show(lv_obj_t *, const std::string &, const roomy::Text &, int, bool) {}
 void saver_state(const roomy::Text &) {}
 void saver_refresh() {}
+bool wish_read(const runtime_tiles::Tile &, const std::string &, optimistic::Field, std::string &) { return false; }
+bool wish_write(runtime_tiles::Tile &, const std::string &, optimistic::Field, const std::string &) { return false; }
+void wish_shown() {}
 size_t turns_kept() { return 0; }
 void saver_hide() {}
 void saver_picture_want() {}

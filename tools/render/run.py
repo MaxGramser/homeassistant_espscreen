@@ -1108,7 +1108,7 @@ class Run:
         said = lambda start, text: sum(probe(line, text) for line in self.lines[start:])
         # Lists (plugin API 0.12): texts, and picks of a choice with the words the person saw.
         lists = {'words': ['a', 'b'], 'picks': [{'value': '1', 'label': 'One'}, {'value': '3', 'label': 'Three'}]}
-        tiles = [dict(entity='plugin:host_probe.probe', name='Probe', slot=0, options={'plugin': {'word': 'Hello', **lists}}),
+        tiles = [dict(entity='plugin:host_probe.probe', name='Probe', slot=0, options={'plugin': {'word': 'Hello', 'room': 'climate.room', **lists}}),
                  dict(entity='sensor.hall', name='Hall', slot=1, options={'tap': 'plugin:host_probe.open'}),
                  dict(entity='plugin:host_probe.probe', name='Second', slot=grid.slots, options={'plugin': {'word': 'Two'}})]
         record = send_layout.migrate_legacy(dict(title='Plugins', tiles=tiles), grid)
@@ -1390,6 +1390,54 @@ class Run:
         await self.until(lambda l: probe(l, 'press'), 10, 'on_press', start)
         await self.until(lambda l: probe(l, 'card open') and 'tile=0' in l, 10, 'the card opened', start)
         await self.until(lambda l: probe(l, 'card tick'), 10, 'the card ticked', start)
+        # A wish (plugin API 0.31) for an entity of an option, which no tile of the screen shows: the tile and its open card
+        # hear the value at once, one action goes out, Home Assistant's refusal puts it back, and its word ends it. A
+        # burst of steps is one action once it rests, and a popup shown from the card hears the card's tile.
+        room = lambda state, degrees: {'entities': {'room': {'state': state, 'name': 'Room', 'attributes': {'temperature': degrees}}}}
+        wish = lambda field, *w: self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe',
+                                            'm': {'do': 'wish', 'e': 'climate.room', 'f': field, 'w': list(w)}})
+        hears = lambda who, state, degrees, start, what: self.until(
+            lambda l: probe(l, f'{who} room state={state} temperature={degrees:.1f}'), 12, what, start)
+        actions = lambda name, since: [dict(c.data) for c in calls[since:] if c.service == name]
+        TEMPERATURE, HVAC_MODE = 8, 9
+        report = lambda state, degrees: self.sender.synchronize(self.inbox.object_id, record, region, values(3, room(state, degrees)), bars)
+        mark = len(self.lines)
+        await report('off', 20)
+        await hears('tile', 'off', 20, mark, 'the room as it is')
+        mark, before_wish = len(self.lines), len(calls)
+        await wish(HVAC_MODE, 'heat')
+        await hears('tile', 'heat', 20, mark, 'the tile shows the wish')
+        await hears('card', 'heat', 20, mark, 'the card shows the wish')
+        await asyncio.sleep(0.3)
+        assert actions('climate.set_hvac_mode', before_wish) == [{'entity_id': 'climate.room', 'hvac_mode': 'heat'}], calls[before_wish:]
+        # Home Assistant refuses it: the old value is back on both.
+        refused = next(c for c in calls[before_wish:] if c.service == 'climate.set_hvac_mode')
+        assert refused.call_id, 'the screen asked for no answer'
+        mark = len(self.lines)
+        self.client.send_homeassistant_action_response(refused.call_id, False, 'no such mode')
+        await hears('tile', 'off', 20, mark, 'a refusal puts the tile back')
+        await hears('card', 'off', 20, mark, 'a refusal puts the card back')
+        mark, before_wish = len(self.lines), len(calls)
+        await wish(TEMPERATURE, '20.5', '21', '21.5', '22')
+        await hears('tile', 'off', 22, mark, 'the last step shows')
+        assert not actions('climate.set_temperature', before_wish), 'a step went out before the finger rested'
+        await asyncio.sleep(1.2)
+        assert [a['temperature'] for a in actions('climate.set_temperature', before_wish)] == ['22'], 'a burst is one action'
+        await report('off', 20.0)   # a message from before the action: the wish stays in front
+        await report('off', 22.0)
+        await asyncio.sleep(4)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'wish_popup'}})
+        await hears('popup', 'off', 22, mark, 'Home Assistant took it, and the popup hears the card\'s tile')
+        assert not said(mark, 'tile room state=off temperature=20.0'), 'a report from before the wish showed'
+        mark = len(self.lines)
+        await wish(TEMPERATURE, '23')
+        await hears('popup', 'off', 23, mark, 'the popup shows the wish')
+        await wish(TEMPERATURE, 'warm')
+        await self.until(lambda l: probe(l, 'wish sent=0'), 10, 'no number is refused', mark)
+        await report('off', 23.0)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'popup_close'}})
+        await asyncio.sleep(0.6)
+        self.warnings.append('wish: shown at once on tile, card and popup, put back on a refusal, a burst of steps one action')
         # Pictures on the card (plugin API 0.13): its place asks for its picture as a plugin tile's do, as a card's
         # (owner plugin_card, with the entity it shows), the harness answers as the app does, and the piece lands on the
         # place. A board without pictures lays the card out without the place and asks for nothing.

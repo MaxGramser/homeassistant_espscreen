@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **A plugin's key answers at once.** Plugin API 0.31 lets a plugin's tile, card and popup show a value the moment a finger changes it (on and off, play, a setpoint, an option, a volume), as Tessera's own controls do. When Home Assistant refuses or does not answer, the old value comes back. A plugin has to use it: its next version can.
+
 - **Water heaters are tiles.** A water heater of Home Assistant (a boiler, a heat pump for hot water, one you made with ESPHome) is in the library, under Climate. Its tile says its mode, the temperature it is set to and the water's, such as "Eco · 55° · Now 48.5°", and you choose which of those. A double-width tile has the temperature between - and + or a key per mode, a larger one both. Its card has the temperature, the power key, the modes with Home Assistant's icons and colours, and Away mode where the water heater has one. A screen updated to the new firmware is needed. (Wish 194)
 
 - **A plugin can let a long text roll.** Plugin API 0.30 gives plugins `ui::marquee`: a text too long for its line rolls by as a tile's long name and a player's title do, with the same pause to read it and the same soft ends. On an e-paper screen it ends in dots.

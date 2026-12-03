@@ -39,7 +39,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 30;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 31;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -200,6 +200,9 @@ class Popup : public InPsram {
   // It goes by itself (its close key, a tap beside it, the screen going dark, an update, an alert, another plugin's
   // popup): the last call before it is deleted. Not when its own plugin closed it or showed another.
   virtual void on_dismiss() {}
+  // The data of the tile it was shown from (0.31): as Tile::on_state for a plugin tile, or of the card it was shown from,
+  // as Card::on_state. Right after open(), and whenever it changed. Nothing for a popup shown from elsewhere.
+  virtual void on_state(JsonObjectConst data) {}
   // What came of a place's picture (0.27, a popup with an id of the manifest's `popups`), as a card's on_picture.
   virtual void on_picture(lv_obj_t *place, PictureState state) {}
 };
@@ -364,9 +367,16 @@ struct SaverType {
   SaverStep step;
   std::function<Saver *()> make;
 };
-// What wish() can change (0.14), the fields of Tessera's own controls (optimistic.h): the player's play and pause ("1"
-// playing, "0" not), its mute ("1", "0"), and an entity's on and off ("on", "off").
-enum class Wish : uint8_t { PLAYING, MUTED, ON_OFF };
+// What wish() can change (0.14, more in 0.31), each with the value it takes and where a tile's on_state has it:
+// PLAYING "1" playing or "0" (state), MUTED "1" or "0" (attributes.is_volume_muted), ON_OFF "on" or "off" (state); and
+// since 0.31 SHUFFLE "1" or "0" (attributes.shuffle), REPEAT "off", "all" or "one" (attributes.repeat), OPTION a select's
+// option (state), HVAC_MODE, FAN_MODE and SWING_MODE a thermostat's (state, attributes.fan_mode, .swing_mode),
+// HUMIDIFIER_MODE (attributes.mode), and three steps, which go out once the finger rested 700 ms: TEMPERATURE a
+// thermostat's or water heater's target (attributes.temperature), NUMBER a number's or input_number's (state), VOLUME a
+// player's in percent "0" to "100" (attributes.volume_level, which stays 0 to 1).
+enum class Wish : uint8_t {
+  PLAYING, MUTED, ON_OFF, SHUFFLE, REPEAT, VOLUME, OPTION, NUMBER, TEMPERATURE, HVAC_MODE, FAN_MODE, SWING_MODE, HUMIDIFIER_MODE
+};
 
 struct TileType {
   Plugin *plugin;
@@ -632,13 +642,15 @@ void restore_volume(const Plugin *plugin);
 // area_id) or the action has none. False when it was not sent: no object, a field name that is not a-z, 0-9 and _,
 // entity_id given twice, too many or too much (the log says which).
 bool action(const char *service, const std::string &entity, JsonVariantConst fields = JsonVariantConst());
-// A value a finger changed (0.14, docs/OPTIMISTIC.md): it shows at once on every tile and card of the entity and on the
-// screensaver (a saver's on_state gets it), the action goes out at once (taps while it is on its way fold into one), and
-// Home Assistant's reports, answers and silence square it: a refusal or no answer puts the old value back. Use it for
-// every control that changes what an entity shows (play and pause, mute, on and off), never a value of your own that you
-// write before the action. wish(entity, Wish::PLAYING, "0") pauses a player. False when it was not sent (no such field
-// for that domain, or the screen may not perform actions now). A step (volume up and down) has nothing to show and goes
-// as an action().
+// A value a finger changed (0.14, on tiles, cards and popups 0.31; docs/OPTIMISTIC.md): it shows at once and the action
+// goes out (taps while it is on its way fold into one, a step waits for the finger to rest). Every tile and card of the
+// entity shows it, the music screensaver does, and every plugin tile whose own entity or entity option it is gets an
+// on_state with the value in it, its open card and its popup too. Home Assistant's reports, answers and silence square
+// it: a refusal or no answer puts the old value back, with another on_state. So wish, and paint from on_state alone;
+// never write the value into a member first. The tile must hear the value: name the attribute in the manifest. Where no
+// tile on the screen knows the value, the action goes out alone and nothing shows until Home Assistant says so. A value
+// of a fetch is no entity's and cannot be wished; a lock's and an alarm's end state never shows ahead (no field for
+// them). False when it was not sent: no such field or value for that domain, or the app is not there.
 bool wish(const std::string &entity, Wish field, const std::string &value);
 
 namespace ui {

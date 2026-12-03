@@ -12,6 +12,12 @@ namespace ui = tessera::ui;
 
 // The tile: its word in a badge, the number the data carries large under it. Every moment is one log line with the
 // tile's index, so the harness follows each card of the layout on its own.
+// What the data says of the thermostat the option `room` chose (a wish of a plugin, 0.31).
+static void said_room(const char *who, JsonObjectConst data) {
+  JsonObjectConst room = data["entities"]["room"];
+  if (!room.isNull())
+    ESP_LOGI(TAG, "%s room state=%s temperature=%.1f", who, room["state"] | "", room["attributes"]["temperature"] | 0.0f);
+}
 class ProbeTile : public tessera::Tile {
  public:
   explicit ProbeTile(HostProbe *plugin) : plugin_(plugin) {}
@@ -100,6 +106,7 @@ class ProbeTile : public tessera::Tile {
   }
   void on_state(JsonObjectConst data) override {
     n_ = data["n"] | -1;
+    said_room("tile", data);
     // The pictures (0.10): the first place takes the address as it is, the second the same picture whole (contain);
     // without an address the places show their blocks.
     const std::string picture = data["picture"] | "";
@@ -174,6 +181,16 @@ class ProbeTile : public tessera::Tile {
   lv_obj_t *places_[2]{};
 };
 
+// A card and a popup hear a wish as their tile does (0.31); `popup_next`: the card shows a popup in its next tick.
+static bool popup_next = false;
+class RoomPopup : public tessera::Popup {
+ public:
+  void open(const tessera::PopupContext &c) override {
+    ui::set_text(ui::label(c.parent, Font::TITLE, theme::INK), "Room");
+    ESP_LOGI(TAG, "room popup open");
+  }
+  void on_state(JsonObjectConst data) override { said_room("popup", data); }
+};
 class ProbeCard : public tessera::Card {
  public:
   ~ProbeCard() override { ESP_LOGI(TAG, "card destroy"); }
@@ -212,14 +229,25 @@ class ProbeCard : public tessera::Card {
     const tessera::Point at = tessera::tap_point();
     ESP_LOGI(TAG, "card tap at=%d,%d", at.x, at.y);
   }
-  void on_state(JsonObjectConst data) override { ESP_LOGI(TAG, "card state n=%d", data["n"] | -1); }
-  void on_tick(uint32_t epoch) override { ESP_LOGI(TAG, "card tick epoch=%u", (unsigned) epoch); }
+  void on_state(JsonObjectConst data) override {
+    ESP_LOGI(TAG, "card state n=%d", data["n"] | -1);
+    said_room("card", data);
+  }
+  void on_tick(uint32_t epoch) override {
+    ESP_LOGI(TAG, "card tick epoch=%u", (unsigned) epoch);
+    if (!popup_next) return;
+    popup_next = false;
+    tessera::show_popup(plugin, []() { return new RoomPopup(); });
+  }
+  static tessera::Plugin *plugin;
   void on_theme() override { ESP_LOGI(TAG, "card theme dark=%d", (int) theme::dark); }
   bool on_back() override { ESP_LOGI(TAG, "card back"); return false; }
 
  private:
   lv_obj_t *words_{}, *foot_{}, *cover_{};
 };
+
+tessera::Plugin *ProbeCard::plugin = nullptr;
 
 // A card that closes itself, or opens another card in its place, from inside one of its own calls, as the harness's
 // message says (on_message, "do"). The host must not touch it again once it closed, and must not delete it before the
@@ -538,6 +566,18 @@ void HostProbe::on_message(JsonObjectConst message) {
   if (std::string(what) == "wake") {
     ESP_LOGI(TAG, "wake");
     tessera::wake(this);
+    return;
+  }
+  // {"do": "wish", "e": <entity>, "f": <Wish>, "w": [values]}: wishes in a row (plugin API 0.31), as fast taps give them;
+  // {"do": "wish_popup"}: the open card shows a popup, which hears the card's tile.
+  if (std::string(what) == "wish") {
+    for (JsonVariantConst v : message["w"].as<JsonArrayConst>())
+      ESP_LOGI(TAG, "wish sent=%d", (int) tessera::wish(message["e"] | "", static_cast<tessera::Wish>(message["f"] | 0), v | ""));
+    return;
+  }
+  if (std::string(what) == "wish_popup") {
+    ProbeCard::plugin = this;
+    popup_next = true;
     return;
   }
   // {"do": "camera_turn"}: how far the screen's camera turns its picture (plugin API 0.19), 0 on a board without one.
