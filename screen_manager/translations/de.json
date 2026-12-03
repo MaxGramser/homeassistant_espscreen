@@ -2879,6 +2879,12 @@
         "part_now": "Jetzt",
         "hint_parts": "Wähle, was die Zeile sagt. Wo − und + der Kachel die eingestellte Temperatur zeigen, lässt die Zeile sie weg."
       },
+      "scroll": {
+        "name": "Langen Namen laufen lassen",
+        "name_hint": "Ein Name, der zu breit für die Kachel ist, läuft im Kreis und steht still, wenn er passt. Aus endet er mit Punkten.",
+        "line": "Lange zweite Zeile laufen lassen",
+        "line_hint": "Eine zweite Zeile, die zu breit für die Kachel ist, läuft im Kreis und steht still, wenn sie passt. Aus endet sie mit Punkten oder einer kürzeren Fassung."
+      },
       "slider": {
         "label": "Kleiner Schieberegler auf der Kachel",
         "nothing": "Home Assistant hat für diese Entität nichts, was ein Schieberegler ändern kann. Wähle „Nein“."
@@ -4029,6 +4035,15 @@
         "flag_add": "Trage diese Adresse in das Feld unter \"Insecure origins treated as secure\" ein und stelle es auf Enabled.",
         "flag_relaunch": "Klicke auf Relaunch, öffne Home Assistant wieder und starte Neuer Bildschirm.",
         "else": "Bis dahin erstellt Tessera hier eine Datei, die du selbst auf den Bildschirm spielst."
+      },
+      "shops": {
+        "title": "Einen empfohlenen Bildschirm kaufen?",
+        "lead": "Kaufe einen davon über Tessera, und ein kleiner Teil des Verkaufs fließt in die Entwicklung von Tessera.",
+        "buy": "Kaufen",
+        "buy_discount": "Kaufen · {discount}",
+        "note": "Affiliate-Links: Du zahlst gleich viel oder weniger.",
+        "code": "Kaufst du anders bei {shop}? Nutze den Code {code}.",
+        "off": "{n} % Rabatt"
       }
     },
     "alerts": {

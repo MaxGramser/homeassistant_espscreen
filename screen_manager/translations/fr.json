@@ -2879,6 +2879,12 @@
         "part_now": "Maintenant",
         "hint_parts": "Choisissez ce que dit la ligne. Là où le − et le + de la tuile affichent déjà la consigne, la ligne l'omet."
       },
+      "scroll": {
+        "name": "Faire défiler un nom long",
+        "name_hint": "Un nom trop large pour la tuile défile en boucle et s'arrête quand il tient. Désactivé, il finit par des points.",
+        "line": "Faire défiler une deuxième ligne longue",
+        "line_hint": "Une deuxième ligne trop large pour la tuile défile en boucle et s'arrête quand elle tient. Désactivé, elle finit par des points ou une forme plus courte."
+      },
       "slider": {
         "label": "Petit curseur sur la tuile",
         "nothing": "Home Assistant n'a rien qu'un curseur puisse régler pour cette entité. Choisissez Non."
@@ -4029,6 +4035,15 @@
         "flag_add": "Dans le champ sous \"Insecure origins treated as secure\", saisissez cette adresse, puis choisissez Enabled.",
         "flag_relaunch": "Cliquez sur Relaunch, rouvrez Home Assistant et lancez Nouvel écran.",
         "else": "En attendant, Tessera crée ici un fichier que vous installez vous-même sur l'écran."
+      },
+      "shops": {
+        "title": "Acheter un écran recommandé ?",
+        "lead": "Achetez-en un via Tessera : une petite part de la vente finance le développement de Tessera.",
+        "buy": "Acheter",
+        "buy_discount": "Acheter · {discount}",
+        "note": "Liens affiliés : vous payez autant ou moins.",
+        "code": "Vous achetez autrement chez {shop} ? Utilisez le code {code}.",
+        "off": "{n} % de remise"
       }
     },
     "alerts": {

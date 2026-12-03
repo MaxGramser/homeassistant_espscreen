@@ -43,6 +43,7 @@ on those, and say how it goes.
 | Waveshare, 3.5 inch (new) | ESP32-S3-Touch-LCD-3.5, 480×320, ST7796 and FT6336 ([details](WAVESHARE35.md)) |
 | Freenove, 4 inch (experimental) | FNK0104S (not the 2.8 or 3.5-inch boards of the series), 480×320, ST7796 and FT6336 ([details](FREENOVEFNK0104S.md)) |
 | Hosyond, 4 inch (experimental) | ESP32-32E 4.0 inch (E32R40T), 480×320, ST7796 and XPT2046 ([details](HOSYOND40.md)) |
+| Hosyond, 2.8 inch (experimental) | ES3C28P (also sold by diymore; not the ES3N28P without touch), 320×240, ILI9341V and FT6336G, ESP32-S3 ([details](ES3C28P.md)) |
 | Guition, 3.5 inch (new) | JC3248W535, 480×320, AXS15231B QSPI and AXS15231B touch ([details](JC3248W535.md)) |
 | WT32, 3.5 inch (experimental) | Wireless-Tag WT32-SC01 Plus (not the WT32-SC01), 480×320, ST7796UI and FT6336U ([details](WT32SC01PLUS.md)) |
 | Guition, 10.1 inch (new) | JC8012P4A1, 1280×800, JD9365 MIPI-DSI and GSL3680, ESP32-P4 ([details](JC8012P4A1.md)) |
@@ -90,7 +91,10 @@ Use the GitHub version for updates; a local test add-on is a separate app.
    your screen needs:
    - **Which screen do you have?** The recommended boards come first, drawn large. **I have another screen** opens
      every board in one list: type its brand, size or what is printed on it, or narrow the list by size. A board
-     that is new or not tested yet on its hardware says so in the list.
+     that is new or not tested yet on its hardware says so in the list. Under them, **Buy a recommended screen?**
+     lists the recommended screens the Tessera website has a shop link for, with a photo and any discount. These are
+     affiliate links: a small part of a sale goes to Tessera's development. The app asks the website for the list
+     (`screen_manager/app/shops.py`) and passes the photos on itself; without the website the panel stays away.
    - **Which version do you have?** Only for a screen sold in more than one version, or with a part that differs
      between boards (a CYD's display controller). The back of the board says which one you have; the most common
      one is chosen to begin with.
