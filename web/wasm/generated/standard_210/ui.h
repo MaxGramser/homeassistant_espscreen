@@ -238,6 +238,7 @@ theme::paints = []() {
 theme::paints();
 runtime_tiles::watch_font = headline;
 runtime_tiles::watch_value_font = watch_value;
+runtime_tiles::large_title_font = large_title;
 runtime_tiles::watch_icon_font = watch_icon;
 runtime_tiles::clock_font = clock_digits;
 runtime_tiles::bedside_font = bedside_digits;
