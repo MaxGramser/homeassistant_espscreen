@@ -453,9 +453,12 @@ filled column is one calm shape, which is what a glass of ink is best at.
   control's length, never less than a finger needs or more than the control is thick. A thin control, the slider
   under a tile's name, is the room alone.
 - **A range that runs back** (a blind's position, which hangs from the top) lies the other way round and fills from
-  its lowest value, as LVGL fills it on a lit glass: an open blind is an empty level on its tile and on its card. Its
-  plus still stands at the top and takes fill away, one step more open. Counted from the range's first end, the card
+  its lowest value, as LVGL fills it on a lit glass: an open blind is an empty level on its tile and on its card. Counted from the range's first end, the card
   of an open blind was full (seen on the Sticky, 2026-12-03).
+- **A fill that counts down.** A blind's position fills by how far it is closed and counts how far it is open, as Home
+  Assistant's slider does (`inverted`: there the arrow keys up and right are always more open). Its maker says so
+  (`still_glass::counts_down`), and plus opens and minus closes everywhere, each at the end its step goes to: plus at
+  the top of one standing up, at the left of one lying down.
 - **What a tap picks.** A place in the room picks its step. The first quarter of the first step, and anything before
   it, picks none, so a control without keys can still be set to nothing. A finger that drifted off an end still means
   that end.

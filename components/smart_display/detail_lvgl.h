@@ -11,6 +11,8 @@ namespace runtime_tiles {
 // `closed`: the slider holds the closed share (every position slider, standing or lying, and a tile's strip), else the tilt.
 inline void travel_look(lv_obj_t *slider, const Tile &t, bool tilt, bool closed) {
   if (!slider) return;
+  // A cover's position fills by how far it is closed and counts how far it is open.
+  still_glass::counts_down(slider, closed && t.domain() == "cover");
   const bool on = t.travelling() && t.travel.tilt == tilt;
   auto raw = [&](float v) { return (int) std::lround(std::clamp(closed ? 100.0f - v : v, 0.0f, 100.0f) * 10); };
   const float from = t.travel.real, to = t.travel.to;

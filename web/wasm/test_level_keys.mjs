@@ -51,4 +51,32 @@ for (const lamp of [(b) => b, (b) => Math.max(1, b - 1), (b) => Math.min(255, b 
 assert.deepEqual(await taps(230, '--++'), [80, 70, 80, 90], 'and from the 90.2 % a lamp at 90 % reports');
 for (const [after, gap] of [[600, 3], [1500, 6], [2500, 2]])
   assert.deepEqual(await taps(255, '------', { after, gap }), DOWN.slice(0, 6), `taps faster than a lamp of ${after} ms all count`);
+// A blind's position: plus opens and minus closes, on its tile (lying, plus at the left) and on its card (standing, plus
+// at the top), and the picture of each key is the plus or the minus its step is.
+for (const where of ['tile', 'card']) {
+  const m = await createModule({ wasmBinary });
+  m._preview_inks(2);
+  m._preview_init(480, 800, 235, 1, 4);
+  let ms = 0;
+  const tick = (n) => { for (; n--;) { ms += 64; m._preview_time(ms, 1789401840, 0); m._preview_render(); } };
+  const layout = () => JSON.parse(m.ccall('preview_layout', 'string', [], []));
+  const positions = () => { const out = []; for (let a = m.ccall('preview_next_action', 'string', [], []); a; a = m.ccall('preview_next_action', 'string', [], [])) { const d = JSON.parse(a); if (!d.event) out.push(Number(d.data.position)); } return out; };
+  const dark = (x, y) => m.HEAPU8[m._preview_frame() + (Math.round(y) * 480 + Math.round(x)) * 4] < 128;
+  configure(connection(m), 'Blind', 1, [{ entity: 'cover.blind', name: 'Blind', state: 'open', slot: 0, o: { size: 'wide', controls: 'position' }, a: { supported_features: 15, current_position: 50 } }]);
+  tick(30);
+  const tile = layout().objects.find((o) => o.id === layout().cards[0].object);
+  if (where === 'card') { m._preview_touch(tile.x1 + 60, tile.y1 + 30, 1); tick(2); m._preview_touch(tile.x1 + 60, tile.y1 + 30, 0); tick(40); }
+  const s = layout().objects.find((o) => o.type === 'slider' && (o.card < 0) === (where === 'card'));
+  const ends = where === 'tile' ? [[s.x1 + 32, (s.y1 + s.y2) / 2], [s.x2 - 32, (s.y1 + s.y2) / 2]] : [[(s.x1 + s.x2) / 2, s.y1 + 35], [(s.x1 + s.x2) / 2, s.y2 - 35]];
+  // A plus has an upright bar over its middle, a minus has none.
+  const plus = ([x, y]) => [-8, -7, -6].some((d) => [-1, 0, 1].some((e) => dark(x + e, y + d)));
+  assert.deepEqual(ends.map(plus), [true, false], `${where}: plus at the open end, minus at the closed end`);
+  positions();
+  for (const [[x, y], more] of [[ends[0], true], [ends[1], false]]) {
+    m._preview_touch(x, y, 1); tick(2); m._preview_touch(x, y, 0); tick(60);
+    const sent = positions();
+    assert.equal(sent.length, 1, `${where}: one action`);
+    assert.equal(sent[0] > 50, more, `${where}: ${more ? 'plus opens' : 'minus closes'} (${sent[0]} %)`);
+  }
+}
 console.log('level keys: every tap on a lamp\'s - and + is one step, through the rounding of its brightness and faster than it answers');

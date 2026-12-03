@@ -22,7 +22,7 @@
 
 - **The - and + on an e-paper screen's card take a step every time.** On a lamp's card, - went down one step and then did nothing more: a lamp at 90 % says 90.2 %, and a step down from there was 90 % again. + stuck in the same way on a lamp that reports a little less than it was told. Every tap is now one step. On every screen, a slider let go again while the last value is still on its way is no longer ignored. A screen updated to the new firmware is needed.
 
-- **An open blind is empty on an e-paper screen's card.** The slider on a blind's card showed the opposite of the slider on its tile: a fully open blind was a full bar. Both now show how far the blind is closed, as on every other screen, and the card's + at the top opens it. A screen updated to the new firmware is needed.
+- **An open blind is empty on an e-paper screen's card.** The slider on a blind's card showed the opposite of the slider on its tile: a fully open blind was a full bar. Both now show how far the blind is closed, as on every other screen, and + opens and - closes on the tile, the card and a group of blinds alike, as in Home Assistant. A screen updated to the new firmware is needed.
 
 - **An emoji is an icon in the Preview too.** The cake in front of a birthday showed as an empty box in the Preview and on the overview, while the screen showed the icon.
 

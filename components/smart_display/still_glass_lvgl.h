@@ -32,6 +32,17 @@
 
 namespace still_glass {
 
+// What marks a slider whose fill counts against its value (counts_down).
+constexpr lv_obj_flag_t COUNTS_DOWN = LV_OBJ_FLAG_USER_4;
+// Said by the maker of a slider whose fill is what is left of its value: a blind's position, filled by how far it is
+// closed, as Home Assistant's slider is (`inverted`). There a step more is a step more open everywhere (its arrow keys,
+// its number), so on a level plus opens and minus closes, each at the end its step goes to.
+inline void counts_down(lv_obj_t *s, bool on) {
+  if (!s || lv_obj_has_flag(s, COUNTS_DOWN) == on) return;
+  if (on) lv_obj_add_flag(s, COUNTS_DOWN); else lv_obj_remove_flag(s, COUNTS_DOWN);
+  if (lv_obj_has_flag(s, LV_OBJ_FLAG_USER_3)) lv_obj_invalidate(s);  // dressed as a level: its keys change
+}
+
 // What marks a widget that has its still form.
 constexpr lv_obj_flag_t DRESSED = LV_OBJ_FLAG_USER_3;
 
@@ -189,11 +200,10 @@ inline void level_draw(lv_event_t *e) {
     const lv_area_t down = {cx - wide / 2, cy - arm, cx - wide / 2 + wide - 1, cy + arm - 1};
     lv_draw_rect(layer, &bar, &down);
   };
-  // Standing up, plus is always the key at the top. A level that hangs from the top fills downwards, so its key at the
-  // top takes fill away: for a blind that is one step more open, which its number counts up.
-  const bool hangs = l.upright && runs_back(s);
-  key(l.minus, hangs);
-  key(l.plus, !hangs);
+  // A level that counts down (counts_down) has its plus at the end that takes fill away.
+  const bool down = lv_obj_has_flag(s, COUNTS_DOWN);
+  key(l.minus, down);
+  key(l.plus, !down);
 }
 inline void level_gone(lv_event_t *e) { delete static_cast<Level *>(lv_event_get_user_data(e)); }
 
@@ -203,6 +213,8 @@ inline void dress_level(lv_obj_t *s) {
   lv_obj_add_event_cb(s, level_pressed, first(LV_EVENT_PRESSED), level);
   lv_obj_add_event_cb(s, level_changed, first(LV_EVENT_VALUE_CHANGED), level);
   lv_obj_add_event_cb(s, level_covers, first(LV_EVENT_COVER_CHECK), level);
+  // What a slider's maker draws under it on a lit glass (a tilt's slats) is not drawn: it showed past the level's room.
+  lv_obj_add_event_cb(s, [](lv_event_t *e) { lv_event_stop_processing(e); }, first(LV_EVENT_DRAW_MAIN_BEGIN), nullptr);
   lv_obj_add_event_cb(s, level_draw, first(LV_EVENT_DRAW_MAIN), level);
   lv_obj_add_event_cb(s, level_gone, LV_EVENT_DELETE, level);
   lv_obj_invalidate(s);
@@ -275,7 +287,9 @@ inline void watch() {
 
 }  // namespace still_glass
 #else
+#include "lvgl.h"
 namespace still_glass {
+inline void counts_down(lv_obj_t *, bool) {}
 inline void watch() {}
 }  // namespace still_glass
 #endif

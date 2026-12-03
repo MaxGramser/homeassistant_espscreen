@@ -55,6 +55,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "alert_overlay.h"
 #include "screen_motion.h"
 #include "still_glass.h"
+#include "still_glass_lvgl.h"
 #include "glass_kind.h"
 #include "theme.h"
 #include "tile_icon.h"
