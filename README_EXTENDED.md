@@ -91,7 +91,7 @@ on the screen itself, and how updates work.
   small panel with just those sliders; touching anywhere beside the panel closes
   it. A group with more lamps than fit on the glass is paged, the same way as the
   tile pages.
-- **More cards:** climate, humidifiers and dehumidifiers, vacuum, fan, cover, media player, sensors,
+- **More cards:** climate, water heaters, humidifiers and dehumidifiers, vacuum, fan, cover, media player, sensors,
   select/input_select, number/input_number, switches, scenes, scripts, and
   buttons.
 - **Special cards (firmware 0.2.14+):** a **clock** (digital or analog)
@@ -219,6 +219,10 @@ on the screen itself, and how updates work.
   Guition shows fan and swing right away on a card of their own, the CYD behind ···.
   A thermostat tile of two rows (firmware 0.3.3) has a − / + stepper and a mode bar with heat and
   cool first; a tap on its circle turns it on or off.
+- **Water heaters** (firmware 0.72.0), such as a boiler on an ESPHome relay and temperature sensor: the thermostat's tile
+  and card. The tile says its mode, the temperature it is set to and the water's ("Eco · 55° · Now 48.5°"); the card has the
+  temperature between − / +, the power key, its modes with Home Assistant's icons and colours, and Away mode where it has
+  one. A double-width tile takes − / + or the mode keys, a larger one both.
 - **Humidifiers and dehumidifiers** (firmware 0.42.0), such as a dehumidifier on a smart plug with Home
   Assistant's Generic hygrostat: the thermostat's tile and card in percent. The tile says what it is doing and
   the humidity now ("Drying · 68%"); the card has the target humidity in Home Assistant's ring between − / +

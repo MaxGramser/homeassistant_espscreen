@@ -325,6 +325,9 @@ struct Extra {
   // A humidifier (firmware 0.42.0+) keeps its modes (available_modes) in hvac_modes and what it does (action) in
   // hvac_action, as a thermostat; the mode it is in is an attribute of its own, not its state.
   std::string humidifier_mode;
+  // A water heater (firmware 0.72.0+) keeps its operation modes (operation_list) in hvac_modes; whether it is in away mode
+  // ("on", "off") is an attribute of its own.
+  std::string away_mode;
   // The range a thermostat keeps the room in (target_temp_low and target_temp_high, firmware 0.19.0), where it has
   // one instead of a single temperature: heat_cool, and auto on some.
   float target_low = NAN, target_high = NAN;
@@ -432,7 +435,7 @@ struct Extra {
   Choice *choice(char kind) { for (auto &c : choices) if (c.kind == kind) return &c; return nullptr; }
   bool empty() const {
     return hvac_modes.empty() && fan_modes.empty() && swing_modes.empty() && fan_mode.empty() && swing_mode.empty() &&
-           hvac_action.empty() && humidifier_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
+           hvac_action.empty() && humidifier_mode.empty() && away_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
            std::isnan(feels) && wind_unit.empty() && std::isnan(bearing) && std::isnan(pressure) && std::isnan(visibility) &&
            pressure_unit.empty() && visibility_unit.empty() && rain_unit.empty() && sunrise.empty() && sunset.empty() && duration.empty() &&
            remaining.empty() && !timer_end && media_title.empty() && media_artist.empty() && media_album.empty() &&

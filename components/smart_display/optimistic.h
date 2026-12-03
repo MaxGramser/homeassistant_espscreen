@@ -44,7 +44,8 @@ constexpr uint32_t LAPSED_KEEP = 12000;
 enum class Field : uint8_t {
   ON_OFF,           // state "on" / "off": lights, switches, fans, automations, remotes, humidifiers
   OPTION,           // state = the option: select, input_select
-  HVAC_MODE,        // state = the mode: climate
+  HVAC_MODE,        // state = the mode: climate, water_heater
+  AWAY_MODE,        // "on" / "off": a water heater's away mode
   HUMIDIFIER_MODE,  // the humidifier's mode attribute
   FAN_MODE,         // a thermostat's fan mode
   SWING_MODE,       // a thermostat's swing mode

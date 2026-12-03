@@ -223,6 +223,15 @@
         "idle": "Idle",
         "off": "Off"
       },
+      "water_heater": {
+        "off": "Off",
+        "electric": "Electric",
+        "gas": "Gas",
+        "heat_pump": "Heat pump",
+        "eco": "Eco",
+        "performance": "Performance",
+        "high_demand": "High demand"
+      },
       "today": "Today",
       "weather_view": {
         "daily": "Daily",

@@ -3,6 +3,7 @@
   "light": "F0335",
   "climate": "F001B",
   "humidifier": "F1099",
+  "water_heater": "F0F92",
   "vacuum": "F070D",
   "fan": "F0210",
   "cover": "F111C",

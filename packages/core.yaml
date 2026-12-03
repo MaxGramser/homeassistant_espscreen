@@ -1613,6 +1613,9 @@ font:
       - "\U000F0904" # power-sleep
       - "\U000F18F2" # refresh-auto
       - "\U000F14DE" # rocket-launch
+      - "\U000F081F" # finance
+      - "\U000F1807" # fire-circle
+      - "\U000F1A45" # heat-wave
 
   - file: "${FONT_DIR}/materialdesignicons-webfont.ttf"
     id: materialdesign_icons_mini
@@ -1651,6 +1654,7 @@ font:
       - "\U000F0335" # lightbulb
       - "\U000F001B" # air-conditioner
       - "\U000F1099" # air-humidifier
+      - "\U000F0F92" # water-boiler
       - "\U000F070D" # robot-vacuum
       - "\U000F0210" # fan
       - "\U000F111C" # window-shutter
@@ -1671,6 +1675,7 @@ font:
       - "\U000F169F" # robot-confused
       - "\U000F0EC4" # remote-off
       - "\U000F1466" # air-humidifier-off
+      - "\U000F11B4" # water-boiler-off
       - "\U000F00EF" # calendar-check
       - "\U000F00EE" # calendar-blank
       - "\U000F0425" # power

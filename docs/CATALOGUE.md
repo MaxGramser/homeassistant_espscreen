@@ -56,7 +56,7 @@ no flag in Home Assistant. `tests/test_tile_controls.cpp` holds the case.
 
 Three other lists go with a flag the same way, and the screen keeps such a list only with its flag
 (`tile_controls::list_supported`, asked where the attributes arrive in `page_receiver.cpp`), so no tile, row or card
-offers it: a humidifier's `available_modes` with `MODES`, a vacuum's `fan_speed_list` with `FAN_SPEED` (the add-on's
+offers it: a humidifier's `available_modes` with `MODES`, a water heater's `operation_list` with `OPERATION_MODE`, a vacuum's `fan_speed_list` with `FAN_SPEED` (the add-on's
 suction row in `vacuum_extras` asks the same flag) and a remote's `activity_list` with `ACTIVITY`. A list without a
 flag of its own, such as a select's `options`, is always kept.
 
@@ -69,10 +69,18 @@ only with `TARGET_TEMPERATURE` or `TARGET_TEMPERATURE_RANGE` (`tile_controls::cl
 line under the name says what the device does and the temperature it measures, and the modes and rows close up
 (`climate_card::layout` without its box). A humidifier's on and off and its humidity have no flag.
 
+A water heater is a thermostat in degrees (`tile_controls::degrees`): its operation mode is its state, and its tile says
+the parts its tile chose. Its flags are its own bits, not a thermostat's of the same name. Its power key sets the mode
+`off` where `operation_list` has it, as Home Assistant's dialog does, else calls `water_heater.turn_off` with `ON_OFF`;
+while it is off it calls `water_heater.turn_on`, which needs `ON_OFF`. Its modes stand in the order of Home Assistant's
+dialog, its `away_mode` is a row with `AWAY_MODE`, and an integration's own modes are a row of words, as a humidifier's
+(`tile_controls::named_modes`). What asks for anything with a thermostat's parts asks `tile_controls::thermostat`, and in
+the editor `isThermostat` and `isDegrees` (`model/tall-controls.ts`), never a list of types of its own.
+
 ## The files are the list of types
 
 A type exists in the add-on, the editor and the firmware only when it has a file in `catalogue/`. Home Assistant has
-many more (valve, humidifier, water heater, lawn mower): none of them appears until someone adds its file, and that
+many more (valve, siren, lawn mower): none of them appears until someone adds its file, and that
 comes after the firmware can draw it. `tools/read_ha_source.py` reads Home Assistant's facts only for types that have a
 file; it never adds one.
 

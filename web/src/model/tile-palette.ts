@@ -7,12 +7,14 @@ const weather: Record<string, number> = { sunny: c.AMBER, "clear-night": c.DEEP_
   fog: c.GREY, rainy: c.BLUE, pouring: c.INDIGO, snowy: c.ICE, "snowy-rainy": c.LIGHT_BLUE, hail: c.CYAN,
   lightning: c.YELLOW, "lightning-rainy": c.LIME, windy: c.GREEN, "windy-variant": c.GREEN, exceptional: c.RED };
 const modes: Record<string, number> = { heat: c.DEEP_ORANGE, cool: c.BLUE, heat_cool: c.AMBER, auto: c.GREEN, fan_only: c.CYAN, dry: c.ORANGE };
+// A water heater's operation modes (tile_controls::water_heater_color).
+const waterHeater: Record<string, number> = { eco: c.GREEN, electric: c.ORANGE, gas: c.ORANGE, heat_pump: c.ORANGE, performance: c.DEEP_ORANGE, high_demand: c.DEEP_ORANGE };
 const hex = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
 /** Home Assistant's colour for a climate mode, as tile_controls::mode_color gives it. */
 export const modeColor = (mode: string) => hex(modes[mode] ?? c.GREY);
 /** The colour of the mode a thermostat is in on its mode bar: a climate mode's own, a humidifier's blue for every mode
  * (Home Assistant gives its modes no colour of their own; runtime_tiles mode_segment, firmware 0.42.0+). */
-export const thermostatModeColor = (domain: string, mode: string) => (domain === "humidifier" ? hex(c.BLUE) : modeColor(mode));
+export const thermostatModeColor = (domain: string, mode: string) => (domain === "humidifier" ? hex(c.BLUE) : domain === "water_heater" ? hex(waterHeater[mode] ?? c.AMBER) : modeColor(mode));
 const mix = (a: number, b: number, weight: number) => [16, 8, 0].reduce((out, shift) =>
   out | Math.floor((((a >> shift) & 255) * weight + ((b >> shift) & 255) * (255 - weight)) / 255) << shift, 0);
 
@@ -63,6 +65,7 @@ export function accent(entity: string, value: Value) {
   }
   if (["light", "switch", "input_boolean", "script", "automation", "remote", "timer", "camera"].includes(domain)) return c.AMBER;
   if (domain === "climate") return modes[state] || c.AMBER;
+  if (domain === "water_heater") return waterHeater[state] ?? c.AMBER;
   if (domain === "vacuum") return state === "error" ? c.RED : c.TEAL;
   if (domain === "fan") return c.CYAN;
   // A humidifier is Home Assistant's blue while it is on (--state-humidifier-on-color), drying or humidifying alike.

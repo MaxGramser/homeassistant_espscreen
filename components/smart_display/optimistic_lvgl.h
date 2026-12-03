@@ -90,6 +90,7 @@ inline std::string wish_read(const Tile &t, optimistic::Field field, const std::
     case F::VACUUM_ROW: { const Choice *c = item.empty() ? nullptr : t.choice(item[0]); return c ? c->current : std::string(); }
     case F::ON_OFF: case F::OPTION: case F::HVAC_MODE: case F::TEXT: return t.state;
     case F::HUMIDIFIER_MODE: return x.humidifier_mode;
+    case F::AWAY_MODE: return x.away_mode;
     case F::FAN_MODE: return x.fan_mode;
     case F::SWING_MODE: return x.swing_mode;
     case F::ACTIVITY: return t.state == "on" ? x.activity : std::string();  // empty: the remote is off
@@ -132,6 +133,7 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
     case F::VACUUM_ROW: if (!item.empty()) if (Choice *c = t.choice(item[0])) c->current = value; break;
     case F::ON_OFF: case F::OPTION: case F::HVAC_MODE: case F::TEXT: t.state = value; break;
     case F::HUMIDIFIER_MODE: t.edit_extra().humidifier_mode = value; break;
+    case F::AWAY_MODE: t.edit_extra().away_mode = value; break;
     case F::FAN_MODE: t.edit_extra().fan_mode = value; break;
     case F::SWING_MODE: t.edit_extra().swing_mode = value; break;
     case F::ACTIVITY:
@@ -289,10 +291,12 @@ inline void toggle_wish(Tile &t) {
   const bool on = t.state != "on";
   wish(t, optimistic::Field::ON_OFF, on ? "on" : "off", t.domain() + (on ? ".turn_on" : ".turn_off"));
 }
-// A thermostat's mode; the line under it would still say what the mode before it did.
+// A thermostat's mode; the line under it would still say what the mode before it did, or Home Assistant's word for it.
 inline void climate_mode_wish(Tile &t, const std::string &mode) {
-  if (auto *x = t.extra_ptr()) x->hvac_action.clear();
-  wish(t, optimistic::Field::HVAC_MODE, mode, "climate.set_hvac_mode", "hvac_mode", mode);
+  const bool humid = tile_controls::humidifier(t);
+  if (!humid) if (auto *x = t.extra_ptr()) { x->hvac_action.clear(); x->state_word.clear(); }
+  const auto a = tile_controls::thermostat_mode_action(t, mode);
+  wish(t, humid ? optimistic::Field::HUMIDIFIER_MODE : optimistic::Field::HVAC_MODE, mode, a.service, a.key, a.value);
 }
 // A thermostat's or humidifier's power key: off shows at once; on restores the mode Home Assistant remembers, which the
 // screen cannot know, so that one waits for it.
@@ -302,7 +306,7 @@ inline void climate_power(Tile &t) {
   using P = tile_controls::ClimatePower;
   const P does = tile_controls::climate_power(t);
   if (does == P::TURN_OFF) {
-    wish(t, t.domain() == "humidifier" ? optimistic::Field::ON_OFF : optimistic::Field::HVAC_MODE, "off", t.domain() + ".turn_off");
+    wish(t, tile_controls::humidifier(t) ? optimistic::Field::ON_OFF : optimistic::Field::HVAC_MODE, "off", t.domain() + ".turn_off");
   } else if (does == P::MODE_OFF) {
     climate_mode_wish(t, "off");
   } else if (does == P::TURN_ON) {

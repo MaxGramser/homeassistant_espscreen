@@ -594,6 +594,15 @@
         "idle": "Leerlauf",
         "off": "Aus"
       },
+      "water_heater": {
+        "off": "Aus",
+        "electric": "Elektrisch",
+        "gas": "Gas",
+        "heat_pump": "Wärmepumpe",
+        "eco": "Eco",
+        "performance": "Hochleistung",
+        "high_demand": "Hoher Bedarf"
+      },
       "today": "Heute",
       "weather_view": {
         "daily": "Täglich",
@@ -1225,6 +1234,11 @@
           "mode": "Modustasten",
           "setpoint_mode": "Luftfeuchtigkeit − / + und Modustasten",
           "toggle": "Ein/Aus-Schalter"
+        },
+        "water_heater": {
+          "setpoint": "Temperatur − / +",
+          "mode": "Modustasten",
+          "setpoint_mode": "Temperatur − / + und Modustasten"
         }
       },
       "top_bar": {
@@ -2672,6 +2686,7 @@
       "alarm_control_panel": "Alarmanlage",
       "lock": "Schloss",
       "humidifier": "Luftbefeuchter",
+      "water_heater": "Warmwasserbereiter",
       "calendar": "Kalender",
       "todo": "To-do-Liste",
       "text": "Text",

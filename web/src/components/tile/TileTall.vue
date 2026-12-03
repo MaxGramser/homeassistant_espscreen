@@ -3,6 +3,7 @@
 // is one big key (firmware 0.17.0 big_key): a large circle, the name and the state, and the whole card is the key. Any
 // other keeps its head (an album cover behind it, from the add-on) over its body: a blind's slats beside its own control,
 // a thermostat's setpoint with what it measures and its modes, or the value it stands large, and under it the control.
+import { isDegrees } from "../../model/tall-controls";
 import { computed } from "vue";
 import { bits } from "../../model/catalogue";
 import { glyph } from "../../model/topbar";
@@ -94,7 +95,7 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
         <template v-if="card.domain === 'media_player' && !card.gone">
           <MarqueeText class="track-title" :text="String(card.current?.a?.media_title || '')" /><span v-if="card.texts.mediaSubtitle" class="st">{{ card.texts.mediaSubtitle }}</span>
         </template>
-        <span v-else-if="card.domain === 'climate' && !card.gone" class="target-value">{{ card.texts.reading || '—' }}</span>
+        <span v-else-if="isDegrees(card.domain) && !card.gone" class="target-value">{{ card.texts.reading || '—' }}</span>
         <!-- A humidifier stands the humidity it measures large, else its line (runtime_tiles render_tall). -->
         <span v-else-if="card.domain === 'humidifier' && !card.gone" class="target-value">{{ card.texts.reading || card.texts.status }}</span>
         <span v-else-if="card.domain !== 'screen' && !card.gone && card.face.tallControls !== 'toggle'" class="target-value">{{ card.domain === 'light' && card.lit ? `${card.fill}%` : card.texts.status }}</span>

@@ -594,6 +594,15 @@
         "idle": "brak aktywności",
         "off": "wyłączono"
       },
+      "water_heater": {
+        "off": "wyłączono",
+        "electric": "elektryczność",
+        "gas": "gaz",
+        "heat_pump": "pompa ciepła",
+        "eco": "eko",
+        "performance": "wydajność",
+        "high_demand": "wysokie zapotrzebowanie"
+      },
       "today": "Dzisiaj",
       "weather_view": {
         "daily": "Dzienna",
@@ -1225,6 +1234,11 @@
           "mode": "Przyciski trybu",
           "setpoint_mode": "Wilgotność − / + i przyciski trybu",
           "toggle": "Przełącznik wł./wył."
+        },
+        "water_heater": {
+          "setpoint": "Temperatura − / +",
+          "mode": "Przyciski trybu",
+          "setpoint_mode": "Temperatura − / + i przyciski trybu"
         }
       },
       "top_bar": {
@@ -2672,6 +2686,7 @@
       "alarm_control_panel": "Panel alarmowy",
       "lock": "Zamek",
       "humidifier": "Nawilżacz",
+      "water_heater": "Podgrzewacz wody",
       "calendar": "Kalendarz",
       "todo": "Lista zadań",
       "text": "Tekst",

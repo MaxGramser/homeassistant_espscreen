@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **Water heaters are tiles.** A water heater of Home Assistant (a boiler, a heat pump for hot water, one you made with ESPHome) is in the library, under Climate. Its tile says its mode, the temperature it is set to and the water's, such as "Eco · 55° · Now 48.5°", and you choose which of those. A double-width tile has the temperature between - and + or a key per mode, a larger one both. Its card has the temperature, the power key, the modes with Home Assistant's icons and colours, and Away mode where the water heater has one. A screen updated to the new firmware is needed. (Wish 194)
+
 - **Alarmo and the keypad.** Alarmo does nothing with a wrong code and tells nobody but its own event. A screen therefore waited ten seconds before it said a code was not accepted, a third of a short entry delay. It now says Wrong code at once and you can try again. When Alarmo will not arm because a door or a window is open, that no longer counts as a wrong code: the card says what is open. On Events, the Alarm tab said that Alarmo asks no code to disarm whenever it was off and arming needs no code; it no longer does. A screen updated to the new firmware is needed for the first two.
 
 - **A screen short of memory always asks for an alarm's or a lock's code.** A screen with very little memory left leaves out what only some tiles carry, and whether an alarm or a lock asks for a code was part of that: its keypad stayed away. It is now always kept.

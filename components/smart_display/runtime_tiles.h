@@ -1755,7 +1755,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     if(state!=headline&&state.rfind(headline+" ",0)!=0)return;
     set_hidden(w.value,true);lv_obj_set_y(w.title,(l.header.h-m.name_h)/2);
   };
-  if((d=="climate"||d=="humidifier")&&panel&&w.panel_mode=="setpoint"){
+  if(tile_controls::thermostat(t)&&panel&&w.panel_mode=="setpoint"){
     // Home Assistant's thermostat in two groups (firmware 0.3.3, climate_tile.h): the number between - and + is the
     // first thing, the mode bar the second; off is the circle in the head. The big form stands the number large in
     // the middle with the bar under it, the row form puts a stepper and the bar on one finger's row. Which modes the
@@ -1849,7 +1849,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     int y=body.y+std::max(0,(body.h-fh-(secondary?ah+gap/2:0))/2);
     if(text(0,title,font,{0,y,width,fh},LV_TEXT_ALIGN_LEFT))drop_repeat(title);
     if(secondary)text(1,artist,small,{0,y+fh+gap/2,width,ah},LV_TEXT_ALIGN_LEFT);
-  }else if((d=="climate"||d=="humidifier")&&std::isfinite(t.current)){
+  }else if(tile_controls::thermostat(t)&&std::isfinite(t.current)){
     const auto *font=watch_value_font&&lv_font_get_line_height(watch_value_font)<=body.h?watch_value_font:w.value_font;
     text(0,tile_controls::reading_text(t,t.current),font,{0,body.y+std::max(0,(body.h-static_cast<int>(lv_font_get_line_height(font)))/2),width,body.h},LV_TEXT_ALIGN_CENTER);
   }else if(tile_controls::text_value(t)&&!t.secret){
@@ -2027,7 +2027,7 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
   // The large value font carries digits, the degree sign and the percent sign; the clock font only digits and a colon.
   std::string middle;const lv_font_t *mid_font=watch_value_font?watch_value_font:w.value_font;
   auto d=t.domain();
-  if((d=="climate"||d=="humidifier") && std::isfinite(t.current))middle=tile_controls::reading_text(t,t.current);
+  if(tile_controls::thermostat(t) && std::isfinite(t.current))middle=tile_controls::reading_text(t,t.current);
   else if(d=="cover" && std::isfinite(t.position)){middle=screen_text::percent(static_cast<int>(std::lround(t.position)));}
   else if(d=="media_player" && !t.extra().media_title.empty()){middle=t.extra().media_title;mid_font=room_label?lv_obj_get_style_text_font(room_label,LV_PART_MAIN):w.title_font;}
   int mid_font_h=lv_font_get_line_height(mid_font);
@@ -2106,7 +2106,7 @@ inline void render_slot(size_t slot) {
   else if (d == "light" && t.state == "on" && std::isfinite(t.brightness)) value = screen_text::percent(static_cast<int>(std::lround(std::clamp(t.brightness, 0.0f, 255.0f) * 100 / 255)));
   // A thermostat says the parts its tile chose, its mode, the temperature it is set to and the room's by default:
   // "Cool · 19° · Now 22.5°", or Off and the room's temperature (firmware 0.68.0, tile_controls::climate_tile_line).
-  else if (d == "climate") value = tile_controls::climate_tile_line(t, tile_controls::climate_parts(t.subtitle), false);
+  else if (tile_controls::degrees(t)) value = tile_controls::climate_tile_line(t, tile_controls::climate_parts(t.subtitle), false);
   // A humidifier says what it is doing (or On, Off) and the humidity it measures: Home Assistant's tile line for it,
   // state and current_humidity, with its action in the state's place, as its dialog writes it (firmware 0.42.0+).
   else if (d == "humidifier") value = tile_controls::climate_card_status(t, true);
@@ -2148,7 +2148,7 @@ inline void render_slot(size_t slot) {
   // A lock-only tile's word where the whole of it does not fit.
   if(d=="lock"&&lock_noting(t))value_short=tr(txt::lock_lock_only_short);
   // A thermostat's line without the room's temperature, then without its mode as well, where the whole has no room.
-  if(d=="climate"&&fresh()&&t.available()&&!refused&&!set_by_hand){
+  if(tile_controls::degrees(t)&&fresh()&&t.available()&&!refused&&!set_by_hand){
     const unsigned parts=tile_controls::climate_parts(t.subtitle);
     value_short=tile_controls::climate_tile_shorter(t,parts,false);
   }
@@ -2178,10 +2178,10 @@ inline void render_slot(size_t slot) {
   // A wide card with a panel says what its control is doing, unless the second line was set by hand.
   // A thermostat's is its own line with what its -/+ already shows left out (tile_controls::climate_tile_line).
   if(with_panel && !set_by_hand){
-    std::string status=d=="climate"?tile_controls::climate_tile_line(t,tile_controls::climate_parts(t.subtitle),tile_controls::panel_kind(t)=="setpoint"):tile_controls::status_text(t);
+    std::string status=tile_controls::degrees(t)?tile_controls::climate_tile_line(t,tile_controls::climate_parts(t.subtitle),tile_controls::panel_kind(t)=="setpoint"):tile_controls::status_text(t);
     if(!status.empty()){
       value=status;value_tail.clear();
-      value_short=d=="climate"?tile_controls::climate_tile_shorter(t,tile_controls::climate_parts(t.subtitle),tile_controls::panel_kind(t)=="setpoint"):std::string();
+      value_short=tile_controls::degrees(t)?tile_controls::climate_tile_shorter(t,tile_controls::climate_parts(t.subtitle),tile_controls::panel_kind(t)=="setpoint"):std::string();
     }
   }
   // A wish Home Assistant takes long to square says so where the state stands (docs/OPTIMISTIC.md).
@@ -2197,7 +2197,7 @@ inline void render_slot(size_t slot) {
   // Only a thermostat with controls takes a tap on its circle (climate_circle_event); every other card's circle is
   // part of the card and the card's own tap.
   // And only while its power key can do something (tile_controls::climate_power).
-  if((d=="climate"||d=="humidifier")&&with_panel&&tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)lv_obj_add_flag(w.circle,LV_OBJ_FLAG_CLICKABLE);else lv_obj_remove_flag(w.circle,LV_OBJ_FLAG_CLICKABLE);
+  if(tile_controls::thermostat(t)&&with_panel&&tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)lv_obj_add_flag(w.circle,LV_OBJ_FLAG_CLICKABLE);else lv_obj_remove_flag(w.circle,LV_OBJ_FLAG_CLICKABLE);
   bool mini=!calm_look && t.inline_control=="slider" && !watch && t.available() && !with_panel;
   // The card's size class is the look's, never the cell's momentary height: a class that flips when the rows
   // grow (page buttons off) would reuse a clock's numeral labels as tick lines.

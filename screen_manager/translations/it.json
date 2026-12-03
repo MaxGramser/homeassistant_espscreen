@@ -594,6 +594,15 @@
         "idle": "Inattivo",
         "off": "Spento"
       },
+      "water_heater": {
+        "off": "Spento",
+        "electric": "Elettrico",
+        "gas": "Gas",
+        "heat_pump": "Pompa di calore",
+        "eco": "Eco",
+        "performance": "Prestazione",
+        "high_demand": "Alta richiesta"
+      },
       "today": "Oggi",
       "weather_view": {
         "daily": "Giornaliero",
@@ -1225,6 +1234,11 @@
           "mode": "Tasti modalità",
           "setpoint_mode": "Umidità − / + e tasti modalità",
           "toggle": "Interruttore acceso/spento"
+        },
+        "water_heater": {
+          "setpoint": "Temperatura − / +",
+          "mode": "Tasti modalità",
+          "setpoint_mode": "Temperatura − / + e tasti modalità"
         }
       },
       "top_bar": {
@@ -2672,6 +2686,7 @@
       "alarm_control_panel": "Pannello allarme",
       "lock": "Serratura",
       "humidifier": "Umidificatore",
+      "water_heater": "Scaldabagno",
       "calendar": "Calendario",
       "todo": "Lista di cose da fare",
       "text": "Testo",

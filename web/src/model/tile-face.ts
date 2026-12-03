@@ -6,7 +6,7 @@
 import { drawable, featuresOf } from "./catalogue";
 import { inlineControlKind, pageTarget } from "./layout";
 import { VACUUM_FACES } from "./vacuum-tile";
-import { availableControl, controlKeys, coverPrimary, hasCoverTilt, type ControlKey } from "./tall-controls";
+import { availableControl, controlKeys, coverPrimary, hasCoverTilt, isThermostat, type ControlKey } from "./tall-controls";
 import type { Live } from "./tile-text";
 import type { TileOptions } from "../types";
 
@@ -51,7 +51,7 @@ export type Face = {
   full: boolean;
   wide: boolean;
   tall: boolean;
-  /** A thermostat: a climate, or a humidifier drawn with its parts in percent (firmware 0.42.0+). */
+  /** Drawn with a thermostat's parts (isThermostat): a climate, a water heater, or a humidifier in percent. */
   thermostat: boolean;
   /** A thermostat's modes under its -/+ on a card of two rows or more. */
   climateModes: boolean;
@@ -116,7 +116,7 @@ export function tileFace(input: FaceInput): Face {
   const domain = entity.split(".")[0], display = displayOf(entity, options);
   const state = live?.state || "", a = live?.a || {};
   const wide = input.wide && !full;
-  const thermostat = domain === "climate" || domain === "humidifier";
+  const thermostat = isThermostat(domain);
   const climateModes = thermostat && chosen === "setpoint_mode" && shape.rows > 1;
   const coverExtended = domain === "cover" && hasCoverTilt(chosen) && shape.rows > 1;
   const coverRow = domain === "cover" && !full && shape.rows === 1 && options?.inline !== "slider" && ["standard", "cover"].includes(display)

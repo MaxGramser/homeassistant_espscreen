@@ -1203,6 +1203,12 @@ std::string receive(const std::string &payload) {
       next.hvac_action = string(a["action"], 24);
       next.humidifier_mode = string(a["mode"], 48);
     }
+    // A water heater (firmware 0.72.0+) in a thermostat's fields, with its operation modes only with the flag for them.
+    if (tile.domain() == "water_heater") {
+      tile.minimum = number(a["min_temp"]); tile.maximum = number(a["max_temp"]);
+      next.hvac_modes = tile_controls::list_supported("operation_list", listed_features) ? list(a["operation_list"]) : std::string();
+      next.away_mode = string(a["away_mode"], 4);
+    }
     float hue = number(a["hs_color"][0]);
     float saturation = number(a["hs_color"][1]);
     tile.has_hs_color = std::isfinite(hue) && std::isfinite(saturation);
