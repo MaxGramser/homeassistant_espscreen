@@ -42,9 +42,14 @@ struct Level {
 };
 
 inline bool runs_back(lv_obj_t *s) { return lv_slider_get_min_value(s) > lv_slider_get_max_value(s); }
-// The ends the level counts between: the slider's own, without the stub its range keeps past them (level_bar.h).
-inline int low_of(lv_obj_t *s) { return level_bar::real_end(lv_slider_get_min_value(s), lv_slider_get_max_value(s)); }
-inline int high_of(lv_obj_t *s) { return level_bar::real_end(lv_slider_get_max_value(s), lv_slider_get_min_value(s)); }
+// The ends the level counts between: the slider's own, without the stub its range keeps past them (level_bar.h). A
+// slider whose range runs back (a blind's, which hangs from the top) still fills from its lowest value, as LVGL fills
+// it; only where that end lies on the glass is turned round (on_glass, picked). Counted from LVGL's first end instead,
+// an open blind was a full level on its card and an empty one on its tile (a reTerminal Sticky, 2026-12-03).
+inline int range_low(lv_obj_t *s) { return std::min<int>(lv_slider_get_min_value(s), lv_slider_get_max_value(s)); }
+inline int range_high(lv_obj_t *s) { return std::max<int>(lv_slider_get_min_value(s), lv_slider_get_max_value(s)); }
+inline int low_of(lv_obj_t *s) { return level_bar::real_end(range_low(s), range_high(s)); }
+inline int high_of(lv_obj_t *s) { return level_bar::real_end(range_high(s), range_low(s)); }
 inline level_bar::Layout layout_of(lv_obj_t *s) {
   const int count = level_bar::steps_for(low_of(s), high_of(s));
   // A key a finger hits is 5 mm at least; the gap between two blocks reads at arm's length from about half a millimetre.
@@ -184,8 +189,11 @@ inline void level_draw(lv_event_t *e) {
     const lv_area_t down = {cx - wide / 2, cy - arm, cx - wide / 2 + wide - 1, cy + arm - 1};
     lv_draw_rect(layer, &bar, &down);
   };
-  key(l.minus, false);
-  key(l.plus, true);
+  // Standing up, plus is always the key at the top. A level that hangs from the top fills downwards, so its key at the
+  // top takes fill away: for a blind that is one step more open, which its number counts up.
+  const bool hangs = l.upright && runs_back(s);
+  key(l.minus, hangs);
+  key(l.plus, !hangs);
 }
 inline void level_gone(lv_event_t *e) { delete static_cast<Level *>(lv_event_get_user_data(e)); }
 

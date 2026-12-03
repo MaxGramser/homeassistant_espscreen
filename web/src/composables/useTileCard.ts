@@ -16,11 +16,11 @@ import { bigKeyLine, bigValue, bodyText, ownWords, favoriteLine, fillPercent, he
 import { glyph, clockText } from "../model/topbar";
 import { resolveControls } from "../model/catalogue";
 import { cardContent, cardHeight, lineOf, restContent, uiScale, watchCard, watchPadding, wideChip, widestSetpoint } from "../model/ui-scale";
-import { cardHead, cardLook, cardPanel, cardRoom, circleIcon, panelMetrics, pillFace, sliderCorner, type Circle, type PanelKind } from "../model/card-layout";
+import { cardHead, cardLook, cardPanel, cardRoom, circleIcon, panelFits, panelMetrics, pillFace, sliderCorner, type Circle, type PanelKind } from "../model/card-layout";
 import { dotted, textPx } from "../model/text-fit";
 import { tallCard, type Rect, type TallText } from "../model/tall-layout";
 import { clockText as trackTime, mediaLayout, mediaMetrics, mediaTop } from "../model/media-layout";
-import { barKeys } from "../model/tall-controls";
+import { hasCoverTilt, barKeys } from "../model/tall-controls";
 import { levelShown, presetLit as presetLit_, presetSizes, presetsOf } from "../model/light-presets";
 import { bits } from "../model/catalogue";
 import theme from "virtual:esp-screens-theme";
@@ -100,7 +100,15 @@ export function useTileCard(props: TileCardProps) {
   const rangeReady = computed(() => scr.currentScreen?.climate_range !== false);
   // The control set the add-on sends for it, and whether the screen draws big keys, the wide flip clock and a bedside
   // clock's AM or PM (firmware 0.17.0+): worked out again only when the tile or the screen changes.
-  const chosenControls = computed(() => resolveControls(props.tile));
+  const chosenControls = computed(() => {
+    const control = resolveControls(props.tile);
+    // A wide card of one row too narrow for its control beside a name is drawn without it, as the screen draws it;
+    // a board nobody knows the spacing of keeps it.
+    if (!control || foreign.value || props.round || props.at < 0 || !("spacing" in doc.screenShape && doc.screenShape.spacing) || !isWide(props.tile) || isFull(props.tile) || shape.value.rows !== 1
+      || (domain.value === "cover" && hasCoverTilt(control))) return control;
+    const g = grid.value;
+    return panelFits(doc.screenShape, g.columns, shape.value.columns, control, (props.at % g.slots) % g.columns) ? control : null;
+  });
   const bigKeys = computed(() => scr.supports(0, 17, 0));
   // The same face for as long as it draws the same: a report that changes the card's words leaves its face alone.
   const face = computed<Face>((before) => {

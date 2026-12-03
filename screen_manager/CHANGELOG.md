@@ -16,6 +16,10 @@
 
 - **The Preview draws a layout with a Call tile.** A layout with a Call tile stayed on "Loading tiles" in the Preview and in the screen's picture on the overview, because the Preview refused that tile. It now draws the tile, and a tap on it does nothing there. The screens themselves were fine.
 
+- **A wide tile has its controls on a page of one column too.** On a screen with one column of tiles, as many screens have standing up, a double-width tile showed no controls: no - and + for a thermostat, no slider for a lamp, no keys for a player, while the editor drew them. They now stand at the right of the tile, as on every other page. A screen updated to the new firmware is needed.
+
+- **An open blind is empty on an e-paper screen's card.** The slider on a blind's card showed the opposite of the slider on its tile: a fully open blind was a full bar. Both now show how far the blind is closed, as on every other screen, and the card's + at the top opens it. A screen updated to the new firmware is needed.
+
 - **An emoji is an icon in the Preview too.** The cake in front of a birthday showed as an empty box in the Preview and on the overview, while the screen showed the icon.
 
 ## 0.4.112 (firmware 0.71.0)

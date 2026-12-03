@@ -201,7 +201,8 @@ character outside the set still shows as a box.
   - / + pill and a player's volume with its mute key take the second cell; on a card of three cells they take the
   second and the third. Their edges stand where the cards in the rows above and below have theirs. A row of keys
   divides that same room between three of them, never above the key size the look gives and never under
-  `ui::touch_min()`; a switch and a run key keep their own size against the same edge. The look's numbers in
+  `ui::touch_min()`; a switch and a run key keep their own size against the same edge. On a grid of one column there is no second cell,
+  and the control takes the card's right half, on every kind of glass. The look's numbers in
   `panel_metrics` are what one cell of a CYD and a 4-inch Guition measures, give or take two pixels, which is why
   writing them as a rule changes nothing there, and why a board whose grid divides its glass differently needs it:
   on the Waveshare's three columns that number was a slider of 251 px on a card of 478, leaving the name 28 % of

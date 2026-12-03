@@ -451,7 +451,11 @@ filled column is one calm shape, which is what a glass of ink is best at.
   at the left and plus at the right of one lying down, minus at the bottom and plus at the top of one standing up. A
   key is as thick as the control, so keys and room stand in one line with the same corners, and a sixth of the
   control's length, never less than a finger needs or more than the control is thick. A thin control, the slider
-  under a tile's name, is the room alone. A range that counts down lies the other way round, as LVGL draws it.
+  under a tile's name, is the room alone.
+- **A range that runs back** (a blind's position, which hangs from the top) lies the other way round and fills from
+  its lowest value, as LVGL fills it on a lit glass: an open blind is an empty level on its tile and on its card. Its
+  plus still stands at the top and takes fill away, one step more open. Counted from the range's first end, the card
+  of an open blind was full (seen on the Sticky, 2026-12-03).
 - **What a tap picks.** A place in the room picks its step. The first quarter of the first step, and anything before
   it, picks none, so a control without keys can still be set to nothing. A finger that drifted off an end still means
   that end.

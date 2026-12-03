@@ -2168,7 +2168,7 @@ inline void render_slot(size_t slot) {
                   (inline_panel || (!t.controls.empty() && t.inline_control!="slider"));
   // A panel needs its own width plus the icon and some name; a narrow wide card stays a plain card. What it
   // needs is what it takes: the cells its controls fill (layout_panel), or the toggle and the run key their own
-  // width.
+  // width. The editor leaves them out by the same rule (ui-scale.ts panelFits), so what it draws is on the glass.
   if(with_panel && !w.full && !taller && w.wide){
     const bool lt=ui::large();
     const PanelMetrics pm=panel_metrics(lt);

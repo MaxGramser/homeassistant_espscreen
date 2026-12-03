@@ -546,7 +546,8 @@ inline void render_cover_tile(Widgets &w,const Tile &t,const cover_tile::Layout 
     w.parts[part]=media_key(w.extra,w.parts[part],{r.x,r.y,r.w,r.h},glyph,icons,false,false,on,cover_tile_key_event,(void*)(uintptr_t)(slot*16+(part==13?15:part-4)));
     lv_obj_set_ext_click_area(w.parts[part],0);
     set_color(w.parts[part],LV_STYLE_BG_COLOR,lv_color_hex(cover_track()));
-    set_color(lv_obj_get_child(w.parts[part],0),LV_STYLE_TEXT_COLOR,lv_color_hex(COVER_ACCENT));
+    theme::rim(w.parts[part],true);
+    set_color(lv_obj_get_child(w.parts[part],0),LV_STYLE_TEXT_COLOR,lv_color_hex(theme::mark(COVER_ACCENT)));
   };
   for(int i=0;i<3;++i){
     const auto &g=l.groups[i];if(g.area.empty())continue;

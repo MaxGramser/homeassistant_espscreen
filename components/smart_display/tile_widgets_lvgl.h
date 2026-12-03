@@ -113,7 +113,10 @@ inline int rest_content_width(const Widgets &w) {
     const int rest = tile_width(w) - cell - gap - edges;
     if (rest > 0) return rest;
   }
-  return std::max(1, w.base_width > edges ? w.base_width - edges : content_width(w) / 2);
+  // A grid of one column has no second cell: the control takes the card's right half there, as the editor draws it
+  // (ui-scale.ts restContent). The slot's own width is the whole card on such a grid, so a control that asked for it
+  // never fitted and every wide card lost its controls (a reTerminal Sticky standing up, 2026-12-03).
+  return std::max(1, content_width(w) / 2);
 }
 // The head of a card: the icon circle at the left, the name and the state as two lines beside it. One rule for
 // every card that draws it (a single or double-width card, the top of a full-page card), whatever grid the board
