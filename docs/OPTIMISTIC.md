@@ -214,6 +214,8 @@ and where it stands in a plugin's data is `plugin_wish.h` (`tests/test_plugin_wi
   never gets an `on_state` inside its own `on_tap`. A popup hears the tile it was shown from.
 - A value the data lacks (the manifest names no such attribute) is no report and shows nothing. When no tile on the screen
   knows the value the action goes out alone.
+- A key that wishes takes every clean tap only where the plugin says so (`tap_repeats()` of a tile, a card and a popup, asked
+  with `tap_point()` set: `allowed_wish`); by default a second tap within 600 ms is a bounce, as for any tile.
 - The steps (`NUMBER`, `TEMPERATURE`, `VOLUME`) rest 700 ms, and are compared in one spelling (`plugin_wish::number`), so a
   reported 21.0 is the 21 that was wished.
 

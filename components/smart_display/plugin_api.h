@@ -113,6 +113,9 @@ class Tile : public InPsram {
   virtual void on_tick(uint32_t epoch) {}
   // The screen went light or dark: set the colours again (theme roles have another value now).
   virtual void on_theme() {}
+  // Whether a tap at tap_point() may follow another at once (0.31): true for a key that calls tessera::wish, so fast taps
+  // on + all count (a wish folds them into one action). By default a second tap within 600 ms is a bounce.
+  virtual bool tap_repeats() { return false; }
   // A tap on the tile that the touch filter let through (tap_point() says where).
   virtual void on_tap() {}
   // What came of the picture of one of its places (0.17): once when it is on its place, or when it did not come, and
@@ -146,6 +149,9 @@ class Card : public InPsram {
   virtual void on_theme() {}
   // Back was pressed: true keeps the card open (it went back a step of its own), false lets it close.
   virtual bool on_back() { return false; }
+  // Whether a tap at tap_point() may follow another at once (0.31): true for a key that calls tessera::wish, so fast taps
+  // on + all count (a wish folds them into one action). By default a second tap within 600 ms is a bounce.
+  virtual bool tap_repeats() { return false; }
   // A tap on the card's room (CardContext::parent) that the touch filter let through (0.12): a finger that moved or
   // was too short never comes, a bounce on the same spot within 600 ms is one tap, a tap on another spot is its own.
   // tap_point() says where, in the card's own pixels, so a list knows its row. The objects of tessera::ui take no taps,
@@ -195,6 +201,9 @@ class Popup : public InPsram {
   // Once a second while it shows, with the screen's clock; once a minute on a still glass.
   virtual void on_tick(uint32_t epoch) {}
   virtual void on_theme() {}
+  // Whether a tap at tap_point() may follow another at once (0.31): true for a key that calls tessera::wish, so fast taps
+  // on + all count (a wish folds them into one action). By default a second tap within 600 ms is a bounce.
+  virtual bool tap_repeats() { return false; }
   // A tap on the card through the touch filter, as Card::on_tap: tap_point() says where, in the room's pixels.
   virtual void on_tap() {}
   // It goes by itself (its close key, a tap beside it, the screen going dark, an update, an alert, another plugin's

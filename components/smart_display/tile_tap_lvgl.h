@@ -80,12 +80,14 @@ inline void event(lv_event_t *event) {
   }
   // A plugin's tile (docs/PLUGINS.md): a short tap goes to the plugin, through the same guard as every tile's.
   if (model.tiles[w.index].is_plugin()) {
-    if (code == LV_EVENT_SHORT_CLICKED && model.tiles[w.index].tap != "none" && w.plugin &&
-        allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), model.tiles[w.index].entity)) {
-      lv_point_t at{-1, -1};
-      if (!finger_at(at)) at = {-1, -1};
+    if (code != LV_EVENT_SHORT_CLICKED || model.tiles[w.index].tap == "none" || !w.plugin) return;
+    lv_point_t at{-1, -1};
+    if (!finger_at(at)) at = {-1, -1};
+    // A key that wishes (plugin API 0.31, Tile::tap_repeats) takes every clean tap, as a tile's own keys do.
+    const int guard = TILE_TOUCH + static_cast<int>(w.index);
+    const std::string &what = model.tiles[w.index].entity;
+    if (plugin_host::tap_repeats(w, at.x, at.y) ? allowed_wish(esphome::millis(), guard, what) : allowed(esphome::millis(), guard, what))
       plugin_host::tap(w, at.x, at.y);
-    }
     return;
   }
   if (!fresh()) return;

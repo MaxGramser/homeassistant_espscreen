@@ -771,14 +771,23 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
 // Where the finger of the tap under way was, in the tile's own pixels (tessera::tap_point).
 tessera::Point tapped;
 
+static void point_at(rt::Widgets &w, int x, int y) {
+  tapped = {-1, -1};
+  if (x < 0 || y < 0 || !w.extra) return;
+  lv_area_t area;
+  lv_obj_get_coords(w.extra, &area);
+  tapped = {x - area.x1, y - area.y1};
+}
+bool tap_repeats(rt::Widgets &w, int x, int y) {
+  if (!w.plugin || !w.plugin->tile) return false;
+  point_at(w, x, y);
+  rt::CardScope look(w);
+  Making call(w.plugin, &w);
+  return w.plugin->tile->tap_repeats();
+}
 void tap(rt::Widgets &w, int x, int y) {
   if (!w.plugin || !w.plugin->tile) return;
-  tapped = {-1, -1};
-  if (x >= 0 && y >= 0 && w.extra) {
-    lv_area_t area;
-    lv_obj_get_coords(w.extra, &area);
-    tapped = {x - area.x1, y - area.y1};
-  }
+  point_at(w, x, y);
   rt::CardScope look(w);  // a tap comes outside render_slot: the card's look (docs/THEME.md "A card's look")
   Making call(w.plugin, &w);
   w.plugin->tile->on_tap();
@@ -1186,6 +1195,9 @@ bool card_open() { return shown != nullptr; }
 // long enough, and no bounce), with the spot as its key: a cell of 8 mm, so a bounce on one row is one tap and the next
 // row right after it is its own. Where the finger let go must be on the room, as for a tile (LVGL clicks an object
 // wherever a finger that pressed it lets go when the board sets no limit to a finger's drift).
+static bool tap_allowed(bool repeats, int key, const char *what) {
+  return repeats ? rt::allowed_wish(esphome::millis(), key, what) : rt::allowed(esphome::millis(), key, what);
+}
 static void card_tap(lv_event_t *event) {
   auto *room = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
   lv_point_t at{-1, -1};
@@ -1196,9 +1208,13 @@ static void card_tap(lv_event_t *event) {
   if (known && (at.x < area.x1 || at.x > area.x2 || at.y < area.y1 || at.y > area.y2)) return;
   const int cell = std::max(1, ::ui::mm(8));
   const int spot = known ? ((at.y - area.y1) / cell) * 64 + (at.x - area.x1) / cell : 0;
-  if (!shown || !rt::allowed(esphome::millis(), CARD_TOUCH + spot, "plugin card")) return;
+  if (!shown) return;
   tapped = known ? tessera::Point{at.x - area.x1, at.y - area.y1} : tessera::Point{-1, -1};
-  call(shown, [](tessera::Card &card) { card.on_tap(); });
+  bool repeats = false;
+  OpenCard *open = shown;
+  if (!call(open, [&](tessera::Card &card) { repeats = card.tap_repeats(); })) return;
+  if (!tap_allowed(repeats, CARD_TOUCH + spot, "plugin card")) return;
+  call(open, [](tessera::Card &card) { card.on_tap(); });
 }
 
 void close_card() {
@@ -1411,8 +1427,10 @@ static void popup_tap(lv_event_t *) {
   if (known && (at.x < card.x1 || at.x > card.x2 || at.y < card.y1 || at.y > card.y2)) return;
   const int cell = std::max(1, ::ui::mm(8));
   const int spot = known ? (std::max<int>(0, at.y - card.y1) / cell) * 64 + std::max<int>(0, at.x - card.x1) / cell : 0;
-  if (!rt::allowed(esphome::millis(), POPUP_TOUCH + 1 + spot, "plugin popup")) return;
   tapped = known ? tessera::Point{at.x - room.x1, at.y - room.y1} : tessera::Point{-1, -1};
+  bool repeats = false;
+  if (!popup_call(open, [&](tessera::Popup &p) { repeats = p.tap_repeats(); })) return;
+  if (!tap_allowed(repeats, POPUP_TOUCH + 1 + spot, "plugin popup")) return;
   popup_call(open, [](tessera::Popup &p) { p.on_tap(); });
 }
 // Its close key, the round key of every card's top bar.
@@ -2495,6 +2513,7 @@ void render(runtime_tiles::Widgets &, const runtime_tiles::Tile &, int, int) {}
 void release(runtime_tiles::Widgets &) {}   // no plugin card is ever made in this build
 theme::Face face(const runtime_tiles::Widgets &) { return {}; }
 void tap(runtime_tiles::Widgets &, int, int) {}
+bool tap_repeats(runtime_tiles::Widgets &, int, int) { return false; }
 void tick_cards(uint32_t) {}
 uint16_t bytes(const std::string &) { return PLACEHOLDER_BYTES; }
 bool pictured(const runtime_tiles::Widgets &) { return false; }

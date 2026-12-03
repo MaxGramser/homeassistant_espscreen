@@ -36,6 +36,8 @@ theme::Face face(const runtime_tiles::Widgets &w);
 // A tap on a plugin tile's card, with the finger's place on the glass (-1,-1 unknown): the tile reads it in its own
 // pixels through tessera::tap_point().
 void tap(runtime_tiles::Widgets &w, int x, int y);
+// Whether the plugin says that a tap there may follow another at once (Tile::tap_repeats, 0.31).
+bool tap_repeats(runtime_tiles::Widgets &w, int x, int y);
 // Once a second: every plugin card on the glass.
 void tick_cards(uint32_t epoch);
 // A plugin's card over the page (key: plugin:<plugin>.<card>). False when this screen has no such card.
