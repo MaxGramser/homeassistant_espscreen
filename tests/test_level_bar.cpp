@@ -118,6 +118,17 @@ static void a_key_takes_one_step() {
   assert(step(690, +1, 0, 1000, 10) == 700 && step(690, -1, 0, 1000, 10) == 600);
   // The last block down is nothing: a lamp at its lowest block goes off.
   assert(step(100, -1, 0, 1000, 10) == 0 && step(30, -1, 0, 1000, 10) == 0);
+  // A lamp has 256 levels and reports the nearest, or one beside it: from there every key still takes its step, all the
+  // way down and all the way up.
+  for (int off : {-1, 0, 1}) {
+    const auto reported = [&](int value) {
+      const int sent = (value * 255 + 500) / 1000 + (value > 0 && value < 1000 ? off : 0);
+      return (sent * 1000 + 127) / 255;
+    };
+    int value = 1000;
+    for (int n = 9; n >= 0; --n) { value = reported(step(value, -1, 0, 1000, 10)); assert(level_of(value, 0, 1000, 10) == n); }
+    for (int n = 1; n <= 10; ++n) { value = reported(step(value, +1, 0, 1000, 10)); assert(level_of(value, 0, 1000, 10) == n); }
+  }
   // A range that counts down.
   assert(step(700, +1, 1000, 0, 10) == 600 && step(700, -1, 1000, 0, 10) == 800);
 }

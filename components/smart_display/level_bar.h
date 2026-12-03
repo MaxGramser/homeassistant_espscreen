@@ -142,10 +142,14 @@ constexpr int value_of(int level, int low, int high, int count) {
 // The value one step down or up from `value`: to the next whole block that way, never past an end.
 constexpr int step(int value, int direction, int low, int high, int count) {
   const int at = level_of(value, low, high, count);
-  // A value between two blocks goes to the block below it for a step down, the one above for a step up.
+  // A value between two blocks goes to the block below it for a step down, the one above for a step up. A value that is
+  // a block's but for its rounding stands on that block: a lamp set to 90 % is told 230 of 255 and reports 90.2 %, and a
+  // step down from there was 90 % again, for ever (a reTerminal Sticky, 2026-12-03). Less than one percent of the
+  // range, so a lamp at 71 % still goes to 70.
   const int exact = value_of(at, low, high, count);
-  const bool below = (high >= low) ? value < exact : value > exact;
-  const bool above = (high >= low) ? value > exact : value < exact;
+  const int near = (high >= low ? high - low : low - high) / 125;
+  const bool below = (high >= low) ? value < exact - near : value > exact + near;
+  const bool above = (high >= low) ? value > exact + near : value < exact - near;
   int to = at + direction;
   if (direction < 0 && above) to = at;
   if (direction > 0 && below) to = at;

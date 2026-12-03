@@ -52,6 +52,7 @@ node web/wasm/test_climate_detail.mjs
 node web/wasm/test_grid.mjs
 # Every control the editor draws on a wide tile is on the glass: every board, both ways up, every grid.
 node web/wasm/test_controls_drawn.mjs
+node web/wasm/test_level_keys.mjs
 # The firmware's own Settings page in the preview: hold, Extras, a write only with Taps control devices, Back.
 node web/wasm/test_settings.mjs
 

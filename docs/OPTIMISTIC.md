@@ -175,7 +175,9 @@ Not a wish, and why:
   (`Tile::edit_value`, 700 ms, as Home Assistant's target temperature waits for the last press). It follows the rules of
   a step and can move onto a wish with a `quiet` when it needs to;
 - the brightness, fan and volume sliders: they follow a fade towards the value let go (`Tile::hold_slider`), not one
-  value, so they keep their own hold;
+  value, so they keep their own hold. A slider let go again while the last value is on its way goes out too
+  (`commit_slider`): it says where to, so the last one holds, and the fast taps on a level's keys all count
+  (`web/wasm/test_level_keys.mjs`);
 - the screensaver's play key: it has no tile to write into (`saver_flipped` flips its face for five seconds);
 - a player's speaker and input in the library menu: the pill shows the choice at once, and a speaker is picked through
   the add-on (an event), not through an action Home Assistant answers.

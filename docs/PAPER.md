@@ -463,7 +463,9 @@ filled column is one calm shape, which is what a glass of ink is best at.
   start: a lamp at 3 % is on and shows one step. A slider whose maker draws neither its fill nor its knob (a lamp
   that is off keeps its last level under parts that are not shown) is an empty level.
 - **A key takes one step**, to the next whole step that way and never past an end. From between two steps (Home
-  Assistant says 71 %) up goes to 80 and down to 70, not past it to 60. The last step down is nothing. A key steps
+  Assistant says 71 %) up goes to 80 and down to 70, not past it to 60. A value within 0.8 % of the range from a step stands on that
+  step: a lamp has 256 levels, so 90 % goes out as 230 and comes back as 90.2 %, and a step down from there was 90 %
+  again (seen on the Sticky, 2026-12-03). The last step down is nothing. A key steps
   from the value the finger found, however long it is held.
 - **What listeners hear.** The level's own values, never one between two steps, and never the same one twice. A value
   the firmware sets, from Home Assistant, shows as it is.

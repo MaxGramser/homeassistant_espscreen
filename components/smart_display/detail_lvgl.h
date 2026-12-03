@@ -131,7 +131,11 @@ inline bool slider_changed=false;
 inline int slider_held=0;
 inline void slider_event(lv_event_t *e);
 inline void commit_slider(unsigned i,int raw,bool tilt=false){
-  if(i>=model.count || !fresh())return;auto &t=model.tiles[i];if(!t.available() || t.waiting(esphome::millis()))return;
+  if(i>=model.count || !fresh())return;auto &t=model.tiles[i];if(!t.available())return;
+  // A slider says where to, never a step from where Home Assistant was: a second value while the first is on its way
+  // goes out too and the last one holds, as Home Assistant's own slider. Dropped until the first was confirmed, the
+  // fast taps on a level's keys were lost (a reTerminal Sticky, 2026-12-03). A cover keeps its travel's own rules.
+  if(t.domain()=="cover" && t.waiting(esphome::millis()))return;
   float value=std::clamp(raw,0,1000)/1000.0f;auto d=t.domain();
   if(d=="cover"){
     if(tilt&&!tile_controls::cover_tilt_selected(t))return;
