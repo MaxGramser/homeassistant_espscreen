@@ -143,6 +143,10 @@ will get without building. Code asks for a font by its role, never by looking at
 `runtime_tiles::tile_icon_font()`, fixed at boot (`materialdesign_icons`, handed to `make_cells`), so a card drawn while
 another page's cards are bound measures the same font.
 
+One text step is not on every board: `large_title` (`packages/features/large-title.yaml`, 54 px at 170 dpi), the title of
+a player's cover tile grown large. The boards of 7 inches and larger include it; elsewhere `FONT_LARGE_TITLE` names
+`watch_value` and it costs nothing. `media_large.h` decides by the card's size in millimetres alone (100 by 55).
+
 The five text fonts carry the same characters (firmware 0.36.0+): every printable ASCII character, the letters European
 languages write with, and three hearts (♡ ♥ ❤) from `fonts/NotoSansSymbols2-hearts.ttf` through ESPHome's `extras:`,
 as Roboto has none. The add-on's `header_bar.GLYPHS` is the same set (`tests/test_header_bar.py`; the set itself is

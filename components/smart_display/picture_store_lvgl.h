@@ -30,7 +30,11 @@ inline bool pictures_kept() {
     // Without it the host keeps one download at a time, and a page of several pictured tiles shows only the last: each
     // loads once and then leaves the slot to the next (picture_loader.h, in_slot). No board is like that: every board
     // that draws pictures has PSRAM and so a store.
+#ifdef PICTURES_HOST_BYTES
+    pictures.budget = PICTURES_HOST_BYTES;  // tools/render/media_large.py: the store of a P4 board
+#else
     pictures.budget = 1200u << 10;
+#endif
 #endif
     pictures_budget_whole = pictures.budget;
     pictures.release = kept_free;

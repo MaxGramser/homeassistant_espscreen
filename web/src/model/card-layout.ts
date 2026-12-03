@@ -25,7 +25,7 @@ export function cardLook(shape: Shape) {
   const face = (name: keyof NonNullable<Shape["fonts"]>, standard: number, compact: number) => fonts[name] ?? Math.max(8, px(large ? standard : compact));
   return { large, radius: frame.radius, pad: frame.tile_pad, circle: frame.circle, labelWeight: labelWeight(shape),
     label: face("label", 18, 11), sublabel: face("sublabel", 16, 11), sublabelBig: face("sublabel_big", 21, 14), headline: face("headline", 27, 18),
-    watch: face("watch_value", 38, 22), setpoint: face("setpoint", 64, 40), icon: face("icon", 42, 28), iconMini: face("icon_mini", 26, 18),
+    watch: face("watch_value", 38, 22), setpoint: face("setpoint", 64, 40), largeTitle: fonts.large_title ?? 0, icon: face("icon", 42, 28), iconMini: face("icon_mini", 26, 18),
     // The bits a pixel of its icon fonts (boards.json icon_bpp, FONT_ICON_BPP), which ESPHome builds a glyph's box by;
     // a shape stored without it has none, and its icons take the estimate (inkBox).
     iconBpp: shape.icon_bpp };

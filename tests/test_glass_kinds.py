@@ -41,6 +41,7 @@ CONSEQUENCES = {
 SHADES = {
     'climate_card_lvgl.h': 'a humidity ring at half strength round the number',
     'runtime_tiles.h': 'a favourite as a card on its picture',
+    'media_large_lvgl.h': 'a large cover tile\'s words at the corners of the cover (ink keeps the tall card)',
     'tile_picture_lvgl.h': 'a picture under a tile\'s words',
     'saver_lvgl.h': 'the screensaver\'s words on the picture itself (they stand on a band)',
     'weather_chart.h': 'the two tones of a weather icon, a grey cloud before a sun (each condition has its own glyph)',

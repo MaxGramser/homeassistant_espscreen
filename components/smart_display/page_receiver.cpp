@@ -138,10 +138,14 @@ std::string receive(const std::string &payload) {
       awaiting_tiles = root["empty"].is<bool>() && root["empty"].as<bool>();
       // What the app reads besides (its `features`): "pictures", every picture asked as one question (picture_question.h).
       // An older app says nothing, and gets the fields it reads.
-      app_reads_questions = false;
+      app_reads_questions = app_paints_words = false;
       if (root["features"].is<JsonArray>())
         for (JsonVariant feature : root["features"].as<JsonArray>())
-          if (feature.is<const char *>() && std::string(feature.as<const char *>()) == "pictures") app_reads_questions = true;
+          if (feature.is<const char *>()) {
+            const std::string name(feature.as<const char *>());
+            if (name == "pictures") app_reads_questions = true;
+            if (name == "words_shade") app_paints_words = true;
+          }
       const uint64_t random = (uint64_t{esphome::random_uint32()} << 32) | esphome::random_uint32();
       result = "Session:" + protocol_key(transfer.grant(request, random));
       return true;

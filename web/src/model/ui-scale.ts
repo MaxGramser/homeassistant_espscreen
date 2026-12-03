@@ -2,7 +2,7 @@
 // (runtime_tiles panel_metrics, stepper_keys), computed the same way from the board's density and look, so the mockup
 // draws them at the size the glass does instead of sizes of its own.
 export type Shape = { width?: number; height?: number; dpi?: number; look?: string;
-  fonts?: { watch_value?: number; sublabel_big?: number; sublabel?: number; icon_mini?: number; label?: number; headline?: number; watch_icon?: number; setpoint?: number; icon?: number };
+  fonts?: { watch_value?: number; sublabel_big?: number; sublabel?: number; icon_mini?: number; label?: number; headline?: number; watch_icon?: number; setpoint?: number; icon?: number; large_title?: number };
   spacing?: Spacing; section?: { band: number; title_top: number }; label_weight?: number;
   // The bits a pixel of its icon fonts (boards.json icon_bpp, FONT_ICON_BPP): ESPHome builds a glyph's box by them.
   icon_bpp?: number };

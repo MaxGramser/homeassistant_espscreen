@@ -87,6 +87,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "picture_loader.h"
 #include "tile_picture.h"
 #include "media_card.h"
+#include "media_large.h"
 #include "saver_view.h"
 #include "picture_motion.h"
 #include "energy_view.h"
@@ -231,6 +232,9 @@ inline int *shown_page = nullptr;
 inline void go_to_page(int page, bool remember = true);
 inline void go_back();
 inline const lv_font_t *watch_value_font = nullptr, *watch_icon_font = nullptr;
+// The title of a player's cover tile grown large (media_large.h), on a board whose glass has room for one
+// (packages/features/large-title.yaml); elsewhere the large value's face.
+inline const lv_font_t *large_title_font = nullptr;
 // Big digits for the clock card; the board profile sets it with the local time source.
 inline const lv_font_t *clock_font = nullptr;
 // The climate card's setpoint, big enough to read across the room (FONT_SETPOINT_SIZE in the board file).
@@ -1323,6 +1327,9 @@ inline void library_event(const char *service, std::initializer_list<std::pair<c
 // owner (`n`); to an older app as the fields that app reads, with the owner's number (`view`). The answer finds its owner
 // either way (page_receiver, op "camera").
 inline bool app_reads_questions = false;
+// The app paints the shade of a large cover tile's words (its hello's `words_shade`, tile_picture::WORDS); for an older one
+// the whole cover is dimmed, as on a smaller card.
+inline bool app_paints_words = false;
 inline picture_question::Numbers picture_numbers;
 inline void picture_ask(const picture_question::Question &q, const char *kind, const std::string &entity, uint32_t own) {
 #if defined(USE_ESP32) && !defined(SCREEN_PICTURES)
@@ -1479,6 +1486,7 @@ inline bool card_repaint(const Tile &t) {
 #include "clock_tile_lvgl.h"
 #include "weather_tile_lvgl.h"
 #include "tile_controls_lvgl.h"
+#include "media_large_lvgl.h"
 namespace runtime_tiles {
 // ---- A favourite (firmware 0.24.0+, app 0.4.42+) ----
 // One playlist, album or artist of a player's library on a tile of its own: a tap plays it on the speaker chosen for
@@ -1890,7 +1898,9 @@ inline void ring_favorite(Widgets &w,const Tile &t){
   if(ringed)lv_obj_add_flag(w.tile,LV_OBJ_FLAG_USER_1);else lv_obj_remove_flag(w.tile,LV_OBJ_FLAG_USER_1);
   lv_obj_invalidate(w.tile);
 }
+inline void media_large_style(Widgets &w,const Tile &t);
 inline void style_tall(Widgets &w,const Tile &t){
+  if(w.extra_mode=="media_large"){media_large_style(w,t);return;}
   // A thermostat's stepper (render_tall, climate_tile.h): a grey pill with white keys on one row, or the keys alone
   // in grey beside a big number. The number is grey while the thermostat is off.
   if(tile_controls::thermostat(t)&&w.extra_mode=="tall"&&w.panel_mode=="setpoint"&&w.pill&&(w.hand_r==1||w.hand_r==2)){
@@ -2329,6 +2339,9 @@ inline void render_slot(size_t slot) {
   }else if(t.favorite()&&render_favorite_card(w,t,content_w,content_h)){
     label(w.value,value);
     lap(swipe_profile::GEOMETRY);
+  }else if(media_large_card(w,t)){
+    render_media_large(w,t,content_w,content_h);
+    lap(swipe_profile::GEOMETRY);
   }else if((taller||(w.full&&(tile_controls::cover_tilt_selected(t)||tile_controls::climate_modes_selected(t)))||
             (!calm_look&&!w.full&&t.row_span()==1&&t.inline_control!="slider"&&(cover_row_card(t)||preset_cell(w,t))))&&!custom&&!watch&&!graph&&
      render_tall(w,t,with_panel,content_w,content_h)){
@@ -2633,7 +2646,7 @@ inline void render_slot(size_t slot) {
   const lv_color_t hand_color=available?lv_color_hex(theme::icon(state_color)):icon_color;
   if(w.extra_mode=="bedside"){}  // render_bedside paints its own parts
   else if(w.extra_mode=="calm"||w.extra_mode=="flip")paint_face(w,title_color,value_color,icon_color);
-  else for(unsigned i=0;i<w.parts.size() && w.extra_mode!="media" && w.extra_mode!="tall" && w.extra_mode!="cover_tilt" && w.extra_mode!="forecast" && w.extra_mode!="forecast_rows" && w.extra_mode!="week" && w.extra_mode!="favorite" && w.extra_mode!="energy" && w.extra_mode!="calendar_card" && w.extra_mode!="meter_card";++i){
+  else for(unsigned i=0;i<w.parts.size() && w.extra_mode!="media" && w.extra_mode!="media_large" && w.extra_mode!="tall" && w.extra_mode!="cover_tilt" && w.extra_mode!="forecast" && w.extra_mode!="forecast_rows" && w.extra_mode!="week" && w.extra_mode!="favorite" && w.extra_mode!="energy" && w.extra_mode!="calendar_card" && w.extra_mode!="meter_card";++i){
     auto *p=w.parts[i];if(!p)continue;
     bool muted=w.extra_mode=="sunpath" ? i>=1 : w.extra_mode=="calendar" ? i==15||i==17 : w.extra_mode=="digital" ? i==16||i==17 : i==16;
     if(lv_obj_check_type(p,&lv_label_class))set_color(p,LV_STYLE_TEXT_COLOR,muted?value_color:title_color);
@@ -3449,6 +3462,17 @@ inline bool check_tile_geometry() {
         fits=fits&&a.x1>=content.x1&&a.x2<=content.x2&&(beside_head||a.y1>std::max(title.y2,value.y2))&&a.y1>=content.y1&&a.y2<=content.y2;
         if(w.panel&&!lv_obj_has_flag(w.panel,LV_OBJ_FLAG_HIDDEN)){
           lv_area_t b;lv_obj_get_coords(w.panel,&b);fits=fits&&(a.x2<b.x1||b.x2<a.x1||a.y2<b.y1||b.y2<a.y1);
+        }
+      }
+    }else if(!custom && w.extra_mode=="media_large"){
+      // Every part inside the card, the words apart from the keys beside them and from the head (media_large.h).
+      lv_area_t head;lv_obj_get_coords(w.title,&head);
+      fits=fits && title.x1>=content.x1 && title.x2<=content.x2 && title.y1>=content.y1;
+      for(auto *part:w.parts)if(part && !lv_obj_has_flag(part,LV_OBJ_FLAG_HIDDEN) && part!=w.parts[5]){
+        lv_area_t a;lv_obj_get_coords(part,&a);
+        fits=fits && a.x1>=content.x1 && a.x2<=content.x2 && a.y1>=content.y1 && a.y2<=content.y2 && (a.x1>head.x2 || a.y1>head.y2);
+        for(auto *other:w.parts)if(other && other!=part && other!=w.parts[5] && !lv_obj_has_flag(other,LV_OBJ_FLAG_HIDDEN)){
+          lv_area_t b;lv_obj_get_coords(other,&b);fits=fits && (a.x2<b.x1 || b.x2<a.x1 || a.y2<b.y1 || b.y2<a.y1);
         }
       }
     }else if(!custom && w.full){
@@ -4416,7 +4440,7 @@ inline void tick() {
       // A favourite whose start never came stops saying it starts (firmware 0.24.0+).
       if(t.favorite()&&w.index<TILES_MAX&&favorite_started_at[w.index]&&!favorite_starting(w.index,t))card(w.index);
       // A media tile over the whole page: its bar runs on while the track plays (firmware 0.2.64+).
-      if(beat && w.extra_mode=="media" && w.extra && !lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN) && w.parts[5] && !lv_obj_has_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN) && media_card::has_track(t.state))media_progress(t,w.parts[5],w.parts[6],w.media_bar_w);
+      if(beat && (w.extra_mode=="media" || w.extra_mode=="media_large") && w.extra && !lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN) && w.parts[5] && !lv_obj_has_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN) && media_card::has_track(t.state))media_progress(t,w.parts[5],w.parts[6],w.media_bar_w);
       // A cover kept while the next one was on its way, whose wait ran out: the card draws itself again without it. A
       // stream that just became one (media_live) draws it again with "Live".
       if(w.extra_mode=="media" && ((w.cover_hold && static_cast<int32_t>(esphome::millis()-w.cover_hold)>=0) || media_live(t)!=w.media_live))refresh_tile(w.index, redraw_log::TileWhy::picture);

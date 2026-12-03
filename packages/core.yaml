@@ -34,6 +34,8 @@ substitutions:
   # an update changes nothing there. New screen writes "1" into a new screen's own YAML, which then swipes and opens the
   # Dock out of the box. Once the screen stores a choice (any change of a setting), that choice wins. Keep "0" here.
   SWIPE_PAGES_DEFAULT: "0"
+  # The text font of a large cover tile's title (features/large-title.yaml, on the boards whose glass takes such a tile).
+  FONT_LARGE_TITLE: "watch_value"
 
   ## DIM settings
   AUTO_DIM: "true"                                 # true = enable auto dimming
@@ -202,6 +204,7 @@ esphome:
           settings.night_brightness = atoi("${NIGHT_DIM_BRIGHTNESS}");
           runtime_tiles::watch_font = id(headline)->get_lv_font();
           runtime_tiles::watch_value_font = id(watch_value)->get_lv_font();
+          runtime_tiles::large_title_font = id(${FONT_LARGE_TITLE})->get_lv_font();
           runtime_tiles::watch_icon_font = id(watch_icon)->get_lv_font();
           runtime_tiles::clock_font = id(clock_digits)->get_lv_font();
           runtime_tiles::bedside_font = id(bedside_digits)->get_lv_font();

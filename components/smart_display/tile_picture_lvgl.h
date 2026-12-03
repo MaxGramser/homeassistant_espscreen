@@ -59,7 +59,8 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
   const int radius = art ? lv_obj_get_style_radius(w.tile, LV_PART_MAIN) : width / 6;
   const uint32_t ground = t.transparent || art ? card_ground(w) : card_surface(w);
   // An album cover and a favourite carry their words on the picture, dimmed whole as a cover over a card is.
-  const int shade = art && (t.cover_tile() || t.favorite()) ? tile_picture::SHADE : 0;
+  const bool large = app_paints_words && media_large_card(w, t);
+  const int shade = art && (t.cover_tile() || t.favorite()) ? large ? tile_picture::WORDS : tile_picture::SHADE : 0;
   // A picture over the cap sits in the middle of its card on the dark of a camera's page, which its corners round over.
   a.frame = tile_picture::frame(width, height, radius, shade, ground, theme::hex(theme::CAMERA_PAGE), picture_cap());
   a.index = w.index;

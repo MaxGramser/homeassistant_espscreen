@@ -298,7 +298,7 @@ inline bool media_hold_muted=false; // the hold muted: its own release is no ste
 // key itself, never of a slot handed to LVGL: kept pages swap whole Widgets).
 inline Tile *media_volume_tile(lv_obj_t *key,bool card){
   if(card)return detail_index<model.count?&model.tiles[detail_index]:nullptr;
-  for(auto &w:widgets)if(w.extra_mode=="media"&&key&&(w.parts[11]==key||w.parts[13]==key))return w.index<model.count?&model.tiles[w.index]:nullptr;
+  for(auto &w:widgets)if((w.extra_mode=="media"||w.extra_mode=="media_large")&&key&&(w.parts[11]==key||w.parts[13]==key))return w.index<model.count?&model.tiles[w.index]:nullptr;
   return nullptr;
 }
 // Muted or not shows at once on the card and the tiles (docs/OPTIMISTIC.md).
@@ -337,6 +337,19 @@ inline void media_volume_paint(lv_obj_t *slider,const Tile &t,const CardPart &){
   set_color(slider,LV_STYLE_BG_COLOR,theme::rgb(t.muted?media_soft(media_face.ground):media_ink()),LV_PART_INDICATOR);
   if(!lv_obj_has_state(slider,LV_STATE_PRESSED)&&lv_slider_get_value(slider)!=slider_value(t))lv_slider_set_value(slider,slider_value(t),LV_ANIM_OFF);
 }
+// Volume down and volume up, a tile's two kept across redraws (`minus`, `plus`; null: made anew).
+inline void media_volume_keys(lv_obj_t *parent,lv_obj_t *&minus,lv_obj_t *&plus,const media_card::Rect &minus_at,const media_card::Rect &plus_at,
+                              const Tile &t,bool step,bool card,const lv_font_t *font){
+  using namespace tile_controls;
+  const intptr_t tag=card?2:0;
+  const bool fresh_minus=!minus;
+  minus=media_key(parent,minus,minus_at,t.muted?glyph::MUTED:glyph::MINUS,font,false,false,step,media_volume_event,(void*)tag,LV_EVENT_CLICKED);
+  if(fresh_minus){
+    lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSED,(void*)tag);
+    lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSING,(void*)tag);
+  }
+  plus=media_key(parent,plus,plus_at,glyph::PLUS,font,false,false,step,media_volume_event,(void*)(tag|1),LV_EVENT_CLICKED);
+}
 // Volume down, the slider and volume up. `parts` keeps a tile's three across redraws (nullptr: the card makes them
 // anew); on the card (`card`) they stand on its colour, a tile keeps the keys' own colours.
 inline void media_volume_row(lv_obj_t *parent,lv_obj_t **parts,const media_card::Rect &minus,const media_card::Rect &volume,const media_card::Rect &plus,
@@ -344,16 +357,9 @@ inline void media_volume_row(lv_obj_t *parent,lv_obj_t **parts,const media_card:
   using namespace tile_controls;
   const uint32_t f=t.supported;auto can=[&](uint32_t bit){return usable&&(!f||(f&bit));};
   const bool step=can(feature::MEDIA_VOLUME_SET|feature::MEDIA_VOLUME_STEP)||(t.muted&&can(feature::MEDIA_VOLUME_MUTE));
-  const intptr_t tag=card?2:0;
-  lv_obj_t *made[3];
-  const bool fresh_minus=!parts||!parts[0];
-  made[0]=media_key(parent,parts?parts[0]:nullptr,minus,t.muted?glyph::MUTED:glyph::MINUS,font,false,false,step,media_volume_event,(void*)tag,LV_EVENT_CLICKED);
-  if(fresh_minus){
-    lv_obj_add_event_cb(made[0],media_volume_event,LV_EVENT_PRESSED,(void*)tag);
-    lv_obj_add_event_cb(made[0],media_volume_event,LV_EVENT_PRESSING,(void*)tag);
-  }
+  lv_obj_t *made[3]={parts?parts[0]:nullptr,nullptr,parts?parts[2]:nullptr};
+  media_volume_keys(parent,made[0],made[2],minus,plus,t,step,card,font);
   made[1]=media_slider(parent,parts?parts[1]:nullptr,volume,t,large,can(feature::MEDIA_VOLUME_SET),slider_user);
-  made[2]=media_key(parent,parts?parts[2]:nullptr,plus,glyph::PLUS,font,false,false,step,media_volume_event,(void*)(tag|1),LV_EVENT_CLICKED);
   if(card){
     media_dark_key(made[0],false,false,media_face.ground);media_dark_key(made[2],false,false,media_face.ground);
     set_color(made[1],LV_STYLE_BG_COLOR,theme::rgb(media_ink()),LV_PART_KNOB);

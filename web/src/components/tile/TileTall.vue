@@ -30,8 +30,23 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
 
 <template>
   <!-- As the glass lays it out (runtime_tiles render_tall, model/tall-layout.ts): every part where the glass puts it. -->
-  <img v-if="card.tallStyle && card.artwork" :key="card.artwork" class="tall-art" :src="card.artwork" alt="" @load="card.loaded.artwork = true" @error="card.loaded.artwork = false" />
-  <span v-if="card.tallStyle" class="glass-head glass-tall" :style="card.tallStyle.box">
+  <img v-if="card.tallStyle && card.artwork" :key="card.artwork" class="tall-art" :class="{ large: card.largeStyle }" :src="card.artwork" alt="" @load="card.loaded.artwork = true" @error="card.loaded.artwork = false" />
+  <!-- A player's cover tile grown large (model/media-large.ts): words and keys at the corners of the cover. -->
+  <template v-if="card.largeStyle">
+    <span class="large-shade" aria-hidden="true"></span>
+    <span class="glass-large" :style="card.largeStyle.box">
+      <span class="ic-plain mdi" :style="card.largeStyle.icon">{{ glyph(card.icon) }}</span>
+      <span class="words" :style="card.largeStyle.name">{{ card.largeStyle.nameText }}</span>
+      <span v-if="card.largeStyle.line" class="words muted" :style="card.largeStyle.line.style">{{ card.largeStyle.line.text }}</span>
+      <span class="words title" :style="card.largeStyle.title">{{ card.largeStyle.titleText }}</span>
+      <span v-if="card.largeStyle.artist" class="words muted" :style="card.largeStyle.artist.style">{{ card.largeStyle.artist.text }}</span>
+      <span v-if="card.largeStyle.bar" class="bar" :style="card.largeStyle.bar"><i :style="{ width: card.largeStyle.fill }"></i></span>
+      <span v-for="(k, i) in card.largeStyle.keys" :key="i" class="key mdi" :class="{ primary: k.primary, disabled: k.disabled }" :style="k.style">{{ k.text }}</span>
+      <span v-if="card.largeStyle.minus" class="key mdi disc" :style="card.largeStyle.minus">{{ card.largeStyle.muted ? card.key("volume-off") : card.key("minus") || "−" }}</span>
+      <span v-if="card.largeStyle.plus" class="key mdi disc" :style="card.largeStyle.plus">{{ card.key("plus") || "+" }}</span>
+    </span>
+  </template>
+  <span v-else-if="card.tallStyle" class="glass-head glass-tall" :style="card.tallStyle.box">
     <span v-if="card.tallStyle.circle" class="ic mdi" :class="{ lit: card.lit }" :style="card.tallStyle.circle">{{ glyph(card.icon) }}</span>
     <span v-if="card.tallStyle.title" class="nm" :style="card.tallStyle.title.style"><MarqueeText :text="card.tallStyle.title.text" :still="!card.rollName" /></span>
     <span v-if="card.tallStyle.value" class="st" :class="{ off: card.gone }" :style="card.tallStyle.value.style"><MarqueeText :text="card.tallStyle.value.text" :still="!card.rollLine" /></span>
@@ -163,6 +178,27 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
 .tile.tall.photo .glass-tall .ic:not(.thumb) { background: var(--camera-track); color: white; }
 .tile.tall.photo .glass-tall .glass-row.playback .key, .tile.tall.photo .glass-tall .glass-row.volume_playback .key { background: transparent; color: white; }
 .tile.tall.photo .glass-tall .glass-row .key.primary, .tile.tall.photo .glass-tall .glass-row .range + .key { background: white; color: #1b1b1b; }
+/* A player's cover tile grown large: the add-on's shade (picture_paint WORDS_*) over a cover in its own colours. */
+.tile.tall .tall-art.large { filter: none; }
+.tile .large-shade { position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, .73), transparent 30%), linear-gradient(to top, rgba(0, 0, 0, .88), transparent 62%), rgba(0, 0, 0, .1); }
+.tile.tall.photo .large-shade { opacity: 1; }
+.tile .glass-large { position: absolute; color: #1b1b1b; }
+.tile .glass-large > * { position: absolute; margin: 0; overflow: hidden; }
+.tile .glass-large .words { white-space: nowrap; text-overflow: ellipsis; }
+.tile .glass-large .words.muted { color: var(--muted); }
+.tile .glass-large .title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; }
+.tile .glass-large .ic-plain, .tile .glass-large .key { display: grid; place-items: center; line-height: 1; padding: 0; min-width: 0; }
+.tile .glass-large .key { border-radius: 50%; background: var(--key); color: #1b1b1b; }
+.tile .glass-large .key.primary { background: var(--tile-accent); color: white; }
+.tile .glass-large .bar { border-radius: 99px; background: var(--track); }
+.tile .glass-large .bar i { display: block; height: 100%; border-radius: 99px; background: var(--tile-accent); }
+.tile.tall.photo .glass-large, .tile.tall.photo .glass-large .words { color: white; }
+.tile.tall.photo .glass-large .key { background: transparent; color: white; }
+.tile.tall.photo .glass-large .key.disc { background: rgba(0, 0, 0, .4); }
+.tile.tall.photo .glass-large .key.primary { background: white; color: #111; }
+.tile.tall.photo .glass-large .bar { background: rgba(255, 255, 255, .3); }
+.tile.tall.photo .glass-large .bar i { background: white; }
 /* A player's volume standing at the card's right, the whole height of its content; the rest keeps clear of it. */
 .vol-stand { position: absolute; top: 8px; bottom: 8px; right: 9px; width: clamp(22px, 18cqh, 36px); border-radius: 10px; }
 .vol-stand::after { content: ''; position: absolute; left: 25%; right: 25%; height: 3px; bottom: clamp(4px, var(--fill), calc(100% - 6px)); background: white; border-radius: 2px; }
