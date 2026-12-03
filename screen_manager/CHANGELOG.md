@@ -1,6 +1,6 @@
 ## Unreleased
 
-- **A press lights what you press.** Pressing an item on a to-do tile lit up the whole tile. Now only that item lights, as the keys of a thermostat tile do. A plugin's keys can do the same (plugin API 0.31).
+- **A press lights what you press.** Pressing an item on a to-do tile, a booking key on a calendar tile or a circle of the energy tile lit up the whole tile. Now only that part lights, as the keys of a thermostat tile do. A plugin's keys can do the same (plugin API 0.31).
 
 - **A rolling text no longer twitches at a press.** A long name or title that rolls by jumped a little for a moment when its tile was pressed.
 

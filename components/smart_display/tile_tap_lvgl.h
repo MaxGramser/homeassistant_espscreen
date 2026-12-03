@@ -23,15 +23,17 @@ inline void hold_card(size_t index) {
   }
   show_detail(index);
 }
-// A part of a card that is drawn and not an object of its own, and that a finger can tap: a to-do card's item and its key.
-// Where it lies on the glass, or false for the card itself. (A
+// A part of a card that is drawn and not an object of its own, and that a finger can tap: a to-do card's item and its key,
+// a calendar card's booking key, an energy card's sensor. Where it lies on the glass, or false for the card itself. (A
 // robot's tile shows its parts' press in its own drawing, and a card's keys are objects.)
-inline bool drawn_part(Widgets &w, const Tile &t, const lv_point_t &point, lv_area_t &area, bool &round) {
-  round = false;
+inline bool drawn_part(Widgets &w, const Tile &t, const lv_point_t &point, lv_area_t &area, int &radius) {
+  radius = ui::px(ui::large() ? 12 : 8);
+  if (t.is_energy()) { radius = LV_RADIUS_CIRCLE; return energy_view::part_at(w, point, area); }
+  const auto d = t.domain();
+  if (d == "calendar") return calendar_view::part_at(w, t, point, area, radius);
 #ifdef SD_MOD_TODO
-  if (t.domain() == "todo" && w.todo) return todo_view::part_at(w, point, area);
+  if (d == "todo" && w.todo) return todo_view::part_at(w, point, area, radius);
 #endif
-  (void) w; (void) t; (void) point; (void) area;
   return false;
 }
 // A press shows on what is pressed (docs/GLASS_KINDS.md): on the part under the finger where there is one, and on the card
@@ -45,8 +47,8 @@ inline void press_shown(lv_event_t *event) {
       w.tile != lv_event_get_current_target(event)) return;
   lv_point_t point;
   lv_area_t area, card;
-  bool round = false;
-  if (!finger_at(point) || !drawn_part(w, model.tiles[w.index], point, area, round)) return;
+  int radius = 0;
+  if (!finger_at(point) || !drawn_part(w, model.tiles[w.index], point, area, radius)) return;
   lv_obj_remove_state(w.tile, LV_STATE_PRESSED);
   const lv_opa_t opa = theme::gone(LV_OPA_10);
   if (!opa) return;
@@ -63,7 +65,7 @@ inline void press_shown(lv_event_t *event) {
   lv_obj_get_content_coords(w.tile, &room);
   lv_obj_set_pos(part_shade, area.x1 - room.x1, area.y1 - room.y1);
   lv_obj_set_size(part_shade, lv_area_get_width(&area), lv_area_get_height(&area));
-  lv_obj_set_style_radius(part_shade, round ? LV_RADIUS_CIRCLE : ui::px(ui::large() ? 12 : 8), 0);
+  lv_obj_set_style_radius(part_shade, radius, 0);
   lv_obj_set_style_bg_color(part_shade, theme::color(theme::INK), 0);
   lv_obj_set_style_bg_opa(part_shade, opa, 0);
 }

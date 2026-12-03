@@ -576,13 +576,14 @@ void closed() {
   full.typing = false;
 }
 
-bool part_at(const Widgets &w, const lv_point_t &point, lv_area_t &area) {
+bool part_at(const Widgets &w, const lv_point_t &point, lv_area_t &area, int &radius) {
   View *v = w.todo;
   if (!v || !v->data || !w.parts[0]) return false;
   const lv_area_t a = origin(w.parts[0]);
   const cc::Hit *hit = calendar_paint::hit(v->scene, point.x - a.x1, point.y - a.y1);
   if (!hit || (hit->kind != td::H_ADD && hit->kind != td::H_ROW)) return false;
-  area = {a.x1 + hit->x, a.y1 + hit->y, a.x1 + hit->x + hit->w - 1, a.y1 + hit->y + hit->h - 1};
+  const cc::Hit s = calendar_paint::pressed_shape(v->scene, *hit, radius);
+  area = {a.x1 + s.x, a.y1 + s.y, a.x1 + s.x + s.w - 1, a.y1 + s.y + s.h - 1};
   return true;
 }
 bool card_tap(Widgets &w, const Tile &t) {

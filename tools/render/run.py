@@ -2983,6 +2983,89 @@ class Run:
             await asyncio.sleep(1.0)
         return 1
 
+    async def press_box(self, x, y, name):
+        """What a finger down at (x, y) changes on the glass; it slides off before it lifts, so nothing is tapped."""
+        from PIL import ImageChops
+        rest = (await self.snapshot(self.out / f'{name}-rest.ppm')).convert('RGB').copy()
+        await self.call('render_finger', x=x, y=y, down=True)
+        await asyncio.sleep(0.12)
+        held = (await self.snapshot(self.out / f'{name}-pressed.ppm')).convert('RGB').copy()
+        await self.call('render_finger', x=2, y=2, down=True)
+        await asyncio.sleep(0.15)
+        await self.call('render_finger', x=2, y=2, down=False)
+        await asyncio.sleep(0.5)
+        held.save(self.out / f'{name}-pressed.png')
+        box = ImageChops.difference(rest, held).getbbox()
+        self.warnings.append(f'{name}: a press at {x},{y} changed {box} of {rest.size}')
+        return box
+
+    def part_pressed(self, box, at):
+        """The box itself when it is a part's press (around the finger, far from the whole card), and None on ink."""
+        if self.build.inks:
+            return None
+        # Less than a quarter of the glass: a whole-page card is most of it (the energy card's dots move meanwhile).
+        small = box and box[0] <= at[0] < box[2] and box[1] <= at[1] < box[3] and \
+            (box[2] - box[0]) * (box[3] - box[1]) < self.canvas[0] * self.canvas[1] // 4
+        return box if small else 'a part'
+
+    async def press_panel(self, grid):
+        """--only press: a press on a drawn part lights the part and not the card (docs/CARD_PARTS.md): a room's calendar
+        card and its booking key, the energy card and its solar circle."""
+        import calendar_feed
+        import energy_tiles
+        from core import extras, state_message
+        prefs, states = energy_tiles.house('full-noon')
+        states = {**states, 'calendar.rooms': {'state': 'off', 'attributes': {'friendly_name': 'Rooms', 'supported_features': 1}}}
+        record = send_layout.migrate_legacy(dict(title='Press', tiles=[
+            dict(entity='calendar.rooms', name='Room A', slot=0, options={'size': 'full', 'style': 'room'}),
+            dict(entity='screen.energy', name='', slot=grid.slots, options={'size': 'full'})]), grid)
+        tiles = send_layout.compile_tiles(record['layout'], grid)
+        values = []
+        for i, t in enumerate(tiles):
+            extra = extras(t, states, energy=prefs) or {}
+            if t['entity'] == 'calendar.rooms':
+                extra = {**extra, 'cal': calendar_feed.card(t, {'calendar.rooms': []}, states, {}, MOMENT.tzinfo, MOMENT)}
+            values.append(state_message(i, t, states, extra))
+        region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        start = len(self.lines)
+        await self.sender.synchronize(self.inbox.object_id, record, region, values, [[{'k': 'clock'}] for _ in record['layout']['pages']])
+        await self.call('render_page', page=0)
+        await self.page_done(0)
+        await asyncio.sleep(1.0)
+        await self.render('press-room')
+        # The booking key: the first spot from the foot up, in three columns, whose press is a part's; on ink none shows.
+        width, height = self.canvas
+        found = None
+        for n in range(4, 14):   # above the page bar
+            for x in (width // 6, width // 2, width * 5 // 6):
+                at = (x, height - n * height // 24)
+                box = await self.press_box(*at, 'press-room')
+                if self.build.inks:
+                    if box:
+                        self.failures.append(f'a press on the room card changed {box} on ink')
+                elif box and box == self.part_pressed(box, at):
+                    found = box
+                    break
+            if found or self.build.inks:
+                break
+        if not found and not self.build.inks:
+            self.failures.append('no booking key of the room card lit by itself')
+        start = len(self.lines)
+        await self.call('render_page', page=1)
+        await self.page_done(1)
+        await asyncio.sleep(1.5)
+        if not self.build.inks:   # its words on ink are the energy card's own rounds' to judge
+            await self.render('press-energy')
+        circles = {m[1]: (int(m[2]), int(m[3])) for line in self.lines for m in [energy_tiles.CIRCLE.search(line)] if m}
+        at = next((at for entity, at in circles.items() if 'solar' in entity), None)
+        if not at:
+            self.failures.append(f'no solar circle in the log: {circles}')
+        else:
+            box = await self.press_box(*at, 'press-energy')
+            if box != self.part_pressed(box, at):
+                self.failures.append(f'a press on the solar circle changed {box}')
+        return 2
+
     async def todo_panel(self, grid):
         """The to-do card (module todo, docs/TODO.md) on this board: lists on every size of tile, a finger that ticks an
         item on a tile, the full screen, its keyboard, a letter's accents, and a name offered while typing. The lists
@@ -3107,22 +3190,8 @@ class Run:
         if 'todo.shopping' not in spots:
             raise RuntimeError('The to-do tile is not on the page')
         # Under a finger the row lights, not the card around it; a glass of ink shows no press.
-        from PIL import ImageChops
-        rest = (await self.snapshot(self.out / 'todo-rest.ppm')).convert('RGB')
-        rest = rest.copy()
-        x, y = spots['todo.shopping']
-        await self.call('render_finger', x=x, y=y, down=True)
-        await asyncio.sleep(0.12)
-        held = (await self.snapshot(self.out / 'todo-pressed.ppm')).convert('RGB')
-        held.save(self.out / 'todo-pressed.png')
-        await self.call('render_finger', x=2, y=2, down=True)   # it slides off: no tap
-        await asyncio.sleep(0.15)
-        await self.call('render_finger', x=2, y=2, down=False)
-        await asyncio.sleep(0.5)
-        box = ImageChops.difference(rest, held).getbbox()
-        self.warnings.append(f'todo: a press changed {box} of {rest.size}')
-        tall = box[3] - box[1] if box else 0
-        if self.build.inks and box or not self.build.inks and not (box and box[1] <= y < box[3] and tall < rest.height // 3):
+        box = await self.press_box(*spots['todo.shopping'], 'todo')
+        if box != self.part_pressed(box, spots['todo.shopping']):
             self.failures.append(f'a press on a to-do item changed {box}')
         # A finger ticks the row in the middle of the list: it shows at once, in its place, and the list closes up
         # only when the finger has been away for a moment.
@@ -5364,6 +5433,8 @@ class Run:
             return 1, await self.calendar_panel(grid)
         if self.only == 'emoji':
             return 1, await self.calendar_panel(grid, emoji=True)
+        if self.only == 'press':
+            return 1, await self.press_panel(grid)
         if self.only == 'todo':
             return 1, await self.todo_panel(grid)
         if self.only == 'text':
@@ -5476,7 +5547,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

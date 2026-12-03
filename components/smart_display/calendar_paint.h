@@ -133,4 +133,17 @@ inline const cc::Hit *hit(const cc::Scene &sc, int x, int y) {
     if (x >= it->x && x < it->x + it->w && y >= it->y && y < it->y + it->h) return &*it;
   return nullptr;
 }
+// The shape a press of `hit` shows on: the key drawn in its touch area, with its own corners, else the area itself.
+inline cc::Hit pressed_shape(const cc::Scene &sc, const cc::Hit &hit, int &radius) {
+  cc::Hit out = hit;
+  int best = 0;
+  for (const auto &b : sc.boxes) {
+    if (!b.opa || b.x < hit.x || b.y < hit.y || b.x + b.w > hit.x + hit.w || b.y + b.h > hit.y + hit.h) continue;
+    if (b.w * b.h <= best || b.w * b.h * 3 < hit.w * hit.h) continue;   // a mark in a row is not the row
+    best = b.w * b.h;
+    out.x = b.x; out.y = b.y; out.w = b.w; out.h = b.h;
+    radius = b.radius;
+  }
+  return out;
+}
 }  // namespace calendar_paint

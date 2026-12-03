@@ -13,7 +13,7 @@ frontend works the same way: a state change updates the bindings that read it, n
 
 A finger on a key lights the key, and the card only where the card itself is what a tap acts on. A key that is an object
 of its own has it by itself: LVGL gives the press to the object under the finger. A part that is only drawn (a to-do
-card's item and key) names where it lies (`part_at`), and
+card's item and key, a calendar card's booking key, an energy card's sensor) names where it lies (`part_at`), and
 `press_shown` (`tile_tap_lvgl.h`) takes the card's shade back before it is drawn and lays one over the part
 (`theme::gone`: none on a glass of ink). A robot's tile draws its parts' press itself. A plugin's key is an object
 (`ui::takes_taps`). A new card with drawn parts a finger can tap adds its line to `drawn_part`.
