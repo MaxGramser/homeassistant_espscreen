@@ -44,6 +44,7 @@ class ProbeTile : public tessera::Tile {
     badge_ = ui::block(c.parent, theme::ACCENT);
     lv_obj_set_size(badge_, std::max(1, c.width / 2), ui::line_height(Font::TITLE) + ui::px(4));
     lv_obj_set_pos(badge_, 0, 0);
+    ui::takes_taps(badge_);   // a key on a tile (0.31): it lights under a finger, not the tile around it
     label_ = ui::label(badge_, Font::TITLE, theme::ON_ACCENT);
     ui::set_text(label_, word_);
     lv_obj_center(label_);
@@ -136,8 +137,9 @@ class ProbeTile : public tessera::Tile {
              (unsigned) attributes["today"].size(), (unsigned) attributes["tomorrow"].size());
   }
   void on_tick(uint32_t epoch) override {
-    ESP_LOGI(TAG, "tile=%d tick epoch=%u n=%d ground=%06X", tile_, (unsigned) epoch, n_,
-             (unsigned) (lv_color_to_u32(lv_obj_get_style_bg_color(lv_obj_get_parent(room_), LV_PART_MAIN)) & 0xFFFFFF));
+    ESP_LOGI(TAG, "tile=%d tick epoch=%u n=%d ground=%06X key=%06X", tile_, (unsigned) epoch, n_,
+             (unsigned) (lv_color_to_u32(lv_obj_get_style_bg_color(lv_obj_get_parent(room_), LV_PART_MAIN)) & 0xFFFFFF),
+             (unsigned) (lv_color_to_u32(lv_obj_get_style_bg_color(badge_, LV_PART_MAIN)) & 0xFFFFFF));
     const std::string number = std::to_string(n_);
     ui::set_font(number_, ui::covers(number, Font::DIGITS) ? Font::DIGITS : Font::VALUE);
     ui::set_text(number_, number);
@@ -566,6 +568,34 @@ void HostProbe::on_message(JsonObjectConst message) {
   if (std::string(what) == "wake") {
     ESP_LOGI(TAG, "wake");
     tessera::wake(this);
+    return;
+  }
+  // {"do": "roll"}: a line that rolls on the top layer; {"do": "roll_check"}: where it stands before and after the style of
+  // what it stands in is refreshed, as a press of a tile does (it must not jump), and its end. {"do": "roll_end"}.
+  static lv_obj_t *roll_box = nullptr, *roll = nullptr;
+  if (std::string(what) == "roll") {
+    roll_box = ui::block(lv_layer_top(), theme::CARD);
+    lv_obj_set_size(roll_box, ui::px(120), ui::px(40));
+    roll = ui::label(roll_box, Font::BODY, theme::INK);
+    lv_obj_set_width(roll, ui::px(120));
+    ui::set_text(roll, "A line that is a good deal longer than the box it rolls in, so a jump shows");
+    ui::marquee(roll);
+    return;
+  }
+  if (std::string(what) == "roll_check" && roll) {
+    const auto at = [] { return (int) reinterpret_cast<lv_label_t *>(roll)->offset.x; };
+    lv_refr_now(nullptr);
+    const int before = at();
+    lv_obj_refresh_style(roll_box, LV_PART_ANY, LV_STYLE_PROP_ANY);
+    lv_refr_now(nullptr);
+    const int after = at();
+    const lv_anim_t *a = lv_anim_get(roll, nullptr);
+    ESP_LOGI(TAG, "roll before=%d after=%d end=%d", before, after, a ? (int) a->end_value : 0);
+    return;
+  }
+  if (std::string(what) == "roll_end" && roll_box) {
+    lv_obj_delete(roll_box);
+    roll_box = roll = nullptr;
     return;
   }
   // {"do": "wish", "e": <entity>, "f": <Wish>, "w": [values]}: wishes in a row (plugin API 0.31), as fast taps give them;

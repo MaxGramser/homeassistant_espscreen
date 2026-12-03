@@ -2320,11 +2320,39 @@ lv_color_t card_color() {
 lv_color_t card_color(CardColor color) { return lv_color_hex(theme::surface(face_of(color))); }
 
 
+// A key of a plugin on a tile, a card or a popup (0.31): an object that takes the finger itself, as the keys of Tessera's
+// own tiles, so it lights and what it stands on does not; its tap goes on to the tile, the card or the popup it is on.
+static void key_touch(lv_event_t *event) {
+  auto *part = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
+  if (lv_event_get_code(event) == LV_EVENT_PRESSED) {
+    theme::LookOf look(part);
+    lv_obj_remove_local_style_prop(part, LV_STYLE_BG_COLOR, LV_PART_MAIN | LV_STATE_PRESSED);
+    const lv_color_t rest = lv_obj_get_style_bg_color(part, LV_PART_MAIN);
+    const lv_color_t held = lv_color_hex(theme::pressed(lv_color_to_int(rest)));
+    if (!lv_color_eq(rest, held)) lv_obj_set_style_bg_color(part, held, LV_PART_MAIN | LV_STATE_PRESSED);
+    return;
+  }
+  lv_point_t at;
+  if (rt::finger_at(at) && !lv_obj_hit_test(part, &at)) return;  // the finger slid off it
+  for (lv_obj_t *on = lv_obj_get_parent(part); on; on = lv_obj_get_parent(on))
+    if (lv_obj_has_flag(on, LV_OBJ_FLAG_CLICKABLE)) {
+      lv_obj_send_event(on, LV_EVENT_SHORT_CLICKED, nullptr);
+      return;
+    }
+}
+
 void takes_taps(lv_obj_t *part) {
   using plugin_host::saver_open;
   if (!part) return;
   if (!saver_open || plugin_host::placing != &saver_open->places) {
-    ESP_LOGW("plugins", "ui::takes_taps outside a call of a screensaver: the part takes no tap");
+    if (!plugin_host::placing) {
+      ESP_LOGW("plugins", "ui::takes_taps outside a call of a plugin's tile, card, popup or screensaver: the part takes no tap");
+      return;
+    }
+    lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_add_event_cb(part, key_touch, LV_EVENT_PRESSED, nullptr);
+    lv_obj_add_event_cb(part, key_touch, LV_EVENT_SHORT_CLICKED, nullptr);
     return;
   }
   bool taps = false;

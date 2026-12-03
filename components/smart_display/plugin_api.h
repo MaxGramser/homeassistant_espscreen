@@ -718,6 +718,9 @@ std::string icon(uint32_t codepoint);
 // A part of a screensaver a finger may tap without waking the screen (0.14): its taps go to Saver::on_tap (and a hold to
 // on_hold), through the touch guard every key passes; a press gives the plugins their on_press. Every other part of a
 // saver lets the finger through to the glass, which wakes. A saver of the manifest's `taps: true` only; call it in show().
+// On a tile, a card and a popup (0.31) it makes the part a key: under a finger the key lights, and the tile around it does
+// not, as with the keys of Tessera's own tiles. Its tap comes in on_tap with tap_point(), as every tap does. Call it in
+// create() or open(), on a ui::block at least ui::mm(7) across.
 void takes_taps(lv_obj_t *part);
 // A label of several lines (0.10): wraps at its width and is cut with dots at its height, both the plugin's to set
 // (lv_obj_set_size); for a description, a sentence, a title that may take two lines. ui::set_text and the rest apply.

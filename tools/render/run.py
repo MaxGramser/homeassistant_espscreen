@@ -1349,6 +1349,33 @@ class Run:
         await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'re': body['re'], 'ok': True, 'result': {
             'prices': days[1]['prices'], 'start': 1791410400}}})
         await self.until(lambda l: probe(l, f'message re={body["re"]} ok=1 prices=96'), 10, 'a mapped answer of 96 prices', start)
+        # A key of the plugin on its tile (plugin API 0.31, ui::takes_taps): pressed it lights, and the tile around it does
+        # not, as with the keys of a thermostat's tile; its tap is the tile's on_tap, with the point.
+        where = (await self.navigation_state())['tile']
+        quiet = await self.until(lambda l: probe(l, 'tile=0 tick'), 10, 'a tick', len(self.lines))
+        of = lambda line: re.search(r'ground=(\w+) key=(\w+)', line).groups()
+        made = next(l for l in self.lines if probe(l, 'tile=0 create'))
+        wide, high = (int(v) for v in re.search(r'create (\d+)x(\d+)', made).groups())
+        key = (where[0] - wide // 4, where[1] - high // 2 + 10)
+        start = len(self.lines)
+        await self.call('render_finger', x=key[0], y=key[1], down=True)
+        await asyncio.sleep(0.4)
+        pressed = await self.until(lambda l: probe(l, 'tile=0 tick'), 10, 'a tick under the finger', len(self.lines))
+        await self.call('render_finger', x=key[0], y=key[1], down=False)
+        await asyncio.sleep(0.5)
+        self.warnings.append(f'a key pressed: card and key {of(quiet)} -> {of(pressed)}')
+        if of(quiet)[0] != of(pressed)[0] or (of(quiet)[1] == of(pressed)[1]) != bool(self.build.inks):
+            self.failures.append(f'a key of a plugin tile pressed: card and key were {of(quiet)}, are {of(pressed)}')
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll'}})
+        await asyncio.sleep(1.4 + 4)   # its reading pause, then a part of its round where a curve differs most from a line
+        start = len(self.lines)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll_check'}})
+        rolled = await self.until(lambda l: probe(l, 'roll before='), 10, 'the rolling line', start)
+        before_at, after_at, end_at = (int(v) for v in re.search(r'before=(-?\d+) after=(-?\d+) end=(-?\d+)', rolled).groups())
+        self.warnings.append(f'a rolling line at {before_at} of {end_at} stands at {after_at} after a refresh of the style under it')
+        if not self.build.inks and (before_at == 0 or abs(after_at - before_at) > 2):
+            self.failures.append(f'a rolling line jumps when the style under it is refreshed: {before_at} -> {after_at} of {end_at}')
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll_end'}})
         # A tap on the plugin tile: on_press as the finger lands (plugin API 0.11), then through the touch guard to on_tap;
         # the plugin opens its card.
         start = len(self.lines)
