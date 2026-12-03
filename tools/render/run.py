@@ -1158,6 +1158,11 @@ class Run:
         height = await self.until(lambda l: probe(l, 'tile=0 label height'), 10, 'the height of a label', start)
         if re.search(r'height=(\d+) line=(\d+)', height).group(1) != re.search(r'height=(\d+) line=(\d+)', height).group(2):
             self.failures.append(f'a label is not one line high: {height}')
+        # A line that rolls (plugin API 0.30): on, the same again, and off with its dots back. A glass of ink never rolls.
+        roll = await self.until(lambda l: probe(l, 'tile=0 marquee'), 10, 'the rolling line of tile 0', start)
+        on, again, off = (int(v) for v in re.search(r'on=(\d) again=(\d) off=(\d)', roll).groups())
+        if not (on == again == (0 if self.build.inks else 1) and off == 1):
+            self.failures.append(f'ui::marquee does not roll and stop: {roll}')
         # A tile renamed in the editor (plugin API 0.29, plugin_host made_from): the editor's save of a name reaches the
         # plugin, whose card is made again and gets the new name in create(); then the old name back for the rest.
         probe_tile = next(t for page in record['layout']['pages'] for t in page['tiles']

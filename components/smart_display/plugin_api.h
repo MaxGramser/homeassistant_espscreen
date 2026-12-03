@@ -39,7 +39,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 29;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 30;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -668,6 +668,13 @@ void set_tone(lv_obj_t *label, Tone tone, theme::Role normal);
 void set_fill(lv_obj_t *block, Tone tone, theme::Role normal);
 // The colour of a tone in this look (0.9), for a part ui::set_tone and set_fill do not reach (a line of a chart).
 lv_color_t tone_color(Tone tone, theme::Role normal);
+// A label that rolls (0.30): text wider than the label rolls by after a pause to read it, round and round, with soft
+// ends, as a tile's long name and a player's title do, and stands still when it fits. One line, in a label with a width
+// of its own (lv_obj_set_width; a label as wide as its text never rolls). Call it once, or with `on` as a setting says:
+// the same again costs nothing and a roll under way goes on, and false gives the label its dots back. A new text starts
+// from its first letter, so set the text only when it changes (ui::set_text does). On a glass of ink nothing rolls: the
+// text ends in dots. The ends fade into a plain ground (the card, a ui::block); over a picture they are cut clean.
+void marquee(lv_obj_t *label, bool on = true);
 // A rounded block (a line number's badge, a bar): no border, the radius of a key.
 lv_obj_t *block(lv_obj_t *parent, theme::Role fill);
 // The tile's card in a colour of its own (0.26): the whole card, its edge and its shade under a finger, in both looks,

@@ -61,6 +61,19 @@ class ProbeTile : public tessera::Tile {
              (unsigned) lv_color_to_u32(ui::tone_color(tessera::Tone::ALERT, theme::INK)) & 0xFFFFFF,
              (unsigned) lv_color_to_u32(ui::tone_color(tessera::Tone::NORMAL, theme::INK)) & 0xFFFFFF,
              (unsigned) lv_color_to_u32(lv_obj_get_style_bg_color(badge_, LV_PART_MAIN)) & 0xFFFFFF);
+    // A line that rolls (0.30), hidden so no picture of the probe changes: on and off, and what it is after each.
+    roll_ = ui::label(c.parent, Font::BODY, theme::INK);
+    lv_obj_set_width(roll_, std::max(1, c.width / 2));
+    ui::set_text(roll_, "A line much too long for the half of a card it was given here");
+    lv_obj_add_flag(roll_, LV_OBJ_FLAG_HIDDEN);
+    ui::marquee(roll_);
+    const bool rolls = lv_label_get_long_mode(roll_) == LV_LABEL_LONG_SCROLL_CIRCULAR;
+    ui::marquee(roll_);
+    const bool still_rolls = lv_label_get_long_mode(roll_) == LV_LABEL_LONG_SCROLL_CIRCULAR;
+    ui::marquee(roll_, false);
+    ESP_LOGI(TAG, "tile=%d marquee on=%d again=%d off=%d", tile_, (int) rolls, (int) still_rolls,
+             (int) (lv_label_get_long_mode(roll_) == LV_LABEL_LONG_DOT));
+    ui::marquee(roll_);
     number_ = ui::label(c.parent, Font::DIGITS, theme::INK);
     // One line of its font high (0.9), and so after set_font too.
     ESP_LOGI(TAG, "tile=%d label height=%d line=%d", tile_, (int) lv_obj_get_style_height(number_, LV_PART_MAIN),
@@ -157,7 +170,7 @@ class ProbeTile : public tessera::Tile {
   HostProbe *plugin_;
   int tile_ = -1, n_ = -1;
   std::string word_;
-  lv_obj_t *room_{}, *badge_{}, *label_{}, *number_{}, *words_{}, *mark_{};
+  lv_obj_t *room_{}, *badge_{}, *label_{}, *number_{}, *words_{}, *mark_{}, *roll_{};
   lv_obj_t *places_[2]{};
 };
 
