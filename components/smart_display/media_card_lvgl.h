@@ -136,7 +136,11 @@ inline lv_obj_t *media_picture_show(lv_obj_t *parent,lv_obj_t *existing,const me
 inline void marquee_ease(lv_event_t *e){
   auto *label=static_cast<lv_obj_t*>(lv_event_get_target(e));
   lv_anim_t *a=lv_anim_get(label,nullptr);
-  if(a&&a->start_value==0&&a->end_value<0&&a->path_cb!=lv_anim_path_ease_in_out)a->path_cb=lv_anim_path_ease_in_out;
+  if(!a||a->start_value!=0||a->end_value>=0||a->path_cb==lv_anim_path_ease_in_out)return;
+  a->path_cb=lv_anim_path_ease_in_out;
+  // A roll under way that LVGL made anew (a style refreshed around it, as a press of the card does) has its offset on the
+  // even pace: drawn so, the words jumped for one frame. They stand where the curve has them, in this frame already.
+  if(a->act_time>0)reinterpret_cast<lv_label_t*>(label)->offset.x=lv_anim_path_ease_in_out(a);
 }
 // A soft edge (dev, 11-29): a band in the colour of the ground a part stands on, solid at the edge and clear inwards,
 // drawn over the part so it fades out there instead of being cut. One gradient rectangle: no layer, no mask, no object.

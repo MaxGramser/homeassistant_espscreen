@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **A rolling text no longer twitches at a press.** A long name or title that rolls by jumped a little for a moment when its tile was pressed.
+
 - **A plugin's key answers at once.** Plugin API 0.31 lets a plugin's tile, card and popup show a value the moment a finger changes it (on and off, play, a setpoint, an option, a volume), as Tessera's own controls do. When Home Assistant refuses or does not answer, the old value comes back. Fast taps on - and + count one by one and go out as one action. A plugin has to use it: its next version can.
 
 - **A large media tile shows its album cover.** A player's tile with the album cover as its background, made as large as most of a 7-inch or larger screen (at least 100 by 55 mm: 3x3 and up on a 10-inch), keeps the cover bright and its middle free. The speaker stands at the top left, the volume at the top right, the track in large type at the bottom left and the keys at the bottom right, with the track's progress along the foot. Which keys there are still follows the tile's controls. Smaller tiles and the full page stay as they were. A screen update brings it, and the app's update the bright cover.

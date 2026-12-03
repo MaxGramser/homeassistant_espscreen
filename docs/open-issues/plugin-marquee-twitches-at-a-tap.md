@@ -40,3 +40,11 @@ with a long name, whose `marquee()` is the same code.
 
 `marquee()`, `marquee_ease()` and `roll_edges()` in `media_card_lvgl.h`, `line_ground()` and `ui::marquee` in
 `plugin_host.cpp`, `wish_show()` in `optimistic_lvgl.h`.
+
+## Solved
+
+2026-12-03, on the host. A press changes the card's style, which refreshes every child's; LVGL's label then makes its
+scroll animation anew at the old time but on its even pace, and its offset stands there for one frame until
+`marquee_ease` puts the curve back: -171 became -206 of -517 in the plugin round's check. `marquee_ease` now sets the offset
+too, in the same frame. It was none of the candidates above, and not only a plugin's line: a tile of Tessera's own with a
+rolling name has the same code. Not yet seen on glass.
