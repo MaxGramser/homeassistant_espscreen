@@ -5,8 +5,9 @@
 # docs/WAVESHARE4B.md.
 #
 # The glass is the size of the 4-inch Guition's, so every size is the Guition's: the same tiles in millimetres,
-# the same six cells. The battery charger (AXP2101), the audio chips, the motion sensor and the clock chip on this
-# board stay unused.
+# the same six cells. The audio is the Waveshare P4 panels' (hardware/wavesharep4-audio.yaml) on the S3's pins: an
+# ES7210 for the two microphones and an ES8311 for the speaker on one I2S bus, the NS4150B amplifier on the expander.
+# The battery charger (AXP2101), the motion sensor and the clock chip on this board stay unused.
 #
 # A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
 # features it has; docs/PROFILES.md says how the files of a screen fit together. Two entry files include this one:
@@ -23,6 +24,11 @@ packages:
   snapshot: !include ../features/snapshot.yaml
   # The BOOT key, GPIO0, as the standby key: a press puts the screen in standby or wakes it.
   standby_key: !include ../features/standby-key.yaml
+  # The microphones, the speaker and its amplifier (features/audio.yaml through the parts).
+  microphones: !include ../hardware/parts/es7210.yaml
+  speaker: !include ../hardware/parts/es8311.yaml
+  amplifier: !include ../features/audio-amplifier.yaml
+  mic_controls: !include ../hardware/parts/es7210-controls.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
@@ -48,6 +54,21 @@ substitutions:
   # Hardware a screen's own YAML may change (docs/EASY_SETUP.md, "Hardware-specific YAML overrides")
   BACKLIGHT_FREQUENCY: "300000Hz"               # the backlight's PWM: an analog dim input behind a 160 Hz filter (below)
 
+  # The audio, as Waveshare's schematic and demo code wire it: the ES7210 at 0x40 (microphones on MIC1 and MIC2) and the
+  # ES8311 at 0x18 on the touch bus, one I2S bus for both (MCLK GPIO5, BCLK GPIO16, LRCLK GPIO7, speaker data GPIO6,
+  # microphone data GPIO15). The plain transport takes the bus in turns; the ES7210's MIC3 has the speaker's reference
+  # as on the P4 panels, but the echo-cancelling transports run on an ESP32-P4 only.
+  AUDIO_I2C: touch_bus
+  AUDIO_MCLK_PIN: GPIO5
+  AUDIO_BCLK_PIN: GPIO16
+  AUDIO_LRCLK_PIN: GPIO7
+  AUDIO_DOUT_PIN: GPIO6
+  AUDIO_DIN_PIN: GPIO15
+  AUDIO_TRANSPORT: "i2s"
+  AUDIO_REFERENCE_GAIN: "24dB"                  # the reference through the P4 panels' attenuator, for the aec transports
+  AUDIO_I2S_SAMPLE_RATE: "16000"                # the whole bus at the voice's rate on the plain transport
+  AUDIO_AMPLIFIER: board_speaker_amp
+
 # ============================================================
 # No need to edit below this line.
 # ============================================================
@@ -69,12 +90,22 @@ i2c:
   frequency: 400kHz
   scan: true
 
-# The IO expander: its first three lines carry the panel's setup (the SPI bus below), the fourth the speaker amplifier,
-# which stays off. The TCA9554 speaks the PCA9554's registers.
+# The IO expander: its first three lines carry the panel's setup (the SPI bus below), the fourth the speaker amplifier.
+# The TCA9554 speaks the PCA9554's registers.
 pca9554:
   - id: expander
     address: 0x20
     i2c_id: touch_bus
+
+# The NS4150B's enable, EXIO3, high for on: on while the speaker plays (features/audio-amplifier.yaml).
+switch:
+  - platform: gpio
+    id: board_speaker_amp
+    internal: true
+    pin:
+      pca9554: expander
+      number: 3
+    restore_mode: ALWAYS_OFF
 
 # The ST7701S takes its setup over three-wire SPI, and on this board those wires are expander lines, so the bus is
 # ESPHome's software SPI on them. It runs once, at boot; the picture itself goes over the RGB pins below.
