@@ -60,14 +60,15 @@ def save_pages(manager, inbox, data):
     if adaptation is not None:
         # A screen that takes another grid (firmware 0.53.0+) takes any its glass holds now: the editor's own choice of
         # columns and rows, which the layout carries to the screen. Any other screen only follows its own grid.
+        source = previous.get('sourceGrid') if previous else {'columns': grid.columns, 'rows': grid.rows}
         chosen = manager.chosen_grid(inbox, data)
         if chosen is not None:
             grid = chosen
-        expected = {'from': previous.get('sourceGrid') if previous else None, 'to': {'columns': grid.columns, 'rows': grid.rows}}
+        expected = {'from': source, 'to': {'columns': grid.columns, 'rows': grid.rows}}
         # Standing up or lying down with it (app 0.4.85): only on a screen whose glass turns, and then on that way's grid.
         if isinstance(adaptation, dict) and 'upright' in adaptation and chosen is not None:
             expected['upright'] = adaptation['upright']
-        if not previous or previous['format'] != PAGE_FORMAT or adaptation != expected or manager.verified_grid(inbox) is None:
+        if (previous and previous['format'] != PAGE_FORMAT) or adaptation != expected or manager.verified_grid(inbox) is None:
             raise GridAdaptationRequired(t('addon.errors.pages.adaptation'))
     document = validate_document(data.get('layout'), grid)
     # A screen whose board draws no sections keeps none: the tiles stay where they stand. The editor holds a draft to
