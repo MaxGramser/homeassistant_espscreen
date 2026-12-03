@@ -23,6 +23,50 @@ inline void hold_card(size_t index) {
   }
   show_detail(index);
 }
+// A part of a card that is drawn and not an object of its own, and that a finger can tap: a to-do card's item and its key.
+// Where it lies on the glass, or false for the card itself. (A
+// robot's tile shows its parts' press in its own drawing, and a card's keys are objects.)
+inline bool drawn_part(Widgets &w, const Tile &t, const lv_point_t &point, lv_area_t &area, bool &round) {
+  round = false;
+#ifdef SD_MOD_TODO
+  if (t.domain() == "todo" && w.todo) return todo_view::part_at(w, point, area);
+#endif
+  (void) w; (void) t; (void) point; (void) area;
+  return false;
+}
+// A press shows on what is pressed (docs/GLASS_KINDS.md): on the part under the finger where there is one, and on the card
+// only where the card itself is what a tap would act on. The card's own shade is taken back before anything is drawn,
+// and a shade lies over the part until the finger lifts; a glass of ink shows no press.
+inline lv_obj_t *part_shade = nullptr;
+inline void press_shown(lv_event_t *event) {
+  if (part_shade) lv_obj_delete(part_shade);  // forgets itself (below)
+  auto &w = *static_cast<Widgets *>(lv_event_get_user_data(event));
+  if (lv_event_get_code(event) != LV_EVENT_PRESSED || !enabled || w.index >= model.count ||
+      w.tile != lv_event_get_current_target(event)) return;
+  lv_point_t point;
+  lv_area_t area, card;
+  bool round = false;
+  if (!finger_at(point) || !drawn_part(w, model.tiles[w.index], point, area, round)) return;
+  lv_obj_remove_state(w.tile, LV_STATE_PRESSED);
+  const lv_opa_t opa = theme::gone(LV_OPA_10);
+  if (!opa) return;
+  CardScope look(w);
+  lv_obj_get_coords(w.tile, &card);
+  area.x1 = std::max(area.x1, card.x1); area.y1 = std::max(area.y1, card.y1);
+  area.x2 = std::min(area.x2, card.x2); area.y2 = std::min(area.y2, card.y2);
+  part_shade = lv_obj_create(w.tile);
+  lv_obj_remove_style_all(part_shade);
+  lv_obj_add_flag(part_shade, LV_OBJ_FLAG_FLOATING);
+  lv_obj_remove_flag(part_shade, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(part_shade, [](lv_event_t *) { part_shade = nullptr; }, LV_EVENT_DELETE, nullptr);
+  lv_area_t room;
+  lv_obj_get_content_coords(w.tile, &room);
+  lv_obj_set_pos(part_shade, area.x1 - room.x1, area.y1 - room.y1);
+  lv_obj_set_size(part_shade, lv_area_get_width(&area), lv_area_get_height(&area));
+  lv_obj_set_style_radius(part_shade, round ? LV_RADIUS_CIRCLE : ui::px(ui::large() ? 12 : 8), 0);
+  lv_obj_set_style_bg_color(part_shade, theme::color(theme::INK), 0);
+  lv_obj_set_style_bg_opa(part_shade, opa, 0);
+}
 inline void event(lv_event_t *event) {
   auto &w = *static_cast<Widgets *>(lv_event_get_user_data(event));
   // Only the card on the glass at this index answers (a kept card never gets a finger; kept_pages.h).

@@ -17,6 +17,8 @@ void render(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, 
 void release(runtime_tiles::Widgets &w);
 // A tap on the card: true when it was a row's (the item is ticked) or the key that adds an item (the full screen opens
 // with its keyboard), else the card's own tap goes on and opens the full screen.
+// The part under `point` that a tap would act on, where it lies on the glass; false for none (the card itself).
+bool part_at(const runtime_tiles::Widgets &w, const lv_point_t &point, lv_area_t &area);
 bool card_tap(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t);
 // The full screen of the card at `index`, built into `root` (the card layer show_detail cleaned).
 void open(lv_obj_t *root, const runtime_tiles::Tile &t, unsigned index);

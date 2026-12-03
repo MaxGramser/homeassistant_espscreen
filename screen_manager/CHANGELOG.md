@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **A press lights what you press.** Pressing an item on a to-do tile lit up the whole tile. Now only that item lights, as the keys of a thermostat tile do. A plugin's keys can do the same (plugin API 0.31).
+
 - **A rolling text no longer twitches at a press.** A long name or title that rolls by jumped a little for a moment when its tile was pressed.
 
 - **A plugin's key answers at once.** Plugin API 0.31 lets a plugin's tile, card and popup show a value the moment a finger changes it (on and off, play, a setpoint, an option, a volume), as Tessera's own controls do. When Home Assistant refuses or does not answer, the old value comes back. Fast taps on - and + count one by one and go out as one action. A plugin has to use it: its next version can.

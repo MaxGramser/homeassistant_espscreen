@@ -3106,6 +3106,24 @@ class Run:
         spots = await self.slots()
         if 'todo.shopping' not in spots:
             raise RuntimeError('The to-do tile is not on the page')
+        # Under a finger the row lights, not the card around it; a glass of ink shows no press.
+        from PIL import ImageChops
+        rest = (await self.snapshot(self.out / 'todo-rest.ppm')).convert('RGB')
+        rest = rest.copy()
+        x, y = spots['todo.shopping']
+        await self.call('render_finger', x=x, y=y, down=True)
+        await asyncio.sleep(0.12)
+        held = (await self.snapshot(self.out / 'todo-pressed.ppm')).convert('RGB')
+        held.save(self.out / 'todo-pressed.png')
+        await self.call('render_finger', x=2, y=2, down=True)   # it slides off: no tap
+        await asyncio.sleep(0.15)
+        await self.call('render_finger', x=2, y=2, down=False)
+        await asyncio.sleep(0.5)
+        box = ImageChops.difference(rest, held).getbbox()
+        self.warnings.append(f'todo: a press changed {box} of {rest.size}')
+        tall = box[3] - box[1] if box else 0
+        if self.build.inks and box or not self.build.inks and not (box and box[1] <= y < box[3] and tall < rest.height // 3):
+            self.failures.append(f'a press on a to-do item changed {box}')
         # A finger ticks the row in the middle of the list: it shows at once, in its place, and the list closes up
         # only when the finger has been away for a moment.
         await self.tap(*spots['todo.shopping'])
