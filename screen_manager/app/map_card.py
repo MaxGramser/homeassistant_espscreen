@@ -362,12 +362,15 @@ FONT_DIRS = (Path(__file__).resolve().parent / 'fonts',)
 _FONTS = {}
 
 
-def font(size, weight=500):
+def font(size, weight=500, text=''):
+    """A face to draw with, cached. Text carrying letters Roboto has none of (Chinese) comes from the Han faces
+    tools/make_han_faces.py builds; they hold Latin too, so a name mixing both scripts sets from one face."""
     from PIL import ImageFont
-    key = (round(size), weight)
+    han = any('\u2e80' <= c <= '\u9fff' for c in text)
+    key = (round(size), weight, han)
     if key not in _FONTS:
         for folder in FONT_DIRS:
-            path = folder / ('Roboto-%d.ttf' % weight)
+            path = folder / (('NotoSansTC-han-%d.ttf' if han else 'Roboto-%d.ttf') % weight)
             if path.exists():
                 _FONTS[key] = ImageFont.truetype(str(path), key[0])
                 break
@@ -509,7 +512,6 @@ def draw_places(canvas, view, tiles, look, dpi_scale, avoid):
     s = SUPERSAMPLE
     draw = ImageDraw.Draw(canvas.image)
     size = 11.5 * dpi_scale * s
-    face = font(size, 500)
     taken = list(avoid)
     shown = 0
     candidates = []
@@ -528,6 +530,7 @@ def draw_places(canvas, view, tiles, look, dpi_scale, avoid):
         if name in seen:
             continue
         seen.add(name)
+        face = font(size, 500, name)
         box = draw.textbbox((x, y), name, font=face, anchor='mm')
         pad = 4 * s
         box = (box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad)
@@ -693,14 +696,14 @@ def draw_people(canvas, view, people, look, dpi_scale, marker, names=False, phot
         else:
             draw.ellipse((x * s - r, y * s - r, x * s + r, y * s + r), fill=_rgb(look['card']))
             letters = initials(p.name)
-            face = font(d * (0.40 if len(letters) < 3 else 0.31) * s, 500)
+            face = font(d * (0.40 if len(letters) < 3 else 0.31) * s, 500, letters)
             draw.text((x * s, y * s + 0.5 * s), letters, font=face, anchor='mm', fill=_rgb(look['ink']))
         boxes.append((x * s - R, y * s - R, x * s + R, y * s + R))
     if names:
         # The first name beside each marker, on the card's colour, where it does not cover another marker.
-        face = font(12.5 * dpi_scale * s, 500)
         for p, x, y, d in shown:
             text = (p.name or '').split(' ')[0]
+            face = font(12.5 * dpi_scale * s, 500, text)
             w = draw.textlength(text, font=face)
             h, pad = 19 * dpi_scale * s, 7 * dpi_scale * s
             left = x * s + d / 2 * s + 3 * dpi_scale * s
@@ -837,7 +840,7 @@ def draw_name(canvas, name, look, label_px, pill_h, inset):
     from PIL import ImageDraw
     s = SUPERSAMPLE
     draw = ImageDraw.Draw(canvas.image)
-    face = font(label_px * s, 500)
+    face = font(label_px * s, 500, name)
     pad = pill_h * 0.42
     room = canvas.width - 2 * inset - 2 * pad
     text = name

@@ -231,6 +231,11 @@ class Card(unittest.TestCase):
         for name in ('Roboto-400.ttf', 'Roboto-500.ttf', 'Roboto-OFL.txt'):
             self.assertEqual((ROOT / 'screen_manager/app/fonts' / name).read_bytes(), (ROOT / 'fonts' / name).read_bytes(), name)
         self.assertEqual(map_card.FONT_DIRS, (ROOT / 'screen_manager/app/fonts',))
+        # A Chinese name draws from the Han faces (Noto Sans TC subsets, tools/make_han_faces.py); Latin text keeps Roboto.
+        han = map_card.font(20, 500, '客厅')
+        self.assertIn('NotoSansTC-han-500', han.path)
+        self.assertIn('Roboto-500', map_card.font(20, 500).path)
+        self.assertGreater(han.getlength('客'), 0)
 
     def test_the_board_sizes_what_is_drawn(self):
         shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
