@@ -56,7 +56,7 @@ substitutions:
 
   # The audio, as Waveshare's schematic and demo code wire it: the ES7210 at 0x40 (microphones on MIC1 and MIC2) and the
   # ES8311 at 0x18 on the touch bus, one I2S bus for both (MCLK GPIO5, BCLK GPIO16, LRCLK GPIO7, speaker data GPIO6,
-  # microphone data GPIO15). The plain transport takes the bus in turns; the ES7210's MIC3 has the speaker's reference
+  # microphone data GPIO15). The duplex transport runs both ways at once; the ES7210's MIC3 has the speaker's reference
   # as on the P4 panels, but the echo-cancelling transports run on an ESP32-P4 only.
   AUDIO_I2C: touch_bus
   AUDIO_MCLK_PIN: GPIO5
@@ -64,9 +64,9 @@ substitutions:
   AUDIO_LRCLK_PIN: GPIO7
   AUDIO_DOUT_PIN: GPIO6
   AUDIO_DIN_PIN: GPIO15
-  AUDIO_TRANSPORT: "i2s"
+  AUDIO_TRANSPORT: "duplex"
   AUDIO_REFERENCE_GAIN: "24dB"                  # the reference through the P4 panels' attenuator, for the aec transports
-  AUDIO_I2S_SAMPLE_RATE: "16000"                # the whole bus at the voice's rate on the plain transport
+  AUDIO_I2S_SAMPLE_RATE: "16000"                # the whole bus at the voice's rate, both ways
   AUDIO_AMPLIFIER: board_speaker_amp
 
 # ============================================================
@@ -75,6 +75,11 @@ substitutions:
 
 esp32:
   flash_size: 16MB
+  # WiFi and LwIP buffers in PSRAM where they can go: beside the RGB panel and the full-duplex audio bus a long answer
+  # leaves too little internal RAM for them (docs/WAVESHARE4B.md).
+  framework:
+    sdkconfig_options:
+      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: "y"
 
 logger:
   tx_buffer_size: 2048

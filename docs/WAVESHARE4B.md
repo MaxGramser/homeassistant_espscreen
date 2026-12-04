@@ -41,10 +41,12 @@ The board has two USB-C ports. Logs go out over the one with the USB-to-UART chi
 - Camera tiles, full-screen snapshots, live tile pictures, camera alerts and media artwork use the shared PSRAM implementation.
 - GT911 reports pixel coordinates, with no resistive calibration. The existing touch filter and action guard remain in use.
 - The audio is the Waveshare P4 panels' (hardware/wavesharep4-audio.yaml) on the S3's pins: the two microphones on the
-  ES7210, the speaker connector on the ES8311 and the NS4150B, one I2S bus for both on the plain transport (`i2s`), which
-  takes the bus in turns. The screen brings the features microphone, speaker and media player, so the Voice assistant
+  ES7210, the speaker connector on the ES8311 and the NS4150B, one I2S bus for both on the full-duplex transport
+  (`duplex`): the wake word keeps listening while the speaker plays. The screen brings the features microphone, speaker and media player, so the Voice assistant
   plugin fits. The media sources keep their task stacks in PSRAM (features/audio-player.yaml): beside the RGB panel the
-  internal RAM is spoken for.
+  internal RAM is spoken for. For the same reason WiFi and LwIP put their buffers in PSRAM
+  (`CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`): with both directions running, a long answer otherwise empties the internal
+  RAM and the answer breaks off.
 - The battery charger (AXP2101), the motion sensor and the clock chip on the board stay unused. The screen runs from USB;
   a battery on the connector is neither read nor managed.
 
