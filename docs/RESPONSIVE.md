@@ -164,7 +164,7 @@ character outside the set still shows as a box.
 
 ## What the firmware does with it
 
-- `ui::configure(dpi, look)` at boot (`components/smart_display/ui_scale.h`): one scale for every
+- `ui::configure(dpi, look, panel_w, panel_h)` at boot (`components/smart_display/ui_scale.h`): one scale for every
   size the C++ decides itself, `ui::px(n)`, where `n` is in the reference look's pixels. On the CYD
   and the Guition the scale is exactly 100.
 - `ui::large()`: the class of cards and pages is the look's, never a cell's momentary height. (A class
@@ -236,6 +236,28 @@ character outside the set still shows as a box.
   thermostat is in; what does not fit is behind "…".
 - The icon circle's size is `TILE_ICON_SIZE`, the only size of the head a board states; the forecast's
   weather now uses that circle as every other card does.
+
+## Keys that grow on large glass
+
+A key keeps its physical size on every glass, except on large glass: a screen of 8 inches and more (`ui::large_glass()`,
+the diagonal worked out from the panel's pixels and its density by `ui::configure`) is used from a little further away
+and with the whole hand, so a tile's direct keys grow with their card there (`ui::grown_key`). The tile alone cannot
+tell the glass apart: a cell of a 4-inch is nearly as tall in millimetres as one of a 10-inch.
+
+- A card of one row gives its keys half the height of its content, a taller card 30 %, from the look's key up to 12 mm.
+- A key is never wider than a quarter of its controls' width on a card of one row, and a sixth on a taller card. So the
+  number between - and +, a volume's track and a thermostat's large number keep their room, and a narrow, tall card
+  (a 10-inch standing up) keeps the look's key.
+- What grows: the -/+ pill and its keys, a row of keys, a slider's height, a volume's mute key, a thermostat's keys
+  and mode bar, a cover's keys and slats, a player's keys on a taller card. A switch keeps its size, which decides
+  whether a panel fits a card at all. A mode bar grows taller, never a mode fewer: its segments are counted at the
+  look's finger.
+- Smaller glass keeps the look's keys, pixel for pixel. A card over the whole page and the cards a tap opens are not
+  part of this rule.
+
+The editor's mockup takes the same keys (`grownKey` in `web/src/model/ui-scale.ts`), and `tests/test_editor_parity.py`
+compares it with the C++ for every glass, room and width. `tools/render/control_sizes.py` draws a page of one-row and
+taller cards with the real firmware on the host.
 
 ## Overlays: one frame for every card
 

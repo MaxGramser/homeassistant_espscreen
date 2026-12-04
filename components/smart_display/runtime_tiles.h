@@ -1627,7 +1627,9 @@ inline bool preset_cell(const Widgets &w,const Tile &t){
 inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int height) {
   selected=selected&&tile_controls::panel_available(t);
   const bool large=ui::large();const int gap=ui::px(large?8:4);
-  const int touch=std::max(ui::touch_min(),ui::px(large?48:34));
+  const int touch_base=std::max(ui::touch_min(),ui::px(large?48:34));
+  // On large glass the keys grow with the card (ui::grown_key); layout_panel gives a taller card's panel the same key.
+  const int touch=ui::grown_key(touch_base,height,std::min(width,ui::control_max_width()),true);
   tall_tile::Metrics m{width,height,(int)lv_font_get_line_height(w.title_font),
     (int)lv_font_get_line_height(w.value_font),w.base_circle,gap,ui::touch_min(),ui::control_max_width(),{touch+2,0},selected?1:0};
   const int media_key=t.domain()=="media_player"?media_tall_key(touch,height):touch;

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **Larger keys on a large screen.** On a screen of 8 inches and more, the keys on a tile grow with the tile: the - and + of a thermostat, a water heater or a number, a lamp's and a blind's slider, a player's keys and volume, a thermostat's modes. A tile one row high gets keys of about 9 mm instead of 7, a larger tile up to 12 mm. The editor shows them the same. Smaller screens keep their keys as they are. A screen update brings it.
+
 - **A tick on a to-do list shows at once on an e-paper screen.** On an e-paper screen a tick often showed a few seconds late, or only with the next tap. The screen now waits for a tap's answer to be drawn before it prints. A tick on the list's full screen redraws only its row and the count, where it redrew the whole screen, which the panel printed as a whole refresh with a flash. And a ticked item keeps its place for eight seconds before the list closes up, which is then printed at once, so the next tap lands on the row you see. A screen updated to the new firmware is needed.
 
 - **A water heater's modes stand on the tile in the editor.** On a double-width water heater or thermostat tile with a key per mode, the editor drew the keys on a band of its own colour with a border (a dark band in the dark editor). They now stand on the tile, as on the screen.

@@ -476,7 +476,7 @@ esphome:
           };
           // The board states its density with the decimals it has (DISPLAY_DPI); the firmware scales by the nearest
           // whole number, the look took the exact one for its sizes.
-          ui::configure(atoi("${ (DISPLAY_DPI | float) | round | int }"), "${LOOK}");
+          ui::configure(atoi("${ (DISPLAY_DPI | float) | round | int }"), "${LOOK}", ${PANEL_W}, ${PANEL_H});
           runtime_tiles::grid_bind(id(tile_scroll), atoi("${GRID_MARGIN}"), atoi("${PAGE_BAR_H}"));
           // Full: a tap on the page dots opens the Dock, the chevrons keep the bar's outer parts (the dock module).
           runtime_tiles::page_dots_open(id(page_number));
