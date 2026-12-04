@@ -350,6 +350,16 @@ not on the card: a card of controls is only a hand wide on wide glass, but its b
 corner, so a finger going a page deeper and back finds it where it was. A key of a card's own in the bar (a power key,
 a battery) takes `detail_bar::right_slot`, never a position of its own.
 
+**The top bar is a capsule.** One rounded bar across the glass, a card's ground and hairline (on paper its rim), with
+the back key at its left end and up to two keys at its right end, each filling the capsule's height but for a thin
+inset. On glass of 8 inches and more (`ui::large_glass()`) its keys are 11 mm, elsewhere the look's, and the capsule
+takes the band the round keys took before it. A card that says its state ("Eco · Now 48.5°") says it under the name
+in the capsule when both lines fit its height (`detail_bar::state_line`), and has no line for it under the bar; a card
+that says its state its own way takes it out again with `detail_bar::drop_state`. A page on a ground of its own (the
+media card's stage, a camera, the doorbell) paints the capsule as a haze of its ink (`detail_bar::hazy`). The capsule,
+the back key and the name are the first `detail_bar::PINNED` children of the page, which `overlay_card::centre` leaves
+where they are.
+
 **Does a list not fit? Then it gets a pager, the way the settings page has one.** A stack of items that
 is one too long is not a reason to squeeze the items: a row that falls under the height of its own
 letters is unreadable on every board, and one drawn over the next is worse than one a tap away. So a

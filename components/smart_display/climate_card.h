@@ -119,8 +119,10 @@ inline int need_height(const Metrics &m, int modes, int rows, bool box = true) {
 // the margin). `modes` is how many hvac modes the device supports apart from off, `rows` how many setting rows
 // it has (the fan, the swing). `columns` comes from overlay_card::columns(). Without `box` (a device with no temperature
 // to set) the setpoint card is left out: the modes and the rows stand in one column under the state line, which stays.
+// `said`: the state is said elsewhere (in the top bar's capsule, detail_bar::state_line), so the card has no line for
+// it and its caption never stands in for it.
 inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes, int rows, int columns = 1, bool range = false,
-                     bool box = true) {
+                     bool box = true, bool said = false) {
   Layout l;
   l.range = range && box;
   l.columns = columns >= 2 && box ? 2 : 1;
@@ -130,7 +132,7 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
 
   int gap = m.gap(), mode_h = m.mode_h(), row_h = m.row_h(), edge = m.edge();
   int setpoint_h = box ? m.setpoint_max() : 0;
-  bool caption = box, status = true;
+  bool caption = box, status = !said;
 
   const int inner = width - 2 * m.side;
   const int left_w = l.columns == 2 ? std::max(min_column(m), (inner - ui::column_gap()) / 2) : inner;
@@ -171,7 +173,7 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
   // thermostat does, then the rows and keys, then the setpoint card itself.
   if (!caption && room_now() - stack() >= m.caption_h && setpoint_h + m.caption_h <= m.setpoint_max()) {  // NOLINT
     caption = true;
-    l.caption_is_status = !status;
+    l.caption_is_status = !status && !said;
     setpoint_h += m.caption_h;
   }
   auto give = [&](int &value, int ceiling, int per_pixel) {

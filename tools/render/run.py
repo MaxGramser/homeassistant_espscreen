@@ -3392,8 +3392,12 @@ class Run:
         px = lambda n: (n * scale + 50) // 100
         mm = lambda n: (dpi * n + 12) // 25
         large = subs.get('LOOK', 'standard') == 'standard'
-        bar_key, bar_y = px(60 if large else 40), px(16 if large else 8)
-        bar_x = px(16 if large else 10)
+        # detail_bar::metrics: the capsule and the keys in it, 11 mm keys on glass of 8 inches and more (ui::large_glass).
+        tenths = int((int(subs['PANEL_W']) ** 2 + int(subs['PANEL_H']) ** 2) ** 0.5 * 10 / dpi + 0.5)
+        inset, cap_x, cap_y = px(4 if large else 3), px(12 if large else 7), px(8 if large else 4)
+        bar_key = max(px(60 if large else 40), mm(11) if tenths >= 80 else 0)
+        bar_x, bar_y = cap_x + inset, cap_y + inset
+        bar_bottom = cap_y + bar_key + 2 * inset
 
         def keys(field=False):
             # The page's text area stands above the keys, so the keyboard comes without its own field
@@ -3404,7 +3408,7 @@ class Run:
             if width - kw < mm(24):
                 kw = width
             floats = kw < width
-            top = bar_y + bar_key + px(12)
+            top = bar_bottom + px(12)
             whole = height - top - (margin if floats else 0) < 2 * sp + fieldh + gaps + 4 * mm(7)
             if whole:
                 top = 0

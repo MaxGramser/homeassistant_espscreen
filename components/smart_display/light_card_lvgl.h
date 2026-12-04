@@ -153,7 +153,7 @@ inline void render_light_detail(Tile &t,bool large,int width,int height,int colu
   const auto l=light_card::layout(m,width,height,columns,dims,presets_h);
   detail_placed=true;   // the layout has already put every part where the glass has room for it
   // The big value says what the state line would have said, so the card draws no second one.
-  if(detail_status){lv_obj_add_flag(detail_status,LV_OBJ_FLAG_HIDDEN);detail_status=nullptr;}
+  if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
 
   const bool on=t.state=="on";
   const uint32_t accent=tile_controls::accent(t);

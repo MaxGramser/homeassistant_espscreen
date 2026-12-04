@@ -87,6 +87,36 @@ class Study(run.Run):
             await self.page_done(0)
             await asyncio.sleep(1)
             await self.render(name)
+        if os.environ.get('CARDS'):
+            # Each tile's card (a long press opens it), then the back key: the top bar of the cards a tap opens.
+            wanted = [('water_heater.boiler', 'Boiler', 'single', None), ('light.colour', 'Reading lamp', 'single', None),
+                      ('cover.curtains', 'Curtains', 'single', None), ('media_player.living', 'Living room', 'single', None),
+                      ('weather.outside', 'Outside', 'single', None), ('vacuum.robot', 'Pippa', 'single', None),
+                      ('climate.airco', 'Airco', 'single', None)]
+            wanted = [(e, n, '1x1', c) for e, n, _, c in wanted]
+            STATES.update(send_layout.controls_states(run.MOMENT))
+            STATES['weather.outside'] = STATES['weather.demo_outside']
+            STATES['vacuum.robot'] = STATES['vacuum.demo_robot']
+            STATES['light.colour'] = {'state': 'on', 'attributes': {'brightness': 200, 'supported_color_modes': ['hs', 'color_temp'], 'color_mode': 'hs',
+                                      'hs_color': [30, 70], 'min_color_temp_kelvin': 2200, 'max_color_temp_kelvin': 6500,
+                                      'effect_list': ['Candle', 'Rainbow', 'Sunrise'], 'supported_features': 4}}
+            STATES['media_player.living'] = {'state': 'playing', 'attributes': {'volume_level': 0.3, 'is_volume_muted': False, 'media_title': 'Evening Drive',
+                'media_artist': 'Nova Coast', 'source_list': ['Spotify', 'TV'], 'source': 'Spotify', 'group_members': ['media_player.living'],
+                'supported_features': 8321599, 'media_duration': 254, 'media_position': 91, 'media_position_updated_at': run.MOMENT.isoformat()}}
+            record = send_layout.migrate_legacy(dict(title='Cards', tiles=place(grid, wanted)), grid)
+            values = [send_layout.state_message(i, tile, STATES, core.extras(tile, STATES))
+                      for i, tile in enumerate(send_layout.compile_tiles(record['layout'], grid))]
+            await sender.synchronize(self.inbox.object_id, record, region, values, [[{'k': 'clock'}]])
+            await self.call('render_page', page=0)
+            await self.page_done(0)
+            await asyncio.sleep(1)
+            points = await self.slots()
+            for entity, (x, y) in points.items():
+                await self.hold(x, y)
+                await asyncio.sleep(1.5)
+                await self.render(f'card-{entity.split(".")[1]}')
+                await self.tap(int(os.environ.get('BACK_X', 40)), int(os.environ.get('BACK_Y', 40)))
+                await asyncio.sleep(1)
         return len(PAGES), 0
 
 
