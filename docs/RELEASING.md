@@ -126,8 +126,8 @@ release" below, and `tools/release.py status` says which of the two it is.
    `config.yaml`'s version, the first CHANGELOG heading and the firmware it names, keeps the CHANGELOG headings unique
    and newest first, holds the firmware numbers to core and board (a shared release the next X.Y.0, a board fix a
    revision on it), and checks that every `fonts/...` file the packages fetch from GitHub is in the tree. Then
-   `tools/release.py ci` starts CI on that commit: `tools/check.sh`, then every board on the app's ESPHome and on the
-   packages' `min_version`, and on the newest ESPHome release as a warning. The checks take three quarters of an
+   `tools/release.py ci` starts CI on that commit: `tools/check.sh`, then every board on the app's ESPHome (which is
+   also the packages' `min_version`), and on the newest ESPHome release as a warning. The checks take three quarters of an
    hour and the boards three to four hours after them (2026-11, 34 boards), so start it first and run the upgrade test
    meanwhile. When a fix cannot wait that long, `publish --without-ci` says so in so many words: use it only with the
    whole check passed on the commit, the upgrade test done, and a change small enough to say why the boards will
@@ -350,13 +350,15 @@ replace physical touch acceptance.
 ## ESPHome versions
 
 Screens build their firmware from the packages of their app's release (or main, before app 0.4.85), with whatever
-ESPHome builds them: this add-on's (`screen_manager/Dockerfile`), an add-on not updated yet, or the owner's ESPHome Device Builder. So a release
-uses nothing the packages' `min_version` (in `packages/core.yaml`) lacks, and CI's firmware job builds with both the
-add-on's ESPHome and `min_version` to catch a form that is too new. On `min_version` a change that reaches every board
-builds one board (`MIN_VERSION_SAMPLE` in `tools/profiles.py`), plus a board for each changed file that one doesn't
-build: the shared code is the same on every board. Raise `min_version` only in a release of its own.
-One move waits for that release: `ota:` with `encryption:` and the api key in `core.installation_yaml()` in place of
-the OTA password. A board that needs a newer ESPHome states its own
+ESPHome builds them: this add-on's (`screen_manager/Dockerfile`), an add-on not updated yet, or the owner's ESPHome Device Builder. Since
+2026-12-04 the packages' `min_version` (in `packages/core.yaml`) is the app's own ESPHome, 2026.11.1 (it was 2026.6.2):
+one ESPHome to build and test with, and an ESPHome Device Builder older than that refuses the build with ESPHome's own
+message. So CI's firmware job builds with the add-on's ESPHome, which is the oldest the packages promise, and with the
+newest. Should `min_version` ever stay behind the app's again, the tools still build on it: `tools/affected_boards.py`
+asks for the same build on `min_version` (one board, `MIN_VERSION_SAMPLE` in `tools/profiles.py`, plus a board for each
+changed file that one doesn't build) whenever it differs from the app's, and CI's matrix gets its leg back. Move
+`min_version` only in a release of its own. One move waits for such a release: `ota:` with `encryption:` and the api
+key in `core.installation_yaml()` in place of the OTA password. A board that needs a newer ESPHome states its own
 `min_version` in its board file; `tools/check.sh` then skips it on an older ESPHome instead of failing.
 
 **The app stays on ESPHome 2026.11** (since 2026-11-28), for a year at least. The `FROM` of `screen_manager/Dockerfile`

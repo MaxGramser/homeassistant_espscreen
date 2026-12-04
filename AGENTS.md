@@ -197,9 +197,8 @@ release is checked fully, once a week. docs/TESTING.md says what each layer prov
 - `tools/check.sh`: Python and C++ tests, package and generator checks, translations, the editor's tests, lint, types
   and build, the WASM preview tests and the layout audit of every card on every board shape.
 - Its firmware builds: `tools/check.sh --firmware --affected` builds the boards a change reaches; a change that reaches
-  every board builds `SAMPLE` in `tools/profiles.py` (four boards that differ in chip, flash and glass). On the
-  packages' older `min_version` ESPHome the same `--affected` build is one board (`MIN_VERSION_SAMPLE`), plus a
-  board for each changed file that one doesn't build. CI builds every board each night on main and at a release. Renders
+  every board builds `SAMPLE` in `tools/profiles.py` (four boards that differ in chip, flash and glass). The packages'
+  `min_version` is the app's own ESPHome (2026.11.1, since 2026-12-04), so no build on an older one is asked for. CI builds every board each night on main and at a release. Renders
   use `RENDER_SAMPLE`, the smallest, a middle and the largest glass (`tools/check.sh --render --sample`), by hand.
 - A firmware change makes the committed WASM preview stale: CI's preview job rebuilds it after the push to dev and
   commits it there (pull before the next push), or `web/wasm/build.sh` does it locally.
@@ -245,7 +244,7 @@ blueprint. Tiles live in the add-on's data; Wi-Fi, API and OTA stay in the scree
 1. Install from ESP Screens: the add-on writes the screen's own YAML with its name, Wi-Fi reference and unique keys,
    and flashes it over USB. Identify the USB port and board first, and check whether a profile for this screen
    already exists; never overwrite a working one. The add-on builds with the ESPHome in `screen_manager/Dockerfile`;
-   the packages also build with their `min_version` (`packages/core.yaml`). Don't show keys in logs or chat.
+   the packages promise that same ESPHome as their `min_version` (`packages/core.yaml`). Don't show keys in logs or chat.
 2. Touch: a resistive board (the CYD) shows its calibration on first boot and someone taps the crosshairs;
    `tools/calibrate.py` with docs/CALIBRATING.md is the USB route. Capacitive boards report pixels and need none
    (GT911: `tools/verify_gt911.py`). Only a person can tap the glass; an agent cannot replace that with software

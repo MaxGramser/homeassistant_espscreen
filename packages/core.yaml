@@ -124,11 +124,10 @@ substitutions:
 # board file's, the credentials the entry file's (secrets.yaml, see secrets.yaml.example).
 # ============================================================
 esphome:
-  # The oldest ESPHome these packages build with, not the one the add-on ships (2026.9.0, screen_manager/Dockerfile): an
-  # add-on or ESPHome Device Builder that isn't updated yet keeps building every screen (firmware 0.2.75+). Raise it in a
-  # release of its own, with the camera images' `image:` form (before ESPHome 2027.1) and OTA with the api key for new
-  # screens; docs/RELEASING.md, "ESPHome versions".
-  min_version: 2026.6.2
+  # The oldest ESPHome these packages build with: the one the app ships (2026.11.1, screen_manager/Dockerfile) since
+  # 2026-12-04, when it went up from 2026.6.2 (the owner's choice: one ESPHome to build and test with). An ESPHome Device
+  # Builder older than this refuses the build with ESPHome's own message. docs/RELEASING.md, "ESPHome versions".
+  min_version: 2026.11.1
   project:
     name: maxgramser.esp_screen
     version: "${SCREEN_FIRMWARE_VERSION}"

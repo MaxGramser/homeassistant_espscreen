@@ -43,8 +43,9 @@ class HostBuild(unittest.TestCase):
         floor = lambda board: host.esphome_floor(ROOT, profiles.CATALOG[board]['file'])  # noqa: E731
         core = tuple(map(int, re.search(r'(?m)^  min_version: (\S+)', profiles.CORE.read_text())[1].split('.')))
         self.assertEqual(floor('guition'), core)
-        self.assertEqual(floor('reterminalsticky'), (2026, 11, 0))
-        self.assertEqual(floor('reterminale1001'), (2026, 11, 0))
+        # The paper boards ask for 2026.11.0 in their own files, older than the core's 2026.11.1 since 2026-12-04.
+        self.assertEqual(floor('reterminalsticky'), core)
+        self.assertEqual(floor('reterminale1001'), core)
         for board in profiles.BOARDS:
             self.assertEqual(floor(board), tuple(map(int, profiles.esphome_floor(board).split('.'))), board)
 

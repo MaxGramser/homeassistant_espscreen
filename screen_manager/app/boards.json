@@ -61,7 +61,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 118,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -207,7 +207,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -310,7 +310,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -413,7 +413,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 144,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -541,7 +541,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -676,7 +676,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 146,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -823,7 +823,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -1003,7 +1003,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -1155,7 +1155,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -1329,7 +1329,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -1509,7 +1509,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -1690,7 +1690,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -1871,7 +1871,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -2023,7 +2023,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -2198,7 +2198,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 189,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -2353,7 +2353,7 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 124,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -2503,7 +2503,7 @@
   "columns": 2,
   "dimmable": false,
   "dpi": 235,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -2659,7 +2659,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 172,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [
    "speaker"
   ],
@@ -2806,7 +2806,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -2986,7 +2986,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 294,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -3168,7 +3168,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -3350,7 +3350,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -3491,7 +3491,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -3621,7 +3621,7 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 217,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -3766,7 +3766,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -3911,7 +3911,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -4056,7 +4056,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -4201,7 +4201,7 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -4346,7 +4346,7 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -4492,7 +4492,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -4674,7 +4674,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 255,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -4855,7 +4855,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 210,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -5037,7 +5037,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -5188,7 +5188,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -5361,7 +5361,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 118,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -5507,7 +5507,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -5610,7 +5610,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -5713,7 +5713,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 144,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -5841,7 +5841,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -5976,7 +5976,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 146,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -6123,7 +6123,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -6303,7 +6303,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -6455,7 +6455,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -6629,7 +6629,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -6809,7 +6809,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -6990,7 +6990,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -7171,7 +7171,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -7323,7 +7323,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -7496,7 +7496,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 118,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -7642,7 +7642,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -7745,7 +7745,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -7848,7 +7848,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 144,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -7976,7 +7976,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -8111,7 +8111,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 146,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -8258,7 +8258,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -8438,7 +8438,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -8590,7 +8590,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -8764,7 +8764,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -8944,7 +8944,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -9125,7 +9125,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -9306,7 +9306,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -9458,7 +9458,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -9633,7 +9633,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 189,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -9788,7 +9788,7 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 124,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -9938,7 +9938,7 @@
   "columns": 2,
   "dimmable": false,
   "dpi": 235,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -10094,7 +10094,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 172,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [
    "speaker"
   ],
@@ -10241,7 +10241,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -10421,7 +10421,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 294,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -10603,7 +10603,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -10785,7 +10785,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -10926,7 +10926,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -11056,7 +11056,7 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 217,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -11201,7 +11201,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -11346,7 +11346,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -11491,7 +11491,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -11636,7 +11636,7 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -11781,7 +11781,7 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -11927,7 +11927,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -12109,7 +12109,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 255,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -12290,7 +12290,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 210,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -12472,7 +12472,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -12623,7 +12623,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -12798,7 +12798,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 189,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -12953,7 +12953,7 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 124,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -13103,7 +13103,7 @@
   "columns": 2,
   "dimmable": false,
   "dpi": 235,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -13259,7 +13259,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 172,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [
    "speaker"
   ],
@@ -13406,7 +13406,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -13586,7 +13586,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 294,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -13768,7 +13768,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -13950,7 +13950,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -14091,7 +14091,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -14221,7 +14221,7 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 217,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -14366,7 +14366,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -14511,7 +14511,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -14656,7 +14656,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -14801,7 +14801,7 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -14946,7 +14946,7 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -15092,7 +15092,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {
@@ -15274,7 +15274,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 255,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -15455,7 +15455,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 210,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -15637,7 +15637,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -15788,7 +15788,7 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
   "firmware": "0.72.0",
   "fonts": {

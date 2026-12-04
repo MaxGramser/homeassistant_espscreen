@@ -240,6 +240,9 @@ def oldest(args):
     skipped there, which is what that board should do (GitHub #50: an ILI9342 CYD passed on the add-on's ESPHome and
     failed on 2026.6.2)."""
     version = re.search(r'(?m)^  min_version: (\S+)', profiles.CORE.read_text()).group(1)
+    # The packages promise no ESPHome older than the add-on's (since 2026-12-04): the add-on's build is that build.
+    if version == profiles.addon_esphome():
+        return []
     return [f'- And on the oldest ESPHome the packages promise ({version}), as CI does (a change that reaches every '
             f'board builds {" ".join(profiles.MIN_VERSION_SAMPLE)} there, tools/profiles.py MIN_VERSION_SAMPLE):',
             f'  ESPHOME="uv run -q --no-project --with esphome=={version} esphome" tools/check.sh {args}']
