@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.113 (firmware 0.72.0)
 
 - **A new top bar on a tile's card.** The back key, the name and the keys at the right now stand in one rounded bar across the screen, each key as high as the bar. On a screen of 8 inches and more the keys are 11 mm instead of 9, so they are easier to tap. What a card says about its state, such as "Eco · Now 48.5°", stands under the name in that bar. A media player's bar takes the colour of its cover, a camera's and a doorbell's stay dark, and on e-paper the bar has a rim. A screen update brings it.
 
