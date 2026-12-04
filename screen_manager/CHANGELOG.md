@@ -1,5 +1,7 @@
 ## 0.4.113 (firmware 0.72.0)
 
+- **A camera tile on the 4-inch Guition plays live.** The screen drew with a buffer that took most of the memory inside its chip, and with a full layout too little was left to open a camera's stream: the tile showed a picture every few seconds instead. The buffer is half as large now, and the same screen keeps four times as much memory free and shows the camera live at five to six pictures a second. A screen update brings it.
+
 - **A new top bar on a tile's card.** The back key, the name and the keys at the right now stand in one rounded bar across the screen, each key as high as the bar. On a screen of 8 inches and more the keys are 11 mm instead of 9, so they are easier to tap. What a card says about its state, such as "Eco · Now 48.5°", stands under the name in that bar. A media player's bar takes the colour of its cover, a camera's and a doorbell's stay dark, and on e-paper the bar has a rim. A screen update brings it.
 
 - **Larger keys on a large screen.** On a screen of 8 inches and more, the keys on a tile grow with the tile: the - and + of a thermostat, a water heater or a number, a lamp's and a blind's slider, a player's keys and volume, a thermostat's modes. A tile one row high gets keys of about 9 mm instead of 7, a larger tile up to 12 mm. The editor shows them the same. Smaller screens keep their keys as they are. A screen update brings it.
