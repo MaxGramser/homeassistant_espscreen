@@ -95,6 +95,12 @@ waveshare4b:
   model: ESP32-S3-Touch-LCD-4B
   status: experimental
 
+waveshare28b:
+  file: waveshare28b.yaml
+  name: Waveshare
+  model: ESP32-S3-Touch-LCD-2.8B
+  status: experimental
+
 waveshare35:
   file: waveshare-esp32s3-35.yaml
   name: Waveshare
@@ -244,7 +250,7 @@ reterminalsticky:
   name: reTerminal Sticky
   model: Seeed reTerminal Sticky
   status: experimental
-  # Seeed's 3.97-inch magnetic e-paper display: the first board whose glass is paper (docs/PAPER.md). Tried by the
+  # Seeed's 3.97-inch magnetic e-paper display: the first board whose glass is paper (docs/PAPER.md). Tested by the
   # project on its own unit with the SSD1677 panel; Seeed also ships the board with an SSD2677, which ESPHome does not
   # drive yet.
   # Its extras under Screen settings (docs/SETTINGS.md, "A board's own settings"). Greys: the panel prints black and

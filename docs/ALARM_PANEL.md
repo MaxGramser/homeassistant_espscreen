@@ -12,6 +12,20 @@ is: the manual alarm takes a code of any length or a template, template and MQTT
 keeps a code per person. Home Assistant's own card and dialog never send a code by themselves. The screen follows that:
 it guesses no length.
 
+A panel reports these for the state it is in. Alarmo has no `code_format` while it is disarmed and arming needs no
+code, and one as soon as it arms. So the screen decides at each tap from what the panel says at that moment, and the
+Alarm tab says "asks no code" only of a panel that is on and has none (`alarm_screens.asks_code`).
+
+A panel that takes the action and changes nothing says nothing to Home Assistant either. Alarmo is one, for a wrong
+code and for a door that stands open, but it fires the event `alarmo_failed_to_arm` with the reason, for disarming too.
+The app passes that on with the panel's message for 15 seconds (`af`: an id, `code` or `open`, and the names of what
+is open; `alarm_screens.refusal`), and the screen settles its attempt with it (`alarm_told`): a wrong code is told at
+once instead of after `ATTEMPT_WAIT_MS` (10 seconds, which is a third of an entry delay of 30), and a panel that will
+not arm because something is open never counts as a wrong code. Its card says what is open for six seconds.
+
+A screen short of memory lets go of what only some tiles carry (docs/TILE_MEMORY.md), but never of whether an alarm or
+a lock asks for a code (`Tile::coded`): without it the keypad would stay away and the action would go out bare.
+
 A code goes out as the action's `code` and is wiped on the screen at once; it is never logged or stored. Three wrong
 codes lock the keypad for 30 seconds, and every wrong code after that doubles the time, up to 15 minutes.
 

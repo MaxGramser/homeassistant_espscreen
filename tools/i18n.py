@@ -317,6 +317,9 @@ def ha_sources():
         sources[f'humidifier_mode.{mode}'] = f'component.humidifier.entity_component._.state_attributes.mode.state.{mode}'
     for action in ('humidifying', 'drying', 'idle', 'off'):
         sources[f'humidifier_action.{action}'] = f'component.humidifier.entity_component._.state_attributes.action.state.{action}'
+    # A water heater's operation modes, which are its states (firmware 0.72.0+).
+    for mode in ('off', 'electric', 'gas', 'heat_pump', 'eco', 'performance', 'high_demand'):
+        sources[f'water_heater.{mode}'] = f'component.water_heater.entity_component._.state.{mode}'
     for state in ('open', 'closed', 'opening', 'closing'):
         sources[f'cover.{state}'] = f'component.cover.entity_component._.state.{state}'
     for state in ('playing', 'paused', 'idle', 'standby'):

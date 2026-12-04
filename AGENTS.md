@@ -282,7 +282,7 @@ with the same signature: a blank line, a `---` rule, and two italic lines, each 
 ```
 ---
 
-_Join our brand-new [Discord](https://discord.gg/M7x96AUzC) and help build the Tessera community._
+_Join our brand-new [Discord](https://discord.gg/AqvWBtKGYp) and help build the Tessera community._
 
 _Want me to keep building? Consider [supporting monthly](https://buymeacoffee.com/f5j9jnkmhpv/membership) or [buying me a coffee](https://buymeacoffee.com/f5j9jnkmhpv), much appreciated!_
 ```

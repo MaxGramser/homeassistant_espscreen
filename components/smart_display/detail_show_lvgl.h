@@ -76,7 +76,7 @@ inline void show_detail(unsigned index){
 #endif
   bool large=ui::large();
   // A card whose stack asks for more height than the glass has stands in two columns instead.
-  const int columns=d=="climate"||d=="humidifier"?climate_columns(t,large):d=="cover"?cover_columns(t,large):d=="weather"?1
+  const int columns=tile_controls::thermostat(t)?climate_columns(t,large):d=="cover"?cover_columns(t,large):d=="weather"?1
                      :d=="light"||d=="fan"?light_columns(large):1;
   overlay_card::frame(detail_root,kind,columns);
   // The room the frame just gave the card; LVGL reports the new width only after its next layout pass.
@@ -88,7 +88,7 @@ inline void show_detail(unsigned index){
   int bar=bm.key,bar_x=bm.x,bar_y=bm.y;
   std::string state=card_status(t);
   // The vacuum and history cards draw their own state.
-  if(d!="vacuum"&&d!="media_player"&&d!="climate"&&d!="humidifier"&&d!="light"&&d!="fan"&&d!="select"&&d!="input_select"&&!with_history){detail_status=detail_label(detail_root,screen_text::with_unit(state,t.unit),pad,ui::px(large?80:50),width-2*pad);lv_obj_set_style_text_align(detail_status,LV_TEXT_ALIGN_CENTER,0);lv_obj_set_style_text_color(detail_status,theme::color(theme::MUTED),0);card_bind(detail_status,t,detail_status_paint);}
+  if(d!="vacuum"&&d!="media_player"&&!tile_controls::thermostat(t)&&d!="light"&&d!="fan"&&d!="select"&&d!="input_select"&&!with_history){detail_status=detail_label(detail_root,screen_text::with_unit(state,t.unit),pad,ui::px(large?80:50),width-2*pad);lv_obj_set_style_text_align(detail_status,LV_TEXT_ALIGN_CENTER,0);lv_obj_set_style_text_color(detail_status,theme::color(theme::MUTED),0);card_bind(detail_status,t,detail_status_paint);}
   if(with_history){
     render_history_detail(t,large,width,height,pad);
   }else if(d=="vacuum"){
@@ -97,8 +97,9 @@ inline void show_detail(unsigned index){
 #else
     render_vacuum_detail(t,large,width,height,pad);
 #endif
-  }else if(d=="climate"||d=="humidifier"){
-    // A humidifier is the thermostat's card in percent: its power key, the humidity it is set to, its modes.
+  }else if(tile_controls::thermostat(t)){
+    // A humidifier is the thermostat's card in percent: its power key, the humidity it is set to, its modes. A water heater
+    // is the thermostat's card as it is, with its away mode as a row.
     render_climate_detail(t,large,width,height,columns);
   }else if(d=="cover"){
     if(detail_status && control_font){lv_obj_set_style_text_font(detail_status,control_font,0);lv_obj_set_height(detail_status,lv_font_get_line_height(control_font));}

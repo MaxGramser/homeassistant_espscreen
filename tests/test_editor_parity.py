@@ -965,6 +965,8 @@ int main() {{
 # binary_sensor BinarySensorDeviceClass), and one it does not have.
 HVAC_MODES = ('off', 'heat', 'cool', 'heat_cool', 'auto', 'dry', 'fan_only')
 HVAC_ACTIONS = (None, 'heating', 'cooling', 'idle', 'off', 'drying', 'fan', 'preheating', 'defrosting')
+# A water heater's operation modes, its states, and one of an integration's own.
+OPERATION_MODES = ('off', 'on', 'eco', 'electric', 'gas', 'heat_pump', 'performance', 'high_demand')
 HUMIDIFIER_ACTIONS = (None, 'humidifying', 'drying', 'idle', 'off')
 BINARY_CLASSES = ('', 'battery', 'battery_charging', 'carbon_monoxide', 'cold', 'connectivity', 'door', 'garage_door', 'gas', 'heat',
                   'light', 'lock', 'moisture', 'motion', 'moving', 'occupancy', 'opening', 'plug', 'power', 'presence', 'problem',
@@ -995,6 +997,9 @@ class TileText(unittest.TestCase):
                         stepper=bool(i % 2))
         cls.humidifiers = [{'state': state, 'action': action, 'current': current} for state in ('on', 'off') for action in HUMIDIFIER_ACTIONS
                            for current in (None, 41.5, 45, 41.25)]
+        cls.heaters = [{'state': state, 'action': None, 'current': current, 'target': target, 'sub': sub, 'stepper': stepper}
+                       for state in OPERATION_MODES for current in (None, 48.5) for target in (None, 55)
+                       for sub in ('auto', 'show:now', 'show:mode,target') for stepper in (False, True)]
         cls.binaries = [{'device_class': dc, 'state': state} for dc in BINARY_CLASSES for state in ('on', 'off')]
         with tempfile.TemporaryDirectory() as tmp:
             cls.ts = run_ts('''
@@ -1007,14 +1012,16 @@ console.log(JSON.stringify({
   climates: DATA.climates.map((c: any) => stateText("climate.x", live(c.state, { ...(c.action ? { hvac_action: c.action } : {}),
     ...(c.current !== null ? { current_temperature: c.current } : {}), ...(c.target !== null ? { temperature: c.target, supported_features: 1 } : {}) }),
     { controlled: true, sub: c.sub, stepper: c.stepper }, words)),
+  heaters: DATA.heaters.map((c: any) => stateText("water_heater.x", live(c.state, { ...(c.current !== null ? { current_temperature: c.current } : {}),
+    ...(c.target !== null ? { temperature: c.target, supported_features: 1 } : {}) }), { controlled: true, sub: c.sub, stepper: c.stepper }, words)),
   humidifiers: DATA.humidifiers.map((c: any) => stateText("humidifier.x", live(c.state, { ...(c.action ? { action: c.action } : {}),
     ...(c.current !== null ? { current_humidity: c.current } : {}) }), { controlled: true }, words)),
   binaries: DATA.binaries.map((b: any) => stateText("binary_sensor.x", live(b.state, { device_class: b.device_class }), {}, words)),
-}));''', {'temperatures': TEMPERATURES, 'humidities': HUMIDITIES, 'climates': cls.climates, 'humidifiers': cls.humidifiers,
+}));''', {'temperatures': TEMPERATURES, 'humidities': HUMIDITIES, 'climates': cls.climates, 'humidifiers': cls.humidifiers, 'heaters': cls.heaters,
                  'binaries': cls.binaries}, tmp)
             thermostats = ',\n'.join(f'  {{{json.dumps(domain)}, {json.dumps(c["state"])}, {json.dumps(c["action"] or "")}, {number(c["current"])}, '
                                      f'{number(c.get("target"))}, {json.dumps(c.get("sub", ""))}, {int(c.get("stepper", False))}}}'
-                                     for domain, cases in (('climate.x', cls.climates), ('humidifier.x', cls.humidifiers)) for c in cases)
+                                     for domain, cases in (('climate.x', cls.climates), ('humidifier.x', cls.humidifiers), ('water_heater.x', cls.heaters)) for c in cases)
             binaries = ',\n'.join(f'  {{{json.dumps(b["device_class"])}, {int(b["state"] == "on")}}}' for b in cls.binaries)
             cls.cpp = build_and_run(f'''#include "screen_text_en.h"
 #define THEME_TEST
@@ -1040,7 +1047,7 @@ int main() {{
   for (const auto &c : THERMOSTATS) {{
     runtime_tiles::Tile t; t.entity = c.entity; t.state = c.state; t.received = true; t.current = c.current;
     t.edit_extra().hvac_action = c.action;
-    if (t.domain() == "climate") {{
+    if (tile_controls::degrees(t)) {{
       t.target = c.target; t.supported = std::isfinite(c.target) ? 1 : 0;
       std::printf("status %s\\n", tile_controls::climate_tile_line(t, tile_controls::climate_parts(c.sub), c.stepper).c_str());
     }} else std::printf("status %s\\n", tile_controls::status_text(t).c_str());
@@ -1068,7 +1075,8 @@ int main() {{
     def test_a_thermostats_line_beside_its_controls(self):
         theirs = self.lines('status')
         self.same(self.climates, self.ts['climates'], theirs[:len(self.climates)], 'a climate: stateText is not climate_tile_line')
-        self.same(self.humidifiers, self.ts['humidifiers'], theirs[len(self.climates):], 'a humidifier: stateText is not status_text')
+        self.same(self.humidifiers, self.ts['humidifiers'], theirs[len(self.climates):len(self.climates) + len(self.humidifiers)], 'a humidifier: stateText is not status_text')
+        self.same(self.heaters, self.ts['heaters'], theirs[len(self.climates) + len(self.humidifiers):], 'a water heater: stateText is not climate_tile_line')
 
     def test_a_binary_sensors_state(self):
         self.same(self.binaries, self.ts['binaries'], self.lines('binary'), 'stateText is not binary_state_text')

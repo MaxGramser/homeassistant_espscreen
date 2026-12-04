@@ -248,7 +248,7 @@ int main() {
   const auto humid = edit_action(dry, step_value(55, 1, 0, 100, 1));
   assert(humid.service == "humidifier.set_humidity" && humid.key == "humidity" && humid.value == "56");
   assert(edit_action(dry, 54.6f).value == "55");   // Home Assistant takes a whole percentage
-  assert(humidifier_named_modes(dry) && climate_modes(dry).size() == 2 && climate_rows(dry).empty());
+  assert(named_modes(dry) && climate_modes(dry).size() == 2 && climate_rows(dry).empty());
   assert(climate_bar_keys(dry, mode_row) == 2 && mode_row[0].arg == "normal" && mode_row[0].checked && !mode_row[1].checked);
   assert(std::strcmp(mode_row[1].icon, humidifier_mode_icon("away")) == 0);
   const auto away = key_action(dry, HVAC_MODE, "away");
@@ -267,10 +267,63 @@ int main() {
   assert(climate_card_status(plain, true) == "On" && climate_modes(plain).empty() && climate_bar_keys(plain, mode_row) == 0);
   // A mode of the integration's own has no icon: the card lists the modes as a row of words instead of round keys.
   Tile own = dry; own.edit_extra().hvac_modes = "[\"normal\",\"laundry\",\"auto\"]";
-  assert(!humidifier_named_modes(own) && climate_modes(own).empty());
+  assert(!named_modes(own) && climate_modes(own).empty());
   const auto word_rows = climate_rows(own);
   assert(word_rows.size() == 1 && word_rows[0].kind == 'm' && word_rows[0].labels[1] == "laundry" && word_rows[0].labels[2] == "Auto");
-  assert(climate_row_action('m', "laundry").service == "humidifier.set_mode");
+  assert(climate_row_action(own, 'm', "laundry").service == "humidifier.set_mode");
+
+  // A water heater (firmware 0.72.0) is a thermostat in degrees: its operation mode is its state, its flags are its own
+  // bits, its modes stand in Home Assistant's order without off, and its words, icons and colours are Home Assistant's.
+  Tile boiler = make("water_heater.boiler", "eco", 15);
+  boiler.edit_extra().hvac_modes = "[\"off\",\"eco\",\"electric\",\"heat_pump\",\"high_demand\"]"; boiler.edit_extra().away_mode = "off";
+  boiler.current = 48.5f; boiler.target = 55; boiler.minimum = 40; boiler.maximum = 65; boiler.step = 0.5f;
+  assert(thermostat(boiler) && degrees(boiler) && water_heater(boiler) && !humidifier(boiler) && !climate_off(boiler) && boiler.active());
+  assert(accent(boiler) == theme::ha::GREEN && water_heater_color("gas") == theme::ha::ORANGE &&
+         water_heater_color("performance") == theme::ha::DEEP_ORANGE && water_heater_color("auto") == theme::ha::AMBER);
+  assert(climate_tile_line(boiler, CLIMATE_PARTS_DEFAULT, false) == "Eco · 55° · Now 48.5°");
+  assert(status_text(boiler) == "Eco · 48.5°" && climate_card_status(boiler) == "Eco · Now 48.5°");
+  assert((climate_modes(boiler) == std::vector<std::string>{"electric", "heat_pump", "eco", "high_demand"}));
+  assert(climate_bar_keys(boiler, mode_row) == 4 && mode_row[2].arg == "eco" && mode_row[2].checked);
+  assert(std::strcmp(mode_row[0].icon, water_heater_mode_icon("electric")) == 0);
+  const auto gas = key_action(boiler, HVAC_MODE, "gas");
+  assert(gas.service == "water_heater.set_operation_mode" && gas.key == "operation_mode" && gas.value == "gas");
+  assert(wanted(boiler, HVAC_MODE, "gas").field == optimistic::Field::HVAC_MODE);
+  const auto warmer = edit_action(boiler, step_value(55, 0.5f, 40, 65, 1));
+  assert(warmer.service == "water_heater.set_temperature" && warmer.key == "temperature" && warmer.value == "55.5");
+  assert(!climate_range(boiler));  // its OPERATION_MODE is a thermostat's TARGET_TEMPERATURE_RANGE bit
+  boiler.edit_extra().target_low = 40; boiler.edit_extra().target_high = 60; assert(!climate_range(boiler));
+  boiler.controls = "setpoint"; assert(panel_available(boiler));
+  boiler.controls = "mode"; assert(panel_available(boiler));
+  boiler.controls = "setpoint_mode"; assert(climate_modes_selected(boiler) && panel_kind(boiler) == "setpoint");
+  boiler.controls = "slider"; assert(!panel_available(boiler));
+  assert(tap_route(boiler, false).route == TapRoute::CARD);
+  // Away mode is a row of the card, only with its flag.
+  const auto away_rows = climate_rows(boiler);
+  assert(away_rows.size() == 1 && away_rows[0].kind == 'a' && away_rows[0].current == "off" && away_rows[0].labels[1] == "On");
+  const auto leave = climate_row_action(boiler, 'a', "on");
+  assert(leave.service == "water_heater.set_away_mode" && leave.key == "away_mode" && leave.value == "true");
+  assert(climate_row_action(boiler, 'a', "off").value == "false");
+  // Off is the mode where it lists one; turn_off and turn_on share ON_OFF.
+  assert(climate_power(boiler) == ClimatePower::MODE_OFF);
+  Tile cold = boiler; cold.state = "off"; cold.edit_extra().state_word = "Off";
+  assert(climate_off(cold) && !cold.active() && climate_power(cold) == ClimatePower::TURN_ON);
+  assert(climate_tile_line(cold, CLIMATE_PARTS_DEFAULT, false) == "Off · Now 48.5°");
+  cold.supported = 3; assert(climate_power(cold) == ClimatePower::NONE && climate_rows(cold).empty());
+  // Only on and off (Midea): the line says On, the key turns it off by its action.
+  Tile simple = make("water_heater.midea", "on", 9); simple.target = 50;
+  assert(climate_power(simple) == ClimatePower::TURN_OFF && climate_modes(simple).empty() && climate_rows(simple).empty());
+  assert(climate_tile_line(simple, CLIMATE_PARTS_DEFAULT, false) == "On · 50°");
+  // Without TARGET_TEMPERATURE (Evohome: away, on and off, modes) there is no box and no -/+; its own modes are words, and
+  // the state reads as Home Assistant names it where it does.
+  Tile evo = make("water_heater.evohome", "auto", 14); evo.edit_extra().hvac_modes = "[\"auto\",\"on\",\"off\"]";
+  evo.edit_extra().away_mode = "on"; evo.controls = "setpoint";
+  assert(!climate_setpoint(evo) && !panel_available(evo) && !named_modes(evo) && climate_modes(evo).empty());
+  const auto evo_rows = climate_rows(evo);
+  assert(evo_rows.size() == 2 && evo_rows[0].kind == 'm' && evo_rows[0].current == "auto" && evo_rows[0].labels[1] == "On" && evo_rows[1].current == "on");
+  assert(climate_row_action(evo, 'm', "on").service == "water_heater.set_operation_mode");
+  assert(state_mode_text(evo) == "auto"); evo.edit_extra().state_word = "Automatic"; assert(state_mode_text(evo) == "Automatic");
+  // Its list of modes goes with OPERATION_MODE, as in Home Assistant's dialog.
+  assert(list_supported("operation_list", 2) && !list_supported("operation_list", 1 | 4 | 8));
 
   // Numbers edit their own state; selects step through their options with wrap-around.
   Tile number = make("number.target", "55"); number.minimum = 0; number.maximum = 100; number.step = 5;

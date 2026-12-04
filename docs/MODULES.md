@@ -97,7 +97,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   lists the module, and lite draws the brightness slider. The editor's firmware preview draws them too.
 - **call** (full): calls between screens (docs/CALLS.md, `module_call.cpp` with its header). Its screens say `call` in their hello
   when they stream and have a microphone and a speaker, and ESP Screens sends them the ops `call` and `contacts`; the Call tile
-  `screen.call` is offered where `boards.json` lists the module.
+  `screen.call` is offered where `boards.json` lists the module. The editor's firmware preview draws the tile and calls nobody.
 - **doorbell** (full): a doorbell's ring (the event `esp_screens_doorbell`) opens its camera full screen, live with its
   sound and a chime (docs/DOORBELL.md, `module_doorbell.cpp` with its header). Its screens say `doorbell` in their hello
   when they stream (a P4), and ESP Screens sends them the op `doorbell`; every other screen gets the camera's alert.

@@ -22,7 +22,7 @@ const inv = useInventoryStore();
 const canvas = useCanvasStore();
 const doc = useDocumentStore();
 
-// `columns`: how many of the page's columns the card spans. `mode`: the entity's state; `domain`: climate or humidifier.
+// `columns`: how many of the page's columns the card spans. `mode`: the entity's state; `domain`: climate, humidifier or water_heater.
 // `fit`: the room and width a thermostat's controls gave the bar under its number (climate_tile::layout, model/tall-layout.ts).
 const props = withDefaults(defineProps<{ a: Record<string, any>; mode: string; place: "row" | "tall" | "full"; columns: number; domain?: string;
   fit?: { room: number; width: number } | null }>(), { domain: "climate", fit: null });
@@ -37,11 +37,12 @@ const bar = computed(() => {
 });
 const keys = computed(() => barKeys(props.a, props.mode, bar.value.room, props.domain));
 const current = computed(() => thermostatMode(props.domain, props.mode, props.a));
-// A humidifier's mode of the integration's own keeps its name (tile_controls::humidifier_mode_text).
+// A humidifier's or a water heater's mode of the integration's own keeps its name (tile_controls::thermostat_mode_text).
 const word = (mode?: string) => {
   if (!mode) return "";
-  const key = `screen.ha.${props.domain === "humidifier" ? "humidifier_mode" : "climate"}.${mode}`;
-  return te(key) ? region.screenText(key) : props.domain === "humidifier" ? mode : "";
+  const key = `screen.ha.${props.domain === "humidifier" ? "humidifier_mode" : props.domain}.${mode}`;
+  if (te(key)) return region.screenText(key);
+  return props.domain === "climate" ? "" : props.domain === "water_heater" && mode === "on" ? region.screenText("screen.ha.on") : mode;
 };
 // Words where every segment has room for its icon, a gap and its word (runtime_tiles draw_mode_bar), measured with
 // the board's own sizes: its key icons and the card's value line.

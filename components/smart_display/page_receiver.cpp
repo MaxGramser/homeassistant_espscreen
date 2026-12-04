@@ -1003,8 +1003,11 @@ std::string receive(const std::string &payload) {
     // Short of memory inside the chip (tile_memory.h, firmware 0.34.0+): the state and its attributes still arrive, but
     // what only some tiles carry waits, and a tile without a block of extras gets none, so a layout past what the screen
     // holds makes tiles plainer instead of restarting the screen.
-    const bool lean = heap_room && heap_room() < tile_memory::LOW_WATER;
-    if (lean) {
+    const bool short_now = heap_room && heap_room() < tile_memory::LOW_WATER;
+    // Whether an alarm or a lock asks for a code is never left out (coded()): without it the screen would offer no
+    // keypad and send the action bare.
+    const bool lean = short_now && !tile.coded();
+    if (short_now) {
       memory_short_at = std::max<uint32_t>(1, esphome::millis());
       shed_extras();
     }
@@ -1199,6 +1202,12 @@ std::string receive(const std::string &payload) {
       next.hvac_modes = tile_controls::list_supported("available_modes", listed_features) ? list(a["available_modes"]) : std::string();
       next.hvac_action = string(a["action"], 24);
       next.humidifier_mode = string(a["mode"], 48);
+    }
+    // A water heater (firmware 0.72.0+) in a thermostat's fields, with its operation modes only with the flag for them.
+    if (tile.domain() == "water_heater") {
+      tile.minimum = number(a["min_temp"]); tile.maximum = number(a["max_temp"]);
+      next.hvac_modes = tile_controls::list_supported("operation_list", listed_features) ? list(a["operation_list"]) : std::string();
+      next.away_mode = string(a["away_mode"], 4);
     }
     float hue = number(a["hs_color"][0]);
     float saturation = number(a["hs_color"][1]);
@@ -1555,7 +1564,13 @@ std::string receive(const std::string &payload) {
     }
     refresh_tile(index, redraw_log::TileWhy::state);
     if (active_index == static_cast<int>(index)) detail_update(tile);
-    if (tile.domain() == "alarm_control_panel") alarm_state_arrived(index, before);
+    if (tile.domain() == "alarm_control_panel") {
+      alarm_state_arrived(index, before);
+      // Why the integration did not do what was asked, where it says (the app's alarm_screens.refusal): a message of its
+      // own beside the state, so nothing of it is kept on the tile.
+      JsonVariant af = root["x"]["af"];
+      if (af[0].is<uint32_t>()) alarm_told(tile.entity, af[0].as<uint32_t>(), string(af[1], 8), string(af[2], 48));
+    }
     if (tile.domain() == "lock") lock_state_arrived(index, before);
     refresh_detail(index);
     result = model.ready() ? "Synced" : "Loading tiles";

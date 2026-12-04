@@ -8,6 +8,7 @@ import { circleIcon, type Circle } from "./card-layout";
 import { textPx } from "./text-fit";
 import { presetPanel, presetSizes } from "./light-presets";
 import { lineOf, touchMin, uiScale, type Shape } from "./ui-scale";
+import { isThermostat } from "./tall-controls";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 const EMPTY: Rect = { x: 0, y: 0, w: 0, h: 0 };
@@ -248,7 +249,7 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
     }
   }
   // A thermostat's -/+ and modes (climate_tile.h).
-  if ((input.domain === "climate" || input.domain === "humidifier") && out.panel && (kind === "setpoint" || kind === "setpoint_mode")) {
+  if (isThermostat(input.domain) && out.panel && (kind === "setpoint" || kind === "setpoint_mode")) {
     const target = input.widest ? `${input.widest}88` : input.setpoint || "";
     const faces: Face[] = [{ size: look.setpoint, weight: 400 }, { size: look.watch, weight: 500 }, { size: look.sublabelBig, weight: 400 }];
     const cm: ClimateMetrics = { large, touch: touchKey, gap, faceH: faces.map((f) => lineOf(f.size)), faceW: faces.map((f) => Math.ceil(textPx(target, f.size, f.weight)) + 2),
@@ -284,7 +285,7 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
     const fh = lineOf(font.size), ah = lineOf(sub.size), y = body.y + Math.max(0, div(body.h - fh - (secondary ? ah + div(gap, 2) : 0), 2));
     if (title && body.h >= fh) { out.body.push({ ...text(title, font, 0, y, width, "left"), marquee: true }); dropRepeat(title); }
     if (secondary) out.body.push(text(artist, sub, 0, y + fh + div(gap, 2), width, "left", true));
-  } else if ((input.domain === "climate" || input.domain === "humidifier") && input.reading) {
+  } else if (isThermostat(input.domain) && input.reading) {
     const font = lineOf(look.watch) <= body.h ? { size: look.watch, weight: 500 } : small;
     if (body.h >= lineOf(font.size)) out.body.push(text(input.reading, font, 0, body.y + Math.max(0, div(body.h - lineOf(font.size), 2)), width, "center"));
   } else if (input.value) {

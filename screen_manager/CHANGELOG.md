@@ -1,3 +1,23 @@
+## Unreleased
+
+- **A plugin's key answers at once.** Plugin API 0.31 lets a plugin's tile, card and popup show a value the moment a finger changes it (on and off, play, a setpoint, an option, a volume), as Tessera's own controls do. When Home Assistant refuses or does not answer, the old value comes back. A plugin has to use it: its next version can.
+
+- **Water heaters are tiles.** A water heater of Home Assistant (a boiler, a heat pump for hot water, one you made with ESPHome) is in the library, under Climate. Its tile says its mode, the temperature it is set to and the water's, such as "Eco · 55° · Now 48.5°", and you choose which of those. A double-width tile has the temperature between - and + or a key per mode, a larger one both. Its card has the temperature, the power key, the modes with Home Assistant's icons and colours, and Away mode where the water heater has one. A screen updated to the new firmware is needed. (Wish 194)
+
+- **A plugin can let a long text roll.** Plugin API 0.30 gives plugins `ui::marquee`: a text too long for its line rolls by as a tile's long name and a player's title do, with the same pause to read it and the same soft ends. On an e-paper screen it ends in dots.
+
+- **Alarmo and the keypad.** Alarmo does nothing with a wrong code and tells nobody but its own event. A screen therefore waited ten seconds before it said a code was not accepted, a third of a short entry delay. It now says Wrong code at once and you can try again. When Alarmo will not arm because a door or a window is open, that no longer counts as a wrong code: the card says what is open. On Events, the Alarm tab said that Alarmo asks no code to disarm whenever it was off and arming needs no code; it no longer does. A screen updated to the new firmware is needed for the first two.
+
+- **A screen short of memory always asks for an alarm's or a lock's code.** A screen with very little memory left leaves out what only some tiles carry, and whether an alarm or a lock asks for a code was part of that: its keypad stayed away. It is now always kept.
+
+- **Tiles reach a screen on a poor connection sooner.** When one answer of a screen did not come in time, the app started over: the whole layout again, or every tile's value again. It now sends the one message again first, and after a second miss it only sends the values the screen had not confirmed yet. A screen that stays behind on a poor connection catches up with far fewer messages.
+
+- **A vacuum's map that cannot be read is not fetched over and over.** When a robot's map came in a format Tessera does not read, the app fetched it again with every change of the tile and wrote a line in the log each time. It now waits until the map changes, and at least five minutes.
+
+- **The Preview draws a layout with a Call tile.** A layout with a Call tile stayed on "Loading tiles" in the Preview and in the screen's picture on the overview, because the Preview refused that tile. It now draws the tile, and a tap on it does nothing there. The screens themselves were fine.
+
+- **An emoji is an icon in the Preview too.** The cake in front of a birthday showed as an empty box in the Preview and on the overview, while the screen showed the icon.
+
 ## 0.4.112 (firmware 0.71.0)
 
 - **A screen with a speaker no longer restarts when a sound starts.** A screen with a speaker could restart as a sound started to play, more often the more sounds it played: a tap sound, a ring, a chime, an alert's sound or a live camera's sound. On a Guition 7-inch with the tap sound and a camera with sound it came after 20 to 30 taps. ESPHome's speaker prepares its buffer as it starts, and the screen handed it the first piece of a sound at that very moment. The screen now waits until the speaker runs, a few hundredths of a second, before it hands it a sound.

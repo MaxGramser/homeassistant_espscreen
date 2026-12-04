@@ -214,8 +214,10 @@ inline bool valid_entity(const std::string &entity) {
     // screen.text (module text_card, firmware 0.58.0+): a template Home Assistant renders, as rows the app sends.
     if (entity == "screen.text") return true;
 #endif
-#ifdef SD_MOD_CALL
-    // screen.call (module call): opens the list of the house's screens, or calls one (docs/CALLS.md).
+#if defined(SD_MOD_CALL) || defined(ESP_SCREEN_HOST)
+    // screen.call (module call): opens the list of the house's screens, or calls one (docs/CALLS.md). The editor's
+    // preview (ESP_SCREEN_HOST) is built without the module, since a browser calls nobody, and takes the tile all the
+    // same: it is drawn as any built-in tile and a tap does nothing. Refusing it would refuse the whole layout.
     if (entity == "screen.call") return true;
 #endif
     return page_entity(entity) && page_number(entity) <= grid.pages();
@@ -323,6 +325,9 @@ struct Extra {
   // A humidifier (firmware 0.42.0+) keeps its modes (available_modes) in hvac_modes and what it does (action) in
   // hvac_action, as a thermostat; the mode it is in is an attribute of its own, not its state.
   std::string humidifier_mode;
+  // A water heater (firmware 0.72.0+) keeps its operation modes (operation_list) in hvac_modes; whether it is in away mode
+  // ("on", "off") is an attribute of its own.
+  std::string away_mode;
   // The range a thermostat keeps the room in (target_temp_low and target_temp_high, firmware 0.19.0), where it has
   // one instead of a single temperature: heat_cool, and auto on some.
   float target_low = NAN, target_high = NAN;
@@ -430,7 +435,7 @@ struct Extra {
   Choice *choice(char kind) { for (auto &c : choices) if (c.kind == kind) return &c; return nullptr; }
   bool empty() const {
     return hvac_modes.empty() && fan_modes.empty() && swing_modes.empty() && fan_mode.empty() && swing_mode.empty() &&
-           hvac_action.empty() && humidifier_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
+           hvac_action.empty() && humidifier_mode.empty() && away_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
            std::isnan(feels) && wind_unit.empty() && std::isnan(bearing) && std::isnan(pressure) && std::isnan(visibility) &&
            pressure_unit.empty() && visibility_unit.empty() && rain_unit.empty() && sunrise.empty() && sunset.empty() && duration.empty() &&
            remaining.empty() && !timer_end && media_title.empty() && media_artist.empty() && media_album.empty() &&
@@ -693,6 +698,8 @@ struct Tile {
   }
   Choice *choice(char kind) { return extra_box.ptr ? extra_box.ptr->choice(kind) : nullptr; }
   const Choice *choice(char kind) const { for (auto &c : extra().choices) if (c.kind == kind) return &c; return nullptr; }
+  // A tile whose extras say whether it asks for a code (an alarm, a lock): they stay when memory is short.
+  bool coded() const { return domain()=="alarm_control_panel" || domain()=="lock"; }
   bool is_switch() const { return domain()=="switch" || domain()=="input_boolean" || domain()=="automation"; }
   // An automation tile set to run its actions on a tap (the tap option "run", firmware 0.7.0+): it looks like a script's
   // button, and holding it switches the automation on or off. Set to anything else, a tap switches and holding runs.

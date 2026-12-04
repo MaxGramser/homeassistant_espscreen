@@ -1108,7 +1108,7 @@ class Run:
         said = lambda start, text: sum(probe(line, text) for line in self.lines[start:])
         # Lists (plugin API 0.12): texts, and picks of a choice with the words the person saw.
         lists = {'words': ['a', 'b'], 'picks': [{'value': '1', 'label': 'One'}, {'value': '3', 'label': 'Three'}]}
-        tiles = [dict(entity='plugin:host_probe.probe', name='Probe', slot=0, options={'plugin': {'word': 'Hello', **lists}}),
+        tiles = [dict(entity='plugin:host_probe.probe', name='Probe', slot=0, options={'plugin': {'word': 'Hello', 'room': 'climate.room', **lists}}),
                  dict(entity='sensor.hall', name='Hall', slot=1, options={'tap': 'plugin:host_probe.open'}),
                  dict(entity='plugin:host_probe.probe', name='Second', slot=grid.slots, options={'plugin': {'word': 'Two'}})]
         record = send_layout.migrate_legacy(dict(title='Plugins', tiles=tiles), grid)
@@ -1158,6 +1158,11 @@ class Run:
         height = await self.until(lambda l: probe(l, 'tile=0 label height'), 10, 'the height of a label', start)
         if re.search(r'height=(\d+) line=(\d+)', height).group(1) != re.search(r'height=(\d+) line=(\d+)', height).group(2):
             self.failures.append(f'a label is not one line high: {height}')
+        # A line that rolls (plugin API 0.30): on, the same again, and off with its dots back. A glass of ink never rolls.
+        roll = await self.until(lambda l: probe(l, 'tile=0 marquee'), 10, 'the rolling line of tile 0', start)
+        on, again, off = (int(v) for v in re.search(r'on=(\d) again=(\d) off=(\d)', roll).groups())
+        if not (on == again == (0 if self.build.inks else 1) and off == 1):
+            self.failures.append(f'ui::marquee does not roll and stop: {roll}')
         # A tile renamed in the editor (plugin API 0.29, plugin_host made_from): the editor's save of a name reaches the
         # plugin, whose card is made again and gets the new name in create(); then the old name back for the rest.
         probe_tile = next(t for page in record['layout']['pages'] for t in page['tiles']
@@ -1385,6 +1390,54 @@ class Run:
         await self.until(lambda l: probe(l, 'press'), 10, 'on_press', start)
         await self.until(lambda l: probe(l, 'card open') and 'tile=0' in l, 10, 'the card opened', start)
         await self.until(lambda l: probe(l, 'card tick'), 10, 'the card ticked', start)
+        # A wish (plugin API 0.31) for an entity of an option, which no tile of the screen shows: the tile and its open card
+        # hear the value at once, one action goes out, Home Assistant's refusal puts it back, and its word ends it. A
+        # burst of steps is one action once it rests, and a popup shown from the card hears the card's tile.
+        room = lambda state, degrees: {'entities': {'room': {'state': state, 'name': 'Room', 'attributes': {'temperature': degrees}}}}
+        wish = lambda field, *w: self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe',
+                                            'm': {'do': 'wish', 'e': 'climate.room', 'f': field, 'w': list(w)}})
+        hears = lambda who, state, degrees, start, what: self.until(
+            lambda l: probe(l, f'{who} room state={state} temperature={degrees:.1f}'), 12, what, start)
+        actions = lambda name, since: [dict(c.data) for c in calls[since:] if c.service == name]
+        TEMPERATURE, HVAC_MODE = 8, 9
+        report = lambda state, degrees: self.sender.synchronize(self.inbox.object_id, record, region, values(3, room(state, degrees)), bars)
+        mark = len(self.lines)
+        await report('off', 20)
+        await hears('tile', 'off', 20, mark, 'the room as it is')
+        mark, before_wish = len(self.lines), len(calls)
+        await wish(HVAC_MODE, 'heat')
+        await hears('tile', 'heat', 20, mark, 'the tile shows the wish')
+        await hears('card', 'heat', 20, mark, 'the card shows the wish')
+        await asyncio.sleep(0.3)
+        assert actions('climate.set_hvac_mode', before_wish) == [{'entity_id': 'climate.room', 'hvac_mode': 'heat'}], calls[before_wish:]
+        # Home Assistant refuses it: the old value is back on both.
+        refused = next(c for c in calls[before_wish:] if c.service == 'climate.set_hvac_mode')
+        assert refused.call_id, 'the screen asked for no answer'
+        mark = len(self.lines)
+        self.client.send_homeassistant_action_response(refused.call_id, False, 'no such mode')
+        await hears('tile', 'off', 20, mark, 'a refusal puts the tile back')
+        await hears('card', 'off', 20, mark, 'a refusal puts the card back')
+        mark, before_wish = len(self.lines), len(calls)
+        await wish(TEMPERATURE, '20.5', '21', '21.5', '22')
+        await hears('tile', 'off', 22, mark, 'the last step shows')
+        assert not actions('climate.set_temperature', before_wish), 'a step went out before the finger rested'
+        await asyncio.sleep(1.2)
+        assert [a['temperature'] for a in actions('climate.set_temperature', before_wish)] == ['22'], 'a burst is one action'
+        await report('off', 20.0)   # a message from before the action: the wish stays in front
+        await report('off', 22.0)
+        await asyncio.sleep(4)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'wish_popup'}})
+        await hears('popup', 'off', 22, mark, 'Home Assistant took it, and the popup hears the card\'s tile')
+        assert not said(mark, 'tile room state=off temperature=20.0'), 'a report from before the wish showed'
+        mark = len(self.lines)
+        await wish(TEMPERATURE, '23')
+        await hears('popup', 'off', 23, mark, 'the popup shows the wish')
+        await wish(TEMPERATURE, 'warm')
+        await self.until(lambda l: probe(l, 'wish sent=0'), 10, 'no number is refused', mark)
+        await report('off', 23.0)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'popup_close'}})
+        await asyncio.sleep(0.6)
+        self.warnings.append('wish: shown at once on tile, card and popup, put back on a refusal, a burst of steps one action')
         # Pictures on the card (plugin API 0.13): its place asks for its picture as a plugin tile's do, as a card's
         # (owner plugin_card, with the entity it shows), the harness answers as the app does, and the piece lands on the
         # place. A board without pictures lays the card out without the place and asks for nothing.
@@ -3637,36 +3690,12 @@ class Run:
         await show('vacuum-card-unavailable', *scene('unavailable', features=0, battery=None, vc={'map': card_map, 'rooms': four, 'rt': routines}))
         return 1
 
-    async def humidifier_panel(self, grid):
-        """Humidifiers and dehumidifiers (firmware 0.42.0+) as tiles of every size and as their card, in the states Home
-        Assistant has for them: drying, humidifying, idle, off, without a humidity sensor, unavailable. Each scene is its own layout; the cards a finger
-        opens are rendered, the laundry room's in Dark mode too."""
+    def thermostat_round(self, grid, states, heading):
+        """What the rounds of a thermostat's kinds share: show(name, tiles) lays tiles of these states out, first fit, and
+        renders every page; card(name, entity) opens the card of a tile on the glass with a finger and renders it."""
         from core import extras, state_message
-        def unit(state, name, device_class='humidifier', action=None, current=None, target=None, modes=None, mode=None, **more):
-            attributes = {'friendly_name': name, 'device_class': device_class, 'min_humidity': 0, 'max_humidity': 100,
-                          'supported_features': 1 if modes else 0, **more}
-            if modes:
-                attributes.update(available_modes=modes, mode=mode)
-            if action:
-                attributes['action'] = action if state == 'on' else 'off'
-            if current is not None:
-                attributes['current_humidity'] = current
-            if target is not None:
-                attributes['humidity'] = target
-            return {'state': state, 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
-        # A generic hygrostat on a smart plug in a laundry room (GitHub #128): a dehumidifier with Home Assistant's away
-        # mode; a bedroom humidifier with every standard mode; and the rest of what Home Assistant reports.
-        states = {'humidifier.laundry': unit('on', 'Laundry room', 'dehumidifier', 'drying', 68, 55, ['normal', 'away'], 'normal'),
-                  'humidifier.bedroom': unit('on', 'Bedroom', 'humidifier', 'humidifying', 38, 45,
-                                             ['normal', 'eco', 'sleep', 'boost', 'auto', 'baby'], 'sleep'),
-                  'humidifier.living': unit('on', 'Living room', 'humidifier', 'idle', 46, 45, ['normal', 'eco', 'boost'], 'eco'),
-                  'humidifier.office': unit('off', 'Office', 'dehumidifier', 'off', 52, 50),
-                  'humidifier.cellar': unit('on', 'Cellar', 'dehumidifier', None, None, 60),
-                  'humidifier.attic': unit('unavailable', 'Attic'),
-                  # An integration's own modes have no icon: the card lists them by name.
-                  'humidifier.closet': unit('on', 'Closet', 'dehumidifier', 'idle', 51, 50, ['continuous', 'laundry', 'auto'], 'laundry')}
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
-        async def show(name, tiles_in, title='Humidity'):
+        async def show(name, tiles_in, title=heading):
             tiles_in = [dict(t) for t in tiles_in]
             # First fit, page after page: a tile spans its size's columns and rows from the cell it starts in.
             spans = {'single': (1, 1), 'wide': (2, 1), 'tall': (1, 2), 'square': (2, 2), 'full': (grid.columns, grid.rows)}
@@ -3707,14 +3736,14 @@ class Run:
         async def card(name, entity, dark=False):
             spots = await self.slots()
             if entity not in spots:
-                self.warnings.append(f'humidifier: {entity} is not on the glass for {name}')
+                self.warnings.append(f'{heading}: {entity} is not on the glass for {name}')
                 return
             await self.hold(*spots[entity])
             opened = await self.alarm_until(lambda c: c['open'], f'holding {entity} never opened its card')
             await asyncio.sleep(0.8)
             await self.render(name)
             if opened['faults']:
-                self.warnings.append(f'humidifier card {entity}: {opened["faults"]}')
+                self.warnings.append(f'card of {entity}: {opened["faults"]}')
             if dark:
                 self.client.switch_command(self.dark_switch.key, True)
                 await asyncio.sleep(1.5)
@@ -3723,6 +3752,76 @@ class Run:
                 await asyncio.sleep(1.5)
             await self.tap(*opened['back'][:2])
             await self.alarm_until(lambda c: not c['open'], 'Back never closed the card')
+        return show, card
+
+    async def water_heater_panel(self, grid):
+        """Water heaters (firmware 0.72.0+, wishlist 194) as tiles of every size and as their card: every operation mode
+        Home Assistant names with the away mode, one with two modes, one that only switches, one off, modes of an
+        integration's own without a temperature to set, Fahrenheit, unavailable."""
+        def unit(state, name, features, modes=None, current=None, target=None, away=None, low=40, high=65, step=0.5):
+            attributes = {'friendly_name': name, 'min_temp': low, 'max_temp': high, 'target_temp_step': step, 'supported_features': features}
+            if modes:
+                attributes.update(operation_list=modes, operation_mode=state)
+            for key, value in (('current_temperature', current), ('temperature', target), ('away_mode', away)):
+                if value is not None:
+                    attributes[key] = value
+            return {'state': state, 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
+        every = ['off', 'eco', 'electric', 'gas', 'heat_pump', 'high_demand', 'performance']
+        states = {'water_heater.utility': unit('heat_pump', 'Utility room', 15, every, 48.5, 55, 'off'),
+                  'water_heater.camper': unit('electric', 'Camper', 11, ['off', 'eco', 'electric'], 52, 60),
+                  'water_heater.kitchen': unit('on', 'Kitchen', 9, None, 41, 45),
+                  'water_heater.bath': unit('off', 'Bathroom', 11, ['off', 'eco', 'performance'], 31, 55),
+                  'water_heater.garage': unit('high_demand', 'Garage', 15, every, 118, 122, 'on', 110, 140, 1),
+                  'water_heater.attic': unit('unavailable', 'Attic', 0),
+                  'water_heater.evo': unit('auto', 'Stored hot water', 14, ['auto', 'on', 'off'], 54, None, 'off')}
+        show, card = self.thermostat_round(grid, states, 'Hot water')
+        e = lambda entity, **options: dict(entity='water_heater.' + entity, options=options)
+        await show('water-tiles', [e(x.split('.')[1]) for x in states if x != 'water_heater.evo'])
+        self.client.switch_command(self.dark_switch.key, True)
+        await asyncio.sleep(1.5)
+        await self.render('water-tiles-dark')
+        self.client.switch_command(self.dark_switch.key, False)
+        await asyncio.sleep(1.5)
+        for name in ('utility', 'camper', 'kitchen', 'bath', 'garage'):
+            await card(f'water-card-{name}', f'water_heater.{name}', dark=name == 'utility')
+        await show('water-own-modes', [e('evo')])
+        await card('water-card-evo', 'water_heater.evo')
+        await show('water-wide', [e('camper', size='wide', controls='setpoint'), e('utility', size='wide', controls='mode'),
+                                  e('garage', size='wide', controls='setpoint'), e('bath', size='wide', controls='setpoint')])
+        await show('water-square', [e('utility', size='square', controls='setpoint_mode'), e('camper'), e('bath')])
+        await show('water-tall', [e('camper', size='tall', controls='setpoint_mode'), e('garage', size='tall', controls='setpoint')])
+        await show('water-watch', [e('utility', display='watch'), e('camper', display='watch')])
+        await show('water-full', [e('utility', size='full', controls='setpoint_mode')])
+        return 1
+
+    async def humidifier_panel(self, grid):
+        """Humidifiers and dehumidifiers (firmware 0.42.0+) as tiles of every size and as their card, in the states Home
+        Assistant has for them: drying, humidifying, idle, off, without a humidity sensor, unavailable. Each scene is its own layout; the cards a finger
+        opens are rendered, the laundry room's in Dark mode too."""
+        def unit(state, name, device_class='humidifier', action=None, current=None, target=None, modes=None, mode=None, **more):
+            attributes = {'friendly_name': name, 'device_class': device_class, 'min_humidity': 0, 'max_humidity': 100,
+                          'supported_features': 1 if modes else 0, **more}
+            if modes:
+                attributes.update(available_modes=modes, mode=mode)
+            if action:
+                attributes['action'] = action if state == 'on' else 'off'
+            if current is not None:
+                attributes['current_humidity'] = current
+            if target is not None:
+                attributes['humidity'] = target
+            return {'state': state, 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
+        # A generic hygrostat on a smart plug in a laundry room (GitHub #128): a dehumidifier with Home Assistant's away
+        # mode; a bedroom humidifier with every standard mode; and the rest of what Home Assistant reports.
+        states = {'humidifier.laundry': unit('on', 'Laundry room', 'dehumidifier', 'drying', 68, 55, ['normal', 'away'], 'normal'),
+                  'humidifier.bedroom': unit('on', 'Bedroom', 'humidifier', 'humidifying', 38, 45,
+                                             ['normal', 'eco', 'sleep', 'boost', 'auto', 'baby'], 'sleep'),
+                  'humidifier.living': unit('on', 'Living room', 'humidifier', 'idle', 46, 45, ['normal', 'eco', 'boost'], 'eco'),
+                  'humidifier.office': unit('off', 'Office', 'dehumidifier', 'off', 52, 50),
+                  'humidifier.cellar': unit('on', 'Cellar', 'dehumidifier', None, None, 60),
+                  'humidifier.attic': unit('unavailable', 'Attic'),
+                  # An integration's own modes have no icon: the card lists them by name.
+                  'humidifier.closet': unit('on', 'Closet', 'dehumidifier', 'idle', 51, 50, ['continuous', 'laundry', 'auto'], 'laundry')}
+        show, card = self.thermostat_round(grid, states, 'Humidity')
         e = lambda entity, **options: dict(entity=entity, options=options)
         everyone = [e(x) for x in states if x != 'humidifier.closet']
         await show('humidifier-tiles', everyone)
@@ -5206,6 +5305,8 @@ class Run:
             return 1, await self.climate_panel(grid)
         if self.only == 'humidifier':
             return 1, await self.humidifier_panel(grid)
+        if self.only == 'waterheater':
+            return 1, await self.water_heater_panel(grid)
         if self.only == 'vacuum':
             return 1, await self.vacuum_panel(grid)
         if self.only == 'vacuumtile':
@@ -5330,7 +5431,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

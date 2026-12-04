@@ -178,27 +178,35 @@ inline bool on_picture(lv_obj_t *label){
   });
   return on;
 }
-inline void marquee_edges(lv_event_t *e){
+// The bands of a line that rolls now; `ground` says what it stands on, false to keep its clean cut.
+template<class Ground> inline void roll_edges(lv_event_t *e,Ground find){
   auto *label=static_cast<lv_obj_t*>(lv_event_get_current_target(e));
   CardScope look(label);
   lv_anim_t *a=lv_anim_get(label,nullptr);
-  if(!a||a->start_value!=0||a->end_value>=0||!theme::shades()||on_picture(label))return;
+  lv_color_t ground;
+  if(!a||a->start_value!=0||a->end_value>=0||!theme::shades()||!find(label,ground))return;
   const int band=soft_edge_width(),distance=-a->end_value,shift=std::clamp<int>(-reinterpret_cast<lv_label_t*>(label)->offset.x,0,distance);
   lv_area_t r;lv_obj_get_coords(label,&r);
   if(lv_area_get_width(&r)<3*band)return;
-  const lv_color_t ground=ground_under(lv_obj_get_parent(label));
   auto *layer=lv_event_get_layer(e);
   const int lead=std::min({shift,distance-shift,band});
   if(lead>0)soft_edge(layer,{r.x1,r.y1,r.x1+lead-1,r.y2},ground,LV_GRAD_DIR_HOR,true);
   soft_edge(layer,{r.x2-band+1,r.y1,r.x2,r.y2},ground,LV_GRAD_DIR_HOR,false);
 }
+inline void marquee_edges(lv_event_t *e){
+  roll_edges(e,[](lv_obj_t *label,lv_color_t &ground){
+    if(on_picture(label))return false;
+    ground=ground_under(lv_obj_get_parent(label));
+    return true;
+  });
+}
 // A media text that is wider than its line rolls by, round and round, and stands still when it fits (firmware 0.2.77+):
 // LVGL's own circular scroll, at its own pace, where the dots of LV_LABEL_LONG_DOT cut a long title short.
-inline void marquee(lv_obj_t *label,bool reading_pause=false,bool ready=true){
+inline void marquee(lv_obj_t *label,bool reading_pause=false,bool ready=true,lv_event_cb_t edges=marquee_edges){
   if(!label)return;
   // A line that rolls is motion: on a still glass it is cut with dots.
   if(!ready||screen_motion::still()){
-    lv_obj_remove_event_cb(label,marquee_edges);
+    lv_obj_remove_event_cb(label,edges);
     if(lv_label_get_long_mode(label)!=LV_LABEL_LONG_DOT)lv_label_set_long_mode(label,LV_LABEL_LONG_DOT);
     return;
   }
@@ -211,8 +219,8 @@ inline void marquee(lv_obj_t *label,bool reading_pause=false,bool ready=true){
   // Once per label: a label that rolled before already eases.
   lv_obj_remove_event_cb(label,marquee_ease);
   lv_obj_add_event_cb(label,marquee_ease,LV_EVENT_DRAW_MAIN_BEGIN,nullptr);
-  lv_obj_remove_event_cb(label,marquee_edges);
-  lv_obj_add_event_cb(label,marquee_edges,LV_EVENT_DRAW_POST,nullptr);
+  lv_obj_remove_event_cb(label,edges);
+  lv_obj_add_event_cb(label,edges,LV_EVENT_DRAW_POST,nullptr);
   // LVGL cancels the old animation when long mode is assigned, even unchanged.
   lv_label_set_long_mode(label,LV_LABEL_LONG_SCROLL_CIRCULAR);
 }
