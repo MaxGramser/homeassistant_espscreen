@@ -1,5 +1,9 @@
 ## Unreleased
 
+- **A tick on a to-do list shows at once on an e-paper screen.** Ticking an item on the to-do list's full screen redrew the whole screen, which an e-paper screen printed as a whole refresh with a flash, a few seconds after the tap. A tick now redraws only its row and the count, on the tile and on the full screen, and an e-paper screen prints it in a moment. A screen updated to the new firmware is needed.
+
+- **A water heater's modes stand on the tile in the editor.** On a double-width water heater or thermostat tile with a key per mode, the editor drew the keys on a band of its own colour with a border (a dark band in the dark editor). They now stand on the tile, as on the screen.
+
 - **A press lights what you press.** Pressing an item on a to-do tile, a booking key on a calendar tile or a circle of the energy tile lit up the whole tile. Now only that part lights, as the keys of a thermostat tile do. A plugin's keys can do the same (plugin API 0.31).
 
 - **A rolling text no longer twitches at a press.** A long name or title that rolls by jumped a little for a moment when its tile was pressed.

@@ -70,7 +70,7 @@ const style = computed(() => {
 </script>
 
 <template>
-  <span class="mode-bar" :class="place">
+  <span class="mode-bar" :class="`at-${place}`">
     <span v-if="keys.length" class="track" :style="style">
       <span v-for="(k, i) in keys" :key="i" class="mode-seg" :class="{ on: k.mode === current, other: !k.mode }"
         :style="k.mode === current ? { '--mode': thermostatModeColor(domain, k.mode) } : undefined">
@@ -82,7 +82,8 @@ const style = computed(() => {
 
 <style scoped>
 .mode-bar { display: flex; width: 100%; min-width: 0; justify-content: center; }
-.mode-bar.row { justify-content: flex-end; }
+/* The place is "at-row", never "row": that is the app's own list row (app.css), which would paint the bar's ground. */
+.mode-bar.at-row { justify-content: flex-end; }
 .track { display: flex; box-sizing: border-box; min-width: 0; height: 24px; padding: 2px; border-radius: 999px; background: v-bind(TRACK); }
 .mode-seg { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 999px; color: v-bind(SLATE); overflow: hidden; }
 .mode-seg .mdi { font-size: var(--icon, 14px); line-height: 1; }

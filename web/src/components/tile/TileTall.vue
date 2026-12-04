@@ -53,8 +53,8 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
     <span v-for="(line, i) in card.tallStyle.body" :key="i" class="words" :class="{ muted: line.muted, 'track-title': line.marquee }" :style="line.style">{{ line.text }}</span>
     <template v-if="card.tallStyle.climate">
       <span v-if="card.tallStyle.climate.stepper" class="pill" :style="card.tallStyle.climate.stepper"></span>
-      <span class="key mdi" :class="card.tallStyle.climate.form" :style="{ ...card.tallStyle.climate.minus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("minus") || "−" }}</span>
-      <span class="key mdi" :class="card.tallStyle.climate.form" :style="{ ...card.tallStyle.climate.plus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("plus") || "+" }}</span>
+      <span class="key mdi" :class="`form-${card.tallStyle.climate.form}`" :style="{ ...card.tallStyle.climate.minus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("minus") || "−" }}</span>
+      <span class="key mdi" :class="`form-${card.tallStyle.climate.form}`" :style="{ ...card.tallStyle.climate.plus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("plus") || "+" }}</span>
       <span class="number" :class="{ off: card.current?.state === 'off' }" :style="card.tallStyle.climate.number">
         <RangeChip v-if="card.chip" :chip="card.chip" :icon="card.key(card.chip.icon)" /><template v-else>{{ card.texts.setpoint }}</template></span>
       <span v-if="card.tallStyle.climate.now" class="words muted now" :style="card.tallStyle.climate.now">{{ card.tallStyle.climate.nowText }}</span>
@@ -148,8 +148,9 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
 .tile .glass-tall .words.track-title { text-overflow: clip; font-size: inherit; line-height: inherit; }
 .tile .glass-tall .pill { border-radius: 999px; background: var(--track); }
 .tile .glass-tall > .key { display: grid; place-items: center; border-radius: 50%; padding: 0; min-width: 0; line-height: 1; }
-.tile .glass-tall > .key.big { background: var(--track); }
-.tile .glass-tall > .key.row { background: var(--stepper-key); }
+/* "form-row", never "row": that is the app's own list row (app.css), whose border and ground would show on the key. */
+.tile .glass-tall > .key.form-big { background: var(--track); }
+.tile .glass-tall > .key.form-row { background: var(--stepper-key); }
 .tile .glass-tall .number { display: flex; align-items: center; justify-content: center; color: #1b1b1b; overflow: visible; }
 .tile .glass-tall .number :deep(b) { font-weight: inherit; font-size: inherit; }
 .tile .glass-tall .number :deep(.range-chip) { padding: 0; margin: 0; gap: var(--chip-gap); flex: none; }
