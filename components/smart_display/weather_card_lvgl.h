@@ -149,7 +149,7 @@ inline void render_weather_detail(const Tile &t,bool large,int width,int height,
   // forecast only where the entity has it (a provider with days alone: the key opened an empty chart, 2026-11-17).
   const bool by_hour=!x.hours.empty();
   if(!by_hour)weather_view=0;
-  if(detail_status){lv_obj_add_flag(detail_status,LV_OBJ_FLAG_HIDDEN);detail_status=nullptr;}
+  if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
   const int pad=overlay_card::pad(),gap=ui::px(large?12:6),gi=ui::px(large?12:6),card_pad=ui::px(large?16:8);
   const int top=detail_bar::bottom()+gap;
   const int area_w=width-2*pad,area_h=height-top-pad,inner=area_w-2*card_pad;

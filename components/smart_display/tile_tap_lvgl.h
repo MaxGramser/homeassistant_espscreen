@@ -23,6 +23,52 @@ inline void hold_card(size_t index) {
   }
   show_detail(index);
 }
+// A part of a card that is drawn and not an object of its own, and that a finger can tap: a to-do card's item and its key,
+// a calendar card's booking key, an energy card's sensor. Where it lies on the glass, or false for the card itself. (A
+// robot's tile shows its parts' press in its own drawing, and a card's keys are objects.)
+inline bool drawn_part(Widgets &w, const Tile &t, const lv_point_t &point, lv_area_t &area, int &radius) {
+  radius = ui::px(ui::large() ? 12 : 8);
+  if (t.is_energy()) { radius = LV_RADIUS_CIRCLE; return energy_view::part_at(w, point, area); }
+  const auto d = t.domain();
+  if (d == "calendar") return calendar_view::part_at(w, t, point, area, radius);
+#ifdef SD_MOD_TODO
+  if (d == "todo" && w.todo) return todo_view::part_at(w, point, area, radius);
+#endif
+  return false;
+}
+// A press shows on what is pressed (docs/GLASS_KINDS.md): on the part under the finger where there is one, and on the card
+// only where the card itself is what a tap would act on. The card's own shade is taken back before anything is drawn,
+// and a shade lies over the part until the finger lifts; a glass of ink shows no press.
+inline lv_obj_t *part_shade = nullptr;
+inline void press_shown(lv_event_t *event) {
+  if (part_shade) lv_obj_delete(part_shade);  // forgets itself (below)
+  auto &w = *static_cast<Widgets *>(lv_event_get_user_data(event));
+  if (lv_event_get_code(event) != LV_EVENT_PRESSED || !enabled || w.index >= model.count ||
+      w.tile != lv_event_get_current_target(event)) return;
+  lv_point_t point;
+  lv_area_t area, card;
+  int radius = 0;
+  if (!finger_at(point) || !drawn_part(w, model.tiles[w.index], point, area, radius)) return;
+  lv_obj_remove_state(w.tile, LV_STATE_PRESSED);
+  const lv_opa_t opa = theme::gone(LV_OPA_10);
+  if (!opa) return;
+  CardScope look(w);
+  lv_obj_get_coords(w.tile, &card);
+  area.x1 = std::max(area.x1, card.x1); area.y1 = std::max(area.y1, card.y1);
+  area.x2 = std::min(area.x2, card.x2); area.y2 = std::min(area.y2, card.y2);
+  part_shade = lv_obj_create(w.tile);
+  lv_obj_remove_style_all(part_shade);
+  lv_obj_add_flag(part_shade, LV_OBJ_FLAG_FLOATING);
+  lv_obj_remove_flag(part_shade, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_add_event_cb(part_shade, [](lv_event_t *) { part_shade = nullptr; }, LV_EVENT_DELETE, nullptr);
+  lv_area_t room;
+  lv_obj_get_content_coords(w.tile, &room);
+  lv_obj_set_pos(part_shade, area.x1 - room.x1, area.y1 - room.y1);
+  lv_obj_set_size(part_shade, lv_area_get_width(&area), lv_area_get_height(&area));
+  lv_obj_set_style_radius(part_shade, radius, 0);
+  lv_obj_set_style_bg_color(part_shade, theme::color(theme::INK), 0);
+  lv_obj_set_style_bg_opa(part_shade, opa, 0);
+}
 inline void event(lv_event_t *event) {
   auto &w = *static_cast<Widgets *>(lv_event_get_user_data(event));
   // Only the card on the glass at this index answers (a kept card never gets a finger; kept_pages.h).
@@ -80,12 +126,14 @@ inline void event(lv_event_t *event) {
   }
   // A plugin's tile (docs/PLUGINS.md): a short tap goes to the plugin, through the same guard as every tile's.
   if (model.tiles[w.index].is_plugin()) {
-    if (code == LV_EVENT_SHORT_CLICKED && model.tiles[w.index].tap != "none" && w.plugin &&
-        allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), model.tiles[w.index].entity)) {
-      lv_point_t at{-1, -1};
-      if (!finger_at(at)) at = {-1, -1};
+    if (code != LV_EVENT_SHORT_CLICKED || model.tiles[w.index].tap == "none" || !w.plugin) return;
+    lv_point_t at{-1, -1};
+    if (!finger_at(at)) at = {-1, -1};
+    // A key that wishes (plugin API 0.31, Tile::tap_repeats) takes every clean tap, as a tile's own keys do.
+    const int guard = TILE_TOUCH + static_cast<int>(w.index);
+    const std::string &what = model.tiles[w.index].entity;
+    if (plugin_host::tap_repeats(w, at.x, at.y) ? allowed_wish(esphome::millis(), guard, what) : allowed(esphome::millis(), guard, what))
       plugin_host::tap(w, at.x, at.y);
-    }
     return;
   }
   if (!fresh()) return;
@@ -97,12 +145,17 @@ inline void event(lv_event_t *event) {
     if (allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), tile.entity)) plugin_host::tap_action(w.index);
     return;
   }
-  // A tap that switches is a wish and takes every clean tap; one that opens or runs something keeps the guard.
+  // A tap that switches is a wish and takes every clean tap; one that opens or runs something keeps the guard. A part
+  // of the card under the finger (a to-do item) is a button of its own to it (part_touch).
   {
     const auto route = tile_controls::tap_route(tile, code == LV_EVENT_LONG_PRESSED);
     const bool switches = route.route == tile_controls::TapRoute::ACTION && toggle_tap(tile, route.service);
-    if (!(switches ? allowed_wish(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), tile.entity)
-                   : allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), tile.entity))) return;
+    int guard = TILE_TOUCH + static_cast<int>(w.index);
+    lv_point_t at;
+    lv_area_t part;
+    int radius = 0;
+    if (code == LV_EVENT_SHORT_CLICKED && finger_at(at) && drawn_part(w, tile, at, part, radius)) guard = part_touch(part.x1, part.y1);
+    if (!(switches ? allowed_wish(esphome::millis(), guard, tile.entity) : allowed(esphome::millis(), guard, tile.entity))) return;
   }
   // Scenes/scripts often have timestamps or 'off'; unavailable devices never act.
   if (!tile.available() || tile.waiting(esphome::millis()) || tile.tap=="none") return;

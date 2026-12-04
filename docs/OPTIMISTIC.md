@@ -122,7 +122,8 @@ A wish writes its value into the tile and paints every tile and the open card of
 |---|---|---|
 | `ON_OFF` | `on`, `off` | the state: lights, switches, input booleans, fans, automations, remotes, humidifiers |
 | `OPTION` | the option | the state: select, input_select |
-| `HVAC_MODE` | the mode | the state: climate (also `off` from the power key) |
+| `HVAC_MODE` | the mode | the state: climate, water_heater (also `off` from the power key) |
+| `AWAY_MODE` | `on`, `off` | a water heater's `away_mode` attribute |
 | `HUMIDIFIER_MODE` | the mode | the humidifier's `mode` attribute |
 | `FAN_MODE` | the fan mode | a thermostat's `fan_mode` |
 | `SWING_MODE` | the swing mode | a thermostat's `swing_mode` |
@@ -144,6 +145,9 @@ A wish writes its value into the tile and paints every tile and the open card of
 | `HUE` | 0-360 | a light's own colour at full saturation (its colour card) |
 | `KELVIN` | kelvin | a light's own white shade (its colour card) |
 | `PRESET` | `80\|k2700`, `60\|h280,41`, `30\|`; `0\|` for off | a light's brightness and white shade or colour at once (its presets, docs/LIGHT_PRESETS.md), sent as one `light.turn_on` with two values |
+| `NUMBER` | the number | the state of a number or input_number (a plugin's step) |
+| `TEMPERATURE` | degrees | a thermostat's or water heater's target (a plugin's step) |
+| `VOLUME` | 0-100 | a player's volume (a plugin's step) |
 | `TEXT` | the text | the state: text, input_text (their field, docs/TEXT_ENTITY.md) |
 
 ### Adding a field
@@ -159,7 +163,7 @@ A wish writes its value into the tile and paints every tile and the open card of
 
 Through a wish today: the tap on a toggling tile, the toggle key of a wide tile, the switch and power key of a card, a
 slider that switches an off lamp or fan on, the options of a select (card rows and a tile's arrows), a thermostat's and
-a humidifier's modes (card and the tile's mode bar), a thermostat's fan and swing rows, a remote's activities, a
+a humidifier's modes (card and the tile's mode bar), a water heater's modes and its away mode, a thermostat's fan and swing rows, a remote's activities, a
 player's play, pause, mute, shuffle and repeat (card, tile over the whole page, key row and favourite), a vacuum's chips,
 every lamp of a light group's lamp page (on and off, brightness, colour, white shade), a light's colour and white shade
 on its colour card (`HUE`, `KELVIN`; its brightness row is the tile's slider) and every row of a light's effects page
@@ -171,7 +175,9 @@ Not a wish, and why:
   (`Tile::edit_value`, 700 ms, as Home Assistant's target temperature waits for the last press). It follows the rules of
   a step and can move onto a wish with a `quiet` when it needs to;
 - the brightness, fan and volume sliders: they follow a fade towards the value let go (`Tile::hold_slider`), not one
-  value, so they keep their own hold;
+  value, so they keep their own hold. A slider let go again while the last value is on its way goes out too
+  (`commit_slider`): it says where to, so the last one holds, and the fast taps on a level's keys all count
+  (`web/wasm/test_level_keys.mjs`);
 - the screensaver's play key: it has no tile to write into (`saver_flipped` flips its face for five seconds);
 - a player's speaker and input in the library menu: the pill shows the choice at once, and a speaker is picked through
   the add-on (an event), not through an action Home Assistant answers.
@@ -196,6 +202,24 @@ Home Assistant's "it worked" when none follows. Meanwhile the tile's sheet swall
 bounce from running it twice. Home Assistant answers in 342 to 599 ms, so a finger that taps once a second runs it
 every time (`web/wasm/test_page_frame.mjs`); only an answer that comes seconds late leaves the next tap under the
 sheet.
+
+## A plugin's wish
+
+`tessera::wish()` (plugin API 0.14, on tiles, cards and popups since 0.31) is the same wish: `wish_entity()` in the same
+pool, so a lamp's own tile and a plugin's tile of it show one value. What a field's value is, which action makes it so
+and where it stands in a plugin's data is `plugin_wish.h` (`tests/test_plugin_wish.cpp`).
+
+- A plugin's tile has no fields of its own: its data is the JSON the app sent. `wish_show` writes the value into that JSON
+  (`plugin_host::wish_write`: the tile's own entity, and `entities.<option>` for an entity option) and marks the tile, so
+  the plugin hears it in `on_state`. The app's next message replaces the JSON, and `wish_reported` squares it as a tile's.
+- The open card and popup hear it after the call that wished has returned (`wish_shown`, an LVGL async call): a plugin
+  never gets an `on_state` inside its own `on_tap`. A popup hears the tile it was shown from.
+- A value the data lacks (the manifest names no such attribute) is no report and shows nothing. When no tile on the screen
+  knows the value the action goes out alone.
+- A key that wishes takes every clean tap only where the plugin says so (`tap_repeats()` of a tile, a card and a popup, asked
+  with `tap_point()` set: `allowed_wish`); by default a second tap within 600 ms is a bounce, as for any tile.
+- The steps (`NUMBER`, `TEMPERATURE`, `VOLUME`) rest 700 ms, and are compared in one spelling (`plugin_wish::number`), so a
+  reported 21.0 is the 21 that was wished.
 
 ## A cover on its way
 

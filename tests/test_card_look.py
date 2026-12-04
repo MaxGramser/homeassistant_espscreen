@@ -32,6 +32,9 @@ NEEDS_NONE = {
     ('tile_widgets_lvgl.h', 'extra_draw'): 'its fill colour is captured in render_slot, inside the card scope',
     ('ink_audit.h', 'task'): "the host render's recorder of what LVGL draws (docs/GLASS_KINDS.md): it paints nothing",
     ('media_card_lvgl.h', 'marquee_ease'): "it gives a rolling label's animation its curve: no colour asked, nothing painted",
+    ('media_card_lvgl.h', 'edges'): "marquee()'s parameter: every soft-edge callback handed in (marquee_edges and the "
+                                    "tiles' own) paints through roll_edges, which opens CardScope(label) first",
+    ('still_glass_lvgl.h', 'level_hides_under'): "it stops the slider maker's own drawing under a level: nothing painted",
 }
 
 

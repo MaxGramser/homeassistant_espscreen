@@ -32,6 +32,7 @@
     "timer",
     "todo",
     "vacuum",
+    "water_heater",
     "weather"
   ],
   "headerDomains": [
@@ -255,6 +256,11 @@
       "rooms",
       "routines",
       "map_rooms"
+    ],
+    "water_heater": [
+      "setpoint",
+      "mode",
+      "setpoint_mode"
     ]
   },
   "backgrounds": [
@@ -487,6 +493,7 @@
     "timer",
     "todo",
     "vacuum",
+    "water_heater",
     "weather"
   ],
   "favoriteShuffles": [

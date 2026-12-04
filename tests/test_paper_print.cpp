@@ -136,6 +136,45 @@ static void a_fade_ends_before_its_print() {
   assert(trail.size() == 1 && at[0] == lifted + 400);
 }
 
+static void an_answer_on_its_way_is_in_the_print() {
+  fresh();
+  // A tick on a to-do card (a reTerminal Sticky, 2026-12-04): the press's shade goes as the finger lifts, and the card
+  // asks for its render, which comes 100 ms later (ui_refresh). The print waits for it: one print, with the tick.
+  tap();
+  p.coming(true, now_ms);
+  p.drawn(40, now_ms);  // the shade gone
+  run(100);
+  assert(trail.empty());
+  p.coming(false, now_ms);
+  run(20);
+  p.drawn(30, now_ms);  // the tick
+  const uint32_t ticked = now_ms;
+  run(80);
+  assert(trail.size() == 1 && at[0] == ticked + 80);
+  panel_done();
+  // A render that draws nothing new: what waited prints the short still after it.
+  fresh();
+  tap();
+  p.coming(true, now_ms);
+  p.drawn(40, now_ms);
+  run(100);
+  p.coming(false, now_ms);
+  const uint32_t made = now_ms;
+  run(80);
+  assert(trail.size() == 1 && at[0] == made + 80);
+  panel_done();
+  // A change on its way that never says it was made holds the print no longer than its most.
+  fresh();
+  tap();
+  const uint32_t asked = now_ms;
+  p.coming(true, now_ms);
+  p.drawn(40, now_ms);
+  run(1000);
+  assert(trail.size() == 1 && at[0] == asked + 500);
+  panel_done();
+  p.coming(false, now_ms);
+}
+
 static void a_finger_that_stays_is_shown() {
   fresh();
   // A hold: the line that grows under a held top bar, a slider under a finger that does not let go.
@@ -706,6 +745,7 @@ int main() {
   a_stream_still_prints();
   nothing_prints_under_a_finger();
   a_fade_ends_before_its_print();
+  an_answer_on_its_way_is_in_the_print();
   a_finger_that_stays_is_shown();
   an_answer_from_home_assistant_is_the_fingers();
   a_key_is_a_finger_that_lifted();

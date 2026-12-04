@@ -68,6 +68,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | touch the YAML package layers | docs/PROFILES.md | `packages/`, `checkout/` |
 | know which test proves what | docs/TESTING.md | `tools/check.sh` |
 | release what is on dev | docs/RELEASING.md, docs/BOARD_RELEASES.md | `tools/release.py`, `tools/affected_boards.py` |
+| add a library to the firmware, or move the version of one | docs/RELEASING.md, "Libraries a screen builds with" | `components/smart_display/idf_pins.py`, `tests/test_idf_pins.py` |
 
 Each recipe ends with the list of places a change of that kind touches. Follow it; a check fails on most you forget.
 
@@ -111,6 +112,14 @@ Most of these are guarded by a test; the test names the doc to read when it fail
 - **One editor, the firmware's numbers.** The editor's mockup ports the firmware's sizes to TypeScript
   (`web/src/model/`); a parity test compares them with the C++, so change both or the check fails. The WASM preview
   (`web/wasm/`, docs/EMULATOR_ARCHITECTURE.md) is the real firmware code.
+- **Everything a screen builds with is pinned** (docs/RELEASING.md, "Libraries a screen builds with"). A screen keeps
+  building from its release's packages for as long as it lives, and nobody updates what it builds from, so nothing
+  may move by itself: what we make has to keep building and working without us. The app's ESPHome is one version,
+  every IDF registry component one exact version (never `^`, `~` or `>=`), what those take in with a range of their
+  own is held by `components/smart_display/idf_pins.py`, and what the packages fetch is a commit or a release, never
+  a branch. A new library comes with its version and its row; a pin moves only on purpose, in a change of its own,
+  after a build from an empty component mirror. Choose what is pinned over what is newest. `tests/test_idf_pins.py`
+  fails on a range.
 - **Compatibility.** Preserve the data schema, protocol compatibility, unique keys and screen preferences. Test updates
   against existing data (`tests/test_compat_0431.py` keeps every layout saved by 0.4.31). Don't publish an unknown
   storage version without a migration. Future protocol extensions are negotiated, as with `tile_sizes`, never another
@@ -282,7 +291,7 @@ with the same signature: a blank line, a `---` rule, and two italic lines, each 
 ```
 ---
 
-_Join our brand-new [Discord](https://discord.gg/M7x96AUzC) and help build the Tessera community._
+_Join our brand-new [Discord](https://discord.gg/AqvWBtKGYp) and help build the Tessera community._
 
 _Want me to keep building? Consider [supporting monthly](https://buymeacoffee.com/f5j9jnkmhpv/membership) or [buying me a coffee](https://buymeacoffee.com/f5j9jnkmhpv), much appreciated!_
 ```

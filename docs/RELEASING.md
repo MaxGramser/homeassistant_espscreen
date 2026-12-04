@@ -375,6 +375,39 @@ builds with the LVGL it pins
 (web/wasm/README.md, "Building"). And `tools/generate_icons.py`, which writes the box that ESPHome builds around every
 icon for the editor (docs/ICONS.md, "An icon in its circle") and refuses another ESPHome than the app's.
 
+## Libraries a screen builds with
+
+A screen keeps building its firmware from its release's packages for as long as it lives, and nobody updates what it
+builds from. So nothing may move by itself between two builds of the same release: what moves breaks a screen whose
+packages did not change. On 2026-12-04 Espressif published esp-dl 3.3.16 without the cmake file that esp-sr 2.5.5
+includes. esp-sr asks for esp-dl `~3.3.12`, so every fresh build of an ESP32-P4 board with an echo canceller took the
+new one and stopped at "CMake configure failed", on packages that had built the day before.
+
+- **ESPHome**: the app's is one version (above). The ESPHome of someone's own Device Builder is theirs and cannot be
+  pinned from a package, but what the packages ask of it can.
+- **A registry component** one of our components adds (`add_idf_component`) asks for one exact version: `1.8.2`, or
+  `1.3.0~1` for a registry revision, never `^1.8.0`, `~3.3.12`, `>=0.8.0` or `*`. ESPHome's own components do the
+  same.
+- **What such a component takes in** with a range of its own is held by `components/smart_display/idf_pins.py`: a row
+  per parent at its version, with its children at the versions a build of that parent resolved, read from that
+  build's `dependencies.lock`. A child is added only beside its parent, so no board takes in more than before, and a
+  row made for one version of a parent pins nothing for another.
+- **What the packages fetch** (an external component, a remote package) is fetched at a commit or at a release tag,
+  never at a branch.
+- **A pin moves only on purpose**, in a change of its own: move the version, build a board that has it from an empty
+  component mirror, copy the children from that build's `dependencies.lock` into the parent's row, and give the move
+  a line in the CHANGELOG. Choose what is pinned over what is newest.
+
+A machine that built before hides a library that moved. ESPHome serves registry components from its own mirror
+(`component_mirror` in its tools cache, "Serving IDF components from the local mirror" in the log) and the component
+manager stops at the first source that has a component, so a machine whose mirror is from before a release keeps the
+versions it has. A build folder keeps its `dependencies.lock` as long as the manifest is the same. CI restores both
+from its caches, so a green CI does not prove that a fresh build works. For that, point `ESPHOME_ESP_IDF_PREFIX` at a
+new folder (APFS clones of the `frameworks`, `penvs` and `tools` folders of the real one save the download), leave
+out `component_mirror`, and build with an empty `ESPHOME_DATA_DIR`.
+
+`tests/test_idf_pins.py` fails on a range, on a row that did not move with our own pin, and on a branch.
+
 ## Compile caches made ahead
 
 A build in the app compiles some 1,500 files for a board, and all but a few are the same for every screen of that

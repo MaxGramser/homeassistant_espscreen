@@ -301,6 +301,7 @@ class HomeAssistant:
         # report of a ring (esphome.screen_doorbell, docs/DOORBELL.md), for Manager.doorbell_loop.
         self.doorbell_events = asyncio.Queue()
         self.call_events = asyncio.Queue()  # esphome.screen_call, for Manager.call_loop
+        self.alarm_refusals = {}  # panel -> why it did not do what was asked (alarm_screens.refusal)
         # ESPHome actions that can answer (`esphome.<node>_screen_message` of firmware 0.2.49+), from Home
         # Assistant's own list; refreshed when a device registers its actions again.
         self.responses = set()
@@ -447,6 +448,12 @@ class HomeAssistant:
                     self.tile_events.put_nowait((event['event_type'], body))
                 elif event.get('event_type') in (*doorbell.EVENTS, doorbell.EVENT):
                     self.doorbell_events.put_nowait((event['event_type'], body))
+                elif event.get('event_type') == alarm_screens.REFUSED_EVENT:
+                    said = alarm_screens.refusal(body, self.states)
+                    if said:
+                        self.alarm_refusals[said[0]] = said[1]
+                        self.dirty.add(said[0])
+                        self.changed.set()
                 elif event.get('event_type') == CALL_EVENT:
                     self.call_events.put_nowait(body)
         raise ConnectionError('Home Assistant connection lost.')
@@ -774,6 +781,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type='esphome.screen_history')
                     await self.request('subscribe_events', event_type='esphome.screen_camera')
                     await self.request('subscribe_events', event_type=CALL_EVENT)
+                    await self.request('subscribe_events', event_type=alarm_screens.REFUSED_EVENT)
                     await self.request('subscribe_events', event_type=light_effects.OPTIONS_EVENT)
                     await self.request('subscribe_events', event_type=calendar_feed.EVENT)
                     await self.request('subscribe_events', event_type=todo_feed.EVENT)
@@ -3578,6 +3586,9 @@ class Manager:
         if tile['entity'].startswith('alarm_control_panel.'):
             for key,value in alarm_extras(state,entry).items():
                 message.setdefault('x',{})[key]=value
+            said=getattr(self.ha,'alarm_refusals',{}).get(tile['entity'])
+            if said and time.time()<said['until']:
+                message.setdefault('x',{})['af']=said['af']
         if tile['entity'].startswith('lock.'):
             for key,value in lock_extras(entry).items():
                 message.setdefault('x',{})[key]=value
@@ -3885,7 +3896,11 @@ class Manager:
                         await self.ping(inbox, screen)
                 except Exception as error:
                     self.sent.pop(inbox, None)
-                    if inbox in self.page_senders: self.page_senders[inbox].disconnected()
+                    if inbox in self.page_senders:
+                        # An answer that did not come says nothing of what the screen holds (docs/PAGES.md).
+                        sender = self.page_senders[inbox]
+                        if isinstance(error, TimeoutError): sender.timed_out()
+                        else: sender.disconnected()
                     self.status[inbox] = english('addon.status.retrying')
                     LOG.warning('Retrying screen sync (%s)', type(error).__name__)
                     await asyncio.sleep(1)

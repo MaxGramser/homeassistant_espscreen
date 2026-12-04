@@ -179,7 +179,7 @@ def our_ref(value):
 # The shared firmware of this app release: packages/core.yaml's SCREEN_FIRMWARE_VERSION, what every board builds
 # unless its own board file went ahead with a fix for that board alone (firmware_target, docs/BOARD_RELEASES.md). The
 # middle number is the core: the feature gates below name a shared X.Y.0, so a feature always ships with a new core.
-FIRMWARE_VERSION = '0.71.0'
+FIRMWARE_VERSION = '0.72.0'
 # The Auto standby switch a screen offers Home Assistant automations.
 AUTO_STANDBY_MIN_FIRMWARE = '0.2.41'
 # The settings page the screen opens itself, and the screen.settings tile that opens it.
@@ -900,6 +900,8 @@ CLIMATE_RANGE_MIN_FIRMWARE = (0, 19, 0)
 # (firmware 0.68.0, tile_controls::climate_tile_line; web/src/model/tile-text.ts CLIMATE_PARTS).
 CLIMATE_LINE_PARTS = ('mode', 'action', 'target', 'now')
 CLIMATE_LINE_DEFAULT = 'show:mode,target,now'
+# The parts each thermostat in degrees may say (tile_controls::degrees): a water heater reports no action.
+LINE_PARTS = {'climate': CLIMATE_LINE_PARTS, 'water_heater': ('mode', 'target', 'now')}
 
 def tile_cost(tile, memory):
     """What one tile takes inside a screen's chip (firmware 0.34.0+, docs/TILE_MEMORY.md), by the tile catalogue's
@@ -1294,7 +1296,7 @@ def bar_cards(tiles):
 PLUGIN_ITEM_CONTENTS = ('all', 'icon')
 # Only shown, never controlled: the top bar takes these besides every tile domain. A type that becomes a tile (a file
 # under catalogue/) leaves this list: tests/test_catalogue.py holds the two apart.
-HEADER_ONLY_DOMAINS = frozenset('device_tracker zone counter event input_datetime water_heater'.split())
+HEADER_ONLY_DOMAINS = frozenset('device_tracker zone counter event input_datetime'.split())
 # What an entity item shows: its status, when it last changed, or its icon alone (GitHub #144, any firmware with a top bar:
 # the screen draws an item without text as its icon).
 HEADER_CONTENTS = ('state', 'last_changed', 'icon')
@@ -2175,9 +2177,10 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                     options = {**options, 'sub': sub}
                 # A thermostat's own line names the parts it says (firmware 0.68.0, tile_controls::climate_tile_line),
                 # kept in one order; its mode, target and the room's temperature are the line it says without a choice.
-                if sub.startswith('show:') and domain == 'climate':
+                # A water heater's reads the same, without what it is doing: Home Assistant does not say that of one.
+                if sub.startswith('show:') and domain in LINE_PARTS:
                     parts = sub[5:].split(',') if sub[5:] else []
-                    if any(part not in CLIMATE_LINE_PARTS for part in parts):
+                    if any(part not in LINE_PARTS[domain] for part in parts):
                         raise ValueError(t('addon.errors.layout.invalid_setting', setting='sub'))
                     sub = 'show:' + ','.join(part for part in CLIMATE_LINE_PARTS if part in parts)
                     sub = 'auto' if sub == CLIMATE_LINE_DEFAULT else sub
@@ -2828,9 +2831,9 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
             limit = 2 if key == 'hs_color' else 4 if key == 'fan_speed_list' else 16 if key in ('options', 'activity_list') else 8
             bounded[key] = [short(v, 48) if isinstance(v, str) else v for v in value[:limit]
                             if isinstance(v, str) or isinstance(v, (float, int)) and math.isfinite(v) and abs(v) <= 1000000]
-    # A thermostat without a step of its own steps as Home Assistant's own controls step it: 1 degree in Fahrenheit,
+    # A thermostat or a water heater without a step of its own steps as Home Assistant's own controls step it: 1 degree in Fahrenheit,
     # half a degree otherwise (hui-target-temperature-card-feature), which also decides the decimals it shows.
-    if tile['entity'].startswith('climate.') and 'target_temp_step' not in bounded and units is not None:
+    if tile['entity'].startswith(('climate.', 'water_heater.')) and 'target_temp_step' not in bounded and units is not None:
         bounded['target_temp_step'] = 1 if units.get('temperature') == '°F' else 0.5
     options = screen_options(tile, attrs, state.get('state'), entry)
     return {'v': 1, 'op': 'state', 'i': index, 'entity': tile['entity'],

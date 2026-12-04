@@ -28,7 +28,25 @@ day. The icon is Home Assistant's own for a to-do list, or the one chosen for th
 A tap on a row ticks the item, and a tap on a ticked item opens it again. The tick shows at once, before Home Assistant
 has answered. The item keeps its place for two seconds after the last tick, so the list does not move under a finger
 that ticks the next one; then it joins what is done. When Home Assistant does not confirm a tick within eight seconds,
-the item goes back to what it was.
+the item goes back to what it was. A tick the list Home Assistant sent already confirms keeps its mark while the list
+stays in place, however long that is (`answered`, `latest_of` in `module_todo.cpp`): taken back by the clock alone,
+it showed unticked until the list moved.
+
+Each item is a button of its own to the guard against a bounce (`runtime_tiles::part_touch`), on the card and on the
+full screen: the next item ticked right after the last is ticked, and only the same item tapped again within the
+guard's 600 ms is a bounce. With one number for the whole card every item ticked within 600 ms of the one before was
+dropped.
+
+On an e-paper screen the ticked items keep their place for eight seconds after the last tick, and the list closing
+up is printed at once, as the tick's answer (`hold_ms` and `glass_moment::news` in `module_todo.cpp`). Until it is
+printed a finger taps the rows as they stood, so a list that closed up two seconds after a tick and was printed at a
+stream's turn, seconds later, had the next tick land on the row below the one tapped.
+
+A tick paints only what it changes: its row and the count (`calendar_card::changed`, `invalidate_changed` in
+`module_todo.cpp`), on the card and on the full screen alike, a few per cent of the glass. On an e-paper screen that
+is a part the panel prints in a moment. Painting the whole list again made the full screen's tick a round over the
+whole glass, which the printer takes for another view and prints whole (docs/PAPER.md, "Printing"), with a flash and
+seconds later. `tests/test_todo.cpp` holds a tick to its row and the count.
 
 A tap anywhere else on the card opens the full screen.
 

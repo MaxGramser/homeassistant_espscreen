@@ -20,6 +20,8 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
   PanelMetrics m=w.full?panel_metrics_full(std::max(content_w,content_h)>=ui::mm(56)):panel_metrics(large);
   if(taller){
     m.key_h=std::max(ui::touch_min(),ui::px(large?48:34));m.key_w=m.key_h;
+    // On large glass the keys grow with the card, as render_tall's (ui::grown_key, the same room and width).
+    m.key_h=ui::grown_key(m.key_h,content_h,std::min(content_w,ui::control_max_width()),true);m.key_w=m.key_h;
     if(t.domain()=="media_player"){m.key_h=media_tall_key(m.key_h,content_h);m.key_w=m.key_h;}
     m.pill_w=std::min(content_w,ui::control_max_width());m.pill_key=m.key_h;
     m.slider_h=m.key_h;m.toggle_h=m.key_h;m.ext=0;
@@ -32,6 +34,15 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     // A resized panel is rebuilt once, not on each live state update.
     if(w.panel_layout_w!=content_w||w.panel_layout_h!=content_h){end_panel(w);w.panel_mode.clear();}
     w.panel_layout_w=content_w;w.panel_layout_h=content_h;
+  }
+  // A card of one row on large glass: its keys, pill and slider grow with the card (ui::grown_key); a switch keeps its size,
+  // which decides whether the panel fits at all (runtime_tiles with_panel).
+  if(!w.full&&!taller){
+    const int was=m.key_h,now=ui::grown_key(was,content_h,rest_content_width(w),false);
+    if(now!=was){
+      auto grow=[&](int v){return v*now/was;};
+      m.key_w=grow(m.key_w);m.pill_key=grow(m.pill_key);m.slider_h=grow(m.slider_h);m.radius=grow(m.radius);m.key_h=now;
+    }
   }
   const int knob_pad=taller?ui::px(large?4:3):4;
   const lv_font_t *icon_font=w.full?w.icon_font:mini_icon_font?mini_icon_font:w.icon_font;
@@ -174,8 +185,11 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     const bool stretches=w.full||taller;
     const int reach=std::min(keys_room,ui::control_max_width());
     std::array<tile_controls::Key,climate_tile::SEGMENTS> modes;
-    const int room=climate_tile::bar_room(cm,reach,(int)tile_controls::climate_bar_keys(t,modes));
-    panel_w=climate_tile::bar_width(cm,reach,room,stretches);panel_h=cm.touch;
+    // A key grown on large glass makes the bar taller, never a mode fewer: its segments are counted at the look's finger.
+    auto look_finger=cm;
+    if(!w.full)look_finger.touch=std::min(cm.touch,taller?std::max(ui::touch_min(),ui::px(large?48:34)):panel_metrics(large).key_h);
+    const int room=climate_tile::bar_room(look_finger,reach,(int)tile_controls::climate_bar_keys(t,modes));
+    panel_w=climate_tile::bar_width(look_finger,reach,room,stretches);panel_h=cm.touch;
     if(panel_w)draw_mode_bar(w,t,w.panel,w.pill,w.segments.data(),{0,0,panel_w,panel_h},room,cm,large);
   }else if(mode=="setpoint"||mode=="stepper"){
     float shown=std::isfinite(t.edit_value)?t.edit_value:tile_controls::edit_target(t);

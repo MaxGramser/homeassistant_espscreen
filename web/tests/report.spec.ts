@@ -88,7 +88,7 @@ describe("the troubleshooting report", () => {
     expect(issue.searchParams.get("title")).toBe("[Bug]: M5Stack Tab5");
     expect(issue.searchParams.get("versions")).toBe("add-on 0.4.90, firmware 0.57.0");
     expect(issue.searchParams.get("what-happened")).toBe("The screen reboots when I open the camera.\n\nReport reference: TR-7K3M9Q\nBoard: M5Stack Tab5 (tab5)");
-    expect(panel.find("#report-discord").attributes("href")).toBe("https://discord.gg/M7x96AUzC");
+    expect(panel.find("#report-discord").attributes("href")).toBe("https://discord.gg/AqvWBtKGYp");
   });
 
   it("says why a send did not go through and keeps the download", async () => {

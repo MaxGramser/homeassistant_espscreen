@@ -256,6 +256,10 @@ def active(entity, state):
         return number != 0
     return raw not in INACTIVE
 
+# A water heater's operation modes in Home Assistant's colours (tile_controls::water_heater_color).
+WATER_HEATER_COLOURS = {'eco': GREEN, 'electric': ORANGE, 'gas': ORANGE, 'heat_pump': ORANGE,
+                        'performance': DEEP_ORANGE, 'high_demand': DEEP_ORANGE}
+
 def accent(entity, state):
     """Icon colour while an entity is active, like Home Assistant's badges (its --state-*-color, the tile's colour);
     None keeps the calm grey."""
@@ -282,6 +286,9 @@ def accent(entity, state):
     # A humidifier is Home Assistant's blue while it is on, drying or humidifying alike (--state-humidifier-on-color).
     if domain == 'humidifier' and raw == 'on':
         return BLUE
+    # A water heater by its operation mode (--state-water_heater-*-color), a mode without one amber while it is on.
+    if domain == 'water_heater' and raw not in (None, '', 'off', 'unknown', 'unavailable'):
+        return WATER_HEATER_COLOURS.get(raw, AMBER)
     if domain == 'vacuum' and raw == 'cleaning':
         return TEAL
     return None

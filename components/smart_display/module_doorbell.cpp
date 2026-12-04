@@ -393,6 +393,8 @@ live_view::Rect area() { return room; }
 void build(lv_obj_t *root, const std::string &name) {
   const auto p = plan();
   room = p.picture;
+  // The top bar's capsule under everything of it, a haze of the camera's ink over the dark stage.
+  detail_bar::hazy(detail_bar::capsule(root), theme::hex(theme::CAMERA_INK));
   const auto home = detail_bar::back_slot(root);
   const auto m = detail_bar::metrics();
   // The disc where the back key stands, in the doorbell's amber, with a ring around it while it rings.

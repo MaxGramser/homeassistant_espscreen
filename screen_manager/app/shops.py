@@ -88,7 +88,9 @@ class Shops:
                     self.until = now + RETRY_TTL
                 else:
                     self.shops, self.until = shops, now + SHOPS_TTL
-                    self.photos = {board: photo for board, photo in self.photos.items() if any(s['board'] == board for s in shops)}
+                    # A photo is kept only while the website names the same file for it: a new photo is asked again.
+                    named = {s['board']: s['photo'] for s in shops}
+                    self.photos = {board: kept for board, kept in self.photos.items() if named.get(board) == kept[2]}
             return [{**shop, 'photo': bool(shop['photo'])} for shop in self.shops]
 
     async def photo(self, board):
@@ -97,7 +99,7 @@ class Shops:
         if shop is None or not shop['photo']:
             return None
         if board in self.photos:
-            return self.photos[board]
+            return self.photos[board][:2]
         try:
             async with self.client().get(shop['photo'], timeout=ClientTimeout(total=15), allow_redirects=False) as response:
                 kind = (response.headers.get('Content-Type') or '').split(';')[0].strip()
@@ -111,8 +113,8 @@ class Shops:
                         return None
         except (ClientError, asyncio.TimeoutError):
             return None
-        self.photos[board] = (bytes(body), kind)
-        return self.photos[board]
+        self.photos[board] = (bytes(body), kind, shop['photo'])
+        return self.photos[board][:2]
 
     async def close(self):
         if self.session is not None and not self.session.closed:

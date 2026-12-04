@@ -2,6 +2,50 @@
 
 - You can now change a screen’s grid before saving its layout for the first time (#355).
 
+## 0.4.113 (firmware 0.72.0)
+
+- **ESP32-P4 screens with a microphone build again.** Since 4 December, the first build of a Waveshare, Guition, M5Stack Tab5 or reTerminal D1001 with an ESP32-P4, or any build of one after the build files were cleaned, stopped at "CMake configure failed": Espressif released a new version of a library that morning, and it no longer fitted the speech library the echo canceller uses. Every library a screen builds with is now held at the version it was released with, so a release keeps building the way it did on the day it came out.
+
+- **A camera tile on the 4-inch Guition plays live.** The screen drew with a buffer that took most of the memory inside its chip, and with a full layout too little was left to open a camera's stream: the tile showed a picture every few seconds instead. The buffer is half as large now, and the same screen keeps four times as much memory free and shows the camera live at five to six pictures a second. A screen update brings it.
+
+- **A new top bar on a tile's card.** The back key, the name and the keys at the right now stand in one rounded bar across the screen, each key as high as the bar. On a screen of 8 inches and more the keys are 11 mm instead of 9, so they are easier to tap. What a card says about its state, such as "Eco · Now 48.5°", stands under the name in that bar. A media player's bar takes the colour of its cover, a camera's and a doorbell's stay dark, and on e-paper the bar has a rim. A screen update brings it.
+
+- **Larger keys on a large screen.** On a screen of 8 inches and more, the keys on a tile grow with the tile: the - and + of a thermostat, a water heater or a number, a lamp's and a blind's slider, a player's keys and volume, a thermostat's modes. A tile one row high gets keys of about 9 mm instead of 7, a larger tile up to 12 mm. The editor shows them the same. Smaller screens keep their keys as they are. A screen update brings it.
+
+- **A tick on a to-do list shows at once on an e-paper screen.** On an e-paper screen a tick often showed a few seconds late, or only with the next tap, and on every screen an item ticked within half a second of the one before was ignored. Each item now takes its own taps. The screen now waits for a tap's answer to be drawn before it prints. A tick on the list's full screen redraws only its row and the count, where it redrew the whole screen, which the panel printed as a whole refresh with a flash. And a ticked item keeps its place for eight seconds before the list closes up, which is then printed at once, so the next tap lands on the row you see, and an item you ticked no longer jumps back for a few seconds while you keep ticking others. A screen updated to the new firmware is needed.
+
+- **A water heater's modes stand on the tile in the editor.** On a double-width water heater or thermostat tile with a key per mode, the editor drew the keys on a band of its own colour with a border (a dark band in the dark editor). They now stand on the tile, as on the screen.
+
+- **A press lights what you press.** Pressing an item on a to-do tile, a booking key on a calendar tile or a circle of the energy tile lit up the whole tile. Now only that part lights, as the keys of a thermostat tile do. A plugin's keys can do the same (plugin API 0.31).
+
+- **A rolling text no longer twitches at a press.** A long name or title that rolls by jumped a little for a moment when its tile was pressed.
+
+- **A plugin's key answers at once.** Plugin API 0.31 lets a plugin's tile, card and popup show a value the moment a finger changes it (on and off, play, a setpoint, an option, a volume), as Tessera's own controls do. When Home Assistant refuses or does not answer, the old value comes back. Fast taps on - and + count one by one and go out as one action. A plugin has to use it: its next version can.
+
+- **A large media tile shows its album cover.** A player's tile with the album cover as its background, made as large as most of a 7-inch or larger screen (at least 100 by 55 mm: 3x3 and up on a 10-inch), keeps the cover bright and its middle free. The speaker stands at the top left, the volume at the top right, the track in large type at the bottom left and the keys at the bottom right, with the track's progress along the foot. Which keys there are still follows the tile's controls. Smaller tiles and the full page stay as they were. A screen update brings it, and the app's update the bright cover.
+
+- **Water heaters are tiles.** A water heater of Home Assistant (a boiler, a heat pump for hot water, one you made with ESPHome) is in the library, under Climate. Its tile says its mode, the temperature it is set to and the water's, such as "Eco · 55° · Now 48.5°", and you choose which of those. A double-width tile has the temperature between - and + or a key per mode, a larger one both. Its card has the temperature, the power key, the modes with Home Assistant's icons and colours, and Away mode where the water heater has one. A screen updated to the new firmware is needed. (Wish 194)
+
+- **A plugin can let a long text roll.** Plugin API 0.30 gives plugins `ui::marquee`: a text too long for its line rolls by as a tile's long name and a player's title do, with the same pause to read it and the same soft ends. On an e-paper screen it ends in dots.
+
+- **Alarmo and the keypad.** Alarmo does nothing with a wrong code and tells nobody but its own event. A screen therefore waited ten seconds before it said a code was not accepted, a third of a short entry delay. It now says Wrong code at once and you can try again. When Alarmo will not arm because a door or a window is open, that no longer counts as a wrong code: the card says what is open. On Events, the Alarm tab said that Alarmo asks no code to disarm whenever it was off and arming needs no code; it no longer does. A screen updated to the new firmware is needed for the first two.
+
+- **A screen short of memory always asks for an alarm's or a lock's code.** A screen with very little memory left leaves out what only some tiles carry, and whether an alarm or a lock asks for a code was part of that: its keypad stayed away. It is now always kept.
+
+- **Tiles reach a screen on a poor connection sooner.** When one answer of a screen did not come in time, the app started over: the whole layout again, or every tile's value again. It now sends the one message again first, and after a second miss it only sends the values the screen had not confirmed yet. A screen that stays behind on a poor connection catches up with far fewer messages.
+
+- **A vacuum's map that cannot be read is not fetched over and over.** When a robot's map came in a format Tessera does not read, the app fetched it again with every change of the tile and wrote a line in the log each time. It now waits until the map changes, and at least five minutes.
+
+- **The Preview draws a layout with a Call tile.** A layout with a Call tile stayed on "Loading tiles" in the Preview and in the screen's picture on the overview, because the Preview refused that tile. It now draws the tile, and a tap on it does nothing there. The screens themselves were fine.
+
+- **A wide tile has its controls on a page of one column too.** On a screen with one column of tiles, as many screens have standing up, a double-width tile showed no controls: no - and + for a thermostat, no slider for a lamp, no keys for a player, while the editor drew them. They now stand at the right of the tile, as on every other page. A screen updated to the new firmware is needed.
+
+- **The - and + on an e-paper screen's card take a step every time.** On a lamp's card, - went down one step and then did nothing more: a lamp at 90 % says 90.2 %, and a step down from there was 90 % again. + stuck in the same way on a lamp that reports a little less than it was told. Every tap is now one step. On every screen, a slider let go again while the last value is still on its way is no longer ignored. A screen updated to the new firmware is needed.
+
+- **An open blind is empty on an e-paper screen's card.** The slider on a blind's card showed the opposite of the slider on its tile: a fully open blind was a full bar. Both now show how far the blind is closed, as on every other screen, and + opens and - closes on the tile, the card and a group of blinds alike, as in Home Assistant. A screen updated to the new firmware is needed.
+
+- **An emoji is an icon in the Preview too.** The cake in front of a birthday showed as an empty box in the Preview and on the overview, while the screen showed the icon.
+
 ## 0.4.112 (firmware 0.71.0)
 
 - **A screen with a speaker no longer restarts when a sound starts.** A screen with a speaker could restart as a sound started to play, more often the more sounds it played: a tap sound, a ring, a chime, an alert's sound or a live camera's sound. On a Guition 7-inch with the tap sound and a camera with sound it came after 20 to 30 taps. ESPHome's speaker prepares its buffer as it starts, and the screen handed it the first piece of a sound at that very moment. The screen now waits until the speaker runs, a few hundredths of a second, before it hands it a sound.

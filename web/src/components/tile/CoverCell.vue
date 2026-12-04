@@ -28,7 +28,7 @@ const beside = computed(() => {
   const s = parseFloat(canvas.deviceStyle["--mockup-width"]) / doc.screenShape.width || 1;
   const w = Math.floor(width.value / s), h = Math.floor(height.value / s);
   if (w < 2 * h || !w) return false;
-  const fonts = shape.value.fonts || {}, { large, px } = uiScale(shape.value), gap = px(large ? 8 : 4), { touch } = tallKeys(shape.value);
+  const fonts = shape.value.fonts || {}, { large, px } = uiScale(shape.value), gap = px(large ? 8 : 4), { touch } = tallKeys(shape.value, { width: w, height: h });
   const circle = Math.min(shape.value.spacing?.circle ?? px(large ? 54 : 36), Math.trunc(w / 6));
   if (textWidth(card.texts.name, fonts.label ?? 16) > Math.trunc(w / 2) - circle - gap) return false;
   const a = card.current?.a || {}, state = card.current?.state || "", primary = card.face.coverPrimary;
