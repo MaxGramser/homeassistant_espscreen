@@ -28,7 +28,9 @@ day. The icon is Home Assistant's own for a to-do list, or the one chosen for th
 A tap on a row ticks the item, and a tap on a ticked item opens it again. The tick shows at once, before Home Assistant
 has answered. The item keeps its place for two seconds after the last tick, so the list does not move under a finger
 that ticks the next one; then it joins what is done. When Home Assistant does not confirm a tick within eight seconds,
-the item goes back to what it was.
+the item goes back to what it was. A tick the list Home Assistant sent already confirms keeps its mark while the list
+stays in place, however long that is (`answered`, `latest_of` in `module_todo.cpp`): taken back by the clock alone,
+it showed unticked until the list moved.
 
 Each item is a button of its own to the guard against a bounce (`runtime_tiles::part_touch`), on the card and on the
 full screen: the next item ticked right after the last is ticked, and only the same item tapped again within the

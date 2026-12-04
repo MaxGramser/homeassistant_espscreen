@@ -59,15 +59,24 @@ static td::Marks marks_of(const std::string &entity) {
   for (const auto &p : pending) if (p.entity == entity) out.emplace_back(p.id, p.done);
   return out;
 }
+// A list says what a finger did: the item stands in it as it was ticked, or it is gone from it.
+static bool answered(const Pending &p, const td::Data &d) {
+  for (const auto &it : d.items) if (it.id == p.id) return bool(it.flags & td::DONE) == p.done;
+  return true;
+}
 // A new list squares the ticks it holds: what Home Assistant now says as the finger did is no longer pending.
 static void square(const std::string &entity, const td::Data &d) {
   const size_t before = pending.size();
   pending.erase(std::remove_if(pending.begin(), pending.end(), [&](const Pending &p) {
-    if (p.entity != entity) return false;
-    for (const auto &it : d.items) if (it.id == p.id) return bool(it.flags & td::DONE) == p.done;
-    return true;  // the item is gone from the list
+    return p.entity == entity && answered(p, d);
   }), pending.end());
   if (pending.size() != before) ++marks_stamp;
+}
+// The list the app sent last for an entity, whatever a card shows of it now.
+static const td::Data *latest_of(const std::string &entity) {
+  for (size_t i = 0; i < rt::model.count; ++i)
+    if (rt::model.tiles[i].entity == entity && rt::model.tiles[i].extra().todo) return rt::model.tiles[i].extra().todo.get();
+  return nullptr;
 }
 // The list a card shows: the one the app sent last, except while a finger ticked within the last moments, when the
 // list it ticked on stays as it stood.
@@ -90,7 +99,11 @@ static void settle(lv_timer_t *) {
   const uint32_t now = esphome::millis();
   std::vector<std::string> changed;
   for (auto it = pending.begin(); it != pending.end();) {
-    if (now - it->at > ANSWER_MS) { changed.push_back(it->entity); it = pending.erase(it); ++marks_stamp; }
+    // A tick the list Home Assistant sent last already says was answered: it keeps its mark while the list it was
+    // ticked on still stands, until that list goes (shown, square). Taken back, the item showed as it was before
+    // the tick until the list went (a reTerminal Sticky, 2026-12-04, where ticks went on for longer than eight seconds).
+    const td::Data *latest = latest_of(it->entity);
+    if (now - it->at > ANSWER_MS && !(latest && answered(*it, *latest))) { changed.push_back(it->entity); it = pending.erase(it); ++marks_stamp; }
     else ++it;
   }
   bool waiting = !pending.empty();
