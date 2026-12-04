@@ -960,6 +960,12 @@ inline bool fresh() { return protocol_problem == ProtocolProblem::none && transf
 // The number a tile's own tap is known by to the bounce guard: far above the numbers of the buttons on a card or a
 // control (300+, 400+, 2000+ ...), so a screen of hundreds of tiles never shares one with them (firmware 0.34.0+).
 constexpr int TILE_TOUCH = 100000;
+// A part of a card that a finger taps and that is drawn, no object of its own (a to-do item, a calendar's booking
+// key, an energy card's sensor): a button of its own to the guard, known by its place, so a tap on the next item
+// within the guard's window is no bounce of the last. With the tile's number, a to-do list dropped every item
+// ticked within 600 ms of the one before (a reTerminal Sticky, 2026-12-04).
+constexpr int PART_TOUCH = 1000000;
+inline int part_touch(int x, int y) { return PART_TOUCH + (std::max(0, y) & 0xFFF) * 4096 + (std::max(0, x) & 0xFFF); }
 // A dropped tap is logged with its reason, so a missed touch can be read from the ESPHome log
 // instead of guessed: moved too far, too short, already used by this contact, or bounce.
 inline bool allowed(uint32_t now, int tile, const std::string &what) {

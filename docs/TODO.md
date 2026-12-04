@@ -30,6 +30,11 @@ has answered. The item keeps its place for two seconds after the last tick, so t
 that ticks the next one; then it joins what is done. When Home Assistant does not confirm a tick within eight seconds,
 the item goes back to what it was.
 
+Each item is a button of its own to the guard against a bounce (`runtime_tiles::part_touch`), on the card and on the
+full screen: the next item ticked right after the last is ticked, and only the same item tapped again within the
+guard's 600 ms is a bounce. With one number for the whole card every item ticked within 600 ms of the one before was
+dropped.
+
 On an e-paper screen the ticked items keep their place for eight seconds after the last tick, and the list closing
 up is printed at once, as the tick's answer (`hold_ms` and `glass_moment::news` in `module_todo.cpp`). Until it is
 printed a finger taps the rows as they stood, so a list that closed up two seconds after a tick and was printed at a

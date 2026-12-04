@@ -439,7 +439,9 @@ static void tapped(lv_event_t *e) {
     if (st.keys && o != full.overlay) { keys_down(); apply(true); }
     return;
   }
-  if (!rt::allowed(esphome::millis(), 3300 + int(hit->kind), full.entity)) return;
+  // Each item is a button of its own to the guard, so the next one ticked at once is no bounce of the last.
+  const int guard = hit->kind == td::H_ROW ? rt::part_touch(hit->x, hit->y) : 3300 + int(hit->kind);
+  if (!rt::allowed(esphome::millis(), guard, full.entity)) return;
   if (hit->kind == td::H_CLOSE) {
     if (st.keys || st.sheet >= 0 || st.confirm) { keys_down(); st.sheet = -1; st.confirm = false; }
     else { rt::detail_command(-1); return; }

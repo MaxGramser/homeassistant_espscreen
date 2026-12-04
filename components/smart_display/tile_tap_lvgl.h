@@ -145,12 +145,17 @@ inline void event(lv_event_t *event) {
     if (allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), tile.entity)) plugin_host::tap_action(w.index);
     return;
   }
-  // A tap that switches is a wish and takes every clean tap; one that opens or runs something keeps the guard.
+  // A tap that switches is a wish and takes every clean tap; one that opens or runs something keeps the guard. A part
+  // of the card under the finger (a to-do item) is a button of its own to it (part_touch).
   {
     const auto route = tile_controls::tap_route(tile, code == LV_EVENT_LONG_PRESSED);
     const bool switches = route.route == tile_controls::TapRoute::ACTION && toggle_tap(tile, route.service);
-    if (!(switches ? allowed_wish(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), tile.entity)
-                   : allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), tile.entity))) return;
+    int guard = TILE_TOUCH + static_cast<int>(w.index);
+    lv_point_t at;
+    lv_area_t part;
+    int radius = 0;
+    if (code == LV_EVENT_SHORT_CLICKED && finger_at(at) && drawn_part(w, tile, at, part, radius)) guard = part_touch(part.x1, part.y1);
+    if (!(switches ? allowed_wish(esphome::millis(), guard, tile.entity) : allowed(esphome::millis(), guard, tile.entity))) return;
   }
   // Scenes/scripts often have timestamps or 'off'; unavailable devices never act.
   if (!tile.available() || tile.waiting(esphome::millis()) || tile.tap=="none") return;
