@@ -1,5 +1,7 @@
 ## 0.4.113 (firmware 0.72.0)
 
+- **ESP32-P4 screens with a microphone build again.** Since 4 December, the first build of a Waveshare, Guition, M5Stack Tab5 or reTerminal D1001 with an ESP32-P4, or any build of one after the build files were cleaned, stopped at "CMake configure failed": Espressif released a new version of a library that morning, and it no longer fitted the speech library the echo canceller uses. Every library a screen builds with is now held at the version it was released with, so a release keeps building the way it did on the day it came out.
+
 - **A camera tile on the 4-inch Guition plays live.** The screen drew with a buffer that took most of the memory inside its chip, and with a full layout too little was left to open a camera's stream: the tile showed a picture every few seconds instead. The buffer is half as large now, and the same screen keeps four times as much memory free and shows the camera live at five to six pictures a second. A screen update brings it.
 
 - **A new top bar on a tile's card.** The back key, the name and the keys at the right now stand in one rounded bar across the screen, each key as high as the bar. On a screen of 8 inches and more the keys are 11 mm instead of 9, so they are easier to tap. What a card says about its state, such as "Eco · Now 48.5°", stands under the name in that bar. A media player's bar takes the colour of its cover, a camera's and a doorbell's stay dark, and on e-paper the bar has a rim. A screen update brings it.
