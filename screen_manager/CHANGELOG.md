@@ -1,3 +1,7 @@
+## Unreleased
+
+- You can now change a screen’s grid before saving its layout for the first time (#355).
+
 ## 0.4.113 (firmware 0.72.0)
 
 - **ESP32-P4 screens with a microphone build again.** Since 4 December, the first build of a Waveshare, Guition, M5Stack Tab5 or reTerminal D1001 with an ESP32-P4, or any build of one after the build files were cleaned, stopped at "CMake configure failed": Espressif released a new version of a library that morning, and it no longer fitted the speech library the echo canceller uses. Every library a screen builds with is now held at the version it was released with, so a release keeps building the way it did on the day it came out.
