@@ -40,8 +40,15 @@ The board has two USB-C ports. Logs go out over the one with the USB-to-UART chi
   wake from a dark standby has not been seen on this hardware yet.
 - Camera tiles, full-screen snapshots, live tile pictures, camera alerts and media artwork use the shared PSRAM implementation.
 - GT911 reports pixel coordinates, with no resistive calibration. The existing touch filter and action guard remain in use.
-- The battery charger (AXP2101), the audio chips, the microphone, the speaker connector, the motion sensor and the clock chip
-  on the board stay unused. The screen runs from USB; a battery on the connector is neither read nor managed.
+- The audio is the Waveshare P4 panels' (hardware/wavesharep4-audio.yaml) on the S3's pins: the two microphones on the
+  ES7210, the speaker connector on the ES8311 and the NS4150B, one I2S bus for both on the full-duplex transport
+  (`duplex`): the wake word keeps listening while the speaker plays. The screen brings the features microphone, speaker and media player, so the Voice assistant
+  plugin fits. The media sources keep their task stacks in PSRAM (features/audio-player.yaml): beside the RGB panel the
+  internal RAM is spoken for. For the same reason WiFi and LwIP put their buffers in PSRAM
+  (`CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP`): with both directions running, a long answer otherwise empties the internal
+  RAM and the answer breaks off.
+- The battery charger (AXP2101), the motion sensor and the clock chip on the board stay unused. The screen runs from USB;
+  a battery on the connector is neither read nor managed.
 
 ## Hardware references
 
@@ -52,7 +59,9 @@ The board has two USB-C ports. Logs go out over the one with the USB-to-UART chi
   ([alaltitov/Waveshare-ESP32-S3-Touch-LCD-4B](https://github.com/alaltitov/Waveshare-ESP32-S3-Touch-LCD-4B)).
 - I2C: SDA GPIO47, SCL GPIO48, shared by the GT911, the TCA9554 expander (0x20) and the other chips.
 - The ST7701S takes its setup over three-wire SPI on the expander: CS on EXIO0, data on EXIO1, clock on EXIO2.
-  EXIO3 enables the speaker amplifier and stays off.
+  EXIO3 enables the speaker amplifier, high for on, while the speaker plays.
+- Audio: ES7210 at 0x40 and ES8311 at 0x18 on the I2C bus; I2S MCLK GPIO5, BCLK GPIO16, LRCLK GPIO7, speaker data GPIO6,
+  microphone data GPIO15 (Waveshare's demo code, `pin_config.h`).
 - RGB: DE GPIO17, PCLK GPIO9, HSYNC GPIO46, VSYNC GPIO3, 16 MHz pixel clock, 18-bit pixel mode, inverted colours.
 - Backlight: GPIO4, PWM at 300 kHz, inverted, `min_power: 0.52` (duty 48 % at the dimmest), `zero_means_zero`, gamma 1.0.
 
