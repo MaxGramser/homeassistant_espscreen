@@ -11,10 +11,18 @@ checks them against the pictures the code they replaced made.
 import contextlib
 import io
 
+import picture_question
+
 # The shade under a camera's name (app 0.3.8, live_view.h FADE_PERCENT and FADE_DEPTH): the bottom share of the place,
 # from clear to this much black.
 FADE_SHARE = 0.42
 FADE_DEPTH = 150
+# The shade of a large cover tile (picture_question.WORDS_SHADE, media_large.h): a little over the whole cover, so a white
+# one is no lamp, and dark under its words: the top WORDS_HEAD and the bottom WORDS_FOOT of the place, each from its edge's
+# strength to none (of 255).
+WORDS_ALL = 26
+WORDS_HEAD, WORDS_HEAD_DEPTH = 0.30, 185
+WORDS_FOOT, WORDS_FOOT_DEPTH = 0.62, 225
 # A place's picture turned (plugin API 0.10, tessera::Turn): its far edge this share of the near one. A reflection under
 # a picture (`mirror`) takes MIRROR_PERCENT of the picture's height under it (plugin_api.h MIRROR_PERCENT, a test keeps
 # them equal), starting at MIRROR_ALPHA and fading out.
@@ -189,6 +197,23 @@ def _darker(image, share):
     return out
 
 
+def _under_words(image):
+    """`image` with the shade of a large cover tile: dark where its words stand, its own colours between them."""
+    from PIL import Image, ImageChops
+    w, h = image.size
+    shadow = Image.new('L', (w, h), WORDS_ALL)
+    for share, depth, foot in ((WORDS_HEAD, WORDS_HEAD_DEPTH, False), (WORDS_FOOT, WORDS_FOOT_DEPTH, True)):
+        ramp = Image.linear_gradient('L').resize((w, max(1, round(h * share))))
+        if not foot:
+            ramp = ramp.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        layer = Image.new('L', (w, h))
+        layer.paste(ramp.point(lambda v, depth=depth: round(depth * (v / 255) ** 1.1)), (0, h - ramp.height if foot else 0))
+        shadow = ImageChops.lighter(shadow, layer)
+    out = Image.composite(Image.new('RGB', (w, h)), image.convert('RGB'), shadow).convert('RGBA')
+    out.putalpha(image.getchannel('A'))
+    return out
+
+
 def _flat(place, raw):
     """A place's picture as an RGBA layer of the place, filled or whole as its fit says, shaded, darkened and rounded.
     Transparent where nothing is drawn: outside its rounded corners, beside a picture shown whole on the place's own
@@ -227,7 +252,9 @@ def _flat(place, raw):
         alpha = picture.getchannel('A')
         picture = Image.composite(Image.new('RGB', (w, h)), picture.convert('RGB'), shadow).convert('RGBA')
         picture.putalpha(alpha)
-    if place.shade:
+    if place.shade == picture_question.WORDS_SHADE:
+        picture = _under_words(picture)
+    elif place.shade:
         picture = _darker(picture, place.shade / 255)
     if place.dim:
         picture = _darker(picture, place.dim / 100)

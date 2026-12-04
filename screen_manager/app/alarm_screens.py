@@ -10,17 +10,29 @@ Per alarm panel of Home Assistant this keeps two choices:
   (catalogue/alarm_control_panel.yaml). Home Assistant never says how long a code is, and one alarm has the same codes
   on every screen, so it is the alarm's, not a tile's.
 
+Beside the choices it reads why a panel did not do what was asked (`refusal`): Alarmo takes the action, changes nothing
+and fires REFUSED_EVENT with the reason, for arming and disarming alike.
+
 A panel nobody set keeps the defaults and is not stored. The screen itself decides the rest: it wakes when a state
 arrives (alarm_state_arrived in the firmware), so nothing here waits on Home Assistant's events.
 """
 import json
 import threading
+import time
 from pathlib import Path
 
 import atomic
 import catalogue
 
 VERSION = 1
+# Alarmo's event (its event.py): `reason` is invalid_code, open_sensors (with `sensors`) or not_allowed.
+REFUSED_EVENT = 'alarmo_failed_to_arm'
+REASONS = {'invalid_code': 'code', 'open_sensors': 'open'}
+# How long a refusal travels with the panel's messages: the screen's own attempt lives ten seconds.
+REFUSED_SECONDS = 15
+# The states in which a panel may report a code_format of its own for disarming; Alarmo reports the one of the state it
+# is in, so a panel that is disarmed says nothing about what disarming will ask.
+AT_REST = ('disarmed', 'unavailable', 'unknown')
 DOMAIN = 'alarm_control_panel'
 ALL = 'all'
 # off, then the lengths a code may have; the screen takes the same range (alarm_panel::send_after).
@@ -29,6 +41,27 @@ SEND_AFTER = tuple(catalogue.of_type(DOMAIN)['send_after'])
 
 def is_alarm(entity):
     return isinstance(entity, str) and entity.startswith(DOMAIN + '.')
+
+
+
+def refusal(body, states, now=None):
+    """(panel, {'af': [id, reason, names], 'until'}) of a REFUSED_EVENT, None for one that says nothing a screen shows."""
+    entity, reason = body.get('entity_id'), REASONS.get(body.get('reason'))
+    if not is_alarm(entity) or not reason:
+        return None
+    now = time.time() if now is None else now
+    sensors = body.get('sensors') if reason == 'open' and isinstance(body.get('sensors'), list) else []
+    names = ', '.join(str((states.get(s, {}).get('attributes') or {}).get('friendly_name') or s) for s in sensors if isinstance(s, str))
+    while len(names.encode()) > 48:
+        names = names[:-1]
+    # The id only tells one refusal from the next: milliseconds, in the 31 bits the screen reads.
+    return entity, {'af': [int(now * 1000) & 0x7fffffff, reason, names], 'until': now + REFUSED_SECONDS}
+
+
+def asks_code(state):
+    """Whether a panel asks a code to disarm, as far as it says: one at rest without a code_format may still ask (Alarmo)."""
+    state = state or {}
+    return bool((state.get('attributes') or {}).get('code_format')) or state.get('state') in (None, *AT_REST)
 
 
 class AlarmScreens:
@@ -124,6 +157,6 @@ class AlarmScreens:
         """For the Events page: every alarm panel with its choices, and the code lengths that may be chosen. The screens
         to choose from are the editor's own list (its inventory)."""
         return {'alarms': [{'entity': entity, 'name': (states.get(entity, {}).get('attributes') or {}).get('friendly_name') or entity,
-                            'code': bool((states.get(entity, {}).get('attributes') or {}).get('code_format')), **self.choice(entity)}
+                            'code': asks_code(states.get(entity)), **self.choice(entity)}
                            for entity in self.panels(states)],
                 'send_after': list(SEND_AFTER)}

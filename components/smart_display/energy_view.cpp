@@ -413,6 +413,19 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   }
 }
 
+bool part_at(const Widgets &w, const lv_point_t &point, lv_area_t &area) {
+  View *view = w.energy;
+  auto *canvas = w.parts[0];
+  if (!view || !canvas || !view->scene.ok) return false;
+  lv_area_t a;
+  lv_obj_get_coords(canvas, &a);
+  const ec::Circle *hit = ec::hit(view->scene, float(point.x - a.x1), float(point.y - a.y1), ui::touch_min());
+  Sensor sensor;
+  if (!hit || !view->data || !reading(*view->data, hit->entity, sensor)) return false;
+  const int x = a.x1 + int(std::lround(hit->c.x)) - hit->d / 2, y = a.y1 + int(std::lround(hit->c.y)) - hit->d / 2;
+  area = {x, y, x + hit->d - 1, y + hit->d - 1};
+  return true;
+}
 bool tap(Widgets &w, const Tile &t, const lv_point_t &point) {
   View *view = w.energy;
   auto *canvas = w.parts[0];

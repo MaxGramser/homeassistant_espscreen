@@ -85,3 +85,16 @@ it('keeps slats independent of the primary choice and follows every cover featur
     expect(availableControl('cover', 'tilt', 'open', attrs)).toBe('');
   }
 });
+
+// A water heater (firmware 0.72.0+) is a thermostat in degrees: its operation modes in Home Assistant's order without off,
+// only with their flag, its state the mode it is in, and its flags are its own bits.
+it('gives a water heater its controls and its operation modes', () => {
+  const a = { supported_features: 15, operation_list: ['off', 'eco', 'electric', 'high_demand', 'boost'], temperature: 55 };
+  for (const kind of ['setpoint', 'setpoint_mode', 'mode']) expect(availableControl('water_heater', kind, 'eco', a)).toBe(kind);
+  for (const kind of ['slider', 'toggle']) expect(availableControl('water_heater', kind, 'eco', a)).toBe('');
+  expect(controlKeys('water_heater', 'mode', 'eco', a, 6).map((k) => [k.mode, k.cp])).toEqual([
+    ['electric', 'F140B'], ['eco', 'F032A'], ['high_demand', 'F081F'], ['boost', 'F09DE']]);
+  expect(availableControl('water_heater', 'mode', 'eco', { ...a, supported_features: 1 })).toBe('');
+  // Evohome: modes, away and on/off, no temperature to set.
+  expect(availableControl('water_heater', 'setpoint', 'auto', { ...a, supported_features: 14 })).toBe('');
+});

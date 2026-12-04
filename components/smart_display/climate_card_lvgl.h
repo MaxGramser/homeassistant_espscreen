@@ -202,7 +202,7 @@ inline void climate_limit_paint(lv_obj_t *key,const Tile &t,const CardPart &part
 // A mode key (value: its mode), in Home Assistant's colour for its mode while it is the one in use.
 inline void climate_mode_paint(lv_obj_t *key,const Tile &t,const CardPart &part){
   const bool selected=!tile_controls::climate_off(t)&&part.value==tile_controls::current_mode(t);
-  const uint32_t colour=tile_controls::humidifier(t)?tile_controls::accent(t):tile_controls::mode_color(part.value);
+  const uint32_t colour=tile_controls::thermostat_mode_color(t,part.value);
   set_color(key,LV_STYLE_BG_COLOR,selected?lv_color_hex(theme::chosen(colour)):theme::color(theme::CARD));
   set_number(key,LV_STYLE_BORDER_WIDTH,selected?0:theme::hairline());
   if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(selected?theme::ON_ACCENT:theme::SLATE));
@@ -256,7 +256,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   }
   // Without a temperature to set there is no setpoint card: the state line, the modes and the rows (tile_controls::climate_setpoint).
   const bool box=tile_controls::climate_setpoint(t);
-  auto l=climate_card::layout(mr,width,top,height-m.margin(),(int)modes.size(),(int)rows.size(),columns,range,box);
+  auto l=climate_card::layout(mr,width,top,height-m.margin(),(int)modes.size(),(int)rows.size(),columns,range,box,detail_bar_state!=nullptr);
   // A humidifier's ring takes the setpoint card's height, the - and + a finger's size at its sides.
   if(tile_controls::humidifier(t)){
     const auto &c=l.setpoint;const int key=std::max(m.touch,ui::px(large?64:40)),in=m.key_inset();
@@ -273,7 +273,9 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   climate_card_mode_keys=0;
   if(tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,mini,off?theme::KEY:theme::KEY_ON,
                               off?theme::ICON_OFF:theme::KEY_ON_ICON,CLIMATE_POWER),t,climate_power_paint);
-  if(!l.status.empty()){
+  if(detail_bar_state){
+    detail_status=card_bind(detail_bar_state,t,card_status_paint);  // the state in the top bar's capsule
+  }else if(!l.status.empty()){
     detail_status=card_bind(detail_text(detail_root,"",l.status.x,l.status.y,l.status.w,text,LV_TEXT_ALIGN_CENTER,theme::MUTED),t,card_status_paint);
   }
   if(box){

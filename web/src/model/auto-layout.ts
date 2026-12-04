@@ -114,7 +114,7 @@ function groupOf(domain: string, fact: HomeFact, screen: AutoScreen): Group | nu
   switch (domain) {
     case "light": return "lights";
     case "cover": return "covers";
-    case "climate": case "humidifier": case "fan": return "climate";
+    case "climate": case "humidifier": case "water_heater": case "fan": return "climate";
     case "media_player": return "media";
     case "lock": return "security";
     case "scene": return "actions";
@@ -135,7 +135,7 @@ function groupOf(domain: string, fact: HomeFact, screen: AutoScreen): Group | nu
 // The groups that are the house's whatever room they are in.
 const HOUSE_WIDE = new Set<Group>(["weather", "alarm", "people", "energy", "cameras", "vacuum", "todo", "calendar"]);
 // What of a home of rooms may stand on the house's page without a room of its own.
-const ROOMLESS = new Set(["light", "climate", "humidifier", "fan", "cover", "media_player", "lock", "scene"]);
+const ROOMLESS = new Set(["light", "climate", "humidifier", "water_heater", "fan", "cover", "media_player", "lock", "scene"]);
 
 /** Every entity worth a tile, with its group and its room: no category, not hidden, not a screen's own, not unavailable, a
  * type the screen draws. An entity without an area takes the area most of its group's members are in (a light group of a
@@ -233,7 +233,7 @@ type Planned = PlaceTile & { candidate: Candidate };
 /** How much a kind matters on a wall (Home Assistant's order of what an area shows first): a smaller rank stays when room
  * runs short. */
 const RANKS: Record<string, number> = {
-  alarm_control_panel: 0, climate: 0, light: 1, media_player: 1, weather: 1, cover: 2, lock: 2, vacuum: 2, humidifier: 2, fan: 2, camera: 2,
+  alarm_control_panel: 0, climate: 0, light: 1, media_player: 1, weather: 1, cover: 2, lock: 2, vacuum: 2, humidifier: 2, water_heater: 2, fan: 2, camera: 2,
   todo: 2, calendar: 3, person: 3, switch: 3, sensor: 4, scene: 4, binary_sensor: 5,
 };
 
@@ -276,6 +276,7 @@ const SIZES: Record<string, { rich: [number, number][]; roomy: [number, number][
   light: { rich: [[2, 2]], roomy: [[2, 1]] },
   climate: { rich: [[2, 2]], roomy: [[1, 2]] },
   humidifier: { rich: [[1, 2]], roomy: [[1, 2]] },
+  water_heater: { rich: [[1, 2]], roomy: [[1, 2]] },
   media_player: { rich: [[2, 2]], roomy: [[2, 1]] },
   weather: { rich: [[2, 2], [2, 1]], roomy: [[2, 1]] },
   vacuum: { rich: [[3, 2], [2, 2]], roomy: [[2, 1]] },
@@ -287,7 +288,7 @@ const SIZES: Record<string, { rich: [number, number][]; roomy: [number, number][
 };
 /** The control sets a larger card of a kind asks for first; then the catalogue's order of what a growing tile gets. */
 const CONTROLS: Record<string, string[]> = {
-  light: ["brightness_presets"], climate: ["setpoint_mode"], humidifier: ["setpoint_mode"], media_player: ["playback"], vacuum: ["map_rooms", "map", "rooms"],
+  light: ["brightness_presets"], climate: ["setpoint_mode"], humidifier: ["setpoint_mode"], water_heater: ["setpoint_mode"], media_player: ["playback"], vacuum: ["map_rooms", "map", "rooms"],
 };
 
 /** The tile an entity gets: on a screen with room, a larger card with more controls where that pays off (the light group

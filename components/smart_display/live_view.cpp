@@ -49,6 +49,7 @@
 #ifdef USE_SPEAKER
 #include "esphome/components/audio/audio.h"
 #include "esphome/components/speaker/speaker.h"
+#include "speaker_feed.h"
 #endif
 
 namespace live_view {
@@ -1083,7 +1084,8 @@ static void speak(Stream &s, bool on) {
       this->speaker->start();
     }
     void stop() { this->speaker->stop(); }
-    size_t play(const uint8_t *data, size_t length) { return this->speaker->play(data, length, 0); }
+    // Only while it runs (speaker_feed.h): the resampler's start must not meet a play() of the loop.
+    size_t play(const uint8_t *data, size_t length) { return speaker_feed::play(*this->speaker, data, length); }
   } out{speaker};
   s.pump.tick(on, s.talking.load(std::memory_order_relaxed), esphome::millis(), s.sound_piece, buffer, out);
 #else

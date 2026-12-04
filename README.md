@@ -3,7 +3,7 @@
 >
 > I have a day job that pays the bills, and it comes first. Tessera keeps getting bigger, and I simply don't have the time it needs. To keep it alive, I need funding: so I can give it the time it deserves, or hire someone to help. Help now with a donation, or mail me an offer or an idea.
 >
-> **[Donate now](https://buymeacoffee.com/f5j9jnkmhpv)** · **[Mail an offer or idea](mailto:maxgramser@gmail.com?subject=Funding%20for%20Tessera%3A%20an%20offer%20or%20an%20idea)**
+> **[Sponsor on GitHub](https://github.com/sponsors/MaxGramser)** · **[Buy me a coffee](https://buymeacoffee.com/f5j9jnkmhpv)** · **[Mail an offer or idea](mailto:maxgramser@gmail.com?subject=Funding%20for%20Tessera%3A%20an%20offer%20or%20an%20idea)**
 >
 > Max, maker of Tessera
 
@@ -42,12 +42,13 @@ Thank you! I work on this project with a lot of love, and every bit of support h
 I lead Tessera's development and maintenance, with contributions from the community. Your support gives me more time to build, review and test improvements. A small monthly contribution or a one-time coffee is welcome.
 
 <p align="center">
-  <a href="https://discord.gg/M7x96AUzC"><img src="docs/images/discord-invite.svg" width="560" alt="Join our brand-new Discord and help build the Tessera community."></a>
+  <a href="https://discord.gg/AqvWBtKGYp"><img src="docs/images/discord-invite.svg" width="560" alt="Join our brand-new Discord and help build the Tessera community."></a>
 </p>
 
-<p align="center"><a href="https://discord.gg/M7x96AUzC"><b>Join our brand-new Discord</b></a></p>
+<p align="center"><a href="https://discord.gg/AqvWBtKGYp"><b>Join our brand-new Discord</b></a></p>
 
-<a href="https://buymeacoffee.com/f5j9jnkmhpv/membership"><img src="https://img.buymeacoffee.com/button-api/?text=Support%20monthly&emoji=&slug=f5j9jnkmhpv&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Support monthly" height="42"></a>
+<a href="https://github.com/sponsors/MaxGramser"><img src="https://img.shields.io/badge/Sponsor%20on%20GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" height="42"></a>
+&nbsp; <a href="https://buymeacoffee.com/f5j9jnkmhpv/membership"><img src="https://img.buymeacoffee.com/button-api/?text=Support%20monthly&emoji=&slug=f5j9jnkmhpv&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Support monthly" height="42"></a>
 &nbsp; or <a href="https://buymeacoffee.com/f5j9jnkmhpv">buy me a coffee once</a>
 
 <p align="center">

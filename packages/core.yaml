@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.70.0"
+  SCREEN_FIRMWARE_VERSION: "0.71.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -34,6 +34,8 @@ substitutions:
   # an update changes nothing there. New screen writes "1" into a new screen's own YAML, which then swipes and opens the
   # Dock out of the box. Once the screen stores a choice (any change of a setting), that choice wins. Keep "0" here.
   SWIPE_PAGES_DEFAULT: "0"
+  # The text font of a large cover tile's title (features/large-title.yaml, on the boards whose glass takes such a tile).
+  FONT_LARGE_TITLE: "watch_value"
 
   ## DIM settings
   AUTO_DIM: "true"                                 # true = enable auto dimming
@@ -202,6 +204,7 @@ esphome:
           settings.night_brightness = atoi("${NIGHT_DIM_BRIGHTNESS}");
           runtime_tiles::watch_font = id(headline)->get_lv_font();
           runtime_tiles::watch_value_font = id(watch_value)->get_lv_font();
+          runtime_tiles::large_title_font = id(${FONT_LARGE_TITLE})->get_lv_font();
           runtime_tiles::watch_icon_font = id(watch_icon)->get_lv_font();
           runtime_tiles::clock_font = id(clock_digits)->get_lv_font();
           runtime_tiles::bedside_font = id(bedside_digits)->get_lv_font();
@@ -473,7 +476,7 @@ esphome:
           };
           // The board states its density with the decimals it has (DISPLAY_DPI); the firmware scales by the nearest
           // whole number, the look took the exact one for its sizes.
-          ui::configure(atoi("${ (DISPLAY_DPI | float) | round | int }"), "${LOOK}");
+          ui::configure(atoi("${ (DISPLAY_DPI | float) | round | int }"), "${LOOK}", ${PANEL_W}, ${PANEL_H});
           runtime_tiles::grid_bind(id(tile_scroll), atoi("${GRID_MARGIN}"), atoi("${PAGE_BAR_H}"));
           // Full: a tap on the page dots opens the Dock, the chevrons keep the bar's outer parts (the dock module).
           runtime_tiles::page_dots_open(id(page_number));
@@ -1613,6 +1616,9 @@ font:
       - "\U000F0904" # power-sleep
       - "\U000F18F2" # refresh-auto
       - "\U000F14DE" # rocket-launch
+      - "\U000F081F" # finance
+      - "\U000F1807" # fire-circle
+      - "\U000F1A45" # heat-wave
 
   - file: "${FONT_DIR}/materialdesignicons-webfont.ttf"
     id: materialdesign_icons_mini
@@ -1651,6 +1657,7 @@ font:
       - "\U000F0335" # lightbulb
       - "\U000F001B" # air-conditioner
       - "\U000F1099" # air-humidifier
+      - "\U000F0F92" # water-boiler
       - "\U000F070D" # robot-vacuum
       - "\U000F0210" # fan
       - "\U000F111C" # window-shutter
@@ -1671,6 +1678,7 @@ font:
       - "\U000F169F" # robot-confused
       - "\U000F0EC4" # remote-off
       - "\U000F1466" # air-humidifier-off
+      - "\U000F11B4" # water-boiler-off
       - "\U000F00EF" # calendar-check
       - "\U000F00EE" # calendar-blank
       - "\U000F0425" # power
@@ -2874,13 +2882,16 @@ script:
   - id: ui_refresh
     mode: single
     then:
+      # A glass of ink prints nothing while a change waits for its render here, so a tap's answer is in its own print
+      # (glass_moment::coming, docs/PAPER.md "Printing").
+      - lambda: 'glass_moment::coming(true, millis());'
       - delay: 100ms
       - lambda: |-
           if (runtime_tiles::enabled) {
             // The name and the top bar (clock included) draw together.
             runtime_tiles::render(id(lbl_room));
-            return;
           }
+          glass_moment::coming(false, millis());
 
 
 # The screen's texts in the LANGUAGE substitution's language: the build puts that one language in the firmware

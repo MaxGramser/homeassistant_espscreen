@@ -594,6 +594,15 @@
         "idle": "Idle",
         "off": "Off"
       },
+      "water_heater": {
+        "off": "Off",
+        "electric": "Electric",
+        "gas": "Gas",
+        "heat_pump": "Heat pump",
+        "eco": "Eco",
+        "performance": "Performance",
+        "high_demand": "High demand"
+      },
       "today": "Today",
       "weather_view": {
         "daily": "Daily",
@@ -1225,6 +1234,11 @@
           "mode": "Mode keys",
           "setpoint_mode": "Humidity − / + and mode keys",
           "toggle": "On/off switch"
+        },
+        "water_heater": {
+          "setpoint": "Temperature − / +",
+          "mode": "Mode keys",
+          "setpoint_mode": "Temperature − / + and mode keys"
         }
       },
       "top_bar": {
@@ -2179,6 +2193,7 @@
       "alarm_control_panel": "Alarm panel",
       "lock": "Lock",
       "humidifier": "Humidifier",
+      "water_heater": "Water heater",
       "calendar": "Calendar",
       "todo": "To-do list",
       "text": "Text",
@@ -3606,7 +3621,7 @@
         "buy": "Buy",
         "buy_discount": "Buy · {discount}",
         "note": "Affiliate links: you pay the same or less.",
-        "code": "Shopping at {shop} another way? Use code {code}.",
+        "code": "For the discount at {shop}, use code {code} at checkout.",
         "off": "{n}% off"
       }
     },

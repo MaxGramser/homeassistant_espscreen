@@ -594,6 +594,15 @@
         "idle": "Inactief",
         "off": "Uit"
       },
+      "water_heater": {
+        "off": "Uit",
+        "electric": "Elektrisch",
+        "gas": "Gas",
+        "heat_pump": "Warmtepomp",
+        "eco": "Eco",
+        "performance": "Prestatie",
+        "high_demand": "Hoge capaciteitsvraag"
+      },
       "today": "Vandaag",
       "weather_view": {
         "daily": "Dagelijks",
@@ -1225,6 +1234,11 @@
           "mode": "Modusknoppen",
           "setpoint_mode": "Luchtvochtigheid − / + en modusknoppen",
           "toggle": "Aan/uit-schakelaar"
+        },
+        "water_heater": {
+          "setpoint": "Temperatuur − / +",
+          "mode": "Modusknoppen",
+          "setpoint_mode": "Temperatuur − / + en modusknoppen"
         }
       },
       "top_bar": {
@@ -2179,6 +2193,7 @@
       "alarm_control_panel": "Alarmpaneel",
       "lock": "Slot",
       "humidifier": "Luchtbevochtiger",
+      "water_heater": "Boiler",
       "calendar": "Agenda",
       "todo": "To-do-lijst",
       "text": "Tekst",
@@ -3606,7 +3621,7 @@
         "buy": "Kopen",
         "buy_discount": "Kopen · {discount}",
         "note": "Affiliatelinks: je betaalt hetzelfde of minder.",
-        "code": "Koop je op een andere manier bij {shop}? Gebruik code {code}.",
+        "code": "Voor de korting bij {shop}: gebruik code {code} bij het afrekenen.",
         "off": "{n}% korting"
       }
     },

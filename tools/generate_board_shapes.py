@@ -258,7 +258,10 @@ def shapes():
                                                                    # compact card with room takes (runtime_tiles
                                                                    # name_font): the mockup draws a card's head with
                                                                    # them as the glass does (app 0.4.90).
-                                                                   ('icon', 'FONT_ICON_SIZE'))},
+                                                                   ('icon', 'FONT_ICON_SIZE'),
+                                                                   # The title of a large cover tile, on the boards
+                                                                   # that have it (features/large-title.yaml).
+                                                                   ('large_title', 'FONT_LARGE_TITLE_SIZE')) if key in values},
                  # The bits a pixel of its icon fonts (FONT_ICON_BPP: the look's, 1 on paper): ESPHome builds a glyph's
                  # box from them, which the screen sizes and centres an icon in its circle by, and so does the editor
                  # (docs/ICONS.md, "An icon in its circle").

@@ -90,6 +90,7 @@ inline std::string wish_read(const Tile &t, optimistic::Field field, const std::
     case F::VACUUM_ROW: { const Choice *c = item.empty() ? nullptr : t.choice(item[0]); return c ? c->current : std::string(); }
     case F::ON_OFF: case F::OPTION: case F::HVAC_MODE: case F::TEXT: return t.state;
     case F::HUMIDIFIER_MODE: return x.humidifier_mode;
+    case F::AWAY_MODE: return x.away_mode;
     case F::FAN_MODE: return x.fan_mode;
     case F::SWING_MODE: return x.swing_mode;
     case F::ACTIVITY: return t.state == "on" ? x.activity : std::string();  // empty: the remote is off
@@ -99,6 +100,9 @@ inline std::string wish_read(const Tile &t, optimistic::Field field, const std::
     case F::MUTED: return t.muted ? "1" : "0";
     case F::HUE: return std::to_string(t.saturation ? t.hue : 0);
     case F::KELVIN: return std::to_string(t.kelvin);
+    case F::NUMBER: { const float n = tile_controls::numeric_state(t); return std::isfinite(n) ? plugin_wish::number(n) : std::string(); }
+    case F::TEMPERATURE: return std::isfinite(t.target) ? plugin_wish::number(t.target) : std::string();
+    case F::VOLUME: return std::isfinite(t.volume) ? std::to_string((int) std::lround(t.volume * 100)) : std::string();
     case F::PRESET: {
 #ifdef SD_MOD_LIGHT_PRESETS
       const auto l = preset_light(t);
@@ -132,6 +136,7 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
     case F::VACUUM_ROW: if (!item.empty()) if (Choice *c = t.choice(item[0])) c->current = value; break;
     case F::ON_OFF: case F::OPTION: case F::HVAC_MODE: case F::TEXT: t.state = value; break;
     case F::HUMIDIFIER_MODE: t.edit_extra().humidifier_mode = value; break;
+    case F::AWAY_MODE: t.edit_extra().away_mode = value; break;
     case F::FAN_MODE: t.edit_extra().fan_mode = value; break;
     case F::SWING_MODE: t.edit_extra().swing_mode = value; break;
     case F::ACTIVITY:
@@ -153,6 +158,9 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
     case F::MUTED: t.muted = value == "1"; break;
     case F::HUE: t.hue = number; t.saturation = 100; t.has_hs_color = true; t.white = false; break;
     case F::KELVIN: t.kelvin = number; t.saturation = 0; t.white = true; break;
+    case F::NUMBER: t.state = value; break;
+    case F::TEMPERATURE: t.target = std::strtof(value.c_str(), nullptr); break;
+    case F::VOLUME: t.volume = number / 100.0f; break;
     case F::PRESET: {
 #ifdef SD_MOD_LIGHT_PRESETS
       // As Home Assistant reports it after light.turn_on: on at the brightness, in the white shade or the colour.
@@ -197,6 +205,12 @@ inline void wish_refresh(const std::string &entity, bool card) {
 // The value written and shown: the tiles drawn again, and the open card painted in place (card_repaint), or built again
 // where it cannot be.
 inline void wish_show(const std::string &entity, optimistic::Field field, const std::string &value, const std::string &item = "") {
+  // A plugin's tile that hears of the entity (plugin API 0.31) has the value in its data, and its card and popup with it.
+  if (item.empty()) {
+    for (size_t i = 0; i < model.count; ++i)
+      if (model.tiles[i].is_plugin() && plugin_host::wish_write(model.tiles[i], entity, field, value)) refresh_tile(i, redraw_log::TileWhy::wish);
+    plugin_host::wish_shown();
+  }
   for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == entity) wish_write(model.tiles[i], field, value, item);
   const bool painted = wish_card_open(entity) && card_repaint(model.tiles[detail_index]);
   wish_refresh(entity, !painted);
@@ -214,6 +228,23 @@ inline void wish_revert(const optimistic::Wish &w, bool refused, bool unanswered
   ESP_LOGI("wish", "%s back to '%s'%s", w.entity.c_str(), w.before.c_str(), refused ? (unanswered ? " (no answer)" : " (refused)") : "");
 }
 inline void wish_watch(lv_timer_t *);
+// A wish for an entity, of which `shown` is what the screen shows now: a tile's (wish) or a plugin's (plugin API 0.31),
+// whose entity may have no tile of its own. `quiet`: a step's rest before it goes out. False when nothing can go out.
+inline bool wish_entity(const std::string &entity, optimistic::Field field, const std::string &shown, const std::string &value,
+                        const std::string &service, const std::string &key = "", const std::string &data = "",
+                        const std::string &target = "", const std::string &item = "", bool rendered = false,
+                        const std::string &key2 = "", const std::string &value2 = "", uint32_t quiet = 0) {
+  if (!fresh() || service.empty()) return false;
+  auto &w = wishes.slot(entity, field, item);
+  optimistic::want(w, entity, !target.empty() ? target : !item.empty() ? item : entity, field, shown, value, esphome::millis(), quiet, item);
+  w.service = service; w.key = key; w.value = data; w.rendered = rendered; w.key2 = key2; w.value2 = value2;
+  for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == entity) { model.tiles[i].refused_at = 0; model.tiles[i].unanswered = false; }
+  ESP_LOGI("wish", "%s%s%s: '%s' (was '%s')", entity.c_str(), item.empty() ? "" : " ", item.c_str(), value.c_str(), w.before.c_str());
+  wish_show(entity, field, value, item);
+  wish_run(w, esphome::millis());  // a choice goes out now, unless one is on its way
+  if (!wish_timer) wish_timer = lv_timer_create(wish_watch, 50, nullptr);
+  return true;
+}
 // The one way a control changes a value: `value` (in optimistic::Field's words) for `t`'s entity, and the action that
 // makes it so, sent to `target` (the tile's entity unless a player plays on another) at once, or after the one on its way.
 // `item` names the part of the entity a field of a part changes (a lamp, a row), and is the action's target then;
@@ -221,16 +252,8 @@ inline void wish_watch(lv_timer_t *);
 inline void wish(Tile &t, optimistic::Field field, const std::string &value, const std::string &service,
                  const std::string &key = "", const std::string &data = "", const std::string &target = "",
                  const std::string &item = "", bool rendered = false, const std::string &key2 = "", const std::string &value2 = "") {
-  if (!fresh() || !valid_entity(t.entity) || service.empty()) return;
-  auto &w = wishes.slot(t.entity, field, item);
-  optimistic::want(w, t.entity, !target.empty() ? target : !item.empty() ? item : t.entity, field, wish_read(t, field, item), value,
-                   esphome::millis(), 0, item);
-  w.service = service; w.key = key; w.value = data; w.rendered = rendered; w.key2 = key2; w.value2 = value2;
-  for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == t.entity) { model.tiles[i].refused_at = 0; model.tiles[i].unanswered = false; }
-  ESP_LOGI("wish", "%s%s%s: '%s' (was '%s')", t.entity.c_str(), item.empty() ? "" : " ", item.c_str(), value.c_str(), w.before.c_str());
-  wish_show(t.entity, field, value, item);
-  wish_run(w, esphome::millis());  // a choice goes out now, unless one is on its way
-  if (!wish_timer) wish_timer = lv_timer_create(wish_watch, 50, nullptr);
+  if (!valid_entity(t.entity)) return;
+  wish_entity(t.entity, field, wish_read(t, field, item), value, service, key, data, target, item, rendered, key2, value2);
 }
 // A wish of a page over a card (the lamps of a group, a light's effects): the tile is the group or the light.
 inline void wish_part(const std::string &entity, optimistic::Field field, const std::string &item, const std::string &value,
@@ -241,10 +264,23 @@ inline void wish_part(const std::string &entity, optimistic::Field field, const 
 // A state message for `t` arrived (page_receiver.cpp): a wish keeps its value in front of a message from before it.
 inline void wish_reported(Tile &t) {
   for (auto &w : wishes.wishes) {
-    if (!w.live() || w.entity != t.entity) continue;
-    const auto outcome = optimistic::report(w, wish_read(t, w.field, w.item));
-    if (outcome == optimistic::Outcome::KEEP) { wish_write(t, w.field, w.want, w.item); wish_run(w, esphome::millis()); }
-    else ESP_LOGI("wish", "%s: Home Assistant says '%s'%s", t.entity.c_str(), wish_read(t, w.field, w.item).c_str(),
+    if (!w.live()) continue;
+    std::string reported;
+    const bool plugin = t.is_plugin();
+    if (plugin) {
+      // A plugin's tile squares the wishes for the entities it hears of; a value its data lacks says nothing.
+      if (!w.item.empty() || !plugin_host::wish_read(t, w.entity, w.field, reported)) continue;
+    } else {
+      if (w.entity != t.entity) continue;
+      reported = wish_read(t, w.field, w.item);
+      // A step only a plugin shows (the tile was not sent that value): no report of it.
+      if (reported.empty() && plugin_wish::step(w.field)) continue;
+    }
+    const auto outcome = optimistic::report(w, reported);
+    if (outcome == optimistic::Outcome::KEEP) {
+      if (plugin) plugin_host::wish_write(t, w.entity, w.field, w.want);
+      else wish_write(t, w.field, w.want, w.item); wish_run(w, esphome::millis()); }
+    else ESP_LOGI("wish", "%s: Home Assistant says '%s'%s", w.entity.c_str(), reported.c_str(),
                   outcome == optimistic::Outcome::DONE ? "" : " (not the wish)");
   }
 }
@@ -289,10 +325,12 @@ inline void toggle_wish(Tile &t) {
   const bool on = t.state != "on";
   wish(t, optimistic::Field::ON_OFF, on ? "on" : "off", t.domain() + (on ? ".turn_on" : ".turn_off"));
 }
-// A thermostat's mode; the line under it would still say what the mode before it did.
+// A thermostat's mode; the line under it would still say what the mode before it did, or Home Assistant's word for it.
 inline void climate_mode_wish(Tile &t, const std::string &mode) {
-  if (auto *x = t.extra_ptr()) x->hvac_action.clear();
-  wish(t, optimistic::Field::HVAC_MODE, mode, "climate.set_hvac_mode", "hvac_mode", mode);
+  const bool humid = tile_controls::humidifier(t);
+  if (!humid) if (auto *x = t.extra_ptr()) { x->hvac_action.clear(); x->state_word.clear(); }
+  const auto a = tile_controls::thermostat_mode_action(t, mode);
+  wish(t, humid ? optimistic::Field::HUMIDIFIER_MODE : optimistic::Field::HVAC_MODE, mode, a.service, a.key, a.value);
 }
 // A thermostat's or humidifier's power key: off shows at once; on restores the mode Home Assistant remembers, which the
 // screen cannot know, so that one waits for it.
@@ -302,7 +340,7 @@ inline void climate_power(Tile &t) {
   using P = tile_controls::ClimatePower;
   const P does = tile_controls::climate_power(t);
   if (does == P::TURN_OFF) {
-    wish(t, t.domain() == "humidifier" ? optimistic::Field::ON_OFF : optimistic::Field::HVAC_MODE, "off", t.domain() + ".turn_off");
+    wish(t, tile_controls::humidifier(t) ? optimistic::Field::ON_OFF : optimistic::Field::HVAC_MODE, "off", t.domain() + ".turn_off");
   } else if (does == P::MODE_OFF) {
     climate_mode_wish(t, "off");
   } else if (does == P::TURN_ON) {

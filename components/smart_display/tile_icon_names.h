@@ -363,6 +363,9 @@ inline constexpr Named NAMES[] = {
   {"power-sleep", 0xF0904},
   {"refresh-auto", 0xF18F2},
   {"rocket-launch", 0xF14DE},
+  {"finance", 0xF081F},
+  {"fire-circle", 0xF1807},
+  {"heat-wave", 0xF1A45},
 };
 inline constexpr size_t NAME_COUNT = sizeof(NAMES) / sizeof(NAMES[0]);
 // Codepoint of a name the fonts carry; 0 for any other name.

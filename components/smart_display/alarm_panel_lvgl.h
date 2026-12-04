@@ -30,6 +30,8 @@ inline std::string alarm_attempt_entity;
 inline alarm_panel::Lockout alarm_lock;
 inline uint16_t alarm_card_note=0;   // a line in place of the card's state (a code with letters)
 inline uint32_t alarm_card_note_at=0;
+inline std::string alarm_open;        // what stood open when the panel refused to arm (alarm_told), for the note `ha_binary_opening_on`
+inline uint32_t alarm_told_last=0;    // the last refusal told, so a message sent again is not a second one
 inline esphome::ESPPreferenceObject alarm_preference;
 struct AlarmSaved { uint32_t failures=0, seconds=0; };
 inline lv_obj_t *alarm_dots=nullptr,*alarm_line=nullptr,*alarm_ring=nullptr,*alarm_keys[12]{};
@@ -85,7 +87,11 @@ inline std::string alarm_status(const Tile &t,bool card){
 }
 // The card's line under the name: the state, or for a moment why a mode did nothing (a code with letters).
 inline std::string alarm_card_line(const Tile &t){
-  if(alarm_card_note&&esphome::millis()-alarm_card_note_at<6000)return tr(alarm_card_note);
+  if(alarm_card_note&&esphome::millis()-alarm_card_note_at<6000){
+    std::string line=tr(alarm_card_note);
+    if(alarm_card_note==txt::ha_binary_opening_on&&!alarm_open.empty())line+=" · "+alarm_open;
+    return line;
+  }
   return alarm_status(t,true);
 }
 inline bool alarm_pad_open(){return alarm_pad.open&&detail_index<model.count&&model.tiles[detail_index].entity==alarm_pad.entity;}
@@ -151,6 +157,21 @@ inline void alarm_settled(alarm_panel::Outcome outcome,bool silent){
 // Home Assistant refused an action (watch_call): an attempt with a code on its way failed.
 inline void alarm_refused(const std::string &entity){
   if(alarm_attempt.active&&entity==alarm_attempt_entity)alarm_settled(alarm_attempt.refused(),false);
+}
+// The integration said why it did not do what was asked (Alarmo's event, through the app; `id` tells one refusal from the
+// next): a wrong code is one at once instead of after ATTEMPT_WAIT_MS, and a panel that will not arm because something
+// stands open took the code, so that never counts against the keypad and the card names what is open.
+inline void alarm_told(const std::string &entity,uint32_t id,const std::string &why,const std::string &open){
+  if(id==alarm_told_last)return;
+  alarm_told_last=id;
+  if(!alarm_attempt.active||entity!=alarm_attempt_entity)return;
+  if(why=="code"){alarm_settled(alarm_attempt.refused(),false);return;}
+  if(why!="open")return;
+  if(alarm_attempt.with_code&&alarm_lock.failures){alarm_lock.success();alarm_save_lock();}
+  alarm_attempt.active=false;
+  if(alarm_pad.open)alarm_close_pad();
+  alarm_open=open;alarm_card_note=txt::ha_binary_opening_on;alarm_card_note_at=esphome::millis();
+  redraw_detail();
 }
 // A mode key: straight to Home Assistant when no code is needed, else the keypad.
 inline void alarm_choose(Tile &t,unsigned mode){
@@ -387,7 +408,7 @@ inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int 
                             bool red=false,lv_obj_t *heading=nullptr){
   using namespace alarm_panel;
   alarm_red=red;
-  if(detail_status)lv_obj_add_flag(detail_status,LV_OBJ_FLAG_HIDDEN);
+  if(detail_status)detail_bar::drop_state(detail_status);
   if(red){
     // The card's own ground turns red, behind the bar too, so the red reaches every edge of the glass; show_detail
     // gives it back its page colour with the next card. The name on it turns white.

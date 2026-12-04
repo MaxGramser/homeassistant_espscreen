@@ -594,6 +594,15 @@
         "idle": "Tétlen",
         "off": "Ki"
       },
+      "water_heater": {
+        "off": "Ki",
+        "electric": "Elektromosság",
+        "gas": "Gáz",
+        "heat_pump": "Hőszivattyú",
+        "eco": "Takarékos",
+        "performance": "Teljesítmény",
+        "high_demand": "Magas igénybevétel"
+      },
       "today": "Ma",
       "weather_view": {
         "daily": "Napi",
@@ -1225,6 +1234,11 @@
           "mode": "Módgombok",
           "setpoint_mode": "Páratartalom − / + és módgombok",
           "toggle": "Be/ki kapcsoló"
+        },
+        "water_heater": {
+          "setpoint": "Hőmérséklet − / +",
+          "mode": "Módgombok",
+          "setpoint_mode": "Hőmérséklet − / + és módgombok"
         }
       },
       "top_bar": {
@@ -2672,6 +2686,7 @@
       "alarm_control_panel": "Riasztópanel",
       "lock": "Zár",
       "humidifier": "Párásító",
+      "water_heater": "Vízmelegítő",
       "calendar": "Naptár",
       "todo": "Teendőlista",
       "text": "Szöveg",
@@ -4099,7 +4114,7 @@
         "buy": "Vásárlás",
         "buy_discount": "Vásárlás · {discount}",
         "note": "Partnerlinkek: ugyanannyit vagy kevesebbet fizetsz.",
-        "code": "Máshogy vásárolsz a(z) {shop} oldalán? Használd a(z) {code} kódot.",
+        "code": "A(z) {shop} kedvezményéhez fizetéskor használd a(z) {code} kódot.",
         "off": "{n}% kedvezmény"
       }
     },

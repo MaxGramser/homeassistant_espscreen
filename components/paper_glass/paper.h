@@ -87,6 +87,10 @@ inline void rest(bool on, uint32_t now) {
 inline void hold(bool on, uint32_t now) {
   if (is()) printer().hold(on, now);
 }
+// A change is made and not drawn yet, or it is: nothing prints between (paper_print.h, Printer::coming).
+inline void coming(bool on, uint32_t now) {
+  if (is()) printer().coming(on, now);
+}
 // The clock's minute turned: a glass that prints on the minute prints what waited (paper_print.h, Rules::minutely).
 inline void minute(uint32_t now) {
   if (is()) printer().minute(now);
