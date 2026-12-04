@@ -176,6 +176,18 @@ static void tick(const Tile &t, unsigned index, const td::Item &it, const td::Ma
   ask(t.entity, index, done ? "tick" : "untick", it.id);
 }
 
+// ---- What a change paints again: only the shapes of a plan that differ from the one before (calendar_card::changed),
+// on the object that paints it. A tick is its row and its count; on paper that prints as a part in a moment, where the
+// whole glass painted again is printed whole, with a flash, seconds later (docs/TODO.md, "Ticking").
+static void invalidate_changed(lv_obj_t *o, const cc::Scene &before, const cc::Scene &after, const cc::Measure &m) {
+  const cc::Area d = cc::changed(before, after, m);
+  if (d.empty()) return;
+  lv_area_t a;
+  lv_obj_get_coords(o, &a);
+  const lv_area_t part{a.x1 + d.x1, a.y1 + d.y1, a.x1 + d.x2, a.y1 + d.y2};
+  lv_obj_invalidate_area(o, &part);
+}
+
 // ---- The card on a page.
 static View *view_of(lv_obj_t *canvas) {
   auto *extra = canvas ? lv_obj_get_parent(canvas) : nullptr;
@@ -215,9 +227,14 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   const std::string name = t.name.empty() ? t.entity : t.name;
   // A plan only for what changed: the same list with the same ticks in the same room keeps the plan it has.
   if (data != v.data || width != v.width || height != v.height || v.stamp != marks_stamp || name != v.name || t.icon != v.icon) {
+    // In the same room only what changed is painted again: a tick is its row and the count.
+    const bool same_room = width == v.width && height == v.height;
+    cc::Scene before = std::move(v.scene);
     v.data = data; v.width = width; v.height = height; v.stamp = marks_stamp; v.name = name; v.icon = t.icon;
-    td::plan_tile(v.scene, measure(), width, height, name, *data, marks_of(t.entity), words(), t.icon);
-    lv_obj_invalidate(canvas);
+    const cc::Measure m = measure();
+    td::plan_tile(v.scene, m, width, height, name, *data, marks_of(t.entity), words(), t.icon);
+    if (same_room) invalidate_changed(canvas, before, v.scene, m);
+    else lv_obj_invalidate(canvas);
   }
 }
 
@@ -474,6 +491,9 @@ static void apply(bool keep_scroll) {
   const int w = full.width, h = full.height;
   const int was = lv_obj_get_scroll_y(full.scroller), was_y = full.plan.scroll_y, was_h = full.plan.scroll_h;
   const cc::Measure m = measure();
+  // The plan before, so that what stays as it stood is not painted again (invalidate_changed).
+  const td::FullPlan prior = std::move(full.plan);
+  full.plan = td::FullPlan{};
   td::plan_full(full.plan, m, w, h, t->name.empty() ? t->entity : t->name, *full.data, marks_of(full.entity), words(), full.state);
   const auto &pl = full.plan;
   if (pl.scroll_y != was_y || pl.scroll_h != was_h || !keep_scroll) {
@@ -491,8 +511,11 @@ static void apply(bool keep_scroll) {
     to = std::min(end, std::max(0, last - pl.scroll_h + ui::px(8)));
     if (full.data != before) full.follow = false;
   }
+  // The list where it stood, as long as it stood: a tick paints its row and the count in the head, not the glass.
+  const bool stood = keep_scroll && pl.scroll_y == was_y && pl.scroll_h == was_h && pl.content.height == prior.content.height && to == was;
   lv_obj_scroll_to_y(full.scroller, to, LV_ANIM_OFF);
-  lv_obj_invalidate(full.content);
+  if (stood) invalidate_changed(full.content, prior.content, pl.content, m);
+  else lv_obj_invalidate(full.content);
   // The keyboard is its own sheet (keyboard_lvgl.h), from the Spec the plan put into its overlay; the overlay shows an
   // item's sheet or the question before what is done goes.
   const bool typing = td::is_typing(*full.data, full.state);
@@ -501,7 +524,8 @@ static void apply(bool keep_scroll) {
   else { lv_obj_remove_flag(full.overlay, LV_OBJ_FLAG_HIDDEN); lv_obj_move_foreground(full.overlay); lv_obj_invalidate(full.overlay); }
   if (typing) full.keys.show(full.root, m, faces(), w, h, td::typing_top(m, w, h), full.state.entry, td::typing_spec(*full.data, words(), full.state));
   else full.keys.hide();
-  lv_obj_invalidate(full.fixed);
+  if (stood) invalidate_changed(full.fixed, prior.fixed, pl.fixed, m);
+  else lv_obj_invalidate(full.fixed);
 }
 void open(lv_obj_t *root, const Tile &t, unsigned index) {
   // The whole glass, as the calendar's full screen takes it.

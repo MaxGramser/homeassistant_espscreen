@@ -30,6 +30,12 @@ has answered. The item keeps its place for two seconds after the last tick, so t
 that ticks the next one; then it joins what is done. When Home Assistant does not confirm a tick within eight seconds,
 the item goes back to what it was.
 
+A tick paints only what it changes: its row and the count (`calendar_card::changed`, `invalidate_changed` in
+`module_todo.cpp`), on the card and on the full screen alike, a few per cent of the glass. On an e-paper screen that
+is a part the panel prints in a moment. Painting the whole list again made the full screen's tick a round over the
+whole glass, which the printer takes for another view and prints whole (docs/PAPER.md, "Printing"), with a flash and
+seconds later. `tests/test_todo.cpp` holds a tick to its row and the count.
+
 A tap anywhere else on the card opens the full screen.
 
 ## The full screen

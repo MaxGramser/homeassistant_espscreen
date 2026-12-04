@@ -297,7 +297,9 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
   settings, a colour card, an alert that comes or goes, the Dock. Once for each finger: a card that builds itself
   again when its data arrives a moment later prints as a part. By its size alone nothing is whole, since a picture
   that fills the glass and comes again by itself is a stream, and a flash every time it comes is what the rule above
-  is there to prevent.
+  is there to prevent. So a card that answers a finger in place paints only what changed: a view of its own that
+  painted all of itself again for a tick (the to-do list's full screen) was printed whole for every tick
+  (`calendar_card::changed`, docs/TODO.md "Ticking").
 - **An answer keeps its place while the panel is busy.** A whole refresh takes two seconds. What a finger asked for
   meanwhile (a tile tapped right after a page turned) is drawn at once and prints the moment the panel is free; it
   does not wait for a stream's turn.
