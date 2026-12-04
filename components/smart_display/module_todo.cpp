@@ -29,6 +29,10 @@ namespace cc = calendar_card;
 
 // How long a ticked item keeps its place, and how long a tick waits for Home Assistant before it is taken back.
 constexpr uint32_t HOLD_MS = 2000, ANSWER_MS = 8000;
+// On a still glass the list closing up is a print, and until it is printed a finger taps the rows as they stood: so
+// there the ticked items keep their place until the fingers have rested a while (a reTerminal Sticky, 2026-12-04,
+// where the next tick landed on the row that had already moved).
+static uint32_t hold_ms() { return screen_motion::still() ? 8000 : HOLD_MS; }
 
 struct View {
   cc::Scene scene;
@@ -40,7 +44,7 @@ struct View {
 
 // ---- What a finger did and Home Assistant has not confirmed, and the list a finger is busy on.
 struct Pending { std::string entity; uint32_t id; bool done; uint32_t at; };
-struct Held { std::string entity; std::shared_ptr<const td::Data> shown; uint32_t ticked = 0; };
+struct Held { std::string entity; std::shared_ptr<const td::Data> shown; uint32_t ticked = 0; bool moved = false; };
 static std::vector<Pending> pending;
 static std::vector<Held> held;
 static uint32_t marks_stamp = 1;  // changes with every change of `pending`
@@ -72,11 +76,11 @@ static std::shared_ptr<const td::Data> shown(const Tile &t) {
   const uint32_t now = esphome::millis();
   for (auto &h : held)
     if (h.entity == t.entity) {
-      if (h.shown && h.shown != latest && now - h.ticked < HOLD_MS) return h.shown;
+      if (h.shown && h.shown != latest && now - h.ticked < hold_ms()) return h.shown;
       if (h.shown != latest) { h.shown = latest; square(t.entity, *latest); }
       return latest;
     }
-  held.push_back({t.entity, latest, now - HOLD_MS});
+  held.push_back({t.entity, latest, now - hold_ms()});
   square(t.entity, *latest);
   return latest;
 }
@@ -91,13 +95,16 @@ static void settle(lv_timer_t *) {
   }
   bool waiting = !pending.empty();
   for (auto &h : held) {
-    if (now - h.ticked >= HOLD_MS) changed.push_back(h.entity);
-    else waiting = true;
+    if (now - h.ticked < hold_ms()) waiting = true;
+    else if (h.moved) { h.moved = false; changed.push_back(h.entity); }
   }
   if (!waiting && settle_timer) lv_timer_pause(settle_timer);
   std::sort(changed.begin(), changed.end());
   changed.erase(std::unique(changed.begin(), changed.end()), changed.end());
   for (const auto &entity : changed) repaint(entity);
+  // What a finger did moves a moment after it (the list closes up, a tick nobody confirmed goes back): a glass of ink
+  // prints that at once, as the finger's answer, and not at a stream's turn seconds later.
+  if (!changed.empty()) glass_moment::news(now);
 }
 static void watch() {
   if (!settle_timer) settle_timer = lv_timer_create(settle, 250, nullptr);
@@ -171,7 +178,7 @@ static void tick(const Tile &t, unsigned index, const td::Item &it, const td::Ma
   // Ticked back to what Home Assistant says: nothing is pending any more, and the app still hears it.
   if (bool(it.flags & td::DONE) != done) pending.push_back({t.entity, it.id, done, now});
   ++marks_stamp;
-  for (auto &h : held) if (h.entity == t.entity) h.ticked = now;
+  for (auto &h : held) if (h.entity == t.entity) { h.ticked = now; h.moved = true; }
   watch();
   ask(t.entity, index, done ? "tick" : "untick", it.id);
 }

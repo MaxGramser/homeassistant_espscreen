@@ -1,6 +1,6 @@
 ## Unreleased
 
-- **A tick on a to-do list shows at once on an e-paper screen.** Ticking an item on the to-do list's full screen redrew the whole screen, which an e-paper screen printed as a whole refresh with a flash, a few seconds after the tap. A tick now redraws only its row and the count, on the tile and on the full screen, and an e-paper screen prints it in a moment. A screen updated to the new firmware is needed.
+- **A tick on a to-do list shows at once on an e-paper screen.** On an e-paper screen a tick often showed a few seconds late, or only with the next tap. The screen now waits for a tap's answer to be drawn before it prints. A tick on the list's full screen redraws only its row and the count, where it redrew the whole screen, which the panel printed as a whole refresh with a flash. And a ticked item keeps its place for eight seconds before the list closes up, which is then printed at once, so the next tap lands on the row you see. A screen updated to the new firmware is needed.
 
 - **A water heater's modes stand on the tile in the editor.** On a double-width water heater or thermostat tile with a key per mode, the editor drew the keys on a band of its own colour with a border (a dark band in the dark editor). They now stand on the tile, as on the screen.
 

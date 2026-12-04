@@ -30,6 +30,11 @@ has answered. The item keeps its place for two seconds after the last tick, so t
 that ticks the next one; then it joins what is done. When Home Assistant does not confirm a tick within eight seconds,
 the item goes back to what it was.
 
+On an e-paper screen the ticked items keep their place for eight seconds after the last tick, and the list closing
+up is printed at once, as the tick's answer (`hold_ms` and `glass_moment::news` in `module_todo.cpp`). Until it is
+printed a finger taps the rows as they stood, so a list that closed up two seconds after a tick and was printed at a
+stream's turn, seconds later, had the next tick land on the row below the one tapped.
+
 A tick paints only what it changes: its row and the count (`calendar_card::changed`, `invalidate_changed` in
 `module_todo.cpp`), on the card and on the full screen alike, a few per cent of the glass. On an e-paper screen that
 is a part the panel prints in a moment. Painting the whole list again made the full screen's tick a round over the

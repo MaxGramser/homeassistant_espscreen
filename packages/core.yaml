@@ -2882,13 +2882,16 @@ script:
   - id: ui_refresh
     mode: single
     then:
+      # A glass of ink prints nothing while a change waits for its render here, so a tap's answer is in its own print
+      # (glass_moment::coming, docs/PAPER.md "Printing").
+      - lambda: 'glass_moment::coming(true, millis());'
       - delay: 100ms
       - lambda: |-
           if (runtime_tiles::enabled) {
             // The name and the top bar (clock included) draw together.
             runtime_tiles::render(id(lbl_room));
-            return;
           }
+          glass_moment::coming(false, millis());
 
 
 # The screen's texts in the LANGUAGE substitution's language: the build puts that one language in the firmware
