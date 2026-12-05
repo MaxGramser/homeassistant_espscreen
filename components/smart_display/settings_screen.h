@@ -527,9 +527,10 @@ inline bool has_night() { return can_standby && lit; }
 // Display: how the glass looks. Brightness on a backlight that takes levels, the dark look, and turning the screen:
 // every board the half turn, a square one the quarter turns as well; one of the two rows shows.
 inline constexpr Row display_rows[] = {
+  // Brightness only where the glass has a light to set: a glass of ink has none (docs/PAPER.md).
   number(screen_text::txt::settings_brightness, []() -> int32_t { return screen_settings::current.brightness; },
          [](int32_t value) { set("brightness", value); }, 5, 100, 5, "%", nullptr,
-         [] { return dimmable; }),
+         [] { return dimmable && lit; }),
   toggle(screen_text::txt::settings_dark_mode, []() -> int32_t { return dark_mode; },
          [](int32_t value) { set("dark_mode", value); }),
   choice(screen_text::txt::settings_rotation, []() -> int32_t { return rotation >= 180 ? 1 : 0; },
@@ -668,7 +669,7 @@ inline constexpr Row menu_rows[] = {
 // a person looks for first. A part without its own (Extras, a plugin's page) says what is set (said_by_rows).
 inline Facts display_facts() {
   Facts facts;
-  if (dimmable) {
+  if (dimmable && lit) {
     const std::string level = screen_text::percent((int) screen_settings::current.brightness);
     facts.push_back({std::string(screen_text::tr(screen_text::txt::settings_brightness)) + " " + level, level});
   }
