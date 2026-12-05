@@ -49,6 +49,14 @@
 - **An open blind is empty on an e-paper screen's card.** The slider on a blind's card showed the opposite of the slider on its tile: a fully open blind was a full bar. Both now show how far the blind is closed, as on every other screen, and + opens and - closes on the tile, the card and a group of blinds alike, as in Home Assistant. A screen updated to the new firmware is needed.
 
 - **An emoji is an icon in the Preview too.** The cake in front of a birthday showed as an empty box in the Preview and on the overview, while the screen showed the icon.
+- **Chinese screens (zh-Hant).** The screens now speak Traditional Chinese: page titles, settings, states, the
+  keyboard's hints, the editor and the app's messages. A Chinese screen draws its letters from faces of Noto Sans TC
+  subset to exactly the letters Chinese texts and the names people give their areas and devices need, and they go
+  only onto screens built in Chinese — a screen in another language carries none of them, as with Russian. Chinese
+  fits the Guition boards; a CYD has too little room for the letters and keeps English. Tile names come bold (or
+  medium on the compact look) like in Latin, map cards pick the faces for Chinese names on their own, and areas,
+  devices and states named in Chinese show whole instead of losing characters.
+- **The reTerminal Sticky is stable and recommended.** Seeed's 3.97-inch e-paper screen (the SSD1677 panel) joins the recommended boards at the top of New screen.
 
 ## 0.4.112 (firmware 0.71.0)
 
