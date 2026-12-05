@@ -2,6 +2,8 @@
 
 - **Building a screen in your own ESPHome Device Builder needs ESPHome 2026.11.1 or newer.** That is the ESPHome Tessera itself builds with; it asked for 2026.6.2 or newer before. An older Device Builder says so before it builds. Screens built and updated in Tessera are not affected.
 
+- **New board, experimental: the Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3.** A 4.3-inch ESP32-P4 screen with a 480 × 800 panel and touch, a speaker and two microphones. Choose it in New screen (marked Experimental); it starts with three columns of three tiles lying down and one column of four standing up. Tried on one board: the display, touch, speaker, microphones and the BOOT key as the standby key work, and the backlight's lowest level is 30 %, since the glass goes dark below it. Echo cancellation on its own, a long run with a full layout and other batches of the board are not tried yet; [docs/WAVESHAREP443.md](../docs/WAVESHAREP443.md) lists them. No existing screen changes.
+
 ## 0.4.113 (firmware 0.72.0)
 
 - **ESP32-P4 screens with a microphone build again.** Since 4 December, the first build of a Waveshare, Guition, M5Stack Tab5 or reTerminal D1001 with an ESP32-P4, or any build of one after the build files were cleaned, stopped at "CMake configure failed": Espressif released a new version of a library that morning, and it no longer fitted the speech library the echo canceller uses. Every library a screen builds with is now held at the version it was released with, so a release keeps building the way it did on the day it came out.
