@@ -201,6 +201,12 @@ GROUPS = (
 FIXED = (
     ('alert-circle-outline', 'F05D6'),
     ('puzzle-outline', 'F0A66'),  # a plugin: the settings page's Plugins row, a plugin tile's placeholder
+    # The settings' parts on the screen, with the app's glyphs for the same parts (PART_LOOK in
+    # web/src/model/settings-parts.ts): Display, Navigation, This screen and Extras (settings_screen.h, menu_rows).
+    ('white-balance-sunny', 'F05A8'),
+    ('gesture-swipe', 'F0D76'),
+    ('chip', 'F061A'),
+    ('tune-variant', 'F1542'),
     # A remote's keypad (firmware 0.22.0): the ring's arrows up and down beside chevron-left/-right, Back, Home,
     # Play/Pause and the volume keys.
     ('chevron-up', 'F0143'),

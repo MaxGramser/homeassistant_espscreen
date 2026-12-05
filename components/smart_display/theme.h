@@ -156,6 +156,15 @@ enum Role : uint8_t {
   // mode, and its title, icon and summary in that panel's ink. The dark values land on one step of an RGB565 panel.
   SECTION_CONTRAST,
   SECTION_CONTRAST_INK,
+  // The discs of the settings' parts (settings_screen.h, the menu): the app's tones for the same parts (--tone-* in
+  // web/src/styles/tokens.css, PART_LOOK in web/src/model/settings-parts.ts), the same in both looks as the app has
+  // them. The glyph on a disc is ON_ACCENT. On paper a disc is ink with its glyph left open.
+  PART_DISPLAY,
+  PART_STANDBY,
+  PART_NAVIGATION,
+  PART_SCREEN,
+  PART_EXTRAS,
+  PART_PLUGINS,
   ROLE_COUNT
 };
 
@@ -263,6 +272,12 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* SECTION */                  {0xF4F4F4, 0x101010},
   /* SECTION_CONTRAST */         {0x202020, 0xE0E0E0},
   /* SECTION_CONTRAST_INK */     {0xF0F0F0, 0x181818},
+  /* PART_DISPLAY */             {0xE48629, 0xE48629},
+  /* PART_STANDBY */             {0x3F51B5, 0x3F51B5},
+  /* PART_NAVIGATION */          {0x518C43, 0x518C43},
+  /* PART_SCREEN */              {0xB1345C, 0xB1345C},
+  /* PART_EXTRAS */              {0x00838F, 0x00838F},
+  /* PART_PLUGINS */             {0xF1C447, 0xF1C447},
 };
 
 // ---- Ink: a glass that prints (docs/PAPER.md, "Ink")
@@ -315,6 +330,9 @@ inline constexpr InkOf INKS[] = {
   {BUTTON_DARK, Ink::INK}, {BUTTON_DARK_PRESSED, Ink::INK}, {ON_ACCENT, Ink::PAPER}, {KNOB, Ink::PAPER},
   // A key that is on is a disc of ink with its glyph left open, as a tile that is on is.
   {KEY_ON, Ink::INK}, {KEY_ON_ICON, Ink::PAPER},
+  // A part's disc in the settings' menu is ink with its glyph left open, whatever the app's tone of that part.
+  {PART_DISPLAY, Ink::INK}, {PART_STANDBY, Ink::INK}, {PART_NAVIGATION, Ink::INK}, {PART_SCREEN, Ink::INK},
+  {PART_EXTRAS, Ink::INK}, {PART_PLUGINS, Ink::INK},
   // What carries a glyph, a word or a knob is paper, never a raster: a glyph on a raster falls away into it (seen on
   // the Sticky, 2026-11-27: the - and + of a thermostat). Its shape comes from a rim of ink (rimmed, below).
   {TRACK, Ink::PAPER}, {TOGGLE_OFF, Ink::PAPER}, {SWITCH_OFF, Ink::PAPER}, {PANEL_TOGGLE_OFF, Ink::PAPER},

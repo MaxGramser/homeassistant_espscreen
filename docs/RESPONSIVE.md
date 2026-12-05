@@ -366,7 +366,7 @@ letters is unreadable on every board, and one drawn over the next is worse than 
 list of items that repeat (settings rows, the effects of a light) shows as many as
 fit at their honest minimum and puts the rest on a next page, with the same chevrons-and-dots pager as
 the tile pages: one component, `page_bar.h`, always across the foot of the glass where the tile pages have it
-(`page_bar::make`, `settings_screen::fitting_rows`).
+(`page_bar::make`, `settings_screen::paginate`).
 Reserve the pager's room only when there is really a second page, so a list that just fits keeps its
 one page. And when a page turns, make only the rows again, not the card around them.
 

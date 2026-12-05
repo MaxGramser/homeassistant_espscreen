@@ -628,6 +628,21 @@ PROBES = '''    - action: render_finger
         - lambda: |-
             id(close_cards).execute();
             ESP_LOGI("render", "cards closed");
+    # The settings page at a part and a sheet of its pager, or a choice's options (choose: its row, -1 for none): the
+    # settings round draws every sheet of every part this way.
+    - action: render_settings
+      variables:
+        page: int
+        sheet: int
+        choose: int
+      then:
+        - lambda: |-
+            settings_screen::open((uint8_t) page);
+            if (choose >= 0) settings_screen::choosing = choose;
+            settings_screen::sheet = (uint8_t) sheet;
+            settings_screen::draw();
+            ESP_LOGI("render", "settings page=%d sheet=%d sheets=%d", (int) settings_screen::current_page,
+                     (int) settings_screen::sheet, (int) settings_screen::sheet_count);
     - action: render_tile_center
       variables:
         index: int
