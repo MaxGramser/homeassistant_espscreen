@@ -520,6 +520,7 @@ esphome:
           if (!runtime_tiles::enabled) return;
           settings_screen::title_font = id(headline)->get_lv_font();
           settings_screen::row_font = id(sublabel_big)->get_lv_font();
+          settings_screen::sub_font = id(sublabel)->get_lv_font();
           settings_screen::icon_font = id(materialdesign_icons_mini)->get_lv_font();
           settings_screen::store = []() { runtime_tiles::persist_settings(); };
           settings_screen::apply = []() {
@@ -678,8 +679,8 @@ api:
             // Whatever a hold on the tile itself opens (runtime_tiles::hold_card): the runtime card for almost everything,
             // the colour card for a light with a colour.
             if (index >= 0) runtime_tiles::hold_card(index);
-    # The settings page from Home Assistant: `page` 0 is its menu, 1-4 open a group straight away
-    # (Brightness, Night, Screen, This screen) and a negative page closes it and goes back to page 1.
+    # The settings page from Home Assistant: `page` 0 is its menu, 1-4 open a part straight away
+    # (Display, Standby & night, Navigation, This screen) and a negative page closes it and goes back to page 1.
     # Handy for support ("look at Screen -> Rotation") and for the render tests.
     - action: open_settings
       variables:
@@ -1416,6 +1417,10 @@ font:
       - "\U000F1126" # diabetes
       - "\U000F05D6" # alert-circle-outline
       - "\U000F0A66" # puzzle-outline
+      - "\U000F05A8" # white-balance-sunny
+      - "\U000F0D76" # gesture-swipe
+      - "\U000F061A" # chip
+      - "\U000F1542" # tune-variant
       - "\U000F0143" # chevron-up
       - "\U000F0140" # chevron-down
       - "\U000F17B3" # arrow-u-left-top
