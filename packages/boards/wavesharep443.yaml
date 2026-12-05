@@ -5,13 +5,12 @@
 # lying down and 1 x 4 standing up. The panel itself is 480x800 (portrait); LVGL turns the picture and the touch a
 # quarter, as on the JC4880P443.
 #
-# Display and touch were run on a real board: the
-# display is ESPHome's own `JC4880P443` model, the ST7701 of the Guition 4.3 with this board's reset pin, which draws
-# the picture correctly. The audio is the Waveshare P4 boards' (hardware/wavesharep4-audio.yaml) and has not been tried
-# on this board. The pins come from Waveshare's board package for Espressif's component registry
-# (waveshare/esp32_p4_wifi6_touch_lcd_4_3): the LCD reset on GPIO27, the backlight on GPIO26, the touch bus on GPIO7 and
-# GPIO8 with no reset or interrupt line, and the amplifier's enable on GPIO53. The microSD slot, the camera port and the
-# 40-pin header are not configured here.
+# Display, touch, the speaker and microphones (a media player and a call) and the BOOT standby key were run on a real
+# board: the display is ESPHome's own `JC4880P443` model, the ST7701 of the Guition 4.3 with this board's reset pin,
+# which draws the picture correctly. The audio is the Waveshare P4 boards' (hardware/wavesharep4-audio.yaml). The pins
+# come from Waveshare's board package for Espressif's component registry (waveshare/esp32_p4_wifi6_touch_lcd_4_3): the
+# LCD reset on GPIO27, the backlight on GPIO26, the touch bus on GPIO7 and GPIO8 with no reset or interrupt line, and
+# the amplifier's enable on GPIO53. The microSD slot, the camera port and the 40-pin header are not configured here.
 #
 # A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
@@ -101,9 +100,13 @@ touchscreen:
     display: my_display
     update_interval: 20ms
 
-# The backlight, an inverted PWM pin (features/backlight.yaml makes it the light).
+# The backlight, an inverted PWM pin (features/backlight.yaml makes it the light). Below 30 % the glass goes dark
+# altogether (tried on a real board), so the lowest level is 30 % (min_power acts before the inversion, so it sets
+# the dim end), and zero_means_zero keeps a level of 0 dark for standby.
 output:
   - platform: ledc
     id: gpio_backlight_pwm
     pin: GPIO26
     inverted: true
+    min_power: 0.30
+    zero_means_zero: true
