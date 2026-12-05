@@ -1,0 +1,109 @@
+# ESP Screens - Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3, EXPERIMENTAL: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with
+# GT911 capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi.
+#
+# 800x480 at 217 dpi lying down, the glass of the Waveshare 4.3 and the Guition JC4880P443, so it takes their grid: 3 x 3
+# lying down and 1 x 4 standing up. The panel itself is 480x800 (portrait); LVGL turns the picture and the touch a
+# quarter, as on the JC4880P443.
+#
+# Display and touch were run on a real board: the
+# display is ESPHome's own `JC4880P443` model, the ST7701 of the Guition 4.3 with this board's reset pin, which draws
+# the picture correctly. The audio is the Waveshare P4 boards' (hardware/wavesharep4-audio.yaml) and has not been tried
+# on this board. The pins come from Waveshare's board package for Espressif's component registry
+# (waveshare/esp32_p4_wifi6_touch_lcd_4_3): the LCD reset on GPIO27, the backlight on GPIO26, the touch bus on GPIO7 and
+# GPIO8 with no reset or interrupt line, and the amplifier's enable on GPIO53. The microSD slot, the camera port and the
+# 40-pin header are not configured here.
+#
+# A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
+# features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
+# is added. Two entry files include this one: checkout/wavesharep443.yaml (a build on this computer) and
+# packages/wavesharep443.yaml (the package a screen builds from over GitHub).
+packages:
+  # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, pin for pin the Guition and Waveshare P4 panels'.
+  hardware: !include ../hardware/esp32p4-c6.yaml
+  look: !include ../looks/standard.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+  snapshot: !include ../features/snapshot.yaml
+  # The speaker and the microphones as on the Waveshare P4 86 panel, declared once for the boards wired the same way
+  # (hardware/wavesharep4-audio.yaml): the ES8311, the ES7210, the transport, the microphone settings and the amplifier.
+  audio: !include ../hardware/wavesharep4-audio.yaml
+  # The BOOT key, GPIO35, as the standby key: a press puts the screen in standby or wakes it.
+  standby_key: !include ../features/standby-key.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "wavesharep443"
+  DEVICE_NAME: "wavesharep443-new"
+  DEVICE_FRIENDLY_NAME: "My Waveshare P4 4.3"
+  STANDBY_KEY_PIN: GPIO35                        # the standby key (features/standby-key.yaml)
+
+  # The glass: the panel's own pixels, which the display block below always drives; LVGL turns the picture and the
+  # touch together, so nothing else on this board knows which way the glass hangs. 933 diagonal pixels over
+  # 4.3 inches: the look scales its sizes by the exact density, the firmware by the nearest whole number.
+  PANEL_W: "480"
+  PANEL_H: "800"
+  DISPLAY_DPI: "216.966"
+  # The LVGL angle that lays this panel out lying down (800 x 480). Standing up is a quarter further.
+  ROTATION_LANDSCAPE: "90"
+  # The grid a screen starts with, lying down, as on the other 4.3-inch boards with this glass; the owner picks another
+  # in the editor within what the glass holds (docs/RESPONSIVE.md, "The grid a screen is given").
+  GRID_COLS: "3"
+  GRID_ROWS: "3"
+  # The grid it starts with standing up: one column of four keeps the standard tile size.
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "4"
+  # More tiles and pages than the 64 and eight of a board without PSRAM (firmware 0.34.0+): an ESP32-P4 has the PSRAM and
+  # the memory inside the chip for them, and the memory budget (tile_memory.h) says how many a layout really takes.
+  SCREEN_MAX_TILES: "256"
+  SCREEN_MAX_PAGES: "16"
+  SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
+  LVGL_BUFFER_SIZE: "50%"                       # LVGL's draw buffer as a share of the screen, in PSRAM
+  # The Wi-Fi link at 20 MHz instead of 40: the clock this board was run with. 40 MHz, the default of the other
+  # Waveshare P4 boards, has not been tried on it.
+  HOSTED_SDIO_FREQUENCY: "20MHz"
+
+
+# ============================================================
+# No need to edit below this line.
+# ============================================================
+
+esphome:
+  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
+  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
+  min_version: 2026.9.1
+
+esp32:
+  flash_size: 32MB
+  framework:
+    advanced:
+      # ESPHome asks for this ESP-IDF option for update slots on more than 16 MB of flash.
+      enable_idf_experimental_features: true
+
+# ESPHome's own mipi_dsi platform knows the Guition JC4880P443's ST7701 by name: `model: JC4880P443` brings its init
+# sequence and timings, which draw this board's glass correctly. The reset line is this board's (GPIO27). The panel is
+# 480x800; LVGL turns it a quarter (LVGL_ROTATION).
+display:
+  - platform: mipi_dsi
+    id: my_display
+    model: JC4880P443
+    reset_pin: GPIO27
+    update_interval: never
+    auto_clear_enabled: false
+
+# ESPHome's own gt911 platform; the GT911 reports the panel's own pixels, so the transform stays the core's. Neither
+# its reset nor its interrupt line is wired to the chip.
+touchscreen:
+  - platform: gt911
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    update_interval: 20ms
+
+# The backlight, an inverted PWM pin (features/backlight.yaml makes it the light).
+output:
+  - platform: ledc
+    id: gpio_backlight_pwm
+    pin: GPIO26
+    inverted: true
