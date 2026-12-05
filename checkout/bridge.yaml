@@ -20,7 +20,7 @@ external_components:
 esphome:
   name: ${DEVICE_NAME}
   friendly_name: ${DEVICE_FRIENDLY_NAME}
-  min_version: 2026.6.2
+  min_version: 2026.11.1
 
 esp32:
   board: esp32dev

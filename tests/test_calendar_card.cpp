@@ -76,7 +76,32 @@ static void inside(const Scene &sc, int w, int h, const char *where) {
     if (b.x < 0 || b.y < -2 || b.x + b.w > w + 1 || b.y + b.h > h + 2) { fprintf(stderr, "%s: box %d,%d %dx%d leaves %dx%d\n", where, b.x, b.y, b.w, b.h, w, h); assert(false); }
   for (auto &t : sc.texts) assert(t.x >= -1 && t.x + t.w <= w + 2);
 }
+// What differs between two plans (changed): matched by what a shape is, not where it stands in the list, so a shape
+// added in the middle marks itself and not every shape after it; a change of layering marks all of both.
+static void changes() {
+  Measure m;
+  for (int f = 0; f < FACES; ++f) m.line[f] = 20;
+  Scene a;
+  for (int i = 0; i < 6; ++i) {
+    Box b; b.x = 10; b.y = 10 + 40 * i; b.w = 200; b.h = 30; a.boxes.push_back(b);
+    Text t; t.x = 20; t.y = 15 + 40 * i; t.w = 150; t.s = "Row " + std::to_string(i); a.texts.push_back(t);
+  }
+  assert(changed(a, a, m).empty());
+  Scene b = a;
+  Box mark; mark.x = 180; mark.y = 95; mark.w = 20; mark.h = 20; mark.radius = 10;
+  b.boxes.insert(b.boxes.begin() + 2, mark);
+  b.texts[4].paint = Paint{MUTED, 0};
+  const Area c = changed(a, b, m);
+  // The mark (180..199, 95..114) and the fifth row's words with a glyph's slack (16..173, 171..198); the sixth row stays.
+  assert(c.x1 == 16 && c.x2 == 199 && c.y1 == 95 && c.y2 == 198);
+  Scene lifted = a;
+  lifted.lift();
+  const Area all = changed(a, lifted, m);
+  assert(all.y1 <= 10 && all.y2 >= 10 + 40 * 5 + 30 - 1);
+}
+
 int main() {
+  changes();
   const Data d = demo();
   const Words wd = words();
   const Options o;

@@ -55,6 +55,8 @@ MOVES = {
                        'network told again), a name and a second line that roll, the swipe\'s glow, and a clock '
                        'face\'s minute hand where the app does not say (it asks for a drawing every minute)',
     'module_dock.h': 'the strip\'s glide to its next view when a key at an end of the dots is pressed',
+    'module_todo.cpp': 'a ticked item keeps its place longer before the list closes up, a print a finger would '
+                       'otherwise tap through',
     'module_doorbell.cpp': 'the bars that run while someone talks at the door',
     'energy_view.cpp': 'the dots that travel along a flow of power',
     'module_clock_faces.cpp': 'a face\'s seconds hand, and the slow drift of a face',

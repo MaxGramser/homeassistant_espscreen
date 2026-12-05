@@ -176,8 +176,8 @@ in `FORMS` with the form it takes, and every caller of `lv_anim_start` in `ANIMA
 ## What the screen tells its glass
 
 The shared code says a few moments out loud without knowing who listens (`glass_moment` in `glass_kind.h`): a
-finger down or up, a key, news (an alert, a ring at the door), rest, a layout on its way (`hold`), a change of the
-whole look (`whole`). On a glass of ink the printer hears them and times its prints by them
+finger down or up, a key, news (an alert, a ring at the door), rest, a layout on its way (`hold`), a render on its
+way (`coming`, from `ui_refresh` in `packages/core.yaml`), a change of the whole look (`whole`). On a glass of ink the printer hears them and times its prints by them
 (`components/paper_glass/paper_print.h`). On a lit glass each call is empty.
 
 ## What `shades()` is for

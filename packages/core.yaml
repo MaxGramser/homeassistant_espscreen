@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.71.0"
+  SCREEN_FIRMWARE_VERSION: "0.72.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -29,7 +29,7 @@ substitutions:
   # header_bar.SCRIPT_GLYPHS in the add-on (a test keeps the two equal), and the languages that take it, those whose
   # translation file says `"script": "cyrillic"` (a test as well).
   SCRIPT_GLYPHS_CYRILLIC: "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё№"
-  SCRIPT_GLYPHS_HAN: "、。「」一七三上下不並中主久之九也乾了事二五亮人今他代令以件位低住作來例依保倉個假停健備傳傾僅像儲元充先光克兒入內全八六其再冰冷出分切列到刷前剛剩力功加勁動勿化北區十升午半南卡危即卷去取另只可台史各合同名向否含吸命和問啟喚單器四回園圖土在地址均垂型域執報塢填塵境增壁壓外多夜大天太失夾始媒嬰字存孩它安完定客室家容密封將專尋對小尚就局展己已市布常幕平年幾床序度座庫庭廁廊廚廳建式弱強影往待後得從循微忙快忽性恆您情感態慧慶應成戒或戲房所扇打找把拂拒拖拭持指按挑掃排掛接控插揚換撤撥播擇操擦擺擾攝收改放效敗散整數文料斜斯新斷於旋日早明星昨是時晚晴智暖暗暫曆曲更書最會月有朗望期未本束東板果某柔查校格栽條梯棕極樂樓標模橘橙機檢次歌止正此歷段母每氣水池沒法注泳泵洗浴消淨深清測湯源準溫滑滾潮澆濕濾灌灰為烈無熱燈燥版狀獲玄現理環瓦用留略畫異發白的盆益盜目直看眠睡知碌確碼磚示秒移程稱空窗立童第筆等筒箱節篡簾米粉精約紅納紫結絕給綠網線緩練總繼續缺置耗聲聽背能臥自致與舒般色芯花英落著藍藝處號螢行衛衝裝裡製西要見視覽解觸訂訊設試話認誕語誤請講識警讀變貓資走起超跟路跳蹤身車載輕輯輸轉辨辰返追送這通速連週進逾遊過道適遭選還邊部都醒重量金鈕鈴銷錄錯鍵鎖鏡鐘鑰門閉開閒間闔關防附降院除陰陽階險集離雨雪雲零雷雹電霜霧露靈青靜非面韌音響頁頂項順預頭頻題顏類顯風飯餐餘首體高麥黃黑點（），：？"
+  SCRIPT_GLYPHS_HAN: "、。「」一七三上下不並中主久之九也乾了事二五亮人今他代令以件位低住作來例依保倉個假停健備傳傾僅像儲元充先光克兒入內全八六其再冰冷出分切列到刷前剛剩力功加勁動勿化北區十升午半南卡危即卷去取另只可台史各合同名向否含吸命和問啟喚單器四回園圖土在地址均垂型域執報塢填塵境增壁壓外多夜大天太失夾始媒嬰字存孩它安完定客室家容密封將專尋對導小尚就局展己已市布常幕平年幾床序度座庫庭廁廊廚廳建式弱強影往待後得從循微忙快忽性恆您情感態慧慶應成戒或戲房所扇打找把拂拒拖拭持指按挑掃排掛接控插揚換撤撥播擇操擦擺擾攝收改放效敗散整數文料斜斯新斷於旋日早明星昨是時晚晴智暖暗暫曆曲更書最會月有朗望期未本束東板果某柔查校格栽條梯棕極樂樓標模橘橙機檢次歌止正此歷段母每氣水池沒法注泳泵洗浴消淨深清測湯源準溫滑滾潮澆濕濾灌灰為烈無熱燈燥版狀獲玄現理環瓦用留略畫異發白的盆益盜目直看眠睡知碌確碼磚示秒移程稱空窗立童第筆等筒箱節篡簾米粉精約紅納紫結絕給綠網線緩練總繼續缺置耗聲聽背能臥自至致與舒般色芯花英落著藍藝處號螢行衛衝裝裡製西要見視覽解觸訂訊設試話認誕語誤請講識警讀變貓資走起超跟路跳蹤身車載輕輯輸轉辨辰返追送這通速連週進逾遊過道適遭選還邊部都醒重量金鈕鈴銷錄錯鍵鎖鏡鐘鑰門閉開閒間闔關防附降院除陰陽階險集離雨雪雲零雷雹電霜霧露靈青靜非面韌音響頁頂項順預頭頻題顏類顯風飯餐餘首體高麥黃黑點（），：？"
   SCRIPT_GLYPHS: '${ SCRIPT_GLYPHS_CYRILLIC if LANGUAGE.split("-")[0] in ["ru"] else (SCRIPT_GLYPHS_HAN if LANGUAGE.split("-")[0] in ["zh"] else "") }'
   # Swipe between pages on a screen that has stored no choice of its own: off, as every screen set up before had it, so
   # an update changes nothing there. New screen writes "1" into a new screen's own YAML, which then swipes and opens the
@@ -125,11 +125,10 @@ substitutions:
 # board file's, the credentials the entry file's (secrets.yaml, see secrets.yaml.example).
 # ============================================================
 esphome:
-  # The oldest ESPHome these packages build with, not the one the add-on ships (2026.9.0, screen_manager/Dockerfile): an
-  # add-on or ESPHome Device Builder that isn't updated yet keeps building every screen (firmware 0.2.75+). Raise it in a
-  # release of its own, with the camera images' `image:` form (before ESPHome 2027.1) and OTA with the api key for new
-  # screens; docs/RELEASING.md, "ESPHome versions".
-  min_version: 2026.6.2
+  # The oldest ESPHome these packages build with: the one the app ships (2026.11.1, screen_manager/Dockerfile) since
+  # 2026-12-04, when it went up from 2026.6.2 (the owner's choice: one ESPHome to build and test with). An ESPHome Device
+  # Builder older than this refuses the build with ESPHome's own message. docs/RELEASING.md, "ESPHome versions".
+  min_version: 2026.11.1
   project:
     name: maxgramser.esp_screen
     version: "${SCREEN_FIRMWARE_VERSION}"
@@ -477,7 +476,7 @@ esphome:
           };
           // The board states its density with the decimals it has (DISPLAY_DPI); the firmware scales by the nearest
           // whole number, the look took the exact one for its sizes.
-          ui::configure(atoi("${ (DISPLAY_DPI | float) | round | int }"), "${LOOK}");
+          ui::configure(atoi("${ (DISPLAY_DPI | float) | round | int }"), "${LOOK}", ${PANEL_W}, ${PANEL_H});
           runtime_tiles::grid_bind(id(tile_scroll), atoi("${GRID_MARGIN}"), atoi("${PAGE_BAR_H}"));
           // Full: a tap on the page dots opens the Dock, the chevrons keep the bar's outer parts (the dock module).
           runtime_tiles::page_dots_open(id(page_number));
@@ -522,6 +521,7 @@ esphome:
           if (!runtime_tiles::enabled) return;
           settings_screen::title_font = id(headline)->get_lv_font();
           settings_screen::row_font = id(sublabel_big)->get_lv_font();
+          settings_screen::sub_font = id(sublabel)->get_lv_font();
           settings_screen::icon_font = id(materialdesign_icons_mini)->get_lv_font();
           settings_screen::store = []() { runtime_tiles::persist_settings(); };
           settings_screen::apply = []() {
@@ -680,8 +680,8 @@ api:
             // Whatever a hold on the tile itself opens (runtime_tiles::hold_card): the runtime card for almost everything,
             // the colour card for a light with a colour.
             if (index >= 0) runtime_tiles::hold_card(index);
-    # The settings page from Home Assistant: `page` 0 is its menu, 1-4 open a group straight away
-    # (Brightness, Night, Screen, This screen) and a negative page closes it and goes back to page 1.
+    # The settings page from Home Assistant: `page` 0 is its menu, 1-4 open a part straight away
+    # (Display, Standby & night, Navigation, This screen) and a negative page closes it and goes back to page 1.
     # Handy for support ("look at Screen -> Rotation") and for the render tests.
     - action: open_settings
       variables:
@@ -1428,6 +1428,10 @@ font:
       - "\U000F1126" # diabetes
       - "\U000F05D6" # alert-circle-outline
       - "\U000F0A66" # puzzle-outline
+      - "\U000F05A8" # white-balance-sunny
+      - "\U000F0D76" # gesture-swipe
+      - "\U000F061A" # chip
+      - "\U000F1542" # tune-variant
       - "\U000F0143" # chevron-up
       - "\U000F0140" # chevron-down
       - "\U000F17B3" # arrow-u-left-top
@@ -2893,13 +2897,16 @@ script:
   - id: ui_refresh
     mode: single
     then:
+      # A glass of ink prints nothing while a change waits for its render here, so a tap's answer is in its own print
+      # (glass_moment::coming, docs/PAPER.md "Printing").
+      - lambda: 'glass_moment::coming(true, millis());'
       - delay: 100ms
       - lambda: |-
           if (runtime_tiles::enabled) {
             // The name and the top bar (clock included) draw together.
             runtime_tiles::render(id(lbl_room));
-            return;
           }
+          glass_moment::coming(false, millis());
 
 
 # The screen's texts in the LANGUAGE substitution's language: the build puts that one language in the firmware

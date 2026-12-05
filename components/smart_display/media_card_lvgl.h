@@ -440,11 +440,12 @@ inline void media_seek_event(lv_event_t *e){
 // The power key follows Home Assistant's dialog (computeMediaControls): turn off for a player that is on and can be
 // turned off, and for a player whose state is only assumed both keys, whatever it reports. An off player's turn on is
 // the big key in the middle of the card.
-inline void media_top_bar(const Tile &t,lv_obj_t *back,lv_obj_t *heading){
+inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_t *heading){
   using namespace tile_controls;
   const auto &x=t.extra();
   // The top bar's keys are faint white circles, the same on any colour of the card.
   const uint32_t g=media_face.ground;
+  detail_bar::hazy(capsule,media_ink());
   media_dark_key(back,false,false,g);
   set_color(heading,LV_STYLE_TEXT_COLOR,theme::rgb(media_ink()));
   auto cb=[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));};

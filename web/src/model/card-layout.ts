@@ -16,7 +16,7 @@ import glyphs from "./icon-glyphs.json";
 import ink from "./icon-ink.json";
 import { textPx } from "./text-fit";
 import { presetPanel, presetSizes } from "./light-presets";
-import { cardContent, cardHeight, frameOf, labelWeight, lineOf, touchMin, uiScale, type Shape, restContent } from "./ui-scale";
+import { cardContent, cardHeight, frameOf, grownKey, labelWeight, lineOf, touchMin, uiScale, type Shape, restContent } from "./ui-scale";
 
 /** The look's faces and a card's frame on this glass: the board's own sizes, or for a shape stored without them (a
  * preview screen of an older app) the look's, scaled to its density. */
@@ -197,7 +197,10 @@ export type PanelKind = "toggle" | "keys" | "setpoint" | "slider" | "volume" | "
  * the gap between keys, standing at the right of the card's room, centred on its height. `fill` is the room a control
  * that fills it takes (rest_content_width), `keys` how many keys a row draws, `run` the run key's word width. */
 export function cardPanel(shape: Shape, kind: PanelKind, fill: number, room: { width: number; height: number }, keys = 3, run = 0) {
-  const m = panelMetrics(shape);
+  // On large glass the keys, the pill and the slider grow with the card (layout_panel, ui::grown_key); a switch keeps its size.
+  const base = panelMetrics(shape), key = grownKey(shape, base.keyH, room.height, fill, false);
+  const grow = (v: number) => Math.trunc((v * key) / base.keyH);
+  const m = key === base.keyH ? base : { ...base, keyW: grow(base.keyW), sliderH: grow(base.sliderH), radius: grow(base.radius), keyH: key };
   const keyW = Math.min(m.keyW, Math.max(touchMin(shape), Math.trunc((fill - 2 * m.gap) / 3)));
   let width = 0, height = m.keyH;
   // A light's presets (`keys` of them): a row of round keys where its slider would stand, as many as its room holds,

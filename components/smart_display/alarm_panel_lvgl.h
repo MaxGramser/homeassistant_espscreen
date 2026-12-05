@@ -408,7 +408,7 @@ inline void render_code_pad(const alarm_panel::Metrics &m,int width,int top,int 
                             bool red=false,lv_obj_t *heading=nullptr){
   using namespace alarm_panel;
   alarm_red=red;
-  if(detail_status)lv_obj_add_flag(detail_status,LV_OBJ_FLAG_HIDDEN);
+  if(detail_status)detail_bar::drop_state(detail_status);
   if(red){
     // The card's own ground turns red, behind the bar too, so the red reaches every edge of the glass; show_detail
     // gives it back its page colour with the next card. The name on it turns white.

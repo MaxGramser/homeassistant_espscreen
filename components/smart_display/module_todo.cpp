@@ -29,6 +29,10 @@ namespace cc = calendar_card;
 
 // How long a ticked item keeps its place, and how long a tick waits for Home Assistant before it is taken back.
 constexpr uint32_t HOLD_MS = 2000, ANSWER_MS = 8000;
+// On a still glass the list closing up is a print, and until it is printed a finger taps the rows as they stood: so
+// there the ticked items keep their place until the fingers have rested a while (a reTerminal Sticky, 2026-12-04,
+// where the next tick landed on the row that had already moved).
+static uint32_t hold_ms() { return screen_motion::still() ? 8000 : HOLD_MS; }
 
 struct View {
   cc::Scene scene;
@@ -40,7 +44,7 @@ struct View {
 
 // ---- What a finger did and Home Assistant has not confirmed, and the list a finger is busy on.
 struct Pending { std::string entity; uint32_t id; bool done; uint32_t at; };
-struct Held { std::string entity; std::shared_ptr<const td::Data> shown; uint32_t ticked = 0; };
+struct Held { std::string entity; std::shared_ptr<const td::Data> shown; uint32_t ticked = 0; bool moved = false; };
 static std::vector<Pending> pending;
 static std::vector<Held> held;
 static uint32_t marks_stamp = 1;  // changes with every change of `pending`
@@ -55,15 +59,24 @@ static td::Marks marks_of(const std::string &entity) {
   for (const auto &p : pending) if (p.entity == entity) out.emplace_back(p.id, p.done);
   return out;
 }
+// A list says what a finger did: the item stands in it as it was ticked, or it is gone from it.
+static bool answered(const Pending &p, const td::Data &d) {
+  for (const auto &it : d.items) if (it.id == p.id) return bool(it.flags & td::DONE) == p.done;
+  return true;
+}
 // A new list squares the ticks it holds: what Home Assistant now says as the finger did is no longer pending.
 static void square(const std::string &entity, const td::Data &d) {
   const size_t before = pending.size();
   pending.erase(std::remove_if(pending.begin(), pending.end(), [&](const Pending &p) {
-    if (p.entity != entity) return false;
-    for (const auto &it : d.items) if (it.id == p.id) return bool(it.flags & td::DONE) == p.done;
-    return true;  // the item is gone from the list
+    return p.entity == entity && answered(p, d);
   }), pending.end());
   if (pending.size() != before) ++marks_stamp;
+}
+// The list the app sent last for an entity, whatever a card shows of it now.
+static const td::Data *latest_of(const std::string &entity) {
+  for (size_t i = 0; i < rt::model.count; ++i)
+    if (rt::model.tiles[i].entity == entity && rt::model.tiles[i].extra().todo) return rt::model.tiles[i].extra().todo.get();
+  return nullptr;
 }
 // The list a card shows: the one the app sent last, except while a finger ticked within the last moments, when the
 // list it ticked on stays as it stood.
@@ -72,11 +85,11 @@ static std::shared_ptr<const td::Data> shown(const Tile &t) {
   const uint32_t now = esphome::millis();
   for (auto &h : held)
     if (h.entity == t.entity) {
-      if (h.shown && h.shown != latest && now - h.ticked < HOLD_MS) return h.shown;
+      if (h.shown && h.shown != latest && now - h.ticked < hold_ms()) return h.shown;
       if (h.shown != latest) { h.shown = latest; square(t.entity, *latest); }
       return latest;
     }
-  held.push_back({t.entity, latest, now - HOLD_MS});
+  held.push_back({t.entity, latest, now - hold_ms()});
   square(t.entity, *latest);
   return latest;
 }
@@ -86,18 +99,25 @@ static void settle(lv_timer_t *) {
   const uint32_t now = esphome::millis();
   std::vector<std::string> changed;
   for (auto it = pending.begin(); it != pending.end();) {
-    if (now - it->at > ANSWER_MS) { changed.push_back(it->entity); it = pending.erase(it); ++marks_stamp; }
+    // A tick the list Home Assistant sent last already says was answered: it keeps its mark while the list it was
+    // ticked on still stands, until that list goes (shown, square). Taken back, the item showed as it was before
+    // the tick until the list went (a reTerminal Sticky, 2026-12-04, where ticks went on for longer than eight seconds).
+    const td::Data *latest = latest_of(it->entity);
+    if (now - it->at > ANSWER_MS && !(latest && answered(*it, *latest))) { changed.push_back(it->entity); it = pending.erase(it); ++marks_stamp; }
     else ++it;
   }
   bool waiting = !pending.empty();
   for (auto &h : held) {
-    if (now - h.ticked >= HOLD_MS) changed.push_back(h.entity);
-    else waiting = true;
+    if (now - h.ticked < hold_ms()) waiting = true;
+    else if (h.moved) { h.moved = false; changed.push_back(h.entity); }
   }
   if (!waiting && settle_timer) lv_timer_pause(settle_timer);
   std::sort(changed.begin(), changed.end());
   changed.erase(std::unique(changed.begin(), changed.end()), changed.end());
   for (const auto &entity : changed) repaint(entity);
+  // What a finger did moves a moment after it (the list closes up, a tick nobody confirmed goes back): a glass of ink
+  // prints that at once, as the finger's answer, and not at a stream's turn seconds later.
+  if (!changed.empty()) glass_moment::news(now);
 }
 static void watch() {
   if (!settle_timer) settle_timer = lv_timer_create(settle, 250, nullptr);
@@ -171,9 +191,21 @@ static void tick(const Tile &t, unsigned index, const td::Item &it, const td::Ma
   // Ticked back to what Home Assistant says: nothing is pending any more, and the app still hears it.
   if (bool(it.flags & td::DONE) != done) pending.push_back({t.entity, it.id, done, now});
   ++marks_stamp;
-  for (auto &h : held) if (h.entity == t.entity) h.ticked = now;
+  for (auto &h : held) if (h.entity == t.entity) { h.ticked = now; h.moved = true; }
   watch();
   ask(t.entity, index, done ? "tick" : "untick", it.id);
+}
+
+// ---- What a change paints again: only the shapes of a plan that differ from the one before (calendar_card::changed),
+// on the object that paints it. A tick is its row and its count; on paper that prints as a part in a moment, where the
+// whole glass painted again is printed whole, with a flash, seconds later (docs/TODO.md, "Ticking").
+static void invalidate_changed(lv_obj_t *o, const cc::Scene &before, const cc::Scene &after, const cc::Measure &m) {
+  const cc::Area d = cc::changed(before, after, m);
+  if (d.empty()) return;
+  lv_area_t a;
+  lv_obj_get_coords(o, &a);
+  const lv_area_t part{a.x1 + d.x1, a.y1 + d.y1, a.x1 + d.x2, a.y1 + d.y2};
+  lv_obj_invalidate_area(o, &part);
 }
 
 // ---- The card on a page.
@@ -215,9 +247,14 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   const std::string name = t.name.empty() ? t.entity : t.name;
   // A plan only for what changed: the same list with the same ticks in the same room keeps the plan it has.
   if (data != v.data || width != v.width || height != v.height || v.stamp != marks_stamp || name != v.name || t.icon != v.icon) {
+    // In the same room only what changed is painted again: a tick is its row and the count.
+    const bool same_room = width == v.width && height == v.height;
+    cc::Scene before = std::move(v.scene);
     v.data = data; v.width = width; v.height = height; v.stamp = marks_stamp; v.name = name; v.icon = t.icon;
-    td::plan_tile(v.scene, measure(), width, height, name, *data, marks_of(t.entity), words(), t.icon);
-    lv_obj_invalidate(canvas);
+    const cc::Measure m = measure();
+    td::plan_tile(v.scene, m, width, height, name, *data, marks_of(t.entity), words(), t.icon);
+    if (same_room) invalidate_changed(canvas, before, v.scene, m);
+    else lv_obj_invalidate(canvas);
   }
 }
 
@@ -415,7 +452,9 @@ static void tapped(lv_event_t *e) {
     if (st.keys && o != full.overlay) { keys_down(); apply(true); }
     return;
   }
-  if (!rt::allowed(esphome::millis(), 3300 + int(hit->kind), full.entity)) return;
+  // Each item is a button of its own to the guard, so the next one ticked at once is no bounce of the last.
+  const int guard = hit->kind == td::H_ROW ? rt::part_touch(hit->x, hit->y) : 3300 + int(hit->kind);
+  if (!rt::allowed(esphome::millis(), guard, full.entity)) return;
   if (hit->kind == td::H_CLOSE) {
     if (st.keys || st.sheet >= 0 || st.confirm) { keys_down(); st.sheet = -1; st.confirm = false; }
     else { rt::detail_command(-1); return; }
@@ -474,6 +513,9 @@ static void apply(bool keep_scroll) {
   const int w = full.width, h = full.height;
   const int was = lv_obj_get_scroll_y(full.scroller), was_y = full.plan.scroll_y, was_h = full.plan.scroll_h;
   const cc::Measure m = measure();
+  // The plan before, so that what stays as it stood is not painted again (invalidate_changed).
+  const td::FullPlan prior = std::move(full.plan);
+  full.plan = td::FullPlan{};
   td::plan_full(full.plan, m, w, h, t->name.empty() ? t->entity : t->name, *full.data, marks_of(full.entity), words(), full.state);
   const auto &pl = full.plan;
   if (pl.scroll_y != was_y || pl.scroll_h != was_h || !keep_scroll) {
@@ -491,8 +533,11 @@ static void apply(bool keep_scroll) {
     to = std::min(end, std::max(0, last - pl.scroll_h + ui::px(8)));
     if (full.data != before) full.follow = false;
   }
+  // The list where it stood, as long as it stood: a tick paints its row and the count in the head, not the glass.
+  const bool stood = keep_scroll && pl.scroll_y == was_y && pl.scroll_h == was_h && pl.content.height == prior.content.height && to == was;
   lv_obj_scroll_to_y(full.scroller, to, LV_ANIM_OFF);
-  lv_obj_invalidate(full.content);
+  if (stood) invalidate_changed(full.content, prior.content, pl.content, m);
+  else lv_obj_invalidate(full.content);
   // The keyboard is its own sheet (keyboard_lvgl.h), from the Spec the plan put into its overlay; the overlay shows an
   // item's sheet or the question before what is done goes.
   const bool typing = td::is_typing(*full.data, full.state);
@@ -501,7 +546,8 @@ static void apply(bool keep_scroll) {
   else { lv_obj_remove_flag(full.overlay, LV_OBJ_FLAG_HIDDEN); lv_obj_move_foreground(full.overlay); lv_obj_invalidate(full.overlay); }
   if (typing) full.keys.show(full.root, m, faces(), w, h, td::typing_top(m, w, h), full.state.entry, td::typing_spec(*full.data, words(), full.state));
   else full.keys.hide();
-  lv_obj_invalidate(full.fixed);
+  if (stood) invalidate_changed(full.fixed, prior.fixed, pl.fixed, m);
+  else lv_obj_invalidate(full.fixed);
 }
 void open(lv_obj_t *root, const Tile &t, unsigned index) {
   // The whole glass, as the calendar's full screen takes it.

@@ -254,6 +254,7 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
 | and never later than a most after the finger | `finger_most_ms`, 400 ms |
 | A finger that stays down is shown where it is | `down_most_ms`, after 1.5 s |
 | A hold lets go by itself | `hold_most_ms`, after 10 s |
+| A render on its way holds the print | `coming_most_ms`, at most 500 ms |
 | Past this the next print is whole, rest or no rest | `must_area`, thirty glasses |
 | An answer that drew this much of the glass in one round is printed whole | `view_area`, nine tenths |
 | A panel without a partial refresh gathers longer | `poster()`: a quiet of 3 s, a most of 15 s |
@@ -273,6 +274,12 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
 - **A finger's answer does not wait for the quiet of a burst.** It prints as soon as the drawing has stood still for a
   few frames, so a short fade ends before its print and never is one. Home Assistant's confirmation a moment after the
   tap is still the finger's. A key's press counts as a finger that lifted.
+- **An answer on its way is in its own print.** Many changes reach the glass through a render the screen asks for
+  and makes a moment later (`ui_refresh` in `packages/core.yaml` gathers for 100 ms), which is later than the
+  short still of an answer. While one is on its way nothing prints (`glass_moment::coming`), and once it is made
+  what waits stands still from then for the frame that draws it. Without it a print could leave before the render
+  of the tap it answered, and the tick on a to-do list came only with the next print or the next tap (a reTerminal
+  Sticky, 2026-12-04).
 - **Nothing prints while the panel refreshes.** What is drawn meanwhile waits and prints once the panel is free.
 - **Something that is only whole at its end prints once.** While a hold is on (a layout on its way, a page being
   built) nothing prints; a hold that never ends lets go by itself.
@@ -297,7 +304,9 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
   settings, a colour card, an alert that comes or goes, the Dock. Once for each finger: a card that builds itself
   again when its data arrives a moment later prints as a part. By its size alone nothing is whole, since a picture
   that fills the glass and comes again by itself is a stream, and a flash every time it comes is what the rule above
-  is there to prevent.
+  is there to prevent. So a card that answers a finger in place paints only what changed: a view of its own that
+  painted all of itself again for a tick (the to-do list's full screen) was printed whole for every tick
+  (`calendar_card::changed`, docs/TODO.md "Ticking").
 - **An answer keeps its place while the panel is busy.** A whole refresh takes two seconds. What a finger asked for
   meanwhile (a tile tapped right after a page turned) is drawn at once and prints the moment the panel is free; it
   does not wait for a stream's turn.
@@ -322,7 +331,8 @@ takes 1.8 to 2.0 s and a partial one 0.70 s.
   forgotten, since it was drawn in the other inks and the theme draws the whole glass again, and the first print
   by the new rules is a whole one.
 
-How the firmware tells it: the board's touch listener says when a finger lands and lifts and a page key says it was
+How the firmware tells it: `ui_refresh` says when a render is asked for and when it is made
+(`glass_moment::coming`); the board's touch listener says when a finger lands and lifts and a page key says it was
 pressed (`glass_moment::finger`, `glass_moment::key`, in `packages/core.yaml` and `features/page-keys.yaml`), and the
 paper glass says after every round of LVGL's drawing that drew something how many per mille of the glass it changed.
 The standby says

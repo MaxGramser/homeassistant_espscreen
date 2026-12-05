@@ -265,6 +265,7 @@ effects_page::roller_font = sublabel_big;
 effects_page::icon_font = materialdesign_icons_mini;
 settings_screen::title_font = headline;
 settings_screen::row_font = sublabel_big;
+settings_screen::sub_font = sublabel;
 settings_screen::icon_font = materialdesign_icons_mini;
 text_icons::bind({headline, watch_value, label,
                             sublabel, sublabel_big},

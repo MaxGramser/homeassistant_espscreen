@@ -458,7 +458,7 @@ export function useTileCard(props: TileCardProps) {
 
   return proxyRefs({
     tile: computed(() => props.tile), preview: computed(() => Boolean(props.preview)), placeholder: computed(() => Boolean(props.placeholder)),
-    grid, foreign, domain, shape, goesTo, current, gone, face, texts, fill, lit, on, palette, background, icon, chip, wideFit, glassScale, sliderStyle, head, panel, pill, glassStyle, tall, tallStyle, largeStyle, full, fullStyle,
+    room, grid, foreign, domain, shape, goesTo, current, gone, face, texts, fill, lit, on, palette, background, icon, chip, wideFit, glassScale, sliderStyle, head, panel, pill, glassStyle, tall, tallStyle, largeStyle, full, fullStyle,
     watchFace, watchStyle, clock, energy: energyPaints(), pluginTile, pluginRow, artwork, cameraPicture, livePaused, favoritePicture, favoriteIcon, loaded,
     keyPlaces, chosen, live, rollName, rollLine, presets, presetLit, features: computed(() => Number(current.value?.a?.supported_features || 0)),
     key,

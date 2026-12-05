@@ -960,6 +960,12 @@ inline bool fresh() { return protocol_problem == ProtocolProblem::none && transf
 // The number a tile's own tap is known by to the bounce guard: far above the numbers of the buttons on a card or a
 // control (300+, 400+, 2000+ ...), so a screen of hundreds of tiles never shares one with them (firmware 0.34.0+).
 constexpr int TILE_TOUCH = 100000;
+// A part of a card that a finger taps and that is drawn, no object of its own (a to-do item, a calendar's booking
+// key, an energy card's sensor): a button of its own to the guard, known by its place, so a tap on the next item
+// within the guard's window is no bounce of the last. With the tile's number, a to-do list dropped every item
+// ticked within 600 ms of the one before (a reTerminal Sticky, 2026-12-04).
+constexpr int PART_TOUCH = 1000000;
+inline int part_touch(int x, int y) { return PART_TOUCH + (std::max(0, y) & 0xFFF) * 4096 + (std::max(0, x) & 0xFFF); }
 // A dropped tap is logged with its reason, so a missed touch can be read from the ESPHome log
 // instead of guessed: moved too far, too short, already used by this contact, or bounce.
 inline bool allowed(uint32_t now, int tile, const std::string &what) {
@@ -1627,7 +1633,9 @@ inline bool preset_cell(const Widgets &w,const Tile &t){
 inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int height) {
   selected=selected&&tile_controls::panel_available(t);
   const bool large=ui::large();const int gap=ui::px(large?8:4);
-  const int touch=std::max(ui::touch_min(),ui::px(large?48:34));
+  const int touch_base=std::max(ui::touch_min(),ui::px(large?48:34));
+  // On large glass the keys grow with the card (ui::grown_key); layout_panel gives a taller card's panel the same key.
+  const int touch=ui::grown_key(touch_base,height,std::min(width,ui::control_max_width()),true);
   tall_tile::Metrics m{width,height,(int)lv_font_get_line_height(w.title_font),
     (int)lv_font_get_line_height(w.value_font),w.base_circle,gap,ui::touch_min(),ui::control_max_width(),{touch+2,0},selected?1:0};
   const int media_key=t.domain()=="media_player"?media_tall_key(touch,height):touch;

@@ -63,6 +63,7 @@ struct Rules {
   uint32_t finger_most_ms = 400;   // and never later than this after the finger
   uint32_t down_most_ms = 1500;    // a finger that stays down this long is shown where it is
   uint32_t hold_most_ms = 10000;  // a hold lets go by itself after this
+  uint32_t coming_most_ms = 500;  // a change on its way holds the print no longer than this
   uint16_t must_area = 30000;   // past this, thirty glasses, the next print is whole, rest or no rest
   uint16_t view_area = 900;     // an answer that drew this much of the glass in one round replaced what stood on it
   bool minutely = false;           // what comes by itself prints at the turn of the minute (minute())
@@ -124,6 +125,16 @@ class Printer {
   void hold(bool on, uint32_t now) {
     if (on && !held_) hold_at_ = now;
     held_ = on;
+    tick(now);
+  }
+  // A change the screen has made and LVGL has not drawn yet begins or ends (a render on its way: runtime_tiles::refresh
+  // waits 100 ms to gather what comes with it, longer than an answer's still). Nothing prints meanwhile, so a finger's
+  // answer is in its own print and not in the one after it, as a to-do list's tick was (a reTerminal Sticky,
+  // 2026-12-04). Once it is made, what waits stands still from now, for the frame that draws it.
+  void coming(bool on, uint32_t now) {
+    if (on && !coming_) coming_at_ = now;
+    coming_ = on;
+    if (!on && dirty_) last_at_ = now;
     tick(now);
   }
   // The screen came to rest (its standby began) or left it. Coming to rest, a glass with traces is made clean once:
@@ -198,6 +209,10 @@ class Printer {
       const int32_t let_go = static_cast<int32_t>(hold_at_ + rules.hold_most_ms - now);
       if (let_go > 0) return let_go;
     }
+    if (coming_) {
+      const int32_t made = static_cast<int32_t>(coming_at_ + rules.coming_most_ms - now);
+      if (made > 0) return made;
+    }
     // A whole refresh that was asked for, with nothing drawn yet: it waits the short quiet for what comes with it
     // (the page in its calm look as the screen comes to rest, the other look), so the two are one print.
     if (!dirty_) return static_cast<int32_t>(asked_at_ + rules.quiet_ms - now);
@@ -261,6 +276,8 @@ class Printer {
   }
 
   bool dirty_ = false, printing_ = false, held_ = false, fingered_ = false, whole_next_ = false;
+  bool coming_ = false;      // a change is made and not drawn yet
+  uint32_t coming_at_ = 0;
   bool answer_ = false;      // what waits to be printed was drawn in answer to a finger
   bool view_ = false;        // and replaced the whole glass
   bool view_spent_ = false;  // the last finger had its whole print

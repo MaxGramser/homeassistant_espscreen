@@ -165,7 +165,7 @@ character outside the set still shows as a box.
 
 ## What the firmware does with it
 
-- `ui::configure(dpi, look)` at boot (`components/smart_display/ui_scale.h`): one scale for every
+- `ui::configure(dpi, look, panel_w, panel_h)` at boot (`components/smart_display/ui_scale.h`): one scale for every
   size the C++ decides itself, `ui::px(n)`, where `n` is in the reference look's pixels. On the CYD
   and the Guition the scale is exactly 100.
 - `ui::large()`: the class of cards and pages is the look's, never a cell's momentary height. (A class
@@ -237,6 +237,28 @@ character outside the set still shows as a box.
   thermostat is in; what does not fit is behind "…".
 - The icon circle's size is `TILE_ICON_SIZE`, the only size of the head a board states; the forecast's
   weather now uses that circle as every other card does.
+
+## Keys that grow on large glass
+
+A key keeps its physical size on every glass, except on large glass: a screen of 8 inches and more (`ui::large_glass()`,
+the diagonal worked out from the panel's pixels and its density by `ui::configure`) is used from a little further away
+and with the whole hand, so a tile's direct keys grow with their card there (`ui::grown_key`). The tile alone cannot
+tell the glass apart: a cell of a 4-inch is nearly as tall in millimetres as one of a 10-inch.
+
+- A card of one row gives its keys half the height of its content, a taller card 30 %, from the look's key up to 12 mm.
+- A key is never wider than a quarter of its controls' width on a card of one row, and a sixth on a taller card. So the
+  number between - and +, a volume's track and a thermostat's large number keep their room, and a narrow, tall card
+  (a 10-inch standing up) keeps the look's key.
+- What grows: the -/+ pill and its keys, a row of keys, a slider's height, a volume's mute key, a thermostat's keys
+  and mode bar, a cover's keys and slats, a player's keys on a taller card. A switch keeps its size, which decides
+  whether a panel fits a card at all. A mode bar grows taller, never a mode fewer: its segments are counted at the
+  look's finger.
+- Smaller glass keeps the look's keys, pixel for pixel. A card over the whole page and the cards a tap opens are not
+  part of this rule.
+
+The editor's mockup takes the same keys (`grownKey` in `web/src/model/ui-scale.ts`), and `tests/test_editor_parity.py`
+compares it with the C++ for every glass, room and width. `tools/render/control_sizes.py` draws a page of one-row and
+taller cards with the real firmware on the host.
 
 ## Overlays: one frame for every card
 
@@ -329,13 +351,23 @@ not on the card: a card of controls is only a hand wide on wide glass, but its b
 corner, so a finger going a page deeper and back finds it where it was. A key of a card's own in the bar (a power key,
 a battery) takes `detail_bar::right_slot`, never a position of its own.
 
+**The top bar is a capsule.** One rounded bar across the glass, a card's ground and hairline (on paper its rim), with
+the back key at its left end and up to two keys at its right end, each filling the capsule's height but for a thin
+inset. On glass of 8 inches and more (`ui::large_glass()`) its keys are 11 mm, elsewhere the look's, and the capsule
+takes the band the round keys took before it. A card that says its state ("Eco · Now 48.5°") says it under the name
+in the capsule when both lines fit its height (`detail_bar::state_line`), and has no line for it under the bar; a card
+that says its state its own way takes it out again with `detail_bar::drop_state`. A page on a ground of its own (the
+media card's stage, a camera, the doorbell) paints the capsule as a haze of its ink (`detail_bar::hazy`). The capsule,
+the back key and the name are the first `detail_bar::PINNED` children of the page, which `overlay_card::centre` leaves
+where they are.
+
 **Does a list not fit? Then it gets a pager, the way the settings page has one.** A stack of items that
 is one too long is not a reason to squeeze the items: a row that falls under the height of its own
 letters is unreadable on every board, and one drawn over the next is worse than one a tap away. So a
 list of items that repeat (settings rows, the effects of a light) shows as many as
 fit at their honest minimum and puts the rest on a next page, with the same chevrons-and-dots pager as
 the tile pages: one component, `page_bar.h`, always across the foot of the glass where the tile pages have it
-(`page_bar::make`, `settings_screen::fitting_rows`).
+(`page_bar::make`, `settings_screen::paginate`).
 Reserve the pager's room only when there is really a second page, so a list that just fits keeps its
 one page. And when a page turns, make only the rows again, not the card around them.
 

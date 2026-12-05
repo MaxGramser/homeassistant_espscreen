@@ -14,7 +14,7 @@ import esphome.config_validation as cv
 from esphome.components import socket
 from esphome.core import CORE
 
-from . import engine_build, hw_build, modules, p4_build, screen_text_gen
+from . import engine_build, hw_build, idf_pins, modules, p4_build, screen_text_gen
 
 CODEOWNERS = []
 AUTO_LOAD = ["json"]
@@ -135,6 +135,8 @@ async def to_code(config):
         _p4(config)
     if CORE.is_esp32:
         await _engine(config)
+        # The libraries the registry components take in, at the versions a release was built with (idf_pins.py).
+        CORE.add_job(idf_pins.job())
     # The capability record's build half (hw.h, docs/PLATFORM_PLAN.md 3.3): what the configuration contains, a speaker, a
     # microphone, an echo canceller, a camera of the board's own, as defines; the boot adds what only it knows.
     for define in hw_build.defines(CORE.config):

@@ -628,6 +628,21 @@ PROBES = '''    - action: render_finger
         - lambda: |-
             id(close_cards).execute();
             ESP_LOGI("render", "cards closed");
+    # The settings page at a part and a sheet of its pager, or a choice's options (choose: its row, -1 for none): the
+    # settings round draws every sheet of every part this way.
+    - action: render_settings
+      variables:
+        page: int
+        sheet: int
+        choose: int
+      then:
+        - lambda: |-
+            settings_screen::open((uint8_t) page);
+            if (choose >= 0) settings_screen::choosing = choose;
+            settings_screen::sheet = (uint8_t) sheet;
+            settings_screen::draw();
+            ESP_LOGI("render", "settings page=%d sheet=%d sheets=%d", (int) settings_screen::current_page,
+                     (int) settings_screen::sheet, (int) settings_screen::sheet_count);
     - action: render_tile_center
       variables:
         index: int
@@ -831,7 +846,7 @@ ALARM_PROBE = '''    - action: render_alarm
               hits.push_back(a);
             };
             if (open) {
-              lv_obj_t *back = lv_obj_get_child(detail_root, 0);
+              lv_obj_t *back = lv_obj_get_child(detail_root, 1);  // after the top bar's capsule (detail_bar::make)
               check(back, "back");
               for (unsigned i = 0; i < detail_action_count; ++i) { modes += centre(detail_actions[i]) + ";"; check(detail_actions[i], "mode"); }
               for (auto *k : alarm_keys) if (k) { keys += centre(k) + std::string(lv_obj_has_state(k, LV_STATE_DISABLED) ? "d;" : ";"); check(k, "key"); }
@@ -841,7 +856,7 @@ ALARM_PROBE = '''    - action: render_alarm
               }
               ESP_LOGI("render", "alarm open=%d pad=%d back=%s title=[%s] status=[%s] line=[%s] modes=%s keys=%s faults=%s locked=%u",
                        (int) open, (int) alarm_pad_open(), centre(back).c_str(),
-                       lv_label_get_text(lv_obj_get_child(detail_root, 1)), detail_status ? lv_label_get_text(detail_status) : "",
+                       lv_label_get_text(lv_obj_get_child(detail_root, 2)), detail_status ? lv_label_get_text(detail_status) : "",
                        alarm_line ? lv_label_get_text(alarm_line) : "", modes.c_str(), keys.c_str(), faults.c_str(),
                        (unsigned) alarm_lock.remaining_s(esphome::millis()));
             } else {
@@ -894,7 +909,7 @@ MEDIA_PROBE = '''    - action: render_media
               }
             }
             ESP_LOGI("render", "media open=%d back=%s pill=%s libkey=%s knob=%s keys=%s faults=%s | %s", (int) open,
-                     open ? centre(lv_obj_get_child(detail_root, 0)).c_str() : "", centre(media_pill_obj).c_str(),
+                     open ? centre(lv_obj_get_child(detail_root, 1)).c_str() : "", centre(media_pill_obj).c_str(),
                      centre(media_library_key).c_str(), centre(media_knob).c_str(), keys.c_str(), faults.c_str(),
                      media_library::describe().c_str());
 '''

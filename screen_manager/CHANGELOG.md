@@ -1,5 +1,25 @@
 ## Unreleased
 
+- **The settings on the screen look like the app's.** Hold the top bar or swipe down from the top edge: the settings now show the same parts as Screen settings in the app, Display, Standby & night, Navigation, This screen, Extras and Plugins, each with the app's icon on a coloured disc and a line under its name with what is set, such as "Standby after 10 min · Night 22:00 to 07:00". The rows of a part stand together in rounded cards with a title above each group, a number has its - and + in a grey bar, and Rotation is a row of segments. A part that does not fit is paged with the same arrows and dots as the tile pages, with a group kept whole on a page where it fits. The first row no longer touches the top bar on the CYD and on 10-inch screens. On a screen of 7 inches and more the parts stay in a list on the left and the part you choose opens beside it. E-paper screens show the same in ink. A screen update brings it.
+
+- **Plugins can group their settings and say what is set (plugin API 0.32).** A plugin's settings page can put rows in groups with a title, and give the line under its name in the list of plugins. A choice with a few words shows them side by side, and one with more opens a list to choose from instead of stepping through them on each tap.
+
+- **Building a screen in your own ESPHome Device Builder needs ESPHome 2026.11.1 or newer.** That is the ESPHome Tessera itself builds with; it asked for 2026.6.2 or newer before. An older Device Builder says so before it builds. Screens built and updated in Tessera are not affected.
+
+## 0.4.113 (firmware 0.72.0)
+
+- **ESP32-P4 screens with a microphone build again.** Since 4 December, the first build of a Waveshare, Guition, M5Stack Tab5 or reTerminal D1001 with an ESP32-P4, or any build of one after the build files were cleaned, stopped at "CMake configure failed": Espressif released a new version of a library that morning, and it no longer fitted the speech library the echo canceller uses. Every library a screen builds with is now held at the version it was released with, so a release keeps building the way it did on the day it came out.
+
+- **A camera tile on the 4-inch Guition plays live.** The screen drew with a buffer that took most of the memory inside its chip, and with a full layout too little was left to open a camera's stream: the tile showed a picture every few seconds instead. The buffer is half as large now, and the same screen keeps four times as much memory free and shows the camera live at five to six pictures a second. A screen update brings it.
+
+- **A new top bar on a tile's card.** The back key, the name and the keys at the right now stand in one rounded bar across the screen, each key as high as the bar. On a screen of 8 inches and more the keys are 11 mm instead of 9, so they are easier to tap. What a card says about its state, such as "Eco · Now 48.5°", stands under the name in that bar. A media player's bar takes the colour of its cover, a camera's and a doorbell's stay dark, and on e-paper the bar has a rim. A screen update brings it.
+
+- **Larger keys on a large screen.** On a screen of 8 inches and more, the keys on a tile grow with the tile: the - and + of a thermostat, a water heater or a number, a lamp's and a blind's slider, a player's keys and volume, a thermostat's modes. A tile one row high gets keys of about 9 mm instead of 7, a larger tile up to 12 mm. The editor shows them the same. Smaller screens keep their keys as they are. A screen update brings it.
+
+- **A tick on a to-do list shows at once on an e-paper screen.** On an e-paper screen a tick often showed a few seconds late, or only with the next tap, and on every screen an item ticked within half a second of the one before was ignored. Each item now takes its own taps. The screen now waits for a tap's answer to be drawn before it prints. A tick on the list's full screen redraws only its row and the count, where it redrew the whole screen, which the panel printed as a whole refresh with a flash. And a ticked item keeps its place for eight seconds before the list closes up, which is then printed at once, so the next tap lands on the row you see, and an item you ticked no longer jumps back for a few seconds while you keep ticking others. A screen updated to the new firmware is needed.
+
+- **A water heater's modes stand on the tile in the editor.** On a double-width water heater or thermostat tile with a key per mode, the editor drew the keys on a band of its own colour with a border (a dark band in the dark editor). They now stand on the tile, as on the screen.
+
 - **A press lights what you press.** Pressing an item on a to-do tile, a booking key on a calendar tile or a circle of the energy tile lit up the whole tile. Now only that part lights, as the keys of a thermostat tile do. A plugin's keys can do the same (plugin API 0.31).
 
 - **A rolling text no longer twitches at a press.** A long name or title that rolls by jumped a little for a moment when its tile was pressed.

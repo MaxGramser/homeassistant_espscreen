@@ -7,7 +7,7 @@ import type { CardLook } from "./card-layout";
 import { circleIcon, type Circle } from "./card-layout";
 import { textPx } from "./text-fit";
 import { presetPanel, presetSizes } from "./light-presets";
-import { lineOf, touchMin, uiScale, type Shape } from "./ui-scale";
+import { grownKey, lineOf, touchMin, uiScale, type Shape } from "./ui-scale";
 import { isThermostat } from "./tall-controls";
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -148,7 +148,9 @@ export type TallCard = {
 /** What runtime_tiles render_tall draws in a card's content `width` x `height`; null where it draws something else (a
  * cover's slats and keys, which cover-tile.ts lays out). */
 export function tallCard(shape: Shape, look: CardLook, width: number, height: number, input: TallInput): TallCard | null {
-  const { large, px } = uiScale(shape), gap = px(large ? 8 : 4), touchKey = Math.max(touchMin(shape), px(large ? 48 : 34));
+  const { large, px } = uiScale(shape), gap = px(large ? 8 : 4);
+  // On large glass the keys grow with the card (render_tall, ui::grown_key).
+  const touchKey = grownKey(shape, Math.max(touchMin(shape), px(large ? 48 : 34)), height, Math.min(width, px(large ? 740 : 620)), true);
   const nameH = lineOf(look.label), stateH = lineOf(look.sublabel), label: Face = { size: look.label, weight: look.labelWeight }, small: Face = { size: look.sublabel, weight: 400 };
   const mediaKey = input.domain === "media_player" ? Math.min(Math.max(div(height, 6), touchKey), div(touchKey * 3, 2)) : touchKey;
   const reach = px(large ? 740 : 620);

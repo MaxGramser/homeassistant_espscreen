@@ -88,6 +88,9 @@ SHAPES = shapes()
 PX = list(range(-40, 1301))
 REACHES = list(range(0, 1400, 7))
 MODES = range(0, 8)
+# A card's room and its controls' width for ui::grown_key, the keys that grow on large glass.
+ROOMS = list(range(0, 420, 11))
+ACROSS = list(range(0, 900, 31))
 PLACES = ('row', 'tall', 'full')
 
 
@@ -111,7 +114,7 @@ def panel_source():
     taller = cut(r'if\(taller\)\{\s*m\.key_h=(.*?);m\.key_w=m\.key_h;', TILES, "a taller card's key")
     # The keys of a card two rows high or more and their gap (render_tall: a cover's keys and slats among them).
     tall_gap = cut(r'inline bool render_tall\(.*?const int gap=(.*?);', TILES, "render_tall's gap")
-    tall_touch = cut(r'inline bool render_tall\(.*?const int touch=(.*?);', TILES, "render_tall's touch")
+    tall_touch = cut(r'inline bool render_tall\(.*?const int touch_base=(.*?);', TILES, "render_tall's touch")
     return ('namespace runtime_tiles {\n' + '\n'.join(parts) +
             f'\ninline int stepper_inset() {{ return {inset}; }}\ninline int taller_key(bool large) {{ return {taller}; }}\n'
             f'inline int tall_gap(bool large) {{ return {tall_gap}; }}\ninline int tall_touch(bool large) {{ return {tall_touch}; }}\n}}\n')
@@ -132,7 +135,7 @@ def run_ts(body, data, tmp):
     (Path(tmp) / 'data.json').write_text(json.dumps(data))
     script = Path(tmp) / 'parity.ts'
     script.write_text(f'''import {{ readFileSync }} from "node:fs";
-import {{ cardContent, cardHeight, restContent, modeBar, pillMetrics, tallKeys, uiScale, watchCard, watchPadding, widestSetpoint }} from "{model / 'ui-scale'}";
+import {{ cardContent, cardHeight, grownKey, restContent, modeBar, pillMetrics, tallKeys, uiScale, watchCard, watchPadding, widestSetpoint }} from "{model / 'ui-scale'}";
 import {{ barGaps, barLayout, barMetricsFor }} from "{model / 'topbar'}";
 import {{ sizeColumns, sizeFor, sizeRows, sizesOn, spanOf, spanOffered }} from "{model / 'sizes'}";
 import {{ accent, tileActive }} from "{model / 'tile-palette'}";
@@ -140,7 +143,7 @@ import {{ barKeys }} from "{model / 'tall-controls'}";
 import {{ ACTS_ON_TAP, SWITCHES_ON_TAP }} from "{model / 'layout'}";
 import {{ coverLayout, slats }} from "{model / 'cover-tile'}";
 import {{ humidityText, readingText, stateText, temperatureText }} from "{model / 'tile-text'}";
-import {{ cardHead, cardLook, cardPanel, cardRoom, circleIcon, inkBox }} from "{model / 'card-layout'}";
+import {{ cardHead, cardLook, cardPanel, cardRoom, circleIcon, inkBox, panelMetrics }} from "{model / 'card-layout'}";
 import {{ climateLayout, tallAction, tallLayout }} from "{model / 'tall-layout'}";
 import {{ mediaLayout }} from "{model / 'media-layout'}";
 import {{ mediaLargeLayout, mediaLargeShown, mm }} from "{model / 'media-large'}";
@@ -173,10 +176,13 @@ const out = DATA.shapes.map((shape: any) => {
   const bars: Record<string, any> = {};
   for (const place of ["row", "tall", "full"] as const)
     bars[place] = DATA.reaches.map((reach: number) => DATA.modes.map((modes: number) => modeBar(shape, place, reach, modes)));
-  return { px: DATA.px.map(px), large, pill: pillMetrics(shape), tall: tallKeys(shape), bars };
+  const grow = [false, true].map((taller) => DATA.rooms.map((room: number) => DATA.across.map((across: number) =>
+    grownKey(shape, taller ? tallKeys(shape).touch : panelMetrics(shape).keyH, room, across, taller))));
+  return { px: DATA.px.map(px), large, pill: pillMetrics(shape), tall: tallKeys(shape), bars, grow };
 });
-console.log(JSON.stringify(out));''', {'shapes': [s for _, _, s in SHAPES], 'px': PX, 'reaches': REACHES, 'modes': list(MODES)}, tmp)
-            looks = ',\n'.join(f'  {{{shape["dpi"]}, "{shape["look"]}"}}' for _, _, shape in SHAPES)
+console.log(JSON.stringify(out));''', {'shapes': [s for _, _, s in SHAPES], 'px': PX, 'reaches': REACHES, 'modes': list(MODES),
+                                       'rooms': ROOMS, 'across': ACROSS}, tmp)
+            looks = ',\n'.join(f'  {{{shape["dpi"]}, "{shape["look"]}", {shape["width"]}, {shape["height"]}}}' for _, _, shape in SHAPES)
             cls.cpp = build_and_run(f'''#include "screen_text_en.h"
 #define THEME_TEST
 #include "components/smart_display/ui_scale.h"
@@ -184,16 +190,18 @@ console.log(JSON.stringify(out));''', {'shapes': [s for _, _, s in SHAPES], 'px'
 #include <cstdio>
 #include <string>
 {panel_source()}
-struct Look {{ int dpi; const char *look; }};
+struct Look {{ int dpi; const char *look; int w, h; }};
 static const Look LOOKS[] = {{
 {looks}
 }};
+static const int ROOMS[] = {{{', '.join(map(str, ROOMS))}}};
+static const int ACROSS[] = {{{', '.join(map(str, ACROSS))}}};
 static const int PX[] = {{{', '.join(map(str, PX))}}};
 static const int REACHES[] = {{{', '.join(map(str, REACHES))}}};
 using namespace runtime_tiles;
 int main() {{
   for (const auto &l : LOOKS) {{
-    ui::configure(l.dpi, l.look);
+    ui::configure(l.dpi, l.look, l.w, l.h);
     std::printf("look %d %d %d %d %d", ui::large() ? 1 : 0, ui::touch_min(), ui::control_max_width(), ui::column_gap(), ui::cell_height());
     for (int mm = 0; mm <= 40; ++mm) std::printf(" %d", ui::mm(mm));
     std::printf("\\npx");
@@ -202,6 +210,12 @@ int main() {{
     const int height = panel_metrics(ui::large()).key_h + 2, in = stepper_inset();
     std::printf("\\npill %d %d %d\\n", height, in, std::max(1, height - 2 * in));
     std::printf("tall %d %d\\n", tall_touch(ui::large()), tall_gap(ui::large()));
+    for (int taller = 0; taller < 2; ++taller) {{
+      std::printf("grow");
+      const int base = taller ? tall_touch(ui::large()) : panel_metrics(ui::large()).key_h;
+      for (int room : ROOMS) for (int across : ACROSS) std::printf(" %d", ui::grown_key(base, room, across, taller == 1));
+      std::printf("\\n");
+    }}
     // The mode bar's finger: the panel's key on a card of one row, a taller card's key, the full card's (by its cell).
     PanelMetrics row = panel_metrics(ui::large()), tall = row;
     tall.key_h = taller_key(ui::large());
@@ -235,6 +249,8 @@ int main() {{
                 out[-1]['pill'] = [int(v) for v in rest]
             elif tag == 'tall':
                 out[-1]['tall'] = [int(v) for v in rest]
+            elif tag == 'grow':
+                out[-1].setdefault('grow', []).append([int(v) for v in rest])
             elif tag == 'bar':
                 name, finger, inset, *cells = rest
                 out[-1]['bar'][name] = (int(finger), int(inset), [tuple(int(v) for v in cell.split(':')) for cell in cells])
@@ -250,6 +266,13 @@ int main() {{
         for (key, _, shape), fw, ts in zip(SHAPES, self.firmware(), self.ts):
             pill = ts['pill']
             self.assertEqual([pill['height'], pill['inset'], pill['key']], fw['pill'], f'{key}: pillMetrics')
+
+    def test_keys_grow_on_large_glass_as_ui_grown_key(self):
+        # docs/RESPONSIVE.md, "Keys that grow on large glass": the same key for every room and width, on every glass.
+        for (key, _, shape), fw, ts in zip(SHAPES, self.firmware(), self.ts):
+            for taller in (0, 1):
+                mine = [v for row in ts['grow'][taller] for v in row]
+                self.assertEqual(mine, fw['grow'][taller], f'{key}: grownKey (taller={taller}) is not ui::grown_key')
 
     def test_a_taller_cards_keys_are_render_talls(self):
         # A cover's keys and slats on a card two rows high or more (CoverTilePreview), and their gap.

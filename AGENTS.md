@@ -68,6 +68,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | touch the YAML package layers | docs/PROFILES.md | `packages/`, `checkout/` |
 | know which test proves what | docs/TESTING.md | `tools/check.sh` |
 | release what is on dev | docs/RELEASING.md, docs/BOARD_RELEASES.md | `tools/release.py`, `tools/affected_boards.py` |
+| add a library to the firmware, or move the version of one | docs/RELEASING.md, "Libraries a screen builds with" | `components/smart_display/idf_pins.py`, `tests/test_idf_pins.py` |
 
 Each recipe ends with the list of places a change of that kind touches. Follow it; a check fails on most you forget.
 
@@ -111,6 +112,14 @@ Most of these are guarded by a test; the test names the doc to read when it fail
 - **One editor, the firmware's numbers.** The editor's mockup ports the firmware's sizes to TypeScript
   (`web/src/model/`); a parity test compares them with the C++, so change both or the check fails. The WASM preview
   (`web/wasm/`, docs/EMULATOR_ARCHITECTURE.md) is the real firmware code.
+- **Everything a screen builds with is pinned** (docs/RELEASING.md, "Libraries a screen builds with"). A screen keeps
+  building from its release's packages for as long as it lives, and nobody updates what it builds from, so nothing
+  may move by itself: what we make has to keep building and working without us. The app's ESPHome is one version,
+  every IDF registry component one exact version (never `^`, `~` or `>=`), what those take in with a range of their
+  own is held by `components/smart_display/idf_pins.py`, and what the packages fetch is a commit or a release, never
+  a branch. A new library comes with its version and its row; a pin moves only on purpose, in a change of its own,
+  after a build from an empty component mirror. Choose what is pinned over what is newest. `tests/test_idf_pins.py`
+  fails on a range.
 - **Compatibility.** Preserve the data schema, protocol compatibility, unique keys and screen preferences. Test updates
   against existing data (`tests/test_compat_0431.py` keeps every layout saved by 0.4.31). Don't publish an unknown
   storage version without a migration. Future protocol extensions are negotiated, as with `tile_sizes`, never another
@@ -188,9 +197,8 @@ release is checked fully, once a week. docs/TESTING.md says what each layer prov
 - `tools/check.sh`: Python and C++ tests, package and generator checks, translations, the editor's tests, lint, types
   and build, the WASM preview tests and the layout audit of every card on every board shape.
 - Its firmware builds: `tools/check.sh --firmware --affected` builds the boards a change reaches; a change that reaches
-  every board builds `SAMPLE` in `tools/profiles.py` (four boards that differ in chip, flash and glass). On the
-  packages' older `min_version` ESPHome the same `--affected` build is one board (`MIN_VERSION_SAMPLE`), plus a
-  board for each changed file that one doesn't build. CI builds every board each night on main and at a release. Renders
+  every board builds `SAMPLE` in `tools/profiles.py` (four boards that differ in chip, flash and glass). The packages'
+  `min_version` is the app's own ESPHome (2026.11.1, since 2026-12-04), so no build on an older one is asked for. CI builds every board each night on main and at a release. Renders
   use `RENDER_SAMPLE`, the smallest, a middle and the largest glass (`tools/check.sh --render --sample`), by hand.
 - A firmware change makes the committed WASM preview stale: CI's preview job rebuilds it after the push to dev and
   commits it there (pull before the next push), or `web/wasm/build.sh` does it locally.
@@ -236,7 +244,7 @@ blueprint. Tiles live in the add-on's data; Wi-Fi, API and OTA stay in the scree
 1. Install from ESP Screens: the add-on writes the screen's own YAML with its name, Wi-Fi reference and unique keys,
    and flashes it over USB. Identify the USB port and board first, and check whether a profile for this screen
    already exists; never overwrite a working one. The add-on builds with the ESPHome in `screen_manager/Dockerfile`;
-   the packages also build with their `min_version` (`packages/core.yaml`). Don't show keys in logs or chat.
+   the packages promise that same ESPHome as their `min_version` (`packages/core.yaml`). Don't show keys in logs or chat.
 2. Touch: a resistive board (the CYD) shows its calibration on first boot and someone taps the crosshairs;
    `tools/calibrate.py` with docs/CALIBRATING.md is the USB route. Capacitive boards report pixels and need none
    (GT911: `tools/verify_gt911.py`). Only a person can tap the glass; an agent cannot replace that with software

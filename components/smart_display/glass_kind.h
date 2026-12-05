@@ -69,6 +69,9 @@ inline void news(uint32_t now) { paper::news(now); }
 inline void rest(bool on, uint32_t now) { paper::rest(on, now); }
 // Something that is only whole at its end begins or ends: a layout on its way, a page being built.
 inline void hold(bool on, uint32_t now) { paper::hold(on, now); }
+// A change of the cards is made and waits to be drawn (the render runtime_tiles::refresh asks for), or it was drawn:
+// what waits for a print waits for it, so a finger's answer is printed with it.
+inline void coming(bool on, uint32_t now) { paper::coming(on, now); }
 // Something else takes the whole glass at once (another page, a card that opens or closes, a new layout, the other
 // look, a screensaver): one clean change, with no trace of what stood there.
 inline void whole(uint32_t now) { paper::whole_next(now); }
@@ -84,6 +87,7 @@ inline void key(uint32_t) {}
 inline void news(uint32_t) {}
 inline void rest(bool, uint32_t) {}
 inline void hold(bool, uint32_t) {}
+inline void coming(bool, uint32_t) {}
 inline void whole(uint32_t) {}
 inline void minute(uint32_t) {}
 inline bool greys(bool, uint32_t) { return false; }

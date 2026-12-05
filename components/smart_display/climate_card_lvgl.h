@@ -256,7 +256,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   }
   // Without a temperature to set there is no setpoint card: the state line, the modes and the rows (tile_controls::climate_setpoint).
   const bool box=tile_controls::climate_setpoint(t);
-  auto l=climate_card::layout(mr,width,top,height-m.margin(),(int)modes.size(),(int)rows.size(),columns,range,box);
+  auto l=climate_card::layout(mr,width,top,height-m.margin(),(int)modes.size(),(int)rows.size(),columns,range,box,detail_bar_state!=nullptr);
   // A humidifier's ring takes the setpoint card's height, the - and + a finger's size at its sides.
   if(tile_controls::humidifier(t)){
     const auto &c=l.setpoint;const int key=std::max(m.touch,ui::px(large?64:40)),in=m.key_inset();
@@ -273,7 +273,9 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   climate_card_mode_keys=0;
   if(tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,mini,off?theme::KEY:theme::KEY_ON,
                               off?theme::ICON_OFF:theme::KEY_ON_ICON,CLIMATE_POWER),t,climate_power_paint);
-  if(!l.status.empty()){
+  if(detail_bar_state){
+    detail_status=card_bind(detail_bar_state,t,card_status_paint);  // the state in the top bar's capsule
+  }else if(!l.status.empty()){
     detail_status=card_bind(detail_text(detail_root,"",l.status.x,l.status.y,l.status.w,text,LV_TEXT_ALIGN_CENTER,theme::MUTED),t,card_status_paint);
   }
   if(box){

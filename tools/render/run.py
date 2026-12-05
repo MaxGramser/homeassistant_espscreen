@@ -2175,6 +2175,44 @@ class Run:
         await keep('awake-again')
         return made
 
+    async def settings_round(self):
+        """The screen's own settings (settings_screen.h, docs/SETTINGS.md): every part this board has, each sheet of its
+        pager (the parts' list beside it on a wide glass), light and dark.
+        A part the board has nothing on opens the menu, and is left out."""
+        made = 0
+
+        async def show(page, sheet=0, choose=-1):
+            start = len(self.lines)
+            await self.call('render_settings', page=page, sheet=sheet, choose=choose)
+            for _ in range(40):
+                found = [line for line in self.lines[start:] if 'settings page=' in line]
+                if found:
+                    numbers = dict(re.findall(r'(\w+)=(-?\d+)', found[-1].split('settings page=', 1)[1].join(['page=', ''])))
+                    await asyncio.sleep(0.5)
+                    return {key: int(value) for key, value in numbers.items()}
+                await asyncio.sleep(0.1)
+            raise RuntimeError('settings: no answer from render_settings')
+
+        for dark in (False, True):
+            self.client.switch_command(self.dark_switch.key, dark)
+            await asyncio.sleep(1.2)
+            suffix = '-dark' if dark else ''
+            seen = set()
+            for page in (0, 1, 2, 3, 4, 5, 6, 7, 250):
+                state = await show(page)
+                if state['page'] in seen:
+                    continue
+                seen.add(state['page'])
+                name = {250: 'extras', 5: 'plugins'}.get(state['page'], str(state['page']))
+                for sheet in range(state['sheets']):
+                    if sheet:
+                        await show(page, sheet)
+                    await self.render(f'settings-{name}-{sheet + 1}{suffix}')
+                    made += 1
+            await self.call('render_close_cards')
+        self.client.switch_command(self.dark_switch.key, False)
+        return made
+
     async def clock_saver_wakes(self):
         """Under the clock as its screensaver, a tap on the glass wakes the screen. The clock covers the whole glass and
         the page under it is not drawn (saver_lvgl.h, saver_cover); the sheet that takes the waking tap lies on that
@@ -3392,8 +3430,12 @@ class Run:
         px = lambda n: (n * scale + 50) // 100
         mm = lambda n: (dpi * n + 12) // 25
         large = subs.get('LOOK', 'standard') == 'standard'
-        bar_key, bar_y = px(60 if large else 40), px(16 if large else 8)
-        bar_x = px(16 if large else 10)
+        # detail_bar::metrics: the capsule and the keys in it, 11 mm keys on glass of 8 inches and more (ui::large_glass).
+        tenths = int((int(subs['PANEL_W']) ** 2 + int(subs['PANEL_H']) ** 2) ** 0.5 * 10 / dpi + 0.5)
+        inset, cap_x, cap_y = px(4 if large else 3), px(12 if large else 7), px(8 if large else 4)
+        bar_key = max(px(60 if large else 40), mm(11) if tenths >= 80 else 0)
+        bar_x, bar_y = cap_x + inset, cap_y + inset
+        bar_bottom = cap_y + bar_key + 2 * inset
 
         def keys(field=False):
             # The page's text area stands above the keys, so the keyboard comes without its own field
@@ -3404,7 +3446,7 @@ class Run:
             if width - kw < mm(24):
                 kw = width
             floats = kw < width
-            top = bar_y + bar_key + px(12)
+            top = bar_bottom + px(12)
             whole = height - top - (margin if floats else 0) < 2 * sp + fieldh + gaps + 4 * mm(7)
             if whole:
                 top = 0
@@ -5364,7 +5406,7 @@ class Run:
         if self.only != 'plugin':
             await self.render('starting')
         # Each step of it as the screen says it (firmware 0.38.0), from Wi-Fi to an update, then back as it was.
-        if 'render_boot' in self.services and self.only not in ('plugin', 'dock', 'pager', 'climate', 'paper'):  # the Dock's round needs no boot screens
+        if 'render_boot' in self.services and self.only not in ('plugin', 'dock', 'pager', 'climate', 'paper', 'settings'):  # the Dock's round needs no boot screens
             for name, given in BOOT_STATES:
                 await self.call('render_boot', **{**BOOT_DEFAULTS, **given})
                 await self.render(name)
@@ -5449,6 +5491,8 @@ class Run:
             return 1, await self.standby_round()
         if self.only == 'paper':
             return pages, await self.look_book(pages)
+        if self.only == 'settings':
+            return pages, await self.settings_round()
         if self.only == 'alertlife':
             return 1, await self.alert_life_round()
         checks = await self.self_test()
@@ -5547,7 +5591,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '
@@ -5601,7 +5645,8 @@ def main():
             print(f'{item.key}: BUILD FAILED\n{output[-2000:]}', flush=True)
             continue
         built = time.monotonic()
-        run = Run(build, args.out / item.key, pictures, camera, 'plugin' if args.plugin else args.only, greys=args.greys)
+        run = Run(build, args.out / item.key, pictures, camera, 'settings' if args.only == 'settings' else 'plugin' if args.plugin else args.only,
+                  greys=args.greys)
         try:
             summary = asyncio.run(run.run())
         except Exception as error:  # a program that crashed or stopped answering

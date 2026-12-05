@@ -53,17 +53,17 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
     <span v-for="(line, i) in card.tallStyle.body" :key="i" class="words" :class="{ muted: line.muted, 'track-title': line.marquee }" :style="line.style">{{ line.text }}</span>
     <template v-if="card.tallStyle.climate">
       <span v-if="card.tallStyle.climate.stepper" class="pill" :style="card.tallStyle.climate.stepper"></span>
-      <span class="key mdi" :class="card.tallStyle.climate.form" :style="{ ...card.tallStyle.climate.minus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("minus") || "−" }}</span>
-      <span class="key mdi" :class="card.tallStyle.climate.form" :style="{ ...card.tallStyle.climate.plus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("plus") || "+" }}</span>
+      <span class="key mdi" :class="`form-${card.tallStyle.climate.form}`" :style="{ ...card.tallStyle.climate.minus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("minus") || "−" }}</span>
+      <span class="key mdi" :class="`form-${card.tallStyle.climate.form}`" :style="{ ...card.tallStyle.climate.plus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("plus") || "+" }}</span>
       <span class="number" :class="{ off: card.current?.state === 'off' }" :style="card.tallStyle.climate.number">
         <RangeChip v-if="card.chip" :chip="card.chip" :icon="card.key(card.chip.icon)" /><template v-else>{{ card.texts.setpoint }}</template></span>
       <span v-if="card.tallStyle.climate.now" class="words muted now" :style="card.tallStyle.climate.now">{{ card.tallStyle.climate.nowText }}</span>
       <span v-if="card.tallStyle.climate.bar" class="bar" :style="card.tallStyle.climate.bar.box">
-        <ModeBar :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :fit="card.tallStyle.climate.bar.fit" /></span>
+        <ModeBar :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" :fit="card.tallStyle.climate.bar.fit" /></span>
     </template>
     <span v-if="card.tallStyle.panel" class="glass-row" :class="card.tallStyle.panel.kind" :style="card.tallStyle.panel.box">
       <span v-if="card.tallStyle.panel.kind === 'toggle'" class="tog" :class="{ off: !card.on }"></span>
-      <ModeBar v-else-if="card.tallStyle.panel.kind === 'mode'" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" />
+      <ModeBar v-else-if="card.tallStyle.panel.kind === 'mode'" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" />
       <span v-else-if="['setpoint', 'stepper'].includes(card.tallStyle.panel.kind) && !card.face.tallKeys.length" class="stp"><span class="mdi">{{ card.key("minus") || "−" }}</span><b>{{ card.face.thermostat ? card.texts.setpoint : card.texts.value }}</b><span class="mdi">{{ card.key("plus") || "+" }}</span></span>
       <span v-else-if="card.tallStyle.panel.kind === 'run'" class="run">{{ card.texts.runText }}</span>
       <!-- A light's presets (module light_presets): their round keys, under its slider where both are chosen. -->
@@ -103,7 +103,7 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
     <span v-else-if="card.face.thermostat && (card.face.tallControls === 'setpoint' || card.face.tallControls === 'setpoint_mode')" class="tall-setpoint">
       <span class="target"><span class="key mdi">{{ card.key('minus') || '−' }}</span><RangeChip v-if="card.chip" :chip="card.chip" :icon="card.key(card.chip.icon)" /><b v-else>{{ card.texts.setpoint }}</b><span class="key mdi">{{ card.key('plus') || '+' }}</span></span>
       <span class="st">{{ card.texts.now || card.texts.status }}</span>
-      <ModeBar v-if="card.face.tallControls === 'setpoint_mode'" class="ctl modes" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" />
+      <ModeBar v-if="card.face.tallControls === 'setpoint_mode'" class="ctl modes" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" />
     </span>
     <template v-else>
       <span v-if="!card.face.tallAction" class="tall-body">
@@ -121,7 +121,7 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
       <span v-if="card.face.tallControls" class="ctl" :class="{ playback: ['playback', 'volume_playback'].includes(card.face.tallControls) }">
         <span v-if="card.face.tallControls === 'toggle'" class="tog" :class="{ off: !card.on }"></span>
         <span v-else-if="card.face.tallControls === 'setpoint'" class="stp"><span class="mdi">{{ card.key("minus") || "−" }}</span><RangeChip v-if="card.chip" :chip="card.chip" :icon="card.key(card.chip.icon)" /><b v-else :style="{ '--pill-ems': textEms(card.texts.setpoint + '8') }">{{ card.texts.setpoint }}</b><span class="mdi">{{ card.key("plus") || "+" }}</span></span>
-        <ModeBar v-else-if="card.face.tallControls === 'mode' && card.face.thermostat" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" />
+        <ModeBar v-else-if="card.face.tallControls === 'mode' && card.face.thermostat" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" />
         <template v-else-if="card.face.tallKeys.length"><span v-for="(control, i) in card.face.tallKeys" :key="i" class="key mdi" :class="{ primary: control.primary, disabled: control.disabled, active: control.mode === card.current?.state }">{{ card.key(control.icon) }}</span></template>
         <span v-else-if="card.face.tallControls === 'stepper'" class="stp"><span class="mdi">{{ card.key("minus") || "−" }}</span><b>{{ card.texts.value }}</b><span class="mdi">{{ card.key("plus") || "+" }}</span></span>
         <template v-else-if="card.face.tallControls === 'volume'"><span v-if="card.features & bits('media_player', 'VOLUME_SET')" class="range" :style="rangeStyle"></span><span v-if="card.features & bits('media_player', 'VOLUME_MUTE')" class="key mdi">{{ card.key(card.current?.a?.is_volume_muted ? 'volume-off' : 'volume-high') }}</span></template>
@@ -148,8 +148,9 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
 .tile .glass-tall .words.track-title { text-overflow: clip; font-size: inherit; line-height: inherit; }
 .tile .glass-tall .pill { border-radius: 999px; background: var(--track); }
 .tile .glass-tall > .key { display: grid; place-items: center; border-radius: 50%; padding: 0; min-width: 0; line-height: 1; }
-.tile .glass-tall > .key.big { background: var(--track); }
-.tile .glass-tall > .key.row { background: var(--stepper-key); }
+/* "form-row", never "row": that is the app's own list row (app.css), whose border and ground would show on the key. */
+.tile .glass-tall > .key.form-big { background: var(--track); }
+.tile .glass-tall > .key.form-row { background: var(--stepper-key); }
 .tile .glass-tall .number { display: flex; align-items: center; justify-content: center; color: #1b1b1b; overflow: visible; }
 .tile .glass-tall .number :deep(b) { font-weight: inherit; font-size: inherit; }
 .tile .glass-tall .number :deep(.range-chip) { padding: 0; margin: 0; gap: var(--chip-gap); flex: none; }
