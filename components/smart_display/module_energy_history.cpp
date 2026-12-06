@@ -321,6 +321,9 @@ static void show_finger(int finger) {
 }
 
 // ---- Small builders
+// A font's line height as an int: LVGL gives an int32_t, which is a long on the ESP32's Xtensa and an int on a PC, and
+// std::min and std::max take one type.
+static int line_h(const lv_font_t *font) { return int(lv_font_get_line_height(font)); }
 static lv_obj_t *text(lv_obj_t *parent, const std::string &s, int x, int y, int w, const lv_font_t *font, theme::Role role,
                       lv_text_align_t align = LV_TEXT_ALIGN_LEFT) {
   auto *l = lv_label_create(parent);
@@ -331,7 +334,7 @@ static lv_obj_t *text(lv_obj_t *parent, const std::string &s, int x, int y, int 
   lv_obj_set_style_text_align(l, align, 0);
   lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
   lv_obj_set_pos(l, x, y);
-  lv_obj_set_size(l, std::max(1, w), lv_font_get_line_height(font));
+  lv_obj_set_size(l, std::max(1, w), line_h(font));
   return l;
 }
 static lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h, theme::Role role, int radius) {
@@ -418,15 +421,15 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
     const int tw = x + w - tx;
     const std::string value = units ? eh::kwh(r.value) : eh::kwh(r.value, false);
     const int vw = width_of(value, value_font) + 2;
-    const int line = lv_font_get_line_height(name_font);
+    const int line = line_h(name_font);
     const int ty = ry + (row_h - line - bar_h - ui::px(6)) / 2;
-    text(root, value, x + w - vw, ty + line - lv_font_get_line_height(value_font), vw, value_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
+    text(root, value, x + w - vw, ty + line - line_h(value_font), vw, value_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
     const int nw = std::min(width_of(r.name, name_font) + 2, tw - vw - ui::px(8));
     text(root, r.name, tx, ty, nw, name_font, theme::INK);
     if (r.inside) {
       const std::string inside = units ? screen_text::plural(screen_text::txt::energy_history_inside, r.inside) : std::to_string(r.inside);
       const int cx = tx + nw + ui::px(8), cw = x + w - vw - ui::px(8) - cx;
-      if (cw > 0) text(root, inside, cx, ty + line - lv_font_get_line_height(small), cw, small, theme::SUBTLE);
+      if (cw > 0) text(root, inside, cx, ty + line - line_h(small), cw, small, theme::SUBTLE);
     }
     const int bw = std::max(bar_h, int((tw) * std::min(1.0f, r.value / biggest)));
     auto *bar = box(root, tx, ty + line + ui::px(6), bw, bar_h, theme::CARD, bar_h / 2);
@@ -467,7 +470,7 @@ void open(lv_obj_t *root) {
   if (tabs) {
     const char *words[] = {screen_text::tr(screen_text::txt::energy_history_usage), screen_text::tr(screen_text::txt::energy_solar),
                            screen_text::tr(screen_text::txt::energy_history_devices)};
-    const int tab_pad = ui::px(16), tab_h = std::min(bm.key, lv_font_get_line_height(tab_font) + ui::px(20));
+    const int tab_pad = ui::px(16), tab_h = std::min(bm.key, line_h(tab_font) + ui::px(20));
     int total = 0, widths[3];
     for (int i = 0; i < 3; ++i) { widths[i] = width_of(words[i], tab_font) + 2 * tab_pad; total += widths[i]; }
     const int left = bm.x + bm.key + bm.gap, room = W - left - pad;
@@ -538,7 +541,7 @@ void open(lv_obj_t *root) {
     else panel_h = body_h * 2 / 5;
   }
   const int main_w = W - 2 * pad - (panel_w ? panel_w + gap : 0), main_h = body_h - (panel_h ? panel_h + gap : 0);
-  const int word_h = lv_font_get_line_height(word_font), big_h = lv_font_get_line_height(big);
+  const int word_h = line_h(word_font), big_h = line_h(big);
 
   // The number and what it is made of: beside the graph on wide, low glass; above it otherwise, its legend at the
   // right or, on narrow glass, under it.
@@ -561,7 +564,7 @@ void open(lv_obj_t *root) {
     place_unit();
   };
   auto legend_lines = [&](int x, int y, int w, bool right, bool stacked, const lv_font_t *font) {
-    const int line = lv_font_get_line_height(font), dot = std::max(6, ui::px(10));
+    const int line = line_h(font), dot = std::max(6, ui::px(10));
     int ly = y;
     for (const auto &item : items) {
       const bool has_dot = item.layer != -1;
@@ -595,7 +598,7 @@ void open(lv_obj_t *root) {
     number_row(pad, body_y);
     // The legend beside the graph: each name over its value where the column is tall enough, else one line each in the
     // small font (a 480 x 320 glass holds two layers so, not three).
-    const int small_h = lv_font_get_line_height(small), top = body_y + word_h + big_h + ui::px(18);
+    const int small_h = line_h(small), top = body_y + word_h + big_h + ui::px(18);
     const int stacked_h = int(items.size()) * (small_h + word_h + ui::px(6));
     shown.stacked_legend = top + stacked_h <= body_y + main_h;
     legend_lines(pad, shown.stacked_legend ? top : top - ui::px(8), lead, false, shown.stacked_legend, small);
@@ -628,7 +631,7 @@ void open(lv_obj_t *root) {
     status(screen_text::txt::energy_history_empty);
   } else if (ask.what == eh::DEVICES) {
     // As many rows as the card holds at a finger's height each; the question changes when that is not what it asked.
-    const int row_h = std::max(ui::touch_min(), lv_font_get_line_height(tab_font) + ui::px(20));
+    const int row_h = std::max(ui::touch_min(), line_h(tab_font) + ui::px(20));
     const int inner_h = card_h - 2 * card_pad, per = std::clamp(inner_h / row_h, 2, int(eh::MAX_ROWS));
     if (per != ask.per && ask.page == 0 && (data->pages > 1 || data->rows.size() >= ask.per)) {
       ask.per = uint8_t(per);
@@ -643,7 +646,7 @@ void open(lv_obj_t *root) {
       tell("page-up", round_key(root, rx, card_y + card_pad, rail, CHEVRON_UP, data->page > 0, page_key, 0));
       tell("page-down", round_key(root, rx, card_y + card_h - card_pad - rail, rail, CHEVRON_DOWN, data->page + 1 < data->pages, page_key, 1));
       const std::string where = std::to_string(data->page + 1) + "/" + std::to_string(data->pages);
-      text(root, where, rx - ui::px(8), card_y + card_h / 2 - lv_font_get_line_height(small) / 2, rail + ui::px(16), small,
+      text(root, where, rx - ui::px(8), card_y + card_h / 2 - line_h(small) / 2, rail + ui::px(16), small,
            theme::MUTED, LV_TEXT_ALIGN_CENTER);
     }
   } else if (data->n == 0 || !std::any_of(data->series.begin(), data->series.end(), [](const std::vector<float> &s) {
@@ -654,7 +657,7 @@ void open(lv_obj_t *root) {
     // The graph: a line across at a round value with its number in the margin, the bars, the words under them.
     shown.scale = eh::scale(*data);
     const std::string line_text = eh::kwh(shown.scale.line, true);
-    const int gutter = width_of(line_text, small) + ui::px(10), axis_h = lv_font_get_line_height(small) + ui::px(6);
+    const int gutter = width_of(line_text, small) + ui::px(10), axis_h = line_h(small) + ui::px(6);
     shown.chart = box(root, card_x + card_pad, card_y + card_pad, card_w - 2 * card_pad, card_h - 2 * card_pad - axis_h, theme::CARD, 0);
     lv_obj_set_style_bg_opa(shown.chart, LV_OPA_TRANSP, 0);
     lv_obj_add_flag(shown.chart, LV_OBJ_FLAG_CLICKABLE);
@@ -668,7 +671,7 @@ void open(lv_obj_t *root) {
     lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_RELEASED, nullptr);
     lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_PRESS_LOST, nullptr);
     const int line_y = card_y + card_pad + shown.plot_h - int(std::lround(shown.scale.line / shown.scale.top * shown.plot_h));
-    text(root, line_text, card_x + card_pad, line_y - lv_font_get_line_height(small) / 2, gutter - ui::px(6), small, theme::SUBTLE,
+    text(root, line_text, card_x + card_pad, line_y - line_h(small) / 2, gutter - ui::px(6), small, theme::SUBTLE,
          LV_TEXT_ALIGN_RIGHT);
     const int plot_left = card_x + card_pad + gutter;
     const float slot = float(shown.plot_w) / data->n;
@@ -677,7 +680,7 @@ void open(lv_obj_t *root) {
     auto fits = [&](int n) { return n * (widest + ui::px(10)) <= shown.plot_w; };
     for (const auto &l : eh::axis(*data, h24, fits)) {
       const int cx = plot_left + int(slot * (l.first + 0.5f)), lw = width_of(l.second, small) + 2;
-      text(root, l.second, cx - lw / 2, card_y + card_h - card_pad - lv_font_get_line_height(small), lw, small, theme::SUBTLE,
+      text(root, l.second, cx - lw / 2, card_y + card_h - card_pad - line_h(small), lw, small, theme::SUBTLE,
            LV_TEXT_ALIGN_CENTER);
     }
   }
@@ -690,7 +693,7 @@ void open(lv_obj_t *root) {
     lv_obj_set_style_border_width(panel, 1, 0);
     lv_obj_set_style_border_color(panel, theme::color(theme::LINE), 0);
     theme::rim(panel, true);
-    const int ip = ui::px(18), title_h = lv_font_get_line_height(tab_font);
+    const int ip = ui::px(18), title_h = line_h(tab_font);
     int y = py + ip;
     if (data && !data->totals.empty()) {
       text(root, screen_text::tr(ask.what == eh::SOLAR ? screen_text::txt::energy_solar : screen_text::txt::energy_history_usage),
@@ -710,7 +713,7 @@ void open(lv_obj_t *root) {
       }
       y += bar_h + ui::px(10);
       for (const auto &item : items) {
-        const int line = lv_font_get_line_height(word_font);
+        const int line = line_h(word_font);
         const std::string share = sum > 0 && item.layer >= 0 && item.layer < int(data->totals.size())
                                       ? " · " + std::to_string(int(std::lround(100 * data->totals[item.layer] / sum))) + " %" : "";
         text(root, item.name, px + ip, y, pw / 2, word_font, theme::MUTED);
@@ -811,14 +814,14 @@ void render_tile(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   const auto &data = t.extra().today;
   const lv_font_t *name_font = w.title_font ? w.title_font : rt::label_font ? rt::label_font : rt::detail_font;
   const lv_font_t *unit_font = rt::small_font ? rt::small_font : rt::detail_font;
-  const int name_h = lv_font_get_line_height(name_font), unit_w = width_of("kWh", unit_font) + 2, gap = ui::px(8);
+  const int name_h = line_h(name_font), unit_w = width_of("kWh", unit_font) + 2, gap = ui::px(8);
   const std::string value = data ? eh::kwh(data->used, false) : "--";
   // The day's number in the value font where it fits the card's room, else the tile's own value font.
   const bool wide = width * 2 >= height * 3;
   const lv_font_t *big = rt::watch_value_font ? rt::watch_value_font : w.value_font;
   const int text_w = wide ? std::max(width * 2 / 5, width_of(value, big) + unit_w + ui::px(10)) : width;
-  if (!big || width_of(value, big) + unit_w + ui::px(8) > text_w || name_h + lv_font_get_line_height(big) > height) big = w.value_font;
-  const int big_h = lv_font_get_line_height(big);
+  if (!big || width_of(value, big) + unit_w + ui::px(8) > text_w || name_h + line_h(big) > height) big = w.value_font;
+  const int big_h = line_h(big);
   for (auto *o : {name, number, unit}) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
   lv_obj_set_style_text_font(name, name_font, 0);
   lv_obj_set_style_text_color(name, theme::color(theme::INK), 0);
@@ -835,8 +838,8 @@ void render_tile(rt::Widgets &w, const rt::Tile &t, int width, int height) {
   lv_obj_set_style_text_font(unit, unit_font, 0);
   lv_obj_set_style_text_color(unit, theme::color(theme::MUTED), 0);
   lv_label_set_text(unit, "kWh");
-  lv_obj_set_pos(unit, number_w + ui::px(6), number_y + big_h - lv_font_get_line_height(unit_font) - big_h / 8);
-  lv_obj_set_size(unit, unit_w, lv_font_get_line_height(unit_font));
+  lv_obj_set_pos(unit, number_w + ui::px(6), number_y + big_h - line_h(unit_font) - big_h / 8);
+  lv_obj_set_size(unit, unit_w, line_h(unit_font));
   // The hours: beside the words on a wide card, under them on any other, wherever a few pixels are left.
   int bx = 0, by = 0, bw = width, bh = 0;
   if (wide) { bx = text_w + gap; by = height / 4; bw = width - bx; bh = height - by; }
