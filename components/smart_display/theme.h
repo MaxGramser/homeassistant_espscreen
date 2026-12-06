@@ -364,6 +364,9 @@ inline constexpr InkOf INKS[] = {
   {SUN_PATH, Ink::INK}, {CAMERA_NOTE, Ink::PAPER}, {GRID, Ink::SOFT}, {SPINNER_TRACK, Ink::SOFT}, {HISTORY_OFF, Ink::SOFT},
   // Not there: the darker tone, a glyph or a mark that still shows but does not read as ink.
   {OFF, Ink::FIRM}, {TICK, Ink::FIRM},
+  // The battery's share of the house beside the sun's: both colours are nearest the light grey, so a bar of the energy
+  // history and its legend could not tell them apart (the sun stays light, the grid the darker tone, the battery ink).
+  {ENERGY_BATTERY_OUT, Ink::INK},
 };
 
 // The grounds that are paper on paper and would be no shape there without a line around them: a key, a track, an empty

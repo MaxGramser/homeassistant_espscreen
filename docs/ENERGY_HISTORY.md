@@ -115,12 +115,16 @@ The card picks its arrangement from the room the glass gives it, never from a bo
 | neither wide nor tall (a 4-inch square) | the number above the graph, its legend at the right, or under the number in columns when its lines do not fit beside it (four layers stand two by two) |
 | wide and low (480 × 320, 800 × 480) | the number beside the graph, its legend under it, name over value |
 | narrow and tall (320 × 480, 480 × 800 standing) | the number above the graph, its legend under it in as many columns as fit |
-| a big glass lying down (160 mm and wider) | the graph with a panel beside it: the period's sources and the devices that used it |
+| a big glass lying down (160 mm and wider) | the graph with a panel beside it: the period's sources and the devices that used it; the panel is the legend (each source with its share, under a finger the bucket's), the number stands alone |
 | a big glass standing up | the same panel under the graph |
 
 A row of the devices gives up what does not fit, in this order: its icon, then the unit after its number (the header says
 kWh). The legend does the same: where one of its lines does not fit its column with the unit, every value gives it up
 (the number above says kWh), and a line that still does not fit ends in dots before the graph, never under it.
+
+On paper a layer is a tone (docs/PAPER.md, "Ink"): the sun the light grey, the grid the darker one, the battery ink, so
+a bar and its legend tell them apart (both colours would be the light grey). A home meter's own layer is the accent,
+ink as well: a house with a battery and a home meter shows those two alike on paper.
 
 The render harness audits every shot it takes (`tools/render/energy_history.py`, `layout_faults`): the card reports on
 the host each word with the box its letters take, each card and key that shows, and each place to tap

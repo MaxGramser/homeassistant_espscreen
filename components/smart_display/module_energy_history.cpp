@@ -48,6 +48,7 @@ struct Open {
   int plot_x = 0, plot_w = 0, plot_h = 0;  // in the chart object
   bool stacked_legend = false;
   bool bare_legend = false;  // the legend's values without their unit: a line with it did not fit (the number says kWh)
+  bool panel_legend = false;  // the big glass's panel is the legend: its lines are the values a finger changes
 };
 static Open shown;
 
@@ -355,6 +356,20 @@ static std::string bare(std::string value) {
   return value;
 }
 
+// A source's line in the big glass's panel: its kWh and its share of the period's, or under a finger of that bucket's.
+static std::string share_line(const eh::Data &d, const eh::Legend &item, int finger) {
+  float sum = 0, mine = 0;
+  for (size_t l = 0; l < d.layers.size(); ++l) {
+    float v = l < d.totals.size() ? d.totals[l] : 0;
+    if (finger >= 0 && l < d.series.size() && finger < int(d.series[l].size())) v = d.series[l][finger];
+    v = std::isfinite(v) ? std::max(0.0f, v) : 0.0f;
+    sum += v;
+    if (int(l) == item.layer) mine = v;
+  }
+  if (sum <= 0 || item.layer < 0) return item.value;
+  return item.value + " \u00B7 " + std::to_string(int(std::lround(100 * mine / sum))) + " %";
+}
+
 static void show_finger(int finger) {
   if (!shown.data || finger == shown.finger) return;
   shown.finger = finger;
@@ -366,7 +381,8 @@ static void show_finger(int finger) {
   const auto items = eh::legend(d, finger, h24);
   for (size_t i = 0; i < shown.legend_values.size() && i < items.size(); ++i) {
     const std::string value = shown.bare_legend ? bare(items[i].value) : items[i].value;
-    const std::string text = shown.stacked_legend ? value : items[i].name + " " + value;
+    const std::string text = shown.panel_legend ? share_line(d, items[i], finger)
+                             : shown.stacked_legend ? value : items[i].name + " " + value;
     lv_label_set_text(shown.legend_values[i], text.c_str());
   }
   if (shown.chart) lv_obj_invalidate(shown.chart);
@@ -616,6 +632,9 @@ void open(lv_obj_t *root) {
   // (the sun, the battery, the grid and a home meter's own), under it.
   const auto items = data ? eh::legend(*data, -1, h24) : std::vector<eh::Legend>{};
   const bool side = arrangement == eh::SIDE;
+  // A big glass's panel says what the period is made of, with each source's share: there it is the legend, and the
+  // number stands alone (the same sources beside it and in the panel were said twice).
+  shown.panel_legend = wants_panel() && data && !data->totals.empty();
   const bool tall = arrangement == eh::TALL ||
                     (!side && int(items.size()) * (word_h + ui::px(2)) > word_h + big_h + gap / 2);
   shown.stacked_legend = side;
@@ -678,7 +697,11 @@ void open(lv_obj_t *root) {
     }
     return used;
   };
-  if (side) {
+  if (shown.panel_legend) {
+    number_row(pad, body_y);
+    card_y = body_y + word_h + big_h + ui::px(8);
+    card_h = main_h - (card_y - body_y);
+  } else if (side) {
     int widest = width_of(number, big) + width_of(unit, word_font) + ui::px(30);
     for (const auto &item : items) widest = std::max(widest, width_of(item.name + " " + item.value, small) + ui::px(26));
     const int lead = std::min(main_w * 2 / 5, std::max(ui::px(180), widest));
@@ -812,10 +835,9 @@ void open(lv_obj_t *root) {
       y += bar_h + ui::px(10);
       for (const auto &item : items) {
         const int line = line_h(word_font);
-        const std::string share = sum > 0 && item.layer >= 0 && item.layer < int(data->totals.size())
-                                      ? " · " + std::to_string(int(std::lround(100 * data->totals[item.layer] / sum))) + " %" : "";
         text(root, item.name, px + ip, y, pw / 2, word_font, theme::MUTED);
-        text(root, item.value + share, px + pw / 2, y, pw / 2 - ip, word_font, theme::INK, LV_TEXT_ALIGN_RIGHT);
+        auto *v = text(root, share_line(*data, item, -1), px + pw / 2, y, pw / 2 - ip, word_font, theme::INK, LV_TEXT_ALIGN_RIGHT);
+        if (shown.panel_legend) shown.legend_values.push_back(v);
         y += line + ui::px(4);
       }
       y += ui::px(14);
