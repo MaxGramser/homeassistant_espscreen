@@ -208,6 +208,7 @@ static lv_color_t paint(const eh::Layer &l) {
     case eh::P_SOLAR: return theme::color(theme::ENERGY_SOLAR);
     case eh::P_BATTERY: return theme::color(theme::ENERGY_BATTERY_OUT);
     case eh::P_RETURN: return theme::color(theme::ENERGY_RETURN);
+    case eh::P_HOME: return theme::color(theme::ACCENT);
     case eh::P_DEVICE: return theme::color(theme::Role(theme::CHART_1 + std::min<int>(l.device, 8)));
     default: return theme::color(theme::ENERGY_GRID);
   }
@@ -484,6 +485,8 @@ void open(lv_obj_t *root) {
       lv_obj_set_style_bg_opa(tab, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
       lv_obj_set_style_bg_opa(tab, LV_OPA_COVER, LV_STATE_PRESSED);
       lv_obj_set_style_bg_color(tab, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
+      // On a glass of ink the key's grey is no shape: the chosen tab gets the rim a key has there (docs/PAPER.md).
+      theme::rim(tab, on);
       lv_obj_add_flag(tab, LV_OBJ_FLAG_CLICKABLE);
       if (!on) lv_obj_add_event_cb(tab, tab_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(i)));
       tell(std::string("tab-") + eh::WHAT_WORDS[i], tab);
@@ -577,6 +580,8 @@ void open(lv_obj_t *root) {
       if (has_dot) {
         auto *d = box(root, lx, ly + (line - dot) / 2, dot, dot, theme::CARD, LV_RADIUS_CIRCLE);
         lv_obj_set_style_bg_color(d, c, 0);
+        // A light tone on paper (the sun's) would vanish on the page: a ring keeps the dot a shape.
+        theme::rim(d, true);
       }
       auto *l = text(root, full, lx + (has_dot ? dot * 2 : 0), ly, std::min(tw, w), font, theme::MUTED);
       ly += line;

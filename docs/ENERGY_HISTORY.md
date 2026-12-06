@@ -59,15 +59,26 @@ until it lifts, as the history card does.
   for a day, per day for a week and a month, per month for a year (`getSuggestedPeriod`);
 - one `recorder/statistics_during_period` call holds every statistic the Energy settings name, with `types: ['change']`
   and `units: {'energy': 'kWh'}`;
-- each bucket's grid, solar and battery statistics are summed and split by `inferConsumption`, ported step for step: the
-  house's use is what came in less what went out, filled first from the sun, then the battery, then the grid;
+- each bucket's grid, solar and battery statistics are summed and split by `computeConsumptionSingle`, ported step for
+  step: the house's use is what came in less what went out, filled first from the sun, then the battery, then the grid
+  (`inferConsumption`); a battery with a statistic for each direction (to the home, to the grid, from the grid, from the
+  sun) keeps those flows as measured and only the rest is worked out;
+- a whole-home meter (the "home" source) is the house's use in every bucket it has a reading for; what it counts that no
+  source explains is a layer of its own, Home, in the screen's blue (the usage graph's `used_home`, which Home Assistant
+  draws in its primary colour);
+- the period's use is the buckets' use summed, as the usage graph's total, so an hour that sent out more than came in
+  lowers the day;
 - a device is its own change less the change of the devices inside it, never below 0; a device with devices inside it
   counts its whole change in the list and opens them;
 - Untracked is the house's use (or a group's) less every device of the level, never below 0;
-- an hour without a statistic is no 0: it has no bar.
+- an hour without a statistic is no 0: it has no bar; a row the recorder answers from the end of the period on (it
+  sends the bucket that starts at `end_time` too) belongs to the next period and is left out;
+- a device is named as Home Assistant's energy cards name it (`computeEnergyLabel`): the name in the Energy settings, else
+  the name of the sensor's device (after the device above it, when it has one), with the sensor's own name added where
+  two devices would share a label, else the sensor's name, the recorder's name for it, its id.
 
-A battery with four statistics, one per direction (Home Assistant 2026), is summed to the pair of totals, which leaves the
-split the same. A home meter (the newer "home" source) is not used yet: the use is worked out from the sources.
+A week starts on Monday. Home Assistant starts it on the first weekday of each person's own profile, which the app cannot
+see; a profile that starts the week on Sunday shows the week a day apart.
 
 Numbers read as Home Assistant writes energy: two decimals below 10, one below 100, none above, in the screen's number
 style.
@@ -87,7 +98,7 @@ The answer is the op `energy` (`page_receiver.cpp`):
 |---|---|
 | `what`, `span`, `back`, `id` | what it answers |
 | `t0`, `o`, `n`, `now` | the first bucket's start (unix time), Home Assistant's offset from UTC, the buckets, the one that holds now |
-| `k`, `s`, `tot` | the layers' colours (solar, battery, grid, return, or c0 to c8 for a device), the bars per layer and bucket (null where there is no statistic), each layer's total (not `v`, which the page protocol keeps for itself) |
+| `k`, `s`, `tot` | the layers' colours (solar, battery, grid, home, return, or c0 to c8 for a device), the bars per layer and bucket (null where there is no statistic), each layer's total (not `v`, which the page protocol keeps for itself) |
 | `f` | the solar forecast per bucket, from now on |
 | `u` | the period's number: the house's use, what the sun made, the device's |
 | `d`, `t`, `x`, `max`, `pg`, `pages` | the devices' page: rows of statistic `e`, name `n`, kWh `v`, colour `c`, devices inside `in` and icon `i`; what they measure together, Untracked, the biggest, the page and the pages |
@@ -113,7 +124,7 @@ kWh). The hours under a day's bars are a quarter of a day apart where they fit, 
 ## Places a change touches
 
 - `screen_manager/app/energy_history.py` and `tests/test_energy_history.py` for the numbers.
-- `screen_manager/app/server.py` (`energy_loop`, `answer_energy`, `energy_data`, the `eh` mark of a tile) for who may ask.
+- `screen_manager/app/server.py` (`energy_loop`, `answer_energy`, `energy_data`, `energy_names`, the `eh` mark of a tile) for who may ask.
 - `components/smart_display/energy_history.h` and `tests/test_energy_history.cpp` for the words, the scale and the
   arrangement.
 - `components/smart_display/module_energy_history.cpp` for how it is drawn and what a finger does.

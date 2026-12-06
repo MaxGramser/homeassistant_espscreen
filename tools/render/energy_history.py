@@ -224,7 +224,14 @@ class Study(run.Run):
             await self.call('render_page', page=0)
             await self.page_done(0)
             await asyncio.sleep(1.0)
-            circles = {m[1]: (int(m[2]), int(m[3])) for line in self.lines[start:] for m in [CIRCLE.search(line)] if m}
+            # A glass of ink prints later than a lit one draws: the circles come into the log when the card is drawn.
+            circles = {}
+            for _ in range(20):
+                # Logged once per scene: a card drawn before this page was asked for logged them earlier, so read all.
+                circles = {m[1]: (int(m[2]), int(m[3])) for line in self.lines for m in [CIRCLE.search(line)] if m}
+                if 'house' in circles:
+                    break
+                await asyncio.sleep(0.5)
             house = circles.get('house')
             if not house:
                 self.warnings.append('no circles in the log')

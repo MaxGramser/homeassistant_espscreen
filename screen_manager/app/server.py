@@ -2958,7 +2958,7 @@ class Manager:
                 fc = None
         glyph = lambda icon: tile_icons.GLYPHS.get(icon[4:]) if isinstance(icon, str) and icon.startswith('mdi:') else None
         message = energy_history.message(asked['view'], w, src, data, glyph=glyph,
-                                         icons=energy_history.names(src, self.ha.states),
+                                         icons=await self.energy_names(src),
                                          device=stat if asked['view'] == 'device' else '',
                                          group=stat if asked['view'] == 'devices' else '',
                                          page=asked['page'], per=asked['per'], fc=fc)
@@ -2966,6 +2966,18 @@ class Manager:
         if asked['id']:
             message['id'] = asked['id']
         await self.send_auxiliary(inbox, message, action, request)
+
+    async def energy_names(self, src):
+        """The devices' labels as Home Assistant's energy cards write them (energy_history.names), with the recorder's
+        names for a statistic no sensor stands behind, asked once an hour."""
+        devices = {item.get('id'): item for item in getattr(self.ha, 'devices', None) or () if isinstance(item, dict)}
+        metadata = {}
+        missing = energy_history.unnamed_statistics(src, self.ha.states)
+        if missing:
+            found = await self.cached(self.forecasts, ('energy', 'metadata', tuple(missing)), 3600,
+                                      lambda: self.ha.request('recorder/get_statistics_metadata', statistic_ids=missing))
+            metadata = {item.get('statistic_id'): item for item in found or [] if isinstance(item, dict)}
+        return energy_history.names(src, self.ha.states, self.registry_index(), devices, metadata)
 
     async def energy_data(self, src, w):
         """The changes of every statistic of the Energy settings in a period, from a short cache: the period that

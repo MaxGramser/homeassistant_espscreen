@@ -38,13 +38,15 @@ constexpr int MAX_BUCKETS = 31, MAX_SERIES = 3, MAX_ROWS = 12;
 constexpr size_t NAME_BYTES = 48;
 
 // The colour of a layer, by the app's key: Home Assistant's energy colours, and a device's from its chart palette by
-// its place in the Energy settings (c0 ... c8).
-enum Paint : uint8_t { P_SOLAR, P_BATTERY, P_GRID, P_RETURN, P_DEVICE };
+// its place in the Energy settings (c0 ... c8). "home" is what a whole-home meter counts that no source explains, the
+// usage graph's used_home, in Home Assistant's primary colour.
+enum Paint : uint8_t { P_SOLAR, P_BATTERY, P_GRID, P_RETURN, P_DEVICE, P_HOME };
 struct Layer { Paint paint = P_GRID; uint8_t device = 0; };
 inline Layer layer_of(const std::string &key) {
   if (key == "solar") return {P_SOLAR, 0};
   if (key == "battery") return {P_BATTERY, 0};
   if (key == "return") return {P_RETURN, 0};
+  if (key == "home") return {P_HOME, 0};
   if (key.size() == 2 && key[0] == 'c' && key[1] >= '0' && key[1] <= '8') return {P_DEVICE, uint8_t(key[1] - '0')};
   return {P_GRID, 0};
 }
@@ -284,6 +286,7 @@ inline std::vector<Legend> legend(const Data &d, int finger, bool h24) {
       case P_SOLAR: name = tr(d.what == SOLAR ? txt::energy_history_self_consumed : txt::energy_solar); break;
       case P_BATTERY: name = tr(txt::energy_battery); break;
       case P_RETURN: name = tr(txt::energy_history_exported); break;
+      case P_HOME: name = tr(txt::energy_home); break;
       default: name = tr(txt::energy_grid); break;
     }
     float v = l < d.totals.size() ? d.totals[l] : 0;

@@ -21,7 +21,7 @@ period's start and the ids a tap asks for next. Nothing here talks to Home Assis
 from __future__ import annotations
 
 import calendar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone, tzinfo
 
 # The event a screen asks with, and the word its hello says when its firmware draws the card (module energy_history).
@@ -119,28 +119,49 @@ class Device:
     order: int
 
 
+# A battery's statistics per direction (Home Assistant 2026, BATTERY_FLOW_KEYS in data/energy.ts): measured flows.
+FLOW_STATS = {'grid_to_battery': 'stat_energy_from_grid', 'solar_to_battery': 'stat_energy_from_solar',
+              'battery_to_home': 'stat_energy_to_home', 'battery_to_grid': 'stat_energy_to_grid'}
+
+
 @dataclass
 class Sources:
     from_grid: list[str]
     to_grid: list[str]
     solar: list[str]
-    from_battery: list[str]
-    to_battery: list[str]
+    from_battery: list[str]  # every battery's discharge (getBatteryEnergyStatIds)
+    to_battery: list[str]    # and charge
     devices: list[Device]
     forecasts: list[str]  # the config entries of the solar forecasts
+    home: list[str] = field(default_factory=list)  # a whole-home meter (the "home" source), at most one
+    # A battery by direction: its measured flows, and the totals of the batteries that have none (getSummedDataPartial).
+    flows: dict = field(default_factory=dict)
+    from_battery_totals: list[str] = field(default_factory=list)
+    to_battery_totals: list[str] = field(default_factory=list)
+
+    @property
+    def measured(self) -> bool:
+        return bool(self.flows)
 
     def ids(self) -> list[str]:
-        out = self.from_grid + self.to_grid + self.solar + self.from_battery + self.to_battery + [d.stat for d in self.devices]
+        out = self.from_grid + self.to_grid + self.solar + self.from_battery + self.to_battery + self.home
+        out += [stat for stats in self.flows.values() for stat in stats] + [d.stat for d in self.devices]
         return sorted(set(i for i in out if i))
+
+    def source_ids(self) -> list[str]:
+        """The statistics whose rows make a bucket of the house (getSummedData's timestamps): no device's."""
+        return self.from_grid + self.to_grid + self.solar + self.from_battery + self.to_battery + self.home
 
 
 def sources(prefs: dict) -> Sources:
     """The energy statistics of each kind in the Energy settings (energy/get_prefs).
 
     A grid is one connection with an import and an export statistic; before Home Assistant 2026.3 it held lists of
-    them (`flow_from`, `flow_to`), which this reads too. A battery is a pair of totals or, since 2026, four statistics
-    per direction; those are summed to the pair, which leaves `inferConsumption` the same split."""
+    them (`flow_from`, `flow_to`), which this reads too. A battery is a pair of totals or, since 2026, statistics per
+    direction, which stay measured flows (computeConsumptionSingle). A whole-home meter (the "home" source) is the
+    house's use where it has a reading."""
     out = Sources([], [], [], [], [], [], [])
+    batteries = []
     for source in prefs.get('energy_sources') or []:
         kind = source.get('type')
         if kind == 'grid':
@@ -153,10 +174,23 @@ def sources(prefs: dict) -> Sources:
         elif kind == 'solar':
             out.solar.append(source.get('stat_energy_from'))
             out.forecasts += [e for e in source.get('config_entry_solar_forecast') or [] if isinstance(e, str)]
+        elif kind == 'home':
+            out.home = [source.get('stat_energy_to')]
         elif kind == 'battery':
-            out.from_battery += [source.get('stat_energy_from'), source.get('stat_energy_to_home'), source.get('stat_energy_to_grid')]
-            out.to_battery += [source.get('stat_energy_to'), source.get('stat_energy_from_grid'), source.get('stat_energy_from_solar')]
-    for kind in ('from_grid', 'to_grid', 'solar', 'from_battery', 'to_battery'):
+            batteries.append(source)
+            if any(source.get(stat) for stat in FLOW_STATS.values()):
+                out.to_battery += [source.get('stat_energy_from_grid'), source.get('stat_energy_from_solar')]
+                out.from_battery += [source.get('stat_energy_to_home'), source.get('stat_energy_to_grid')]
+            else:
+                out.to_battery.append(source.get('stat_energy_to'))
+                out.from_battery.append(source.get('stat_energy_from'))
+    if any(any(b.get(stat) for stat in FLOW_STATS.values()) for b in batteries):
+        out.flows = {key: [b.get(stat) for b in batteries if isinstance(b.get(stat), str) and b.get(stat)]
+                     for key, stat in FLOW_STATS.items()}
+        plain = [b for b in batteries if not any(b.get(stat) for stat in FLOW_STATS.values())]
+        out.to_battery_totals = [b['stat_energy_to'] for b in plain if isinstance(b.get('stat_energy_to'), str)]
+        out.from_battery_totals = [b['stat_energy_from'] for b in plain if isinstance(b.get('stat_energy_from'), str)]
+    for kind in ('from_grid', 'to_grid', 'solar', 'from_battery', 'to_battery', 'home'):
         setattr(out, kind, [s for s in getattr(out, kind) if isinstance(s, str) and s])
     listed = [d for d in prefs.get('device_consumption') or [] if isinstance(d.get('stat_consumption'), str)]
     stats = {d['stat_consumption'] for d in listed}
@@ -227,13 +261,15 @@ def forecast_buckets(result, entries: list[str], w: Window) -> list[float] | Non
 
 # ---- What the house used, per bucket (data/energy.ts)
 
-def infer_consumption(from_grid: float, to_grid: float, solar: float, from_battery: float, to_battery: float) -> dict:
+def infer_consumption(from_grid: float, to_grid: float, solar: float, from_battery: float, to_battery: float,
+                      used_total: float | None = None) -> dict:
     """inferConsumption: one bucket's energy split into flows, in Home Assistant's order of priority (solar to the
     battery, solar to the grid, the battery to the grid, the grid to the battery, then the house from solar, the
     battery and the grid). The excess of the grid over the house charges the battery first."""
     to_grid, to_battery = max(to_grid, 0.0), max(to_battery, 0.0)
     solar, from_grid, from_battery = max(solar, 0.0), max(from_grid, 0.0), max(from_battery, 0.0)
-    used_total = from_grid + solar + from_battery - to_grid - to_battery
+    if used_total is None:
+        used_total = from_grid + solar + from_battery - to_grid - to_battery
     remaining = max(used_total, 0.0)
     excess = max(0.0, min(to_battery, from_grid - remaining))
     grid_to_battery = excess
@@ -260,6 +296,29 @@ def infer_consumption(from_grid: float, to_grid: float, solar: float, from_batte
             'solar_to_battery': solar_to_battery, 'solar_to_grid': solar_to_grid}
 
 
+def consumption_single(from_grid, to_grid, solar, from_battery, to_battery, measured: dict | None = None) -> dict:
+    """computeConsumptionSingle: with a battery's measured flows, those are kept and only the rest is estimated. A value
+    of None is a kind the house has no statistic of (undefined in Home Assistant's code)."""
+    if measured is None:
+        return infer_consumption(from_grid or 0.0, to_grid or 0.0, solar or 0.0, from_battery or 0.0, to_battery or 0.0)
+    clamp = lambda value: max(value or 0.0, 0.0)
+    grid_to_battery, solar_to_battery = clamp(measured.get('grid_to_battery')), clamp(measured.get('solar_to_battery'))
+    battery_to_home, battery_to_grid = clamp(measured.get('battery_to_home')), clamp(measured.get('battery_to_grid'))
+    f_grid, t_grid, sun = clamp(from_grid), clamp(to_grid), clamp(solar)
+    # A flow without a configured meter never passed one, so it stays out of the house's use.
+    metered = lambda meter, flow: 0.0 if meter is None else flow
+    t_battery = clamp(to_battery) + metered(from_grid, grid_to_battery) + metered(solar, solar_to_battery)
+    f_battery = clamp(from_battery) + battery_to_home + metered(to_grid, battery_to_grid)
+    used_total = f_grid + sun + f_battery - t_grid - t_battery
+    inferred = infer_consumption(max(f_grid - grid_to_battery, 0.0), max(t_grid - battery_to_grid, 0.0),
+                                 max(sun - solar_to_battery, 0.0), from_battery or 0.0, to_battery or 0.0,
+                                 used_total=max(used_total - battery_to_home, 0.0))
+    return {**inferred, 'grid_to_battery': inferred['grid_to_battery'] + grid_to_battery,
+            'solar_to_battery': inferred['solar_to_battery'] + solar_to_battery,
+            'battery_to_grid': inferred['battery_to_grid'] + battery_to_grid,
+            'used_battery': inferred['used_battery'] + battery_to_home, 'used_total': used_total}
+
+
 def _summed(data: dict, ids: list[str], n: int) -> list[float]:
     out = [0.0] * n
     for stat in ids:
@@ -270,10 +329,27 @@ def _summed(data: dict, ids: list[str], n: int) -> list[float]:
 
 
 def flows(src: Sources, data: dict, n: int) -> list[dict]:
-    """inferConsumption for every bucket (getSummedData sums the statistics of a kind first)."""
-    kinds = {k: _summed(data, getattr(src, k), n) for k in ('from_grid', 'to_grid', 'solar', 'from_battery', 'to_battery')}
-    return [infer_consumption(kinds['from_grid'][i], kinds['to_grid'][i], kinds['solar'][i],
-                              kinds['from_battery'][i], kinds['to_battery'][i]) for i in range(n)]
+    """computeConsumptionDataPartial for every bucket: each kind summed (getSummedData), a kind the house has no
+    statistic of None, a battery by direction measured, and the house's use the home meter's where it has a reading."""
+    def kind(ids):
+        return _summed(data, ids, n) if ids else None
+    grid_in, grid_out, sun, home = kind(src.from_grid), kind(src.to_grid), kind(src.solar), kind(src.home)
+    battery_in = kind(src.to_battery_totals if src.measured else src.to_battery)
+    battery_out = kind(src.from_battery_totals if src.measured else src.from_battery)
+    if src.measured:
+        battery_in = battery_in or [0.0] * n
+        battery_out = battery_out or [0.0] * n
+    measured = {key: _summed(data, ids, n) for key, ids in src.flows.items()} if src.measured else None
+    home_known = _known(data, src.home, n) if src.home else [False] * n
+    at = lambda series, i: None if series is None else series[i]
+    out = []
+    for i in range(n):
+        f = consumption_single(at(grid_in, i), at(grid_out, i), at(sun, i), at(battery_out, i), at(battery_in, i),
+                               {k: v[i] for k, v in measured.items()} if measured is not None else None)
+        if home_known[i]:
+            f['used_total'] = max(home[i], 0.0)
+        out.append(f)
+    return out
 
 
 def own_use(src: Sources, data: dict, n: int) -> dict[str, list[float]]:
@@ -308,11 +384,11 @@ def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: d
     n = len(w.starts)
     out = {'op': 'energy', 'what': view, 'span': w.span, 'back': w.back, 't0': w.starts[0], 'o': w.offset, 'n': n,
            'now': w.now_index}
-    sources_ids = src.from_grid + src.to_grid + src.solar + src.from_battery + src.to_battery
-    known = _known(data, sources_ids, n)
+    known = _known(data, src.source_ids(), n)
     split = flows(src, data, n)
-    used = [max(f['used_total'], 0.0) for f in split]
-    out['u'] = _round(sum(used))
+    # The house's use: used_total summed over the buckets with a reading, as the usage graph's total (unclamped).
+    used = [f['used_total'] if known[i] else 0.0 for i, f in enumerate(split)]
+    out['u'] = _round(max(sum(used), 0.0))
     if view == 'usage':
         keys = []
         if src.solar:
@@ -320,6 +396,11 @@ def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: d
         if src.from_battery or src.to_battery:
             keys.append(('battery', 'used_battery'))
         keys.append(('grid', 'used_grid'))
+        if src.home:
+            # What the home meter counts that no source explains (the usage graph's used_home, Home Assistant's primary colour).
+            for f in split:
+                f['used_home'] = max(0.0, f['used_total'] - f['used_grid'] - f['used_solar'] - f['used_battery'])
+            keys.append(('home', 'used_home'))
         out['k'] = [k for k, _ in keys]
         out['s'] = [[_round(split[i][field]) if known[i] else None for i in range(n)] for _, field in keys]
         out['tot'] = [_round(sum(split[i][field] for i in range(n))) for _, field in keys]
@@ -360,7 +441,7 @@ def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: d
             out['u'] = _round(whole)
             base = whole
         else:
-            base = sum(used)
+            base = max(sum(used), 0.0)
         totals = []
         for d in level:
             # A device's place in the list is all it measures, the devices inside it included; it opens them.
@@ -407,17 +488,69 @@ def _all_inside(src: Sources, stat: str) -> list[str]:
 
 
 def _name(d: Device, icons: dict | None) -> str:
-    """computeEnergyLabel: the name in the Energy settings, else the sensor's name, else its id."""
-    return d.name or ((icons or {}).get(d.stat) or {}).get('name') or d.stat
+    """The label `names` worked out (computeEnergyLabel), else the name in the Energy settings, else the statistic."""
+    return ((icons or {}).get(d.stat) or {}).get('name') or d.name or d.stat
 
 
-def names(src: Sources, states: dict) -> dict:
-    """A device sensor's friendly name and icon, for rows and titles."""
+def _device_name(device: dict | None) -> str:
+    """computeDeviceName: the user's name for the device, else its own."""
+    return str((device or {}).get('name_by_user') or (device or {}).get('name') or '').strip()
+
+
+def _named_after_device(stat: str, registry: dict, devices: dict, entity: bool = False) -> str:
+    """formatEntityName(entity, [parent_device, device(, entity)]) as the energy cards ask it: the names of the
+    sensor's device and of the device it belongs to (parent_device_id), and with `entity` the sensor's own name."""
+    entry = registry.get(stat) or {}
+    device = devices.get(entry.get('device_id')) or {}
+    parent = devices.get(device.get('parent_device_id')) or {}
+    parts = [_device_name(parent), _device_name(device)]
+    if entity:
+        own = entry.get('name') if entry.get('name') is not None else entry.get('original_name')
+        parts.append(str(own or ''))
+    return ' '.join(part for part in parts if part)
+
+
+def names(src: Sources, states: dict, registry: dict | None = None, devices: dict | None = None,
+          metadata: dict | None = None) -> dict:
+    """Each device's label and icon, as Home Assistant's energy cards name it (computeEnergyLabel in data/energy.ts):
+    the name in the Energy settings; else, for a sensor Home Assistant has, the name of its device (and of the device
+    above it), with the sensor's own name added where two devices would share a label
+    (computeAmbiguousEnergyDevices); else the statistic's label: the sensor's name, the recorder's name, its id.
+    `registry` is the entity registry by entity id, `devices` the device registry by id, `metadata` the recorder's
+    statistics metadata by statistic id."""
+    registry, devices, metadata = registry or {}, devices or {}, metadata or {}
+    by_label: dict[str, list[str]] = {}
+    custom = set()
+    for d in src.devices:
+        label = d.name or (_named_after_device(d.stat, registry, devices) if d.stat in states else '')
+        if not label:
+            continue
+        if d.name:
+            custom.add(d.stat)
+        by_label.setdefault(label, []).append(d.stat)
+    ambiguous = set()
+    for stats in by_label.values():
+        if len(stats) > 1:
+            unnamed = [stat for stat in stats if stat not in custom]
+            entity_labels = {_named_after_device(stat, registry, devices, entity=True) for stat in unnamed}
+            if len(unnamed) < len(stats) or len(entity_labels) > 1:
+                ambiguous.update(unnamed)
     out = {}
     for d in src.devices:
+        known = d.stat in states
         attrs = (states.get(d.stat) or {}).get('attributes') or {}
-        out[d.stat] = {'name': attrs.get('friendly_name') or '', 'icon': attrs.get('icon') or 'mdi:flash'}
+        label = d.name
+        if not label and known:
+            label = _named_after_device(d.stat, registry, devices, entity=d.stat in ambiguous)
+        if not label:
+            label = (attrs.get('friendly_name') if known else '') or (metadata.get(d.stat) or {}).get('name') or d.stat
+        out[d.stat] = {'name': label, 'icon': attrs.get('icon') or 'mdi:flash'}
     return out
+
+
+def unnamed_statistics(src: Sources, states: dict) -> list[str]:
+    """The devices whose label only the recorder's metadata can give: no name in the settings and no sensor."""
+    return [d.stat for d in src.devices if not d.name and d.stat not in states]
 
 
 # A tile of today (Used today, Solar today) is worked out again when it is this old: the recorder's hourly statistics

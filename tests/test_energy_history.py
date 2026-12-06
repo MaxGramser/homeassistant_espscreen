@@ -89,6 +89,112 @@ class InferConsumption(unittest.TestCase):
         self.assertEqual(f['used_total'], 0)
 
 
+class ComputeConsumptionSingle(unittest.TestCase):
+    """data/energy.ts computeConsumptionSingle: a battery's measured flows are kept, the rest is estimated."""
+
+    def test_measured_flows_stay_measured(self):
+        f = eh.consumption_single(3.0, None, 2.0, 0.0, 0.0, {'grid_to_battery': 1.0, 'solar_to_battery': 0.5,
+                                                            'battery_to_home': 0.8, 'battery_to_grid': 0.0})
+        self.assertAlmostEqual(f['used_total'], 4.3)
+        self.assertAlmostEqual(f['used_solar'], 1.5)
+        self.assertAlmostEqual(f['used_battery'], 0.8)
+        self.assertAlmostEqual(f['used_grid'], 2.0)
+        self.assertAlmostEqual(f['grid_to_battery'], 1.0)
+        self.assertAlmostEqual(f['solar_to_battery'], 0.5)
+
+    def test_a_flow_without_its_meter_stays_out_of_the_house(self):
+        # No export statistic: what the battery sent to the grid never passed a meter of the house.
+        f = eh.consumption_single(1.0, None, None, 0.0, 0.0, {'grid_to_battery': 0.0, 'solar_to_battery': 0.0,
+                                                             'battery_to_home': 0.5, 'battery_to_grid': 0.4})
+        self.assertAlmostEqual(f['used_total'], 1.5)
+
+    def test_a_battery_by_direction_is_measured(self):
+        prefs = {'energy_sources': [{'type': 'grid', 'stat_energy_from': 'sensor.grid'},
+                                    {'type': 'battery', 'stat_energy_to_home': 'sensor.b_home', 'stat_energy_from_grid': 'sensor.b_grid'}]}
+        src = eh.sources(prefs)
+        self.assertTrue(src.measured)
+        self.assertEqual(src.flows['battery_to_home'], ['sensor.b_home'])
+        w = eh.window('day', 1, at(2026, 12, 6, 10), AMS)
+        data = eh.changes({'sensor.grid': rows(w, [1.0] * 24), 'sensor.b_home': rows(w, [0.5] * 24),
+                           'sensor.b_grid': rows(w, [0.25] * 24)}, w)
+        m = eh.message('usage', w, src, data)
+        self.assertEqual(m['k'], ['battery', 'grid'])
+        self.assertAlmostEqual(m['u'], 24 * (1.0 + 0.5 - 0.25), places=2)
+        self.assertAlmostEqual(m['tot'][0], 24 * 0.5, places=2)
+        self.assertAlmostEqual(m['tot'][1], 24 * 0.75, places=2)
+
+
+class TheHomeMeter(unittest.TestCase):
+    """A whole-home meter is the house's use where it has a reading; what no source explains is its own layer."""
+
+    def test_the_home_meter_counts(self):
+        prefs = {'energy_sources': [{'type': 'grid', 'stat_energy_from': 'sensor.grid'},
+                                    {'type': 'home', 'stat_energy_to': 'sensor.home'}]}
+        w = eh.window('day', 1, at(2026, 12, 6, 10), AMS)
+        data = eh.changes({'sensor.grid': rows(w, [1.0] * 24), 'sensor.home': rows(w, [1.2] * 24)}, w)
+        m = eh.message('usage', w, eh.sources(prefs), data)
+        self.assertEqual(m['k'], ['grid', 'home'])
+        self.assertAlmostEqual(m['u'], 24 * 1.2, places=2)
+        self.assertAlmostEqual(m['s'][1][3], 0.2, places=3)
+
+
+class TheTotal(unittest.TestCase):
+    def test_summed_as_home_assistant_sums_it(self):
+        # An hour that sent more out than came in (a meter's timing) lowers the day, as the usage graph's total does.
+        prefs = {'energy_sources': [{'type': 'grid', 'stat_energy_from': 'sensor.in', 'stat_energy_to': 'sensor.out'},
+                                    {'type': 'solar', 'stat_energy_from': 'sensor.sun'}]}
+        w = eh.window('day', 1, at(2026, 12, 6, 10), AMS)
+        data = eh.changes({'sensor.in': rows(w, [1.0] * 24), 'sensor.out': rows(w, [0.0] * 23 + [3.0]),
+                           'sensor.sun': rows(w, [0.0] * 23 + [1.0])}, w)
+        m = eh.message('usage', w, eh.sources(prefs), data)
+        self.assertAlmostEqual(m['u'], 24 * 1.0 + 1.0 - 3.0, places=2)
+
+
+class TheLabels(unittest.TestCase):
+    """computeEnergyLabel (data/energy.ts): a device is named as Home Assistant's energy cards name it."""
+
+    def prefs(self, *devices):
+        return {'energy_sources': [], 'device_consumption': list(devices)}
+
+    def test_the_device_name_before_the_sensor_name(self):
+        src = eh.sources(self.prefs({'stat_consumption': 'sensor.washer_energy'}, {'stat_consumption': 'sensor.boiler', 'name': 'Boiler'}))
+        states = {'sensor.washer_energy': {'attributes': {'friendly_name': 'Washer Energy'}},
+                  'sensor.boiler': {'attributes': {'friendly_name': 'Boiler Total'}}}
+        registry = {'sensor.washer_energy': {'device_id': 'w', 'original_name': 'Energy'}, 'sensor.boiler': {'device_id': 'b'}}
+        devices = {'w': {'name': 'Washer'}, 'b': {'name': 'Plug', 'name_by_user': 'Boiler plug'}}
+        got = eh.names(src, states, registry, devices)
+        self.assertEqual(got['sensor.washer_energy']['name'], 'Washer')
+        self.assertEqual(got['sensor.boiler']['name'], 'Boiler')
+
+    def test_a_parent_device_goes_first(self):
+        src = eh.sources(self.prefs({'stat_consumption': 'sensor.oven'}))
+        registry = {'sensor.oven': {'device_id': 'o'}}
+        devices = {'o': {'name': 'Oven', 'parent_device_id': 'k'}, 'k': {'name': 'Kitchen panel'}}
+        got = eh.names(src, {'sensor.oven': {'attributes': {}}}, registry, devices)
+        self.assertEqual(got['sensor.oven']['name'], 'Kitchen panel Oven')
+
+    def test_two_sensors_of_one_device_add_their_own_names(self):
+        src = eh.sources(self.prefs({'stat_consumption': 'sensor.a'}, {'stat_consumption': 'sensor.b'}))
+        registry = {'sensor.a': {'device_id': 'd', 'original_name': 'Left'}, 'sensor.b': {'device_id': 'd', 'name': 'Right'}}
+        got = eh.names(src, {'sensor.a': {}, 'sensor.b': {}}, registry, {'d': {'name': 'Twin plug'}})
+        self.assertEqual([got['sensor.a']['name'], got['sensor.b']['name']], ['Twin plug Left', 'Twin plug Right'])
+
+    def test_a_name_in_the_settings_never_gives_way(self):
+        src = eh.sources(self.prefs({'stat_consumption': 'sensor.a', 'name': 'Dryer'}, {'stat_consumption': 'sensor.b'}))
+        registry = {'sensor.b': {'device_id': 'd', 'original_name': 'Energy'}}
+        got = eh.names(src, {'sensor.a': {}, 'sensor.b': {}}, registry, {'d': {'name': 'Dryer'}})
+        self.assertEqual([got['sensor.a']['name'], got['sensor.b']['name']], ['Dryer', 'Dryer Energy'])
+
+    def test_without_a_device_the_statistic_label(self):
+        src = eh.sources(self.prefs({'stat_consumption': 'sensor.loose'}, {'stat_consumption': 'sensor.gone'},
+                                    {'stat_consumption': 'external:meter'}))
+        states = {'sensor.loose': {'attributes': {'friendly_name': 'Loose meter'}}}
+        self.assertEqual(eh.unnamed_statistics(src, states), ['sensor.gone', 'external:meter'])
+        got = eh.names(src, states, {}, {}, {'external:meter': {'name': 'Meter from outside'}})
+        self.assertEqual([got[k]['name'] for k in ('sensor.loose', 'sensor.gone', 'external:meter')],
+                         ['Loose meter', 'sensor.gone', 'Meter from outside'])
+
+
 class TheSettings(unittest.TestCase):
     def test_every_kind_is_found(self):
         src = eh.sources(PREFS)
