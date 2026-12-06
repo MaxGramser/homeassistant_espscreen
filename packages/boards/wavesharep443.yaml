@@ -59,9 +59,6 @@ substitutions:
   SCREEN_MAX_PAGES: "16"
   SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
   LVGL_BUFFER_SIZE: "50%"                       # LVGL's draw buffer as a share of the screen, in PSRAM
-  # The Wi-Fi link at 20 MHz instead of 40: the clock this board was run with. 40 MHz, the default of the other
-  # Waveshare P4 boards, has not been tried on it.
-  HOSTED_SDIO_FREQUENCY: "20MHz"
 
 
 # ============================================================
@@ -108,5 +105,3 @@ output:
     id: gpio_backlight_pwm
     pin: GPIO26
     inverted: true
-    min_power: 0.30
-    zero_means_zero: true

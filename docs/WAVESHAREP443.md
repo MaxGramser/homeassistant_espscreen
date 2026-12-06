@@ -37,7 +37,7 @@ after the ROM's `entry` line, before the bootloader prints anything. The board t
 | Display | 480 x 800 ST7701 behind MIPI-DSI, ESPHome's `JC4880P443` model with the reset on GPIO27 |
 | Backlight | Inverted PWM on GPIO26, lowest level 30 % |
 | Touch | GT911, SDA GPIO7, SCL GPIO8, no reset or interrupt line wired, polled every 20 ms |
-| Wi-Fi | ESP32-C6 over SDIO (reset GPIO54, clock GPIO18, command GPIO19, data GPIO14-17), at 20 MHz |
+| Wi-Fi | ESP32-C6 over SDIO (reset GPIO54, clock GPIO18, command GPIO19, data GPIO14-17) |
 | Audio | ES8311 speaker and ES7210 microphones on the touch bus, I2S on GPIO13, GPIO12, GPIO10, GPIO9 and GPIO11, amplifier enable GPIO53 (`hardware/wavesharep4-audio.yaml`) |
 | Standby key | The BOOT key, GPIO35 |
 | Not configured | The microSD slot, the camera port's sensor and the 40-pin header |
@@ -73,5 +73,4 @@ Open an issue with the USB log and say which of these you ran:
 - echo cancellation, with and without it, during a call;
 - flicker at the lowest brightness (30 %) and during standby;
 - a full layout for a few hours: `sensor.<screen>_heap_free` under 40 KB is too little (docs/ADDING_A_BOARD.md);
-- the Wi-Fi link at the default 40 MHz in place of 20 MHz;
 - another batch of the board, with its chip revision.
