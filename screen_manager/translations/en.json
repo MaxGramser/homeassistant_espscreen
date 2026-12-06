@@ -1795,7 +1795,8 @@
       "new_screen_detail": "Connect and install",
       "plugins": "Plugins",
       "manual": "Manual",
-      "overview": "Overview"
+      "overview": "Overview",
+      "ideas": "Ideas"
     },
     "api": {
       "failed": "That didn't work. Refresh the page and try again."
@@ -5538,6 +5539,110 @@
         "done_lead": "Choose what it plays for alerts and for the doorbell under Events.",
         "update_title": "A newer firmware for the buzzer",
         "update_lead": "Tessera has a newer firmware for the chip that drives this screen's buzzer than the one on it. It takes half a minute."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Welcome to Tessera",
+      "title": "Your screens can do a lot more than switches",
+      "text": "Here are {count} ideas, drawn by the same firmware your screens run. Every card works in every cell of every page, so take what you like.",
+      "show": "Show me the ideas",
+      "skip": "Skip",
+      "counter": "Idea {n} of {total}",
+      "back": "Back",
+      "next": "Next",
+      "steps": "Steps of the tour",
+      "step": "Step {n}",
+      "drawn": "Drawn by the firmware your screens run",
+      "menu": "Ideas for your screens",
+      "menu_detail": "The welcome tour, with screens drawn by their own firmware",
+      "end": {
+        "title": "Make it yours",
+        "text_first": "Every idea starts as a tile. Add your screen and choose what goes on it, or try the editor first with a screen that lives in this browser.",
+        "text": "Every idea starts as a tile: open a screen and add one from the library.",
+        "first": "Add my first screen",
+        "preview": "Try it without a screen",
+        "start": "Start building",
+        "again": "You find these ideas again under Ideas in the sidebar."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energy",
+          "title": "See where your power goes",
+          "text": "Solar, the grid, the battery and your biggest users in one live picture, straight from Home Assistant's Energy dashboard. Tap a circle for its day.",
+          "needs": "Needs the Energy dashboard set up in Home Assistant."
+        },
+        "music": {
+          "label": "Music",
+          "title": "The album cover, big",
+          "text": "Grow a player's tile and its cover fills it edge to edge, with the track and the keys at its corners.",
+          "needs": "The large cover is for screens of 7 inches and more."
+        },
+        "calendar": {
+          "label": "Calendar",
+          "title": "The family's week on the wall",
+          "text": "Every calendar Home Assistant knows, as today, the week or the hours ahead. A meeting room's calendar shows busy or free.",
+          "needs": "Needs a calendar in Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robot vacuum",
+          "title": "Your robot, room by room",
+          "text": "Its map, the rooms to send it to, how hard it vacuums and mops, and your routines. Tap Kitchen and off it goes.",
+          "needs": "The map needs a robot whose integration draws one, and a screen with 8 MB of flash."
+        },
+        "map": {
+          "label": "Map",
+          "title": "Who is where",
+          "text": "Everyone Home Assistant knows the place of, on a map of your own streets. Tap a face to follow them.",
+          "needs": "Needs people or trackers with a location."
+        },
+        "controls": {
+          "label": "Controls",
+          "title": "Right on the tile",
+          "text": "Blinds with their position and their slats, a thermostat's temperature and mode, a lamp's brightness and its favorite colors: no card to open first.",
+          "needs": "Choose it in a tile's settings, under Direct control on the tile."
+        },
+        "climate": {
+          "label": "Climate",
+          "title": "A thermostat you want to touch",
+          "text": "Tap a climate tile for its card: the temperature or a range to keep between, the mode, the fan and the swing.",
+          "needs": "It shows what your thermostat or air conditioner can do."
+        },
+        "weather": {
+          "label": "Weather",
+          "title": "The days ahead, or the next hours",
+          "text": "A weather tile shows the coming days or the coming hours, with the rain and its chance.",
+          "needs": "Works with any weather entity in Home Assistant."
+        },
+        "meters": {
+          "label": "Meters",
+          "title": "Sensors at a glance",
+          "text": "Rings, tapes and bars show where a value stands in its range, with its day behind it.",
+          "needs": "For any sensor with a number."
+        },
+        "albums": {
+          "label": "Music library",
+          "title": "Your music, by its covers",
+          "text": "Browse playlists and albums on the screen and play them on any speaker in the house.",
+          "needs": "Needs a player whose library Home Assistant can browse, such as Spotify or Sonos."
+        },
+        "clocks": {
+          "label": "Screensaver",
+          "title": "A clock while the screen rests",
+          "text": "When nobody touches it, the screen shows a clock face, Glass, Classic or Bauhaus, your photos or the cover of what is playing.",
+          "needs": "Clock faces are for screens with 8 MB of flash."
+        },
+        "events": {
+          "label": "Events",
+          "title": "When something happens, the screen says so",
+          "text": "An automation shows an alert with keys to answer it, a doorbell opens its camera with a key to talk, and screens call each other.",
+          "needs": "Set them up under Events. Calls and a doorbell's live picture with sound need a screen with an ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugins",
+          "title": "Cards made by the community",
+          "text": "Plugins bring cards of their own: the planes overhead with their route, new music from your artists, what plays in the cinema, an alarm clock, your radio stations.",
+          "needs": "Find them under Plugins."
+        }
       }
     }
   }

@@ -1795,7 +1795,8 @@
       "settings": "Einstellungen",
       "new_screen_detail": "Verbinden und installieren",
       "manual": "Handbuch",
-      "overview": "Übersicht"
+      "overview": "Übersicht",
+      "ideas": "Ideen"
     },
     "api": {
       "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
@@ -5538,6 +5539,110 @@
         "done_lead": "Wähle unter Events, was er bei Meldungen und bei der Türklingel spielt.",
         "update_title": "Eine neuere Firmware für den Summer",
         "update_lead": "Tessera hat eine neuere Firmware für den Chip, der den Summer dieses Bildschirms steuert, als die, die darauf ist. Das dauert eine halbe Minute."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Willkommen bei Tessera",
+      "title": "Deine Bildschirme können viel mehr als Schalter",
+      "text": "Hier sind {count} Ideen, gezeichnet von derselben Firmware, die auf deinen Bildschirmen läuft. Jede Karte passt in jedes Feld jeder Seite, nimm also, was dir gefällt.",
+      "show": "Zeig mir die Ideen",
+      "skip": "Überspringen",
+      "counter": "Idee {n} von {total}",
+      "back": "Zurück",
+      "next": "Weiter",
+      "steps": "Schritte der Tour",
+      "step": "Schritt {n}",
+      "drawn": "Gezeichnet von der Firmware deiner Bildschirme",
+      "menu": "Ideen für deine Bildschirme",
+      "menu_detail": "Die Willkommenstour, mit Bildschirmen, gezeichnet von ihrer eigenen Firmware",
+      "end": {
+        "title": "Mach es zu deinem",
+        "text_first": "Jede Idee beginnt als Kachel. Füge deinen Bildschirm hinzu und wähle, was darauf kommt, oder probiere den Editor zuerst mit einem Bildschirm, der in diesem Browser lebt.",
+        "text": "Jede Idee beginnt als Kachel: Öffne einen Bildschirm und füge eine aus der Bibliothek hinzu.",
+        "first": "Meinen ersten Bildschirm hinzufügen",
+        "preview": "Ohne Bildschirm ausprobieren",
+        "start": "Loslegen",
+        "again": "Du findest diese Ideen wieder unter Ideen in der Seitenleiste."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energie",
+          "title": "Sieh, wohin dein Strom fließt",
+          "text": "Solar, Netz, Batterie und deine größten Verbraucher in einem Live-Bild, direkt aus dem Energie-Dashboard von Home Assistant. Tippe auf einen Kreis für seinen Tag.",
+          "needs": "Braucht das eingerichtete Energie-Dashboard in Home Assistant."
+        },
+        "music": {
+          "label": "Musik",
+          "title": "Das Albumcover, groß",
+          "text": "Vergrößere die Kachel eines Players und sein Cover füllt sie von Rand zu Rand, mit dem Titel und den Tasten in den Ecken.",
+          "needs": "Das große Cover gibt es auf Bildschirmen ab 7 Zoll."
+        },
+        "calendar": {
+          "label": "Kalender",
+          "title": "Die Woche der Familie an der Wand",
+          "text": "Jeder Kalender, den Home Assistant kennt, als heute, die Woche oder die nächsten Stunden. Der Kalender eines Besprechungsraums zeigt belegt oder frei.",
+          "needs": "Braucht einen Kalender in Home Assistant."
+        },
+        "vacuum": {
+          "label": "Saugroboter",
+          "title": "Dein Roboter, Raum für Raum",
+          "text": "Seine Karte, die Räume, in die du ihn schickst, wie stark er saugt und wischt, und deine Routinen. Tippe auf Küche und los geht es.",
+          "needs": "Die Karte braucht einen Roboter, dessen Integration eine zeichnet, und einen Bildschirm mit 8 MB Flash."
+        },
+        "map": {
+          "label": "Karte",
+          "title": "Wer ist wo",
+          "text": "Alle, deren Ort Home Assistant kennt, auf einer Karte deiner eigenen Straßen. Tippe auf ein Gesicht, um jemandem zu folgen.",
+          "needs": "Braucht Personen oder Tracker mit einem Standort."
+        },
+        "controls": {
+          "label": "Steuerung",
+          "title": "Direkt auf der Kachel",
+          "text": "Jalousien mit ihrer Position und ihren Lamellen, Temperatur und Modus eines Thermostats, Helligkeit und Lieblingsfarben einer Lampe: ohne erst eine Karte zu öffnen.",
+          "needs": "Wähle es in den Einstellungen einer Kachel, unter Direkte Steuerung auf der Kachel."
+        },
+        "climate": {
+          "label": "Klima",
+          "title": "Ein Thermostat, das man anfassen will",
+          "text": "Tippe auf eine Klimakachel für ihre Karte: die Temperatur oder einen Bereich, in dem es bleiben soll, den Modus, den Lüfter und das Schwenken.",
+          "needs": "Sie zeigt, was dein Thermostat oder deine Klimaanlage kann."
+        },
+        "weather": {
+          "label": "Wetter",
+          "title": "Die nächsten Tage oder die nächsten Stunden",
+          "text": "Eine Wetterkachel zeigt die kommenden Tage oder die kommenden Stunden, mit dem Regen und seiner Wahrscheinlichkeit.",
+          "needs": "Geht mit jeder Wetter-Entität in Home Assistant."
+        },
+        "meters": {
+          "label": "Anzeigen",
+          "title": "Sensoren auf einen Blick",
+          "text": "Ringe, Skalen und Balken zeigen, wo ein Wert in seinem Bereich steht, mit seinem Tag dahinter.",
+          "needs": "Für jeden Sensor mit einer Zahl."
+        },
+        "albums": {
+          "label": "Musikbibliothek",
+          "title": "Deine Musik, an ihren Covern",
+          "text": "Blättere auf dem Bildschirm durch Playlists und Alben und spiele sie auf jedem Lautsprecher im Haus.",
+          "needs": "Braucht einen Player, dessen Bibliothek Home Assistant durchsuchen kann, wie Spotify oder Sonos."
+        },
+        "clocks": {
+          "label": "Bildschirmschoner",
+          "title": "Eine Uhr, wenn der Bildschirm ruht",
+          "text": "Wenn ihn niemand berührt, zeigt der Bildschirm ein Zifferblatt, Glass, Classic oder Bauhaus, deine Fotos oder das Cover dessen, was läuft.",
+          "needs": "Zifferblätter gibt es auf Bildschirmen mit 8 MB Flash."
+        },
+        "events": {
+          "label": "Events",
+          "title": "Wenn etwas passiert, sagt es der Bildschirm",
+          "text": "Eine Automation zeigt eine Meldung mit Tasten zum Antworten, eine Türklingel öffnet ihre Kamera mit einer Taste zum Sprechen, und Bildschirme rufen einander an.",
+          "needs": "Richte sie unter Events ein. Anrufe und das Live-Bild einer Türklingel mit Ton brauchen einen Bildschirm mit einem ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugins",
+          "title": "Karten aus der Community",
+          "text": "Plugins bringen eigene Karten mit: die Flugzeuge über dir mit ihrer Route, neue Musik deiner Künstler, was im Kino läuft, einen Wecker, deine Radiosender.",
+          "needs": "Du findest sie unter Plugins."
+        }
       }
     }
   }

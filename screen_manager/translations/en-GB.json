@@ -389,6 +389,13 @@
       "kept_state": {
         "cancelled": "Cancelled"
       }
+    },
+    "welcome": {
+      "ideas": {
+        "controls": {
+          "text": "Blinds with their position and their slats, a thermostat's temperature and mode, a lamp's brightness and its favourite colours: no card to open first."
+        }
+      }
     }
   },
   "addon": {

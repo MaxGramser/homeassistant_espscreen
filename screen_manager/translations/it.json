@@ -1795,7 +1795,8 @@
       "settings": "Impostazioni",
       "new_screen_detail": "Collega e installa",
       "manual": "Manuale",
-      "overview": "Panoramica"
+      "overview": "Panoramica",
+      "ideas": "Idee"
     },
     "api": {
       "failed": "Non ha funzionato. Ricarica la pagina e riprova."
@@ -5538,6 +5539,110 @@
         "done_lead": "Scegli in Eventi che cosa suona per gli avvisi e per il campanello.",
         "update_title": "Un firmware più recente per il cicalino",
         "update_lead": "Tessera ha un firmware più recente di quello installato per il chip che pilota il cicalino di questo schermo. Ci vuole mezzo minuto."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Benvenuto in Tessera",
+      "title": "I tuoi schermi possono fare molto più che interruttori",
+      "text": "Ecco {count} idee, disegnate dallo stesso firmware dei tuoi schermi. Ogni scheda funziona in ogni cella di ogni pagina, quindi prendi ciò che ti piace.",
+      "show": "Mostrami le idee",
+      "skip": "Salta",
+      "counter": "Idea {n} di {total}",
+      "back": "Indietro",
+      "next": "Avanti",
+      "steps": "Passi del tour",
+      "step": "Passo {n}",
+      "drawn": "Disegnato dal firmware dei tuoi schermi",
+      "menu": "Idee per i tuoi schermi",
+      "menu_detail": "Il tour di benvenuto, con schermi disegnati dal loro firmware",
+      "end": {
+        "title": "Fallo tuo",
+        "text_first": "Ogni idea nasce come un riquadro. Aggiungi il tuo schermo e scegli cosa metterci, oppure prova prima l’editor con uno schermo che vive in questo browser.",
+        "text": "Ogni idea nasce come un riquadro: apri uno schermo e aggiungine uno dalla libreria.",
+        "first": "Aggiungi il mio primo schermo",
+        "preview": "Prova senza schermo",
+        "start": "Inizia",
+        "again": "Ritrovi queste idee sotto Idee nella barra laterale."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energia",
+          "title": "Guarda dove va la tua corrente",
+          "text": "Il fotovoltaico, la rete, la batteria e i tuoi consumi maggiori in un’immagine dal vivo, presa dalla dashboard Energia di Home Assistant. Tocca un cerchio per la sua giornata.",
+          "needs": "Richiede la dashboard Energia configurata in Home Assistant."
+        },
+        "music": {
+          "label": "Musica",
+          "title": "La copertina, in grande",
+          "text": "Ingrandisci il riquadro di un lettore e la copertina lo riempie da bordo a bordo, con il brano e i tasti negli angoli.",
+          "needs": "La copertina grande è per schermi da 7 pollici in su."
+        },
+        "calendar": {
+          "label": "Calendario",
+          "title": "La settimana della famiglia sulla parete",
+          "text": "Ogni calendario che Home Assistant conosce, come oggi, la settimana o le prossime ore. Il calendario di una sala riunioni mostra occupato o libero.",
+          "needs": "Richiede un calendario in Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robot aspirapolvere",
+          "title": "Il tuo robot, stanza per stanza",
+          "text": "La sua mappa, le stanze in cui mandarlo, quanto aspira e lava, e le tue routine. Tocca Cucina e parte.",
+          "needs": "La mappa richiede un robot la cui integrazione ne disegni una, e uno schermo con 8 MB di flash."
+        },
+        "map": {
+          "label": "Mappa",
+          "title": "Chi è dove",
+          "text": "Tutti quelli di cui Home Assistant conosce la posizione, su una mappa delle tue strade. Tocca un volto per seguirlo.",
+          "needs": "Richiede persone o tracker con una posizione."
+        },
+        "controls": {
+          "label": "Comandi",
+          "title": "Direttamente sul riquadro",
+          "text": "Tende con la loro posizione e le lamelle, la temperatura e la modalità di un termostato, la luminosità e i colori preferiti di una lampada: senza aprire prima una scheda.",
+          "needs": "Sceglilo nelle impostazioni di un riquadro, sotto Controllo diretto sul riquadro."
+        },
+        "climate": {
+          "label": "Clima",
+          "title": "Un termostato che vien voglia di toccare",
+          "text": "Tocca un riquadro clima per la sua scheda: la temperatura o un intervallo in cui restare, la modalità, la ventola e l’oscillazione.",
+          "needs": "Mostra cosa sa fare il tuo termostato o condizionatore."
+        },
+        "weather": {
+          "label": "Meteo",
+          "title": "I prossimi giorni, o le prossime ore",
+          "text": "Un riquadro meteo mostra i prossimi giorni o le prossime ore, con la pioggia e la sua probabilità.",
+          "needs": "Funziona con qualsiasi entità meteo di Home Assistant."
+        },
+        "meters": {
+          "label": "Indicatori",
+          "title": "I sensori a colpo d’occhio",
+          "text": "Anelli, scale e barre mostrano dove sta un valore nel suo intervallo, con la sua giornata dietro.",
+          "needs": "Per qualsiasi sensore con un numero."
+        },
+        "albums": {
+          "label": "Libreria musicale",
+          "title": "La tua musica, dalle copertine",
+          "text": "Sfoglia playlist e album sullo schermo e riproducili su qualsiasi altoparlante della casa.",
+          "needs": "Richiede un lettore di cui Home Assistant possa sfogliare la libreria, come Spotify o Sonos."
+        },
+        "clocks": {
+          "label": "Salvaschermo",
+          "title": "Un orologio mentre lo schermo riposa",
+          "text": "Quando nessuno lo tocca, lo schermo mostra un quadrante, Glass, Classic o Bauhaus, le tue foto o la copertina di ciò che suona.",
+          "needs": "I quadranti sono per schermi con 8 MB di flash."
+        },
+        "events": {
+          "label": "Eventi",
+          "title": "Quando succede qualcosa, lo schermo lo dice",
+          "text": "Un’automazione mostra un avviso con tasti per rispondere, un campanello apre la sua telecamera con un tasto per parlare, e gli schermi si chiamano tra loro.",
+          "needs": "Configurali sotto Eventi. Le chiamate e l’immagine dal vivo con audio di un campanello richiedono uno schermo con un ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugin",
+          "title": "Schede fatte dalla community",
+          "text": "I plugin portano schede tutte loro: gli aerei sopra casa con la loro rotta, la nuova musica dei tuoi artisti, cosa danno al cinema, una sveglia, le tue stazioni radio.",
+          "needs": "Li trovi sotto Plugin."
+        }
       }
     }
   }
