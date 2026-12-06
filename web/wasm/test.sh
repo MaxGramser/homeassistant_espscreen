@@ -16,6 +16,7 @@ set -x
 
 node web/wasm/test_profiles.mjs
 node web/wasm/test_text_icons.mjs
+node web/wasm/test_traditional_chinese.mjs
 node web/wasm/test_runtime.mjs
 node web/wasm/test_card_parts.mjs
 node web/wasm/test_card_paint.mjs

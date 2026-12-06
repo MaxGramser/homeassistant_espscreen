@@ -1,5 +1,7 @@
 ## Unreleased
 
+- **Traditional Chinese preview and display.** The firmware preview includes Traditional Chinese text and glyphs, and Chinese and Latin text share a baseline on the screen and in the preview.
+
 - **A Guition 10.1 away stays a 10.1 in the editor.** While a Guition 10.1 that once ran older firmware was offline, the editor took it for the 4-inch Guition: a square screen with a grid of small square cells and a note that its grid had changed. It now goes by the screen's own YAML until the screen says which board it is.
 - **Energy history.** A tap on the energy card now opens what the house used or made, its detail view as any tile has one: a circle opens its own part (the sun what it made, a device what it took), anywhere else the house's use. It goes back to yesterday or any day, week, month or year before, counted and named as Home Assistant's Energy dashboard does, a whole-home meter and a battery measured per direction included. Three tabs show the house's use (from the sun, the battery and the grid), the solar (used at home and returned, with the forecast for the rest of today) and the devices, biggest first, a page at a time; a device with devices inside it opens them. A finger on the bars shows that hour or day. Two new tiles, Used today and Solar today, show today's number beside its hours and open the history with a tap. It needs a screen with 8 MB of flash or more and its new firmware.
 
@@ -54,6 +56,14 @@
 - **An open blind is empty on an e-paper screen's card.** The slider on a blind's card showed the opposite of the slider on its tile: a fully open blind was a full bar. Both now show how far the blind is closed, as on every other screen, and + opens and - closes on the tile, the card and a group of blinds alike, as in Home Assistant. A screen updated to the new firmware is needed.
 
 - **An emoji is an icon in the Preview too.** The cake in front of a birthday showed as an empty box in the Preview and on the overview, while the screen showed the icon.
+- **Chinese screens (zh-Hant).** The screens now speak Traditional Chinese: page titles, settings, states, the
+  keyboard's hints, the editor and the app's messages. A Chinese screen draws its letters from faces of Noto Sans TC
+  subset to exactly the letters Chinese texts and the names people give their areas and devices need, and they go
+  only onto screens built in Chinese — a screen in another language carries none of them, as with Russian. Chinese
+  fits the Guition boards; a CYD has too little room for the letters and keeps English. Tile names come bold (or
+  medium on the compact look) like in Latin, map cards pick the faces for Chinese names on their own, and areas,
+  devices and states named in Chinese show whole instead of losing characters.
+- **The reTerminal Sticky is stable and recommended.** Seeed's 3.97-inch e-paper screen (the SSD1677 panel) joins the recommended boards at the top of New screen.
 
 ## 0.4.112 (firmware 0.71.0)
 

@@ -25,11 +25,14 @@ substitutions:
   LANGUAGE: "en"
   # The letters a language written in another script needs beyond the Latin ones the text fonts always carry
   # (docs/TRANSLATING.md, "Letters"): only a screen built in such a language carries them, so no other screen spends
-  # flash on them. One list per script with the letters its languages here write (Russian's now), the same letters as
+  # flash on them. One list per script with the letters its languages here write (Russian's and Chinese's now), the same letters as
   # header_bar.SCRIPT_GLYPHS in the add-on (a test keeps the two equal), and the languages that take it, those whose
   # translation file says `"script": "cyrillic"` (a test as well).
   SCRIPT_GLYPHS_CYRILLIC: "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё№"
-  SCRIPT_GLYPHS: '${ SCRIPT_GLYPHS_CYRILLIC if LANGUAGE.split("-")[0] in ["ru"] else "" }'
+  SCRIPT_GLYPHS_HAN: "、。「」一七三上下不並中主久之九也乾了事二五亮人今他代令以件位低住作來例依保倉個假停健備傳傾僅像儲元充先光克兒入內全八六其再冰冷出分切列到刷前剛剩力功加勁動勿化北區十升午半南卡危即卷去取另只可台史各合同名向否含吸命和問啟喚單器四回園圖土在地址均垂型域執報塢填塵境增壁壓外多夜大天太失夾始媒嬰字存孩它安完定客室家容密封將專尋對導小尚就局展己已市布常幕平年幾床序度座庫庭廁廊廚廳建式弱強影往待後得從循微忙快忽性恆您情感態慧慶應成戒或戲房所扇打找把拂拒拖拭持指按挑掃排掛接控插揚換撤撥播擇操擦擺擾攝收改放效敗散整數文料斜斯新斷於旋日早明星昨是時晚晴智暖暗暫曆曲更書最會月有朗望期未本束東板果某柔查校格栽條梯棕極樂樓標模橘橙機檢次歌止正此歷段母每氣水池沒法注泳泵洗浴消淨深清測湯源準溫滑滾潮澆濕濾灌灰為烈無熱燈燥版狀獲玄現理環瓦用留略畫異發白的盆益盜目直看眠睡知碌確碼磚示秒移程稱空窗立童第筆等筒箱節篡簾米粉精約紅納紫結絕給綠網線緩練總繼續缺置耗聲聽背能臥自至致與舒般色芯花英落著藍藝處號螢行衛衝裝裡製西要見視覽解觸訂訊設試話認誕語誤請講識警讀變貓資走起超跟路跳蹤身車載輕輯輸轉辨辰返追送這通速連週進逾遊過道適遭選還邊部都醒重量金鈕鈴銷錄錯鍵鎖鏡鐘鑰門閉開閒間闔關防附降院除陰陽階險集離雨雪雲零雷雹電霜霧露靈青靜非面韌音響頁頂項順預頭頻題顏類顯風飯餐餘首體高麥黃黑點（），：？"
+  SCRIPT_GLYPHS: '${ SCRIPT_GLYPHS_CYRILLIC if LANGUAGE.split("-")[0] in ["ru"] else (SCRIPT_GLYPHS_HAN if LANGUAGE.split("-")[0] in ["zh"] else "") }'
+  ROBOTO_SCRIPT_GLYPHS: '${ SCRIPT_GLYPHS_CYRILLIC if LANGUAGE.split("-")[0] == "ru" else "" }'
+  NOTO_HAN_GLYPHS: '${ SCRIPT_GLYPHS_HAN if LANGUAGE.split("-")[0] == "zh" else "" }'
   # Swipe between pages on a screen that has stored no choice of its own: off, as every screen set up before had it, so
   # an update changes nothing there. New screen writes "1" into a new screen's own YAML, which then swipes and opens the
   # Dock out of the box. Once the screen stores a choice (any change of a setting), that choice wins. Keep "0" here.
@@ -1114,7 +1117,7 @@ font:
   # and the letters European languages write with. Roboto has no heart, so ♡, ♥ and ❤ come from
   # NotoSansSymbols2-hearts.ttf (OFL): Noto Sans Symbols 2 cut to those three with fontTools' pyftsubset, its U+2764 given
   # the U+2665 heart, as Noto's own is a squat one lying on its side. tools/profiles.py glyphs() reads both lists.
-  # The last entry, ${SCRIPT_GLYPHS}, is empty on every screen but one built in a language of another script.
+  # Roboto supplies Cyrillic; the Noto extras supply Han. Never request the same glyph from both faces.
   - file: "${FONT_DIR}/Roboto-500.ttf"
     id: headline
     size: ${FONT_HEADLINE_SIZE}
@@ -1131,10 +1134,12 @@ font:
              'Ĺ','ĺ','Ľ','ľ','Ŕ','ŕ','Ő','ő','Ű','ű','Ă','ă','Ș','ș','Ț','ț','Đ','đ','Ā','ā','Ē','ē','Ģ','ģ',
              'Ī','ī','Ķ','ķ','Ļ','ļ','Ņ','ņ','Ū','ū','Ė','ė','Į','į','Ų','ų','Ğ','ğ','İ','ı','Ş','ş','Ċ','ċ',
              'Ġ','ġ','Ħ','ħ','Ŵ','ŵ','Ŷ','ŷ','Ŀ','ŀ','Œ','œ','Ÿ','„','“','”','‘','’','«','»','‹','›','¿','¡',
-             '€','£','²','³','µ','–','×','©','®','™','¢','¥','§',"${SCRIPT_GLYPHS}"]
+             '€','£','²','³','µ','–','×','©','®','™','¢','¥','§',"${ROBOTO_SCRIPT_GLYPHS}"]
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/NotoSansTC-han-500.ttf"
+        glyphs: ["${NOTO_HAN_GLYPHS}"]
 
   - file: "${FONT_DIR}/Roboto-500.ttf"
     id: watch_value
@@ -1152,10 +1157,12 @@ font:
              'Ĺ','ĺ','Ľ','ľ','Ŕ','ŕ','Ő','ő','Ű','ű','Ă','ă','Ș','ș','Ț','ț','Đ','đ','Ā','ā','Ē','ē','Ģ','ģ',
              'Ī','ī','Ķ','ķ','Ļ','ļ','Ņ','ņ','Ū','ū','Ė','ė','Į','į','Ų','ų','Ğ','ğ','İ','ı','Ş','ş','Ċ','ċ',
              'Ġ','ġ','Ħ','ħ','Ŵ','ŵ','Ŷ','ŷ','Ŀ','ŀ','Œ','œ','Ÿ','„','“','”','‘','’','«','»','‹','›','¿','¡',
-             '€','£','²','³','µ','–','×','©','®','™','¢','¥','§',"${SCRIPT_GLYPHS}"]
+             '€','£','²','³','µ','–','×','©','®','™','¢','¥','§',"${ROBOTO_SCRIPT_GLYPHS}"]
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/NotoSansTC-han-500.ttf"
+        glyphs: ["${NOTO_HAN_GLYPHS}"]
 
   # Clock card digits only; the date line reuses the tile title font.
   - file: "${FONT_DIR}/Roboto-500.ttf"
@@ -1187,7 +1194,7 @@ font:
     bpp: ${FONT_TEXT_BPP}
     glyphs: ['-','.',',','°','%','0','1','2','3','4','5','6','7','8','9']
 
-  # A tile's name: bold, or medium on the compact look (TILE_NAME_FONT_FILE), the same glyphs either way.
+  # A tile's name: bold, or medium on the compact look (TILE_NAME_FONT_FILE, Chinese's tile-name face TILE_NAME_HAN_FILE at the same weight), the same glyphs either way.
   - file: "${FONT_DIR}/${TILE_NAME_FONT_FILE}"
     id: label
     size: ${FONT_LABEL_SIZE}
@@ -1204,10 +1211,12 @@ font:
              'Ĺ','ĺ','Ľ','ľ','Ŕ','ŕ','Ő','ő','Ű','ű','Ă','ă','Ș','ș','Ț','ț','Đ','đ','Ā','ā','Ē','ē','Ģ','ģ',
              'Ī','ī','Ķ','ķ','Ļ','ļ','Ņ','ņ','Ū','ū','Ė','ė','Į','į','Ų','ų','Ğ','ğ','İ','ı','Ş','ş','Ċ','ċ',
              'Ġ','ġ','Ħ','ħ','Ŵ','ŵ','Ŷ','ŷ','Ŀ','ŀ','Œ','œ','Ÿ','„','“','”','‘','’','«','»','‹','›','¿','¡',
-             '€','£','²','³','µ','–','×','©','®','™','¢','¥','§',"${SCRIPT_GLYPHS}"]
+             '€','£','²','³','µ','–','×','©','®','™','¢','¥','§',"${ROBOTO_SCRIPT_GLYPHS}"]
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/${TILE_NAME_HAN_FILE}"
+        glyphs: ["${NOTO_HAN_GLYPHS}"]
 
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: sublabel
@@ -1225,10 +1234,12 @@ font:
              'Ĺ','ĺ','Ľ','ľ','Ŕ','ŕ','Ő','ő','Ű','ű','Ă','ă','Ș','ș','Ț','ț','Đ','đ','Ā','ā','Ē','ē','Ģ','ģ',
              'Ī','ī','Ķ','ķ','Ļ','ļ','Ņ','ņ','Ū','ū','Ė','ė','Į','į','Ų','ų','Ğ','ğ','İ','ı','Ş','ş','Ċ','ċ',
              'Ġ','ġ','Ħ','ħ','Ŵ','ŵ','Ŷ','ŷ','Ŀ','ŀ','Œ','œ','Ÿ','„','“','”','‘','’','«','»','‹','›','¿','¡',
-             '€','£','²','³','µ','–','×','©','®','™','¢','¥','§',"${SCRIPT_GLYPHS}"]
+             '€','£','²','³','µ','–','×','©','®','™','¢','¥','§',"${ROBOTO_SCRIPT_GLYPHS}"]
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/NotoSansTC-han-400.ttf"
+        glyphs: ["${NOTO_HAN_GLYPHS}"]
 
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: sublabel_big
@@ -1246,10 +1257,12 @@ font:
              'Ĺ','ĺ','Ľ','ľ','Ŕ','ŕ','Ő','ő','Ű','ű','Ă','ă','Ș','ș','Ț','ț','Đ','đ','Ā','ā','Ē','ē','Ģ','ģ',
              'Ī','ī','Ķ','ķ','Ļ','ļ','Ņ','ņ','Ū','ū','Ė','ė','Į','į','Ų','ų','Ğ','ğ','İ','ı','Ş','ş','Ċ','ċ',
              'Ġ','ġ','Ħ','ħ','Ŵ','ŵ','Ŷ','ŷ','Ŀ','ŀ','Œ','œ','Ÿ','„','“','”','‘','’','«','»','‹','›','¿','¡',
-             '€','£','²','³','µ','–','×','©','®','™','¢','¥','§',"${SCRIPT_GLYPHS}"]
+             '€','£','²','³','µ','–','×','©','®','™','¢','¥','§',"${ROBOTO_SCRIPT_GLYPHS}"]
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+      - file: "${FONT_DIR}/NotoSansTC-han-400.ttf"
+        glyphs: ["${NOTO_HAN_GLYPHS}"]
 
   # The name in the starting screen's Tessera lockup (firmware 0.3.8+): only its own letters, a few hundred bytes.
   - file: "${FONT_DIR}/Roboto-700.ttf"
