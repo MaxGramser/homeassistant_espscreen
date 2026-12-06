@@ -7,7 +7,7 @@
 // in the screen's language. It picks the card's arrangement from the room the glass gives it, never from a board.
 // What it does not know: LVGL, the app, Home Assistant. module_energy_history.cpp paints it and hears the finger.
 //
-// Pure: tests/test_energy_history.cpp checks it on a PC.
+// Pure: tests/test_energy_history.cpp checks it on a PC; tests/test_energy_history.py checks the app's numbers it draws.
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -180,6 +180,19 @@ inline std::string bucket_label(const Data &d, int i, bool h24) {
   return "";
 }
 
+// A bucket in a word or two, for the legend's highest: an hour, a weekday and a day, a month.
+inline std::string bucket_short(const Data &d, int i, bool h24) {
+  const int64_t at = bucket_start(d, i);
+  const Date day = date_of(at, d.offset);
+  switch (d.span) {
+    case DAY: return history_view::clock(at, d.offset, h24, false);
+    case WEEK:
+    case MONTH: return weekday_short(day.weekday) + " " + std::to_string(day.day);
+    case YEAR: return month_short(day.month);
+  }
+  return "";
+}
+
 // The words under the bars, at the buckets they stand under: the hours a quarter of a day apart (half a day where those
 // do not fit), every weekday, every week's first day of a month, every month's first letter of a year.
 // `fits(n)` says whether `n` labels of the widest of these fit side by side.
@@ -262,7 +275,7 @@ inline std::vector<Legend> legend(const Data &d, int finger, bool h24) {
       if (s[i] > high) { high = s[i]; at = i; }
     }
     if (count) out.push_back({tr(txt::energy_history_average), kwh(sum / count), -1});
-    if (at >= 0) out.push_back({tr(txt::energy_history_highest), kwh(high) + " · " + bucket_label(d, at, h24), -1});
+    if (at >= 0) out.push_back({tr(txt::energy_history_highest), kwh(high) + " · " + bucket_short(d, at, h24), -1});
     return out;
   }
   for (size_t l = 0; l < d.layers.size(); ++l) {

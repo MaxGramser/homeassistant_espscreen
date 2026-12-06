@@ -88,7 +88,7 @@ int main() {
   Data washer = nov; washer.what = DEVICE; washer.layers = {layer_of("c2")};
   washer.series = {std::vector<float>(30, 0.02f)}; washer.series[0][14] = 2.4f;
   auto washer_legend = legend(washer, -1, true);
-  assert(washer_legend[1].value == "2.40 kWh · Sun 15 Nov");
+  assert(washer_legend[1].value == "2.40 kWh \u00B7 Sun 15");
   assert(layer_of("c2").paint == P_DEVICE && layer_of("c2").device == 2);
 
   // The arrangement follows the room, never the board.

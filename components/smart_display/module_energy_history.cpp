@@ -436,6 +436,8 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
 void open(lv_obj_t *root) {
   shown = Open{};
   shown.root = root;
+  // Its tile is the card's own entity and never changes: what changes is the app's answer, which builds it again.
+  rt::card_shaped(rt::detail_sensor, rt::entity_shape);
   overlay_card::frame(root, overlay_card::graph);
   const int W = overlay_card::content_width(overlay_card::graph), H = overlay_card::screen_height(), pad = overlay_card::pad();
   const auto arrangement = eh::arrange(W, H, ui::mm(160));
@@ -443,9 +445,8 @@ void open(lv_obj_t *root) {
   const lv_font_t *tab_font = rt::label_font ? rt::label_font : rt::detail_font;
   const lv_font_t *word_font = rt::control_font ? rt::control_font : rt::detail_font;
   const lv_font_t *small = rt::small_font ? rt::small_font : rt::detail_font;
-  const lv_font_t *big = arrangement == eh::PANEL || arrangement == eh::PANEL_TALL ? (rt::clock_font ? rt::clock_font : rt::watch_value_font)
-                                                                                   : rt::watch_value_font;
-  if (!big) big = rt::detail_font;
+  // The value font on every glass: the digit fonts (clock, setpoint, display) carry digits and a colon, no decimal mark.
+  const lv_font_t *big = rt::watch_value_font ? rt::watch_value_font : rt::detail_font;
   const int gap = ui::px(12);
 
   // The top bar: the back key, and the tabs or the name of the device or the group.
@@ -473,10 +474,11 @@ void open(lv_obj_t *root) {
     if (tx < left) tx = left + std::max(0, (room - total) / 2);
     for (int i = 0; i < 3; ++i) {
       const bool on = int(ask.what) == i;
-      auto *tab = box(root, tx, bm.y + (bm.key - tab_h) / 2, widths[i], tab_h, theme::CARD, tab_h / 2);
+      // The chosen tab is a key on the bar's capsule (a card's ground), the others its words.
+      auto *tab = box(root, tx, bm.y + (bm.key - tab_h) / 2, widths[i], tab_h, theme::KEY, tab_h / 2);
       lv_obj_set_style_bg_opa(tab, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
       lv_obj_set_style_bg_opa(tab, LV_OPA_COVER, LV_STATE_PRESSED);
-      lv_obj_set_style_bg_color(tab, theme::color(on ? theme::CARD : theme::KEY), LV_STATE_PRESSED);
+      lv_obj_set_style_bg_color(tab, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
       lv_obj_add_flag(tab, LV_OBJ_FLAG_CLICKABLE);
       if (!on) lv_obj_add_event_cb(tab, tab_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(i)));
       tell(std::string("tab-") + eh::WHAT_WORDS[i], tab);
@@ -506,7 +508,7 @@ void open(lv_obj_t *root) {
     const lv_font_t *seg_font = widest + ui::px(10) <= sw ? word_font : small;
     int widest_small = 0;
     for (auto id : ids) widest_small = std::max(widest_small, width_of(screen_text::tr(id), small));
-    const bool letters = seg_font == small && widest_small + ui::px(6) > sw;
+    const bool letters = seg_font == small && widest_small + ui::px(2) > sw;
     if (letters) seg_font = word_font;
     for (int i = 0; i < 4; ++i) {
       const bool on = int(ask.span) == i;
@@ -527,7 +529,7 @@ void open(lv_obj_t *root) {
   }
 
   // The body between the bar and the keys.
-  const int body_y = bm.y + bm.key + gap, body_h = keys_y - gap - body_y;
+  const int body_y = detail_bar::bottom() + gap, body_h = keys_y - gap - body_y;
   int panel_w = 0, panel_h = 0;
   if (wants_panel()) {
     if (arrangement == eh::PANEL) panel_w = std::min(ui::px(420), W / 3);
@@ -585,9 +587,16 @@ void open(lv_obj_t *root) {
     return ly - y;
   };
   if (side) {
-    const int lead = std::min(main_w * 2 / 5, std::max(ui::px(180), width_of(number, big) + width_of(unit, word_font) + ui::px(30)));
+    int widest = width_of(number, big) + width_of(unit, word_font) + ui::px(30);
+    for (const auto &item : items) widest = std::max(widest, width_of(item.name + " " + item.value, small) + ui::px(26));
+    const int lead = std::min(main_w * 2 / 5, std::max(ui::px(180), widest));
     number_row(pad, body_y);
-    legend_lines(pad, body_y + word_h + big_h + ui::px(18), lead, false, true, small);
+    // The legend beside the graph: each name over its value where the column is tall enough, else one line each in the
+    // small font (a 480 x 320 glass holds two layers so, not three).
+    const int small_h = lv_font_get_line_height(small), top = body_y + word_h + big_h + ui::px(18);
+    const int stacked_h = int(items.size()) * (small_h + word_h + ui::px(6));
+    shown.stacked_legend = top + stacked_h <= body_y + main_h;
+    legend_lines(pad, shown.stacked_legend ? top : top - ui::px(8), lead, false, shown.stacked_legend, small);
     card_x = pad + lead + gap;
     card_w = main_w - lead - gap;
   } else if (tall) {
