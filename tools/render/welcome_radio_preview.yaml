@@ -1,0 +1,18 @@
+# The welcome tour's picture of this plugin: its tile with a player that plays, as a person sets it up.
+tiles:
+  - tile: stations
+    name: Radio
+    entity: media_player.living_room
+    sizes: [2x2, 3x2]
+    options:
+      own:
+        - "NDR 2, https://example.com/ndr2.mp3"
+        - "WDR 2, https://example.com/wdr2.mp3"
+        - "Deutschlandfunk, https://example.com/dlf.mp3"
+        - "radioeins, https://example.com/radioeins.mp3"
+        - "SWR3, https://example.com/swr3.mp3"
+        - "Bayern 3, https://example.com/bayern3.mp3"
+states:
+  media_player.living_room:
+    state: playing
+    attributes: { friendly_name: Living room, volume_level: 0.5, media_title: NDR 2, media_content_id: "https://example.com/ndr2.mp3", supported_features: 8321599 }
