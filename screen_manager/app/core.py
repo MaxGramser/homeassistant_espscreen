@@ -27,7 +27,7 @@ import chip_revision
 DOMAINS = catalogue.DOMAINS
 # Built-in cards without a Home Assistant entity; firmware 0.2.14+ renders them. The names in English: a screen gets them in
 # its language and the editor in its own (builtin_name, app 0.2.90).
-BUILTIN = {'screen.clock': 'Clock', 'screen.nightstand': 'Bedside clock', 'screen.settings': 'Settings', 'screen.map': 'Map', 'screen.energy': 'Energy', 'screen.text': 'Template', 'screen.call': 'Call', **{f'screen.page_{n}': f'Go to page {n}' for n in range(1, 33)}}
+BUILTIN = {'screen.clock': 'Clock', 'screen.nightstand': 'Bedside clock', 'screen.settings': 'Settings', 'screen.map': 'Map', 'screen.energy': 'Energy', 'screen.text': 'Template', 'screen.call': 'Call', 'screen.energy_today': 'Used today', 'screen.solar_today': 'Solar today', **{f'screen.page_{n}': f'Go to page {n}' for n in range(1, 33)}}
 # A navigation tile (firmware 0.2.62+): screen.page_<n> goes to page n, up to page 32 on a board that holds that many
 # (firmware 0.34.0+); whether the screen has page n is the screen's Grid's to say. Firmware 0.2.65+ takes the same one on several
 # pages (a "Back to page 1" on every page), firmware 0.16.0+ any entity on several tiles (GitHub #83) but the bedside
@@ -61,6 +61,10 @@ def builtin_name(entity, text=screen_t):
         return text('addon.screen.builtin.text')
     if entity == 'screen.call':
         return text('addon.screen.builtin.call')
+    if entity == 'screen.energy_today':
+        return text('addon.screen.builtin.energy_today')
+    if entity == 'screen.solar_today':
+        return text('addon.screen.builtin.solar_today')
     return text('screen.settings.title' if entity == 'screen.settings' else 'addon.screen.builtin.clock')
 # A camera or an image entity opens full screen on a Guition with firmware 0.2.57+ (docs/PICTURES.md).
 CAMERA_DOMAINS = frozenset(('camera', 'image'))
@@ -691,7 +695,10 @@ def board_of(screen):
     if not isinstance(screen, dict):
         return 'unknown'
     board = screen.get('board')
-    if board in SHAPES:
+    # A board only guessed from the old Guition-only sensor (board_hinted) comes after the YAML: that sensor stays in
+    # Home Assistant's registry after newer firmware, and while the screen is away (its "Screen board" unavailable) it
+    # took a Guition 10.1 for the 4-inch Guition, with a square grid of 5 x 5 in the editor (2026-12-06).
+    if board in SHAPES and not screen.get('board_hinted'):
         return board
     package = screen.get('package')
     if isinstance(package, str) and package in SHAPES:
@@ -2114,6 +2121,11 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                     options = {k: v for k, v in options.items() if k != 'flow'}
             elif 'flow' in options:
                 options = {k: v for k, v in options.items() if k != 'flow'}
+            # Used today and Solar today (module energy_history) draw today's hours and open the energy history: no face,
+            # second line or action of their own.
+            if tile['entity'] in ('screen.energy_today', 'screen.solar_today'):
+                options = {k: v for k, v in options.items()
+                           if k not in ('display', 'inline', 'controls', 'history_hours', 'sub', 'sub_scroll', 'tap', 'action')}
             # The template tile (firmware 0.58.0, text_tile.py) is its template and nothing else: no face, slider or
             # second line, and a tap does nothing (an action needs an entity to aim at, and the tile has none).
             if tile['entity'] == text_tile.TEXT_TILE:
@@ -3137,8 +3149,10 @@ def discover_screens(registry, states, devices, areas):
         return found
     # The screen's own word about its board wins over the Guition-only sensor; anything this app has never
     # heard of is ignored, so a screen cannot name a board that has no shape here.
-    boards.update({device: board for device, board in diagnostic(NAME_SCREEN_BOARD, r'[a-z0-9][a-z0-9-]{0,30}').items()
-                   if board in SHAPES})
+    told = {device: board for device, board in diagnostic(NAME_SCREEN_BOARD, r'[a-z0-9][a-z0-9-]{0,30}').items()
+            if board in SHAPES}
+    boards.update(told)
+    hinted = set(boards) - set(told)
     nodes = diagnostic(NAME_DEVICE_NAME, r'[a-z0-9][a-z0-9-]{0,30}')
     shapes = diagnostic(NAME_SCREEN_LAYOUT, SHAPE_TEXT)
     # What the screen says its backlight can do (firmware 0.2.99): nothing here for older firmware, and nothing
@@ -3168,6 +3182,8 @@ def discover_screens(registry, states, devices, areas):
                         # offline or restarting (app 0.2.78).
                         'firmware_known': known_firmware(firmware, device.get('sw_version')),
                         'board': boards.get(item.get('device_id'), 'unknown'),
+                        # Whether that board is only the old Guition sensor's guess (board_of puts the YAML before it).
+                        'board_hinted': item.get('device_id') in hinted,
                         # What the screen says it looks like (firmware 0.2.80): the canvas and the cells of a
                         # page. The editor draws its mockup from this instead of guessing from the board.
                         # (`layout` is taken: that is the screen's tiles.)

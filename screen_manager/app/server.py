@@ -20,6 +20,7 @@ import ha_entities
 import calendar_feed
 import chip_revision
 import todo_feed
+import energy_history
 import alarm_screens
 import doorbell
 import durations
@@ -334,6 +335,8 @@ class HomeAssistant:
         self.calendar_requests = asyncio.Queue()
         # What a screen asks of a to-do list (todo_feed.EVENT): {inbox, entity, i, a, n, t}, for Manager.todo_loop.
         self.todo_requests = asyncio.Queue()
+        # What a screen's energy history card asks for (energy_history.EVENT): a view of a period, for Manager.energy_loop.
+        self.energy_requests = asyncio.Queue()
         # A player's library (firmware 0.24.0+): a folder a screen opens and an item it plays, for Manager.media_loop.
         self.media_requests = asyncio.Queue()
         # A plugin's question to the app (docs/PLUGINS.md, tessera::send): answered by Plugins.answer.
@@ -408,6 +411,9 @@ class HomeAssistant:
                 elif event.get('event_type') == calendar_feed.EVENT:
                     if self.calendar_requests.qsize() < 32:
                         self.calendar_requests.put_nowait(body)
+                elif event.get('event_type') == energy_history.EVENT:
+                    if self.energy_requests.qsize() < 32:
+                        self.energy_requests.put_nowait(body)
                 elif event.get('event_type') == todo_feed.EVENT:
                     if self.todo_requests.qsize() < 64:
                         self.todo_requests.put_nowait(body)
@@ -785,6 +791,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=light_effects.OPTIONS_EVENT)
                     await self.request('subscribe_events', event_type=calendar_feed.EVENT)
                     await self.request('subscribe_events', event_type=todo_feed.EVENT)
+                    await self.request('subscribe_events', event_type=energy_history.EVENT)
                     await self.request('subscribe_events', event_type=PLUGIN_EVENT)
                     await self.request('subscribe_events', event_type=media_library.BROWSE_EVENT)
                     await self.request('subscribe_events', event_type=media_library.PLAY_EVENT)
@@ -1215,6 +1222,8 @@ class Manager:
         self.page_values = {}
         self.history_wake = asyncio.Event()
         self.forecasts = {}
+        # When each tile of today (energy_history.TILES) last had its hours worked out.
+        self.energy_tiles_at = {}
         # The template tiles' results from Home Assistant (docs/TEXT_TILE.md).
         self.templates = template_service.TemplateService(ha)
         # The to-do lists' items from Home Assistant (docs/TODO.md), and when each list last went to a screen.
@@ -2879,6 +2888,115 @@ class Manager:
         found = await self.pictures.picture('', None, question)
         return (found.etag, found.body) if found is not None and found.state == 'ok' else None
 
+    async def energy_loop(self):
+        """Answer what a screen's energy history card asks for (docs/ENERGY_HISTORY.md), a few at a time."""
+        limit = asyncio.Semaphore(3)
+
+        async def answer(request):
+            async with limit:
+                try:
+                    await self.answer_energy(request)
+                except (ClientError, ConnectionError, TimeoutError, OSError, ValueError, Refused) as error:
+                    # Nothing is sent: the card says it has no data and asks again when it is opened again.
+                    LOG.info('No energy history (%s)', type(error).__name__)
+                except Exception as error:
+                    LOG.warning('Energy history was not sent (%s)', type(error).__name__)
+        while True:
+            request = await self.ha.energy_requests.get()
+            asyncio.ensure_future(answer(request))
+
+    def energy_shown(self, inbox):
+        """What a screen may ask the energy history of: a screen that has an energy card or an energy tile on its
+        layout may ask for the house, its sources and every device of the Energy settings; any other screen only for
+        the devices whose sensor is a tile of its own."""
+        layout = self.layouts.get(inbox) or {}
+        entities = {tile.get('entity') for tile in layout.get('tiles') or []}
+        house = bool(entities & ({ENERGY_TILE} | set(energy_history.TILES)))
+        prefs = self.energy_prefs()
+        devices = {d.get('stat_consumption') for d in prefs.get('device_consumption') or []
+                   if house or entities & {d.get('stat_consumption'), d.get('stat_rate')}}
+        return house, devices - {None}
+
+    async def answer_energy(self, request):
+        """One screen's question: a screen with the module that says it can draw the answer, a view its layout
+        allows, one fetch of the period's statistics shared by every screen and view that asks for it soon after."""
+        if not isinstance(request, dict):
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        asked = energy_history.request(request)
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not asked or not screen or not screen.get('online'):
+            return
+        if energy_history.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        if hasattr(self.ha, 'request'):
+            await self.load_energy_prefs()
+        house, devices = self.energy_shown(inbox)
+        prefs = self.energy_prefs()
+        # The live energy card's circles carry a device's power sensor: its energy statistic is what the app sums.
+        stat = energy_history.device_for(prefs, asked['id']) or asked['id'] if asked['id'] else ''
+        if asked['view'] in ('usage', 'solar') or (asked['view'] == 'devices' and not asked['id']):
+            if not house:
+                return
+        elif stat not in devices:
+            return
+        action = self.transport(inbox, screen)
+        if not action:
+            return
+        src = energy_history.sources(prefs)
+        tz = getattr(self.ha, 'time_zone', None) or timezone.utc
+        w = energy_history.window(asked['span'], asked['back'], energy_history.now_utc(), tz)
+        data = await self.energy_data(src, w)
+        fc = None
+        if asked['view'] == 'solar' and w.now_index >= 0:
+            try:
+                fc = await self.cached(self.forecasts, ('energy', 'solar_forecast'), 900,
+                                       lambda: self.ha.request('energy/solar_forecast'))
+                fc = energy_history.forecast_buckets(fc, src.forecasts, w) if fc else None
+            except Exception:  # a forecast is a nicety: the bars go out without it
+                fc = None
+        glyph = lambda icon: tile_icons.GLYPHS.get(icon[4:]) if isinstance(icon, str) and icon.startswith('mdi:') else None
+        message = energy_history.message(asked['view'], w, src, data, glyph=glyph,
+                                         icons=await self.energy_names(src),
+                                         device=stat if asked['view'] == 'device' else '',
+                                         group=stat if asked['view'] == 'devices' else '',
+                                         page=asked['page'], per=asked['per'], fc=fc)
+        # The answer names what was asked, so the card that asked by a power sensor knows it as its own.
+        if asked['id']:
+            message['id'] = asked['id']
+        await self.send_auxiliary(inbox, message, action, request)
+
+    async def energy_names(self, src):
+        """The devices' labels as Home Assistant's energy cards write them (energy_history.names), with the recorder's
+        names for a statistic no sensor stands behind, asked once an hour."""
+        devices = {item.get('id'): item for item in getattr(self.ha, 'devices', None) or () if isinstance(item, dict)}
+        metadata = {}
+        missing = energy_history.unnamed_statistics(src, self.ha.states)
+        if missing:
+            found = await self.cached(self.forecasts, ('energy', 'metadata', tuple(missing)), 3600,
+                                      lambda: self.ha.request('recorder/get_statistics_metadata', statistic_ids=missing))
+            metadata = {item.get('statistic_id'): item for item in found or [] if isinstance(item, dict)}
+        return energy_history.names(src, self.ha.states, self.registry_index(), devices, metadata)
+
+    async def energy_data(self, src, w):
+        """The changes of every statistic of the Energy settings in a period, from a short cache: the period that
+        holds now is fetched again after two minutes, an older one after half an hour."""
+        ids = src.ids()
+        key = ('energy', w.span, w.starts[0], tuple(ids))
+        ttl = energy_history.CACHE_SECONDS[w.now_index >= 0]
+        cached = self.card_histories.get(key)
+        if cached and time.monotonic() - cached[0] < ttl:
+            return cached[1]
+        fetch = self.card_history_fetches.get(key)
+        if fetch is None:
+            fetch = asyncio.ensure_future(energy_history.fetch(self.ha, ids, w))
+            self.card_history_fetches[key] = fetch
+            fetch.add_done_callback(lambda _: self.card_history_fetches.pop(key, None))
+        data = await asyncio.shield(fetch)
+        self.card_histories[key] = (time.monotonic(), data)
+        return data
+
     async def card_history_loop(self):
         """Answer the history a screen asks for when a card opens, a few at a time."""
         limit = asyncio.Semaphore(3)
@@ -3364,6 +3482,18 @@ class Manager:
             self._watched_key, self._watched = key, watched
         return set(self._watched)
 
+    async def load_energy_prefs(self):
+        """Home Assistant's Energy settings, read again after ENERGY_PREFS_SECONDS (energy/get_prefs)."""
+        async def prefs():
+            try:
+                return await self.ha.request('energy/get_prefs')
+            except Refused:
+                return {}  # no Energy settings yet: the card says where to add them
+        await self.cached(self.forecasts, 'energy/get_prefs', ENERGY_PREFS_SECONDS, prefs)
+        # Home Assistant away is no answer: asked again with the next message rather than in five minutes.
+        if not isinstance(self.forecasts['energy/get_prefs'][1], dict):
+            self.forecasts.pop('energy/get_prefs', None)
+
     def energy_prefs(self):
         """Home Assistant's Energy settings as last read (energy/get_prefs), {} before the first answer."""
         entry = self.forecasts.get('energy/get_prefs')
@@ -3376,6 +3506,33 @@ class Manager:
             except Exception: value=[]
             entry=(time.monotonic(),value);store[key]=entry
         return entry[1]
+
+    async def energy_today(self, entity):
+        """Today's hours of the house's use (screen.energy_today) or its solar (screen.solar_today), as the energy
+        history's day of today; an empty day where Home Assistant does not answer."""
+        self.energy_tiles_at[entity] = time.monotonic()
+        view = 'solar' if entity == 'screen.solar_today' else 'usage'
+        if hasattr(self.ha, 'request'):
+            await self.load_energy_prefs()
+        src = energy_history.sources(self.energy_prefs())
+        tz = getattr(self.ha, 'time_zone', None) or timezone.utc
+        w = energy_history.window('day', 0, energy_history.now_utc(), tz)
+        try:
+            data = await self.energy_data(src, w) if hasattr(self.ha, 'request') else {}
+        except (ClientError, ConnectionError, TimeoutError, OSError, ValueError, Refused):
+            data = {}
+        fc = None
+        if view == 'solar' and src.forecasts and hasattr(self.ha, 'request'):
+            try:
+                raw = await self.cached(self.forecasts, ('energy', 'solar_forecast'), 900, lambda: self.ha.request('energy/solar_forecast'))
+                fc = energy_history.forecast_buckets(raw, src.forecasts, w) if raw else None
+            except Exception:  # a forecast is a nicety
+                fc = None
+        return energy_history.tile(energy_history.message(view, w, src, data, fc=fc))
+
+    def energy_due(self, tile):
+        """A tile of today is sent again with fresh hours every few minutes."""
+        return time.monotonic() - self.energy_tiles_at.get(tile['entity'], 0.0) > energy_history.TILE_SECONDS
 
     def calendar_due(self, tile):
         """A calendar card's events are a few minutes old: it is sent again with fresh ones."""
@@ -3487,22 +3644,21 @@ class Manager:
             tile={**tile,'name':options['play'].get('title') or ''}
         # A light's effects page (app 0.2.83) names the device's selects and numbers as Home Assistant does, with its icons.
         light=tile['entity'].startswith('light.')
-        if tile['entity'] == ENERGY_TILE and hasattr(self.ha, 'request'):
-            async def prefs():
-                try:
-                    return await self.ha.request('energy/get_prefs')
-                except Refused:
-                    return {}  # no Energy settings yet: the card says where to add them
-            await self.cached(self.forecasts, 'energy/get_prefs', ENERGY_PREFS_SECONDS, prefs)
-            # Home Assistant away is no answer: asked again with the next message rather than in five minutes.
-            if not isinstance(self.forecasts['energy/get_prefs'][1], dict):
-                self.forecasts.pop('energy/get_prefs', None)
+        # A device of the Energy settings opens its energy history where the screen draws it (module energy_history).
+        energy_device = (features is not None and energy_history.FEATURE in features and tile['entity'].startswith('sensor.'))
+        if (tile['entity'] == ENERGY_TILE or energy_device) and hasattr(self.ha, 'request'):
+            await self.load_energy_prefs()
         # A screen that draws the weather card's week (its hello says weather_week) takes seven days and 48 hours.
         week=features is not None and WEATHER_WEEK in features
         extra=extras(tile,states,forecast,getattr(self.ha,'time_zone',None),hourly,device=device,energy=self.energy_prefs() if tile['entity'] == ENERGY_TILE else None,
                      home_name=getattr(self.ha,'location_name','') if tile['entity'] == ENERGY_TILE else '',
                      entries=self.registry_index() if light or (tile.get('options') or {}).get('display') == 'map' else None,words=getattr(self.ha,'state_words',None) if light else None,
                      icon_of=row_icon if light else None,device_name=self.device_name_of(tile['entity']) if light else None,week=week)
+        if energy_device and energy_history.device_for(self.energy_prefs(), tile['entity']):
+            extra = {**(extra or {}), 'eh': 1}
+        # Used today and Solar today (module energy_history): today's hours, to a screen that draws them.
+        if tile['entity'] in energy_history.TILES and features is not None and energy_history.FEATURE in features:
+            extra = {**(extra or {}), 'et': await self.energy_today(tile['entity'])}
         if tile['entity'].startswith('vacuum.'):
             ha_catalogue.chip_words(extra,tile['entity'],self.ha.states,device,getattr(self.ha,'state_words',None))
             # The card of the module (vacuum_card.py): its map, its rooms, its routines and why it stopped, to a screen
@@ -3742,6 +3898,8 @@ class Manager:
             if reuse and tile['entity'].startswith('calendar.') and self.calendar_due(tile):
                 reuse = False
             if reuse and tile['entity'].startswith('todo.') and self.todo_due(tile):
+                reuse = False
+            if reuse and tile['entity'] in energy_history.TILES and self.energy_due(tile):
                 reuse = False
             # A screen on this route has no hello, and none of the flags a newer option needs.
             states.append(previous['states'][i] if reuse else await self.tile_message(i, tile, features=frozenset(), inbox=inbox))
@@ -5339,6 +5497,8 @@ def create_app(manager, development=False):
             screen['vacuum_tile'] = has_module(screen, 'vacuum_card')
             # The template tile (docs/TEXT_TILE.md): only a board with the module text_card draws it.
             screen['text_tiles'] = has_module(screen, text_tile.FEATURE)
+            # Used today and Solar today (docs/ENERGY_HISTORY.md): only a board with the module energy_history draws them.
+            screen['energy_tiles'] = has_module(screen, energy_history.FEATURE)
             # The Call tile: only a screen that says it can (a build of the full tier without live pictures, a microphone or a
             # speaker has the module and cannot).
             screen['call_tiles'] = calls.FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())
@@ -7048,7 +7208,7 @@ async def main():
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
+                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:

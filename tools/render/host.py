@@ -40,14 +40,14 @@ import profiles  # noqa: E402
 # Top-level blocks that are ESP32 hardware wherever they live (board file or hardware package).
 HARDWARE_BLOCKS = ('esp32', 'psram', 'spi', 'i2c', 'ch422g', 'pca9554', 'tca9554', 'waveshare_io_ch32v003', 'esp_ldo',
                    'esp32_hosted', 'display', 'esp32_rmt', 'i2s_audio', 'flash_layout', 'xl9535', 'motion',
-                   'pi4ioe5v6408', 'power_management')
+                   'pi4ioe5v6408', 'power_management', 'chip_link')
 # An item anywhere that stands on a chip of the I2C bus the host leaves out (a clock, a motion sensor, an expander's pin)
 # goes with it, and so does an item that names one of those (a clock's write).
-ON_I2C = re.compile(r'(?m)^    i2c_id: |\b(xl9535|pi4ioe5v6408): |^    (lsm6ds|motion)_id: |\bpcf8563\b')
+ON_I2C = re.compile(r'(?m)^    i2c_id: |\b(xl9535|pi4ioe5v6408|pca9554|tca9554|ch422g): |^    (lsm6ds|motion)_id: |\bpcf8563\b')
 # A battery's fuel gauge on that bus is the exception: each reading it names (the level, the voltage, the current)
 # stands as a template sensor of the same id, as a battery on an ADC pin does. The top bar finds the battery by its
 # class, and what reads a reading (a board's charging sensor, from the current) reads its state.
-FUEL_GAUGES = ('bq27220',)
+FUEL_GAUGES = ('bq27220', 'ina226')  # the INA226 measures the M5Stack Tab5's battery
 # How often the SDL touchscreen is read for a board whose own panel names no interval, because it is read on its
 # interrupt or because the board has none (components/no_touch): the pace every polled panel here is read at. ESPHome's own default (50 ms) is slower than a finger's
 # interrupts, and LVGL's swipe would see reads without movement.
@@ -64,7 +64,9 @@ def audio_package(rel):
     # The echo canceller and a codec's transport through it are audio by another name (hardware/parts/echo-cancel.yaml,
     # es7210/aec.yaml and split-aec.yaml: esp_aec and esp_audio_stack, which the host has not).
     return 'audio' in rel.as_posix() or rel.name == 'echo-cancel.yaml' or rel.name.endswith('aec.yaml') \
-        or rel.name == 'amplifier.yaml'   # the speaker's amplifier: its pin may be an expander's
+        or rel.name == 'amplifier.yaml' \
+        or rel.name.endswith('speaker.yaml')   # the speaker's amplifier: its pin may be an expander's; and a speaker
+    # by another name (features/chip-speaker.yaml: the SenseCAP Indicator plays through its second chip)
 # RENDER_PORT_BASE moves every variant's port, so two checkouts can render at the same time without meeting.
 PORT_BASE = int(os.environ.get('RENDER_PORT_BASE', 6481))
 # The longest name ESPHome takes for a device (esphome/core/config.py: "Hostnames can only be 31 characters long").
@@ -256,6 +258,29 @@ class Chain:
     files: list = field(default_factory=list)
     notes: list = field(default_factory=list)
     touch_interval: str = ''  # how often the board reads its touch panel; the SDL one is read as often
+    gone: list = field(default_factory=list)  # the ids of what the host left out, which a hook may not name
+
+
+def empty_hooks(text, gone):
+    """Each substitution of a file whose value names an id the host left out (`id(x)`), emptied; returns (text, [their
+    names]). A part's hook starts its hardware (the Tab5's ES8388: BOOT_SPEAKER_PART names ts_audio_dac), a board's
+    hook asks it (the SenseCAP's HELLO_BOARD_STEPS names ts_chip): with the hardware gone, so is what talks to it."""
+    if not gone:
+        return text, []
+    names = re.compile(r'\bid\((?:%s)\)' % '|'.join(re.escape(i) for i in sorted(set(gone))))
+    emptied = []
+    for _, start, end in reversed(blocks_of(text, 'substitutions')):
+        entries = re.split(r'(?m)^(?=  [A-Za-z_0-9]+:)', text[start:end])
+        kept = [entries[0]]
+        for entry in entries[1:]:
+            if names.search(entry):
+                key = re.match(r'  ([A-Za-z_0-9]+):', entry)[1]
+                kept.append(f'  {key}: ""\n')
+                emptied.append(key)
+            else:
+                kept.append(entry)
+        text = text[:start] + ''.join(kept) + text[end:]
+    return text, emptied
 
 
 def host_file(text, chain, rel):
@@ -269,7 +294,12 @@ def host_file(text, chain, rel):
                 # e-paper driver, which is hardware and has no stand-in. The SDL display stands for the glass alone.
                 # A panel that prints greys with a driver of its own has two (`grey_panel`, the reTerminal E1001).
                 chain.panels += re.findall(r'(?m)^    (?:grey_)?panel: (\w+)', block)
+            if key != 'display':  # the SDL display stands in under the same id
+                chain.gone += re.findall(r'(?m)^ +(?:- )?id: (\w+)', block)
             chain.notes.append(f'{rel}: dropped {key}:')
+    text, emptied = empty_hooks(text, chain.gone)
+    if emptied:
+        chain.notes.append(f'{rel}: emptied {", ".join(emptied)} (they name what the host left out)')
     before = text
     text = swap_items(text, 'sensor', fuel_gauge)
     if text != before:
@@ -357,21 +387,25 @@ def audio_fonts(source, seen=None):
     return fonts
 
 
-def walk(tree, source, mirror, chain):
+def walk(tree, source, mirror, chain, above=None):
     """Write the host copy of `source` (a file under tree/packages) at the same place under `mirror`, then of every
-    file it includes."""
+    file it includes. `above` holds the substitutions of the files that include it, as written."""
     rel = source.relative_to(tree / 'packages')
     if rel in chain.files:
         return
     chain.files.append(rel)
     text = source.read_text()
+    # The file's substitutions under those of the files above it: ESPHome merges a package's substitutions under the
+    # ones of the file that includes it, so the board's AUDIO_TRANSPORT ("split-aec" on the reTerminal D1001) wins over
+    # the default of parts/es7210.yaml ("aec"), and the mirror must copy the file the board takes.
+    written_here = {**profiles.substitutions_of(source), **(above or {})}
     values = None
     for written in INCLUDE.findall(text):
         include = written
         if '${' in include:
-            # A path worked out from the file's own substitutions: the mirror copies the file ESPHome takes with the
-            # values the render builds with.
-            values = values if values is not None else profiles.evaluate(profiles.substitutions_of(source))
+            # A path worked out from the substitutions: the mirror copies the file ESPHome takes with the values the
+            # render builds with.
+            values = values if values is not None else profiles.evaluate(written_here)
             include = profiles._render(include, values, strict=True)
         target = (source.parent / include).resolve()
         if not target.is_file():
@@ -389,9 +423,10 @@ def walk(tree, source, mirror, chain):
                 chain.notes.append(f'{rel}: left out {include} (audio), but for its fonts')
                 continue
             text = re.sub(rf'(?m)^[ \t]+[a-z_0-9]+: !include {re.escape(written)}[ \t]*\n', '', text)
+            chain.gone += re.findall(r'(?m)^ +(?:- )?id: (\w+)', target.read_text())
             chain.notes.append(f'{rel}: left out {include} (audio)')
             continue
-        walk(tree, target, mirror, chain)
+        walk(tree, target, mirror, chain, written_here)
     # A file whose only packages were audio keeps no empty `packages:`, which ESPHome refuses.
     for _, start, end in blocks_of(text, 'packages'):
         if not re.search(r'(?m)^[ \t]+[a-z_0-9]+:', text[start:end]):

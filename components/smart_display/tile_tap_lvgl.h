@@ -21,6 +21,13 @@ inline void hold_card(size_t index) {
     colour_open(tile);
     return;
   }
+#ifdef SD_MOD_ENERGY_HISTORY
+  // A device of the Energy settings opens its energy history (module energy_history), a day at a time.
+  if (tile.energy_device) {
+    energy_history_view::start(energy_history::DEVICE, tile.entity, tile.name);
+    return;
+  }
+#endif
   show_detail(index);
 }
 // A part of a card that is drawn and not an object of its own, and that a finger can tap: a to-do card's item and its key,
@@ -113,11 +120,28 @@ inline void event(lv_event_t *event) {
       return;
     }
 #endif
+#ifdef SD_MOD_ENERGY_HISTORY
+    // Used today and Solar today (module energy_history): a tap opens the house's use or its solar, today.
+    if (card.is_energy_today()) {
+      // A tap and a hold alike: the tile's card is its view of today.
+      if (allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), card.entity))
+        energy_history_view::start(card.entity == "screen.solar_today" ? energy_history::SOLAR : energy_history::USAGE);
+      return;
+    }
+#endif
     // The energy card: a circle with a sensor behind it opens that sensor's history (firmware 0.47.0+).
     if (card.is_energy()) {
       lv_point_t at;
+#ifdef SD_MOD_ENERGY_HISTORY
+      // Its card is the energy history (module energy_history), as any tile's tap opens its card: a circle opens its own
+      // part of it (energy_view::tap), a tap anywhere else and a hold the house's use, today.
+      if (card.tap == "none" || !allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), card.entity)) return;
+      if (code == LV_EVENT_SHORT_CLICKED && finger_at(at) && energy_view::tap(w, card, at)) return;
+      energy_history_view::start(energy_history::USAGE);
+#else
       if (code == LV_EVENT_SHORT_CLICKED && card.tap != "none" && finger_at(at) && allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), card.entity))
         energy_view::tap(w, card, at);
+#endif
       return;
     }
     if (!card.is_settings() || card.tap == "none" || (settings_screen::may_open && !settings_screen::may_open())) return;

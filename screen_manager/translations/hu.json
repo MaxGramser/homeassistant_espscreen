@@ -652,6 +652,26 @@
       "untracked": "Méretlen",
       "no_power": "Nincs teljesítményérzékelő a Home Assistant energiabeállításaiban"
     },
+    "energy_history": {
+      "usage": "Fogyasztás",
+      "devices": "Eszközök",
+      "day": "Nap",
+      "week": "Hét",
+      "month": "Hónap",
+      "year": "Év",
+      "today": "Ma",
+      "yesterday": "Tegnap",
+      "this_week": "Ez a hét",
+      "last_week": "Múlt hét",
+      "this_month": "Ez a hónap",
+      "this_year": "Ez az év",
+      "self_consumed": "Saját fogyasztás",
+      "exported": "Betáplált",
+      "average": "Átlag",
+      "highest": "Legtöbb",
+      "inside": "1 eszköz | {n} eszköz",
+      "empty": "Nincs adat ebben az időszakban"
+    },
     "plugin": {
       "missing": "Hiányzó bővítmény"
     },
@@ -1609,7 +1629,9 @@
         "map": "Térkép",
         "energy": "Energia",
         "text": "Sablon",
-        "call": "Hívás"
+        "call": "Hívás",
+        "energy_today": "Mai fogyasztás",
+        "solar_today": "Mai napenergia"
       },
       "identify": {
         "title": "Ez itt: {name}",
@@ -1775,7 +1797,8 @@
       "settings": "Beállítások",
       "new_screen_detail": "Csatlakoztatás és telepítés",
       "manual": "Kézikönyv",
-      "overview": "Áttekintés"
+      "overview": "Áttekintés",
+      "ideas": "Ötletek"
     },
     "api": {
       "failed": "Ez nem sikerült. Frissítsd az oldalt, és próbáld újra."
@@ -5518,6 +5541,110 @@
         "done_lead": "Az Események alatt válaszd ki, mit játsszon a figyelmeztetésekhez és az ajtócsengőhöz.",
         "update_title": "Újabb firmware a zümmerhez",
         "update_lead": "A Tesserának újabb firmware-e van a kijelző zümmerét hajtó chiphez, mint ami rajta van. Fél percig tart."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Üdvözöl a Tessera",
+      "title": "A kijelzőid sokkal többre képesek, mint kapcsolókra",
+      "text": "Íme {count} ötlet, ugyanazzal a firmware-rel rajzolva, amely a kijelzőiden fut. Minden kártya működik minden oldal minden cellájában, válogass kedvedre.",
+      "show": "Mutasd az ötleteket",
+      "skip": "Kihagyás",
+      "counter": "{n}. ötlet ennyiből: {total}",
+      "back": "Vissza",
+      "next": "Tovább",
+      "steps": "A bemutató lépései",
+      "step": "{n}. lépés",
+      "drawn": "A kijelzőid firmware-je rajzolta",
+      "menu": "Ötletek a kijelzőidhez",
+      "menu_detail": "Az üdvözlő bemutató, a saját firmware-jük által rajzolt kijelzőkkel",
+      "end": {
+        "title": "Tedd a magadévá",
+        "text_first": "Minden ötlet egy csempével kezdődik. Add hozzá a kijelződet, és válaszd ki, mi kerüljön rá, vagy próbáld ki előbb a szerkesztőt egy ebben a böngészőben élő kijelzővel.",
+        "text": "Minden ötlet egy csempével kezdődik: nyiss meg egy kijelzőt, és adj hozzá egyet a könyvtárból.",
+        "first": "Első kijelzőm hozzáadása",
+        "preview": "Kipróbálás kijelző nélkül",
+        "start": "Kezdjük",
+        "again": "Ezeket az ötleteket újra megtalálod az Ötletek alatt az oldalsávban."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energia",
+          "title": "Lásd, hová megy az áram",
+          "text": "A napelem, a hálózat, az akkumulátor és a legnagyobb fogyasztóid egy élő képen, egyenesen a Home Assistant Energia irányítópultjáról. Koppints egy körre a napjáért.",
+          "needs": "A Home Assistant Energia irányítópultjának beállítása kell hozzá."
+        },
+        "music": {
+          "label": "Zene",
+          "title": "Az albumborító, nagyban",
+          "text": "Nagyítsd meg egy lejátszó csempéjét, és a borító szélétől széléig kitölti, a számmal és a gombokkal a sarkokban.",
+          "needs": "A nagy borító 7 hüvelykes és nagyobb kijelzőkre való."
+        },
+        "calendar": {
+          "label": "Naptár",
+          "title": "A család hete a falon",
+          "text": "Minden naptár, amelyet a Home Assistant ismer, mai napként, hétként vagy a következő órákként. Egy tárgyaló naptára foglaltat vagy szabadot mutat.",
+          "needs": "Egy naptár kell hozzá a Home Assistantban."
+        },
+        "vacuum": {
+          "label": "Robotporszívó",
+          "title": "A robotod, szobáról szobára",
+          "text": "A térképe, a szobák, ahová küldöd, mennyire szív és mos, és a rutinjaid. Koppints a Konyhára, és indul.",
+          "needs": "A térképhez olyan robot kell, amelynek integrációja rajzol egyet, és 8 MB flash memóriás kijelző."
+        },
+        "map": {
+          "label": "Térkép",
+          "title": "Ki hol van",
+          "text": "Mindenki, akinek a helyét a Home Assistant ismeri, a saját utcáid térképén. Koppints egy arcra, hogy kövesd.",
+          "needs": "Helyadattal rendelkező személyek vagy nyomkövetők kellenek hozzá."
+        },
+        "controls": {
+          "label": "Vezérlés",
+          "title": "Közvetlenül a csempén",
+          "text": "Redőnyök a helyzetükkel és a lamelláikkal, egy termosztát hőmérséklete és módja, egy lámpa fényereje és kedvenc színei: kártya megnyitása nélkül.",
+          "needs": "Válaszd ki egy csempe beállításaiban, a Közvetlen vezérlés a csempén alatt."
+        },
+        "climate": {
+          "label": "Klíma",
+          "title": "Egy termosztát, amit meg akarsz érinteni",
+          "text": "Koppints egy klímacsempére a kártyájáért: a hőmérséklet vagy egy tartandó tartomány, a mód, a ventilátor és a lengetés.",
+          "needs": "Azt mutatja, mire képes a termosztátod vagy a klímád."
+        },
+        "weather": {
+          "label": "Időjárás",
+          "title": "A következő napok vagy a következő órák",
+          "text": "Egy időjárás-csempe a következő napokat vagy órákat mutatja, az esővel és annak esélyével.",
+          "needs": "Bármely Home Assistant időjárás-entitással működik."
+        },
+        "meters": {
+          "label": "Műszerek",
+          "title": "Érzékelők egy pillantással",
+          "text": "Gyűrűk, skálák és sávok mutatják, hol áll egy érték a tartományában, mögötte a napjával.",
+          "needs": "Bármely számot adó érzékelőhöz."
+        },
+        "albums": {
+          "label": "Zenetár",
+          "title": "A zenéd, a borítók szerint",
+          "text": "Böngéssz lejátszási listák és albumok között a kijelzőn, és játszd le őket bármelyik hangszórón a házban.",
+          "needs": "Olyan lejátszó kell hozzá, amelynek tárát a Home Assistant böngészni tudja, például Spotify vagy Sonos."
+        },
+        "clocks": {
+          "label": "Képernyővédő",
+          "title": "Egy óra, amíg a kijelző pihen",
+          "text": "Ha senki sem érinti, a kijelző számlapot mutat, Glass, Classic vagy Bauhaus, a fotóidat vagy annak borítóját, ami épp szól.",
+          "needs": "A számlapok 8 MB flash memóriás kijelzőkre valók."
+        },
+        "events": {
+          "label": "Események",
+          "title": "Ha valami történik, a kijelző szól",
+          "text": "Egy automatizálás figyelmeztetést mutat válaszgombokkal, egy kapucsengő megnyitja a kameráját egy beszélgombbal, és a kijelzők felhívják egymást.",
+          "needs": "Az Események alatt állíthatod be őket. A hívásokhoz és a kapucsengő hangos élő képéhez ESP32-P4-es kijelző kell."
+        },
+        "plugins": {
+          "label": "Bővítmények",
+          "title": "A közösség által készített kártyák",
+          "text": "A bővítmények saját kártyákat hoznak: a fejed fölött repülő gépeket az útvonalukkal, kedvenc előadóid új zenéit, a mozik műsorát, egy ébresztőórát, a rádióállomásaidat.",
+          "needs": "A Bővítmények alatt találod őket."
+        }
       }
     }
   }

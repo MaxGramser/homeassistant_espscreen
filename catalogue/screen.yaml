@@ -9,6 +9,10 @@ cards:
   # The template tile (module text_card) keeps its rows and its plan in PSRAM; inside the chip it keeps its one canvas,
   # its plan's lists and the pieces' small strings: priced at what a full tile of 24 rows takes there.
   text: {bytes: 2048, extras: true}
+  # Used today and Solar today (module energy_history) keep today's hours, up to three layers of 25 and a forecast, and
+  # draw them in one object: priced at a day with every layer.
+  energy_today: {bytes: 1024, extras: true}
+  solar_today: {bytes: 1024, extras: true}
 # How the energy card shows power along a line: running dots (power-flow-card-plus's, the default), or calm lines that
 # grow with the power and carry an arrow the way it goes. A firmware before this one keeps the dots.
 energy:

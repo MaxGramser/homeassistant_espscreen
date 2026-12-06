@@ -2251,6 +2251,12 @@ inline void render_slot(size_t slot) {
 #else
   constexpr bool text=false;
 #endif
+  // Used today and Solar today (module energy_history) draw today's hours beside or under their number.
+#ifdef SD_MOD_ENERGY_HISTORY
+  bool today=t.is_energy_today();
+#else
+  constexpr bool today=false;
+#endif
   // The to-do card (module todo, firmware 0.61.0+) draws its list on any size; without the module a to-do list is a
   // tile like any other, with the number of open items as its state.
 #ifdef SD_MOD_TODO
@@ -2258,7 +2264,7 @@ inline void render_slot(size_t slot) {
 #else
   constexpr bool todo_list=false;
 #endif
-  bool custom=clock||forecast||sunpath||bedside||energy||plugin||calendar||meter||vacuum||text||todo_list;
+  bool custom=clock||forecast||sunpath||bedside||energy||plugin||calendar||meter||vacuum||text||todo_list||today;
   if(!large_tile)pad_vertical(w.tile,watch||custom||graph?2:4);
   // A big value that stepped up to the setpoint's digits (the watch block below) keeps them until that block
   // decides again, so a card is not restyled twice a render. Only a card that goes through that block: a full card
@@ -2307,6 +2313,14 @@ inline void render_slot(size_t slot) {
     lap(swipe_profile::GEOMETRY);
     calendar_view::render(w,t,content_w,content_h);
     lap(swipe_profile::CUSTOM);
+#ifdef SD_MOD_ENERGY_HISTORY
+  }else if(today){
+    lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
+    if(w.picture)lv_obj_add_flag(w.picture,LV_OBJ_FLAG_HIDDEN);
+    lap(swipe_profile::GEOMETRY);
+    energy_history_view::render_tile(w,t,content_w,content_h);
+    lap(swipe_profile::CUSTOM);
+#endif
 #ifdef SD_MOD_TEXT_CARD
   }else if(text){
     lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);

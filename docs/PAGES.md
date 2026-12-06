@@ -318,6 +318,26 @@ What opens over the page stands apart from it, in the light look and the dark on
   key in the phone's dock was not, and its ring, placed in the dock instead, took every tap meant for Add tile and
   Save & send (docs/LAYOUTBOT.md, "On a phone").
 
+### The welcome
+
+The first time the editor opens in a browser it shows what the screens can do, so a new house sees more than a row of
+switches: the welcome tour (`components/WelcomeTour.vue`). A window over the page with a 10-inch screen on the left and
+its words on the right: a welcome, one idea per step (`model/welcome.ts`), and a last step that starts the first screen,
+or the editor in New screen's other way (`#/new-screen?try=preview`), or with screens already closes. Back, Next, the
+dots, the arrow keys and the welcome's chips walk through it; on a phone it is a sheet from the bottom.
+
+- It opens by itself once per browser, as soon as the add-on has answered (`App.vue`), for a new house and for one that
+  updated alike. It counts as seen when it opens (`esp-screens.welcome-seen`), so a reload in the middle of it does not
+  start it again. **Ideas** in the sidebar and the palette open it again (`ui.openWelcome`).
+- The pictures are the firmware's own: `tools/render/welcome.py` names the renders of the 10.1 each idea shows and writes
+  them to `web/src/assets/welcome/` as WebP (its docstring has the recipe). The entities are made up with every feature
+  Home Assistant gives their kind, and covers and camera pictures are photographs free under the Unsplash License
+  (`tools/render/covers.json`, with each photographer), never a record's own artwork. Only the cinema plugin shows real
+  films with their TMDB posters, as it does on a screen. When the firmware draws a card
+  of the tour another way, its picture is rendered and exported again.
+- An idea's words are `editor.welcome.ideas.<id>` (a label, a title, a line, and what it needs). A new idea is an entry
+  in `IDEAS`, its picture in `SHOTS`, and its words in every language.
+
 ## Home and detail pages
 
 Choose any page as Home. Home controls, automatic return and return on standby use that destination. Existing Home settings and entity identifiers stay compatible. The **Back to Home** setting (internally still named "Back to page 1") returns to the configured Home page, and so do the home button in the top bar (the Tessera logo) and a swipe up from the bottom edge; existing entity names and IDs are retained so automations keep working.

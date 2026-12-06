@@ -56,6 +56,23 @@ class ProtocolTests(unittest.TestCase):
         screens,_=discover(registry,{'text.screen':{'state':'Synced'}},[],[])
         self.assertEqual([s['id'] for s in screens],['text.screen'])
 
+    def test_an_old_guition_sensor_does_not_outrank_the_screens_own_yaml(self):
+        # A Guition 10.1 keeps the "Guition screen type" sensor of old firmware in Home Assistant's registry. Away, its
+        # "Screen board" is unavailable, and the old sensor took it for the 4-inch Guition: a square 5 x 5 grid in the
+        # editor (2026-12-06). Its profile's YAML says which board it is, and that comes first.
+        from core import board_of
+        registry=[{'entity_id':'text.screen','platform':'esphome','original_name':'Tile settings','device_id':'d1'},
+                  {'entity_id':'select.type','platform':'esphome','original_name':'Guition screen type','device_id':'d1'},
+                  {'entity_id':'sensor.board','platform':'esphome','original_name':'Screen board','device_id':'d1'}]
+        away={'text.screen':{'state':'unavailable'},'sensor.board':{'state':'unavailable'}}
+        screen=discover(registry,away,[],[])[0][0]
+        self.assertTrue(screen['board_hinted'])
+        self.assertEqual(board_of({**screen,'package':'packages/jc8012p4a1v3.yaml'}),'jc8012p4a1v3')
+        self.assertEqual(board_of(screen),'guition')  # no YAML here: the old sensor is all there is
+        here=discover(registry,{**away,'sensor.board':{'state':'jc8012p4a1'}},[],[])[0][0]
+        self.assertFalse(here['board_hinted'])
+        self.assertEqual(board_of({**here,'package':'packages/guition.yaml'}),'jc8012p4a1')
+
     def test_discovery_says_since_when_an_entity_is_unavailable(self):
         registry=[{'entity_id':'sensor.gone_quiet'},{'entity_id':'sensor.fine'},{'entity_id':'sensor.never_seen'}]
         states={'sensor.gone_quiet':{'state':'unavailable','last_changed':'2026-10-10T08:12:00+00:00'},

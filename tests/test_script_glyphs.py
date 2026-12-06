@@ -65,7 +65,7 @@ class FirmwareLetters(unittest.TestCase):
 
     def test_every_text_font_takes_the_letters_of_its_language_last(self):
         for font in TEXT_FONTS:
-            self.assertTrue(core_glyphs(font).endswith('"${SCRIPT_GLYPHS}"]'), font)
+            self.assertTrue(core_glyphs(font).endswith('"${ROBOTO_SCRIPT_GLYPHS}"]'), font)
 
     def test_the_letters_go_only_into_a_screen_built_in_such_a_language(self):
         expression = re.search(r"(?m)^  SCRIPT_GLYPHS: '(.*)'$", CORE).group(1)
@@ -91,7 +91,7 @@ class FirmwareLetters(unittest.TestCase):
         through the `${SCRIPT_GLYPHS}` line, so a screen of another language cannot bake them by accident."""
         for font in TEXT_FONTS:
             glyphs = core_glyphs(font)
-            self.assertIn('"${SCRIPT_GLYPHS}"]', glyphs, font)
+            self.assertIn('"${ROBOTO_SCRIPT_GLYPHS}"]', glyphs, font)
             for script in script_files():
                 for letter in core_list(script):
                     self.assertNotIn(letter, glyphs, f'{font} carries a {script} letter outside the substitution')
@@ -164,10 +164,16 @@ class AppLetters(unittest.TestCase):
             self.assertIn(letter, core_list('han'), f'{letter} missing from the Han list')
 
     def test_the_fonts_extras_select_the_script_letters(self):
-        """The five text fonts take the script list through their extras entry too (the same `${SCRIPT_GLYPHS}` the
-        main list ends on), so a script whose letters Roboto lacks — Han — lands in the subfont that draws them."""
-        self.assertEqual(CORE.count('glyphs: ["${SCRIPT_GLYPHS}"]'), 5,
+        """Han goes only into Noto extras and Cyrillic goes only into the Roboto base font."""
+        self.assertEqual(CORE.count('glyphs: ["${NOTO_HAN_GLYPHS}"]'), 5,
                          'a text font does not take the script letters as a subfont selection')
+        values = {'SCRIPT_GLYPHS_CYRILLIC': core_list('cyrillic'), 'SCRIPT_GLYPHS_HAN': core_list('han')}
+        for lang, expected_base, expected_extra in [('en', '', ''), ('ru', core_list('cyrillic'), ''),
+                                                    ('zh-Hant', '', core_list('han'))]:
+            for name, expected in [('ROBOTO_SCRIPT_GLYPHS', expected_base), ('NOTO_HAN_GLYPHS', expected_extra)]:
+                match = re.search(r"(?m)^  " + name + r": '(.*)'$", CORE)
+                assert match is not None, name
+                self.assertEqual(profiles.resolve(match[1], dict(values, LANGUAGE=lang)), expected)
 
     def test_the_han_faces_draw_their_letters(self):
         """Chinese cannot draw from Roboto: tools/make_han_faces.py subsets a pinned Noto Sans TC build to the Han

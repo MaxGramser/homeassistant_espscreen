@@ -141,3 +141,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   "Sections", `module_sections.h`, with the pure `section_layout.h` beside it). Its screens say `sections` in their
   hello and ESP Screens sends them each page's sections and their summaries (`sums`); the editor offers sections where
   `boards.json` lists the module, and lite gets the same tiles in the same cells without them.
+- **energy_history** (full): the energy history (docs/ENERGY_HISTORY.md, `module_energy_history.cpp` with the pure
+  `energy_history.h` beside it): a day, a week, a month or a year of the house's use, its solar and its devices, behind
+  the energy card's circles and a device's tile. Its screens say `energy_history` in their hello and ESP Screens answers
+  their questions (op `energy`) and marks a device's tile (`eh`); lite keeps the power graph a circle opens.

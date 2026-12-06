@@ -306,6 +306,26 @@
       "in_call": "In a call",
       "offline": "Offline",
       "missed_at": "Missed call"
+    },
+    "energy_history": {
+      "usage": "Usage",
+      "devices": "Devices",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "this_week": "This week",
+      "last_week": "Last week",
+      "this_month": "This month",
+      "this_year": "This year",
+      "self_consumed": "Self-consumed",
+      "exported": "Exported",
+      "average": "Average",
+      "highest": "Highest",
+      "inside": "1 device | {n} devices",
+      "empty": "No data for this period"
     }
   },
   "editor": {
@@ -369,6 +389,13 @@
       "kept_state": {
         "cancelled": "Cancelled"
       }
+    },
+    "welcome": {
+      "ideas": {
+        "controls": {
+          "text": "Blinds with their position and their slats, a thermostat's temperature and mode, a lamp's brightness and its favourite colours: no card to open first."
+        }
+      }
     }
   },
   "addon": {
@@ -383,7 +410,9 @@
     },
     "screen": {
       "builtin": {
-        "call": "Call"
+        "call": "Call",
+        "energy_today": "Used today",
+        "solar_today": "Solar today"
       }
     }
   }

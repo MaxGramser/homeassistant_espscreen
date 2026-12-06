@@ -652,6 +652,26 @@
       "untracked": "Não registado",
       "no_power": "Sem sensores de potência nas definições de energia do Home Assistant"
     },
+    "energy_history": {
+      "usage": "Consumo",
+      "devices": "Dispositivos",
+      "day": "Dia",
+      "week": "Semana",
+      "month": "Mês",
+      "year": "Ano",
+      "today": "Hoje",
+      "yesterday": "Ontem",
+      "this_week": "Esta semana",
+      "last_week": "Semana passada",
+      "this_month": "Este mês",
+      "this_year": "Este ano",
+      "self_consumed": "Autoconsumo",
+      "exported": "Exportada",
+      "average": "Média",
+      "highest": "Máximo",
+      "inside": "1 dispositivo | {n} dispositivos",
+      "empty": "Sem dados neste período"
+    },
     "plugin": {
       "missing": "Plugin ausente"
     },
@@ -1609,7 +1629,9 @@
         "map": "Mapa",
         "energy": "Energia",
         "text": "Modelo",
-        "call": "Ligar"
+        "call": "Ligar",
+        "energy_today": "Consumo de hoje",
+        "solar_today": "Solar de hoje"
       },
       "identify": {
         "title": "Este é {name}",
@@ -1775,7 +1797,8 @@
       "settings": "Definições",
       "new_screen_detail": "Ligar e instalar",
       "manual": "Manual",
-      "overview": "Visão geral"
+      "overview": "Visão geral",
+      "ideas": "Ideias"
     },
     "api": {
       "failed": "Não funcionou. Recarregue a página e tente novamente."
@@ -5518,6 +5541,110 @@
         "done_lead": "Escolha em Eventos o que ele toca nos alertas e na campainha.",
         "update_title": "Um firmware mais recente para o buzzer",
         "update_lead": "O Tessera tem um firmware mais recente para o chip que controla o buzzer deste ecrã do que o que lá está. Demora meio minuto."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Bem-vindo ao Tessera",
+      "title": "Os seus ecrãs fazem muito mais do que interruptores",
+      "text": "Aqui estão {count} ideias, desenhadas pelo mesmo firmware dos seus ecrãs. Cada cartão funciona em cada célula de cada página, por isso escolha o que gostar.",
+      "show": "Mostrar as ideias",
+      "skip": "Saltar",
+      "counter": "Ideia {n} de {total}",
+      "back": "Voltar",
+      "next": "Seguinte",
+      "steps": "Passos da visita",
+      "step": "Passo {n}",
+      "drawn": "Desenhado pelo firmware dos seus ecrãs",
+      "menu": "Ideias para os seus ecrãs",
+      "menu_detail": "A visita de boas-vindas, com ecrãs desenhados pelo seu próprio firmware",
+      "end": {
+        "title": "Torne-o seu",
+        "text_first": "Cada ideia começa como um mosaico. Adicione o seu ecrã e escolha o que vai nele, ou experimente primeiro o editor com um ecrã que vive neste navegador.",
+        "text": "Cada ideia começa como um mosaico: abra um ecrã e adicione um a partir da biblioteca.",
+        "first": "Adicionar o meu primeiro ecrã",
+        "preview": "Experimentar sem ecrã",
+        "start": "Começar",
+        "again": "Volta a encontrar estas ideias em Ideias, na barra lateral."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energia",
+          "title": "Veja para onde vai a sua eletricidade",
+          "text": "O solar, a rede, a bateria e os seus maiores consumos numa imagem em direto, tirada do painel de Energia do Home Assistant. Toque num círculo para ver o seu dia.",
+          "needs": "Precisa do painel de Energia configurado no Home Assistant."
+        },
+        "music": {
+          "label": "Música",
+          "title": "A capa do álbum, em grande",
+          "text": "Aumente o mosaico de um leitor e a capa enche-o de ponta a ponta, com a faixa e as teclas nos cantos.",
+          "needs": "A capa grande é para ecrãs de 7 polegadas ou mais."
+        },
+        "calendar": {
+          "label": "Calendário",
+          "title": "A semana da família na parede",
+          "text": "Cada calendário que o Home Assistant conhece, como hoje, a semana ou as próximas horas. O calendário de uma sala de reuniões mostra ocupado ou livre.",
+          "needs": "Precisa de um calendário no Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robô aspirador",
+          "title": "O seu robô, divisão a divisão",
+          "text": "O mapa, as divisões para onde o mandar, quanto aspira e lava, e as suas rotinas. Toque em Cozinha e lá vai ele.",
+          "needs": "O mapa precisa de um robô cuja integração desenhe um, e de um ecrã com 8 MB de flash."
+        },
+        "map": {
+          "label": "Mapa",
+          "title": "Quem está onde",
+          "text": "Todas as pessoas cuja localização o Home Assistant conhece, num mapa das suas próprias ruas. Toque numa cara para a seguir.",
+          "needs": "Precisa de pessoas ou rastreadores com localização."
+        },
+        "controls": {
+          "label": "Controlos",
+          "title": "Diretamente no mosaico",
+          "text": "Estores com a posição e as lâminas, a temperatura e o modo de um termóstato, o brilho e as cores favoritas de uma lâmpada: sem abrir primeiro um cartão.",
+          "needs": "Escolha-o nas definições de um mosaico, em Controlo direto no mosaico."
+        },
+        "climate": {
+          "label": "Clima",
+          "title": "Um termóstato que apetece tocar",
+          "text": "Toque num mosaico de clima para ver o seu cartão: a temperatura ou um intervalo entre o qual se manter, o modo, a ventoinha e a oscilação.",
+          "needs": "Mostra o que o seu termóstato ou ar condicionado sabe fazer."
+        },
+        "weather": {
+          "label": "Tempo",
+          "title": "Os próximos dias, ou as próximas horas",
+          "text": "Um mosaico do tempo mostra os próximos dias ou as próximas horas, com a chuva e a sua probabilidade.",
+          "needs": "Funciona com qualquer entidade de tempo do Home Assistant."
+        },
+        "meters": {
+          "label": "Indicadores",
+          "title": "Os sensores num relance",
+          "text": "Anéis, réguas e barras mostram onde um valor está no seu intervalo, com o seu dia por trás.",
+          "needs": "Para qualquer sensor com um número."
+        },
+        "albums": {
+          "label": "Biblioteca de música",
+          "title": "A sua música, pelas capas",
+          "text": "Percorra listas e álbuns no ecrã e toque-os em qualquer coluna da casa.",
+          "needs": "Precisa de um leitor cuja biblioteca o Home Assistant consiga percorrer, como o Spotify ou o Sonos."
+        },
+        "clocks": {
+          "label": "Proteção de ecrã",
+          "title": "Um relógio enquanto o ecrã descansa",
+          "text": "Quando ninguém lhe toca, o ecrã mostra um mostrador, Glass, Classic ou Bauhaus, as suas fotos ou a capa do que está a tocar.",
+          "needs": "Os mostradores são para ecrãs com 8 MB de flash."
+        },
+        "events": {
+          "label": "Eventos",
+          "title": "Quando algo acontece, o ecrã diz",
+          "text": "Uma automação mostra um alerta com teclas para responder, uma campainha abre a sua câmara com uma tecla para falar, e os ecrãs ligam uns aos outros.",
+          "needs": "Configure-os em Eventos. As chamadas e a imagem em direto com som de uma campainha precisam de um ecrã com um ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugins",
+          "title": "Cartões feitos pela comunidade",
+          "text": "Os plugins trazem cartões próprios: os aviões por cima de casa com a sua rota, música nova dos seus artistas, o que passa no cinema, um despertador, as suas estações de rádio.",
+          "needs": "Encontre-os em Plugins."
+        }
       }
     }
   }

@@ -46,6 +46,9 @@ for weight in WEIGHTS:
     subsetter = subset.Subsetter(options)
     subsetter.populate(unicodes=codepoints)
     subsetter.subset(font)
+    # ESPHome positions extra glyphs using their face's ascender in Roboto's line box.
+    with TTFont(ROOT / 'fonts' / f'Roboto-{weight}.ttf') as base:
+        font['hhea'].ascent = round(base['hhea'].ascent * font['head'].unitsPerEm / base['head'].unitsPerEm)
     out = ROOT / 'fonts' / f'NotoSansTC-han-{weight}.ttf'
     font.save(str(out))
     (ROOT / 'screen_manager/app/fonts' / out.name).write_bytes(out.read_bytes())

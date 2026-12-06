@@ -19,6 +19,7 @@ import OverrideView from "./components/OverrideView.vue";
 import ReportPanel from "./components/ReportPanel.vue";
 import ScreenIconsPanel from "./components/ScreenIconsPanel.vue";
 import PluginsView from "./components/PluginsView.vue";
+import WelcomeTour from "./components/WelcomeTour.vue";
 import { question } from "./composables/useConfirm";
 import { useSidebarStore } from "./stores/sidebar";
 import { useUiStore } from "./stores/ui";
@@ -55,6 +56,9 @@ watch(() => [ui.route, scr.selected, ui.phone], () => { ui.sideOpen = false; });
 const main = useTemplateRef<HTMLElement>("main");
 watch(() => [ui.route, scr.selected], () => { if (main.value) main.value.scrollTop = 0; }, { flush: "post" });
 onKeyStroke("Escape", () => { ui.sideOpen = false; }, { target: document });
+// The welcome tour (components/WelcomeTour.vue) opens by itself once in a browser that never showed it, as soon as the
+// add-on has answered, so it lies over the editor as it is and not over its loading page.
+watch(() => inv.loaded, (loaded) => { if (loaded && !ui.welcomeSeen) ui.openWelcome(); }, { immediate: true });
 // ⌘K (Ctrl+K) opens the search from anywhere, unless a question of the editor's is open.
 onKeyStroke((e) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !question.value,
   (e) => { e.preventDefault(); ui.palette = !ui.palette; }, { target: document });
@@ -78,5 +82,6 @@ onKeyStroke((e) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !q
     <Toast />
     <CommandPalette />
     <ConfirmDialog />
+    <WelcomeTour />
   </div>
 </template>

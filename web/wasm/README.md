@@ -44,6 +44,7 @@ A tap reaches Home Assistant only after **Taps control devices** is switched on.
 density or look the compiled preview does not know keeps the editor's drawn mockup.
 In both places the firmware draws the screen in the language ESP Screens builds the screens in (Settings -> Language & region)
 and in its Dark mode: the preview carries every language's texts and picks one while it runs.
+Its generated fonts include both Cyrillic and Han; the device build still includes only the selected script.
 
 In **New screen → Virtual preview**, choose a name and profile, optionally override
 the resolution/grid, then add entities in the regular tile editor and open **Preview**.

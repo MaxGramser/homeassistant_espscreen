@@ -26,6 +26,18 @@ OUT = ROOT / 'web/wasm/generated'
 WORK = ROOT / '.esphome/wasm-codegen'
 
 
+def match_preview_baseline(extra_path, base_path, output):
+    """ESPHome positions extras using their own ascender, but LVGL uses the base face's line box."""
+    from fontTools.ttLib import TTFont
+    with TTFont(extra_path) as extra, TTFont(base_path) as base:
+        ratio = extra['head'].unitsPerEm / base['head'].unitsPerEm
+        extra['hhea'].ascent = round(base['hhea'].ascent * ratio)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        extra.recalcTimestamp = False
+        extra.save(output)
+    return output
+
+
 class Extend(str):
     """The id of an `- id: !extend <id>` item: it adds to the item with that id instead of being one of its own."""
 
@@ -66,6 +78,9 @@ def generate(dpi, look, profile):
     # one board's, built with that board's own density (preview_profiles.density).
     raw = profiles.raw_substitutions(ROOT / profile)
     raw['DISPLAY_DPI'] = density(dpi, raw)
+    # The preview can change languages after boot; its fonts must hold both scripts.
+    raw['ROBOTO_SCRIPT_GLYPHS'] = '${SCRIPT_GLYPHS_CYRILLIC}'
+    raw['NOTO_HAN_GLYPHS'] = '${SCRIPT_GLYPHS_HAN}'
     values = profiles.evaluate(raw)
     values.update(CAMERA_PAINT_FILL='', CALIBRATION_PAINT_FILL='')
     core = profiles.resolve(profiles.CORE.read_text(), values)
@@ -80,7 +95,11 @@ def generate(dpi, look, profile):
     fonts = extended(font_config['font'])
     for font in fonts:
         for part in [font] + font.get('extras', []):  # the hearts come from a font of their own (firmware 0.36.0+)
-            part['file'] = str((ROOT / profile).parent / part['file'])
+            file = (ROOT / profile).parent / part['file']
+            if part is not font and file.name.startswith('NotoSansTC-han-'):
+                base = Path(font['file'])
+                file = match_preview_baseline(file, base, WORK / 'fonts' / f'{base.stem}-{file.name}')
+            part['file'] = str(file)
     class Loader(yaml.SafeLoader):
         pass
     for tag in ('!extend', '!lambda'):
@@ -102,7 +121,9 @@ def generate(dpi, look, profile):
     project = {
         'esphome': {'name': 'wasm-ui', 'build_path': str(WORK / 'build')},
         'host': {},
-        'display': [{'platform': 'sdl', 'id': 'host_display', 'dimensions': {'width': 720, 'height': 720}}],
+        # ESPHome only generates sources here; the browser adapter never links against SDL.
+        'display': [{'platform': 'sdl', 'id': 'host_display', 'sdl_options': '-lSDL2',
+                     'dimensions': {'width': 720, 'height': 720}}],
         'font': fonts,
         'image': images,
         'lvgl': {'id': 'screen_lvgl', 'displays': ['host_display'], 'default_font': lvgl['default_font'],
