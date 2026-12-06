@@ -217,8 +217,10 @@ inline bool valid_entity(const std::string &entity) {
     // screen.text (module text_card, firmware 0.58.0+): a template Home Assistant renders, as rows the app sends.
     if (entity == "screen.text") return true;
 #endif
-#ifdef SD_MOD_ENERGY_HISTORY
+#if defined(SD_MOD_ENERGY_HISTORY) || defined(ESP_SCREEN_HOST)
     // screen.energy_today and screen.solar_today (module energy_history): today's hours, and a tap opens the history.
+    // The editor's preview (ESP_SCREEN_HOST) is built without the module, as for the Call tile, and takes them all the
+    // same: drawn as any built-in tile, with their icon. Refusing them would refuse the whole layout.
     if (entity == "screen.energy_today" || entity == "screen.solar_today") return true;
 #endif
 #if defined(SD_MOD_CALL) || defined(ESP_SCREEN_HOST)
