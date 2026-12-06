@@ -138,6 +138,26 @@ class TheHomeMeter(unittest.TestCase):
         self.assertAlmostEqual(m['s'][1][3], 0.2, places=3)
 
 
+class TheScreenHoldsEveryLayer(unittest.TestCase):
+    def test_the_most_layers_the_app_sends_fit_the_firmware(self):
+        # page_receiver.cpp keeps MAX_SERIES layers and drops the rest: a house with the sun, a battery and a home
+        # meter sends four, and the fourth (Home) once went missing on the glass.
+        import re
+        from pathlib import Path
+        header = (Path(__file__).resolve().parents[1] / 'components/smart_display/energy_history.h').read_text()
+        limit = int(re.search(r'MAX_SERIES = (\d+)', header).group(1))
+        prefs = {'energy_sources': [{'type': 'grid', 'stat_energy_from': 'sensor.in', 'stat_energy_to': 'sensor.out'},
+                                    {'type': 'solar', 'stat_energy_from': 'sensor.sun'},
+                                    {'type': 'battery', 'stat_energy_from': 'sensor.b_out', 'stat_energy_to': 'sensor.b_in'},
+                                    {'type': 'home', 'stat_energy_to': 'sensor.home'}]}
+        w = eh.window('day', 1, at(2026, 12, 6, 10), AMS)
+        data = eh.changes({stat: rows(w, [0.5] * 24) for stat in ('sensor.in', 'sensor.out', 'sensor.sun', 'sensor.b_out',
+                                                                  'sensor.b_in', 'sensor.home')}, w)
+        m = eh.message('usage', w, eh.sources(prefs), data)
+        self.assertEqual(m['k'], ['solar', 'battery', 'grid', 'home'])
+        self.assertLessEqual(len(m['k']), limit)
+
+
 class TheTotal(unittest.TestCase):
     def test_summed_as_home_assistant_sums_it(self):
         # An hour that sent more out than came in (a meter's timing) lowers the day, as the usage graph's total does.

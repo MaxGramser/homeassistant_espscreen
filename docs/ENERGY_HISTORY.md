@@ -112,7 +112,7 @@ The card picks its arrangement from the room the glass gives it, never from a bo
 
 | The room | The arrangement |
 |---|---|
-| neither wide nor tall (a 4-inch square) | the number above the graph, its legend at the right |
+| neither wide nor tall (a 4-inch square) | the number above the graph, its legend at the right (under the number for four layers) |
 | wide and low (480 × 320, 800 × 480) | the number beside the graph, its legend under it, name over value |
 | narrow and tall (320 × 480, 480 × 800 standing) | the number above the graph, its legend under it |
 | a big glass lying down (160 mm and wider) | the graph with a panel beside it: the period's sources and the devices that used it |

@@ -33,8 +33,9 @@ inline bool span_of(const std::string &word, Span &out) {
   return false;
 }
 
-// What an answer may hold: a month's days at most, three layers of a bar, a page of twelve devices.
-constexpr int MAX_BUCKETS = 31, MAX_SERIES = 3, MAX_ROWS = 12;
+// What an answer may hold: a month's days at most, four layers of a bar (the sun, the battery, the grid and what a
+// whole-home meter counts beyond them), a page of twelve devices.
+constexpr int MAX_BUCKETS = 31, MAX_SERIES = 4, MAX_ROWS = 12;
 constexpr size_t NAME_BYTES = 48;
 
 // The colour of a layer, by the app's key: Home Assistant's energy colours, and a device's from its chart palette by

@@ -87,6 +87,10 @@ int main() {
   // A whole-home meter's own layer: Home Assistant's used_home, named as the home.
   Data house = d; house.layers = {layer_of("grid"), layer_of("home")};
   assert(house.layers[1].paint == P_HOME && legend(house, -1, true)[1].name == "Home");
+  // Four layers, the most an answer holds (MAX_SERIES): each has its line.
+  Data four = d; four.layers = {layer_of("solar"), layer_of("battery"), layer_of("grid"), layer_of("home")};
+  four.totals = {1, 1, 1, 1};
+  assert(int(four.layers.size()) <= MAX_SERIES && legend(four, -1, true).size() == 4 && legend(four, -1, true)[3].name == "Home");
   assert(std::fabs(headline(d, -1) - 7.9f) < 1e-5f && std::fabs(headline(d, 12) - 1.3f) < 1e-5f);
   Data washer = nov; washer.what = DEVICE; washer.layers = {layer_of("c2")};
   washer.series = {std::vector<float>(30, 0.02f)}; washer.series[0][14] = 2.4f;

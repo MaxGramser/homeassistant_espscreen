@@ -547,9 +547,12 @@ void open(lv_obj_t *root) {
   const int word_h = line_h(word_font), big_h = line_h(big);
 
   // The number and what it is made of: beside the graph on wide, low glass; above it otherwise, its legend at the
-  // right or, on narrow glass, under it.
+  // right while its lines fit beside the number (into half the gap above it) or, on narrow glass and for four layers
+  // (the sun, the battery, the grid and a home meter's own), under it.
   const auto items = data ? eh::legend(*data, -1, h24) : std::vector<eh::Legend>{};
-  const bool side = arrangement == eh::SIDE, tall = arrangement == eh::TALL;
+  const bool side = arrangement == eh::SIDE;
+  const bool tall = arrangement == eh::TALL ||
+                    (!side && int(items.size()) * (word_h + ui::px(2)) > word_h + big_h + gap / 2);
   shown.stacked_legend = side;
   int card_x = pad, card_y = body_y, card_w = main_w, card_h = main_h;
   const std::string period = data ? eh::period_label(*data) : std::string();

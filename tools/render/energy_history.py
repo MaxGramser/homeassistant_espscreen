@@ -3,6 +3,7 @@
 Solar and Devices tabs, a week and a month, a group of devices opened and paged, and a device of its own.
 
     python3 tools/render/energy_history.py guition jc8012p4a1 waveshare35 jc4880p443-portrait
+    python3 tools/render/energy_history.py --home-meter guition   # a whole-home meter too: the Home layer
 
 Every answer is the app's own (screen_manager/app/energy_history.py, message) over statistics made up here for the
 bench's Energy settings with a few more devices, some of them inside a room, so the list has groups and pages. The keys
@@ -29,6 +30,7 @@ import energy_history as eh  # noqa: E402  (screen_manager/app, on run's path)
 from PIL import Image  # noqa: E402
 
 FIXTURES = run.REPO / 'tests/fixtures/energy'
+HOME_METER = False  # --home-meter: the house has a whole-home meter that counts a little more than its sources explain
 KEY = re.compile(r'energy-history: (\S+) at (\d+),(\d+)')
 CIRCLE = re.compile(r'energy: circle (\S+) at (\d+),(\d+)')
 
@@ -54,6 +56,8 @@ def prefs_and_states():
         if f'sensor.{extra}_energy' not in known:
             devices.append({'stat_consumption': f'sensor.{extra}_energy'})
     prefs = {**prefs, 'device_consumption': devices}
+    if HOME_METER:
+        prefs['energy_sources'] = list(prefs['energy_sources']) + [{'type': 'home', 'stat_energy_to': 'sensor.home_meter'}]
     for d in devices:
         stat = d['stat_consumption']
         name = stat.split('.', 1)[1].removesuffix('_energy').replace('_', ' ').capitalize()
@@ -87,7 +91,7 @@ def hour_profile(hour, day):
     devices['kitchen'] = sum(devices[n] for n in ('dishwasher', 'oven', 'fridge', 'kettle', 'coffee_machine', 'microwave')) + 0.02
     devices['living_room'] = sum(devices[n] for n in ('tv', 'speakers', 'lamps', 'game_console')) + 0.01
     return {'grid': from_grid, 'export': to_grid, 'solar': sun, 'battery_out': from_battery, 'battery_in': to_battery,
-            **{f'dev:{k}': v for k, v in devices.items()}}
+            'home': load + 0.15, **{f'dev:{k}': v for k, v in devices.items()}}
 
 
 def statistics(prefs, w):
@@ -99,6 +103,7 @@ def statistics(prefs, w):
     for stat in src.solar: roles[stat] = 'solar'
     for stat in src.from_battery: roles[stat] = 'battery_out'
     for stat in src.to_battery: roles[stat] = 'battery_in'
+    for stat in src.home: roles[stat] = 'home'
     for d in src.devices: roles[d.stat] = 'dev:' + d.stat.split('.', 1)[1].removesuffix('_energy').removesuffix('_charging_energy')
     roles = {stat: ('dev:wallbox_charging' if 'wallbox' in stat else role) for stat, role in roles.items()}
     moment = int(run.MOMENT.timestamp())
@@ -298,7 +303,10 @@ def main():
     parser.add_argument('variants', nargs='+')
     parser.add_argument('--out', type=Path, default=run.REPO / '.esphome' / 'energy-history' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
+    parser.add_argument('--home-meter', action='store_true', help='give the house a whole-home meter (the Home layer)')
     args = parser.parse_args()
+    global HOME_METER
+    HOME_METER = args.home_meter
     args.out = args.out.resolve()
     esphome = shlex.split(os.environ.get('ESPHOME', 'esphome'))
     pictures = run.Pictures()
