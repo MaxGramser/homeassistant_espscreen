@@ -695,7 +695,10 @@ def board_of(screen):
     if not isinstance(screen, dict):
         return 'unknown'
     board = screen.get('board')
-    if board in SHAPES:
+    # A board only guessed from the old Guition-only sensor (board_hinted) comes after the YAML: that sensor stays in
+    # Home Assistant's registry after newer firmware, and while the screen is away (its "Screen board" unavailable) it
+    # took a Guition 10.1 for the 4-inch Guition, with a square grid of 5 x 5 in the editor (2026-12-06).
+    if board in SHAPES and not screen.get('board_hinted'):
         return board
     package = screen.get('package')
     if isinstance(package, str) and package in SHAPES:
@@ -3146,8 +3149,10 @@ def discover_screens(registry, states, devices, areas):
         return found
     # The screen's own word about its board wins over the Guition-only sensor; anything this app has never
     # heard of is ignored, so a screen cannot name a board that has no shape here.
-    boards.update({device: board for device, board in diagnostic(NAME_SCREEN_BOARD, r'[a-z0-9][a-z0-9-]{0,30}').items()
-                   if board in SHAPES})
+    told = {device: board for device, board in diagnostic(NAME_SCREEN_BOARD, r'[a-z0-9][a-z0-9-]{0,30}').items()
+            if board in SHAPES}
+    boards.update(told)
+    hinted = set(boards) - set(told)
     nodes = diagnostic(NAME_DEVICE_NAME, r'[a-z0-9][a-z0-9-]{0,30}')
     shapes = diagnostic(NAME_SCREEN_LAYOUT, SHAPE_TEXT)
     # What the screen says its backlight can do (firmware 0.2.99): nothing here for older firmware, and nothing
@@ -3177,6 +3182,8 @@ def discover_screens(registry, states, devices, areas):
                         # offline or restarting (app 0.2.78).
                         'firmware_known': known_firmware(firmware, device.get('sw_version')),
                         'board': boards.get(item.get('device_id'), 'unknown'),
+                        # Whether that board is only the old Guition sensor's guess (board_of puts the YAML before it).
+                        'board_hinted': item.get('device_id') in hinted,
                         # What the screen says it looks like (firmware 0.2.80): the canvas and the cells of a
                         # page. The editor draws its mockup from this instead of guessing from the board.
                         # (`layout` is taken: that is the screen's tiles.)
