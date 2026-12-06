@@ -12,6 +12,21 @@ tiles:
         - "radioeins, https://example.com/radioeins.mp3"
         - "SWR3, https://example.com/swr3.mp3"
         - "Bayern 3, https://example.com/bayern3.mp3"
+  # A second page of large tiles, so the bench draws page 1 with its page bar and its tiles in the rows the tour's
+  # plugin page is put together from (tools/render/welcome.py, ROWS).
+  - tile: stations
+    name: Second page
+    entity: media_player.living_room
+    sizes: [4x4, 4x3]
+    options:
+      own:
+        - "NDR 2, https://example.com/ndr2.mp3"
+        - "WDR 2, https://example.com/wdr2.mp3"
+        - "Deutschlandfunk, https://example.com/dlf.mp3"
+        - "radioeins, https://example.com/radioeins.mp3"
+        - "SWR3, https://example.com/swr3.mp3"
+        - "Bayern 3, https://example.com/bayern3.mp3"
+
 states:
   media_player.living_room:
     state: playing

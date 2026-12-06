@@ -2,7 +2,8 @@
 the 10.1-inch (jc8012p4a1, lying) drawn by the real firmware as a host program (tools/render/host.py), driven by the
 messages ESP Screens sends it, with no board and no Home Assistant. Every entity is made up and has every feature Home
 Assistant gives its kind, so each card shows all it can; covers and camera pictures are photographs (covers.json, free
-under the Unsplash License), never a real record's artwork.
+under the Unsplash License), never a real record's artwork. Only the cinema plugin shows real films, with TMDB's posters,
+as it does on a screen.
 
 This script draws the pages no stage of the harness draws whole: a home's energy dashboard, a player's cover grown large
 among the room's tiles, a page of meters, the climate card a tap opens, controls on the tiles, an alert and a doorbell's
@@ -16,8 +17,10 @@ ring. The rest comes from the harness and the plugin bench. The recipe, with ESP
     tools/render/run.py jc8012p4a1 --only calendar|weather|saver --out ROOT/<the stage>
     KEPT_PAGES_HOST=1 PICTURES_HOST_BYTES=6291456 tools/render/map_tiles.py jc8012p4a1 --tiles <vector tiles> --out ROOT/map
     TESSERA_TREE=<this tree> tools/bench.py <plugin> --board jc8012p4a1 --out ROOT/plugins/<plugin>   (tessera-plugins)
-        for plane_radar, new_music, cinema, the community's tessera-alarm-clock, and its tessera-radio with
-        welcome_radio_preview.yaml as its preview.yaml (radio-showcase: a player that plays)
+        for new_music, the community's tessera-alarm-clock, and three copies with a preview.yaml of this folder:
+        tessera-radio with welcome_radio_preview.yaml (radio-showcase: a player that plays), plane_radar with
+        welcome_radar_preview.yaml (radar-showcase: the radar alone on its tile), and cinema with
+        welcome_cinema_preview.yaml and its posters fetched into preview/ (cinema-showcase: the films of the day)
     tools/render/welcome.py --export ROOT        writes web/src/assets/welcome/*.webp (SHOTS)
 
 welcome.py itself fetches the photos into .esphome/covers, and builds with KEPT_PAGES_HOST=1 and the picture store of a
@@ -74,7 +77,7 @@ def sensor(value, unit, device_class=None, **more):
 
 def energy_page():
     """A home on a sunny noon: the energy card over three by three cells, the weather's days, today's solar and what
-    went back, the car and the battery, and the day's curves."""
+    went back, the car's charger and the battery as meters, and the day's curves."""
     data = json.loads((FIXTURES / 'full-noon.json').read_text())
     states = dict(data['states'])
     # The devices by the names a home gives them (the fixture has Home Assistant's own, from the sensors).
@@ -88,7 +91,7 @@ def energy_page():
                                                           'precipitation_unit': 'mm', 'supported_features': 3}},
         'sensor.solar_today': sensor(18.4, 'kWh', 'energy', state_class='total_increasing'),
         'sensor.returned_today': sensor(6.2, 'kWh', 'energy', state_class='total_increasing'),
-        'switch.ev_charger': {'state': 'off', 'attributes': {'icon': 'mdi:ev-station'}},
+        'sensor.ev_charger': sensor(3.7, 'kW', 'power'),
         'sensor.home_battery': sensor(64, '%', 'battery'),
         'sensor.solar_power': sensor(5200, 'W', 'power'),
         'climate.heat_pump': {'state': 'heat', 'attributes': {'current_temperature': 21.0, 'temperature': 21, 'hvac_action': 'idle', 'hvac_modes': ['off', 'heat', 'cool', 'auto'],
@@ -102,10 +105,15 @@ def energy_page():
     tiles = [
         dict(entity='screen.energy', name='', slot=0, options={'size': '3x3'}),
         dict(entity='weather.home', name='', slot=3, options={'size': 'wide', 'display': 'forecast'}),
-        dict(entity='sensor.solar_today', name='Solar today', slot=8, options={'icon': 'solar-power'}),
-        dict(entity='sensor.returned_today', name='Returned today', slot=9, options={'icon': 'flash'}),
-        dict(entity='switch.ev_charger', name='EV charger', slot=13, options={}),
-        dict(entity='sensor.home_battery', name='Battery', slot=14, options={'icon': 'home-battery'}),
+        # The day's numbers as meters (docs/METER.md): a ring, a bar of cells, a tape, and the battery's bands.
+        dict(entity='sensor.solar_today', name='Solar today', slot=8,
+             options={'display': 'meter', 'icon': 'solar-power', 'colors': ['amber'], 'min': 0, 'max': 25}),
+        dict(entity='sensor.returned_today', name='Returned today', slot=9,
+             options={'display': 'meter', 'meter': 'bar', 'icon': 'flash', 'colors': ['teal'], 'min': 0, 'max': 10}),
+        dict(entity='sensor.ev_charger', name='EV charger', slot=13,
+             options={'display': 'meter', 'meter': 'tape', 'icon': 'ev-station', 'colors': ['green'], 'min': 0, 'max': 11}),
+        dict(entity='sensor.home_battery', name='Battery', slot=14,
+             options={'display': 'meter', 'icon': 'home-battery', **meter_pages.BATTERY, 'min': 0, 'max': 100}),
         dict(entity='sensor.solar_power', name='Solar power', slot=15, options={'size': 'wide', 'display': 'graph', 'icon': 'solar-power'}),
         dict(entity='climate.heat_pump', name='Heat pump', slot=17, options={'icon': 'heat-pump'}),
         dict(entity='select.washing_machine', name='Washing machine', slot=18, options={'size': 'wide', 'icon': 'washing-machine'}),
@@ -114,7 +122,9 @@ def energy_page():
         dict(entity='light.kitchen', name='Kitchen', slot=23, options={}),
         dict(entity='light.garden', name='Garden', slot=24, options={}),
     ]
-    history = {'sensor.solar_power': curve(0, 5600, 13, 5200), 'sensor.living_room': curve(19.4, 22.6, 16, 21.5, unrest=0.03)}
+    history = {'sensor.solar_power': curve(0, 5600, 13, 5200), 'sensor.living_room': curve(19.4, 22.6, 16, 21.5, unrest=0.03),
+               'sensor.solar_today': curve(0, 18.4, 23, 18.4), 'sensor.returned_today': curve(0, 6.2, 23, 6.2),
+               'sensor.ev_charger': curve(0, 7.4, 2, 3.7), 'sensor.home_battery': curve(35, 92, 15, 64)}
     return 'energy', 'Energy', tiles, states, history, data['prefs']
 
 
@@ -238,16 +248,29 @@ def controls_page():
 
 
 def meters_page():
-    """The ten-inch's page of rings from meter_pages.py."""
-    name, title, cells = next(page for page in meter_pages.PAGES[(5, 5)] if page[0] == 'rings')
+    """Every way a sensor shows a number, side by side (docs/METER.md): rings, tapes and bars of cells at one cell, two
+    and four, with the colours of their bands (CO2, a battery, a load, noise), a sensor's day as a graph and one large
+    value; the sensors of meter_pages.py, each with a day of history."""
+    m = meter_pages
+    graph = lambda key: (key, {'display': 'graph', 'icon': m.ICONS[key]})
+    large = lambda key: (key, {'display': 'watch', 'icon': m.ICONS[key]})
+    cells = m.place([
+        (m.meter('living'), (0, 0, 2, 2)), (m.meter('office_co2', 'bar', **m.CO2), (2, 0, 1, 2)),
+        (m.meter('outside', 'tape'), (3, 0, 2, 1)),
+        (m.meter('phone', **m.BATTERY), (3, 1, 1, 1)), (m.meter('bathroom', 'tape'), (4, 1, 1, 1)),
+        (m.meter('house', 'tape'), (0, 2, 2, 1)), (m.meter('cpu', 'bar', **m.GREEN_ORANGE_RED), (2, 2, 1, 1)),
+        (large('pressure'), (3, 2, 1, 1)), (m.meter('noise', **m.GREEN_ORANGE_RED), (4, 2, 1, 1)),
+        (graph('solar'), (0, 3, 2, 1)), (m.meter('wind', 'bar'), (2, 3, 1, 2)), (m.meter('memory', 'bar'), (3, 3, 2, 1)),
+        (m.meter('grid', 'bar'), (0, 4, 2, 1)), (m.meter('fridge', 'tape'), (3, 4, 1, 1)), (m.meter('freezer'), (4, 4, 1, 1)),
+    ])
     tiles, states, history = [], {}, {}
     for n, (key, options, c, r, w, h) in enumerate(cells):
         entity = f'sensor.{key}_{n}'
-        size = meter_pages.NAMES.get((w, h), f'{w}x{h}')
-        tiles.append(dict(entity=entity, name=meter_pages.SENSORS[key][0], slot=r * 5 + c, options={**options, 'size': size}))
-        states[entity] = meter_pages.state_of(key)
-        history[entity] = meter_pages.day(key)
-    return 'meters', 'Home', tiles, states, history, None
+        size = m.NAMES.get((w, h), f'{w}x{h}')
+        tiles.append(dict(entity=entity, name=m.SENSORS[key][0], slot=r * 5 + c, options={**options, 'size': size}))
+        states[entity] = m.state_of(key)
+        history[entity] = m.day(key)
+    return 'meters', 'Sensors', tiles, states, history, None
 
 
 SCENES = [energy_page, music_page, meters_page, climate_page, controls_page]
@@ -439,7 +462,7 @@ def floorplan():
 
 # The welcome tour's pictures (web/src/model/welcome.ts), each a picture of the 10.1 lying down: its path under the
 # renders' root (--export ROOT), as the module docstring's recipe lays them out. A list is a page put together from tiles
-# the plugin bench drew, each at its column and row of the 10.1's grid of 5 x 5, under page 1's top bar.
+# the plugin bench drew in one look, each at its column and row of the 10.1's grid of 5 x 5, under page 1's top bar.
 SHOTS = {
     'energy': 'welcome/jc8012p4a1/energy-light.png',
     'calendar': 'calendar/jc8012p4a1/calendar-full.png',
@@ -454,23 +477,23 @@ SHOTS = {
     'clocks': 'saver/jc8012p4a1/saver-face-bauhaus.png',
     'events': 'welcome/jc8012p4a1/doorbell-light.png',
     'events-alert': 'welcome/jc8012p4a1/alert-light.png',
-    'plugins': [('plugins/plane_radar/jc8012p4a1/tile-4-photo-3x2-light.png', 0, 0),
-                ('plugins/tessera-alarm-clock/jc8012p4a1/tile-1-alarm-2x2-light.png', 3, 0),
-                ('plugins/cinema/jc8012p4a1/tile-1-tonight-3x2-light.png', 0, 2),
-                ('plugins/radio-showcase/jc8012p4a1/tile-1-radio-2x2-light.png', 3, 2),
-                ('plugins/new_music/jc8012p4a1/tile-1-new-music-3x1-light.png', 0, 4),
-                ('plugins/cinema/jc8012p4a1/tile-2-one-film-2x1-light.png', 3, 4)],
+    'plugins': ('dark', [('plugins/radar-showcase/jc8012p4a1/tile-1-radar-3x2-dark.png', 0, 0),
+                         ('plugins/tessera-alarm-clock/jc8012p4a1/tile-1-alarm-2x2-dark.png', 3, 0),
+                         ('plugins/cinema-showcase/jc8012p4a1/tile-1-tonight-3x2-dark.png', 0, 2),
+                         ('plugins/radio-showcase/jc8012p4a1/tile-1-radio-2x2-dark.png', 3, 2),
+                         ('plugins/new_music/jc8012p4a1/tile-1-new-music-3x1-dark.png', 0, 4),
+                         ('plugins/cinema-showcase/jc8012p4a1/tile-2-one-film-2x1-dark.png', 3, 4)]),
 }
 # Where the cells of the 10.1's grid start on its glass (read from its renders: a margin of 15, cells of 252.7 by 132 with
 # gaps of 12), and the ground the bench leaves round a tile's card.
 COLUMNS, ROWS, BENCH_MARGIN = (15, 268, 520, 773, 1026), (51, 195, 339, 483, 627), 3
 
 
-def page_of(root, tiles):
-    """A page of the 10.1 put together from tiles the plugin bench drew: the ground and the top bar of the bench's own
-    page 1 (Home and its clock), each tile pasted at its cell."""
+def page_of(root, look, tiles):
+    """A page of the 10.1 put together from tiles the plugin bench drew in one look (light or dark): the ground and the
+    top bar of the bench's own page 1 in that look (Home and its clock), each tile pasted at its cell."""
     from PIL import Image
-    ground = Image.open(root / 'plugins/plane_radar/jc8012p4a1/page-1-light.png').convert('RGB')
+    ground = Image.open(root / f'plugins/new_music/jc8012p4a1/page-1-{look}.png').convert('RGB')
     page = Image.new('RGB', ground.size, ground.getpixel((640, 795)))
     page.paste(ground.crop((0, 0, ground.width, ROWS[0] - BENCH_MARGIN)), (0, 0))
     for path, column, row in tiles:
@@ -484,7 +507,7 @@ def export(root, target):
     from PIL import Image
     target.mkdir(parents=True, exist_ok=True)
     for name, source in SHOTS.items():
-        image = page_of(root, source) if isinstance(source, list) else Image.open(root / source).convert('RGB')
+        image = page_of(root, *source) if isinstance(source, tuple) else Image.open(root / source).convert('RGB')
         image.save(target / f'{name}.webp', 'WEBP', quality=80, method=6)
         print(f'{name}: {(target / f"{name}.webp").stat().st_size // 1024} KB', flush=True)
 
