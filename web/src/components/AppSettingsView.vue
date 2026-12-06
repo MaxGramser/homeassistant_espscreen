@@ -12,7 +12,6 @@ import Icon from "./ui/Icon.vue";
 import PartsPage from "./parts/PartsPage.vue";
 import { needsUpdate } from "../model/build-server";
 import { PART_LOOK, type AppSettingsPart } from "../model/settings-parts";
-import { IDEAS } from "../model/welcome";
 import type { PartRow } from "../model/parts";
 import { useUiStore } from "../stores/ui";
 import { useRegionStore } from "../stores/region";
@@ -180,15 +179,7 @@ const parts = computed<Part[]>(() => [
   ...(lang.value ? [{ id: "language" as const, title: t("editor.settings.language.title"), summary: languageLine.value }] : []),
   ...(inv.pluginsEnabled && sharing.value?.usable ? [{ id: "plugins" as const, title: t("editor.settings.parts.plugins.title"), summary: pluginsLine.value }] : []),
   { id: "home-assistant", title: t("editor.settings.parts.home_assistant.title"), summary: haLine.value },
-  { id: "welcome", title: t("editor.settings.parts.welcome.title"),
-    summary: t(ui.welcomeSeen ? "editor.settings.parts.welcome.seen" : "editor.settings.parts.welcome.next") },
 ]);
-// The welcome tour (components/WelcomeTour.vue) shows once in each browser: here it is shown again, at once or at the
-// editor's next start in this browser.
-function resetWelcome() {
-  ui.resetWelcome();
-  ui.toast(t("editor.settings.welcome.reset_done"));
-}
 // The rows of the list (model/parts.ts): each part with its icon's colour and card.
 const rows = computed<PartRow<AppSettingsPart>[]>(() => parts.value.map((p) => ({ ...p, ...PART_LOOK[p.id] })));
 // The part the address names, while this app has it (an add-on without language settings has no Language part).
@@ -357,18 +348,6 @@ const part = computed(() => parts.value.find((p) => p.id === ui.settingsPart) ||
         <div class="tools">
           <button type="button" class="tool" @click="ui.go('#events')"><span class="tool-icon">!</span><span class="tx"><b>{{ t("editor.nav.events") }}</b><small>{{ t("editor.settings.alerts.detail") }}</small></span></button>
         </div>
-      </section>
-      </template>
-
-      <template v-else-if="part.id === 'welcome'">
-      <section class="card" id="welcome-settings">
-        <h2>{{ t("editor.settings.parts.welcome.title") }}</h2>
-        <p>{{ t("editor.settings.welcome.text", { count: IDEAS.length }) }}</p>
-        <div class="actions">
-          <button type="button" id="welcome-show-now" class="btn primary" @click="ui.openWelcome()">{{ t("editor.settings.welcome.show") }}</button>
-          <button type="button" id="welcome-reset" class="btn quiet" :disabled="!ui.welcomeSeen" @click="resetWelcome">{{ t("editor.settings.welcome.reset") }}</button>
-        </div>
-        <small id="welcome-state">{{ ui.welcomeSeen ? t("editor.settings.welcome.seen_hint") : t("editor.settings.welcome.next_hint") }}</small>
       </section>
       </template>
     </template>

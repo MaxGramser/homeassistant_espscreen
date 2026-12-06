@@ -3852,20 +3852,7 @@
           "installed": "installato",
           "update": "aggiornamento pronto",
           "restart": "riavvio necessario"
-        },
-        "welcome": {
-          "title": "Tour di benvenuto",
-          "seen": "Visto in questo browser",
-          "next": "Riappare al prossimo avvio"
         }
-      },
-      "welcome": {
-        "text": "Le idee che l’editor mostra una volta in ogni browser: {count} cose che i tuoi schermi sanno fare, ognuna su uno schermo da 10 pollici disegnato dal suo firmware.",
-        "show": "Mostra ora",
-        "reset": "Mostra di nuovo al prossimo avvio",
-        "reset_done": "Il tour di benvenuto riapparirà la prossima volta che apri l’editor.",
-        "seen_hint": "Visto in questo browser. Anche Idee, nella barra laterale, lo apre.",
-        "next_hint": "Apparirà da solo la prossima volta che apri l’editor in questo browser."
       }
     },
     "firmware": {

@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { flushPromises, mount } from "@vue/test-utils";
+import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import en from "../../screen_manager/translations/en.json";
 import { t } from "../src/i18n";
-import AppSettingsView from "../src/components/AppSettingsView.vue";
 import WelcomeTour from "../src/components/WelcomeTour.vue";
 import { IDEAS, LAST_STEP, picturesAfter, stepAt } from "../src/model/welcome";
 import { paletteItems, type PaletteActions } from "../src/model/palette";
@@ -111,40 +110,5 @@ describe("the tour", () => {
     expect(row?.label).toBe(t("editor.welcome.menu"));
     row!.run();
     expect(opened).toBe(1);
-  });
-});
-
-describe("the tour in Settings", () => {
-  const part = async () => {
-    useInventoryStore().inventory = { screens: [], entities: [], connected: true } as never;
-    await router.push("/settings/welcome");
-    const view = mount(AppSettingsView, { attachTo: document.body });
-    await flushPromises();
-    return view;
-  };
-  it("is a part of Settings that says whether this browser saw it", async () => {
-    await router.push("/settings");
-    useInventoryStore().inventory = { screens: [], entities: [], connected: true } as never;
-    const row = () => mount(AppSettingsView).find("#settings-part-welcome");
-    expect(row().find("small").text()).toBe(t("editor.settings.parts.welcome.next"));
-    useUiStore().openWelcome();
-    expect(row().find("small").text()).toBe(t("editor.settings.parts.welcome.seen"));
-  });
-  it("resets it, so the next start of the editor in this browser shows it again", async () => {
-    const ui = useUiStore();
-    ui.openWelcome();
-    ui.welcomeOpen = false;
-    const view = await part();
-    expect(localStorage.getItem("esp-screens.welcome-seen")).toBe("1");
-    await view.find("#welcome-reset").trigger("click");
-    expect(ui.welcomeSeen).toBe(false);
-    expect(localStorage.getItem("esp-screens.welcome-seen")).toBe("0");
-    expect(view.find("#welcome-reset").attributes("disabled")).toBeDefined();
-    expect(view.find("#welcome-state").text()).toBe(t("editor.settings.welcome.next_hint"));
-  });
-  it("shows it now", async () => {
-    const view = await part();
-    await view.find("#welcome-show-now").trigger("click");
-    expect(useUiStore().welcomeOpen).toBe(true);
   });
 });

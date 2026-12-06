@@ -259,7 +259,7 @@ It is one design system, in `web/src/model/parts.ts` and `web/src/components/par
 
 | Page | Parts | Address |
 |---|---|---|
-| Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Home Assistant, Welcome tour | `#/settings/<part>` |
+| Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Home Assistant | `#/settings/<part>` |
 | A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Navigation, This board, Help | `?settings=<part>` on the screen's address |
 | Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Alarm and Calls (followed by the screens) | `#/events/<part>` |
 
@@ -328,9 +328,7 @@ dots, the arrow keys and the welcome's chips walk through it; on a phone it is a
 
 - It opens by itself once per browser, as soon as the add-on has answered (`App.vue`), for a new house and for one that
   updated alike. It counts as seen when it opens (`esp-screens.welcome-seen`), so a reload in the middle of it does not
-  start it again. **Ideas** in the sidebar and the palette open it again (`ui.openWelcome`). **Settings, Welcome tour**
-  shows it at once, or undoes the seen mark so the next start of the editor in this browser opens it by itself
-  (`ui.resetWelcome`).
+  start it again. **Ideas** in the sidebar and the palette open it again (`ui.openWelcome`).
 - The pictures are the firmware's own: `tools/render/welcome.py` names the renders of the 10.1 each idea shows and writes
   them to `web/src/assets/welcome/` as WebP (its docstring has the recipe). The entities are made up with every feature
   Home Assistant gives their kind, and covers and camera pictures are photographs free under the Unsplash License

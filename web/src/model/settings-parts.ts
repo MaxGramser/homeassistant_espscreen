@@ -4,7 +4,7 @@
 // screen's address for its tab.
 
 /** The parts of the app's Settings page (#/settings/<part>), in the order the list shows them. */
-export const APP_SETTINGS_PARTS = ["updates", "builds", "language", "plugins", "home-assistant", "welcome"] as const;
+export const APP_SETTINGS_PARTS = ["updates", "builds", "language", "plugins", "home-assistant"] as const;
 export type AppSettingsPart = (typeof APP_SETTINGS_PARTS)[number];
 
 /** The parts of a screen's Settings tab (`?settings=<part>`), in the order the list shows them. */
@@ -45,7 +45,6 @@ export const PART_LOOK: Record<AppSettingsPart | ScreenSettingsPart | EventPart,
   updates: { icon: "update", tone: "teal", card: 0 }, builds: { icon: "hammer-wrench", tone: "orange", card: 0 },
   language: { icon: "translate", tone: "violet", card: 1 }, plugins: { icon: "puzzle-outline", tone: "yellow", card: 1 },
   "home-assistant": { icon: "home-assistant", tone: "blue", card: 1 },
-  welcome: { icon: "view-dashboard-outline", tone: "cyan", card: 2 },
   display: { icon: "white-balance-sunny", tone: "orange", card: 0 }, standby: { icon: "weather-night", tone: "indigo", card: 0 },
   navigation: { icon: "gesture-swipe", tone: "green", card: 0 }, board: { icon: "chip", tone: "rose", card: 1 },
   help: { icon: "lifebuoy", tone: "cyan", card: 2 },
