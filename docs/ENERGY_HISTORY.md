@@ -10,11 +10,13 @@ and from the statistics Home Assistant keeps for them, as its own Energy dashboa
 
 ## How you get there
 
-- A circle of the energy card: the house and the grid open Usage, the sun opens Solar, a device opens that device. The
-  battery and Other have nothing of their own here.
+- The energy card: the energy history is its card, as any tile's tap opens its card. A circle opens its own part of it:
+  the house, the grid and the battery open Usage, the sun opens Solar, a device opens that device, Other and Untracked
+  open Devices. A tap anywhere else on the card, and a hold, open Usage. The tile's tap set to Nothing in the editor
+  opens nothing. A screen without the module keeps what it had: a circle opens its sensor's power graph.
 - A tile of a device's energy or power sensor, when that sensor is a device in the Energy settings: the app marks such a
   tile (`eh`) for a screen whose hello says `energy_history`, and a tap opens the device instead of its graph.
-- The tiles Used today and Solar today (below): a tap opens Usage or Solar, today.
+- The tiles Used today and Solar today (below): a tap or a hold opens Usage or Solar, today.
 
 ## Tiles of today
 

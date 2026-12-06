@@ -229,6 +229,15 @@ class Study(run.Run):
             if not house:
                 self.warnings.append('no circles in the log')
                 continue
+            # A tap beside the circles (the diagram's top left corner, where none stands) opens the card's card too.
+            if look == 'light':
+                corner = (min(c[0] for c in circles.values()), min(c[1] for c in circles.values()))
+                await self.tap(*corner)
+                await asyncio.sleep(2.0)
+                await self.render('beside-the-circles-light', timeout=8)
+                shots += 1
+                await self.tap(30, 30)
+                await asyncio.sleep(0.8)
             mark = len(self.lines)
             await self.tap(*house)
             await asyncio.sleep(2.0)

@@ -437,16 +437,19 @@ bool tap(Widgets &w, const Tile &t, const lv_point_t &point) {
   lv_obj_get_coords(canvas, &a);
   const ec::Circle *hit = ec::hit(view->scene, float(point.x - a.x1), float(point.y - a.y1), ui::touch_min());
 #ifdef SD_MOD_ENERGY_HISTORY
-  // With the energy history (module energy_history) a circle opens its energy: the house and the grid what the house
-  // used, the sun what it made, a device what it took; the battery and Other have nothing of their own there.
+  // With the energy history (module energy_history) the card's card is the history, and a circle opens its own part of
+  // it: the house, the grid and the battery what the house used and where it came from, the sun what it made, a device
+  // what it took, Other and Untracked the devices. A tap beside the circles opens the house's use (tile_tap_lvgl.h).
   if (hit && view->data) {
     const ec::Data &data = *view->data;
     namespace eh = energy_history;
-    if ((hit->entity.empty() && hit->paint != ec::Paint::REST) || hit->entity == data.grid_entity) {
+    if ((hit->entity.empty() && hit->paint != ec::Paint::REST) || hit->entity == data.grid_entity || hit->entity == data.battery_entity) {
       energy_history_view::start(eh::USAGE);
       return true;
     }
     if (hit->entity == data.solar_entity) { energy_history_view::start(eh::SOLAR); return true; }
+    // Other and Untracked are the devices the card has no circle for, and what none measures: the devices' list.
+    if (hit->paint == ec::Paint::REST) { energy_history_view::start(eh::DEVICES); return true; }
     for (auto &d : data.devices)
       if (d.entity == hit->entity) { energy_history_view::start(eh::DEVICE, d.entity, d.name); return true; }
   }
