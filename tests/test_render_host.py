@@ -83,6 +83,34 @@ class HostBuild(unittest.TestCase):
                 self.assertIn(f'    update_interval: {interval}\n', hardware, item.key)
                 self.assertIn('platform: host', (mirror / 'packages' / 'core.yaml').read_text())
 
+    def test_an_include_follows_the_value_of_the_file_above_it(self):
+        # The reTerminal D1001 sets AUDIO_TRANSPORT "split-aec" over parts/es7210.yaml's "aec": ESPHome includes
+        # es7210/split-aec.yaml, so the mirror has to hold that file (its host build failed without it, 2026-12-06).
+        with tempfile.TemporaryDirectory() as tmp:
+            for key in ('reterminald1001', 'reterminald1001-portrait'):
+                host.Build(host.variant(key), work=tmp).package()
+                parts = Path(tmp) / 'host' / key / 'packages' / 'hardware' / 'parts' / 'es7210'
+                self.assertTrue((parts / 'split-aec.yaml').is_file(), key)
+
+    def test_hardware_the_host_leaves_out_takes_its_hooks_along(self):
+        # The Tab5's ES8388 starts its DAC in BOOT_SPEAKER_PART and its INA226 measures the battery; the SenseCAP
+        # Indicator plays through its second chip (features/chip-speaker.yaml) and asks it in HELLO_BOARD_STEPS. On the
+        # host a hook naming what is gone is empty, the speaker on the chip is left out as audio, and the battery's
+        # readings stand as template sensors (both builds failed without it, 2026-12-06).
+        with tempfile.TemporaryDirectory() as tmp:
+            host.Build(host.variant('tab5'), work=tmp).package()
+            mirror = Path(tmp) / 'host' / 'tab5' / 'packages'
+            self.assertIn('BOOT_SPEAKER_PART: ""', (mirror / 'hardware' / 'parts' / 'es8388.yaml').read_text())
+            tab5 = (mirror / 'hardware' / 'm5stack-tab5.yaml').read_text()
+            self.assertNotIn('ina226', tab5)
+            self.assertIn('id: tab5_battery_voltage', tab5)
+            self.assertIn('id: tab5_battery_current\n', tab5)
+            host.Build(host.variant('sensecapd1'), work=tmp).package()
+            mirror = Path(tmp) / 'host' / 'sensecapd1' / 'packages'
+            board = (mirror / 'boards' / 'seeed-sensecap-indicator-d1.yaml').read_text()
+            self.assertNotIn('ts_chip', board)
+            self.assertNotIn('chip_link', ''.join(p.read_text() for p in mirror.rglob('*.yaml')))
+
 
 if __name__ == '__main__':
     unittest.main()
