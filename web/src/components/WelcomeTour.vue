@@ -136,7 +136,7 @@ function onKey(event: KeyboardEvent) {
 .welcome-screen img, .welcome-inset img { width: 100%; height: auto; border-radius: 10px; }
 /* An idea's other pictures: smaller screens over the lower left of the first, which steps up and to the right for them
    (its keys, at its right, stay in sight). */
-.welcome-screen.with-insets { translate: 5% -9%; }
+.welcome-screen.with-insets { width: min(88%, 600px); translate: 6% -7%; }
 .welcome-inset { position: absolute; width: 34%; padding: 1.2%; border-radius: 14px; animation: welcome-screen 0.32s ease-out; }
 .welcome-inset img { border-radius: 6px; }
 .welcome-inset-0 { left: 4%; bottom: 6%; }
