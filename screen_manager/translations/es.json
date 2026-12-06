@@ -3852,7 +3852,20 @@
           "installed": "instalado",
           "update": "actualización lista",
           "restart": "reinicio necesario"
+        },
+        "welcome": {
+          "title": "Recorrido de bienvenida",
+          "seen": "Visto en este navegador",
+          "next": "Vuelve a aparecer al próximo inicio"
         }
+      },
+      "welcome": {
+        "text": "Las ideas que el editor muestra una vez en cada navegador: {count} cosas que pueden hacer tus pantallas, cada una en una pantalla de 10 pulgadas dibujada por su propio firmware.",
+        "show": "Mostrar ahora",
+        "reset": "Mostrar de nuevo al próximo inicio",
+        "reset_done": "El recorrido de bienvenida volverá a aparecer la próxima vez que abras el editor.",
+        "seen_hint": "Visto en este navegador. Ideas, en la barra lateral, también lo abre.",
+        "next_hint": "Aparecerá solo la próxima vez que abras el editor en este navegador."
       }
     },
     "firmware": {

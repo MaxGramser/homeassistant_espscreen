@@ -117,10 +117,12 @@ export const useUiStore = defineStore("ui", () => {
   const sideOpen = ref(false);
   // The welcome tour (components/WelcomeTour.vue, docs/PAGES.md "The welcome"): it opens by itself once in a browser that
   // never showed it (App.vue, as soon as the add-on has answered), and again from the sidebar's Ideas and the palette.
-  // Seen as soon as it opens, so a reload in the middle of it does not start it again.
+  // Seen as soon as it opens, so a reload in the middle of it does not start it again. Settings, Welcome tour, undoes
+  // that (resetWelcome): the next start of the editor in this browser opens it again by itself.
   const welcomeOpen = ref(false);
   const welcomeSeen = usePreference("esp-screens.welcome-seen", false, { serializer: flagSerializer });
   function openWelcome() { welcomeOpen.value = true; welcomeSeen.value = true; sideOpen.value = false; }
+  function resetWelcome() { welcomeSeen.value = false; }
   function setFullEditor(on: boolean) {
     fullEditor.value = on;
     addSheet.value = false; pagesSheet.value = false; menuOpen.value = false;
@@ -247,7 +249,7 @@ export const useUiStore = defineStore("ui", () => {
 
   return {
     notice, toast, dismissToast, copyText, openIntegrations,
-    tab, menuOpen, palette, addSheet, pagesSheet, previewOpen, pageWizardOpen, autoLayoutOpen, welcomeOpen, welcomeSeen, openWelcome,
+    tab, menuOpen, palette, addSheet, pagesSheet, previewOpen, pageWizardOpen, autoLayoutOpen, welcomeOpen, welcomeSeen, openWelcome, resetWelcome,
     narrowPhone, fullEditor, phone, setFullEditor, sideOpen,
     route, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
     libraryOpen, libraryView, filter, search, room, hidePlaced, growTip, growTips, lookTip, lookTips,

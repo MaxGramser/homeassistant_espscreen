@@ -3852,7 +3852,20 @@
           "installed": "installiert",
           "update": "Update bereit",
           "restart": "Neustart nötig"
+        },
+        "welcome": {
+          "title": "Willkommenstour",
+          "seen": "In diesem Browser gesehen",
+          "next": "Erscheint beim nächsten Start wieder"
         }
+      },
+      "welcome": {
+        "text": "Die Ideen, die der Editor einmal pro Browser zeigt: {count} Dinge, die deine Bildschirme können, jede auf einem 10-Zoll-Bildschirm, gezeichnet von seiner eigenen Firmware.",
+        "show": "Jetzt zeigen",
+        "reset": "Beim nächsten Start wieder zeigen",
+        "reset_done": "Die Willkommenstour erscheint wieder, wenn du den Editor das nächste Mal öffnest.",
+        "seen_hint": "In diesem Browser gesehen. Ideen in der Seitenleiste öffnet sie auch.",
+        "next_hint": "Sie erscheint von selbst, wenn du den Editor das nächste Mal in diesem Browser öffnest."
       }
     },
     "firmware": {

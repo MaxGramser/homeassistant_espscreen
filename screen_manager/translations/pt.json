@@ -3852,7 +3852,20 @@
           "installed": "instalado",
           "update": "atualização pronta",
           "restart": "reinício necessário"
+        },
+        "welcome": {
+          "title": "Visita de boas-vindas",
+          "seen": "Vista neste navegador",
+          "next": "Volta a aparecer no próximo arranque"
         }
+      },
+      "welcome": {
+        "text": "As ideias que o editor mostra uma vez em cada navegador: {count} coisas que os seus ecrãs fazem, cada uma num ecrã de 10 polegadas desenhado pelo seu próprio firmware.",
+        "show": "Mostrar agora",
+        "reset": "Mostrar de novo no próximo arranque",
+        "reset_done": "A visita de boas-vindas volta a aparecer da próxima vez que abrir o editor.",
+        "seen_hint": "Vista neste navegador. Ideias, na barra lateral, também a abre.",
+        "next_hint": "Aparece sozinha da próxima vez que abrir o editor neste navegador."
       }
     },
     "firmware": {

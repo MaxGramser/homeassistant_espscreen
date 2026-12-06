@@ -3852,7 +3852,20 @@
           "installed": "zainstalowano",
           "update": "aktualizacja gotowa",
           "restart": "wymaga restartu"
+        },
+        "welcome": {
+          "title": "Przewodnik powitalny",
+          "seen": "Obejrzany w tej przeglądarce",
+          "next": "Pojawi się znowu przy następnym uruchomieniu"
         }
+      },
+      "welcome": {
+        "text": "Pomysły, które edytor pokazuje raz w każdej przeglądarce: {count} rzeczy, które potrafią Twoje ekrany, każda na ekranie 10 cali narysowanym przez jego własne oprogramowanie.",
+        "show": "Pokaż teraz",
+        "reset": "Pokaż znowu przy następnym uruchomieniu",
+        "reset_done": "Przewodnik powitalny pojawi się znowu przy następnym otwarciu edytora.",
+        "seen_hint": "Obejrzany w tej przeglądarce. Pomysły na pasku bocznym też go otwierają.",
+        "next_hint": "Pojawi się sam przy następnym otwarciu edytora w tej przeglądarce."
       }
     },
     "firmware": {

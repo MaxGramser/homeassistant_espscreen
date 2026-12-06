@@ -3359,7 +3359,20 @@
           "installed": "geïnstalleerd",
           "update": "update klaar",
           "restart": "herstart nodig"
+        },
+        "welcome": {
+          "title": "Welkomstrondleiding",
+          "seen": "Gezien in deze browser",
+          "next": "Verschijnt weer bij de volgende start"
         }
+      },
+      "welcome": {
+        "text": "De ideeën die de editor één keer per browser laat zien: {count} dingen die je schermen kunnen, elk op een 10-inch scherm getekend door zijn eigen firmware.",
+        "show": "Nu tonen",
+        "reset": "Opnieuw tonen bij de volgende start",
+        "reset_done": "De welkomstrondleiding verschijnt weer als je de editor de volgende keer opent.",
+        "seen_hint": "Gezien in deze browser. Ideeën in de zijbalk opent hem ook.",
+        "next_hint": "Hij verschijnt vanzelf als je de editor de volgende keer in deze browser opent."
       }
     },
     "firmware": {

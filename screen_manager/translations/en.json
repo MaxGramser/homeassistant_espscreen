@@ -3359,7 +3359,20 @@
           "installed": "installed",
           "update": "update ready",
           "restart": "restart needed"
+        },
+        "welcome": {
+          "title": "Welcome tour",
+          "seen": "Seen in this browser",
+          "next": "Shows again at the next start"
         }
+      },
+      "welcome": {
+        "text": "The ideas the editor shows once in each browser: {count} things your screens can do, each on a 10-inch screen drawn by its own firmware.",
+        "show": "Show it now",
+        "reset": "Show again at the next start",
+        "reset_done": "The welcome tour shows again the next time you open the editor.",
+        "seen_hint": "Seen in this browser. Ideas in the sidebar opens it too.",
+        "next_hint": "It shows by itself the next time you open the editor in this browser."
       }
     },
     "firmware": {

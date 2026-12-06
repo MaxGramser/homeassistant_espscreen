@@ -3852,7 +3852,20 @@
           "installed": "installé",
           "update": "mise à jour prête",
           "restart": "redémarrage requis"
+        },
+        "welcome": {
+          "title": "Visite de bienvenue",
+          "seen": "Vue dans ce navigateur",
+          "next": "Réapparaît au prochain démarrage"
         }
+      },
+      "welcome": {
+        "text": "Les idées que l’éditeur montre une fois par navigateur : {count} choses que vos écrans savent faire, chacune sur un écran de 10 pouces dessiné par son propre firmware.",
+        "show": "Afficher maintenant",
+        "reset": "Afficher à nouveau au prochain démarrage",
+        "reset_done": "La visite de bienvenue réapparaîtra la prochaine fois que vous ouvrirez l’éditeur.",
+        "seen_hint": "Vue dans ce navigateur. Idées, dans la barre latérale, l’ouvre aussi.",
+        "next_hint": "Elle s’affichera d’elle-même la prochaine fois que vous ouvrirez l’éditeur dans ce navigateur."
       }
     },
     "firmware": {

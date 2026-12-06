@@ -3852,7 +3852,20 @@
           "installed": "telepítve",
           "update": "frissítés kész",
           "restart": "újraindítás kell"
+        },
+        "welcome": {
+          "title": "Üdvözlő bemutató",
+          "seen": "Ebben a böngészőben megnézve",
+          "next": "A következő indításkor újra megjelenik"
         }
+      },
+      "welcome": {
+        "text": "Az ötletek, amelyeket a szerkesztő böngészőnként egyszer mutat meg: {count} dolog, amire a kijelzőid képesek, mindegyik egy 10 hüvelykes kijelzőn, a saját firmware-je rajzolta.",
+        "show": "Megmutatás most",
+        "reset": "Újra megjelenik a következő indításkor",
+        "reset_done": "Az üdvözlő bemutató újra megjelenik, amikor legközelebb megnyitod a szerkesztőt.",
+        "seen_hint": "Ebben a böngészőben megnézve. Az oldalsáv Ötletek pontja is megnyitja.",
+        "next_hint": "Magától megjelenik, amikor legközelebb megnyitod a szerkesztőt ebben a böngészőben."
       }
     },
     "firmware": {
