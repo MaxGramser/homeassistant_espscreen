@@ -306,6 +306,26 @@
       "in_call": "In a call",
       "offline": "Offline",
       "missed_at": "Missed call"
+    },
+    "energy_history": {
+      "usage": "Usage",
+      "devices": "Devices",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "this_week": "This week",
+      "last_week": "Last week",
+      "this_month": "This month",
+      "this_year": "This year",
+      "self_consumed": "Self-consumed",
+      "exported": "Exported",
+      "average": "Average",
+      "highest": "Highest",
+      "inside": "1 device | {n} devices",
+      "empty": "No data for this period"
     }
   },
   "editor": {

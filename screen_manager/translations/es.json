@@ -652,6 +652,26 @@
       "untracked": "Sin seguimiento",
       "no_power": "No hay sensores de potencia en los ajustes de energía de Home Assistant"
     },
+    "energy_history": {
+      "usage": "Consumo",
+      "devices": "Dispositivos",
+      "day": "Día",
+      "week": "Semana",
+      "month": "Mes",
+      "year": "Año",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "this_week": "Esta semana",
+      "last_week": "Semana pasada",
+      "this_month": "Este mes",
+      "this_year": "Este año",
+      "self_consumed": "Autoconsumo",
+      "exported": "Exportado",
+      "average": "Media",
+      "highest": "Máximo",
+      "inside": "1 dispositivo | {n} dispositivos",
+      "empty": "Sin datos en este periodo"
+    },
     "plugin": {
       "missing": "Falta el plugin"
     },

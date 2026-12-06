@@ -303,7 +303,7 @@ def _known(data: dict, ids: list[str], n: int) -> list[bool]:
 def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: dict | None = None,
             device: str = '', group: str = '', page: int = 0, per: int = 4, fc: list[float] | None = None) -> dict:
     """What the card draws (op `energy`, page_receiver.cpp): the period (`span`, `back`, `t0`, `o`, `n`, `now`), the
-    bars from the bottom up (`s`, a list of series in the order of `k`, the colours' keys), the totals of `k` (`v`),
+    bars from the bottom up (`s`, a list of series in the order of `k`, the colours' keys), the totals of `k` (`tot`; the page protocol keeps `v` for itself),
     the house's use (`u`) and for the devices view a page of rows (`d`) with the page (`pg`, `pages`)."""
     n = len(w.starts)
     out = {'op': 'energy', 'what': view, 'span': w.span, 'back': w.back, 't0': w.starts[0], 'o': w.offset, 'n': n,
@@ -322,7 +322,7 @@ def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: d
         keys.append(('grid', 'used_grid'))
         out['k'] = [k for k, _ in keys]
         out['s'] = [[_round(split[i][field]) if known[i] else None for i in range(n)] for _, field in keys]
-        out['v'] = [_round(sum(split[i][field] for i in range(n))) for _, field in keys]
+        out['tot'] = [_round(sum(split[i][field] for i in range(n))) for _, field in keys]
     elif view == 'solar':
         made = _summed(data, src.solar, n)
         exported = [split[i]['solar_to_grid'] for i in range(n)]
@@ -330,7 +330,7 @@ def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: d
         solar_known = _known(data, src.solar, n)
         out['k'] = ['solar', 'return']
         out['s'] = [[_round(v) if solar_known[i] else None for i, v in enumerate(series)] for series in (mine, exported)]
-        out['v'] = [_round(sum(mine)), _round(sum(exported))]
+        out['tot'] = [_round(sum(mine)), _round(sum(exported))]
         out['u'] = _round(sum(made))
         if fc:
             out['f'] = [_round(v) for v in fc]
@@ -343,8 +343,8 @@ def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: d
         out['id'] = device
         out['k'] = ['c%d' % (dev.order % 9)]
         out['s'] = [[_round(v) if device_known[i] else None for i, v in enumerate(own)]]
-        out['v'] = [_round(sum(own))]
-        out['u'] = out['v'][0]
+        out['tot'] = [_round(sum(own))]
+        out['u'] = out['tot'][0]
         out['name'] = _name(dev, icons)[:NAME_BYTES]
     elif view == 'devices':
         own = own_use(src, data, n)

@@ -3,7 +3,7 @@
 #pragma once
 #include "components/smart_display/screen_text.h"
 
-static_assert(screen_text::KEYS_HASH == 0x4C844FE6u && screen_text::KEY_COUNT == 596,
+static_assert(screen_text::KEYS_HASH == 0xB63C2B15u && screen_text::KEY_COUNT == 614,
               "screen_text_keys.h does not match screen_manager/translations/en.json: run tools/i18n.py header");
 const char *const screen_text::TABLE[] = {
     ".",
@@ -538,6 +538,24 @@ const char *const screen_text::TABLE[] = {
     "Other",
     "Untracked",
     "No power sensors in Home Assistant's energy settings",
+    "Usage",
+    "Devices",
+    "Day",
+    "Week",
+    "Month",
+    "Year",
+    "Today",
+    "Yesterday",
+    "This week",
+    "Last week",
+    "This month",
+    "This year",
+    "Self-consumed",
+    "Exported",
+    "Average",
+    "Highest",
+    "1 device | {n} devices",
+    "No data for this period",
     "Plugin missing",
     "Free",
     "Busy",

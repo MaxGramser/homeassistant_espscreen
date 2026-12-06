@@ -1013,6 +1013,11 @@ api:
                     #ifdef SD_MOD_LIGHT_PRESETS
                     features.add("light_presets");
                     #endif
+                    // energy_history (module energy_history, docs/ENERGY_HISTORY.md): the energy card's circles and a device's
+                    // tile open a day, a week, a month or a year of energy, so ESP Screens answers its questions (op "energy").
+                    #ifdef SD_MOD_ENERGY_HISTORY
+                    features.add("energy_history");
+                    #endif
                     auto sizes = root["tile_sizes"].to<JsonArray>();
                     for (const auto &size : page_protocol::TILE_SIZES)
                       if (size.fits(runtime_tiles::grid.columns, runtime_tiles::grid.rows)) sizes.add(size.name);

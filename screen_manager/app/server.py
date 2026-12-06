@@ -2928,16 +2928,20 @@ class Manager:
             return
         if energy_history.FEATURE not in (getattr(sender, 'features', None) or ()):
             return
+        if hasattr(self.ha, 'request'):
+            await self.load_energy_prefs()
         house, devices = self.energy_shown(inbox)
+        prefs = self.energy_prefs()
+        # The live energy card's circles carry a device's power sensor: its energy statistic is what the app sums.
+        stat = energy_history.device_for(prefs, asked['id']) or asked['id'] if asked['id'] else ''
         if asked['view'] in ('usage', 'solar') or (asked['view'] == 'devices' and not asked['id']):
             if not house:
                 return
-        elif asked['id'] not in devices:
+        elif stat not in devices:
             return
         action = self.transport(inbox, screen)
         if not action:
             return
-        prefs = self.energy_prefs()
         src = energy_history.sources(prefs)
         tz = getattr(self.ha, 'time_zone', None) or timezone.utc
         w = energy_history.window(asked['span'], asked['back'], energy_history.now_utc(), tz)
@@ -2953,9 +2957,12 @@ class Manager:
         glyph = lambda icon: tile_icons.GLYPHS.get(icon[4:]) if isinstance(icon, str) and icon.startswith('mdi:') else None
         message = energy_history.message(asked['view'], w, src, data, glyph=glyph,
                                          icons=energy_history.names(src, self.ha.states),
-                                         device=asked['id'] if asked['view'] == 'device' else '',
-                                         group=asked['id'] if asked['view'] == 'devices' else '',
+                                         device=stat if asked['view'] == 'device' else '',
+                                         group=stat if asked['view'] == 'devices' else '',
                                          page=asked['page'], per=asked['per'], fc=fc)
+        # The answer names what was asked, so the card that asked by a power sensor knows it as its own.
+        if asked['id']:
+            message['id'] = asked['id']
         await self.send_auxiliary(inbox, message, action, request)
 
     async def energy_data(self, src, w):
@@ -3461,6 +3468,18 @@ class Manager:
             self._watched_key, self._watched = key, watched
         return set(self._watched)
 
+    async def load_energy_prefs(self):
+        """Home Assistant's Energy settings, read again after ENERGY_PREFS_SECONDS (energy/get_prefs)."""
+        async def prefs():
+            try:
+                return await self.ha.request('energy/get_prefs')
+            except Refused:
+                return {}  # no Energy settings yet: the card says where to add them
+        await self.cached(self.forecasts, 'energy/get_prefs', ENERGY_PREFS_SECONDS, prefs)
+        # Home Assistant away is no answer: asked again with the next message rather than in five minutes.
+        if not isinstance(self.forecasts['energy/get_prefs'][1], dict):
+            self.forecasts.pop('energy/get_prefs', None)
+
     def energy_prefs(self):
         """Home Assistant's Energy settings as last read (energy/get_prefs), {} before the first answer."""
         entry = self.forecasts.get('energy/get_prefs')
@@ -3584,22 +3603,18 @@ class Manager:
             tile={**tile,'name':options['play'].get('title') or ''}
         # A light's effects page (app 0.2.83) names the device's selects and numbers as Home Assistant does, with its icons.
         light=tile['entity'].startswith('light.')
-        if tile['entity'] == ENERGY_TILE and hasattr(self.ha, 'request'):
-            async def prefs():
-                try:
-                    return await self.ha.request('energy/get_prefs')
-                except Refused:
-                    return {}  # no Energy settings yet: the card says where to add them
-            await self.cached(self.forecasts, 'energy/get_prefs', ENERGY_PREFS_SECONDS, prefs)
-            # Home Assistant away is no answer: asked again with the next message rather than in five minutes.
-            if not isinstance(self.forecasts['energy/get_prefs'][1], dict):
-                self.forecasts.pop('energy/get_prefs', None)
+        # A device of the Energy settings opens its energy history where the screen draws it (module energy_history).
+        energy_device = (features is not None and energy_history.FEATURE in features and tile['entity'].startswith('sensor.'))
+        if (tile['entity'] == ENERGY_TILE or energy_device) and hasattr(self.ha, 'request'):
+            await self.load_energy_prefs()
         # A screen that draws the weather card's week (its hello says weather_week) takes seven days and 48 hours.
         week=features is not None and WEATHER_WEEK in features
         extra=extras(tile,states,forecast,getattr(self.ha,'time_zone',None),hourly,device=device,energy=self.energy_prefs() if tile['entity'] == ENERGY_TILE else None,
                      home_name=getattr(self.ha,'location_name','') if tile['entity'] == ENERGY_TILE else '',
                      entries=self.registry_index() if light or (tile.get('options') or {}).get('display') == 'map' else None,words=getattr(self.ha,'state_words',None) if light else None,
                      icon_of=row_icon if light else None,device_name=self.device_name_of(tile['entity']) if light else None,week=week)
+        if energy_device and energy_history.device_for(self.energy_prefs(), tile['entity']):
+            extra = {**(extra or {}), 'eh': 1}
         if tile['entity'].startswith('vacuum.'):
             ha_catalogue.chip_words(extra,tile['entity'],self.ha.states,device,getattr(self.ha,'state_words',None))
             # The card of the module (vacuum_card.py): its map, its rooms, its routines and why it stopped, to a screen

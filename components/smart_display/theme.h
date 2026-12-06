@@ -124,6 +124,17 @@ enum Role : uint8_t {
   ENERGY_DEVICE_3,
   ENERGY_DEVICE_4,
   ENERGY_REST,           // Other and Untracked consumption: Home Assistant's --state-unavailable-color
+  // ---- the energy history (module energy_history, docs/ENERGY_HISTORY.md): a device's colour, Home Assistant's chart
+  // palette (--color-1 ... --color-9 of color.globals.ts) by the device's place in the Energy settings, in both looks
+  CHART_1,
+  CHART_2,
+  CHART_3,
+  CHART_4,
+  CHART_5,
+  CHART_6,
+  CHART_7,
+  CHART_8,
+  CHART_9,
   // ---- the weather card's two-tone icons (its week, weather_chart.h): a cloud in front, a second cloud behind it, as Home
   // Assistant's own weather pictures draw them; a sun, drops and flakes keep their condition colours
   WEATHER_CLOUD,
@@ -254,6 +265,15 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* ENERGY_DEVICE_3 */          {0xB54C9D, 0xB54C9D},
   /* ENERGY_DEVICE_4 */          {0x5BD0CC, 0x5BD0CC},
   /* ENERGY_REST */              {0xBDBDBD, 0x707070},  // dark: #6F6F6F on the panel's grey step
+  /* CHART_1 */                  {0x4269D0, 0x4269D0},
+  /* CHART_2 */                  {0xF4BD4A, 0xF4BD4A},
+  /* CHART_3 */                  {0xFF725C, 0xFF725C},
+  /* CHART_4 */                  {0x6CC5B0, 0x6CC5B0},
+  /* CHART_5 */                  {0xA463F2, 0xA463F2},
+  /* CHART_6 */                  {0xFF8AB7, 0xFF8AB7},
+  /* CHART_7 */                  {0x9C6B4E, 0x9C6B4E},
+  /* CHART_8 */                  {0x97BBF5, 0x97BBF5},
+  /* CHART_9 */                  {0x01AB63, 0x01AB63},
   /* WEATHER_CLOUD */            {0xB0BEC5, 0xCFD8DC},
   /* WEATHER_CLOUD_BACK */       {0x90A4AE, 0x78909C},
   /* CLOCK_HAND */               {0xFFFFFF, 0xFFFFFF},

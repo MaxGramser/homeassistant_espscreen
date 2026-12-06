@@ -52,6 +52,10 @@ inline void show_detail(unsigned index){
   media_knob=media_pill_obj=media_library_key=media_input_key=nullptr;
   // The calendar card's full screen (firmware 0.56.0+) is its own: the whole glass, its own header with the view key.
   if(t.domain()=="calendar"){calendar_view::open(detail_root,t,index);return;}
+#ifdef SD_MOD_ENERGY_HISTORY
+  // The energy history (module energy_history): the house's use, its solar and its devices, a period at a time.
+  if(t.entity==energy_history_view::ENTITY){energy_history_view::open(detail_root);return;}
+#endif
 #ifdef SD_MOD_TODO
   // The to-do card's full screen (module todo, firmware 0.61.0+) is its own too: the whole list and its keyboard.
   if(t.domain()=="todo"){todo_view::open(detail_root,t,index);return;}

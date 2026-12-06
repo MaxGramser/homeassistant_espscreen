@@ -96,6 +96,12 @@ inline void colour_close();
 #include "module_vacuum_card.h"
 namespace runtime_tiles {
 #endif
+#ifdef SD_MOD_ENERGY_HISTORY
+// The energy history's full screen (module_energy_history.cpp, a compilation unit of its own).
+}  // namespace runtime_tiles
+#include "module_energy_history.h"
+namespace runtime_tiles {
+#endif
 inline void hide_detail(){
   // A card that goes gives the whole glass back to the page, also when it goes by itself (Back to page 1): on a glass
   // of ink one whole print. Asked only when a card stands, since this runs on every way a card could close.

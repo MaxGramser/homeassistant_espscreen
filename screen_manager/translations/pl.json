@@ -652,6 +652,26 @@
       "untracked": "Nieśledzone",
       "no_power": "Brak czujników mocy w ustawieniach energii Home Assistant"
     },
+    "energy_history": {
+      "usage": "Zużycie",
+      "devices": "Urządzenia",
+      "day": "Dzień",
+      "week": "Tydzień",
+      "month": "Miesiąc",
+      "year": "Rok",
+      "today": "Dzisiaj",
+      "yesterday": "Wczoraj",
+      "this_week": "Ten tydzień",
+      "last_week": "Zeszły tydzień",
+      "this_month": "Ten miesiąc",
+      "this_year": "Ten rok",
+      "self_consumed": "Autokonsumpcja",
+      "exported": "Oddana",
+      "average": "Średnio",
+      "highest": "Najwyżej",
+      "inside": "1 urządzenie | {n} urządzenia | {n} urządzeń",
+      "empty": "Brak danych w tym okresie"
+    },
     "plugin": {
       "missing": "Brak wtyczki"
     },

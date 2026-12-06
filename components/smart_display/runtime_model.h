@@ -652,6 +652,8 @@ struct Tile {
   unsigned history_hours = 24;
   std::vector<float> history;
   bool has_history = false;
+  // A device of Home Assistant's Energy settings (app `eh`, module energy_history): its card is its energy history.
+  bool energy_device = false;
   // When a scene, script, automation or button last ran (unix time), pre-computed by the manager.
   uint32_t last_run = 0;
   // An automation whose actions run right now (Home Assistant's `current` above 0, firmware 0.7.0+).

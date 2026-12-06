@@ -113,7 +113,9 @@ the CYD standing up, two columns of the whole height on the Waveshare 4.3-inch. 
 ### A tap
 
 A tap on a circle with a sensor behind it opens that sensor's history card, as a circle of Home Assistant's live view
-opens its more-info. The house and Other have no sensor of their own, so a tap on them does nothing. A source with
+opens its more-info. A screen with the energy history (module energy_history, 8 MB of flash or more) opens that instead:
+the house and the grid what the house used, the sun what it made, a device what it took, a day, a week, a month or a
+year at a time (docs/ENERGY_HISTORY.md). The house and Other have no sensor of their own, so a tap on them does nothing. A source with
 more than one power sensor (two solar arrays, two grid connections) opens their sum, as Home Assistant's "Power
 sources" graph adds them up (power-sources-graph-data.ts): the add-on sends a key of its own for the sum
 (`energy_flow.SUMS`) and answers its history from the sensors' hourly statistics for a day or a week and from their

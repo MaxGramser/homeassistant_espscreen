@@ -652,6 +652,26 @@
       "untracked": "Méretlen",
       "no_power": "Nincs teljesítményérzékelő a Home Assistant energiabeállításaiban"
     },
+    "energy_history": {
+      "usage": "Fogyasztás",
+      "devices": "Eszközök",
+      "day": "Nap",
+      "week": "Hét",
+      "month": "Hónap",
+      "year": "Év",
+      "today": "Ma",
+      "yesterday": "Tegnap",
+      "this_week": "Ez a hét",
+      "last_week": "Múlt hét",
+      "this_month": "Ez a hónap",
+      "this_year": "Ez az év",
+      "self_consumed": "Saját fogyasztás",
+      "exported": "Betáplált",
+      "average": "Átlag",
+      "highest": "Legtöbb",
+      "inside": "1 eszköz | {n} eszköz",
+      "empty": "Nincs adat ebben az időszakban"
+    },
     "plugin": {
       "missing": "Hiányzó bővítmény"
     },

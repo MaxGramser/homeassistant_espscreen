@@ -113,8 +113,11 @@ static void draw(lv_event_t *e) {
   // Where the circles stand on the glass, once per scene, for the render harness's taps (tools/render/energy_tiles.py).
   if (!view->told) {
     view->told = true;
-    for (auto &c : sc.circles)
-      if (!c.entity.empty()) ESP_LOGI("energy", "energy: circle %s at %d,%d", c.entity.c_str(), a.x1 + int(c.c.x), a.y1 + int(c.c.y));
+    for (auto &c : sc.circles) {
+      // The house and Other have no sensor: they are named by what they are (tools/render/energy_history.py taps the house).
+      const char *name = !c.entity.empty() ? c.entity.c_str() : c.paint == ec::Paint::REST ? "other" : "house";
+      ESP_LOGI("energy", "energy: circle %s at %d,%d", name, a.x1 + int(c.c.x), a.y1 + int(c.c.y));
+    }
   }
 #endif
   for (auto &l : sc.lines) {
@@ -433,6 +436,21 @@ bool tap(Widgets &w, const Tile &t, const lv_point_t &point) {
   lv_area_t a;
   lv_obj_get_coords(canvas, &a);
   const ec::Circle *hit = ec::hit(view->scene, float(point.x - a.x1), float(point.y - a.y1), ui::touch_min());
+#ifdef SD_MOD_ENERGY_HISTORY
+  // With the energy history (module energy_history) a circle opens its energy: the house and the grid what the house
+  // used, the sun what it made, a device what it took; the battery and Other have nothing of their own there.
+  if (hit && view->data) {
+    const ec::Data &data = *view->data;
+    namespace eh = energy_history;
+    if ((hit->entity.empty() && hit->paint != ec::Paint::REST) || hit->entity == data.grid_entity) {
+      energy_history_view::start(eh::USAGE);
+      return true;
+    }
+    if (hit->entity == data.solar_entity) { energy_history_view::start(eh::SOLAR); return true; }
+    for (auto &d : data.devices)
+      if (d.entity == hit->entity) { energy_history_view::start(eh::DEVICE, d.entity, d.name); return true; }
+  }
+#endif
   Sensor sensor;
   if (!hit || !view->data || !reading(*view->data, hit->entity, sensor)) return false;
   (void) t;

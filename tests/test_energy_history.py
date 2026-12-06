@@ -155,17 +155,17 @@ class TheMessage(unittest.TestCase):
         self.assertEqual(m['s'][2][9], 0.3)
         self.assertEqual(m['s'][0][2], 0.0)
         self.assertAlmostEqual(m['u'], 24 * 0.3 + 8 * 0.6, places=3)
-        self.assertAlmostEqual(sum(m['v']), m['u'], places=2)
+        self.assertAlmostEqual(sum(m['tot']), m['u'], places=2)
 
     def test_solar_is_what_was_made_and_where_it_went(self):
         m = eh.message('solar', self.w, self.src, self.data)
         self.assertEqual(m['k'], ['solar', 'return'])
         self.assertAlmostEqual(m['u'], 8.0)
-        self.assertEqual(m['v'], [4.8, 3.2])
+        self.assertEqual(m['tot'], [4.8, 3.2])
 
     def test_a_device_over_its_period(self):
         m = eh.message('device', self.w, self.src, self.data, device='sensor.washing_machine_energy')
-        self.assertEqual(m['v'], [1.5])
+        self.assertEqual(m['tot'], [1.5])
         self.assertEqual(m['s'][0][12], 1.5)
         self.assertEqual(m['k'], ['c2'])  # its place in the Energy settings picks its colour
 
@@ -203,7 +203,7 @@ class TheMessage(unittest.TestCase):
         self.assertEqual([r['e'] for r in inside['d']], ['sensor.oven', 'sensor.kettle'])
         self.assertAlmostEqual(inside['x'], 12 - 7.2 - 2.4, places=2)
         device = eh.message('device', w, src, data, device='sensor.kitchen')
-        self.assertAlmostEqual(device['v'][0], 24 * 0.1)  # its own: what neither the oven nor the kettle measures
+        self.assertAlmostEqual(device['tot'][0], 24 * 0.1)  # its own: what neither the oven nor the kettle measures
 
     def test_pages(self):
         prefs = {'device_consumption': [{'stat_consumption': 'sensor.d%d' % i} for i in range(10)]}

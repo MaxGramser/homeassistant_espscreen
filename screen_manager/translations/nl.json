@@ -652,6 +652,26 @@
       "untracked": "Niet getraceerd",
       "no_power": "Geen vermogenssensoren in de energie-instellingen van Home Assistant"
     },
+    "energy_history": {
+      "usage": "Verbruik",
+      "devices": "Apparaten",
+      "day": "Dag",
+      "week": "Week",
+      "month": "Maand",
+      "year": "Jaar",
+      "today": "Vandaag",
+      "yesterday": "Gisteren",
+      "this_week": "Deze week",
+      "last_week": "Vorige week",
+      "this_month": "Deze maand",
+      "this_year": "Dit jaar",
+      "self_consumed": "Zelf verbruikt",
+      "exported": "Teruggeleverd",
+      "average": "Gemiddeld",
+      "highest": "Hoogst",
+      "inside": "1 apparaat | {n} apparaten",
+      "empty": "Geen gegevens in deze periode"
+    },
     "plugin": {
       "missing": "Plugin ontbreekt"
     },

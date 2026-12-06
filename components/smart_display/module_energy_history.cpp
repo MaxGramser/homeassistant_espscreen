@@ -1,0 +1,729 @@
+// The energy history on the glass (module energy_history, tier full; docs/ENERGY_HISTORY.md): the full screen a tap on
+// the energy card or on a device's tile opens. Its tabs are the house's use, its solar and its devices; under them the
+// period's number with what it is made of, the period's bars, and at the bottom the keys that step to the period before
+// or after and pick a day, a week, a month or a year. The arithmetic and the words are energy_history.h's; the app
+// does the sums (screen_manager/app/energy_history.py) and answers the question the card asks (op "energy").
+//
+// What it does: it asks, keeps the last few answers (a step back and forth again shows at once), and draws the
+// answer that fits the question in the arrangement the room gives (arrange, in energy_history.h). The bars are one object
+// that paints in its draw event, as the live energy card is, however many there are. A finger on the bars shows the
+// bucket under it in the number's place until it lifts, as the history card does.
+//
+// Compiled on its own, as module_todo.cpp is: every header of this component lands in main.cpp, and on Xtensa the
+// literal pool of one object file must stay within reach of all of its code (page_receiver.cpp says how that broke).
+#ifndef ESP_SCREEN_HOST
+#include "esphome/core/defines.h"
+#include "esphome/core/log.h"
+#endif
+#ifdef SD_MOD_ENERGY_HISTORY
+#include "runtime_tiles.h"
+#include "module_energy_history.h"
+#include "tile_icon.h"
+
+namespace energy_history_view {
+namespace rt = runtime_tiles;
+namespace eh = energy_history;
+
+// ---- What the card asks, and what it was told
+static eh::Ask ask;
+static eh::Ask panel_ask;                  // the devices beside a big glass's graph
+static std::vector<std::string> groups;    // the groups opened on the way here, for the back key
+static bool device_from_list = false;      // a device opened from the list goes back to it
+static eh::Ask list_ask;                   // ... the list it came from
+static std::string title_name;             // the device's or the group's name while its answer is on its way
+static std::vector<std::shared_ptr<const eh::Data>> kept;  // the last answers, newest last
+constexpr size_t KEPT = 6;
+static uint32_t asked_at = 0;
+static lv_timer_t *again = nullptr;        // asks once more when no answer came
+
+// ---- What a finger changes while the card is open
+struct Open {
+  lv_obj_t *root = nullptr, *chart = nullptr, *label = nullptr, *number = nullptr, *unit = nullptr, *legend_root = nullptr;
+  std::vector<lv_obj_t *> legend_values;
+  std::shared_ptr<const eh::Data> data, panel;  // held while the card shows them: a row's tap reads its device
+  eh::Scale scale;
+  int finger = -1;
+  int plot_x = 0, plot_w = 0, plot_h = 0;  // in the chart object
+  bool stacked_legend = false;
+};
+static Open shown;
+
+static bool visible() {
+  return rt::detail_root && !lv_obj_has_flag(rt::detail_root, LV_OBJ_FLAG_HIDDEN) && rt::detail_index == rt::SENSOR_DETAIL &&
+         rt::detail_sensor.entity == ENTITY;
+}
+
+static std::shared_ptr<const eh::Data> answer_to(const eh::Ask &a) {
+  for (auto it = kept.rbegin(); it != kept.rend(); ++it)
+    if (a.answered_by(**it)) return *it;
+  return nullptr;
+}
+
+static void send(const eh::Ask &a) {
+  rt::library_event("esphome.screen_energy", {{"what", eh::WHAT_WORDS[a.what]}, {"span", eh::SPAN_WORDS[a.span]},
+                                              {"back", std::to_string(a.back)}, {"id", a.id},
+                                              {"page", std::to_string(a.page)}, {"per", std::to_string(a.per)}});
+}
+
+static bool wants_panel();
+static void ask_again(lv_timer_t *);
+// Asks for what the card stands on (and the devices of its panel) unless an answer is kept; once more after a while.
+static void request() {
+  if (!answer_to(ask)) send(ask);
+  if (wants_panel() && !answer_to(panel_ask)) send(panel_ask);
+  asked_at = esphome::millis();
+  if (!again) again = lv_timer_create(ask_again, 10000, nullptr);
+  else lv_timer_reset(again);
+}
+static void ask_again(lv_timer_t *) {
+  if (!visible()) { lv_timer_delete(again); again = nullptr; return; }
+  if (!answer_to(ask) || (wants_panel() && !answer_to(panel_ask))) request();
+  else { lv_timer_delete(again); again = nullptr; }
+}
+
+// Where a key stands on the glass, for the render harness's taps (tools/render/energy_history.py); nothing on a screen.
+#if defined(USE_HOST) || defined(ESP_SCREEN_HOST)
+static void tell(const std::string &name, lv_obj_t *o) {
+  lv_obj_update_layout(o);
+  lv_area_t a;
+  lv_obj_get_coords(o, &a);
+  ESP_LOGI("energy", "energy-history: %s at %d,%d", name.c_str(), int((a.x1 + a.x2) / 2), int((a.y1 + a.y2) / 2));
+}
+#else
+static void tell(const std::string &, lv_obj_t *) {}
+#endif
+
+// Built again through show_detail, which empties the overlay first.
+static void rebuild() {
+  if (visible()) rt::show_detail(rt::SENSOR_DETAIL);
+}
+
+void start(eh::What what, const std::string &id, const std::string &name) {
+  asked_at = esphome::millis() - 10000;  // a card that opens asks at once
+  ask = eh::Ask{};
+  ask.what = what;
+  ask.id = id;
+  groups.clear();
+  device_from_list = false;
+  title_name = name;
+  rt::open_sensor_detail(ENTITY, name, "", "");
+}
+
+void receive(std::shared_ptr<const eh::Data> data) {
+  if (!data) return;
+  for (auto it = kept.begin(); it != kept.end();)
+    if ((*it)->what == data->what && (*it)->span == data->span && (*it)->back == data->back && (*it)->id == data->id &&
+        (*it)->page == data->page) it = kept.erase(it);
+    else ++it;
+  kept.push_back(data);
+  if (kept.size() > KEPT) kept.erase(kept.begin());
+  // Drawn when it is what the card shows; an answer to an earlier question waits in `kept`.
+  if (visible() && (ask.answered_by(*data) || (wants_panel() && panel_ask.answered_by(*data)))) rebuild();
+}
+
+// ---- Keys
+static void go(const eh::Ask &next) {
+  ask = next;
+  request();
+  rebuild();
+}
+static void back_key(lv_event_t *) {
+  if (ask.what == eh::DEVICES && !groups.empty()) {
+    eh::Ask up = ask;
+    up.id = groups.back();
+    groups.pop_back();
+    up.page = 0;
+    go(up);
+    return;
+  }
+  if (ask.what == eh::DEVICE && device_from_list) {
+    device_from_list = false;
+    eh::Ask list = list_ask;
+    list.span = ask.span;
+    list.back = ask.back;
+    go(list);
+    return;
+  }
+  rt::hide_detail();
+}
+static void tab_key(lv_event_t *e) {
+  eh::Ask next = ask;
+  next.what = eh::What(uintptr_t(lv_event_get_user_data(e)));
+  next.id.clear();
+  next.page = 0;
+  groups.clear();
+  go(next);
+}
+static void span_key(lv_event_t *e) {
+  eh::Ask next = ask;
+  next.span = eh::Span(uintptr_t(lv_event_get_user_data(e)));
+  next.back = 0;
+  next.page = 0;
+  go(next);
+}
+static void step_key(lv_event_t *e) {
+  const bool earlier = uintptr_t(lv_event_get_user_data(e)) == 0;
+  if (!earlier && ask.back == 0) return;
+  if (earlier && ask.back >= eh::max_back(ask.span)) return;
+  eh::Ask next = ask;
+  next.back = uint16_t(earlier ? ask.back + 1 : ask.back - 1);
+  next.page = 0;
+  go(next);
+}
+static void page_key(lv_event_t *e) {
+  const bool down = uintptr_t(lv_event_get_user_data(e)) == 1;
+  if (!shown.data) return;
+  if (down ? shown.data->page + 1 >= shown.data->pages : shown.data->page == 0) return;
+  eh::Ask next = ask;
+  next.page = uint8_t(down ? ask.page + 1 : ask.page - 1);
+  go(next);
+}
+static void row_key(lv_event_t *e) {
+  auto *row = static_cast<const eh::Row *>(lv_event_get_user_data(e));
+  if (!row || row->color == 255) return;  // Untracked has no device
+  if (row->inside) {
+    groups.push_back(ask.id);
+    eh::Ask next = ask;
+    next.id = row->entity;
+    next.page = 0;
+    title_name = row->name;
+    go(next);
+    return;
+  }
+  list_ask = ask;
+  device_from_list = true;
+  eh::Ask next = ask;
+  next.what = eh::DEVICE;
+  next.id = row->entity;
+  next.page = 0;
+  title_name = row->name;
+  go(next);
+}
+
+// ---- Painting
+static lv_color_t paint(const eh::Layer &l) {
+  switch (l.paint) {
+    case eh::P_SOLAR: return theme::color(theme::ENERGY_SOLAR);
+    case eh::P_BATTERY: return theme::color(theme::ENERGY_BATTERY_OUT);
+    case eh::P_RETURN: return theme::color(theme::ENERGY_RETURN);
+    case eh::P_DEVICE: return theme::color(theme::Role(theme::CHART_1 + std::min<int>(l.device, 8)));
+    default: return theme::color(theme::ENERGY_GRID);
+  }
+}
+static lv_color_t row_color(const eh::Row &r) {
+  return r.color == 255 ? theme::color(theme::ENERGY_REST) : theme::color(theme::Role(theme::CHART_1 + std::min<int>(r.color, 8)));
+}
+
+static void fill_rect(lv_layer_t *layer, int x1, int y1, int x2, int y2, lv_color_t color, lv_opa_t opa, int radius) {
+  if (x2 < x1 || y2 < y1) return;
+  lv_draw_rect_dsc_t dsc;
+  lv_draw_rect_dsc_init(&dsc);
+  dsc.bg_color = color;
+  dsc.bg_opa = opa;
+  dsc.radius = radius;
+  lv_area_t box = {int32_t(x1), int32_t(y1), int32_t(x2), int32_t(y2)};
+  lv_draw_rect(layer, &dsc, &box);
+}
+
+// The bars, the line across and the base, in one object.
+static void draw(lv_event_t *e) {
+  auto *obj = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+  if (!shown.data || obj != shown.chart) return;
+  const eh::Data &d = *shown.data;
+  auto *layer = lv_event_get_layer(e);
+  lv_area_t a;
+  lv_obj_get_coords(obj, &a);
+  const int left = a.x1 + shown.plot_x, base = a.y1 + shown.plot_h, w = shown.plot_w, h = shown.plot_h;
+  if (d.n == 0 || w <= 0 || h <= 0) return;
+  const float top = shown.scale.top;
+  // The line across at a round value, and the base.
+  const int line_y = base - int(std::lround(shown.scale.line / top * h));
+  fill_rect(layer, left, line_y, left + w - 1, line_y, theme::color(theme::GRID), LV_OPA_COVER, 0);
+  fill_rect(layer, left, base, left + w - 1, base, theme::color(theme::LINE), LV_OPA_COVER, 0);
+  const float slot = float(w) / d.n;
+  const float share = d.span == eh::WEEK ? 0.46f : d.span == eh::MONTH ? 0.58f : 0.62f;
+  const int bar_w = std::max(2, int(slot * share));
+  const int radius = std::min(std::max(1, bar_w / 4), ui::px(4));
+  for (int i = 0; i < d.n; ++i) {
+    const int x1 = left + int(slot * i + (slot - bar_w) / 2), x2 = x1 + bar_w - 1;
+    const lv_opa_t opa = shown.finger < 0 || shown.finger == i ? LV_OPA_COVER : LV_OPA_30;
+    float sum = 0;
+    int y = base;
+    // The layers from the bottom up; the top one rounded at its top only.
+    int last = -1;
+    for (size_t l = 0; l < d.series.size(); ++l)
+      if (i < int(d.series[l].size()) && std::isfinite(d.series[l][i]) && d.series[l][i] > 0) last = int(l);
+    for (size_t l = 0; l < d.series.size(); ++l) {
+      if (i >= int(d.series[l].size()) || !std::isfinite(d.series[l][i]) || d.series[l][i] <= 0) continue;
+      sum += d.series[l][i];
+      const int to = base - int(std::lround(sum / top * h));
+      if (to >= y) continue;
+      const lv_color_t c = paint(d.layers[l]);
+      if (int(l) == last && y - to > radius) {
+        fill_rect(layer, x1, to, x2, y - 1, c, opa, radius);
+        fill_rect(layer, x1, y - radius, x2, y - 1, c, opa, 0);
+      } else {
+        fill_rect(layer, x1, to, x2, y - 1, c, opa, 0);
+      }
+      y = to;
+    }
+    // What the sun is expected to make in the hours still to come, behind and above what it made.
+    if (i < int(d.forecast.size()) && std::isfinite(d.forecast[i]) && d.forecast[i] > sum) {
+      const int to = base - int(std::lround(d.forecast[i] / top * h));
+      if (to < y) fill_rect(layer, x1, to, x2, y - 1, theme::color(theme::ENERGY_SOLAR), lv_opa_t(opa * 70 / 255), y - to > radius ? radius : 0);
+    }
+  }
+}
+
+static void show_finger(int finger);
+static void touch(lv_event_t *e) {
+  const auto code = lv_event_get_code(e);
+  if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) { show_finger(-1); return; }
+  if (!shown.data || shown.data->n == 0) return;
+  lv_point_t p;
+  lv_indev_get_point(lv_indev_active(), &p);
+  lv_area_t a;
+  lv_obj_get_coords(shown.chart, &a);
+  const int x = p.x - a.x1 - shown.plot_x;
+  if (x < 0 || x >= shown.plot_w) return;
+  int i = x * shown.data->n / std::max(1, shown.plot_w);
+  i = std::clamp(i, 0, shown.data->n - 1);
+  if (!std::isfinite(shown.data->bucket(i))) return;
+  show_finger(i);
+}
+
+static std::string number_of(const eh::Data &d, int finger) {
+  return eh::kwh(eh::headline(d, finger), false);
+}
+
+static void place_unit() {
+  if (!shown.number || !shown.unit) return;
+  lv_obj_update_layout(shown.number);
+  lv_obj_set_x(shown.unit, lv_obj_get_x(shown.number) + lv_obj_get_width(shown.number) + ui::px(6));
+}
+
+static void show_finger(int finger) {
+  if (!shown.data || finger == shown.finger) return;
+  shown.finger = finger;
+  const bool h24 = screen_settings::current.clock_24h != 0;
+  const eh::Data &d = *shown.data;
+  if (shown.label) lv_label_set_text(shown.label, (finger < 0 ? eh::period_label(d) : eh::bucket_label(d, finger, h24)).c_str());
+  if (shown.number) lv_label_set_text(shown.number, number_of(d, finger).c_str());
+  place_unit();
+  const auto items = eh::legend(d, finger, h24);
+  for (size_t i = 0; i < shown.legend_values.size() && i < items.size(); ++i) {
+    const std::string text = shown.stacked_legend ? items[i].value : items[i].name + " " + items[i].value;
+    lv_label_set_text(shown.legend_values[i], text.c_str());
+  }
+  if (shown.chart) lv_obj_invalidate(shown.chart);
+}
+
+// ---- Small builders
+static lv_obj_t *text(lv_obj_t *parent, const std::string &s, int x, int y, int w, const lv_font_t *font, theme::Role role,
+                      lv_text_align_t align = LV_TEXT_ALIGN_LEFT) {
+  auto *l = lv_label_create(parent);
+  lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
+  lv_label_set_text(l, s.c_str());
+  lv_obj_set_style_text_font(l, font, 0);
+  lv_obj_set_style_text_color(l, theme::color(role), 0);
+  lv_obj_set_style_text_align(l, align, 0);
+  lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
+  lv_obj_set_pos(l, x, y);
+  lv_obj_set_size(l, std::max(1, w), lv_font_get_line_height(font));
+  return l;
+}
+static lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h, theme::Role role, int radius) {
+  auto *o = lv_obj_create(parent);
+  lv_obj_remove_style_all(o);
+  lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_pos(o, x, y);
+  lv_obj_set_size(o, std::max(1, w), std::max(1, h));
+  lv_obj_set_style_bg_color(o, theme::color(role), 0);
+  lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+  lv_obj_set_style_radius(o, radius, 0);
+  return o;
+}
+static lv_obj_t *round_key(lv_obj_t *parent, int x, int y, int size, const char *glyph, bool on, lv_event_cb_t cb, uintptr_t user) {
+  auto *k = box(parent, x, y, size, size, theme::CARD, LV_RADIUS_CIRCLE);
+  lv_obj_add_flag(k, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_bg_color(k, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
+  theme::rim(k, true);
+  auto *l = lv_label_create(k);
+  lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
+  if (detail_bar::icon_font) lv_obj_set_style_text_font(l, detail_bar::icon_font, 0);
+  lv_obj_set_style_text_color(l, theme::color(on ? theme::INK : theme::CHEVRON), 0);
+  lv_label_set_text(l, glyph);
+  lv_obj_center(l);
+  if (on) lv_obj_add_event_cb(k, cb, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(user));
+  overlay_card::touchable(k, size);
+  return k;
+}
+static int width_of(const std::string &s, const lv_font_t *font) { return rt::text_width(s, font); }
+
+constexpr const char *CHEVRON_LEFT = "\U000F0141", *CHEVRON_RIGHT = "\U000F0142", *CHEVRON_UP = "\U000F0143",
+                     *CHEVRON_DOWN = "\U000F0140";
+
+static bool wants_panel() {
+  const int w = overlay_card::content_width(overlay_card::graph), h = overlay_card::screen_height();
+  const auto arrangement = eh::arrange(w, h, ui::mm(160));
+  return (arrangement == eh::PANEL || arrangement == eh::PANEL_TALL) && (ask.what == eh::USAGE || ask.what == eh::SOLAR);
+}
+
+// The rows of the devices: an icon where there is room, the name, the devices inside it, the number and a bar as long
+// as its share of the biggest. A tap opens the device, or the devices inside it.
+static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, int count) {
+  if (d.rows.empty() || count <= 0) return;
+  const lv_font_t *name_font = rt::label_font ? rt::label_font : rt::detail_font;
+  const lv_font_t *value_font = rt::control_font ? rt::control_font : rt::detail_font;
+  const lv_font_t *small = rt::small_font ? rt::small_font : rt::detail_font;
+  const lv_font_t *icons = rt::mini_icon_font;
+  const int row_h = h / count, icon = std::min(row_h - ui::px(12), ui::px(34)), gap = ui::px(12), bar_h = std::max(3, ui::px(6));
+  // What a row gives up when it is narrow, in this order: its icon, then the unit after its number.
+  int need = 0;
+  for (const auto &r : d.rows)
+    need = std::max(need, width_of(r.name, name_font) + width_of(eh::kwh(r.value), value_font) + ui::px(24) +
+                              (r.inside ? width_of(screen_text::plural(screen_text::txt::energy_history_inside, r.inside), small) : 0));
+  const bool with_icons = icons && need + icon + gap <= w;
+  const bool units = need <= w || with_icons;
+  const float biggest = std::max(d.biggest, 0.0001f);
+  for (size_t i = 0; i < d.rows.size() && int(i) < count; ++i) {
+    const eh::Row &r = d.rows[i];
+    const int ry = y + int(i) * row_h;
+    auto *hit = box(root, x, ry, w, row_h, theme::CARD, ui::px(8));
+    lv_obj_set_style_bg_opa(hit, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_bg_opa(hit, LV_OPA_COVER, LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(hit, theme::color(theme::CARD_PRESSED), LV_STATE_PRESSED);
+    lv_obj_add_flag(hit, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(hit, row_key, LV_EVENT_SHORT_CLICKED, const_cast<eh::Row *>(&r));
+    tell("row-" + r.entity, hit);
+    int tx = x;
+    const lv_color_t color = row_color(r);
+    if (with_icons) {
+      auto *disc = box(root, x, ry + (row_h - icon) / 2, icon, icon, theme::CARD, LV_RADIUS_CIRCLE);
+      lv_obj_set_style_bg_color(disc, color, 0);
+      lv_obj_set_style_bg_opa(disc, LV_OPA_20, 0);
+      const std::string glyph = tile_icon::utf8(r.icon ? r.icon : 0xF140B);  // mdi:flash
+      if (rt::font_has(icons, glyph)) {
+        auto *g = lv_label_create(disc);
+        lv_obj_set_style_text_font(g, icons, 0);
+        lv_obj_set_style_text_color(g, color, 0);
+        lv_label_set_text(g, glyph.c_str());
+        lv_obj_center(g);
+      }
+      tx += icon + gap;
+    }
+    const int tw = x + w - tx;
+    const std::string value = units ? eh::kwh(r.value) : eh::kwh(r.value, false);
+    const int vw = width_of(value, value_font) + 2;
+    const int line = lv_font_get_line_height(name_font);
+    const int ty = ry + (row_h - line - bar_h - ui::px(6)) / 2;
+    text(root, value, x + w - vw, ty + line - lv_font_get_line_height(value_font), vw, value_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
+    const int nw = std::min(width_of(r.name, name_font) + 2, tw - vw - ui::px(8));
+    text(root, r.name, tx, ty, nw, name_font, theme::INK);
+    if (r.inside) {
+      const std::string inside = units ? screen_text::plural(screen_text::txt::energy_history_inside, r.inside) : std::to_string(r.inside);
+      const int cx = tx + nw + ui::px(8), cw = x + w - vw - ui::px(8) - cx;
+      if (cw > 0) text(root, inside, cx, ty + line - lv_font_get_line_height(small), cw, small, theme::SUBTLE);
+    }
+    const int bw = std::max(bar_h, int((tw) * std::min(1.0f, r.value / biggest)));
+    auto *bar = box(root, tx, ty + line + ui::px(6), bw, bar_h, theme::CARD, bar_h / 2);
+    lv_obj_set_style_bg_color(bar, color, 0);
+  }
+}
+
+// ---- The card
+void open(lv_obj_t *root) {
+  shown = Open{};
+  shown.root = root;
+  overlay_card::frame(root, overlay_card::graph);
+  const int W = overlay_card::content_width(overlay_card::graph), H = overlay_card::screen_height(), pad = overlay_card::pad();
+  const auto arrangement = eh::arrange(W, H, ui::mm(160));
+  const bool h24 = screen_settings::current.clock_24h != 0;
+  const lv_font_t *tab_font = rt::label_font ? rt::label_font : rt::detail_font;
+  const lv_font_t *word_font = rt::control_font ? rt::control_font : rt::detail_font;
+  const lv_font_t *small = rt::small_font ? rt::small_font : rt::detail_font;
+  const lv_font_t *big = arrangement == eh::PANEL || arrangement == eh::PANEL_TALL ? (rt::clock_font ? rt::clock_font : rt::watch_value_font)
+                                                                                   : rt::watch_value_font;
+  if (!big) big = rt::detail_font;
+  const int gap = ui::px(12);
+
+  // The top bar: the back key, and the tabs or the name of the device or the group.
+  const bool tabs = ask.what != eh::DEVICE && !(ask.what == eh::DEVICES && !ask.id.empty());
+  panel_ask.what = eh::DEVICES;
+  panel_ask.span = ask.span;
+  panel_ask.back = ask.back;
+  panel_ask.id.clear();
+  panel_ask.page = 0;
+  auto data = answer_to(ask);
+  shown.data = data;
+  std::string name = data && !data->name.empty() ? data->name : title_name;
+  const auto bar = detail_bar::make(root, tabs ? "" : name, {detail_bar::BACK, back_key});
+  tell("back", bar.back);
+  const auto bm = detail_bar::metrics();
+  if (tabs) {
+    const char *words[] = {screen_text::tr(screen_text::txt::energy_history_usage), screen_text::tr(screen_text::txt::energy_solar),
+                           screen_text::tr(screen_text::txt::energy_history_devices)};
+    const int tab_pad = ui::px(16), tab_h = std::min(bm.key, lv_font_get_line_height(tab_font) + ui::px(20));
+    int total = 0, widths[3];
+    for (int i = 0; i < 3; ++i) { widths[i] = width_of(words[i], tab_font) + 2 * tab_pad; total += widths[i]; }
+    const int left = bm.x + bm.key + bm.gap, room = W - left - pad;
+    // In the middle of the glass where the tabs fit there, else in the room beside the back key.
+    int tx = W / 2 - total / 2;
+    if (tx < left) tx = left + std::max(0, (room - total) / 2);
+    for (int i = 0; i < 3; ++i) {
+      const bool on = int(ask.what) == i;
+      auto *tab = box(root, tx, bm.y + (bm.key - tab_h) / 2, widths[i], tab_h, theme::CARD, tab_h / 2);
+      lv_obj_set_style_bg_opa(tab, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+      lv_obj_set_style_bg_opa(tab, LV_OPA_COVER, LV_STATE_PRESSED);
+      lv_obj_set_style_bg_color(tab, theme::color(on ? theme::CARD : theme::KEY), LV_STATE_PRESSED);
+      lv_obj_add_flag(tab, LV_OBJ_FLAG_CLICKABLE);
+      if (!on) lv_obj_add_event_cb(tab, tab_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(i)));
+      tell(std::string("tab-") + eh::WHAT_WORDS[i], tab);
+      auto *l = text(tab, words[i], 0, 0, widths[i], tab_font, on ? theme::INK : theme::SUBTLE, LV_TEXT_ALIGN_CENTER);
+      lv_obj_center(l);
+      overlay_card::touchable(tab, tab_h);
+      tx += widths[i];
+    }
+  }
+  (void) bar;
+
+  // The keys at the bottom, within a hand's reach: the period before, the four spans, the period after.
+  const int key = bm.key, bottom = H - pad, keys_y = bottom - key;
+  {
+    const auto reach = overlay_card::reach(W, W - 2 * pad);
+    const int seg_x = reach.x + key + gap, seg_w = reach.w - 2 * (key + gap);
+    tell("earlier", round_key(root, reach.x, keys_y, key, CHEVRON_LEFT, ask.back < eh::max_back(ask.span), step_key, 0));
+    tell("later", round_key(root, reach.x + reach.w - key, keys_y, key, CHEVRON_RIGHT, ask.back > 0, step_key, 1));
+    auto *track = box(root, seg_x, keys_y, seg_w, key, theme::CARD, key / 2);
+    theme::rim(track, true);
+    const uint16_t ids[] = {screen_text::txt::energy_history_day, screen_text::txt::energy_history_week,
+                            screen_text::txt::energy_history_month, screen_text::txt::energy_history_year};
+    const int inset = std::max(3, key / 12), sw = (seg_w - 2 * inset) / 4;
+    // The word in the key's font where four fit, else in the small font, else its first letter.
+    int widest = 0;
+    for (auto id : ids) widest = std::max(widest, width_of(screen_text::tr(id), word_font));
+    const lv_font_t *seg_font = widest + ui::px(10) <= sw ? word_font : small;
+    int widest_small = 0;
+    for (auto id : ids) widest_small = std::max(widest_small, width_of(screen_text::tr(id), small));
+    const bool letters = seg_font == small && widest_small + ui::px(6) > sw;
+    if (letters) seg_font = word_font;
+    for (int i = 0; i < 4; ++i) {
+      const bool on = int(ask.span) == i;
+      auto *seg = box(root, seg_x + inset + i * sw, keys_y + inset, i == 3 ? seg_w - 2 * inset - 3 * sw : sw, key - 2 * inset,
+                      theme::ACCENT, (key - 2 * inset) / 2);
+      lv_obj_set_style_bg_opa(seg, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+      lv_obj_set_style_bg_opa(seg, LV_OPA_COVER, LV_STATE_PRESSED);
+      if (!on) lv_obj_set_style_bg_color(seg, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);
+      lv_obj_add_flag(seg, LV_OBJ_FLAG_CLICKABLE);
+      if (!on) lv_obj_add_event_cb(seg, span_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(i)));
+      tell(std::string("span-") + eh::SPAN_WORDS[i], seg);
+      std::string word = screen_text::tr(ids[i]);
+      if (letters) word = word.substr(0, (static_cast<unsigned char>(word[0]) & 0x80) ? 2 : 1);
+      auto *l = text(seg, word, 0, 0, lv_obj_get_width(seg), seg_font, on ? theme::ON_ACCENT : theme::INK, LV_TEXT_ALIGN_CENTER);
+      lv_obj_center(l);
+      overlay_card::touchable(seg, key - 2 * inset);
+    }
+  }
+
+  // The body between the bar and the keys.
+  const int body_y = bm.y + bm.key + gap, body_h = keys_y - gap - body_y;
+  int panel_w = 0, panel_h = 0;
+  if (wants_panel()) {
+    if (arrangement == eh::PANEL) panel_w = std::min(ui::px(420), W / 3);
+    else panel_h = body_h * 2 / 5;
+  }
+  const int main_w = W - 2 * pad - (panel_w ? panel_w + gap : 0), main_h = body_h - (panel_h ? panel_h + gap : 0);
+  const int word_h = lv_font_get_line_height(word_font), big_h = lv_font_get_line_height(big);
+
+  // The number and what it is made of: beside the graph on wide, low glass; above it otherwise, its legend at the
+  // right or, on narrow glass, under it.
+  const auto items = data ? eh::legend(*data, -1, h24) : std::vector<eh::Legend>{};
+  const bool side = arrangement == eh::SIDE, tall = arrangement == eh::TALL;
+  shown.stacked_legend = side;
+  int card_x = pad, card_y = body_y, card_w = main_w, card_h = main_h;
+  const std::string period = data ? eh::period_label(*data) : std::string();
+  const std::string number = data ? number_of(*data, -1) : std::string("--");
+  const std::string unit = "kWh";
+  auto number_row = [&](int x, int y) {
+    shown.label = text(root, period, x, y, std::max(width_of(period, word_font) + 2, ui::px(240)), word_font, theme::MUTED);
+    // The number, and its unit after it, moved along when a finger changes the number (place_unit).
+    shown.number = text(root, number, x, y + word_h, width_of(number, big) + 2, big, theme::INK);
+    lv_label_set_long_mode(shown.number, LV_LABEL_LONG_CLIP);
+    lv_obj_set_width(shown.number, LV_SIZE_CONTENT);
+    // Roboto's digits stand on the baseline a fifth of the line above the foot of the line: the unit stands there too.
+    shown.unit = text(root, unit, x, y + word_h + big_h - word_h - (big_h - word_h) / 5, width_of(unit, word_font) + 2, word_font,
+                      theme::MUTED);
+    place_unit();
+  };
+  auto legend_lines = [&](int x, int y, int w, bool right, bool stacked, const lv_font_t *font) {
+    const int line = lv_font_get_line_height(font), dot = std::max(6, ui::px(10));
+    int ly = y;
+    for (const auto &item : items) {
+      const bool has_dot = item.layer != -1;
+      lv_color_t c = theme::color(theme::SLATE);
+      if (item.layer >= 0 && data && item.layer < int(data->layers.size())) c = paint(data->layers[item.layer]);
+      if (item.layer == -3) c = theme::color(theme::ENERGY_REST);
+      const std::string full = stacked ? item.name : item.name + " " + item.value;
+      const int tw = width_of(full, font) + 2, total = (has_dot ? dot * 2 : 0) + tw;
+      const int lx = right ? x + w - total : x;
+      if (has_dot) {
+        auto *d = box(root, lx, ly + (line - dot) / 2, dot, dot, theme::CARD, LV_RADIUS_CIRCLE);
+        lv_obj_set_style_bg_color(d, c, 0);
+      }
+      auto *l = text(root, full, lx + (has_dot ? dot * 2 : 0), ly, std::min(tw, w), font, theme::MUTED);
+      ly += line;
+      if (stacked) {
+        auto *v = text(root, item.value, lx + (has_dot ? dot * 2 : 0), ly, w, word_font, theme::INK);
+        shown.legend_values.push_back(v);
+        ly += word_h + ui::px(6);
+      } else {
+        shown.legend_values.push_back(l);
+        ly += ui::px(2);
+      }
+    }
+    return ly - y;
+  };
+  if (side) {
+    const int lead = std::min(main_w * 2 / 5, std::max(ui::px(180), width_of(number, big) + width_of(unit, word_font) + ui::px(30)));
+    number_row(pad, body_y);
+    legend_lines(pad, body_y + word_h + big_h + ui::px(18), lead, false, true, small);
+    card_x = pad + lead + gap;
+    card_w = main_w - lead - gap;
+  } else if (tall) {
+    number_row(pad, body_y);
+    const int used = legend_lines(pad, body_y + word_h + big_h + ui::px(10), main_w, false, false, word_font);
+    card_y = body_y + word_h + big_h + ui::px(10) + used + ui::px(8);
+    card_h = main_h - (card_y - body_y);
+  } else {
+    number_row(pad, body_y);
+    const int lines = int(items.size()) * (word_h + ui::px(2));
+    legend_lines(pad, body_y + word_h + big_h - lines, main_w, true, false, word_font);
+    card_y = body_y + word_h + big_h + ui::px(8);
+    card_h = main_h - (card_y - body_y);
+  }
+  const int card_pad = ui::px(12);
+  auto *card = box(root, card_x, card_y, card_w, card_h, theme::CARD, ui::px(22));
+  theme::rim(card, true);
+  lv_obj_set_style_border_width(card, 1, 0);
+  lv_obj_set_style_border_color(card, theme::color(theme::LINE), 0);
+
+  auto status = [&](uint16_t id) {
+    text(root, screen_text::tr(id), card_x, card_y + (card_h - word_h) / 2, card_w, word_font, theme::SUBTLE, LV_TEXT_ALIGN_CENTER);
+  };
+  if (!data) {
+    status(screen_text::txt::history_loading);
+  } else if (data->error) {
+    status(screen_text::txt::energy_history_empty);
+  } else if (ask.what == eh::DEVICES) {
+    // As many rows as the card holds at a finger's height each; the question changes when that is not what it asked.
+    const int row_h = std::max(ui::touch_min(), lv_font_get_line_height(tab_font) + ui::px(20));
+    const int inner_h = card_h - 2 * card_pad, per = std::clamp(inner_h / row_h, 2, int(eh::MAX_ROWS));
+    if (per != ask.per && ask.page == 0 && (data->pages > 1 || data->rows.size() >= ask.per)) {
+      ask.per = uint8_t(per);
+      request();
+    }
+    const bool paged = data->pages > 1;
+    const int rail = paged ? key : 0, rail_gap = paged ? gap : 0;
+    if (data->rows.empty()) status(screen_text::txt::energy_history_empty);
+    rows(root, *data, card_x + card_pad, card_y + card_pad, card_w - 2 * card_pad - rail - rail_gap, inner_h, per);
+    if (paged) {
+      const int rx = card_x + card_w - card_pad - rail;
+      tell("page-up", round_key(root, rx, card_y + card_pad, rail, CHEVRON_UP, data->page > 0, page_key, 0));
+      tell("page-down", round_key(root, rx, card_y + card_h - card_pad - rail, rail, CHEVRON_DOWN, data->page + 1 < data->pages, page_key, 1));
+      const std::string where = std::to_string(data->page + 1) + "/" + std::to_string(data->pages);
+      text(root, where, rx - ui::px(8), card_y + card_h / 2 - lv_font_get_line_height(small) / 2, rail + ui::px(16), small,
+           theme::MUTED, LV_TEXT_ALIGN_CENTER);
+    }
+  } else if (data->n == 0 || !std::any_of(data->series.begin(), data->series.end(), [](const std::vector<float> &s) {
+               return std::any_of(s.begin(), s.end(), [](float v) { return std::isfinite(v); });
+             })) {
+    status(screen_text::txt::energy_history_empty);
+  } else {
+    // The graph: a line across at a round value with its number in the margin, the bars, the words under them.
+    shown.scale = eh::scale(*data);
+    const std::string line_text = eh::kwh(shown.scale.line, true);
+    const int gutter = width_of(line_text, small) + ui::px(10), axis_h = lv_font_get_line_height(small) + ui::px(6);
+    shown.chart = box(root, card_x + card_pad, card_y + card_pad, card_w - 2 * card_pad, card_h - 2 * card_pad - axis_h, theme::CARD, 0);
+    lv_obj_set_style_bg_opa(shown.chart, LV_OPA_TRANSP, 0);
+    lv_obj_add_flag(shown.chart, LV_OBJ_FLAG_CLICKABLE);
+    shown.plot_x = gutter;
+    shown.plot_w = card_w - 2 * card_pad - gutter;
+    shown.plot_h = card_h - 2 * card_pad - axis_h - 1;
+    lv_obj_add_event_cb(shown.chart, draw, LV_EVENT_DRAW_MAIN, nullptr);
+    tell("chart", shown.chart);
+    lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_PRESSED, nullptr);
+    lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_PRESSING, nullptr);
+    lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_RELEASED, nullptr);
+    lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_PRESS_LOST, nullptr);
+    const int line_y = card_y + card_pad + shown.plot_h - int(std::lround(shown.scale.line / shown.scale.top * shown.plot_h));
+    text(root, line_text, card_x + card_pad, line_y - lv_font_get_line_height(small) / 2, gutter - ui::px(6), small, theme::SUBTLE,
+         LV_TEXT_ALIGN_RIGHT);
+    const int plot_left = card_x + card_pad + gutter;
+    const float slot = float(shown.plot_w) / data->n;
+    int widest = 0;
+    for (const auto &l : eh::axis(*data, h24, [](int) { return true; })) widest = std::max(widest, width_of(l.second, small));
+    auto fits = [&](int n) { return n * (widest + ui::px(10)) <= shown.plot_w; };
+    for (const auto &l : eh::axis(*data, h24, fits)) {
+      const int cx = plot_left + int(slot * (l.first + 0.5f)), lw = width_of(l.second, small) + 2;
+      text(root, l.second, cx - lw / 2, card_y + card_h - card_pad - lv_font_get_line_height(small), lw, small, theme::SUBTLE,
+           LV_TEXT_ALIGN_CENTER);
+    }
+  }
+
+  // A big glass's panel: where the period's energy came from (or where the sun's went), and the devices that used it.
+  if (panel_w || panel_h) {
+    const int px = panel_w ? pad + main_w + gap : pad, py = panel_w ? body_y : body_y + main_h + gap;
+    const int pw = panel_w ? panel_w : W - 2 * pad, ph = panel_w ? body_h : panel_h;
+    auto *panel = box(root, px, py, pw, ph, theme::CARD, ui::px(22));
+    lv_obj_set_style_border_width(panel, 1, 0);
+    lv_obj_set_style_border_color(panel, theme::color(theme::LINE), 0);
+    theme::rim(panel, true);
+    const int ip = ui::px(18), title_h = lv_font_get_line_height(tab_font);
+    int y = py + ip;
+    if (data && !data->totals.empty()) {
+      text(root, screen_text::tr(ask.what == eh::SOLAR ? screen_text::txt::energy_solar : screen_text::txt::energy_history_usage),
+           px + ip, y, pw - 2 * ip, tab_font, theme::INK);
+      y += title_h + ui::px(10);
+      float sum = 0;
+      for (float t : data->totals) sum += std::max(0.0f, t);
+      int bx = px + ip;
+      const int bar_w = pw - 2 * ip, bar_h = ui::px(12);
+      for (size_t l = 0; l < data->totals.size(); ++l) {
+        const int w = sum > 0 ? int(bar_w * std::max(0.0f, data->totals[l]) / sum) : 0;
+        if (w > 2) {
+          auto *seg = box(root, bx, y, w - 2, bar_h, theme::CARD, bar_h / 2);
+          lv_obj_set_style_bg_color(seg, paint(data->layers[l]), 0);
+        }
+        bx += w;
+      }
+      y += bar_h + ui::px(10);
+      for (const auto &item : items) {
+        const int line = lv_font_get_line_height(word_font);
+        const std::string share = sum > 0 && item.layer >= 0 && item.layer < int(data->totals.size())
+                                      ? " · " + std::to_string(int(std::lround(100 * data->totals[item.layer] / sum))) + " %" : "";
+        text(root, item.name, px + ip, y, pw / 2, word_font, theme::MUTED);
+        text(root, item.value + share, px + pw / 2, y, pw / 2 - ip, word_font, theme::INK, LV_TEXT_ALIGN_RIGHT);
+        y += line + ui::px(4);
+      }
+      y += ui::px(14);
+    }
+    text(root, screen_text::tr(screen_text::txt::energy_history_devices), px + ip, y, pw - 2 * ip, tab_font, theme::INK);
+    y += title_h + ui::px(8);
+    const int row_h = std::max(ui::touch_min(), title_h + ui::px(24));
+    const int room = py + ph - ip - y, count = std::clamp(room / row_h, 0, int(eh::MAX_ROWS));
+    if (count > 0) {
+      shown.panel = answer_to(panel_ask);
+      if (shown.panel) rows(root, *shown.panel, px + ip, y, pw - 2 * ip, count * row_h, count);
+      if (panel_ask.per != count) {
+        panel_ask.per = uint8_t(count);
+        send(panel_ask);
+      }
+    }
+  }
+
+  if ((!data || (wants_panel() && !answer_to(panel_ask))) && esphome::millis() - asked_at > 3000) request();
+}
+
+}  // namespace energy_history_view
+#endif  // SD_MOD_ENERGY_HISTORY

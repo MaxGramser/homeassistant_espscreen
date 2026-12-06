@@ -21,6 +21,13 @@ inline void hold_card(size_t index) {
     colour_open(tile);
     return;
   }
+#ifdef SD_MOD_ENERGY_HISTORY
+  // A device of the Energy settings opens its energy history (module energy_history), a day at a time.
+  if (tile.energy_device) {
+    energy_history_view::start(energy_history::DEVICE, tile.entity, tile.name);
+    return;
+  }
+#endif
   show_detail(index);
 }
 // A part of a card that is drawn and not an object of its own, and that a finger can tap: a to-do card's item and its key,
