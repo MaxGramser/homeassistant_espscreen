@@ -33,6 +33,79 @@ FIXTURES = run.REPO / 'tests/fixtures/energy'
 HOME_METER = False  # --home-meter: the house has a whole-home meter that counts a little more than its sources explain
 KEY = re.compile(r'energy-history: (\S+) at (\d+),(\d+)')
 CIRCLE = re.compile(r'energy: circle (\S+) at (\d+),(\d+)')
+LAYOUT = re.compile(r'energy-layout: (T|B|K) (\d+) (-?\d+) (-?\d+),(-?\d+),(-?\d+),(-?\d+)(?: \[(.*)\])?')
+
+
+def last_layout(lines):
+    """The card's last whole layout in the log (tell_layout): {id: (kind, parent, box, words)}."""
+    found, block = None, None
+    for line in lines:
+        if 'energy-layout: begin' in line:
+            block = {}
+        elif 'energy-layout: end' in line:
+            if block is not None:
+                found = block
+            block = None
+        elif block is not None:
+            m = LAYOUT.search(line)
+            if m:
+                block[int(m[2])] = (m[1], int(m[3]), tuple(int(m[i]) for i in range(4, 8)), m[8] or '')
+    return found
+
+
+def layout_faults(parts, width, height):
+    """What is wrong with a layout as LVGL placed it: a part past the glass, a word over a word, a word half on a card
+    or key it does not belong to, two cards or keys partly over each other, two places to tap over each other. And the
+    words cut short (their dots). A place to tap that shows nothing (K) may reach under a word."""
+    def ancestors(i):
+        out = set()
+        while i in parts and parts[i][1] > 0:
+            i = parts[i][1]
+            out.add(i)
+        return out
+
+    def meets(a, b):
+        return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+    def inside(a, b):
+        return b[0] <= a[0] and a[2] <= b[2] and b[1] <= a[1] and a[3] <= b[3]
+
+    faults, cut = [], []
+    words = {i: p for i, p in parts.items() if p[0] == 'T' and p[3].strip()}
+    boxes = {i: p for i, p in parts.items() if p[0] == 'B'}
+    taps = {i: p for i, p in parts.items() if p[0] == 'K'}
+    for i, (kind, _, box, text) in parts.items():
+        if box[0] < 0 or box[1] < 0 or box[2] >= width or box[3] >= height:
+            faults.append(f'{kind} [{text}] {box} past the glass {width}x{height}')
+    for i, (_, _, box, text) in words.items():
+        if text.endswith('...'):
+            cut.append(text)
+    ids = sorted(words)
+    for n, i in enumerate(ids):
+        for j in ids[n + 1:]:
+            if meets(words[i][2], words[j][2]):
+                faults.append(f'[{words[i][3]}] {words[i][2]} over [{words[j][3]}] {words[j][2]}')
+    for i, (_, _, box, text) in words.items():
+        mine = ancestors(i)
+        for j, (_, _, card, _) in boxes.items():
+            if j not in mine and meets(box, card) and not inside(box, card):
+                faults.append(f'[{text}] {box} half on a card or key {card}')
+    ids = sorted(boxes)
+    for n, i in enumerate(ids):
+        for j in ids[n + 1:]:
+            a, b = boxes[i][2], boxes[j][2]
+            if i in ancestors(j) or j in ancestors(i) or inside(a, b) or inside(b, a):
+                continue
+            if meets(a, b):
+                faults.append(f'box {a} partly over box {b}')
+    # Two places to tap over each other: a finger between them cannot say which it meant.
+    ids = sorted(taps)
+    for n, i in enumerate(ids):
+        for j in ids[n + 1:]:
+            a, b = taps[i][2], taps[j][2]
+            if not (i in ancestors(j) or j in ancestors(i)) and meets(a, b):
+                faults.append(f'tap area {a} over tap area {b}')
+    return faults, cut
 
 
 def prefs_and_states():
@@ -155,6 +228,21 @@ class Study(run.Run):
             self.sender.auxiliary({**message, 'view': int(data.get('view', 0))}, session=data.get('session'), revision=data.get('rev')))
         task.add_done_callback(lambda t: t.exception() and self.warnings.append(f'energy failed: {t.exception()!r}'))
 
+    async def render(self, name, keep=True, timeout=25):
+        """A shot, and for a shot of the card the audit of its layout (layout_faults): a fault is a warning of the run,
+        the words cut short go in layout.txt beside the shots."""
+        image = await super().render(name, keep, timeout)
+        if not name.startswith('tiles'):
+            parts = last_layout(self.lines)
+            if parts is None:
+                self.warnings.append(f'{name}: no layout in the log')
+            else:
+                faults, cut = layout_faults(parts, *image.size)
+                self.warnings += [f'{name}: {fault}' for fault in faults]
+                with open(self.out / 'layout.txt', 'a') as report:
+                    report.write(f'{name}: {len(faults)} faults, cut: {cut}\n' + ''.join(f'  {f}\n' for f in faults))
+        return image
+
     def where(self, start):
         """The keys the card told of since `start`, by name; the newest wins."""
         found = {}
@@ -169,6 +257,9 @@ class Study(run.Run):
         if name == 'row-device':
             name = next((k for k in keys if k.startswith('row-') and not k.endswith(('kitchen_energy', 'living_room_energy'))), name)
         if name not in keys:
+            # A list that fits on one page has no keys to turn it: on a big glass the kitchen's six devices do.
+            if name in ('page-down', 'page-up') and not any(k.startswith('page-') for k in keys):
+                return False
             self.warnings.append(f'no key {name} (keys: {sorted(keys)})')
             return False
         mark = len(self.lines)

@@ -348,7 +348,8 @@ settings page, a plugin's card and a camera build their back key, their name and
 `detail_bar.h` (`detail_bar::make`, or `detail_bar::place` for parts declared in the core). The bar stands on the glass,
 not on the card: a card of controls is only a hand wide on wide glass, but its back key keeps the glass's top left
 corner, so a finger going a page deeper and back finds it where it was. A key of a card's own in the bar (a power key,
-a battery) takes `detail_bar::right_slot`, never a position of its own.
+a battery) takes `detail_bar::right_slot`, never a position of its own. The name stands in the middle of the glass; a
+name too long for that takes the room of the keys at the right as well, or of the key that is not there.
 
 **The top bar is a capsule.** One rounded bar across the glass, a card's ground and hairline (on paper its rim), with
 the back key at its left end and up to two keys at its right end, each filling the capsule's height but for a thin

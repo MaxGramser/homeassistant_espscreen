@@ -112,14 +112,20 @@ The card picks its arrangement from the room the glass gives it, never from a bo
 
 | The room | The arrangement |
 |---|---|
-| neither wide nor tall (a 4-inch square) | the number above the graph, its legend at the right (under the number for four layers) |
+| neither wide nor tall (a 4-inch square) | the number above the graph, its legend at the right, or under the number in columns when its lines do not fit beside it (four layers stand two by two) |
 | wide and low (480 × 320, 800 × 480) | the number beside the graph, its legend under it, name over value |
-| narrow and tall (320 × 480, 480 × 800 standing) | the number above the graph, its legend under it |
+| narrow and tall (320 × 480, 480 × 800 standing) | the number above the graph, its legend under it in as many columns as fit |
 | a big glass lying down (160 mm and wider) | the graph with a panel beside it: the period's sources and the devices that used it |
 | a big glass standing up | the same panel under the graph |
 
 A row of the devices gives up what does not fit, in this order: its icon, then the unit after its number (the header says
-kWh). The hours under a day's bars are a quarter of a day apart where they fit, else half a day.
+kWh). The legend does the same: where one of its lines does not fit its column with the unit, every value gives it up
+(the number above says kWh), and a line that still does not fit ends in dots before the graph, never under it.
+
+The render harness audits every shot it takes (`tools/render/energy_history.py`, `layout_faults`): the card reports on
+the host each word with the box its letters take, each card and key that shows, and each place to tap
+(`tell_layout`), and a word over a word, a word half on a card, a part past the glass or two places to tap over each
+other is a warning of the run. `--home-meter` gives the house a whole-home meter, so the usage has four layers. The hours under a day's bars are a quarter of a day apart where they fit, else half a day.
 
 ## Places a change touches
 

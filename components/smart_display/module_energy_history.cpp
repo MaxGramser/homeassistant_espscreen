@@ -47,6 +47,7 @@ struct Open {
   int finger = -1;
   int plot_x = 0, plot_w = 0, plot_h = 0;  // in the chart object
   bool stacked_legend = false;
+  bool bare_legend = false;  // the legend's values without their unit: a line with it did not fit (the number says kWh)
 };
 static Open shown;
 
@@ -91,8 +92,49 @@ static void tell(const std::string &name, lv_obj_t *o) {
   lv_obj_get_coords(o, &a);
   ESP_LOGI("energy", "energy-history: %s at %d,%d", name.c_str(), int((a.x1 + a.x2) / 2), int((a.y1 + a.y2) / 2));
 }
+// And what the card laid out, for the harness's audit: every word with the box its letters take (`T`), and every card,
+// key and capsule (`B`, a box a finger or a word stands on), so a word over a word, a word half on a card, or a part
+// past the glass is found in every shot, and a word cut short shows its dots.
+static void walk_layout(lv_obj_t *o, int parent) {
+  static int next = 0;
+  if (parent < 0) next = 0;
+  const uint32_t count = lv_obj_get_child_count(o);
+  for (uint32_t i = 0; i < count; ++i) {
+    lv_obj_t *c = lv_obj_get_child(o, int32_t(i));
+    if (lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN)) continue;
+    const int id = ++next;
+    lv_area_t a;
+    lv_obj_get_coords(c, &a);
+    if (lv_obj_check_type(c, &lv_label_class)) {
+      const char *words = lv_label_get_text(c);
+      const lv_font_t *font = lv_obj_get_style_text_font(c, LV_PART_MAIN);
+      lv_point_t size;
+      lv_text_get_size(&size, words, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+      const int w = std::min(int(size.x), int(a.x2 - a.x1 + 1));
+      const auto align = lv_obj_get_style_text_align(c, LV_PART_MAIN);
+      int x1 = a.x1;
+      if (align == LV_TEXT_ALIGN_RIGHT) x1 = a.x2 + 1 - w;
+      else if (align == LV_TEXT_ALIGN_CENTER) x1 = (a.x1 + a.x2 + 1 - w) / 2;
+      ESP_LOGI("energy", "energy-layout: T %d %d %d,%d,%d,%d [%s]", id, parent, x1, int(a.y1), x1 + w - 1, int(a.y2), words);
+    } else if (a.x2 - a.x1 >= ui::px(30) && a.y2 - a.y1 >= ui::px(30)) {
+      // `B` a box that shows (a ground or a rim), `K` a place a finger can tap that shows nothing of its own.
+      const bool shows = lv_obj_get_style_bg_opa(c, LV_PART_MAIN) > LV_OPA_TRANSP || lv_obj_get_style_border_width(c, LV_PART_MAIN) > 0;
+      const char *kind = shows ? "B" : lv_obj_has_flag(c, LV_OBJ_FLAG_CLICKABLE) ? "K" : nullptr;
+      if (kind)
+        ESP_LOGI("energy", "energy-layout: %s %d %d %d,%d,%d,%d", kind, id, parent, int(a.x1), int(a.y1), int(a.x2), int(a.y2));
+    }
+    walk_layout(c, id);
+  }
+}
+static void tell_layout(lv_obj_t *root) {
+  lv_obj_update_layout(root);
+  ESP_LOGI("energy", "energy-layout: begin %d %d", int(lv_obj_get_width(root)), int(lv_obj_get_height(root)));
+  walk_layout(root, -1);
+  ESP_LOGI("energy", "energy-layout: end");
+}
 #else
 static void tell(const std::string &, lv_obj_t *) {}
+static void tell_layout(lv_obj_t *) {}
 #endif
 
 // Built again through show_detail, which empties the overlay first.
@@ -305,6 +347,14 @@ static void place_unit() {
   lv_obj_set_x(shown.unit, lv_obj_get_x(shown.number) + lv_obj_get_width(shown.number) + ui::px(6));
 }
 
+// A legend's value without its unit ("4.58 kWh" is "4.58", "2.32 kWh · Sat 1" is "2.32 · Sat 1"), for a legend whose
+// lines do not fit with it: the number above it says kWh, as the header of the devices' rows does.
+static std::string bare(std::string value) {
+  const auto at = value.find(" kWh");
+  if (at != std::string::npos) value.erase(at, 4);
+  return value;
+}
+
 static void show_finger(int finger) {
   if (!shown.data || finger == shown.finger) return;
   shown.finger = finger;
@@ -315,7 +365,8 @@ static void show_finger(int finger) {
   place_unit();
   const auto items = eh::legend(d, finger, h24);
   for (size_t i = 0; i < shown.legend_values.size() && i < items.size(); ++i) {
-    const std::string text = shown.stacked_legend ? items[i].value : items[i].name + " " + items[i].value;
+    const std::string value = shown.bare_legend ? bare(items[i].value) : items[i].value;
+    const std::string text = shown.stacked_legend ? value : items[i].name + " " + value;
     lv_label_set_text(shown.legend_values[i], text.c_str());
   }
   if (shown.chart) lv_obj_invalidate(shown.chart);
@@ -471,10 +522,24 @@ void open(lv_obj_t *root) {
   if (tabs) {
     const char *words[] = {screen_text::tr(screen_text::txt::energy_history_usage), screen_text::tr(screen_text::txt::energy_solar),
                            screen_text::tr(screen_text::txt::energy_history_devices)};
-    const int tab_pad = ui::px(16), tab_h = std::min(bm.key, line_h(tab_font) + ui::px(20));
-    int total = 0, widths[3];
-    for (int i = 0; i < 3; ++i) { widths[i] = width_of(words[i], tab_font) + 2 * tab_pad; total += widths[i]; }
-    const int left = bm.x + bm.key + bm.gap, room = W - left - pad;
+    const int tab_h = std::min(bm.key, line_h(tab_font) + ui::px(20));
+    // The room beside the back key, to as far from the capsule's right end as the back key stands from its left.
+    const int left = bm.x + bm.key + bm.gap, room = W - bm.x - left;
+    // The words with room around each; where the three do not fit, less room around them, then the small font (on a
+    // glass 320 wide "Devices" stood past the capsule's end and the glass's).
+    int widths[3];
+    auto measure = [&](const lv_font_t *font, int around) {
+      int sum = 0;
+      for (int i = 0; i < 3; ++i) { widths[i] = width_of(words[i], font) + 2 * around; sum += widths[i]; }
+      return sum;
+    };
+    const lv_font_t *words_font = tab_font;
+    int total = measure(words_font, ui::px(16));
+    if (total > room) total = measure(words_font, std::max(ui::px(6), (room - measure(words_font, 0)) / 6));
+    if (total > room) {
+      words_font = small;
+      total = measure(words_font, std::clamp((room - measure(words_font, 0)) / 6, ui::px(4), ui::px(16)));
+    }
     // In the middle of the glass where the tabs fit there, else in the room beside the back key.
     int tx = W / 2 - total / 2;
     if (tx < left) tx = left + std::max(0, (room - total) / 2);
@@ -490,7 +555,7 @@ void open(lv_obj_t *root) {
       lv_obj_add_flag(tab, LV_OBJ_FLAG_CLICKABLE);
       if (!on) lv_obj_add_event_cb(tab, tab_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(i)));
       tell(std::string("tab-") + eh::WHAT_WORDS[i], tab);
-      auto *l = text(tab, words[i], 0, 0, widths[i], tab_font, on ? theme::INK : theme::SUBTLE, LV_TEXT_ALIGN_CENTER);
+      auto *l = text(tab, words[i], 0, 0, widths[i], words_font, on ? theme::INK : theme::SUBTLE, LV_TEXT_ALIGN_CENTER);
       lv_obj_center(l);
       overlay_card::touchable(tab, tab_h);
       tx += widths[i];
@@ -569,35 +634,49 @@ void open(lv_obj_t *root) {
                       theme::MUTED);
     place_unit();
   };
-  auto legend_lines = [&](int x, int y, int w, bool right, bool stacked, const lv_font_t *font) {
-    const int line = line_h(font), dot = std::max(6, ui::px(10));
-    int ly = y;
-    for (const auto &item : items) {
+  const int dot = std::max(6, ui::px(10)), column_gap = ui::px(16);
+  auto line_width = [&](const eh::Legend &item, const lv_font_t *font, bool unit) {
+    return (item.layer != -1 ? dot * 2 : 0) + width_of(item.name + " " + (unit ? item.value : bare(item.value)), font) + 2;
+  };
+  // The legend's lines: one under the other, or in `columns` filled row by row, each a dot and its name and value (or
+  // in `stacked` the name over its value). Where a line does not fit its column with its unit, every value gives it up.
+  auto legend_lines = [&](int x, int y, int w, bool right, bool stacked, const lv_font_t *font, int columns = 1) {
+    const int line = line_h(font), column_w = (w - (columns - 1) * column_gap) / columns;
+    shown.bare_legend = false;
+    for (const auto &item : items)
+      if (!stacked && line_width(item, font, true) > column_w) shown.bare_legend = true;
+    int ly = y, used = 0;
+    for (size_t i = 0; i < items.size(); ++i) {
+      const auto &item = items[i];
       const bool has_dot = item.layer != -1;
       lv_color_t c = theme::color(theme::SLATE);
       if (item.layer >= 0 && data && item.layer < int(data->layers.size())) c = paint(data->layers[item.layer]);
       if (item.layer == -3) c = theme::color(theme::ENERGY_REST);
-      const std::string full = stacked ? item.name : item.name + " " + item.value;
-      const int tw = width_of(full, font) + 2, total = (has_dot ? dot * 2 : 0) + tw;
-      const int lx = right ? x + w - total : x;
+      const std::string value = shown.bare_legend ? bare(item.value) : item.value;
+      const std::string full = stacked ? item.name : item.name + " " + value;
+      const int lead = has_dot ? dot * 2 : 0, tw = width_of(full, font) + 2, total = lead + tw;
+      const int column = int(i) % columns, cx = x + column * (column_w + column_gap);
+      if (column == 0 && i > 0) ly += stacked ? line + word_h + ui::px(6) : line + ui::px(2);
+      const int lx = right ? cx + column_w - std::min(total, column_w) : cx;
       if (has_dot) {
         auto *d = box(root, lx, ly + (line - dot) / 2, dot, dot, theme::CARD, LV_RADIUS_CIRCLE);
         lv_obj_set_style_bg_color(d, c, 0);
         // A light tone on paper (the sun's) would vanish on the page: a ring keeps the dot a shape.
         theme::rim(d, true);
       }
-      auto *l = text(root, full, lx + (has_dot ? dot * 2 : 0), ly, std::min(tw, w), font, theme::MUTED);
-      ly += line;
+      // The words take the column less the dot, so a long line ends in dots before the graph, never under it.
+      auto *l = text(root, full, lx + lead, ly, std::max(1, std::min(tw, column_w - lead)), font, theme::MUTED);
       if (stacked) {
-        auto *v = text(root, item.value, lx + (has_dot ? dot * 2 : 0), ly, w, word_font, theme::INK);
+        auto *v = text(root, value, lx + lead, ly + line, column_w - lead, word_font, theme::INK);
         shown.legend_values.push_back(v);
-        ly += word_h + ui::px(6);
       } else {
+        // At the left a finger's value, longer than the period's, may take the rest of the column.
+        if (!right) lv_obj_set_width(l, std::max(1, column_w - lead));
         shown.legend_values.push_back(l);
-        ly += ui::px(2);
       }
+      used = ly - y + (stacked ? line + word_h + ui::px(6) : line + ui::px(2));
     }
-    return ly - y;
+    return used;
   };
   if (side) {
     int widest = width_of(number, big) + width_of(unit, word_font) + ui::px(30);
@@ -613,8 +692,15 @@ void open(lv_obj_t *root) {
     card_x = pad + lead + gap;
     card_w = main_w - lead - gap;
   } else if (tall) {
+    // Under the number the legend fills as many columns as its widest line allows, the rows as even as they go:
+    // four layers stand two by two, so the graph keeps its height.
+    int widest = 1;
+    for (const auto &item : items) widest = std::max(widest, line_width(item, word_font, true));
+    const int count = std::max(1, int(items.size()));
+    int columns = std::clamp((main_w + column_gap) / (widest + column_gap), 1, count);
+    columns = (count + (count + columns - 1) / columns - 1) / ((count + columns - 1) / columns);
     number_row(pad, body_y);
-    const int used = legend_lines(pad, body_y + word_h + big_h + ui::px(10), main_w, false, false, word_font);
+    const int used = legend_lines(pad, body_y + word_h + big_h + ui::px(10), main_w, false, false, word_font, columns);
     card_y = body_y + word_h + big_h + ui::px(10) + used + ui::px(8);
     card_h = main_h - (card_y - body_y);
   } else {
@@ -650,9 +736,13 @@ void open(lv_obj_t *root) {
     if (data->rows.empty()) status(screen_text::txt::energy_history_empty);
     rows(root, *data, card_x + card_pad, card_y + card_pad, card_w - 2 * card_pad - rail - rail_gap, inner_h, per);
     if (paged) {
+      // The two keys at the ends of the rail and the page between them; on a card too short for two keys of a finger's
+      // size and the page (480 x 320), the keys are drawn smaller and still take a finger's size of taps (touchable).
       const int rx = card_x + card_w - card_pad - rail;
-      tell("page-up", round_key(root, rx, card_y + card_pad, rail, CHEVRON_UP, data->page > 0, page_key, 0));
-      tell("page-down", round_key(root, rx, card_y + card_h - card_pad - rail, rail, CHEVRON_DOWN, data->page + 1 < data->pages, page_key, 1));
+      const int drawn = std::max(ui::px(24), std::min(rail, (inner_h - line_h(small) - ui::px(4)) / 2));
+      const int kx = rx + (rail - drawn) / 2;
+      tell("page-up", round_key(root, kx, card_y + card_pad, drawn, CHEVRON_UP, data->page > 0, page_key, 0));
+      tell("page-down", round_key(root, kx, card_y + card_h - card_pad - drawn, drawn, CHEVRON_DOWN, data->page + 1 < data->pages, page_key, 1));
       const std::string where = std::to_string(data->page + 1) + "/" + std::to_string(data->pages);
       text(root, where, rx - ui::px(8), card_y + card_h / 2 - line_h(small) / 2, rail + ui::px(16), small,
            theme::MUTED, LV_TEXT_ALIGN_CENTER);
@@ -745,6 +835,7 @@ void open(lv_obj_t *root) {
   }
 
   if ((!data || (wants_panel() && !answer_to(panel_ask))) && esphome::millis() - asked_at > 3000) request();
+  tell_layout(root);
 }
 
 // ---- Used today and Solar today: a tile with the day's number and today's hours
