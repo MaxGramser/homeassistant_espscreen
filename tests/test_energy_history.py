@@ -1,0 +1,245 @@
+"""The energy history's numbers against Home Assistant's own rules (docs/ENERGY_HISTORY.md).
+
+The Energy settings are the bench's (tests/fixtures/energy/full-noon.json); the statistics are made up per bucket. The
+expected values are what Home Assistant's frontend computes: inferConsumption of data/energy.ts for the split of a
+period, its devices graphs for a device less the devices inside it, getSuggestedPeriod for the length of a bucket."""
+import json
+import sys
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'screen_manager/app'))
+import energy_history as eh  # noqa: E402
+
+AMS = ZoneInfo('Europe/Amsterdam')
+PREFS = json.loads((ROOT / 'tests/fixtures/energy/full-noon.json').read_text())['prefs']
+
+
+def at(*args, tz=AMS):
+    return datetime(*args, tzinfo=tz)
+
+
+class TheWindow(unittest.TestCase):
+    def test_yesterday_has_24_hours_from_local_midnight(self):
+        w = eh.window('day', 1, at(2026, 12, 6, 10, 8), AMS)
+        self.assertEqual(w.start, at(2026, 12, 5))
+        self.assertEqual(len(w.starts), 24)
+        self.assertEqual(w.period, 'hour')
+        self.assertEqual(w.now_index, -1)
+        self.assertEqual(w.offset, 3600)
+
+    def test_today_knows_the_hour_that_holds_now(self):
+        w = eh.window('day', 0, at(2026, 12, 6, 10, 8), AMS)
+        self.assertEqual(w.now_index, 10)
+
+    def test_a_day_with_a_clock_change(self):
+        self.assertEqual(len(eh.window('day', 0, at(2026, 3, 29, 12), AMS).starts), 23)
+        self.assertEqual(len(eh.window('day', 0, at(2026, 10, 25, 12), AMS).starts), 25)
+
+    def test_the_week_starts_on_monday(self):
+        w = eh.window('week', 0, at(2026, 12, 6, 10), AMS)  # a Sunday
+        self.assertEqual(w.start, at(2026, 11, 30))
+        self.assertEqual(len(w.starts), 7)
+        self.assertEqual(w.now_index, 6)
+        self.assertEqual(w.period, 'day')
+
+    def test_last_month_and_its_days(self):
+        w = eh.window('month', 1, at(2026, 12, 6), AMS)
+        self.assertEqual((w.start, w.end), (at(2026, 11, 1), at(2026, 12, 1)))
+        self.assertEqual(len(w.starts), 30)
+        self.assertEqual(eh.window('month', 10, at(2026, 12, 6), AMS).start, at(2026, 2, 1))
+        self.assertEqual(len(eh.window('month', 10, at(2026, 12, 6), AMS).starts), 28)
+        self.assertEqual(eh.window('month', 12, at(2026, 12, 6), AMS).start, at(2025, 12, 1))
+
+    def test_a_year_is_twelve_months(self):
+        w = eh.window('year', 1, at(2026, 12, 6), AMS)
+        self.assertEqual(w.start, at(2025, 1, 1))
+        self.assertEqual(len(w.starts), 12)
+        self.assertEqual(w.period, 'month')
+
+    def test_buckets_start_where_the_recorder_starts_its_rows(self):
+        w = eh.window('week', 0, at(2026, 12, 6), AMS)
+        self.assertEqual(w.starts[1], int(at(2026, 12, 1).timestamp()))
+
+
+class InferConsumption(unittest.TestCase):
+    """data/energy.ts inferConsumption, the cases its priority list names."""
+
+    def test_solar_feeds_the_house_before_the_grid(self):
+        f = eh.infer_consumption(from_grid=3, to_grid=2, solar=5, from_battery=0, to_battery=0)
+        self.assertEqual((f['used_total'], f['used_solar'], f['used_grid'], f['solar_to_grid']), (6, 3, 3, 2))
+
+    def test_the_battery_takes_solar_before_the_grid_does(self):
+        f = eh.infer_consumption(from_grid=1, to_grid=1, solar=4, from_battery=0, to_battery=2)
+        self.assertEqual((f['solar_to_battery'], f['solar_to_grid'], f['used_solar'], f['used_grid']), (2, 1, 1, 1))
+
+    def test_grid_beyond_the_house_charges_the_battery(self):
+        f = eh.infer_consumption(from_grid=5, to_grid=0, solar=0, from_battery=0, to_battery=3)
+        self.assertEqual((f['used_total'], f['grid_to_battery'], f['used_grid']), (2, 3, 2))
+
+    def test_the_battery_feeds_the_house_before_the_grid(self):
+        f = eh.infer_consumption(from_grid=1, to_grid=0, solar=0, from_battery=2, to_battery=0)
+        self.assertEqual((f['used_battery'], f['used_grid']), (2, 1))
+
+    def test_negative_readings_count_as_none(self):
+        f = eh.infer_consumption(from_grid=-1, to_grid=0, solar=-2, from_battery=0, to_battery=0)
+        self.assertEqual(f['used_total'], 0)
+
+
+class TheSettings(unittest.TestCase):
+    def test_every_kind_is_found(self):
+        src = eh.sources(PREFS)
+        self.assertEqual(src.from_grid, ['sensor.p1_meter_energy'])
+        self.assertEqual(src.to_grid, ['sensor.grid_export_energy'])
+        self.assertEqual(src.solar, ['sensor.inverter_solar_energy'])
+        self.assertEqual(src.from_battery, ['sensor.battery_energy'])
+        self.assertEqual(src.to_battery, ['sensor.battery_charged_energy'])
+        self.assertEqual(len(src.devices), 8)
+        self.assertEqual(src.devices[0].name, 'EV')
+
+    def test_a_grid_of_before_2026_3_with_lists(self):
+        prefs = {'energy_sources': [{'type': 'grid', 'flow_from': [{'stat_energy_from': 'sensor.a'}, {'stat_energy_from': 'sensor.b'}],
+                                     'flow_to': [{'stat_energy_to': 'sensor.c'}]}]}
+        src = eh.sources(prefs)
+        self.assertEqual((src.from_grid, src.to_grid), (['sensor.a', 'sensor.b'], ['sensor.c']))
+
+    def test_a_battery_by_direction_sums_to_its_pair(self):
+        prefs = {'energy_sources': [{'type': 'battery', 'stat_energy_to_home': 'sensor.h', 'stat_energy_to_grid': 'sensor.g',
+                                     'stat_energy_from_grid': 'sensor.fg', 'stat_energy_from_solar': 'sensor.fs'}]}
+        src = eh.sources(prefs)
+        self.assertEqual((sorted(src.from_battery), sorted(src.to_battery)), (['sensor.g', 'sensor.h'], ['sensor.fg', 'sensor.fs']))
+
+    def test_a_parent_outside_the_settings_is_no_parent(self):
+        prefs = {'device_consumption': [{'stat_consumption': 'sensor.a', 'included_in_stat': 'sensor.gone'}]}
+        self.assertIsNone(eh.sources(prefs).devices[0].parent)
+
+    def test_the_device_of_a_power_sensor(self):
+        self.assertEqual(eh.device_for(PREFS, 'sensor.heat_pump_power'), 'sensor.heat_pump_energy')
+        self.assertEqual(eh.device_for(PREFS, 'sensor.heat_pump_energy'), 'sensor.heat_pump_energy')
+        self.assertIsNone(eh.device_for(PREFS, 'sensor.nothing'))
+
+
+def rows(w, values):
+    """Recorder rows in milliseconds, as Home Assistant sends them since 2023.9."""
+    return [{'start': s * 1000, 'end': (s + 3600) * 1000, 'change': v} for s, v in zip(w.starts, values) if v is not None]
+
+
+class TheMessage(unittest.TestCase):
+    def setUp(self):
+        self.w = eh.window('day', 1, at(2026, 12, 6, 10, 8), AMS)
+        n = len(self.w.starts)
+        grid = [0.3] * n
+        solar = [0.0] * 8 + [1.0] * 8 + [0.0] * 8
+        export = [0.0] * 8 + [0.4] * 8 + [0.0] * 8
+        result = {
+            'sensor.p1_meter_energy': rows(self.w, grid),
+            'sensor.grid_export_energy': rows(self.w, export),
+            'sensor.inverter_solar_energy': rows(self.w, solar),
+            'sensor.battery_energy': rows(self.w, [0.0] * n),
+            'sensor.battery_charged_energy': rows(self.w, [0.0] * n),
+            'sensor.heat_pump_energy': rows(self.w, [0.2] * n),
+            'sensor.washing_machine_energy': rows(self.w, [0.0] * 12 + [1.5] + [0.0] * 11),
+            'sensor.wallbox_charging_energy': rows(self.w, [0.0] * n),
+        }
+        self.src = eh.sources(PREFS)
+        self.data = eh.changes(result, self.w)
+
+    def test_usage_splits_the_house_as_home_assistant_does(self):
+        m = eh.message('usage', self.w, self.src, self.data)
+        self.assertEqual(m['k'], ['solar', 'battery', 'grid'])
+        self.assertEqual(m['n'], 24)
+        self.assertEqual(m['s'][0][9], 0.6)  # solar 1.0, of which 0.4 went to the grid
+        self.assertEqual(m['s'][2][9], 0.3)
+        self.assertEqual(m['s'][0][2], 0.0)
+        self.assertAlmostEqual(m['u'], 24 * 0.3 + 8 * 0.6, places=3)
+        self.assertAlmostEqual(sum(m['v']), m['u'], places=2)
+
+    def test_solar_is_what_was_made_and_where_it_went(self):
+        m = eh.message('solar', self.w, self.src, self.data)
+        self.assertEqual(m['k'], ['solar', 'return'])
+        self.assertAlmostEqual(m['u'], 8.0)
+        self.assertEqual(m['v'], [4.8, 3.2])
+
+    def test_a_device_over_its_period(self):
+        m = eh.message('device', self.w, self.src, self.data, device='sensor.washing_machine_energy')
+        self.assertEqual(m['v'], [1.5])
+        self.assertEqual(m['s'][0][12], 1.5)
+        self.assertEqual(m['k'], ['c2'])  # its place in the Energy settings picks its colour
+
+    def test_an_hour_without_a_row_is_not_zero(self):
+        w = self.w
+        data = eh.changes({'sensor.p1_meter_energy': rows(w, [0.3] * 12 + [None] * 12)}, w)
+        m = eh.message('usage', w, eh.sources({'energy_sources': [{'type': 'grid', 'stat_energy_from': 'sensor.p1_meter_energy'}]}), data)
+        self.assertEqual(m['s'][0][11], 0.3)
+        self.assertIsNone(m['s'][0][12])
+
+    def test_devices_biggest_first_with_what_none_measures(self):
+        m = eh.message('devices', self.w, self.src, self.data, per=2)
+        self.assertEqual([r['e'] for r in m['d']], ['sensor.heat_pump_energy', 'sensor.washing_machine_energy'])
+        self.assertEqual((m['pg'], m['pages']), (0, 1))
+        self.assertAlmostEqual(m['t'], 24 * 0.2 + 1.5)
+        self.assertAlmostEqual(m['x'], m['u'] - m['t'], places=2)
+
+    def test_a_device_with_devices_inside_it_opens_them(self):
+        prefs = {'energy_sources': [{'type': 'grid', 'stat_energy_from': 'sensor.grid'}],
+                 'device_consumption': [{'stat_consumption': 'sensor.kitchen', 'name': 'Kitchen'},
+                                        {'stat_consumption': 'sensor.oven', 'included_in_stat': 'sensor.kitchen'},
+                                        {'stat_consumption': 'sensor.kettle', 'included_in_stat': 'sensor.kitchen'},
+                                        {'stat_consumption': 'sensor.tv'}]}
+        w = self.w
+        data = eh.changes({'sensor.grid': rows(w, [1.0] * 24), 'sensor.kitchen': rows(w, [0.5] * 24),
+                           'sensor.oven': rows(w, [0.3] * 24), 'sensor.kettle': rows(w, [0.1] * 24),
+                           'sensor.tv': rows(w, [0.05] * 24)}, w)
+        src = eh.sources(prefs)
+        top = eh.message('devices', w, src, data)
+        self.assertEqual([(r['e'], r.get('in')) for r in top['d']], [('sensor.kitchen', 2), ('sensor.tv', None)])
+        self.assertAlmostEqual(top['d'][0]['v'], 12.0)
+        self.assertAlmostEqual(top['x'], 24 - 12 - 1.2, places=2)
+        inside = eh.message('devices', w, src, data, group='sensor.kitchen')
+        self.assertEqual(inside['name'], 'Kitchen')
+        self.assertEqual([r['e'] for r in inside['d']], ['sensor.oven', 'sensor.kettle'])
+        self.assertAlmostEqual(inside['x'], 12 - 7.2 - 2.4, places=2)
+        device = eh.message('device', w, src, data, device='sensor.kitchen')
+        self.assertAlmostEqual(device['v'][0], 24 * 0.1)  # its own: what neither the oven nor the kettle measures
+
+    def test_pages(self):
+        prefs = {'device_consumption': [{'stat_consumption': 'sensor.d%d' % i} for i in range(10)]}
+        w = self.w
+        data = eh.changes({'sensor.d%d' % i: rows(w, [float(i + 1)] + [0.0] * 23) for i in range(10)}, w)
+        m = eh.message('devices', w, eh.sources(prefs), data, page=2, per=4)
+        self.assertEqual((m['pg'], m['pages']), (2, 3))
+        self.assertEqual([r['e'] for r in m['d']], ['sensor.d1', 'sensor.d0'])
+        self.assertEqual(m['max'], 10.0)
+        past = eh.message('devices', w, eh.sources(prefs), data, page=9, per=4)
+        self.assertEqual(past['pg'], 2)
+
+
+class TheForecast(unittest.TestCase):
+    def test_only_from_the_hour_that_holds_now(self):
+        w = eh.window('day', 0, at(2026, 12, 6, 10, 8), AMS)
+        hours = {at(2026, 12, 6, h).astimezone(timezone.utc).isoformat(): 500 for h in range(8, 16)}
+        out = eh.forecast_buckets({'abc': {'wh_hours': hours}}, ['abc'], w)
+        self.assertEqual(out[9], 0.0)
+        self.assertEqual(out[10], 0.5)
+        self.assertEqual(out[15], 0.5)
+
+    def test_none_without_a_forecast(self):
+        w = eh.window('day', 0, at(2026, 12, 6, 10), AMS)
+        self.assertIsNone(eh.forecast_buckets({}, ['abc'], w))
+
+
+class TheRequest(unittest.TestCase):
+    def test_checked(self):
+        self.assertEqual(eh.request({'what': 'usage', 'span': 'day', 'back': '1'})['back'], 1)
+        self.assertIsNone(eh.request({'what': 'usage', 'span': 'decade'}))
+        self.assertIsNone(eh.request({'what': 'device', 'span': 'day'}))
+        self.assertIsNone(eh.request({'what': 'usage', 'span': 'day', 'back': '-1'}))
+        self.assertIsNone(eh.request({'what': 'usage', 'span': 'day', 'back': '9999'}))
+        self.assertIsNone(eh.request({'what': 'devices', 'span': 'month', 'per': '50'}))
+
+
+if __name__ == '__main__':
+    unittest.main()

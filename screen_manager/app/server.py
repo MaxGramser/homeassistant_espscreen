@@ -20,6 +20,7 @@ import ha_entities
 import calendar_feed
 import chip_revision
 import todo_feed
+import energy_history
 import alarm_screens
 import doorbell
 import durations
@@ -334,6 +335,8 @@ class HomeAssistant:
         self.calendar_requests = asyncio.Queue()
         # What a screen asks of a to-do list (todo_feed.EVENT): {inbox, entity, i, a, n, t}, for Manager.todo_loop.
         self.todo_requests = asyncio.Queue()
+        # What a screen's energy history card asks for (energy_history.EVENT): a view of a period, for Manager.energy_loop.
+        self.energy_requests = asyncio.Queue()
         # A player's library (firmware 0.24.0+): a folder a screen opens and an item it plays, for Manager.media_loop.
         self.media_requests = asyncio.Queue()
         # A plugin's question to the app (docs/PLUGINS.md, tessera::send): answered by Plugins.answer.
@@ -408,6 +411,9 @@ class HomeAssistant:
                 elif event.get('event_type') == calendar_feed.EVENT:
                     if self.calendar_requests.qsize() < 32:
                         self.calendar_requests.put_nowait(body)
+                elif event.get('event_type') == energy_history.EVENT:
+                    if self.energy_requests.qsize() < 32:
+                        self.energy_requests.put_nowait(body)
                 elif event.get('event_type') == todo_feed.EVENT:
                     if self.todo_requests.qsize() < 64:
                         self.todo_requests.put_nowait(body)
@@ -785,6 +791,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=light_effects.OPTIONS_EVENT)
                     await self.request('subscribe_events', event_type=calendar_feed.EVENT)
                     await self.request('subscribe_events', event_type=todo_feed.EVENT)
+                    await self.request('subscribe_events', event_type=energy_history.EVENT)
                     await self.request('subscribe_events', event_type=PLUGIN_EVENT)
                     await self.request('subscribe_events', event_type=media_library.BROWSE_EVENT)
                     await self.request('subscribe_events', event_type=media_library.PLAY_EVENT)
@@ -2878,6 +2885,96 @@ class Manager:
                                              (picture_question.Place(0, 0, *box, fit='shrink'),), formats=('bmp24',))
         found = await self.pictures.picture('', None, question)
         return (found.etag, found.body) if found is not None and found.state == 'ok' else None
+
+    async def energy_loop(self):
+        """Answer what a screen's energy history card asks for (docs/ENERGY_HISTORY.md), a few at a time."""
+        limit = asyncio.Semaphore(3)
+
+        async def answer(request):
+            async with limit:
+                try:
+                    await self.answer_energy(request)
+                except (ClientError, ConnectionError, TimeoutError, OSError, ValueError, Refused) as error:
+                    # Nothing is sent: the card says it has no data and asks again when it is opened again.
+                    LOG.info('No energy history (%s)', type(error).__name__)
+                except Exception as error:
+                    LOG.warning('Energy history was not sent (%s)', type(error).__name__)
+        while True:
+            request = await self.ha.energy_requests.get()
+            asyncio.ensure_future(answer(request))
+
+    def energy_shown(self, inbox):
+        """What a screen may ask the energy history of: a screen that has an energy card or an energy tile on its
+        layout may ask for the house, its sources and every device of the Energy settings; any other screen only for
+        the devices whose sensor is a tile of its own."""
+        layout = self.layouts.get(inbox) or {}
+        entities = {tile.get('entity') for tile in layout.get('tiles') or []}
+        house = bool(entities & ({ENERGY_TILE} | set(energy_history.TILES)))
+        prefs = self.energy_prefs()
+        devices = {d.get('stat_consumption') for d in prefs.get('device_consumption') or []
+                   if house or entities & {d.get('stat_consumption'), d.get('stat_rate')}}
+        return house, devices - {None}
+
+    async def answer_energy(self, request):
+        """One screen's question: a screen with the module that says it can draw the answer, a view its layout
+        allows, one fetch of the period's statistics shared by every screen and view that asks for it soon after."""
+        if not isinstance(request, dict):
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        asked = energy_history.request(request)
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not asked or not screen or not screen.get('online'):
+            return
+        if energy_history.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        house, devices = self.energy_shown(inbox)
+        if asked['view'] in ('usage', 'solar') or (asked['view'] == 'devices' and not asked['id']):
+            if not house:
+                return
+        elif asked['id'] not in devices:
+            return
+        action = self.transport(inbox, screen)
+        if not action:
+            return
+        prefs = self.energy_prefs()
+        src = energy_history.sources(prefs)
+        tz = getattr(self.ha, 'time_zone', None) or timezone.utc
+        w = energy_history.window(asked['span'], asked['back'], energy_history.now_utc(), tz)
+        data = await self.energy_data(src, w)
+        fc = None
+        if asked['view'] == 'solar' and w.now_index >= 0:
+            try:
+                fc = await self.cached(self.forecasts, ('energy', 'solar_forecast'), 900,
+                                       lambda: self.ha.request('energy/solar_forecast'))
+                fc = energy_history.forecast_buckets(fc, src.forecasts, w) if fc else None
+            except Exception:  # a forecast is a nicety: the bars go out without it
+                fc = None
+        glyph = lambda icon: tile_icons.GLYPHS.get(icon[4:]) if isinstance(icon, str) and icon.startswith('mdi:') else None
+        message = energy_history.message(asked['view'], w, src, data, glyph=glyph,
+                                         icons=energy_history.names(src, self.ha.states),
+                                         device=asked['id'] if asked['view'] == 'device' else '',
+                                         group=asked['id'] if asked['view'] == 'devices' else '',
+                                         page=asked['page'], per=asked['per'], fc=fc)
+        await self.send_auxiliary(inbox, message, action, request)
+
+    async def energy_data(self, src, w):
+        """The changes of every statistic of the Energy settings in a period, from a short cache: the period that
+        holds now is fetched again after two minutes, an older one after half an hour."""
+        ids = src.ids()
+        key = ('energy', w.span, w.starts[0], tuple(ids))
+        ttl = energy_history.CACHE_SECONDS[w.now_index >= 0]
+        cached = self.card_histories.get(key)
+        if cached and time.monotonic() - cached[0] < ttl:
+            return cached[1]
+        fetch = self.card_history_fetches.get(key)
+        if fetch is None:
+            fetch = asyncio.ensure_future(energy_history.fetch(self.ha, ids, w))
+            self.card_history_fetches[key] = fetch
+            fetch.add_done_callback(lambda _: self.card_history_fetches.pop(key, None))
+        data = await asyncio.shield(fetch)
+        self.card_histories[key] = (time.monotonic(), data)
+        return data
 
     async def card_history_loop(self):
         """Answer the history a screen asks for when a card opens, a few at a time."""
@@ -7048,7 +7145,7 @@ async def main():
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
+                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:
