@@ -120,6 +120,14 @@ inline void event(lv_event_t *event) {
       return;
     }
 #endif
+#ifdef SD_MOD_ENERGY_HISTORY
+    // Used today and Solar today (module energy_history): a tap opens the house's use or its solar, today.
+    if (card.is_energy_today()) {
+      if (code == LV_EVENT_SHORT_CLICKED && allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), card.entity))
+        energy_history_view::start(card.entity == "screen.solar_today" ? energy_history::SOLAR : energy_history::USAGE);
+      return;
+    }
+#endif
     // The energy card: a circle with a sensor behind it opens that sensor's history (firmware 0.47.0+).
     if (card.is_energy()) {
       lv_point_t at;

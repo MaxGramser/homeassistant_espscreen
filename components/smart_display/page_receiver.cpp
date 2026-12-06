@@ -1142,6 +1142,36 @@ std::string receive(const std::string &payload) {
     next.timer_end = extra["end"].is<unsigned>() ? extra["end"].as<uint32_t>() : 0;
     next.duration = string(extra["dur"], 16); next.remaining = string(extra["rem"], 16);
     tile.energy_device = (extra["eh"] | 0) == 1;
+#ifdef SD_MOD_ENERGY_HISTORY
+    // Used today or Solar today (module energy_history, app energy_history.tile): today's hours from the bottom up.
+    if (tile.is_energy_today() && extra["et"].is<JsonObject>()) {
+      namespace eh = energy_history;
+      JsonVariant et = extra["et"];
+      auto d = std::make_shared<eh::Data>();
+      d->what = tile.entity == "screen.solar_today" ? eh::SOLAR : eh::USAGE;
+      d->span = eh::DAY;
+      d->used = number(et["u"], 0);
+      if (et["k"].is<JsonArray>())
+        for (JsonVariant key : et["k"].as<JsonArray>()) { if (d->layers.size() == eh::MAX_SERIES) break; d->layers.push_back(eh::layer_of(string(key, 8))); }
+      if (et["s"].is<JsonArray>())
+        for (JsonVariant series : et["s"].as<JsonArray>()) {
+          if (d->series.size() == d->layers.size()) break;
+          std::vector<float> values;
+          if (series.is<JsonArray>())
+            for (JsonVariant v : series.as<JsonArray>()) { if (values.size() == eh::MAX_BUCKETS) break; values.push_back(number(v)); }
+          d->series.push_back(std::move(values));
+        }
+      d->layers.resize(d->series.size());
+      for (const auto &s : d->series) d->n = static_cast<uint8_t>(std::max<size_t>(d->n, s.size()));
+      d->now = static_cast<int8_t>(std::clamp(et["now"] | -1, -1, int(d->n) - 1));
+      if (et["f"].is<JsonArray>()) {
+        d->forecast.assign(d->n, NAN);
+        unsigned i = 0;
+        for (JsonVariant v : et["f"].as<JsonArray>()) { if (i == d->n) break; d->forecast[i++] = number(v); }
+      }
+      next.today = std::move(d);
+    }
+#endif
     tile.has_history=false;
     if (root["history"]["values"].is<JsonArray>()) {
       tile.history.assign(24,NAN);unsigned j=0;

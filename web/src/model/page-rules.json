@@ -454,9 +454,11 @@
     "call",
     "clock",
     "energy",
+    "energy_today",
     "map",
     "nightstand",
     "settings",
+    "solar_today",
     "text"
   ],
   "keyHolders": {

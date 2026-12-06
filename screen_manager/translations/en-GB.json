@@ -410,7 +410,9 @@
     },
     "screen": {
       "builtin": {
-        "call": "Call"
+        "call": "Call",
+        "energy_today": "Used today",
+        "solar_today": "Solar today"
       }
     }
   }

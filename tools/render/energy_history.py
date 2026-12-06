@@ -197,11 +197,24 @@ class Study(run.Run):
         grid = send_layout.Grid(side['columns'], side['rows'])
         self.sender = send_layout.api_sender(self.client, services)
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
-        record = send_layout.migrate_legacy(dict(title='Energy', tiles=[dict(entity='screen.energy', name='', slot=0, options={'size': 'full'})]), grid)
+        # Page 1: the energy card. Page 2: Used today and Solar today, each two cells wide, as the editor starts them.
+        today_tiles = [dict(entity='screen.energy_today', name='', slot=grid.slots, options={'size': 'wide'}),
+                       dict(entity='screen.solar_today', name='', slot=grid.slots + grid.columns * max(1, grid.rows // 2), options={'size': 'wide'})]
+        record = send_layout.migrate_legacy(dict(title='Energy', tiles=[dict(entity='screen.energy', name='', slot=0, options={'size': 'full'})] + today_tiles), grid)
         compiled = send_layout.compile_tiles(record['layout'], grid)
-        values = [send_layout.state_message(i, tile, self.house_states, core.extras(tile, self.house_states, energy=self.prefs))
-                  for i, tile in enumerate(compiled)]
-        await self.sender.synchronize(self.inbox.object_id, record, region, values, [[{'k': 'clock'}]])
+        w0 = eh.window('day', 0, run.MOMENT, run.MOMENT.tzinfo)
+        today = eh.changes(statistics(self.prefs, w0), w0)
+        fc = [round(max(0.0, math.sin((h + 0.5 - 6.5) / 13 * math.pi)) * 1.25, 3) if h >= w0.now_index else 0.0 for h in range(len(w0.starts))]
+        values = []
+        for i, tile in enumerate(compiled):
+            if tile['entity'] in eh.TILES:
+                view = 'solar' if tile['entity'] == 'screen.solar_today' else 'usage'
+                extra = {'et': eh.tile(eh.message(view, w0, eh.sources(self.prefs), today, fc=fc if view == 'solar' else None))}
+            else:
+                extra = core.extras(tile, self.house_states, energy=self.prefs)
+            values.append(send_layout.state_message(i, tile, self.house_states, extra))
+        bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
+        await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
         shots = 0
         for look in ('light', 'dark'):
             if look == 'dark':
@@ -233,9 +246,18 @@ class Study(run.Run):
                 if await self.press(key, mark, shot):
                     shots += 1
                     mark = self.mark
-            # Today's solar with the forecast for the hours still to come.
             await self.tap(30, 30)
             await asyncio.sleep(0.8)
+            # The page of Used today and Solar today, and a tap on the first, which opens today's use.
+            await self.call('render_page', page=1)
+            await self.page_done(1)
+            await asyncio.sleep(0.8)
+            await self.render(f'tiles-{look}', timeout=8)
+            shots += 1
+            if look == 'light':
+                await self.call('render_tap_tile', index=1) if 'render_tap_tile' in self.services else None
+            await self.call('render_page', page=0)
+            await self.page_done(0)
         self.client.switch_command(dark.key, False)
         return 1, shots
 

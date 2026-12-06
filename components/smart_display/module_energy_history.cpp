@@ -20,6 +20,8 @@
 #include "module_energy_history.h"
 #include "tile_icon.h"
 
+#include <unordered_map>
+
 namespace energy_history_view {
 namespace rt = runtime_tiles;
 namespace eh = energy_history;
@@ -732,6 +734,123 @@ void open(lv_obj_t *root) {
   }
 
   if ((!data || (wants_panel() && !answer_to(panel_ask))) && esphome::millis() - asked_at > 3000) request();
+}
+
+// ---- Used today and Solar today: a tile with the day's number and today's hours
+//
+// The hours are one object that paints in its draw event: a past hour its layers from the bottom up, an hour to come a
+// stub of the empty history's grey (or the sun's forecast, lighter), so the day reads as a day from its first hour.
+static std::unordered_map<lv_obj_t *, std::shared_ptr<const eh::Data>> today_of;
+
+static void today_draw(lv_event_t *e) {
+  auto *obj = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
+  rt::CardScope look(obj);  // a tile of the grid: in its card's look (docs/THEME.md "A card's look")
+  auto found = today_of.find(obj);
+  if (found == today_of.end() || !found->second) return;
+  const eh::Data &d = *found->second;
+  auto *layer = lv_event_get_layer(e);
+  lv_area_t a;
+  lv_obj_get_coords(obj, &a);
+  const int w = lv_area_get_width(&a), h = lv_area_get_height(&a), n = std::max<int>(d.n, 24);
+  if (w <= 0 || h <= 2) return;
+  float top = 0.01f;
+  for (int i = 0; i < n; ++i) {
+    const float b = i < d.n ? d.bucket(i) : NAN;
+    if (std::isfinite(b)) top = std::max(top, b);
+    if (i < int(d.forecast.size()) && std::isfinite(d.forecast[i])) top = std::max(top, d.forecast[i]);
+  }
+  top *= 1.05f;
+  const float slot = float(w) / n;
+  const int bar_w = std::max(1, int(slot * 0.62f)), radius = std::min(bar_w / 3, ui::px(2)), base = a.y2, stub = std::max(2, ui::px(4));
+  for (int i = 0; i < n; ++i) {
+    const int x1 = a.x1 + int(slot * i + (slot - bar_w) / 2), x2 = x1 + bar_w - 1;
+    const float b = i < d.n ? d.bucket(i) : NAN;
+    const float f = i < int(d.forecast.size()) && std::isfinite(d.forecast[i]) ? d.forecast[i] : 0.0f;
+    if (!std::isfinite(b) && f <= 0) {
+      fill_rect(layer, x1, base - stub + 1, x2, base, theme::color(theme::HISTORY_EMPTY), LV_OPA_COVER, 0);
+      continue;
+    }
+    float sum = 0;
+    int y = base + 1;
+    for (size_t l = 0; l < d.series.size(); ++l) {
+      if (i >= int(d.series[l].size()) || !std::isfinite(d.series[l][i]) || d.series[l][i] <= 0) continue;
+      sum += d.series[l][i];
+      const int to = base + 1 - int(std::lround(sum / top * h));
+      if (to >= y) continue;
+      fill_rect(layer, x1, to, x2, y - 1, paint(d.layers[l]), LV_OPA_COVER, 0);
+      y = to;
+    }
+    if (f > sum) {
+      const int to = base + 1 - int(std::lround(f / top * h));
+      if (to < y) fill_rect(layer, x1, to, x2, y - 1, theme::color(theme::ENERGY_SOLAR), LV_OPA_30, radius);
+    }
+  }
+}
+
+void render_tile(rt::Widgets &w, const rt::Tile &t, int width, int height) {
+  rt::begin_extra(w, "energy_today", width, height);
+  auto *&bars = w.parts[0], *&name = w.parts[1], *&number = w.parts[2], *&unit = w.parts[3];
+  auto label = [&](lv_obj_t *&o) {
+    if (o) return;
+    o = lv_label_create(w.extra);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_label_set_long_mode(o, LV_LABEL_LONG_DOT);
+  };
+  if (!bars) {
+    bars = lv_obj_create(w.extra);
+    lv_obj_remove_style_all(bars);
+    lv_obj_remove_flag(bars, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(bars, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_event_cb(bars, today_draw, LV_EVENT_DRAW_MAIN, nullptr);
+    lv_obj_add_event_cb(bars, [](lv_event_t *e) { today_of.erase(static_cast<lv_obj_t *>(lv_event_get_current_target(e))); },
+                        LV_EVENT_DELETE, nullptr);
+  }
+  label(name);
+  label(number);
+  label(unit);
+  const auto &data = t.extra().today;
+  const lv_font_t *name_font = w.title_font ? w.title_font : rt::label_font ? rt::label_font : rt::detail_font;
+  const lv_font_t *unit_font = rt::small_font ? rt::small_font : rt::detail_font;
+  const int name_h = lv_font_get_line_height(name_font), unit_w = width_of("kWh", unit_font) + 2, gap = ui::px(8);
+  const std::string value = data ? eh::kwh(data->used, false) : "--";
+  // The day's number in the value font where it fits the card's room, else the tile's own value font.
+  const bool wide = width * 2 >= height * 3;
+  const lv_font_t *big = rt::watch_value_font ? rt::watch_value_font : w.value_font;
+  const int text_w = wide ? std::max(width * 2 / 5, width_of(value, big) + unit_w + ui::px(10)) : width;
+  if (!big || width_of(value, big) + unit_w + ui::px(8) > text_w || name_h + lv_font_get_line_height(big) > height) big = w.value_font;
+  const int big_h = lv_font_get_line_height(big);
+  for (auto *o : {name, number, unit}) lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_style_text_font(name, name_font, 0);
+  lv_obj_set_style_text_color(name, theme::color(theme::INK), 0);
+  lv_label_set_text(name, t.name.c_str());
+  lv_obj_set_pos(name, 0, 0);
+  lv_obj_set_size(name, std::max(1, text_w), name_h);
+  lv_obj_set_style_text_font(number, big, 0);
+  lv_obj_set_style_text_color(number, theme::color(theme::INK), 0);
+  lv_label_set_text(number, value.c_str());
+  const int number_w = std::min(width_of(value, big) + 2, std::max(1, text_w - unit_w - ui::px(6)));
+  const int number_y = wide ? height - big_h : name_h;
+  lv_obj_set_pos(number, 0, number_y);
+  lv_obj_set_size(number, number_w, big_h);
+  lv_obj_set_style_text_font(unit, unit_font, 0);
+  lv_obj_set_style_text_color(unit, theme::color(theme::MUTED), 0);
+  lv_label_set_text(unit, "kWh");
+  lv_obj_set_pos(unit, number_w + ui::px(6), number_y + big_h - lv_font_get_line_height(unit_font) - big_h / 8);
+  lv_obj_set_size(unit, unit_w, lv_font_get_line_height(unit_font));
+  // The hours: beside the words on a wide card, under them on any other, wherever a few pixels are left.
+  int bx = 0, by = 0, bw = width, bh = 0;
+  if (wide) { bx = text_w + gap; by = height / 4; bw = width - bx; bh = height - by; }
+  else { by = name_h + big_h + gap; bh = height - by; }
+  const bool shows = bw > ui::px(40) && bh > ui::px(10);
+  if (shows) {
+    lv_obj_remove_flag(bars, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_pos(bars, bx, by);
+    lv_obj_set_size(bars, bw, bh);
+    today_of[bars] = data;
+    lv_obj_invalidate(bars);
+  } else {
+    lv_obj_add_flag(bars, LV_OBJ_FLAG_HIDDEN);
+  }
 }
 
 }  // namespace energy_history_view

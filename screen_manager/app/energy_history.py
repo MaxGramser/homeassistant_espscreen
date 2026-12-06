@@ -420,6 +420,20 @@ def names(src: Sources, states: dict) -> dict:
     return out
 
 
+# A tile of today (Used today, Solar today) is worked out again when it is this old: the recorder's hourly statistics
+# come a few minutes after each hour, as Home Assistant's own dashboard counts on (it refreshes at twenty past).
+TILE_SECONDS = 300
+
+
+def tile(m: dict) -> dict:
+    """What a tile of today draws (`et`): its layers' colours (`k`), today's hours from the bottom up (`s`, null for an
+    hour to come), the day's number (`u`), the hour that holds now (`now`) and the solar forecast from now on (`f`)."""
+    out = {'k': m.get('k') or [], 's': m.get('s') or [], 'u': m.get('u', 0.0), 'now': m.get('now', -1)}
+    if m.get('f'):
+        out['f'] = m['f']
+    return out
+
+
 def request(body: dict) -> dict | None:
     """A screen's question, checked: the view, the span, how far back, and for a device or a group its statistic."""
     if not isinstance(body, dict):

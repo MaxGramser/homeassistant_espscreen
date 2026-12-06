@@ -20,4 +20,13 @@ void open(lv_obj_t *root);
 // An answer from the app (op "energy"): drawn when it answers what the card asks.
 void receive(std::shared_ptr<const energy_history::Data> data);
 }  // namespace energy_history_view
+
+namespace runtime_tiles {
+struct Widgets;
+struct Tile;
+}  // namespace runtime_tiles
+namespace energy_history_view {
+// Used today or Solar today on the glass: its name, the day's number and today's hours, in the card's room.
+void render_tile(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, int height);
+}  // namespace energy_history_view
 #endif

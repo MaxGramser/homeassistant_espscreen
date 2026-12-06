@@ -7,6 +7,7 @@ it does not import the server or keep another copy of a page document.
 import time
 import picture_question
 import page_delivery
+import energy_history
 from doorbell import FEATURE as DOORBELL_FEATURE, with_missed
 from core import SECTIONS_FEATURE, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, HEADER_MAX_ITEMS, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
 from i18n import t, shown, english
@@ -241,6 +242,7 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
         if reuse and tile['entity'].startswith('weather.') and manager.forecast_due(tile['entity']): reuse = False
         if reuse and tile['entity'].startswith('calendar.') and manager.calendar_due(tile): reuse = False
         if reuse and tile['entity'].startswith('todo.') and manager.todo_due(tile): reuse = False
+        if reuse and tile['entity'] in energy_history.TILES and manager.energy_due(tile): reuse = False
         values.append(cached['values'][i] if reuse else await manager.tile_message(i, tile, lamps=lamps, features=features, inbox=inbox))
     # Each entity's item names the tile whose card it opens, to a screen that takes cards from its top bar.
     cards = bar_cards(tiles) if BAR_CARDS_FEATURE in features else None

@@ -1222,6 +1222,8 @@ class Manager:
         self.page_values = {}
         self.history_wake = asyncio.Event()
         self.forecasts = {}
+        # When each tile of today (energy_history.TILES) last had its hours worked out.
+        self.energy_tiles_at = {}
         # The template tiles' results from Home Assistant (docs/TEXT_TILE.md).
         self.templates = template_service.TemplateService(ha)
         # The to-do lists' items from Home Assistant (docs/TODO.md), and when each list last went to a screen.
@@ -3493,6 +3495,33 @@ class Manager:
             entry=(time.monotonic(),value);store[key]=entry
         return entry[1]
 
+    async def energy_today(self, entity):
+        """Today's hours of the house's use (screen.energy_today) or its solar (screen.solar_today), as the energy
+        history's day of today; an empty day where Home Assistant does not answer."""
+        self.energy_tiles_at[entity] = time.monotonic()
+        view = 'solar' if entity == 'screen.solar_today' else 'usage'
+        if hasattr(self.ha, 'request'):
+            await self.load_energy_prefs()
+        src = energy_history.sources(self.energy_prefs())
+        tz = getattr(self.ha, 'time_zone', None) or timezone.utc
+        w = energy_history.window('day', 0, energy_history.now_utc(), tz)
+        try:
+            data = await self.energy_data(src, w) if hasattr(self.ha, 'request') else {}
+        except (ClientError, ConnectionError, TimeoutError, OSError, ValueError, Refused):
+            data = {}
+        fc = None
+        if view == 'solar' and src.forecasts and hasattr(self.ha, 'request'):
+            try:
+                raw = await self.cached(self.forecasts, ('energy', 'solar_forecast'), 900, lambda: self.ha.request('energy/solar_forecast'))
+                fc = energy_history.forecast_buckets(raw, src.forecasts, w) if raw else None
+            except Exception:  # a forecast is a nicety
+                fc = None
+        return energy_history.tile(energy_history.message(view, w, src, data, fc=fc))
+
+    def energy_due(self, tile):
+        """A tile of today is sent again with fresh hours every few minutes."""
+        return time.monotonic() - self.energy_tiles_at.get(tile['entity'], 0.0) > energy_history.TILE_SECONDS
+
     def calendar_due(self, tile):
         """A calendar card's events are a few minutes old: it is sent again with fresh ones."""
         entry = self.forecasts.get(('calendar', self.calendar_key(tile)))
@@ -3615,6 +3644,9 @@ class Manager:
                      icon_of=row_icon if light else None,device_name=self.device_name_of(tile['entity']) if light else None,week=week)
         if energy_device and energy_history.device_for(self.energy_prefs(), tile['entity']):
             extra = {**(extra or {}), 'eh': 1}
+        # Used today and Solar today (module energy_history): today's hours, to a screen that draws them.
+        if tile['entity'] in energy_history.TILES and features is not None and energy_history.FEATURE in features:
+            extra = {**(extra or {}), 'et': await self.energy_today(tile['entity'])}
         if tile['entity'].startswith('vacuum.'):
             ha_catalogue.chip_words(extra,tile['entity'],self.ha.states,device,getattr(self.ha,'state_words',None))
             # The card of the module (vacuum_card.py): its map, its rooms, its routines and why it stopped, to a screen
@@ -3854,6 +3886,8 @@ class Manager:
             if reuse and tile['entity'].startswith('calendar.') and self.calendar_due(tile):
                 reuse = False
             if reuse and tile['entity'].startswith('todo.') and self.todo_due(tile):
+                reuse = False
+            if reuse and tile['entity'] in energy_history.TILES and self.energy_due(tile):
                 reuse = False
             # A screen on this route has no hello, and none of the flags a newer option needs.
             states.append(previous['states'][i] if reuse else await self.tile_message(i, tile, features=frozenset(), inbox=inbox))
@@ -5451,6 +5485,8 @@ def create_app(manager, development=False):
             screen['vacuum_tile'] = has_module(screen, 'vacuum_card')
             # The template tile (docs/TEXT_TILE.md): only a board with the module text_card draws it.
             screen['text_tiles'] = has_module(screen, text_tile.FEATURE)
+            # Used today and Solar today (docs/ENERGY_HISTORY.md): only a board with the module energy_history draws them.
+            screen['energy_tiles'] = has_module(screen, energy_history.FEATURE)
             # The Call tile: only a screen that says it can (a build of the full tier without live pictures, a microphone or a
             # speaker has the module and cannot).
             screen['call_tiles'] = calls.FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())

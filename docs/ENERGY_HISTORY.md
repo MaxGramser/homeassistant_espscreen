@@ -14,6 +14,19 @@ and from the statistics Home Assistant keeps for them, as its own Energy dashboa
   battery and Other have nothing of their own here.
 - A tile of a device's energy or power sensor, when that sensor is a device in the Energy settings: the app marks such a
   tile (`eh`) for a screen whose hello says `energy_history`, and a tap opens the device instead of its graph.
+- The tiles Used today and Solar today (below): a tap opens Usage or Solar, today.
+
+## Tiles of today
+
+Two of the screen's own cards, `screen.energy_today` (Used today) and `screen.solar_today` (Solar today), show the day's
+number and today's hours: beside each other on a card two cells wide (as the editor starts them), the hours under the
+number on any other. A past hour is its layers in Home Assistant's energy colours, an hour to come a short stub of the
+empty history's grey, and Solar today shows Home Assistant's forecast for the hours to come, lighter. The editor offers
+them only for a screen whose board has the module (boards.json `modules`), and they keep no face, second line or action
+of their own. The app sends today's hours with the tile's state (`et`: the layers' colours `k`, the hours `s`, the day's
+number `u`, the hour that holds now `now`, the forecast `f`; `energy_history.tile`), worked out as the history's day of
+today, and again when they are five minutes old (`energy_due`): the recorder's hourly statistics come a few minutes after
+each hour.
 
 The screen opens on today. The keys at the bottom step to the period before or after (‹ ›) and pick a day, a week, a month
 or a year; a tab keeps the period, as Home Assistant's dashboard keeps its date for every card. The words on the keys get
@@ -106,3 +119,7 @@ kWh). The hours under a day's bars are a quarter of a day apart where they fit, 
   `detail_show_lvgl.h` (the card's entity) and `packages/core.yaml` (the hello's `energy_history`).
 - `screen.energy_history` in `screen_manager/translations/*.json` for its words, and `CHART_1` to `CHART_9` in `theme.h`
   for the devices' colours.
+- For the tiles of today: `render_tile` in `module_energy_history.cpp`, `is_energy_today` in `runtime_model.h`, `et` in
+  `page_receiver.cpp`, `energy_today` and `energy_due` in `server.py` (and `page_service.py`), `catalogue/screen.yaml`
+  (their memory), `core.BUILTIN` and `tile_icons.DIAGRAM_TILES`, and in the editor `ENERGY_TODAY_TILES`, `libraryBase`
+  and `canonicalOptions` (`web/tests/energy-today.spec.ts`).
