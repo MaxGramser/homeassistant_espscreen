@@ -2,7 +2,7 @@
 // (runtime_tiles panel_metrics, stepper_keys), computed the same way from the board's density and look, so the mockup
 // draws them at the size the glass does instead of sizes of its own.
 export type Shape = { width?: number; height?: number; dpi?: number; look?: string;
-  fonts?: { watch_value?: number; sublabel_big?: number; sublabel?: number; icon_mini?: number; label?: number; headline?: number; watch_icon?: number; setpoint?: number; icon?: number };
+  fonts?: { watch_value?: number; sublabel_big?: number; sublabel?: number; icon_mini?: number; label?: number; headline?: number; watch_icon?: number; setpoint?: number; icon?: number; large_title?: number };
   spacing?: Spacing; section?: { band: number; title_top: number }; label_weight?: number;
   // The bits a pixel of its icon fonts (boards.json icon_bpp, FONT_ICON_BPP): ESPHome builds a glyph's box by them.
   icon_bpp?: number };
@@ -28,11 +28,28 @@ export function uiScale(shape: Shape) {
 /** ui::touch_min, ui::mm(7): the least a finger must be able to hit, 7 mm of this glass. */
 export const touchMin = (shape: Shape) => Math.floor(((shape.dpi || (shape.look === "compact" ? 143 : 170)) * 7 + 12) / 25);
 
+/** ui::large_glass: a glass of 8 inches and more, its diagonal from its pixels and its density (ui::glass_tenths). */
+export function largeGlass(shape: Shape) {
+  const dpi = Math.round(shape.dpi || (shape.look === "compact" ? 143 : 170)), w = shape.width ?? 0, h = shape.height ?? 0;
+  return w > 0 && h > 0 && Math.trunc((Math.sqrt(w * w + h * h) * 10) / dpi + 0.5) >= 80;
+}
+
+/** ui::grown_key: a tile's direct key on large glass, grown with its card from the look's `base`: half the `room` of a card
+ * of one row, 30 % of a taller card's, up to 12 mm, never wider than a quarter (a sixth on a taller card) of `across`, the
+ * width its controls have. Smaller glass keeps `base` (docs/RESPONSIVE.md, "Keys that grow on large glass"). */
+export function grownKey(shape: Shape, base: number, room: number, across: number, taller: boolean) {
+  if (!largeGlass(shape)) return base;
+  const dpi = Math.round(shape.dpi || (shape.look === "compact" ? 143 : 170)), mm12 = Math.trunc((dpi * 12 + 12) / 25);
+  const grown = Math.min(Math.max(Math.trunc((room * (taller ? 30 : 50)) / 100), base), Math.max(base, mm12));
+  return Math.min(grown, Math.max(base, Math.trunc(across / (taller ? 6 : 4))));
+}
+
 /** The keys of a card two rows high or more and the gap between them (runtime_tiles render_tall, a cover's keys and
  * slats among them): a finger's 7 mm or the look's key, whichever is larger, in glass pixels. */
-export function tallKeys(shape: Shape) {
-  const { large, px } = uiScale(shape);
-  return { touch: Math.max(touchMin(shape), px(large ? 48 : 34)), gap: px(large ? 8 : 4) };
+export function tallKeys(shape: Shape, card?: { width: number; height: number }) {
+  const { large, px } = uiScale(shape), touch = Math.max(touchMin(shape), px(large ? 48 : 34));
+  // On large glass a card's keys grow with it (ui::grown_key): `card` is its content, as render_tall gets it.
+  return { touch: card ? grownKey(shape, touch, card.height, Math.min(card.width, px(large ? 740 : 620)), true) : touch, gap: px(large ? 8 : 4) };
 }
 
 /** The pill of a wide card's -/+ in glass pixels: its height (panel_metrics key_h + 2), the inset of its keys and their

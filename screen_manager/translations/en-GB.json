@@ -161,6 +161,12 @@
         "vertical": "Vertical",
         "horizontal": "Horizontal"
       },
+      "climate_row": {
+        "fan_mode": "Fan mode",
+        "swing_mode": "Swing mode",
+        "mode": "Mode",
+        "operation_mode": "Operation mode"
+      },
       "alarm": {
         "disarmed": "Disarmed",
         "armed_home": "Armed home",
@@ -222,6 +228,15 @@
         "drying": "Drying",
         "idle": "Idle",
         "off": "Off"
+      },
+      "water_heater": {
+        "off": "Off",
+        "electric": "Electric",
+        "gas": "Gas",
+        "heat_pump": "Heat pump",
+        "eco": "Eco",
+        "performance": "Performance",
+        "high_demand": "High demand"
       },
       "today": "Today",
       "weather_view": {
@@ -297,6 +312,26 @@
       "in_call": "In a call",
       "offline": "Offline",
       "missed_at": "Missed call"
+    },
+    "energy_history": {
+      "usage": "Usage",
+      "devices": "Devices",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "this_week": "This week",
+      "last_week": "Last week",
+      "this_month": "This month",
+      "this_year": "This year",
+      "self_consumed": "Self-consumed",
+      "exported": "Exported",
+      "average": "Average",
+      "highest": "Highest",
+      "inside": "1 device | {n} devices",
+      "empty": "No data for this period"
     }
   },
   "editor": {
@@ -330,7 +365,13 @@
       }
     },
     "plugins": {
-      "changes": "What changed"
+      "changes": "What changed",
+      "cancelled": "The build was cancelled.",
+      "failures": {
+        "why": {
+          "cancelled": "The build was cancelled before it was done."
+        }
+      }
     },
     "alerts": {
       "wizard": {
@@ -342,6 +383,23 @@
         "buttons": {
           "color": "Colour",
           "own_color": "Its own colour"
+        }
+      }
+    },
+    "build": {
+      "cancel": {
+        "done": "The build of {name} was cancelled."
+      }
+    },
+    "firmware": {
+      "kept_state": {
+        "cancelled": "Cancelled"
+      }
+    },
+    "welcome": {
+      "ideas": {
+        "controls": {
+          "text": "Blinds with their position and their slats, a thermostat's temperature and mode, a lamp's brightness and its favourite colours: no card to open first."
         }
       }
     }
@@ -358,7 +416,9 @@
     },
     "screen": {
       "builtin": {
-        "call": "Call"
+        "call": "Call",
+        "energy_today": "Used today",
+        "solar_today": "Solar today"
       }
     }
   }

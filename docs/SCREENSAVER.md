@@ -96,14 +96,19 @@ choice shown as a small picture of your own glass:
   in red, yellow, blue, black and cream, with a round clock on top.
 
 For Glass, Classic and Bauhaus, **Look** is Dark, Light, or the screen's own Dark mode, and **Seconds hand** turns the
-seconds hand on or off. Glass and Bauhaus show the time alone: the temperature and the entities stand on Classic and
+seconds hand on or off. **Minute hand** does the same for the minute hand. Without it the face shows its hour hand
+alone, which tells the time by where it stands between two hours, and the screen draws the clock again every ten
+minutes instead of every minute. That saves a battery and keeps an e-paper screen calm, since every drawing there is a
+print. A face without its minute hand has no seconds hand either. The minute hand starts off on a screen of e-paper and
+on on every other screen; the digital clock always keeps its minutes. Glass and Bauhaus show the time alone: the temperature and the entities stand on Classic and
 Digital. Every size follows the glass and every letter is one of the screen's own font steps, so a face fills a small
 square screen and a wide 10-inch screen alike.
 
 A face never stands still long enough to mark the glass. Glass and Classic move up to a millimetre every minute, along
 a slow circle; you do not see it, but nothing stays on the same pixels for hours. Bauhaus gives one square a new shape
 every minute and paints a whole new picture every ten minutes, and its clock moves to another spot near the middle
-with each new picture. The seconds hand redraws only the strip of glass it passes. Boards with 4 MB of flash (the CYD
+with each new picture. A face without its minute hand takes the same steps once every ten minutes. The seconds hand
+redraws only the strip of glass it passes. Boards with 4 MB of flash (the CYD
 and its kin) have no room for the faces and keep the digital clock, and so does a screen whose firmware predates them.
 
 **Photos** (app 0.4.89). The photos of a folder of Home Assistant's media, one after the other over the whole glass.
@@ -160,20 +165,36 @@ has.
   (`tests/test_header_bar.cpp`). The editor uses the top bar's entity list (`EntityItemPicker.vue`) and its add, move
   and remove (`itemList` in `stores/topbar.ts`), and edits one entity in `SaverClock.vue`, under the row.
 - **The clock's faces** are the module `clock_faces` (docs/MODULES.md), so only a board of the full tier compiles them.
-  The choice holds `face` (`digital`, `glass`, `classic` or `bauhaus`), `numerals` (0, 4 or 12), `seconds` and `look`
-  (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in the clock's message
-  (`screen_saver.face`): `f`, `n`, `s` (1 or 0) and `l`. The firmware draws them in
+  The choice holds `face` (`digital`, `glass`, `classic` or `bauhaus`), `numerals` (0, 4 or 12), `seconds`,
+  `minute_hand` and `look` (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in
+  the clock's message (`screen_saver.face`): `f`, `n`, `s` (1 or 0), `m` (1 or 0) and `l`. `minute_hand` is true, false
+  or, in a choice that never set it, nothing: then `screen_saver.minute_hand` takes false for a screen of e-paper
+  (`core.is_paper`) and true for any other, and the editor shows the same (`minuteHandOf` in
+  `web/src/model/clock-faces.ts`). The app always sends `m`, and `s` as 0 with it; firmware from before the option
+  reads past `m`, and firmware that hears no `m` from an older app takes the same default from its own glass
+  (`saver_minute_hand_default`). A face without its minute hand is drawn for the step of ten minutes it stands for
+  (`still_glass.h`, `CLOCK_STEP_MINUTES` and `clock_minute`; `clock_faces::stood`, `stood` in the editor), and the
+  screensaver draws it again only when that step changes (`SaverFace::drawn_for`, `saver_minute_now`). The firmware
+  draws the faces in
   `components/smart_display/module_clock_faces.h` with the colours of `theme.h` (`CLOCK_HAND` and `BAUHAUS_*`, read by
   the face's own look), and the editor's picture of them is `SaverFace.vue` with the same rules in
-  `web/src/model/clock-faces.ts`, Bauhaus's composition from the same hash. The clock is drawn whole again every minute
-  (`apply_screen_settings`), which moves Glass and Classic (`clock_faces::drift`) and Bauhaus; `saver_tick` moves the
-  seconds hand every second and invalidates only its old and new box (`clock_faces::tick`).
+  `web/src/model/clock-faces.ts`, Bauhaus's composition from the same hash. The clock is drawn whole again once for
+  each minute, which moves Glass and Classic (`clock_faces::drift`) and Bauhaus. `apply_screen_settings` asks for it
+  on the minute and once more whenever Home Assistant's time arrives; `saver_sync` keeps the minute the clock on the
+  glass was drawn for (`saver_minute`) and leaves a clock that already shows it, since a second drawing in the same
+  minute is a second print on a screen of e-paper. `saver_tick` moves the seconds hand every second and invalidates
+  only its old and new box (`clock_faces::tick`).
 - **The photos** (app 0.4.89, `screen_manager/app/saver_photos.py`): the choice keeps `photos` (`source`, a
   `media-source://` id; `every`; `order`, `shuffle` or `in_order`; `fit`). The app reads the folder through Home
   Assistant's websocket (`media_source/browse_media`, three levels deep, at most 500 photos, again after an hour),
   walks it per screen, and fetches the next photo before its turn: `media_source/resolve_media` names its address and
   the app fetches it with its own token (`HomeAssistant.media_file`: a path of Home Assistant's, or a public address,
-  never a redirect, at most 25 MB). A photo that cannot be read is passed over; five in a row read the folder again.
+  never a redirect, at most 25 MB). Under the Supervisor, whose proxy passes `/api/` alone, a media source's file
+  (`/media/local/...`) comes from Home Assistant itself by the signature `resolve_media` gave it: at the internal
+  address its Network settings name, or, when they name none, at `homeassistant` on the port and scheme the
+  Supervisor's `/core/info` names (`HomeAssistant.core_address`); a failed question is asked again for the next photo.
+  A photo that cannot be read is passed over, and the log says why (`saver_photos.reason`: the error and its message,
+  every address taken out); five in a row read the folder again.
   With `motion: slow` the word carries `"mv": 1` and the app cuts a photo that fills the glass `MOTION_OVERSCAN` (8 %)
   larger (the place's `move`, none where that does not fit the screen's picture cap: `picture_service`); the screen shows the glass's
   piece of it and moves it by `picture_motion.h` (`saver_motion_start`, `saver_motion_tick` every 250 ms, a new offset
@@ -219,6 +240,21 @@ has.
   Then `apply_screen_settings` sets the standby level as before and `saver_sync` draws it, when that level is above 0,
   on LVGL's top layer, under an alert, with no clickable object: the touch falls through to the dim overlay, which
   wakes the screen, and `wake_tap` leaves the tile under it alone. A new word in standby redraws at once.
+- **The page under the clock is not drawn** (`saver_cover`). The page lies on the screen under the top layer, where
+  the minute, a battery's level and every value from Home Assistant keep changing it, and LVGL drew each changed
+  piece again with the clock over it: a round of drawing for a picture that came out the same. While Tessera's own
+  clock stands, digital or a face, every part of the screen under it is hidden but one: its cards take their changes
+  and draw nothing, and when the screensaver goes the page is drawn whole, as a wake draws it anyway. The one part
+  left is the clear sheet that takes the tap which wakes the screen (`saver_wake_sheet`, the core's
+  `dim_wake_overlay`), which lies on that same screen: hidden with the rest, no finger wakes the screen. The host
+  render taps a screen awake under its clock for this (`clock_saver_wakes` in `tools/render/run.py`). This holds for the clock alone,
+  which is an opaque glass of its own. A cover, a camera and a photo are the full view, which has a page of its
+  own, and a plugin's face or step is left as it was.
+- **On a screen of e-paper** (docs/PAPER.md, "Printing") the screensaver comes with one whole refresh, asked for
+  as it comes and not again while it stands (`glass.saver` in `packages/core.yaml`); the standby says every minute
+  that its screensaver is to show, and a whole refresh each time flashed a resting screen once a minute. A round of
+  LVGL that drew nothing is not handed to the printer. So a clock at rest is one print for each time it changes:
+  once a minute, or once in ten minutes for a face without its minute hand.
 - **The picture.** A cover and a camera both open the camera's full view without its keys, its name and its spinner.
   Its request carries `saver` (`media` or `camera`), and the app answers with `t: "saver"` and a link to one picture of
   the screen's whole full box (`picture_paint`, the fit `saver`): the camera or the cover cut to the glass, or on long glass

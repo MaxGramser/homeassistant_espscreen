@@ -277,6 +277,16 @@ false while the screen is in standby, and the wake takes that press). The saving
 way (`at_rest()`), and on paper LVGL keeps drawing through it, so the page follows the house. Detail: docs/PAPER.md,
 "Standby is rest".
 
+What a screen at rest saves is `screen_power.h`'s: it is told that the screen went to rest and that it wakes, and
+says when the drawing pauses (a glass that goes dark), when the radio dozes and, on a board that can, when the chip
+itself may sleep (`sleepy`). How the chip sleeps is not its business: `chip_sleep.h` is the one switch on ESP-IDF's
+light sleep, a lock that keeps the chip awake at full speed and is let go only while the screen rests, and
+`packages/features/sleeps-at-rest.yaml` turns ESPHome's power management on for a board on a battery and binds the
+two at boot. The rule: when is `screen_power.h`'s, how is `chip_sleep.h`'s and the feature file's, and neither a
+card nor a board file decides either. A screen that is awake never sleeps, so a finger never waits for a chip.
+Detail: docs/BATTERY.md, "A dark screen saves power" and "A screen that rests"; test:
+`tests/test_screen_power.cpp`.
+
 ### 14. An alert's life
 
 `alert_life.h` holds when the card of `show_alert` and `show_alert_choice` is up and what ends it: its OK, its second

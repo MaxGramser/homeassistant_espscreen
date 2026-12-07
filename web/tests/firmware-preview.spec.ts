@@ -36,6 +36,8 @@ beforeEach(() => {
   doc.document = { title: "Test panel", pages: [] } as any;
   useInventoryStore().inventory = { screens: [], entities: [] } as any;
   vi.mocked(createModule).mockResolvedValue(firmware as any);
+  // The binary as `npm run dev` serves it, not packed (src/wasm/load.ts unpack).
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array([0x00, 0x61, 0x73, 0x6d]))));
   vi.mocked(send).mockResolvedValue(bundle());
   vi.spyOn(window, "requestAnimationFrame").mockReturnValue(100);
   vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
@@ -367,7 +369,7 @@ describe("Firmware preview: what it says before its first frame", () => {
     await preview();
     expect(status().attributes("role")).toBe("status");
     expect(status().text()).toContain("Loading the screen's firmware");
-    expect(status().text()).toContain("18 MB");
+    expect(status().text()).toContain("6 MB");
     vi.advanceTimersByTime(6000); await flushPromises();
     expect(status().text()).toContain("Still loading");
     loaded(firmware); await flushPromises();

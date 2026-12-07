@@ -1,6 +1,7 @@
 #pragma once
 // The core's side of the plugin API (plugin_api.h, docs/PLUGINS.md): a plugin tile in a card, its moments, and what the
 // screen says about its plugins. plugin_host.cpp holds it, apart from main.cpp, as energy_view.cpp does.
+#include "optimistic.h"
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -35,6 +36,8 @@ theme::Face face(const runtime_tiles::Widgets &w);
 // A tap on a plugin tile's card, with the finger's place on the glass (-1,-1 unknown): the tile reads it in its own
 // pixels through tessera::tap_point().
 void tap(runtime_tiles::Widgets &w, int x, int y);
+// Whether the plugin says that a tap there may follow another at once (Tile::tap_repeats, 0.31).
+bool tap_repeats(runtime_tiles::Widgets &w, int x, int y);
 // Once a second: every plugin card on the glass.
 void tick_cards(uint32_t epoch);
 // A plugin's card over the page (key: plugin:<plugin>.<card>). False when this screen has no such card.
@@ -96,6 +99,12 @@ bool saver_backdrop(const std::string &key);
 void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data, int level, bool night);
 void saver_state(const roomy::Text &data);
 void saver_refresh();
+// A finger's wish (plugin API 0.31, docs/OPTIMISTIC.md "A plugin's wish") in the data of a plugin's tile, which hears of
+// its own entity and of those its options chose. Read and write are false where that data has no such value.
+bool wish_read(const runtime_tiles::Tile &t, const std::string &entity, optimistic::Field field, std::string &value);
+bool wish_write(runtime_tiles::Tile &t, const std::string &entity, optimistic::Field field, const std::string &value);
+// The open card and popup of a plugin hear their data again, once the call that wished has returned.
+void wish_shown();
 // How many parts' turns (ui::rotate) the host keeps: a test hook, so the host probe proves a deleted part leaves none.
 size_t turns_kept();
 void saver_hide();

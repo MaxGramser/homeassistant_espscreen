@@ -8,7 +8,7 @@ import { computed, reactive } from "vue";
 import { getJson } from "../api";
 import { t } from "../i18n";
 import { clockSample } from "../model/clock";
-import type { SaverFaceKind } from "../model/clock-faces";
+import { minuteHandOf, type SaverFaceKind } from "../model/clock-faces";
 import { moved } from "../model/reorder";
 import { itemKey } from "../model/topbar";
 import { pluginDefaults, text, withOption } from "../model/plugins";
@@ -19,7 +19,7 @@ import { useInventoryStore } from "./inventory";
 import { usePluginsStore } from "./plugins";
 import { lookups } from "./lookup";
 import { useRegionStore } from "./region";
-import { useScreenStore } from "./screen";
+import { inksOf, useScreenStore } from "./screen";
 import { useSettingsStore } from "./settings";
 import { itemList, useTopbarStore } from "./topbar";
 import { useUiStore } from "./ui";
@@ -317,6 +317,8 @@ export const useScreensaverStore = defineStore("screensaver", () => {
     const shape = scr.currentScreen?.shape as { width?: number; height?: number } | undefined;
     return { width: shape?.width || 800, height: shape?.height || 480 };
   });
+  // A face's minute hand: as chosen, and where nothing is chosen, none on a screen of e-paper and one on every other.
+  const minuteHand = computed(() => minuteHandOf(saver.value?.minute_hand, inksOf(scr.currentScreen ?? undefined) > 0));
   // The face's own look: dark, light, or the screen's Dark mode.
   const faceDark = computed(() => {
     const look = saver.value?.look || "dark";
@@ -336,7 +338,7 @@ export const useScreensaverStore = defineStore("screensaver", () => {
 
   return {
     saver, saverReady, standbyOn, savedOrder, players, cameraChoices, weatherChoices, saverItems, weatherSource, glassRatio, clockPreview,
-    facesHere, face, glassSize, faceDark, photosHere, photos, folderTitles, pluginSteps, addableSteps, canAddStep, clockPluginFace,
+    facesHere, face, glassSize, faceDark, minuteHand, photosHere, photos, folderTitles, pluginSteps, addableSteps, canAddStep, clockPluginFace,
     // What the card and the drawers read as they draw (stores/lookup.ts).
     ...lookups({ isOn, stepsShown, stepPlace, entityPlace, entitiesOf, summary, stepLabel, stepIcon, pluginHere, pluginSetting, pluginValues,
       facesFor, faceOf, faceName, folderTitle, playOnOf }),

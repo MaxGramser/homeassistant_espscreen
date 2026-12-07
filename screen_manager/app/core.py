@@ -19,6 +19,7 @@ import meter
 import text_tile
 import catalogue
 import tile_icons
+from drawn_text import STEERING, one_mu, short, words  # noqa: F401 (others read them from here)
 import chip_revision
 
 # The entity types a tile shows, as the tile catalogue has them (catalogue/*.yaml, catalogue.py): a type exists here only
@@ -26,7 +27,7 @@ import chip_revision
 DOMAINS = catalogue.DOMAINS
 # Built-in cards without a Home Assistant entity; firmware 0.2.14+ renders them. The names in English: a screen gets them in
 # its language and the editor in its own (builtin_name, app 0.2.90).
-BUILTIN = {'screen.clock': 'Clock', 'screen.nightstand': 'Bedside clock', 'screen.settings': 'Settings', 'screen.map': 'Map', 'screen.energy': 'Energy', 'screen.text': 'Template', 'screen.call': 'Call', **{f'screen.page_{n}': f'Go to page {n}' for n in range(1, 33)}}
+BUILTIN = {'screen.clock': 'Clock', 'screen.nightstand': 'Bedside clock', 'screen.settings': 'Settings', 'screen.map': 'Map', 'screen.energy': 'Energy', 'screen.text': 'Template', 'screen.call': 'Call', 'screen.energy_today': 'Used today', 'screen.solar_today': 'Solar today', **{f'screen.page_{n}': f'Go to page {n}' for n in range(1, 33)}}
 # A navigation tile (firmware 0.2.62+): screen.page_<n> goes to page n, up to page 32 on a board that holds that many
 # (firmware 0.34.0+); whether the screen has page n is the screen's Grid's to say. Firmware 0.2.65+ takes the same one on several
 # pages (a "Back to page 1" on every page), firmware 0.16.0+ any entity on several tiles (GitHub #83) but the bedside
@@ -60,6 +61,10 @@ def builtin_name(entity, text=screen_t):
         return text('addon.screen.builtin.text')
     if entity == 'screen.call':
         return text('addon.screen.builtin.call')
+    if entity == 'screen.energy_today':
+        return text('addon.screen.builtin.energy_today')
+    if entity == 'screen.solar_today':
+        return text('addon.screen.builtin.solar_today')
     return text('screen.settings.title' if entity == 'screen.settings' else 'addon.screen.builtin.clock')
 # A camera or an image entity opens full screen on a Guition with firmware 0.2.57+ (docs/PICTURES.md).
 CAMERA_DOMAINS = frozenset(('camera', 'image'))
@@ -178,7 +183,7 @@ def our_ref(value):
 # The shared firmware of this app release: packages/core.yaml's SCREEN_FIRMWARE_VERSION, what every board builds
 # unless its own board file went ahead with a fix for that board alone (firmware_target, docs/BOARD_RELEASES.md). The
 # middle number is the core: the feature gates below name a shared X.Y.0, so a feature always ships with a new core.
-FIRMWARE_VERSION = '0.69.0'
+FIRMWARE_VERSION = '0.72.0'
 # The Auto standby switch a screen offers Home Assistant automations.
 AUTO_STANDBY_MIN_FIRMWARE = '0.2.41'
 # The settings page the screen opens itself, and the screen.settings tile that opens it.
@@ -219,6 +224,8 @@ TEXT_DOMAINS = ('text.', 'input_text.')
 # Home Assistant's longest state is 255 characters (MAX_LENGTH_STATE_STATE): a text's value travels whole, so its field
 # on the screen never sends back a value cut short; any other state is cut to what a tile shows.
 STATE_BYTES, TEXT_STATE_BYTES = 160, 4 * 255
+# The attributes of a tile that are only shown, never read as a state or sent back: they go through `words`.
+SHOWN_ATTRS = frozenset(('media_title',))
 # The hello flag of a screen that draws the weather card's week (weather_week.h): seven days with their weekday, the
 # next 48 hours with their hour, and the attributes catalogue/weather.yaml sends such a screen alone.
 WEATHER_WEEK = 'weather_week'
@@ -688,7 +695,10 @@ def board_of(screen):
     if not isinstance(screen, dict):
         return 'unknown'
     board = screen.get('board')
-    if board in SHAPES:
+    # A board only guessed from the old Guition-only sensor (board_hinted) comes after the YAML: that sensor stays in
+    # Home Assistant's registry after newer firmware, and while the screen is away (its "Screen board" unavailable) it
+    # took a Guition 10.1 for the 4-inch Guition, with a square grid of 5 x 5 in the editor (2026-12-06).
+    if board in SHAPES and not screen.get('board_hinted'):
         return board
     package = screen.get('package')
     if isinstance(package, str) and package in SHAPES:
@@ -759,17 +769,37 @@ def has_module(screen, name):
 # glass has no use for. It is read by the light of the room, so it has no brightness and no night; standby stays, as
 # the picture it keeps while it rests, and so does its dark look (ink and paper traded).
 PAPER_FEATURE = 'paper'
+# A paper screen whose panel prints four greys now says so (firmware settings_screen::features, the board's setting
+# Greys, docs/PAPER.md "Four greys"). What a screen that has not said so yet starts with is its board's
+# (inks_at_first).
+GREYS_FEATURE = 'greys'
 PAPER_KEYS = ('brightness', 'standby_brightness', 'night_enabled', 'night_start', 'night_end', 'night_brightness')
 
+def inks_at_first(shape):
+    """The inks a new screen of this board prints with (boards.json): its `greys` where the board starts with its
+    setting Greys on (`greys_at_first`, the board file's PAPER_GREYS_AT_FIRST), its `inks` otherwise. The one place
+    that says it: a screen that has not said its features yet, New screen's board choice and the preview made of it."""
+    return int((shape.get('greys') if shape.get('greys_at_first') else 0) or shape.get('inks') or 0)
+
 def inks_of(screen):
-    """The inks this screen's glass prints with: 0 for a glass that is lit, 2 for black and white, 4 for four greys.
-    Its board's `inks` in boards.json; a screen that says `paper` on a board this app has no inks for prints black and
-    white. A board this app does not know is a glass that is lit. The editor's preview, a screen of its own here, says
-    the inks of the board it draws (preview_images.screen_of)."""
+    """The inks this screen's glass prints with now: 0 for a glass that is lit, 2 for black and white, 4 for four
+    greys. A screen says it itself in its features: `paper greys` prints the greys of its board (`greys` in
+    boards.json, four where the app has none for it), and `paper` without that word prints black and white on a
+    board whose greys are a setting (the board's own Greys, off) and its board's `inks` on any other. A screen that
+    says nothing (offline, not installed yet) prints what its board starts with (inks_at_first). A
+    board this app does not know is a glass that is lit unless the screen says `paper`. The editor's preview, a screen
+    of its own here, says the inks it draws (preview_images.screen_of)."""
     if isinstance(screen, dict) and screen.get('inks') in (2, 4):
         return screen['inks']
-    inks = SHAPES.get(board_of(screen), {}).get('inks') or 0
-    if not inks and PAPER_FEATURE in (features_of(screen) or ()):
+    shape = SHAPES.get(board_of(screen), {})
+    said = features_of(screen)
+    if said is None:
+        return inks_at_first(shape)
+    words = said
+    if PAPER_FEATURE in words and GREYS_FEATURE in words:
+        return int(shape.get('greys') or 4)
+    inks = shape.get('inks') or 0
+    if not inks and PAPER_FEATURE in words:
         inks = 2
     return int(inks)
 
@@ -877,6 +907,8 @@ CLIMATE_RANGE_MIN_FIRMWARE = (0, 19, 0)
 # (firmware 0.68.0, tile_controls::climate_tile_line; web/src/model/tile-text.ts CLIMATE_PARTS).
 CLIMATE_LINE_PARTS = ('mode', 'action', 'target', 'now')
 CLIMATE_LINE_DEFAULT = 'show:mode,target,now'
+# The parts each thermostat in degrees may say (tile_controls::degrees): a water heater reports no action.
+LINE_PARTS = {'climate': CLIMATE_LINE_PARTS, 'water_heater': ('mode', 'target', 'now')}
 
 def tile_cost(tile, memory):
     """What one tile takes inside a screen's chip (firmware 0.34.0+, docs/TILE_MEMORY.md), by the tile catalogue's
@@ -1271,7 +1303,7 @@ def bar_cards(tiles):
 PLUGIN_ITEM_CONTENTS = ('all', 'icon')
 # Only shown, never controlled: the top bar takes these besides every tile domain. A type that becomes a tile (a file
 # under catalogue/) leaves this list: tests/test_catalogue.py holds the two apart.
-HEADER_ONLY_DOMAINS = frozenset('device_tracker zone counter event input_datetime water_heater'.split())
+HEADER_ONLY_DOMAINS = frozenset('device_tracker zone counter event input_datetime'.split())
 # What an entity item shows: its status, when it last changed, or its icon alone (GitHub #144, any firmware with a top bar:
 # the screen draws an item without text as its icon).
 HEADER_CONTENTS = ('state', 'last_changed', 'icon')
@@ -1386,19 +1418,20 @@ def min_firmware(layout):
     needed = [version for used, version in gates if used]
     return max(needed) if needed else None
 
-def one_mu(text):
-    """The Greek small letter mu (U+03BC), which Home Assistant writes in "μg/m³", as the micro sign (U+00B5) the
-    screens have a glyph for. ESPHome's "µs" and most integrations already use the micro sign."""
-    return str(text).replace('μ', 'µ')
+# A text for a screen is one of two kinds (drawn_text.py, imported above). `words(value, limit)` is a text that is only
+# shown (a name, a title, a room): what the screen's fonts cannot draw is left out of it, and a known emoji is the icon
+# that stands for it on a screen that draws icons in a text (TEXT_ICONS_FEATURE). `short(value, limit)` is a word the
+# screen sends back to Home Assistant as it got it (a select's option, an effect, a source) or reads as a state: it is
+# only cut, with the micro sign for a mu (one_mu) and without the characters that steer an emoji (STEERING).
 
-# Characters that only steer how the one before them is drawn: the variation selectors after an emoji's base ("❤️" is
-# U+2764 U+FE0F) and the joiner between emoji. The screens have no glyph for them and LVGL draws a box for a missing
-# one, so they go (app 0.4.60): firmware 0.36.0 draws the U+2764 before it as a heart.
-STEERING = dict.fromkeys(map(ord, '\ufe0e\ufe0f\u200d'))
+# A screen whose text fonts have an icon font behind them (firmware 0.70.0, components/smart_display/text_icons.h) says
+# so in its Screen features and in its hello: it draws the icon the app sends for an emoji in a text.
+TEXT_ICONS_FEATURE = 'text_icons'
 
-def short(value, limit):
-    """A text the screen can draw, cut to `limit` bytes of UTF-8 without breaking a character."""
-    return one_mu(value).translate(STEERING).encode('utf-8')[:limit].decode('utf-8', errors='ignore')
+def draws_text_icons(screen, said=()):
+    """Whether this screen draws an icon that stands in a text: the word in its hello (`said`) or in its Screen
+    features. No board decides it: a firmware that never said so gets its texts without."""
+    return TEXT_ICONS_FEATURE in (said or ()) or TEXT_ICONS_FEATURE in (features_of(screen) or ())
 
 # ----- Tiles from a Home Assistant event (app 0.2.51) -----
 # Claude in Home Assistant, or any automation, can put something on a screen without opening the editor:
@@ -2032,8 +2065,9 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                 item['options'] = deepcopy(options)
             clean.append(item)
             continue
-        if 'options' in tile:
-            options = tile['options']
+        # The bedside clock is the whole page also when it comes without options (GitHub #475): one rule for every way in.
+        if 'options' in tile or tile['entity'] == NIGHTSTAND:
+            options = tile.get('options', {})
             if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', 'send_after', 'flow', light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
                 raise ValueError(t('addon.errors.layout.unknown_settings'))
             # A calendar card's choices (firmware 0.56.0): its calendars, its filters, its look; other tiles have none.
@@ -2087,6 +2121,11 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                     options = {k: v for k, v in options.items() if k != 'flow'}
             elif 'flow' in options:
                 options = {k: v for k, v in options.items() if k != 'flow'}
+            # Used today and Solar today (module energy_history) draw today's hours and open the energy history: no face,
+            # second line or action of their own.
+            if tile['entity'] in ('screen.energy_today', 'screen.solar_today'):
+                options = {k: v for k, v in options.items()
+                           if k not in ('display', 'inline', 'controls', 'history_hours', 'sub', 'sub_scroll', 'tap', 'action')}
             # The template tile (firmware 0.58.0, text_tile.py) is its template and nothing else: no face, slider or
             # second line, and a tap does nothing (an action needs an entity to aim at, and the tile has none).
             if tile['entity'] == text_tile.TEXT_TILE:
@@ -2150,9 +2189,10 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                     options = {**options, 'sub': sub}
                 # A thermostat's own line names the parts it says (firmware 0.68.0, tile_controls::climate_tile_line),
                 # kept in one order; its mode, target and the room's temperature are the line it says without a choice.
-                if sub.startswith('show:') and domain == 'climate':
+                # A water heater's reads the same, without what it is doing: Home Assistant does not say that of one.
+                if sub.startswith('show:') and domain in LINE_PARTS:
                     parts = sub[5:].split(',') if sub[5:] else []
-                    if any(part not in CLIMATE_LINE_PARTS for part in parts):
+                    if any(part not in LINE_PARTS[domain] for part in parts):
                         raise ValueError(t('addon.errors.layout.invalid_setting', setting='sub'))
                     sub = 'show:' + ','.join(part for part in CLIMATE_LINE_PARTS if part in parts)
                     sub = 'auto' if sub == CLIMATE_LINE_DEFAULT else sub
@@ -2425,7 +2465,7 @@ VACUUM_FAN_SPEED = catalogue.bits('vacuum', 'FAN_SPEED')
 
 def vacuum_label(value):
     key = VACUUM_LABELS.get(value)
-    return short(screen_t(key) if key else str(value).replace('_', ' ').capitalize(), 24)
+    return words(screen_t(key) if key else str(value).replace('_', ' ').capitalize(), 24)
 
 def vacuum_related(entity, device, states):
     """Entities on the vacuum's device that its card reads, by role: the 'mode' and 'water' selects, the
@@ -2513,7 +2553,7 @@ def vacuum_extras(tile, states, device):
     result.update(device_power(attrs, related, states))
     room = states.get(related.get('room'), {}).get('state')
     if isinstance(room, str) and room not in ('', 'unknown', 'unavailable', 'none'):
-        result['room'] = short(room, 32)
+        result['room'] = words(room, 32)
     return result or None
 
 SIGNATURES = frozenset(('token', 'authSig'))
@@ -2554,7 +2594,7 @@ def media_extras(attrs):
     for key, name in (('artist', 'media_artist'), ('album', 'media_album_name')):
         value = attrs.get(name)
         if isinstance(value, str) and value.strip():
-            result[key] = short(value.strip(), 80)
+            result[key] = words(value.strip(), 80)
     for key, name in (('dur', 'media_duration'), ('pos', 'media_position')):
         value = attrs.get(name)
         if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and 0 <= value <= 10_000_000:
@@ -2581,13 +2621,13 @@ def media_extras(attrs):
 
 
 def extras(tile, states, forecast=None, tz=None, hourly=None, now=None, device=None, entries=None, words=None, icon_of=None, device_name=None,
-           energy=None, home_name='', week=False):
+           energy=None, home_name='', week=False, energy_labels=None):
     """Small, pre-computed values the firmware cannot derive itself (time zones, forecasts, a vacuum's device, the rows of
     a light's effects page, the house's power split for the energy card from `energy`, Home Assistant's Energy settings)."""
     if tile['entity'] == ENERGY_TILE:
         import energy_flow
         glyph = lambda icon: tile_icons.GLYPHS.get(icon[4:]) if isinstance(icon, str) and icon.startswith('mdi:') else None
-        return energy_flow.payload(energy or {}, states, glyph, home_name)
+        return energy_flow.payload(energy or {}, states, glyph, home_name, energy_labels)
     domain = tile['entity'].split('.')[0]
     attrs = states.get(tile['entity'], {}).get('attributes', {})
     # A map card carries only its movement mark (app 0.4.33): the screen asks for a new picture when it changes, so
@@ -2768,7 +2808,7 @@ def attribute_word(entity_id, attribute, value, attributes, entry, words):
 def state_message(index, tile, states, extra=None, precision=None, entry=None, units=None, week=False):
     if tile['entity'] in BUILTIN:
         message = {'v': 1, 'op': 'state', 'i': index, 'entity': tile['entity'],
-                   'name': short(tile['name'] or builtin_name(tile['entity']), 80), 'state': 'ok', 'a': {}}
+                   'name': words(tile['name'] or builtin_name(tile['entity']), 80), 'state': 'ok', 'a': {}}
         # The same wire form as any tile, so a chosen icon travels as its codepoint (app 0.2.74+).
         options = screen_options(tile, {})
         if options is not None:
@@ -2794,7 +2834,8 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
             if math.isfinite(value) and abs(value) <= (2**31 if key == 'supported_features' else 1000000):
                 bounded[key] = value
         elif isinstance(value, str):
-            bounded[key] = short(value, 48)
+            # What a player plays is only shown; any other word can be one the screen reads or sends back.
+            bounded[key] = (words if key in SHOWN_ATTRS else short)(value, 48)
         elif isinstance(value, list):
             # Attribute lists have bounded lengths, strings and numeric ranges.
             # A select's options run to sixteen (firmware 0.3.3 pages through them; older firmware keeps the first eight).
@@ -2802,15 +2843,16 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
             limit = 2 if key == 'hs_color' else 4 if key == 'fan_speed_list' else 16 if key in ('options', 'activity_list') else 8
             bounded[key] = [short(v, 48) if isinstance(v, str) else v for v in value[:limit]
                             if isinstance(v, str) or isinstance(v, (float, int)) and math.isfinite(v) and abs(v) <= 1000000]
-    # A thermostat without a step of its own steps as Home Assistant's own controls step it: 1 degree in Fahrenheit,
+    # A thermostat or a water heater without a step of its own steps as Home Assistant's own controls step it: 1 degree in Fahrenheit,
     # half a degree otherwise (hui-target-temperature-card-feature), which also decides the decimals it shows.
-    if tile['entity'].startswith('climate.') and 'target_temp_step' not in bounded and units is not None:
+    if tile['entity'].startswith(('climate.', 'water_heater.')) and 'target_temp_step' not in bounded and units is not None:
         bounded['target_temp_step'] = 1 if units.get('temperature') == '°F' else 0.5
     options = screen_options(tile, attrs, state.get('state'), entry)
     return {'v': 1, 'op': 'state', 'i': index, 'entity': tile['entity'],
-            'name': short(tile['name'] or attrs.get('friendly_name') or tile['entity'], 80),
-            'state': short(rounded_state(state.get('state', 'unavailable'), precision) if tile['entity'].startswith('sensor.') else state.get('state', 'unavailable'),
-                           TEXT_STATE_BYTES if tile['entity'].startswith(TEXT_DOMAINS) else STATE_BYTES), 'a': bounded,
+            'name': words(tile['name'] or attrs.get('friendly_name') or tile['entity'], 80),
+            # A sensor's state is only shown; any other can be a word the screen reads or sends back (an option, a text).
+            'state': words(rounded_state(state.get('state', 'unavailable'), precision), STATE_BYTES) if tile['entity'].startswith('sensor.')
+                     else short(state.get('state', 'unavailable'), TEXT_STATE_BYTES if tile['entity'].startswith(TEXT_DOMAINS) else STATE_BYTES), 'a': bounded,
             **({'o': options} if options is not None else {}), **({'x': extra} if extra else {})}
 
 def drawn_controls(message, features):
@@ -3107,8 +3149,10 @@ def discover_screens(registry, states, devices, areas):
         return found
     # The screen's own word about its board wins over the Guition-only sensor; anything this app has never
     # heard of is ignored, so a screen cannot name a board that has no shape here.
-    boards.update({device: board for device, board in diagnostic(NAME_SCREEN_BOARD, r'[a-z0-9][a-z0-9-]{0,30}').items()
-                   if board in SHAPES})
+    told = {device: board for device, board in diagnostic(NAME_SCREEN_BOARD, r'[a-z0-9][a-z0-9-]{0,30}').items()
+            if board in SHAPES}
+    boards.update(told)
+    hinted = set(boards) - set(told)
     nodes = diagnostic(NAME_DEVICE_NAME, r'[a-z0-9][a-z0-9-]{0,30}')
     shapes = diagnostic(NAME_SCREEN_LAYOUT, SHAPE_TEXT)
     # What the screen says its backlight can do (firmware 0.2.99): nothing here for older firmware, and nothing
@@ -3138,6 +3182,8 @@ def discover_screens(registry, states, devices, areas):
                         # offline or restarting (app 0.2.78).
                         'firmware_known': known_firmware(firmware, device.get('sw_version')),
                         'board': boards.get(item.get('device_id'), 'unknown'),
+                        # Whether that board is only the old Guition sensor's guess (board_of puts the YAML before it).
+                        'board_hinted': item.get('device_id') in hinted,
                         # What the screen says it looks like (firmware 0.2.80): the canvas and the cells of a
                         # page. The editor draws its mockup from this instead of guessing from the board.
                         # (`layout` is taken: that is the screen's tiles.)

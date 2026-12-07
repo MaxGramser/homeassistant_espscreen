@@ -65,16 +65,17 @@ int main() {
   screen_settings::current.standby_brightness = 60;
   brightness.write(30);
   assert(screen_settings::current.standby_brightness == 30);
-  const Row &standby = row_named(light, "Standby brightness");
+  const Row &standby = row_named(pages[2], "Standby brightness");
   standby.write(90);
   assert(screen_settings::current.standby_brightness == 30);  // never above the normal brightness
   assert(screen_settings::current.valid());
-  // Dark mode (firmware 0.2.54+) sits right under Brightness, a switch of its own outside the frozen block.
-  assert(light.count == 6 && light.rows[1].kind == Kind::toggle && std::string(label_text(light.rows[1])) == "Dark mode");
+  // Dark mode (firmware 0.2.54+) sits right under Brightness, a switch of its own outside the frozen block; Display holds
+  // the two and the turn of the screen, as the app's Display does.
+  assert(light.count == 4 && light.rows[1].kind == Kind::toggle && std::string(label_text(light.rows[1])) == "Dark mode");
   // A backlight without levels (firmware 0.2.90+): the normal brightness goes, and standby is the switch it really
   // is. Both write the same key, so the app and Home Assistant keep reading one number.
   {
-    const Row &standby_switch = row_named(light, "Screen on in standby");
+    const Row &standby_switch = row_named(pages[2], "Screen on in standby");
     assert(dimmable && visible_row(brightness) && visible_row(standby) && !visible_row(standby_switch));
     dimmable = false;
     assert(!visible_row(brightness) && !visible_row(standby) && visible_row(standby_switch));
@@ -96,10 +97,10 @@ int main() {
   // A screen that cannot go dark (firmware 0.2.91+): no standby, and no night, which is standby with a clock. The
   // rows go, the Night page goes from the menu, and the switch that ties page 1 to standby goes with them.
   {
-    const Row &auto_standby = row_named(light, "Auto standby");
-    const Row &standby_after = row_named(light, "After");  // as under Back to Home: "Standby after" was cut on a narrow glass
-    const Row &standby_switch = row_named(light, "Screen on in standby");
-    const Row &night_page = row_named(pages[0], "Night");
+    const Row &auto_standby = row_named(pages[2], "Auto standby");
+    const Row &standby_after = row_named(pages[2], "After");  // as under Back to Home: "Standby after" was cut on a narrow glass
+    const Row &standby_switch = row_named(pages[2], "Screen on in standby");
+    const Row &night_page = row_named(pages[0], "Standby & night");
     const Row &night_mode = row_named(pages[2], "Night mode");
     const Row &night_brightness = row_named(pages[2], "Night brightness");
     const Row &also_on_standby = row_named(pages[3], "Also on standby");
@@ -108,8 +109,8 @@ int main() {
     can_standby = false;
     assert(!visible_row(auto_standby) && !visible_row(standby_after) && !visible_row(standby) && !visible_row(standby_switch));
     assert(!visible_row(night_page) && !visible_row(night_mode) && !visible_row(night_brightness) && !visible_row(also_on_standby));
-    for (uint8_t i = 0; i < pages[2].count; ++i) assert(!visible_row(pages[2].rows[i]));
-    // What it can still do stays: the brightness, the dark look, and every row of the Screen page but that one.
+    assert(visible(pages[2]).rows.empty() && !offered(2));
+    // What it can still do stays: the brightness, the dark look, and every row of Navigation but that one.
     assert(visible_row(brightness) && visible_row(row_named(light, "Dark mode")) && visible_row(row_named(pages[3], "Back to Home")));
     // A board that can neither dim nor go dark shows neither the percentage nor the switch.
     dimmable = false;
@@ -168,10 +169,10 @@ int main() {
   home.write(0);
   assert(auto_home == 0 && value_text(home) == "Off");
   // Two rows say Rotation: the half turn of every board, and the quarter turns a square screen adds; one shows.
-  const Row &half = row_named(screen, "Rotation");
+  const Row &half = row_named(light, "Rotation");
   const Row *quarter = nullptr;
-  for (uint8_t i = 0; i < screen.count; ++i)
-    if (&screen.rows[i] != &half && label_text(screen.rows[i]) == std::string("Rotation")) quarter = &screen.rows[i];
+  for (uint8_t i = 0; i < light.count; ++i)
+    if (&light.rows[i] != &half && label_text(light.rows[i]) == std::string("Rotation")) quarter = &light.rows[i];
   assert(quarter);
   quarter_turns = false;
   assert(visible_row(half) && !visible_row(*quarter));
@@ -192,12 +193,14 @@ int main() {
   assert(PAGE_COUNT == 5);
   for (uint8_t p = 0; p < PAGE_COUNT; ++p) {
     const Page &page = pages[p];
-    // At most nine rows a page: This screen holds nine since Debug mode (Calibrate touch only on a resistive panel), and
-    // the pager takes any count the glass cannot show at once (fitting_rows).
-    assert(page.title != NO_TEXT && *screen_text::tr(page.title) && page.count && page.count <= 9);
+    // The pager takes any count the glass cannot show at once (paginate); a group row starts a card, with words or not.
+    assert(page.title != NO_TEXT && *screen_text::tr(page.title) && page.count);
     for (uint8_t i = 0; i < page.count; ++i) {
       const Row &row = page.rows[i];
+      if (row.kind == Kind::group) continue;
       assert(row.label != NO_TEXT && *label_text(row));
+      // A part in the menu has its disc in the app's colour for it.
+      if (row.kind == Kind::page) assert(row.tone != Tone::none);
       // The Plugins row opens the plugins' pages after the table's own, and only shows while a plugin added one.
       if (row.kind == Kind::page && row.opens == PLUGINS_PAGE) assert(row.shown == has_plugin_pages && *row.icon);
       // The Extras row opens the board's own rows, and only shows while a feature or the board file added one.
@@ -235,13 +238,83 @@ int main() {
   for (uint8_t i = 0; i < pages[0].count; ++i) reached[pages[0].rows[i].opens] = true;
   for (bool page : reached) assert(page);
 
-  // ---- how many rows fit, and when the pager appears ----
-  bool paged = false;
-  assert(fitting_rows(180, 34, 4, 26, 4, paged) == 4 && !paged);   // CYD: four rows, no pager
-  assert(fitting_rows(180, 34, 4, 26, 6, paged) == 4 && paged);    // six rows: 4 + 2
-  assert(fitting_rows(372, 52, 8, 40, 6, paged) == 6 && !paged);   // Guition: the whole group at once
-  assert(fitting_rows(372, 52, 8, 40, 9, paged) == 5 && paged);
-  assert(fitting_rows(40, 34, 4, 26, 5, paged) >= 1);              // never zero rows
+  // ---- cards and sheets: what fits on the glass, and how a page is paged ----
+  {
+    // The CYD: rows of 40, the words above a card 22, a gap of 6, 177 px under the capsule and 145 above the pager.
+    Room cyd;
+    cyd.row = 40; cyd.title = 22; cyd.gap = 6; cyd.whole = 177; cyd.paged = 145;
+    // Navigation, seven rows in one card: three sheets of 3, 2 and 2, never 3, 3, 1.
+    auto sheets = paginate({Piece{0, 7, -1}}, cyd);
+    assert(sheets.size() == 3 && sheets[0][0].count == 3 && sheets[1][0].count == 2 && sheets[2][0].count == 2);
+    assert(sheets[1][0].first == 3 && sheets[2][0].first == 5);
+    // Four rows fit without the pager, five do not (4 x 40 + 2 = 162 <= 177; 202 > 177).
+    assert(paginate({Piece{0, 4, -1}}, cyd).size() == 1 && paginate({Piece{0, 5, -1}}, cyd).size() == 2);
+    // The menu with Extras and Plugins: two cards of three, each a sheet of its own (a card that fits is never cut).
+    sheets = paginate({Piece{0, 3, -1}, Piece{3, 3, -1}}, cyd);
+    assert(sheets.size() == 2 && sheets[0].size() == 1 && sheets[1].size() == 1 && sheets[1][0].count == 3);
+    // Without them, both cards on one sheet: 122 + 6 + 42 = 170.
+    assert(paginate({Piece{0, 3, -1}, Piece{3, 1, -1}}, cyd).size() == 1);
+    // Standby & night on the CYD: Standby (3 rows) and Night (4 rows), each with its words: Standby on the first sheet,
+    // Night too tall for one sheet with its words (22 + 162 > 145), so spread over two, its words above each.
+    sheets = paginate({Piece{0, 3, 1}, Piece{3, 4, 5}}, cyd);
+    assert(sheets.size() == 3 && sheets[0][0].count == 3 && sheets[1][0].count == 2 && sheets[2][0].count == 2);
+    assert(sheets[1][0].head == 5 && sheets[2][0].head == 5);
+    // A glass of 480 by 480: rows of 54, everything at once.
+    Room g4;
+    g4.row = 54; g4.title = 29; g4.gap = 12; g4.whole = 380; g4.paged = 315;
+    assert(paginate({Piece{0, 7, -1}}, g4).size() == 1);   // 7 x 54 + 2 = 380, exactly the room
+    {
+      const auto eight = paginate({Piece{0, 8, -1}}, g4);    // five a sheet with the pager: 4 and 4
+      assert(eight.size() == 2 && eight[0][0].count == 4 && eight[1][0].count == 4);
+    }
+    // A row taller than the room still makes a sheet of one row each, never of none.
+    Room tiny = cyd;
+    tiny.paged = 10; tiny.whole = 10;
+    for (const auto &sheet : paginate({Piece{0, 3, -1}}, tiny)) assert(sheet.size() == 1 && sheet[0].count == 1);
+  }
+  // A page's cards: a group of rows that do not show goes with its words, and words stand above cards only where a page
+  // has more than one (This screen: its facts, then Debug mode and the actions apart, neither with words).
+  {
+    const Visible about = visible(pages[4]);
+    assert(about.cards.size() == 2 && about.cards[0].head == -1 && about.cards[1].head == -1);
+    assert(about.cards[0].count == 6);
+    const Visible menu = visible(pages[0]);
+    // Display, Standby & night, Navigation; This screen alone below them without Extras and Plugins.
+    assert(menu.cards.size() == 2 && menu.cards[0].count == 3 && menu.cards[1].count == 1);
+  }
+  // ---- what a part says of itself in the menu ----
+  {
+    auto chars = [](const std::string &s) { return (int) s.size(); };
+    const Facts facts{{"Standby after 10 min", "10 min"}, {"Night 22:00 to 07:00", ""}};
+    assert(summary_line(facts, 100, chars) == "Standby after 10 min · Night 22:00 to 07:00");
+    // A fact that does not fit is left out whole, never cut in a word.
+    assert(summary_line(facts, 30, chars) == "Standby after 10 min");
+    assert(summary_line(facts, 5, chars).empty());
+    screen_settings::current.standby_enabled = 1;
+    screen_settings::current.standby_seconds = 600;
+    screen_settings::current.night_enabled = 1;
+    screen_settings::current.night_start = 1320;
+    screen_settings::current.night_end = 420;
+    screen_settings::current.clock_24h = 1;
+    const Facts standby_said = summary(2);
+    assert(standby_said.size() == 2 && standby_said[0].text == "Standby after 10 min" && standby_said[0].brief == "10 min");
+    assert(standby_said[1].text == "Night 22:00 to 07:00");
+    screen_settings::current.standby_enabled = 0;
+    assert(summary(2)[0].text == "No standby");
+    screen_settings::current.standby_enabled = 1;
+    screen_settings::current.night_enabled = 0;
+    assert(summary(2).size() == 1);
+    auto_home = 1; auto_home_seconds = 120; swipe_pages = 0;
+    assert(summary(3).size() == 1 && summary(3)[0].text == "Back to Home after 2 min" && summary(3)[0].brief == "2 min");
+    auto_home = 0;
+    assert(summary(3).empty());
+    auto_home = 1;
+    screen_settings::current.brightness = 80; dark_mode = 0; rotation = 0;
+    assert(summary(1).size() == 1 && summary(1)[0].text == "Brightness 80%" && summary(1)[0].brief == "80%");
+    dark_mode = 1;
+    assert(summary(1).size() == 2 && summary(1)[1].text == "Dark mode");
+    dark_mode = 0;
+  }
 
   // ---- a change is stored, applied and reported once ----
   static int stored = 0, applied = 0;
@@ -250,15 +323,16 @@ int main() {
   store = [] { ++stored; };
   apply = [] { ++applied; };
   report = [](const char *key, int32_t value) { last_key = key; last_value = value; };
-  row_named(light, "Auto standby").write(0);
+  row_named(pages[2], "Auto standby").write(0);
   assert(stored == 1 && applied == 1 && last_key == "standby_enabled" && last_value == 0);
   row_named(screen, "After").write(600);
   assert(stored == 2 && last_key == "auto_home_seconds" && last_value == 600 && auto_home_seconds == 600);
-  // Debug mode: off on a screen that never chose, a toggle under This screen right after Tessera, the one value of the
-  // row and the entity (set_debug_mode); stored and applied, and never reported, as no key of ESP Screens.
+  // Debug mode: off on a screen that never chose, a toggle under This screen in the card after its facts (a group row
+  // after Tessera), the one value of the row and the entity (set_debug_mode); stored and applied, and never reported,
+  // as no key of ESP Screens.
   {
     const Row &debug = row_named(pages[4], "Debug mode");
-    assert(debug.kind == Kind::toggle && &debug == &row_named(pages[4], "Tessera") + 1);
+    assert(debug.kind == Kind::toggle && &debug == &row_named(pages[4], "Tessera") + 2 && (&debug - 1)->kind == Kind::group);
     assert(debug_mode == 0 && value_text(debug) == "Off");
     const int stored_before = stored, applied_before = applied;
     const std::string key_before = last_key;
@@ -346,23 +420,39 @@ int main() {
   const bool lit_before = lit;
   lit = false; dimmable = false; can_standby = true;
   assert(features() == "standby paper");
-  for (const auto &row : light_rows) {
-    const bool stays = row.label == screen_text::txt::settings_dark_mode || row.label == screen_text::txt::settings_auto_standby ||
-                       row.label == screen_text::txt::settings_after;
-    assert(visible_row(row) == stays);
+  // A panel that prints four greys now says so (the board's setting Greys, features/paper-greys.yaml): the app
+  // paints its pictures in four inks then, and in two for a paper screen without the word.
+  static bool greys_now = false;
+  greys = []() { return greys_now; };
+  assert(features() == "standby paper");
+  greys_now = true;
+  assert(features() == "standby paper greys");
+  greys = nullptr;
+  assert(features() == "standby paper");
+  // A screen whose text fonts have their icon font behind them (text_icons.h) says it draws an icon in a text.
+  text_icons::bound = true;
+  assert(features() == "standby paper text_icons");
+  text_icons::bound = false;
+  // Display keeps the dark look and the turn; Standby & night keeps its standby, under the name Standby, as one card
+  // without words above it: the night is gone with its group.
+  {
+    const Visible v = visible(pages[1]);
+    assert(v.rows.size() == 2 && pages[1].rows[v.rows[0]].label == screen_text::txt::settings_dark_mode);
+    assert(pages[1].rows[v.rows[1]].label == screen_text::txt::settings_rotation);
   }
-  for (const auto &row : night_rows) assert(!visible_row(row));
-  // Its first page is Display there, in the menu and over the page, and Night, with no row left, is no page: asked
-  // for by its number it is the menu. A number past the last page is none on any screen.
-  assert(std::string(page_title(pages[1])) == "Display");
-  assert(visible_row(row_named(pages[0], "Display")) && !visible_row(row_named(pages[0], "Brightness")));
-  assert(offered(0) && offered(1) && !offered(2) && offered(3) && offered(4) && !offered(99));
+  {
+    const Visible v = visible(pages[2]);
+    assert(v.cards.size() == 1 && v.cards[0].head == -1 && v.rows.size() == 2);
+    assert(pages[2].rows[v.rows[0]].label == screen_text::txt::settings_auto_standby);
+    assert(pages[2].rows[v.rows[1]].label == screen_text::txt::settings_after);
+  }
+  assert(std::string(page_title(pages[2])) == "Standby" && std::string(page_title(pages[1])) == "Display");
+  // A number past the last page is none on any screen: asked for by its number it is the menu.
+  assert(offered(0) && offered(1) && offered(2) && offered(3) && offered(4) && !offered(99));
   lit = true;
-  assert(std::string(page_title(pages[1])) == "Brightness" && offered(2));
-  assert(!visible_row(row_named(pages[0], "Display")) && visible_row(row_named(pages[0], "Brightness")));
-  for (const auto &row : light_rows)
+  assert(std::string(page_title(pages[2])) == "Standby & night" && visible(pages[2]).cards.size() == 2);
+  for (const auto &row : standby_rows)
     if (row.label == screen_text::txt::settings_standby_lit) assert(visible_row(row));
-  assert(visible_row(night_rows[0]));
   lit = lit_before;
   dimmable = dimmable_before; can_standby = standby_before;
 
@@ -384,6 +474,28 @@ int main() {
     plugin_pages.push_back({0, &row, 1, PLUGINS_PAGE, "Audio"});
     assert(has_plugin_pages() && page_total() == PAGE_COUNT + 2);
     assert(std::string(page_title(page_at(PLUGINS_PAGE + 1))) == "Audio" && page_at(PLUGINS_PAGE + 1).parent == PLUGINS_PAGE);
+    // A plugin's page says what the rule says, or what the plugin says itself (plugin API 0.32).
+    assert(summary(PLUGINS_PAGE + 1).size() == 1 && summary(PLUGINS_PAGE + 1)[0].text == "Volume 4");
+    Own says{};
+    says.text = [](void *) -> std::string { return "Wake word on"; };
+    plugin_pages.back().own = &says;
+    assert(summary(PLUGINS_PAGE + 1).size() == 1 && summary(PLUGINS_PAGE + 1)[0].text == "Wake word on");
+    // Its rows in cards: a group row of a plugin (0.32) with its words, the rows after it a card of their own.
+    {
+      Own wake{}, sounds{};
+      wake.words = "Wake word"; sounds.words = "Sounds";
+      wake.read = [](void *) -> int32_t { return 1; };
+      Row rows[4]{};
+      rows[0].kind = Kind::toggle; rows[0].own = &wake;
+      rows[1].kind = Kind::group; rows[1].own = &sounds;
+      rows[2].kind = Kind::toggle; rows[2].own = &wake;
+      rows[3].kind = Kind::toggle; rows[3].own = &wake;
+      Page grouped{0, rows, 4, PLUGINS_PAGE, "Voice"};
+      const Visible v = visible(grouped);
+      assert(v.cards.size() == 2 && v.cards[0].head == -1 && v.cards[1].head == 1 && v.cards[1].count == 2);
+      // A switch that is on says its name in the summary; a group says nothing.
+      assert(said_by_rows(grouped).size() == 3 && said_by_rows(grouped)[0].text == "Wake word");
+    }
     plugin_pages.clear();
     // A board's extras (docs/SETTINGS.md, "A board's own settings"): no page until a feature or the board file adds a
     // row; then the page under Extras holds it, its title is the core's word and Back goes to the menu.

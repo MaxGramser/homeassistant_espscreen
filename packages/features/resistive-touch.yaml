@@ -47,7 +47,6 @@ substitutions:
     screen_input::edge_swipe.configure(${EDGE_SWIPE_BAND_PX}, ${EDGE_SWIPE_TRAVEL_PX});
     screen_input::edge_swipe.without_sides();
     screen_input::edge_snap_band = ${SLIDER_EDGE_SNAP_PX};
-    screen_standby::the().touch(millis());
   # the calibration wizard's page and crosses are a paint of their own (theme::paints)
   CALIBRATION_PAINT_FILL: "theme::fill(id(paint_calibration), Paint::calibration);"
   # what LVGL's gesture over the tiles does: a page swipe, as such glass has no edge band

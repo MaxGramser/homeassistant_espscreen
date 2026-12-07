@@ -131,13 +131,15 @@ from `tests/fixtures/overrides/` on its board, and applies the flash budget to e
   entry with the host probe plugin (`tests/fixtures/plugins/host_probe`) in it, built the way the app builds a screen
   with plugins. A change to the plugin API that no plugin builds against any more (a signature, a name) fails here,
   on the add-on's ESPHome, before a release instead of on a screen.
-- On an ESPHome older than the add-on's (the packages' `min_version`), a change that reaches every board builds one
+- On an ESPHome older than the add-on's (the packages' `min_version`, when it stays behind the app's: since 2026-12-04
+  it is the app's own, 2026.11.1, and this build is not asked for), a change that reaches every board builds one
   board, `MIN_VERSION_SAMPLE` in `tools/profiles.py` (the Guition 4848S040, since the CYD's own file asks for the
   add-on's ESPHome), plus a board for each changed file that one doesn't build
   (`tools/affected_boards.py --older-sample`). What an older ESPHome refuses is a newer option or API in the
   shared YAML and C++, the same on every board, so one board says it.
-- CI's firmware job builds with the ESPHome the add-on ships and with the packages' `min_version`, on the boards the
-  push reaches as above, and every board on both every night and when started by hand.
+- CI's firmware job builds with the ESPHome the add-on ships (the packages' `min_version` too) and with the newest
+  ESPHome as a warning, on the boards the push reaches as above, and every board on both every night and when started
+  by hand.
 
 A build that passes says the YAML and the C++ compile and fit their slot. It says nothing about what the glass shows.
 
@@ -162,6 +164,8 @@ For each variant it:
   in dots for a moment and then whole is a failure;
 - shows the alerts and one with a camera picture, and reads the card back as it opens, before the picture, and right
   after the picture arrives: every part inside the card, nothing over anything else;
+- checks that every page is still on the glass once its picture is taken, and that two pages with other tiles give
+  other pictures;
 - saves every page, the alerts and Dark mode as PNGs under `.esphome/render/out`, with a sheet of all of them. To
   compare with an earlier commit, render a checkout of it with `--tree <checkout> --out .esphome/render/base` and run
   `tools/compare_renders.py` on the two folders.

@@ -291,7 +291,7 @@ Click a tile and its settings open in a drawer on the right, with the preview
 still in view: a custom name, click behavior, a mini-slider, a large value, a graph
 (sensors), a weather forecast (weather), the size: **Normal**, **Double-width**, **1 × 2**, **2 × 2** (firmware 0.3.1+) or **Full
 page** (firmware 0.2.62+), and on a screen with more pages the **Page** it is on, to move it without dragging.
-A double-width tile for a climate, humidifier, switch, light, fan,
+A double-width tile for a climate, water heater, humidifier, switch, light, fan,
 vacuum, cover, media player, number, select, timer, scene, script, or button gets **direct
 control** on the right, like the rows in Home Assistant (for example temperature − / +,
 open/stop/close, volume with mute, a toggle); under **Direct control
@@ -312,7 +312,7 @@ Click **Save & send** to send your changes.
 - Light, switch, input_boolean, and fan: tap to turn on/off.
 - Long press a light: brightness, rainbow color, and white temperature, as far as
   the light supports those features.
-- Climate, humidifier, vacuum, and cover: tap to open the control card. Under **On tap**, choose **On / off**
+- Climate, water heater, humidifier, vacuum, and cover: tap to open the control card. Under **On tap**, choose **On / off**
   to open, close, or stop a cover with a tap instead (firmware 0.2.58+); holding it still opens the card.
   Tessera offers **On / off**, a small slider, and direct controls only when Home Assistant has
   the action for that entity. **Perform action** runs any action Home Assistant offers for the
@@ -400,7 +400,9 @@ user button, the power key of the Waveshare 3.5-inch and the Waveshare 4-inch re
 BOOT key (on the back or the edge of the board). The Guition 4848S040, the Waveshare 4.3-inch, 4.3C, 5-inch, 7-inch and
 7B and the WT32-SC01 Plus have their BOOT key on a pin the display uses, the Waveshare 86 panel hangs in the wall with
 its BOOT key on the Ethernet line, and the M5Stack Tab5's key belongs to its power chip, so these have none. The key
-is also the **Button** entity in Home Assistant.
+is also the **Button** entity in Home Assistant. On an ESP32-P4 board the BOOT key is GPIO35, which Ethernet takes as
+well: a screen that adds an `ethernet:` block in its own YAML removes the key in the same place
+(`binary_sensor: - id: !remove board_button`), as [JC1060P470.md](JC1060P470.md), "Ethernet", shows.
 The default standby time is ten minutes. For offline devices, the screen blocks
 actions. If the connection to Home Assistant drops, the screen immediately shows
 "HA not connected"; if the app sends nothing for two rounds (about five minutes),
@@ -453,7 +455,7 @@ that screen and says where it is set.
 
 | Substitution | Boards | What it changes |
 |---|---|---|
-| `DISPLAY_MODEL` | CYD, Hosyond, Tab5 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5 |
+| `DISPLAY_MODEL` | CYD, Hosyond, Tab5, Waveshare P4 | the display controller: ESPHome's `mipi_spi` model on the CYD and the Hosyond (`ILI9341`, `ST7789V`, ...), `ST7121` or `ST7123` on the Tab5, `ST7703` or `JD9365` on the Waveshare P4 86 panel ([WAVESHAREP4.md](WAVESHAREP4.md), "Which LCD") |
 | `DISPLAY_DATA_RATE` | CYD, Hosyond | the display's SPI clock (`40MHz`; some boards want `20MHz`) |
 | `DISPLAY_INVERT_COLORS` | CYD, Hosyond | `true` for a panel that shows its colours inverted |
 | `FLASH_SIZE` | Waveshare 4.3 | the flash chip (`16MB`, or `8MB` on boards that carry an N8R8). Set it when the screen is installed over USB: an update over the air keeps the flash's partition table |

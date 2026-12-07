@@ -344,6 +344,8 @@ const lastLog = () => {
       <!-- The firmware tool (build, USB, OTA, download) is for repairs, not for adding a screen, so it lives in Settings,
            the command palette and a screen's menu rather than here, where it read as the way in (app 0.3.27). -->
       <!-- The manual on the website (app 0.4.91): what every button does and what to do when something doesn't work. -->
+      <!-- The welcome tour again (components/WelcomeTour.vue): the ideas a new house is shown once. -->
+      <button id="open-ideas" type="button" class="nav-item" data-tip="ideas" v-tooltip="tip('ideas', t('editor.nav.ideas'))" @click="ui.openWelcome()"><Icon name="view-dashboard-outline"/><span class="txt">{{ t("editor.nav.ideas") }}</span></button>
       <a id="open-manual" class="nav-item" href="https://tessera-maxgramser.on-forge.com/docs" target="_blank" rel="noopener" data-tip="manual" v-tooltip="tip('manual', t('editor.nav.manual'))"><Icon name="book-open-page-variant"/><span class="txt">{{ t("editor.nav.manual") }}</span></a>
       <button id="open-settings" type="button" class="nav-item" data-tip="settings" v-tooltip="tip('settings', t('editor.nav.settings'))" :aria-current="ui.route === '#settings' ? 'true' : 'false'" @click="ui.go('#settings')"><span class="mdi">{{ glyph("F0493") }}</span><span class="txt">{{ t("editor.nav.settings") }}</span></button>
     </div>

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "ha": "home-assistant/core 2026.10.0.dev0 (dd2a9edc 2026-09-30)",
+ "ha": "home-assistant/core 2026.10.0 (6a811d33 2026-10-07)",
  "tile": {
   "taps": [
    "auto",
@@ -2064,6 +2064,14 @@
     "screen.text": {
      "bytes": 2048,
      "extras": true
+    },
+    "screen.energy_today": {
+     "bytes": 1024,
+     "extras": true
+    },
+    "screen.solar_today": {
+     "bytes": 1024,
+     "extras": true
     }
    },
    "key": false,
@@ -2598,6 +2606,115 @@
     "map",
     "rooms"
    ],
+   "toggle": null,
+   "taps": [],
+   "guards": [],
+   "picture": null,
+   "map": null,
+   "keypad": null
+  },
+  "water_heater": {
+   "firmware": "0.72.0",
+   "memory": {
+    "bytes": 192,
+    "extras": true
+   },
+   "key": true,
+   "features": {
+    "AWAY_MODE": 4,
+    "ON_OFF": 8,
+    "OPERATION_MODE": 2,
+    "TARGET_TEMPERATURE": 1
+   },
+   "actions": {
+    "set_away_mode": [
+     [
+      "AWAY_MODE"
+     ]
+    ],
+    "set_operation_mode": [
+     [
+      "OPERATION_MODE"
+     ]
+    ],
+    "set_temperature": [
+     [
+      "TARGET_TEMPERATURE"
+     ]
+    ],
+    "turn_off": [
+     [
+      "ON_OFF"
+     ]
+    ],
+    "turn_on": [
+     [
+      "ON_OFF"
+     ]
+    ]
+   },
+   "displays": [
+    {
+     "key": "standard"
+    },
+    {
+     "key": "watch"
+    }
+   ],
+   "controls": [
+    {
+     "key": "setpoint",
+     "needs": {
+      "actions": [
+       {
+        "action": "water_heater.set_temperature"
+       }
+      ],
+      "features": [
+       "TARGET_TEMPERATURE"
+      ]
+     },
+     "fallback": "none"
+    },
+    {
+     "key": "mode",
+     "needs": {
+      "actions": [
+       {
+        "action": "water_heater.set_operation_mode"
+       }
+      ],
+      "features": [
+       "OPERATION_MODE"
+      ]
+     },
+     "fallback": "none"
+    },
+    {
+     "key": "setpoint_mode",
+     "rows": 2,
+     "of": [
+      "setpoint",
+      "mode"
+     ],
+     "one_row": "setpoint",
+     "fallback": "mode"
+    }
+   ],
+   "inline": null,
+   "grow": [
+    "setpoint_mode",
+    "setpoint"
+   ],
+   "attributes": [
+    {
+     "names": [
+      "operation_list",
+      "away_mode"
+     ]
+    }
+   ],
+   "shelf": "wide",
    "toggle": null,
    "taps": [],
    "guards": [],

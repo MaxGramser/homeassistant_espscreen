@@ -76,9 +76,61 @@ assert.ok(l.objects.some((o) => o.card < 0 && o.text), 'the settings page is ope
 assert.ok(!l.objects.some((o) => o.card < 0 && o.text === 'Brightness'), 'a glass of ink has no Brightness to set');
 assert.equal(tones(paper.frame()).coloured, 0, 'the settings page is printed in ink too');
 
-// Four inks: four greys at most.
-const four = tones((await screen(4)).frame());
-assert.equal(four.coloured, 0, 'a glass of four inks shows no colour');
-assert.ok(four.greys.size <= 4 && four.greys.size >= 2, `four greys at most (${[...four.greys]})`);
+// Four inks: the panel's four greys and nothing between, in both looks, read back as the host render reads them
+// (tools/render/paper_ink_tool.cpp), so the Preview and a render of the board show the same pixels. A tile's tone that
+// lies between the paper and the ink prints as one of the two greys between, not as a raster.
+for (const dark of [false, true]) {
+  const look = dark ? 'Dark mode' : 'the light look';
+  const paper = await screen(4, { dark });
+  const first = paper.frame();
+  const four = tones(first);
+  assert.equal(four.coloured, 0, `${look}: a glass of four inks shows no colour`);
+  const greys = [...four.greys].sort((a, b) => a - b);
+  assert.ok(greys.every((g) => [0, 91, 204, 255].includes(g)), `${look}: only the four greys of the panel (${greys})`);
+  assert.ok(greys.includes(91) || greys.includes(204), `${look}: a grey between paper and ink is printed (${greys})`);
+  paper.tick(60);
+  assert.equal(differ(first, paper.frame()), 0, `${look}: a still glass of four inks runs nothing by itself`);
+}
 
-console.log('paper: two inks black and white in both looks, still, no brightness; four inks four greys; lit unchanged');
+// The reTerminal Sticky standing up: one column of four, 480 x 800 at 235 dpi. Every wide tile's control is drawn, and a
+// blind's level on its card says what its slider on the tile says: how far it is closed, filled from the top.
+async function sticky(inks, position) {
+  const w = 480, h = 800;
+  const m = await createModule({ wasmBinary });
+  m._preview_inks(inks);
+  assert.equal(m._preview_init(w, h, 235, 1, 4), 1);
+  let ms = 0;
+  const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, NOW, 3600); m._preview_render(); } };
+  const layout = () => JSON.parse(m.ccall('preview_layout', 'string', [], []));
+  const pixel = (x, y) => m.HEAPU8[m._preview_frame() + (Math.round(y) * w + Math.round(x)) * 4];
+  configure(connection(m), 'Sticky', 1, [
+    { entity: 'climate.living', name: 'Living', state: 'cool', slot: 0, o: { size: 'wide', controls: 'setpoint' },
+      a: { hvac_modes: ['off', 'cool'], temperature: 20, current_temperature: 22, min_temp: 16, max_temp: 30, target_temp_step: 1, supported_features: 425 } },
+    { entity: 'light.desk', name: 'Desk', state: 'on', slot: 1, o: { size: 'wide', controls: 'brightness' }, a: { supported_color_modes: ['brightness'], brightness: 128 } },
+    { entity: 'cover.blind', name: 'Blind', state: position ? 'open' : 'closed', slot: 2, o: { size: 'wide', controls: 'position' }, a: { supported_features: 15, current_position: position } },
+  ]);
+  tick(30);
+  return { tick, layout, pixel, touch: (x, y) => { m._preview_touch(x, y, 1); tick(2); m._preview_touch(x, y, 0); tick(40); } };
+}
+for (const inks of [0, 2, 4]) {
+  const s = await sticky(inks, 100), page = s.layout();
+  const modes = Object.fromEntries(page.cards.map((c) => [c.entity, c.mode]));
+  const parts = (entity) => { const root = page.cards.find((c) => c.entity === entity).object, card = page.objects.find((o) => o.id === root);
+    return page.objects.filter((o) => o.id !== root && o.x1 >= (card.x1 + card.x2) / 2 - 2 && o.x2 <= card.x2 && o.y1 >= card.y1 && o.y2 <= card.y2); };
+  assert.ok(parts('climate.living').some((o) => /20/.test(o.text ?? '')), `${inks} inks: the thermostat's - 20 + stand in the right half (${JSON.stringify(modes)})`);
+  assert.ok(parts('light.desk').length > 0, `${inks} inks: the lamp's slider stands in the right half`);
+}
+for (const position of [100, 0, 30]) {
+  const s = await sticky(2, position), page = s.layout();
+  const card = page.objects.find((o) => o.id === page.cards.find((c) => c.entity === 'cover.blind').object);
+  // The tile's level fills from the left, between its two keys.
+  const at = (share) => s.pixel(card.x1 + 98 + 250 * share, card.y1 + 100);
+  const tile = [0.05, 0.6, 0.95].map(at);
+  s.touch(card.x1 + 60, card.y1 + 30);
+  const panel = [0.05, 0.6, 0.95].map((share) => s.pixel(240, 250 + 250 * share));  // clear of the marks at the left
+  const want = [0.05, 0.6, 0.95].map((share) => (share * 100 < 100 - position ? 0 : 255));
+  assert.deepEqual(tile, want, `${position} %: the tile's level`);
+  assert.deepEqual(panel, want, `${position} %: the card's level, from the top`);
+}
+
+console.log('paper: two inks black and white in both looks, still, no brightness; four inks the four greys of the panel as a render shows them, still; one column keeps its controls, the card of a blind fills as its tile; lit unchanged');

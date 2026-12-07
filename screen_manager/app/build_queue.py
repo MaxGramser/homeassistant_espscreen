@@ -23,6 +23,9 @@ The build keeps the slot until all of its steps are done, so nothing else starts
   (`handoff`: its screen restarts and is checked, or it waits for its turn to install in a round) and the next build
   compiles meanwhile; its next ESPHome step takes the slot back before anything that waits in the line (`step`,
   `reacquire`). A build that waits beside the line still counts as running for its screen (`aside`).
+- A person can cancel a build (`cancel`, GitHub #499): one that waits leaves the line, one that runs is stopped (its
+  ESPHome with it, and its job on a build server). It ends `cancelled`, never `failed`: its round goes on, and the next
+  build starts.
 """
 import asyncio
 import collections
@@ -40,7 +43,8 @@ LOG = logging.getLogger('screen_manager')
 KINDS = ('update', 'plugins', 'icons', 'install', 'check')
 WAITING, RUNNING = 'queued', 'running'
 # 'retry': it ended without saying anything about its firmware and goes once more at the end of the line (Updater).
-ENDS = ('success', 'failed', 'skipped', 'interrupted', 'retry')
+# 'cancelled': a person stopped it (BuildQueue.cancel).
+ENDS = ('success', 'failed', 'skipped', 'interrupted', 'retry', 'cancelled')
 # The build whose steps run in this task (BuildQueue._run): a step asks the slot for this build, also after it gave it up.
 CURRENT = contextvars.ContextVar('build', default=None)
 
@@ -91,6 +95,8 @@ class Build:
         self.attempt = 1
         # It ended while it waited beside the line: its last log and job are its own snapshot, not the slot's.
         self.ended_aside = False
+        # A person cancelled it (BuildQueue.cancel): it ends `cancelled`, whatever its steps were doing.
+        self.cancelled = False
         self.log = None     # the key of its log kept on disk (build_logs.py), from its first ESPHome step
         # Where its compile ran (build_server.py): 'server' or 'here' after a fallback (its reason in `fallback`), None for
         # a build that never asked the server.
@@ -218,6 +224,33 @@ class BuildQueue:
             self.line.remove(build)
             build.reason = reason
             self._end(build, state)
+
+    def cancel(self, number):
+        """A person cancels a build (GitHub #499): one that waits leaves the line, one that runs is stopped where it is.
+        Its task is cancelled, which stops ESPHome's process group (Firmware.run) and a job on the build server
+        (build_server.compile sends `cancel_job`); a build that gave the slot up (its screen restarts and is checked)
+        stops waiting. It ends `cancelled`, never `failed`: the rest of its round goes on, and the next build starts.
+        Returns the build."""
+        build = self.find(number)
+        if build is None:
+            raise ValueError(t('addon.errors.firmware.build_gone'))
+        if build.state not in (WAITING, RUNNING) or build.done.is_set():
+            raise ValueError(t('addon.errors.firmware.build_ended'))
+        if build.cancelled:
+            return build   # asked twice (a second click): it is on its way out
+        build.cancelled = True
+        if build in self.line:
+            self.drop(build, 'cancelled')
+            self._wake()
+            return build
+        task = self.tasks.get(build)
+        if build.stepped and self.running is build and hasattr(getattr(self.firmware, 'logs', None), 'append'):
+            self.firmware.logs.append('Cancelled.')
+        if task is not None:
+            task.cancel()
+        # A build that began but whose task has not started yet sees the mark as its steps begin (_run).
+        self._changed()
+        return build
 
     def drop_screen(self, screen):
         for build in [b for b in self.line if b.screen == screen]:
@@ -414,11 +447,17 @@ class BuildQueue:
             icons = getattr(self.manager, 'icons', None)
             if icons:
                 icons.before_build(build)
+            if build.cancelled:
+                raise asyncio.CancelledError   # cancelled before its steps began
             if build.fresh and build.file:
                 await self.firmware.clean_build(build.file)
             state = await build.run(build) or 'success'
         except asyncio.CancelledError:
-            state = 'interrupted'
+            state = 'cancelled' if build.cancelled else 'interrupted'
+            job = getattr(self.firmware, 'job', None)
+            if build.cancelled and build.stepped and self.running is build and isinstance(job, dict) \
+                    and job.get('state') in ('running', 'interrupted'):
+                job['state'] = 'cancelled'   # what the firmware answer says of the job: a person stopped it
         except ValueError as error:
             # Refused at its turn: the profile went, an address is no longer right.
             build.reason = error.args[0] if len(error.args) == 1 else str(error)

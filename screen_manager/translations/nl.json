@@ -158,12 +158,20 @@
       "screen": "Scherm",
       "this_screen": "Dit scherm",
       "extras": "Extra's",
-      "display": "Weergave",
+      "display": "Beeld",
+      "standby_night": "Stand-by & nacht",
+      "navigation": "Navigatie",
+      "standby": "Stand-by",
+      "standby_after_time": "Stand-by na {time}",
+      "no_standby": "Geen stand-by",
+      "night_from_to": "Nacht {start} tot {end}",
+      "home_after_time": "Terug naar Thuis na {time}",
       "microphone": "Microfoon",
       "media_player": "Volume",
       "volume": "Volume",
       "wake_when_moved": "Wakker bij bewegen",
       "tap_sound": "Tikgeluid",
+      "greys": "Grijstinten",
       "backlight_pwm": "Achtergrondlicht-PWM",
       "dimmest_level": "Laagste stand",
       "dark_mode": "Donkere modus",
@@ -531,6 +539,12 @@
         "vertical": "Verticaal",
         "horizontal": "Horizontaal"
       },
+      "climate_row": {
+        "fan_mode": "Ventilatormodus",
+        "swing_mode": "Zwenkmodus",
+        "mode": "Modus",
+        "operation_mode": "Bedrijfsmodus"
+      },
       "alarm": {
         "disarmed": "Uitgeschakeld",
         "armed_home": "Ingeschakeld thuis",
@@ -593,6 +607,15 @@
         "idle": "Inactief",
         "off": "Uit"
       },
+      "water_heater": {
+        "off": "Uit",
+        "electric": "Elektrisch",
+        "gas": "Gas",
+        "heat_pump": "Warmtepomp",
+        "eco": "Eco",
+        "performance": "Prestatie",
+        "high_demand": "Hoge capaciteitsvraag"
+      },
       "today": "Vandaag",
       "weather_view": {
         "daily": "Dagelijks",
@@ -634,6 +657,26 @@
       "other": "Overig",
       "untracked": "Niet getraceerd",
       "no_power": "Geen vermogenssensoren in de energie-instellingen van Home Assistant"
+    },
+    "energy_history": {
+      "usage": "Verbruik",
+      "devices": "Apparaten",
+      "day": "Dag",
+      "week": "Week",
+      "month": "Maand",
+      "year": "Jaar",
+      "today": "Vandaag",
+      "yesterday": "Gisteren",
+      "this_week": "Deze week",
+      "last_week": "Vorige week",
+      "this_month": "Deze maand",
+      "this_year": "Dit jaar",
+      "self_consumed": "Zelf verbruikt",
+      "exported": "Teruggeleverd",
+      "average": "Gemiddeld",
+      "highest": "Hoogst",
+      "inside": "1 apparaat | {n} apparaten",
+      "empty": "Geen gegevens in deze periode"
     },
     "plugin": {
       "missing": "Plugin ontbreekt"
@@ -886,6 +929,7 @@
         "host": "Vul het IP-adres of de hostnaam van het bedoelde scherm in.",
         "grid": "Kies een raster dat dit scherm aanneemt.",
         "build_gone": "Deze build is niet meer bekend. De nieuwste builds staan onder Firmware & USB.",
+        "build_ended": "Deze build is al klaar.",
         "log_gone": "Dit build-log wordt niet meer bewaard.",
         "friendly_name_quote": "De naam van een scherm mag geen \" of \\ bevatten. Schrijf 4 inch bijvoorbeeld als 4in.",
         "chip_revision": "De chipversie moet een heel getal zijn, zoals 302 voor v3.2."
@@ -949,6 +993,7 @@
         "adaptation": "Deze rasterwijziging kon niet worden opgeslagen. Sla het scherm eerst één keer op met het raster dat het nu heeft en wijzig daarna het raster. Heeft iemand dit scherm intussen in een ander venster opgeslagen, laad het dan eerst opnieuw.",
         "normalization": "De tegelinstellingen moeten worden aangepast voordat de pagina kan worden opgeslagen",
         "on_tile": "Pagina {page}, tegel “{tile}”: {problem}",
+        "bedside_full": "De nachtkastjesklok vult altijd zijn hele pagina. Maak hem weer zo groot als de pagina, of verwijder hem.",
         "ambiguous_tile": "De tegelopdracht heeft meerdere mogelijke bronnen; geef de pagina op",
         "save_first": "Sla eerst de pagina-indeling op voordat je de instellingen opslaat",
         "destination_exists": "Het doelscherm heeft al een opgeslagen indeling",
@@ -1222,6 +1267,11 @@
           "mode": "Modusknoppen",
           "setpoint_mode": "Luchtvochtigheid − / + en modusknoppen",
           "toggle": "Aan/uit-schakelaar"
+        },
+        "water_heater": {
+          "setpoint": "Temperatuur − / +",
+          "mode": "Modusknoppen",
+          "setpoint_mode": "Temperatuur − / + en modusknoppen"
         }
       },
       "top_bar": {
@@ -1290,6 +1340,10 @@
         "tap_sound": {
           "label": "Tikgeluid",
           "hint": "Een korte tik zodra het scherm een aanraking of toets hoort, nog voor het e-paper het antwoord heeft gedrukt."
+        },
+        "greys": {
+          "label": "Grijstinten",
+          "hint": "Druk in vier grijstinten in plaats van zwart-wit. Dat oogt zachter, maar elke wijziging duurt dan een paar seconden en laat het hele paneel knipperen, en waarden die vanzelf veranderen verschijnen eens per minuut. Uit drukt het scherm zwart-wit en reageert het snel."
         },
         "backlight_pwm": {
           "label": "Achtergrondlicht-PWM",
@@ -1581,7 +1635,9 @@
         "map": "Kaart",
         "energy": "Energie",
         "text": "Template",
-        "call": "Bellen"
+        "call": "Bellen",
+        "energy_today": "Verbruik vandaag",
+        "solar_today": "Zon vandaag"
       },
       "identify": {
         "title": "Dit is {name}",
@@ -1747,7 +1803,8 @@
       "new_screen_detail": "Aansluiten en installeren",
       "plugins": "Plugins",
       "manual": "Handleiding",
-      "overview": "Overzicht"
+      "overview": "Overzicht",
+      "ideas": "Ideeën"
     },
     "api": {
       "failed": "Dat lukte niet. Vernieuw de pagina en probeer het opnieuw."
@@ -2172,6 +2229,7 @@
       "alarm_control_panel": "Alarmpaneel",
       "lock": "Slot",
       "humidifier": "Luchtbevochtiger",
+      "water_heater": "Boiler",
       "calendar": "Agenda",
       "todo": "To-do-lijst",
       "text": "Tekst",
@@ -3002,6 +3060,8 @@
         "numerals": "Cijfers",
         "numerals_none": "Geen",
         "seconds": "Secondewijzer",
+        "minute_hand": "Minutenwijzer",
+        "minute_hand_hint": "Zonder toont de klok alleen de uurwijzer en verandert ze elke tien minuten: dat spaart een batterij en houdt een e-paperscherm rustig.",
         "face_alone_hint": "Deze wijzerplaat toont alleen de tijd. De temperatuur en de entiteiten staan op Klassiek en Digitaal.",
         "face_moves_hint": "De wijzerplaat schuift elke minuut een fractie op en Bauhaus schildert elke tien minuten een nieuw beeld, zodat niets lang op dezelfde pixels staat.",
         "plugin_add": "Toevoegen uit plugins",
@@ -3337,7 +3397,8 @@
         "interrupted": "Gestopt, de app herstartte",
         "running": "Bezig",
         "other": "Afgelopen",
-        "retry": "Opnieuw, achteraan in de rij"
+        "retry": "Opnieuw, achteraan in de rij",
+        "cancelled": "Geannuleerd"
       }
     },
     "installer": {
@@ -3596,7 +3657,7 @@
         "buy": "Kopen",
         "buy_discount": "Kopen · {discount}",
         "note": "Affiliatelinks: je betaalt hetzelfde of minder.",
-        "code": "Koop je op een andere manier bij {shop}? Gebruik code {code}.",
+        "code": "Voor de korting bij {shop}: gebruik code {code} bij het afrekenen.",
         "off": "{n}% korting"
       }
     },
@@ -4114,7 +4175,7 @@
       "not_kept": "Deze browser kon het voorbeeldscherm niet bewaren: de opslag is vol of geblokkeerd.",
       "loading": {
         "firmware": "Firmware van het scherm laden",
-        "firmware_text": "De voorvertoning draait de eigen firmware van het scherm in je browser. De eerste keer wordt ongeveer 18 MB gedownload.",
+        "firmware_text": "De voorvertoning draait de eigen firmware van het scherm in je browser. De eerste keer wordt ongeveer 6 MB gedownload.",
         "slow_firmware": "Nog bezig met laden. Op een telefoon of een trage verbinding kan de eerste download tot een minuut duren.",
         "pages": "Pagina's tekenen",
         "pages_text": "De app stuurt de indeling en de standen uit Home Assistant.",
@@ -4614,6 +4675,7 @@
       },
       "failed_update": "Versie {version} bouwde niet voor {screen}, dus die ging terug naar {current}, de versie die hij draait.",
       "interrupted": "De app startte opnieuw tijdens de build.",
+      "cancelled": "De build is geannuleerd.",
       "stars": {
         "label": "Sterren voor {name}",
         "of_five": "{n} van 5 sterren",
@@ -4696,7 +4758,8 @@
           "offline_wait": "Hij is gebouwd, maar {screen} was niet bereikbaar. Hij installeert vanzelf zodra het scherm terug is.",
           "network": "Een download die hij nodig heeft kwam niet, ook niet bij een tweede poging. Probeer het zo nog eens.",
           "build": "In het log staat waarom.",
-          "interrupted": "De app herstartte tijdens de build, en opnieuw tijdens de poging daarna."
+          "interrupted": "De app herstartte tijdens de build, en opnieuw tijdens de poging daarna.",
+          "cancelled": "De build is geannuleerd voordat hij klaar was."
         },
         "build_server": "Build server instellen"
       },
@@ -4785,7 +4848,15 @@
       },
       "done": "{screen} is klaar.",
       "done_confirmed": "{screen} is klaar en meldt dat hij draait wat er gebouwd is.",
-      "show_why": "Toon waarom"
+      "show_why": "Toon waarom",
+      "cancel": {
+        "button": "Build annuleren",
+        "label": "Build van {name} annuleren",
+        "confirm_waiting": "De build van {name} uit de wachtrij halen? Hij is nog niet begonnen.",
+        "confirm_running": "De build van {name} nu stoppen? De volgende build in de wachtrij begint.",
+        "go": "Build annuleren",
+        "done": "De build van {name} is geannuleerd."
+      }
     },
     "grid": {
       "title": "Raster",
@@ -5476,6 +5547,110 @@
         "done_lead": "Kies onder Events wat hij speelt bij alerts en bij de deurbel.",
         "update_title": "Een nieuwere firmware voor de zoemer",
         "update_lead": "Tessera heeft een nieuwere firmware voor de chip die de zoemer van dit scherm aanstuurt dan die erop staat. Het duurt een halve minuut."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Welkom bij Tessera",
+      "title": "Je schermen kunnen veel meer dan schakelaars",
+      "text": "Hier zijn {count} ideeën, getekend door dezelfde firmware als die op je schermen. Elke kaart werkt in elk vak van elke pagina, dus neem wat je mooi vindt.",
+      "show": "Laat de ideeën zien",
+      "skip": "Overslaan",
+      "counter": "Idee {n} van {total}",
+      "back": "Terug",
+      "next": "Volgende",
+      "steps": "Stappen van de rondleiding",
+      "step": "Stap {n}",
+      "drawn": "Getekend door de firmware van je schermen",
+      "menu": "Ideeën voor je schermen",
+      "menu_detail": "De welkomstrondleiding, met schermen getekend door hun eigen firmware",
+      "end": {
+        "title": "Maak het van jou",
+        "text_first": "Elk idee begint als een tegel. Voeg je scherm toe en kies wat erop komt, of probeer de editor eerst met een scherm dat in deze browser woont.",
+        "text": "Elk idee begint als een tegel: open een scherm en voeg er een toe uit de bibliotheek.",
+        "first": "Mijn eerste scherm toevoegen",
+        "preview": "Probeer het zonder scherm",
+        "start": "Aan de slag",
+        "again": "Je vindt deze ideeën terug onder Ideeën in de zijbalk."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energie",
+          "title": "Zie waar je stroom heen gaat",
+          "text": "Zon, net, accu en je grootste verbruikers in één live beeld, rechtstreeks uit het Energie-dashboard van Home Assistant. Tik op een cirkel voor zijn dag.",
+          "needs": "Werkt met het Energie-dashboard van Home Assistant."
+        },
+        "music": {
+          "label": "Muziek",
+          "title": "De albumhoes, groot",
+          "text": "Maak de tegel van een speler groter en de hoes vult hem van rand tot rand, met het nummer en de knoppen in de hoeken.",
+          "needs": "De grote hoes is voor schermen van 7 inch en groter."
+        },
+        "calendar": {
+          "label": "Agenda",
+          "title": "De week van het gezin aan de muur",
+          "text": "Elke agenda die Home Assistant kent, als vandaag, de week of de komende uren. De agenda van een vergaderruimte laat bezet of vrij zien.",
+          "needs": "Werkt met een agenda in Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robotstofzuiger",
+          "title": "Je robot, kamer voor kamer",
+          "text": "Zijn kaart, de kamers waar je hem heen stuurt, hoe hard hij zuigt en dweilt, en je routines. Tik op Keuken en hij gaat.",
+          "needs": "De kaart vraagt een robot waarvan de integratie er een tekent, en een scherm met 8 MB flash."
+        },
+        "map": {
+          "label": "Kaart",
+          "title": "Wie is waar",
+          "text": "Iedereen van wie Home Assistant de plek kent, op een kaart van je eigen straten. Tik op een gezicht om iemand te volgen.",
+          "needs": "Werkt met personen of trackers met een locatie."
+        },
+        "controls": {
+          "label": "Bediening",
+          "title": "Direct op de tegel",
+          "text": "Lamellen met hun stand en hun kanteling, de temperatuur en modus van een thermostaat, de helderheid en favoriete kleuren van een lamp: zonder eerst een kaart te openen.",
+          "needs": "Kies het in de instellingen van een tegel, onder Directe bediening op de tegel."
+        },
+        "climate": {
+          "label": "Klimaat",
+          "title": "Een thermostaat die je wilt aanraken",
+          "text": "Tik op een klimaattegel voor zijn kaart: de temperatuur of een bereik om tussen te blijven, de modus, de ventilator en de swing.",
+          "needs": "Hij laat zien wat je thermostaat of airco kan."
+        },
+        "weather": {
+          "label": "Weer",
+          "title": "De komende dagen, of de komende uren",
+          "text": "Een weertegel laat de komende dagen of de komende uren zien, met de regen en de kans erop.",
+          "needs": "Werkt met elke weer-entiteit in Home Assistant."
+        },
+        "meters": {
+          "label": "Meters",
+          "title": "Sensoren in één oogopslag",
+          "text": "Ringen, linialen en balken laten zien waar een waarde in zijn bereik staat, met zijn dag erachter.",
+          "needs": "Voor elke sensor met een getal."
+        },
+        "albums": {
+          "label": "Muziekbibliotheek",
+          "title": "Je muziek, aan de hoezen",
+          "text": "Blader op het scherm door afspeellijsten en albums en speel ze af op elke speaker in huis.",
+          "needs": "Werkt met een speler waarvan Home Assistant de bibliotheek kan doorbladeren, zoals Spotify of Sonos."
+        },
+        "clocks": {
+          "label": "Screensaver",
+          "title": "Een klok als het scherm rust",
+          "text": "Als niemand het aanraakt, laat het scherm een wijzerplaat zien, Glass, Classic of Bauhaus, je foto's of de hoes van wat er speelt.",
+          "needs": "Wijzerplaten zijn voor schermen met 8 MB flash."
+        },
+        "events": {
+          "label": "Events",
+          "title": "Als er iets gebeurt, zegt het scherm het",
+          "text": "Een automatisering laat een melding zien met knoppen om te antwoorden, een deurbel opent zijn camera met een knop om te praten, en schermen bellen elkaar.",
+          "needs": "Stel ze in onder Events. Bellen en het live beeld met geluid van een deurbel vragen een scherm met een ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugins",
+          "title": "Kaarten gemaakt door de community",
+          "text": "Plugins brengen eigen kaarten mee: de vliegtuigen boven je huis met hun route, nieuwe muziek van je artiesten, wat er in de bioscoop draait, een wekker, je radiozenders.",
+          "needs": "Je vindt ze onder Plugins."
+        }
       }
     }
   }

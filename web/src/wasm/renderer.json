@@ -1,5 +1,5 @@
 {
-  "firmware": "0.69.0",
+  "firmware": "0.72.0",
   "profiles": [
     {
       "dpi": 118,
@@ -74,5 +74,5 @@
       "look": "standard"
     }
   ],
-  "plugin_abi": "c08b7d710fb057df"
+  "plugin_abi": "d377f95b250f0734"
 }

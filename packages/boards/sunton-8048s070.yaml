@@ -11,6 +11,7 @@ packages:
   # The chip and its memory for an RGB panel, as on the other ESP32-S3 boards with one.
   hardware: !include ../hardware/esp32s3-rgb.yaml
   look: !include ../looks/standard.yaml
+  large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml

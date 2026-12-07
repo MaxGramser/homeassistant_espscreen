@@ -24,6 +24,7 @@ packages:
   # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, pin for pin the other Waveshare P4 panels'.
   hardware: !include ../hardware/esp32p4-c6.yaml
   look: !include ../looks/standard.yaml
+  large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml

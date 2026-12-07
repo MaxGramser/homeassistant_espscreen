@@ -159,11 +159,19 @@
       "this_screen": "This screen",
       "extras": "Extras",
       "display": "Display",
+      "standby_night": "Standby & night",
+      "navigation": "Navigation",
+      "standby": "Standby",
+      "standby_after_time": "Standby after {time}",
+      "no_standby": "No standby",
+      "night_from_to": "Night {start} to {end}",
+      "home_after_time": "Back to Home after {time}",
       "microphone": "Microphone",
       "media_player": "Volume",
       "volume": "Volume",
       "wake_when_moved": "Wake when moved",
       "tap_sound": "Tap sound",
+      "greys": "Greys",
       "backlight_pwm": "Backlight PWM",
       "dimmest_level": "Dimmest level",
       "dark_mode": "Dark mode",
@@ -531,6 +539,12 @@
         "vertical": "Vertical",
         "horizontal": "Horizontal"
       },
+      "climate_row": {
+        "fan_mode": "Fan mode",
+        "swing_mode": "Swing mode",
+        "mode": "Mode",
+        "operation_mode": "Operation mode"
+      },
       "alarm": {
         "disarmed": "Disarmed",
         "armed_home": "Armed home",
@@ -593,6 +607,15 @@
         "idle": "Idle",
         "off": "Off"
       },
+      "water_heater": {
+        "off": "Off",
+        "electric": "Electric",
+        "gas": "Gas",
+        "heat_pump": "Heat pump",
+        "eco": "Eco",
+        "performance": "Performance",
+        "high_demand": "High demand"
+      },
       "today": "Today",
       "weather_view": {
         "daily": "Daily",
@@ -634,6 +657,26 @@
       "other": "Other",
       "untracked": "Untracked",
       "no_power": "No power sensors in Home Assistant's energy settings"
+    },
+    "energy_history": {
+      "usage": "Usage",
+      "devices": "Devices",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "this_week": "This week",
+      "last_week": "Last week",
+      "this_month": "This month",
+      "this_year": "This year",
+      "self_consumed": "Self-consumed",
+      "exported": "Exported",
+      "average": "Average",
+      "highest": "Highest",
+      "inside": "1 device | {n} devices",
+      "empty": "No data for this period"
     },
     "plugin": {
       "missing": "Plugin missing"
@@ -886,6 +929,7 @@
         "host": "Enter the IP address or hostname of the intended screen.",
         "grid": "Choose a grid this screen takes.",
         "build_gone": "This build is no longer known. The newest builds are under Firmware & USB.",
+        "build_ended": "This build has already ended.",
         "log_gone": "This build log is no longer kept.",
         "friendly_name_quote": "A screen's name cannot hold \" or \\. Write 4 inch as 4in, for example.",
         "chip_revision": "The chip revision must be a whole number, such as 302 for v3.2."
@@ -949,6 +993,7 @@
         "adaptation": "This change of grid could not be saved. Save the screen once on the grid it has now, then change the grid. If someone saved this screen in another window meanwhile, reload it first.",
         "normalization": "Tile options need normalization before saving the page document",
         "on_tile": "Page {page}, tile “{tile}”: {problem}",
+        "bedside_full": "The bedside clock always fills its page. Make it the whole page again, or remove it.",
         "ambiguous_tile": "Tile event has an ambiguous source; specify its page",
         "save_first": "Save a page document before saving document settings",
         "destination_exists": "Destination screen already has a saved layout",
@@ -1222,6 +1267,11 @@
           "mode": "Mode keys",
           "setpoint_mode": "Humidity − / + and mode keys",
           "toggle": "On/off switch"
+        },
+        "water_heater": {
+          "setpoint": "Temperature − / +",
+          "mode": "Mode keys",
+          "setpoint_mode": "Temperature − / + and mode keys"
         }
       },
       "top_bar": {
@@ -1290,6 +1340,10 @@
         "tap_sound": {
           "label": "Tap sound",
           "hint": "A short tick the moment the screen hears a tap or a key, before its e-paper has printed the answer."
+        },
+        "greys": {
+          "label": "Greys",
+          "hint": "Print in four greys instead of black and white. It looks softer, but every change then takes a few seconds and flashes the whole panel, and values that change by themselves show once a minute. Off, the screen prints black and white and answers quickly."
         },
         "backlight_pwm": {
           "label": "Backlight PWM",
@@ -1581,7 +1635,9 @@
         "map": "Map",
         "energy": "Energy",
         "text": "Template",
-        "call": "Call"
+        "call": "Call",
+        "energy_today": "Used today",
+        "solar_today": "Solar today"
       },
       "identify": {
         "title": "This is {name}",
@@ -1747,7 +1803,8 @@
       "new_screen_detail": "Connect and install",
       "plugins": "Plugins",
       "manual": "Manual",
-      "overview": "Overview"
+      "overview": "Overview",
+      "ideas": "Ideas"
     },
     "api": {
       "failed": "That didn't work. Refresh the page and try again."
@@ -2172,6 +2229,7 @@
       "alarm_control_panel": "Alarm panel",
       "lock": "Lock",
       "humidifier": "Humidifier",
+      "water_heater": "Water heater",
       "calendar": "Calendar",
       "todo": "To-do list",
       "text": "Text",
@@ -3002,6 +3060,8 @@
         "numerals": "Numbers",
         "numerals_none": "None",
         "seconds": "Seconds hand",
+        "minute_hand": "Minute hand",
+        "minute_hand_hint": "Without it the clock shows the hour hand alone and changes every ten minutes, which saves a battery and keeps an e-paper screen calm.",
         "face_alone_hint": "This face shows the time alone. The temperature and the entities show on Classic and Digital.",
         "face_moves_hint": "The face moves a little every minute, and Bauhaus paints a new picture every ten minutes, so nothing stays on the same pixels for long.",
         "plugin_add": "Add from plugins",
@@ -3337,7 +3397,8 @@
         "interrupted": "Stopped, the app restarted",
         "running": "Building",
         "other": "Ended",
-        "retry": "Again, at the end of the line"
+        "retry": "Again, at the end of the line",
+        "cancelled": "Canceled"
       }
     },
     "installer": {
@@ -3596,7 +3657,7 @@
         "buy": "Buy",
         "buy_discount": "Buy · {discount}",
         "note": "Affiliate links: you pay the same or less.",
-        "code": "Shopping at {shop} another way? Use code {code}.",
+        "code": "For the discount at {shop}, use code {code} at checkout.",
         "off": "{n}% off"
       }
     },
@@ -4114,7 +4175,7 @@
       "not_kept": "This browser couldn't store the preview screen: its storage is full or blocked.",
       "loading": {
         "firmware": "Loading the screen's firmware",
-        "firmware_text": "The preview runs the screen's own firmware in your browser. The first time it downloads about 18 MB.",
+        "firmware_text": "The preview runs the screen's own firmware in your browser. The first time it downloads about 6 MB.",
         "slow_firmware": "Still loading. On a phone or a slow connection the first download can take up to a minute.",
         "pages": "Drawing the pages",
         "pages_text": "The app sends the layout and the states from Home Assistant.",
@@ -4614,6 +4675,7 @@
       },
       "failed_update": "Version {version} did not build for {screen}, so it went back to {current}, the one it runs.",
       "interrupted": "The app restarted during the build.",
+      "cancelled": "The build was canceled.",
       "stars": {
         "label": "Stars for {name}",
         "of_five": "{n} of 5 stars",
@@ -4696,7 +4758,8 @@
           "offline_wait": "It was built, but {screen} was not reachable. It installs by itself once the screen is back.",
           "network": "A download it needs did not come, also on a second try. Try again in a moment.",
           "build": "The log says why.",
-          "interrupted": "The app restarted during the build, and again during the try after it."
+          "interrupted": "The app restarted during the build, and again during the try after it.",
+          "cancelled": "The build was canceled before it was done."
         },
         "build_server": "Set up a build server"
       },
@@ -4785,7 +4848,15 @@
       },
       "done": "{screen} is ready.",
       "done_confirmed": "{screen} is ready, and says it runs what was built.",
-      "show_why": "Show why"
+      "show_why": "Show why",
+      "cancel": {
+        "button": "Cancel build",
+        "label": "Cancel the build of {name}",
+        "confirm_waiting": "Take the build of {name} out of the line? It has not started yet.",
+        "confirm_running": "Stop the build of {name} now? The next build in line starts.",
+        "go": "Cancel build",
+        "done": "The build of {name} was canceled."
+      }
     },
     "grid": {
       "title": "Grid",
@@ -5476,6 +5547,110 @@
         "done_lead": "Choose what it plays for alerts and for the doorbell under Events.",
         "update_title": "A newer firmware for the buzzer",
         "update_lead": "Tessera has a newer firmware for the chip that drives this screen's buzzer than the one on it. It takes half a minute."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Welcome to Tessera",
+      "title": "Your screens can do a lot more than switches",
+      "text": "Here are {count} ideas, drawn by the same firmware your screens run. Every card works in every cell of every page, so take what you like.",
+      "show": "Show me the ideas",
+      "skip": "Skip",
+      "counter": "Idea {n} of {total}",
+      "back": "Back",
+      "next": "Next",
+      "steps": "Steps of the tour",
+      "step": "Step {n}",
+      "drawn": "Drawn by the firmware your screens run",
+      "menu": "Ideas for your screens",
+      "menu_detail": "The welcome tour, with screens drawn by their own firmware",
+      "end": {
+        "title": "Make it yours",
+        "text_first": "Every idea starts as a tile. Add your screen and choose what goes on it, or try the editor first with a screen that lives in this browser.",
+        "text": "Every idea starts as a tile: open a screen and add one from the library.",
+        "first": "Add my first screen",
+        "preview": "Try it without a screen",
+        "start": "Start building",
+        "again": "You find these ideas again under Ideas in the sidebar."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energy",
+          "title": "See where your power goes",
+          "text": "Solar, the grid, the battery and your biggest users in one live picture, straight from Home Assistant's Energy dashboard. Tap a circle for its day.",
+          "needs": "Needs the Energy dashboard set up in Home Assistant."
+        },
+        "music": {
+          "label": "Music",
+          "title": "The album cover, big",
+          "text": "Grow a player's tile and its cover fills it edge to edge, with the track and the keys at its corners.",
+          "needs": "The large cover is for screens of 7 inches and more."
+        },
+        "calendar": {
+          "label": "Calendar",
+          "title": "The family's week on the wall",
+          "text": "Every calendar Home Assistant knows, as today, the week or the hours ahead. A meeting room's calendar shows busy or free.",
+          "needs": "Needs a calendar in Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robot vacuum",
+          "title": "Your robot, room by room",
+          "text": "Its map, the rooms to send it to, how hard it vacuums and mops, and your routines. Tap Kitchen and off it goes.",
+          "needs": "The map needs a robot whose integration draws one, and a screen with 8 MB of flash."
+        },
+        "map": {
+          "label": "Map",
+          "title": "Who is where",
+          "text": "Everyone Home Assistant knows the place of, on a map of your own streets. Tap a face to follow them.",
+          "needs": "Needs people or trackers with a location."
+        },
+        "controls": {
+          "label": "Controls",
+          "title": "Right on the tile",
+          "text": "Blinds with their position and their slats, a thermostat's temperature and mode, a lamp's brightness and its favorite colors: no card to open first.",
+          "needs": "Choose it in a tile's settings, under Direct control on the tile."
+        },
+        "climate": {
+          "label": "Climate",
+          "title": "A thermostat you want to touch",
+          "text": "Tap a climate tile for its card: the temperature or a range to keep between, the mode, the fan and the swing.",
+          "needs": "It shows what your thermostat or air conditioner can do."
+        },
+        "weather": {
+          "label": "Weather",
+          "title": "The days ahead, or the next hours",
+          "text": "A weather tile shows the coming days or the coming hours, with the rain and its chance.",
+          "needs": "Works with any weather entity in Home Assistant."
+        },
+        "meters": {
+          "label": "Meters",
+          "title": "Sensors at a glance",
+          "text": "Rings, tapes and bars show where a value stands in its range, with its day behind it.",
+          "needs": "For any sensor with a number."
+        },
+        "albums": {
+          "label": "Music library",
+          "title": "Your music, by its covers",
+          "text": "Browse playlists and albums on the screen and play them on any speaker in the house.",
+          "needs": "Needs a player whose library Home Assistant can browse, such as Spotify or Sonos."
+        },
+        "clocks": {
+          "label": "Screensaver",
+          "title": "A clock while the screen rests",
+          "text": "When nobody touches it, the screen shows a clock face, Glass, Classic or Bauhaus, your photos or the cover of what is playing.",
+          "needs": "Clock faces are for screens with 8 MB of flash."
+        },
+        "events": {
+          "label": "Events",
+          "title": "When something happens, the screen says so",
+          "text": "An automation shows an alert with keys to answer it, a doorbell opens its camera with a key to talk, and screens call each other.",
+          "needs": "Set them up under Events. Calls and a doorbell's live picture with sound need a screen with an ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugins",
+          "title": "Cards made by the community",
+          "text": "Plugins bring cards of their own: the planes overhead with their route, new music from your artists, what plays in the cinema, an alarm clock, your radio stations.",
+          "needs": "Find them under Plugins."
+        }
       }
     }
   }

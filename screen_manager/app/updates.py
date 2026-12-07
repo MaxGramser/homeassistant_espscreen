@@ -451,6 +451,13 @@ class Updater:
                     if joined:
                         plugins.settle_joined(inbox, joined, False, 'interrupted')
                     raise
+                except asyncio.CancelledError:
+                    # Cancelled by a person (BuildQueue.cancel, GitHub #499): what came along stays out, or the next
+                    # look at the plugins (Plugins.settle) would start the build again by itself. A restart of the app
+                    # leaves it to that look.
+                    if joined and getattr(build, 'cancelled', False):
+                        plugins.settle_joined(inbox, joined, False, 'cancelled')
+                    raise
                 if installed is None:
                     if joined:
                         plugins.settle_joined(inbox, joined, False, 'interrupted')

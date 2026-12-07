@@ -729,6 +729,42 @@
     "TURN_ON": 1
    }
   },
+  "water_heater": {
+   "actions": {
+    "set_away_mode": [
+     [
+      "AWAY_MODE"
+     ]
+    ],
+    "set_operation_mode": [
+     [
+      "OPERATION_MODE"
+     ]
+    ],
+    "set_temperature": [
+     [
+      "TARGET_TEMPERATURE"
+     ]
+    ],
+    "turn_off": [
+     [
+      "ON_OFF"
+     ]
+    ],
+    "turn_on": [
+     [
+      "ON_OFF"
+     ]
+    ]
+   },
+   "enum": "WaterHeaterEntityFeature",
+   "features": {
+    "AWAY_MODE": 4,
+    "ON_OFF": 8,
+    "OPERATION_MODE": 2,
+    "TARGET_TEMPERATURE": 1
+   }
+  },
   "weather": {
    "actions": {
     "get_forecasts": [
@@ -751,5 +787,5 @@
    }
   }
  },
- "source": "home-assistant/core 2026.10.0.dev0 (dd2a9edc 2026-09-30)"
+ "source": "home-assistant/core 2026.10.0 (6a811d33 2026-10-07)"
 }

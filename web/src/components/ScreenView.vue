@@ -33,7 +33,7 @@ import { useScreenStore } from "../stores/screen";
 import { useSessionStore } from "../stores/session";
 import { useInventoryStore } from "../stores/inventory";
 import { removeTile } from "../editor/tiles";
-import { copyChosen, cutChosen, pasteCopied, removeTiles, selectPage } from "../editor/clipboard";
+import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, selectPage } from "../editor/clipboard";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 
@@ -156,8 +156,13 @@ const inMenu = (e: KeyboardEvent) => Boolean((e.target as HTMLElement)?.closest?
 // ⌘ or Ctrl with C, X, V or A, meant for the tiles: on the layout, with no field, menu or question in the way.
 function clipboardKey(e: KeyboardEvent) {
   return (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && ["c", "x", "v", "a"].includes(e.key.toLowerCase()) && !e.defaultPrevented
-    && ui.tab === "layout" && !ui.route && !ui.palette && Boolean(doc.layout) && !isEditableTarget(e.target) && !inMenu(e);
+    && ui.tab === "layout" && !ui.route && !ui.palette && Boolean(doc.layout) && (!isEditableTarget(e.target) || pasteOverSearch(e)) && !inMenu(e);
 }
+// A cell marked on the page puts the cursor in the library's search, to find a tile for it (DevicePage.vue pickCell).
+// ⌘V there, while nothing is typed in it, is meant for that cell or for the tiles chosen on the page (GitHub #474): the
+// copied tiles are pasted, not the text. Once something is typed, the field takes the paste as any field does.
+const pasteOverSearch = (e: KeyboardEvent) => e.key.toLowerCase() === "v" && (e.target as HTMLElement | null)?.id === "search" && !ui.search
+  && (insp.insertAt >= 0 || insp.chosenTiles.length > 0) && Boolean(copiedTiles());
 useEventListener(document, "keydown", beforeKey, { capture: true });
 useEventListener(document, "keydown", onKey);
 </script>

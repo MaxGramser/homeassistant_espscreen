@@ -96,17 +96,33 @@ swipe in `runtime_tiles::touch_input`). Holding the top bar of the overview for 
 as well; a line in the accent colour grows along the top edge while you hold, and letting go before it finishes
 cancels. Both follow **Swipe between pages** for the swipe and `settings_screen::may_open` for the rest. A screen can also carry a
 `screen.settings` tile, which opens the page with or without Home Assistant, and Home Assistant can open it
-with `esphome.<screen>_open_settings`. A page number the screen has nothing on (Night on a board that cannot go dark, a
-number past the last page) opens the menu (`settings_screen::offered`).
+with `esphome.<screen>_open_settings` (`page` 1 to 4 for the parts below, in their order). A page number the screen has
+nothing on (Standby & night on a board that cannot go dark, a number past the last page) opens the menu
+(`settings_screen::offered`).
 
-The page is a menu of groups, each of which opens a page of its own:
+The page is a menu of parts, the app's own (Screen settings in ESP Screens): each has the app's glyph on a disc in the
+app's colour for it, its name, and under the name what is set in it ("Standby after 10 min · Night 22:00 to 07:00", the
+app's words). A part opens a page of its own:
 
-| Group | Rows |
+| Part | Rows |
 |---|---|
-| Brightness, called Display on a glass without a light (e-paper) | Brightness (dimmable backlight), Dark mode, Auto standby, After, Standby brightness or Screen on in standby (boards that can go dark) |
-| Night (boards that can go dark, and whose glass is lit) | Night mode, Starts, Ends, Night brightness or Screen on at night |
-| Screen | Back to Home, After, Also on standby (boards that can go dark), Swipe between pages, Page buttons, Loop pages, Show home button, Rotation |
-| This screen | Screen, Address, Wi-Fi (network and signal), Firmware, Home Assistant, Tessera, Debug mode, Calibrate touch (a resistive panel that has a wizard), Restart; the rows say their values again every two seconds while the page is open |
+| Display | Brightness (dimmable backlight), Dark mode, Rotation (the half turn, or the quarter turns on a square glass) |
+| Standby & night (boards that can go dark; Standby on a glass without a light, which has no night) | Standby: Auto standby, After, Standby brightness or Screen on in standby. Night (a glass with a light): Night mode, Starts, Ends, Night brightness or Screen on at night |
+| Navigation | Back to Home, After, Also on standby (boards that can go dark), Swipe between pages, Page buttons, Loop pages, Show home button |
+| This screen | Screen, Address, Wi-Fi (network and signal), Firmware, Home Assistant, Tessera; apart from them Debug mode, Calibrate touch (a resistive panel that has a wizard), Restart. The rows say their values again every two seconds while the page is open |
+| Extras (a board with settings of its own) | the board's own rows (below, "A board's own settings") |
+| Plugins (a plugin that adds settings) | a row per plugin, each opening its page |
+
+The parts stand in two cards, as in the app: what the screen does above, the screen itself and what was added to it
+below. On a glass of 12 cm and wider the menu is a list beside the part it shows (three eighths of the glass, the part
+as wide as a card's controls may be, the two centred), the chosen part in the pale accent, and Back closes the page.
+
+**One model.** Every page is a `Page` of `Row`s (`settings_screen.h`): Tessera's own parts are constant tables in flash,
+a board's Extras are rows its features add at boot, and a plugin's page is built from its `SettingsPage`
+(`plugin_host.cpp`, plugin API). All three are drawn, paged and summed up by the same code, so whatever one of them can
+show, the others can: a `group` row starts the next card, with its words above it (`group()` in the plugin API, 0.32),
+and a part says what is set by the same rule (`said_by_rows`) unless it brings its own facts (Tessera's parts, in the
+app's words) or summary (a plugin's `summary`, 0.32).
 
 The standby's time says After on the screen, as the row under Back to Home does: it stands right under Auto standby,
 and the entity's longer name, Standby after, was cut beside its keys on a narrow glass.
@@ -121,13 +137,23 @@ unknown and takes no changes until it is back.
 
 ## The rules the page follows
 
-- **Two levels, never three.** A group page is the deepest place a setting can live.
-- **No free scrolling.** A group that does not fit gets the same pager as the tile pages: a chevron in each
-  half of the bar and a dot per page between them (firmware 0.2.69+). How many rows fit is measured on
-  the glass (`fitting_rows()` in `settings_screen.h`): a 320x240 board shows five rows, a 480x480 board six;
-  with the pager four and five.
-- **A row is a control, not a form.** Toggles flip on tap, numbers and times have `-` and `+`, a choice
-  cycles through its options in a chip on the right.
+- **Two levels, never three.** A part's page is the deepest place a setting can live; a choice's options are a sheet
+  of that page, not a level of their own.
+- **Sizes from the look and the glass, never a board's name** (`settings_screen::metrics`). The cards start a look's
+  gap under the capsule (`detail_bar::bottom()`, as a plugin's card does) and keep the capsule's sides. A row is the
+  look's height (52 px at 170 dpi, 40 on the compact look), never less than a finger (`ui::touch_min()`), and 11 mm on
+  a glass of 8" and up, as the capsule's keys there. A part in the
+  menu has a second line for its summary, except on the compact look and where the second line alone would take the
+  menu onto a second sheet (a low glass of 480 by 320): those show a word or two of it at the right.
+- **No free scrolling.** A page that does not fit gets the same pager as the tile pages, across the foot of the glass
+  (firmware 0.2.69+), and how it is cut is one rule (`paginate()` in `settings_screen.h`): every row keeps its height
+  on every sheet; a card that fits on a sheet stays whole and goes to the next one rather than being cut; a card taller
+  than a sheet is spread evenly over as few sheets as hold it (seven rows are 3, 2, 2, never 3, 3, 1), its words again
+  above it; half a gap stands between the last card and the pager. The pager's room is taken only when there is a
+  second sheet. On a 320x240 glass four rows fit at once, three a sheet with the pager.
+- **A row is a control, not a form.** Toggles flip on tap, numbers and times have `-` and `+` in a grey stepper, a
+  choice whose words fit beside its name shows them side by side (Rotation), and one with more words shows the chosen
+  one and opens its options on a sheet, the chosen one marked.
 - **A row that depends on a switch above it is greyed out, not hidden**, so the page never jumps around.
 - **Only settings that belong to this piece of glass.** Tiles, the top bar and pages belong to the editor,
   which has a mouse and a keyboard; the screen gets what you want to change while standing in front of it.
@@ -175,7 +201,7 @@ the screen already has is not stored, applied or reported again:
 else if (key == "beep") reported = beep = flag(value);
 ```
 
-Then one line in the table of the group it belongs to. A row's label is a key into the screen's language
+Then one line in the table of the part it belongs to. A row's label is a key into the screen's language
 (`screen.settings` in `screen_manager/translations/en.json`, turned into `screen_text_keys.h` by `tools/i18n.py`),
 not a string:
 
@@ -196,8 +222,9 @@ asks first and shows them in place on the first tap, and it calls a hook the boa
 it presses the screen's own entity for it: `Calibrate touch` is a button on the device, and the button being
 there is also how the app knows this screen has a wizard at all (`core.calibrate_entity`).
 
-Watch the count: a group of more than five rows gets a pager on a 320x240 board. Six is the maximum
-that still fits a 480x480 board in one go. The Screen group already has eight rows.
+Watch the count: a part of more than four rows gets a pager on a 320x240 board, of more than seven on a 480x480 one.
+Navigation already has seven rows. A row that belongs with others apart from the rest goes under a `group()` row of
+its own, so it is a card of its own with words above it.
 
 ### 3. The entity
 
@@ -305,6 +332,7 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
 
 1. **The entity.** In the file of the hardware it belongs to: a feature when every board with that hardware has it
    (`features/wake-when-moved.yaml` for Wake when moved, `features/buzzer.yaml` for Tap sound,
+   `features/paper-greys.yaml` for Greys on a panel of e-paper that prints four greys when asked,
    `features/audio-player.yaml` for the speaker's volume, the microphone and a call's switches,
    `features/chip-speaker.yaml` for a second chip's volume), a part (`hardware/parts/es7210-controls.yaml` for the
    microphones' gain, `hardware/parts/echo-cancel.yaml` for echo cancellation), or the board file for what only that
@@ -323,7 +351,7 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
 
 2. **The row on the screen.** A row in `settings_screen::board_rows`, in the same file as the entity, through that
    file's own hook in `packages/core.yaml`: `BOOT_AUDIO` (`audio-player.yaml`, `chip-speaker.yaml`),
-   `BOOT_WAKE_WHEN_MOVED`, `BOOT_BUZZER`, `BOOT_MIC_CONTROLS` (`es7210-controls.yaml`), `BOOT_MICROPHONE_PART`
+   `BOOT_WAKE_WHEN_MOVED`, `BOOT_BUZZER`, `BOOT_PAPER_GREYS`, `BOOT_MIC_CONTROLS` (`es7210-controls.yaml`), `BOOT_MICROPHONE_PART`
    (`echo-cancel.yaml`) and `BOOT_BOARD_SETTINGS` (the board file), each empty in the core. A row is built with the same
    builders as the core's rows and bound to the entity. A switch is a `toggle`:
 
@@ -356,6 +384,12 @@ the screen's Plugins tab (docs/PLUGINS.md); the code that finds and changes them
    (`tests/test_board_extras.py` holds the screen's rows against it). The key is the entity's name as ESPHome writes it in an id ("Wake when moved" is
    `wake_when_moved`); `tools/generate_board_shapes.py` stops when no entity of the board's files has that name, and
    writes the list into `boards.json`.
+
+A switch that does something the moment it turns does it in its own `turn_on_action` and `turn_off_action`, as
+Greys does (`features/paper-greys.yaml`: the glass is told its inks and the theme paints again). A switch restores
+its state before most of the screen is set up, so such an action must be safe to run that early. How a feature's
+switch stands on a new screen is a substitution of the feature that a board file may state
+(`WAKE_WHEN_MOVED_AT_FIRST`, `PAPER_GREYS_AT_FIRST`: `RESTORE_DEFAULT_OFF` or `RESTORE_DEFAULT_ON`).
 
 The app finds the entity in Home Assistant's entity registry by that name on the screen's own device
 (`screen_manager/app/entity_settings.py`, the same code a plugin's settings use), and changes only an entity the board

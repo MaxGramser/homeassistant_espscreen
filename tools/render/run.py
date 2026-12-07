@@ -323,9 +323,10 @@ def free(port):
 class Run:
     """One variant's program, driven over its API."""
 
-    def __init__(self, build, out, pictures, camera, only=None):
+    def __init__(self, build, out, pictures, camera, only=None, greys=False):
         self.build, self.item, self.out, self.pictures, self.camera = build, build.variant, out, pictures, camera
         self.only = only
+        self.greys = greys  # with the board's setting Greys on (--greys)
         PAPER_INKS[0] = build.inks
         self.screen = screen_of(build.variant)
         self.lines, self.warnings, self.failures = [], [], []
@@ -395,6 +396,29 @@ class Run:
                 return p
             await asyncio.sleep(0.2)
         raise RuntimeError(f'page {page + 1} never finished: {p}')
+
+    async def page_picture(self, page, name, settle=0):
+        """Page `page` turned to and rendered as <name>.png, with the tiles the firmware placed on it. The page must
+        still be there once its picture is taken: a page that went back by itself (Back to page 1 on a standby clock
+        that never started, the reTerminal E1001 on 2026-11-29) is a failure, not a picture of another page."""
+        await self.call('render_page', page=page)
+        await self.page_done(page)
+        tiles = tuple(await self.slots())
+        if settle:
+            await asyncio.sleep(settle)
+        image = await self.render(name)
+        p = await self.probe()
+        if p[0] != page or p[1] != page:
+            self.failures.append(f'{name}: page {page + 1} went to page {p[1] + 1} by itself while it was rendered')
+        return tiles, image
+
+    def distinct_pages(self, shown):
+        """`shown` is [(name, tiles, image)] of the pages: two pages with other tiles must not give the same picture.
+        This held the reTerminal E1001's look book, where every page showed page 1 and the round said PASS."""
+        for n, (name, tiles, image) in enumerate(shown):
+            for other, other_tiles, other_image in shown[:n]:
+                if tiles != other_tiles and image.tobytes() == other_image.tobytes():
+                    self.failures.append(f'{name} is the same picture as {other}, though their tiles differ')
 
     async def snapshot(self, path):
         path.unlink(missing_ok=True)
@@ -600,6 +624,24 @@ class Run:
             await self.render(f'pager-{count}-dark')
             self.client.switch_command(self.dark_switch.key, False)
             await asyncio.sleep(1)
+        # The same page with its tiles in sections, where the board draws them: a plain section over the upper rows and
+        # one in contrast under it (pager-sections.png, pager-sections-dark.png).
+        if 'sections' in json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board].get('modules', []) and grid.rows >= 2:
+            page, upper = p[5] // 2, max(1, grid.rows // 2)
+            sections = [{'id': '5ec9000000000001', 'title': 'Downstairs', 'placement': {'row': 0, 'column': 0, 'columns': grid.columns, 'rows': upper}}]
+            if grid.rows - upper >= 1:
+                sections.append({'id': '5ec9000000000002', 'title': 'Evening', 'contrast': True, 'contrastTiles': True,
+                                 'placement': {'row': upper, 'column': 0, 'columns': grid.columns, 'rows': grid.rows - upper}})
+            record['layout']['pages'][page]['sections'] = sections
+            await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
+            await asyncio.sleep(1)
+            await self.page_done(page)
+            await self.render('pager-sections')
+            self.client.switch_command(self.dark_switch.key, True)
+            await asyncio.sleep(1)
+            await self.render('pager-sections-dark')
+            self.client.switch_command(self.dark_switch.key, False)
+            await asyncio.sleep(1)
         self.warnings.append('Pager: the page bar with 2, 5 and 8 pages, light and dark')
         return 1
 
@@ -633,7 +675,22 @@ class Run:
         while time.monotonic() - clock < 1.0:
             frames.append((time.monotonic() - clock, await self.snapshot(self.out / '_frame.ppm')))
         (self.out / '_frame.ppm').unlink(missing_ok=True)
-        await self.render('dock')
+        shown = await self.render('dock')
+        # Where the pages do not fit the drawer at once it has dots, and a key at each end of them: the right one
+        # leafs a drawer's width on, the left one back (module_dock.h, leaf). A glass that shows them all has none.
+        start_keys = len(self.lines)
+        await self.tap(width - 14, height - 14)
+        await asyncio.sleep(0.9)
+        if any('[dock' in l and 'view 2 of' in l for l in self.lines[start_keys:]):
+            if (await self.render('dock-next')).tobytes() == shown.tobytes():
+                self.failures.append('dock: the key at the end of the dots leafed, and the drawer looks the same')
+            await self.tap(14, height - 14)
+            await asyncio.sleep(0.9)
+            if (await self.render('_dock-back', keep=False)).tobytes() != shown.tobytes():
+                self.failures.append('dock: the key at the start of the dots did not bring the first pages back')
+        elif any('[dock' in l and 'shows' not in l for l in self.lines[start_keys:]) is False and self.only == 'dock' and \
+                shows and int(shows[2]) > 8:
+            self.failures.append('dock: more pages than a drawer holds, and the key at the end of the dots did nothing')
         if len(frames) > 1:
             durations = [max(20, int(1000 * (b[0] - a[0]))) for a, b in zip(frames, frames[1:])] + [1200]
             frames[0][1].save(self.out / 'dock-open.gif', save_all=True, append_images=[f for _, f in frames[1:]],
@@ -1051,7 +1108,7 @@ class Run:
         said = lambda start, text: sum(probe(line, text) for line in self.lines[start:])
         # Lists (plugin API 0.12): texts, and picks of a choice with the words the person saw.
         lists = {'words': ['a', 'b'], 'picks': [{'value': '1', 'label': 'One'}, {'value': '3', 'label': 'Three'}]}
-        tiles = [dict(entity='plugin:host_probe.probe', name='Probe', slot=0, options={'plugin': {'word': 'Hello', **lists}}),
+        tiles = [dict(entity='plugin:host_probe.probe', name='Probe', slot=0, options={'plugin': {'word': 'Hello', 'room': 'climate.room', **lists}}),
                  dict(entity='sensor.hall', name='Hall', slot=1, options={'tap': 'plugin:host_probe.open'}),
                  dict(entity='plugin:host_probe.probe', name='Second', slot=grid.slots, options={'plugin': {'word': 'Two'}})]
         record = send_layout.migrate_legacy(dict(title='Plugins', tiles=tiles), grid)
@@ -1101,6 +1158,11 @@ class Run:
         height = await self.until(lambda l: probe(l, 'tile=0 label height'), 10, 'the height of a label', start)
         if re.search(r'height=(\d+) line=(\d+)', height).group(1) != re.search(r'height=(\d+) line=(\d+)', height).group(2):
             self.failures.append(f'a label is not one line high: {height}')
+        # A line that rolls (plugin API 0.30): on, the same again, and off with its dots back. A glass of ink never rolls.
+        roll = await self.until(lambda l: probe(l, 'tile=0 marquee'), 10, 'the rolling line of tile 0', start)
+        on, again, off = (int(v) for v in re.search(r'on=(\d) again=(\d) off=(\d)', roll).groups())
+        if not (on == again == (0 if self.build.inks else 1) and off == 1):
+            self.failures.append(f'ui::marquee does not roll and stop: {roll}')
         # A tile renamed in the editor (plugin API 0.29, plugin_host made_from): the editor's save of a name reaches the
         # plugin, whose card is made again and gets the new name in create(); then the old name back for the rest.
         probe_tile = next(t for page in record['layout']['pages'] for t in page['tiles']
@@ -1287,6 +1349,33 @@ class Run:
         await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'re': body['re'], 'ok': True, 'result': {
             'prices': days[1]['prices'], 'start': 1791410400}}})
         await self.until(lambda l: probe(l, f'message re={body["re"]} ok=1 prices=96'), 10, 'a mapped answer of 96 prices', start)
+        # A key of the plugin on its tile (plugin API 0.31, ui::takes_taps): pressed it lights, and the tile around it does
+        # not, as with the keys of a thermostat's tile; its tap is the tile's on_tap, with the point.
+        where = (await self.navigation_state())['tile']
+        quiet = await self.until(lambda l: probe(l, 'tile=0 tick'), 10, 'a tick', len(self.lines))
+        of = lambda line: re.search(r'ground=(\w+) key=(\w+)', line).groups()
+        made = next(l for l in self.lines if probe(l, 'tile=0 create'))
+        wide, high = (int(v) for v in re.search(r'create (\d+)x(\d+)', made).groups())
+        key = (where[0] - wide // 4, where[1] - high // 2 + 10)
+        start = len(self.lines)
+        await self.call('render_finger', x=key[0], y=key[1], down=True)
+        await asyncio.sleep(0.4)
+        pressed = await self.until(lambda l: probe(l, 'tile=0 tick'), 10, 'a tick under the finger', len(self.lines))
+        await self.call('render_finger', x=key[0], y=key[1], down=False)
+        await asyncio.sleep(0.5)
+        self.warnings.append(f'a key pressed: card and key {of(quiet)} -> {of(pressed)}')
+        if of(quiet)[0] != of(pressed)[0] or (of(quiet)[1] == of(pressed)[1]) != bool(self.build.inks):
+            self.failures.append(f'a key of a plugin tile pressed: card and key were {of(quiet)}, are {of(pressed)}')
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll'}})
+        await asyncio.sleep(1.4 + 4)   # its reading pause, then a part of its round where a curve differs most from a line
+        start = len(self.lines)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll_check'}})
+        rolled = await self.until(lambda l: probe(l, 'roll before='), 10, 'the rolling line', start)
+        before_at, after_at, end_at = (int(v) for v in re.search(r'before=(-?\d+) after=(-?\d+) end=(-?\d+)', rolled).groups())
+        self.warnings.append(f'a rolling line at {before_at} of {end_at} stands at {after_at} after a refresh of the style under it')
+        if not self.build.inks and (before_at == 0 or abs(after_at - before_at) > 2):
+            self.failures.append(f'a rolling line jumps when the style under it is refreshed: {before_at} -> {after_at} of {end_at}')
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll_end'}})
         # A tap on the plugin tile: on_press as the finger lands (plugin API 0.11), then through the touch guard to on_tap;
         # the plugin opens its card.
         start = len(self.lines)
@@ -1328,6 +1417,54 @@ class Run:
         await self.until(lambda l: probe(l, 'press'), 10, 'on_press', start)
         await self.until(lambda l: probe(l, 'card open') and 'tile=0' in l, 10, 'the card opened', start)
         await self.until(lambda l: probe(l, 'card tick'), 10, 'the card ticked', start)
+        # A wish (plugin API 0.31) for an entity of an option, which no tile of the screen shows: the tile and its open card
+        # hear the value at once, one action goes out, Home Assistant's refusal puts it back, and its word ends it. A
+        # burst of steps is one action once it rests, and a popup shown from the card hears the card's tile.
+        room = lambda state, degrees: {'entities': {'room': {'state': state, 'name': 'Room', 'attributes': {'temperature': degrees}}}}
+        wish = lambda field, *w: self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe',
+                                            'm': {'do': 'wish', 'e': 'climate.room', 'f': field, 'w': list(w)}})
+        hears = lambda who, state, degrees, start, what: self.until(
+            lambda l: probe(l, f'{who} room state={state} temperature={degrees:.1f}'), 12, what, start)
+        actions = lambda name, since: [dict(c.data) for c in calls[since:] if c.service == name]
+        TEMPERATURE, HVAC_MODE = 8, 9
+        report = lambda state, degrees: self.sender.synchronize(self.inbox.object_id, record, region, values(3, room(state, degrees)), bars)
+        mark = len(self.lines)
+        await report('off', 20)
+        await hears('tile', 'off', 20, mark, 'the room as it is')
+        mark, before_wish = len(self.lines), len(calls)
+        await wish(HVAC_MODE, 'heat')
+        await hears('tile', 'heat', 20, mark, 'the tile shows the wish')
+        await hears('card', 'heat', 20, mark, 'the card shows the wish')
+        await asyncio.sleep(0.3)
+        assert actions('climate.set_hvac_mode', before_wish) == [{'entity_id': 'climate.room', 'hvac_mode': 'heat'}], calls[before_wish:]
+        # Home Assistant refuses it: the old value is back on both.
+        refused = next(c for c in calls[before_wish:] if c.service == 'climate.set_hvac_mode')
+        assert refused.call_id, 'the screen asked for no answer'
+        mark = len(self.lines)
+        self.client.send_homeassistant_action_response(refused.call_id, False, 'no such mode')
+        await hears('tile', 'off', 20, mark, 'a refusal puts the tile back')
+        await hears('card', 'off', 20, mark, 'a refusal puts the card back')
+        mark, before_wish = len(self.lines), len(calls)
+        await wish(TEMPERATURE, '20.5', '21', '21.5', '22')
+        await hears('tile', 'off', 22, mark, 'the last step shows')
+        assert not actions('climate.set_temperature', before_wish), 'a step went out before the finger rested'
+        await asyncio.sleep(1.2)
+        assert [a['temperature'] for a in actions('climate.set_temperature', before_wish)] == ['22'], 'a burst is one action'
+        await report('off', 20.0)   # a message from before the action: the wish stays in front
+        await report('off', 22.0)
+        await asyncio.sleep(4)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'wish_popup'}})
+        await hears('popup', 'off', 22, mark, 'Home Assistant took it, and the popup hears the card\'s tile')
+        assert not said(mark, 'tile room state=off temperature=20.0'), 'a report from before the wish showed'
+        mark = len(self.lines)
+        await wish(TEMPERATURE, '23')
+        await hears('popup', 'off', 23, mark, 'the popup shows the wish')
+        await wish(TEMPERATURE, 'warm')
+        await self.until(lambda l: probe(l, 'wish sent=0'), 10, 'no number is refused', mark)
+        await report('off', 23.0)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'popup_close'}})
+        await asyncio.sleep(0.6)
+        self.warnings.append('wish: shown at once on tile, card and popup, put back on a refusal, a burst of steps one action')
         # Pictures on the card (plugin API 0.13): its place asks for its picture as a plugin tile's do, as a card's
         # (owner plugin_card, with the entity it shows), the harness answers as the app does, and the piece lands on the
         # place. A board without pictures lays the card out without the place and asks for nothing.
@@ -1977,14 +2114,18 @@ class Run:
             await self.call('render_page', page=page)
             await self.page_done(page)
 
+        shown = []
         for page in range(pages):
-            await home(page)
-            await keep(f'page-{page + 1}', 1.0)
+            await self.call('render_close_cards')
+            tiles, image = await self.page_picture(page, f'page-{page + 1}', 1.0)
+            shown.append((f'page-{page + 1}', tiles, image))
+            made += 1
             for n, (entity, (x, y)) in enumerate((await self.slots()).items()):
                 await self.hold(x, y)
                 await keep(f'page-{page + 1}-card-{n + 1}-{entity.replace(".", "-")}')
                 await home(page)
                 await asyncio.sleep(0.3)
+        self.distinct_pages(shown)
         # The colour card as the screen's own example shows it: a lamp with a colour, a white shade and a brightness.
         await home()
         if 'light_controls_preview' in self.services:
@@ -2027,11 +2168,65 @@ class Run:
         for name, message in faces:
             await self.send({'v': 1, 'op': 'saver', **message})
             await keep(name, 1.5)
+        await self.clock_saver_wakes()
         await self.call('render_standby', enter=0)
         await asyncio.sleep(0.6)
         await home()
         await keep('awake-again')
         return made
+
+    async def settings_round(self):
+        """The screen's own settings (settings_screen.h, docs/SETTINGS.md): every part this board has, each sheet of its
+        pager (the parts' list beside it on a wide glass), light and dark.
+        A part the board has nothing on opens the menu, and is left out."""
+        made = 0
+
+        async def show(page, sheet=0, choose=-1):
+            start = len(self.lines)
+            await self.call('render_settings', page=page, sheet=sheet, choose=choose)
+            for _ in range(40):
+                found = [line for line in self.lines[start:] if 'settings page=' in line]
+                if found:
+                    numbers = dict(re.findall(r'(\w+)=(-?\d+)', found[-1].split('settings page=', 1)[1].join(['page=', ''])))
+                    await asyncio.sleep(0.5)
+                    return {key: int(value) for key, value in numbers.items()}
+                await asyncio.sleep(0.1)
+            raise RuntimeError('settings: no answer from render_settings')
+
+        for dark in (False, True):
+            self.client.switch_command(self.dark_switch.key, dark)
+            await asyncio.sleep(1.2)
+            suffix = '-dark' if dark else ''
+            seen = set()
+            for page in (0, 1, 2, 3, 4, 5, 6, 7, 250):
+                state = await show(page)
+                if state['page'] in seen:
+                    continue
+                seen.add(state['page'])
+                name = {250: 'extras', 5: 'plugins'}.get(state['page'], str(state['page']))
+                for sheet in range(state['sheets']):
+                    if sheet:
+                        await show(page, sheet)
+                    await self.render(f'settings-{name}-{sheet + 1}{suffix}')
+                    made += 1
+            await self.call('render_close_cards')
+        self.client.switch_command(self.dark_switch.key, False)
+        return made
+
+    async def clock_saver_wakes(self):
+        """Under the clock as its screensaver, a tap on the glass wakes the screen. The clock covers the whole glass and
+        the page under it is not drawn (saver_lvgl.h, saver_cover); the sheet that takes the waking tap lies on that
+        page's screen, and the day the page was first hidden it was hidden with it: no finger woke a screen any more
+        (a Guition 4-inch, 2026-11-30). Woken by Home Assistant, as every other check here leaves standby, it woke."""
+        await self.call('render_standby', enter=1)
+        await self.send({'v': 1, 'op': 'saver', 'k': 'clock'})
+        await asyncio.sleep(1.5)
+        if not (await self.standby_state())['dimmed']:
+            raise RuntimeError('saver: the screen did not rest under its clock')
+        await self.tap(40, 40)
+        await asyncio.sleep(1.0)
+        if (await self.standby_state())['dimmed']:
+            raise RuntimeError('saver: a tap on the glass under the clock did not wake the screen')
 
     async def standby_state(self):
         """What ui_state says of standby and pages: the standby clock (idle), the page clock (use), dimmed and the page."""
@@ -2826,6 +3021,89 @@ class Run:
             await asyncio.sleep(1.0)
         return 1
 
+    async def press_box(self, x, y, name):
+        """What a finger down at (x, y) changes on the glass; it slides off before it lifts, so nothing is tapped."""
+        from PIL import ImageChops
+        rest = (await self.snapshot(self.out / f'{name}-rest.ppm')).convert('RGB').copy()
+        await self.call('render_finger', x=x, y=y, down=True)
+        await asyncio.sleep(0.12)
+        held = (await self.snapshot(self.out / f'{name}-pressed.ppm')).convert('RGB').copy()
+        await self.call('render_finger', x=2, y=2, down=True)
+        await asyncio.sleep(0.15)
+        await self.call('render_finger', x=2, y=2, down=False)
+        await asyncio.sleep(0.5)
+        held.save(self.out / f'{name}-pressed.png')
+        box = ImageChops.difference(rest, held).getbbox()
+        self.warnings.append(f'{name}: a press at {x},{y} changed {box} of {rest.size}')
+        return box
+
+    def part_pressed(self, box, at):
+        """The box itself when it is a part's press (around the finger, far from the whole card), and None on ink."""
+        if self.build.inks:
+            return None
+        # Less than a quarter of the glass: a whole-page card is most of it (the energy card's dots move meanwhile).
+        small = box and box[0] <= at[0] < box[2] and box[1] <= at[1] < box[3] and \
+            (box[2] - box[0]) * (box[3] - box[1]) < self.canvas[0] * self.canvas[1] // 4
+        return box if small else 'a part'
+
+    async def press_panel(self, grid):
+        """--only press: a press on a drawn part lights the part and not the card (docs/CARD_PARTS.md): a room's calendar
+        card and its booking key, the energy card and its solar circle."""
+        import calendar_feed
+        import energy_tiles
+        from core import extras, state_message
+        prefs, states = energy_tiles.house('full-noon')
+        states = {**states, 'calendar.rooms': {'state': 'off', 'attributes': {'friendly_name': 'Rooms', 'supported_features': 1}}}
+        record = send_layout.migrate_legacy(dict(title='Press', tiles=[
+            dict(entity='calendar.rooms', name='Room A', slot=0, options={'size': 'full', 'style': 'room'}),
+            dict(entity='screen.energy', name='', slot=grid.slots, options={'size': 'full'})]), grid)
+        tiles = send_layout.compile_tiles(record['layout'], grid)
+        values = []
+        for i, t in enumerate(tiles):
+            extra = extras(t, states, energy=prefs) or {}
+            if t['entity'] == 'calendar.rooms':
+                extra = {**extra, 'cal': calendar_feed.card(t, {'calendar.rooms': []}, states, {}, MOMENT.tzinfo, MOMENT)}
+            values.append(state_message(i, t, states, extra))
+        region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        start = len(self.lines)
+        await self.sender.synchronize(self.inbox.object_id, record, region, values, [[{'k': 'clock'}] for _ in record['layout']['pages']])
+        await self.call('render_page', page=0)
+        await self.page_done(0)
+        await asyncio.sleep(1.0)
+        await self.render('press-room')
+        # The booking key: the first spot from the foot up, in three columns, whose press is a part's; on ink none shows.
+        width, height = self.canvas
+        found = None
+        for n in range(4, 14):   # above the page bar
+            for x in (width // 6, width // 2, width * 5 // 6):
+                at = (x, height - n * height // 24)
+                box = await self.press_box(*at, 'press-room')
+                if self.build.inks:
+                    if box:
+                        self.failures.append(f'a press on the room card changed {box} on ink')
+                elif box and box == self.part_pressed(box, at):
+                    found = box
+                    break
+            if found or self.build.inks:
+                break
+        if not found and not self.build.inks:
+            self.failures.append('no booking key of the room card lit by itself')
+        start = len(self.lines)
+        await self.call('render_page', page=1)
+        await self.page_done(1)
+        await asyncio.sleep(1.5)
+        if not self.build.inks:   # its words on ink are the energy card's own rounds' to judge
+            await self.render('press-energy')
+        circles = {m[1]: (int(m[2]), int(m[3])) for line in self.lines for m in [energy_tiles.CIRCLE.search(line)] if m}
+        at = next((at for entity, at in circles.items() if 'solar' in entity), None)
+        if not at:
+            self.failures.append(f'no solar circle in the log: {circles}')
+        else:
+            box = await self.press_box(*at, 'press-energy')
+            if box != self.part_pressed(box, at):
+                self.failures.append(f'a press on the solar circle changed {box}')
+        return 2
+
     async def todo_panel(self, grid):
         """The to-do card (module todo, docs/TODO.md) on this board: lists on every size of tile, a finger that ticks an
         item on a tile, the full screen, its keyboard, a letter's accents, and a name offered while typing. The lists
@@ -2949,6 +3227,10 @@ class Run:
         spots = await self.slots()
         if 'todo.shopping' not in spots:
             raise RuntimeError('The to-do tile is not on the page')
+        # Under a finger the row lights, not the card around it; a glass of ink shows no press.
+        box = await self.press_box(*spots['todo.shopping'], 'todo')
+        if box != self.part_pressed(box, spots['todo.shopping']):
+            self.failures.append(f'a press on a to-do item changed {box}')
         # A finger ticks the row in the middle of the list: it shows at once, in its place, and the list closes up
         # only when the finger has been away for a moment.
         await self.tap(*spots['todo.shopping'])
@@ -3032,6 +3314,19 @@ class Run:
             await self.tap(*spot[letter])
         await asyncio.sleep(0.4)
         await self.render('todo-typed')
+        # Held, A shows its accents over the first row, Æ the last, its letters over the keys under it (GitHub #498). A
+        # tap beside the strip (m) closes it and types nothing, and so does backspace, which erases nothing.
+        await self.hold(*spot['a'])
+        await asyncio.sleep(0.4)
+        await self.render('todo-accents-a')
+        await self.tap(*spot['m'])
+        await asyncio.sleep(0.4)
+        await self.render('todo-accents-closed')
+        await self.hold(*spot['a'])
+        await asyncio.sleep(0.4)
+        await self.tap(*spot['back'])
+        await asyncio.sleep(0.4)
+        await self.render('todo-accents-backspace')
         # Held, a letter shows its accents; a tap takes the first.
         await self.hold(*spot['e'])
         await asyncio.sleep(0.4)
@@ -3135,8 +3430,12 @@ class Run:
         px = lambda n: (n * scale + 50) // 100
         mm = lambda n: (dpi * n + 12) // 25
         large = subs.get('LOOK', 'standard') == 'standard'
-        bar_key, bar_y = px(60 if large else 40), px(16 if large else 8)
-        bar_x = px(16 if large else 10)
+        # detail_bar::metrics: the capsule and the keys in it, 11 mm keys on glass of 8 inches and more (ui::large_glass).
+        tenths = int((int(subs['PANEL_W']) ** 2 + int(subs['PANEL_H']) ** 2) ** 0.5 * 10 / dpi + 0.5)
+        inset, cap_x, cap_y = px(4 if large else 3), px(12 if large else 7), px(8 if large else 4)
+        bar_key = max(px(60 if large else 40), mm(11) if tenths >= 80 else 0)
+        bar_x, bar_y = cap_x + inset, cap_y + inset
+        bar_bottom = cap_y + bar_key + 2 * inset
 
         def keys(field=False):
             # The page's text area stands above the keys, so the keyboard comes without its own field
@@ -3147,7 +3446,7 @@ class Run:
             if width - kw < mm(24):
                 kw = width
             floats = kw < width
-            top = bar_y + bar_key + px(12)
+            top = bar_bottom + px(12)
             whole = height - top - (margin if floats else 0) < 2 * sp + fieldh + gaps + 4 * mm(7)
             if whole:
                 top = 0
@@ -3219,11 +3518,16 @@ class Run:
         await both('text-settled')
         return 1
 
-    async def calendar_panel(self, grid):
+    async def calendar_panel(self, grid, emoji=False):
         """The calendar card (firmware 0.56.0) on this board: a whole page and smaller cards of three calendars with the
         bench's test events (tests/fixtures/calendar/bench.json) moved to the screen's day, the full screen a finger
-        opens, its hours dragged by a finger, light and dark."""
+        opens, its hours dragged by a finger, light and dark.
+
+        `emoji` (the round "emoji", docs/ICONS.md "An icon in a text"): the family calendar's events and the tiles' names
+        carry emoji, written as for a screen that draws an icon in a text. One with an icon is that icon on the line, one
+        without is left out, and no picture has a box in it."""
         import calendar_feed
+        import drawn_text
         from core import extras, state_message
         tz = MOMENT.tzinfo
         fixture = json.loads((REPO / 'tests/fixtures/calendar/bench.json').read_text())
@@ -3239,6 +3543,21 @@ class Run:
                    for entity, events in fixture['events'].items()}
         states = {entity: {**value, 'state': 'on' if entity == 'calendar.work' else 'off'} for entity, value in fixture['states'].items()}
         states['sensor.hall'] = {'state': '21.5', 'attributes': {'unit_of_measurement': '°C', 'friendly_name': 'Hall'}}
+        family, work, hall = 'Family', 'Work', 'Hall'
+        if emoji:
+            from datetime import timedelta
+
+            def at(minutes):
+                return (MOMENT + timedelta(minutes=minutes)).isoformat()
+            today = MOMENT.date()
+            # A birthday that runs now (the tile's line), what comes after it, and a day's event: emoji with an icon
+            # (a cake, a party, a gift, a star, a tree, a plane), one of the hearts, and two without (a tooth, a flag).
+            fetched['calendar.family'] = [
+                {'start': at(-10), 'end': at(50), 'summary': '🎂 Anna 🎉', 'description': 'Bring the 🎁 and a ⭐', 'location': '🏠 Home'},
+                {'start': at(120), 'end': at(180), 'summary': '🦷 Dentist ✈️ 🇳🇱 then 💙', 'description': ''},
+                {'start': today.isoformat(), 'end': (today + timedelta(days=1)).isoformat(), 'summary': '🎄 Tree day', 'description': ''}]
+            family, work, hall = '🎂 Birthdays', 'Work 💼', '🌡️ Hall 🦷'
+            states['sensor.hall']['state'] = '☀️ Sunny 🦷'
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
         both = ['calendar.family', 'calendar.rooms']
 
@@ -3262,11 +3581,13 @@ class Run:
             tiles = send_layout.compile_tiles(record['layout'], grid)
             bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
             values = []
-            for i, t in enumerate(tiles):
-                extra = extras(t, states, None, None, None, MOMENT) or {}
-                if t['entity'].startswith('calendar.'):
-                    extra = {**extra, 'cal': calendar_feed.card(t, fetched, states, {}, tz, MOMENT)}
-                values.append(state_message(i, t, states, extra))
+            # The render's firmware is this tree's: it draws an icon that stands in a text (drawn_text.py).
+            with drawn_text.drawing({}, True):
+                for i, t in enumerate(tiles):
+                    extra = extras(t, states, None, None, None, MOMENT) or {}
+                    if t['entity'].startswith('calendar.'):
+                        extra = {**extra, 'cal': calendar_feed.card(t, fetched, states, {}, tz, MOMENT)}
+                    values.append(state_message(i, t, states, extra))
             await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
             await self.call('render_page', page=0)
             await self.page_done(0)
@@ -3277,11 +3598,18 @@ class Run:
             await self.render(name + '-dark')
             self.client.switch_command(self.dark_switch.key, False)
             await asyncio.sleep(1.5)
-        await show('calendar-sizes', [dict(entity='calendar.family', name='Family', options={'calendars': ['calendar.work']}),
-                                      dict(entity='calendar.work', name='Work', options={'size': 'square', 'calendars': both}),
+        if emoji:
+            await show('emoji-sizes', [dict(entity='sensor.hall', name=hall, options={}),
+                                       dict(entity='calendar.family', name=family, options={}),
+                                       dict(entity='calendar.family', name=family, options={'size': 'wide'}),
+                                       dict(entity='sensor.hall', name=hall, options={'size': 'wide'})])
+            await show('emoji-full', [dict(entity='calendar.family', name=family, options={'size': 'full', 'calendars': ['calendar.work']})])
+            return 1
+        await show('calendar-sizes', [dict(entity='calendar.family', name=family, options={'calendars': ['calendar.work']}),
+                                      dict(entity='calendar.work', name=work, options={'size': 'square', 'calendars': both}),
                                       dict(entity='calendar.rooms', name='Room A', options={'size': 'tall', 'places': ['Room A'], 'style': 'busy_free', 'soon': 15}),
-                                      dict(entity='sensor.hall', name='Hall', options={})])
-        await show('calendar-full', [dict(entity='calendar.work', name='Work', options={'size': 'full', 'calendars': both})])
+                                      dict(entity='sensor.hall', name=hall, options={})])
+        await show('calendar-full', [dict(entity='calendar.work', name=work, options={'size': 'full', 'calendars': both})])
         spots = await self.slots()
         if 'calendar.work' in spots:
             await self.tap(*spots['calendar.work'])
@@ -3518,36 +3846,12 @@ class Run:
         await show('vacuum-card-unavailable', *scene('unavailable', features=0, battery=None, vc={'map': card_map, 'rooms': four, 'rt': routines}))
         return 1
 
-    async def humidifier_panel(self, grid):
-        """Humidifiers and dehumidifiers (firmware 0.42.0+) as tiles of every size and as their card, in the states Home
-        Assistant has for them: drying, humidifying, idle, off, without a humidity sensor, unavailable. Each scene is its own layout; the cards a finger
-        opens are rendered, the laundry room's in Dark mode too."""
+    def thermostat_round(self, grid, states, heading):
+        """What the rounds of a thermostat's kinds share: show(name, tiles) lays tiles of these states out, first fit, and
+        renders every page; card(name, entity) opens the card of a tile on the glass with a finger and renders it."""
         from core import extras, state_message
-        def unit(state, name, device_class='humidifier', action=None, current=None, target=None, modes=None, mode=None, **more):
-            attributes = {'friendly_name': name, 'device_class': device_class, 'min_humidity': 0, 'max_humidity': 100,
-                          'supported_features': 1 if modes else 0, **more}
-            if modes:
-                attributes.update(available_modes=modes, mode=mode)
-            if action:
-                attributes['action'] = action if state == 'on' else 'off'
-            if current is not None:
-                attributes['current_humidity'] = current
-            if target is not None:
-                attributes['humidity'] = target
-            return {'state': state, 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
-        # A generic hygrostat on a smart plug in a laundry room (GitHub #128): a dehumidifier with Home Assistant's away
-        # mode; a bedroom humidifier with every standard mode; and the rest of what Home Assistant reports.
-        states = {'humidifier.laundry': unit('on', 'Laundry room', 'dehumidifier', 'drying', 68, 55, ['normal', 'away'], 'normal'),
-                  'humidifier.bedroom': unit('on', 'Bedroom', 'humidifier', 'humidifying', 38, 45,
-                                             ['normal', 'eco', 'sleep', 'boost', 'auto', 'baby'], 'sleep'),
-                  'humidifier.living': unit('on', 'Living room', 'humidifier', 'idle', 46, 45, ['normal', 'eco', 'boost'], 'eco'),
-                  'humidifier.office': unit('off', 'Office', 'dehumidifier', 'off', 52, 50),
-                  'humidifier.cellar': unit('on', 'Cellar', 'dehumidifier', None, None, 60),
-                  'humidifier.attic': unit('unavailable', 'Attic'),
-                  # An integration's own modes have no icon: the card lists them by name.
-                  'humidifier.closet': unit('on', 'Closet', 'dehumidifier', 'idle', 51, 50, ['continuous', 'laundry', 'auto'], 'laundry')}
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
-        async def show(name, tiles_in, title='Humidity'):
+        async def show(name, tiles_in, title=heading):
             tiles_in = [dict(t) for t in tiles_in]
             # First fit, page after page: a tile spans its size's columns and rows from the cell it starts in.
             spans = {'single': (1, 1), 'wide': (2, 1), 'tall': (1, 2), 'square': (2, 2), 'full': (grid.columns, grid.rows)}
@@ -3588,14 +3892,14 @@ class Run:
         async def card(name, entity, dark=False):
             spots = await self.slots()
             if entity not in spots:
-                self.warnings.append(f'humidifier: {entity} is not on the glass for {name}')
+                self.warnings.append(f'{heading}: {entity} is not on the glass for {name}')
                 return
             await self.hold(*spots[entity])
             opened = await self.alarm_until(lambda c: c['open'], f'holding {entity} never opened its card')
             await asyncio.sleep(0.8)
             await self.render(name)
             if opened['faults']:
-                self.warnings.append(f'humidifier card {entity}: {opened["faults"]}')
+                self.warnings.append(f'card of {entity}: {opened["faults"]}')
             if dark:
                 self.client.switch_command(self.dark_switch.key, True)
                 await asyncio.sleep(1.5)
@@ -3604,6 +3908,76 @@ class Run:
                 await asyncio.sleep(1.5)
             await self.tap(*opened['back'][:2])
             await self.alarm_until(lambda c: not c['open'], 'Back never closed the card')
+        return show, card
+
+    async def water_heater_panel(self, grid):
+        """Water heaters (firmware 0.72.0+, wishlist 194) as tiles of every size and as their card: every operation mode
+        Home Assistant names with the away mode, one with two modes, one that only switches, one off, modes of an
+        integration's own without a temperature to set, Fahrenheit, unavailable."""
+        def unit(state, name, features, modes=None, current=None, target=None, away=None, low=40, high=65, step=0.5):
+            attributes = {'friendly_name': name, 'min_temp': low, 'max_temp': high, 'target_temp_step': step, 'supported_features': features}
+            if modes:
+                attributes.update(operation_list=modes, operation_mode=state)
+            for key, value in (('current_temperature', current), ('temperature', target), ('away_mode', away)):
+                if value is not None:
+                    attributes[key] = value
+            return {'state': state, 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
+        every = ['off', 'eco', 'electric', 'gas', 'heat_pump', 'high_demand', 'performance']
+        states = {'water_heater.utility': unit('heat_pump', 'Utility room', 15, every, 48.5, 55, 'off'),
+                  'water_heater.camper': unit('electric', 'Camper', 11, ['off', 'eco', 'electric'], 52, 60),
+                  'water_heater.kitchen': unit('on', 'Kitchen', 9, None, 41, 45),
+                  'water_heater.bath': unit('off', 'Bathroom', 11, ['off', 'eco', 'performance'], 31, 55),
+                  'water_heater.garage': unit('high_demand', 'Garage', 15, every, 118, 122, 'on', 110, 140, 1),
+                  'water_heater.attic': unit('unavailable', 'Attic', 0),
+                  'water_heater.evo': unit('auto', 'Stored hot water', 14, ['auto', 'on', 'off'], 54, None, 'off')}
+        show, card = self.thermostat_round(grid, states, 'Hot water')
+        e = lambda entity, **options: dict(entity='water_heater.' + entity, options=options)
+        await show('water-tiles', [e(x.split('.')[1]) for x in states if x != 'water_heater.evo'])
+        self.client.switch_command(self.dark_switch.key, True)
+        await asyncio.sleep(1.5)
+        await self.render('water-tiles-dark')
+        self.client.switch_command(self.dark_switch.key, False)
+        await asyncio.sleep(1.5)
+        for name in ('utility', 'camper', 'kitchen', 'bath', 'garage'):
+            await card(f'water-card-{name}', f'water_heater.{name}', dark=name == 'utility')
+        await show('water-own-modes', [e('evo')])
+        await card('water-card-evo', 'water_heater.evo')
+        await show('water-wide', [e('camper', size='wide', controls='setpoint'), e('utility', size='wide', controls='mode'),
+                                  e('garage', size='wide', controls='setpoint'), e('bath', size='wide', controls='setpoint')])
+        await show('water-square', [e('utility', size='square', controls='setpoint_mode'), e('camper'), e('bath')])
+        await show('water-tall', [e('camper', size='tall', controls='setpoint_mode'), e('garage', size='tall', controls='setpoint')])
+        await show('water-watch', [e('utility', display='watch'), e('camper', display='watch')])
+        await show('water-full', [e('utility', size='full', controls='setpoint_mode')])
+        return 1
+
+    async def humidifier_panel(self, grid):
+        """Humidifiers and dehumidifiers (firmware 0.42.0+) as tiles of every size and as their card, in the states Home
+        Assistant has for them: drying, humidifying, idle, off, without a humidity sensor, unavailable. Each scene is its own layout; the cards a finger
+        opens are rendered, the laundry room's in Dark mode too."""
+        def unit(state, name, device_class='humidifier', action=None, current=None, target=None, modes=None, mode=None, **more):
+            attributes = {'friendly_name': name, 'device_class': device_class, 'min_humidity': 0, 'max_humidity': 100,
+                          'supported_features': 1 if modes else 0, **more}
+            if modes:
+                attributes.update(available_modes=modes, mode=mode)
+            if action:
+                attributes['action'] = action if state == 'on' else 'off'
+            if current is not None:
+                attributes['current_humidity'] = current
+            if target is not None:
+                attributes['humidity'] = target
+            return {'state': state, 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
+        # A generic hygrostat on a smart plug in a laundry room (GitHub #128): a dehumidifier with Home Assistant's away
+        # mode; a bedroom humidifier with every standard mode; and the rest of what Home Assistant reports.
+        states = {'humidifier.laundry': unit('on', 'Laundry room', 'dehumidifier', 'drying', 68, 55, ['normal', 'away'], 'normal'),
+                  'humidifier.bedroom': unit('on', 'Bedroom', 'humidifier', 'humidifying', 38, 45,
+                                             ['normal', 'eco', 'sleep', 'boost', 'auto', 'baby'], 'sleep'),
+                  'humidifier.living': unit('on', 'Living room', 'humidifier', 'idle', 46, 45, ['normal', 'eco', 'boost'], 'eco'),
+                  'humidifier.office': unit('off', 'Office', 'dehumidifier', 'off', 52, 50),
+                  'humidifier.cellar': unit('on', 'Cellar', 'dehumidifier', None, None, 60),
+                  'humidifier.attic': unit('unavailable', 'Attic'),
+                  # An integration's own modes have no icon: the card lists them by name.
+                  'humidifier.closet': unit('on', 'Closet', 'dehumidifier', 'idle', 51, 50, ['continuous', 'laundry', 'auto'], 'laundry')}
+        show, card = self.thermostat_round(grid, states, 'Humidity')
         e = lambda entity, **options: dict(entity=entity, options=options)
         everyone = [e(x) for x in states if x != 'humidifier.closet']
         await show('humidifier-tiles', everyone)
@@ -4130,6 +4504,7 @@ class Run:
             if (await probe())[0]:
                 raise RuntimeError('saver: a tap beside the keys did not wake the screen')
             await self.call('render_standby', enter=1)
+        await self.clock_saver_wakes()
         await self.call('render_standby', enter=0)
         return 0
 
@@ -5012,6 +5387,17 @@ class Run:
         self.dark_switch = dark
         self.swipe_switch = next(e for e in entities if getattr(e, 'name', '') == 'Swipe between pages')
         self.subscribe_logs()
+        # The board's setting Greys (features/paper-greys.yaml), where the board has it: set as this run wants it, off
+        # or on, since the program keeps its switches over a restart. On, the program prints four greys from here, as a
+        # screen does when its owner turns the switch: the pictures and the audit are the four inks' (build.inks).
+        greys = next((e for e in entities if getattr(e, 'name', '') == 'Greys' and type(e).__name__ == 'SwitchInfo'), None)
+        if self.greys and (greys is None or not self.build.greys):
+            raise RuntimeError('--greys: this board has no setting Greys (features/paper-greys.yaml)')
+        if greys is not None:
+            self.client.switch_command(greys.key, bool(self.greys))
+            await asyncio.sleep(0.5)
+            if self.greys:
+                self.build.inks = PAPER_INKS[0] = self.build.greys
         if 'render_skip_calibration' in self.services:
             await self.call('render_skip_calibration')
         await self.call('render_time', epoch=int(MOMENT.timestamp()))
@@ -5020,7 +5406,7 @@ class Run:
         if self.only != 'plugin':
             await self.render('starting')
         # Each step of it as the screen says it (firmware 0.38.0), from Wi-Fi to an update, then back as it was.
-        if 'render_boot' in self.services and self.only not in ('plugin', 'dock', 'pager', 'climate', 'paper'):  # the Dock's round needs no boot screens
+        if 'render_boot' in self.services and self.only not in ('plugin', 'dock', 'pager', 'climate', 'paper', 'settings'):  # the Dock's round needs no boot screens
             for name, given in BOOT_STATES:
                 await self.call('render_boot', **{**BOOT_DEFAULTS, **given})
                 await self.render(name)
@@ -5075,6 +5461,8 @@ class Run:
             return 1, await self.climate_panel(grid)
         if self.only == 'humidifier':
             return 1, await self.humidifier_panel(grid)
+        if self.only == 'waterheater':
+            return 1, await self.water_heater_panel(grid)
         if self.only == 'vacuum':
             return 1, await self.vacuum_panel(grid)
         if self.only == 'vacuumtile':
@@ -5085,6 +5473,10 @@ class Run:
             return 1, await self.weather_panel(grid)
         if self.only == 'calendar':
             return 1, await self.calendar_panel(grid)
+        if self.only == 'emoji':
+            return 1, await self.calendar_panel(grid, emoji=True)
+        if self.only == 'press':
+            return 1, await self.press_panel(grid)
         if self.only == 'todo':
             return 1, await self.todo_panel(grid)
         if self.only == 'text':
@@ -5099,15 +5491,18 @@ class Run:
             return 1, await self.standby_round()
         if self.only == 'paper':
             return pages, await self.look_book(pages)
+        if self.only == 'settings':
+            return pages, await self.settings_round()
         if self.only == 'alertlife':
             return 1, await self.alert_life_round()
         checks = await self.self_test()
         await self.moments(pages)
         await self.dock(pages)
+        shown = []
         for page in range(pages):
-            await self.call('render_page', page=page)
-            await self.page_done(page)
-            await self.render(f'page-{page + 1}')
+            tiles, image = await self.page_picture(page, f'page-{page + 1}')
+            shown.append((f'page-{page + 1}', tiles, image))
+        self.distinct_pages(shown)
         await self.call('render_page', page=0)
         await self.page_done(0)
         page1 = await self.render('_page-1', keep=False)
@@ -5196,11 +5591,14 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'climate', 'weather', 'calendar', 'todo', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '
                         'with one of its choice: the cells of a page for the way each variant hangs')
+    parser.add_argument('--greys', action='store_true', help='with the board\'s setting Greys on (docs/PAPER.md, "Four greys"): '
+                        'a board of e-paper that prints four greys when its owner asks is rendered in them, switched '
+                        'while the program runs, as on a screen; without it such a board is rendered in black and white')
     parser.add_argument('--port-base', type=int, help='the first API port (default host.PORT_BASE); another worktree may use it')
     args = parser.parse_args()
     # The programs write their pictures from their own folder, so every path they get is absolute.
@@ -5247,7 +5645,8 @@ def main():
             print(f'{item.key}: BUILD FAILED\n{output[-2000:]}', flush=True)
             continue
         built = time.monotonic()
-        run = Run(build, args.out / item.key, pictures, camera, 'plugin' if args.plugin else args.only)
+        run = Run(build, args.out / item.key, pictures, camera, 'settings' if args.only == 'settings' else 'plugin' if args.plugin else args.only,
+                  greys=args.greys)
         try:
             summary = asyncio.run(run.run())
         except Exception as error:  # a program that crashed or stopped answering

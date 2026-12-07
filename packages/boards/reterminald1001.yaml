@@ -13,6 +13,7 @@ packages:
   # The ESP32-P4 with its ESP32-C6, on this board's own pins (the substitutions below).
   hardware: !include ../hardware/esp32p4-c6.yaml
   look: !include ../looks/standard.yaml
+  large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml

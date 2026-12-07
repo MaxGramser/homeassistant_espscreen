@@ -96,11 +96,13 @@ int main() {
       assert(pager_dot(current, SUBTLE, 102).opa == 255);
     }
     assert(pager_span() == 3);
+    // The area under a line is the raster it always was in two inks: a share of the line's colour.
+    assert(area(ha::AMBER).ground == ha::AMBER && area(ha::AMBER).opa == fill_opacity());
     // The sun is a disc of ink, the moon a ring.
     assert(orb(ha::SUNNY, true).ground == ink_tone && orb(ha::SUNNY, true).rim == 0);
     assert(orb(hex(MOON), false).ground == paper_tone && orb(hex(MOON), false).rim == PAPER_RIM);
-    // The stage is the page itself, with ink on it, and takes no colour from a cover.
-    assert(stage_ground(0x3A2F6B) == paper_tone && stage_ink() == ink_tone && !stage_coloured(true));
+    // The stage is the page itself, its light ground with ink on it, and takes no colour from a cover.
+    assert(stage_ground(0x3A2F6B) == hex(PAGE) && stage_ink() == ink_tone && !stage_coloured(true));
     // A haze is the tone its ink stands on, in a ring of that ink: on the page, and on the dark stage of a picture.
     assert(haze(ink_tone, 40).ground == paper_tone && haze(ink_tone, 40).line == ink_tone && haze(ink_tone, 40).rim == PAPER_RIM);
     assert(haze(hex(CAMERA_INK), 56).ground == 0x000000 && haze(hex(CAMERA_INK), 56).line == hex(CAMERA_INK));
@@ -168,6 +170,7 @@ int main() {
     assert(pager_dot(true, SUBTLE, 102).ground == hex(INK) && pager_dot(true, SUBTLE, 102).opa == 255);
     assert(pager_dot(false, SUBTLE, 102).ground == hex(SUBTLE) && pager_dot(false, SUBTLE, 102).opa == 102);
     assert(pager_dot(false, TICK).ground == hex(TICK) && pager_dot(false, TICK).opa == 255);
+    assert(area(ha::AMBER).ground == ha::AMBER && area(ha::AMBER).opa == fill_opacity());
     assert(pager_span() == 1);  // told apart by their tone: the dot of the page on the glass is a dot like the others
     assert(half(true).ground == hex(CARD) && half(true).ink == hex(INK));
     assert(half(false).ground == hex(TRACK) && half(false).ink == hex(MUTED));

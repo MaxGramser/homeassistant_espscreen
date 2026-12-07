@@ -2744,6 +2744,33 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(0)
         self.assertEqual(len(started), 1)
 
+    async def test_a_cancelled_plugin_build_stays_out_says_why_and_is_not_started_again(self):
+        """GitHub #499: a plugin install starts a build, and the person cancels it (to build elsewhere). The screen still
+        runs what it ran, so the plugin stays out of its file, listed as cancelled to build again; Home Assistant hears
+        nothing, and the next look at the plugins does not start the build again by itself."""
+        service, config, started = self.make()
+        service.manager.firmware.gate = asyncio.Event()
+        said = []
+
+        async def request(method, path, data=None):
+            said.append(path)
+        service.manager.ha.request = request
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
+        line = service.manager.build_queue
+        while not line.running or service.manager.firmware.task is None:
+            await asyncio.sleep(0)
+        build = line.running
+        line.cancel(build.id)
+        await line.idle()
+        self.assertEqual(build.state, 'cancelled')
+        record = service.store.get('hall', 'clock_words')
+        self.assertEqual((record['state'], record['reason'], record['kind']), ('failed', 'cancelled', 'cancelled'))
+        self.assertNotIn('clock_words', (config / 'hall.plugins.yaml').read_text())
+        service.settle()
+        await asyncio.sleep(0)
+        self.assertEqual(len(started), 1, 'not built again by itself')
+        self.assertEqual(said, [], 'no notification in Home Assistant')
+
     async def test_a_build_cut_off_twice_fails_with_its_log(self):
         service, config, started = self.make()
         await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]}, queue=False)

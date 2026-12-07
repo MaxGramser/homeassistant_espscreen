@@ -238,6 +238,8 @@ theme::paints = []() {
 theme::paints();
 runtime_tiles::watch_font = headline;
 runtime_tiles::watch_value_font = watch_value;
+runtime_tiles::large_title_font = watch_value;
+runtime_tiles::large_setpoint_font = setpoint_digits;
 runtime_tiles::watch_icon_font = watch_icon;
 runtime_tiles::clock_font = clock_digits;
 runtime_tiles::bedside_font = bedside_digits;
@@ -264,7 +266,12 @@ effects_page::roller_font = sublabel_big;
 effects_page::icon_font = materialdesign_icons_mini;
 settings_screen::title_font = headline;
 settings_screen::row_font = sublabel_big;
+settings_screen::sub_font = sublabel;
 settings_screen::icon_font = materialdesign_icons_mini;
+text_icons::bind({headline, watch_value, label,
+                            sublabel, sublabel_big},
+                           {materialdesign_icons, materialdesign_icons_mini,
+                            watch_icon});
 settings_screen::hold_limit = 23;
 settings_screen::tap_limit = 0;
 settings_screen::attach_hold(lv_screen_active(), 0, 0,

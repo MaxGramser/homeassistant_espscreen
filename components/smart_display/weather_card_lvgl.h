@@ -149,7 +149,7 @@ inline void render_weather_detail(const Tile &t,bool large,int width,int height,
   // forecast only where the entity has it (a provider with days alone: the key opened an empty chart, 2026-11-17).
   const bool by_hour=!x.hours.empty();
   if(!by_hour)weather_view=0;
-  if(detail_status){lv_obj_add_flag(detail_status,LV_OBJ_FLAG_HIDDEN);detail_status=nullptr;}
+  if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
   const int pad=overlay_card::pad(),gap=ui::px(large?12:6),gi=ui::px(large?12:6),card_pad=ui::px(large?16:8);
   const int top=detail_bar::bottom()+gap;
   const int area_w=width-2*pad,area_h=height-top-pad,inner=area_w-2*card_pad;
@@ -248,7 +248,8 @@ inline void render_weather_detail(const Tile &t,bool large,int width,int height,
   const int fy=top+now_h+gap,fh=area_h-now_h-gap;
   auto *days=detail_card(pad,fy,area_w,fh);
   int cy=card_pad;
-  if(best.title){weather_key(days,card_pad,card_pad,weather_view==1);cy+=weather_key_h()+gi;}
+  // The switch stands over the middle of the columns it changes.
+  if(best.title){weather_key(days,card_pad+std::max(0,(inner-weather_key_w())/2),card_pad,weather_view==1);cy+=weather_key_h()+gi;}
   if(!x.forecast.size()&&!weather_view){detail_text(days,tr(txt::weather_no_forecast),card_pad,cy,inner,small,LV_TEXT_ALIGN_LEFT,theme::MUTED);}
   else weather_chart_object(days,card_pad,cy,inner,fh-cy-card_pad,weather_chart_of(t,weather_view==1));
   card_shaped(t,picture_card_shape);

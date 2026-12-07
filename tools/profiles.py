@@ -21,6 +21,11 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CORE = ROOT / 'packages/core.yaml'
 
+
+def addon_esphome():
+    """The ESPHome the app ships and builds with: the FROM of screen_manager/Dockerfile."""
+    return re.search(r'(?m)^FROM ghcr\.io/esphome/esphome:(\S+)', (ROOT / 'screen_manager/Dockerfile').read_text()).group(1)
+
 # The boards that ship: boards.yaml, the catalog, in the order New screen offers them. Each entry is keyed by the word
 # ESP Screens knows a board by and names its file under packages/boards/. A screen installed from ESP Screens builds
 # from packages/<key>.yaml over GitHub, and a build from a checkout from checkout/<key>.yaml (checkout/README.md).

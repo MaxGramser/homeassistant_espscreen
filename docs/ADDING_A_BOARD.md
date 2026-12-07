@@ -191,6 +191,8 @@ whose backlight was rewired to a PWM pin (`docs/WAVESHARE7.md`) really does dim,
 saying it cannot. An ability is one row on each side: a line in the `features` list of the sensor in
 `packages/core.yaml`, and a row in `FEATURES` in `screen_manager/app/core.py` naming the boards.json key it falls
 back to. A word the add-on does not know is skipped, so new firmware may report one an older add-on never heard of.
+A word that says what the firmware draws and not what the board has (`text_icons`, docs/ICONS.md "An icon in a text")
+has no row in boards.json and no fallback: a firmware that never said it does not do it.
 
 The board file carries its own `BOARD_ID` (the screen reports it; `tools/new_board.py` sets it). The Rotation select
 comes from the core, with the angles the glass allows. Its entry in `boards.yaml`, the catalog, says what the board is
@@ -220,14 +222,17 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
 - `tools/render/host.py` `HARDWARE_BLOCKS`, when the board brings a hardware block the host build must take out (the
   Waveshare 7B's `waveshare_io_ch32v003`).
 - A glass of e-paper: `features/paper.yaml` in place of the backlight, the panel as `paper_panel` with the driver's
-  partial refresh on (`full_update_every: 255`, `update_interval: never`), `PAPER_INKS` when the panel prints four
-  greys, `LVGL_BUFFER_SIZE: "100%"` where the board has the PSRAM, the touch panel's axes against the panel's own
+  partial refresh on (`full_update_every: 255`, `update_interval: never`), `features/paper-greys.yaml` when the panel prints four
+  greys as well (docs/PAPER.md, "Four greys"; `PAPER_GREY_PARTS: "true"` where its driver makes greys in a partial refresh), `LVGL_BUFFER_SIZE: "100%"` where the board has the PSRAM, the touch panel's axes against the panel's own
   pixels (the panel is never turned, so try a tap in each corner), and the ESPHome version its panel's driver needs as
   the board file's `min_version` ("A board's own ESPHome" above). Its keys and its buzzer are `features/page-keys.yaml` and `features/buzzer.yaml`.
   docs/PAPER.md has the whole list and what the shared tree does with it (the reTerminal Sticky did).
 - A battery: a sensor in the `battery` device class (and a `battery_charging` binary sensor when the board can tell)
   in its files (the board file, or the features below), which the firmware finds and the top bar shows. `packages/features/battery-voltage.yaml` and
-  `battery-adc.yaml` turn a voltage on a pin into one (docs/BATTERY.md).
+  `battery-adc.yaml` turn a voltage on a pin into one (docs/BATTERY.md). A board that runs on its battery may
+  include `packages/features/sleeps-at-rest.yaml`, which lets the chip sleep while the screen rests (docs/BATTERY.md,
+  "A screen that rests"): not on a board whose log or flashing runs over the chip's own USB, which the chip drops
+  when it sleeps.
 - A speaker and microphones: `packages/features/audio.yaml`, with the board's I2S buses, DAC and ADC in its own file,
   and how its DAC turns ESPHome's volume into decibels (`AUDIO_DAC_DB_AT_0`, `AUDIO_DAC_DB_AT_1`, from the codec's
   datasheet or ESPHome's driver), so 0 to 100 % runs evenly in decibels up to the DAC's full scale. A board whose

@@ -158,12 +158,20 @@
       "screen": "Pantalla",
       "this_screen": "Esta pantalla",
       "extras": "Extras",
-      "display": "Presentación",
+      "display": "Pantalla",
+      "standby_night": "Reposo y noche",
+      "navigation": "Navegación",
+      "standby": "Reposo",
+      "standby_after_time": "Reposo tras {time}",
+      "no_standby": "Sin reposo",
+      "night_from_to": "Noche de {start} a {end}",
+      "home_after_time": "Volver a Inicio tras {time}",
       "microphone": "Micrófono",
       "media_player": "Volumen",
       "volume": "Volumen",
       "wake_when_moved": "Despertar al moverlo",
       "tap_sound": "Sonido al tocar",
+      "greys": "Tonos de gris",
       "backlight_pwm": "PWM de retroiluminación",
       "dimmest_level": "Nivel mínimo",
       "dark_mode": "Modo oscuro",
@@ -531,6 +539,12 @@
         "vertical": "Vertical",
         "horizontal": "Horizontal"
       },
+      "climate_row": {
+        "fan_mode": "Modo de ventilador",
+        "swing_mode": "Modo de oscilación",
+        "mode": "Modo",
+        "operation_mode": "Modo de funcionamiento"
+      },
       "alarm": {
         "disarmed": "Desarmada",
         "armed_home": "Armada en casa",
@@ -593,6 +607,15 @@
         "idle": "Inactivo",
         "off": "Apagado"
       },
+      "water_heater": {
+        "off": "Apagado",
+        "electric": "Eléctrico",
+        "gas": "Gas",
+        "heat_pump": "Bomba de calor",
+        "eco": "Eco",
+        "performance": "Rendimiento",
+        "high_demand": "Alta demanda"
+      },
       "today": "Hoy",
       "weather_view": {
         "daily": "Diariamente",
@@ -634,6 +657,26 @@
       "other": "Otros",
       "untracked": "Sin seguimiento",
       "no_power": "No hay sensores de potencia en los ajustes de energía de Home Assistant"
+    },
+    "energy_history": {
+      "usage": "Consumo",
+      "devices": "Dispositivos",
+      "day": "Día",
+      "week": "Semana",
+      "month": "Mes",
+      "year": "Año",
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "this_week": "Esta semana",
+      "last_week": "Semana pasada",
+      "this_month": "Este mes",
+      "this_year": "Este año",
+      "self_consumed": "Autoconsumo",
+      "exported": "Exportado",
+      "average": "Media",
+      "highest": "Máximo",
+      "inside": "1 dispositivo | {n} dispositivos",
+      "empty": "Sin datos en este periodo"
     },
     "plugin": {
       "missing": "Falta el plugin"
@@ -886,6 +929,7 @@
         "host": "Introduce la dirección IP o el nombre de host de la pantalla que corresponda.",
         "grid": "Elige una cuadrícula que esta pantalla admita.",
         "build_gone": "Esta compilación ya no se conoce. Las más recientes están en Firmware y USB.",
+        "build_ended": "Esta compilación ya ha terminado.",
         "log_gone": "Este registro de compilación ya no se guarda.",
         "friendly_name_quote": "El nombre de una pantalla no puede llevar \" ni \\. Escribe 4 pulgadas como 4in, por ejemplo.",
         "chip_revision": "La revisión del chip debe ser un número entero, como 302 para v3.2."
@@ -949,6 +993,7 @@
         "adaptation": "Este cambio de cuadrícula no se pudo guardar. Guarda la pantalla una vez con la cuadrícula que tiene ahora y luego cambia la cuadrícula. Si alguien guardó esta pantalla mientras tanto en otra ventana, recárgala primero.",
         "normalization": "Las opciones de la tarjeta deben normalizarse antes de guardar la página",
         "on_tile": "Página {page}, tarjeta «{tile}»: {problem}",
+        "bedside_full": "El reloj de mesita siempre ocupa toda su página. Vuelve a ponerlo a página completa o elimínalo.",
         "ambiguous_tile": "El evento de tarjeta tiene un origen ambiguo; especifica su página",
         "save_first": "Guarda la distribución de páginas antes de guardar sus ajustes",
         "destination_exists": "La pantalla de destino ya tiene una distribución guardada",
@@ -1222,6 +1267,11 @@
           "mode": "Botones de modo",
           "setpoint_mode": "Humedad − / + y botones de modo",
           "toggle": "Interruptor"
+        },
+        "water_heater": {
+          "setpoint": "Temperatura − / +",
+          "mode": "Botones de modo",
+          "setpoint_mode": "Temperatura − / + y botones de modo"
         }
       },
       "top_bar": {
@@ -1290,6 +1340,10 @@
         "tap_sound": {
           "label": "Sonido al tocar",
           "hint": "Un breve tic en cuanto la pantalla detecta un toque o una tecla, antes de que el papel electrónico haya impreso la respuesta."
+        },
+        "greys": {
+          "label": "Tonos de gris",
+          "hint": "Imprime en cuatro tonos de gris en lugar de blanco y negro. Se ve más suave, pero cada cambio tarda entonces unos segundos y hace parpadear todo el panel, y los valores que cambian solos se muestran una vez por minuto. Desactivado, la pantalla imprime en blanco y negro y responde rápido."
         },
         "backlight_pwm": {
           "label": "PWM de retroiluminación",
@@ -1581,7 +1635,9 @@
         "map": "Mapa",
         "energy": "Energía",
         "text": "Plantilla",
-        "call": "Llamar"
+        "call": "Llamar",
+        "energy_today": "Consumo de hoy",
+        "solar_today": "Solar de hoy"
       },
       "identify": {
         "title": "Esta es {name}",
@@ -1747,7 +1803,8 @@
       "settings": "Configuración",
       "new_screen_detail": "Conectar e instalar",
       "manual": "Manual",
-      "overview": "Vista general"
+      "overview": "Vista general",
+      "ideas": "Ideas"
     },
     "api": {
       "failed": "No ha funcionado. Recarga la página y vuelve a intentarlo."
@@ -2487,6 +2544,7 @@
       },
       "failed_update": "La versión {version} no se compiló para {screen}, así que volvió a {current}, la que ejecuta.",
       "interrupted": "La app se reinició durante la compilación.",
+      "cancelled": "Se canceló la compilación.",
       "stars": {
         "label": "Estrellas para {name}",
         "of_five": "{n} de 5 estrellas",
@@ -2570,7 +2628,8 @@
           "offline_wait": "Se compiló, pero {screen} no estaba disponible. Se instala solo cuando la pantalla vuelva.",
           "network": "Una descarga necesaria no llegó, tampoco en un segundo intento. Vuelve a probar en un momento.",
           "build": "El registro dice por qué.",
-          "interrupted": "La app se reinició durante la compilación, y otra vez en el intento siguiente."
+          "interrupted": "La app se reinició durante la compilación, y otra vez en el intento siguiente.",
+          "cancelled": "La compilación se canceló antes de terminar."
         },
         "build_server": "Configurar un servidor de compilación"
       },
@@ -2663,6 +2722,7 @@
       "alarm_control_panel": "Panel de alarma",
       "lock": "Cerradura",
       "humidifier": "Humidificador",
+      "water_heater": "Calentador de agua",
       "calendar": "Calendario",
       "todo": "Lista de tareas",
       "text": "Texto",
@@ -3493,6 +3553,8 @@
         "numerals": "Números",
         "numerals_none": "Ninguno",
         "seconds": "Segundero",
+        "minute_hand": "Minutero",
+        "minute_hand_hint": "Sin él, el reloj muestra solo la aguja de las horas y cambia cada diez minutos: ahorra batería y mantiene tranquila una pantalla de tinta electrónica.",
         "face_alone_hint": "Esta esfera solo muestra la hora. La temperatura y las entidades aparecen en Clásica y Digital.",
         "face_moves_hint": "La esfera se desplaza un poco cada minuto y Bauhaus pinta una imagen nueva cada diez minutos, para que nada se quede mucho tiempo en los mismos píxeles.",
         "plugin_add": "Añadir desde plugins",
@@ -3828,7 +3890,8 @@
         "interrupted": "Detenida, la app se reinició",
         "running": "Compilando",
         "other": "Terminada",
-        "retry": "Otra vez, al final de la cola"
+        "retry": "Otra vez, al final de la cola",
+        "cancelled": "Cancelada"
       }
     },
     "installer": {
@@ -4087,7 +4150,7 @@
         "buy": "Comprar",
         "buy_discount": "Comprar · {discount}",
         "note": "Enlaces de afiliado: pagas lo mismo o menos.",
-        "code": "¿Compras en {shop} de otra forma? Usa el código {code}.",
+        "code": "Para el descuento en {shop}, usa el código {code} al pagar.",
         "off": "{n} % de descuento"
       }
     },
@@ -4605,7 +4668,7 @@
       "not_kept": "Este navegador no pudo guardar la pantalla de vista previa: su almacenamiento está lleno o bloqueado.",
       "loading": {
         "firmware": "Cargando el firmware de la pantalla",
-        "firmware_text": "La vista previa ejecuta el propio firmware de la pantalla en tu navegador. La primera vez descarga unos 18 MB.",
+        "firmware_text": "La vista previa ejecuta el propio firmware de la pantalla en tu navegador. La primera vez descarga unos 6 MB.",
         "slow_firmware": "Todavía cargando. En un teléfono o con una conexión lenta, la primera descarga puede tardar hasta un minuto.",
         "pages": "Dibujando las páginas",
         "pages_text": "La aplicación envía el diseño y los estados de Home Assistant.",
@@ -4785,7 +4848,15 @@
       },
       "done": "{screen} está lista.",
       "done_confirmed": "{screen} está lista y dice que ejecuta lo compilado.",
-      "show_why": "Ver por qué"
+      "show_why": "Ver por qué",
+      "cancel": {
+        "button": "Cancelar compilación",
+        "label": "Cancelar la compilación de {name}",
+        "confirm_waiting": "¿Quitar la compilación de {name} de la cola? Aún no ha empezado.",
+        "confirm_running": "¿Detener ahora la compilación de {name}? Empieza la siguiente compilación de la cola.",
+        "go": "Cancelar compilación",
+        "done": "Se canceló la compilación de {name}."
+      }
     },
     "grid": {
       "title": "Cuadrícula",
@@ -5476,6 +5547,110 @@
         "done_lead": "Elige en Eventos qué reproduce para las alertas y para el timbre.",
         "update_title": "Un firmware más nuevo para el zumbador",
         "update_lead": "Tessera tiene un firmware más nuevo para el chip que controla el zumbador de esta pantalla que el que lleva. Tarda medio minuto."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Bienvenido a Tessera",
+      "title": "Tus pantallas pueden hacer mucho más que interruptores",
+      "text": "Aquí tienes {count} ideas, dibujadas por el mismo firmware que llevan tus pantallas. Cada tarjeta funciona en cada celda de cada página, así que toma lo que te guste.",
+      "show": "Muéstrame las ideas",
+      "skip": "Omitir",
+      "counter": "Idea {n} de {total}",
+      "back": "Atrás",
+      "next": "Siguiente",
+      "steps": "Pasos del recorrido",
+      "step": "Paso {n}",
+      "drawn": "Dibujado por el firmware de tus pantallas",
+      "menu": "Ideas para tus pantallas",
+      "menu_detail": "El recorrido de bienvenida, con pantallas dibujadas por su propio firmware",
+      "end": {
+        "title": "Hazlo tuyo",
+        "text_first": "Cada idea empieza como un mosaico. Añade tu pantalla y elige qué va en ella, o prueba primero el editor con una pantalla que vive en este navegador.",
+        "text": "Cada idea empieza como un mosaico: abre una pantalla y añade uno desde la biblioteca.",
+        "first": "Añadir mi primera pantalla",
+        "preview": "Probar sin pantalla",
+        "start": "Empezar",
+        "again": "Vuelves a encontrar estas ideas en Ideas, en la barra lateral."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energía",
+          "title": "Mira adónde va tu electricidad",
+          "text": "La solar, la red, la batería y tus mayores consumos en una imagen en directo, directamente del panel de Energía de Home Assistant. Toca un círculo para ver su día.",
+          "needs": "Necesita el panel de Energía configurado en Home Assistant."
+        },
+        "music": {
+          "label": "Música",
+          "title": "La portada del álbum, en grande",
+          "text": "Agranda el mosaico de un reproductor y su portada lo llena de borde a borde, con la canción y las teclas en las esquinas.",
+          "needs": "La portada grande es para pantallas de 7 pulgadas o más."
+        },
+        "calendar": {
+          "label": "Calendario",
+          "title": "La semana de la familia en la pared",
+          "text": "Cada calendario que conoce Home Assistant, como hoy, la semana o las próximas horas. El calendario de una sala de reuniones muestra ocupado o libre.",
+          "needs": "Necesita un calendario en Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robot aspirador",
+          "title": "Tu robot, habitación por habitación",
+          "text": "Su mapa, las habitaciones a las que enviarlo, cuánto aspira y friega, y tus rutinas. Toca Cocina y allá va.",
+          "needs": "El mapa necesita un robot cuya integración dibuje uno, y una pantalla con 8 MB de flash."
+        },
+        "map": {
+          "label": "Mapa",
+          "title": "Quién está dónde",
+          "text": "Todas las personas cuya ubicación conoce Home Assistant, en un mapa de tus propias calles. Toca una cara para seguirla.",
+          "needs": "Necesita personas o rastreadores con ubicación."
+        },
+        "controls": {
+          "label": "Controles",
+          "title": "Directamente en el mosaico",
+          "text": "Persianas con su posición y sus lamas, la temperatura y el modo de un termostato, el brillo y los colores favoritos de una lámpara: sin abrir antes una tarjeta.",
+          "needs": "Elígelo en los ajustes de un mosaico, en Control directo en el mosaico."
+        },
+        "climate": {
+          "label": "Clima",
+          "title": "Un termostato que apetece tocar",
+          "text": "Toca un mosaico de clima para ver su tarjeta: la temperatura o un rango entre el que mantenerse, el modo, el ventilador y la oscilación.",
+          "needs": "Muestra lo que sabe hacer tu termostato o tu aire acondicionado."
+        },
+        "weather": {
+          "label": "Tiempo",
+          "title": "Los próximos días, o las próximas horas",
+          "text": "Un mosaico del tiempo muestra los próximos días o las próximas horas, con la lluvia y su probabilidad.",
+          "needs": "Funciona con cualquier entidad de tiempo de Home Assistant."
+        },
+        "meters": {
+          "label": "Indicadores",
+          "title": "Los sensores de un vistazo",
+          "text": "Anillos, reglas y barras muestran dónde está un valor dentro de su rango, con su día detrás.",
+          "needs": "Para cualquier sensor con un número."
+        },
+        "albums": {
+          "label": "Biblioteca de música",
+          "title": "Tu música, por sus portadas",
+          "text": "Explora listas y álbumes en la pantalla y ponlos en cualquier altavoz de la casa.",
+          "needs": "Necesita un reproductor cuya biblioteca pueda explorar Home Assistant, como Spotify o Sonos."
+        },
+        "clocks": {
+          "label": "Salvapantallas",
+          "title": "Un reloj mientras la pantalla descansa",
+          "text": "Cuando nadie la toca, la pantalla muestra una esfera, Glass, Classic o Bauhaus, tus fotos o la portada de lo que suena.",
+          "needs": "Las esferas son para pantallas con 8 MB de flash."
+        },
+        "events": {
+          "label": "Eventos",
+          "title": "Cuando pasa algo, la pantalla lo dice",
+          "text": "Una automatización muestra un aviso con teclas para responder, un timbre abre su cámara con una tecla para hablar, y las pantallas se llaman entre sí.",
+          "needs": "Configúralos en Eventos. Las llamadas y la imagen en directo con sonido de un timbre necesitan una pantalla con un ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugins",
+          "title": "Tarjetas hechas por la comunidad",
+          "text": "Los plugins traen sus propias tarjetas: los aviones sobre tu casa con su ruta, la música nueva de tus artistas, lo que dan en el cine, un despertador, tus emisoras de radio.",
+          "needs": "Encuéntralos en Plugins."
+        }
       }
     }
   }

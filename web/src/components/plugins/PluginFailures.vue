@@ -20,7 +20,7 @@ const emit = defineEmits<{ open: [plugin: Plugin] }>();
 
 const failures = computed(() => plugins.failuresOn(props.screen));
 // The first line of what the build said, for a failure that has one worth showing.
-const reasonLine = (f: PluginFailure) => (f.reason && f.reason !== "interrupted" ? f.reason.split("\n")[0] : "");
+const reasonLine = (f: PluginFailure) => (f.reason && f.reason !== "interrupted" && f.reason !== "cancelled" ? f.reason.split("\n")[0] : "");
 const title = (f: PluginFailure) => t(f.kind === "update" ? "editor.plugins.failures.update" : "editor.plugins.failures.added",
   { name: text(f.plugin.name), version: f.version, screen: props.screen.name });
 const still = (f: PluginFailure) => (f.kind === "update"

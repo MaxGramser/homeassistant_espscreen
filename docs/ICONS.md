@@ -110,6 +110,52 @@ pixel apart, and the editor shows the add-on's.
 The places a change of this touches: `glyph_boxes.py`, `tools/generate_icons.py` and what it writes (above),
 `circleIcon` in `card-layout.ts`, `tests/test_icon_glyphs.py`, and the editor's build, `screen_manager/app/static`.
 
+## An icon in a text
+
+The text fonts carry letters and no pictures, so an emoji in a text (a birthdays calendar writes "🎂 Anna") was an empty
+box on the screen. Two rules now hold for every text the add-on sends a screen to show:
+
+1. A known emoji becomes an icon of the fixed set.
+2. A character the screen cannot draw and that no icon stands for is left out, with the space it leaves.
+
+No font and no glyph was added for it. The parts:
+
+- **The firmware draws.** `components/smart_display/text_icons.h` hangs an icon font behind each of the five text fonts
+  as LVGL's own `fallback`, once at boot and the same for every board (`text_icons::bind` in the boot lambda of
+  `packages/core.yaml`). LVGL asks the fallback for a character the text font lacks, and ESPHome's font engine draws
+  the glyph of the font that had it, on the text's own baseline. Each text font gets the tallest of the three icon
+  fonts that carry the whole set (`materialdesign_icons`, `materialdesign_icons_mini`, `watch_icon`) that is not
+  taller than its line, so an icon never reaches out of its line. LVGL has no offset for a fallback's glyphs: the icon
+  stands where the icon font's own metrics put it, which is on the baseline with its top about at the height of a
+  capital. `tests/test_text_icons.cpp` holds the choice.
+- **The screen says so.** A firmware that does this says `text_icons`, in its Screen features sensor
+  (`settings_screen::features`) and in its hello's features, which is what the add-on reads while the screen is
+  connected (`core.draws_text_icons`).
+- **The add-on does the mapping.** `screen_manager/app/drawn_text.py` holds the one table, `EMOJI`: an emoji and the
+  name of the icon that stands for it. `core.words` writes that icon's own character (its codepoint, U+F0000 and up)
+  in place of the emoji when the screen being written for says `text_icons` and carries the icon
+  (`tile_icons.carried`), and leaves the emoji out otherwise. An older firmware therefore gets the text without the
+  emoji, and nothing else changes for it. The hearts the fonts lack become the heart they have.
+- **Every icon of the table is in the fixed set**, which every board carries, so a text reads the same on a board with
+  4 MB as on any other (`tests/test_drawn_text.py`). Four icons joined the set for it (a cake, a gift, a party popper
+  and a star, under `FIXED`), which is their bitmaps in the icon fonts of every board. A firmware that says
+  `text_icons` carries the set as it was when it was built, so an icon that joins the set later for the table is sent
+  only to a firmware that has it: give that a word of its own beside `text_icons`, or the older firmware draws a box.
+
+The table is small on purpose: the emoji people write in calendar titles and in names. To add one, add the emoji to
+the line of its icon in `EMOJI`, and pick an icon of the fixed set.
+
+What it does not reach: a word the screen sends back to Home Assistant (docs/RESPONSIVE.md, "Fonts"), the titles in a
+player's library, a speaker's name, a plugin's own texts, and a text Home Assistant sends the screen itself (an
+alert's title from an automation). The editor's mock-up draws a name as the browser does, with the emoji; the firmware
+preview draws it as a screen does.
+
+`tools/render/run.py --only emoji` renders a calendar and plain tiles with such titles on a board, for a look at where
+the icons stand.
+
+The places a change of this touches: `drawn_text.py` (`EMOJI`), `text_icons.h`, the boot lambda and the hello in
+`packages/core.yaml`, `settings_screen::features`, `tests/test_drawn_text.py`, `tests/test_text_icons.cpp`.
+
 ## How a chosen icon reaches the screen
 
 Icons are in the firmware, so a change means a build. Three lists per screen (`screen_manager/app/screen_icons.py`, in

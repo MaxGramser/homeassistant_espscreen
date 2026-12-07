@@ -148,15 +148,31 @@ will get without building. Code asks for a font by its role, never by looking at
 `runtime_tiles::tile_icon_font()`, fixed at boot (`materialdesign_icons`, handed to `make_cells`), so a card drawn while
 another page's cards are bound measures the same font.
 
+Two steps are not on every board, both in `packages/features/large-title.yaml`, which the boards of 7 inches and larger
+include: `large_title` (54 px at 170 dpi), the title of a player's cover tile grown large, and `large_setpoint` (96 px at
+170 dpi, digits only), the thermostat card's setpoint, half as large again as the setpoint digits so the number reads
+from across the room on glass with room around it. Elsewhere `FONT_LARGE_TITLE` names `watch_value` and
+`FONT_LARGE_SETPOINT` names `setpoint_digits`, and they cost nothing. `media_large.h` decides by the card's size in
+millimetres alone (100 by 55); the clocks, meters and plugins keep the setpoint digits on every board.
+
 The five text fonts carry the same characters (firmware 0.36.0+): every printable ASCII character, the letters European
 languages write with, and three hearts (♡ ♥ ❤) from `fonts/NotoSansSymbols2-hearts.ttf` through ESPHome's `extras:`,
-as Roboto has none. The add-on's `header_bar.GLYPHS` is the same set (`tests/test_header_bar.py`), and `core.short`
-drops the invisible characters an emoji carries, which LVGL would otherwise draw as a box. A character outside the set
-shows as a box on the screen, so a new one goes into all five lists and `GLYPHS` together.
+as Roboto has none. The add-on's `header_bar.GLYPHS` is the same set (`tests/test_header_bar.py`; the set itself is
+`GLYPHS` in `screen_manager/app/drawn_text.py`), so a new character goes into all five lists and `GLYPHS` together.
+
+LVGL draws a box for a character a font lacks, so the add-on sends none. A text that is only shown (a tile's name, a
+sensor's state, an event's title, place and notes, a track's title and artist, a room, a to-do item, the top bar) goes
+through `core.words` (`drawn_text.py`), which keeps the characters of the set, folds a letter with an accent the fonts
+lack to the letter they have, turns a known emoji into the icon that stands for it (docs/ICONS.md, "An icon in a
+text"), and leaves out the rest, with the space it leaves doubled or at an end: "🎂 Anna" without an icon is "Anna".
+A word the screen sends back to Home Assistant as it got it (a select's option, a light's effect, a player's source, a
+text entity's value) goes through `core.short`, which only cuts it and drops the invisible characters an emoji
+carries: taking a character out of such a word would send Home Assistant a word it does not know, so there a
+character outside the set still shows as a box.
 
 ## What the firmware does with it
 
-- `ui::configure(dpi, look)` at boot (`components/smart_display/ui_scale.h`): one scale for every
+- `ui::configure(dpi, look, panel_w, panel_h)` at boot (`components/smart_display/ui_scale.h`): one scale for every
   size the C++ decides itself, `ui::px(n)`, where `n` is in the reference look's pixels. On the CYD
   and the Guition the scale is exactly 100.
 - `ui::large()`: the class of cards and pages is the look's, never a cell's momentary height. (A class
@@ -197,7 +213,8 @@ shows as a box on the screen, so a new one goes into all five lists and `GLYPHS`
   - / + pill and a player's volume with its mute key take the second cell; on a card of three cells they take the
   second and the third. Their edges stand where the cards in the rows above and below have theirs. A row of keys
   divides that same room between three of them, never above the key size the look gives and never under
-  `ui::touch_min()`; a switch and a run key keep their own size against the same edge. The look's numbers in
+  `ui::touch_min()`; a switch and a run key keep their own size against the same edge. On a grid of one column there is no second cell,
+  and the control takes the card's right half, on every kind of glass. The look's numbers in
   `panel_metrics` are what one cell of a CYD and a 4-inch Guition measures, give or take two pixels, which is why
   writing them as a rule changes nothing there, and why a board whose grid divides its glass differently needs it:
   on the Waveshare's three columns that number was a slider of 251 px on a card of 478, leaving the name 28 % of
@@ -227,6 +244,28 @@ shows as a box on the screen, so a new one goes into all five lists and `GLYPHS`
   thermostat is in; what does not fit is behind "…".
 - The icon circle's size is `TILE_ICON_SIZE`, the only size of the head a board states; the forecast's
   weather now uses that circle as every other card does.
+
+## Keys that grow on large glass
+
+A key keeps its physical size on every glass, except on large glass: a screen of 8 inches and more (`ui::large_glass()`,
+the diagonal worked out from the panel's pixels and its density by `ui::configure`) is used from a little further away
+and with the whole hand, so a tile's direct keys grow with their card there (`ui::grown_key`). The tile alone cannot
+tell the glass apart: a cell of a 4-inch is nearly as tall in millimetres as one of a 10-inch.
+
+- A card of one row gives its keys half the height of its content, a taller card 30 %, from the look's key up to 12 mm.
+- A key is never wider than a quarter of its controls' width on a card of one row, and a sixth on a taller card. So the
+  number between - and +, a volume's track and a thermostat's large number keep their room, and a narrow, tall card
+  (a 10-inch standing up) keeps the look's key.
+- What grows: the -/+ pill and its keys, a row of keys, a slider's height, a volume's mute key, a thermostat's keys
+  and mode bar, a cover's keys and slats, a player's keys on a taller card. A switch keeps its size, which decides
+  whether a panel fits a card at all. A mode bar grows taller, never a mode fewer: its segments are counted at the
+  look's finger.
+- Smaller glass keeps the look's keys, pixel for pixel. A card over the whole page and the cards a tap opens are not
+  part of this rule.
+
+The editor's mockup takes the same keys (`grownKey` in `web/src/model/ui-scale.ts`), and `tests/test_editor_parity.py`
+compares it with the C++ for every glass, room and width. `tools/render/control_sizes.py` draws a page of one-row and
+taller cards with the real firmware on the host.
 
 ## Overlays: one frame for every card
 
@@ -303,7 +342,8 @@ them (2026-09-21). Ask the area for its height, and try the *shortest* glass fir
 **Say what may give, and in what order.** A stack that must fit calls `ui::shrink({...}, over)` with
 its blocks, each with the least it can be and how much of the stack one of its pixels is worth. The
 *order is the design decision*, and every card makes its own: a robot gives up its portrait before its
-keys, a thermostat its status word before its modes, the effects page its rows before its sliders.
+keys, a thermostat its status word before its modes and the word under its number before the number's size (its rows
+go to a page of their own before the number gets small), the effects page its rows before its sliders.
 And the concessions are **states, not a ratchet**: a card that has given up a whole block has room for
 the small things again. So write the states down in the order you would like them, try them in turn and
 take the first that holds everything, instead of giving one thing after another and never taking
@@ -317,7 +357,18 @@ settings page, a plugin's card and a camera build their back key, their name and
 `detail_bar.h` (`detail_bar::make`, or `detail_bar::place` for parts declared in the core). The bar stands on the glass,
 not on the card: a card of controls is only a hand wide on wide glass, but its back key keeps the glass's top left
 corner, so a finger going a page deeper and back finds it where it was. A key of a card's own in the bar (a power key,
-a battery) takes `detail_bar::right_slot`, never a position of its own.
+a battery) takes `detail_bar::right_slot`, never a position of its own. The name stands in the middle of the glass; a
+name too long for that takes the room of the keys at the right as well, or of the key that is not there.
+
+**The top bar is a capsule.** One rounded bar across the glass, a card's ground and hairline (on paper its rim), with
+the back key at its left end and up to two keys at its right end, each filling the capsule's height but for a thin
+inset. On glass of 8 inches and more (`ui::large_glass()`) its keys are 11 mm, elsewhere the look's, and the capsule
+takes the band the round keys took before it. A card that says its state ("Eco · Now 48.5°") says it under the name
+in the capsule when both lines fit its height (`detail_bar::state_line`), and has no line for it under the bar; a card
+that says its state its own way takes it out again with `detail_bar::drop_state`. A page on a ground of its own (the
+media card's stage, a camera, the doorbell) paints the capsule as a haze of its ink (`detail_bar::hazy`). The capsule,
+the back key and the name are the first `detail_bar::PINNED` children of the page, which `overlay_card::centre` leaves
+where they are.
 
 **Does a list not fit? Then it gets a pager, the way the settings page has one.** A stack of items that
 is one too long is not a reason to squeeze the items: a row that falls under the height of its own
@@ -325,7 +376,7 @@ letters is unreadable on every board, and one drawn over the next is worse than 
 list of items that repeat (settings rows, the effects of a light) shows as many as
 fit at their honest minimum and puts the rest on a next page, with the same chevrons-and-dots pager as
 the tile pages: one component, `page_bar.h`, always across the foot of the glass where the tile pages have it
-(`page_bar::make`, `settings_screen::fitting_rows`).
+(`page_bar::make`, `settings_screen::paginate`).
 Reserve the pager's room only when there is really a second page, so a list that just fits keeps its
 one page. And when a page turns, make only the rows again, not the card around them.
 

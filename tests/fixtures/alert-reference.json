@@ -309,6 +309,22 @@
    "cp": "F0A66"
   },
   {
+   "name": "white-balance-sunny",
+   "cp": "F05A8"
+  },
+  {
+   "name": "gesture-swipe",
+   "cp": "F0D76"
+  },
+  {
+   "name": "chip",
+   "cp": "F061A"
+  },
+  {
+   "name": "tune-variant",
+   "cp": "F1542"
+  },
+  {
    "name": "chevron-up",
    "cp": "F0143"
   },
@@ -507,6 +523,22 @@
   {
    "name": "folder",
    "cp": "F024B"
+  },
+  {
+   "name": "cake-variant",
+   "cp": "F00EB"
+  },
+  {
+   "name": "gift",
+   "cp": "F0E44"
+  },
+  {
+   "name": "party-popper",
+   "cp": "F1056"
+  },
+  {
+   "name": "star",
+   "cp": "F04CE"
   }
  ]
 }

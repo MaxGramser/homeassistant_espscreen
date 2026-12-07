@@ -41,6 +41,7 @@ CONSEQUENCES = {
 SHADES = {
     'climate_card_lvgl.h': 'a humidity ring at half strength round the number',
     'runtime_tiles.h': 'a favourite as a card on its picture',
+    'media_large_lvgl.h': 'a large cover tile\'s words at the corners of the cover (ink keeps the tall card)',
     'tile_picture_lvgl.h': 'a picture under a tile\'s words',
     'saver_lvgl.h': 'the screensaver\'s words on the picture itself (they stand on a band)',
     'weather_chart.h': 'the two tones of a weather icon, a grey cloud before a sun (each condition has its own glyph)',
@@ -51,7 +52,11 @@ SHADES = {
 # stands still there, so a new one is a decision someone made.
 MOVES = {
     'runtime_tiles.h': 'what counts each second (a time left, a picture\'s pace, the second hand, a start\'s wait, the '
-                       'network told again), a name and a second line that roll, the swipe\'s glow',
+                       'network told again), a name and a second line that roll, the swipe\'s glow, and a clock '
+                       'face\'s minute hand where the app does not say (it asks for a drawing every minute)',
+    'module_dock.h': 'the strip\'s glide to its next view when a key at an end of the dots is pressed',
+    'module_todo.cpp': 'a ticked item keeps its place longer before the list closes up, a print a finger would '
+                       'otherwise tap through',
     'module_doorbell.cpp': 'the bars that run while someone talks at the door',
     'energy_view.cpp': 'the dots that travel along a flow of power',
     'module_clock_faces.cpp': 'a face\'s seconds hand, and the slow drift of a face',

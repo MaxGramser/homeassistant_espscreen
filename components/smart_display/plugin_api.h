@@ -39,7 +39,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 29;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 32;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -113,6 +113,9 @@ class Tile : public InPsram {
   virtual void on_tick(uint32_t epoch) {}
   // The screen went light or dark: set the colours again (theme roles have another value now).
   virtual void on_theme() {}
+  // Whether a tap at tap_point() may follow another at once (0.31): true for a key that calls tessera::wish, so fast taps
+  // on + all count (a wish folds them into one action). By default a second tap within 600 ms is a bounce.
+  virtual bool tap_repeats() { return false; }
   // A tap on the tile that the touch filter let through (tap_point() says where).
   virtual void on_tap() {}
   // What came of the picture of one of its places (0.17): once when it is on its place, or when it did not come, and
@@ -146,6 +149,9 @@ class Card : public InPsram {
   virtual void on_theme() {}
   // Back was pressed: true keeps the card open (it went back a step of its own), false lets it close.
   virtual bool on_back() { return false; }
+  // Whether a tap at tap_point() may follow another at once (0.31): true for a key that calls tessera::wish, so fast taps
+  // on + all count (a wish folds them into one action). By default a second tap within 600 ms is a bounce.
+  virtual bool tap_repeats() { return false; }
   // A tap on the card's room (CardContext::parent) that the touch filter let through (0.12): a finger that moved or
   // was too short never comes, a bounce on the same spot within 600 ms is one tap, a tap on another spot is its own.
   // tap_point() says where, in the card's own pixels, so a list knows its row. The objects of tessera::ui take no taps,
@@ -195,11 +201,17 @@ class Popup : public InPsram {
   // Once a second while it shows, with the screen's clock; once a minute on a still glass.
   virtual void on_tick(uint32_t epoch) {}
   virtual void on_theme() {}
+  // Whether a tap at tap_point() may follow another at once (0.31): true for a key that calls tessera::wish, so fast taps
+  // on + all count (a wish folds them into one action). By default a second tap within 600 ms is a bounce.
+  virtual bool tap_repeats() { return false; }
   // A tap on the card through the touch filter, as Card::on_tap: tap_point() says where, in the room's pixels.
   virtual void on_tap() {}
   // It goes by itself (its close key, a tap beside it, the screen going dark, an update, an alert, another plugin's
   // popup): the last call before it is deleted. Not when its own plugin closed it or showed another.
   virtual void on_dismiss() {}
+  // The data of the tile it was shown from (0.31): as Tile::on_state for a plugin tile, or of the card it was shown from,
+  // as Card::on_state. Right after open(), and whenever it changed. Nothing for a popup shown from elsewhere.
+  virtual void on_state(JsonObjectConst data) {}
   // What came of a place's picture (0.27, a popup with an id of the manifest's `popups`), as a card's on_picture.
   virtual void on_picture(lv_obj_t *place, PictureState state) {}
 };
@@ -219,12 +231,13 @@ struct TapContext {
 };
 
 // The rows a plugin adds to the screen's settings page (hold the top bar): Settings > Plugins > the plugin's page,
-// drawn exactly as Tessera's own rows. A value lives where the plugin keeps it, usually an ESPHome entity of its
-// plugin.yaml (a switch, a number, a select), so Home Assistant and the app show and change the same thing.
+// drawn, paged and summed up exactly as Tessera's own parts are (docs/SETTINGS.md): one model for every page, whoever
+// brings its rows. A value lives where the plugin keeps it, usually an ESPHome entity of its plugin.yaml (a switch, a
+// number, a select), so Home Assistant and the app show and change the same thing.
 class SettingsPage {
  public:
   struct Item {
-    enum Kind : uint8_t { TOGGLE, NUMBER, CHOICE, ACTION, INFO, CARD } kind;
+    enum Kind : uint8_t { TOGGLE, NUMBER, CHOICE, ACTION, INFO, CARD, GROUP } kind;
     std::string label, confirm, icon, card;
     int low = 0, high = 0, step = 1;
     std::string unit;
@@ -240,7 +253,8 @@ class SettingsPage {
   // A number between low and high in steps, with - and + keys and a unit straight after it ("%", " min").
   SettingsPage &number(const char *label, int low, int high, int step, const char *unit, std::function<int()> read,
                        std::function<void(int)> write);
-  // One of a few words; a tap takes the next.
+  // One of a few words: side by side in its row while they fit there (a segmented control), else its word in the row
+  // and a tap shows them all to choose from, the chosen one marked (0.32; before, a tap took the next).
   SettingsPage &choice(const char *label, std::vector<std::string> options, std::function<int()> read,
                        std::function<void(int)> write);
   // A row that does something on a tap; with `confirm` it asks once ("Tap again to ...") as Restart does. With `text`
@@ -254,7 +268,15 @@ class SettingsPage {
   SettingsPage &info(const char *label, std::function<std::string()> text);
   // A row that opens a card of this plugin (by its id in the manifest).
   SettingsPage &card(const char *label, const char *icon, const char *card);
+  // The rows after it in a card of their own, under `title` when the page has more than one card (0.32): the page's
+  // first rows need none. As Standby and Night stand apart on Tessera's own Standby & night. Without a title the card
+  // only stands apart (the actions under the facts).
+  SettingsPage &group(const char *title = nullptr);
   std::string title, icon;   // the page's title (the plugin's name when left empty) and its row's icon
+  // What the plugin's row says under its name in the list of plugins (0.32), read whenever that row is drawn: a few
+  // words of what is set ("Wake word on"). Without, the rule every page follows: a number, a time and a choice by their
+  // values, a switch by its name while it is on, in the order of the rows.
+  std::function<std::string()> summary;
   std::vector<Item> items;
 };
 
@@ -364,9 +386,16 @@ struct SaverType {
   SaverStep step;
   std::function<Saver *()> make;
 };
-// What wish() can change (0.14), the fields of Tessera's own controls (optimistic.h): the player's play and pause ("1"
-// playing, "0" not), its mute ("1", "0"), and an entity's on and off ("on", "off").
-enum class Wish : uint8_t { PLAYING, MUTED, ON_OFF };
+// What wish() can change (0.14, more in 0.31), each with the value it takes and where a tile's on_state has it:
+// PLAYING "1" playing or "0" (state), MUTED "1" or "0" (attributes.is_volume_muted), ON_OFF "on" or "off" (state); and
+// since 0.31 SHUFFLE "1" or "0" (attributes.shuffle), REPEAT "off", "all" or "one" (attributes.repeat), OPTION a select's
+// option (state), HVAC_MODE, FAN_MODE and SWING_MODE a thermostat's (state, attributes.fan_mode, .swing_mode),
+// HUMIDIFIER_MODE (attributes.mode), and three steps, which go out once the finger rested 700 ms: TEMPERATURE a
+// thermostat's or water heater's target (attributes.temperature), NUMBER a number's or input_number's (state), VOLUME a
+// player's in percent "0" to "100" (attributes.volume_level, which stays 0 to 1).
+enum class Wish : uint8_t {
+  PLAYING, MUTED, ON_OFF, SHUFFLE, REPEAT, VOLUME, OPTION, NUMBER, TEMPERATURE, HVAC_MODE, FAN_MODE, SWING_MODE, HUMIDIFIER_MODE
+};
 
 struct TileType {
   Plugin *plugin;
@@ -632,13 +661,15 @@ void restore_volume(const Plugin *plugin);
 // area_id) or the action has none. False when it was not sent: no object, a field name that is not a-z, 0-9 and _,
 // entity_id given twice, too many or too much (the log says which).
 bool action(const char *service, const std::string &entity, JsonVariantConst fields = JsonVariantConst());
-// A value a finger changed (0.14, docs/OPTIMISTIC.md): it shows at once on every tile and card of the entity and on the
-// screensaver (a saver's on_state gets it), the action goes out at once (taps while it is on its way fold into one), and
-// Home Assistant's reports, answers and silence square it: a refusal or no answer puts the old value back. Use it for
-// every control that changes what an entity shows (play and pause, mute, on and off), never a value of your own that you
-// write before the action. wish(entity, Wish::PLAYING, "0") pauses a player. False when it was not sent (no such field
-// for that domain, or the screen may not perform actions now). A step (volume up and down) has nothing to show and goes
-// as an action().
+// A value a finger changed (0.14, on tiles, cards and popups 0.31; docs/OPTIMISTIC.md): it shows at once and the action
+// goes out (taps while it is on its way fold into one, a step waits for the finger to rest). Every tile and card of the
+// entity shows it, the music screensaver does, and every plugin tile whose own entity or entity option it is gets an
+// on_state with the value in it, its open card and its popup too. Home Assistant's reports, answers and silence square
+// it: a refusal or no answer puts the old value back, with another on_state. So wish, and paint from on_state alone;
+// never write the value into a member first. The tile must hear the value: name the attribute in the manifest. Where no
+// tile on the screen knows the value, the action goes out alone and nothing shows until Home Assistant says so. A value
+// of a fetch is no entity's and cannot be wished; a lock's and an alarm's end state never shows ahead (no field for
+// them). False when it was not sent: no such field or value for that domain, or the app is not there.
 bool wish(const std::string &entity, Wish field, const std::string &value);
 
 namespace ui {
@@ -668,6 +699,13 @@ void set_tone(lv_obj_t *label, Tone tone, theme::Role normal);
 void set_fill(lv_obj_t *block, Tone tone, theme::Role normal);
 // The colour of a tone in this look (0.9), for a part ui::set_tone and set_fill do not reach (a line of a chart).
 lv_color_t tone_color(Tone tone, theme::Role normal);
+// A label that rolls (0.30): text wider than the label rolls by after a pause to read it, round and round, with soft
+// ends, as a tile's long name and a player's title do, and stands still when it fits. One line, in a label with a width
+// of its own (lv_obj_set_width; a label as wide as its text never rolls). Call it once, or with `on` as a setting says:
+// the same again costs nothing and a roll under way goes on, and false gives the label its dots back. A new text starts
+// from its first letter, so set the text only when it changes (ui::set_text does). On a glass of ink nothing rolls: the
+// text ends in dots. The ends fade into a plain ground (the card, a ui::block); over a picture they are cut clean.
+void marquee(lv_obj_t *label, bool on = true);
 // A rounded block (a line number's badge, a bar): no border, the radius of a key.
 lv_obj_t *block(lv_obj_t *parent, theme::Role fill);
 // The tile's card in a colour of its own (0.26): the whole card, its edge and its shade under a finger, in both looks,
@@ -690,6 +728,9 @@ std::string icon(uint32_t codepoint);
 // A part of a screensaver a finger may tap without waking the screen (0.14): its taps go to Saver::on_tap (and a hold to
 // on_hold), through the touch guard every key passes; a press gives the plugins their on_press. Every other part of a
 // saver lets the finger through to the glass, which wakes. A saver of the manifest's `taps: true` only; call it in show().
+// On a tile, a card and a popup (0.31) it makes the part a key: under a finger the key lights, and the tile around it does
+// not, as with the keys of Tessera's own tiles. Its tap comes in on_tap with tap_point(), as every tap does. Call it in
+// create() or open(), on a ui::block at least ui::mm(7) across.
 void takes_taps(lv_obj_t *part);
 // A label of several lines (0.10): wraps at its width and is cut with dots at its height, both the plugin's to set
 // (lv_obj_set_size); for a description, a sentence, a title that may take two lines. ui::set_text and the rest apply.

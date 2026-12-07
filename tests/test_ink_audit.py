@@ -6,6 +6,8 @@ The render gives it, for every picture of a paper board, what the host program s
 made by hand, one for each thing it has to tell apart. tests/test_paper_ink.cpp holds the other half: that the ink
 step says a raster where it printed one.
 """
+import io
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -42,6 +44,70 @@ class Faults(unittest.TestCase):
         self.assertEqual(judged, 1)
         self.assertEqual(len(found), 1)
         self.assertIn('"Living room" stands in a raster at 20,20', found[0])
+
+    def test_words_on_the_wash_of_four_greys_are_no_fault(self):
+        # What the page of a panel of four greys was at first: a quarter of the grey next to the paper, which the ink
+        # step's tool marks as a dark grey and not as white. A word of ink on it keeps its edges. The page is an even
+        # grey there now (theme.h's SOFT); the tool still gives the mark to a raster that pale, and this holds the judge.
+        mask = raster()
+        mask.paste(96, (0, 0, W, H))
+        found, judged = self.judge(mask, [('T', (20, 20, 99, 43), 'Living room')])
+        self.assertEqual((found, judged), ([], 1))
+        # Only a word of ink: with the picture in hand the judge looks at the word's own tone. Ink on the wash passes,
+        # a grey word on it is a fault, and so is paper on the dark look's wash turned round.
+        seen = [('T', (20, 20, 99, 43), 'Living room')]
+        for ground, word, faulty in ((234, 0, False), (234, 170, True), (24, 255, False), (24, 85, True)):
+            glass = Image.new('RGB', (W, H), (ground,) * 3)
+            ImageDraw.Draw(glass).rectangle((30, 26, 80, 36), fill=(word,) * 3)
+            found, judged = ink_audit.faults('page', mask, seen, glass)
+            self.assertEqual((len(found), judged), (1 if faulty else 0, 1), (ground, word))
+            if faulty:
+                self.assertIn('is not ink on the wash', found[0])
+
+    def test_the_page_of_two_inks_is_a_ground_a_word_of_ink_stands_on(self):
+        # The page of a panel of two inks is the speck (theme.h): two dots of ink in sixteen, and in the dark look two
+        # of paper in sixteen of ink. The ink step's own tool (tools/render/paper_ink_tool.cpp) marks it as the page's
+        # ground, as it marks a raster as pale in four greys, and any heavier raster as a raster. So a word of ink on the page
+        # passes, a faint word on it fails, and a word on a tint fails as it always did.
+        import os
+        import shutil
+        import subprocess
+        import tempfile
+        compiler = shutil.which(os.environ.get('CXX', 'clang++')) or shutil.which('g++')
+        if not compiler:
+            self.skipTest('no C++ compiler')
+        theme = (ROOT / 'components' / 'smart_display' / 'theme.h').read_text()
+        speck = re.search(r'case Ink::SPECK: return in_dark \? 0x([0-9A-F]{6}) : 0x([0-9A-F]{6});', theme)
+        self.assertTrue(speck, 'theme.h names the page of two inks, Ink::SPECK')
+        dark, light = (int(speck[n][:2], 16) for n in (1, 2))
+        seen = [('T', (20, 20, 99, 43), 'Living room')]
+        with tempfile.TemporaryDirectory() as work:
+            tool = Path(work) / 'paper_ink_tool'
+            subprocess.run([compiler, '-std=c++17', '-O1', f'-I{ROOT}', str(ROOT / 'tools' / 'render' / 'paper_ink_tool.cpp'),
+                            '-o', str(tool)], check=True)
+
+            def step(glass, *what):
+                raw = io.BytesIO()
+                glass.save(raw, 'PPM')
+                done = subprocess.run([str(tool), '2', *what], input=raw.getvalue(), capture_output=True, check=True)
+                return Image.open(io.BytesIO(done.stdout)).convert('L')
+
+            # A faint word is a raster itself in two inks, which is the fault it always was.
+            for ground, word, fault in ((light, 0, None), (light, 150, 'stands in a raster'), (dark, 255, None),
+                                        (dark, 100, 'stands in a raster'), (128, 0, 'stands in a raster'),
+                                        (200, 0, 'stands in a raster')):
+                glass = Image.new('RGB', (W, H), (ground,) * 3)
+                ImageDraw.Draw(glass).rectangle((30, 26, 80, 36), fill=(word,) * 3)
+                found, judged = ink_audit.faults('page', step(glass, 'raster'), seen, glass)
+                self.assertEqual((len(found), judged), (1 if fault else 0, 1), (ground, word, found))
+                if fault:
+                    self.assertIn(fault, found[0])
+            # What it prints: black and white only, two dots in sixteen of the other ink, in both looks.
+            for ground, dots in ((light, 0), (dark, 255)):
+                printed = step(Image.new('RGB', (64, 64), (ground,) * 3))
+                tones = printed.histogram()
+                self.assertEqual(tones[0] + tones[255], 64 * 64, 'two inks')
+                self.assertEqual(tones[dots], 64 * 64 * 2 // 16, f'the page of {ground:#x} is two dots in sixteen')
 
     def test_words_of_a_raster_are_a_fault(self):
         # Grey letters: the raster is in the strokes alone, a quarter of the box.

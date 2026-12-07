@@ -40,14 +40,14 @@ import profiles  # noqa: E402
 # Top-level blocks that are ESP32 hardware wherever they live (board file or hardware package).
 HARDWARE_BLOCKS = ('esp32', 'psram', 'spi', 'i2c', 'ch422g', 'pca9554', 'tca9554', 'waveshare_io_ch32v003', 'esp_ldo',
                    'esp32_hosted', 'display', 'esp32_rmt', 'i2s_audio', 'flash_layout', 'xl9535', 'motion',
-                   'pi4ioe5v6408')
+                   'pi4ioe5v6408', 'power_management', 'chip_link')
 # An item anywhere that stands on a chip of the I2C bus the host leaves out (a clock, a motion sensor, an expander's pin)
 # goes with it, and so does an item that names one of those (a clock's write).
-ON_I2C = re.compile(r'(?m)^    i2c_id: |\b(xl9535|pi4ioe5v6408): |^    (lsm6ds|motion)_id: |\bpcf8563\b')
+ON_I2C = re.compile(r'(?m)^    i2c_id: |\b(xl9535|pi4ioe5v6408|pca9554|tca9554|ch422g): |^    (lsm6ds|motion)_id: |\bpcf8563\b')
 # A battery's fuel gauge on that bus is the exception: each reading it names (the level, the voltage, the current)
 # stands as a template sensor of the same id, as a battery on an ADC pin does. The top bar finds the battery by its
 # class, and what reads a reading (a board's charging sensor, from the current) reads its state.
-FUEL_GAUGES = ('bq27220',)
+FUEL_GAUGES = ('bq27220', 'ina226')  # the INA226 measures the M5Stack Tab5's battery
 # How often the SDL touchscreen is read for a board whose own panel names no interval, because it is read on its
 # interrupt or because the board has none (components/no_touch): the pace every polled panel here is read at. ESPHome's own default (50 ms) is slower than a finger's
 # interrupts, and LVGL's swipe would see reads without movement.
@@ -64,7 +64,9 @@ def audio_package(rel):
     # The echo canceller and a codec's transport through it are audio by another name (hardware/parts/echo-cancel.yaml,
     # es7210/aec.yaml and split-aec.yaml: esp_aec and esp_audio_stack, which the host has not).
     return 'audio' in rel.as_posix() or rel.name == 'echo-cancel.yaml' or rel.name.endswith('aec.yaml') \
-        or rel.name == 'amplifier.yaml'   # the speaker's amplifier: its pin may be an expander's
+        or rel.name == 'amplifier.yaml' \
+        or rel.name.endswith('speaker.yaml')   # the speaker's amplifier: its pin may be an expander's; and a speaker
+    # by another name (features/chip-speaker.yaml: the SenseCAP Indicator plays through its second chip)
 # RENDER_PORT_BASE moves every variant's port, so two checkouts can render at the same time without meeting.
 PORT_BASE = int(os.environ.get('RENDER_PORT_BASE', 6481))
 # The longest name ESPHome takes for a device (esphome/core/config.py: "Hostnames can only be 31 characters long").
@@ -240,6 +242,9 @@ def host_core(tree):
     # Its renders must match a run without it pixel for pixel: tools/compare_renders.py over the two outputs.
     if os.environ.get('KEPT_PAGES_HOST') == '1':
         text = re.sub(r'(?m)^(  platformio_options:\n    build_flags:\n)', r'\1      - -DKEPT_PAGES_HOST=1\n', text, count=1)
+        # PICTURES_HOST_BYTES: the picture store of a board with more PSRAM (6291456 on a P4 board's 32 MB).
+        if os.environ.get('PICTURES_HOST_BYTES'):
+            text = re.sub(r'(?m)^(  platformio_options:\n    build_flags:\n)', rf'\1      - -DPICTURES_HOST_BYTES={int(os.environ["PICTURES_HOST_BYTES"])}\n', text, count=1)
     return text
 
 
@@ -253,6 +258,29 @@ class Chain:
     files: list = field(default_factory=list)
     notes: list = field(default_factory=list)
     touch_interval: str = ''  # how often the board reads its touch panel; the SDL one is read as often
+    gone: list = field(default_factory=list)  # the ids of what the host left out, which a hook may not name
+
+
+def empty_hooks(text, gone):
+    """Each substitution of a file whose value names an id the host left out (`id(x)`), emptied; returns (text, [their
+    names]). A part's hook starts its hardware (the Tab5's ES8388: BOOT_SPEAKER_PART names ts_audio_dac), a board's
+    hook asks it (the SenseCAP's HELLO_BOARD_STEPS names ts_chip): with the hardware gone, so is what talks to it."""
+    if not gone:
+        return text, []
+    names = re.compile(r'\bid\((?:%s)\)' % '|'.join(re.escape(i) for i in sorted(set(gone))))
+    emptied = []
+    for _, start, end in reversed(blocks_of(text, 'substitutions')):
+        entries = re.split(r'(?m)^(?=  [A-Za-z_0-9]+:)', text[start:end])
+        kept = [entries[0]]
+        for entry in entries[1:]:
+            if names.search(entry):
+                key = re.match(r'  ([A-Za-z_0-9]+):', entry)[1]
+                kept.append(f'  {key}: ""\n')
+                emptied.append(key)
+            else:
+                kept.append(entry)
+        text = text[:start] + ''.join(kept) + text[end:]
+    return text, emptied
 
 
 def host_file(text, chain, rel):
@@ -264,8 +292,14 @@ def host_file(text, chain, rel):
                 chain.displays += re.findall(r'(?m)^    id: (\w+)', block)
                 # A glass of paper (components/paper_glass) is a display around another, its `panel`: ESPHome's own
                 # e-paper driver, which is hardware and has no stand-in. The SDL display stands for the glass alone.
-                chain.panels += re.findall(r'(?m)^    panel: (\w+)', block)
+                # A panel that prints greys with a driver of its own has two (`grey_panel`, the reTerminal E1001).
+                chain.panels += re.findall(r'(?m)^    (?:grey_)?panel: (\w+)', block)
+            if key != 'display':  # the SDL display stands in under the same id
+                chain.gone += re.findall(r'(?m)^ +(?:- )?id: (\w+)', block)
             chain.notes.append(f'{rel}: dropped {key}:')
+    text, emptied = empty_hooks(text, chain.gone)
+    if emptied:
+        chain.notes.append(f'{rel}: emptied {", ".join(emptied)} (they name what the host left out)')
     before = text
     text = swap_items(text, 'sensor', fuel_gauge)
     if text != before:
@@ -353,21 +387,25 @@ def audio_fonts(source, seen=None):
     return fonts
 
 
-def walk(tree, source, mirror, chain):
+def walk(tree, source, mirror, chain, above=None):
     """Write the host copy of `source` (a file under tree/packages) at the same place under `mirror`, then of every
-    file it includes."""
+    file it includes. `above` holds the substitutions of the files that include it, as written."""
     rel = source.relative_to(tree / 'packages')
     if rel in chain.files:
         return
     chain.files.append(rel)
     text = source.read_text()
+    # The file's substitutions under those of the files above it: ESPHome merges a package's substitutions under the
+    # ones of the file that includes it, so the board's AUDIO_TRANSPORT ("split-aec" on the reTerminal D1001) wins over
+    # the default of parts/es7210.yaml ("aec"), and the mirror must copy the file the board takes.
+    written_here = {**profiles.substitutions_of(source), **(above or {})}
     values = None
     for written in INCLUDE.findall(text):
         include = written
         if '${' in include:
-            # A path worked out from the file's own substitutions: the mirror copies the file ESPHome takes with the
-            # values the render builds with.
-            values = values if values is not None else profiles.evaluate(profiles.substitutions_of(source))
+            # A path worked out from the substitutions: the mirror copies the file ESPHome takes with the values the
+            # render builds with.
+            values = values if values is not None else profiles.evaluate(written_here)
             include = profiles._render(include, values, strict=True)
         target = (source.parent / include).resolve()
         if not target.is_file():
@@ -385,9 +423,10 @@ def walk(tree, source, mirror, chain):
                 chain.notes.append(f'{rel}: left out {include} (audio), but for its fonts')
                 continue
             text = re.sub(rf'(?m)^[ \t]+[a-z_0-9]+: !include {re.escape(written)}[ \t]*\n', '', text)
+            chain.gone += re.findall(r'(?m)^ +(?:- )?id: (\w+)', target.read_text())
             chain.notes.append(f'{rel}: left out {include} (audio)')
             continue
-        walk(tree, target, mirror, chain)
+        walk(tree, target, mirror, chain, written_here)
     # A file whose only packages were audio keeps no empty `packages:`, which ESPHome refuses.
     for _, start, end in blocks_of(text, 'packages'):
         if not re.search(r'(?m)^[ \t]+[a-z_0-9]+:', text[start:end]):
@@ -624,6 +663,21 @@ PROBES = '''    - action: render_finger
         - lambda: |-
             id(close_cards).execute();
             ESP_LOGI("render", "cards closed");
+    # The settings page at a part and a sheet of its pager, or a choice's options (choose: its row, -1 for none): the
+    # settings round draws every sheet of every part this way.
+    - action: render_settings
+      variables:
+        page: int
+        sheet: int
+        choose: int
+      then:
+        - lambda: |-
+            settings_screen::open((uint8_t) page);
+            if (choose >= 0) settings_screen::choosing = choose;
+            settings_screen::sheet = (uint8_t) sheet;
+            settings_screen::draw();
+            ESP_LOGI("render", "settings page=%d sheet=%d sheets=%d", (int) settings_screen::current_page,
+                     (int) settings_screen::sheet, (int) settings_screen::sheet_count);
     - action: render_tile_center
       variables:
         index: int
@@ -827,7 +881,7 @@ ALARM_PROBE = '''    - action: render_alarm
               hits.push_back(a);
             };
             if (open) {
-              lv_obj_t *back = lv_obj_get_child(detail_root, 0);
+              lv_obj_t *back = lv_obj_get_child(detail_root, 1);  // after the top bar's capsule (detail_bar::make)
               check(back, "back");
               for (unsigned i = 0; i < detail_action_count; ++i) { modes += centre(detail_actions[i]) + ";"; check(detail_actions[i], "mode"); }
               for (auto *k : alarm_keys) if (k) { keys += centre(k) + std::string(lv_obj_has_state(k, LV_STATE_DISABLED) ? "d;" : ";"); check(k, "key"); }
@@ -837,7 +891,7 @@ ALARM_PROBE = '''    - action: render_alarm
               }
               ESP_LOGI("render", "alarm open=%d pad=%d back=%s title=[%s] status=[%s] line=[%s] modes=%s keys=%s faults=%s locked=%u",
                        (int) open, (int) alarm_pad_open(), centre(back).c_str(),
-                       lv_label_get_text(lv_obj_get_child(detail_root, 1)), detail_status ? lv_label_get_text(detail_status) : "",
+                       lv_label_get_text(lv_obj_get_child(detail_root, 2)), detail_status ? lv_label_get_text(detail_status) : "",
                        alarm_line ? lv_label_get_text(alarm_line) : "", modes.c_str(), keys.c_str(), faults.c_str(),
                        (unsigned) alarm_lock.remaining_s(esphome::millis()));
             } else {
@@ -890,7 +944,7 @@ MEDIA_PROBE = '''    - action: render_media
               }
             }
             ESP_LOGI("render", "media open=%d back=%s pill=%s libkey=%s knob=%s keys=%s faults=%s | %s", (int) open,
-                     open ? centre(lv_obj_get_child(detail_root, 0)).c_str() : "", centre(media_pill_obj).c_str(),
+                     open ? centre(lv_obj_get_child(detail_root, 1)).c_str() : "", centre(media_pill_obj).c_str(),
                      centre(media_library_key).c_str(), centre(media_knob).c_str(), keys.c_str(), faults.c_str(),
                      media_library::describe().c_str());
 '''
@@ -902,6 +956,22 @@ SAVER_PROBE = '''    - action: render_standby
         - lambda: |-
             if (enter) screen_standby::the().standby_by_time(millis()); else screen_standby::the().wake(millis());
             ESP_LOGI("render", "standby %d", enter);
+    - action: render_media_large
+      then:
+        - lambda: |-
+            // The keys of a large cover tile on the glass (media_large.h): which, and the centre of each.
+            std::string keys;
+            for (auto &w : runtime_tiles::widgets) {
+              if (w.extra_mode != "media_large") continue;
+              const std::pair<unsigned, const char *> parts[] = {{8, "0"}, {9, "1"}, {10, "2"}, {11, "minus"}, {13, "plus"}};
+              for (const auto &part : parts) {
+                auto *key = w.parts[part.first];
+                if (!key || lv_obj_has_flag(key, LV_OBJ_FLAG_HIDDEN)) continue;
+                lv_area_t a; lv_obj_get_coords(key, &a);
+                keys += std::string(keys.empty() ? "" : ";") + part.second + "," + std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2);
+              }
+            }
+            ESP_LOGI("render", "media_large %s", keys.c_str());
     - action: render_saver
       then:
         - lambda: |-
@@ -968,6 +1038,7 @@ class Build:
         # plugin.yaml as a package and its components as a local external component.
         self.plugin = Path(plugin).resolve() if plugin else None
         self.inks = 0  # the inks of a board on paper, known once package() has read its chain
+        self.greys = 0  # and its inks with the board's setting Greys on (features/paper-greys.yaml), 0 without one
         # Another grid than the board file's own, (columns, rows), as New screen builds a screen with one of its choice:
         # the substitutions the app writes into such a screen's YAML, for the way this variant hangs.
         self.grid = tuple(grid) if grid else None
@@ -1019,7 +1090,11 @@ class Build:
         # A board on paper (a display that wraps a panel): the program is told its inks, as the paper glass tells a screen.
         inks = re.search(r'(?m)^  PAPER_INKS: "?(\d)"?', chain_text) if chain.panels else None
         self.inks = int(inks[1]) if inks else 0
-        paper = f'\npaper_glass:\n  inks: {self.inks}\n' if self.inks else ''
+        # And the inks its setting Greys turns on (PAPER_GREYS): the program's switch Greys changes them as a screen's
+        # does (tools/render/run.py --greys renders with it on).
+        greys = re.search(r'(?m)^  PAPER_GREYS: "?(\d)"?', chain_text) if self.inks else None
+        self.greys = int(greys[1]) if greys else 0
+        paper = f'\npaper_glass:\n  inks: {self.inks}\n  greys: {self.greys}\n' if self.inks else ''
         paper_component = ', paper_glass' if self.inks else ''
         actions = ACTIONS + PROBES + ALARM_PROBE + MEDIA_PROBE + SAVER_PROBE + VACUUM_PROBE + TALK_PROBE + (SKIP_CALIBRATION if 'screen_calibration::' in chain_text else '')
         turned = f'\n  LVGL_ROTATION: "{item.rotation}"' if item.rotation else ''

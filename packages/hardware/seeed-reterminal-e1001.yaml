@@ -54,15 +54,39 @@ touchscreen:
     id: ts_touch
     display: my_display
 
-# The panel as ESPHome drives it: the model carries its pins (CS GPIO10, DC GPIO11, reset GPIO12, busy GPIO13), its size
-# and its init sequence. Its partial refresh is on, with no whole one of the driver's own between: the paper glass asks
-# for those (features/paper.yaml).
+# The panel, under two drivers on the same pins (CS GPIO10, DC GPIO11, reset GPIO12, busy GPIO13; each pin says
+# that it is used twice), of which the paper glass draws on and updates one at a time (docs/PAPER.md, "Four greys"):
+#
+# - paper_panel is ESPHome's own Seeed-reTerminal-E1001, black and white, with its fast whole refresh and its partial
+#   one (full_update_every 255: the paper glass asks for the whole ones). The glass prints with it until Greys is on.
+# - paper_grey_panel is the same model with a driver of four greys from the paper glass
+#   (components/paper_glass/gray4.py): a waveform of greys with no partial form, so every refresh is a whole one of
+#   seconds (full_update_every 1).
+#
+# Each driver resets the panel and sends its whole setup at the start of every update, so neither leans on what the
+# other left in the controller, and the first print after a change of driver is a whole one (paper_glass.cpp).
 display:
   - platform: epaper_spi
     id: paper_panel
     model: Seeed-reTerminal-E1001
     full_update_every: 255
     update_interval: never
+    cs_pin: {number: GPIO10, allow_other_uses: true}
+    dc_pin: {number: GPIO11, allow_other_uses: true}
+    reset_pin: {number: GPIO12, allow_other_uses: true}
+    busy_pin: {number: GPIO13, inverted: true, mode: {input: true, pullup: true}, allow_other_uses: true}
+  - platform: epaper_spi
+    id: paper_grey_panel
+    model: seeed-reterminal-e1001-gray4
+    full_update_every: 1
+    update_interval: never
+    cs_pin: {number: GPIO10, allow_other_uses: true}
+    dc_pin: {number: GPIO11, allow_other_uses: true}
+    reset_pin: {number: GPIO12, allow_other_uses: true}
+    busy_pin: {number: GPIO13, inverted: true, mode: {input: true, pullup: true}, allow_other_uses: true}
+  # The paper glass (features/paper.yaml) is told the driver of the greys.
+  - id: !extend my_display
+    grey_panel: paper_grey_panel
 
 sensor:
   # The air around the board.

@@ -94,7 +94,7 @@ STILL_HELD = {
         'reterminald1001', 'seeed-reterminal-sticky', 'seeed-sensecap-indicator-d1', 'sunton-8048s070', 'tab5',
         'waveshare-esp32s3-35',
         'waveshare-esp32s3-43', 'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'waveshare-esp32s3-7',
-        'waveshare-esp32s3-7b', 'waveshare43c', 'wavesharep4', 'wavesharep47', 'wavesharep47b',
+        'waveshare-esp32s3-7b', 'waveshare43c', 'wavesharep47', 'wavesharep47b',
         'wt32sc01plus',
     ),
     'touchscreen': (
