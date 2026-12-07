@@ -143,9 +143,12 @@ will get without building. Code asks for a font by its role, never by looking at
 `runtime_tiles::tile_icon_font()`, fixed at boot (`materialdesign_icons`, handed to `make_cells`), so a card drawn while
 another page's cards are bound measures the same font.
 
-One text step is not on every board: `large_title` (`packages/features/large-title.yaml`, 54 px at 170 dpi), the title of
-a player's cover tile grown large. The boards of 7 inches and larger include it; elsewhere `FONT_LARGE_TITLE` names
-`watch_value` and it costs nothing. `media_large.h` decides by the card's size in millimetres alone (100 by 55).
+Two steps are not on every board, both in `packages/features/large-title.yaml`, which the boards of 7 inches and larger
+include: `large_title` (54 px at 170 dpi), the title of a player's cover tile grown large, and `large_setpoint` (96 px at
+170 dpi, digits only), the thermostat card's setpoint, half as large again as the setpoint digits so the number reads
+from across the room on glass with room around it. Elsewhere `FONT_LARGE_TITLE` names `watch_value` and
+`FONT_LARGE_SETPOINT` names `setpoint_digits`, and they cost nothing. `media_large.h` decides by the card's size in
+millimetres alone (100 by 55); the clocks, meters and plugins keep the setpoint digits on every board.
 
 The five text fonts carry the same characters (firmware 0.36.0+): every printable ASCII character, the letters European
 languages write with, and three hearts (♡ ♥ ❤) from `fonts/NotoSansSymbols2-hearts.ttf` through ESPHome's `extras:`,

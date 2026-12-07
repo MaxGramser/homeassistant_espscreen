@@ -17,11 +17,17 @@ namespace runtime_tiles {
 // this draws them, and the same card now stands on every board.
 inline lv_obj_t *climate_number=nullptr;   // the setpoint itself: a -/+ tap moves it before Home Assistant answers
 
+// The setpoint's face: the large one where the board has room for it (packages/features/large-title.yaml), else the
+// setpoint digits. A humidifier's number stands inside its ring, which the setpoint digits are measured for.
+inline const lv_font_t *climate_setpoint_face(const Tile *t=nullptr){
+  if(large_setpoint_font&&!(t&&tile_controls::humidifier(*t)))return large_setpoint_font;
+  return setpoint_font?setpoint_font:(watch_font?watch_font:detail_font);
+}
 // What the board brings to the card: its class, the fonts it writes with and where its top bar sits.
 inline climate_card::Metrics climate_metrics(bool large,const Tile *t=nullptr){
   const lv_font_t *text=large?detail_font:(control_font?control_font:detail_font);
   const lv_font_t *small=small_font?small_font:text;
-  const lv_font_t *number=setpoint_font?setpoint_font:(watch_font?watch_font:detail_font);
+  const lv_font_t *number=climate_setpoint_face(t);
   const lv_font_t *icons=tile_icon_font();
   climate_card::Metrics m;
   m.large=large;
@@ -304,7 +310,7 @@ inline uint32_t climate_card_shape(const Tile &t){
 inline void render_climate_detail(Tile &t,bool large,int width,int height,int columns){
   const lv_font_t *text=large?detail_font:(control_font?control_font:detail_font);
   const lv_font_t *small=small_font?small_font:text;
-  const lv_font_t *number_font=setpoint_font?setpoint_font:(watch_font?watch_font:detail_font);
+  const lv_font_t *number_font=climate_setpoint_face(&t);
   const lv_font_t *tile_icons=tile_icon_font();
   const lv_font_t *mini=mini_icon_font?mini_icon_font:detail_font;
   const auto modes=tile_controls::climate_modes(t);

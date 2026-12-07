@@ -236,6 +236,9 @@ inline const lv_font_t *watch_value_font = nullptr, *watch_icon_font = nullptr;
 // The title of a player's cover tile grown large (media_large.h), on a board whose glass has room for one
 // (packages/features/large-title.yaml); elsewhere the large value's face.
 inline const lv_font_t *large_title_font = nullptr;
+// The thermostat card's setpoint on the same boards, half as large again (packages/features/large-title.yaml);
+// elsewhere the setpoint digits themselves.
+inline const lv_font_t *large_setpoint_font = nullptr;
 // Big digits for the clock card; the board profile sets it with the local time source.
 inline const lv_font_t *clock_font = nullptr;
 // The climate card's setpoint, big enough to read across the room (FONT_SETPOINT_SIZE in the board file).
