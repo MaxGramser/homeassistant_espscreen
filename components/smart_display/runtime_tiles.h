@@ -4752,8 +4752,13 @@ inline void edge_move(int x, int y) {
   // before the new page is drawn.
   if (gesture == Gesture::home) {
 #ifdef SD_MOD_DOCK
-    // Full: up from the bottom opens the dock, over whatever is open, once the pages are there to show.
-    if (navigation_ready() && dock::show(true, edge_start_y, sy, edge_pressed_ms)) {
+    // Full: up from the bottom opens the dock once the pages are there to show, but only from a page of tiles. Over
+    // anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
+    // plugin's card) the swipe is Back alone: it closes that and goes home, and a second swipe up opens the Dock.
+    const bool over_page = detail_open || camera_visible() || (card_open && card_open()) || settings_screen::visible() ||
+                           effects_page::visible() || group_page::visible() || screen_hooks::is_away();
+    if (over_page) ESP_LOGI("touch", "edge swipe up over an open card: back home, no dock");
+    if (!over_page && navigation_ready() && dock::show(true, edge_start_y, sy, edge_pressed_ms)) {
       // No glow: the drawer under the finger is the answer, and a haze fading under it would draw its area anew.
       ESP_LOGI("touch", "edge swipe up: dock");
       return;
