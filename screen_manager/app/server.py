@@ -201,10 +201,12 @@ def samples(events, begin, span):
     return out
 
 class Refused(ConnectionError):
-    """Home Assistant answered a command with an error; `detail` is its own message."""
-    def __init__(self, detail=''):
+    """Home Assistant answered a command with an error; `detail` is its own message and `code` its websocket code
+    (`unknown_error`: an exception the integration did not handle, such as a NotImplementedError)."""
+    def __init__(self, detail='', code=''):
         super().__init__('Home Assistant refused the command.')
         self.detail = detail
+        self.code = code
 
 
 def rounded(value):
@@ -390,7 +392,7 @@ class HomeAssistant:
                         future.set_result(data.get('result'))
                     else:
                         error = data.get('error') if isinstance(data.get('error'), dict) else {}
-                        future.set_exception(Refused(str(error.get('message') or '')))
+                        future.set_exception(Refused(str(error.get('message') or ''), str(error.get('code') or '')))
             elif data.get('type') == 'event':
                 event = data.get('event', {})
                 body = event.get('data', {})
@@ -1339,6 +1341,7 @@ class Manager:
                                                    platform_of=getattr(self.ha, 'platform_of', None))
         self.ha.widen = self.players.widened
         self.shelves, self.folders, self.browsable, self.browse_probes = {}, OrderedDict(), {}, {}
+        self.unbrowsable = set()  # players whose integration has no library (GitHub #505)
         self.grounds, self.ground_reads, self.started = OrderedDict(), {}, {}
         self.thumbnails = OrderedDict()
         # The covers a player at rest shows on its cover tile (rest_mosaic.py): its folder's covers (entity ->
@@ -2549,9 +2552,13 @@ class Manager:
 
     def player_browsable(self, entity, widest):
         """Whether a player's library opens. A player that says BROWSE_MEDIA does; Spotify at rest says nothing but
-        answers the action all the same, so a player that does not say it is asked once (and again a while after a no)."""
+        answers the action all the same, so a player that does not say it is asked once (and again a while after a no).
+        A player whose integration has no library at all (Home Assistant answers `unknown_error`: its NotImplementedError,
+        which it logs as an error each time) is not asked again while the app runs (GitHub #505)."""
         if widest & media_library.BROWSE_MEDIA:
             return True
+        if entity in self.unbrowsable:
+            return False
         known = self.browsable.get(entity)
         if known and (known[1] or time.monotonic() - known[0] < media_library.BROWSABLE_SECONDS):
             return known[1]
@@ -2567,6 +2574,8 @@ class Manager:
             self.folders[(entity, None)] = (time.monotonic(), folder)
         except Exception as error:
             LOG.info('The library of %s does not open (%s)', entity, type(error).__name__)
+            if isinstance(error, Refused) and error.code == 'unknown_error':
+                self.unbrowsable.add(entity)
         finally:
             self.browse_probes.pop(entity, None)
         self.browsable[entity] = (time.monotonic(), found)
@@ -2706,6 +2715,7 @@ class Manager:
         while len(self.folders) > 32:
             self.folders.popitem(last=False)
         self.browsable[entity] = (time.monotonic(), True)
+        self.unbrowsable.discard(entity)
         return folder
 
     async def spotify_route(self, entity, top=None):
