@@ -168,11 +168,15 @@ speaker:
     output_speaker: ts_media_input
     task_stack_in_psram: true
 
+# Each source's reader and decoder tasks (some 10 KB of stack) go to PSRAM like the mixer's and the resamplers': on an
+# ESP32-S3 with an RGB panel the internal memory is spoken for, and a task that finds none there never starts.
 media_source:
   - platform: audio_http
     id: ts_announcement_source
+    task_stack_in_psram: true
   - platform: audio_http
     id: ts_media_source
+    task_stack_in_psram: true
 
 media_player:
   - platform: speaker_source
