@@ -86,13 +86,12 @@ static void ask_again(lv_timer_t *) {
 }
 
 // Where a key stands on the glass, for the render harness's taps (tools/render/energy_history.py); nothing on a screen.
+// Only noted while the card is built, and told once it is whole (tell_layout): a layout in the middle of the build would
+// give the host sizes a screen does not have yet. The span keys' words took their key's width before LVGL had laid the
+// key out: on the glass that width is 0 and the words stood as dots, which the host never showed (2026-12-07).
 #if defined(USE_HOST) || defined(ESP_SCREEN_HOST)
-static void tell(const std::string &name, lv_obj_t *o) {
-  lv_obj_update_layout(o);
-  lv_area_t a;
-  lv_obj_get_coords(o, &a);
-  ESP_LOGI("energy", "energy-history: %s at %d,%d", name.c_str(), int((a.x1 + a.x2) / 2), int((a.y1 + a.y2) / 2));
-}
+static std::vector<std::pair<std::string, lv_obj_t *>> told;
+static void tell(const std::string &name, lv_obj_t *o) { told.emplace_back(name, o); }
 // And what the card laid out, for the harness's audit: every word with the box its letters take (`T`), and every card,
 // key and capsule (`B`, a box a finger or a word stands on), so a word over a word, a word half on a card, or a part
 // past the glass is found in every shot, and a word cut short shows its dots.
@@ -129,6 +128,12 @@ static void walk_layout(lv_obj_t *o, int parent) {
 }
 static void tell_layout(lv_obj_t *root) {
   lv_obj_update_layout(root);
+  for (const auto &[name, o] : told) {
+    lv_area_t a;
+    lv_obj_get_coords(o, &a);
+    ESP_LOGI("energy", "energy-history: %s at %d,%d", name.c_str(), int((a.x1 + a.x2) / 2), int((a.y1 + a.y2) / 2));
+  }
+  told.clear();
   ESP_LOGI("energy", "energy-layout: begin %d %d", int(lv_obj_get_width(root)), int(lv_obj_get_height(root)));
   walk_layout(root, -1);
   ESP_LOGI("energy", "energy-layout: end");
@@ -601,8 +606,8 @@ void open(lv_obj_t *root) {
     if (letters) seg_font = word_font;
     for (int i = 0; i < 4; ++i) {
       const bool on = int(ask.span) == i;
-      auto *seg = box(root, seg_x + inset + i * sw, keys_y + inset, i == 3 ? seg_w - 2 * inset - 3 * sw : sw, key - 2 * inset,
-                      theme::ACCENT, (key - 2 * inset) / 2);
+      const int this_w = i == 3 ? seg_w - 2 * inset - 3 * sw : sw;
+      auto *seg = box(root, seg_x + inset + i * sw, keys_y + inset, this_w, key - 2 * inset, theme::ACCENT, (key - 2 * inset) / 2);
       lv_obj_set_style_bg_opa(seg, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
       lv_obj_set_style_bg_opa(seg, LV_OPA_COVER, LV_STATE_PRESSED);
       if (!on) lv_obj_set_style_bg_color(seg, theme::color(theme::ACCENT_TINT), LV_STATE_PRESSED);
@@ -611,7 +616,8 @@ void open(lv_obj_t *root) {
       tell(std::string("span-") + eh::SPAN_WORDS[i], seg);
       std::string word = screen_text::tr(ids[i]);
       if (letters) word = word.substr(0, (static_cast<unsigned char>(word[0]) & 0x80) ? 2 : 1);
-      auto *l = text(seg, word, 0, 0, lv_obj_get_width(seg), seg_font, on ? theme::ON_ACCENT : theme::INK, LV_TEXT_ALIGN_CENTER);
+      // The key's width as it was asked for: LVGL lays the key out only after this, so it would read 0 here.
+      auto *l = text(seg, word, 0, 0, this_w, seg_font, on ? theme::ON_ACCENT : theme::INK, LV_TEXT_ALIGN_CENTER);
       lv_obj_center(l);
       overlay_card::touchable(seg, key - 2 * inset);
     }
