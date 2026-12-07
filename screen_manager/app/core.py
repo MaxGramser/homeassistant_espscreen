@@ -2621,13 +2621,13 @@ def media_extras(attrs):
 
 
 def extras(tile, states, forecast=None, tz=None, hourly=None, now=None, device=None, entries=None, words=None, icon_of=None, device_name=None,
-           energy=None, home_name='', week=False):
+           energy=None, home_name='', week=False, energy_labels=None):
     """Small, pre-computed values the firmware cannot derive itself (time zones, forecasts, a vacuum's device, the rows of
     a light's effects page, the house's power split for the energy card from `energy`, Home Assistant's Energy settings)."""
     if tile['entity'] == ENERGY_TILE:
         import energy_flow
         glyph = lambda icon: tile_icons.GLYPHS.get(icon[4:]) if isinstance(icon, str) and icon.startswith('mdi:') else None
-        return energy_flow.payload(energy or {}, states, glyph, home_name)
+        return energy_flow.payload(energy or {}, states, glyph, home_name, energy_labels)
     domain = tile['entity'].split('.')[0]
     attrs = states.get(tile['entity'], {}).get('attributes', {})
     # A map card carries only its movement mark (app 0.4.33): the screen asks for a new picture when it changes, so

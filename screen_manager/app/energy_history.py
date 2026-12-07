@@ -510,24 +510,26 @@ def _named_after_device(stat: str, registry: dict, devices: dict, entity: bool =
     return ' '.join(part for part in parts if part)
 
 
-def names(src: Sources, states: dict, registry: dict | None = None, devices: dict | None = None,
-          metadata: dict | None = None) -> dict:
-    """Each device's label and icon, as Home Assistant's energy cards name it (computeEnergyLabel in data/energy.ts):
-    the name in the Energy settings; else, for a sensor Home Assistant has, the name of its device (and of the device
-    above it), with the sensor's own name added where two devices would share a label
-    (computeAmbiguousEnergyDevices); else the statistic's label: the sensor's name, the recorder's name, its id.
+def labels(entries, states: dict, registry: dict | None = None, devices: dict | None = None,
+           metadata: dict | None = None) -> dict[str, str]:
+    """computeEnergyDeviceLabels (data/energy.ts) for `entries`, (statistic, name in the Energy settings) pairs: the
+    name in the settings; else, for a sensor Home Assistant has, the name of its device (and of the device above it),
+    with the sensor's own name added where two devices would share a label (computeAmbiguousEnergyDevices); else the
+    statistic's label: the sensor's name, the recorder's name, its id. Home Assistant asks it of the energy sensors
+    (stat_consumption) for the history's cards and of the power sensors (stat_rate) for its live view.
     `registry` is the entity registry by entity id, `devices` the device registry by id, `metadata` the recorder's
     statistics metadata by statistic id."""
     registry, devices, metadata = registry or {}, devices or {}, metadata or {}
+    entries = [(stat, name or '') for stat, name in entries if stat]
     by_label: dict[str, list[str]] = {}
     custom = set()
-    for d in src.devices:
-        label = d.name or (_named_after_device(d.stat, registry, devices) if d.stat in states else '')
+    for stat, name in entries:
+        label = name or (_named_after_device(stat, registry, devices) if stat in states else '')
         if not label:
             continue
-        if d.name:
-            custom.add(d.stat)
-        by_label.setdefault(label, []).append(d.stat)
+        if name:
+            custom.add(stat)
+        by_label.setdefault(label, []).append(stat)
     ambiguous = set()
     for stats in by_label.values():
         if len(stats) > 1:
@@ -536,16 +538,25 @@ def names(src: Sources, states: dict, registry: dict | None = None, devices: dic
             if len(unnamed) < len(stats) or len(entity_labels) > 1:
                 ambiguous.update(unnamed)
     out = {}
-    for d in src.devices:
-        known = d.stat in states
-        attrs = (states.get(d.stat) or {}).get('attributes') or {}
-        label = d.name
+    for stat, name in entries:
+        known = stat in states
+        attrs = (states.get(stat) or {}).get('attributes') or {}
+        label = name
         if not label and known:
-            label = _named_after_device(d.stat, registry, devices, entity=d.stat in ambiguous)
+            label = _named_after_device(stat, registry, devices, entity=stat in ambiguous)
         if not label:
-            label = (attrs.get('friendly_name') if known else '') or (metadata.get(d.stat) or {}).get('name') or d.stat
-        out[d.stat] = {'name': label, 'icon': attrs.get('icon') or 'mdi:flash'}
+            label = (attrs.get('friendly_name') if known else '') or (metadata.get(stat) or {}).get('name') or stat
+        out[stat] = label
     return out
+
+
+def names(src: Sources, states: dict, registry: dict | None = None, devices: dict | None = None,
+          metadata: dict | None = None) -> dict:
+    """Each device's label (labels, by its energy sensor) and icon, for the rows and titles of the history."""
+    named = labels([(d.stat, d.name) for d in src.devices], states, registry, devices, metadata)
+    return {d.stat: {'name': named[d.stat],
+                     'icon': ((states.get(d.stat) or {}).get('attributes') or {}).get('icon') or 'mdi:flash'}
+            for d in src.devices}
 
 
 def unnamed_statistics(src: Sources, states: dict) -> list[str]:

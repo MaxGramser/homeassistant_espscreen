@@ -2993,6 +2993,14 @@ class Manager:
             metadata = {item.get('statistic_id'): item for item in found or [] if isinstance(item, dict)}
         return energy_history.names(src, self.ha.states, self.registry_index(), devices, metadata)
 
+    def power_labels(self):
+        """The energy card's devices by power sensor, named as Home Assistant's live view names them
+        (computeEnergyDeviceLabels for stat_rate, energy_history.labels)."""
+        devices = {item.get('id'): item for item in getattr(self.ha, 'devices', None) or () if isinstance(item, dict)}
+        rates = [(d.get('stat_rate'), d.get('name')) for d in self.energy_prefs().get('device_consumption') or []
+                 if isinstance(d, dict) and d.get('stat_rate')]
+        return energy_history.labels(rates, self.ha.states, self.registry_index(), devices)
+
     async def energy_data(self, src, w):
         """The changes of every statistic of the Energy settings in a period, from a short cache: the period that
         holds now is fetched again after two minutes, an older one after half an hour."""
@@ -3666,6 +3674,7 @@ class Manager:
         week=features is not None and WEATHER_WEEK in features
         extra=extras(tile,states,forecast,getattr(self.ha,'time_zone',None),hourly,device=device,energy=self.energy_prefs() if tile['entity'] == ENERGY_TILE else None,
                      home_name=getattr(self.ha,'location_name','') if tile['entity'] == ENERGY_TILE else '',
+                     energy_labels=self.power_labels() if tile['entity'] == ENERGY_TILE else None,
                      entries=self.registry_index() if light or (tile.get('options') or {}).get('display') == 'map' else None,words=getattr(self.ha,'state_words',None) if light else None,
                      icon_of=row_icon if light else None,device_name=self.device_name_of(tile['entity']) if light else None,week=week)
         if energy_device and energy_history.device_for(self.energy_prefs(), tile['entity']):

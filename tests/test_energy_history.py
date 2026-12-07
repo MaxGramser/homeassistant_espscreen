@@ -205,6 +205,14 @@ class TheLabels(unittest.TestCase):
         got = eh.names(src, {'sensor.a': {}, 'sensor.b': {}}, registry, {'d': {'name': 'Dryer'}})
         self.assertEqual([got['sensor.a']['name'], got['sensor.b']['name']], ['Dryer', 'Dryer Energy'])
 
+    def test_the_live_view_names_its_devices_by_their_power_sensors(self):
+        # hui-power-sankey-card.ts asks computeEnergyDeviceLabels with "stat_rate": a plug's power sensor is named
+        # after its device, not "Bathroom switch Power" as its friendly name has it.
+        states = {'sensor.bath_power': {'attributes': {'friendly_name': 'Bathroom switch Power'}}}
+        registry = {'sensor.bath_power': {'device_id': 'b', 'original_name': 'Power'}}
+        got = eh.labels([('sensor.bath_power', None)], states, registry, {'b': {'name': 'Bathroom switch'}})
+        self.assertEqual(got, {'sensor.bath_power': 'Bathroom switch'})
+
     def test_without_a_device_the_statistic_label(self):
         src = eh.sources(self.prefs({'stat_consumption': 'sensor.loose'}, {'stat_consumption': 'sensor.gone'},
                                     {'stat_consumption': 'external:meter'}))
