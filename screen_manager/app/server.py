@@ -1297,8 +1297,8 @@ class Manager:
         self._verified_screens_key, self._verified_screens = None, {}
         self._watched_key, self._watched = None, set()
         self._seen_registry = None
-        # A sensor's value goes to the screens at most once every few seconds (value_pace.py, GitHub #539), and the
-        # timer that wakes the sync loop for the ones that wait.
+        # A tile drawn from sensors goes to its screen at most once every few seconds (value_pace.py, GitHub #539), and
+        # the timer that wakes the sync loop at the next beat.
         self.value_pace, self._pace_wake = value_pace.ValuePace(), None
         # Inbox entity ids seen this run with their Home Assistant device, and old inbox ids that a screen
         # now reports under a new id (see follow_renamed_inboxes); the updater follows a screen through them.
@@ -3924,6 +3924,9 @@ class Manager:
                 reuse = False
             if reuse and tile['entity'] in energy_history.TILES and self.energy_due(tile):
                 reuse = False
+            # Drawn anew only because sensors changed: it waits for its beat (value_pace.py).
+            if not reuse and not full and i < len(previous['states']) and self.paced((inbox, i), {tile['entity'], *self.related_entities(tile, inbox)}, dirty):
+                reuse = True
             # A screen on this route has no hello, and none of the flags a newer option needs.
             states.append(previous['states'][i] if reuse else await self.tile_message(i, tile, features=frozenset(), inbox=inbox))
         outgoing = []
@@ -4004,14 +4007,23 @@ class Manager:
             # A new registry can change names and display precision: rebuild everything once.
             self._seen_registry = registry
             dirty = None
-        dirty, due = self.value_pace.take(dirty, time.monotonic())
+        # The tiles drawn from sensors whose beat came (value_pace.py): their sensors count as changed once more.
+        again, due = self.value_pace.beat(time.monotonic())
+        if dirty is not None:
+            dirty |= again
         if self._pace_wake is not None:
             self._pace_wake.cancel()
             self._pace_wake = None
         if due is not None:
-            # Wakes the sync loop when the sensors that wait may go (value_pace.py); a pass sooner simply keeps them.
+            # Wakes the sync loop at the next beat; a pass sooner simply keeps the tiles that wait.
             self._pace_wake = asyncio.get_running_loop().call_later(max(0.0, due - time.monotonic()), self.ha.changed.set)
         return dirty
+
+    def paced(self, key, shown, dirty):
+        """Whether a tile or a page's top bar, which shows the entities `shown` and is drawn anew because of `dirty`,
+        keeps what it sent until its beat: only sensors changed and it went out within the beat (value_pace.py, GitHub
+        #539). `key` names it on its screen."""
+        return not self.value_pace.go(key, set(shown) & dirty, time.monotonic())
 
     async def run(self):
         while True:

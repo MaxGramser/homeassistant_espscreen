@@ -554,11 +554,11 @@ recorder keeps every action with its data for as long as it keeps its history (t
 settings can only leave out every action at once, which also takes the logbook's "triggered by action" from every other
 one. So the add-on keeps what it sends small and rare, in two ways.
 
-- **A sensor's value is paced** (`screen_manager/app/value_pace.py`). A sensor that sent nothing for five seconds goes
-  at once, so a jump shows straight away. One that sent within five seconds waits, with its last value, and everything
-  that waits goes in one round as soon as the first of it may go. Sensors that keep changing fall into one beat that
-  way, so a card drawn from several of them, such as the energy card, is drawn once a beat. Anything a finger controls
-  is never paced. `tests/test_value_pace.py` proves it.
+- **A tile drawn from sensors is paced** (`screen_manager/app/value_pace.py`), each tile and each page's top bar with a
+  beat of five seconds of its own. One that sent nothing for five seconds goes at once, so a jump shows straight away.
+  One drawn anew within its beat only because sensors changed keeps what it sent, and is drawn with their last values
+  when its beat comes. A card drawn from several sensors, such as the energy card, has one beat however many of its
+  sensors take turns. A change of anything a finger controls is never paced. `tests/test_value_pace.py` proves it.
 - **A sensor whose state alone changed goes as op `value`** to a screen whose hello names `short_values`:
   `{"op": "value", "i": 3, "entity": "sensor.power", "state": "512"}`, with `icon` when that changed too. Its name,
   attributes, extras and day of history stay on the screen as the last state message left them. The add-on sends it

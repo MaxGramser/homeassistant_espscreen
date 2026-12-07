@@ -243,12 +243,16 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
         if reuse and tile['entity'].startswith('calendar.') and manager.calendar_due(tile): reuse = False
         if reuse and tile['entity'].startswith('todo.') and manager.todo_due(tile): reuse = False
         if reuse and tile['entity'] in energy_history.TILES and manager.energy_due(tile): reuse = False
+        # Drawn anew only because sensors changed: it waits for its beat (value_pace.py, GitHub #539).
+        if not reuse and not full and manager.paced((inbox, i), {tile['entity'], *manager.related_entities(tile, inbox)}, dirty): reuse = True
         values.append(cached['values'][i] if reuse else await manager.tile_message(i, tile, lamps=lamps, features=features, inbox=inbox))
     # Each entity's item names the tile whose card it opens, to a screen that takes cards from its top bar.
     cards = bar_cards(tiles) if BAR_CARDS_FEATURE in features else None
     # A doorbell's missed ring (docs/DOORBELL.md) first in every page's bar, for a screen that draws doorbells.
     missed = manager.doorbells.bar_item() if DOORBELL_FEATURE in features and hasattr(manager, 'doorbells') else None
-    bars = [cached['bars'][i] if not full and dirty.isdisjoint(dependencies[i]) and cached.get('missed') == missed else
+    # A page's top bar is kept as sent when nothing it shows changed, or only sensors and it waits for its beat.
+    bars = [cached['bars'][i] if not full and cached.get('missed') == missed and (dirty.isdisjoint(dependencies[i])
+            or manager.paced((inbox, 'bar', i), dependencies[i], dirty)) else
             with_missed(manager.header_message({'header': {'items': bar_items(page)}}, features, cards)['items'], missed, HEADER_MAX_ITEMS)
             for i, page in enumerate(record['layout']['pages'])]
     expected = record['revision']
