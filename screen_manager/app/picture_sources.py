@@ -21,6 +21,9 @@ LOG = logging.getLogger(__name__)
 
 # A camera nobody loaded a picture of for this long is forgotten, its last snapshot with it.
 WATCH_SECONDS = 30
+# A vacuum's map that could not be read, and one that could not be fetched, is tried again at the earliest after this.
+MAP_UNREADABLE_SECONDS = 300
+MAP_AGAIN_SECONDS = 30
 FIRST_FRAME_SECONDS = 8
 FETCH_SECONDS = 15
 # A player's cover that could not be fetched is fetched again by the app itself this long after.
@@ -98,6 +101,9 @@ class Snapshots:
         self.watches = {}
         # A vacuum's map (vacuum_map.py), per map entity: the mark it was fetched at and the map read once.
         self.vacuum_maps = {}
+        # The maps that could not be had: entity -> (the mark whose picture could not be read, or None when fetching it
+        # failed; when it may be tried again).
+        self.vacuum_failed = {}
 
     def watch(self, entity):
         now = self.clock()
@@ -294,16 +300,31 @@ class Snapshots:
         import vacuum_map
         held = self.vacuum_maps.get(entity)
         if held is None or held['mark'] != mark:
+            if self.vacuum_waits(entity, mark):
+                return None
+            raw = None
             try:
                 raw = await self.fetch(entity)
                 drawing = await asyncio.get_running_loop().run_in_executor(None, vacuum_map.read, raw)
             except Exception as error:  # noqa: BLE001 - a map that cannot be had leaves the card without one
-                LOG.info('The map %s cannot be read (%s)', entity, type(error).__name__)
+                unreadable = raw is not None
+                self.vacuum_failed[entity] = (mark if unreadable else None,
+                                              self.clock() + (MAP_UNREADABLE_SECONDS if unreadable else MAP_AGAIN_SECONDS))
+                LOG.info('The map %s cannot be %s (%s)', entity, 'read' if unreadable else 'fetched', type(error).__name__)
                 return None
+            self.vacuum_failed.pop(entity, None)
             held = self.vacuum_maps[entity] = {'mark': mark, 'drawing': drawing, 'digest': hashlib.sha1(raw).hexdigest()[:12]}
             while len(self.vacuum_maps) > 8:
                 del self.vacuum_maps[next(iter(self.vacuum_maps))]
         return held['drawing'], held['digest']
+
+    def vacuum_waits(self, entity, mark):
+        """Whether a map that failed is left alone for now. Every tile message and every load asks for it, so without this
+        a map in a format Pillow does not read was fetched and tried each time (538 times in one app's log, report
+        TR-C636GW). One whose picture cannot be read waits for another mark, and a robot that cleans changes its mark
+        all the time, so for MAP_UNREADABLE_SECONDS as well; one that could not be fetched waits MAP_AGAIN_SECONDS."""
+        failed = self.vacuum_failed.get(entity)
+        return failed is not None and (failed[0] == mark or self.clock() < failed[1])
 
     def vacuum_warm(self, entity, mark):
         """Fetch and read a vacuum's map ahead, in both looks, when its card's tile goes out with a new mark: the card

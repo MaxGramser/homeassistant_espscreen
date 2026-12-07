@@ -1,5 +1,10 @@
-# ESP Screens - Waveshare ESP32-P4-86-Panel-ETH-2RO: 4-inch 720x720 wall panel (the 86 box size), ST7703 MIPI-DSI and
+# ESP Screens - Waveshare ESP32-P4-86-Panel-ETH-2RO: 4-inch 720x720 wall panel (the 86 box size), MIPI-DSI and
 # GT911 capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi.
+#
+# Waveshare sells it with one of two LCDs: an ST7703 on the first units, a JD9365DA on newer ones (GitHub #437), on
+# which the ST7703's sequence leaves the glass black. DISPLAY_MODEL below picks the LCD's file under
+# hardware/wavesharep4-lcd/, and New screen asks for it (boards.yaml `choices`). docs/WAVESHAREP4.md, "Which LCD", says
+# how to tell them apart.
 #
 # 720x720 at 255 dpi, the standard look, a grid of 2 x 3 cells whichever way it hangs. The pins come from Waveshare's
 # ESP32-P4-WIFI6-Touch-LCD-4B schematic, page 1: the 86 panel and that board share their main board, and a community
@@ -24,6 +29,8 @@ packages:
   # The speaker and the microphones as on the Waveshare P4 86 panel, declared once for the boards wired the same way
   # (hardware/wavesharep4-audio.yaml): the codecs, the transport, the microphone settings and the amplifier.
   audio: !include ../hardware/wavesharep4-audio.yaml
+  # The LCD, by DISPLAY_MODEL below: ST7703.yaml or JD9365.yaml.
+  lcd: !include ../hardware/wavesharep4-lcd/${DISPLAY_MODEL}.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
@@ -46,7 +53,8 @@ substitutions:
   LVGL_BUFFER_SIZE: "50%"                       # LVGL's draw buffer as a share of the screen, in PSRAM
 
   # Hardware a screen's own YAML may change (docs/EASY_SETUP.md, "Hardware-specific YAML overrides")
-  BACKLIGHT_FREQUENCY: "200Hz"                  # the backlight's PWM: at 100 Hz grey areas flickered (GitHub #209)
+  DISPLAY_MODEL: "ST7703"                       # the LCD: ST7703 (the first units) or JD9365 (newer ones, GitHub #437)
+  BACKLIGHT_FREQUENCY: "200Hz"               # the backlight's PWM: at 100 Hz grey areas flickered (GitHub #209)
 
 
 # ============================================================
@@ -55,7 +63,7 @@ substitutions:
 
 esphome:
   # This board asks for more ESPHome than the packages' own min_version (packages/core.yaml): its display model,
-  # `WAVESHARE-P4-86-PANEL` below, arrived in 2026.9.0. A board file's min_version wins over the core's.
+  # `WAVESHARE-P4-86-PANEL` (hardware/wavesharep4-lcd/ST7703.yaml), arrived in 2026.9.0. A board file's min_version wins over the core's.
   # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
   # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
   min_version: 2026.9.1
@@ -77,7 +85,7 @@ touchscreen:
     update_interval: 20ms
 
 # The backlight, an inverted PWM pin (features/backlight.yaml makes it the light). BL_EN (GPIO33, the display's
-# enable_pin below) powers its boost converter. At most 80 % of the PWM range, as in the community configuration
+# enable_pin in the LCD's file) powers its boost converter. At most 80 % of the PWM range, as in the community configuration
 # Waveshare links to; the screen's brightness setting covers 0 to 100 % of that. Below 15 % the glass was too dark to
 # read, so the lowest level is 15 %, and zero_means_zero keeps 0 dark for standby (GitHub #209).
 output:
@@ -89,15 +97,6 @@ output:
     max_power: 0.8
     min_power: 0.15
     zero_means_zero: true
-
-# ESPHome's own mipi_dsi platform knows the panel by name: the ST7703's init sequence and timings come with it.
-display:
-  - platform: mipi_dsi
-    id: my_display
-    model: WAVESHARE-P4-86-PANEL
-    enable_pin: GPIO33
-    update_interval: never
-    auto_clear_enabled: false
 
 switch:
   # Ordinary HA controls, not settings: show them as switches and let the user choose tiles/automations.

@@ -97,7 +97,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   lists the module, and lite draws the brightness slider. The editor's firmware preview draws them too.
 - **call** (full): calls between screens (docs/CALLS.md, `module_call.cpp` with its header). Its screens say `call` in their hello
   when they stream and have a microphone and a speaker, and ESP Screens sends them the ops `call` and `contacts`; the Call tile
-  `screen.call` is offered where `boards.json` lists the module.
+  `screen.call` is offered where `boards.json` lists the module. The editor's firmware preview draws the tile and calls nobody.
 - **doorbell** (full): a doorbell's ring (the event `esp_screens_doorbell`) opens its camera full screen, live with its
   sound and a chime (docs/DOORBELL.md, `module_doorbell.cpp` with its header). Its screens say `doorbell` in their hello
   when they stream (a P4), and ESP Screens sends them the op `doorbell`; every other screen gets the camera's alert.
@@ -109,7 +109,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   (docs/TEXT_ENTITY.md, `module_text_edit.cpp` with its headers). Its screens say `text_edit` in their hello; the editor
   reads the module in `boards.json` and says on a lite board that its text tiles show the value only, which lite draws
   on the tile and on its plain card.
-- **dock** (full, nothing in the hello): up from the bottom edge opens the Dock, a small drawer at the bottom of the glass (at most 12 cm
+- **dock** (full, nothing in the hello): up from the bottom edge on a page of tiles opens the Dock, a small drawer at the bottom of the glass (at most 12 cm
   wide, the full width on a 4-inch glass) with every page as a small picture and its name, in one row or two. Two rows
   stand only where they leave a finger's room of the page above the drawer (7 mm, `ui::touch_min()`): on a small glass
   stood up (a 3.5-inch board, a reTerminal Sticky) two rows of pictures in the glass's own proportions are higher than
@@ -118,6 +118,9 @@ the add-on and the editor offer a module's options only on boards that have it.
   parts of the glass layer (docs/GLASS_KINDS.md): the page above the drawer is solid black while it stands
   (`theme::solid`), the dots are ink with the view on the glass a short bar (`theme::pager_dot`), and the grab line, each page's picture and its
   tiles have a line around them.
+  Over anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
+  plugin's card) the same swipe is Back alone: it closes that and goes home, and the Dock opens only with a second
+  swipe up from the page (`over_page` in `runtime_tiles.h`, `edge_move`).
   The drawer rides on the finger that opens it: its top stays under the finger until it lets go, and then a flick, or
   more than a quarter of the drawer in view, opens it the rest of the way; less, or a flick down, lets it fall back.
   Let go, it goes on at the finger's speed and comes to rest at its place (`sheet_motion.h`). The page behind it dims in
@@ -127,7 +130,11 @@ the add-on and the editor offer a module's options only on boards that have it.
   A tap on the page dots in the middle of the page bar opens it too: the dots are a key of their own over the inner
   ends of the two halves, so the chevrons keep the outer parts of the bar.
   Sideways leafs through the pages when they do not all fit, a tap goes to a page, a tap above the Dock or a drag
-  down closes it, and a second swipe up goes home. A page's **Show in Dock** setting (`navigation.showInDock` in the page document, on unless set
+  down closes it, and a second swipe up goes home. Where the pages do not all fit, the row of dots under them has a
+  key at each end, a third of the drawer wide, that leafs a drawer's width back or on (`leaf` in `module_dock.h`,
+  made with the page bar's `page_bar::half`). On a still glass a swipe is no way to leaf, since nothing follows the
+  finger there, so the keys are the way and the strip goes to its place at once; on a lit glass they are a second
+  way, and the strip slides. A page's **Show in Dock** setting (`navigation.showInDock` in the page document, on unless set
   off) leaves it out, and a page left out of swiping is never in it; its page message says `"dock": false` only for
   a page left out, which older firmware reads past. With every page left out, the swipe goes home. A page may have an
   icon of its own (`icon` in the page document, one of the pickable MDI icons, sent as its codepoint): the Dock then
@@ -137,3 +144,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   "Sections", `module_sections.h`, with the pure `section_layout.h` beside it). Its screens say `sections` in their
   hello and ESP Screens sends them each page's sections and their summaries (`sums`); the editor offers sections where
   `boards.json` lists the module, and lite gets the same tiles in the same cells without them.
+- **energy_history** (full): the energy history (docs/ENERGY_HISTORY.md, `module_energy_history.cpp` with the pure
+  `energy_history.h` beside it): a day, a week, a month or a year of the house's use, its solar and its devices, behind
+  the energy card's circles and a device's tile. Its screens say `energy_history` in their hello and ESP Screens answers
+  their questions (op `energy`) and marks a device's tile (`eh`); lite keeps the power graph a circle opens.

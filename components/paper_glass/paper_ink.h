@@ -83,6 +83,19 @@ constexpr uint8_t grey(uint8_t lvl, uint8_t inks) {
   if (inks != 4) return lvl ? 255 : 0;
   return lvl == 0 ? 0 : lvl == 1 ? 64 : lvl == 2 ? 128 : 255;
 }
+// A level as a panel shows it, for a picture on a monitor (the host render, the editor's preview): the paper is
+// white there and the ink black, and the two greys between are where a panel puts them, far from the middles the
+// driver is told. Measured on a reTerminal Sticky against its own paper (a photograph of four bands, 2026-11-30):
+// the light grey at about 80 % of the paper's white, the dark one at about 36 %.
+constexpr uint8_t seen(uint8_t lvl, uint8_t inks) {
+  if (inks != 4) return lvl ? 255 : 0;
+  return lvl == 0 ? 0 : lvl == 1 ? 91 : lvl == 2 ? 204 : 255;
+}
+// The level a grey of grey() stands for.
+constexpr uint8_t level_of(uint8_t g, uint8_t inks) {
+  if (inks != 4) return g >= 128 ? 1 : 0;
+  return g >= 192 ? 3 : g >= 96 ? 2 : g >= 32 ? 1 : 0;
+}
 constexpr uint16_t grey565(uint8_t g) { return static_cast<uint16_t>(((g >> 3) << 11) | ((g >> 2) << 5) | (g >> 3)); }
 
 // One RGB565 pixel at (x, y), as the ink it prints.

@@ -142,6 +142,9 @@ inline Dress tile_disc(uint32_t color, bool available, bool key) { return THEME_
 inline uint32_t on_key(uint32_t color, bool available) { return THEME_ON_GLASS(on_key(color, available)); }
 // One half of a switch between two views (Daily, Hourly), chosen or not.
 inline Dress half(bool chosen) { return THEME_ON_GLASS(half(chosen)); }
+// The soft area under a line (a graph, the sun's arc, a meter's day): the line's colour at the share fill_opacity()
+// names, or, where the glass has an even tone for it, that tone. `ground` is what to fill with and `opa` how strongly.
+inline Dress area(uint32_t colour) { return THEME_ON_GLASS(area(colour)); }
 // A dot of a pager: the page on the glass, or another, which is `rest` at `rest_opa` where the glass shows that.
 inline Dress pager_dot(bool current, Role rest, uint8_t rest_opa = 255) { return THEME_ON_GLASS(pager_dot(current, rest, rest_opa)); }
 // How many dots wide the dot of the page on the glass is: where a glass tells the dots apart by their tone it is a dot

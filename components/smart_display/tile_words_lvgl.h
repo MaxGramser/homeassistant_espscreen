@@ -58,6 +58,8 @@ inline const char *icon_for(const Tile &tile) {
   // Home Assistant's humidifier icons (humidifier/icons.json), crossed out while off (firmware 0.42.0+).
   if (d == "humidifier" && tile.state == "off") return "\U000F1466";
   if (d == "humidifier") return "\U000F1099";
+  // Home Assistant's water heater icons (water_heater/icons.json), crossed out while off (firmware 0.72.0+).
+  if (d == "water_heater") return tile.state == "off" ? "\U000F11B4" : "\U000F0F92";
   if (d == "vacuum") return "\U000F070D";
   if (d == "fan") return "\U000F0210";
   if (d == "cover") return "\U000F111C";
@@ -77,7 +79,7 @@ inline const char *icon_for(const Tile &tile) {
   if (d == "timer") return "\U000F051B";
   if (d == "person") return "\U000F0004";
   // The map tile's marker (firmware 0.21.0) only shows while its picture is on its way.
-  if (d == "screen") return tile.is_call() ? "\U000F03F2" : tile.is_settings() ? "\U000F0493" : tile.is_page() ? "\U000F0054" : tile.entity == "screen.map" ? "\U000F034E" : tile.is_energy() ? "\U000F140B" : tile.is_text() ? "\U000F0279" : "\U000F0150";
+  if (d == "screen") return tile.is_call() ? "\U000F03F2" : tile.is_settings() ? "\U000F0493" : tile.is_page() ? "\U000F0054" : tile.entity == "screen.map" ? "\U000F034E" : tile.is_energy() ? "\U000F140B" : tile.entity == "screen.energy_today" ? "\U000F140B" : tile.entity == "screen.solar_today" ? "\U000F0A72" : tile.is_text() ? "\U000F0279" : "\U000F0150";
   if (d == "camera" || d == "image") return "\U000F07AE";
   if (d == "alarm_control_panel") return alarm_panel::icon(tile.state);
   if (d == "lock") return lock_icon(tile);

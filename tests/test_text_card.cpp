@@ -131,6 +131,29 @@ int main() {
       for (auto &k : sc.marks) assert(k.ink != RULE || k.opa == RULE_OPA);
       ++checks;
     }
+    // A cell in more than one tone keeps each (GitHub #507): "(+1)" red next to "4 min", right-aligned as one value.
+    {
+      Data t;
+      t.rows.push_back(table(HEAD_ROW, {"Line", "Destination", "Departure"}));
+      Row r; r.kind = ROW;
+      r.cells.push_back(runs({{BOLD, "8"}}));
+      r.cells.push_back(runs({{PLAIN, "Gruenau-Nord"}}));
+      r.cells.push_back(runs({{PLAIN, "4 min "}, {ALERT, "(+1)"}}));
+      t.rows.push_back(r);
+      Scene sc;
+      plan(sc, m, ui::mm(70), ui::mm(40), t);
+      inside(sc, m, ui::mm(70), ui::mm(40), "cell tones");
+      const Piece *min = nullptr, *late = nullptr, *head = nullptr;
+      for (auto &p : sc.pieces) {
+        if (p.s == "4 min ") min = &p;
+        if (p.s == "(+1)") late = &p;
+        if (p.s == "Departure") head = &p;
+      }
+      assert(min && late && head);
+      assert(min->ink == INK && late->ink == ALERT_INK);
+      assert(min->x + min->w == late->x && late->x + late->w == head->x + head->w);
+      ++checks;
+    }
     // A narrow card flows a long line onto several, every word whole.
     {
       Data one;

@@ -113,7 +113,10 @@ inline int rest_content_width(const Widgets &w) {
     const int rest = tile_width(w) - cell - gap - edges;
     if (rest > 0) return rest;
   }
-  return std::max(1, w.base_width > edges ? w.base_width - edges : content_width(w) / 2);
+  // A grid of one column has no second cell: the control takes the card's right half there, as the editor draws it
+  // (ui-scale.ts restContent). The slot's own width is the whole card on such a grid, so a control that asked for it
+  // never fitted and every wide card lost its controls (a reTerminal Sticky standing up, 2026-12-03).
+  return std::max(1, content_width(w) / 2);
 }
 // The head of a card: the icon circle at the left, the name and the state as two lines beside it. One rule for
 // every card that draws it (a single or double-width card, the top of a full-page card), whatever grid the board
@@ -262,6 +265,7 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   lv_obj_add_event_cb(w.slider,slider_event,LV_EVENT_ALL,(void*)(uintptr_t)index);
   lv_obj_add_event_cb(tile, event, LV_EVENT_SHORT_CLICKED, &widgets[index]);
   lv_obj_add_event_cb(tile, event, LV_EVENT_LONG_PRESSED, &widgets[index]);
+  for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}) lv_obj_add_event_cb(tile, press_shown, code, &widgets[index]);
   lv_obj_add_event_cb(tile, ring_draw, LV_EVENT_DRAW_POST, nullptr);
 }
 // A card: the four styles of packages/core.yaml (card_look), a circle of the board's icon size with its icon, and the
@@ -377,14 +381,12 @@ inline void extra_draw(lv_event_t *e) {
   auto &w=*owner;
   if(!w.fill_points || w.fill_count<2 || !w.fill_opa)return;
   auto *layer=lv_event_get_layer(e);lv_area_t area;lv_obj_get_coords(w.extra,&area);
-  lv_draw_triangle_dsc_t dsc;lv_draw_triangle_dsc_init(&dsc);dsc.color=w.fill_color;dsc.opa=w.fill_opa;
   const lv_value_precise_t ox=area.x1+w.fill_x, oy=area.y1+w.fill_y, base=oy+w.fill_base;
   lv_value_precise_t top=base;
   for(unsigned i=0;i+1<w.fill_count;++i){
     const auto &a=w.fill_points[i],&b=w.fill_points[i+1];
     top=std::min({top,(lv_value_precise_t)(oy+a.y),(lv_value_precise_t)(oy+b.y)});
-    dsc.p[0]={ox+a.x,oy+a.y};dsc.p[1]={ox+b.x,oy+b.y};dsc.p[2]={ox+b.x,base};lv_draw_triangle(layer,&dsc);
-    dsc.p[1]=dsc.p[2];dsc.p[2]={ox+a.x,base};lv_draw_triangle(layer,&dsc);
+    theme::area_under(layer,w.fill_color,w.fill_opa,ox+a.x,oy+a.y,ox+b.x,oy+b.y,base);
   }
   // A graph's fill goes softly towards the bottom: one band of the card's colour over the fill alone, clear at the
   // curve's highest point and solid at the base. The line is a child of the layer and is drawn after it, so it stays.

@@ -158,12 +158,20 @@
       "screen": "Ekran",
       "this_screen": "Ten ekran",
       "extras": "Dodatki",
-      "display": "Widok",
+      "display": "Wyświetlacz",
+      "standby_night": "Czuwanie i noc",
+      "navigation": "Nawigacja",
+      "standby": "Czuwanie",
+      "standby_after_time": "Czuwanie po {time}",
+      "no_standby": "Bez czuwania",
+      "night_from_to": "Noc od {start} do {end}",
+      "home_after_time": "Powrót do ekranu głównego po {time}",
       "microphone": "Mikrofon",
       "media_player": "Głośność",
       "volume": "Głośność",
       "wake_when_moved": "Wybudź przy ruchu",
       "tap_sound": "Dźwięk dotyku",
+      "greys": "Odcienie szarości",
       "backlight_pwm": "PWM podświetlenia",
       "dimmest_level": "Najniższy poziom",
       "dark_mode": "Tryb ciemny",
@@ -531,6 +539,12 @@
         "vertical": "ruch pionowy",
         "horizontal": "ruch poziomy"
       },
+      "climate_row": {
+        "fan_mode": "Tryb/bieg wentylatora",
+        "swing_mode": "Tryb ruchu nawiewu",
+        "mode": "Tryb",
+        "operation_mode": "Operation mode"
+      },
       "alarm": {
         "disarmed": "rozbrojony",
         "armed_home": "uzbrojony (w domu)",
@@ -593,6 +607,15 @@
         "idle": "brak aktywności",
         "off": "wyłączono"
       },
+      "water_heater": {
+        "off": "wyłączono",
+        "electric": "elektryczność",
+        "gas": "gaz",
+        "heat_pump": "pompa ciepła",
+        "eco": "eko",
+        "performance": "wydajność",
+        "high_demand": "wysokie zapotrzebowanie"
+      },
       "today": "Dzisiaj",
       "weather_view": {
         "daily": "Dzienna",
@@ -634,6 +657,26 @@
       "other": "Inne",
       "untracked": "Nieśledzone",
       "no_power": "Brak czujników mocy w ustawieniach energii Home Assistant"
+    },
+    "energy_history": {
+      "usage": "Zużycie",
+      "devices": "Urządzenia",
+      "day": "Dzień",
+      "week": "Tydzień",
+      "month": "Miesiąc",
+      "year": "Rok",
+      "today": "Dzisiaj",
+      "yesterday": "Wczoraj",
+      "this_week": "Ten tydzień",
+      "last_week": "Zeszły tydzień",
+      "this_month": "Ten miesiąc",
+      "this_year": "Ten rok",
+      "self_consumed": "Autokonsumpcja",
+      "exported": "Oddana",
+      "average": "Średnio",
+      "highest": "Najwyżej",
+      "inside": "1 urządzenie | {n} urządzenia | {n} urządzeń",
+      "empty": "Brak danych w tym okresie"
     },
     "plugin": {
       "missing": "Brak wtyczki"
@@ -886,6 +929,7 @@
         "host": "Wpisz adres IP lub nazwę hosta właściwego ekranu.",
         "grid": "Wybierz siatkę, którą ten ekran przyjmuje.",
         "build_gone": "Ta kompilacja nie jest już znana. Najnowsze są w sekcji Firmware i USB.",
+        "build_ended": "Ta kompilacja już się zakończyła.",
         "log_gone": "Ten dziennik kompilacji nie jest już przechowywany.",
         "friendly_name_quote": "Nazwa ekranu nie może zawierać \" ani \\. Napisz na przykład 4 cale jako 4in.",
         "chip_revision": "Rewizja układu musi być liczbą całkowitą, na przykład 302 dla v3.2."
@@ -949,6 +993,7 @@
         "adaptation": "Nie udało się zapisać tej zmiany siatki. Zapisz ekran raz z jego obecną siatką, a potem zmień siatkę. Jeśli ktoś w międzyczasie zapisał ten ekran w innym oknie, najpierw go przeładuj.",
         "normalization": "Opcje kafelków wymagają normalizacji przed zapisaniem strony",
         "on_tile": "Strona {page}, kafelek „{tile}”: {problem}",
+        "bedside_full": "Zegar przy łóżku zawsze wypełnia całą stronę. Przywróć go na całą stronę albo usuń.",
         "ambiguous_tile": "Zdarzenie kafelka ma niejednoznaczne źródło; podaj jego stronę",
         "save_first": "Zapisz układ stron przed zapisaniem ustawień",
         "destination_exists": "Ekran docelowy ma już zapisany układ",
@@ -1222,6 +1267,11 @@
           "mode": "Przyciski trybu",
           "setpoint_mode": "Wilgotność − / + i przyciski trybu",
           "toggle": "Przełącznik wł./wył."
+        },
+        "water_heater": {
+          "setpoint": "Temperatura − / +",
+          "mode": "Przyciski trybu",
+          "setpoint_mode": "Temperatura − / + i przyciski trybu"
         }
       },
       "top_bar": {
@@ -1290,6 +1340,10 @@
         "tap_sound": {
           "label": "Dźwięk dotyku",
           "hint": "Krótkie tyknięcie, gdy ekran wykryje dotyk lub przycisk, zanim e-papier wydrukuje odpowiedź."
+        },
+        "greys": {
+          "label": "Odcienie szarości",
+          "hint": "Drukuje w czterech odcieniach szarości zamiast w czerni i bieli. Obraz jest łagodniejszy, ale każda zmiana trwa wtedy kilka sekund i powoduje mignięcie całego panelu, a wartości zmieniające się samoczynnie pojawiają się raz na minutę. Po wyłączeniu ekran drukuje w czerni i bieli i reaguje szybko."
         },
         "backlight_pwm": {
           "label": "PWM podświetlenia",
@@ -1581,7 +1635,9 @@
         "map": "Mapa",
         "energy": "Energia",
         "text": "Szablon",
-        "call": "Zadzwoń"
+        "call": "Zadzwoń",
+        "energy_today": "Zużycie dziś",
+        "solar_today": "Słońce dziś"
       },
       "identify": {
         "title": "To jest {name}",
@@ -1747,7 +1803,8 @@
       "settings": "Ustawienia",
       "new_screen_detail": "Podłącz i zainstaluj",
       "manual": "Instrukcja",
-      "overview": "Przegląd"
+      "overview": "Przegląd",
+      "ideas": "Pomysły"
     },
     "api": {
       "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie."
@@ -2487,6 +2544,7 @@
       },
       "failed_update": "Wersja {version} nie skompilowała się dla {screen}, więc wrócił do {current}, wersji, którą działa.",
       "interrupted": "Aplikacja uruchomiła się ponownie podczas kompilacji.",
+      "cancelled": "Kompilacja została anulowana.",
       "stars": {
         "label": "Gwiazdki dla {name}",
         "of_five": "{n} z 5 gwiazdek",
@@ -2570,7 +2628,8 @@
           "offline_wait": "Została skompilowana, ale {screen} był nieosiągalny. Zainstaluje się sama, gdy ekran wróci.",
           "network": "Potrzebne pobieranie nie dotarło, także przy drugiej próbie. Spróbuj ponownie za chwilę.",
           "build": "Dziennik mówi dlaczego.",
-          "interrupted": "Aplikacja uruchomiła się ponownie podczas kompilacji, i znowu przy następnej próbie."
+          "interrupted": "Aplikacja uruchomiła się ponownie podczas kompilacji, i znowu przy następnej próbie.",
+          "cancelled": "Kompilację anulowano, zanim się skończyła."
         },
         "build_server": "Skonfiguruj serwer kompilacji"
       },
@@ -2663,6 +2722,7 @@
       "alarm_control_panel": "Panel alarmowy",
       "lock": "Zamek",
       "humidifier": "Nawilżacz",
+      "water_heater": "Podgrzewacz wody",
       "calendar": "Kalendarz",
       "todo": "Lista zadań",
       "text": "Tekst",
@@ -3449,6 +3509,11 @@
         "players_title": "Odtwarzacze",
         "players": "Odtwarzacze, pierwszy na górze",
         "players_hint": "Pierwszy, który odtwarza, pojawia się z okładką.",
+        "play_on_open": "Gdzie liczy się {name}",
+        "play_on_title": "Tylko gdy gra na",
+        "play_on_anywhere": "Wszędzie",
+        "play_on_only": "Tylko na {devices}",
+        "play_on_summary": "{name} na {devices}",
         "player_add": "Dodaj odtwarzacz",
         "remove_player": "Usuń: {name}",
         "keys_hint": "Odtwarzanie, pauza i głośność działają na wygaszaczu. Dotknięcie w innym miejscu budzi ekran.",
@@ -3488,6 +3553,8 @@
         "numerals": "Cyfry",
         "numerals_none": "Brak",
         "seconds": "Wskazówka sekundowa",
+        "minute_hand": "Wskazówka minutowa",
+        "minute_hand_hint": "Bez niej zegar pokazuje samą wskazówkę godzinową i zmienia się co dziesięć minut: oszczędza to baterię i daje spokój ekranowi e-papierowemu.",
         "face_alone_hint": "Ta tarcza pokazuje tylko godzinę. Temperatura i encje są na tarczach Klasyczna i Cyfrowa.",
         "face_moves_hint": "Tarcza co minutę lekko się przesuwa, a Bauhaus co dziesięć minut maluje nowy obraz, więc nic nie zostaje długo na tych samych pikselach.",
         "plugin_add": "Dodaj z wtyczek",
@@ -3823,7 +3890,8 @@
         "interrupted": "Przerwana, aplikacja uruchomiła się ponownie",
         "running": "W toku",
         "other": "Zakończona",
-        "retry": "Ponownie, na końcu kolejki"
+        "retry": "Ponownie, na końcu kolejki",
+        "cancelled": "Anulowana"
       }
     },
     "installer": {
@@ -4082,7 +4150,7 @@
         "buy": "Kup",
         "buy_discount": "Kup · {discount}",
         "note": "Linki partnerskie: płacisz tyle samo lub mniej.",
-        "code": "Kupujesz w {shop} inaczej? Użyj kodu {code}.",
+        "code": "Aby dostać zniżkę w {shop}, użyj kodu {code} przy płatności.",
         "off": "{n}% zniżki"
       }
     },
@@ -4597,7 +4665,18 @@
       "control": "Dotknięcia sterują urządzeniami",
       "control_hint": "Po włączeniu dotknięcia mogą sterować urządzeniami Home Assistant i zmieniać ustawienia tego panelu. Po wyłączeniu ustawienia sprzętu są tylko do odczytu, a pozostałe zmiany pozostają w podglądzie.",
       "skipped": "Nie udało się wczytać ekranu podglądu {names}; został pominięty.",
-      "not_kept": "Ta przeglądarka nie mogła zapisać ekranu podglądu: jej pamięć jest pełna lub zablokowana."
+      "not_kept": "Ta przeglądarka nie mogła zapisać ekranu podglądu: jej pamięć jest pełna lub zablokowana.",
+      "loading": {
+        "firmware": "Ładowanie firmware ekranu",
+        "firmware_text": "Podgląd uruchamia własny firmware ekranu w Twojej przeglądarce. Za pierwszym razem pobiera około 6 MB.",
+        "slow_firmware": "Nadal trwa ładowanie. Na telefonie lub przy wolnym połączeniu pierwsze pobieranie może potrwać do minuty.",
+        "pages": "Rysowanie stron",
+        "pages_text": "Aplikacja wysyła układ i stany z Home Assistant.",
+        "slow_pages": "Nadal czekam na aplikację. Duży układ z wieloma obrazami trwa dłużej.",
+        "no_answer": "Aplikacja jeszcze nie odpowiada ({message}). Zapyta ponownie za dziesięć sekund.",
+        "failed": "Nie udało się uruchomić podglądu",
+        "fallback": "Nie udało się pokazać firmware ekranu ({message}), więc widzisz rysunek stron z edytora."
+      }
     },
     "inspector": {
       "kind": {
@@ -4769,7 +4848,15 @@
       },
       "done": "{screen} jest gotowy.",
       "done_confirmed": "{screen} jest gotowy i potwierdza, że działa to, co skompilowano.",
-      "show_why": "Pokaż dlaczego"
+      "show_why": "Pokaż dlaczego",
+      "cancel": {
+        "button": "Anuluj kompilację",
+        "label": "Anuluj kompilację {name}",
+        "confirm_waiting": "Usunąć kompilację {name} z kolejki? Jeszcze się nie zaczęła.",
+        "confirm_running": "Zatrzymać teraz kompilację {name}? Ruszy następna kompilacja z kolejki.",
+        "go": "Anuluj kompilację",
+        "done": "Kompilacja {name} została anulowana."
+      }
     },
     "grid": {
       "title": "Siatka",
@@ -5460,6 +5547,110 @@
         "done_lead": "W Zdarzeniach wybierz, co gra przy alertach i przy dzwonku do drzwi.",
         "update_title": "Nowszy firmware dla brzęczyka",
         "update_lead": "Tessera ma nowszy firmware dla układu sterującego brzęczykiem tego ekranu niż ten, który na nim jest. Zajmuje to pół minuty."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Witaj w Tessera",
+      "title": "Twoje ekrany potrafią dużo więcej niż przełączniki",
+      "text": "Oto {count} pomysłów, narysowanych przez to samo oprogramowanie, które działa na Twoich ekranach. Każda karta działa w każdej komórce każdej strony, więc bierz, co Ci się podoba.",
+      "show": "Pokaż pomysły",
+      "skip": "Pomiń",
+      "counter": "Pomysł {n} z {total}",
+      "back": "Wstecz",
+      "next": "Dalej",
+      "steps": "Kroki przewodnika",
+      "step": "Krok {n}",
+      "drawn": "Narysowane przez oprogramowanie Twoich ekranów",
+      "menu": "Pomysły na Twoje ekrany",
+      "menu_detail": "Przewodnik powitalny z ekranami narysowanymi przez ich własne oprogramowanie",
+      "end": {
+        "title": "Zrób to po swojemu",
+        "text_first": "Każdy pomysł zaczyna się od kafelka. Dodaj swój ekran i wybierz, co na nim będzie, albo najpierw wypróbuj edytor z ekranem, który żyje w tej przeglądarce.",
+        "text": "Każdy pomysł zaczyna się od kafelka: otwórz ekran i dodaj go z biblioteki.",
+        "first": "Dodaj mój pierwszy ekran",
+        "preview": "Wypróbuj bez ekranu",
+        "start": "Zaczynamy",
+        "again": "Te pomysły znajdziesz ponownie w Pomysłach na pasku bocznym."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energia",
+          "title": "Zobacz, dokąd płynie prąd",
+          "text": "Fotowoltaika, sieć, magazyn energii i największe odbiorniki na jednym obrazie na żywo, prosto z panelu Energia w Home Assistant. Dotknij koła, by zobaczyć jego dzień.",
+          "needs": "Wymaga skonfigurowanego panelu Energia w Home Assistant."
+        },
+        "music": {
+          "label": "Muzyka",
+          "title": "Okładka albumu, w dużym formacie",
+          "text": "Powiększ kafelek odtwarzacza, a okładka wypełni go od krawędzi do krawędzi, z utworem i przyciskami w rogach.",
+          "needs": "Duża okładka jest dla ekranów od 7 cali."
+        },
+        "calendar": {
+          "label": "Kalendarz",
+          "title": "Tydzień rodziny na ścianie",
+          "text": "Każdy kalendarz znany Home Assistant, jako dziś, tydzień lub najbliższe godziny. Kalendarz sali spotkań pokazuje zajęte lub wolne.",
+          "needs": "Wymaga kalendarza w Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robot sprzątający",
+          "title": "Twój robot, pokój po pokoju",
+          "text": "Jego mapa, pokoje, do których go wysyłasz, siła odkurzania i mopowania oraz Twoje rutyny. Dotknij Kuchnia i rusza.",
+          "needs": "Mapa wymaga robota, którego integracja ją rysuje, i ekranu z 8 MB pamięci flash."
+        },
+        "map": {
+          "label": "Mapa",
+          "title": "Kto jest gdzie",
+          "text": "Wszyscy, których położenie zna Home Assistant, na mapie Twoich własnych ulic. Dotknij twarzy, aby ją śledzić.",
+          "needs": "Wymaga osób lub lokalizatorów z położeniem."
+        },
+        "controls": {
+          "label": "Sterowanie",
+          "title": "Prosto na kafelku",
+          "text": "Żaluzje z położeniem i lamelami, temperatura i tryb termostatu, jasność i ulubione kolory lampy: bez otwierania najpierw karty.",
+          "needs": "Wybierz to w ustawieniach kafelka, w sekcji Bezpośrednie sterowanie na kafelku."
+        },
+        "climate": {
+          "label": "Klimat",
+          "title": "Termostat, którego chce się dotknąć",
+          "text": "Dotknij kafelka klimatu, aby zobaczyć jego kartę: temperaturę lub zakres do utrzymania, tryb, wentylator i nawiew.",
+          "needs": "Pokazuje, co potrafi Twój termostat lub klimatyzator."
+        },
+        "weather": {
+          "label": "Pogoda",
+          "title": "Najbliższe dni albo najbliższe godziny",
+          "text": "Kafelek pogody pokazuje nadchodzące dni lub godziny, z deszczem i jego prawdopodobieństwem.",
+          "needs": "Działa z każdą encją pogody w Home Assistant."
+        },
+        "meters": {
+          "label": "Wskaźniki",
+          "title": "Czujniki w mgnieniu oka",
+          "text": "Pierścienie, skale i paski pokazują, gdzie wartość leży w swoim zakresie, z jej dniem w tle.",
+          "needs": "Dla każdego czujnika z liczbą."
+        },
+        "albums": {
+          "label": "Biblioteka muzyki",
+          "title": "Twoja muzyka, po okładkach",
+          "text": "Przeglądaj playlisty i albumy na ekranie i odtwarzaj je na dowolnym głośniku w domu.",
+          "needs": "Wymaga odtwarzacza, którego bibliotekę Home Assistant może przeglądać, jak Spotify czy Sonos."
+        },
+        "clocks": {
+          "label": "Wygaszacz",
+          "title": "Zegar, gdy ekran odpoczywa",
+          "text": "Gdy nikt go nie dotyka, ekran pokazuje tarczę zegara, Glass, Classic lub Bauhaus, Twoje zdjęcia albo okładkę tego, co gra.",
+          "needs": "Tarcze zegara są dla ekranów z 8 MB pamięci flash."
+        },
+        "events": {
+          "label": "Zdarzenia",
+          "title": "Gdy coś się dzieje, ekran to mówi",
+          "text": "Automatyzacja pokazuje alert z przyciskami do odpowiedzi, dzwonek otwiera swoją kamerę z przyciskiem do rozmowy, a ekrany dzwonią do siebie.",
+          "needs": "Skonfiguruj je w Zdarzeniach. Połączenia i obraz na żywo z dźwiękiem z dzwonka wymagają ekranu z ESP32-P4."
+        },
+        "plugins": {
+          "label": "Wtyczki",
+          "title": "Karty tworzone przez społeczność",
+          "text": "Wtyczki dodają własne karty: samoloty nad domem z ich trasą, nową muzykę Twoich artystów, repertuar kina, budzik, Twoje stacje radiowe.",
+          "needs": "Znajdziesz je we Wtyczkach."
+        }
       }
     }
   }

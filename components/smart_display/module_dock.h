@@ -269,6 +269,19 @@ inline void strip_scrolled(lv_event_t *e) {
   if (w > 0) paint_dots((lv_obj_get_scroll_x(s) + w / 2) / w);
 }
 
+// The keys at the ends of the dots: a drawer's width back or on, for a finger that does not swipe. On a still glass
+// a swipe is no way to leaf (nothing follows the finger there), so the keys are the way; on a lit one they are a
+// second one. The strip goes at once where nothing moves.
+inline void leaf(int direction) {
+  if (!strip || views <= 1) return;
+  const int w = lv_obj_get_width(strip);
+  if (w <= 0) return;
+  const int view = std::clamp(static_cast<int>((lv_obj_get_scroll_x(strip) + w / 2) / w) + direction, 0, views - 1);
+  lv_obj_scroll_to_x(strip, view * w, screen_motion::still() ? LV_ANIM_OFF : LV_ANIM_ON);
+  paint_dots(view);
+  ESP_LOGI("dock", "view %d of %d", view + 1, views);
+}
+
 inline lv_obj_t *block(lv_obj_t *parent, int x, int y, int w, int h, int radius, uint32_t colour) {
   auto *o = lv_obj_create(parent);
   lv_obj_remove_style_all(o);
@@ -463,6 +476,11 @@ inline bool build(bool finger) {
     }
     paint_dots(first_view);
     lv_obj_scroll_to_x(strip, first_view * W, LV_ANIM_OFF);
+    // A key at each end of the dots' row, a third of the drawer wide. Its chevron stands on the line of the dots:
+    // the key reaches as far above that line as the drawer's foot lies below it.
+    const int dots_mid = grab + band + dots_h / 2, keys_h = 2 * (drawer_h - dots_mid), keys_y = dots_mid - keys_h / 2;
+    page_bar::half(drawer, 0, keys_y, W / 3, keys_h, true, pad, leaf);
+    page_bar::half(drawer, W - W / 3, keys_y, W / 3, keys_h, false, pad, leaf);
   }
 
   // In: only the drawer moves, its pages in place, and the glass dims once it stands open (dim). Under a finger the

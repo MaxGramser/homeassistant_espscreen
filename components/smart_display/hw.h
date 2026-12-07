@@ -57,7 +57,7 @@ struct Facts {
   bool live_video = false;
   bool direct_glass = false;  // a frame buffer a task may write past LVGL (glass::direct)
   bool full_tier = false;     // the build's tier (modules.py: 8 MB of flash or more)
-  uint8_t inks = 0;           // the panel's inks (glass_kind::inks), 0 on a glass that is lit
+  uint8_t inks = 0;           // the panel's inks as the screen started (glass_kind::inks), 0 on a glass that is lit
   bool still = false;         // a change is a print and nothing moves (glass_kind::still): a glass of ink
   uint8_t live_tiles = 0;  // the engine's (picture_engine::limits)
   uint32_t psram_bytes = 0, internal_bytes = 0;

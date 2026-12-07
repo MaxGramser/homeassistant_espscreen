@@ -16,7 +16,7 @@ See the manufacturer's [hardware comparison](https://docs.waveshare.com/ESP32-P4
 | --- | --- |
 | Processor | ESP32-P4, pre-v3 silicon, 360 MHz (`packages/hardware/esp32p4-c6.yaml`, shared with the Guition P4 panels) |
 | Memory | 32 MB flash, 32 MB hex PSRAM at 200 MHz |
-| Display | ST7703, ESPHome `mipi_dsi` model `WAVESHARE-P4-86-PANEL`, reset GPIO27 |
+| Display | ST7703 (ESPHome `mipi_dsi` model `WAVESHARE-P4-86-PANEL`) or, on newer units, JD9365DA (its own table), reset GPIO27; see "Which LCD" |
 | Display supply | Internal LDO channel 3 at 2.5 V |
 | Backlight | Boost enable GPIO33, inverted PWM on GPIO26 at 200 Hz |
 | Touch | GT911, SDA GPIO7, SCL GPIO8, reset GPIO23, polled every 20 ms |
@@ -27,7 +27,7 @@ See the manufacturer's [hardware comparison](https://docs.waveshare.com/ESP32-P4
 The assignments follow the [main-board schematic, page 1](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-4B/ESP32-P4-WIFI6-Touch-LCD-4B.pdf).
 The touch interrupt ends at a test point, so the controller is polled. The P4-side SDIO
 signals in that schematic are the ones used here; the website's quick-reference table differs.
-ESPHome supplies the display initialization and timings through its
+For the ST7703, ESPHome supplies the display initialization and timings through its
 [built-in panel model](https://esphome.io/components/display/mipi_dsi/).
 
 Backlight output is limited to 80% of the PWM range, as in the
@@ -38,10 +38,35 @@ This board needs ESPHome 2026.9.1 or newer. Firmware for pre-v3 P4 silicon, such
 during development, does not start on revision 3 silicon, and the other way round. Tessera reads the chip when it
 installs a screen and builds for the revision it finds ([CHIP_REVISIONS.md](CHIP_REVISIONS.md)); without one read it builds for the earlier silicon.
 
+## Which LCD
+
+Waveshare builds this panel, and the ESP32-P4-WIFI6-Touch-LCD-4B on the same main board, with one of two LCD drivers:
+an **ST7703** on the first units and a **JD9365DA** on newer ones. Nothing on the case says which. New screen asks for
+the display controller (`DISPLAY_MODEL`, `ST7703` or `JD9365`) and writes the choice into the screen's own YAML; the
+board file includes the matching file from `packages/hardware/wavesharep4-lcd/`.
+
+- **The sign of the wrong one**: with the ST7703's sequence a JD9365 unit starts, joins Wi-Fi, shows as online, its
+  backlight dims and its touch answers, but the glass stays black (sometimes with a faint ghost of the factory
+  picture). Install it again with `JD9365`, or put `DISPLAY_MODEL: "JD9365"` under `substitutions:` in the screen's
+  Override YAML and update it.
+- **The boot log does not say**: ESPHome's display driver only writes to the panel and never reads its ID, so
+  Tessera's own log looks the same on both. A probe that reads the panel's ID over MIPI-DSI does tell: a JD9365DA
+  answers `93 65 04` to the DCS read of its ID, and `93 65` on its page 1 (GitHub #437).
+- **What the JD9365 form is**: ESPHome has no model for this panel, so `JD9365.yaml` writes out its timings
+  (720 × 720, two lanes at 480 Mbps, a 34.29 MHz pixel clock, reset GPIO27) and the JD9365DA's manufacturer table for
+  its 8904ANT panel. Both are the override people with such a unit shared and run in GitHub #437, word for word.
+  It is **proven only by their screens** (four people, on the 86 panel and on a 4B), not on the project's own glass.
+  One of them on a 4B changed two of the table's power registers against washed-out colours; that stays a screen's
+  own Override YAML.
+- An Override YAML that already carries that `display: - id: !extend my_display` block keeps building and gives the
+  same configuration as the `JD9365` choice (`tests/fixtures/overrides/wavesharep4-jd9365-extend.yaml`). It can be
+  replaced by the one line `DISPLAY_MODEL: "JD9365"` under `substitutions:`.
+
 ## Installation
 
 1. Install a release of ESP Screen Manager that lists this board and open **New screen**.
-2. Select **Waveshare ESP32-P4-86-Panel-ETH-2RO** and enter the screen's name and Wi-Fi details.
+2. Select **Waveshare ESP32-P4-86-Panel-ETH-2RO**, its display controller ("Which LCD" above: start with ST7703),
+   and enter the screen's name and Wi-Fi details.
 3. Connect the panel's **USB TO UART** port with a data cable and select that port for installation.
    The native USB OTG port is a different connection. The installer generates the API and OTA keys;
    keep this screen's YAML for future updates.

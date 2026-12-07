@@ -139,5 +139,38 @@ class VacuumSync(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(await m.sync_one('text.screen', layout, dirty={'select.s8_mop_mode'}), 'the route is not on the card')
 
 
+class UnreadableMap(unittest.IsolatedAsyncioTestCase):
+    async def test_a_map_that_failed_is_left_alone(self):
+        import io
+        from PIL import Image
+        from picture_sources import MAP_AGAIN_SECONDS, MAP_UNREADABLE_SECONDS, Snapshots
+        now, asked, answer = [100.0], [], [b'<svg xmlns="http://www.w3.org/2000/svg"/>']
+
+        async def fetch(entity):
+            asked.append(entity)
+            if isinstance(answer[0], Exception):
+                raise answer[0]
+            return answer[0]
+        maps = Snapshots(fetch, clock=lambda: now[0])
+        for _ in range(5):
+            self.assertIsNone(await maps.vacuum('image.map', 'a'))
+        self.assertIsNone(await maps.vacuum('image.map', 'b'))  # a robot that cleans: a new mark soon after
+        self.assertEqual(len(asked), 1)
+        now[0] += MAP_UNREADABLE_SECONDS + 1
+        self.assertIsNone(await maps.vacuum('image.map', 'a'))  # the same picture stays unreadable
+        self.assertEqual(len(asked), 1)
+        answer[0] = OSError()
+        self.assertIsNone(await maps.vacuum('image.map', 'c'))
+        self.assertIsNone(await maps.vacuum('image.map', 'c'))
+        self.assertEqual(len(asked), 2)
+        out = io.BytesIO()
+        Image.new('RGBA', (40, 40), (200, 30, 30, 255)).save(out, 'PNG')
+        answer[0] = out.getvalue()
+        now[0] += MAP_AGAIN_SECONDS + 1
+        self.assertIsNotNone(await maps.vacuum('image.map', 'c'))  # the same mark: only fetching it had failed
+        self.assertIsNotNone(await maps.vacuum('image.map', 'd'))
+        self.assertEqual(maps.vacuum_failed, {})
+
+
 if __name__ == '__main__':
     unittest.main()

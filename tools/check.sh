@@ -43,7 +43,9 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-PYTHON=${PYTHON:-python3}
+# Exported: the editor's build asks the preview's own check with it (web/preview-age.ts), so the bundle it makes is the
+# one every other build with this Python makes.
+export PYTHON=${PYTHON:-python3}
 CXX=${CXX:-clang++}
 read -r -a ESPHOME_CMD <<< "${ESPHOME:-esphome}"
 

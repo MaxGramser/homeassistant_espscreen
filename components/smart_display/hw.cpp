@@ -20,6 +20,10 @@ namespace hw {
 
 namespace {
 
+// The inks the glass prints with now, for the app: read here alone. A panel whose greys are a setting
+// (glass_moment::greys) changes them while it runs, so the hello says them as they are when it leaves.
+uint8_t inks_now() { return glass_kind::inks(); }
+
 Facts facts() {
   Facts f;
 #ifdef HW_SPEAKER
@@ -40,7 +44,7 @@ Facts facts() {
   f.full_tier = true;
 #endif
   f.live_tiles = picture_engine::limits().live_tiles;
-  f.inks = glass_kind::inks();
+  f.inks = inks_now();
   f.still = glass_kind::still();
 #ifdef USE_ESP32
   f.psram_bytes = static_cast<uint32_t>(heap_caps_get_total_size(MALLOC_CAP_SPIRAM));
@@ -73,8 +77,9 @@ void hello(JsonObject root) {
   // straight, and its PPA turns nothing per picture (live_view.cpp, show). LVGL's turn as the hello leaves.
   if (c.live_video && glass::turn() != 0) caps["picture_turn"] = glass::turn();
   caps["live_tiles"] = c.live_tiles;
-  // A paper glass: the app sends its pictures in these inks and its values at a calm pace (docs/PAPER.md).
-  if (c.inks) caps["inks"] = c.inks;
+  // A paper glass: the app sends its pictures in these inks and its values at a calm pace (docs/PAPER.md). The inks
+  // of now, not of the start: a panel whose greys are a setting changes them while it runs.
+  if (c.inks) caps["inks"] = inks_now();
   caps["psram_kb"] = c.psram_bytes / 1024;
   caps["internal_kb"] = c.internal_bytes / 1024;
 #ifdef SD_MOD_TEXT_CARD

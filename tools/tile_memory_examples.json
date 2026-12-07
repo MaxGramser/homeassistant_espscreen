@@ -159,6 +159,33 @@
    "supported_features": 1
   }
  },
+ "water_heater": {
+  "entity": "water_heater.utility_room_heat_pump_water_heater",
+  "state": "heat_pump",
+  "attributes": {
+   "friendly_name": "Utility Room Heat Pump Water Heater",
+   "operation_list": [
+    "off",
+    "eco",
+    "electric",
+    "gas",
+    "heat_pump",
+    "high_demand",
+    "performance"
+   ],
+   "operation_mode": "heat_pump",
+   "away_mode": "off",
+   "current_temperature": 48.5,
+   "temperature": 55,
+   "min_temp": 40,
+   "max_temp": 65,
+   "target_temp_step": 0.5,
+   "target_temp_high": null,
+   "target_temp_low": null,
+   "temperature_unit": "°C",
+   "supported_features": 15
+  }
+ },
  "image": {
   "entity": "image.living_room_floor_lamp_left",
   "state": "2026-10-03T09:00:00+00:00",

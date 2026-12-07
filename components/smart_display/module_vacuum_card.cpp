@@ -904,6 +904,7 @@ inline void rebuild() {
   lv_async_call([](void *) { if (detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN)) show_detail(detail_index); }, nullptr);
 }
 inline void open_view(View v) { view = v; page = 0; rebuild(); }
+void open_rooms() { open_view(ROOMS); }
 // The back key: a view returns to the card; on the card it closes it.
 bool back() {
   if (view == MAIN) return false;

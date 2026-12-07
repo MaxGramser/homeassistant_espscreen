@@ -106,8 +106,10 @@ class LayoutTests(unittest.TestCase):
         """The tiles are bound by the runtime; it filters a tap before anything happens."""
         runtime = runtime_source()
         # A tap that switches is a wish and takes every clean tap (web/wasm/test_page_frame.mjs); rule: any other keeps
-        # the 600 ms guard (TouchGuard::accept, tests/test_screen_input.cpp).
-        self.assertIn(': allowed(esphome::millis(), TILE_TOUCH + static_cast<int>(w.index), tile.entity))) return;', runtime,
+        # the 600 ms guard (TouchGuard::accept, tests/test_screen_input.cpp). The guard knows the tile by its number, and a
+        # drawn part under the finger (a to-do item, a booking key) by its place (runtime_tiles::part_touch).
+        self.assertIn('int guard = TILE_TOUCH + static_cast<int>(w.index);', runtime, 'the guard knows the tile by its number')
+        self.assertIn(': allowed(esphome::millis(), guard, tile.entity))) return;', runtime,
                       'a tap that does not switch goes through the 600 ms guard')
 
     def test_navigation_is_above_grid_but_below_modal_overlays(self):

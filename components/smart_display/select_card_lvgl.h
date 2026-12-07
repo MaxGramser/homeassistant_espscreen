@@ -11,8 +11,7 @@ namespace runtime_tiles {
 // A select's options as rows of one white card, like a list in Home Assistant's more-info dialog: the option it is
 // on stands on the pale accent with a check at its end, a tap on another row chooses that one and shows it at once.
 // Wide glass that has more options than one column holds gets a second column (read top to bottom, then the next);
-// options that still do not fit go to a next page with the same chevrons and dots as the tile pages.
-inline int select_page=0;
+// options that still do not fit go to a next page with the same chevrons and dots as the tile pages (select_page).
 inline void select_pager_step(int step){
   select_page+=step;
   redraw_detail();
@@ -30,9 +29,8 @@ inline std::string select_current(const Tile &t){
   if(t.domain()=="remote")return t.state=="on"?t.extra().activity:std::string();
   return t.state;
 }
-// A row (value: its option): the tint and the tick while it is the chosen one; the name leaves the tick its room.
-inline void select_row_paint(lv_obj_t *row,const Tile &t,const CardPart &part){
-  const bool chosen=part.value==select_current(t);
+// A row of a list of choices: the tint and the tick while it is the chosen one; the name leaves the tick its room.
+inline void choice_row_paint(lv_obj_t *row,bool chosen){
   set_number(row,LV_STYLE_BG_OPA,chosen?LV_OPA_COVER:LV_OPA_TRANSP);
   set_color(row,LV_STYLE_BG_COLOR,theme::color(chosen?theme::ACCENT_TINT:theme::CARD_PRESSED),LV_STATE_PRESSED);
   auto *name=lv_obj_get_child(row,0),*mark=lv_obj_get_child(row,1);
@@ -41,6 +39,8 @@ inline void select_row_paint(lv_obj_t *row,const Tile &t,const CardPart &part){
   set_number(name,LV_STYLE_WIDTH,chosen?lv_obj_get_style_x(mark,LV_PART_MAIN)-side-side/2:lv_obj_get_style_width(row,LV_PART_MAIN)-2*side);
   set_hidden(mark,!chosen);
 }
+// A row of the select card (value: its option).
+inline void select_row_paint(lv_obj_t *row,const Tile &t,const CardPart &part){choice_row_paint(row,part.value==select_current(t));}
 // What decides the select card's parts: its options and the page of them it shows. The chosen one is painted.
 inline uint32_t select_card_shape(const Tile &t){
   Fingerprint f;auto add=[&](const std::string &text){f.add(text);f.write('|');};
@@ -49,10 +49,14 @@ inline uint32_t select_card_shape(const Tile &t){
   if(t.domain()=="remote")f.write(t.extra().keypad.empty());
   return f.value;
 }
-inline void render_select_detail(const Tile &t,bool large,int width,int height,int pad,int top,const std::string &current){
-  const auto &options=t.extra().options;
-  const int n=(int)options.size();
-  if(!n)return;
+// A list of choices as the select card shows its options (the select card, a remote's activities, a thermostat's row
+// with more choices than its segments hold): `values` are what a tap sends, `labels` the words on the rows, row i
+// answers with `first_command`+i, and `paint` with `arg` lights the chosen row in place. The caller gives the card its shape.
+inline bool render_choice_list(const Tile &t,const std::vector<std::string> &values,const std::vector<std::string> &labels,
+                               const std::string &current,int first_command,CardPaint paint,intptr_t arg,
+                               bool large,int width,int height,int pad,int top){
+  const int n=(int)std::min(values.size(),labels.size());
+  if(!n)return false;
   const lv_font_t *text=control_font?control_font:detail_font,*glyphs=mini_icon_font?mini_icon_font:detail_font;
   const int row_h=std::max(ui::touch_min(),ui::px(large?52:36)),inset=ui::px(large?6:4),gap=ui::px(large?4:2);
   // Paged, the options end above the pager every page shares across the foot of the glass (page_bar.h).
@@ -65,6 +69,11 @@ inline void render_select_detail(const Tile &t,bool large,int width,int height,i
   const bool paged=n>rows*columns;
   if(paged)rows=rows_in(room-pager_h-gap);
   const int per_page=rows*columns,pages=(n+per_page-1)/per_page;
+  // A list opens on the page of the choice it is on (select_page -1), as Home Assistant's menu opens at it.
+  if(select_page<0){
+    const auto at=std::find(values.begin(),values.begin()+n,current);
+    select_page=at==values.begin()+n?0:(int)(at-values.begin())/per_page;
+  }
   select_page=std::clamp(select_page,0,pages-1);
   const int first=select_page*per_page,shown=std::min(per_page,n-first);
   // A card of one page is as tall as its rows; a paged card keeps the height of a full page on every page.
@@ -74,7 +83,7 @@ inline void render_select_detail(const Tile &t,bool large,int width,int height,i
   const int col_w=(card_w-2*inset-(columns-1)*gap)/columns;
   for(int k=0;k<shown;++k){
     const int i=first+k,c=k/used_rows,r=k%used_rows;
-    const bool chosen=options[i]==current;
+    const bool chosen=values[i]==current;
     auto *row=lv_obj_create(card);lv_obj_remove_style_all(row);
     lv_obj_set_pos(row,inset+c*(col_w+gap),inset+r*(row_h+gap));lv_obj_set_size(row,col_w,row_h);
     lv_obj_add_flag(row,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(row,LV_OBJ_FLAG_SCROLLABLE);
@@ -84,21 +93,25 @@ inline void render_select_detail(const Tile &t,bool large,int width,int height,i
     lv_obj_set_style_bg_color(row,theme::color(chosen?theme::ACCENT_TINT:theme::CARD_PRESSED),LV_STATE_PRESSED);
     lv_obj_set_style_opa(row,LV_OPA_50,LV_STATE_DISABLED);
     const int side=ui::px(large?16:10),check=lv_font_get_line_height(glyphs);
-    auto *name=detail_text(row,options[i],side,(row_h-lv_font_get_line_height(text))/2,col_w-2*side-(chosen?check+side/2:0),text,
+    auto *name=detail_text(row,labels[i],side,(row_h-lv_font_get_line_height(text))/2,col_w-2*side-(chosen?check+side/2:0),text,
                            LV_TEXT_ALIGN_LEFT,theme::INK);
     lv_label_set_long_mode(name,LV_LABEL_LONG_DOT);lv_obj_remove_flag(name,LV_OBJ_FLAG_CLICKABLE);
     // Every row has its tick, shown on the chosen one, so choosing another is a paint and not a new card.
     auto *mark=detail_text(row,"\U000F012C",col_w-side-check,(row_h-check)/2,check,glyphs,LV_TEXT_ALIGN_RIGHT,theme::ACCENT_ICON);
     lv_obj_remove_flag(mark,LV_OBJ_FLAG_CLICKABLE);
-    card_bind(row,t,select_row_paint,options[i]);
+    card_bind(row,t,paint,values[i],arg);
     lv_obj_add_event_cb(row,[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));},LV_EVENT_SHORT_CLICKED,
-                        (void*)(intptr_t)(SELECT_OPTION_FIRST+i));
+                        (void*)(intptr_t)(first_command+i));
     if(detail_action_count<32)detail_actions[detail_action_count++]=row;
   }
-  card_shaped(t,select_card_shape);
-  if(!paged)return;
   // The pager every page shares (page_bar.h), across the foot of the glass.
-  page_bar::show(page_bar::make(detail_root,select_pager_step),select_page,pages);
+  if(paged)page_bar::show(page_bar::make(detail_root,select_pager_step),select_page,pages);
+  return true;
+}
+inline void render_select_detail(const Tile &t,bool large,int width,int height,int pad,int top,const std::string &current){
+  const auto &options=t.extra().options;
+  if(render_choice_list(t,options,options,current,SELECT_OPTION_FIRST,select_row_paint,0,large,width,height,pad,top))
+    card_shaped(t,select_card_shape);
 }
 }  // namespace runtime_tiles
 #endif  // RUNTIME_TILES_PARTS

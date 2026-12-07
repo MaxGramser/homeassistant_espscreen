@@ -7,7 +7,14 @@
 //
 // With a second argument `raster` it writes, in place of the inks, where the ink step printed a raster: white for a
 // pixel between two inks in an even stretch of its tone, black for every other. The ink audit reads that against
-// where the words stand (tools/render/run.py, Run.audit).
+// where the words stand (tools/render/run.py, Run.audit). The page's ground is written as a dark grey (96) instead:
+// the lightest raster there is at an end of the scale, on which the audit lets a word of ink stand. On a panel of two
+// inks it is at most two dots of ink in sixteen (theme.h's SPECK), or two of paper in sixteen of ink in the dark
+// look. On a panel of four greys the page is an even grey (theme.h's SOFT) and no raster, so this mark is not the
+// page's there: it is still given to a raster of a third or less of a grey's step from an end of the scale, which
+// the page was at first, and whose dots are too near that end to break a letter.
+//
+// The inks themselves are written as a panel shows them (paper_ink::seen), not as the driver is told them.
 //
 //   c++ -std=c++17 -O2 -I. tools/render/paper_ink_tool.cpp -o paper_ink_tool && ./paper_ink_tool 2 < in.ppm > out.pgm
 #include <cstdint>
@@ -57,7 +64,19 @@ int main(int argc, char **argv) {
   paper_ink::block(source.data(), ink.data(), width, height, width, 0, height, 0, 0, true, inks, rastered.data());
   for (size_t i = 0; i < pixels; ++i) {
     const unsigned five = ink[i * 2] >> 3;  // the red of a grey: its five bits are the grey
-    out[i] = raster ? (rastered[i] ? 255 : 0) : static_cast<uint8_t>((five << 3) | (five >> 2));
+    if (raster) {
+      // The luma of the pixel as the glass is flushed it (RGB565, Rec. 601, as paper_ink.h reads it).
+      const unsigned r5 = rgb[i * 3] >> 3, g6 = rgb[i * 3 + 1] >> 2, b5 = rgb[i * 3 + 2] >> 3;
+      const unsigned l = (((r5 << 3) | (r5 >> 2)) * 299 + ((g6 << 2) | (g6 >> 4)) * 587 + ((b5 << 3) | (b5 >> 2)) * 114) / 1000;
+      // Four greys: a third of a grey's step from an end of the scale (no longer the page, which is an even grey
+      // there; any other raster that pale). Two inks: the lumas the matrix prints as two
+      // dots in sixteen or fewer (paper_ink::level, thresholds 232 and 248 at the light end, 8 and 24 at the dark).
+      const bool wash = inks == 4 ? (l >= 227 || l <= 28) : (l >= 217 || l <= 40);
+      out[i] = rastered[i] ? (wash ? 96 : 255) : 0;
+      continue;
+    }
+    // The ink as a panel shows it (paper_ink::seen), not the grey the driver is told.
+    out[i] = paper_ink::seen(paper_ink::level_of(static_cast<uint8_t>((five << 3) | (five >> 2)), inks), inks);
   }
   printf("P5\n%d %d\n255\n", width, height);
   fwrite(out.data(), 1, pixels, stdout);

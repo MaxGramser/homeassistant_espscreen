@@ -40,6 +40,16 @@ print (docs/PAPER.md, "Printing", "What replaces the whole glass prints whole").
 from that unit: a photo after a page turned on the new firmware, and whether the fast whole refresh the paper glass
 asks for clears the glass or shows it the wrong way round, which is the mode the ESPHome issue calls inverted.
 
+## 2026-11-29: two drivers, and this one is the one a screen starts with
+
+The board has a setting Greys now (docs/PAPER.md, "Four greys"). Off, as a screen starts, the glass prints through
+the driver this file is about, ESPHome's `Seeed-reTerminal-E1001`, with its partial refresh and a fast whole one
+between, as before. On, it prints through the paper glass's driver of four greys on the same pins, every print
+whole. So a unit on which this driver's modes fail has a second way to a picture, and a unit shows two more things
+nobody has seen: the greys, and the change from one driver to the other (each resets the panel and sends its whole
+setup at every update; the first print on the other driver is a whole one). Both drivers on one set of pins build
+and pass ESPHome's validation; neither the greys nor the change has run on a controller.
+
 ## Pointers
 
 docs/RETERMINAL_E1001.md, `packages/hardware/seeed-reterminal-e1001.yaml`, `components/paper_glass/`, ESPHome's

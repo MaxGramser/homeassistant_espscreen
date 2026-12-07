@@ -57,7 +57,8 @@ CI rebuilds it: `.github/workflows/preview.yml` runs on every push that touches 
 sources, and when `generate_renderer_manifest.py --check` finds the preview stale it builds it
 with the pinned Emscripten (`build.sh`), runs its tests (`test.sh`), and lands the result on the
 head the branch has by then, with the editor built on that head (`land.py`; docs/RELEASING.md,
-"Firmware preview", has the rules). By hand:
+"Firmware preview", has the rules). The editor's build asks the same check before it calls its
+preview older than the firmware (`web/preview-age.ts`, with the Python that `PYTHON` names). By hand:
 
 Use Python 3.12–3.14 with the ESPHome version pinned in `screen_manager/Dockerfile`,
 PyYAML and Jinja2, plus Emscripten on PATH:

@@ -4,7 +4,8 @@
 // paper"; each part asks the consequence it depends on, under that consequence's own name, here.
 //
 //   the board's file     a display of the platform paper_glass with its inks (features/paper.yaml), or none
-//   paper::inks()        this screen's inks, said by the paper glass before anything is drawn
+//   paper::inks()        this screen's inks, said by the paper glass before anything is drawn; a panel whose greys
+//                        are a setting changes them while it runs (glass_moment::greys)
 //   glass_kind (here)    ink, still, keeps, lit: what follows, each for the part that depends on it
 //   who asks             theme.h (ink: the stylesheet of ink), screen_motion.h (still), the binder for
 //                        screen_standby.h (keeps), settings_screen.h and the binder (lit), hw.cpp (inks, for the app)
@@ -45,6 +46,9 @@ GLASS_KIND_ANSWER bool still() { return inks() != 0; }
 GLASS_KIND_ANSWER bool keeps() { return inks() != 0; }
 // It has a light of its own: a brightness, a night level, a fade (settings_screen.h).
 GLASS_KIND_ANSWER bool lit() { return inks() == 0; }
+// It prints greys between its paper and its ink now: the theme's two tones between are inks of the panel (theme.h),
+// and the screen says the word `greys` in its features, for the inks of the pictures the app sends.
+GLASS_KIND_ANSWER bool greys() { return inks() == 4; }
 
 }  // namespace glass_kind
 
@@ -65,16 +69,28 @@ inline void news(uint32_t now) { paper::news(now); }
 inline void rest(bool on, uint32_t now) { paper::rest(on, now); }
 // Something that is only whole at its end begins or ends: a layout on its way, a page being built.
 inline void hold(bool on, uint32_t now) { paper::hold(on, now); }
+// A change of the cards is made and waits to be drawn (the render runtime_tiles::refresh asks for), or it was drawn:
+// what waits for a print waits for it, so a finger's answer is printed with it.
+inline void coming(bool on, uint32_t now) { paper::coming(on, now); }
 // Something else takes the whole glass at once (another page, a card that opens or closes, a new layout, the other
 // look, a screensaver): one clean change, with no trace of what stood there.
 inline void whole(uint32_t now) { paper::whole_next(now); }
+// The clock's minute turned: a glass that prints on the minute prints with it.
+inline void minute(uint32_t now) { paper::minute(now); }
+// The board's setting Greys, on or off (features/paper-greys.yaml): a panel that can print four greys prints them,
+// or black and white with its partial refresh. True when the glass prints in other inks from now on; who hears it
+// paints everything again (theme::reink).
+inline bool greys(bool on, uint32_t now) { return paper::greys(on, now); }
 #else
 inline void finger(bool, uint32_t) {}
 inline void key(uint32_t) {}
 inline void news(uint32_t) {}
 inline void rest(bool, uint32_t) {}
 inline void hold(bool, uint32_t) {}
+inline void coming(bool, uint32_t) {}
 inline void whole(uint32_t) {}
+inline void minute(uint32_t) {}
+inline bool greys(bool, uint32_t) { return false; }
 #endif
 
 }  // namespace glass_moment

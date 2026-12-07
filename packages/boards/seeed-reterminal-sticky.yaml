@@ -1,5 +1,5 @@
 # ESP Screens - Seeed Studio reTerminal Sticky, experimental: a 3.97-inch 800 x 480 panel of e-paper (an SSD1677,
-# ESPHome's epaper_spi model Seeed-reTerminal-Sticky) with GT911 capacitive touch, on an ESP32-S3R8 with 32 MB of flash
+# ESPHome's epaper_spi model Seeed-reTerminal-Sticky-Gray4: black and white, and four greys on request) with GT911 capacitive touch, on an ESP32-S3R8 with 32 MB of flash
 # and 8 MB of PSRAM, on a battery of 750 mAh. The first board whose glass is paper (docs/PAPER.md).
 #
 # Around the chip: three keys on the side, a buzzer, a BQ27220 fuel gauge and a BQ25616 charger, an SHT40 for
@@ -16,6 +16,10 @@ packages:
   touch: !include ../features/capacitive-touch.yaml
   # The glass is paper: no backlight, a printer between LVGL and the panel (features/paper.yaml).
   paper: !include ../features/paper.yaml
+  # The panel prints four greys with Greys on, as this board starts (features/paper-greys.yaml).
+  paper_greys: !include ../features/paper-greys.yaml
+  # On its battery the chip sleeps while the screen rests (features/sleeps-at-rest.yaml).
+  sleeps: !include ../features/sleeps-at-rest.yaml
   camera: !include ../features/camera.yaml
   self_test: !include ../features/self-test.yaml
   snapshot: !include ../features/snapshot.yaml
@@ -48,6 +52,13 @@ substitutions:
   SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
   # LVGL draws the whole glass into one buffer in PSRAM: a refresh of the panel is one picture, never a row of strips.
   LVGL_BUFFER_SIZE: "100%"
+  # The glass prints black and white with the panel's partial refresh (features/paper.yaml's two inks), and four
+  # greys while Greys is on (features/paper-greys.yaml; docs/PAPER.md, "Four greys"). Its driver keeps and makes
+  # greys in a partial refresh, so with greys too a whole refresh comes only where the whole glass changes.
+  PAPER_GREY_PARTS: "true"
+  # So a new screen starts with Greys on: here they cost no whole refresh. A screen whose owner set the switch keeps
+  # that choice.
+  PAPER_GREYS_AT_FIRST: RESTORE_DEFAULT_ON
 
   # The touch panel counts its x along the panel's short side and its y along the long one: swapped against the
   # panel's pixels, without a mirror. Measured with a tap in each corner (2026-11-27): the corner at the panel's
@@ -155,13 +166,18 @@ touchscreen:
     interrupt_pin: GPIO21
     reset_pin: GPIO41
 
-# The panel as ESPHome drives it: the model carries its pins, its size and its init sequence. Its partial refresh is
-# on, with no whole one of the driver's own between: the paper glass asks for those (features/paper.yaml).
+# The panel: ESPHome's model of this board in four greys, with the paper glass's driver class on it
+# (components/paper_glass/grey_parts.py). The model carries the pins, the size and the init sequence. A whole update
+# prints with the panel's own waveform of four greys; a partial one is black and white, and the driver then lays the
+# greys over what changed with a waveform of its own, so the rest of the panel keeps its greys
+# (monochrome_partial_updates says the board knows the partial update is black and white). The paper glass asks for
+# the whole ones (full_update_every 255 leaves them to it).
 display:
   - platform: epaper_spi
     id: paper_panel
-    model: Seeed-reTerminal-Sticky
+    model: seeed-reterminal-sticky-grey-parts
     full_update_every: 255
+    monochrome_partial_updates: true
     update_interval: never
 
 # The motion sensor, read ten times a second for Wake when moved (features/wake-when-moved.yaml).

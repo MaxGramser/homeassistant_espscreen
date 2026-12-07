@@ -18,7 +18,7 @@ inline void show_detail(unsigned index){
     // It takes the whole glass from the page: on a glass of ink one whole print (a card built again while it is open
     // asks for none).
     glass_moment::whole(esphome::millis());
-    history_hours=t.history_hours==1?1:24;history_asked_entity.clear();select_page=0;
+    history_hours=t.history_hours==1?1:24;history_asked_entity.clear();select_page=-1;climate_list=0;climate_page=0;
     // A weather card opens on the hours where its tile shows them (render_weather_detail falls back to the days).
     weather_view=t.display=="hourly"?1:0;
     // A player's card that opens shows its cover and colour as they are; one built again while open keeps its face.
@@ -41,7 +41,7 @@ inline void show_detail(unsigned index){
   lv_obj_set_style_bg_color(detail_backdrop,theme::color(theme::PAGE),0);lv_obj_set_style_bg_opa(detail_backdrop,LV_OPA_COVER,0);
   lv_obj_remove_flag(detail_backdrop,LV_OBJ_FLAG_HIDDEN);lv_obj_move_foreground(detail_backdrop);
   ++card_builds;
-  detail_action_count=0;card_parts.clear();card_shape_of=nullptr;card_blocked=false;detail_status=nullptr;detail_badge_status=nullptr;detail_switch=nullptr;climate_number=nullptr;climate_ends[0]=climate_ends[1]=nullptr;climate_now_mark=nullptr;climate_keys[0]=climate_keys[1]=nullptr;detail_placed=false;detail_status_brief=false;history_forget();
+  detail_action_count=0;card_parts.clear();card_shape_of=nullptr;card_blocked=false;detail_status=nullptr;detail_bar_state=nullptr;detail_badge_status=nullptr;detail_switch=nullptr;climate_number=nullptr;climate_ends[0]=climate_ends[1]=nullptr;climate_now_mark=nullptr;climate_keys[0]=climate_keys[1]=nullptr;detail_placed=false;detail_status_brief=false;history_forget();
   alarm_forget_widgets();media_progress_fill=nullptr;media_elapsed_label=nullptr;media_total_label=nullptr;media_detail_picture=nullptr;light_value=nullptr;
 #ifdef SD_MOD_VACUUM_CARD
   vacuum_card::card_cleared();
@@ -52,6 +52,10 @@ inline void show_detail(unsigned index){
   media_knob=media_pill_obj=media_library_key=media_input_key=nullptr;
   // The calendar card's full screen (firmware 0.56.0+) is its own: the whole glass, its own header with the view key.
   if(t.domain()=="calendar"){calendar_view::open(detail_root,t,index);return;}
+#ifdef SD_MOD_ENERGY_HISTORY
+  // The energy history (module energy_history): the house's use, its solar and its devices, a period at a time.
+  if(t.entity==energy_history_view::ENTITY){energy_history_view::open(detail_root);return;}
+#endif
 #ifdef SD_MOD_TODO
   // The to-do card's full screen (module todo, firmware 0.61.0+) is its own too: the whole list and its keyboard.
   if(t.domain()=="todo"){todo_view::open(detail_root,t,index);return;}
@@ -76,19 +80,28 @@ inline void show_detail(unsigned index){
 #endif
   bool large=ui::large();
   // A card whose stack asks for more height than the glass has stands in two columns instead.
-  const int columns=d=="climate"||d=="humidifier"?climate_columns(t,large):d=="cover"?cover_columns(t,large):d=="weather"?1
+  const int columns=tile_controls::thermostat(t)?climate_columns(t,large):d=="cover"?cover_columns(t,large):d=="weather"?1
                      :d=="light"||d=="fan"?light_columns(large):1;
   overlay_card::frame(detail_root,kind,columns);
   // The room the frame just gave the card; LVGL reports the new width only after its next layout pass.
   int width=overlay_card::content_width(kind,columns), height=overlay_card::screen_height();int pad=overlay_card::pad(), top=ui::px(large?100:62), gap=ui::px(large?12:6),bh=ui::px(large?58:34),cw=(width-pad*2-gap)/2;
+  // A thermostat's row whose list is open (climate_list): the bar names the row, and its state line stays with the card.
+  tile_controls::ClimateRow listed;
+  const bool listing=tile_controls::thermostat(t)&&climate_list_open(t,&listed);
   // The top bar of every page a tap opens (detail_bar): the back key and the name, on the glass's edges.
-  const auto top_bar=detail_bar::make(detail_root,t.name,{detail_bar::BACK,[](lv_event_t *){detail_command(-1);}});
+  auto top_bar=detail_bar::make(detail_root,listing?tile_controls::climate_row_name(t,listed.kind):t.name,
+                                {detail_bar::BACK,[](lv_event_t *){detail_command(-1);}});
   auto *back=top_bar.back,*heading=top_bar.title;
   const auto bm=detail_bar::metrics();
   int bar=bm.key,bar_x=bm.x,bar_y=bm.y;
   std::string state=card_status(t);
   // The vacuum and history cards draw their own state.
-  if(d!="vacuum"&&d!="media_player"&&d!="climate"&&d!="humidifier"&&d!="light"&&d!="fan"&&d!="select"&&d!="input_select"&&!with_history){detail_status=detail_label(detail_root,screen_text::with_unit(state,t.unit),pad,ui::px(large?80:50),width-2*pad);lv_obj_set_style_text_align(detail_status,LV_TEXT_ALIGN_CENTER,0);lv_obj_set_style_text_color(detail_status,theme::color(theme::MUTED),0);card_bind(detail_status,t,detail_status_paint);}
+  const bool says=d!="vacuum"&&d!="media_player"&&!tile_controls::thermostat(t)&&d!="light"&&d!="fan"&&d!="select"&&d!="input_select"&&!with_history;
+  // The state under the name in the top bar's capsule where both lines fit it (detail_bar::state_line): this card's own
+  // line, or a thermostat's, which climate_card then leaves out of its stack.
+  if(says||(tile_controls::thermostat(t)&&!listing))detail_bar_state=detail_bar::state_line(detail_root,top_bar,detail_font);
+  if(says&&detail_bar_state){detail_status=detail_bar_state;label(detail_status,screen_text::with_unit(state,t.unit));card_bind(detail_status,t,detail_status_paint);}
+  else if(says){detail_status=detail_label(detail_root,screen_text::with_unit(state,t.unit),pad,ui::px(large?80:50),width-2*pad);lv_obj_set_style_text_align(detail_status,LV_TEXT_ALIGN_CENTER,0);lv_obj_set_style_text_color(detail_status,theme::color(theme::MUTED),0);card_bind(detail_status,t,detail_status_paint);}
   if(with_history){
     render_history_detail(t,large,width,height,pad);
   }else if(d=="vacuum"){
@@ -97,11 +110,12 @@ inline void show_detail(unsigned index){
 #else
     render_vacuum_detail(t,large,width,height,pad);
 #endif
-  }else if(d=="climate"||d=="humidifier"){
-    // A humidifier is the thermostat's card in percent: its power key, the humidity it is set to, its modes.
+  }else if(tile_controls::thermostat(t)){
+    // A humidifier is the thermostat's card in percent: its power key, the humidity it is set to, its modes. A water heater
+    // is the thermostat's card as it is, with its away mode as a row.
     render_climate_detail(t,large,width,height,columns);
   }else if(d=="cover"){
-    if(detail_status && control_font){lv_obj_set_style_text_font(detail_status,control_font,0);lv_obj_set_height(detail_status,lv_font_get_line_height(control_font));}
+    if(detail_status && !detail_bar_state && control_font){lv_obj_set_style_text_font(detail_status,control_font,0);lv_obj_set_height(detail_status,lv_font_get_line_height(control_font));}
     render_cover_detail(t,large,width,height,pad,columns);
   }else if(d=="remote"){
     render_remote_detail(t,large,width,height,pad,top,bar,bar_x,bar_y);
@@ -111,7 +125,7 @@ inline void show_detail(unsigned index){
     // "Now playing" (firmware 0.2.64+): the cover, the track, a running progress bar, round keys and the volume row, on
     // its cover's colour (worked out first: the top bar's keys stand on it too).
     render_media_detail(t,index,large,width,height,bar_y+bar+(ui::px(large?8:4)));
-    media_top_bar(t,back,heading);
+    media_top_bar(t,top_bar.capsule,back,heading);
   }else if(d=="light"||d=="fan"){
     render_light_detail(t,large,width,height,columns);
   }else if(d=="weather"){
@@ -137,7 +151,7 @@ inline void show_detail(unsigned index){
   }
   // A card that leaves room sits in the middle of the glass; a picture fills it and stays where it is.
   // The back key and the name stay at the top of the card; the content under them is centred.
-  if(kind==overlay_card::controls&&!detail_placed)overlay_card::centre(detail_root,2);
+  if(kind==overlay_card::controls&&!detail_placed)overlay_card::centre(detail_root,detail_bar::PINNED+(detail_bar_state?1:0));
 }
 }
 

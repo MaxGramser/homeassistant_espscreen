@@ -1,0 +1,41 @@
+# The welcome tour's picture of cinema (tools/render/welcome.py): the films in Dutch cinemas on 2026-12-06 as TMDB
+# listed them, as a preview.yaml in a copy of the plugin. Its posters are TMDB's own, fetched from the URLs under
+# pictures into the copy's preview folder (they are not kept here). The vote counts only clear the tile's threshold.
+tiles:
+  - tile: films
+    name: Tonight
+    options: { country: NL, language: nl-NL }
+    sizes: [3x2]
+  - tile: films
+    name: One film
+    options: { genre: "16" }
+    sizes: [2x1]
+  # A second page of large tiles, so the bench draws page 1 with its page bar and its tiles in the rows the tour's
+  # plugin page is put together from (tools/render/welcome.py, ROWS).
+  - tile: films
+    name: Second page
+    sizes: [4x4, 4x3]
+
+answers:
+  films:
+    dates: { maximum: "2026-12-07", minimum: "2026-11-06" }
+    page: 1
+    results:
+      - { title: "The Hunger Games: Sunrise on the Reaping", poster_path: /5ffVOGY3x3Sn3jovzvycJeizpks.jpg, genre_ids: [878, 28, 12], release_date: "2026-11-19", vote_average: 7.6, vote_count: 900 }
+      - { title: "Wildwood", poster_path: /snFM00mpNAfUzUtkdEW0uDEvXA0.jpg, genre_ids: [16, 12, 14], release_date: "2026-10-22", vote_average: 8.5, vote_count: 300 }
+      - { title: "Godzilla Minus Zero", poster_path: /hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg, genre_ids: [878, 27, 28], release_date: "2026-11-05", vote_average: 7.6, vote_count: 500 }
+      - { title: "Violent Night 2", poster_path: /t0zYMWVgI04TaPfKRmsDWzHkwJ2.jpg, genre_ids: [28, 35], release_date: "2026-12-03", vote_average: 6.8, vote_count: 120 }
+      - { title: "Coyote vs. Acme", poster_path: /kYDCl2y0VPvhT5eYWbMRInPoB03.jpg, genre_ids: [35, 12, 10751, 16], release_date: "2026-10-28", vote_average: 8.1, vote_count: 400 }
+      - { title: "The Cat in the Hat", poster_path: /mWN6knIVJ2o7eGwSm7mOgSCwNUc.jpg, genre_ids: [16, 14, 12, 10751, 35], release_date: "2026-12-02", vote_average: 7.4, vote_count: 150 }
+      - { title: "Hexed", poster_path: /yykeYKbDBM9eUMJUucaaDo2mi1p.jpg, genre_ids: [16, 12, 14, 10751, 35], release_date: "2026-11-25", vote_average: 6.5, vote_count: 200 }
+    total_pages: 1
+    total_results: 7
+
+pictures:
+  "https://image.tmdb.org/t/p/w342/5ffVOGY3x3Sn3jovzvycJeizpks.jpg": preview/5ffVOGY3x3Sn3jovzvycJeizpks.jpg
+  "https://image.tmdb.org/t/p/w342/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg": preview/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg
+  "https://image.tmdb.org/t/p/w342/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg": preview/hSmIJluOJmTWvJs4d7kHRxjc8s8.jpg
+  "https://image.tmdb.org/t/p/w342/t0zYMWVgI04TaPfKRmsDWzHkwJ2.jpg": preview/t0zYMWVgI04TaPfKRmsDWzHkwJ2.jpg
+  "https://image.tmdb.org/t/p/w342/kYDCl2y0VPvhT5eYWbMRInPoB03.jpg": preview/kYDCl2y0VPvhT5eYWbMRInPoB03.jpg
+  "https://image.tmdb.org/t/p/w342/mWN6knIVJ2o7eGwSm7mOgSCwNUc.jpg": preview/mWN6knIVJ2o7eGwSm7mOgSCwNUc.jpg
+  "https://image.tmdb.org/t/p/w342/yykeYKbDBM9eUMJUucaaDo2mi1p.jpg": preview/yykeYKbDBM9eUMJUucaaDo2mi1p.jpg

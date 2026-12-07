@@ -28,7 +28,8 @@ const { width, height } = useElementSize(root);
 // Mockup pixels per pixel of the glass.
 const scale = computed(() => parseFloat(canvas.deviceStyle['--mockup-width']) / doc.screenShape.width);
 const shape = computed(() => ({ ...doc.screenShape, look: canvas.isCompact ? 'compact' : 'standard' }) as { dpi?: number; look: string; width: number; fonts?: { sublabel?: number } });
-const keys = computed(() => tallKeys(shape.value));
+// The card's keys, grown with it on large glass (ui::grown_key, render_tall's room).
+const keys = computed(() => { const s = scale.value || 1; return tallKeys(shape.value, { width: Math.floor(width.value / s), height: Math.floor(height.value / s) }); });
 const tiltKind = computed(() => props.tilt ? coverTiltKind(props.entityState, props.attributes) : '');
 const mainKeys = computed(() => props.primary === 'buttons' ? controlKeys('cover', 'buttons', props.entityState, props.attributes) : []);
 const tiltKeys = computed(() => tiltKind.value === 'buttons' ? coverTiltKeys(props.attributes, props.atHalf) : []);

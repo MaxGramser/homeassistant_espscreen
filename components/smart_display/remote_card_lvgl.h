@@ -104,12 +104,12 @@ inline void render_remote_detail(const Tile &t,bool large,int width,int height,i
   const auto fill=on?theme::KEY_ON:theme::KEY,ink=on?theme::KEY_ON_ICON:theme::ICON_OFF;
   if(!t.extra().keypad.empty()){
     // A remote whose keys Home Assistant's integration names: its keypad, the power key in the top bar.
-    if(detail_status){lv_obj_add_flag(detail_status,LV_OBJ_FLAG_HIDDEN);detail_status=nullptr;}
+    if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
     auto *power=card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,
                                             mini_icon_font?mini_icon_font:detail_font,fill,ink,LIGHT_POWER),t,power_key_paint);
     lv_obj_move_to_index(power,2);
     render_remote_keypad(t,large,width,height,top);
-    overlay_card::centre(detail_root,3);
+    overlay_card::centre(detail_root,detail_bar::PINNED+1);
     detail_placed=true;
     card_shaped(t,select_card_shape);
     return;
@@ -125,12 +125,12 @@ inline void render_remote_detail(const Tile &t,bool large,int width,int height,i
   }
   // The activities say what runs and the lit key that it is on, so the card draws no state line of its own. The key
   // stays in the top bar while the rows below it are centred.
-  if(detail_status){lv_obj_add_flag(detail_status,LV_OBJ_FLAG_HIDDEN);detail_status=nullptr;}
+  if(detail_status){detail_bar::drop_state(detail_status);detail_status=nullptr;}
   auto *key=card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,
                                         mini_icon_font?mini_icon_font:detail_font,fill,ink,LIGHT_POWER),t,power_key_paint);
   lv_obj_move_to_index(key,2);
   render_select_detail(t,large,width,height,pad,top,on?t.extra().activity:std::string());
-  overlay_card::centre(detail_root,3);
+  overlay_card::centre(detail_root,detail_bar::PINNED+1);
   detail_placed=true;
 }
 }  // namespace runtime_tiles

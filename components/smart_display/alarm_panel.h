@@ -16,9 +16,10 @@
 //   are offered: a panel whose code_format is "text" (letters) cannot be armed or disarmed with a code from here.
 // - Whether a code was wrong depends on the integration. Some refuse the action (the manual alarm's
 //   ServiceValidationError reaches the screen as a refusal), some raise an error ESPHome does not pass back, and some
-//   ignore it (Alarmo only logs a warning; Home Assistant's own documentation says a wrong code "fails silently"). So
-//   an attempt with a code counts as failed when Home Assistant refuses it, or when the panel's state has not moved
-//   towards the mode within ATTEMPT_WAIT_MS.
+//   ignore it (Home Assistant's own documentation says a wrong code "fails silently"). Alarmo ignores it and fires an
+//   event that says why, which the app passes on (alarm_told). So an attempt with a code counts as failed when Home
+//   Assistant refuses it, when the integration says the code was wrong, or when the panel's state has not moved towards
+//   the mode within ATTEMPT_WAIT_MS.
 // - Home Assistant has no limit on attempts. The screen keeps its own: three wrong codes lock the keypad for 30 s,
 //   and every wrong code after that doubles the time, up to 15 minutes. A code that works starts the count again.
 // Also held by tests/test_alarm_panel.py: the tile and the card with its keypad, from the app to the firmware.

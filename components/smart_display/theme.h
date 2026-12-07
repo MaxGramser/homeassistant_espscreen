@@ -124,6 +124,17 @@ enum Role : uint8_t {
   ENERGY_DEVICE_3,
   ENERGY_DEVICE_4,
   ENERGY_REST,           // Other and Untracked consumption: Home Assistant's --state-unavailable-color
+  // ---- the energy history (module energy_history, docs/ENERGY_HISTORY.md): a device's colour, Home Assistant's chart
+  // palette (--color-1 ... --color-9 of color.globals.ts) by the device's place in the Energy settings, in both looks
+  CHART_1,
+  CHART_2,
+  CHART_3,
+  CHART_4,
+  CHART_5,
+  CHART_6,
+  CHART_7,
+  CHART_8,
+  CHART_9,
   // ---- the weather card's two-tone icons (its week, weather_chart.h): a cloud in front, a second cloud behind it, as Home
   // Assistant's own weather pictures draw them; a sun, drops and flakes keep their condition colours
   WEATHER_CLOUD,
@@ -156,6 +167,15 @@ enum Role : uint8_t {
   // mode, and its title, icon and summary in that panel's ink. The dark values land on one step of an RGB565 panel.
   SECTION_CONTRAST,
   SECTION_CONTRAST_INK,
+  // The discs of the settings' parts (settings_screen.h, the menu): the app's tones for the same parts (--tone-* in
+  // web/src/styles/tokens.css, PART_LOOK in web/src/model/settings-parts.ts), the same in both looks as the app has
+  // them. The glyph on a disc is ON_ACCENT. On paper a disc is ink with its glyph left open.
+  PART_DISPLAY,
+  PART_STANDBY,
+  PART_NAVIGATION,
+  PART_SCREEN,
+  PART_EXTRAS,
+  PART_PLUGINS,
   ROLE_COUNT
 };
 
@@ -245,6 +265,15 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* ENERGY_DEVICE_3 */          {0xB54C9D, 0xB54C9D},
   /* ENERGY_DEVICE_4 */          {0x5BD0CC, 0x5BD0CC},
   /* ENERGY_REST */              {0xBDBDBD, 0x707070},  // dark: #6F6F6F on the panel's grey step
+  /* CHART_1 */                  {0x4269D0, 0x4269D0},
+  /* CHART_2 */                  {0xF4BD4A, 0xF4BD4A},
+  /* CHART_3 */                  {0xFF725C, 0xFF725C},
+  /* CHART_4 */                  {0x6CC5B0, 0x6CC5B0},
+  /* CHART_5 */                  {0xA463F2, 0xA463F2},
+  /* CHART_6 */                  {0xFF8AB7, 0xFF8AB7},
+  /* CHART_7 */                  {0x9C6B4E, 0x9C6B4E},
+  /* CHART_8 */                  {0x97BBF5, 0x97BBF5},
+  /* CHART_9 */                  {0x01AB63, 0x01AB63},
   /* WEATHER_CLOUD */            {0xB0BEC5, 0xCFD8DC},
   /* WEATHER_CLOUD_BACK */       {0x90A4AE, 0x78909C},
   /* CLOCK_HAND */               {0xFFFFFF, 0xFFFFFF},
@@ -263,6 +292,12 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* SECTION */                  {0xF4F4F4, 0x101010},
   /* SECTION_CONTRAST */         {0x202020, 0xE0E0E0},
   /* SECTION_CONTRAST_INK */     {0xF0F0F0, 0x181818},
+  /* PART_DISPLAY */             {0xE48629, 0xE48629},
+  /* PART_STANDBY */             {0x3F51B5, 0x3F51B5},
+  /* PART_NAVIGATION */          {0x518C43, 0x518C43},
+  /* PART_SCREEN */              {0xB1345C, 0xB1345C},
+  /* PART_EXTRAS */              {0x00838F, 0x00838F},
+  /* PART_PLUGINS */             {0xF1C447, 0xF1C447},
 };
 
 // ---- Ink: a glass that prints (docs/PAPER.md, "Ink")
@@ -271,12 +306,21 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
 // (components/paper_glass/paper_ink.h). Dark trades paper and ink, as it trades white and graphite on a lit glass.
 // The names say what a tone is for, so a panel with coloured inks gets its own (an accent, a warning) as more of them,
 // with nothing above this table changing.
-enum class Ink : uint8_t { PAPER, INK, SOFT, FIRM };
+// And the page's ground, a tone a little darker than a card of paper, as the page is on a lit glass. On a panel of
+// four greys it is SOFT, the grey next to the paper, even: on a panel that grey is light, about four fifths of the
+// paper's white (a reTerminal Sticky, 2026-11-30), so a card of paper stands off it and a word of ink reads on it. A
+// raster of that grey in the paper, which the page was at first, cannot be told from the paper on a panel.
+// On a panel of two inks it is SPECK: two dots of ink in sixteen, the sparsest raster that reads as an even tone
+// (one dot in sixteen reads as dirt on the page, and a neutral grey cannot even ask for it: RGB565 has no grey whose
+// luma falls in that narrow band). The ink audit lets a word of ink stand on it, and on nothing else that is a
+// raster (tools/render/ink_audit.py).
+enum class Ink : uint8_t { PAPER, INK, SOFT, FIRM, SPECK };
 constexpr uint32_t ink_value(Ink ink, bool in_dark) {
   switch (ink) {
     case Ink::PAPER: return in_dark ? 0x000000 : 0xFFFFFF;
     case Ink::INK: return in_dark ? 0xFFFFFF : 0x000000;
     case Ink::SOFT: return in_dark ? 0x555555 : 0xAAAAAA;
+    case Ink::SPECK: return in_dark ? 0x202020 : 0xE0E0E0;
     default: return in_dark ? 0xAAAAAA : 0x555555;
   }
 }
@@ -306,6 +350,9 @@ inline constexpr InkOf INKS[] = {
   {BUTTON_DARK, Ink::INK}, {BUTTON_DARK_PRESSED, Ink::INK}, {ON_ACCENT, Ink::PAPER}, {KNOB, Ink::PAPER},
   // A key that is on is a disc of ink with its glyph left open, as a tile that is on is.
   {KEY_ON, Ink::INK}, {KEY_ON_ICON, Ink::PAPER},
+  // A part's disc in the settings' menu is ink with its glyph left open, whatever the app's tone of that part.
+  {PART_DISPLAY, Ink::INK}, {PART_STANDBY, Ink::INK}, {PART_NAVIGATION, Ink::INK}, {PART_SCREEN, Ink::INK},
+  {PART_EXTRAS, Ink::INK}, {PART_PLUGINS, Ink::INK},
   // What carries a glyph, a word or a knob is paper, never a raster: a glyph on a raster falls away into it (seen on
   // the Sticky, 2026-11-27: the - and + of a thermostat). Its shape comes from a rim of ink (rimmed, below).
   {TRACK, Ink::PAPER}, {TOGGLE_OFF, Ink::PAPER}, {SWITCH_OFF, Ink::PAPER}, {PANEL_TOGGLE_OFF, Ink::PAPER},
@@ -317,6 +364,9 @@ inline constexpr InkOf INKS[] = {
   {SUN_PATH, Ink::INK}, {CAMERA_NOTE, Ink::PAPER}, {GRID, Ink::SOFT}, {SPINNER_TRACK, Ink::SOFT}, {HISTORY_OFF, Ink::SOFT},
   // Not there: the darker tone, a glyph or a mark that still shows but does not read as ink.
   {OFF, Ink::FIRM}, {TICK, Ink::FIRM},
+  // The battery's share of the house beside the sun's: both colours are nearest the light grey, so a bar of the energy
+  // history and its legend could not tell them apart (the sun stays light, the grid the darker tone, the battery ink).
+  {ENERGY_BATTERY_OUT, Ink::INK},
 };
 
 // The grounds that are paper on paper and would be no shape there without a line around them: a key, a track, an empty
@@ -366,8 +416,16 @@ inline const bool &dark = Looks::now;
 // theme_parts.h. Nothing outside the theme asks it; a card asks for a part. A constant false in a build that cannot
 // stand on a glass of ink, which drops the ink table and the ink stylesheet from that build.
 GLASS_KIND_ANSWER bool inked() { return glass_kind::ink(); }
+// Whether the panel prints four greys and not two inks: there the two tones between paper and ink are inks of the
+// panel, even and without a raster.
+GLASS_KIND_ANSWER bool greys() { return glass_kind::greys(); }
 // A role on paper: its own tone where the table names one, else the tone nearest its colour in that look.
 inline uint32_t ink_of(Role role, bool in_dark) {
+  // The page is a light ground everywhere, a little darker than a card, which is paper on it: as on a lit glass, the
+  // page is one tone under the top bar, the tiles and the page bar. In four greys it is the grey next to the paper,
+  // and the card's tone against it is what sets the card off; in two inks it is the speck, and a card keeps its
+  // line of ink too.
+  if (role == PAGE || role == PAGE_SOFT || role == PAGE_PRESSED) return ink_value(greys() ? Ink::SOFT : Ink::SPECK, in_dark);
   for (const auto &own : INKS) if (own.role == role) return ink_value(own.ink, in_dark);
   return nearest_ink(in_dark ? ROLES[role].dark : ROLES[role].light);
 }
@@ -615,6 +673,39 @@ inline void toggle(lv_obj_t *track, lv_obj_t *knob, bool on, uint32_t on_colour)
 inline void knob(lv_obj_t *o, bool on) {
   if (inked() && o) put(o, LV_STYLE_BG_COLOR, lv_color_hex(toggle_knob(on)), 0);
 }
+// One stretch of the area under a line, from (ax, ay) to (bx, by) down to `base`, in the tone theme::area() gave. A
+// share of a colour is two triangles, as it always was. An even tone is a rectangle with one triangle on it: two
+// triangles of a solid tone meet along a slanted seam whose soft pixels are lighter than the tone, and on a glass of
+// ink those print as specks.
+inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_value_precise_t ax, lv_value_precise_t ay,
+                       lv_value_precise_t bx, lv_value_precise_t by, lv_value_precise_t base) {
+  lv_draw_triangle_dsc_t dsc;
+  lv_draw_triangle_dsc_init(&dsc);
+  dsc.color = tone;
+  dsc.opa = opa;
+  if (opa < LV_OPA_COVER) {
+    dsc.p[0] = {ax, ay}; dsc.p[1] = {bx, by}; dsc.p[2] = {bx, base};
+    lv_draw_triangle(layer, &dsc);
+    dsc.p[1] = dsc.p[2]; dsc.p[2] = {ax, base};
+    lv_draw_triangle(layer, &dsc);
+    return;
+  }
+  const lv_value_precise_t low = ay > by ? ay : by;
+  if (low < base) {
+    lv_draw_rect_dsc_t box;
+    lv_draw_rect_dsc_init(&box);
+    box.bg_color = dsc.color;
+    box.bg_opa = LV_OPA_COVER;
+    const lv_area_t at = {static_cast<int32_t>(ax), static_cast<int32_t>(low), static_cast<int32_t>(bx), static_cast<int32_t>(base) - 1};
+    lv_draw_rect(layer, &box, &at);
+  }
+  if (ay != by) {
+    dsc.p[0] = {ax, ay}; dsc.p[1] = {bx, by};
+    dsc.p[2] = ay < by ? lv_point_precise_t{ax, by} : lv_point_precise_t{bx, ay};
+    lv_draw_triangle(layer, &dsc);
+  }
+}
+
 // A part on an object: its ground, how much of it shows, and on a glass of ink the line around it, or none. On a
 // glass that is lit an object's border is its maker's and is left alone. What stands on the part (dress.ink) is the
 // maker's to give to its glyph or its word.
@@ -785,12 +876,28 @@ inline void (*redraw)() = nullptr;
 // The one way the look changes. Every paint is filled again, what code painted itself follows through redraw(), and the
 // glass is drawn again once, whole. A look the screen already has costs nothing, so the setting may be applied on every
 // change.
+inline void repaint();
 inline void set_dark(bool on) {
 #ifdef USE_HOST
   if (looks_open) ESP_LOGE("card_look", "set_dark FAIL: the screen's look changed inside %d open card look(s)", looks_open);
 #endif
   if (on == screen_dark && on == dark) return;
   Looks::screen_ = Looks::now_ = on;
+  repaint();
+}
+// The glass prints in other inks from now on (glass_moment::greys, the board's setting Greys): every tone is read
+// again, as after a change of look, and everything on the glass is drawn again, the layers over the page too. Before
+// the profile bound what it draws again nothing is painted yet, and the first paint reads the inks as they are.
+inline void reink() {
+  if (!redraw) return;
+  repaint();
+  if (auto *display = lv_display_get_default()) {
+    lv_obj_invalidate(lv_display_get_layer_top(display));
+    lv_obj_invalidate(lv_display_get_layer_sys(display));
+  }
+}
+// Every paint filled again and everything drawn again, in the look and the inks of now.
+inline void repaint() {
   if (paints) paints();
   for (size_t i = 0; i < own.size(); ++i) if (own[i]) fill(own[i], static_cast<Paint>(i));
   // fill() only changes colours, and LVGL reads a colour when it draws: all a new colour asks of a widget is to be drawn

@@ -9,7 +9,9 @@
 // largest that fits. Nothing stands still long enough to mark the glass: the whole clock is drawn again every minute
 // (apply_screen_settings), Glass and Classic then stand a fraction further along a slow circle of a millimetre, and
 // Bauhaus gives one square a new shape every minute and the whole glass a new composition every ten. The seconds hand
-// moves on its own every second (tick), redrawing only the strip it leaves and the strip it takes.
+// moves on its own every second (tick), redrawing only the strip it leaves and the strip it takes. A face without its
+// minute hand (the face's option, off to start with on a still glass) shows its hour hand alone and is drawn again
+// every ten minutes instead: the same drift and Bauhaus's new composition, a step at a time.
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_CLOCK_FACES
 #include "esphome/core/log.h"
@@ -126,14 +128,20 @@ inline Ink ink(const SaverFace &f) {
   return k;
 }
 
-// ---- where the hands stand. The hour and the minute hand move once a minute, when the clock is drawn again.
+// ---- where the hands stand. The hour and the minute hand move once a minute, when the clock is drawn again. A face
+// without its minute hand (SaverFace::minute_hand, the face's own option) has its hour hand alone, which moves every
+// ten minutes: it is drawn for the step it stands for (still_glass.h, clock_minute; an hour is a whole number of steps).
+inline esphome::ESPTime stood(const SaverFace &f, esphome::ESPTime t) {
+  if (f.hour_alone() && t.is_valid()) t.minute = static_cast<uint8_t>(still_glass::clock_minute(t.minute));
+  return t;
+}
 inline float hour_angle(const esphome::ESPTime &t) { return (t.hour % 12 + t.minute / 60.f) * PI / 6; }
 inline float minute_angle(const esphome::ESPTime &t) { return t.minute * PI / 30; }
 inline float second_angle(int second) { return second * PI / 30; }
 
 // The hands as the reference watch draws them: a thin stem out of the middle, then a capsule, white with a dark rim on
 // a pale face; the seconds a thin orange line through the middle with a short tail, its marks last so tick can move it.
-struct Hands { float cx, cy, hour, minute, second, tail; int blade, stem, sec; uint32_t hand, edge, accent, face; bool rim, seconds; };
+struct Hands { float cx, cy, hour, minute, second, tail; int blade, stem, sec; uint32_t hand, edge, accent, face; bool rim, seconds, minutes; };
 inline void second_marks(Paint &p, const Hands &h, int second) {
   p.marks.resize(std::min(p.marks.size(), p.moving));
   p.moving = p.marks.size();
@@ -154,7 +162,7 @@ inline void hands(Paint &p, const Hands &h, const esphome::ESPTime &t) {
     p.line(h.cx + dx * stem, h.cy + dy * stem, h.cx + dx * len, h.cy + dy * len, h.blade, h.hand);
   };
   hand(hour_angle(t), h.hour);
-  hand(minute_angle(t), h.minute);
+  if (h.minutes) hand(minute_angle(t), h.minute);
   const float r = h.blade * 0.62f;
   if (h.rim) p.dot(h.cx, h.cy, r + std::max(1, h.blade / 7), h.edge);
   p.dot(h.cx, h.cy, r, h.hand);
@@ -261,7 +269,7 @@ inline void glass(lv_obj_t *stage, const SaverFace &f, const Ink &k, int W, int 
   const float inner = std::min(hx, hy);
   const int blade = std::max(6, (int) std::lround(S * 0.036f));
   const Hands h{cx, cy, inner * 0.62f, inner - major * 0.35f, inner - minor * 0.4f, S * 0.06f, blade, std::max(3, blade / 3),
-                std::max(2, (int) std::lround(S * 0.0055f)), k.hand, k.edge, k.accent, k.face, k.hands_rimmed, f.seconds && !screen_motion::still()};
+                std::max(2, (int) std::lround(S * 0.0055f)), k.hand, k.edge, k.accent, k.face, k.hands_rimmed, f.seconds && !screen_motion::still(), f.minute_hand};
   hands(hp, h, now);
   keep_hands(layer, hp, h, now);
 }
@@ -307,7 +315,7 @@ inline void dial(lv_obj_t *stage, const SaverFace &f, const Ink &k, float cx, fl
   auto &hp = painter(stage, &layer);
   const int blade = std::max(5, (int) std::lround(R * 0.055f));
   const Hands h{cx, cy, R * 0.48f, R * 0.78f, R * 0.86f, R * 0.14f, blade, std::max(3, blade / 3), std::max(2, (int) std::lround(R * 0.011f)),
-                k.hand, k.edge, k.accent, k.face, k.hands_rimmed, f.seconds && !screen_motion::still()};
+                k.hand, k.edge, k.accent, k.face, k.hands_rimmed, f.seconds && !screen_motion::still(), f.minute_hand};
   hands(hp, h, now);
   keep_hands(layer, hp, h, now);
 }
@@ -479,9 +487,9 @@ inline void bauhaus(lv_obj_t *stage, const SaverFace &f, const Ink &k, int W, in
   auto &hp = painter(stage, &layer);
   const int w = std::max(6, (int) (R * 0.09f));
   hp.line(cx, cy, cx + std::sin(hour_angle(now)) * R * 0.48f, cy - std::cos(hour_angle(now)) * R * 0.48f, w, hand);
-  hp.line(cx, cy, cx + std::sin(minute_angle(now)) * R * 0.72f, cy - std::cos(minute_angle(now)) * R * 0.72f, w * 2 / 3, hand);
+  if (f.minute_hand) hp.line(cx, cy, cx + std::sin(minute_angle(now)) * R * 0.72f, cy - std::cos(minute_angle(now)) * R * 0.72f, w * 2 / 3, hand);
   hp.dot(cx, cy, w * 0.75f, mark);
-  const Hands h{cx, cy, 0, 0, R * 0.78f, 0, w, 0, std::max(2, w / 4), hand, hand, mark, mark, false, f.seconds && !screen_motion::still()};
+  const Hands h{cx, cy, 0, 0, R * 0.78f, 0, w, 0, std::max(2, w / 4), hand, hand, mark, mark, false, f.seconds && !screen_motion::still(), f.minute_hand};
   if (h.seconds) second_marks(hp, h, now.second);
   keep_hands(layer, hp, h, now);
 }
@@ -493,9 +501,11 @@ inline lv_point_t drift(const esphome::ESPTime &now) {
   const auto at = saver_view::drift(now.hour * 60 + now.minute, ui::mm(1));
   return {(int32_t) at.x, (int32_t) at.y};
 }
-void draw(lv_obj_t *root, const SaverFace &f, const esphome::ESPTime &now, const std::vector<header_bar::Item> &row,
+void draw(lv_obj_t *root, const SaverFace &f, const esphome::ESPTime &at, const std::vector<header_bar::Item> &row,
                  const std::string &degrees) {
   forget();
+  // The time the face is drawn for: this minute, or without its minute hand the step of ten minutes it stands for.
+  const esphome::ESPTime now = stood(f, at);
   const int W = overlay_card::screen_width(), Hh = overlay_card::screen_height();
   const Ink k = ink(f);
   lv_obj_set_style_bg_color(root, theme::rgb(k.face), 0);

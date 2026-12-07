@@ -55,6 +55,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "alert_overlay.h"
 #include "screen_motion.h"
 #include "still_glass.h"
+#include "still_glass_lvgl.h"
 #include "glass_kind.h"
 #include "theme.h"
 #include "tile_icon.h"
@@ -87,6 +88,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "picture_loader.h"
 #include "tile_picture.h"
 #include "media_card.h"
+#include "media_large.h"
 #include "saver_view.h"
 #include "picture_motion.h"
 #include "energy_view.h"
@@ -110,6 +112,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #endif
 #include "plugin_api.h"
 #include "plugin_host.h"
+#include "plugin_wish.h"
 #include "screen_hooks.h"
 #include "touch_feedback.h"
 #include "light_card.h"
@@ -230,6 +233,12 @@ inline int *shown_page = nullptr;
 inline void go_to_page(int page, bool remember = true);
 inline void go_back();
 inline const lv_font_t *watch_value_font = nullptr, *watch_icon_font = nullptr;
+// The title of a player's cover tile grown large (media_large.h), on a board whose glass has room for one
+// (packages/features/large-title.yaml); elsewhere the large value's face.
+inline const lv_font_t *large_title_font = nullptr;
+// The thermostat card's setpoint on the same boards, half as large again (packages/features/large-title.yaml);
+// elsewhere the setpoint digits themselves.
+inline const lv_font_t *large_setpoint_font = nullptr;
 // Big digits for the clock card; the board profile sets it with the local time source.
 inline const lv_font_t *clock_font = nullptr;
 // The climate card's setpoint, big enough to read across the room (FONT_SETPOINT_SIZE in the board file).
@@ -313,13 +322,24 @@ inline bool pictures_awake() { return awake() || saver_pictures; }
 // the cover's colour (the picture is made again when either changes). Where the track is, is no part of it.
 // The clock's face (module clock_faces, app `cf`): the digital clock every screen has, or Glass, Classic or Bauhaus on
 // a screen with the module. Its numerals (Glass: 0, 4 or 12), its seconds hand, and its look: dark, light or the screen's.
+// Its minute hand (app `m`): without it a face with hands shows its hour hand alone and stands for a step of ten
+// minutes (still_glass.h, clock_minute), so it has no seconds hand either. The clock in numbers keeps its minutes.
 struct SaverFace {
   enum Kind : uint8_t { DIGITAL, GLASS, CLASSIC, BAUHAUS };
   enum Look : uint8_t { DARK, LIGHT, FOLLOW };
   uint8_t kind = DIGITAL, numerals = 4, look = DARK;
-  bool seconds = true;
-  bool operator==(const SaverFace &o) const { return kind == o.kind && numerals == o.numerals && look == o.look && seconds == o.seconds; }
+  bool seconds = true, minute_hand = true;
+  // Whether this face is drawn for the step of ten minutes instead of the minute.
+  bool hour_alone() const { return kind != DIGITAL && !minute_hand; }
+  // The minute of the day the face is drawn for, and so when it is drawn again.
+  int drawn_for(int minute_of_day) const { return still_glass::clock_drawn_for(minute_of_day, !hour_alone()); }
+  bool operator==(const SaverFace &o) const {
+    return kind == o.kind && numerals == o.numerals && look == o.look && seconds == o.seconds && minute_hand == o.minute_hand;
+  }
 };
+// A face's minute hand where the app does not say (an app before the option): none on a glass where nothing moves,
+// which is drawn again for every minute it shows, and one on every other glass.
+inline bool saver_minute_hand_default() { return !screen_motion::still(); }
 // The photos step's picture on the wire (screen_saver.PHOTOS_ENTITY): no entity of Home Assistant's, the step itself.
 inline const std::string SAVER_PHOTOS = "saver.photos";
 struct SaverChoice {
@@ -943,6 +963,12 @@ inline bool fresh() { return protocol_problem == ProtocolProblem::none && transf
 // The number a tile's own tap is known by to the bounce guard: far above the numbers of the buttons on a card or a
 // control (300+, 400+, 2000+ ...), so a screen of hundreds of tiles never shares one with them (firmware 0.34.0+).
 constexpr int TILE_TOUCH = 100000;
+// A part of a card that a finger taps and that is drawn, no object of its own (a to-do item, a calendar's booking
+// key, an energy card's sensor): a button of its own to the guard, known by its place, so a tap on the next item
+// within the guard's window is no bounce of the last. With the tile's number, a to-do list dropped every item
+// ticked within 600 ms of the one before (a reTerminal Sticky, 2026-12-04).
+constexpr int PART_TOUCH = 1000000;
+inline int part_touch(int x, int y) { return PART_TOUCH + (std::max(0, y) & 0xFFF) * 4096 + (std::max(0, x) & 0xFFF); }
 // A dropped tap is logged with its reason, so a missed touch can be read from the ESPHome log
 // instead of guessed: moved too far, too short, already used by this contact, or bounce.
 inline bool allowed(uint32_t now, int tile, const std::string &what) {
@@ -1311,6 +1337,9 @@ inline void library_event(const char *service, std::initializer_list<std::pair<c
 // owner (`n`); to an older app as the fields that app reads, with the owner's number (`view`). The answer finds its owner
 // either way (page_receiver, op "camera").
 inline bool app_reads_questions = false;
+// The app paints the shade of a large cover tile's words (its hello's `words_shade`, tile_picture::WORDS); for an older one
+// the whole cover is dimmed, as on a smaller card.
+inline bool app_paints_words = false;
 inline picture_question::Numbers picture_numbers;
 inline void picture_ask(const picture_question::Question &q, const char *kind, const std::string &entity, uint32_t own) {
 #if defined(USE_ESP32) && !defined(SCREEN_PICTURES)
@@ -1414,6 +1443,14 @@ inline bool detail_placed=false;
 // What the climate card's keys answer with: a mode, a fan or swing choice, the power key and the setpoint's
 // - and + (the card itself is further down, beside the vacuum's and the cover's).
 inline constexpr int CLIMATE_MODE_FIRST=200,CLIMATE_ROW_FIRST=210,CLIMATE_POWER=230,CLIMATE_DOWN=231,CLIMATE_UP=232,CLIMATE_END_LOW=233,CLIMATE_END_HIGH=234;
+// A row with more choices than its segments hold (tile_controls::ClimateRow::listed) is one key, CLIMATE_LIST_OPEN plus
+// its place among the rows, which opens its choices as a list; choice i of that list is CLIMATE_LIST_FIRST + i.
+// climate_list is the kind of the row whose list is open ('f', 's', 'm'), 0 while the card shows itself; Back and a
+// choice return to the card, and another card opens on itself.
+inline constexpr int CLIMATE_LIST_OPEN=222,CLIMATE_LIST_FIRST=1000;
+inline char climate_list=0;
+// The page a thermostat's card shows where it has two (climate_card::paged_layout): 0 when a card opens.
+inline int climate_page=0;
 inline void climate_paint_ends(const Tile &t);
 // The power key of a light or fan card (firmware 0.2.80), in the same top bar.
 inline constexpr int LIGHT_POWER=240;
@@ -1422,6 +1459,9 @@ inline constexpr int LIGHT_POWER=240;
 inline constexpr int GROUP_PAGE=720;
 // The rows of the select card (render_select_detail): option i is SELECT_OPTION_FIRST + i.
 inline constexpr int SELECT_OPTION_FIRST=900;
+// The page of a list of choices that shows (render_choice_list); -1 when a card or a thermostat's list opens, for the
+// page of the choice it is on.
+inline int select_page=-1;
 // A remote's keypad (firmware 0.22.0+): key i of Extra::keypad is REMOTE_KEY_FIRST + i.
 inline constexpr int REMOTE_KEY_FIRST=260;
 enum RemoteKey : int { RK_UP, RK_DOWN, RK_LEFT, RK_RIGHT, RK_OK, RK_BACK, RK_HOME, RK_PLAY, RK_VOLUME_UP, RK_VOLUME_DOWN, RK_MUTE, RK_COUNT };
@@ -1467,6 +1507,7 @@ inline bool card_repaint(const Tile &t) {
 #include "clock_tile_lvgl.h"
 #include "weather_tile_lvgl.h"
 #include "tile_controls_lvgl.h"
+#include "media_large_lvgl.h"
 namespace runtime_tiles {
 // ---- A favourite (firmware 0.24.0+, app 0.4.42+) ----
 // One playlist, album or artist of a player's library on a tile of its own: a tap plays it on the speaker chosen for
@@ -1606,7 +1647,9 @@ inline bool preset_cell(const Widgets &w,const Tile &t){
 inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int height) {
   selected=selected&&tile_controls::panel_available(t);
   const bool large=ui::large();const int gap=ui::px(large?8:4);
-  const int touch=std::max(ui::touch_min(),ui::px(large?48:34));
+  const int touch_base=std::max(ui::touch_min(),ui::px(large?48:34));
+  // On large glass the keys grow with the card (ui::grown_key); layout_panel gives a taller card's panel the same key.
+  const int touch=ui::grown_key(touch_base,height,std::min(width,ui::control_max_width()),true);
   tall_tile::Metrics m{width,height,(int)lv_font_get_line_height(w.title_font),
     (int)lv_font_get_line_height(w.value_font),w.base_circle,gap,ui::touch_min(),ui::control_max_width(),{touch+2,0},selected?1:0};
   const int media_key=t.domain()=="media_player"?media_tall_key(touch,height):touch;
@@ -1744,7 +1787,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     if(state!=headline&&state.rfind(headline+" ",0)!=0)return;
     set_hidden(w.value,true);lv_obj_set_y(w.title,(l.header.h-m.name_h)/2);
   };
-  if((d=="climate"||d=="humidifier")&&panel&&w.panel_mode=="setpoint"){
+  if(tile_controls::thermostat(t)&&panel&&w.panel_mode=="setpoint"){
     // Home Assistant's thermostat in two groups (firmware 0.3.3, climate_tile.h): the number between - and + is the
     // first thing, the mode bar the second; off is the circle in the head. The big form stands the number large in
     // the middle with the bar under it, the row form puts a stepper and the bar on one finger's row. Which modes the
@@ -1838,7 +1881,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     int y=body.y+std::max(0,(body.h-fh-(secondary?ah+gap/2:0))/2);
     if(text(0,title,font,{0,y,width,fh},LV_TEXT_ALIGN_LEFT))drop_repeat(title);
     if(secondary)text(1,artist,small,{0,y+fh+gap/2,width,ah},LV_TEXT_ALIGN_LEFT);
-  }else if((d=="climate"||d=="humidifier")&&std::isfinite(t.current)){
+  }else if(tile_controls::thermostat(t)&&std::isfinite(t.current)){
     const auto *font=watch_value_font&&lv_font_get_line_height(watch_value_font)<=body.h?watch_value_font:w.value_font;
     text(0,tile_controls::reading_text(t,t.current),font,{0,body.y+std::max(0,(body.h-static_cast<int>(lv_font_get_line_height(font)))/2),width,body.h},LV_TEXT_ALIGN_CENTER);
   }else if(tile_controls::text_value(t)&&!t.secret){
@@ -1878,7 +1921,9 @@ inline void ring_favorite(Widgets &w,const Tile &t){
   if(ringed)lv_obj_add_flag(w.tile,LV_OBJ_FLAG_USER_1);else lv_obj_remove_flag(w.tile,LV_OBJ_FLAG_USER_1);
   lv_obj_invalidate(w.tile);
 }
+inline void media_large_style(Widgets &w,const Tile &t);
 inline void style_tall(Widgets &w,const Tile &t){
+  if(w.extra_mode=="media_large"){media_large_style(w,t);return;}
   // A thermostat's stepper (render_tall, climate_tile.h): a grey pill with white keys on one row, or the keys alone
   // in grey beside a big number. The number is grey while the thermostat is off.
   if(tile_controls::thermostat(t)&&w.extra_mode=="tall"&&w.panel_mode=="setpoint"&&w.pill&&(w.hand_r==1||w.hand_r==2)){
@@ -2016,7 +2061,7 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
   // The large value font carries digits, the degree sign and the percent sign; the clock font only digits and a colon.
   std::string middle;const lv_font_t *mid_font=watch_value_font?watch_value_font:w.value_font;
   auto d=t.domain();
-  if((d=="climate"||d=="humidifier") && std::isfinite(t.current))middle=tile_controls::reading_text(t,t.current);
+  if(tile_controls::thermostat(t) && std::isfinite(t.current))middle=tile_controls::reading_text(t,t.current);
   else if(d=="cover" && std::isfinite(t.position)){middle=screen_text::percent(static_cast<int>(std::lround(t.position)));}
   else if(d=="media_player" && !t.extra().media_title.empty()){middle=t.extra().media_title;mid_font=room_label?lv_obj_get_style_text_font(room_label,LV_PART_MAIN):w.title_font;}
   int mid_font_h=lv_font_get_line_height(mid_font);
@@ -2095,7 +2140,7 @@ inline void render_slot(size_t slot) {
   else if (d == "light" && t.state == "on" && std::isfinite(t.brightness)) value = screen_text::percent(static_cast<int>(std::lround(std::clamp(t.brightness, 0.0f, 255.0f) * 100 / 255)));
   // A thermostat says the parts its tile chose, its mode, the temperature it is set to and the room's by default:
   // "Cool · 19° · Now 22.5°", or Off and the room's temperature (firmware 0.68.0, tile_controls::climate_tile_line).
-  else if (d == "climate") value = tile_controls::climate_tile_line(t, tile_controls::climate_parts(t.subtitle), false);
+  else if (tile_controls::degrees(t)) value = tile_controls::climate_tile_line(t, tile_controls::climate_parts(t.subtitle), false);
   // A humidifier says what it is doing (or On, Off) and the humidity it measures: Home Assistant's tile line for it,
   // state and current_humidity, with its action in the state's place, as its dialog writes it (firmware 0.42.0+).
   else if (d == "humidifier") value = tile_controls::climate_card_status(t, true);
@@ -2137,7 +2182,7 @@ inline void render_slot(size_t slot) {
   // A lock-only tile's word where the whole of it does not fit.
   if(d=="lock"&&lock_noting(t))value_short=tr(txt::lock_lock_only_short);
   // A thermostat's line without the room's temperature, then without its mode as well, where the whole has no room.
-  if(d=="climate"&&fresh()&&t.available()&&!refused&&!set_by_hand){
+  if(tile_controls::degrees(t)&&fresh()&&t.available()&&!refused&&!set_by_hand){
     const unsigned parts=tile_controls::climate_parts(t.subtitle);
     value_short=tile_controls::climate_tile_shorter(t,parts,false);
   }
@@ -2156,7 +2201,7 @@ inline void render_slot(size_t slot) {
                   (inline_panel || (!t.controls.empty() && t.inline_control!="slider"));
   // A panel needs its own width plus the icon and some name; a narrow wide card stays a plain card. What it
   // needs is what it takes: the cells its controls fill (layout_panel), or the toggle and the run key their own
-  // width.
+  // width. The editor leaves them out by the same rule (ui-scale.ts panelFits), so what it draws is on the glass.
   if(with_panel && !w.full && !taller && w.wide){
     const bool lt=ui::large();
     const PanelMetrics pm=panel_metrics(lt);
@@ -2167,10 +2212,10 @@ inline void render_slot(size_t slot) {
   // A wide card with a panel says what its control is doing, unless the second line was set by hand.
   // A thermostat's is its own line with what its -/+ already shows left out (tile_controls::climate_tile_line).
   if(with_panel && !set_by_hand){
-    std::string status=d=="climate"?tile_controls::climate_tile_line(t,tile_controls::climate_parts(t.subtitle),tile_controls::panel_kind(t)=="setpoint"):tile_controls::status_text(t);
+    std::string status=tile_controls::degrees(t)?tile_controls::climate_tile_line(t,tile_controls::climate_parts(t.subtitle),tile_controls::panel_kind(t)=="setpoint"):tile_controls::status_text(t);
     if(!status.empty()){
       value=status;value_tail.clear();
-      value_short=d=="climate"?tile_controls::climate_tile_shorter(t,tile_controls::climate_parts(t.subtitle),tile_controls::panel_kind(t)=="setpoint"):std::string();
+      value_short=tile_controls::degrees(t)?tile_controls::climate_tile_shorter(t,tile_controls::climate_parts(t.subtitle),tile_controls::panel_kind(t)=="setpoint"):std::string();
     }
   }
   // A wish Home Assistant takes long to square says so where the state stands (docs/OPTIMISTIC.md).
@@ -2186,7 +2231,7 @@ inline void render_slot(size_t slot) {
   // Only a thermostat with controls takes a tap on its circle (climate_circle_event); every other card's circle is
   // part of the card and the card's own tap.
   // And only while its power key can do something (tile_controls::climate_power).
-  if((d=="climate"||d=="humidifier")&&with_panel&&tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)lv_obj_add_flag(w.circle,LV_OBJ_FLAG_CLICKABLE);else lv_obj_remove_flag(w.circle,LV_OBJ_FLAG_CLICKABLE);
+  if(tile_controls::thermostat(t)&&with_panel&&tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)lv_obj_add_flag(w.circle,LV_OBJ_FLAG_CLICKABLE);else lv_obj_remove_flag(w.circle,LV_OBJ_FLAG_CLICKABLE);
   bool mini=!calm_look && t.inline_control=="slider" && !watch && t.available() && !with_panel;
   // The card's size class is the look's, never the cell's momentary height: a class that flips when the rows
   // grow (page buttons off) would reuse a clock's numeral labels as tick lines.
@@ -2220,6 +2265,12 @@ inline void render_slot(size_t slot) {
 #else
   constexpr bool text=false;
 #endif
+  // Used today and Solar today (module energy_history) draw today's hours beside or under their number.
+#ifdef SD_MOD_ENERGY_HISTORY
+  bool today=t.is_energy_today();
+#else
+  constexpr bool today=false;
+#endif
   // The to-do card (module todo, firmware 0.61.0+) draws its list on any size; without the module a to-do list is a
   // tile like any other, with the number of open items as its state.
 #ifdef SD_MOD_TODO
@@ -2227,7 +2278,7 @@ inline void render_slot(size_t slot) {
 #else
   constexpr bool todo_list=false;
 #endif
-  bool custom=clock||forecast||sunpath||bedside||energy||plugin||calendar||meter||vacuum||text||todo_list;
+  bool custom=clock||forecast||sunpath||bedside||energy||plugin||calendar||meter||vacuum||text||todo_list||today;
   if(!large_tile)pad_vertical(w.tile,watch||custom||graph?2:4);
   // A big value that stepped up to the setpoint's digits (the watch block below) keeps them until that block
   // decides again, so a card is not restyled twice a render. Only a card that goes through that block: a full card
@@ -2276,6 +2327,14 @@ inline void render_slot(size_t slot) {
     lap(swipe_profile::GEOMETRY);
     calendar_view::render(w,t,content_w,content_h);
     lap(swipe_profile::CUSTOM);
+#ifdef SD_MOD_ENERGY_HISTORY
+  }else if(today){
+    lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
+    if(w.picture)lv_obj_add_flag(w.picture,LV_OBJ_FLAG_HIDDEN);
+    lap(swipe_profile::GEOMETRY);
+    energy_history_view::render_tile(w,t,content_w,content_h);
+    lap(swipe_profile::CUSTOM);
+#endif
 #ifdef SD_MOD_TEXT_CARD
   }else if(text){
     lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
@@ -2316,6 +2375,9 @@ inline void render_slot(size_t slot) {
     lap(swipe_profile::GEOMETRY);
   }else if(t.favorite()&&render_favorite_card(w,t,content_w,content_h)){
     label(w.value,value);
+    lap(swipe_profile::GEOMETRY);
+  }else if(media_large_card(w,t)){
+    render_media_large(w,t,content_w,content_h);
     lap(swipe_profile::GEOMETRY);
   }else if((taller||(w.full&&(tile_controls::cover_tilt_selected(t)||tile_controls::climate_modes_selected(t)))||
             (!calm_look&&!w.full&&t.row_span()==1&&t.inline_control!="slider"&&(cover_row_card(t)||preset_cell(w,t))))&&!custom&&!watch&&!graph&&
@@ -2613,18 +2675,21 @@ inline void render_slot(size_t slot) {
   // Custom parts follow the card palette: text like the title, lines/dots in the accent.
   // The sun path sets its own colours on every render, the sunlit area under its arc too: taking the
   // accent here made that area orange after a palette change and yellow again after the next minute.
-  if(w.extra_mode!="sunpath")w.fill_color=color;
+  if(w.extra_mode!="sunpath")w.fill_color=lv_color_hex(theme::area(theme::state(state_color)).ground);
   // The media tile (firmware 0.2.64+) paints its own parts on every render: keys, the bar and the cover's placeholder
   // in the media colours, not the card's.
+  // A clock's minute hand and its centre stand on the card, not on a disc: the icon's colour on a card, which on a
+  // glass of ink is ink (the disc's own ink is paper there, and the hand was not there).
+  const lv_color_t hand_color=available?lv_color_hex(theme::icon(state_color)):icon_color;
   if(w.extra_mode=="bedside"){}  // render_bedside paints its own parts
   else if(w.extra_mode=="calm"||w.extra_mode=="flip")paint_face(w,title_color,value_color,icon_color);
-  else for(unsigned i=0;i<w.parts.size() && w.extra_mode!="media" && w.extra_mode!="tall" && w.extra_mode!="cover_tilt" && w.extra_mode!="forecast" && w.extra_mode!="forecast_rows" && w.extra_mode!="week" && w.extra_mode!="favorite" && w.extra_mode!="energy" && w.extra_mode!="calendar_card" && w.extra_mode!="meter_card";++i){
+  else for(unsigned i=0;i<w.parts.size() && w.extra_mode!="media" && w.extra_mode!="media_large" && w.extra_mode!="tall" && w.extra_mode!="cover_tilt" && w.extra_mode!="forecast" && w.extra_mode!="forecast_rows" && w.extra_mode!="week" && w.extra_mode!="favorite" && w.extra_mode!="energy" && w.extra_mode!="calendar_card" && w.extra_mode!="meter_card";++i){
     auto *p=w.parts[i];if(!p)continue;
     bool muted=w.extra_mode=="sunpath" ? i>=1 : w.extra_mode=="calendar" ? i==15||i==17 : w.extra_mode=="digital" ? i==16||i==17 : i==16;
     if(lv_obj_check_type(p,&lv_label_class))set_color(p,LV_STYLE_TEXT_COLOR,muted?value_color:title_color);
     else if(w.extra_mode=="sunpath")continue;
-    else if(lv_obj_check_type(p,&lv_line_class))set_color(p,LV_STYLE_LINE_COLOR,w.extra_mode=="graph"?color:i==18?lv_color_hex(theme::foreground(theme::ha::ALARM)):i<12?value_color:i==13?icon_color:title_color);
-    else set_color(p,LV_STYLE_BG_COLOR,i==14?icon_color:value_color);
+    else if(lv_obj_check_type(p,&lv_line_class))set_color(p,LV_STYLE_LINE_COLOR,w.extra_mode=="graph"?color:i==18?lv_color_hex(theme::foreground(theme::ha::ALARM)):i<12?value_color:i==13?hand_color:title_color);
+    else set_color(p,LV_STYLE_BG_COLOR,i==14?hand_color:value_color);
   }
   lap(swipe_profile::PALETTE);
 }
@@ -3436,6 +3501,17 @@ inline bool check_tile_geometry() {
           lv_area_t b;lv_obj_get_coords(w.panel,&b);fits=fits&&(a.x2<b.x1||b.x2<a.x1||a.y2<b.y1||b.y2<a.y1);
         }
       }
+    }else if(!custom && w.extra_mode=="media_large"){
+      // Every part inside the card, the words apart from the keys beside them and from the head (media_large.h).
+      lv_area_t head;lv_obj_get_coords(w.title,&head);
+      fits=fits && title.x1>=content.x1 && title.x2<=content.x2 && title.y1>=content.y1;
+      for(auto *part:w.parts)if(part && !lv_obj_has_flag(part,LV_OBJ_FLAG_HIDDEN) && part!=w.parts[5]){
+        lv_area_t a;lv_obj_get_coords(part,&a);
+        fits=fits && a.x1>=content.x1 && a.x2<=content.x2 && a.y1>=content.y1 && a.y2<=content.y2 && (a.x1>head.x2 || a.y1>head.y2);
+        for(auto *other:w.parts)if(other && other!=part && other!=w.parts[5] && !lv_obj_has_flag(other,LV_OBJ_FLAG_HIDDEN)){
+          lv_area_t b;lv_obj_get_coords(other,&b);fits=fits && (a.x2<b.x1 || b.x2<a.x1 || a.y2<b.y1 || b.y2<a.y1);
+        }
+      }
     }else if(!custom && w.full){
       // Everything inside the card, the name above the state, a slider or the controls below them.
       fits=fits && title.x1>=content.x1 && title.x2<=content.x2 && value.x1>=content.x1 && value.x2<=content.x2 &&
@@ -3827,7 +3903,7 @@ inline size_t memory_room_now() { return heap_room ? tile_memory::room(heap_room
 inline bool memory_short(uint32_t now) { return memory_short_at && now - memory_short_at < 600000; }
 // Short of memory with a layout in place (page_receiver.cpp): the tiles off the glass give up their extras, which their
 // next state brings back (the app sends every tile again at its keepalive), so the Wi-Fi link and the API keep room to
-// breathe. Once a minute at most: a screen that stays short should not spend its loop on it.
+// breathe. An alarm and a lock keep theirs (coded()): without it they would ask for no code. Once a minute at most: a screen that stays short should not spend its loop on it.
 inline uint32_t shed_at = 0;
 inline void shed_extras() {
   const uint32_t now = esphome::millis();
@@ -3837,7 +3913,7 @@ inline void shed_extras() {
   for (const auto &w : widgets) if (w.tile && w.index < shown.size()) shown.set(w.index);
   size_t freed = 0;
   for (size_t i = 0; i < model.count && i < model.tiles.size(); ++i)
-    if (!shown.test(i) && model.tiles[i].extra_ptr()) { model.tiles[i].set_extra(Extra()); ++freed; }
+    if (!shown.test(i) && model.tiles[i].extra_ptr() && !model.tiles[i].coded()) { model.tiles[i].set_extra(Extra()); ++freed; }
   ESP_LOGW("memory", "short of memory: %u tiles off the glass let go of their extras, %u B free", (unsigned) freed,
            (unsigned) (heap_room ? heap_room() : 0));
 }
@@ -4401,7 +4477,7 @@ inline void tick() {
       // A favourite whose start never came stops saying it starts (firmware 0.24.0+).
       if(t.favorite()&&w.index<TILES_MAX&&favorite_started_at[w.index]&&!favorite_starting(w.index,t))card(w.index);
       // A media tile over the whole page: its bar runs on while the track plays (firmware 0.2.64+).
-      if(beat && w.extra_mode=="media" && w.extra && !lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN) && w.parts[5] && !lv_obj_has_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN) && media_card::has_track(t.state))media_progress(t,w.parts[5],w.parts[6],w.media_bar_w);
+      if(beat && (w.extra_mode=="media" || w.extra_mode=="media_large") && w.extra && !lv_obj_has_flag(w.extra,LV_OBJ_FLAG_HIDDEN) && w.parts[5] && !lv_obj_has_flag(w.parts[5],LV_OBJ_FLAG_HIDDEN) && media_card::has_track(t.state))media_progress(t,w.parts[5],w.parts[6],w.media_bar_w);
       // A cover kept while the next one was on its way, whose wait ran out: the card draws itself again without it. A
       // stream that just became one (media_live) draws it again with "Live".
       if(w.extra_mode=="media" && ((w.cover_hold && static_cast<int32_t>(esphome::millis()-w.cover_hold)>=0) || media_live(t)!=w.media_live))refresh_tile(w.index, redraw_log::TileWhy::picture);
@@ -4676,8 +4752,13 @@ inline void edge_move(int x, int y) {
   // before the new page is drawn.
   if (gesture == Gesture::home) {
 #ifdef SD_MOD_DOCK
-    // Full: up from the bottom opens the dock, over whatever is open, once the pages are there to show.
-    if (navigation_ready() && dock::show(true, edge_start_y, sy, edge_pressed_ms)) {
+    // Full: up from the bottom opens the dock once the pages are there to show, but only from a page of tiles. Over
+    // anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
+    // plugin's card) the swipe is Back alone: it closes that and goes home, and a second swipe up opens the Dock.
+    const bool over_page = detail_open || camera_visible() || (card_open && card_open()) || settings_screen::visible() ||
+                           effects_page::visible() || group_page::visible() || screen_hooks::is_away();
+    if (over_page) ESP_LOGI("touch", "edge swipe up over an open card: back home, no dock");
+    if (!over_page && navigation_ready() && dock::show(true, edge_start_y, sy, edge_pressed_ms)) {
       // No glow: the drawer under the finger is the answer, and a haze fading under it would draw its area anew.
       ESP_LOGI("touch", "edge swipe up: dock");
       return;

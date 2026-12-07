@@ -159,11 +159,19 @@
       "this_screen": "Dieser Bildschirm",
       "extras": "Extras",
       "display": "Anzeige",
+      "standby_night": "Standby & Nacht",
+      "navigation": "Navigation",
+      "standby": "Standby",
+      "standby_after_time": "Standby nach {time}",
+      "no_standby": "Kein Standby",
+      "night_from_to": "Nacht {start} bis {end}",
+      "home_after_time": "Zurück zu Start nach {time}",
       "microphone": "Mikrofon",
       "media_player": "Lautstärke",
       "volume": "Lautstärke",
       "wake_when_moved": "Bei Bewegung aufwecken",
       "tap_sound": "Tippton",
+      "greys": "Graustufen",
       "backlight_pwm": "Hintergrundlicht-PWM",
       "dimmest_level": "Dunkelste Stufe",
       "dark_mode": "Dunkler Modus",
@@ -531,6 +539,12 @@
         "vertical": "Vertikal",
         "horizontal": "Horizontal"
       },
+      "climate_row": {
+        "fan_mode": "Lüftermodus",
+        "swing_mode": "Oszillationsart",
+        "mode": "Betriebsart",
+        "operation_mode": "Betriebsart"
+      },
       "alarm": {
         "disarmed": "Deaktiviert",
         "armed_home": "Aktiviert (Zuhause)",
@@ -593,6 +607,15 @@
         "idle": "Leerlauf",
         "off": "Aus"
       },
+      "water_heater": {
+        "off": "Aus",
+        "electric": "Elektrisch",
+        "gas": "Gas",
+        "heat_pump": "Wärmepumpe",
+        "eco": "Eco",
+        "performance": "Hochleistung",
+        "high_demand": "Hoher Bedarf"
+      },
       "today": "Heute",
       "weather_view": {
         "daily": "Täglich",
@@ -634,6 +657,26 @@
       "other": "Andere",
       "untracked": "Nicht erfasst",
       "no_power": "Keine Leistungssensoren in den Energie-Einstellungen von Home Assistant"
+    },
+    "energy_history": {
+      "usage": "Verbrauch",
+      "devices": "Geräte",
+      "day": "Tag",
+      "week": "Woche",
+      "month": "Monat",
+      "year": "Jahr",
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "this_week": "Diese Woche",
+      "last_week": "Letzte Woche",
+      "this_month": "Dieser Monat",
+      "this_year": "Dieses Jahr",
+      "self_consumed": "Eigenverbrauch",
+      "exported": "Eingespeist",
+      "average": "Durchschnitt",
+      "highest": "Höchster",
+      "inside": "1 Gerät | {n} Geräte",
+      "empty": "Keine Daten in diesem Zeitraum"
     },
     "plugin": {
       "missing": "Plugin fehlt"
@@ -886,6 +929,7 @@
         "host": "Gib die IP-Adresse oder den Hostnamen des gewünschten Bildschirms ein.",
         "grid": "Wähle ein Raster, das dieser Bildschirm annimmt.",
         "build_gone": "Dieser Build ist nicht mehr bekannt. Die neuesten Builds stehen unter Firmware & USB.",
+        "build_ended": "Dieser Build ist bereits beendet.",
         "log_gone": "Dieses Build-Protokoll wird nicht mehr aufbewahrt.",
         "friendly_name_quote": "Der Name eines Bildschirms darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
         "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2."
@@ -949,6 +993,7 @@
         "adaptation": "Diese Rasteränderung konnte nicht gespeichert werden. Speichere den Bildschirm einmal mit seinem jetzigen Raster und ändere danach das Raster. Hat jemand den Bildschirm inzwischen in einem anderen Fenster gespeichert, lade ihn zuerst neu.",
         "normalization": "Die Kacheleinstellungen müssen vor dem Speichern der Seite angepasst werden",
         "on_tile": "Seite {page}, Kachel „{tile}“: {problem}",
+        "bedside_full": "Die Nachttischuhr füllt immer ihre ganze Seite. Mach sie wieder seitenfüllend oder entferne sie.",
         "ambiguous_tile": "Der Kachelbefehl hat mehrere mögliche Quellen; gib die Seite an",
         "save_first": "Speichere zuerst das Seitenlayout und danach die Einstellungen",
         "destination_exists": "Der Zielbildschirm hat bereits ein gespeichertes Layout",
@@ -1222,6 +1267,11 @@
           "mode": "Modustasten",
           "setpoint_mode": "Luftfeuchtigkeit − / + und Modustasten",
           "toggle": "Ein/Aus-Schalter"
+        },
+        "water_heater": {
+          "setpoint": "Temperatur − / +",
+          "mode": "Modustasten",
+          "setpoint_mode": "Temperatur − / + und Modustasten"
         }
       },
       "top_bar": {
@@ -1290,6 +1340,10 @@
         "tap_sound": {
           "label": "Tippton",
           "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt, noch bevor das E-Paper die Antwort gedruckt hat."
+        },
+        "greys": {
+          "label": "Graustufen",
+          "hint": "In vier Graustufen statt in Schwarzweiß drucken. Das wirkt weicher, aber jede Änderung dauert dann ein paar Sekunden und lässt das ganze Panel aufblitzen, und Werte, die sich von selbst ändern, erscheinen einmal pro Minute. Aus druckt der Bildschirm schwarzweiß und reagiert schnell."
         },
         "backlight_pwm": {
           "label": "Hintergrundlicht-PWM",
@@ -1581,7 +1635,9 @@
         "map": "Karte",
         "energy": "Energie",
         "text": "Template",
-        "call": "Anrufen"
+        "call": "Anrufen",
+        "energy_today": "Verbrauch heute",
+        "solar_today": "Solar heute"
       },
       "identify": {
         "title": "Das ist {name}",
@@ -1747,7 +1803,8 @@
       "settings": "Einstellungen",
       "new_screen_detail": "Verbinden und installieren",
       "manual": "Handbuch",
-      "overview": "Übersicht"
+      "overview": "Übersicht",
+      "ideas": "Ideen"
     },
     "api": {
       "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
@@ -2487,6 +2544,7 @@
       },
       "failed_update": "Version {version} ließ sich für {screen} nicht erstellen, daher ging es zurück zu {current}, der Version, die läuft.",
       "interrupted": "Die App wurde während des Erstellens neu gestartet.",
+      "cancelled": "Der Build wurde abgebrochen.",
       "stars": {
         "label": "Sterne für {name}",
         "of_five": "{n} von 5 Sternen",
@@ -2570,7 +2628,8 @@
           "offline_wait": "Es wurde erstellt, aber {screen} war nicht erreichbar. Es wird von selbst installiert, sobald der Bildschirm zurück ist.",
           "network": "Ein nötiger Download kam nicht, auch nicht beim zweiten Versuch. Versuche es gleich noch einmal.",
           "build": "Das Protokoll sagt, warum.",
-          "interrupted": "Die App startete während des Builds neu, und noch einmal beim Versuch danach."
+          "interrupted": "Die App startete während des Builds neu, und noch einmal beim Versuch danach.",
+          "cancelled": "Der Build wurde abgebrochen, bevor er fertig war."
         },
         "build_server": "Build-Server einrichten"
       },
@@ -2663,6 +2722,7 @@
       "alarm_control_panel": "Alarmanlage",
       "lock": "Schloss",
       "humidifier": "Luftbefeuchter",
+      "water_heater": "Warmwasserbereiter",
       "calendar": "Kalender",
       "todo": "To-do-Liste",
       "text": "Text",
@@ -3449,6 +3509,11 @@
         "players_title": "Player",
         "players": "Player, der erste oben",
         "players_hint": "Der erste, der spielt, erscheint mit seinem Cover.",
+        "play_on_open": "Wo {name} zählt",
+        "play_on_title": "Nur wenn er spielt auf",
+        "play_on_anywhere": "Überall",
+        "play_on_only": "Nur auf {devices}",
+        "play_on_summary": "{name} auf {devices}",
         "player_add": "Player hinzufügen",
         "remove_player": "{name} entfernen",
         "keys_hint": "Wiedergabe, Pause und Lautstärke funktionieren auf dem Bildschirmschoner. Ein Tippen woanders weckt den Bildschirm.",
@@ -3488,6 +3553,8 @@
         "numerals": "Ziffern",
         "numerals_none": "Keine",
         "seconds": "Sekundenzeiger",
+        "minute_hand": "Minutenzeiger",
+        "minute_hand_hint": "Ohne ihn zeigt die Uhr nur den Stundenzeiger und ändert sich alle zehn Minuten: Das schont einen Akku und hält ein E-Paper-Display ruhig.",
         "face_alone_hint": "Dieses Zifferblatt zeigt nur die Uhrzeit. Temperatur und Entitäten stehen auf Klassisch und Digital.",
         "face_moves_hint": "Das Zifferblatt verschiebt sich jede Minute ein wenig, und Bauhaus malt alle zehn Minuten ein neues Bild, damit nichts lange auf denselben Pixeln steht.",
         "plugin_add": "Aus Plugins hinzufügen",
@@ -3823,7 +3890,8 @@
         "interrupted": "Abgebrochen, die App startete neu",
         "running": "Läuft",
         "other": "Beendet",
-        "retry": "Noch einmal, am Ende der Reihe"
+        "retry": "Noch einmal, am Ende der Reihe",
+        "cancelled": "Abgebrochen"
       }
     },
     "installer": {
@@ -4082,7 +4150,7 @@
         "buy": "Kaufen",
         "buy_discount": "Kaufen · {discount}",
         "note": "Affiliate-Links: Du zahlst gleich viel oder weniger.",
-        "code": "Kaufst du anders bei {shop}? Nutze den Code {code}.",
+        "code": "Für den Rabatt bei {shop}: Nutze beim Bezahlen den Code {code}.",
         "off": "{n} % Rabatt"
       }
     },
@@ -4597,7 +4665,18 @@
       "control": "Tippen steuert Geräte",
       "control_hint": "Wenn aktiviert, können Berührungen Home-Assistant-Geräte steuern und die Einstellungen dieses Panels ändern. Sonst sind Hardware-Einstellungen schreibgeschützt und andere Änderungen bleiben in der Vorschau.",
       "skipped": "Vorschau-Bildschirm {names} ließ sich nicht laden und wurde ausgelassen.",
-      "not_kept": "Dieser Browser konnte den Vorschau-Bildschirm nicht speichern: Sein Speicher ist voll oder gesperrt."
+      "not_kept": "Dieser Browser konnte den Vorschau-Bildschirm nicht speichern: Sein Speicher ist voll oder gesperrt.",
+      "loading": {
+        "firmware": "Firmware des Bildschirms wird geladen",
+        "firmware_text": "Die Vorschau führt die eigene Firmware des Bildschirms in deinem Browser aus. Beim ersten Mal werden etwa 6 MB heruntergeladen.",
+        "slow_firmware": "Wird noch geladen. Auf einem Telefon oder bei einer langsamen Verbindung kann der erste Download bis zu einer Minute dauern.",
+        "pages": "Seiten werden gezeichnet",
+        "pages_text": "Die App sendet das Layout und die Zustände aus Home Assistant.",
+        "slow_pages": "Warte noch auf die App. Ein großes Layout mit vielen Bildern dauert länger.",
+        "no_answer": "Die App antwortet noch nicht ({message}). In zehn Sekunden fragt sie erneut.",
+        "failed": "Die Vorschau konnte nicht starten",
+        "fallback": "Die eigene Firmware des Bildschirms konnte nicht angezeigt werden ({message}), daher siehst du stattdessen die Zeichnung der Seiten aus dem Editor."
+      }
     },
     "inspector": {
       "kind": {
@@ -4769,7 +4848,15 @@
       },
       "done": "{screen} ist fertig.",
       "done_confirmed": "{screen} ist fertig und meldet, dass er das Erstellte ausführt.",
-      "show_why": "Grund zeigen"
+      "show_why": "Grund zeigen",
+      "cancel": {
+        "button": "Build abbrechen",
+        "label": "Build von {name} abbrechen",
+        "confirm_waiting": "Den Build von {name} aus der Warteschlange nehmen? Er hat noch nicht begonnen.",
+        "confirm_running": "Den Build von {name} jetzt abbrechen? Der nächste Build in der Warteschlange beginnt.",
+        "go": "Build abbrechen",
+        "done": "Der Build von {name} wurde abgebrochen."
+      }
     },
     "grid": {
       "title": "Raster",
@@ -5460,6 +5547,110 @@
         "done_lead": "Wähle unter Events, was er bei Meldungen und bei der Türklingel spielt.",
         "update_title": "Eine neuere Firmware für den Summer",
         "update_lead": "Tessera hat eine neuere Firmware für den Chip, der den Summer dieses Bildschirms steuert, als die, die darauf ist. Das dauert eine halbe Minute."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Willkommen bei Tessera",
+      "title": "Deine Bildschirme können viel mehr als Schalter",
+      "text": "Hier sind {count} Ideen, gezeichnet von derselben Firmware, die auf deinen Bildschirmen läuft. Jede Karte passt in jedes Feld jeder Seite, nimm also, was dir gefällt.",
+      "show": "Zeig mir die Ideen",
+      "skip": "Überspringen",
+      "counter": "Idee {n} von {total}",
+      "back": "Zurück",
+      "next": "Weiter",
+      "steps": "Schritte der Tour",
+      "step": "Schritt {n}",
+      "drawn": "Gezeichnet von der Firmware deiner Bildschirme",
+      "menu": "Ideen für deine Bildschirme",
+      "menu_detail": "Die Willkommenstour, mit Bildschirmen, gezeichnet von ihrer eigenen Firmware",
+      "end": {
+        "title": "Mach es zu deinem",
+        "text_first": "Jede Idee beginnt als Kachel. Füge deinen Bildschirm hinzu und wähle, was darauf kommt, oder probiere den Editor zuerst mit einem Bildschirm, der in diesem Browser lebt.",
+        "text": "Jede Idee beginnt als Kachel: Öffne einen Bildschirm und füge eine aus der Bibliothek hinzu.",
+        "first": "Meinen ersten Bildschirm hinzufügen",
+        "preview": "Ohne Bildschirm ausprobieren",
+        "start": "Loslegen",
+        "again": "Du findest diese Ideen wieder unter Ideen in der Seitenleiste."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energie",
+          "title": "Sieh, wohin dein Strom fließt",
+          "text": "Solar, Netz, Batterie und deine größten Verbraucher in einem Live-Bild, direkt aus dem Energie-Dashboard von Home Assistant. Tippe auf einen Kreis für seinen Tag.",
+          "needs": "Braucht das eingerichtete Energie-Dashboard in Home Assistant."
+        },
+        "music": {
+          "label": "Musik",
+          "title": "Das Albumcover, groß",
+          "text": "Vergrößere die Kachel eines Players und sein Cover füllt sie von Rand zu Rand, mit dem Titel und den Tasten in den Ecken.",
+          "needs": "Das große Cover gibt es auf Bildschirmen ab 7 Zoll."
+        },
+        "calendar": {
+          "label": "Kalender",
+          "title": "Die Woche der Familie an der Wand",
+          "text": "Jeder Kalender, den Home Assistant kennt, als heute, die Woche oder die nächsten Stunden. Der Kalender eines Besprechungsraums zeigt belegt oder frei.",
+          "needs": "Braucht einen Kalender in Home Assistant."
+        },
+        "vacuum": {
+          "label": "Saugroboter",
+          "title": "Dein Roboter, Raum für Raum",
+          "text": "Seine Karte, die Räume, in die du ihn schickst, wie stark er saugt und wischt, und deine Routinen. Tippe auf Küche und los geht es.",
+          "needs": "Die Karte braucht einen Roboter, dessen Integration eine zeichnet, und einen Bildschirm mit 8 MB Flash."
+        },
+        "map": {
+          "label": "Karte",
+          "title": "Wer ist wo",
+          "text": "Alle, deren Ort Home Assistant kennt, auf einer Karte deiner eigenen Straßen. Tippe auf ein Gesicht, um jemandem zu folgen.",
+          "needs": "Braucht Personen oder Tracker mit einem Standort."
+        },
+        "controls": {
+          "label": "Steuerung",
+          "title": "Direkt auf der Kachel",
+          "text": "Jalousien mit ihrer Position und ihren Lamellen, Temperatur und Modus eines Thermostats, Helligkeit und Lieblingsfarben einer Lampe: ohne erst eine Karte zu öffnen.",
+          "needs": "Wähle es in den Einstellungen einer Kachel, unter Direkte Steuerung auf der Kachel."
+        },
+        "climate": {
+          "label": "Klima",
+          "title": "Ein Thermostat, das man anfassen will",
+          "text": "Tippe auf eine Klimakachel für ihre Karte: die Temperatur oder einen Bereich, in dem es bleiben soll, den Modus, den Lüfter und das Schwenken.",
+          "needs": "Sie zeigt, was dein Thermostat oder deine Klimaanlage kann."
+        },
+        "weather": {
+          "label": "Wetter",
+          "title": "Die nächsten Tage oder die nächsten Stunden",
+          "text": "Eine Wetterkachel zeigt die kommenden Tage oder die kommenden Stunden, mit dem Regen und seiner Wahrscheinlichkeit.",
+          "needs": "Geht mit jeder Wetter-Entität in Home Assistant."
+        },
+        "meters": {
+          "label": "Anzeigen",
+          "title": "Sensoren auf einen Blick",
+          "text": "Ringe, Skalen und Balken zeigen, wo ein Wert in seinem Bereich steht, mit seinem Tag dahinter.",
+          "needs": "Für jeden Sensor mit einer Zahl."
+        },
+        "albums": {
+          "label": "Musikbibliothek",
+          "title": "Deine Musik, an ihren Covern",
+          "text": "Blättere auf dem Bildschirm durch Playlists und Alben und spiele sie auf jedem Lautsprecher im Haus.",
+          "needs": "Braucht einen Player, dessen Bibliothek Home Assistant durchsuchen kann, wie Spotify oder Sonos."
+        },
+        "clocks": {
+          "label": "Bildschirmschoner",
+          "title": "Eine Uhr, wenn der Bildschirm ruht",
+          "text": "Wenn ihn niemand berührt, zeigt der Bildschirm ein Zifferblatt, Glass, Classic oder Bauhaus, deine Fotos oder das Cover dessen, was läuft.",
+          "needs": "Zifferblätter gibt es auf Bildschirmen mit 8 MB Flash."
+        },
+        "events": {
+          "label": "Events",
+          "title": "Wenn etwas passiert, sagt es der Bildschirm",
+          "text": "Eine Automation zeigt eine Meldung mit Tasten zum Antworten, eine Türklingel öffnet ihre Kamera mit einer Taste zum Sprechen, und Bildschirme rufen einander an.",
+          "needs": "Richte sie unter Events ein. Anrufe und das Live-Bild einer Türklingel mit Ton brauchen einen Bildschirm mit einem ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugins",
+          "title": "Karten aus der Community",
+          "text": "Plugins bringen eigene Karten mit: die Flugzeuge über dir mit ihrer Route, neue Musik deiner Künstler, was im Kino läuft, einen Wecker, deine Radiosender.",
+          "needs": "Du findest sie unter Plugins."
+        }
       }
     }
   }

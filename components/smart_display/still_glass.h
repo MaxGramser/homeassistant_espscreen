@@ -24,4 +24,15 @@ constexpr uint32_t counted(uint32_t seconds) {
 constexpr uint32_t PICTURE_MS = 10000;
 constexpr uint32_t picture_every(uint32_t lit_ms) { return lit_ms > PICTURE_MS ? lit_ms : PICTURE_MS; }
 
+// A clock with hands without its minute hand: its hour hand alone, moved every ten minutes. It is an option of the
+// face (SaverFace::minute_hand, the editor's Minute hand), and what a still glass starts with: a minute hand asks
+// for a print every minute, each a round of drawing and a refresh, and on a screen that rests on a battery that was
+// close to half of what it spent (a reTerminal Sticky under its clock, 2026-11-30). The hour hand alone tells the
+// time by where it stands between two hours, and in ten minutes it moves five degrees, so the time it shows is as
+// true ten minutes later as a glance can read. A clock in numbers keeps its minutes: it has no other way to be true.
+// The minute of the day such a face is drawn for, and the one a face is drawn for with or without its minute hand:
+constexpr int CLOCK_STEP_MINUTES = 10;
+constexpr int clock_minute(int minute_of_day) { return minute_of_day - minute_of_day % CLOCK_STEP_MINUTES; }
+constexpr int clock_drawn_for(int minute_of_day, bool minute_hand) { return minute_hand ? minute_of_day : clock_minute(minute_of_day); }
+
 }  // namespace still_glass

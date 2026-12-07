@@ -13,7 +13,6 @@ screen that takes cards from its top bar (core.BAR_CARDS_FEATURE, firmware 0.56.
 """
 import json
 import math
-import unicodedata
 from datetime import datetime, time
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -22,17 +21,13 @@ import durations
 import tile_icons
 from core import (BAR_STATUS_FEATURE, BAR_STATUS_MIN_FIRMWARE, BATTERY_CONTENTS, BATTERY_FEATURE, BATTERY_MIN_FIRMWARE, BATTERY_SHOWS,
                   HEADER_BUILTIN, HEADER_CONTENTS, HEADER_MAX_ITEMS, HEADER_MIN_FIRMWARE, HEADER_SHOWS, HEADER_STATUS, PLUGIN_ITEM_CONTENTS,
-                  WIFI_CONTENTS, WIFI_SHOWS, epoch, header_items, local_clock, one_mu, short, state_word)
+                  WIFI_CONTENTS, WIFI_SHOWS, epoch, header_items, local_clock, short, state_word)
 import i18n
 from i18n import TRANSLATIONS, screen_number, screen_t, t
+from drawn_text import GLYPHS, LEGACY_GLYPHS, SCRIPT_GLYPHS, drawable  # noqa: F401 (the sets are read from here)
 
-# Characters the top bar's text font carries on both boards (`sublabel_big` in the profiles;
-# tests/test_header_bar.py keeps them equal). Anything else folds to its base letter or goes.
-# The characters the screen's text fonts carry (the sublabel_big glyph list; tests/test_header_bar.py keeps them equal):
-# every letter European languages write with since app 0.2.90, and every printable ASCII character and three hearts since firmware 0.36.0.
-GLYPHS = frozenset('<>—&@!,.?"%()+-_:°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz/…·•\'#*=;²³µ–$^~|`[]{}\\×©®™¢¥§♡♥❤ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿĄąĆćĘęŁłŃńŚśŹźŻżČčĎďĚěŇňŘřŠšŤťŮůŽžĹĺĽľŔŕŐőŰűĂăȘșȚțĐđĀāĒēĢģĪīĶķĻļŅņŪūĖėĮįŲųĞğİıŞşĊċĠġĦħŴŵŶŷĿŀŒœŸ„“”‘’«»‹›¿¡€£')
-# The letters of firmware from before the languages (0.2.75 and older), which gets what it can draw.
-LEGACY_GLYPHS = frozenset("<>—&@!,.?\"%()+-_:°0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyzäöüÄÖÜß/…·'#*=;²³µéèëêïîóôàáâçñúû–")
+# The characters the screens' text fonts carry live in drawn_text.py, with the one rule for a text a screen can draw;
+# tests/test_header_bar.py keeps GLYPHS equal to the fonts under this name.
 TEXT_BYTES = 40
 # The months in English, the language of reference (tests/test_header_bar.py); a screen gets them in its own language
 # (short_date, app 0.2.90).
@@ -127,24 +122,10 @@ AMBER, GREEN, RED, BLUE, LIGHT_BLUE, CYAN, ORANGE, DEEP_ORANGE, TEAL = (
 ALARM_CLASSES = frozenset(['battery', 'carbon_monoxide', 'gas', 'heat', 'lock', 'moisture', 'problem', 'safety', 'smoke',
                            'sound', 'tamper'])
 
-# The letters of a language written in another script, which a screen built in that language carries beside GLYPHS
-# (packages/core.yaml's SCRIPT_GLYPHS_<SCRIPT>, a test keeps the two equal; docs/TRANSLATING.md, "Letters"): its
-# translation file's `_meta.script` names the list.
-SCRIPT_GLYPHS = {'cyrillic': frozenset('АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдежзийклмнопрстуфхцчшщъыьэюяЁё№')}
-
 def clean_text(text):
-    """Text the screen can draw: known glyphs, the letters of its language's own script, accents folded to the base
-    letter, at most TEXT_BYTES."""
-    glyphs = LEGACY_GLYPHS if i18n.legacy_screen() else GLYPHS | SCRIPT_GLYPHS.get(i18n.screen_script(), frozenset())
-    out = []
-    for char in unicodedata.normalize('NFC', one_mu(text)):
-        if char in glyphs:
-            out.append(char)
-            continue
-        base = unicodedata.normalize('NFKD', char)[0]
-        if base in glyphs:
-            out.append(base)
-    return short(''.join(out).strip(), TEXT_BYTES)
+    """Text the screen can draw (drawn_text.drawable: known glyphs, the letters of its language's own script, accents
+    folded to the base letter, a known emoji as its icon where the screen draws one), at most TEXT_BYTES."""
+    return short(drawable(text).strip(), TEXT_BYTES)
 
 def number_text(value, precision=None):
     """A number as Home Assistant writes it, in the screens' number format (app 0.2.90): "1,234.5", "1.234,5" or
@@ -275,6 +256,10 @@ def active(entity, state):
         return number != 0
     return raw not in INACTIVE
 
+# A water heater's operation modes in Home Assistant's colours (tile_controls::water_heater_color).
+WATER_HEATER_COLOURS = {'eco': GREEN, 'electric': ORANGE, 'gas': ORANGE, 'heat_pump': ORANGE,
+                        'performance': DEEP_ORANGE, 'high_demand': DEEP_ORANGE}
+
 def accent(entity, state):
     """Icon colour while an entity is active, like Home Assistant's badges (its --state-*-color, the tile's colour);
     None keeps the calm grey."""
@@ -301,6 +286,9 @@ def accent(entity, state):
     # A humidifier is Home Assistant's blue while it is on, drying or humidifying alike (--state-humidifier-on-color).
     if domain == 'humidifier' and raw == 'on':
         return BLUE
+    # A water heater by its operation mode (--state-water_heater-*-color), a mode without one amber while it is on.
+    if domain == 'water_heater' and raw not in (None, '', 'off', 'unknown', 'unavailable'):
+        return WATER_HEATER_COLOURS.get(raw, AMBER)
     if domain == 'vacuum' and raw == 'cleaning':
         return TEAL
     return None

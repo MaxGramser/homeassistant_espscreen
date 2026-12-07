@@ -210,6 +210,27 @@ struct Planner {
     y += line;
     return true;
   }
+  // A cell of runs in more than one tone ("4 min :alert[(+1)]", GitHub #507): a piece per run, each in its own ink, as
+  // the editor draws it. False when the cell has one tone or does not fit its column: then it is one piece, cut.
+  bool cell_runs(const Runs &runs, Face f, int x, int cw, uint8_t align) {
+    roomy::List<Piece> parts;
+    int total = 0;
+    bool tones = false;
+    for (const auto &run : runs) {
+      roomy::Text s = run.s;
+      if (parts.empty()) while (!s.empty() && s.front() == ' ') s.erase(0, 1);
+      if (s.empty()) continue;
+      const uint8_t ink = ink_of(run.tone, INK);
+      if (!parts.empty() && parts.back().ink != ink) tones = true;
+      const int pw = width(m, f, s);
+      parts.push_back({total, y, pw, f, ink, LEFT, s});
+      total += pw;
+    }
+    if (!tones || total > cw) return false;
+    const int x0 = align == RIGHT ? x + cw - total : x;
+    for (auto &part : parts) { part.x += x0; sc.pieces.push_back(part); }
+    return true;
+  }
   bool table_row(const Row &row) {
     const Face f = text_face();
     const int line = m.line[f];
@@ -223,8 +244,10 @@ struct Planner {
       roomy::Text s = cell_text(row.cells[i], tone);
       if (!s.empty()) {
         const uint8_t ink = row.kind == HEAD_ROW ? MUTED : ink_of(tone, INK);
-        s = one_line(m, f, s, cw);
-        sc.pieces.push_back({x, y, cw, f, ink, static_cast<uint8_t>(i == 0 ? LEFT : RIGHT), s});
+        if (row.kind == HEAD_ROW || !cell_runs(row.cells[i], f, x, cw, i == 0 ? LEFT : RIGHT)) {
+          s = one_line(m, f, s, cw);
+          sc.pieces.push_back({x, y, cw, f, ink, static_cast<uint8_t>(i == 0 ? LEFT : RIGHT), s});
+        }
       }
       x += cw + cell_gap();
     }

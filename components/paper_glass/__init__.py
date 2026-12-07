@@ -7,8 +7,10 @@ the firmware to be on paper: the host render (tools/render/host.py), where an SD
 
     paper_glass:
       inks: 2
+      greys: 4
 
-That brings paper.h into the build and says the inks at the start, so the theme, the still glass and the standby do
+That brings paper.h into the build and says the inks at the start (and, with `greys`, the inks the board's setting
+Greys turns on), so the theme, the still glass and the standby do
 what they do on a paper screen. The display itself (PaperGlass) is not built then: it needs ESPHome's e-paper driver.
 """
 import esphome.codegen as cg
@@ -17,10 +19,14 @@ import esphome.config_validation as cv
 CODEOWNERS = []
 
 CONF_INKS = "inks"
+CONF_GREYS = "greys"
 
-CONFIG_SCHEMA = cv.Schema({cv.Optional(CONF_INKS, default=2): cv.one_of(2, 4, int=True)})
+CONFIG_SCHEMA = cv.Schema({
+    cv.Optional(CONF_INKS, default=2): cv.one_of(2, 4, int=True),
+    cv.Optional(CONF_GREYS, default=0): cv.one_of(0, 4, int=True),
+})
 
 
 async def to_code(config):
     cg.add_global(cg.RawStatement('#include "esphome/components/paper_glass/paper.h"'))
-    cg.add(cg.RawExpression(f"paper::inks() = {config[CONF_INKS]}"))
+    cg.add(cg.RawExpression(f"paper::state({config[CONF_INKS]}, paper_print::Rules(), {config[CONF_GREYS]})"))

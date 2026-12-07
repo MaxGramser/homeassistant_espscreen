@@ -1,6 +1,8 @@
 /** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
 export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy" | "text";
-export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "screen.settings", "screen.map", "screen.energy", "screen.text", "screen.call"];
+export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "screen.settings", "screen.map", "screen.energy", "screen.text", "screen.call", "screen.energy_today", "screen.solar_today"];
+/** Used today and Solar today (module energy_history, docs/ENERGY_HISTORY.md): today's hours, a tap opens the history. */
+export const ENERGY_TODAY_TILES: readonly string[] = ["screen.energy_today", "screen.solar_today"];
 // A plugin tile's option as it is kept (plugin API 0.12): a text, number or toggle; a pick of a list found by searching,
 // {value, label} with the words the person saw; or a list of texts or picks (the add-on's core.plugin_options).
 // A light's preset as the tile keeps it: a brightness, a white shade in kelvin or a colour (hue, saturation), an effect
@@ -214,12 +216,16 @@ export type SaverPhotos = { source: string; every: number; order: "shuffle" | "i
 export type SaverPluginSetting = { options: Record<string, PluginValue>; entity: string };
 // `weather` (app 0.4.52): the temperature under the clock, "auto" for Home Assistant's first weather entity, "" for none.
 // `more` (app 0.4.54): the players the music step tries after `media`, in their order.
+// `play_on` (GitHub #182): per player, the devices it counts on by Home Assistant's `source` of it (Spotify Connect's
+// device); a player without names counts wherever it plays.
 // `face` and the rest (module clock_faces): the clock's face, Glass's numerals, the seconds hand and the face's look;
+// `minute_hand` its minute hand as chosen, or null for what the screen's glass starts with (model/clock-faces.ts minuteHandOf);
 // `face` may also be a plugin's face of the clock, and `media_face`, `photos_face` a plugin's face of those steps ('' for
 // the screen's own). `plugins`: the options and entity of each plugin face or step, by its key.
 export type ScreensaverChoice = { show: boolean; media: string; camera: string; order: SaverStep[]; off: SaverStep[]; weather?: string; more?: string[]; items?: HeaderItem[];
-  face?: "digital" | "glass" | "classic" | "bauhaus" | PluginSaverKey; numerals?: number; seconds?: boolean; look?: "dark" | "light" | "auto";
-  photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting> };
+  face?: "digital" | "glass" | "classic" | "bauhaus" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto";
+  photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting>;
+  play_on?: Record<string, string[]> };
 // `faces`: the screen's board has the clock's faces (docs/MODULES.md). `photos_step`: the screen's firmware takes the photos step.
 export type ScreensaverView = ScreensaverChoice & { ready: boolean; pictures: boolean; standby: boolean; faces?: boolean; photos_step?: boolean };
 export type SettingsView = { owner: string; keys: string[]; values: Record<string, any>; unavailable: string[]; rotations?: number[]; switches?: string[]; calibrate?: boolean };
@@ -384,7 +390,7 @@ export type Screen = {
     // The bits a pixel of its icon fonts (boards.json icon_bpp): the editor sizes and places an icon in its circle by
     // the box ESPHome builds at them (model/card-layout.ts circleIcon).
     icon_bpp?: number;
-    // The inks its glass prints with (boards.json inks, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.
+    // The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.
     inks?: number } | null;
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it
   // draws them now (an older firmware does not, and gets the same tiles without them).
@@ -402,6 +408,8 @@ export type Screen = {
   dock?: boolean;
   // Whether its board draws the template tile (boards.json `modules` has text_card, docs/TEXT_TILE.md).
   text_tiles?: boolean;
+  // Whether its board draws Used today and Solar today (boards.json `modules` has energy_history, docs/ENERGY_HISTORY.md).
+  energy_tiles?: boolean;
   /** The board has the module call: the Call tile is offered. */
   call_tiles?: boolean;
   // Whether its board has the to-do card (boards.json `modules` has todo, docs/TODO.md): 8 MB of flash or more. The
@@ -474,7 +482,8 @@ export type BuildServerPreview = { host: string; port: number; pin: string; name
 // in order and the last ones that ended, newest first. `check` is a YAML check. While it waits, `place` is its turn and
 // `after` the profile that builds now; while it runs, ESPHome's `stage` and the build's `memory`; once it ended, why
 // (`reason`) and the memory it had. Its log is asked by its id (stores/builds.ts loadBuildLog).
-export type LineState = "queued" | "running" | "success" | "failed" | "skipped" | "interrupted" | "retry";
+// `cancelled`: a person stopped it (api/firmware/builds/{id}/cancel, GitHub #499), never a failure.
+export type LineState = "queued" | "running" | "success" | "failed" | "skipped" | "interrupted" | "retry" | "cancelled";
 export type LineBuild = {
   id: number; by: Build["by"] | "check"; file: string | null; screen?: string | null; action: string; target?: string;
   state: LineState; asked: number; started: number | null; finished: number | null; phase?: string | null; plugins?: string[];

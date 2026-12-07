@@ -4,6 +4,8 @@
 // leaves the glass (ring_edge), and Bauhaus's grid of shapes with its composition of this ten minutes and its clock
 // (bauhaus). tests/test_editor_parity_faces.py compiles the firmware's and holds these to it on every board's glass.
 // twelveFits is the editor's own: which numerals it offers (the firmware draws twelve wherever it is asked).
+// A face without its minute hand is drawn for the step of ten minutes it stands for (stood, the firmware's
+// still_glass.h clock_minute and clock_faces::stood).
 import theme from "virtual:esp-screens-theme";
 
 export type SaverFaceKind = "digital" | "glass" | "classic" | "bauhaus";
@@ -25,6 +27,19 @@ export function faceInk(dark: boolean) {
     accent: hex(theme.ha.ORANGE), raised: hex(role("CARD", dark)),
   };
 }
+
+/** A face without its minute hand stands this long (still_glass.h CLOCK_STEP_MINUTES). */
+export const CLOCK_STEP_MINUTES = 10;
+/** The moment a face is drawn for: this one, or without its minute hand the start of its step (clock_faces::stood). */
+export function stood(at: Date, minuteHand: boolean) {
+  if (minuteHand) return at;
+  const then = new Date(at);
+  then.setMinutes(at.getMinutes() - (at.getMinutes() % CLOCK_STEP_MINUTES), 0, 0);
+  return then;
+}
+/** Whether a face has its minute hand: what the choice says, and where it says nothing, none on e-paper and one on
+ * every other glass (the add-on's screen_saver.minute_hand, the firmware's saver_minute_hand_default). */
+export const minuteHandOf = (chosen: boolean | null | undefined, paper: boolean) => (typeof chosen === "boolean" ? chosen : !paper);
 
 /** How far from the middle a ray at `theta` (clockwise from 12) leaves a rectangle of half sizes hx, hy (clock_faces::ring_edge). */
 export function ringEdge(theta: number, hx: number, hy: number) {

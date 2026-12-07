@@ -260,6 +260,84 @@ class TheLine(unittest.IsolatedAsyncioTestCase):
             owner.firmware.task.cancel()
 
 
+class ACancel(unittest.IsolatedAsyncioTestCase):
+    """GitHub #499: a person cancels a build that waits or runs. It ends `cancelled`, never `failed`, and the line goes
+    on with the next build."""
+
+    async def test_a_waiting_build_leaves_the_line_and_the_rest_keep_their_turn(self):
+        owner = Owner()
+        line = owner.build_queue
+        owner.firmware.gate = asyncio.Event()
+        running = line.add('update', 'hall.yaml', one_step(line, 'hall.yaml'), screen='hall')
+        cancelled = line.add('plugins', 'desk.yaml', one_step(line, 'desk.yaml'), screen='desk')
+        after = line.add('plugins', 'kitchen.yaml', one_step(line, 'kitchen.yaml'), screen='kitchen')
+        self.assertIs(line.cancel(cancelled.id), cancelled)
+        self.assertEqual((cancelled.state, line.line), ('cancelled', [after]))
+        self.assertEqual(line.view(after)['place'], 1)
+        self.assertTrue(cancelled.done.is_set())
+        # Cancelled once: a second cancel says it ended, a build the line does not know says so.
+        with self.assertRaisesRegex(ValueError, 'already ended'):
+            line.cancel(cancelled.id)
+        with self.assertRaisesRegex(ValueError, 'no longer known'):
+            line.cancel(999)
+        owner.firmware.gate.set()
+        await line.idle()
+        self.assertEqual([c[0] for c in owner.firmware.calls], ['hall.yaml', 'kitchen.yaml'])
+        self.assertEqual((running.state, after.state), ('success', 'success'))
+        # It ended first, so it is the oldest the line keeps: cancelled, with no reason of a failure.
+        self.assertEqual({k: line.payload()[-1][k] for k in ('id', 'state', 'reason')},
+                         {'id': cancelled.id, 'state': 'cancelled', 'reason': None})
+
+    async def test_a_running_build_stops_its_esphome_and_the_next_build_starts(self):
+        owner = Owner()
+        line = owner.build_queue
+        owner.firmware.gate = asyncio.Event()
+        round = Round()
+        first = line.add('update', 'hall.yaml', one_step(line, 'hall.yaml'), screen='hall', round=round)
+        second = line.add('update', 'desk.yaml', one_step(line, 'desk.yaml'), screen='desk', round=round)
+        while owner.firmware.task is None:
+            await asyncio.sleep(0)
+        job = owner.firmware.task
+        line.cancel(first.id)
+        await first.done.wait()
+        self.assertEqual(first.state, 'cancelled')
+        self.assertTrue(job.cancelled(), "ESPHome's job was stopped")
+        self.assertEqual(line.log(first.id)['logs'][-1], 'Cancelled.')
+        # Not a failure: the rest of its round goes on.
+        owner.firmware.gate.set()
+        await line.idle()
+        self.assertEqual(second.state, 'success')
+        self.assertEqual([c[0] for c in owner.firmware.calls], ['hall.yaml', 'desk.yaml'])
+
+    async def test_a_build_that_waits_beside_the_line_for_its_screen_stops_waiting(self):
+        owner = Owner()
+        line = owner.build_queue
+        forever = asyncio.Event()
+
+        async def checked(build):
+            await line.step({'file': 'hall.yaml', 'action': 'install', 'target': '10.0.0.1'})
+            line.handoff(build)   # its screen restarts and is checked
+            await forever.wait()
+            return 'success'
+        aside = line.add('update', 'hall.yaml', checked, screen='hall')
+        while aside not in line.aside:
+            await asyncio.sleep(0)
+        line.cancel(aside.id)
+        await line.idle()
+        self.assertEqual(aside.state, 'cancelled')
+        self.assertTrue(aside.installed, 'what went on the screen stays said')
+        self.assertEqual((line.aside, line.tasks), ([], {}))
+
+    async def test_a_build_cancelled_before_its_steps_began_ends_cancelled(self):
+        owner = Owner()
+        line = owner.build_queue
+        build = line.add('update', 'hall.yaml', one_step(line, 'hall.yaml'), screen='hall')
+        self.assertEqual(build.state, 'running')   # begun at once, its task not started yet
+        line.cancel(build.id)
+        await line.idle()
+        self.assertEqual((build.state, owner.firmware.calls), ('cancelled', []))
+
+
 class ARefusedStep(unittest.IsolatedAsyncioTestCase):
     async def test_leaves_no_step_and_no_log_behind(self):
         with tempfile.TemporaryDirectory() as data:
@@ -450,6 +528,74 @@ class RealESPHomeJobs(unittest.IsolatedAsyncioTestCase):
                     self.assertTrue(any(profile + '.yaml' in line for line in log), (profile, log))
                     self.assertFalse(any(other + '.yaml' in line for other in {'kitchen', 'hall', 'desk'} - {profile} for line in log))
                 self.assertEqual((await client.get('/api/firmware/profiles/desk.yaml/download')).status, 200)
+
+    async def test_a_person_cancels_builds_over_the_api_here_and_on_a_build_server(self):
+        """GitHub #499, the whole route: POST api/firmware/builds/{id}/cancel stops a build that runs here (ESPHome's
+        process with it), takes one that waits out of the line, and stops one on the build server (its job there is
+        cancelled); each ends `cancelled` and the next build starts."""
+        import os
+        from unittest import mock
+        from aiohttp.test_utils import TestClient, TestServer
+        from server import Manager, create_app
+        from test_firmware_download import PROFILE, fake_cli
+        from test_screen_owned_settings import fake_ha
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {**fake_cli(tmp), 'ESPHOME_FAKE_SLEEP': '30',
+                                                                                'ESPHOME_CONFIG': str(Path(tmp) / 'esphome')}):
+            m = Manager(fake_ha(), Path(tmp) / 'screens.json')
+            for name in ('kitchen', 'hall', 'desk'):
+                m.firmware.create({**PROFILE, 'name': name, 'friendly_name': name.title()})
+            async with TestClient(TestServer(create_app(m, True))) as client:
+                headers = {'X-Screen-CSRF': (await (await client.get('/api/inventory')).json())['csrf']}
+                post = lambda body: client.post('/api/firmware/jobs', headers=headers, json=body)
+                cancel = lambda number: client.post(f'/api/firmware/builds/{number}/cancel', headers=headers)
+                here = await (await post({'file': 'kitchen.yaml', 'action': 'build'})).json()
+                waiting = await (await post({'file': 'hall.yaml', 'action': 'build'})).json()
+                while not m.firmware.process:
+                    await asyncio.sleep(0.05)
+                process = m.firmware.process
+                # The one that waits leaves the line at once.
+                answer = await cancel(waiting['id'])
+                self.assertEqual(answer.status, 200)
+                self.assertEqual((await answer.json())['state'], 'cancelled')
+                # The one that runs stops, ESPHome with it.
+                self.assertEqual((await cancel(here['id'])).status, 200)
+                await m.build_queue.find(here['id']).done.wait()
+                self.assertIsNotNone(process.returncode, 'no compiler is left running')
+                self.assertEqual(m.firmware.job['state'], 'cancelled')
+                self.assertEqual((await cancel(here['id'])).status, 400, 'ended already')
+                self.assertEqual((await cancel(12345)).status, 400)
+                self.assertEqual((await client.post('/api/firmware/builds/nothing/cancel', headers=headers)).status, 400)
+
+                # On a build server: its job there is cancelled, nothing builds here.
+                held, sent = asyncio.Event(), []
+
+                class Server:
+                    server = {'name': 'Workshop PC'}
+
+                    def wanted(self):
+                        return True
+
+                    async def compile(self, profile, root, data, env, log, phase, fresh=False):
+                        phase('build')
+                        held.set()
+                        try:
+                            await asyncio.Event().wait()
+                        except asyncio.CancelledError:
+                            sent.append(('cancel_job', profile.name))   # as build_server.compile sends it
+                            raise
+                m.firmware.server = Server()
+                remote = await (await post({'file': 'desk.yaml', 'action': 'build'})).json()
+                await held.wait()
+                self.assertEqual((await cancel(remote['id'])).status, 200)
+                await m.build_queue.find(remote['id']).done.wait()
+                self.assertEqual(sent, [('cancel_job', 'desk.yaml')])
+                self.assertIsNone(m.firmware.process, 'no ESPHome started here')
+                await m.build_queue.idle()
+                line = {b['id']: b for b in (await (await client.get('/api/inventory?light=1')).json())['line']}
+                self.assertEqual([line[b['id']]['state'] for b in (here, waiting, remote)], ['cancelled'] * 3)
+                self.assertEqual(line[remote['id']]['where'], 'server')
+                kept = {log['key']: log['state'] for log in m.build_logs.listed()}
+                self.assertEqual(sorted(kept.values()), ['cancelled', 'cancelled'], 'what ran keeps its log, cancelled')
 
     async def test_the_app_stops_while_one_builds_and_another_waits(self):
         import os

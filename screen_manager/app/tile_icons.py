@@ -201,6 +201,12 @@ GROUPS = (
 FIXED = (
     ('alert-circle-outline', 'F05D6'),
     ('puzzle-outline', 'F0A66'),  # a plugin: the settings page's Plugins row, a plugin tile's placeholder
+    # The settings' parts on the screen, with the app's glyphs for the same parts (PART_LOOK in
+    # web/src/model/settings-parts.ts): Display, Navigation, This screen and Extras (settings_screen.h, menu_rows).
+    ('white-balance-sunny', 'F05A8'),
+    ('gesture-swipe', 'F0D76'),
+    ('chip', 'F061A'),
+    ('tune-variant', 'F1542'),
     # A remote's keypad (firmware 0.22.0): the ring's arrows up and down beside chevron-left/-right, Back, Home,
     # Play/Pause and the volume keys.
     ('chevron-up', 'F0143'),
@@ -266,6 +272,12 @@ FIXED = (
     ('repeat-once', 'F0458'),
     ('account-music', 'F0803'),
     ('folder', 'F024B'),
+    # An icon that stands in a text (firmware 0.70.0, drawn_text.EMOJI): the emoji a birthday or a party in a calendar
+    # is written with, which no other icon of the set can stand for.
+    ('cake-variant', 'F00EB'),
+    ('gift', 'F0E44'),
+    ('party-popper', 'F1056'),
+    ('star', 'F04CE'),
 )
 
 # Home Assistant's own default icons for the domains a tile or the top bar shows (frontend/get_icons, `entity_component`,
@@ -427,6 +439,10 @@ HA_DEFAULTS = (
     ('power-sleep', 'F0904'),
     ('refresh-auto', 'F18F2'),
     ('rocket-launch', 'F14DE'),
+    # A water heater's operation modes (firmware 0.72.0+, water_heater/icons.json); eco and performance are above.
+    ('finance', 'F081F'),
+    ('fire-circle', 'F1807'),
+    ('heat-wave', 'F1A45'),
 )
 
 # Pickable icons by name, and every glyph the firmware fonts contain.
@@ -476,19 +492,21 @@ def carried(name):
     return (GLYPHS.get(name) or own_icons().get(name)) if isinstance(name, str) else None
 
 # Mirrors runtime_tiles::icon_for() so the editor mockup shows what the screen draws.
-DEFAULTS = {'light': 'lightbulb', 'climate': 'air-conditioner', 'humidifier': 'air-humidifier', 'vacuum': 'robot-vacuum', 'fan': 'fan',
+DEFAULTS = {'light': 'lightbulb', 'climate': 'air-conditioner', 'humidifier': 'air-humidifier', 'water_heater': 'water-boiler', 'vacuum': 'robot-vacuum', 'fan': 'fan',
             'cover': 'window-shutter', 'scene': 'sofa', 'script': 'sofa', 'automation': 'robot', 'remote': 'remote', 'sensor': 'gauge', 'binary_sensor': 'gauge',
             'timer': 'timer-outline', 'person': 'account', 'camera': 'cctv', 'image': 'cctv', 'screen': 'clock-outline'}
 # The cards the screen brings itself: one icon per entity, not per domain.
 BUILTIN_TILES = {'screen.clock': 'clock-outline', 'screen.settings': 'cog', 'screen.map': 'map-marker', 'screen.call': 'phone', **{f'screen.page_{n}': 'arrow-right' for n in range(1, 9)}}
 # The energy card's icon (app 0.4.77), Home Assistant's Energy panel's, and the template tile's (app 0.4.9x): never drawn big, since the card is its diagram (or its text) on
 # every size, so it stays out of the big icon font.
-DIAGRAM_TILES = {'screen.energy': 'lightning-bolt', 'screen.text': 'format-list-bulleted'}
+DIAGRAM_TILES = {'screen.energy': 'lightning-bolt', 'screen.text': 'format-list-bulleted',
+                 # Used today and Solar today (module energy_history): their hours are what they draw, never an icon.
+                 'screen.energy_today': 'lightning-bolt', 'screen.solar_today': 'solar-power'}
 FALLBACK = 'power'
 # The large icon font of a card that takes the whole page (firmware 0.2.62+): what the screen draws on its own for a
 # domain, a state or a built-in card, at 64 px on the Guition and 40 px on the CYD. Kept to these so the CYD's flash
 # stays free; a chosen icon outside this set shows at its usual size in the big circle.
-BIG_GLYPHS = tuple(dict.fromkeys(list(DEFAULTS.values()) + list(BUILTIN_TILES.values()) + ['lightbulb-off', 'robot-off', 'robot-confused', 'remote-off', 'air-humidifier-off', 'calendar-check', 'calendar-blank', FALLBACK] +
+BIG_GLYPHS = tuple(dict.fromkeys(list(DEFAULTS.values()) + list(BUILTIN_TILES.values()) + ['lightbulb-off', 'robot-off', 'robot-confused', 'remote-off', 'air-humidifier-off', 'water-boiler-off', 'calendar-check', 'calendar-blank', FALLBACK] +
                                  ['weather-sunny', 'weather-night', 'weather-cloudy', 'weather-partly-cloudy', 'weather-rainy',
                                   'weather-pouring', 'weather-snowy', 'weather-snowy-rainy', 'weather-fog', 'weather-hail',
                                   'weather-lightning', 'weather-lightning-rainy', 'weather-windy', 'alert-circle-outline',

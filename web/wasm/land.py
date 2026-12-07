@@ -64,9 +64,11 @@ class Clone:
         return self.git(*args, check=False).returncode == 0
 
     def run(self, command):
-        """One of the two commands, with its output in the log."""
+        """One of the two commands, with its output in the log. PYTHON is the Python this runs with: the editor's
+        build asks the preview's own check with it whether the preview is older than the firmware
+        (web/preview-age.ts), and that is the Python the check above just ran with."""
         say(f'$ {command}')
-        return subprocess.run(command, shell=True, cwd=self.path).returncode == 0
+        return subprocess.run(command, shell=True, cwd=self.path, env={**os.environ, 'PYTHON': sys.executable}).returncode == 0
 
 
 def land(clone, branch, remote='origin', check=CHECK, editor=EDITOR, attempts=ATTEMPTS, pause=5.0):
@@ -105,7 +107,8 @@ def land(clone, branch, remote='origin', check=CHECK, editor=EDITOR, attempts=AT
             say(f'The build equals the preview of {name}: nothing to land.', 'notice')
             return True
         # The preview is committed before the editor is built: the editor's build reads from the commits whether the
-        # preview is older than the firmware (web/preview-age.ts), and here it is not.
+        # preview is older than the firmware (web/preview-age.ts), and here it is not. Where a later commit of the head
+        # touched a firmware path the preview is not made from, the build asks the check above, which passed.
         clone.git('commit', '--quiet', '-m', f'Firmware preview: rebuilt for {head[:7]}')
         if not clone.run(editor):
             say(f'The editor does not build on {name}.', 'error')

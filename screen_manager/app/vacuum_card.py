@@ -122,9 +122,9 @@ def rooms(entity, entry, device, states, areas, floors, glyph=None):
     for floor, _, area in picked[:MAX_ROOMS]:
         icon = area.get('icon')
         codepoint = glyph(icon) if glyph and isinstance(icon, str) else None
-        out.append([area['area_id'], core.short(str(area.get('name') or area['area_id']), 24),
+        out.append([area['area_id'], core.words(str(area.get('name') or area['area_id']), 24),
                     str(codepoint) if codepoint else '', used.index(floor) if several else 0])
-    return out, [core.short(name or '', 24) for name in names][:MAX_FLOORS], False
+    return out, [core.words(name or '', 24) for name in names][:MAX_FLOORS], False
 
 
 def routines(entity, device, states, words=None, device_name=None):
@@ -138,7 +138,7 @@ def routines(entity, device, states, words=None, device_name=None):
         if (states.get(eid) or {}).get('state') == 'unavailable':
             continue
         name = strip_device_name(entity_name(eid, item, states, words), device_name)
-        out.append([eid, core.short(name, 32)])
+        out.append([eid, core.words(name, 32)])
     out.sort(key=lambda row: row[1].casefold())
     return out[:MAX_ROUTINES]
 
@@ -177,7 +177,7 @@ def payload(entity, states, device, entries, areas=None, floors=None, words=None
         value, attrs = sensor.get('state'), sensor.get('attributes') or {}
         if _key_of(item, ERROR_KEYS) and 'err' not in result and isinstance(value, str) and value.lower() not in NO_ERROR:
             word = core.state_word(eid, value, attrs, item, words) or value.replace('_', ' ').capitalize()
-            result['err'] = core.short(word, 48)
+            result['err'] = core.words(word, 48)
         elif state == 'cleaning' and _key_of(item, PROGRESS_KEYS) and 'pg' not in result:
             number = _number(value)
             if number is not None and 0 <= number <= 100:

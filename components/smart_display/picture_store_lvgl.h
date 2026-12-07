@@ -30,7 +30,11 @@ inline bool pictures_kept() {
     // Without it the host keeps one download at a time, and a page of several pictured tiles shows only the last: each
     // loads once and then leaves the slot to the next (picture_loader.h, in_slot). No board is like that: every board
     // that draws pictures has PSRAM and so a store.
+#ifdef PICTURES_HOST_BYTES
+    pictures.budget = PICTURES_HOST_BYTES;  // tools/render/media_large.py: the store of a P4 board
+#else
     pictures.budget = 1200u << 10;
+#endif
 #endif
     pictures_budget_whole = pictures.budget;
     pictures.release = kept_free;
@@ -146,7 +150,15 @@ inline void pictures_collect() {
            kinds.c_str(), retired);
 }
 // What one picture may be on this board (picture_store::cap_for): larger where the store has the room.
-inline picture_store::Cap picture_cap() { return picture_store::cap_for(pictures_kept() ? pictures.budget : 0); }
+inline picture_store::Cap picture_cap() {
+#ifdef __EMSCRIPTEN__
+  // The editor's preview draws every board: only a 1280x800 glass shows a picture over MAX_BYTES, and each board that has
+  // one has the store of a P4. Without it a large cover stood in a dark frame in the preview and filled its card on the glass.
+  return picture_store::cap_for(6u << 20);
+#else
+  return picture_store::cap_for(pictures_kept() ? pictures.budget : 0);
+#endif
+}
 inline bool picture_kept_here(const lv_image_dsc_t *image) { return !pictures_kept() || pictures.holder(image) != nullptr; }
 // A cover no card wants any more (a track gone by): it goes at the next collect once nothing draws it, so the covers of
 // a long evening's tracks never fill the store (firmware 0.52.0, GitHub #177).

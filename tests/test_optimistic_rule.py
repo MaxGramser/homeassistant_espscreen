@@ -76,6 +76,7 @@ class CardParts(unittest.TestCase):
         shapes = {('calendar_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
                   ('todo_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
                   ('text_edit_view', 'open'): 'rt::card_shaped(t, shape);',
+                  ('energy_history_view', 'open'): 'rt::card_shaped(rt::detail_sensor, rt::entity_shape);',
                   ('vacuum_card', 'render'): 'card_shaped(t, card_shape);'}
         show = function(TILES, 'inline void show_detail(unsigned index){')
         handed = set(re.findall(r'\b(\w+)::(open|render)\(', show))
