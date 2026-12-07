@@ -5028,7 +5028,7 @@
    "line": 25,
    "title_line": 32
   },
-  "battery": false,
+  "battery": true,
   "board": "wavesharep47b",
   "camera": {
    "full": [
@@ -5071,6 +5071,7 @@
    "speaker",
    "microphone",
    "media_player",
+   "camera_sensor",
    "bluetooth"
   ],
   "firmware": "0.72.0",
@@ -12505,7 +12506,7 @@
    "line": 25,
    "title_line": 32
   },
-  "battery": false,
+  "battery": true,
   "board": "wavesharep47b",
   "camera": {
    "full": [
@@ -12548,6 +12549,7 @@
    "speaker",
    "microphone",
    "media_player",
+   "camera_sensor",
    "bluetooth"
   ],
   "firmware": "0.72.0",
@@ -15690,7 +15692,7 @@
    "line": 25,
    "title_line": 32
   },
-  "battery": false,
+  "battery": true,
   "board": "wavesharep47b",
   "camera": {
    "full": [
@@ -15733,6 +15735,7 @@
    "speaker",
    "microphone",
    "media_player",
+   "camera_sensor",
    "bluetooth"
   ],
   "firmware": "0.72.0",

@@ -1,5 +1,5 @@
 # ESP Screens - Waveshare ESP32-P4-WIFI6-Touch-LCD-7B, experimental: a 7-inch 1024 x 600 MIPI-DSI panel (EK79007) with
-# GT911 capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi, built for rev3 silicon. Hardware reference:
+# GT911 capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi, rev3 or earlier silicon. Hardware reference:
 # https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-7B
 #
 # Not the ESP32-S3-Touch-LCD-7B (packages/boards/waveshare-esp32s3-7b.yaml), which is an RGB panel behind a CH32V003
@@ -7,12 +7,14 @@
 #
 # This file builds for rev3 silicon ("chip revision: v3.x" in the boot log) by default, which is what Waveshare ships
 # now. ESP Screen Manager reads the chip of a board it installs and builds for the revision it finds, so a board with
-# pre-v3 silicon of the same name gets a firmware of its own (docs/CHIP_REVISIONS.md). A community member ran this file
-# on a board with rev3 silicon (picture, touch, brightness, standby and wake); the project has not tried it on one.
+# pre-v3 silicon of the same name gets a firmware of its own (docs/CHIP_REVISIONS.md). Community members ran this file
+# on both: rev3 (picture, touch, brightness, standby and wake) and pre-v3 built for it; the project has not tried it.
 # The speaker (ES8311 and its amplifier) and the two microphones (ES7210) are wired as on the Waveshare P4 86 panel
 # (Waveshare's schematic), so they take its audio: hardware/wavesharep4-audio.yaml, with echo cancellation by default.
 # Experimental: a community member had playback and the microphone working on this board with a configuration of their
 # own; this file's audio has not been tried on one, and the echo cancellation was first built for pre-v3 silicon.
+# The camera connector takes an OV5647 (Waveshare sells the board with one) for Screen camera, and the MX1.25 battery
+# connector's cell is read on GPIO20 (the feature camera_sensor and the battery, below).
 #
 # A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board is
@@ -33,6 +35,10 @@ packages:
   audio: !include ../hardware/wavesharep4-audio.yaml
   # The BOOT key, GPIO35, as the standby key: a press puts the screen in standby or wakes it.
   standby_key: !include ../features/standby-key.yaml
+  # The battery on the MX1.25 connector: its voltage on GPIO20 through a divider of three, and a level from it
+  # (docs/BATTERY.md).
+  battery_voltage: !include ../features/battery-voltage.yaml
+  battery_adc: !include ../features/battery-adc.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
@@ -69,6 +75,20 @@ substitutions:
   # The backlight's PWM. Waveshare's BSP drives the pin at 5 kHz; 1 kHz is what the community configurations that ran
   # on this board used, and what it dimmed with.
   BACKLIGHT_FREQUENCY: "1000Hz"
+
+  # The camera's sensor (the feature camera_sensor, docs/PLUGINS.md): an OmniVision OV5647 on the 15-pin MIPI-CSI
+  # connector (the "With OV5647 camera" kit, or a Raspberry Pi camera of that sensor). Its SCCB is the touch bus (GPIO7
+  # and GPIO8, as in Waveshare's own camera app), the module clocks itself and the board wires no reset or power-down
+  # pin; Screen camera drives it with esp_cam_sensor's own OV5647 driver.
+  CAMERA_I2C: touch_bus
+  CAMERA_XCLK_PIN: "-1"                        # the module has its own clock
+
+  # The battery (docs/BATTERY.md): BAT through 200K over 100K to GND (R92 and R93 in Waveshare's schematic), so GPIO20,
+  # ADC1, sees a third of the cell. The ETA6098 charger's status pin only lights an LED, so the screen cannot tell
+  # whether it charges. Without a cell the pin reads next to nothing and the level stays unknown rather than 0 %.
+  BATTERY_PIN: GPIO20
+  BATTERY_DIVIDER: "3.0"
+  BATTERY_LEVEL_FORMULA: "(v < 2.5f ? NAN : (v - 3.3f) / (4.2f - 3.3f) * 100.0f)"
 
 # ============================================================
 # No need to edit below this line.
