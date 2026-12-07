@@ -870,6 +870,41 @@ std::string receive(const std::string &payload) {
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
     }();
+    // A sensor's new state alone (op "value", firmware dev, the hello's "short_values"; docs/PAGES.md "A value alone"):
+    // the app sends it in place of a whole state message when nothing but the state, and perhaps the icon, changed since
+    // the last one this screen acknowledged. Every message is an action that Home Assistant's recorder keeps, so a power
+    // sensor's second-by-second reports now cost it a short line instead of the tile's name, attributes and day of
+    // history each time (GitHub #539). The rest of the tile stays as that last state message left it.
+    if (op == "value") return [&]() __attribute__((noinline)) -> bool {
+      if (!root["i"].is<unsigned>() || !root["state"].is<const char *>()) return false;
+      const unsigned index = root["i"].as<unsigned>();
+      const std::string entity = string(root["entity"], 120);
+      if (!model.accepts(index, entity) || !model.tiles[index].received || entity.rfind("sensor.", 0) != 0) {
+        result = "Error: outdated tile or configuration in state"; return false;
+      }
+      Tile &tile = model.tiles[index];
+      if (!root["icon"].isNull()) {
+        const uint32_t icon = tile_icon::codepoint(string(root["icon"], 8));
+        tile.icon = icon && has_icon_glyph(icon) ? tile_icon::utf8(icon) : "";
+      }
+      const std::string word = string(root["state"]);
+      // A new fingerprint for a new state, as a state message gives one (a sensor has no wish waiting on it).
+      Fingerprint state_hash;
+      state_hash.add(word);
+      state_hash.write('\n');
+      state_hash.add(std::to_string(tile.revision));
+      tile.observe(state_hash.value);
+      const std::string before = tile.state;
+      tile.state = word;
+      if (before != tile.state) tile.changed_at = std::max<uint32_t>(1, esphome::millis());
+      for (auto &w : widgets) if (w.index == index) w.paint_again();
+      last_received = esphome::millis();
+      refresh_tile(index, redraw_log::TileWhy::state);
+      if (active_index == static_cast<int>(index)) detail_update(tile);
+      refresh_detail(index);
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
     return [&]() __attribute__((noinline)) -> bool {
     const bool initial = op == "tile";
     if ((!initial && op != "state") || !root["i"].is<unsigned>() || !root["a"].is<JsonObject>() ||

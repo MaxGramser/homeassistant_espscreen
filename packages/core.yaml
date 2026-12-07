@@ -904,6 +904,9 @@ api:
                     // bar_status (firmware 0.38.0, app 0.4.63): the top bar's own items, Wi-Fi ("wifi") and the link to
                     // Home Assistant and Tessera ("link"), which the screen reads itself.
                     features.add("bar_status");
+                    // short_values (firmware dev, GitHub #539): the op "value", a sensor's new state alone, in place of a
+                    // whole state message when nothing else of the tile changed (docs/PAGES.md "A value alone").
+                    features.add("short_values");
                     // battery (firmware 0.41.0): this screen has a battery sensor (runtime_tiles::find_battery), so the
                     // top bar can show it; a screen without one never says so, and ESP Screens does not offer the item.
                     if (battery_status::level) features.add("battery");

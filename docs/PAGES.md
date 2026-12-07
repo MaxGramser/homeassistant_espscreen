@@ -547,6 +547,27 @@ one message or one answer is lost now and then, and a layout is dozens of messag
 
 `tests/test_page_delivery.py` proves both, with lost messages and lost answers.
 
+## A value alone
+
+Every message to a screen is an action in Home Assistant (`esphome.<node>_screen_message`), and Home Assistant's
+recorder keeps every action with its data for as long as it keeps its history (ten days unless set otherwise). Its
+settings can only leave out every action at once, which also takes the logbook's "triggered by action" from every other
+one. So the add-on keeps what it sends small and rare, in two ways.
+
+- **A sensor's value is paced** (`screen_manager/app/value_pace.py`). A sensor that sent nothing for five seconds goes
+  at once, so a jump shows straight away. One that sent within five seconds waits, with its last value, and everything
+  that waits goes in one round as soon as the first of it may go. Sensors that keep changing fall into one beat that
+  way, so a card drawn from several of them, such as the energy card, is drawn once a beat. Anything a finger controls
+  is never paced. `tests/test_value_pace.py` proves it.
+- **A sensor whose state alone changed goes as op `value`** to a screen whose hello names `short_values`:
+  `{"op": "value", "i": 3, "entity": "sensor.power", "state": "512"}`, with `icon` when that changed too. Its name,
+  attributes, extras and day of history stay on the screen as the last state message left them. The add-on sends it
+  only when the screen acknowledged that last state message (`page_delivery.short_value`). After an answer that did not
+  come, the whole state goes. When anything else changed (the history every five minutes, a second line), the whole
+  state goes too. A lamp, a switch or anything else a finger controls always goes whole, with what its wish waits for
+  (docs/OPTIMISTIC.md). A screen without the feature gets every value whole, as before.
+  `tests/test_page_delivery.py` proves it. The screen takes it in `page_receiver.cpp`.
+
 ## Storage and recovery
 
 Layouts live in the add-on's `/data/screens.json`. Wi-Fi, API and OTA keys remain in the screen's ESPHome configuration. Layout exports contain no connection credentials.

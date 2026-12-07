@@ -21,6 +21,7 @@ import calendar_feed
 import chip_revision
 import todo_feed
 import energy_history
+import value_pace
 import alarm_screens
 import doorbell
 import durations
@@ -1296,6 +1297,9 @@ class Manager:
         self._verified_screens_key, self._verified_screens = None, {}
         self._watched_key, self._watched = None, set()
         self._seen_registry = None
+        # A sensor's value goes to the screens at most once every few seconds (value_pace.py, GitHub #539), and the
+        # timer that wakes the sync loop for the ones that wait.
+        self.value_pace, self._pace_wake = value_pace.ValuePace(), None
         # Inbox entity ids seen this run with their Home Assistant device, and old inbox ids that a screen
         # now reports under a new id (see follow_renamed_inboxes); the updater follows a screen through them.
         self._inbox_devices, self.aliases = {}, {}
@@ -3990,7 +3994,14 @@ class Manager:
         if registry is not self._seen_registry:
             # A new registry can change names and display precision: rebuild everything once.
             self._seen_registry = registry
-            return None
+            dirty = None
+        dirty, due = self.value_pace.take(dirty, time.monotonic())
+        if self._pace_wake is not None:
+            self._pace_wake.cancel()
+            self._pace_wake = None
+        if due is not None:
+            # Wakes the sync loop when the sensors that wait may go (value_pace.py); a pass sooner simply keeps them.
+            self._pace_wake = asyncio.get_running_loop().call_later(max(0.0, due - time.monotonic()), self.ha.changed.set)
         return dirty
 
     async def run(self):
