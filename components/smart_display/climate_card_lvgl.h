@@ -214,6 +214,50 @@ inline void climate_row_paint(lv_obj_t *segment,const Tile &t,const CardPart &pa
   if(pass!=card_pass){pass=card_pass;rows=tile_controls::climate_rows(t);}
   for(const auto &row:rows)if(row.kind==(char)part.arg){segment_paint(segment,row.current==part.value);return;}
 }
+// ---- A row with more choices than its segments hold (tile_controls::ClimateRow::listed) ----
+// On the card it is one key across the row's track: its name at the left, the choice it is on at the right with a
+// chevron, as a row of a lamp's effects page. A tap opens its list (climate_list): every choice in the select card's
+// rows under the top bar, which names the row; a choice or Back returns to the card.
+// The row whose list is open, or none: a list whose row is gone, or holds its choices as segments now, closes.
+inline bool climate_list_open(const Tile &t,tile_controls::ClimateRow *out=nullptr){
+  if(!climate_list)return false;
+  for(auto &row:tile_controls::climate_rows(t))
+    if(row.kind==climate_list&&row.listed()){if(out)*out=row;return true;}
+  climate_list=0;
+  return false;
+}
+// The choice on the row's key (arg: the row's kind), in the words of its list.
+inline void climate_list_value_paint(lv_obj_t *value,const Tile &t,const CardPart &part){
+  for(const auto &row:tile_controls::climate_rows(t))if(row.kind==(char)part.arg){label(value,row.current_label());return;}
+}
+// A row of the open list (arg: the row's kind, value: its choice): the select card's tint and tick on the chosen one.
+inline void climate_list_paint(lv_obj_t *row,const Tile &t,const CardPart &part){
+  static uint32_t pass=0;static std::vector<tile_controls::ClimateRow> rows;
+  if(pass!=card_pass){pass=card_pass;rows=tile_controls::climate_rows(t);}
+  for(const auto &r:rows)if(r.kind==(char)part.arg){choice_row_paint(row,r.current==part.value);return;}
+}
+inline void climate_list_key(const Tile &t,const tile_controls::ClimateRow &row,int place,const climate_card::Rect &r,const lv_font_t *font){
+  auto *key=lv_obj_create(detail_root);lv_obj_remove_style_all(key);
+  lv_obj_set_pos(key,r.x,r.y);lv_obj_set_size(key,r.w,r.h);
+  lv_obj_remove_flag(key,LV_OBJ_FLAG_SCROLLABLE);lv_obj_add_flag(key,LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_radius(key,r.h/2,0);lv_obj_set_style_bg_opa(key,LV_OPA_COVER,0);
+  theme::ground(key,theme::TRACK);theme::ground(key,theme::KEY_PRESSED,LV_STATE_PRESSED);
+  lv_obj_set_style_opa(key,LV_OPA_50,LV_STATE_DISABLED);
+  const lv_font_t *glyphs=mini_icon_font?mini_icon_font:font;
+  const int side=std::max(ui::px(10),r.h/3),text_y=(r.h-line_of(font))/2,chevron=line_of(glyphs);
+  const int value_right=r.w-side/2-chevron,half=r.w/2;
+  auto *name=detail_text(key,tile_controls::climate_row_name(t,row.kind),side,text_y,half-side,font,LV_TEXT_ALIGN_LEFT,theme::INK);
+  lv_label_set_long_mode(name,LV_LABEL_LONG_DOT);
+  auto *value=detail_text(key,row.current_label(),half,text_y,value_right-half-ui::px(2),font,LV_TEXT_ALIGN_RIGHT,theme::INK);
+  lv_label_set_long_mode(value,LV_LABEL_LONG_DOT);
+  detail_text(key,"\U000F0142",value_right,(r.h-chevron)/2,chevron,glyphs,LV_TEXT_ALIGN_RIGHT,theme::CHEVRON);
+  for(uint32_t i=0;i<lv_obj_get_child_count(key);++i)lv_obj_remove_flag(lv_obj_get_child(key,i),LV_OBJ_FLAG_CLICKABLE);
+  overlay_card::touchable(key,r.h);
+  lv_obj_add_event_cb(key,[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));},LV_EVENT_SHORT_CLICKED,
+                      (void*)(intptr_t)(CLIMATE_LIST_OPEN+place));
+  if(detail_action_count<32)detail_actions[detail_action_count++]=key;
+  card_bind(value,t,climate_list_value_paint,"",row.kind);
+}
 // The line that says what the device does (arg 1: the short words of the caption under the number).
 inline void card_status_paint(lv_obj_t *line,const Tile &t,const CardPart &part){ label(line,card_status(t,part.arg!=0)); }
 // What decides the climate card's parts: its modes and rows, a range's band and a humidifier's ring, which draw their
@@ -232,6 +276,8 @@ inline uint32_t climate_card_shape(const Tile &t){
   for(const auto &row:tile_controls::climate_rows(t)){f.write(row.kind);add(row.icon);for(const auto &v:row.values)add(v);for(const auto &w:row.labels)add(w);}
   const bool range=tile_controls::climate_range(t),wet=tile_controls::humidifier(t);
   f.write(range);f.write(wet);
+  // A row's list instead of the card, and the page of it.
+  f.write(climate_list);if(climate_list)add(std::to_string(select_page));
   if(range){number(tile_controls::range_end(t,tile_controls::RANGE_LOW));number(tile_controls::range_end(t,tile_controls::RANGE_HIGH));number(t.current);number(t.edit_value);number(t.edit_high);f.write(t.range_end);}
   if(wet){number(t.current);number(tile_controls::edit_target(t));number(t.edit_value);add(t.extra().hvac_action);f.write(tile_controls::climate_off(t));}
   return f.value;
@@ -246,6 +292,14 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   const auto rows=tile_controls::climate_rows(t);
   const climate_card::Metrics m=climate_metrics(large);
   const int top=climate_top(m);
+  // A row's list while one is open: the select card's rows under the top bar, which show_detail gave the row's name.
+  tile_controls::ClimateRow listed;
+  if(climate_list_open(t,&listed)){
+    render_choice_list(t,listed.values,listed.labels,listed.current,CLIMATE_LIST_FIRST,climate_list_paint,listed.kind,
+                       large,width,height,overlay_card::pad(),top);
+    card_shaped(t,climate_card_shape);
+    return;
+  }
   const bool range=tile_controls::climate_range(t);
   // A range's band takes the place of the word under the number: the knob, a hair of air, and the degrees under the
   // knobs where they stay clear of them.
@@ -411,6 +465,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
       const auto &row=rows[i];
       const int icon_h=mini?lv_font_get_line_height(mini):m.text_h;
       detail_text(detail_root,row.icon,l.row_icons[i].x,l.row_icons[i].y+(l.row_icons[i].h-icon_h)/2,l.row_icons[i].w,mini,LV_TEXT_ALIGN_LEFT,theme::SUBTLE);
+      if(row.listed()){climate_list_key(t,row,i,l.row_tracks[i],text);continue;}
       int chosen=-1;
       for(size_t v=0;v<row.values.size();++v)if(row.values[v]==row.current)chosen=(int)v;
       const auto made=segments(l.row_tracks[i].x,l.row_tracks[i].y,l.row_tracks[i].w,l.row_tracks[i].h,row.labels,chosen,

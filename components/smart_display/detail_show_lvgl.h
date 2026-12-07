@@ -18,7 +18,7 @@ inline void show_detail(unsigned index){
     // It takes the whole glass from the page: on a glass of ink one whole print (a card built again while it is open
     // asks for none).
     glass_moment::whole(esphome::millis());
-    history_hours=t.history_hours==1?1:24;history_asked_entity.clear();select_page=0;
+    history_hours=t.history_hours==1?1:24;history_asked_entity.clear();select_page=-1;climate_list=0;
     // A weather card opens on the hours where its tile shows them (render_weather_detail falls back to the days).
     weather_view=t.display=="hourly"?1:0;
     // A player's card that opens shows its cover and colour as they are; one built again while open keeps its face.
@@ -85,8 +85,12 @@ inline void show_detail(unsigned index){
   overlay_card::frame(detail_root,kind,columns);
   // The room the frame just gave the card; LVGL reports the new width only after its next layout pass.
   int width=overlay_card::content_width(kind,columns), height=overlay_card::screen_height();int pad=overlay_card::pad(), top=ui::px(large?100:62), gap=ui::px(large?12:6),bh=ui::px(large?58:34),cw=(width-pad*2-gap)/2;
+  // A thermostat's row whose list is open (climate_list): the bar names the row, and its state line stays with the card.
+  tile_controls::ClimateRow listed;
+  const bool listing=tile_controls::thermostat(t)&&climate_list_open(t,&listed);
   // The top bar of every page a tap opens (detail_bar): the back key and the name, on the glass's edges.
-  auto top_bar=detail_bar::make(detail_root,t.name,{detail_bar::BACK,[](lv_event_t *){detail_command(-1);}});
+  auto top_bar=detail_bar::make(detail_root,listing?tile_controls::climate_row_name(t,listed.kind):t.name,
+                                {detail_bar::BACK,[](lv_event_t *){detail_command(-1);}});
   auto *back=top_bar.back,*heading=top_bar.title;
   const auto bm=detail_bar::metrics();
   int bar=bm.key,bar_x=bm.x,bar_y=bm.y;
@@ -95,7 +99,7 @@ inline void show_detail(unsigned index){
   const bool says=d!="vacuum"&&d!="media_player"&&!tile_controls::thermostat(t)&&d!="light"&&d!="fan"&&d!="select"&&d!="input_select"&&!with_history;
   // The state under the name in the top bar's capsule where both lines fit it (detail_bar::state_line): this card's own
   // line, or a thermostat's, which climate_card then leaves out of its stack.
-  if(says||tile_controls::thermostat(t))detail_bar_state=detail_bar::state_line(detail_root,top_bar,detail_font);
+  if(says||(tile_controls::thermostat(t)&&!listing))detail_bar_state=detail_bar::state_line(detail_root,top_bar,detail_font);
   if(says&&detail_bar_state){detail_status=detail_bar_state;label(detail_status,screen_text::with_unit(state,t.unit));card_bind(detail_status,t,detail_status_paint);}
   else if(says){detail_status=detail_label(detail_root,screen_text::with_unit(state,t.unit),pad,ui::px(large?80:50),width-2*pad);lv_obj_set_style_text_align(detail_status,LV_TEXT_ALIGN_CENTER,0);lv_obj_set_style_text_color(detail_status,theme::color(theme::MUTED),0);card_bind(detail_status,t,detail_status_paint);}
   if(with_history){

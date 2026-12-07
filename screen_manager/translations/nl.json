@@ -539,6 +539,12 @@
         "vertical": "Verticaal",
         "horizontal": "Horizontaal"
       },
+      "climate_row": {
+        "fan_mode": "Ventilatormodus",
+        "swing_mode": "Zwenkmodus",
+        "mode": "Modus",
+        "operation_mode": "Bedrijfsmodus"
+      },
       "alarm": {
         "disarmed": "Uitgeschakeld",
         "armed_home": "Ingeschakeld thuis",

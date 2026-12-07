@@ -646,18 +646,37 @@ inline std::vector<std::string> climate_modes(const Tile &t) {
 // order and in Home Assistant's words. 'f' and 's' are what a tap reports back. A row needs its flag in
 // supported_features and a list with something in it, as Home Assistant's own card asks: an integration may keep
 // listing swing_modes for a device without louvres, or have the feature switched off.
+// A row shows its choices as segments, up to six. A row with more (a fan with nine speeds) is listed: on the card it is
+// one key with its name and the choice it is on, which opens every choice as a list in the select card's rows, as Home
+// Assistant's own dialog puts them in a menu (more-info-climate: ha-control-select-menu). A row keeps at most
+// CLIMATE_ROW_MOST choices, which the list's commands have room for.
+constexpr unsigned CLIMATE_ROW_SEGMENTS = 6, CLIMATE_ROW_MOST = 64;
 struct ClimateRow {
   char kind = 0;
   const char *icon = "";
   std::vector<std::string> values, labels;
   std::string current;
+  bool listed() const { return values.size() > CLIMATE_ROW_SEGMENTS; }
+  // The label of the choice it is on, or the value itself when it is none of its own (Home Assistant's word for it is
+  // what the list shows, so the key shows the same).
+  std::string current_label() const {
+    for (size_t i = 0; i < values.size() && i < labels.size(); ++i)
+      if (values[i] == current) return labels[i];
+    return current;
+  }
 };
+// A row's name, as Home Assistant names the attribute it sets: what a listed row's key and its list say.
+inline std::string climate_row_name(const Tile &t, char kind) {
+  using namespace screen_text;
+  if (kind == 'f') return tr(txt::ha_climate_row_fan_mode);
+  if (kind == 's') return tr(txt::ha_climate_row_swing_mode);
+  return tr(water_heater(t) ? txt::ha_climate_row_operation_mode : txt::ha_climate_row_mode);
+}
 inline std::vector<ClimateRow> climate_rows(const Tile &t) {
   std::vector<ClimateRow> rows;
   const auto &x = t.extra();
   if (!named_modes(t)) {
-    auto values = water_heater(t) ? water_heater_modes(t) : list_values(x.hvac_modes, 6);
-    if (values.size() > 6) values.resize(6);
+    auto values = water_heater(t) ? water_heater_modes(t) : list_values(x.hvac_modes, CLIMATE_ROW_MOST);
     // One mode is no choice, but it is what starts a water heater whose power key cannot.
     if (values.size() >= (water_heater(t) ? 1u : 2u)) {
       ClimateRow out;
@@ -689,7 +708,7 @@ inline std::vector<ClimateRow> climate_rows(const Tile &t) {
   };
   for (const auto &row : wanted) {
     if (!(t.supported & row.flag)) continue;
-    auto values = list_values(row.modes, 6);
+    auto values = list_values(row.modes, CLIMATE_ROW_MOST);
     if (values.empty()) continue;
     ClimateRow out;
     out.kind = row.kind;

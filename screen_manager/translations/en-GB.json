@@ -161,6 +161,12 @@
         "vertical": "Vertical",
         "horizontal": "Horizontal"
       },
+      "climate_row": {
+        "fan_mode": "Fan mode",
+        "swing_mode": "Swing mode",
+        "mode": "Mode",
+        "operation_mode": "Operation mode"
+      },
       "alarm": {
         "disarmed": "Disarmed",
         "armed_home": "Armed home",

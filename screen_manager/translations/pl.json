@@ -539,6 +539,12 @@
         "vertical": "ruch pionowy",
         "horizontal": "ruch poziomy"
       },
+      "climate_row": {
+        "fan_mode": "Tryb/bieg wentylatora",
+        "swing_mode": "Tryb ruchu nawiewu",
+        "mode": "Tryb",
+        "operation_mode": "Operation mode"
+      },
       "alarm": {
         "disarmed": "rozbrojony",
         "armed_home": "uzbrojony (w domu)",

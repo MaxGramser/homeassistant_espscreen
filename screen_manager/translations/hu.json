@@ -539,6 +539,12 @@
         "vertical": "Függőleges",
         "horizontal": "Vízszintes"
       },
+      "climate_row": {
+        "fan_mode": "Ventilátor mód",
+        "swing_mode": "Legyezés mód",
+        "mode": "Mód",
+        "operation_mode": "Működési mód"
+      },
       "alarm": {
         "disarmed": "Hatástalanítva",
         "armed_home": "Élesítve otthoni",

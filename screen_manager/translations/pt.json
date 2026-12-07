@@ -539,6 +539,12 @@
         "vertical": "Vertical",
         "horizontal": "Horizontal"
       },
+      "climate_row": {
+        "fan_mode": "Modo da ventoinha",
+        "swing_mode": "Modo de oscilação",
+        "mode": "Modo",
+        "operation_mode": "Modo de operação"
+      },
       "alarm": {
         "disarmed": "Desarmado",
         "armed_home": "Armado Casa",

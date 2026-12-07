@@ -539,6 +539,12 @@
         "vertical": "Vertikal",
         "horizontal": "Horizontal"
       },
+      "climate_row": {
+        "fan_mode": "Lüftermodus",
+        "swing_mode": "Oszillationsart",
+        "mode": "Betriebsart",
+        "operation_mode": "Betriebsart"
+      },
       "alarm": {
         "disarmed": "Deaktiviert",
         "armed_home": "Aktiviert (Zuhause)",

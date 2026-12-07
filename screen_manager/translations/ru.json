@@ -539,6 +539,12 @@
         "vertical": "Вертикально",
         "horizontal": "Горизонтально"
       },
+      "climate_row": {
+        "fan_mode": "Режим вентиляции",
+        "swing_mode": "Режим качания",
+        "mode": "Режим",
+        "operation_mode": "Режим работы"
+      },
       "alarm": {
         "disarmed": "Снято с охраны",
         "armed_home": "Охрана (дома)",

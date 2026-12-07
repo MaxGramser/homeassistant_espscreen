@@ -117,8 +117,9 @@ colour card to it, `tests/test_tile_controls.cpp` the rule.
 
 ## Which cards paint themselves
 
-- **Climate and humidifier:** the mode keys, the fan and swing rows, the number, the - and + at the ends of the span,
-  the power key and the status line. A range's band and a humidifier's ring draw their values into their shape, so
+- **Climate and humidifier:** the mode keys, the fan and swing rows (the choice on a row's key where it has more than
+  six, and the tick in its open list), the number, the - and + at the ends of the span, the power key and the status
+  line. A range's band and a humidifier's ring draw their values into their shape, so
   they are built again when those change.
 - **Media player:** play or pause, the title and the artist (a new text starts its roll again, the same text rolls on),
   shuffle and its dot, repeat, mute, the volume slider, the progress bar and its times, the cover and the card's colour.
