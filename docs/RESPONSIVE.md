@@ -334,7 +334,8 @@ them (2026-09-21). Ask the area for its height, and try the *shortest* glass fir
 **Say what may give, and in what order.** A stack that must fit calls `ui::shrink({...}, over)` with
 its blocks, each with the least it can be and how much of the stack one of its pixels is worth. The
 *order is the design decision*, and every card makes its own: a robot gives up its portrait before its
-keys, a thermostat its status word before its modes, the effects page its rows before its sliders.
+keys, a thermostat its status word before its modes and the word under its number before the number's size (its rows
+go to a page of their own before the number gets small), the effects page its rows before its sliders.
 And the concessions are **states, not a ratchet**: a card that has given up a whole block has room for
 the small things again. So write the states down in the order you would like them, try them in turn and
 take the first that holds everything, instead of giving one thing after another and never taking

@@ -18,7 +18,7 @@ inline void show_detail(unsigned index){
     // It takes the whole glass from the page: on a glass of ink one whole print (a card built again while it is open
     // asks for none).
     glass_moment::whole(esphome::millis());
-    history_hours=t.history_hours==1?1:24;history_asked_entity.clear();select_page=-1;climate_list=0;
+    history_hours=t.history_hours==1?1:24;history_asked_entity.clear();select_page=-1;climate_list=0;climate_page=0;
     // A weather card opens on the hours where its tile shows them (render_weather_detail falls back to the days).
     weather_view=t.display=="hourly"?1:0;
     // A player's card that opens shows its cover and colour as they are; one built again while open keeps its face.

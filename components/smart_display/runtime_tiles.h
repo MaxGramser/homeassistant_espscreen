@@ -1446,6 +1446,8 @@ inline constexpr int CLIMATE_MODE_FIRST=200,CLIMATE_ROW_FIRST=210,CLIMATE_POWER=
 // choice return to the card, and another card opens on itself.
 inline constexpr int CLIMATE_LIST_OPEN=222,CLIMATE_LIST_FIRST=1000;
 inline char climate_list=0;
+// The page a thermostat's card shows where it has two (climate_card::paged_layout): 0 when a card opens.
+inline int climate_page=0;
 inline void climate_paint_ends(const Tile &t);
 // The power key of a light or fan card (firmware 0.2.80), in the same top bar.
 inline constexpr int LIGHT_POWER=240;
