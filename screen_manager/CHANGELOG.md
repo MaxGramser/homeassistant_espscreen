@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Climate preset modes on tiles and detail cards.** Heating-only thermostats with a single active HVAC mode and preset modes (`eco`, `comfort`, `boost`, etc.) now show their presets on the tile's mode bar and detail card mode keys; multi-mode thermostats show presets as a row on the climate card. (#314)
+
 ## 0.4.116 (firmware 0.73.0)
 
 - **Screen updates build again.** Since 0.4.114 a screen's update could stop at its first build on a machine with "Failed to download from all mirrors ... size mismatch". The list of ESP-IDF's Python packages the app pins is now downloaded from the app's GitHub release, which hands it over as it is. Update the app, then the screen's Update. GitHub #543.

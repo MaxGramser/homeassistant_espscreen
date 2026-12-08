@@ -312,8 +312,11 @@ def ha_sources():
         sources[f'climate_fan.{mode}'] = f'component.climate.entity_component._.state_attributes.fan_mode.state.{mode}'
     for mode in ('on', 'off', 'both', 'vertical', 'horizontal'):
         sources[f'climate_swing.{mode}'] = f'component.climate.entity_component._.state_attributes.swing_mode.state.{mode}'
+    for mode in ('none', 'eco', 'away', 'boost', 'comfort', 'home', 'sleep', 'activity'):
+        sources[f'climate_preset.{mode}'] = f'component.climate.entity_component._.state_attributes.preset_mode.state.{mode}'
     # The names of those rows, and of a humidifier's and a water heater's: what a row with more choices than its segments
     # hold says on its key and over its list.
+    sources['climate_row.preset_mode'] = 'component.climate.entity_component._.state_attributes.preset_mode.name'
     sources['climate_row.fan_mode'] = 'component.climate.entity_component._.state_attributes.fan_mode.name'
     sources['climate_row.swing_mode'] = 'component.climate.entity_component._.state_attributes.swing_mode.name'
     sources['climate_row.mode'] = 'component.humidifier.entity_component._.state_attributes.mode.name'

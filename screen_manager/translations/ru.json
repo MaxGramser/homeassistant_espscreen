@@ -539,7 +539,18 @@
         "vertical": "Вертикально",
         "horizontal": "Горизонтально"
       },
+      "climate_preset": {
+        "none": "Нет",
+        "eco": "Эко",
+        "away": "Не дома",
+        "boost": "Турбо",
+        "comfort": "Комфорт",
+        "home": "Дома",
+        "sleep": "Сон",
+        "activity": "Активность"
+      },
       "climate_row": {
+        "preset_mode": "Предустановка",
         "fan_mode": "Режим вентиляции",
         "swing_mode": "Режим качания",
         "mode": "Режим",

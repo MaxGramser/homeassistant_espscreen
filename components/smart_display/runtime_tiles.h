@@ -1445,9 +1445,9 @@ inline bool detail_placed=false;
 inline constexpr int CLIMATE_MODE_FIRST=200,CLIMATE_ROW_FIRST=210,CLIMATE_POWER=230,CLIMATE_DOWN=231,CLIMATE_UP=232,CLIMATE_END_LOW=233,CLIMATE_END_HIGH=234;
 // A row with more choices than its segments hold (tile_controls::ClimateRow::listed) is one key, CLIMATE_LIST_OPEN plus
 // its place among the rows, which opens its choices as a list; choice i of that list is CLIMATE_LIST_FIRST + i.
-// climate_list is the kind of the row whose list is open ('f', 's', 'm'), 0 while the card shows itself; Back and a
+// climate_list is the kind of the row whose list is open ('p', 'f', 's', 'm'), 0 while the card shows itself; Back and a
 // choice return to the card, and another card opens on itself.
-inline constexpr int CLIMATE_LIST_OPEN=222,CLIMATE_LIST_FIRST=1000;
+inline constexpr int CLIMATE_LIST_OPEN=235,CLIMATE_LIST_FIRST=1000;
 inline char climate_list=0;
 // The page a thermostat's card shows where it has two (climate_card::paged_layout): 0 when a card opens.
 inline int climate_page=0;

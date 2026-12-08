@@ -432,7 +432,7 @@ inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_til
     lv_obj_add_event_cb(p,climate_mode_key_event,LV_EVENT_SHORT_CLICKED,(void*)(uintptr_t)code);
   }
   lv_obj_set_pos(p,r.x,r.y);lv_obj_set_size(p,r.w,r.h);lv_obj_remove_flag(p,LV_OBJ_FLAG_HIDDEN);
-  const bool mode=k.command==tile_controls::HVAC_MODE;
+  const bool mode=k.command==tile_controls::HVAC_MODE||k.command==tile_controls::PRESET_MODE;
   lv_obj_set_style_bg_opa(p,k.checked?LV_OPA_COVER:LV_OPA_TRANSP,0);
   if(k.checked)set_color(p,LV_STYLE_BG_COLOR,lv_color_hex(theme::foreground(tile_controls::thermostat_mode_color(t,k.arg))));
   set_color(p,LV_STYLE_BG_COLOR,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);
@@ -467,7 +467,7 @@ inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&t
   const lv_font_t *glyphs=mini_icon_font?mini_icon_font:w.icon_font;
   bool words=count>0;
   for(unsigned n=0;n<count&&words;++n)
-    words=modes[n].command!=tile_controls::HVAC_MODE||seg[n].w>=lv_font_get_line_height(glyphs)+ui::px(large?26:14)+
+    words=(modes[n].command!=tile_controls::HVAC_MODE&&modes[n].command!=tile_controls::PRESET_MODE)||seg[n].w>=lv_font_get_line_height(glyphs)+ui::px(large?26:14)+
           text_width(tile_controls::thermostat_mode_text(t,modes[n].arg),w.value_font);
   const unsigned slot=&w-widgets.data();
   const bool ready=fresh()&&t.available()&&!t.waiting(esphome::millis());
