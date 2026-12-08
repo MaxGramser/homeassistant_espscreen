@@ -4,7 +4,8 @@
 # the size and monitor tools) under a list of constraints it downloads. Espressif's own list
 # (dl.espressif.com/dl/esp-idf/espidf.constraints.v5.5.txt) moves: between 2026-10-23 and 2026-12-07 it raised
 # idf-component-manager from <=2.5.2 to <=2.5.3 and esptool from ~=4.12 to ~=4.14. The app hands ESPHome this one
-# instead (ESP_IDF_CONSTRAINTS_MIRRORS in firmware.py), so every machine makes the same environment.
+# instead (ESP_IDF_CONSTRAINTS_MIRRORS in firmware.py), as an asset of the app's GitHub release, so every machine makes
+# the same environment.
 #
 # The versions of an environment ESPHome made on 2026-10-23 for ESP-IDF 5.5.6 on Python 3.14, which has built screens
 # since. The same set resolves on Linux amd64 and aarch64 on Python 3.14, the Python of the app's ESPHome image, with a
