@@ -24,9 +24,13 @@ Keep a USB cable ready for a recovery reflash.
 ## What is known
 
 Seen on one board (December 2026): the picture, the touch on every tile, the backlight on and off, standby (the
-screensaver) and the wake by touch, and the rotation. The touch needs the GT911's interrupt line (GPIO16) as well as
-its reset (EXIO0): without the interrupt line the chip's I2C address is not set at its reset, and a release can
-arrive a second or two late, so taps become long presses.
+screensaver) and the wake by touch, the rotation, and cold starts from unplugged power. The board does not start by
+itself when power returns: its power button has to be pressed (as seen on the board that was tried; the schematic
+has a battery and power chip, SW6106, with a key input). After that the backlight and the touch came up every time.
+
+The touch needs the GT911's interrupt line (GPIO16) as well as its reset (EXIO0): without the interrupt line the
+chip's I2C address is not set at its reset, and a release can arrive a second or two late, so taps become long
+presses.
 
 | Area | Source |
 |---|---|
@@ -40,7 +44,7 @@ arrive a second or two late, so taps become long presses.
 
 ## Not tried yet
 
-Several cold starts from unplugged USB, the camera and the self test. Nobody has confirmed that the board's RAM is
+The camera and the self test. Nobody has confirmed that the board's RAM is
 enough for a full layout: read `sensor.<screen>_heap_free` after the first boot with one (docs/ADDING_A_BOARD.md says under 40 KB is too little).
 
 ## What to report while testing
@@ -48,7 +52,7 @@ enough for a full layout: read `sensor.<screen>_heap_free` after the first boot 
 1. Board revision: "Rev 3.0" printed on it, and `0x20` in the I2C scan of the boot log (USB).
 2. Does the backlight come on at every start, also from a cold start?
 3. Does touch land where you tap, and does a tap always count as a tap?
-4. Several cold starts from unplugged USB: the backlight and the touch must come up every time.
+4. After a power loss, does the board start by itself, or only after the power button? Then: do the backlight and the touch come up every time?
 5. Any reset, brownout or I2C error in the log, especially right after power-on.
 
 Do not publish Wi-Fi passwords or API/OTA keys with logs.
