@@ -112,6 +112,9 @@ touchscreen:
     id: ts_touch
     i2c_id: touch_bus
     display: my_display
+    # The interrupt line decides the chip's I2C address at its reset (ESPHome drives it during the reset below);
+    # without it the GT911 answers at an undefined address and a release can arrive seconds late.
+    interrupt_pin: GPIO16
     reset_pin:
       pca9554: expander
       number: 0
