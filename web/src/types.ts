@@ -526,6 +526,8 @@ export type Inventory = {
   line?: LineBuild[];
   // The build server (build_server.py, docs/BUILDS.md "On a build server"), in every live answer.
   build_server?: BuildServerView;
+  // The ESPHome every screen builds with in this app, the version of its image (screen_manager/Dockerfile).
+  esphome?: string | null;
   // What the builds left in /data, the automatic clean-up and whether to offer one (build_files.py, docs/BUILDS.md).
   build_files?: import("./model/build-files").BuildFilesView;
   // Whether a build here has the memory it needs (the add-on's build_room): `tight` without a build server.

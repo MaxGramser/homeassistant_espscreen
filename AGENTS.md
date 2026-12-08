@@ -191,17 +191,19 @@ release is checked fully, once a week. docs/TESTING.md says what each layer prov
   `tools/check.sh`, no builds of other boards and no renders on dev, and a push to dev starts no CI but the Docker
   image `:dev` when `screen_manager/` changed (docs/DOCKER.md, "Testing dev"). After a change
   under `web/src`, `cd web && npm run build` (the app serves that build) and commit `screen_manager/app/static` with it.
-- **At a release** (and a hotfix) everything runs, on the commit that goes out: `tools/check.sh`, CI on that commit
-  (`tools/release.py ci`: every board on the app's ESPHome), the renders when the release changes what screens
-  draw, and the upgrade test on the home Home Assistant (docs/TESTING.md, "6. The upgrade"). What fails there is fixed
-  in the release.
+- **At a release** (and a hotfix) what takes under half an hour runs before it, on the commit that goes out:
+  `tools/check.sh`, CI on that commit (`tools/release.py ci`: the checks and, beside them, the four boards of the
+  sample), the renders when the release changes what screens draw, and the upgrade test on one screen of the home Home
+  Assistant (docs/TESTING.md, "6. The upgrade"). What fails there is fixed in the release. Every board the release
+  reaches builds on main after the publish (three to four hours); a board that fails there is a hotfix.
 - **A release of the app and the editor alone** runs `tools/check.sh --app` instead: no firmware builds, no preview
-  rebuild, no CI on every board, no upgrade test (docs/RELEASING.md, "An app and editor release").
+  rebuild, no CI, no upgrade test (docs/RELEASING.md, "An app and editor release").
 - `tools/check.sh`: Python and C++ tests, package and generator checks, translations, the editor's tests, lint, types
   and build, the WASM preview tests and the layout audit of every card on every board shape.
 - Its firmware builds: `tools/check.sh --firmware --affected` builds the boards a change reaches; a change that reaches
-  every board builds `SAMPLE` in `tools/profiles.py` (four boards that differ in chip, flash and glass). The packages'
-  `min_version` is the app's own ESPHome (2026.11.1, since 2026-12-04), so no build on an older one is asked for. CI builds every board each night on main and at a release. Renders
+  every board builds `SAMPLE` in `tools/profiles.py` (four boards that differ in chip, flash and glass). Everything
+  builds with the app's ESPHome alone (`min_version` is that one, and a screen refuses a later month), and nothing is
+  built at night: everything is pinned, and main moves only in a release. Renders
   use `RENDER_SAMPLE`, the smallest, a middle and the largest glass (`tools/check.sh --render --sample`), by hand.
 - A firmware change makes the committed WASM preview stale: CI's preview job rebuilds it after the push to dev and
   commits it there (pull before the next push), or `web/wasm/build.sh` does it locally.

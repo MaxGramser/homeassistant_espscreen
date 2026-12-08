@@ -3756,6 +3756,11 @@
         "text": "Um cartão sobre todo o ecrã a partir de uma automatização, num ecrã ou em todos. O guia rápido tem os nomes das ações, os campos, os ícones e as cores, e um formulário para experimentar um alerta.",
         "detail": "Notificações em ecrã inteiro, a partir de uma automatização"
       },
+      "esphome": {
+        "title": "Versão do ESPHome",
+        "text": "O Tessera compila cada ecrã com o ESPHome {version}: a versão com que foi testado. Atualizar o Home Assistant ou a app ESPHome não muda isso.",
+        "elsewhere": "Compila um ecrã fora do Tessera, no ESPHome Device Builder ou com o seu próprio ESPHome? Use também o ESPHome {version}, ou uma versão {month} posterior. Um ecrã recusa outras versões antes de compilar."
+      },
       "build_server": {
         "title": "Servidor de compilação",
         "intro": "Compile o firmware num computador mais rápido. O Tessera envia o YAML do ecrã para um servidor de compilação ESPHome e instala o que volta. Quando o servidor não consegue, a compilação corre aqui como antes.",

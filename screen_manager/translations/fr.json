@@ -3756,6 +3756,11 @@
         "text": "Une carte sur tout l'écran, déclenchée par une automatisation, sur un écran ou sur tous. L'aide-mémoire donne les noms des actions, les champs, les icônes et les couleurs, avec un formulaire pour en essayer une.",
         "detail": "Notifications plein écran, depuis une automatisation"
       },
+      "esphome": {
+        "title": "Version d'ESPHome",
+        "text": "Tessera compile chaque écran avec ESPHome {version} : la version avec laquelle il est testé. Mettre à jour Home Assistant ou l'app ESPHome n'y change rien.",
+        "elsewhere": "Vous compilez un écran hors de Tessera, dans ESPHome Device Builder ou avec votre propre ESPHome ? Utilisez aussi ESPHome {version}, ou une version {month} plus récente. Un écran refuse les autres versions avant de compiler."
+      },
       "build_server": {
         "title": "Serveur de compilation",
         "intro": "Compilez le firmware sur un ordinateur plus rapide. Tessera envoie le YAML de l'écran à un serveur de compilation ESPHome et installe ce qui revient. Quand le serveur ne peut pas, la compilation se fait ici, comme avant.",

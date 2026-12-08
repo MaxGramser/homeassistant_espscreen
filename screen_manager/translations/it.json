@@ -3756,6 +3756,11 @@
         "text": "Una scheda a tutto schermo da un'automazione, su uno schermo o su tutti. La guida rapida contiene i nomi delle azioni, i campi, le icone e i colori, e un modulo per provarne uno.",
         "detail": "Notifiche a schermo intero, da un'automazione"
       },
+      "esphome": {
+        "title": "Versione di ESPHome",
+        "text": "Tessera compila ogni schermo con ESPHome {version}: la versione con cui è testato. Aggiornare Home Assistant o l'app ESPHome non lo cambia.",
+        "elsewhere": "Compili uno schermo fuori da Tessera, nell'ESPHome Device Builder o con il tuo ESPHome? Usa anche tu ESPHome {version}, o una versione {month} successiva. Uno schermo rifiuta le altre versioni prima di compilare."
+      },
       "build_server": {
         "title": "Server di compilazione",
         "intro": "Compila il firmware su un computer più veloce. Tessera invia lo YAML dello schermo a un server di compilazione ESPHome e installa ciò che torna indietro. Se il server non può, la compilazione avviene qui come prima.",

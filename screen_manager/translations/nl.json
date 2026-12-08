@@ -3263,6 +3263,11 @@
         "text": "Een kaart over het hele scherm vanuit een automatisering, op één scherm of op allemaal. De cheatsheet heeft de actienamen, velden, iconen en kleuren, en een formulier om er een te proberen.",
         "detail": "Meldingen over het hele scherm, vanuit een automatisering"
       },
+      "esphome": {
+        "title": "ESPHome-versie",
+        "text": "Tessera bouwt elk scherm met ESPHome {version}: de versie waarmee het getest is. Home Assistant of de ESPHome-app bijwerken verandert dat niet.",
+        "elsewhere": "Bouw je een scherm buiten Tessera, in de ESPHome Device Builder of met je eigen ESPHome? Gebruik dan ook ESPHome {version}, of een latere {month}-versie. Een scherm weigert andere versies voordat het bouwt."
+      },
       "build_server": {
         "title": "Buildserver",
         "intro": "Bouw firmware op een snellere computer. Tessera stuurt de YAML van het scherm naar een ESPHome-buildserver en installeert wat terugkomt. Lukt dat de server niet, dan bouwt Tessera hier zoals voorheen.",

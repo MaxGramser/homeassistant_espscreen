@@ -35,7 +35,7 @@ Work on dev is proven at level 4, on the screens a change concerns; a release ru
 source changed.
 
 One command, the same on a laptop and in CI (`.github/workflows/ci.yml` runs it on every push to main, every pull
-request, each night and on a release's commit). On a development machine run it with `PYTHON=.venv-portal/bin/python`. It needs aiohttp, PyYAML, Pillow,
+request and on a release's commit). On a development machine run it with `PYTHON=.venv-portal/bin/python`. It needs aiohttp, PyYAML, Pillow,
 fontTools and jinja2, and stops when one is missing, because a skipped test proves nothing. In order:
 
 - **Python tests** (`python -m unittest discover -s tests`): the add-on, the tools, the catalogue, the release rules
@@ -131,15 +131,10 @@ from `tests/fixtures/overrides/` on its board, and applies the flash budget to e
   entry with the host probe plugin (`tests/fixtures/plugins/host_probe`) in it, built the way the app builds a screen
   with plugins. A change to the plugin API that no plugin builds against any more (a signature, a name) fails here,
   on the add-on's ESPHome, before a release instead of on a screen.
-- On an ESPHome older than the add-on's (the packages' `min_version`, when it stays behind the app's: since 2026-12-04
-  it is the app's own, 2026.11.1, and this build is not asked for), a change that reaches every board builds one
-  board, `MIN_VERSION_SAMPLE` in `tools/profiles.py` (the Guition 4848S040, since the CYD's own file asks for the
-  add-on's ESPHome), plus a board for each changed file that one doesn't build
-  (`tools/affected_boards.py --older-sample`). What an older ESPHome refuses is a newer option or API in the
-  shared YAML and C++, the same on every board, so one board says it.
-- CI's firmware job builds with the ESPHome the add-on ships (the packages' `min_version` too) and with the newest
-  ESPHome as a warning, on the boards the push reaches as above, and every board on both every night and when started
-  by hand.
+- CI's firmware job builds with the ESPHome the add-on ships, the one a screen builds with (docs/RELEASING.md,
+  "ESPHome versions"): on a release's commit the sample, beside the checks, which is what a release waits for; on main,
+  after the release, every board the release reaches (`--affected --every-board`); on a pull request the boards it
+  reaches as above. Nothing is built at night: everything is pinned, so a night would build the same.
 
 A build that passes says the YAML and the C++ compile and fit their slot. It says nothing about what the glass shows.
 
@@ -262,8 +257,9 @@ The release a user gets, from end to end, on a screen of its own (not one a hous
 
 ## 6. The upgrade
 
-What a user goes through when a release comes out: the app they run updates, and then each screen, from the release
-before. Every release runs it, on the commit that will be published (docs/RELEASING.md, "The release", step 5). The
+What a user goes through when a release comes out: the app they run updates, and then a screen, from the release
+before. Every release runs it, on the commit that will be published (docs/RELEASING.md, "The release", step 5), on one
+test screen: a board the release changes, else the 10.1-inch Guition. It runs while CI checks the same commit. The
 test Home Assistant is the owner's own home Home Assistant (the bench VM is gone): its screens are the real ones plus
 the bench boards, and every build runs on the app's build server. The steps below are done over Home Assistant's own
 API from the machine the release is made on; nothing runs on the build server's machine but the build server. Before
@@ -271,22 +267,22 @@ anything, keep a backup of the app in Home Assistant; everything made there for 
 name, so it can all be cleaned up one day. After the release the house runs the app from GitHub, which is then the
 release, on the house's own data, and the dev app is stopped.
 
-1. **Start from main.** The app as main has it, and every test screen on main's firmware: `ref: main` under
+1. **Start from main.** The app as main has it, and the test screen on main's firmware: `ref: main` under
    `packages: display:` in its YAML, built by the app (Firmware & USB, Install over Wi-Fi). The screens keep the
    layouts they normally have, heavy ones included. Note what the app holds: its screens, their documents and settings.
 2. **The app of the release.** Put the release's `screen_manager/` in place of main's and rebuild. The data is the same
    after the update (the documents byte for byte: `release-test` compares the data of a backup before and after, and
-   names what differs), and every screen still gets its tiles while it runs the old firmware. Look at each screen.
-3. **Each screen's own Update.** `tools/release.py candidate`, `ref: release-candidate` in the test screens' YAML, and
-   **Update** on each screen in the app: the app builds the release with its own ESPHome, fetching every component and
-   font from GitHub, and sends it over Wi-Fi, as it will for every user. The screen comes back on the new firmware with
-   its settings and calibration kept, and gets its tiles. Look at each screen: its pages, a tap on a tile, a card, its
-   settings, standby and the wake.
+   names what differs), and every screen still gets its tiles while it runs the old firmware.
+3. **The screen's own Update.** `tools/release.py candidate`, `ref: release-candidate` in the test screen's YAML, and
+   **Update** on it in the app: the app builds the release with its own ESPHome, fetching every component and font
+   from GitHub, and sends it over Wi-Fi, as it will for every user. The screen comes back on the new firmware with its
+   settings and calibration kept, and gets its tiles. Look at it: its pages, a tap on a tile, a card, its settings,
+   standby and the wake.
 4. **The other order**, when the release changes the firmware: a screen updated before its app (a Device Builder
    install, a new screen). With main's app back, build the release for one screen and check that it works with that
    app or asks for its update, as "Updating at different times" in docs/PAGES.md promises. Then update the app.
 5. **A CYD with its original flash table**, when the release touches the flash layout or the CYD's size: flashed over
    USB with a release from before app 0.4.56, then **Update**, which goes over the bridge (docs/FLASH_LAYOUT.md).
-6. Once the release is out, point the test screens back at main.
+6. Once the release is out, point the test screen back at main.
 
 A release says in its CHANGELOG entry which of these levels were run, on which boards, and what they showed.

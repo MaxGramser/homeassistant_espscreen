@@ -3263,6 +3263,11 @@
         "text": "A card over the whole screen from an automation, on one screen or on all of them. The cheatsheet has the action names, fields, icons, and colors, and a form to try one.",
         "detail": "Full-screen notifications, from an automation"
       },
+      "esphome": {
+        "title": "ESPHome version",
+        "text": "Tessera builds every screen with ESPHome {version}: the version it was tested with. Updating Home Assistant or the ESPHome app doesn't change it.",
+        "elsewhere": "Building a screen outside Tessera, in the ESPHome Device Builder or with your own ESPHome? Use ESPHome {version} too, or a later {month} release. A screen refuses other versions before it builds."
+      },
       "build_server": {
         "title": "Build server",
         "intro": "Build firmware on a faster computer. Tessera sends the screen's YAML to an ESPHome build server and installs what comes back. When the server can't, the build runs here as before.",

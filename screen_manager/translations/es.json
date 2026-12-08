@@ -3756,6 +3756,11 @@
         "text": "Una tarjeta a pantalla completa desde una automatización, en una pantalla o en todas. La guía rápida tiene los nombres de las acciones, los campos, los iconos y los colores, y un formulario para probar una alerta.",
         "detail": "Notificaciones a pantalla completa, desde una automatización"
       },
+      "esphome": {
+        "title": "Versión de ESPHome",
+        "text": "Tessera compila cada pantalla con ESPHome {version}: la versión con la que se ha probado. Actualizar Home Assistant o la app de ESPHome no lo cambia.",
+        "elsewhere": "¿Compilas una pantalla fuera de Tessera, en ESPHome Device Builder o con tu propio ESPHome? Usa también ESPHome {version}, o una versión {month} posterior. Una pantalla rechaza otras versiones antes de compilar."
+      },
       "build_server": {
         "title": "Servidor de compilación",
         "intro": "Compila el firmware en un ordenador más rápido. Tessera envía el YAML de la pantalla a un servidor de compilación de ESPHome e instala lo que vuelve. Cuando el servidor no puede, se compila aquí como antes.",

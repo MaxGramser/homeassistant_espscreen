@@ -3756,6 +3756,11 @@
         "text": "Eine Karte über den ganzen Bildschirm, ausgelöst von einer Automation, auf einem Bildschirm oder auf allen. Der Spickzettel enthält die Aktionsnamen, Felder, Symbole und Farben und ein Formular zum Ausprobieren.",
         "detail": "Vollbild-Benachrichtigungen aus einer Automation"
       },
+      "esphome": {
+        "title": "ESPHome-Version",
+        "text": "Tessera baut jeden Bildschirm mit ESPHome {version}: der Version, mit der er getestet ist. Ein Update von Home Assistant oder der ESPHome-App ändert daran nichts.",
+        "elsewhere": "Baust du einen Bildschirm außerhalb von Tessera, im ESPHome Device Builder oder mit deinem eigenen ESPHome? Nimm dann auch ESPHome {version} oder eine spätere {month}-Version. Andere Versionen lehnt ein Bildschirm ab, bevor er baut."
+      },
       "build_server": {
         "title": "Build-Server",
         "intro": "Erstelle Firmware auf einem schnelleren Computer. Tessera schickt das YAML des Bildschirms an einen ESPHome-Build-Server und installiert, was zurückkommt. Kann der Server nicht, läuft der Build wie bisher hier.",

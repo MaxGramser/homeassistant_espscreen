@@ -3756,6 +3756,11 @@
         "text": "Egy automatizmusból érkező, az egész kijelzőt betöltő kártya, egy vagy az összes kijelzőn. A puskában megtalálod a műveletneveket, mezőket, ikonokat és színeket, valamint egy űrlapot a kipróbáláshoz.",
         "detail": "Teljes képernyős értesítések automatizmusból"
       },
+      "esphome": {
+        "title": "ESPHome-verzió",
+        "text": "A Tessera minden kijelzőt az ESPHome {version} verziójával fordít: ezzel tesztelték. A Home Assistant vagy az ESPHome alkalmazás frissítése ezen nem változtat.",
+        "elsewhere": "A Tesserán kívül fordítasz kijelzőt, az ESPHome Device Builderben vagy a saját ESPHome-oddal? Akkor te is az ESPHome {version} verziót használd, vagy egy későbbi {month} kiadást. A kijelző más verziókat fordítás előtt elutasít."
+      },
       "build_server": {
         "title": "Fordítószerver",
         "intro": "Fordítsd a firmware-t egy gyorsabb számítógépen. A Tessera elküldi a kijelző YAML-jét egy ESPHome fordítószervernek, és telepíti, amit visszakap. Ha a szerver nem tudja, a fordítás itt fut, mint eddig.",

@@ -5616,6 +5616,9 @@ def create_app(manager, development=False):
                 'builds': manager.builds(screens, profiles),
                 # The build server: paired or not, there or not, on or off, what it builds (build_server.py).
                 'build_server': manager.build_server.view(),
+                # The ESPHome every screen builds with here, the image's (screen_manager/Dockerfile): Settings, Builds says
+                # it, for whoever builds a screen elsewhere (docs/RELEASING.md, "ESPHome versions").
+                'esphome': build_server.esphome_version() or None,
                 # What the builds left in /data, the automatic clean-up and whether the page offers one (build_files.py).
                 'build_files': manager.build_files.view(),
                 # Whether a build here has the memory it needs, said before a build starts (docs/BUILDS.md, "Before a

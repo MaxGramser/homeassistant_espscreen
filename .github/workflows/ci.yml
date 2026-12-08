@@ -1,8 +1,11 @@
 # The release checks of docs/RELEASING.md (app 0.2.78). Both jobs run tools/check.sh, the same script a release runs on
 # a laptop, so CI and a local run can't drift apart. The renders (tools/check.sh --render) run by hand only; the
 # browser's firmware preview is rebuilt by preview.yml. main is what every user gets and dev is where the work goes
-# (docs/RELEASING.md, "Two branches"): a push to dev starts nothing here, the work there is proven on the bench boards,
-# and the release runs this by hand on its commit (tools/release.py ci), every board on both ESPHome versions.
+# (docs/RELEASING.md, "Two branches"): a push to dev starts nothing here, the work there is proven on the bench boards.
+# A release runs this by hand on its commit (tools/release.py ci): tools/check.sh and, beside it, the four boards of the
+# sample, the checks publish waits for. The publish pushes main, which builds every board the release reaches, after
+# the release; a board that fails there is a hotfix. Everything a screen builds with is pinned and main moves only in a
+# release (docs/RELEASING.md, "Libraries a screen builds with"), so nothing is built at night: it would build the same.
 name: CI
 
 on:
@@ -10,9 +13,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main, dev]
-  schedule:
-    - cron: "0 2 * * *"      # every board, every night, on main: what every screen builds today
-  workflow_dispatch:          # every board, by hand and for a release (tools/release.py ci)
+  workflow_dispatch:          # a release's commit (tools/release.py ci): the checks and the sample
 
 permissions:
   contents: read
@@ -74,8 +75,9 @@ jobs:
           CHECK_BRANCH: ${{ github.base_ref || github.ref_name }}
 
   firmware:
-    name: firmware (${{ matrix.esphome }})
-    needs: checks
+    # On a release's commit (workflow_dispatch) the sample, beside the checks: what publish waits for, some 20 minutes.
+    # On main and a pull request every board the change reaches, since the last commit this job was green on.
+    name: ${{ github.event_name == 'workflow_dispatch' && 'firmware (sample)' || 'firmware' }}
     runs-on: ubuntu-latest
     # Nine boards since 0.3.6: the add-on's ESPHome builds took just under 30 minutes and ran past it on a slow runner.
     # A build without its build folder (a source file added or removed) took 40 minutes for min_version on 09-26.
@@ -84,15 +86,10 @@ jobs:
     # never reached); a cancelled job keeps no cache, so the next run starts cold too.
     # 32 boards and a plugin build took 3 h 43 min for the add-on's ESPHome on 2026-11-18 and ran past 4 hours on
     # 2026-11-19 (release 0.4.99, waveshare43c never reached): GitHub's own limit for a job.
+    # One ESPHome: the add-on's, the one a screen builds with. The packages ask for at least it (`min_version` in
+    # packages/core.yaml) and refuse a later month (components/smart_display/esphome_series.py, since 2026-12-08), so no
+    # other has anything to build here (docs/RELEASING.md, "ESPHome versions").
     timeout-minutes: 360
-    strategy:
-      fail-fast: false
-      matrix:
-        # The ESPHome the add-on ships, the one ESPHome a screen builds with: the packages ask for at least it
-        # (`min_version` in packages/core.yaml) and refuse a later month (components/smart_display/esphome_series.py,
-        # since 2026-12-08), so a newer release has nothing to build here (docs/RELEASING.md, "ESPHome versions"). A step
-        # to another ESPHome is a change of its own, which moves this with the Dockerfile.
-        esphome: [add-on]
     steps:
       # The whole history, so the build can compare with the last commit it built (--affected below).
       - uses: actions/checkout@v4
@@ -101,7 +98,7 @@ jobs:
       - uses: ./.github/actions/last-green
         id: base
         with:
-          job: firmware (${{ matrix.esphome }})
+          job: firmware
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -139,14 +136,19 @@ jobs:
           key: firmware-build-${{ runner.os }}-esphome-${{ steps.esphome.outputs.version }}-${{ steps.sources.outputs.hash }}-${{ hashFiles('checkout/cyd.yaml', 'checkout/guition.yaml', 'packages/**', 'components/**') }}
           restore-keys: |
             firmware-build-${{ runner.os }}-esphome-${{ steps.esphome.outputs.version }}-${{ steps.sources.outputs.hash }}-
-      # Only the boards that can have changed since the last commit this same build succeeded on
-      # (tools/affected_boards.py --build-keys, docs/BOARD_RELEASES.md): a cancelled or failed run's commits are
-      # included. Every board at night, by hand, or without such a commit.
+      # A release's commit: the sample (tools/profiles.py SAMPLE). Otherwise the boards that can have changed since the
+      # last commit this same build succeeded on (tools/affected_boards.py --build-keys, docs/BOARD_RELEASES.md): a
+      # cancelled or failed run's commits are included. On main, after a release, every one of them, also when that is
+      # all of them; a pull request builds the sample for a change that reaches every board. Every board without such a
+      # commit.
       - name: tools/check.sh --firmware
         run: |
-          if [ "${{ github.event_name }}" = schedule ] || [ "${{ github.event_name }}" = workflow_dispatch ] \
-             || [ -z "$BASE" ]; then
+          if [ "${{ github.event_name }}" = workflow_dispatch ]; then
+            bash tools/check.sh --firmware --sample
+          elif [ -z "$BASE" ]; then
             bash tools/check.sh --firmware
+          elif [ "${{ github.event_name }}" = push ]; then
+            CHECK_BASE="$BASE" bash tools/check.sh --firmware --affected --every-board
           else
             CHECK_BASE="$BASE" bash tools/check.sh --firmware --affected
           fi

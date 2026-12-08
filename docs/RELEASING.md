@@ -118,31 +118,33 @@ release" below, and `tools/release.py status` says which of the two it is.
    numbers. Read the CHANGELOG section once more: it is what Home Assistant shows under the update, with concrete test
    results. With a new firmware number, rebuild the preview (below, "Firmware preview").
 3. **Check everything** (below, "The checks of a release"): `tools/check.sh` on the release's working tree, and the
-   renders when the release changes what screens draw. The firmware of every board, on the app's ESPHome and with the
-   flash budget, is built by CI on the release commit (step 4), so a laptop does not have to. Only compatible
+   renders when the release changes what screens draw. The firmware is built by CI: the sample before the release
+   (step 4) and every board the release reaches after it (step 6), so a laptop does not have to. Only compatible
    changes go out (docs/PAGES.md, "Updating at different times"). This is where a week of work on dev meets every check
    at once; what fails is fixed here, in the release.
 4. **Commit and push to dev**: `Release X.Y.Z (firmware A.B.C): what it brings`. `tests/test_release_lint.py` holds
    `config.yaml`'s version, the first CHANGELOG heading and the firmware it names, keeps the CHANGELOG headings unique
    and newest first, holds the firmware numbers to core and board (a shared release the next X.Y.0, a board fix a
    revision on it), and checks that every `fonts/...` file the packages fetch from GitHub is in the tree. Then
-   `tools/release.py ci` starts CI on that commit: `tools/check.sh`, then every board on the app's ESPHome (which is
-   also the packages' `min_version`, and the only month they build with). The checks take three quarters of an
-   hour and the boards three to four hours after them (2026-11, 34 boards), so start it first and run the upgrade test
-   meanwhile. When a fix cannot wait that long, `publish --without-ci` says so in so many words: use it only with the
-   whole check passed on the commit, the upgrade test done, and a change small enough to say why the boards will
-   build, and read the run to its end afterwards.
+   `tools/release.py ci` starts CI on that commit: `tools/check.sh` and, beside it, the four boards of the sample
+   (`SAMPLE` in `tools/profiles.py`) on the app's ESPHome with the flash budget. That is what `publish` waits for:
+   some 40 minutes (the checks 25 to 40, the sample about 20; until 0.4.113 it waited for every board, three to four
+   hours), so start it first and run the upgrade test meanwhile. When a fix cannot wait that long,
+   `publish --without-ci` says so in so many words: use it only with the whole check passed on the commit, the upgrade
+   test done, and a change small enough to say why the boards will build, and read the run to its end afterwards.
 5. **The upgrade test.** `tools/release.py candidate` pushes the branch `release-candidate`: this commit with the
    published packages pointing at it, so a test screen builds the release from GitHub, the way it will from main.
    docs/TESTING.md, "6. The upgrade", is the test: the test Home Assistant (the owner's home Home Assistant, with
-   its build server) on main's app and firmware, then the app of the release, then each
-   screen's own Update. Its builds fetch every
-   component and font from GitHub, which is also the test that the remote YAML is complete.
+   its build server) on main's app and firmware, then the app of the release, then one screen's own Update. Its build
+   fetches every component and font from GitHub, which is also the test that the remote YAML is complete.
 6. **Publish.** Write the GitHub release notes in English, in a file, the way the earlier releases read. Then
    `tools/release.py publish --notes <file> --yes`: it checks that HEAD is pushed, green in CI and the commit the
    candidate was made of, then fast-forwards main to it, tags it `screens-vX.Y.Z`, makes the GitHub release, removes
    the candidate, and on dev names the app "(dev)" again in a commit it pushes to dev. Without `--yes` it says what it
-   would do.
+   would do. The push of main starts CI there: every board the release reaches, with the flash budget, three to four
+   hours after the release (`--affected --every-board` from the last green build on main). A board that fails there
+   is a hotfix (below, "A hotfix"); its screens keep the firmware they have, since an update that does not build
+   installs nothing.
    **The plugins go along** (`tools/release_plugins.py`; the plugins repository's AGENTS.md, "Branches"): a plugin that
    needs a newer plugin API waits on the plugins repository's dev, and would fit no screen of main before this release.
    So before anything is published, `publish` checks that the plugins' check is green on their dev, that every plugin
@@ -159,7 +161,7 @@ release" below, and `tools/release.py status` says which of the two it is.
    leaves the release out and says what is left: `tools/release.py plugins --yes` finishes it, again from the start (a
    main that has dev already only gets its index built and checked). `status` and `prepare` say what the plugins bring;
    `--without-plugins` publishes without them when there is a reason. A hotfix leaves the plugins alone.
-7. **After.** Put the test Home Assistant on the app from GitHub, now the release, and have it build the test screens from main. Users find the update in the App store and update Tessera Screen
+7. **After.** Read main's CI to its end (`publish` names the run). Put the test Home Assistant on the app from GitHub, now the release, and point the test screen back at main. Users find the update in the App store and update Tessera Screen
    Manager; for new screen features they use **Update** on the screen in Tessera (or the nightly round), and ESPHome
    Device Builder's Install, Wirelessly, on the existing device works too: the updated app points every screen's YAML
    at the new release's tag when it starts ("Which firmware a screen builds"). Every issue the release's CHANGELOG section names gets a short
@@ -224,7 +226,7 @@ with `hotfix`). Then merge main into dev, so the next release has the fix and co
 
 The upgrade test of a hotfix has one step in another order. The test Home Assistant installs the released app from
 main and the dev app from dev, and a hotfix's app is on neither until it is published. So before publishing the test
-is: main's app with main's firmware on the test screens, then the release candidate built by that app on each of them
+is: main's app with main's firmware on the test screen, then the release candidate built by that app on it
 ("The other order" in docs/TESTING.md), with the documents and settings compared before and after. Right after
 publishing, the released app takes its own update from the store, as every user's does, and a screen takes its Update
 there. A push of the release commit also starts the preview job on the hotfix branch, which may land a commit of its
@@ -308,7 +310,7 @@ Guition's 16 MB leave it far from any limit. The same budget holds for every boa
 of flash (`flash_mb` in tools/profiles.py: the CYD, its ILI9342 variant `cyd9342` and the Hosyond 4.0-inch
 `hosyond40`), and `tools/check.sh --firmware` applies it to each one it builds. A change that reaches every board
 builds the sample, which has the CYD only: the other two share its chip, code and look and sit within a few KB of
-it, so the nightly build of every board gates them, and when the CYD is over 90 % the check warns until they are
+it, so the build of every board on main after a release gates them, and when the CYD is over 90 % the check warns until they are
 built too (`tools/check.sh --firmware --board cyd9342 --board hosyond40`). Measure the CYD on the build users get: the YAML
 `core.installation_yaml()` writes has the Wi-Fi fallback access point (`wifi: ap:`) and `captive_portal:` only on a
 board with more than 4 MB of flash (`hotspot` in boards.json, app 0.4.5+). On the CYD they cost 97 KB (1,720,768
@@ -318,9 +320,8 @@ the same flag (tools/generate_entries.py), and `tools/check.sh --firmware` refus
 that shape; it reads the slot from the build's `partitions.csv` (`app0`, `ota_0`) and the image from
 `firmware.ota.bin`, and `--baseline <bytes>` prints the delta against the last release. A check build without the shape users get reads
 low: at 0.2.72 one without the hotspot read 1,453,647 bytes (79.2 %) where the user-shaped build was 1,538,032
-bytes (83.8 %). Build with the add-on's pinned ESPHome (`screen_manager/Dockerfile`)
-and, when the ESPHome Device Builder ships a newer ESPHome, with that one too (`ESPHOME=<its esphome command>`),
-because users build their updates there.
+bytes (83.8 %). Build with the add-on's pinned ESPHome (`screen_manager/Dockerfile`), the one ESPHome a screen
+builds with.
 
 | Image of a 4 MB board, share of its 2,031,616-byte slot | Rule |
 |---|---|
@@ -353,11 +354,17 @@ Screens build their firmware from the packages of their app's release (or main, 
 ESPHome builds them: this add-on's (`screen_manager/Dockerfile`), an add-on not updated yet, or the owner's ESPHome Device Builder. Since
 2026-12-04 the packages' `min_version` (in `packages/core.yaml`) is the app's own ESPHome, 2026.11.1 (it was 2026.6.2):
 one ESPHome to build and test with, and an ESPHome Device Builder older than that refuses the build with ESPHome's own
-message. A later month than the app's is refused as well (below), so CI's firmware job builds with the add-on's ESPHome
-alone. Should `min_version` ever stay behind the app's again, the tools still build on it: `tools/affected_boards.py`
-asks for the same build on `min_version` (one board, `MIN_VERSION_SAMPLE` in `tools/profiles.py`, plus a board for each
-changed file that one doesn't build) whenever it differs from the app's, and CI's matrix gets its leg back. Move
-`min_version` only in a release of its own. One move waits for such a release: `ota:` with `encryption:` and the api
+message. A later month than the app's is refused as well (below), so everything is built and tested with the add-on's
+ESPHome alone (since 2026-12-08: no build on an older or a newer one, at a release or at night). Someone who builds a
+screen with another ESPHome, on an ESPHome Device Builder or a build server of their own, is told which one to use and
+gets the refusal otherwise; the editor's Settings, Builds and the app's documentation say the version.
+
+**A step of ESPHome** moves, in one change of its own: the `FROM` of `screen_manager/Dockerfile` with its digest,
+`SERIES` in `components/smart_display/esphome_series.py`, `min_version` in `packages/core.yaml`, ESP-IDF's frozen
+Python list when the ESP-IDF changes ("Libraries a screen builds with"), the preview and the icon boxes (below), and
+every text that names the version (README.md, `screen_manager/DOCS.md`, docs/EASY_SETUP.md, docs/TROUBLESHOOTING.md,
+docs/UPDATING_4MB_SCREENS.md). `tests/test_idf_pins.py` and `tests/test_docs_names.py` fail until each says the new one;
+the editor reads the version from the app itself. One move waits for such a step: `ota:` with `encryption:` and the api
 key in `core.installation_yaml()` in place of the OTA password. A board that needs a newer ESPHome states its own
 `min_version` in its board file; `tools/check.sh` then skips it on an older ESPHome instead of failing.
 
@@ -441,7 +448,7 @@ without its digest, on a Python package of the app or of ESP-IDF without one ver
 
 A build in the app compiles some 1,500 files for a board, and all but a few are the same for every screen of that
 board: `main.cpp` holds the screen's own name, keys, Wi-Fi and language. `.github/workflows/build-cache.yml` builds
-every board each night and on every push that changes `screen_manager/config.yaml` (every release), in the app's own
+every board on every push that changes `screen_manager/config.yaml` (every release), in the app's own
 image (the `FROM` of `screen_manager/Dockerfile`) with the app's own paths, through the app's own `Firmware` class
 (`tools/build_cache.py`). Each board's ccache becomes `ccache-<board>-esphome-<version>.tar.gz` on the pre-release
 `build-cache`; a board that fails keeps its previous one.

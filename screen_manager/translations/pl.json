@@ -3756,6 +3756,11 @@
         "text": "Karta na cały ekran uruchamiana z automatyzacji, na jednym ekranie lub na wszystkich. Ściąga zawiera nazwy akcji, pola, ikony i kolory oraz formularz do wypróbowania alertu.",
         "detail": "Powiadomienia na cały ekran, z automatyzacji"
       },
+      "esphome": {
+        "title": "Wersja ESPHome",
+        "text": "Tessera kompiluje każdy ekran z ESPHome {version}: wersją, z którą był testowany. Aktualizacja Home Assistanta ani aplikacji ESPHome tego nie zmienia.",
+        "elsewhere": "Kompilujesz ekran poza Tesserą, w ESPHome Device Builder albo własnym ESPHome? Użyj też ESPHome {version} lub późniejszej wersji {month}. Ekran odrzuca inne wersje, zanim zacznie kompilację."
+      },
       "build_server": {
         "title": "Serwer kompilacji",
         "intro": "Kompiluj firmware na szybszym komputerze. Tessera wysyła YAML ekranu do serwera kompilacji ESPHome i instaluje to, co wróci. Gdy serwer nie może, kompilacja działa tutaj, jak dotąd.",
