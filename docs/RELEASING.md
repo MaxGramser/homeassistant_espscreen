@@ -342,7 +342,11 @@ first. `tools/check.sh --firmware` runs it on every build and fails under `LITER
 ESP-IDF's build folder, or from PlatformIO's (`.pioenvs/<name>/firmware.map`) where an older ESPHome builds there. 0.3.8 left about
 14 KB on the S3 boards and 66 KB on the CYD; on 2026-11-24 the S3 boards failed at -16 KB (picture_loader::Loader::end,
 an inline function laid out far from its literals) and stood at 24 KB on the Guition and 50 KB on the CYD once the loader
-left main.cpp. The ESP32-P4 is RISC-V and has no such limit.
+left main.cpp. On 2026-12-08 (release 0.4.114) the screen's settings page in the app's look left the 4-inch Guition 7.3 KB
+(settings_screen::draw_row): its drawing went to `settings_screen.cpp`, and the tightest margin is 13.9 KB on the
+Guition, 16.0 KB on the 7-inch Waveshare and 40.5 KB on the CYD. Such a unit costs a little flash, because GCC makes
+its own copies of the inline helpers it calls: including only its own header (not `runtime_tiles.h`, which cost the
+CYD 5 KB) kept it at 1.5 KB. The ESP32-P4 is RISC-V and has no such limit.
 
 Before a release, test app start, saving, restarting and updating with existing layouts, reconnecting to Home
 Assistant and an ESP restart (the upgrade test walks them), and a new card on real hardware. A good build doesn't
