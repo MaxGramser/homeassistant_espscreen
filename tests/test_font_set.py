@@ -19,7 +19,7 @@ ICONS = {'materialdesign_icons_mini', 'materialdesign_icons', 'materialdesign_ic
          'materialdesign_icons_status'}
 MARK = {'brand_wordmark'}
 # The boards whose glass takes a large cover tile (media_large.h) and nothing else on it: packages/features/large-title.yaml.
-LARGE = {'large_title'}
+LARGE = {'large_title', 'large_setpoint'}
 
 
 def fonts(name):

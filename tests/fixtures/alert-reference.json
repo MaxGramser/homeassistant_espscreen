@@ -310,6 +310,22 @@
    "cp": "F0A66"
   },
   {
+   "name": "white-balance-sunny",
+   "cp": "F05A8"
+  },
+  {
+   "name": "gesture-swipe",
+   "cp": "F0D76"
+  },
+  {
+   "name": "chip",
+   "cp": "F061A"
+  },
+  {
+   "name": "tune-variant",
+   "cp": "F1542"
+  },
+  {
    "name": "chevron-up",
    "cp": "F0143"
   },

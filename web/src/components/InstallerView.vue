@@ -9,6 +9,7 @@ import "../styles/new-screen.css";
 import { computed, provide, ref, watch } from "vue";
 import { t } from "../i18n";
 import { INSTALLER, useInstaller } from "../composables/useInstaller";
+import { router } from "../router";
 import BoardStep from "./install/BoardStep.vue";
 import CableStep from "./install/CableStep.vue";
 import ConnectStep from "./install/ConnectStep.vue";
@@ -22,6 +23,8 @@ import Icon from "./ui/Icon.vue";
 
 const install = useInstaller();
 provide(INSTALLER, install);
+// The welcome tour's Try it without a screen (WelcomeTour.vue) opens New screen in its other way: #/new-screen?try=preview.
+if (router.currentRoute.value.query.try === "preview") install.tryVirtual();
 const setup = computed(() => install.installer.view === "setup");
 const physical = computed(() => install.mode === "physical");
 const showBack = computed(() => setup.value && (!physical.value || install.step > 1 || install.browse));

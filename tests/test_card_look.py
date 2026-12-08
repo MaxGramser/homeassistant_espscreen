@@ -23,6 +23,7 @@ NEEDS_NONE = {
     ('weather_chart.h', 'draw_event'): 'the weather chart stands only on the open card (render_weather_detail)',
     ('calendar_view.cpp', 'draw_cb'): "the calendar's full view (open card), never a grid tile",
     ('module_todo.cpp', 'draw_cb'): "the to-do list's full view (open card), never a grid tile",
+    ('module_energy_history.cpp', 'draw'): "the energy history's bars, on its full screen (open card), never a grid tile",
     ('module_clock_faces.cpp', 'paint_draw'): 'its colours are captured when render_slot paints the face',
     ('module_text_edit.cpp', 'area_draw'): 'the text editor, no card',
     ('keyboard_lvgl.h', 'draw'): 'the keyboard, no card',
@@ -32,6 +33,9 @@ NEEDS_NONE = {
     ('tile_widgets_lvgl.h', 'extra_draw'): 'its fill colour is captured in render_slot, inside the card scope',
     ('ink_audit.h', 'task'): "the host render's recorder of what LVGL draws (docs/GLASS_KINDS.md): it paints nothing",
     ('media_card_lvgl.h', 'marquee_ease'): "it gives a rolling label's animation its curve: no colour asked, nothing painted",
+    ('media_card_lvgl.h', 'edges'): "marquee()'s parameter: every soft-edge callback handed in (marquee_edges and the "
+                                    "tiles' own) paints through roll_edges, which opens CardScope(label) first",
+    ('still_glass_lvgl.h', 'level_hides_under'): "it stops the slider maker's own drawing under a level: nothing painted",
 }
 
 

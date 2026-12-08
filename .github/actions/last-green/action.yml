@@ -1,13 +1,13 @@
 # The commit a CI job compares with: on a push, the newest commit on the pushed branch where this same job of the CI
 # workflow succeeded and that is an ancestor of this one, so commits whose run was cancelled or failed are still covered
 # (a newer push replaces a queued run of the same concurrency group); a branch without such a run takes main's. A pull
-# request compares with its base. A night or by-hand run, or no such commit, leaves `base` empty, and the caller then
-# checks everything.
+# request compares with its base. A by-hand run, or no such commit, leaves `base` empty, and the caller then checks
+# everything.
 name: Last green commit
 description: The commit to compare with, for tools/check.sh (CHECK_BASE)
 inputs:
   job:
-    description: the job's name as GitHub shows it, such as "checks" or "firmware (add-on)"
+    description: the job's name as GitHub shows it, such as "checks" or "firmware"
     required: true
 outputs:
   base:

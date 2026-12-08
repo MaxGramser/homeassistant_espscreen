@@ -22,7 +22,9 @@ for (const key of ['cyd', 'guition', 'jc8012p4a1']) {
     configure(connection(m), 'Room', 1, [{ ...LIGHT, slot: 0, o: {} }]);
     tick(512);
     const objects = () => JSON.parse(m.ccall('preview_layout', 'string', [], [])).objects;
-    const settingsShown = () => objects().some((o) => o.type === 'label' && o.text === 'Settings');
+    // Settings is open: its parts, Navigation among them, in the menu or in the list beside the part on a wide glass,
+    // whose capsule then names the part (settings_screen::metrics, split).
+    const settingsShown = () => objects().some((o) => o.type === 'label' && o.card === -1 && o.text === 'Navigation');
     const hold = (x, y, duration = 1700) => { m._preview_touch(x, y, 1); tick(duration); m._preview_touch(x, y, 0); tick(256); };
     return { m, objects, settingsShown, hold };
   };

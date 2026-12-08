@@ -19,7 +19,7 @@ const TILES = [
 ];
 
 // One screen: `dark` at boot (before the layout) or switched once everything is drawn; `settings` opens the settings
-// page and its Brightness page first.
+// page and its Display part first (on this wide glass beside the list of parts from the start).
 async function frame({ dark, booted, settings }) {
   const m = await createModule({ wasmBinary });
   assert.equal(m._preview_init(W, H, 149, 4, 3), 1);
@@ -34,10 +34,12 @@ async function frame({ dark, booted, settings }) {
     let l = layout();
     press(l.objects.find((o) => o.id === l.cards[l.cards.findIndex((c) => c.entity === 'screen.settings')].object));
     l = layout();
-    let row = l.objects.find((o) => o.card < 0 && o.text === 'Brightness');
-    while (row && !row.clickable) row = l.objects.find((p) => p.id === row.parent);
-    press(row);
-    assert.ok(layout().objects.some((o) => o.card < 0 && o.text === 'Dark mode'), 'the Brightness page with its switches is open');
+    if (!l.objects.some((o) => o.card < 0 && o.text === 'Dark mode')) {
+      let row = l.objects.find((o) => o.card < 0 && o.text === 'Display');
+      while (row && !row.clickable) row = l.objects.find((p) => p.id === row.parent);
+      press(row);
+    }
+    assert.ok(layout().objects.some((o) => o.card < 0 && o.text === 'Dark mode'), 'the Display part with its switches is open');
   }
   if (dark && !booted) { m._preview_dark(1); tick(20); }
   const sun = layout().objects.filter((o) => o.card === 0 && o.bg === SUNNY);

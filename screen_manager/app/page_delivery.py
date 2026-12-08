@@ -142,6 +142,27 @@ def tile_message(message, tile, *, initial, holders=None):
     return message
 
 
+# A screen whose hello names this takes a sensor's new state alone (op "value", firmware page_receiver.cpp): every message
+# is an action Home Assistant's recorder keeps, so a sensor that reports every second costs a short line there instead of
+# its tile's name, attributes and day of history each time (GitHub #539, docs/PAGES.md "A value alone").
+SHORT_VALUES_FEATURE = "short_values"
+SHORT_KEYS = ("state", "icon")
+
+
+def short_value(message, held):
+    """The op "value" in place of the state message `message`, when the screen holds `held` (the last state message it
+    acknowledged for this tile) and the two differ only in the state and the icon; else None, and the whole message goes.
+    Only a sensor's: what a finger controls goes whole, with what its wish waits for (docs/OPTIMISTIC.md)."""
+    if (held is None or message.get("op") != "state" or held.get("op") != "state"
+            or not str(message.get("entity", "")).startswith("sensor.")
+            or any(message.get(key) != held.get(key) for key in set(message) | set(held) if key not in SHORT_KEYS)):
+        return None
+    out = {"op": "value", "i": message["i"], "entity": message["entity"], "state": message["state"]}
+    if message.get("icon") != held.get("icon"):
+        out["icon"] = message.get("icon", "")
+    return out
+
+
 def bar_value_messages(bars, previous, stride=FIRMWARE_MAX_BAR_ITEMS):
     """Send each changed resolved value once, with bounded explicit destinations.
 
@@ -658,11 +679,13 @@ class Sender:
                 # The layout is on the screen: from here on each value counts as held once it is acknowledged.
                 self.held = revision
                 self.values = [*self.values[:len(live_values)], *[None] * (len(live_values) - len(self.values))]
+                short = SHORT_VALUES_FEATURE in self.features
                 for i, message in enumerate(live_values):
                     if message != self.values[i]:
+                        packet = (short_value(message, self.values[i]) if short else None) or message
                         # Unknown until its answer: lost, or on the screen with only the answer lost.
                         self.values[i] = None
-                        await self._packet(message, revision)
+                        await self._packet(packet, revision)
                         self.values[i] = deepcopy(message)
                         current()
                 updates = bar_value_messages(bars, self.bars, self.max_bar_items or FIRMWARE_MAX_BAR_ITEMS) if self.bar_values else (

@@ -146,13 +146,6 @@ other board.
    tools/check.sh --firmware --board <key>
    ```
 
-   The same build on the oldest ESPHome the packages promise (`min_version` in `packages/core.yaml`), as CI's
-   min_version leg runs it. `uv` makes a throwaway environment for it, not a second venv. A board that needs a newer
-   ESPHome says so with its own `min_version` in its board file, and is then skipped here instead of failing:
-
-   ```bash
-   ESPHOME="uv run -q --no-project --with esphome==2026.6.2 esphome" tools/check.sh --firmware --board <key>
-   ```
 
    ```bash
    tools/render/run.py <key>
@@ -198,13 +191,6 @@ only it includes, its entry files.
    tools/check.sh --firmware --affected
    ```
 
-   ```bash
-   ESPHOME="uv run -q --no-project --with esphome==2026.6.2 esphome" tools/check.sh --firmware --affected
-   ```
-
-   The second is CI's min_version leg: the oldest ESPHome the packages promise (`min_version` in
-   `packages/core.yaml`). `tools/affected_boards.py` prints it with the version filled in.
-
    `--affected` builds only the boards the change reaches (the same as `--board waveshare4b`). The flash budget
    only runs for the 4 MB boards among them (docs/RELEASING.md step 2). Render the board with `tools/render/run.py <key>`, and test it on the glass
    when the fix is about something only hardware shows.
@@ -236,8 +222,7 @@ Anything in `packages/core.yaml`, `components/`, `fonts/` or the screen texts, o
    A change that reaches every board builds the sample of four in `tools/profiles.py` `SAMPLE` (the CYD and the
    Guition always, and two that differ in chip, flash or glass), and the flash budget of every 4 MB board it builds applies (docs/RELEASING.md
    step 2). `--affected --every-board`, or `--firmware` alone, builds every board when a change needs it; CI does that
-   every night. On the packages' `min_version` ESPHome the same `--affected` build is one board
-   (`MIN_VERSION_SAMPLE`), plus a board for each changed file that one doesn't build. The renders draw `RENDER_SAMPLE`:
+   on main after a release. The renders draw `RENDER_SAMPLE`:
    the smallest, a middle and the largest glass. They run by hand, not in CI.
 
 ## The app alone
@@ -273,8 +258,10 @@ version, its Screen firmware sensor and its settings page, and the CYD next to i
 The firmware job of CI builds only the boards that can have changed (`tools/affected_boards.py --build-keys`). A push
 compares with the last commit on main where the same build (same ESPHome) succeeded, so the commits of a run that was
 cancelled or failed are built by the next one; a pull request compares with its base. When a change reaches every board,
-`tools/check.sh --firmware --affected` builds the sample of four (`SAMPLE` in tools/profiles.py) instead. It builds
-every board every night, when started by hand, and when there is no such commit. `--build-keys` differs from `--keys`
+a pull request builds the sample of four (`SAMPLE` in tools/profiles.py) instead, and main, after a release, every board
+(`--affected --every-board`). A release's commit (`tools/release.py ci`) builds the sample, beside the checks: what the
+release waits for. Every board when there is no such commit. Nothing at night: everything a screen builds with is
+pinned and main moves only in a release. `--build-keys` differs from `--keys`
 in one way: a change to what makes a build (the add-on's ESPHome, tools/check.sh, tools/profiles.py, boards.yaml,
 checkout/, the override fixtures, the CI workflow, the selector itself) counts as reaching every board, although no
 screen needs an update for it.
@@ -283,10 +270,11 @@ screen needs an update for it.
 |---|---|
 | the app alone | no firmware |
 | the build tooling (check.sh, profiles.py, boards.yaml, the CI workflow) | the sample |
-| a fix in one board file | that board, with both ESPHome versions |
-| a change to the core or a component | the sample, with both ESPHome versions |
+| a fix in one board file | that board, with the app's ESPHome |
+| a change to the core or a component | the sample, with the app's ESPHome |
 | a new ESPHome in the add-on | the sample |
-| every night, or by hand | every board |
+| a release's commit (`tools/release.py ci`) | the sample, beside the checks |
+| main, after a release | every board the release reaches |
 
 ## Mistakes to avoid
 

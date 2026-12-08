@@ -142,6 +142,10 @@ const auto = computed(() => Boolean(u.value?.auto));
 // A build server that could not install the ESPHome Tessera builds with has to be updated (model/build-server.ts): the
 // row says so, with a badge, so nobody has to open the part to learn why builds are slow.
 const serverUpdate = computed(() => needsUpdate(inv.inventory.build_server));
+// The ESPHome every screen builds with here, and the month a screen accepts elsewhere (esphome_series.py on the firmware's
+// side): 2026.11.1 builds in 2026.11.
+const esphome = computed(() => inv.inventory.esphome || "");
+const esphomeMonth = computed(() => esphome.value.split(".").slice(0, 2).join("."));
 const buildsLine = computed(() => {
   const server = inv.inventory.build_server?.server;
   if (!server) return t("editor.settings.parts.builds.no_server");
@@ -234,6 +238,13 @@ const part = computed(() => parts.value.find((p) => p.id === ui.settingsPart) ||
       </template>
 
       <template v-else-if="part.id === 'builds'">
+      <!-- The ESPHome this app builds with, and what a build elsewhere needs: a screen refuses another month of ESPHome
+           (docs/RELEASING.md, "ESPHome versions"). The version comes from the app itself, so it follows a step. -->
+      <section v-if="esphome" class="card" id="esphome-version">
+        <h2>{{ t("editor.settings.esphome.title") }}</h2>
+        <p>{{ t("editor.settings.esphome.text", { version: esphome }) }}</p>
+        <p class="hint">{{ t("editor.settings.esphome.elsewhere", { version: esphome, month: esphomeMonth }) }}</p>
+      </section>
       <!-- Build firmware on a faster computer: an ESPHome build server (BuildServerCard, the add-on's build_server.py). -->
       <BuildServerCard v-if="inv.inventory.build_server" />
       <!-- The room the builds take in the app's data, and cleaning it up (BuildFilesCard, the add-on's build_files.py). -->

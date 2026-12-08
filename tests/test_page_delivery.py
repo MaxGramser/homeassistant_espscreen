@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "screen_manager/app
 from core import Grid
 from layout_migrations import migrate_legacy
 import tile_icons
-from page_delivery import Sender, DeliveryError, Refused, Superseded, configuration, bar_value_messages, grids_of, page_message
+from page_delivery import Sender, DeliveryError, Refused, Superseded, configuration, bar_value_messages, grids_of, page_message, short_value
 
 
 class Screen:
@@ -72,6 +72,8 @@ class Screen:
             self.active = True
         elif op == "state":
             assert self.active and "o" not in message and "slot" not in message
+        elif op == "value":
+            assert self.active and set(message) <= {"op", "i", "entity", "state", "icon", "v", "session", "seq", "rev"}
         if self.lost_answers:
             self.lost_answers -= 1
             raise TimeoutError("simulated lost answer")
@@ -526,6 +528,93 @@ class DeliveryTests(unittest.IsolatedAsyncioTestCase):
         count = len(self.screen.messages)
         self.assertFalse(await self.sender.auxiliary(message, session=old_session, revision=old_revision))
         self.assertEqual(len(self.screen.messages), count)
+
+
+class ShortValueTests(unittest.IsolatedAsyncioTestCase):
+    """A sensor's new state alone (op "value", GitHub #539): a short line in Home Assistant's recorder instead of the
+    tile's name, attributes and day of history, to a screen whose hello names short_values."""
+
+    def setUp(self):
+        self.record = migrate_legacy({"title": "Power", "tiles": [
+            {"entity": "sensor.power", "name": "Power", "slot": 0},
+            {"entity": "light.test", "name": "Desk", "slot": 1}]}, Grid(2, 3))
+        self.values = [
+            {"v": 1, "op": "state", "i": 0, "entity": "sensor.power", "name": "Power", "state": "512",
+             "a": {"unit_of_measurement": "W"}, "o": {"icon": "F0241"},
+             "history": {"hours": 24, "values": [400.125, 510.5] * 12}},
+            {"v": 1, "op": "state", "i": 1, "entity": "light.test", "name": "Desk", "state": "on", "a": {"brightness": 200}}]
+        self.region = {"clock_24h": True, "numbers": "english", "group_min": 1, "percent_space": False, "keepalive": 120}
+        self.screen = Screen()
+
+    async def sync(self, features):
+        async def hello(message):
+            answer = await self.screen.send(message)
+            if message["op"] == "hello": answer["features"] = features
+            return answer
+        self.sender = getattr(self, "sender", None) or Sender(hello)
+        return await self.sender.synchronize("text.test_inbox", self.record, self.region, self.values, [[]])
+
+    async def test_a_sensor_whose_state_alone_changed_goes_as_a_value(self):
+        await self.sync(["short_values"])
+        self.screen.messages.clear()
+        self.values[0]["state"] = "530"
+        await self.sync(["short_values"])
+        self.assertEqual([(m["op"], m["i"], m["state"]) for m in self.screen.messages], [("value", 0, "530")])
+        self.assertNotIn("icon", self.screen.messages[0])
+        self.assertLess(len(str(self.screen.messages[0])), len(str(self.values[0])) / 2)
+
+    async def test_a_changed_icon_goes_with_the_value(self):
+        await self.sync(["short_values"])
+        self.screen.messages.clear()
+        self.values[0]["state"], self.values[0]["o"]["icon"] = "530", "F0242"
+        await self.sync(["short_values"])
+        self.assertEqual(self.screen.messages[0]["op"], "value")
+        self.assertEqual(self.screen.messages[0]["icon"], "F0242")
+
+    async def test_anything_else_that_changed_sends_the_whole_state(self):
+        await self.sync(["short_values"])
+        self.screen.messages.clear()
+        # The day's history moved on (every five minutes), and the lamp's brightness changed: both go whole.
+        self.values[0]["state"], self.values[0]["history"]["values"][0] = "530", 401.0
+        self.values[1]["state"], self.values[1]["a"]["brightness"] = "off", 0
+        await self.sync(["short_values"])
+        self.assertEqual([m["op"] for m in self.screen.messages], ["state", "state"])
+
+    async def test_a_lamp_whose_state_alone_changed_still_goes_whole(self):
+        await self.sync(["short_values"])
+        self.screen.messages.clear()
+        self.values[1]["state"] = "off"
+        await self.sync(["short_values"])
+        self.assertEqual([m["op"] for m in self.screen.messages], ["state"])
+
+    async def test_a_screen_that_does_not_name_it_gets_the_whole_state(self):
+        await self.sync([])
+        self.screen.messages.clear()
+        self.values[0]["state"] = "530"
+        await self.sync([])
+        self.assertEqual([m["op"] for m in self.screen.messages], ["state"])
+
+    async def test_a_value_whose_answer_was_lost_goes_whole_next_time(self):
+        await self.sync(["short_values"])
+        self.values[0]["state"] = "530"
+        wire = self.sender.send
+        async def no_answer(message):
+            if message["op"] == "value": raise TimeoutError  # sent and sent once more: the screen may or may not hold it
+            return await wire(message)
+        self.sender.send = no_answer
+        with self.assertRaises(TimeoutError): await self.sync(["short_values"])
+        self.sender.send = wire
+        self.screen.messages.clear()
+        self.values[0]["state"] = "540"
+        await self.sync(["short_values"])
+        self.assertEqual([m["op"] for m in self.screen.messages if m["op"] in ("state", "value")], ["state"])
+
+    def test_short_value_needs_what_the_screen_holds(self):
+        message = {"op": "state", "i": 0, "entity": "sensor.power", "name": "Power", "state": "5", "a": {}, "icon": ""}
+        self.assertIsNone(short_value(message, None))
+        self.assertEqual(short_value(message, {**message, "state": "4"}), {"op": "value", "i": 0, "entity": "sensor.power", "state": "5"})
+        self.assertIsNone(short_value(message, {**message, "name": "Old"}))
+        self.assertIsNone(short_value({**message, "x": {"s": "now"}}, message))
 
 
 class DockMessageTests(unittest.TestCase):

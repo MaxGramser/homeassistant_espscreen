@@ -201,6 +201,12 @@ GROUPS = (
 FIXED = (
     ('alert-circle-outline', 'F05D6'),
     ('puzzle-outline', 'F0A66'),  # a plugin: the settings page's Plugins row, a plugin tile's placeholder
+    # The settings' parts on the screen, with the app's glyphs for the same parts (PART_LOOK in
+    # web/src/model/settings-parts.ts): Display, Navigation, This screen and Extras (settings_screen.h, menu_rows).
+    ('white-balance-sunny', 'F05A8'),
+    ('gesture-swipe', 'F0D76'),
+    ('chip', 'F061A'),
+    ('tune-variant', 'F1542'),
     # A remote's keypad (firmware 0.22.0): the ring's arrows up and down beside chevron-left/-right, Back, Home,
     # Play/Pause and the volume keys.
     ('chevron-up', 'F0143'),
@@ -493,7 +499,9 @@ DEFAULTS = {'light': 'lightbulb', 'climate': 'air-conditioner', 'humidifier': 'a
 BUILTIN_TILES = {'screen.clock': 'clock-outline', 'screen.settings': 'cog', 'screen.map': 'map-marker', 'screen.call': 'phone', **{f'screen.page_{n}': 'arrow-right' for n in range(1, 9)}}
 # The energy card's icon (app 0.4.77), Home Assistant's Energy panel's, and the template tile's (app 0.4.9x): never drawn big, since the card is its diagram (or its text) on
 # every size, so it stays out of the big icon font.
-DIAGRAM_TILES = {'screen.energy': 'lightning-bolt', 'screen.text': 'format-list-bulleted'}
+DIAGRAM_TILES = {'screen.energy': 'lightning-bolt', 'screen.text': 'format-list-bulleted',
+                 # Used today and Solar today (module energy_history): their hours are what they draw, never an icon.
+                 'screen.energy_today': 'lightning-bolt', 'screen.solar_today': 'solar-power'}
 FALLBACK = 'power'
 # The large icon font of a card that takes the whole page (firmware 0.2.62+): what the screen draws on its own for a
 # domain, a state or a built-in card, at 64 px on the Guition and 40 px on the CYD. Kept to these so the CYD's flash

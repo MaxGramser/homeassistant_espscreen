@@ -96,6 +96,12 @@ inline void colour_close();
 #include "module_vacuum_card.h"
 namespace runtime_tiles {
 #endif
+#ifdef SD_MOD_ENERGY_HISTORY
+// The energy history's full screen (module_energy_history.cpp, a compilation unit of its own).
+}  // namespace runtime_tiles
+#include "module_energy_history.h"
+namespace runtime_tiles {
+#endif
 inline void hide_detail(){
   // A card that goes gives the whole glass back to the page, also when it goes by itself (Back to page 1): on a glass
   // of ink one whole print. Asked only when a card stands, since this runs on every way a card could close.
@@ -270,6 +276,15 @@ inline void choose(Tile &t,Choice &row,const std::string &value){
   auto a=tile_controls::choice_action(t,row.kind,value);if(!a.valid())return;
   wish(t,optimistic::Field::VACUUM_ROW,value,a.service,a.key,a.value,row.kind=='s'?t.entity:row.entity,std::string(1,row.kind));
 }
+// A choice of a thermostat's row, from a segment or from its list, as a wish (docs/OPTIMISTIC.md): a mode as the mode
+// keys send it, the fan, the swing and the away mode as their own action.
+inline void climate_row_choose(Tile &t,const tile_controls::ClimateRow &row,const std::string &value){
+  if(value==row.current)return;
+  if(row.kind=='m'){climate_mode_wish(t,value);return;}
+  const auto a=tile_controls::climate_row_action(t,row.kind,value);
+  using F=optimistic::Field;
+  wish(t,row.kind=='a'?F::AWAY_MODE:row.kind=='f'?F::FAN_MODE:F::SWING_MODE,value,a.service,a.key,a.value);
+}
 // What a key on a card does; `cmd` is the key's command. Shared by the plain keys (detail_button) and the round
 // keys of the media card. -1 is Back.
 inline void alarm_command(int cmd);
@@ -280,7 +295,8 @@ inline bool alarm_keypad_first(const Tile &t);
 // a thermostat's rows and the power keys.
 inline bool wish_command(int cmd){
   return cmd==20||cmd==23||cmd==25||cmd==26||(cmd>=SELECT_OPTION_FIRST&&cmd<SELECT_OPTION_FIRST+64)||
-         (cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_ROW_FIRST+12)||cmd==CLIMATE_POWER||cmd==LIGHT_POWER;
+         (cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_ROW_FIRST+12)||cmd==CLIMATE_POWER||cmd==LIGHT_POWER||
+         (cmd>=CLIMATE_LIST_FIRST&&cmd<CLIMATE_LIST_FIRST+(int)tile_controls::CLIMATE_ROW_MOST);
 }
 inline void detail_command(int cmd){
   // Back on the alarm's keypad goes back to its card; everywhere else it closes the card.
@@ -295,6 +311,8 @@ inline void detail_command(int cmd){
   // A view of the vacuum card (its rooms, routines, suction and water) goes back to the card.
   if(cmd==-1&&vacuum_card::back())return;
 #endif
+  // A thermostat's list of a row's choices goes back to its card.
+  if(cmd==-1&&climate_list){climate_list=0;redraw_detail();return;}
   if(cmd==-1){hide_detail();return;}
   // The alarm panel's modes, digits, Clear and OK (600-621): the digits count every clean tap, like the -/+ keys.
   if(cmd>=600&&cmd<=621){alarm_command(cmd);return;}
@@ -348,6 +366,13 @@ inline void detail_command(int cmd){
   if(cmd==27){media_library::open(t.entity);return;}
   if(cmd==28){media_library::speakers(t.entity);return;}
   if(cmd==29){media_library::inputs(t.entity);return;}
+  // A thermostat's row with more choices than its segments hold: its list opens, also while a choice is on its way.
+  if(cmd>=CLIMATE_LIST_OPEN&&cmd<CLIMATE_LIST_OPEN+2){
+    const auto rows=tile_controls::climate_rows(t);
+    const unsigned r=cmd-CLIMATE_LIST_OPEN;
+    if(r<rows.size()&&rows[r].listed()){climate_list=rows[r].kind;select_page=-1;redraw_detail();}
+    return;
+  }
 #ifdef SD_MOD_VACUUM_CARD
   // The vacuum card's own keys (800-899): picks and views at once, its actions when the robot answers.
   if(vacuum_card::handles(cmd)){vacuum_card::command(t,cmd);return;}
@@ -387,17 +412,20 @@ inline void detail_command(int cmd){
     if(i<modes.size()&&modes[i]!=tile_controls::current_mode(t))climate_mode_wish(t,modes[i]);
     return;
   }
+  // A segment of a row: row r's choice i is CLIMATE_ROW_FIRST + r * 6 + i.
   if(cmd>=CLIMATE_ROW_FIRST&&cmd<CLIMATE_ROW_FIRST+12){
     const auto rows=tile_controls::climate_rows(t);
     const unsigned r=(cmd-CLIMATE_ROW_FIRST)/6,i=(cmd-CLIMATE_ROW_FIRST)%6;
-    if(r<rows.size()&&i<rows[r].values.size()&&rows[r].values[i]!=rows[r].current){
-      const char kind=rows[r].kind;
-      const std::string value=rows[r].values[i];
-      if(kind=='m'){climate_mode_wish(t,value);return;}
-      const auto a=tile_controls::climate_row_action(t,kind,value);
-      using F=optimistic::Field;
-      wish(t,kind=='a'?F::AWAY_MODE:kind=='f'?F::FAN_MODE:F::SWING_MODE,value,a.service,a.key,a.value);
-    }
+    if(r<rows.size()&&i<rows[r].values.size())climate_row_choose(t,rows[r],rows[r].values[i]);
+    return;
+  }
+  // A row of an open list: the choice goes out as a segment's does, and the card comes back with it.
+  if(cmd>=CLIMATE_LIST_FIRST&&cmd<CLIMATE_LIST_FIRST+(int)tile_controls::CLIMATE_ROW_MOST){
+    const unsigned i=cmd-CLIMATE_LIST_FIRST;
+    for(const auto &row:tile_controls::climate_rows(t))
+      if(row.kind==climate_list&&i<row.values.size())climate_row_choose(t,row,row.values[i]);
+    climate_list=0;
+    redraw_detail();
     return;
   }
   if(cmd==LIGHT_POWER){

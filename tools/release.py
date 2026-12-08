@@ -14,9 +14,10 @@ upgrade from main, and then moves main to it.
                                            "## Unreleased", the firmware numbers tools/affected_boards.py works out
                                            (packages/core.yaml and core.FIRMWARE_VERSION, or the board files), and
                                            screen_manager/app/boards.json
-    tools/release.py ci                    starts CI by hand on the pushed release commit: tools/check.sh and every
-                                           board on both ESPHome versions (about four hours), the heavy checks that run
-                                           once a release and never on a push to dev
+    tools/release.py ci                    starts CI by hand on the pushed release commit: tools/check.sh and, beside
+                                           it, the four boards of the sample on the app's ESPHome (some 40 minutes),
+                                           what publish waits for; every board the release reaches builds on main
+                                           after the publish (a board that fails there is a hotfix)
     tools/release.py candidate             pushes the branch release-candidate: HEAD with the published packages
                                            pointed at that branch, so a test Home Assistant builds the release through
                                            its own Update button before main has it (docs/TESTING.md, "6. The upgrade")
@@ -38,7 +39,7 @@ upgrade from main, and then moves main to it.
 A release that changes only the app and the editor takes a short route of its own (docs/RELEASING.md, "An app and
 editor release"), chosen by what changed and never by a flag: when nothing a screen's firmware is built from differs
 from main (affected_boards.firmware_sources), status and prepare say "app and editor only", prepare leaves every
-firmware number alone, and publish runs tools/check.sh --app in place of CI on every board and the upgrade test.
+firmware number alone, and publish runs tools/check.sh --app in place of CI and the upgrade test.
 
 Any refusal exits 1 with the reason. Standard library and PyYAML only; publish also needs gh.
 """
@@ -65,7 +66,7 @@ RELEASES = 'main'
 CANDIDATE = 'release-candidate'
 REPOSITORY = 'MaxGramser/homeassistant_espscreen'
 # The CI jobs a release waits for (.github/workflows/ci.yml).
-CI_JOBS = ('checks', 'firmware (add-on)', 'firmware (min_version)')
+CI_JOBS = ('checks', 'firmware (sample)')
 
 UNRELEASED = re.compile(r'^## Unreleased[ \t]*$', re.M)
 SECTION = re.compile(r'^#{1,2} ', re.M)
@@ -428,7 +429,7 @@ def prepare(args):
                 'firmware builds, no preview rebuild, no renders.',
                 f'Commit as "Release {version} (firmware {release["firmware"]}): <what it brings>" and push to {here}.',
                 'Write the GitHub release notes in English in a file, then tools/release.py publish --notes <file> --yes. '
-                'It runs tools/check.sh --app on the pushed commit itself, in place of CI on every board and the upgrade '
+                'It runs tools/check.sh --app on the pushed commit itself, in place of CI and the upgrade '
                 'test, and takes the plugins repository along as in every release.'], 1):
             print(f'{number}. {step}')
         if here == WORK:
@@ -440,11 +441,11 @@ def prepare(args):
         'Read the CHANGELOG section once more: it is what Home Assistant shows under the update.',
         *(['The firmware number changed, so the editor\'s preview is stale: sh web/wasm/build.sh, then cd web && '
            'npm run build (docs/RELEASING.md, "Firmware preview").'] if firmware else []),
-        'tools/check.sh (the firmware of every board is built by CI on the release commit, step 5).',
+        'tools/check.sh (CI runs it again on the release commit with the sample beside it, the next steps).',
         f'Commit as "Release {version} (firmware {release["firmware"]}): <what it brings>" and push to {here}.',
-        'tools/release.py ci: every board on both ESPHome versions with the flash budget, in CI, about four hours; '
-        'start it first, the upgrade test can run meanwhile.',
-        'tools/release.py candidate, then the upgrade test (docs/TESTING.md, "6. The upgrade").',
+        'tools/release.py ci: tools/check.sh and the four boards of the sample with the flash budget, in CI, some '
+        '40 minutes; start it first, the upgrade test runs meanwhile.',
+        'tools/release.py candidate, then the upgrade test on one screen (docs/TESTING.md, "6. The upgrade").',
         'Write the GitHub release notes in English in a file, then tools/release.py publish --notes <file> --yes. '
         'It also takes the plugins repository\'s dev to its main, checks its index against this release and sees '
         'that the editor has the plugins\' modules for it (below).',
@@ -471,7 +472,7 @@ def ci(_args):
         print(f'CI is green on {head[:12]} already.')
         return 0
     gh('workflow', 'run', 'ci.yml', '--repo', REPOSITORY, '--ref', here)
-    print(f'CI started on {here} at {head[:12]}: tools/check.sh and every board on both ESPHome versions.')
+    print(f'CI started on {here} at {head[:12]}: tools/check.sh and the four boards of the sample beside it.')
     print(f'Follow it with: gh run list --repo {REPOSITORY} --workflow ci.yml --branch {here} --limit 1, then gh run watch <id>')
     return 0
 
@@ -557,7 +558,7 @@ def publish(args):
     if lint:
         problems.append(lint)
     # What changed since main picks the route (docs/RELEASING.md, "An app and editor release"): with no firmware source
-    # among it, CI on every board and the upgrade test prove nothing, and tools/check.sh --app runs below instead.
+    # among it, CI and the upgrade test prove nothing, and tools/check.sh --app runs below instead.
     sources = affected_boards.firmware_sources(the_release()[1])
     short = not sources
     proven = len(problems)
@@ -578,7 +579,7 @@ def publish(args):
                                 'else; make it again and test this one')
     if len(problems) > proven:
         problems.insert(proven, f'this is no app and editor release, a firmware source changed since main '
-                                f'({affected_boards.named(sources)}): it takes CI on every board and the upgrade test')
+                                f'({affected_boards.named(sources)}): it takes CI (the checks and the sample) and the upgrade test')
     notes = Path(args.notes)
     if not notes.is_file() or not notes.read_text(encoding='utf-8').strip():
         problems.append(f'no release notes in {notes}')
@@ -605,7 +606,7 @@ def publish(args):
                     'and see that the editor has every plugin\'s module for this release\'s preview (built when missing)')
     if short:
         plan.insert(0, 'run tools/check.sh --app first (app and editor only: nothing a screen\'s firmware is built from '
-                       'changed since main, so no CI on every board and no upgrade test), and stop when a check fails')
+                       'changed since main, so no CI and no upgrade test), and stop when a check fails')
     if not args.yes:
         print('Would:\n- ' + '\n- '.join(plan) + '\nNothing done: run again with --yes.')
         return 0
@@ -638,7 +639,9 @@ def publish(args):
               + ', '.join(f'https://github.com/{REPOSITORY}/issues/{number}' for number in named))
     if here != WORK:
         print(f'This came from {here}: merge origin/main into {WORK} now, so the next release has it too.')
-    print('Point the test screens back at main (ref: main), and keep an eye on new issues today.')
+    print(f'CI builds every board the release reaches on {RELEASES} now (a board that fails is a hotfix): '
+          f'gh run list --repo {REPOSITORY} --workflow ci.yml --branch {RELEASES} --limit 1')
+    print('Point the test screen back at main (ref: main), and keep an eye on new issues today.')
     return 0 if plugins_done else 1
 
 
@@ -678,7 +681,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('status', help='what the next release holds')
-    commands.add_parser('ci', help='CI on the pushed release commit, every board')
+    commands.add_parser('ci', help='CI on the pushed release commit: the checks and the sample')
     ready = commands.add_parser('prepare', help="the release's edits in the working tree")
     ready.add_argument('--version', help='the app version (default: the last one, its last number up)')
     ready.add_argument('--any-branch', action='store_true', help='prepare on another branch than dev or hotfix*')

@@ -124,6 +124,17 @@ enum Role : uint8_t {
   ENERGY_DEVICE_3,
   ENERGY_DEVICE_4,
   ENERGY_REST,           // Other and Untracked consumption: Home Assistant's --state-unavailable-color
+  // ---- the energy history (module energy_history, docs/ENERGY_HISTORY.md): a device's colour, Home Assistant's chart
+  // palette (--color-1 ... --color-9 of color.globals.ts) by the device's place in the Energy settings, in both looks
+  CHART_1,
+  CHART_2,
+  CHART_3,
+  CHART_4,
+  CHART_5,
+  CHART_6,
+  CHART_7,
+  CHART_8,
+  CHART_9,
   // ---- the weather card's two-tone icons (its week, weather_chart.h): a cloud in front, a second cloud behind it, as Home
   // Assistant's own weather pictures draw them; a sun, drops and flakes keep their condition colours
   WEATHER_CLOUD,
@@ -156,6 +167,15 @@ enum Role : uint8_t {
   // mode, and its title, icon and summary in that panel's ink. The dark values land on one step of an RGB565 panel.
   SECTION_CONTRAST,
   SECTION_CONTRAST_INK,
+  // The discs of the settings' parts (settings_screen.h, the menu): the app's tones for the same parts (--tone-* in
+  // web/src/styles/tokens.css, PART_LOOK in web/src/model/settings-parts.ts), the same in both looks as the app has
+  // them. The glyph on a disc is ON_ACCENT. On paper a disc is ink with its glyph left open.
+  PART_DISPLAY,
+  PART_STANDBY,
+  PART_NAVIGATION,
+  PART_SCREEN,
+  PART_EXTRAS,
+  PART_PLUGINS,
   ROLE_COUNT
 };
 
@@ -245,6 +265,15 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* ENERGY_DEVICE_3 */          {0xB54C9D, 0xB54C9D},
   /* ENERGY_DEVICE_4 */          {0x5BD0CC, 0x5BD0CC},
   /* ENERGY_REST */              {0xBDBDBD, 0x707070},  // dark: #6F6F6F on the panel's grey step
+  /* CHART_1 */                  {0x4269D0, 0x4269D0},
+  /* CHART_2 */                  {0xF4BD4A, 0xF4BD4A},
+  /* CHART_3 */                  {0xFF725C, 0xFF725C},
+  /* CHART_4 */                  {0x6CC5B0, 0x6CC5B0},
+  /* CHART_5 */                  {0xA463F2, 0xA463F2},
+  /* CHART_6 */                  {0xFF8AB7, 0xFF8AB7},
+  /* CHART_7 */                  {0x9C6B4E, 0x9C6B4E},
+  /* CHART_8 */                  {0x97BBF5, 0x97BBF5},
+  /* CHART_9 */                  {0x01AB63, 0x01AB63},
   /* WEATHER_CLOUD */            {0xB0BEC5, 0xCFD8DC},
   /* WEATHER_CLOUD_BACK */       {0x90A4AE, 0x78909C},
   /* CLOCK_HAND */               {0xFFFFFF, 0xFFFFFF},
@@ -263,6 +292,12 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* SECTION */                  {0xF4F4F4, 0x101010},
   /* SECTION_CONTRAST */         {0x202020, 0xE0E0E0},
   /* SECTION_CONTRAST_INK */     {0xF0F0F0, 0x181818},
+  /* PART_DISPLAY */             {0xE48629, 0xE48629},
+  /* PART_STANDBY */             {0x3F51B5, 0x3F51B5},
+  /* PART_NAVIGATION */          {0x518C43, 0x518C43},
+  /* PART_SCREEN */              {0xB1345C, 0xB1345C},
+  /* PART_EXTRAS */              {0x00838F, 0x00838F},
+  /* PART_PLUGINS */             {0xF1C447, 0xF1C447},
 };
 
 // ---- Ink: a glass that prints (docs/PAPER.md, "Ink")
@@ -315,6 +350,9 @@ inline constexpr InkOf INKS[] = {
   {BUTTON_DARK, Ink::INK}, {BUTTON_DARK_PRESSED, Ink::INK}, {ON_ACCENT, Ink::PAPER}, {KNOB, Ink::PAPER},
   // A key that is on is a disc of ink with its glyph left open, as a tile that is on is.
   {KEY_ON, Ink::INK}, {KEY_ON_ICON, Ink::PAPER},
+  // A part's disc in the settings' menu is ink with its glyph left open, whatever the app's tone of that part.
+  {PART_DISPLAY, Ink::INK}, {PART_STANDBY, Ink::INK}, {PART_NAVIGATION, Ink::INK}, {PART_SCREEN, Ink::INK},
+  {PART_EXTRAS, Ink::INK}, {PART_PLUGINS, Ink::INK},
   // What carries a glyph, a word or a knob is paper, never a raster: a glyph on a raster falls away into it (seen on
   // the Sticky, 2026-11-27: the - and + of a thermostat). Its shape comes from a rim of ink (rimmed, below).
   {TRACK, Ink::PAPER}, {TOGGLE_OFF, Ink::PAPER}, {SWITCH_OFF, Ink::PAPER}, {PANEL_TOGGLE_OFF, Ink::PAPER},
@@ -326,6 +364,9 @@ inline constexpr InkOf INKS[] = {
   {SUN_PATH, Ink::INK}, {CAMERA_NOTE, Ink::PAPER}, {GRID, Ink::SOFT}, {SPINNER_TRACK, Ink::SOFT}, {HISTORY_OFF, Ink::SOFT},
   // Not there: the darker tone, a glyph or a mark that still shows but does not read as ink.
   {OFF, Ink::FIRM}, {TICK, Ink::FIRM},
+  // The battery's share of the house beside the sun's: both colours are nearest the light grey, so a bar of the energy
+  // history and its legend could not tell them apart (the sun stays light, the grid the darker tone, the battery ink).
+  {ENERGY_BATTERY_OUT, Ink::INK},
 };
 
 // The grounds that are paper on paper and would be no shape there without a line around them: a key, a track, an empty

@@ -1,0 +1,73 @@
+# ESP-IDF 5.5's own Python packages for a screen's build, each at one version (docs/RELEASING.md, "Libraries a screen
+# builds with"). ESPHome makes ESP-IDF's Python environment at a machine's first build: it installs pip, setuptools and
+# ESP-IDF's tools/requirements/requirements.core.txt (esptool, the component manager that picks every library's version,
+# the size and monitor tools) under a list of constraints it downloads. Espressif's own list
+# (dl.espressif.com/dl/esp-idf/espidf.constraints.v5.5.txt) moves: between 2026-10-23 and 2026-12-07 it raised
+# idf-component-manager from <=2.5.2 to <=2.5.3 and esptool from ~=4.12 to ~=4.14. The app hands ESPHome this one
+# instead (ESP_IDF_CONSTRAINTS_MIRRORS in firmware.py), so every machine makes the same environment.
+#
+# The versions of an environment ESPHome made on 2026-10-23 for ESP-IDF 5.5.6 on Python 3.14, which has built screens
+# since. The same set resolves on Linux amd64 and aarch64 on Python 3.14, the Python of the app's ESPHome image, with a
+# wheel for every compiled package. Moved only on purpose: make the environment again from an empty penvs folder,
+# build a board with it, and copy its `pip freeze` here. tests/test_idf_pins.py fails on a line without one version.
+annotated-types==0.8.0
+argcomplete==3.7.2
+bitarray==3.12.3
+bitstring==4.4.0
+certifi==2026.10.23
+cffi==2.1.1
+charset-normalizer==3.5.2
+click==8.1.8
+colorama==0.4.6
+construct==2.10.70
+cryptography==44.0.3
+ecdsa==0.19.2
+esp-coredump==1.17.2
+esp-idf-diag==0.2.0
+esp-idf-kconfig==2.5.4
+esp-idf-monitor==1.10.0
+esp-idf-nvs-partition-gen==0.1.9
+esp-idf-panic-decoder==1.5.0
+esp-idf-size==1.7.1
+esp-pylib==1.2.0
+esptool==4.12.0
+freertos-gdb==1.0.4
+idf-component-manager==2.5.2
+idna==3.20
+intelhex==2.3.0
+jsonref==1.1.0
+markdown-it-py==4.2.0
+mdurl==0.1.2
+packaging==26.3
+pathvalidate==3.3.1
+pip==26.2.2
+psutil==7.2.2
+pyclang==0.7.0
+pycparser==3.12
+pydantic-core==2.50.1
+pydantic-settings==2.16.1
+pydantic==2.14.1
+pyelftools==0.33
+pygdbmi==0.11.0.0
+pygments==2.21.0
+pyparsing==3.2.5
+pyserial==3.5
+python-dotenv==1.2.4
+pyyaml==6.0.3
+reedsolo==1.7.0
+requests-file==3.0.1
+requests-toolbelt==1.0.0
+requests==2.34.2
+rich-click==1.9.9
+rich==15.0.0
+ruamel-yaml==0.19.1
+setuptools==84.2.1
+six==1.17.0
+tibs==0.5.7
+tqdm==4.70.1
+tree-sitter-c==0.24.2
+tree-sitter==0.26.0
+truststore==0.10.5
+typing-extensions==4.16.0
+typing-inspection==0.4.4
+urllib3==1.26.20

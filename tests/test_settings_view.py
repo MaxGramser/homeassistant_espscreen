@@ -17,17 +17,17 @@ class SettingsView(unittest.TestCase):
         self.css = editor_sources.CSS
 
     def test_the_sidebar_is_the_one_way_to_the_tools(self):
-        # Settings stands at the foot; Events stands with Plugins above the screens since the sidebar and the page
-        # became one window.
+        # Settings stands at the foot, with Ideas above it (the welcome tour again, WelcomeTour.vue); Events stands with
+        # Plugins above the screens since the sidebar and the page became one window.
         more = self.sidebar.split('<div class="more">', 1)[1]
-        self.assertEqual(re.findall(r'<button id="([\w-]+)"', more), ['open-settings'])
+        self.assertEqual(re.findall(r'<button id="([\w-]+)"', more), ['open-ideas', 'open-settings'])
         above = self.sidebar.split('class="label label-row"', 1)[0]
         self.assertEqual(above.count('id="open-events"'), 1)
         # New screen and Refresh sit beside the Screens heading, as a list's own buttons do (app 0.4.32).
         heading = self.sidebar.split('class="label label-row"', 1)[1].split('<div id="screens">', 1)[0]
         self.assertEqual(re.findall(r'<button id="([\w-]+)"', heading), ['refresh', 'new-screen'])
         self.assertEqual(self.sidebar.count('id="new-screen"'), 1)
-        for element in ('new-screen', 'open-events', 'open-settings'):
+        for element in ('new-screen', 'open-events', 'open-ideas', 'open-settings'):
             self.assertEqual(editor_sources.PAGE.count(f'id="{element}"'), 1, element)
         # The firmware tool is no way to add a screen: it stays out of the sidebar but in Settings (app 0.3.27).
         self.assertNotIn("go('#firmware')\"><span class=\"mdi\"", self.sidebar)

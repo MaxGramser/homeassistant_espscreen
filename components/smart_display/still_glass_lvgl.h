@@ -207,14 +207,16 @@ inline void level_draw(lv_event_t *e) {
 }
 inline void level_gone(lv_event_t *e) { delete static_cast<Level *>(lv_event_get_user_data(e)); }
 
+// What a slider's maker draws under it on a lit glass (a tilt's slats) is not drawn: it showed past the level's room.
+inline void level_hides_under(lv_event_t *e) { lv_event_stop_processing(e); }
+
 inline void dress_level(lv_obj_t *s) {
   auto *level = new Level;
   const auto first = [](lv_event_code_t code) { return static_cast<lv_event_code_t>(code | LV_EVENT_PREPROCESS); };
   lv_obj_add_event_cb(s, level_pressed, first(LV_EVENT_PRESSED), level);
   lv_obj_add_event_cb(s, level_changed, first(LV_EVENT_VALUE_CHANGED), level);
   lv_obj_add_event_cb(s, level_covers, first(LV_EVENT_COVER_CHECK), level);
-  // What a slider's maker draws under it on a lit glass (a tilt's slats) is not drawn: it showed past the level's room.
-  lv_obj_add_event_cb(s, [](lv_event_t *e) { lv_event_stop_processing(e); }, first(LV_EVENT_DRAW_MAIN_BEGIN), nullptr);
+  lv_obj_add_event_cb(s, level_hides_under, first(LV_EVENT_DRAW_MAIN_BEGIN), nullptr);
   lv_obj_add_event_cb(s, level_draw, first(LV_EVENT_DRAW_MAIN), level);
   lv_obj_add_event_cb(s, level_gone, LV_EVENT_DELETE, level);
   lv_obj_invalidate(s);

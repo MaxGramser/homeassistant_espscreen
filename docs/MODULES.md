@@ -109,7 +109,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   (docs/TEXT_ENTITY.md, `module_text_edit.cpp` with its headers). Its screens say `text_edit` in their hello; the editor
   reads the module in `boards.json` and says on a lite board that its text tiles show the value only, which lite draws
   on the tile and on its plain card.
-- **dock** (full, nothing in the hello): up from the bottom edge opens the Dock, a small drawer at the bottom of the glass (at most 12 cm
+- **dock** (full, nothing in the hello): up from the bottom edge on a page of tiles opens the Dock, a small drawer at the bottom of the glass (at most 12 cm
   wide, the full width on a 4-inch glass) with every page as a small picture and its name, in one row or two. Two rows
   stand only where they leave a finger's room of the page above the drawer (7 mm, `ui::touch_min()`): on a small glass
   stood up (a 3.5-inch board, a reTerminal Sticky) two rows of pictures in the glass's own proportions are higher than
@@ -118,6 +118,9 @@ the add-on and the editor offer a module's options only on boards that have it.
   parts of the glass layer (docs/GLASS_KINDS.md): the page above the drawer is solid black while it stands
   (`theme::solid`), the dots are ink with the view on the glass a short bar (`theme::pager_dot`), and the grab line, each page's picture and its
   tiles have a line around them.
+  Over anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
+  plugin's card) the same swipe is Back alone: it closes that and goes home, and the Dock opens only with a second
+  swipe up from the page (`over_page` in `runtime_tiles.h`, `edge_move`).
   The drawer rides on the finger that opens it: its top stays under the finger until it lets go, and then a flick, or
   more than a quarter of the drawer in view, opens it the rest of the way; less, or a flick down, lets it fall back.
   Let go, it goes on at the finger's speed and comes to rest at its place (`sheet_motion.h`). The page behind it dims in
@@ -141,3 +144,7 @@ the add-on and the editor offer a module's options only on boards that have it.
   "Sections", `module_sections.h`, with the pure `section_layout.h` beside it). Its screens say `sections` in their
   hello and ESP Screens sends them each page's sections and their summaries (`sums`); the editor offers sections where
   `boards.json` lists the module, and lite gets the same tiles in the same cells without them.
+- **energy_history** (full): the energy history (docs/ENERGY_HISTORY.md, `module_energy_history.cpp` with the pure
+  `energy_history.h` beside it): a day, a week, a month or a year of the house's use, its solar and its devices, behind
+  the energy card's circles and a device's tile. Its screens say `energy_history` in their hello and ESP Screens answers
+  their questions (op `energy`) and marks a device's tile (`eh`); lite keeps the power graph a circle opens.

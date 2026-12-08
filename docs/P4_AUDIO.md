@@ -189,10 +189,12 @@ return, not stale output. No custom echo-cancellation algorithm has been added.
   an older ESPHome it is as before. One pin builds with ESPHome 2026.6 to 2026.11. The stack's own development version
   already does the same but requires ESPHome 2026.10: once the app's ESPHome and `min_version` reach 2026.10, the pin
   goes back to the stack itself and the fork is no longer needed.
-- Espressif **ESP-SR 2.5.5** provides the AEC algorithm. ESP-DSP retains the reviewed `^1.8.0`
-  constraint; the pinned stack supplies its audio-effects dependency, an exact version for each
-  chip revision (`1.3.0~1` before revision 3, `1.4.3` from revision 3 on).
-  Dependency resolution must be recorded and revalidated when versions change.
+- Espressif **ESP-SR 2.5.5** provides the AEC algorithm. ESP-DSP is pinned at 1.8.2, what the
+  AEC builds resolved and what ESPHome's own `runtime_image` pins. The pinned stack supplies its
+  audio-effects dependency, an exact version for each chip revision (`1.3.0~1` before revision 3,
+  `1.4.3` from revision 3 on). What ESP-SR and the audio effects take in with a range of their own
+  (esp-dl, dl_fft, cjson, esp_new_jpeg, gmf_fft) is held in `components/smart_display/idf_pins.py`
+  (docs/RELEASING.md, "Libraries a screen builds with"); a move of either pin moves its row.
 - The [ES7210 extension](../components/es7210_extended/README.md) builds on ESPHome's driver and
   the earlier gain/ALC work, with TDM and independently configured reference gain.
   Its original MIT/Python and GPLv3/runtime notices remain.

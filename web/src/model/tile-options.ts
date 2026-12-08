@@ -69,6 +69,8 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   if (entity === "screen.energy") for (const field of ["display", "inline", "controls", "history_hours", "sub"]) delete out[field];
   // The template tile is its template (docs/TEXT_TILE.md): no face, slider, controls or second line, and a tap does nothing.
   if (entity === "screen.text") for (const field of ["display", "inline", "controls", "history_hours", "sub", "tap", "action"]) delete out[field];
+  // Used today and Solar today draw their hours and open the energy history: no face, second line or action of their own.
+  if (entity === "screen.energy_today" || entity === "screen.solar_today") for (const field of ["display", "inline", "controls", "history_hours", "sub", "tap", "action"]) delete out[field];
   else delete out.template;
   if (typeof out.sub === "string" && out.sub.startsWith("text:")) {
     const words = out.sub.slice(5).trim();

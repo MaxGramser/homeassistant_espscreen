@@ -236,6 +236,9 @@ inline const lv_font_t *watch_value_font = nullptr, *watch_icon_font = nullptr;
 // The title of a player's cover tile grown large (media_large.h), on a board whose glass has room for one
 // (packages/features/large-title.yaml); elsewhere the large value's face.
 inline const lv_font_t *large_title_font = nullptr;
+// The thermostat card's setpoint on the same boards, half as large again (packages/features/large-title.yaml);
+// elsewhere the setpoint digits themselves.
+inline const lv_font_t *large_setpoint_font = nullptr;
 // Big digits for the clock card; the board profile sets it with the local time source.
 inline const lv_font_t *clock_font = nullptr;
 // The climate card's setpoint, big enough to read across the room (FONT_SETPOINT_SIZE in the board file).
@@ -1440,6 +1443,14 @@ inline bool detail_placed=false;
 // What the climate card's keys answer with: a mode, a fan or swing choice, the power key and the setpoint's
 // - and + (the card itself is further down, beside the vacuum's and the cover's).
 inline constexpr int CLIMATE_MODE_FIRST=200,CLIMATE_ROW_FIRST=210,CLIMATE_POWER=230,CLIMATE_DOWN=231,CLIMATE_UP=232,CLIMATE_END_LOW=233,CLIMATE_END_HIGH=234;
+// A row with more choices than its segments hold (tile_controls::ClimateRow::listed) is one key, CLIMATE_LIST_OPEN plus
+// its place among the rows, which opens its choices as a list; choice i of that list is CLIMATE_LIST_FIRST + i.
+// climate_list is the kind of the row whose list is open ('f', 's', 'm'), 0 while the card shows itself; Back and a
+// choice return to the card, and another card opens on itself.
+inline constexpr int CLIMATE_LIST_OPEN=222,CLIMATE_LIST_FIRST=1000;
+inline char climate_list=0;
+// The page a thermostat's card shows where it has two (climate_card::paged_layout): 0 when a card opens.
+inline int climate_page=0;
 inline void climate_paint_ends(const Tile &t);
 // The power key of a light or fan card (firmware 0.2.80), in the same top bar.
 inline constexpr int LIGHT_POWER=240;
@@ -1448,6 +1459,9 @@ inline constexpr int LIGHT_POWER=240;
 inline constexpr int GROUP_PAGE=720;
 // The rows of the select card (render_select_detail): option i is SELECT_OPTION_FIRST + i.
 inline constexpr int SELECT_OPTION_FIRST=900;
+// The page of a list of choices that shows (render_choice_list); -1 when a card or a thermostat's list opens, for the
+// page of the choice it is on.
+inline int select_page=-1;
 // A remote's keypad (firmware 0.22.0+): key i of Extra::keypad is REMOTE_KEY_FIRST + i.
 inline constexpr int REMOTE_KEY_FIRST=260;
 enum RemoteKey : int { RK_UP, RK_DOWN, RK_LEFT, RK_RIGHT, RK_OK, RK_BACK, RK_HOME, RK_PLAY, RK_VOLUME_UP, RK_VOLUME_DOWN, RK_MUTE, RK_COUNT };
@@ -2251,6 +2265,12 @@ inline void render_slot(size_t slot) {
 #else
   constexpr bool text=false;
 #endif
+  // Used today and Solar today (module energy_history) draw today's hours beside or under their number.
+#ifdef SD_MOD_ENERGY_HISTORY
+  bool today=t.is_energy_today();
+#else
+  constexpr bool today=false;
+#endif
   // The to-do card (module todo, firmware 0.61.0+) draws its list on any size; without the module a to-do list is a
   // tile like any other, with the number of open items as its state.
 #ifdef SD_MOD_TODO
@@ -2258,7 +2278,7 @@ inline void render_slot(size_t slot) {
 #else
   constexpr bool todo_list=false;
 #endif
-  bool custom=clock||forecast||sunpath||bedside||energy||plugin||calendar||meter||vacuum||text||todo_list;
+  bool custom=clock||forecast||sunpath||bedside||energy||plugin||calendar||meter||vacuum||text||todo_list||today;
   if(!large_tile)pad_vertical(w.tile,watch||custom||graph?2:4);
   // A big value that stepped up to the setpoint's digits (the watch block below) keeps them until that block
   // decides again, so a card is not restyled twice a render. Only a card that goes through that block: a full card
@@ -2307,6 +2327,14 @@ inline void render_slot(size_t slot) {
     lap(swipe_profile::GEOMETRY);
     calendar_view::render(w,t,content_w,content_h);
     lap(swipe_profile::CUSTOM);
+#ifdef SD_MOD_ENERGY_HISTORY
+  }else if(today){
+    lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
+    if(w.picture)lv_obj_add_flag(w.picture,LV_OBJ_FLAG_HIDDEN);
+    lap(swipe_profile::GEOMETRY);
+    energy_history_view::render_tile(w,t,content_w,content_h);
+    lap(swipe_profile::CUSTOM);
+#endif
 #ifdef SD_MOD_TEXT_CARD
   }else if(text){
     lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
@@ -4724,8 +4752,13 @@ inline void edge_move(int x, int y) {
   // before the new page is drawn.
   if (gesture == Gesture::home) {
 #ifdef SD_MOD_DOCK
-    // Full: up from the bottom opens the dock, over whatever is open, once the pages are there to show.
-    if (navigation_ready() && dock::show(true, edge_start_y, sy, edge_pressed_ms)) {
+    // Full: up from the bottom opens the dock once the pages are there to show, but only from a page of tiles. Over
+    // anything that covers the page (a detail card, a camera, the settings page, a list of effects or of a group, a
+    // plugin's card) the swipe is Back alone: it closes that and goes home, and a second swipe up opens the Dock.
+    const bool over_page = detail_open || camera_visible() || (card_open && card_open()) || settings_screen::visible() ||
+                           effects_page::visible() || group_page::visible() || screen_hooks::is_away();
+    if (over_page) ESP_LOGI("touch", "edge swipe up over an open card: back home, no dock");
+    if (!over_page && navigation_ready() && dock::show(true, edge_start_y, sy, edge_pressed_ms)) {
       // No glow: the drawer under the finger is the answer, and a haze fading under it would draw its area anew.
       ESP_LOGI("touch", "edge swipe up: dock");
       return;

@@ -158,7 +158,14 @@
       "screen": "Ekran",
       "this_screen": "Ten ekran",
       "extras": "Dodatki",
-      "display": "Widok",
+      "display": "Wyświetlacz",
+      "standby_night": "Czuwanie i noc",
+      "navigation": "Nawigacja",
+      "standby": "Czuwanie",
+      "standby_after_time": "Czuwanie po {time}",
+      "no_standby": "Bez czuwania",
+      "night_from_to": "Noc od {start} do {end}",
+      "home_after_time": "Powrót do ekranu głównego po {time}",
       "microphone": "Mikrofon",
       "media_player": "Głośność",
       "volume": "Głośność",
@@ -532,6 +539,12 @@
         "vertical": "ruch pionowy",
         "horizontal": "ruch poziomy"
       },
+      "climate_row": {
+        "fan_mode": "Tryb/bieg wentylatora",
+        "swing_mode": "Tryb ruchu nawiewu",
+        "mode": "Tryb",
+        "operation_mode": "Operation mode"
+      },
       "alarm": {
         "disarmed": "rozbrojony",
         "armed_home": "uzbrojony (w domu)",
@@ -644,6 +657,43 @@
       "other": "Inne",
       "untracked": "Nieśledzone",
       "no_power": "Brak czujników mocy w ustawieniach energii Home Assistant"
+    },
+    "energy_history": {
+      "usage": "Zużycie",
+      "devices": "Urządzenia",
+      "day": "Dzień",
+      "week": "Tydzień",
+      "month": "Miesiąc",
+      "year": "Rok",
+      "today": "Dzisiaj",
+      "yesterday": "Wczoraj",
+      "this_week": "Ten tydzień",
+      "last_week": "Zeszły tydzień",
+      "this_month": "Ten miesiąc",
+      "this_year": "Ten rok",
+      "self_consumed": "Autokonsumpcja",
+      "exported": "Oddana",
+      "average": "Średnio",
+      "highest": "Najwyżej",
+      "inside": "1 urządzenie | {n} urządzenia | {n} urządzeń",
+      "empty": "Brak danych w tym okresie",
+      "storage": "Magazyn",
+      "charged": "Naładowano",
+      "discharged": "Rozładowano",
+      "discharged_short": "rozładowano",
+      "charging": "ładuje",
+      "discharging": "rozładowuje",
+      "full_at": "pełna o {time}",
+      "empty_at": "pusta o {time}",
+      "of": "{stored} z {capacity}",
+      "from_sun": "Ze słońca",
+      "from_grid": "Z sieci",
+      "to_home": "Do domu",
+      "to_grid": "Do sieci",
+      "covered": "Pokryło {percent} zużycia",
+      "cycles": "Cykle",
+      "efficiency": "Sprawność",
+      "batteries": "Baterie"
     },
     "plugin": {
       "missing": "Brak wtyczki"
@@ -1602,7 +1652,9 @@
         "map": "Mapa",
         "energy": "Energia",
         "text": "Szablon",
-        "call": "Zadzwoń"
+        "call": "Zadzwoń",
+        "energy_today": "Zużycie dziś",
+        "solar_today": "Słońce dziś"
       },
       "identify": {
         "title": "To jest {name}",
@@ -1768,7 +1820,8 @@
       "settings": "Ustawienia",
       "new_screen_detail": "Podłącz i zainstaluj",
       "manual": "Instrukcja",
-      "overview": "Przegląd"
+      "overview": "Przegląd",
+      "ideas": "Pomysły"
     },
     "api": {
       "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie."
@@ -3703,6 +3756,11 @@
         "text": "Karta na cały ekran uruchamiana z automatyzacji, na jednym ekranie lub na wszystkich. Ściąga zawiera nazwy akcji, pola, ikony i kolory oraz formularz do wypróbowania alertu.",
         "detail": "Powiadomienia na cały ekran, z automatyzacji"
       },
+      "esphome": {
+        "title": "Wersja ESPHome",
+        "text": "Tessera kompiluje każdy ekran z ESPHome {version}: wersją, z którą był testowany. Aktualizacja Home Assistanta ani aplikacji ESPHome tego nie zmienia.",
+        "elsewhere": "Kompilujesz ekran poza Tesserą, w ESPHome Device Builder albo własnym ESPHome? Użyj też ESPHome {version} lub późniejszej wersji {month}. Ekran odrzuca inne wersje, zanim zacznie kompilację."
+      },
       "build_server": {
         "title": "Serwer kompilacji",
         "intro": "Kompiluj firmware na szybszym komputerze. Tessera wysyła YAML ekranu do serwera kompilacji ESPHome i instaluje to, co wróci. Gdy serwer nie może, kompilacja działa tutaj, jak dotąd.",
@@ -5511,6 +5569,110 @@
         "done_lead": "W Zdarzeniach wybierz, co gra przy alertach i przy dzwonku do drzwi.",
         "update_title": "Nowszy firmware dla brzęczyka",
         "update_lead": "Tessera ma nowszy firmware dla układu sterującego brzęczykiem tego ekranu niż ten, który na nim jest. Zajmuje to pół minuty."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Witaj w Tessera",
+      "title": "Twoje ekrany potrafią dużo więcej niż przełączniki",
+      "text": "Oto {count} pomysłów, narysowanych przez to samo oprogramowanie, które działa na Twoich ekranach. Każda karta działa w każdej komórce każdej strony, więc bierz, co Ci się podoba.",
+      "show": "Pokaż pomysły",
+      "skip": "Pomiń",
+      "counter": "Pomysł {n} z {total}",
+      "back": "Wstecz",
+      "next": "Dalej",
+      "steps": "Kroki przewodnika",
+      "step": "Krok {n}",
+      "drawn": "Narysowane przez oprogramowanie Twoich ekranów",
+      "menu": "Pomysły na Twoje ekrany",
+      "menu_detail": "Przewodnik powitalny z ekranami narysowanymi przez ich własne oprogramowanie",
+      "end": {
+        "title": "Zrób to po swojemu",
+        "text_first": "Każdy pomysł zaczyna się od kafelka. Dodaj swój ekran i wybierz, co na nim będzie, albo najpierw wypróbuj edytor z ekranem, który żyje w tej przeglądarce.",
+        "text": "Każdy pomysł zaczyna się od kafelka: otwórz ekran i dodaj go z biblioteki.",
+        "first": "Dodaj mój pierwszy ekran",
+        "preview": "Wypróbuj bez ekranu",
+        "start": "Zaczynamy",
+        "again": "Te pomysły znajdziesz ponownie w Pomysłach na pasku bocznym."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energia",
+          "title": "Zobacz, dokąd płynie prąd",
+          "text": "Fotowoltaika, sieć, magazyn energii i największe odbiorniki na jednym obrazie na żywo, prosto z panelu Energia w Home Assistant. Dotknij koła, by zobaczyć jego dzień.",
+          "needs": "Wymaga skonfigurowanego panelu Energia w Home Assistant."
+        },
+        "music": {
+          "label": "Muzyka",
+          "title": "Okładka albumu, w dużym formacie",
+          "text": "Powiększ kafelek odtwarzacza, a okładka wypełni go od krawędzi do krawędzi, z utworem i przyciskami w rogach.",
+          "needs": "Duża okładka jest dla ekranów od 7 cali."
+        },
+        "calendar": {
+          "label": "Kalendarz",
+          "title": "Tydzień rodziny na ścianie",
+          "text": "Każdy kalendarz znany Home Assistant, jako dziś, tydzień lub najbliższe godziny. Kalendarz sali spotkań pokazuje zajęte lub wolne.",
+          "needs": "Wymaga kalendarza w Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robot sprzątający",
+          "title": "Twój robot, pokój po pokoju",
+          "text": "Jego mapa, pokoje, do których go wysyłasz, siła odkurzania i mopowania oraz Twoje rutyny. Dotknij Kuchnia i rusza.",
+          "needs": "Mapa wymaga robota, którego integracja ją rysuje, i ekranu z 8 MB pamięci flash."
+        },
+        "map": {
+          "label": "Mapa",
+          "title": "Kto jest gdzie",
+          "text": "Wszyscy, których położenie zna Home Assistant, na mapie Twoich własnych ulic. Dotknij twarzy, aby ją śledzić.",
+          "needs": "Wymaga osób lub lokalizatorów z położeniem."
+        },
+        "controls": {
+          "label": "Sterowanie",
+          "title": "Prosto na kafelku",
+          "text": "Żaluzje z położeniem i lamelami, temperatura i tryb termostatu, jasność i ulubione kolory lampy: bez otwierania najpierw karty.",
+          "needs": "Wybierz to w ustawieniach kafelka, w sekcji Bezpośrednie sterowanie na kafelku."
+        },
+        "climate": {
+          "label": "Klimat",
+          "title": "Termostat, którego chce się dotknąć",
+          "text": "Dotknij kafelka klimatu, aby zobaczyć jego kartę: temperaturę lub zakres do utrzymania, tryb, wentylator i nawiew.",
+          "needs": "Pokazuje, co potrafi Twój termostat lub klimatyzator."
+        },
+        "weather": {
+          "label": "Pogoda",
+          "title": "Najbliższe dni albo najbliższe godziny",
+          "text": "Kafelek pogody pokazuje nadchodzące dni lub godziny, z deszczem i jego prawdopodobieństwem.",
+          "needs": "Działa z każdą encją pogody w Home Assistant."
+        },
+        "meters": {
+          "label": "Wskaźniki",
+          "title": "Czujniki w mgnieniu oka",
+          "text": "Pierścienie, skale i paski pokazują, gdzie wartość leży w swoim zakresie, z jej dniem w tle.",
+          "needs": "Dla każdego czujnika z liczbą."
+        },
+        "albums": {
+          "label": "Biblioteka muzyki",
+          "title": "Twoja muzyka, po okładkach",
+          "text": "Przeglądaj playlisty i albumy na ekranie i odtwarzaj je na dowolnym głośniku w domu.",
+          "needs": "Wymaga odtwarzacza, którego bibliotekę Home Assistant może przeglądać, jak Spotify czy Sonos."
+        },
+        "clocks": {
+          "label": "Wygaszacz",
+          "title": "Zegar, gdy ekran odpoczywa",
+          "text": "Gdy nikt go nie dotyka, ekran pokazuje tarczę zegara, Glass, Classic lub Bauhaus, Twoje zdjęcia albo okładkę tego, co gra.",
+          "needs": "Tarcze zegara są dla ekranów z 8 MB pamięci flash."
+        },
+        "events": {
+          "label": "Zdarzenia",
+          "title": "Gdy coś się dzieje, ekran to mówi",
+          "text": "Automatyzacja pokazuje alert z przyciskami do odpowiedzi, dzwonek otwiera swoją kamerę z przyciskiem do rozmowy, a ekrany dzwonią do siebie.",
+          "needs": "Skonfiguruj je w Zdarzeniach. Połączenia i obraz na żywo z dźwiękiem z dzwonka wymagają ekranu z ESP32-P4."
+        },
+        "plugins": {
+          "label": "Wtyczki",
+          "title": "Karty tworzone przez społeczność",
+          "text": "Wtyczki dodają własne karty: samoloty nad domem z ich trasą, nową muzykę Twoich artystów, repertuar kina, budzik, Twoje stacje radiowe.",
+          "needs": "Znajdziesz je we Wtyczkach."
+        }
       }
     }
   }
