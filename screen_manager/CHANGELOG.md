@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.114 (firmware 0.73.0)
 
 - **Storage in the energy history.** A home battery gets a tab of its own: what went into it below the line and what came out above it, its charge as a line over the bars, today how full it is, whether it charges and when it will be full, and on a big screen where its energy came from and went, what it covered of the house's use and its cycles. The tabs now follow your Energy settings in Home Assistant: no Solar tab without solar panels, no Storage without a battery. The battery's circle on the energy card opens it.
 - **A swipe up from a card only goes back.** On a screen with the Dock, a swipe up from the bottom edge while a tile's card, a camera or the settings were open went back and opened the Dock at the same time. It now only goes back to the page; the Dock opens with a swipe up from a page. A screen update brings it.
