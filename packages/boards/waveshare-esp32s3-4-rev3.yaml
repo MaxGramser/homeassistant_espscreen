@@ -3,7 +3,7 @@
 # NOT the "4B" board (packages/boards/waveshare-esp32s3-4b.yaml) and NOT Revision 4.0
 # (packages/boards/waveshare-esp32s3-4v4.yaml, which has Waveshare's CH32V003 expander instead of a TCA9554):
 # those two board files use OTHER pins (docs/WAVESHARE4REV3.md). Seen on one board: picture, touch, the
-# backlight on and off, standby, the wake by touch and rotation; cold starts are not tried yet.
+# backlight on and off, standby, the wake by touch, rotation and cold starts (the power button must be pressed after a power loss).
 #
 # SOURCES (docs/WAVESHARE4REV3.md has the table):
 #   HIGH    -> i2c (sda/scl), the pca9554 address, the expander's pin roles (touch reset/backlight enable/
