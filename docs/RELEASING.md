@@ -118,8 +118,8 @@ release" below, and `tools/release.py status` says which of the two it is.
    numbers. Read the CHANGELOG section once more: it is what Home Assistant shows under the update, with concrete test
    results. With a new firmware number, rebuild the preview (below, "Firmware preview").
 3. **Check everything** (below, "The checks of a release"): `tools/check.sh` on the release's working tree, and the
-   renders when the release changes what screens draw. The firmware of every board, on both ESPHome versions and with
-   the flash budget, is built by CI on the release commit (step 4), so a laptop does not have to. Only compatible
+   renders when the release changes what screens draw. The firmware of every board, on the app's ESPHome and with the
+   flash budget, is built by CI on the release commit (step 4), so a laptop does not have to. Only compatible
    changes go out (docs/PAGES.md, "Updating at different times"). This is where a week of work on dev meets every check
    at once; what fails is fixed here, in the release.
 4. **Commit and push to dev**: `Release X.Y.Z (firmware A.B.C): what it brings`. `tests/test_release_lint.py` holds
@@ -127,7 +127,7 @@ release" below, and `tools/release.py status` says which of the two it is.
    and newest first, holds the firmware numbers to core and board (a shared release the next X.Y.0, a board fix a
    revision on it), and checks that every `fonts/...` file the packages fetch from GitHub is in the tree. Then
    `tools/release.py ci` starts CI on that commit: `tools/check.sh`, then every board on the app's ESPHome (which is
-   also the packages' `min_version`), and on the newest ESPHome release as a warning. The checks take three quarters of an
+   also the packages' `min_version`, and the only month they build with). The checks take three quarters of an
    hour and the boards three to four hours after them (2026-11, 34 boards), so start it first and run the upgrade test
    meanwhile. When a fix cannot wait that long, `publish --without-ci` says so in so many words: use it only with the
    whole check passed on the commit, the upgrade test done, and a change small enough to say why the boards will
@@ -353,8 +353,8 @@ Screens build their firmware from the packages of their app's release (or main, 
 ESPHome builds them: this add-on's (`screen_manager/Dockerfile`), an add-on not updated yet, or the owner's ESPHome Device Builder. Since
 2026-12-04 the packages' `min_version` (in `packages/core.yaml`) is the app's own ESPHome, 2026.11.1 (it was 2026.6.2):
 one ESPHome to build and test with, and an ESPHome Device Builder older than that refuses the build with ESPHome's own
-message. So CI's firmware job builds with the add-on's ESPHome, which is the oldest the packages promise, and with the
-newest. Should `min_version` ever stay behind the app's again, the tools still build on it: `tools/affected_boards.py`
+message. A later month than the app's is refused as well (below), so CI's firmware job builds with the add-on's ESPHome
+alone. Should `min_version` ever stay behind the app's again, the tools still build on it: `tools/affected_boards.py`
 asks for the same build on `min_version` (one board, `MIN_VERSION_SAMPLE` in `tools/profiles.py`, plus a board for each
 changed file that one doesn't build) whenever it differs from the app's, and CI's matrix gets its leg back. Move
 `min_version` only in a release of its own. One move waits for such a release: `ota:` with `encryption:` and the api
@@ -365,11 +365,17 @@ key in `core.installation_yaml()` in place of the OTA password. A board that nee
 moves only when the maintainer asks for a step to another ESPHome, a patch release of 2026.11 included: never as part
 of other work, and no update bot moves it. A step reaches the whole product at once (the preview and the icon boxes
 below, and every build server, which has to install the new version beside its own: docs/BUILDS.md, "When it builds
-here instead"), so a fix that a newer ESPHome has is made here, or written down in docs/open-issues/. Staying does not
-hold back the ESPHome users build with: an ESPHome Device Builder moves every month, and a package cannot refuse a
-newer one. So a release keeps building with the Device Builder's newer ESPHome too ("The checks of a release"), and a
-troubleshooting report is read with the ESPHome its screen was compiled with, which the report states
-(docs/REPORTS.md).
+here instead"), so a fix that a newer ESPHome has is made here, or written down in docs/open-issues/.
+
+Staying holds back the ESPHome a screen is built with elsewhere as well. A screen's YAML stands in the ESPHome folder,
+so an ESPHome Device Builder beside the app offers to build it with the ESPHome it moves to every month: one nobody
+built a screen with, which fails in the compiler (2026.12 on every board) or makes a firmware nobody tried. So the
+component every screen has refuses any month other than the app's (`SERIES` in
+`components/smart_display/esphome_series.py`, since 2026-12-08): the configuration stops with a message to install or
+update the screen from the app, before anything compiles. A patch release of the same month builds, and an older
+ESPHome is refused by `min_version`. A step to another ESPHome moves `SERIES` with the Dockerfile's `FROM`, and
+`tests/test_idf_pins.py` fails when the two say different months. A troubleshooting report is read with the ESPHome its
+screen was compiled with, which the report states (docs/REPORTS.md).
 
 When a step is asked for, moving the app's ESPHome (the `FROM` of `screen_manager/Dockerfile`) means running
 `sh web/wasm/build.sh` with it in the same change: the preview's generator reads the code that ESPHome generates and
@@ -396,6 +402,25 @@ new one and stopped at "CMake configure failed", on packages that had built the 
   row made for one version of a parent pins nothing for another.
 - **What the packages fetch** (an external component, a remote package) is fetched at a commit or at a release tag,
   never at a branch.
+- **A plugin's registry components** follow the same rule: the plugins repository's `tools/check.py` refuses a range
+  in a plugin's Python, and a parent a plugin adds has its row in `idf_pins.py` too (esp_video of Screen camera), since
+  that table runs in every build.
+- **The app's image** is ESPHome's at its version and its digest (`FROM ghcr.io/esphome/esphome:<version>@sha256:...`):
+  every Home Assistant builds the app's image itself, and a digest is one image whatever happens to the tag. Read the
+  digest of the version's image index from GHCR when the version moves.
+- **The Python packages the app adds** to that image (`screen_manager/requirements.txt`: the camera's WebRTC, the
+  screensaver's HEIC) are one version each, with everything they take in that the image lacks. The image's own
+  packages are a constraint of that install, so nothing of the image moves either, and a later image whose packages no
+  longer fit fails the build instead. aiohttp and PyYAML, which the app runs on, come with the image.
+- **ESP-IDF's own Python packages** (esptool, the component manager that picks every registry version, the size and
+  monitor tools) are installed by ESPHome at a machine's first build, under a list of constraints it downloads.
+  Espressif's list moves (between 2026-10-23 and 2026-12-07 it raised the component manager and esptool), so the app
+  sets `ESP_IDF_CONSTRAINTS_MIRRORS` (`idf_constraints()` in `firmware.py`) to this repository's frozen list,
+  `screen_manager/idf/espidf.constraints.v<ESP-IDF major.minor>.txt`, at the app's own ref and then at main. A step of
+  ESPHome to another ESP-IDF stops at "Downloading constraints file" until it has a list of its own: make the
+  environment from an empty `penvs` folder with Espressif's list, build a board with it, and write its `pip freeze`
+  (pip and setuptools included) into the new file. What an ESPHome Device Builder or a build server makes of its own
+  environment is theirs; they get the month check of "ESPHome versions" only.
 - **A pin moves only on purpose**, in a change of its own: move the version, build a board that has it from an empty
   component mirror, copy the children from that build's `dependencies.lock` into the parent's row, and give the move
   a line in the CHANGELOG. Choose what is pinned over what is newest.
@@ -408,7 +433,9 @@ from its caches, so a green CI does not prove that a fresh build works. For that
 new folder (APFS clones of the `frameworks`, `penvs` and `tools` folders of the real one save the download), leave
 out `component_mirror`, and build with an empty `ESPHOME_DATA_DIR`.
 
-`tests/test_idf_pins.py` fails on a range, on a row that did not move with our own pin, and on a branch.
+`tests/test_idf_pins.py` fails on a range, on a row that did not move with our own pin, on a branch, on an image
+without its digest, on a Python package of the app or of ESP-IDF without one version, and on an ESPHome month in
+`esphome_series.py` other than the app's.
 
 ## Compile caches made ahead
 

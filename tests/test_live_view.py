@@ -60,6 +60,7 @@ class FakeBuild:
             add_build_flag=self.flags.append, add_global=lambda statement: None, RawStatement=lambda text: text,
             RawExpression=lambda text: text, add=self.added.append, get_variable=self._variable)
         validation = types.SimpleNamespace(Schema=lambda schema: schema, Optional=lambda key, default=None: key,
+                                           All=lambda *validators: validators[0],
                                            positive_int=int, string_strict=str, int_=int, Invalid=ValueError)
         esp32 = types.SimpleNamespace(
             get_esp32_variant=lambda: variant, KEY_ESP32='esp32', KEY_FLASH_SIZE='flash_size',

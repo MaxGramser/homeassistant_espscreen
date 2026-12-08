@@ -1,0 +1,19 @@
+# What the app adds to ESPHome's image (screen_manager/Dockerfile), each at one version, with everything they take in
+# that the image does not have already: nothing here moves by itself (docs/RELEASING.md, "Libraries a screen builds
+# with"). Resolved on the image's own Python (3.14) for amd64 and aarch64 against the image's own packages, which the
+# Dockerfile holds where they are. Moved only on purpose, together with the image, and tests/test_idf_pins.py fails on a
+# line without its one version.
+#
+# A camera live on a P4 screen (camera_source.py): aiortc receives Home Assistant's WebRTC of a camera, and brings PyAV
+# (FFmpeg) to decode its H.264 and make its JPEGs.
+aiortc==1.15.0
+aioice==0.10.2
+av==17.1.0
+dnspython==2.9.2
+google-crc32c==1.9.0
+pyee==14.0.0
+pylibsrtp==1.0.0
+pyOpenSSL==26.4.0
+# The screensaver's photos (saver_photos.py) read a telephone's HEIC through pillow-heif (wheels with libheif inside for
+# amd64 and aarch64).
+pillow-heif==1.8.0

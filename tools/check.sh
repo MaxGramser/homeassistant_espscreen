@@ -266,7 +266,7 @@ editor_bundle() {
 
 esphome_version() {
   local pinned running
-  pinned=$(sed -n 's|^FROM ghcr.io/esphome/esphome:||p' "$ROOT/screen_manager/Dockerfile")
+  pinned=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' "$ROOT/screen_manager/Dockerfile")
   running=$("${ESPHOME_CMD[@]}" version | sed -n 's/^Version: //p')
   echo "ESPHome $running (${ESPHOME_CMD[*]}); the add-on ships $pinned"
   note "$running"
@@ -592,7 +592,7 @@ if ((want_firmware && affected)); then
   # them, and four that differ where a build breaks say as much. --every-board still builds them all.
   total=$(cd "$ROOT/tools" && "$PYTHON" -c "import profiles; print(len(profiles.CATALOG))")
   if ((${#reached[@]} && ${#reached[@]} == total && !every_board)); then
-    pinned=$(sed -n 's|^FROM ghcr.io/esphome/esphome:||p' "$ROOT/screen_manager/Dockerfile")
+    pinned=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' "$ROOT/screen_manager/Dockerfile")
     running=$("${ESPHOME_CMD[@]}" version 2>/dev/null | sed -n 's/^Version: //p') || running=""
     if [[ -n $running ]] && older_version "$running" "$pinned"; then
       # On an ESPHome older than the add-on's (CI's min_version leg) the same shared code says what it refuses on one

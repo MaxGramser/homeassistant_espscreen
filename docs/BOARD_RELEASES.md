@@ -283,8 +283,8 @@ screen needs an update for it.
 |---|---|
 | the app alone | no firmware |
 | the build tooling (check.sh, profiles.py, boards.yaml, the CI workflow) | the sample |
-| a fix in one board file | that board, with both ESPHome versions |
-| a change to the core or a component | the sample, with both ESPHome versions |
+| a fix in one board file | that board, with the app's ESPHome |
+| a change to the core or a component | the sample, with the app's ESPHome |
 | a new ESPHome in the add-on | the sample |
 | every night, or by hand | every board |
 

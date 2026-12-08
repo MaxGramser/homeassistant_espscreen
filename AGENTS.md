@@ -115,12 +115,14 @@ Most of these are guarded by a test; the test names the doc to read when it fail
   (`web/wasm/`, docs/EMULATOR_ARCHITECTURE.md) is the real firmware code.
 - **Everything a screen builds with is pinned** (docs/RELEASING.md, "Libraries a screen builds with"). A screen keeps
   building from its release's packages for as long as it lives, and nobody updates what it builds from, so nothing
-  may move by itself: what we make has to keep building and working without us. The app's ESPHome is one version,
-  every IDF registry component one exact version (never `^`, `~` or `>=`), what those take in with a range of their
-  own is held by `components/smart_display/idf_pins.py`, and what the packages fetch is a commit or a release, never
-  a branch. A new library comes with its version and its row; a pin moves only on purpose, in a change of its own,
-  after a build from an empty component mirror. Choose what is pinned over what is newest. `tests/test_idf_pins.py`
-  fails on a range.
+  may move by itself: what we make has to keep building and working without us. The app's ESPHome is one version
+  and its image one digest, every IDF registry component one exact version (never `^`, `~` or `>=`, in a plugin as
+  well), what those take in with a range of their own is held by `components/smart_display/idf_pins.py`, what the
+  packages fetch is a commit or a release, never a branch, and the Python packages the app adds and ESP-IDF's own are
+  one version each (`screen_manager/requirements.txt`, `screen_manager/idf/`). A screen builds only with the app's month
+  of ESPHome (`esphome_series.py`). A new library comes with its version and its row; a pin moves only on purpose, in a
+  change of its own, after a build from an empty component mirror. Choose what is pinned over what is newest.
+  `tests/test_idf_pins.py` fails on a range.
 - **Compatibility.** Preserve the data schema, protocol compatibility, unique keys and screen preferences. Test updates
   against existing data (`tests/test_compat_0431.py` keeps every layout saved by 0.4.31). Don't publish an unknown
   storage version without a migration. Future protocol extensions are negotiated, as with `tile_sizes`, never another
@@ -190,7 +192,7 @@ release is checked fully, once a week. docs/TESTING.md says what each layer prov
   image `:dev` when `screen_manager/` changed (docs/DOCKER.md, "Testing dev"). After a change
   under `web/src`, `cd web && npm run build` (the app serves that build) and commit `screen_manager/app/static` with it.
 - **At a release** (and a hotfix) everything runs, on the commit that goes out: `tools/check.sh`, CI on that commit
-  (`tools/release.py ci`: every board on both ESPHome versions), the renders when the release changes what screens
+  (`tools/release.py ci`: every board on the app's ESPHome), the renders when the release changes what screens
   draw, and the upgrade test on the home Home Assistant (docs/TESTING.md, "6. The upgrade"). What fails there is fixed
   in the release.
 - **A release of the app and the editor alone** runs `tools/check.sh --app` instead: no firmware builds, no preview

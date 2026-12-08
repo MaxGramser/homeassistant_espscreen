@@ -206,7 +206,7 @@ class DocsNames(unittest.TestCase):
         # Three texts a user reads say which ESPHome the app builds with. It is written once, in the first line of
         # screen_manager/Dockerfile that starts from ESPHome's image, and these follow it (they said 2026.9.0 for a
         # morning after the image went to 2026.11.1).
-        image = re.search(r'(?m)^FROM ghcr\.io/esphome/esphome:(\S+)', (ROOT / 'screen_manager' / 'Dockerfile').read_text())
+        image = re.search(r'(?m)^FROM ghcr\.io/esphome/esphome:(\d+\.\d+\.\d+)', (ROOT / 'screen_manager' / 'Dockerfile').read_text())
         self.assertIsNotNone(image, 'screen_manager/Dockerfile starts from ESPHome\'s image')
         said = (('README.md', r'builds with its own \*\*ESPHome (\S+?)\*\*'),
                 ('docs/EASY_SETUP.md', r'includes the tested ESPHome (\S+) CLI'),

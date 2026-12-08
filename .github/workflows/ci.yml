@@ -49,7 +49,7 @@ jobs:
       # the box it builds around each icon, which another ESPHome builds a pixel apart (docs/ICONS.md).
       - name: Python packages
         run: |
-          esphome=$(sed -n 's|^FROM ghcr.io/esphome/esphome:||p' screen_manager/Dockerfile)
+          esphome=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
           python -m pip install 'aiohttp>=3.12,<4' PyYAML Pillow fonttools jinja2 noiseprotocol "esphome==$esphome"
       - uses: actions/setup-node@v4
         with:
@@ -88,16 +88,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The ESPHome the add-on ships, which is also the oldest one the packages promise (`min_version` in
-        # packages/core.yaml, since 2026-12-04), and the newest release, which ESPHome Device Builder installs by itself:
-        # every screen builds from main with whichever its owner has (docs/RELEASING.md, "ESPHome versions"). The newest
-        # is a warning, not a gate: a change of ESPHome's own (an internal that went away, 2026.10) is fixed in the next
-        # release, not by holding it.
-        esphome: [add-on, latest]
-        include:
-          - esphome: latest
-            warn_only: true
-    continue-on-error: ${{ matrix.warn_only || false }}
+        # The ESPHome the add-on ships, the one ESPHome a screen builds with: the packages ask for at least it
+        # (`min_version` in packages/core.yaml) and refuse a later month (components/smart_display/esphome_series.py,
+        # since 2026-12-08), so a newer release has nothing to build here (docs/RELEASING.md, "ESPHome versions"). A step
+        # to another ESPHome is a change of its own, which moves this with the Dockerfile.
+        esphome: [add-on]
     steps:
       # The whole history, so the build can compare with the last commit it built (--affected below).
       - uses: actions/checkout@v4
@@ -112,14 +107,8 @@ jobs:
           python-version: "3.13"
       - name: ESPHome version
         id: esphome
-        env:
-          GH_TOKEN: ${{ github.token }}  # the newest release's tag comes from gh
         run: |
-          if [ "${{ matrix.esphome }}" = add-on ]; then
-            version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:||p' screen_manager/Dockerfile)
-          else
-            version=$(gh release view --repo esphome/esphome --json tagName --jq .tagName)
-          fi
+          version=$(sed -n 's|^FROM ghcr.io/esphome/esphome:\([0-9][0-9.]*\).*|\1|p' screen_manager/Dockerfile)
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: ESPHome
         run: python -m pip install "esphome==${{ steps.esphome.outputs.version }}"

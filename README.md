@@ -478,7 +478,8 @@ AliExpress being AliExpress, that link may go dead at some point. If it does, se
 touch panel before you order.
 
 Tessera builds with its own **ESPHome 2026.11.1**. The firmware also builds in your own ESPHome Device Builder
-with ESPHome 2026.11.1 or newer.
+with ESPHome 2026.11 (2026.11.1 or a later 2026.11 release). A newer ESPHome stops before it builds, with a message to
+install or update the screen from Tessera: a screen is only built with the ESPHome it was tested with.
 
 The 10.1-inch Guition is **new in this release and has not yet been through our own acceptance test**: its
 hardware was worked out and flashed on a real panel, and the screens' own software is the same on every board,

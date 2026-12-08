@@ -39,6 +39,21 @@ BUILD_ENV_PREFIXES = ('ESPHOME_', 'ESP_IDF_', 'IDF_', 'PLATFORMIO_', 'CCACHE_', 
 BUILD_ENV_NEVER = ('TOKEN', 'SECRET', 'PASSWORD', 'PASSWD', 'CREDENTIAL')
 
 
+# ESP-IDF's own Python packages at one version each (screen_manager/idf/, docs/RELEASING.md, "Libraries a screen builds
+# with"). ESPHome makes ESP-IDF's Python environment at a machine's first build under a list of constraints it downloads,
+# Espressif's by default, which Espressif changes. It downloads this one instead: from the app's own ref (its release's
+# tag, or dev), then from main for a ref that has none yet. ESPHome puts the ESP-IDF's major.minor in {VERSION}; an
+# ESP-IDF without a list here stops the first build at "Downloading constraints file", which is what a step of ESPHome to
+# another ESP-IDF should meet: a list made for it.
+IDF_CONSTRAINTS = 'screen_manager/idf/espidf.constraints.v{VERSION}.txt'
+
+
+def idf_constraints():
+    """ESP_IDF_CONSTRAINTS_MIRRORS for ESPHome: the frozen list at this app's ref, then at main (semicolons between)."""
+    raw = REPO.replace('https://github.com/', 'https://raw.githubusercontent.com/')
+    return ';'.join(f'{raw}/{branch}/{IDF_CONSTRAINTS}' for branch in dict.fromkeys((ref(), REF)))
+
+
 def build_environment(environ):
     """What a build gets of `environ` (the container's): BUILD_ENV_NAMES and the BUILD_ENV_PREFIXES families, never a
     name of BUILD_ENV_NEVER or the Supervisor's own (SUPERVISOR_, HASSIO_)."""
@@ -1218,8 +1233,12 @@ packages:
         The ccache options let a compile cache GitHub made answer here (build_cache, app 0.4.49).
 
         Of the container's own environment only what the build tools read goes in (build_environment): ESPHome runs a
-        plugin's Python during the build, and the app's token for Home Assistant is not its to have."""
+        plugin's Python during the build, and the app's token for Home Assistant is not its to have.
+
+        ESP-IDF's own Python packages come from this repository's frozen list (idf_constraints), not from Espressif's,
+        which moves; a list the owner set in the add-on's environment stands."""
         return {**build_environment(os.environ), 'ESPHOME_BUILD_PATH': str(self.data / 'build' / profile.stem),
+                'ESP_IDF_CONSTRAINTS_MIRRORS': os.environ.get('ESP_IDF_CONSTRAINTS_MIRRORS') or idf_constraints(),
                 'ESPHOME_DATA_DIR': str(self.data / 'esphome'), 'ESPHOME_ESP_IDF_PREFIX': str(self.data / 'idf'),
                 'CCACHE_MAXSIZE': os.environ.get('CCACHE_MAXSIZE', self.CCACHE_SIZE),
                 **{key: os.environ.get(key, value) for key, value in build_cache.CCACHE_ENV.items()},
