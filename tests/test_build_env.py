@@ -88,15 +88,26 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
             # version rather than its file date.
             self.assertIn('-fdebug-prefix-map=*', got['CCACHE_IGNOREOPTIONS'])
             self.assertEqual(got['CCACHE_COMPILERCHECK'], '%compiler% --version')
-            # ESP-IDF's own Python packages from this repository's frozen list, not Espressif's, which moves: at the
-            # app's own ref first, then main (docs/RELEASING.md, "Libraries a screen builds with").
+            # ESP-IDF's own Python packages from this repository's frozen list, not Espressif's, which moves, and as a
+            # release asset: raw.githubusercontent.com gzips it under a length ESPHome holds the unpacked file against
+            # (GitHub #543). The app's own release first when it has one, then the latest.
             mirrors = got['ESP_IDF_CONSTRAINTS_MIRRORS'].split(';')
-            self.assertEqual(mirrors[-1], 'https://raw.githubusercontent.com/MaxGramser/homeassistant_espscreen/main/'
-                                          'screen_manager/idf/espidf.constraints.v{VERSION}.txt')
-            self.assertTrue(all(m.endswith('/screen_manager/idf/espidf.constraints.v{VERSION}.txt') for m in mirrors))
+            self.assertEqual(mirrors[-1], 'https://github.com/MaxGramser/homeassistant_espscreen/releases/latest/download/'
+                                          'espidf.constraints.v{VERSION}.txt')
+            self.assertTrue(all(m.endswith('/espidf.constraints.v{VERSION}.txt') for m in mirrors))
             self.assertNotIn('espressif.com', got['ESP_IDF_CONSTRAINTS_MIRRORS'])
-            for mirror in mirrors:
-                self.assertTrue((ROOT / mirror.split('/homeassistant_espscreen/', 1)[1].split('/', 1)[1].format(VERSION='5.5')).is_file())
+            self.assertNotIn('raw.githubusercontent.com', got['ESP_IDF_CONSTRAINTS_MIRRORS'])
+            self.assertTrue((ROOT / 'screen_manager' / 'idf' / 'espidf.constraints.v5.5.txt').is_file())
+
+    def test_a_released_app_asks_its_own_release_first(self):
+        import firmware
+        with patch.object(firmware, 'ref', return_value='screens-v0.4.116'):
+            self.assertEqual(firmware.idf_constraints().split(';'), [
+                'https://github.com/MaxGramser/homeassistant_espscreen/releases/download/screens-v0.4.116/espidf.constraints.v{VERSION}.txt',
+                'https://github.com/MaxGramser/homeassistant_espscreen/releases/latest/download/espidf.constraints.v{VERSION}.txt'])
+        with patch.object(firmware, 'ref', return_value='dev'):
+            self.assertEqual(firmware.idf_constraints(),
+                             'https://github.com/MaxGramser/homeassistant_espscreen/releases/latest/download/espidf.constraints.v{VERSION}.txt')
 
     async def test_limits_of_the_owner_win(self):
         with tempfile.TemporaryDirectory() as tmp:

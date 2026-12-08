@@ -41,17 +41,22 @@ BUILD_ENV_NEVER = ('TOKEN', 'SECRET', 'PASSWORD', 'PASSWD', 'CREDENTIAL')
 
 # ESP-IDF's own Python packages at one version each (screen_manager/idf/, docs/RELEASING.md, "Libraries a screen builds
 # with"). ESPHome makes ESP-IDF's Python environment at a machine's first build under a list of constraints it downloads,
-# Espressif's by default, which Espressif changes. It downloads this one instead: from the app's own ref (its release's
-# tag, or dev), then from main for a ref that has none yet. ESPHome puts the ESP-IDF's major.minor in {VERSION}; an
-# ESP-IDF without a list here stops the first build at "Downloading constraints file", which is what a step of ESPHome to
-# another ESP-IDF should meet: a list made for it.
-IDF_CONSTRAINTS = 'screen_manager/idf/espidf.constraints.v{VERSION}.txt'
+# Espressif's by default, which Espressif changes. It downloads this one instead, as an asset of a GitHub release: the
+# app's own release first, then the latest. Not from raw.githubusercontent.com: it sends a text file gzipped with the
+# Content-Length of the gzipped bytes, and ESPHome 2026.11 holds the unpacked file against that length ("size mismatch:
+# expected 1277, got 2386", GitHub #543), so every first build failed. A release asset comes as it is, with its own
+# length. tools/release.py publish puts the lists of screen_manager/idf/ on every release. ESPHome puts the ESP-IDF's
+# major.minor in {VERSION}; an ESP-IDF without a list stops the first build at "Downloading constraints file", which is
+# what a step of ESPHome to another ESP-IDF should meet: a list made for it.
+IDF_CONSTRAINTS = 'espidf.constraints.v{VERSION}.txt'
 
 
 def idf_constraints():
-    """ESP_IDF_CONSTRAINTS_MIRRORS for ESPHome: the frozen list at this app's ref, then at main (semicolons between)."""
-    raw = REPO.replace('https://github.com/', 'https://raw.githubusercontent.com/')
-    return ';'.join(f'{raw}/{branch}/{IDF_CONSTRAINTS}' for branch in dict.fromkeys((ref(), REF)))
+    """ESP_IDF_CONSTRAINTS_MIRRORS for ESPHome: the frozen list on this app's own release, then on the latest release
+    (the dev app and a build before its release is published have only that one); semicolons between."""
+    own = ref()
+    releases = ([f'download/{own}'] if our_ref(own) and own.startswith('screens-v') else []) + ['latest/download']
+    return ';'.join(f'{REPO}/releases/{where}/{IDF_CONSTRAINTS}' for where in releases)
 
 
 def build_environment(environ):
