@@ -1,3 +1,7 @@
+## 0.4.116 (firmware 0.73.0)
+
+- **Screen updates build again.** Since 0.4.114 a screen's update could stop at its first build on a machine with "Failed to download from all mirrors ... size mismatch". The list of ESP-IDF's Python packages the app pins is now downloaded from the app's GitHub release, which hands it over as it is. Update the app, then the screen's Update. GitHub #543.
+
 ## 0.4.115 (firmware 0.73.0)
 
 - **Plugin updates in the screen list sit beside the status.** A screen with a plugin update showed its puzzle icon with the number under it, on top of a word like "Offline". The icon and its number now sit side by side at the end of the row, and the status keeps its own room.
