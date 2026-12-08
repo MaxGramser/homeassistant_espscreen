@@ -2,8 +2,8 @@
 # 480 x 480 IPS panel (ST7701S over RGB) with GT911 capacitive touch and a TCA9554 expander, on an ESP32-S3.
 # NOT the "4B" board (packages/boards/waveshare-esp32s3-4b.yaml) and NOT Revision 4.0
 # (packages/boards/waveshare-esp32s3-4v4.yaml, which has Waveshare's CH32V003 expander instead of a TCA9554):
-# those two board files use OTHER pins (docs/WAVESHARE4REV3.md). Seen on one board: picture, touch and the
-# backlight on and off; standby, cold starts and rotation are not tried yet.
+# those two board files use OTHER pins (docs/WAVESHARE4REV3.md). Seen on one board: picture, touch, the
+# backlight on and off, standby, the wake by touch and rotation; cold starts are not tried yet.
 #
 # SOURCES (docs/WAVESHARE4REV3.md has the table):
 #   HIGH    -> i2c (sda/scl), the pca9554 address, the expander's pin roles (touch reset/backlight enable/
