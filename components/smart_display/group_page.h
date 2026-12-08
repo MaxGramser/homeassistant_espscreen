@@ -92,6 +92,7 @@ inline Layout layout(int count, const Room &r) {
 #include "page_bar.h"
 #include "screen_text.h"
 #include "settings_screen.h"
+#include "still_glass_lvgl.h"
 #include "theme.h"
 namespace group_page {
 // ---- what the board profile wires up at boot (fonts and the tile come from the effects page's) ----

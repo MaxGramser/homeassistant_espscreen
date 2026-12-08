@@ -46,6 +46,10 @@ must target an existing entity and an action Home Assistant offers for that enti
 The modules of the full tier that draw from what the add-on sends are built in (`preview` in
 `components/smart_display/modules.py`, every source file of each by its `units`), so the preview draws a robot's larger
 tile and its card, sections, the to-do list and the text card as a screen of that tier does (docs/MODULES.md).
+The module call is not one of them, since a browser calls nobody; the preview takes the Call tile all the same and draws
+it, and a tap on it does nothing (`runtime_model.h`, `valid_entity`). A tile the preview refused would leave the whole
+layout undrawn. An emoji in a text is drawn as its icon through the shared core's own `text_icons::bind` line, which
+`generate_host_ui.py` reads. `web/wasm/test_text_icons.mjs` proves both.
 
 A board of e-paper is previewed on paper (docs/PAPER.md, "In the editor's Preview"): the browser gives the
 preview the board's inks before it starts (`preview_inks`), the firmware takes the glass of ink from there, and the

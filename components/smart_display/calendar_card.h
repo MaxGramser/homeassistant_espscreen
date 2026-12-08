@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <functional>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace calendar_card {
@@ -153,6 +154,60 @@ struct Measure {
   int circle = 54;  // the board's icon circle (TILE_ICON_SIZE)
 };
 inline int L(const Measure &m, Face f) { return m.line[f]; }
+
+// ---- What differs between two plans of one place: the box around every shape that stands in one and not in the
+// other, so a change paints that part of the glass again and not all of it. A tick on a to-do list is its row and its
+// count; on paper that is a part the panel prints in a moment, where all of the glass is a whole refresh of seconds
+// with a flash (docs/PAPER.md, "Printing"). Shapes are matched by what they are, not by their place in the plan, so a
+// mark added to one row does not make every row after it count as changed. An empty area: nothing to paint.
+struct Area {
+  int x1 = 0, y1 = 0, x2 = -1, y2 = -1;
+  bool empty() const { return x2 < x1 || y2 < y1; }
+  void add(int x, int y, int w, int h) {
+    if (w <= 0 || h <= 0) return;
+    if (empty()) { x1 = x; y1 = y; x2 = x + w - 1; y2 = y + h - 1; return; }
+    x1 = std::min(x1, x); y1 = std::min(y1, y); x2 = std::max(x2, x + w - 1); y2 = std::max(y2, y + h - 1);
+  }
+};
+inline auto shape_key(const Box &b) {
+  return std::tie(b.y, b.x, b.w, b.h, b.radius, b.paint.role, b.paint.cal, b.opa, b.border, b.line.role, b.line.cal, b.cx, b.cy, b.cw,
+                  b.ch, b.rim);
+}
+inline auto shape_key(const Text &t) { return std::tie(t.y, t.x, t.w, t.face, t.paint.role, t.paint.cal, t.align, t.s); }
+// The shapes of one kind that stand in only one of the two lists, each handed to `mark`.
+template <typename Shape, typename Mark>
+void unmatched(const std::vector<Shape> &a, const std::vector<Shape> &b, Mark mark) {
+  std::vector<const Shape *> x, y;
+  x.reserve(a.size()); y.reserve(b.size());
+  for (const auto &s : a) x.push_back(&s);
+  for (const auto &s : b) y.push_back(&s);
+  const auto less = [](const Shape *p, const Shape *q) { return shape_key(*p) < shape_key(*q); };
+  std::sort(x.begin(), x.end(), less);
+  std::sort(y.begin(), y.end(), less);
+  size_t i = 0, j = 0;
+  while (i < x.size() || j < y.size()) {
+    if (j == y.size() || (i < x.size() && less(x[i], y[j]))) mark(*x[i++]);
+    else if (i == x.size() || less(y[j], x[i])) mark(*y[j++]);
+    else { ++i; ++j; }
+  }
+}
+// `slack`: what a glyph may reach past its line's box, on every side.
+inline Area changed(const Scene &before, const Scene &after, const Measure &m, int slack = 4) {
+  Area out;
+  // Another layering paints the same shapes in another order: all of it.
+  if (before.above_boxes != after.above_boxes || before.above_texts != after.above_texts) {
+    for (const Scene *s : {&before, &after}) {
+      for (const auto &b : s->boxes) out.add(b.x, b.y, b.w, b.h);
+      for (const auto &t : s->texts) out.add(t.x - slack, t.y - slack, t.w + 2 * slack, L(m, t.face) + 2 * slack);
+    }
+    return out;
+  }
+  unmatched(before.boxes, after.boxes, [&](const Box &b) { out.add(b.x, b.y, b.w, b.h); });
+  unmatched(before.texts, after.texts, [&](const Text &t) {
+    if (!t.s.empty()) out.add(t.x - slack, t.y - slack, t.w + 2 * slack, L(m, t.face) + 2 * slack);
+  });
+  return out;
+}
 inline bool large() { return ui::large(); }
 inline int P(int big, int small) { return ui::px(large() ? big : small); }
 // The bold label face on the standard look; the compact look's label is 11 px, too small to read a list on the CYD,

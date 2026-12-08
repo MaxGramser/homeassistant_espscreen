@@ -61,20 +61,21 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 118,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
    "icon_home": 24,
    "icon_mini": 18,
    "label": 12,
+   "large_title": 37,
    "setpoint": 44,
    "sublabel": 11,
    "sublabel_big": 15,
@@ -101,7 +102,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -206,9 +208,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -309,9 +311,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -412,9 +414,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 144,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -447,7 +449,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -540,9 +543,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -575,7 +578,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -675,9 +679,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 146,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -822,20 +826,21 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 34,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -862,7 +867,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -1001,7 +1007,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -1009,13 +1015,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 34,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -1042,7 +1049,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -1152,9 +1160,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -1187,7 +1195,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -1326,7 +1335,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -1334,7 +1343,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -1367,7 +1376,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -1506,7 +1516,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -1514,13 +1524,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -1547,7 +1558,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -1686,7 +1698,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -1694,13 +1706,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -1727,7 +1740,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -1866,7 +1880,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -1874,13 +1888,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -1907,7 +1922,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -2017,9 +2033,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -2052,7 +2068,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -2192,7 +2209,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 189,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -2200,13 +2217,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
    "icon_home": 38,
    "icon_mini": 29,
    "label": 20,
+   "large_title": 60,
    "setpoint": 71,
    "sublabel": 18,
    "sublabel_big": 23,
@@ -2233,7 +2251,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -2346,9 +2365,9 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 124,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 20,
    "icon": 31,
@@ -2382,7 +2401,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -2496,9 +2516,9 @@
   "columns": 2,
   "dimmable": false,
   "dpi": 235,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 37,
    "icon": 58,
@@ -2533,7 +2553,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -2652,11 +2673,11 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 172,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [
    "speaker"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -2689,7 +2710,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -2799,15 +2821,16 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
    "icon_home": 26,
    "icon_mini": 20,
    "label": 14,
+   "large_title": 42,
    "setpoint": 50,
    "sublabel": 13,
    "sublabel_big": 16,
@@ -2834,7 +2857,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -2978,7 +3002,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 294,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -2986,7 +3010,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -3019,7 +3043,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -3160,20 +3185,21 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -3200,7 +3226,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -3341,20 +3368,21 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -3381,7 +3409,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -3481,9 +3510,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -3516,7 +3545,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -3611,9 +3641,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 217,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -3646,7 +3676,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -3756,9 +3787,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -3791,7 +3822,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -3901,9 +3933,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -3936,7 +3968,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -4046,9 +4079,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -4081,7 +4114,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -4191,9 +4225,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -4226,7 +4260,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -4336,15 +4371,16 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
    "icon_home": 26,
    "icon_mini": 20,
    "label": 14,
+   "large_title": 42,
    "setpoint": 50,
    "sublabel": 13,
    "sublabel_big": 16,
@@ -4371,7 +4407,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -4481,15 +4518,16 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 26,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -4516,7 +4554,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -4662,14 +4701,14 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 255,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -4702,7 +4741,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -4843,20 +4883,21 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 210,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
    "icon_home": 42,
    "icon_mini": 32,
    "label": 22,
+   "large_title": 67,
    "setpoint": 79,
    "sublabel": 20,
    "sublabel_big": 26,
@@ -4883,7 +4924,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -5024,20 +5066,21 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 34,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -5064,7 +5107,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -5174,9 +5218,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -5209,7 +5253,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -5347,20 +5392,21 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 118,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
    "icon_home": 24,
    "icon_mini": 18,
    "label": 12,
+   "large_title": 37,
    "setpoint": 44,
    "sublabel": 11,
    "sublabel_big": 15,
@@ -5387,7 +5433,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -5492,9 +5539,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -5595,9 +5642,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -5698,9 +5745,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 144,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -5733,7 +5780,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -5826,9 +5874,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -5861,7 +5909,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -5961,9 +6010,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 146,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -6108,20 +6157,21 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 34,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -6148,7 +6198,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -6287,7 +6338,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -6295,13 +6346,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 34,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -6328,7 +6380,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -6438,9 +6491,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -6473,7 +6526,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -6612,7 +6666,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -6620,7 +6674,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -6653,7 +6707,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -6792,7 +6847,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -6800,13 +6855,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -6833,7 +6889,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -6972,7 +7029,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -6980,13 +7037,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -7013,7 +7071,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -7152,7 +7211,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -7160,13 +7219,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -7193,7 +7253,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -7303,9 +7364,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -7338,7 +7399,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -7476,20 +7538,21 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 118,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
    "icon_home": 24,
    "icon_mini": 18,
    "label": 12,
+   "large_title": 37,
    "setpoint": 44,
    "sublabel": 11,
    "sublabel_big": 15,
@@ -7516,7 +7579,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -7621,9 +7685,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -7724,9 +7788,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 143,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -7827,9 +7891,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 144,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -7862,7 +7926,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -7955,9 +8020,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -7990,7 +8055,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -8090,9 +8156,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 146,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -8237,20 +8303,21 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 34,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -8277,7 +8344,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -8416,7 +8484,7 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -8424,13 +8492,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 34,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -8457,7 +8526,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -8567,9 +8637,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -8602,7 +8672,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -8741,7 +8812,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -8749,7 +8820,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -8782,7 +8853,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -8921,7 +8993,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -8929,13 +9001,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -8962,7 +9035,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -9101,7 +9175,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -9109,13 +9183,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -9142,7 +9217,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -9281,7 +9357,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -9289,13 +9365,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -9322,7 +9399,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -9432,9 +9510,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -9467,7 +9545,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -9607,7 +9686,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 189,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -9615,13 +9694,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
    "icon_home": 38,
    "icon_mini": 29,
    "label": 20,
+   "large_title": 60,
    "setpoint": 71,
    "sublabel": 18,
    "sublabel_big": 23,
@@ -9648,7 +9728,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -9761,9 +9842,9 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 124,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 20,
    "icon": 31,
@@ -9797,7 +9878,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -9911,9 +9993,9 @@
   "columns": 2,
   "dimmable": false,
   "dpi": 235,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 37,
    "icon": 58,
@@ -9948,7 +10030,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -10067,11 +10150,11 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 172,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [
    "speaker"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -10104,7 +10187,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -10214,15 +10298,16 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
    "icon_home": 26,
    "icon_mini": 20,
    "label": 14,
+   "large_title": 42,
    "setpoint": 50,
    "sublabel": 13,
    "sublabel_big": 16,
@@ -10249,7 +10334,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -10393,7 +10479,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 294,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -10401,7 +10487,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -10434,7 +10520,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -10575,20 +10662,21 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -10615,7 +10703,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -10756,20 +10845,21 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -10796,7 +10886,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -10896,9 +10987,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -10931,7 +11022,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -11026,9 +11118,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 217,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -11061,7 +11153,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -11171,9 +11264,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -11206,7 +11299,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -11316,9 +11410,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -11351,7 +11445,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -11461,9 +11556,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -11496,7 +11591,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -11606,9 +11702,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -11641,7 +11737,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -11751,15 +11848,16 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
    "icon_home": 26,
    "icon_mini": 20,
    "label": 14,
+   "large_title": 42,
    "setpoint": 50,
    "sublabel": 13,
    "sublabel_big": 16,
@@ -11786,7 +11884,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -11896,15 +11995,16 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 26,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -11931,7 +12031,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -12077,14 +12178,14 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 255,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -12117,7 +12218,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -12258,20 +12360,21 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 210,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
    "icon_home": 42,
    "icon_mini": 32,
    "label": 22,
+   "large_title": 67,
    "setpoint": 79,
    "sublabel": 20,
    "sublabel_big": 26,
@@ -12298,7 +12401,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -12439,20 +12543,21 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 34,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -12479,7 +12584,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -12589,9 +12695,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -12624,7 +12730,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -12764,7 +12871,7 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 189,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -12772,13 +12879,14 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
    "icon_home": 38,
    "icon_mini": 29,
    "label": 20,
+   "large_title": 60,
    "setpoint": 71,
    "sublabel": 18,
    "sublabel_big": 23,
@@ -12805,7 +12913,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -12918,9 +13027,9 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 124,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 20,
    "icon": 31,
@@ -12954,7 +13063,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -13068,9 +13178,9 @@
   "columns": 2,
   "dimmable": false,
   "dpi": 235,
-  "esphome": "2026.11.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 37,
    "icon": 58,
@@ -13105,7 +13215,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -13224,11 +13335,11 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 172,
-  "esphome": "2026.9.0",
+  "esphome": "2026.11.1",
   "features": [
    "speaker"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -13261,7 +13372,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -13371,15 +13483,16 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
    "icon_home": 26,
    "icon_mini": 20,
    "label": 14,
+   "large_title": 42,
    "setpoint": 50,
    "sublabel": 13,
    "sublabel_big": 16,
@@ -13406,7 +13519,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -13550,7 +13664,7 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 294,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
@@ -13558,7 +13672,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -13591,7 +13705,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -13732,20 +13847,21 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -13772,7 +13888,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -13913,20 +14030,21 @@
   "columns": 5,
   "dimmable": true,
   "dpi": 149,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
    "icon_home": 30,
    "icon_mini": 23,
    "label": 16,
+   "large_title": 47,
    "setpoint": 56,
    "sublabel": 14,
    "sublabel_big": 18,
@@ -13953,7 +14071,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -14053,9 +14172,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -14088,7 +14207,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -14183,9 +14303,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 217,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -14218,7 +14338,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -14328,9 +14449,9 @@
   "columns": 3,
   "dimmable": true,
   "dpi": 217,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -14363,7 +14484,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -14473,9 +14595,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -14508,7 +14630,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -14618,9 +14741,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -14653,7 +14776,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -14763,9 +14887,9 @@
   "columns": 3,
   "dimmable": false,
   "dpi": 187,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -14798,7 +14922,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -14908,15 +15033,16 @@
   "columns": 4,
   "dimmable": false,
   "dpi": 133,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
    "icon_home": 26,
    "icon_mini": 20,
    "label": 14,
+   "large_title": 42,
    "setpoint": 50,
    "sublabel": 13,
    "sublabel_big": 16,
@@ -14943,7 +15069,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -15053,15 +15180,16 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.7.0",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 26,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -15088,7 +15216,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -15234,14 +15363,14 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 255,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -15274,7 +15403,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -15415,20 +15545,21 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 210,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
    "icon_home": 42,
    "icon_mini": 32,
    "label": 22,
+   "large_title": 67,
    "setpoint": 79,
    "sublabel": 20,
    "sublabel_big": 26,
@@ -15455,7 +15586,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -15596,20 +15728,21 @@
   "columns": 4,
   "dimmable": true,
   "dpi": 170,
-  "esphome": "2026.9.1",
+  "esphome": "2026.11.1",
   "features": [
    "speaker",
    "microphone",
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
    "icon_home": 34,
    "icon_mini": 26,
    "label": 18,
+   "large_title": 54,
    "setpoint": 64,
    "sublabel": 16,
    "sublabel_big": 21,
@@ -15636,7 +15769,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {
@@ -15746,9 +15880,9 @@
   "columns": 2,
   "dimmable": true,
   "dpi": 165,
-  "esphome": "2026.6.2",
+  "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.70.0",
+  "firmware": "0.73.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -15781,7 +15915,8 @@
    "light_presets",
    "todo",
    "text_edit",
-   "sections"
+   "sections",
+   "energy_history"
   ],
   "orientations": {
    "landscape": {

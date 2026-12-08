@@ -199,6 +199,12 @@ SettingsPage &SettingsPage::card(const char *label, const char *icon, const char
   items.push_back(std::move(item));
   return *this;
 }
+SettingsPage &SettingsPage::group(const char *title) {
+  Item item{Item::GROUP};
+  item.label = title ? title : "";
+  items.push_back(std::move(item));
+  return *this;
+}
 
 uint32_t epoch() { return rt::now_epoch(); }
 
@@ -315,34 +321,56 @@ bool action(const char *service, const std::string &entity, JsonVariantConst fie
   return true;
 }
 
-// A finger's wish (0.14): the screensaver's player has its own (rt::saver_wish), a tile's entity goes through the tile's
-// (rt::wish, every tile and card of it shows it), and an entity no tile shows only gets the action: nothing on the glass
-// shows its value but the plugin's own parts, which follow Home Assistant's word.
+// A finger's wish (0.14, 0.31): the screensaver's player has its own (rt::saver_wish); any other goes through the one
+// wish of the screen (rt::wish_entity), so every tile, card and popup that shows the entity has the value at once, a
+// plugin's through its data. Where nothing on the screen knows the value now, there is nothing to show or put back: the
+// action goes out alone.
 bool wish(const std::string &entity, Wish field, const std::string &value) {
   using F = optimistic::Field;
-  if (!rt::entity_id(entity) || entity.rfind("screen.", 0) == 0) return false;
-  const std::string domain = entity.substr(0, entity.find('.'));
-  F f;
-  std::string service, key, data;
-  if (field == Wish::PLAYING || field == Wish::MUTED) {
-    if (domain != "media_player" || (value != "1" && value != "0")) return false;
-    f = field == Wish::PLAYING ? F::PLAYING : F::MUTED;
-    service = field == Wish::PLAYING ? "media_player.media_play_pause" : "media_player.volume_mute";
-    if (field == Wish::MUTED) { key = "is_volume_muted"; data = value == "1" ? "true" : "false"; }
-  } else {
-    if (value != "on" && value != "off") return false;
-    f = F::ON_OFF;
-    service = domain + (value == "on" ? ".turn_on" : ".turn_off");
+  if (!rt::entity_id(entity) || entity.rfind("screen.", 0) == 0 || !rt::fresh()) return false;
+  F f = F::ON_OFF;
+  switch (field) {
+    case Wish::PLAYING: f = F::PLAYING; break;
+    case Wish::MUTED: f = F::MUTED; break;
+    case Wish::ON_OFF: f = F::ON_OFF; break;
+    case Wish::SHUFFLE: f = F::SHUFFLE; break;
+    case Wish::REPEAT: f = F::REPEAT; break;
+    case Wish::VOLUME: f = F::VOLUME; break;
+    case Wish::OPTION: f = F::OPTION; break;
+    case Wish::NUMBER: f = F::NUMBER; break;
+    case Wish::TEMPERATURE: f = F::TEMPERATURE; break;
+    case Wish::HVAC_MODE: f = F::HVAC_MODE; break;
+    case Wish::FAN_MODE: f = F::FAN_MODE; break;
+    case Wish::SWING_MODE: f = F::SWING_MODE; break;
+    case Wish::HUMIDIFIER_MODE: f = F::HUMIDIFIER_MODE; break;
   }
-  if (domain == "media_player" && rt::saver_now.kind == "media" && rt::saver_now.entity == entity)
-    return rt::saver_wish(f, value, service.c_str(), key.c_str(), data.c_str());
-  for (size_t i = 0; i < rt::model.count; ++i)
-    if (rt::model.tiles[i].entity == entity) {
-      auto &t = rt::model.tiles[i];
-      rt::wish(t, f, value, service, key, data, f == F::ON_OFF ? std::string() : rt::media_entity(t));
-      return true;
-    }
-  return rt::action(service, entity, key, data);
+  plugin_wish::Call c;
+  if (!plugin_wish::call(f, entity.substr(0, entity.find('.')), value, c)) return false;
+  if ((f == F::PLAYING || f == F::MUTED) && rt::saver_now.kind == "media" && rt::saver_now.entity == entity)
+    return rt::saver_wish(f, c.value, c.service.c_str(), c.key.c_str(), c.data.c_str());
+  // What the screen shows now: a tile of the entity, else a plugin's tile that hears of it.
+  std::string shown, target;
+  bool known = false;
+  for (size_t i = 0; i < rt::model.count && !known; ++i) {
+    const auto &t = rt::model.tiles[i];
+    if (t.entity != entity) continue;
+    shown = rt::wish_read(t, f);
+    known = !shown.empty() && (f != F::ON_OFF || shown == "on" || shown == "off");
+    if (f != F::ON_OFF && known) target = rt::media_entity(t);
+  }
+  for (size_t i = 0; i < rt::model.count && !known; ++i)
+    if (rt::model.tiles[i].is_plugin()) known = plugin_host::wish_read(rt::model.tiles[i], entity, f, shown);
+  if (!known) {
+    rt::action(c.service, entity, c.key, c.data);
+    return true;
+  }
+  // A thermostat's line under its mode would still say what the mode before it did (climate_mode_wish).
+  if (f == F::HVAC_MODE)
+    for (size_t i = 0; i < rt::model.count; ++i)
+      if (rt::model.tiles[i].entity == entity)
+        if (auto *x = rt::model.tiles[i].extra_ptr()) { x->hvac_action.clear(); x->state_word.clear(); }
+  return rt::wish_entity(entity, f, shown, c.value, c.service, c.key, c.data, target, "", false, "", "",
+                         plugin_wish::step(f) ? plugin_wish::STEP_QUIET : 0);
 }
 
 bool open_card(const char *plugin_id, const char *card, const std::string &entity, int tile, const std::string &title) {
@@ -522,6 +550,50 @@ void set_font(lv_obj_t *l, Font f) {
   rt::set_font(l, face);
   if (one_line && lv_obj_get_style_height(l, LV_PART_MAIN) != lv_font_get_line_height(face))
     lv_obj_set_height(l, lv_font_get_line_height(face));
+}
+// What a plugin's line stands on. The core's own cards know their picture (on_picture); a plugin lays out what it likes,
+// so this looks at what is drawn under the line: the parts before it, each from its topmost child down, then the parent.
+enum class Under : uint8_t { NOTHING, PLAIN, MIXED };  // MIXED: a picture, a gradient, a part that covers it half
+static Under drawn_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground);
+static Under painted(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
+  lv_area_t r;
+  lv_obj_get_coords(o, &r);
+  if (r.x1 > line.x2 || line.x1 > r.x2 || r.y1 > line.y2 || line.y1 > r.y2) return Under::NOTHING;
+#if LV_USE_IMAGE
+  if (lv_obj_check_type(o, &lv_image_class)) return Under::MIXED;
+#endif
+  if (lv_obj_get_style_bg_image_src(o, LV_PART_MAIN)) return Under::MIXED;
+  const lv_opa_t opa = lv_obj_get_style_bg_opa(o, LV_PART_MAIN);
+  if (opa <= LV_OPA_MIN) return Under::NOTHING;
+  // A line that reaches into a rounded corner is not wholly on it: a straight band would draw the corner square.
+  const int corner = std::min<int>(lv_obj_get_style_radius(o, LV_PART_MAIN), std::min(lv_area_get_width(&r), lv_area_get_height(&r)) / 2);
+  const bool straight = line.y1 >= r.y1 + corner && line.y2 <= r.y2 - corner;
+  const int in = straight ? 0 : corner * 3 / 10;  // a corner's arc is this far in on its diagonal
+  const bool whole = r.x1 + in <= line.x1 && line.x2 <= r.x2 - in && r.y1 <= line.y1 && line.y2 <= r.y2;
+  if (opa < LV_OPA_MAX || !whole || lv_obj_get_style_bg_grad_dir(o, LV_PART_MAIN) != LV_GRAD_DIR_NONE) return Under::MIXED;
+  ground = lv_obj_get_style_bg_color(o, LV_PART_MAIN);
+  return Under::PLAIN;
+}
+static Under drawn_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
+  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return Under::NOTHING;
+  for (uint32_t i = lv_obj_get_child_count(o); i-- > 0;)
+    if (const Under under = drawn_under(lv_obj_get_child(o, i), line, ground); under != Under::NOTHING) return under;
+  return painted(o, line, ground);
+}
+static bool line_ground(lv_obj_t *label, lv_color_t &ground) {
+  lv_area_t line;
+  lv_obj_get_coords(label, &line);
+  for (lv_obj_t *o = label, *parent; (parent = lv_obj_get_parent(o)); o = parent) {
+    for (int32_t i = lv_obj_get_index(o); i-- > 0;)
+      if (const Under under = drawn_under(lv_obj_get_child(parent, i), line, ground); under != Under::NOTHING)
+        return under == Under::PLAIN;
+    if (const Under under = painted(parent, line, ground); under != Under::NOTHING) return under == Under::PLAIN;
+  }
+  return false;
+}
+static void line_edges(lv_event_t *e) { rt::roll_edges(e, line_ground); }
+void marquee(lv_obj_t *l, bool on) {
+  if (l && lv_obj_check_type(l, &lv_label_class)) rt::marquee(l, true, on, line_edges);
 }
 void set_color(lv_obj_t *l, theme::Role role) {
   theme::LookOf look(l);
@@ -705,14 +777,23 @@ void render(rt::Widgets &w, const rt::Tile &t, int width, int height) {
 // Where the finger of the tap under way was, in the tile's own pixels (tessera::tap_point).
 tessera::Point tapped;
 
+static void point_at(rt::Widgets &w, int x, int y) {
+  tapped = {-1, -1};
+  if (x < 0 || y < 0 || !w.extra) return;
+  lv_area_t area;
+  lv_obj_get_coords(w.extra, &area);
+  tapped = {x - area.x1, y - area.y1};
+}
+bool tap_repeats(rt::Widgets &w, int x, int y) {
+  if (!w.plugin || !w.plugin->tile) return false;
+  point_at(w, x, y);
+  rt::CardScope look(w);
+  Making call(w.plugin, &w);
+  return w.plugin->tile->tap_repeats();
+}
 void tap(rt::Widgets &w, int x, int y) {
   if (!w.plugin || !w.plugin->tile) return;
-  tapped = {-1, -1};
-  if (x >= 0 && y >= 0 && w.extra) {
-    lv_area_t area;
-    lv_obj_get_coords(w.extra, &area);
-    tapped = {x - area.x1, y - area.y1};
-  }
+  point_at(w, x, y);
   rt::CardScope look(w);  // a tap comes outside render_slot: the card's look (docs/THEME.md "A card's look")
   Making call(w.plugin, &w);
   w.plugin->tile->on_tap();
@@ -1027,6 +1108,83 @@ static roomy::Text card_data(int tile) {
   return out;
 }
 
+// ---- A finger's wish in a plugin tile's data (0.31) ----
+// Every part of the data that is `entity`: the tile's own, and those its entity options chose (x.entities.<option>).
+template <class Run> static void entity_parts(const rt::Tile &t, JsonObject data, const std::string &entity, Run run) {
+  const auto &x = t.extra();
+  if (x.plugin_entity == entity) run(data);
+  JsonObject entities = data["entities"];
+  if (entities.isNull() || x.plugin_options.empty()) return;
+  JsonDocument options(&json_memory);
+  if (deserializeJson(options, x.plugin_options.data(), x.plugin_options.size())) return;
+  for (JsonPair part : entities)
+    if (entity == (options[part.key()] | "") && part.value().is<JsonObject>()) run(part.value().as<JsonObject>());
+}
+// Whether the data may hold the entity at all, before it is parsed.
+static bool hears_of(const rt::Tile &t, const std::string &entity) {
+  const auto &x = t.extra();
+  if (x.plugin_state.empty()) return false;
+  return x.plugin_entity == entity ||
+         std::string_view(x.plugin_options.data(), x.plugin_options.size()).find(entity) != std::string_view::npos;
+}
+static bool part_read(JsonObject part, optimistic::Field field, std::string &value) {
+  using K = plugin_wish::Kind;
+  const auto at = plugin_wish::place(field);
+  const std::string state = part["state"] | "";
+  if (state.empty() || state == "unavailable" || state == "unknown") return false;
+  JsonVariant a = part["attributes"][at.attribute];
+  double n = 0;
+  switch (at.kind) {
+    case K::STATE: value = state; return true;
+    case K::STATE_NUMBER: if (!plugin_wish::parse(state, n)) return false; value = plugin_wish::number(n); return true;
+    case K::ON_OFF: value = state; return state == "on" || state == "off";
+    case K::PLAYING: value = media_card::playing(state) ? "1" : "0"; return state != "off" && state != "standby";
+    case K::TEXT: value = a | ""; return !value.empty();
+    case K::FLAG: if (!a.is<bool>()) return false; value = a.as<bool>() ? "1" : "0"; return true;
+    case K::NUMBER: if (!a.is<double>()) return false; value = plugin_wish::number(a.as<double>()); return true;
+    case K::LEVEL: if (!a.is<double>()) return false; value = plugin_wish::number(std::round(a.as<double>() * 100)); return true;
+    default: return false;
+  }
+}
+bool wish_read(const rt::Tile &t, const std::string &entity, optimistic::Field field, std::string &value) {
+  if (!hears_of(t, entity)) return false;
+  JsonDocument doc(&json_memory);
+  const auto &state = t.extra().plugin_state;
+  if (deserializeJson(doc, state.data(), state.size())) return false;
+  bool found = false;
+  entity_parts(t, doc.as<JsonObject>(), entity, [&](JsonObject part) { if (!found) found = part_read(part, field, value); });
+  return found;
+}
+bool wish_write(rt::Tile &t, const std::string &entity, optimistic::Field field, const std::string &value) {
+  using K = plugin_wish::Kind;
+  const auto at = plugin_wish::place(field);
+  if (at.kind == K::NONE || !hears_of(t, entity)) return false;
+  JsonDocument doc(&json_memory);
+  const auto &state = t.extra().plugin_state;
+  if (deserializeJson(doc, state.data(), state.size())) return false;
+  bool changed = false;
+  entity_parts(t, doc.as<JsonObject>(), entity, [&](JsonObject part) {
+    std::string now;
+    if (!part_read(part, field, now) || now == value) return;
+    JsonObject a = part["attributes"];
+    const double n = std::strtod(value.c_str(), nullptr);
+    switch (at.kind) {
+      case K::PLAYING: part["state"] = value == "1" ? "playing" : "paused"; break;
+      case K::TEXT: a[at.attribute] = value; break;
+      case K::FLAG: a[at.attribute] = value == "1"; break;
+      case K::NUMBER: a[at.attribute] = n; break;
+      case K::LEVEL: a[at.attribute] = n / 100; break;
+      default: part["state"] = value; break;
+    }
+    changed = true;
+  });
+  if (!changed) return false;
+  roomy::Text out;
+  serializeJson(doc, out);
+  t.edit_extra().plugin_state = std::move(out);
+  return true;
+}
+
 static void card_state(OpenCard &open, bool force) {
   const roomy::Text data = card_data(open.tile);
   const size_t state = hash(data);
@@ -1043,6 +1201,9 @@ bool card_open() { return shown != nullptr; }
 // long enough, and no bounce), with the spot as its key: a cell of 8 mm, so a bounce on one row is one tap and the next
 // row right after it is its own. Where the finger let go must be on the room, as for a tile (LVGL clicks an object
 // wherever a finger that pressed it lets go when the board sets no limit to a finger's drift).
+static bool tap_allowed(bool repeats, int key, const char *what) {
+  return repeats ? rt::allowed_wish(esphome::millis(), key, what) : rt::allowed(esphome::millis(), key, what);
+}
 static void card_tap(lv_event_t *event) {
   auto *room = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
   lv_point_t at{-1, -1};
@@ -1053,9 +1214,13 @@ static void card_tap(lv_event_t *event) {
   if (known && (at.x < area.x1 || at.x > area.x2 || at.y < area.y1 || at.y > area.y2)) return;
   const int cell = std::max(1, ::ui::mm(8));
   const int spot = known ? ((at.y - area.y1) / cell) * 64 + (at.x - area.x1) / cell : 0;
-  if (!shown || !rt::allowed(esphome::millis(), CARD_TOUCH + spot, "plugin card")) return;
+  if (!shown) return;
   tapped = known ? tessera::Point{at.x - area.x1, at.y - area.y1} : tessera::Point{-1, -1};
-  call(shown, [](tessera::Card &card) { card.on_tap(); });
+  bool repeats = false;
+  OpenCard *open = shown;
+  if (!call(open, [&](tessera::Card &card) { repeats = card.tap_repeats(); })) return;
+  if (!tap_allowed(repeats, CARD_TOUCH + spot, "plugin card")) return;
+  call(open, [](tessera::Card &card) { card.on_tap(); });
 }
 
 void close_card() {
@@ -1169,6 +1334,8 @@ struct OpenPopup {
   std::string key;                // plugin:<plugin>.<popup id> of the manifest's `popups` (0.27), "" for a popup without
   std::vector<Place> places;      // its places for pictures (0.27), in the order it made them
   std::string art_key;            // the picture its places want, "" for none
+  int tile = -1;                  // the tile it was shown from, whose data it hears (0.31), -1 for none
+  size_t state = 0;               // the data it was last given (a hash), 0 for none yet
 };
 static OpenPopup *popup_open = nullptr;
 std::vector<Place> *popup_places() { return popup_open ? &popup_open->places : nullptr; }
@@ -1206,6 +1373,27 @@ template <typename Run> static bool popup_call(OpenPopup *open, Run &&run) {
   const bool still = popup_open == open;
   popup_bury();
   return still;
+}
+// What the tile it was shown from says now (0.31), when that changed; false when the popup went in its call.
+static bool popup_state(OpenPopup *open) {
+  if (open->tile < 0) return true;
+  const roomy::Text data = card_data(open->tile);
+  const size_t state = hash(data);
+  if (data.empty() || state == open->state) return true;
+  open->state = state;
+  JsonDocument doc(&json_memory);
+  if (deserializeJson(doc, data.data(), data.size())) return true;
+  return popup_call(open, [&](tessera::Popup &p) { p.on_state(doc.as<JsonObjectConst>()); });
+}
+// The open card and popup hear a wish's value after the call that wished, never within it.
+static void wish_views(void *) {
+  if (OpenCard *open = shown) call(open, [&](tessera::Card &) { card_state(*open, false); });
+  if (popup_open) popup_state(popup_open);
+}
+void wish_shown() {
+  if (!shown && !popup_open) return;
+  lv_async_call_cancel(wish_views, nullptr);
+  lv_async_call(wish_views, nullptr);
 }
 static void popup_paint(OpenPopup &open) {
   rt::set_color(open.scrim, LV_STYLE_BG_COLOR, theme::color(theme::SCRIM));
@@ -1245,8 +1433,10 @@ static void popup_tap(lv_event_t *) {
   if (known && (at.x < card.x1 || at.x > card.x2 || at.y < card.y1 || at.y > card.y2)) return;
   const int cell = std::max(1, ::ui::mm(8));
   const int spot = known ? (std::max<int>(0, at.y - card.y1) / cell) * 64 + std::max<int>(0, at.x - card.x1) / cell : 0;
-  if (!rt::allowed(esphome::millis(), POPUP_TOUCH + 1 + spot, "plugin popup")) return;
   tapped = known ? tessera::Point{at.x - room.x1, at.y - room.y1} : tessera::Point{-1, -1};
+  bool repeats = false;
+  if (!popup_call(open, [&](tessera::Popup &p) { repeats = p.tap_repeats(); })) return;
+  if (!tap_allowed(repeats, POPUP_TOUCH + 1 + spot, "plugin popup")) return;
   popup_call(open, [](tessera::Popup &p) { p.on_tap(); });
 }
 // Its close key, the round key of every card's top bar.
@@ -1263,6 +1453,8 @@ static void popup_beside(lv_event_t *) {
 bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()> make, tessera::PopupWidth wide,
                 const std::string &popup_key) {
   if (!plugin || !make) return false;
+  // The tile or the card whose call this is: the popup hears that tile's data (0.31).
+  const int from = making ? static_cast<int>(making->index) : calling && shown ? shown->tile : -1;
   // A dark screen lights up first, as tessera::wake does (a lit one counts its standby time from now): a popup is
   // something to see, so it is no sensing and lights a standby by hand too (screen_standby.h).
   if (plugin_host::wake) plugin_host::wake(std::string("plugin ") + plugin->plugin_id(), false);
@@ -1281,6 +1473,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   open->plugin = plugin;
   open->dark = theme::dark;
   open->key = popup_key;
+  open->tile = from;
   const bool large = ::ui::large();
   open->scrim = lv_obj_create(lv_layer_top());
   // Hidden until the popup has made its parts, so LVGL draws no dim over the whole glass: screen_motion::show lays it.
@@ -1354,6 +1547,7 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   popup_open = open;
   const tessera::PopupContext context{open->room, width, height, m.key, corner};
   if (!popup_call(open, [&](tessera::Popup &p) { p.open(context); })) return true;
+  if (!popup_state(open)) return true;
   // Where the close key stands once the card is as high as what the popup made, for the log (and the render's taps).
   lv_obj_update_layout(open->scrim);
   screen_motion::show(open->scrim, open->card);
@@ -1381,7 +1575,9 @@ static void popup_interval(uint32_t now_ms) {
   popup_call(open, [&](tessera::Popup &p) { p.on_interval(now_ms); });
 }
 static void popup_tick(uint32_t epoch) {
-  if (OpenPopup *open = popup_open) popup_call(open, [&](tessera::Popup &p) { p.on_tick(epoch); });
+  OpenPopup *open = popup_open;
+  if (!open || !popup_state(open)) return;
+  popup_call(open, [&](tessera::Popup &p) { p.on_tick(epoch); });
 }
 
 // ---- Pictures in places that are not a tile's: a card's, a popup's, a screensaver's (plugin API 0.13, 0.14, 0.27) ----
@@ -1870,14 +2066,18 @@ static void build_settings() {
     row.own = own.get();
     store.owns.push_back(std::move(own));
     row.icon = added[i].second->icon.c_str();
+    // In the colour of the Plugins part: a plugin's row is one of its rows, as in the app.
+    row.tone = settings_screen::Tone::plugins;
     row.opens = static_cast<uint8_t>(settings_screen::PLUGINS_PAGE + 1 + i);
     list->push_back(row);
   }
-  // The settings page draws twelve rows at most (settings_screen::draw): a thirteenth plugin's page is out of reach.
-  if (list->size() > 12)
-    ESP_LOGW("plugins", "%u plugins have settings; the settings page lists the first 12", (unsigned) list->size());
+  // A page is a uint8_t of rows and pages beside the plugins' own: past that a plugin's page is out of reach. The pager
+  // shows any number below it (settings_screen::paginate).
+  constexpr size_t MOST = settings_screen::BOARD_PAGE - settings_screen::PLUGINS_PAGE - 1;
+  if (list->size() > MOST)
+    ESP_LOGW("plugins", "%u plugins have settings; the settings page lists the first %u", (unsigned) list->size(), (unsigned) MOST);
   settings_screen::plugin_pages.push_back({screen_text::txt::settings_plugins, list->data(),
-                                           static_cast<uint8_t>(std::min<size_t>(list->size(), 12)), 0, nullptr});
+                                           static_cast<uint8_t>(std::min<size_t>(list->size(), MOST)), 0, nullptr});
   store.rows.push_back(std::move(list));
   for (auto &[plugin, page] : added) {
     auto rows = std::make_unique<std::vector<Row>>();
@@ -1909,6 +2109,7 @@ static void build_settings() {
           if (!item.confirm.empty()) own->confirm = item.confirm.c_str();
           break;
         case Item::INFO: row.kind = Kind::info; break;
+        case Item::GROUP: row.kind = Kind::group; break;
       }
       if (item.kind == Item::CARD) {
         store.cards.push_back({plugin, item.card});
@@ -1925,14 +2126,23 @@ static void build_settings() {
       row.own = own.get();
       store.owns.push_back(std::move(own));
       rows->push_back(row);
-      if (rows->size() == 12 && page->items.size() > 12) {   // what one page draws (settings_screen::draw)
-        ESP_LOGW("plugins", "%s added %u settings rows; the page draws the first 12", plugin->plugin_id(),
+      if (rows->size() == 255 && page->items.size() > 255) {   // a page counts its rows in a uint8_t
+        ESP_LOGW("plugins", "%s added %u settings rows; the page shows the first 255", plugin->plugin_id(),
                  (unsigned) page->items.size());
         break;
       }
     }
+    // The plugin's own summary under its name in the list (0.32), or the rule every page follows.
+    const settings_screen::Own *said = nullptr;
+    if (page->summary) {
+      auto own = std::make_unique<settings_screen::Own>();
+      own->ctx = page;
+      own->text = [](void *c) -> std::string { return static_cast<tessera::SettingsPage *>(c)->summary(); };
+      said = own.get();
+      store.owns.push_back(std::move(own));
+    }
     settings_screen::plugin_pages.push_back({0, rows->data(), static_cast<uint8_t>(rows->size()),
-                                             settings_screen::PLUGINS_PAGE, page->title.c_str()});
+                                             settings_screen::PLUGINS_PAGE, page->title.c_str(), nullptr, said});
     store.rows.push_back(std::move(rows));
   }
 }
@@ -2130,11 +2340,39 @@ lv_color_t card_color() {
 lv_color_t card_color(CardColor color) { return lv_color_hex(theme::surface(face_of(color))); }
 
 
+// A key of a plugin on a tile, a card or a popup (0.31): an object that takes the finger itself, as the keys of Tessera's
+// own tiles, so it lights and what it stands on does not; its tap goes on to the tile, the card or the popup it is on.
+static void key_touch(lv_event_t *event) {
+  auto *part = static_cast<lv_obj_t *>(lv_event_get_current_target(event));
+  if (lv_event_get_code(event) == LV_EVENT_PRESSED) {
+    theme::LookOf look(part);
+    lv_obj_remove_local_style_prop(part, LV_STYLE_BG_COLOR, LV_PART_MAIN | LV_STATE_PRESSED);
+    const lv_color_t rest = lv_obj_get_style_bg_color(part, LV_PART_MAIN);
+    const lv_color_t held = lv_color_hex(theme::pressed(lv_color_to_int(rest)));
+    if (!lv_color_eq(rest, held)) lv_obj_set_style_bg_color(part, held, LV_PART_MAIN | LV_STATE_PRESSED);
+    return;
+  }
+  lv_point_t at;
+  if (rt::finger_at(at) && !lv_obj_hit_test(part, &at)) return;  // the finger slid off it
+  for (lv_obj_t *on = lv_obj_get_parent(part); on; on = lv_obj_get_parent(on))
+    if (lv_obj_has_flag(on, LV_OBJ_FLAG_CLICKABLE)) {
+      lv_obj_send_event(on, LV_EVENT_SHORT_CLICKED, nullptr);
+      return;
+    }
+}
+
 void takes_taps(lv_obj_t *part) {
   using plugin_host::saver_open;
   if (!part) return;
   if (!saver_open || plugin_host::placing != &saver_open->places) {
-    ESP_LOGW("plugins", "ui::takes_taps outside a call of a screensaver: the part takes no tap");
+    if (!plugin_host::placing) {
+      ESP_LOGW("plugins", "ui::takes_taps outside a call of a plugin's tile, card, popup or screensaver: the part takes no tap");
+      return;
+    }
+    lv_obj_add_flag(part, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(part, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_add_event_cb(part, key_touch, LV_EVENT_PRESSED, nullptr);
+    lv_obj_add_event_cb(part, key_touch, LV_EVENT_SHORT_CLICKED, nullptr);
     return;
   }
   bool taps = false;
@@ -2323,6 +2561,7 @@ void render(runtime_tiles::Widgets &, const runtime_tiles::Tile &, int, int) {}
 void release(runtime_tiles::Widgets &) {}   // no plugin card is ever made in this build
 theme::Face face(const runtime_tiles::Widgets &) { return {}; }
 void tap(runtime_tiles::Widgets &, int, int) {}
+bool tap_repeats(runtime_tiles::Widgets &, int, int) { return false; }
 void tick_cards(uint32_t) {}
 uint16_t bytes(const std::string &) { return PLACEHOLDER_BYTES; }
 bool pictured(const runtime_tiles::Widgets &) { return false; }
@@ -2346,6 +2585,9 @@ bool saver_backdrop(const std::string &) { return false; }
 void saver_show(lv_obj_t *, const std::string &, const roomy::Text &, int, bool) {}
 void saver_state(const roomy::Text &) {}
 void saver_refresh() {}
+bool wish_read(const runtime_tiles::Tile &, const std::string &, optimistic::Field, std::string &) { return false; }
+bool wish_write(runtime_tiles::Tile &, const std::string &, optimistic::Field, const std::string &) { return false; }
+void wish_shown() {}
 size_t turns_kept() { return 0; }
 void saver_hide() {}
 void saver_picture_want() {}

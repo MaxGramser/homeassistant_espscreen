@@ -15,7 +15,7 @@ import ActionPicker from "./ActionPicker.vue";
 import IconChoices from "./IconChoices.vue";
 import IconPicker from "./IconPicker.vue";
 import TileAnchor from "./TileAnchor.vue";
-import { coverPrimary, coverTiltKind, hasCoverTilt, withCoverTilt } from "../model/tall-controls";
+import { coverPrimary, coverTiltKind, hasCoverTilt, isDegrees, withCoverTilt } from "../model/tall-controls";
 import ChoiceField from "./ChoiceField.vue";
 import CalendarSection from "./inspector/CalendarSection.vue";
 import FavoriteSection from "./inspector/FavoriteSection.vue";
@@ -37,7 +37,7 @@ import UiChips from "./ui/UiChips.vue";
 import UiMenu from "./ui/UiMenu.vue";
 import UiMenuItem from "./ui/UiMenuItem.vue";
 import rules from "../model/page-rules.json";
-import { CLIMATE_PARTS, climateParts, climatePartsChoice } from "../model/tile-text";
+import { lineParts as linePartsOf, climateParts, climatePartsChoice } from "../model/tile-text";
 import { precisionOffered } from "../model/display-precision";
 import { controlChoices, controlHint, displayChoices, displayHint, goesToChoices, goesToHint, offeredChoices, presetsOffered, roomHere, sliderOffered, subChoices,
   tapChoices, tapHint, tileControls, tileDisplay, tiltOffered, type TilePanel } from "../model/tile-options";
@@ -191,8 +191,8 @@ const hasSlats = computed(() => {
 const sub = computed(() => current("sub", "auto") as string);
 // A thermostat's Automatic line names its parts ("show:mode,now", firmware 0.68.0): still Automatic, with chips for them.
 const subKind = computed(() => (sub.value.startsWith("attr:") ? "attr" : sub.value.startsWith("text:") || typing.value ? "text" : sub.value.startsWith("show:") ? "auto" : sub.value));
-const lineParts = computed(() => domain.value === "climate" && subKind.value === "auto");
-const linePartChips = computed(() => CLIMATE_PARTS.map((part) => ({ value: part, label: t(`editor.tile.sub.part_${part}`) })));
+const lineParts = computed(() => isDegrees(domain.value) && subKind.value === "auto");
+const linePartChips = computed(() => linePartsOf(domain.value).map((part) => ({ value: part, label: t(`editor.tile.sub.part_${part}`) })));
 const subValues = computed(() => entities.subtitleValues[props.tile.entity] ?? []);
 if (entities.subtitleValues[props.tile.entity] === undefined) entities.loadSubtitleValues(props.tile.entity);
 const subAttribute = computed(() => (sub.value.startsWith("attr:") ? sub.value.slice(5) : subValues.value[0]?.key ?? ""));
@@ -325,7 +325,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[props.tile.opt
       <PropRow v-if="!bedside && !key && !mapCard && !energyTile && !meterCard" :label="t('editor.tile.sub.label')" icon="text-short" :hint="t(`editor.tile.sub.hint_${lineParts ? 'parts' : subKind}`)">
         <ChoiceField :choices="subList" :value="subKind" :tile="tile" preview-key="sub" :sample="subSample" :aria-label="t('editor.tile.sub.label')" @pick="pickSubKind" />
         <template v-if="subKind === 'attr' || subKind === 'text' || lineParts" #note>
-          <UiChips v-if="lineParts" class="sub-parts" :model-value="climateParts(sub)" :chips="linePartChips" :label="t('editor.tile.sub.parts_aria')"
+          <UiChips v-if="lineParts" class="sub-parts" :model-value="climateParts(sub, domain)" :chips="linePartChips" :label="t('editor.tile.sub.parts_aria')"
             @update:model-value="(parts) => setTileOption(tile, 'sub', climatePartsChoice(parts))" />
           <UiSelect v-else-if="subKind === 'attr'" class="sub-value" :model-value="subAttribute" :options="subValues.map((value) => [value.key, value.name] as [string, string])"
             :aria-label="t('editor.tile.sub.value_aria')" @update:model-value="(key) => setTileOption(tile, 'sub', `attr:${key}`)" />

@@ -13,7 +13,8 @@ Seeed ships the reTerminal Sticky with one of two panel controllers. This board 
 and that is the panel the project tried. Its `epaper_spi` model is `seeed-reterminal-sticky-grey-parts`: ESPHome's
 own model of the board in four greys, `Seeed-reTerminal-Sticky-Gray4`, with a driver class of the paper glass on
 it that keeps and makes greys in a partial refresh (docs/PAPER.md, "Four greys"). The other controller, an
-**SSD2677**, is not driven by ESPHome yet: a unit with that panel is not covered.
+**SSD2677**, is not covered by this board file. According to Seeed (December 2026) the units it ships now have
+the SSD2677. ESPHome merged a driver for it on 2026-11-28 (esphome/esphome#22602), not tried here.
 
 The board needs ESPHome 2026.11.0 or later, and its board file says so (`min_version`): that version has the
 model of four greys and the fuel gauge's component.

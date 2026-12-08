@@ -34,7 +34,7 @@ CODES = sorted({code.upper() for code in tile_icons.GLYPHS.values()})
 
 def esphome():
     """ESPHome's glyph_to_glyphinfo and pt_to_px at the add-on's version, and the font's FreeType face."""
-    wanted = re.search(r'^FROM ghcr\.io/esphome/esphome:(\S+)', DOCKERFILE.read_text(), re.M)[1]
+    wanted = re.search(r'^FROM ghcr\.io/esphome/esphome:(\d+\.\d+\.\d+)', DOCKERFILE.read_text(), re.M)[1]
     try:
         from esphome.components.font import glyph_to_glyphinfo, pt_to_px
         from esphome.const import __version__

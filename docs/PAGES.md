@@ -318,6 +318,26 @@ What opens over the page stands apart from it, in the light look and the dark on
   key in the phone's dock was not, and its ring, placed in the dock instead, took every tap meant for Add tile and
   Save & send (docs/LAYOUTBOT.md, "On a phone").
 
+### The welcome
+
+The first time the editor opens in a browser it shows what the screens can do, so a new house sees more than a row of
+switches: the welcome tour (`components/WelcomeTour.vue`). A window over the page with a 10-inch screen on the left and
+its words on the right: a welcome, one idea per step (`model/welcome.ts`), and a last step that starts the first screen,
+or the editor in New screen's other way (`#/new-screen?try=preview`), or with screens already closes. Back, Next, the
+dots, the arrow keys and the welcome's chips walk through it; on a phone it is a sheet from the bottom.
+
+- It opens by itself once per browser, as soon as the add-on has answered (`App.vue`), for a new house and for one that
+  updated alike. It counts as seen when it opens (`esp-screens.welcome-seen`), so a reload in the middle of it does not
+  start it again. **Ideas** in the sidebar and the palette open it again (`ui.openWelcome`).
+- The pictures are the firmware's own: `tools/render/welcome.py` names the renders of the 10.1 each idea shows and writes
+  them to `web/src/assets/welcome/` as WebP (its docstring has the recipe). The entities are made up with every feature
+  Home Assistant gives their kind, and covers and camera pictures are photographs free under the Unsplash License
+  (`tools/render/covers.json`, with each photographer), never a record's own artwork. Only the cinema plugin shows real
+  films with their TMDB posters, as it does on a screen. When the firmware draws a card
+  of the tour another way, its picture is rendered and exported again.
+- An idea's words are `editor.welcome.ideas.<id>` (a label, a title, a line, and what it needs). A new idea is an entry
+  in `IDEAS`, its picture in `SHOTS`, and its words in every language.
+
 ## Home and detail pages
 
 Choose any page as Home. Home controls, automatic return and return on standby use that destination. Existing Home settings and entity identifiers stay compatible. The **Back to Home** setting (internally still named "Back to page 1") returns to the configured Home page, and so do the home button in the top bar (the Tessera logo) and a swipe up from the bottom edge; existing entity names and IDs are retained so automations keep working.
@@ -511,6 +531,42 @@ did "the feed is no longer fresh" or "every card drawn" appear, while the log ke
 minute, among them the camera tile's stream starting again about a quarter of a second after it was asked). Before the
 change, the same restart on the same board logged "no longer fresh (... transfer active/not begun ...)" and every card
 drawn twice.
+
+## An answer that does not come
+
+Every message of a session waits at most 5 seconds for the screen's answer (`ANSWER_TIMEOUT_SECONDS`). On a lossy link
+one message or one answer is lost now and then, and a layout is dozens of messages, so a lost one must not start it over:
+
+- **The same packet goes out once more**, with the same sequence number (`Sender._packet`). A screen that took the first
+  one answers `Packet::duplicate` without doing it again. A hello is never sent twice, so a screen that is gone costs no
+  second wait.
+- **When that fails too**, the session ends and the next pass opens a new one (`Sender.timed_out`). What the screen said
+  it can do stays, and so do the values it acknowledged (`held`). If the new session's begin finds the same layout active,
+  only the values without an answer go out; the bars always do. A screen that restarted holds no layout, so it gets all
+  of it. Any other failure, or a screen Home Assistant says is offline, forgets the values.
+
+`tests/test_page_delivery.py` proves both, with lost messages and lost answers.
+
+## A value alone
+
+Every message to a screen is an action in Home Assistant (`esphome.<node>_screen_message`), and Home Assistant's
+recorder keeps every action with its data for as long as it keeps its history (ten days unless set otherwise). Its
+settings can only leave out every action at once, which also takes the logbook's "triggered by action" from every other
+one. So the add-on keeps what it sends small and rare, in two ways.
+
+- **A tile drawn from sensors is paced** (`screen_manager/app/value_pace.py`), each tile and each page's top bar with a
+  beat of five seconds of its own. One that sent nothing for five seconds goes at once, so a jump shows straight away.
+  One drawn anew within its beat only because sensors changed keeps what it sent, and is drawn with their last values
+  when its beat comes. A card drawn from several sensors, such as the energy card, has one beat however many of its
+  sensors take turns. A change of anything a finger controls is never paced. `tests/test_value_pace.py` proves it.
+- **A sensor whose state alone changed goes as op `value`** to a screen whose hello names `short_values`:
+  `{"op": "value", "i": 3, "entity": "sensor.power", "state": "512"}`, with `icon` when that changed too. Its name,
+  attributes, extras and day of history stay on the screen as the last state message left them. The add-on sends it
+  only when the screen acknowledged that last state message (`page_delivery.short_value`). After an answer that did not
+  come, the whole state goes. When anything else changed (the history every five minutes, a second line), the whole
+  state goes too. A lamp, a switch or anything else a finger controls always goes whole, with what its wish waits for
+  (docs/OPTIMISTIC.md). A screen without the feature gets every value whole, as before.
+  `tests/test_page_delivery.py` proves it. The screen takes it in `page_receiver.cpp`.
 
 ## Storage and recovery
 

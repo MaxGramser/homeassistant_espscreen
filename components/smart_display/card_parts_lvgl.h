@@ -148,7 +148,7 @@ inline std::string card_status(const Tile &t,bool brief=false){
   if(wish_slow(t.entity,esphome::millis()))return tr(txt::tile_updating);
   const auto d=t.domain();
   if(d=="cover")return cover_status_line(t);
-  if(d=="climate"||d=="humidifier")return tile_controls::climate_card_status(t,brief);
+  if(tile_controls::thermostat(t))return tile_controls::climate_card_status(t,brief);
   if(d=="alarm_control_panel")return alarm_card_line(t);
   if(d=="lock")return lock_card_line(t);
   return detail_state(t);

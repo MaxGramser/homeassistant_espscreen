@@ -3,7 +3,7 @@
 # on the real firmware built for this computer. It is never on a screen, and never in the index.
 id: host_probe
 version: 1.0.0
-api: "0.29"
+api: "0.32"
 icon: puzzle-outline
 topics: [tech]
 maintainer: tessera
@@ -11,7 +11,7 @@ license: MIT
 permissions:
   ha_commands: ["call_service:calendar.get_events"]
   # The action of several fields of any JSON type its tile sends on a tap (plugin API 0.12).
-  home_assistant_actions: [music_assistant.play_media]
+  home_assistant_actions: [music_assistant.play_media, climate.set_temperature, climate.set_hvac_mode]
 tiles:
   - id: probe
     name: tile
@@ -28,6 +28,8 @@ tiles:
         multiple: 3
         label: picks
         choices: [{ value: "1", label: one }, { value: "2", label: two }, { value: "3", label: three }]
+      # An entity whose values the plugin wishes for (plugin API 0.31).
+      - { id: room, kind: entity, label: room, domains: [climate], attributes: [temperature] }
 cards:
   # A place for a picture on the card (plugin API 0.13), whose address the card sets itself.
   - { id: detail, name: card, pictures: 1 }

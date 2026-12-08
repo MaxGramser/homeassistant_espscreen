@@ -112,6 +112,11 @@ KINDS = {
                    'attributes': {'device_class': 'dehumidifier', 'action': 'drying', 'current_humidity': 68.5, 'humidity': 55,
                                   'min_humidity': 30, 'max_humidity': 80, 'supported_features': 1, 'mode': 'comfort',
                                   'available_modes': ['normal', 'eco', 'away', 'boost', 'comfort', 'home', 'sleep', 'auto']}},
+    # A water heater with every operation mode and its away mode (firmware 0.72.0): a thermostat in degrees.
+    'water_heater': {'entity': 'water_heater.audit', 'state': 'heat_pump',
+                     'attributes': {'current_temperature': 118.5, 'temperature': 122, 'min_temp': 110, 'max_temp': 140,
+                                    'target_temp_step': 1, 'supported_features': 15, 'away_mode': 'off',
+                                    'operation_list': ['eco', 'electric', 'performance', 'high_demand', 'heat_pump', 'gas', 'off']}},
     'image': {'entity': 'image.audit', 'state': iso(hours=-1), 'attributes': {}},
     'input_boolean': {'entity': 'input_boolean.audit', 'state': 'on', 'attributes': {}},
     'input_button': {'entity': 'input_button.audit', 'state': iso(minutes=-20), 'attributes': {}},
@@ -496,6 +501,7 @@ TOUCH_FLOORS = {
                                      'grown by m.ext + 2; its keys are the panel\'s (panel_metrics)'},
     'humidifier': {'floor': 4.6, 'cause': 'its on/off switch is the shared toggle (the automation, fan and light entry), its '
                                           'mode bar and -/+ keys the thermostat\'s (the climate entry)'},
+    'water_heater': {'floor': 4.9, 'cause': 'the thermostat\'s mode bar and -/+ keys (the climate entry)'},
     'climate': {'floor': 4.9, 'cause': 'the mode bar\'s segments and the -/+ keys take the panel\'s key_h as their finger '
                                        '(tile_controls_lvgl.h bar_metrics, cm.touch=m.key_h), not ui::touch_min()'},
     'media_player': {'floor': 2.0, 'cause': 'the full card\'s volume slider is drawn as a 12 px track (media_card.h) and grows '

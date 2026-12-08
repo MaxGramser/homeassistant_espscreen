@@ -3,6 +3,7 @@
   "light": "F0335",
   "climate": "F001B",
   "humidifier": "F1099",
+  "water_heater": "F0F92",
   "vacuum": "F070D",
   "fan": "F0210",
   "cover": "F111C",
@@ -32,7 +33,9 @@
   "screen.page_7": "F0054",
   "screen.page_8": "F0054",
   "screen.energy": "F140B",
-  "screen.text": "F0279"
+  "screen.text": "F0279",
+  "screen.energy_today": "F140B",
+  "screen.solar_today": "F0A72"
  },
  "weather": {
   "sunny": "F0599",

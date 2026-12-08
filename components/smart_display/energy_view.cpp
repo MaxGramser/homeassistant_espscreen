@@ -113,8 +113,11 @@ static void draw(lv_event_t *e) {
   // Where the circles stand on the glass, once per scene, for the render harness's taps (tools/render/energy_tiles.py).
   if (!view->told) {
     view->told = true;
-    for (auto &c : sc.circles)
-      if (!c.entity.empty()) ESP_LOGI("energy", "energy: circle %s at %d,%d", c.entity.c_str(), a.x1 + int(c.c.x), a.y1 + int(c.c.y));
+    for (auto &c : sc.circles) {
+      // The house and Other have no sensor: they are named by what they are (tools/render/energy_history.py taps the house).
+      const char *name = !c.entity.empty() ? c.entity.c_str() : c.paint == ec::Paint::REST ? "other" : "house";
+      ESP_LOGI("energy", "energy: circle %s at %d,%d", name, a.x1 + int(c.c.x), a.y1 + int(c.c.y));
+    }
   }
 #endif
   for (auto &l : sc.lines) {
@@ -413,6 +416,19 @@ void render(Widgets &w, const Tile &t, int width, int height) {
   }
 }
 
+bool part_at(const Widgets &w, const lv_point_t &point, lv_area_t &area) {
+  View *view = w.energy;
+  auto *canvas = w.parts[0];
+  if (!view || !canvas || !view->scene.ok) return false;
+  lv_area_t a;
+  lv_obj_get_coords(canvas, &a);
+  const ec::Circle *hit = ec::hit(view->scene, float(point.x - a.x1), float(point.y - a.y1), ui::touch_min());
+  Sensor sensor;
+  if (!hit || !view->data || !reading(*view->data, hit->entity, sensor)) return false;
+  const int x = a.x1 + int(std::lround(hit->c.x)) - hit->d / 2, y = a.y1 + int(std::lround(hit->c.y)) - hit->d / 2;
+  area = {x, y, x + hit->d - 1, y + hit->d - 1};
+  return true;
+}
 bool tap(Widgets &w, const Tile &t, const lv_point_t &point) {
   View *view = w.energy;
   auto *canvas = w.parts[0];
@@ -420,6 +436,25 @@ bool tap(Widgets &w, const Tile &t, const lv_point_t &point) {
   lv_area_t a;
   lv_obj_get_coords(canvas, &a);
   const ec::Circle *hit = ec::hit(view->scene, float(point.x - a.x1), float(point.y - a.y1), ui::touch_min());
+#ifdef SD_MOD_ENERGY_HISTORY
+  // With the energy history (module energy_history) the card's card is the history, and a circle opens its own part of
+  // it: the house and the grid what the house used and where it came from, the battery its Storage, the sun what it
+  // made, a device what it took, Other and Untracked the devices. A tap beside the circles opens the house's use (tile_tap_lvgl.h).
+  if (hit && view->data) {
+    const ec::Data &data = *view->data;
+    namespace eh = energy_history;
+    if (!data.battery_entity.empty() && hit->entity == data.battery_entity) { energy_history_view::start(eh::STORAGE); return true; }
+    if ((hit->entity.empty() && hit->paint != ec::Paint::REST) || hit->entity == data.grid_entity) {
+      energy_history_view::start(eh::USAGE);
+      return true;
+    }
+    if (hit->entity == data.solar_entity) { energy_history_view::start(eh::SOLAR); return true; }
+    // Other and Untracked are the devices the card has no circle for, and what none measures: the devices' list.
+    if (hit->paint == ec::Paint::REST) { energy_history_view::start(eh::DEVICES); return true; }
+    for (auto &d : data.devices)
+      if (d.entity == hit->entity) { energy_history_view::start(eh::DEVICE, d.entity, d.name); return true; }
+  }
+#endif
   Sensor sensor;
   if (!hit || !view->data || !reading(*view->data, hit->entity, sensor)) return false;
   (void) t;

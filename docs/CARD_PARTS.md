@@ -9,6 +9,15 @@ This follows LVGL's own advice (create objects once, change their properties, ne
 update) and the idea of its observer module, where a widget is bound to a value and follows it. Home Assistant's
 frontend works the same way: a state change updates the bindings that read it, not the whole dialog.
 
+## A press shows on what is pressed
+
+A finger on a key lights the key, and the card only where the card itself is what a tap acts on. A key that is an object
+of its own has it by itself: LVGL gives the press to the object under the finger. A part that is only drawn (a to-do
+card's item and key, a calendar card's booking key, an energy card's sensor) names where it lies (`part_at`), and
+`press_shown` (`tile_tap_lvgl.h`) takes the card's shade back before it is drawn and lays one over the part
+(`theme::gone`: none on a glass of ink). A robot's tile draws its parts' press itself. A plugin's key is an object
+(`ui::takes_taps`). A new card with drawn parts a finger can tap adds its line to `drawn_part`.
+
 ## How a card does it
 
 While it builds, a card binds every part that shows a value:
@@ -108,8 +117,9 @@ colour card to it, `tests/test_tile_controls.cpp` the rule.
 
 ## Which cards paint themselves
 
-- **Climate and humidifier:** the mode keys, the fan and swing rows, the number, the - and + at the ends of the span,
-  the power key and the status line. A range's band and a humidifier's ring draw their values into their shape, so
+- **Climate and humidifier:** the mode keys, the fan and swing rows (the choice on a row's key where it has more than
+  six, and the tick in its open list), the number, the - and + at the ends of the span, the power key and the status
+  line. A range's band and a humidifier's ring draw their values into their shape, so
   they are built again when those change.
 - **Media player:** play or pause, the title and the artist (a new text starts its roll again, the same text rolls on),
   shuffle and its dot, repeat, mute, the volume slider, the progress bar and its times, the cover and the card's colour.

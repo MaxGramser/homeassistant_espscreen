@@ -14,7 +14,7 @@ import esphome.config_validation as cv
 from esphome.components import socket
 from esphome.core import CORE
 
-from . import engine_build, hw_build, modules, p4_build, screen_text_gen
+from . import engine_build, esphome_series, hw_build, idf_pins, modules, p4_build, screen_text_gen
 
 CODEOWNERS = []
 AUTO_LOAD = ["json"]
@@ -43,12 +43,21 @@ def _camera_orientation(value):
     return value
 
 
-CONFIG_SCHEMA = cv.Schema({
+def _esphome_of_the_app(config):
+    """A screen builds with the month of the app's ESPHome, no newer one (esphome_series.py)."""
+    from esphome.const import __version__
+
+    if not esphome_series.fits(__version__):
+        raise cv.Invalid(esphome_series.refusal(__version__))
+    return config
+
+
+CONFIG_SCHEMA = cv.All(cv.Schema({
     cv.Optional(CONF_LANGUAGE, default="en"): _language,
     # The flash a host build stands in for (tools/render/host.py), which has no esp32 block to read it from.
     cv.Optional(CONF_FLASH_MB): cv.positive_int,
     cv.Optional(CONF_CAMERA_ORIENTATION, default=0): _camera_orientation,
-})
+}), _esphome_of_the_app)
 
 
 # The connections a screen that streams holds open at once beside the ones ESPHome's own components count: a live
@@ -135,6 +144,8 @@ async def to_code(config):
         _p4(config)
     if CORE.is_esp32:
         await _engine(config)
+        # The libraries the registry components take in, at the versions a release was built with (idf_pins.py).
+        CORE.add_job(idf_pins.job())
     # The capability record's build half (hw.h, docs/PLATFORM_PLAN.md 3.3): what the configuration contains, a speaker, a
     # microphone, an echo canceller, a camera of the board's own, as defines; the boot adds what only it knows.
     for define in hw_build.defines(CORE.config):

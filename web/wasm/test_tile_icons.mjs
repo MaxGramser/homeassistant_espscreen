@@ -14,8 +14,7 @@ const STATE = { light: 'on', humidifier: 'on', automation: 'on', remote: 'on', p
 const want = [
   ...Object.entries(ICONS.defaults).filter(([domain]) => domain !== 'screen')
     .map(([domain, code]) => [{ entity: `${domain}.one`, state: STATE[domain] ?? 'on' }, code, `a ${domain}`]),
-  // The Call tile only where the board has the call module, which the preview is built without.
-  ...Object.entries(ICONS.builtin).filter(([entity]) => entity !== 'screen.call').map(([entity, code]) => [{ entity, state: '' }, code, entity]),
+  ...Object.entries(ICONS.builtin).map(([entity, code]) => [{ entity, state: '' }, code, entity]),
   ...Object.entries(ICONS.weather).map(([condition, code], i) => [{ entity: `weather.w${i}`, state: condition }, code, `the weather when ${condition}`]),
   [{ entity: 'sun.sun', state: 'above_horizon' }, ICONS.sun.above_horizon, 'the sun above the horizon'],
   [{ entity: 'switch.no_icon_of_its_own', state: 'on' }, ICONS.fallback, 'a domain without an icon of its own (the fallback)'],

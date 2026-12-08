@@ -11,7 +11,7 @@ import { isTallSize, isWideSize } from "./sizes";
 import { validateCardOptions } from "./page-validation";
 import { controlOption, controlParts, drawable, featuresOf, fits, growOrder, oneCell, ofType, resolveControls, screenHolds } from "./catalogue";
 import { ACTS_ON_TAP, holdHintKey, SLIDER_DOMAINS, SWITCHES_ON_TAP, TOGGLE_BEFORE } from "./layout";
-import { coverPrimary, hasCoverTilt, withCoverTilt } from "./tall-controls";
+import { coverPrimary, hasCoverTilt, isDegrees, withCoverTilt } from "./tall-controls";
 import type { Capability, PageTile, Tile, TileOptions } from "../types";
 import { BUILTIN_CARDS, type BuiltinName } from "../types";
 import { PLUGIN_TILE, PLUGIN_TILE_OPTIONS } from "./plugins";
@@ -69,6 +69,8 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   if (entity === "screen.energy") for (const field of ["display", "inline", "controls", "history_hours", "sub"]) delete out[field];
   // The template tile is its template (docs/TEXT_TILE.md): no face, slider, controls or second line, and a tap does nothing.
   if (entity === "screen.text") for (const field of ["display", "inline", "controls", "history_hours", "sub", "tap", "action"]) delete out[field];
+  // Used today and Solar today draw their hours and open the energy history: no face, second line or action of their own.
+  if (entity === "screen.energy_today" || entity === "screen.solar_today") for (const field of ["display", "inline", "controls", "history_hours", "sub", "tap", "action"]) delete out[field];
   else delete out.template;
   if (typeof out.sub === "string" && out.sub.startsWith("text:")) {
     const words = out.sub.slice(5).trim();
@@ -76,7 +78,7 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   }
   // A thermostat's own line keeps its parts in one order, the ones it says by itself are Automatic, and no other type
   // has parts.
-  if (typeof out.sub === "string" && out.sub.startsWith("show:")) out.sub = entity.startsWith("climate.") ? climatePartsChoice(climateParts(out.sub)) : "auto";
+  if (typeof out.sub === "string" && out.sub.startsWith("show:")) out.sub = isDegrees(entity.split(".")[0]) ? climatePartsChoice(climateParts(out.sub, entity.split(".")[0])) : "auto";
   if (out.sub === "auto") delete out.sub;
   // Where a cover's slats stand open: Home Assistant's 100 is never stored, and no other tile has the choice.
   if (out.tilt_open !== undefined && (!entity.startsWith("cover.") || String(out.tilt_open) === "100")) delete out.tilt_open;

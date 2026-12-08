@@ -20,6 +20,7 @@ packages:
   # panel and the backlight, shared with the board with rev3 silicon (waveshare101-v3.yaml).
   hardware: !include ../hardware/waveshare101.yaml
   look: !include ../looks/standard.yaml
+  large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml

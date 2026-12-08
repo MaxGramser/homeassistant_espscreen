@@ -244,9 +244,55 @@ static void full() {
   }
 }
 
+// A tick paints its row and the count again, not the card or the glass: on paper the panel then prints a part in a
+// moment, where a round over nine tenths of the glass after a finger is printed whole, with a flash, in seconds
+// (paper_print.h, view_area; module_todo.cpp, invalidate_changed).
+static const calendar_card::Hit &row_of(const Scene &s, int arg) {
+  for (const auto &h : s.hits) if (h.kind == H_ROW && h.arg == arg) return h;
+  printf("no row for item %d\n", arg);
+  assert(false);
+  return s.hits.front();
+}
+static long area(const calendar_card::Area &a) { return a.empty() ? 0 : long(a.x2 - a.x1 + 1) * (a.y2 - a.y1 + 1); }
+static void ticks_paint_little() {
+  const Data d = shopping();
+  const Words wd = english();
+  for (const auto &b : BOARDS) {
+    ui::configure(b.dpi, "standard");
+    const Measure m = measure(b);
+    // Nothing changed: nothing to paint.
+    Scene plain, ticked;
+    const int w = ui::px(420), h = ui::px(330);
+    plan_tile(plain, m, w, h, "Shopping list", d, {}, wd);
+    assert(calendar_card::changed(plain, plain, m).empty());
+    // The second item ticked on a large card: from the count in the head down to its own row, never the rows under it.
+    plan_tile(ticked, m, w, h, "Shopping list", d, {{2, true}}, wd);
+    const calendar_card::Area card = calendar_card::changed(plain, ticked, m);
+    assert(!card.empty());
+    if (count(plain, H_ROW) > 2) assert(card.y2 < row_of(plain, 2).y);
+    assert(area(card) * 2 < long(w) * h);
+    // On the full screen: the row in the list and the count in the head, a small share of the glass.
+    FullPlan before, after;
+    plan_full(before, m, b.width, b.height, "Shopping list", d, {}, wd, Full{});
+    plan_full(after, m, b.width, b.height, "Shopping list", d, {{2, true}}, wd, Full{});
+    assert(before.scroll_y == after.scroll_y && before.scroll_h == after.scroll_h && before.content.height == after.content.height);
+    const calendar_card::Area list = calendar_card::changed(before.content, after.content, m);
+    const calendar_card::Area head = calendar_card::changed(before.fixed, after.fixed, m);
+    const auto &row = row_of(before.content, 1);
+    assert(!list.empty() && list.y1 >= row.y - 4 && list.y2 <= row.y + row.h + 4);
+    assert(!head.empty() && head.y2 < before.scroll_y);
+    const long glass = long(b.width) * b.height, painted = area(list) + area(head);
+    if (painted * 5 > glass) {
+      printf("%s: a tick paints %ld of %ld pixels\n", b.name, painted, glass);
+      assert(false);
+    }
+  }
+}
+
 int main() {
   tiles();
   marks();
+  ticks_paint_little();
   typing();
   offered();
   full();

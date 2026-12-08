@@ -1,13 +1,22 @@
-"""Album covers for the renders and the README (tools/render/run.py, the media stage): drawn here, so no real record's
-artwork is ever shown. Each seed is another cover in one of a few calm styles (a low sun over hills, waves, an aurora,
-rings, rain on a city), in colours that read as a record shelf and give the media card a ground of their own.
+"""Album covers for the renders and the README (tools/render/run.py, the media stage): no real record's artwork is ever
+shown. Each seed is another cover in one of a few calm styles (a low sun over hills, waves, an aurora, rings, rain on a
+city), in colours that read as a record shelf and give the media card a ground of their own.
 
-    python3 tools/render/media_art.py out/      writes a sheet of every cover, to look at them
+With COVER_PHOTOS naming a folder, a seed's cover is a photograph instead: <seed % n>.jpg of the n photos of covers.json
+(free under the Unsplash License, each by the photographer it names), fetched there by `fetch_photos` (welcome.py does),
+with the cameras' pictures of its `pictures` beside them (door.jpg, caller.jpg: features.py --pictures COVER_PHOTOS).
+
+    python3 tools/render/media_art.py out/          writes a sheet of every cover, to look at them
+    python3 tools/render/media_art.py --fetch DIR   fetches the photos of covers.json into DIR
 """
 import io
+import json
 import math
+import os
 import random
 import sys
+import urllib.request
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -109,13 +118,54 @@ def cover(seed, size=640):
     return image
 
 
+_LIST = json.loads((Path(__file__).resolve().parent / 'covers.json').read_text())
+PHOTOS, PICTURES = _LIST['photos'], _LIST['pictures']
+
+
+def fetch_photos(folder, size=800):
+    """The photos of covers.json, square and `size` wide, into `folder` as <n>.jpg: each fetched once, from Unsplash's
+    image server, which crops them."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    for n, photo in enumerate(PHOTOS):
+        path = folder / f'{n}.jpg'
+        if path.exists():
+            continue
+        url = f'https://images.unsplash.com/{photo["image"]}?w={size}&h={size}&fit=crop&crop=entropy&q=85&fm=jpg'
+        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'tessera-renders'}), timeout=30) as answer:
+            path.write_bytes(answer.read())
+    # The cameras' pictures (features.py's door.jpg and caller.jpg), 1280 x 720 around the faces in them.
+    for picture in PICTURES:
+        path = folder / f'{picture["name"]}.jpg'
+        if not path.exists():
+            url = f'https://images.unsplash.com/{picture["image"]}?w=1280&h=720&fit=crop&crop=faces&q=85&fm=jpg'
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'tessera-renders'}), timeout=30) as answer:
+                path.write_bytes(answer.read())
+    return folder
+
+
+def photo(seed, size):
+    """The photograph that stands for a seed's cover, when COVER_PHOTOS names a folder that holds it; else None."""
+    folder = os.environ.get('COVER_PHOTOS')
+    path = Path(folder) / f'{seed % len(PHOTOS)}.jpg' if folder else None
+    if not path or not path.exists():
+        return None
+    with Image.open(path) as image:
+        side = min(image.size)
+        left, top = (image.width - side) // 2, (image.height - side) // 2
+        return image.convert('RGB').crop((left, top, left + side, top + side)).resize((size, size), Image.LANCZOS)
+
+
 def png(seed, size=640):
     out = io.BytesIO()
-    cover(seed, size).save(out, 'PNG')
+    (photo(seed, size) or cover(seed, size)).save(out, 'PNG')
     return out.getvalue()
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--fetch']:
+        print(fetch_photos(sys.argv[2]))
+        sys.exit(0)
     sheet = Image.new('RGB', (4 * 200, 3 * 200))
     for n in range(12):
         sheet.paste(cover(n, 200), ((n % 4) * 200, (n // 4) * 200))

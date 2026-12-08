@@ -26,6 +26,9 @@
 #ifdef SD_MOD_TODO
 #include "module_todo.h"
 #endif
+#ifdef SD_MOD_ENERGY_HISTORY
+#include "energy_history.h"
+#endif
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -215,8 +218,16 @@ inline bool valid_entity(const std::string &entity) {
     // screen.text (module text_card, firmware 0.58.0+): a template Home Assistant renders, as rows the app sends.
     if (entity == "screen.text") return true;
 #endif
-#ifdef SD_MOD_CALL
-    // screen.call (module call): opens the list of the house's screens, or calls one (docs/CALLS.md).
+#if defined(SD_MOD_ENERGY_HISTORY) || defined(ESP_SCREEN_HOST)
+    // screen.energy_today and screen.solar_today (module energy_history): today's hours, and a tap opens the history.
+    // The editor's preview (ESP_SCREEN_HOST) is built without the module, as for the Call tile, and takes them all the
+    // same: drawn as any built-in tile, with their icon. Refusing them would refuse the whole layout.
+    if (entity == "screen.energy_today" || entity == "screen.solar_today") return true;
+#endif
+#if defined(SD_MOD_CALL) || defined(ESP_SCREEN_HOST)
+    // screen.call (module call): opens the list of the house's screens, or calls one (docs/CALLS.md). The editor's
+    // preview (ESP_SCREEN_HOST) is built without the module, since a browser calls nobody, and takes the tile all the
+    // same: it is drawn as any built-in tile and a tap does nothing. Refusing it would refuse the whole layout.
     if (entity == "screen.call") return true;
 #endif
     return page_entity(entity) && page_number(entity) <= grid.pages();
@@ -324,6 +335,9 @@ struct Extra {
   // A humidifier (firmware 0.42.0+) keeps its modes (available_modes) in hvac_modes and what it does (action) in
   // hvac_action, as a thermostat; the mode it is in is an attribute of its own, not its state.
   std::string humidifier_mode;
+  // A water heater (firmware 0.72.0+) keeps its operation modes (operation_list) in hvac_modes; whether it is in away mode
+  // ("on", "off") is an attribute of its own.
+  std::string away_mode;
   // The range a thermostat keeps the room in (target_temp_low and target_temp_high, firmware 0.19.0), where it has
   // one instead of a single temperature: heat_cool, and auto on some.
   float target_low = NAN, target_high = NAN;
@@ -359,6 +373,10 @@ struct Extra {
 #ifdef SD_MOD_TEXT_CARD
   // A template tile's rows (module text_card, firmware 0.58.0+): its own block, kept in PSRAM.
   std::shared_ptr<const text_card::Data> text;
+#endif
+#ifdef SD_MOD_ENERGY_HISTORY
+  // Used today or Solar today (module energy_history): today's hours, its own block.
+  std::shared_ptr<const energy_history::Data> today;
 #endif
 #ifdef SD_MOD_TODO
   // A to-do card's items (module todo, firmware 0.61.0+): its own block too, kept in PSRAM.
@@ -431,7 +449,7 @@ struct Extra {
   Choice *choice(char kind) { for (auto &c : choices) if (c.kind == kind) return &c; return nullptr; }
   bool empty() const {
     return hvac_modes.empty() && fan_modes.empty() && swing_modes.empty() && fan_mode.empty() && swing_mode.empty() &&
-           hvac_action.empty() && humidifier_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
+           hvac_action.empty() && humidifier_mode.empty() && away_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
            std::isnan(feels) && wind_unit.empty() && std::isnan(bearing) && std::isnan(pressure) && std::isnan(visibility) &&
            pressure_unit.empty() && visibility_unit.empty() && rain_unit.empty() && sunrise.empty() && sunset.empty() && duration.empty() &&
            remaining.empty() && !timer_end && media_title.empty() && media_artist.empty() && media_album.empty() &&
@@ -446,6 +464,9 @@ struct Extra {
            fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() && plugin_state.empty() && plugin_entity.empty()
 #ifdef SD_MOD_TEXT_CARD
            && !text  // a template tile's rows, even an empty list: "nothing to say" hides the card
+#endif
+#ifdef SD_MOD_ENERGY_HISTORY
+           && !today
 #endif
 #ifdef SD_MOD_TODO
            && !todo
@@ -590,6 +611,8 @@ struct Tile {
   bool is_energy() const { return entity == "screen.energy"; }
   // The template tile (module text_card, firmware 0.58.0+): rows of text the app sends, drawn by its module.
   bool is_text() const { return entity == "screen.text"; }
+  // Used today and Solar today (module energy_history): today's hours of the house's use or its solar.
+  bool is_energy_today() const { return entity == "screen.energy_today" || entity == "screen.solar_today"; }
   // A favourite (firmware 0.24.0+): a player's tile that plays one thing of its library on a tap, with that thing's
   // picture over the card where the board draws pictures. Never a whole page: the player's card is that.
   bool favorite() const { return display == "favorite" && domain() == "media_player" && !full; }
@@ -649,6 +672,8 @@ struct Tile {
   unsigned history_hours = 24;
   std::vector<float> history;
   bool has_history = false;
+  // A device of Home Assistant's Energy settings (app `eh`, module energy_history): its card is its energy history.
+  bool energy_device = false;
   // When a scene, script, automation or button last ran (unix time), pre-computed by the manager.
   uint32_t last_run = 0;
   // An automation whose actions run right now (Home Assistant's `current` above 0, firmware 0.7.0+).
@@ -695,6 +720,8 @@ struct Tile {
   }
   Choice *choice(char kind) { return extra_box.ptr ? extra_box.ptr->choice(kind) : nullptr; }
   const Choice *choice(char kind) const { for (auto &c : extra().choices) if (c.kind == kind) return &c; return nullptr; }
+  // A tile whose extras say whether it asks for a code (an alarm, a lock): they stay when memory is short.
+  bool coded() const { return domain()=="alarm_control_panel" || domain()=="lock"; }
   bool is_switch() const { return domain()=="switch" || domain()=="input_boolean" || domain()=="automation"; }
   // An automation tile set to run its actions on a tap (the tap option "run", firmware 0.7.0+): it looks like a script's
   // button, and holding it switches the automation on or off. Set to anything else, a tap switches and holding runs.

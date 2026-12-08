@@ -312,11 +312,20 @@ def ha_sources():
         sources[f'climate_fan.{mode}'] = f'component.climate.entity_component._.state_attributes.fan_mode.state.{mode}'
     for mode in ('on', 'off', 'both', 'vertical', 'horizontal'):
         sources[f'climate_swing.{mode}'] = f'component.climate.entity_component._.state_attributes.swing_mode.state.{mode}'
+    # The names of those rows, and of a humidifier's and a water heater's: what a row with more choices than its segments
+    # hold says on its key and over its list.
+    sources['climate_row.fan_mode'] = 'component.climate.entity_component._.state_attributes.fan_mode.name'
+    sources['climate_row.swing_mode'] = 'component.climate.entity_component._.state_attributes.swing_mode.name'
+    sources['climate_row.mode'] = 'component.humidifier.entity_component._.state_attributes.mode.name'
+    sources['climate_row.operation_mode'] = 'component.water_heater.entity_component._.state_attributes.operation_mode.name'
     # A humidifier's modes and what it is doing (firmware 0.42.0+); an integration's own modes stay as it reports them.
     for mode in ('normal', 'eco', 'away', 'boost', 'comfort', 'home', 'sleep', 'auto', 'baby'):
         sources[f'humidifier_mode.{mode}'] = f'component.humidifier.entity_component._.state_attributes.mode.state.{mode}'
     for action in ('humidifying', 'drying', 'idle', 'off'):
         sources[f'humidifier_action.{action}'] = f'component.humidifier.entity_component._.state_attributes.action.state.{action}'
+    # A water heater's operation modes, which are its states (firmware 0.72.0+).
+    for mode in ('off', 'electric', 'gas', 'heat_pump', 'eco', 'performance', 'high_demand'):
+        sources[f'water_heater.{mode}'] = f'component.water_heater.entity_component._.state.{mode}'
     for state in ('open', 'closed', 'opening', 'closing'):
         sources[f'cover.{state}'] = f'component.cover.entity_component._.state.{state}'
     for state in ('playing', 'paused', 'idle', 'standby'):

@@ -375,6 +375,9 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   }
 #endif
   // The top bar of every page a tap opens (detail_bar), its back key dark over a map.
+  // The capsule first, under the keys: a map's is a card's, a camera's a haze of its ink over its dark page.
+  auto *capsule = detail_bar::capsule(camera_root);
+  if (map_index < 0) detail_bar::hazy(capsule, theme::hex(theme::CAMERA_INK));
   const auto home = detail_bar::back_slot(camera_root);
   const int bar = home.h, bar_y = home.y;
   camera_back = view_key(camera_root, bar, detail_bar::BACK, map_index >= 0);

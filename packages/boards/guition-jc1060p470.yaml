@@ -21,6 +21,7 @@ packages:
   # with the V2.
   hardware: !include ../hardware/guition-jc1060p470.yaml
   look: !include ../looks/standard.yaml
+  large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml

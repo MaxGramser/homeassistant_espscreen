@@ -307,6 +307,8 @@ export function defaultOptions(id: string, covers = false): Partial<Tile> {
   if (id === "screen.energy") return { options: { size: "square" } };
   // The template tile starts 2 x 2: room for a heading and a few lines (docs/TEXT_TILE.md).
   if (id === "screen.text") return { options: { size: "square" } };
+  // Used today and Solar today start two cells wide: the number beside today's hours.
+  if (id === "screen.energy_today" || id === "screen.solar_today") return { options: { size: "wide" } };
   return {};
 }
 export const newTile = (id: string, covers = false): Tile => ({ entity: id, name: "", slot: -1, ...defaultOptions(id, covers) } as Tile);
@@ -360,6 +362,7 @@ export const domains: Record<string, [string, string, string]> = {
   light: ["☀", "#ad7600", "#fff3d3"],
   climate: ["❄", "#c86620", "#ffebdc"],
   humidifier: ["≋", "#3476b1", "#e5effa"],
+  water_heater: ["♨", "#c86620", "#ffebdc"],
   vacuum: ["◉", "#008577", "#def3ed"],
   fan: ["✣", "#008aab", "#def5fa"],
   cover: ["▤", "#8053af", "#eee5f8"],

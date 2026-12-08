@@ -42,7 +42,7 @@ class Generated(unittest.TestCase):
         self.assertEqual((ROOT / 'web/src/model/catalogue.json').read_text(), (ROOT / 'screen_manager/app/catalogue.json').read_text())
 
     def test_the_files_are_the_list_of_types_and_home_assistant_adds_none(self):
-        # Home Assistant has many more types (valve, humidifier, water_heater, ...): none of them is a tile without a file.
+        # Home Assistant has many more types (valve, siren, lawn_mower, ...): none of them is a tile without a file.
         self.assertEqual(set(self.normalise()['domains']), {path.stem for path in (ROOT / 'catalogue').glob('*.yaml') if not path.name.startswith('_')})
         self.assertNotIn('valve', catalogue.DOMAINS)
         self.assertEqual(set(self.facts['domains']), set(catalogue.DOMAINS) - {'screen'})

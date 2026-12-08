@@ -3,6 +3,7 @@
 // is one big key (firmware 0.17.0 big_key): a large circle, the name and the state, and the whole card is the key. Any
 // other keeps its head (an album cover behind it, from the add-on) over its body: a blind's slats beside its own control,
 // a thermostat's setpoint with what it measures and its modes, or the value it stands large, and under it the control.
+import { isDegrees } from "../../model/tall-controls";
 import { computed } from "vue";
 import { bits } from "../../model/catalogue";
 import { glyph } from "../../model/topbar";
@@ -29,25 +30,40 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
 
 <template>
   <!-- As the glass lays it out (runtime_tiles render_tall, model/tall-layout.ts): every part where the glass puts it. -->
-  <img v-if="card.tallStyle && card.artwork" :key="card.artwork" class="tall-art" :src="card.artwork" alt="" @load="card.loaded.artwork = true" @error="card.loaded.artwork = false" />
-  <span v-if="card.tallStyle" class="glass-head glass-tall" :style="card.tallStyle.box">
+  <img v-if="card.tallStyle && card.artwork" :key="card.artwork" class="tall-art" :class="{ large: card.largeStyle }" :src="card.artwork" alt="" @load="card.loaded.artwork = true" @error="card.loaded.artwork = false" />
+  <!-- A player's cover tile grown large (model/media-large.ts): words and keys at the corners of the cover. -->
+  <template v-if="card.largeStyle">
+    <span class="large-shade" aria-hidden="true"></span>
+    <span class="glass-large" :style="card.largeStyle.box">
+      <span class="ic-plain mdi" :style="card.largeStyle.icon">{{ glyph(card.icon) }}</span>
+      <span class="words" :style="card.largeStyle.name">{{ card.largeStyle.nameText }}</span>
+      <span v-if="card.largeStyle.line" class="words muted" :style="card.largeStyle.line.style">{{ card.largeStyle.line.text }}</span>
+      <span class="words title" :style="card.largeStyle.title">{{ card.largeStyle.titleText }}</span>
+      <span v-if="card.largeStyle.artist" class="words muted" :style="card.largeStyle.artist.style">{{ card.largeStyle.artist.text }}</span>
+      <span v-if="card.largeStyle.bar" class="bar" :style="card.largeStyle.bar"><i :style="{ width: card.largeStyle.fill }"></i></span>
+      <span v-for="(k, i) in card.largeStyle.keys" :key="i" class="key mdi" :class="{ primary: k.primary, disabled: k.disabled }" :style="k.style">{{ k.text }}</span>
+      <span v-if="card.largeStyle.minus" class="key mdi disc" :style="card.largeStyle.minus">{{ card.largeStyle.muted ? card.key("volume-off") : card.key("minus") || "−" }}</span>
+      <span v-if="card.largeStyle.plus" class="key mdi disc" :style="card.largeStyle.plus">{{ card.key("plus") || "+" }}</span>
+    </span>
+  </template>
+  <span v-else-if="card.tallStyle" class="glass-head glass-tall" :style="card.tallStyle.box">
     <span v-if="card.tallStyle.circle" class="ic mdi" :class="{ lit: card.lit }" :style="card.tallStyle.circle">{{ glyph(card.icon) }}</span>
     <span v-if="card.tallStyle.title" class="nm" :style="card.tallStyle.title.style"><MarqueeText :text="card.tallStyle.title.text" :still="!card.rollName" /></span>
     <span v-if="card.tallStyle.value" class="st" :class="{ off: card.gone }" :style="card.tallStyle.value.style"><MarqueeText :text="card.tallStyle.value.text" :still="!card.rollLine" /></span>
     <span v-for="(line, i) in card.tallStyle.body" :key="i" class="words" :class="{ muted: line.muted, 'track-title': line.marquee }" :style="line.style">{{ line.text }}</span>
     <template v-if="card.tallStyle.climate">
       <span v-if="card.tallStyle.climate.stepper" class="pill" :style="card.tallStyle.climate.stepper"></span>
-      <span class="key mdi" :class="card.tallStyle.climate.form" :style="{ ...card.tallStyle.climate.minus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("minus") || "−" }}</span>
-      <span class="key mdi" :class="card.tallStyle.climate.form" :style="{ ...card.tallStyle.climate.plus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("plus") || "+" }}</span>
+      <span class="key mdi" :class="`form-${card.tallStyle.climate.form}`" :style="{ ...card.tallStyle.climate.minus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("minus") || "−" }}</span>
+      <span class="key mdi" :class="`form-${card.tallStyle.climate.form}`" :style="{ ...card.tallStyle.climate.plus, fontSize: card.tallStyle.climate.iconSize }">{{ card.key("plus") || "+" }}</span>
       <span class="number" :class="{ off: card.current?.state === 'off' }" :style="card.tallStyle.climate.number">
         <RangeChip v-if="card.chip" :chip="card.chip" :icon="card.key(card.chip.icon)" /><template v-else>{{ card.texts.setpoint }}</template></span>
       <span v-if="card.tallStyle.climate.now" class="words muted now" :style="card.tallStyle.climate.now">{{ card.tallStyle.climate.nowText }}</span>
       <span v-if="card.tallStyle.climate.bar" class="bar" :style="card.tallStyle.climate.bar.box">
-        <ModeBar :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :fit="card.tallStyle.climate.bar.fit" /></span>
+        <ModeBar :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" :fit="card.tallStyle.climate.bar.fit" /></span>
     </template>
     <span v-if="card.tallStyle.panel" class="glass-row" :class="card.tallStyle.panel.kind" :style="card.tallStyle.panel.box">
       <span v-if="card.tallStyle.panel.kind === 'toggle'" class="tog" :class="{ off: !card.on }"></span>
-      <ModeBar v-else-if="card.tallStyle.panel.kind === 'mode'" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" />
+      <ModeBar v-else-if="card.tallStyle.panel.kind === 'mode'" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" />
       <span v-else-if="['setpoint', 'stepper'].includes(card.tallStyle.panel.kind) && !card.face.tallKeys.length" class="stp"><span class="mdi">{{ card.key("minus") || "−" }}</span><b>{{ card.face.thermostat ? card.texts.setpoint : card.texts.value }}</b><span class="mdi">{{ card.key("plus") || "+" }}</span></span>
       <span v-else-if="card.tallStyle.panel.kind === 'run'" class="run">{{ card.texts.runText }}</span>
       <!-- A light's presets (module light_presets): their round keys, under its slider where both are chosen. -->
@@ -87,14 +103,14 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
     <span v-else-if="card.face.thermostat && (card.face.tallControls === 'setpoint' || card.face.tallControls === 'setpoint_mode')" class="tall-setpoint">
       <span class="target"><span class="key mdi">{{ card.key('minus') || '−' }}</span><RangeChip v-if="card.chip" :chip="card.chip" :icon="card.key(card.chip.icon)" /><b v-else>{{ card.texts.setpoint }}</b><span class="key mdi">{{ card.key('plus') || '+' }}</span></span>
       <span class="st">{{ card.texts.now || card.texts.status }}</span>
-      <ModeBar v-if="card.face.tallControls === 'setpoint_mode'" class="ctl modes" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" />
+      <ModeBar v-if="card.face.tallControls === 'setpoint_mode'" class="ctl modes" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" />
     </span>
     <template v-else>
       <span v-if="!card.face.tallAction" class="tall-body">
         <template v-if="card.domain === 'media_player' && !card.gone">
           <MarqueeText class="track-title" :text="String(card.current?.a?.media_title || '')" /><span v-if="card.texts.mediaSubtitle" class="st">{{ card.texts.mediaSubtitle }}</span>
         </template>
-        <span v-else-if="card.domain === 'climate' && !card.gone" class="target-value">{{ card.texts.reading || '—' }}</span>
+        <span v-else-if="isDegrees(card.domain) && !card.gone" class="target-value">{{ card.texts.reading || '—' }}</span>
         <!-- A humidifier stands the humidity it measures large, else its line (runtime_tiles render_tall). -->
         <span v-else-if="card.domain === 'humidifier' && !card.gone" class="target-value">{{ card.texts.reading || card.texts.status }}</span>
         <span v-else-if="card.domain !== 'screen' && !card.gone && card.face.tallControls !== 'toggle'" class="target-value">{{ card.domain === 'light' && card.lit ? `${card.fill}%` : card.texts.status }}</span>
@@ -105,7 +121,7 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
       <span v-if="card.face.tallControls" class="ctl" :class="{ playback: ['playback', 'volume_playback'].includes(card.face.tallControls) }">
         <span v-if="card.face.tallControls === 'toggle'" class="tog" :class="{ off: !card.on }"></span>
         <span v-else-if="card.face.tallControls === 'setpoint'" class="stp"><span class="mdi">{{ card.key("minus") || "−" }}</span><RangeChip v-if="card.chip" :chip="card.chip" :icon="card.key(card.chip.icon)" /><b v-else :style="{ '--pill-ems': textEms(card.texts.setpoint + '8') }">{{ card.texts.setpoint }}</b><span class="mdi">{{ card.key("plus") || "+" }}</span></span>
-        <ModeBar v-else-if="card.face.tallControls === 'mode' && card.face.thermostat" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" />
+        <ModeBar v-else-if="card.face.tallControls === 'mode' && card.face.thermostat" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" />
         <template v-else-if="card.face.tallKeys.length"><span v-for="(control, i) in card.face.tallKeys" :key="i" class="key mdi" :class="{ primary: control.primary, disabled: control.disabled, active: control.mode === card.current?.state }">{{ card.key(control.icon) }}</span></template>
         <span v-else-if="card.face.tallControls === 'stepper'" class="stp"><span class="mdi">{{ card.key("minus") || "−" }}</span><b>{{ card.texts.value }}</b><span class="mdi">{{ card.key("plus") || "+" }}</span></span>
         <template v-else-if="card.face.tallControls === 'volume'"><span v-if="card.features & bits('media_player', 'VOLUME_SET')" class="range" :style="rangeStyle"></span><span v-if="card.features & bits('media_player', 'VOLUME_MUTE')" class="key mdi">{{ card.key(card.current?.a?.is_volume_muted ? 'volume-off' : 'volume-high') }}</span></template>
@@ -132,8 +148,9 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
 .tile .glass-tall .words.track-title { text-overflow: clip; font-size: inherit; line-height: inherit; }
 .tile .glass-tall .pill { border-radius: 999px; background: var(--track); }
 .tile .glass-tall > .key { display: grid; place-items: center; border-radius: 50%; padding: 0; min-width: 0; line-height: 1; }
-.tile .glass-tall > .key.big { background: var(--track); }
-.tile .glass-tall > .key.row { background: var(--stepper-key); }
+/* "form-row", never "row": that is the app's own list row (app.css), whose border and ground would show on the key. */
+.tile .glass-tall > .key.form-big { background: var(--track); }
+.tile .glass-tall > .key.form-row { background: var(--stepper-key); }
 .tile .glass-tall .number { display: flex; align-items: center; justify-content: center; color: #1b1b1b; overflow: visible; }
 .tile .glass-tall .number :deep(b) { font-weight: inherit; font-size: inherit; }
 .tile .glass-tall .number :deep(.range-chip) { padding: 0; margin: 0; gap: var(--chip-gap); flex: none; }
@@ -162,6 +179,27 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
 .tile.tall.photo .glass-tall .ic:not(.thumb) { background: var(--camera-track); color: white; }
 .tile.tall.photo .glass-tall .glass-row.playback .key, .tile.tall.photo .glass-tall .glass-row.volume_playback .key { background: transparent; color: white; }
 .tile.tall.photo .glass-tall .glass-row .key.primary, .tile.tall.photo .glass-tall .glass-row .range + .key { background: white; color: #1b1b1b; }
+/* A player's cover tile grown large: the add-on's shade (picture_paint WORDS_*) over a cover in its own colours. */
+.tile.tall .tall-art.large { filter: none; }
+.tile .large-shade { position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, .73), transparent 30%), linear-gradient(to top, rgba(0, 0, 0, .88), transparent 62%), rgba(0, 0, 0, .1); }
+.tile.tall.photo .large-shade { opacity: 1; }
+.tile .glass-large { position: absolute; color: #1b1b1b; }
+.tile .glass-large > * { position: absolute; margin: 0; overflow: hidden; }
+.tile .glass-large .words { white-space: nowrap; text-overflow: ellipsis; }
+.tile .glass-large .words.muted { color: var(--muted); }
+.tile .glass-large .title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; }
+.tile .glass-large .ic-plain, .tile .glass-large .key { display: grid; place-items: center; line-height: 1; padding: 0; min-width: 0; }
+.tile .glass-large .key { border-radius: 50%; background: var(--key); color: #1b1b1b; }
+.tile .glass-large .key.primary { background: var(--tile-accent); color: white; }
+.tile .glass-large .bar { border-radius: 99px; background: var(--track); }
+.tile .glass-large .bar i { display: block; height: 100%; border-radius: 99px; background: var(--tile-accent); }
+.tile.tall.photo .glass-large, .tile.tall.photo .glass-large .words { color: white; }
+.tile.tall.photo .glass-large .key { background: transparent; color: white; }
+.tile.tall.photo .glass-large .key.disc { background: rgba(0, 0, 0, .4); }
+.tile.tall.photo .glass-large .key.primary { background: white; color: #111; }
+.tile.tall.photo .glass-large .bar { background: rgba(255, 255, 255, .3); }
+.tile.tall.photo .glass-large .bar i { background: white; }
 /* A player's volume standing at the card's right, the whole height of its content; the rest keeps clear of it. */
 .vol-stand { position: absolute; top: 8px; bottom: 8px; right: 9px; width: clamp(22px, 18cqh, 36px); border-radius: 10px; }
 .vol-stand::after { content: ''; position: absolute; left: 25%; right: 25%; height: 3px; bottom: clamp(4px, var(--fill), calc(100% - 6px)); background: white; border-radius: 2px; }

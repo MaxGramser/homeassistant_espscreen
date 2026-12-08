@@ -22,9 +22,10 @@ export const FILTERS = [
   "", PLUGIN_FILTER, "light", "climate", "humidifier", "switch", "binary_sensor", "button", "script", "automation", "fan", "cover", "scene", "vacuum", "sensor",
   "media_player", "camera", "remote", "weather", "number", "select", "person", "timer", "screen", "alarm_control_panel", "lock", "calendar", "todo", "text",
 ];
-// A kind that takes a second domain along: an input helper with its entity, the sun with the weather. Every type of
+// A kind that takes a second domain along: an input helper with its entity, the sun with the weather, a water heater with
+// the thermostats as in Home Assistant's climate panel and thermostat card. Every type of
 // the catalogue is a filter or rides along with one (web/tests/catalogue.spec.ts).
-export const ALIAS: Record<string, string> = { camera: "image", switch: "input_boolean", number: "input_number", select: "input_select", weather: "sun", button: "input_button", text: "input_text" };
+export const ALIAS: Record<string, string> = { camera: "image", switch: "input_boolean", number: "input_number", select: "input_select", weather: "sun", button: "input_button", text: "input_text", climate: "water_heater" };
 /** How many rows stand on the page at first, and how many more come as the list is scrolled. */
 export const ROWS_AT_ONCE = 120;
 /** How the library shows what a tile can show (docs/PAGES.md "The library"): on its shelf, every entity as one tile at the
@@ -56,6 +57,8 @@ export type LibraryFilter = {
   textTiles?: boolean;
   /** The board has the module call; left out, it does not. */
   callTiles?: boolean;
+  /** The board draws Used today and Solar today (module energy_history); left out, it does not. */
+  energyTiles?: boolean;
   /** The screen's board has the to-do card (boards.json `modules` has todo): to-do lists are offered there only. */
   todoLists?: boolean;
   /** Leave out what is on the screen already. */
@@ -70,6 +73,7 @@ export function libraryBase(entries: readonly Entry[], filter: LibraryFilter) {
     (filter.pictures || (!["camera", "image"].includes(e.id.split(".")[0]) && e.id !== "screen.map")) &&
     (filter.textTiles || e.id !== "screen.text") &&
     (filter.callTiles || e.id !== "screen.call") &&
+    (filter.energyTiles || (e.id !== "screen.energy_today" && e.id !== "screen.solar_today")) &&
     (filter.todoLists || !e.id.startsWith("todo.")) &&
     (!filter.hidePlaced || !filter.counts.has(e.id)) && matchesQuery(filter.query, e.name, e.id, e.device, e.area, e.words, filter.query && kindWords(e.id, kinds)));
 }

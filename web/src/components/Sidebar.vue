@@ -201,7 +201,7 @@ const lastLog = () => {
         :title="sidebar.folded ? undefined : t('editor.nav.new_screen')" v-tooltip="tip('new', t('editor.nav.new_screen'))" @click="ui.go('#new-screen')"><Icon name="plus" /></button>
     </div>
     <div id="screens">
-      <div v-for="screen in inv.inventory.screens" :key="screen.id" class="screen-item" :class="[{ selected: isSelected(screen), open: isOpen(screen) }, status(screen)]">
+      <div v-for="screen in inv.inventory.screens" :key="screen.id" class="screen-item" :class="[{ selected: isSelected(screen), open: isOpen(screen), 'plugin-news-row': status(screen) !== 'update' && typeof pluginNews(screen) === 'number' }, status(screen)]">
         <button type="button" class="nav-item" :data-tip="`screen:${screen.id}`" :aria-current="isSelected(screen) ? 'true' : 'false'"
           :aria-label="screenTip(screen)" :title="tip(`screen:${screen.id}`, screenTip(screen)) ? undefined : subline(screen)?.text"
           v-tooltip="tip(`screen:${screen.id}`, screenTip(screen))" @click="choose(screen)">
@@ -344,6 +344,8 @@ const lastLog = () => {
       <!-- The firmware tool (build, USB, OTA, download) is for repairs, not for adding a screen, so it lives in Settings,
            the command palette and a screen's menu rather than here, where it read as the way in (app 0.3.27). -->
       <!-- The manual on the website (app 0.4.91): what every button does and what to do when something doesn't work. -->
+      <!-- The welcome tour again (components/WelcomeTour.vue): the ideas a new house is shown once. -->
+      <button id="open-ideas" type="button" class="nav-item" data-tip="ideas" v-tooltip="tip('ideas', t('editor.nav.ideas'))" @click="ui.openWelcome()"><Icon name="view-dashboard-outline"/><span class="txt">{{ t("editor.nav.ideas") }}</span></button>
       <a id="open-manual" class="nav-item" href="https://tessera-maxgramser.on-forge.com/docs" target="_blank" rel="noopener" data-tip="manual" v-tooltip="tip('manual', t('editor.nav.manual'))"><Icon name="book-open-page-variant"/><span class="txt">{{ t("editor.nav.manual") }}</span></a>
       <button id="open-settings" type="button" class="nav-item" data-tip="settings" v-tooltip="tip('settings', t('editor.nav.settings'))" :aria-current="ui.route === '#settings' ? 'true' : 'false'" @click="ui.go('#settings')"><span class="mdi">{{ glyph("F0493") }}</span><span class="txt">{{ t("editor.nav.settings") }}</span></button>
     </div>

@@ -43,7 +43,7 @@ class FakeBuild:
     ('ESP32P4'), or None for a host build."""
 
     def __init__(self, variant, lvgl=True, psram=True, own=None):
-        self.defines, self.flags, self.components, self.added, self.sockets = [], [], [], [], []
+        self.defines, self.flags, self.components, self.added, self.sockets, self.jobs = [], [], [], [], [], []
         self.sdkconfig = {}
         config = {}
         if variant:
@@ -54,12 +54,13 @@ class FakeBuild:
             config['psram'] = {}
         self.config = config
         core = types.SimpleNamespace(is_esp32=variant is not None, config=config,
-                                     data={'esp32': {'flash_size': '16MB'}})
+                                     data={'esp32': {'flash_size': '16MB'}}, add_job=self.jobs.append)
         codegen = types.SimpleNamespace(
             add_define=lambda name, value=None: self.defines.append(name),
             add_build_flag=self.flags.append, add_global=lambda statement: None, RawStatement=lambda text: text,
             RawExpression=lambda text: text, add=self.added.append, get_variable=self._variable)
         validation = types.SimpleNamespace(Schema=lambda schema: schema, Optional=lambda key, default=None: key,
+                                           All=lambda *validators: validators[0],
                                            positive_int=int, string_strict=str, int_=int, Invalid=ValueError)
         esp32 = types.SimpleNamespace(
             get_esp32_variant=lambda: variant, KEY_ESP32='esp32', KEY_FLASH_SIZE='flash_size',
@@ -73,6 +74,9 @@ class FakeBuild:
             'esphome.components.esp32.const': {'VARIANT_ESP32P4': 'ESP32P4'},
             'esphome.final_validate': {'full_config': types.SimpleNamespace(get=lambda: config)},
             'esphome.const': {'CONF_ID': 'id'},
+            # The pins of the libraries the registry components take in (idf_pins.py) run as a job of their own.
+            'esphome.coroutine': {'CoroPriority': types.SimpleNamespace(WORKAROUNDS=-999),
+                                  'coroutine_with_priority': lambda priority: lambda function: function},
         }
         self.modules = {name: types.ModuleType(name) for name in names}
         for name, attributes in names.items():
