@@ -31,10 +31,11 @@ onMounted(measure);
 
 <style scoped>
 .marquee { display: block; min-width: 0; overflow: hidden; white-space: nowrap; }
-.marquee-track { display: flex; width: max-content; }
+/* Inline while it stands, so the parent's text-align (a centred or right-aligned line) places it; flex while it rolls. */
+.marquee-track { display: inline-flex; vertical-align: top; width: max-content; }
 .marquee-text, .marquee-copy { flex: none; }
 .marquee-copy { padding-left: 32px; }
-.scrolling .marquee-track { animation: media-title var(--marquee-duration) linear 1.4s infinite; }
+.scrolling .marquee-track { display: flex; animation: media-title var(--marquee-duration) linear 1.4s infinite; }
 /* A rolling line ends softly, as on the glass (marquee_edges): its end fades while it waits, and its start fades in
    while it rolls and out again as the words come back to their place. */
 @property --marquee-lead { syntax: '<length>'; inherits: false; initial-value: 0px; }
@@ -43,12 +44,10 @@ onMounted(measure);
 @keyframes marquee-lead { 0%, 15% { --marquee-lead: 0px; } 20%, 95% { --marquee-lead: 1em; } 100% { --marquee-lead: 0px; } }
 /* Each round eases in and out as on the glass (media_card_lvgl.h marquee_ease): gently off, quickest midway, slowing to a stop. */
 @keyframes media-title { 0%, 15% { transform: translateX(0); animation-timing-function: ease-in-out; } 100% { transform: translateX(calc(-1 * var(--marquee-distance))); } }
-.still .marquee-track { width: 100%; }
-.still .marquee-text { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.still .marquee-track { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) {
   .scrolling .marquee-track, .scrolling { animation: none; }
-  .marquee-text { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .marquee-track { width: 100%; }
+  .marquee-track, .scrolling .marquee-track { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .marquee-copy { display: none; }
 }
 </style>

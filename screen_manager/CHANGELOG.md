@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Choose the icon and text layout for a tile.** Plain single-cell entity and Go to page tiles can keep the automatic layout, put the icon beside the text, or put it above the name and second line. The screen must support the new option.
+
 ## 0.4.116 (firmware 0.73.0)
 
 - **Screen updates build again.** Since 0.4.114 a screen's update could stop at its first build on a machine with "Failed to download from all mirrors ... size mismatch". The list of ESP-IDF's Python packages the app pins is now downloaded from the app's GitHub release, which hands it over as it is. Update the app, then the screen's Update. GitHub #543.

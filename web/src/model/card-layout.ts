@@ -14,6 +14,7 @@
 // glyphs and center_icon's rule.
 import glyphs from "./icon-glyphs.json";
 import ink from "./icon-ink.json";
+import type { CardOrientation } from "../types";
 import { textPx } from "./text-fit";
 import { presetPanel, presetSizes } from "./light-presets";
 import { cardContent, cardHeight, frameOf, grownKey, labelWeight, lineOf, touchMin, uiScale, type Shape, restContent } from "./ui-scale";
@@ -130,12 +131,19 @@ export const headSharesLine = (room: number, pad: number, lines: number) => Math
  * words: in a room too low for the two lines (headSharesLine) they share one, the name at the left and the state at
  * the right in at most 55 % of the line, as runtime_tiles' one_line lays it out. A full card's head gives none. */
 export function cardHead(shape: Shape, look: CardLook, room: { width: number; height: number; padY: number; outer?: number }, panel: number, code: string,
-  withValue: boolean, wide = false, nameStep = true, line = ""): Head {
+  withValue: boolean, wide = false, nameStep = true, line = "", orientation?: CardOrientation): Head {
   const { large, px, compact } = uiScale(shape);
   // A card of one cell at least twice the look's cell high (a tall glass with few rows) stands its icon above its name
   // and its line, centred, as a full card does (runtime_tiles render).
-  if (!wide && !panel && (room.outer ?? 0) >= 2 * px(large ? 108 : 52)) {
-    const circle = Math.trunc((Math.min(room.width, (room.height * (large ? 45 : 40)) / 100))), gap = px(large ? 10 : 6), between = px(large ? 2 : 1);
+  const minimum = px(large ? 32 : 20);
+  const stackGap = px(large ? 10 : 6), stackBetween = px(large ? 2 : 1);
+  const available = room.height - stackGap - stackBetween - lineOf(look.label) - lineOf(look.sublabel);
+  const stack = orientation === "vertical" ? room.width >= minimum && available >= minimum
+    : orientation === undefined && (room.outer ?? 0) >= 2 * px(large ? 108 : 52);
+  if (!wide && !panel && stack) {
+    const ideal = Math.min(room.width, Math.trunc(room.height * (large ? 45 : 40) / 100));
+    const circle = orientation === "vertical" ? Math.min(available, Math.max(minimum, ideal)) : ideal;
+    const gap = stackGap, between = stackBetween;
     const titleLine = lineOf(look.label), valueLine = lineOf(look.sublabel);
     const top = Math.max(0, Math.trunc((room.height - (circle + gap + titleLine + between + valueLine)) / 2));
     return {
