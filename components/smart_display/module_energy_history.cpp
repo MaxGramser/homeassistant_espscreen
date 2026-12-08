@@ -371,22 +371,23 @@ static void draw(lv_event_t *e) {
     auto px_of = [&](int i) { return float(left) + slot * (i + 0.5f); };
     auto py_of = [&](float soc) { return float(a.y1) + (1.0f - std::clamp(soc, 0.0f, 100.0f) / 100.0f) * h; };
     const int width = std::max(2, (ui::px(5) + 1) / 2), halo = width + std::max(2, ui::px(4));
-    for (int pass = 0; pass < 2; ++pass)
-      for (int i = 0; i + 1 < d.n && i + 1 < int(d.charge.size()); ++i) {
-        if (!std::isfinite(d.charge[i]) || !std::isfinite(d.charge[i + 1])) continue;
-        line(layer, px_of(i), py_of(d.charge[i]), px_of(i + 1), py_of(d.charge[i + 1]),
-             theme::color(pass == 0 ? theme::CARD : theme::INK), pass == 0 ? halo : width);
-      }
     int mark = shown.finger;
     float mark_soc = mark >= 0 ? d.charge_at(mark) : NAN;
     if (mark < 0 && eh::today(d) && std::isfinite(d.soc_now)) { mark = d.now; mark_soc = d.soc_now; }
+    // Every piece of the line, from mean to mean and today from the last mean to now's charge: all their grounds first
+    // and then the line, so no ground covers the end of the piece before it where two meet.
+    struct Piece { float x1, y1, x2, y2; };
+    std::vector<Piece> pieces;
+    for (int i = 0; i + 1 < d.n && i + 1 < int(d.charge.size()); ++i)
+      if (std::isfinite(d.charge[i]) && std::isfinite(d.charge[i + 1]))
+        pieces.push_back({px_of(i), py_of(d.charge[i]), px_of(i + 1), py_of(d.charge[i + 1])});
+    if (mark >= 0 && std::isfinite(mark_soc) && shown.finger < 0 && mark > 0 && std::isfinite(d.charge_at(mark - 1)))
+      pieces.push_back({px_of(mark - 1), py_of(d.charge_at(mark - 1)), px_of(mark), py_of(mark_soc)});
+    for (int pass = 0; pass < 2; ++pass)
+      for (const auto &l : pieces)
+        line(layer, l.x1, l.y1, l.x2, l.y2, theme::color(pass == 0 ? theme::CARD : theme::INK), pass == 0 ? halo : width);
     if (mark >= 0 && std::isfinite(mark_soc)) {
-      // From the last mean to now's charge, then the ring.
-      const int prev = mark - 1;
-      if (shown.finger < 0 && prev >= 0 && std::isfinite(d.charge_at(prev))) {
-        line(layer, px_of(prev), py_of(d.charge_at(prev)), px_of(mark), py_of(mark_soc), theme::color(theme::CARD), halo);
-        line(layer, px_of(prev), py_of(d.charge_at(prev)), px_of(mark), py_of(mark_soc), theme::color(theme::INK), width);
-      }
+      // Today a dotted line on to full (or empty), then the ring.
       const uint32_t until = shown.finger < 0 ? (d.full_at ? d.full_at : d.empty_at) : 0;
       if (until && d.span == eh::DAY) {
         const float x2 = std::min(float(left + w - 1), float(left) + slot * float(int64_t(until) - int64_t(d.t0)) / 3600.0f);
