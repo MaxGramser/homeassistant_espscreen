@@ -113,6 +113,33 @@ int main() {
   assert(ask.answered_by(answer));
   answer.page = 0; assert(!ask.answered_by(answer));
 
+  // Storage: what went in stands below the line, the legend says it first, the number is the charge now.
+  {
+    Data st; st.what = STORAGE; st.span = DAY; st.n = 24; st.now = 14; st.t0 = 1796515200 - 3600; st.offset = 3600;  // a local midnight
+    st.layers = {layer_of("battery"), layer_of("charge")};
+    st.series = {std::vector<float>(24, 0.25f), std::vector<float>(24, 0.5f)};
+    st.totals = {6.0f, 12.0f};
+    st.used = 6.0f; st.soc_now = 62.0f; st.power = -1800.0f;
+    st.charge.assign(24, 40.0f);
+    assert(st.below(1) && !st.below(0));
+    assert(std::fabs(st.bucket(3) - 0.25f) < 1e-6 && std::fabs(st.under(3) - 0.5f) < 1e-6);
+    const Scale sc = scale(st);
+    assert(sc.bottom > 0.5f && sc.line_below > 0 && sc.top > 0.25f);
+    auto lg = legend(st, -1, true);
+    assert(lg.size() == 2 && lg[0].name == "Charged" && lg[0].layer == 1 && lg[1].name == "Discharged");
+    assert(headline_percent(st, -1) && std::fabs(headline(st, -1) - 62.0f) < 1e-6);
+    assert(headline_percent(st, 5) && std::fabs(headline(st, 5) - 40.0f) < 1e-6);
+    assert(storage_state(st) == "charging");
+    Data past = st; past.now = -1;
+    assert(!headline_percent(past, -1) && std::fabs(headline(past, -1) - 6.0f) < 1e-6 && storage_state(past) == "discharged");
+    st.full_at = st.t0 + 16 * 3600 + 45 * 60;
+    assert(storage_until(st, true) == "full at 16:45");
+    Data month = st; month.span = MONTH;
+    assert(storage_until(month, true).empty());  // a word of the day only
+    // The tabs follow the house: Usage always, the rest as Home Assistant's Energy settings have them.
+    assert(tabs_of(0).size() == 1 && tabs_of(TAB_STORAGE | TAB_DEVICES).size() == 3 && tabs_of(TABS_ALL)[2] == STORAGE);
+  }
+
   std::puts("energy history: ok");
   return 0;
 }

@@ -45,8 +45,24 @@ smaller where four do not fit, and on a narrow glass they are the first letters 
   biggest. The legend says what all devices measured and what none of them did (Untracked). A long list turns pages with
   the keys beside it (⌃ 1/6 ⌄), never by scrolling. A device with devices inside it (Home Assistant's "included in")
   counts what it measures and says how many devices it holds; a tap opens them, and the back key comes back.
+- **Storage**: what went out of the batteries in each bucket above the line and what went into them below it, as Home
+  Assistant's usage graph draws a battery, with their charge as a line over the bars (the recorder's mean of the
+  battery's charge sensor, weighted by capacity for more batteries, from 0 at the foot to 100 % at the top). Today the
+  number is the charge now and the words beside the period say whether they charge or discharge; a dotted line runs from
+  now to full (or empty) at the power of now, and the top line says when ("full at 16:45", with a usable capacity in the
+  Energy settings). Every other period's number is what went out of them. The legend says what went in and what went out.
+  On a big glass the panel shows the batteries as a shape filled as far as they are charged, what they hold of their
+  capacity, where what went in came from (the sun, the grid) and where what went out went (the house, the grid) with
+  their shares, what that covered of the house's use, the cycles (out over capacity), for a month or a year out over in,
+  and each battery when there are more. The name leaves room for other storage later.
 - **A device**: what it used in each bucket, in its colour of Home Assistant's chart palette (by its place in the Energy
   settings), with its average and its highest bucket.
+
+**Tabs.** A tab stands only for what the house has, from Home Assistant's Energy settings (`tb` in every answer): Usage
+always, Solar with a solar source, Storage with a battery, Devices with devices; nothing to set in the editor. The tabs
+take as much room around their words as fits; where they do not fit, less room, then the small font, and where even that
+does not fit (four tabs on a glass 320 wide, on the upright Sticky) each tab is its icon and the chosen one its word
+beside it. The battery's circle on the energy card opens Storage.
 
 A finger on the bars shows the bucket under it in the number's place (its hour, its day, its month), the others dimmed,
 until it lifts, as the history card does.
@@ -85,7 +101,7 @@ style.
 
 ## On the wire
 
-The screen asks with the event `esphome.screen_energy`: `what` (usage, solar, devices, device), `span` (day, week, month,
+The screen asks with the event `esphome.screen_energy`: `what` (usage, solar, devices, device, storage), `span` (day, week, month,
 year), `back` (0 is the period that holds now), `id` (a device's or a group's statistic, or a device's power sensor from
 the energy card's circles), `page` and `per` (the rows its card holds). The app answers only a screen whose hello says
 `energy_history`, and for the house only a screen with an energy card or an energy tile; any other screen only for a device
@@ -102,6 +118,11 @@ The answer is the op `energy` (`page_receiver.cpp`):
 | `f` | the solar forecast per bucket, from now on |
 | `u` | the period's number: the house's use, what the sun made, the device's |
 | `d`, `t`, `x`, `max`, `pg`, `pages` | the devices' page: rows of statistic `e`, name `n`, kWh `v`, colour `c`, devices inside `in` and icon `i`; what they measure together, Untracked, the biggest, the page and the pages |
+| `tb` | the tabs the house has: 1 Solar, 2 Storage, 4 Devices (Usage always) |
+| `sc`, `sn`, `pw`, `tf`, `te` | Storage: the charge per bucket in percent, the charge now, the power now (W, + out and - in), when the batteries are full or empty at it (unix time) |
+| `sp`, `cv`, `cap`, `cy`, `ef`, `bt` | Storage: from the sun, from the grid, to the house, to the grid (kWh); what went to the house as a percent of its use; the capacity (kWh); the cycles; out over in for a month or a year (percent); each battery `[name, charge, capacity]` when there are more |
+
+A layer's key has eight letters at most: the screen reads no more (what went into a battery is `charge`).
 
 The screen keeps the last six answers, so a step back and forth again shows at once, and asks once more after ten
 seconds without an answer.

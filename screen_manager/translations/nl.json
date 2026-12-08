@@ -676,7 +676,24 @@
       "average": "Gemiddeld",
       "highest": "Hoogst",
       "inside": "1 apparaat | {n} apparaten",
-      "empty": "Geen gegevens in deze periode"
+      "empty": "Geen gegevens in deze periode",
+      "storage": "Opslag",
+      "charged": "Opgeladen",
+      "discharged": "Ontladen",
+      "discharged_short": "ontladen",
+      "charging": "laadt op",
+      "discharging": "ontlaadt",
+      "full_at": "vol om {time}",
+      "empty_at": "leeg om {time}",
+      "of": "{stored} van {capacity}",
+      "from_sun": "Van de zon",
+      "from_grid": "Van het net",
+      "to_home": "Naar het huis",
+      "to_grid": "Naar het net",
+      "covered": "Dekte {percent} van je verbruik",
+      "cycles": "Cycli",
+      "efficiency": "Rendement",
+      "batteries": "Batterijen"
     },
     "plugin": {
       "missing": "Plugin ontbreekt"

@@ -676,7 +676,24 @@
       "average": "В среднем",
       "highest": "Максимум",
       "inside": "{n} устройство | {n} устройства | {n} устройств",
-      "empty": "Нет данных за этот период"
+      "empty": "Нет данных за этот период",
+      "storage": "Накопитель",
+      "charged": "Заряжено",
+      "discharged": "Разряжено",
+      "discharged_short": "разряжено",
+      "charging": "заряжается",
+      "discharging": "разряжается",
+      "full_at": "полная в {time}",
+      "empty_at": "пустая в {time}",
+      "of": "{stored} из {capacity}",
+      "from_sun": "От солнца",
+      "from_grid": "Из сети",
+      "to_home": "В дом",
+      "to_grid": "В сеть",
+      "covered": "Покрыла {percent} потребления",
+      "cycles": "Циклы",
+      "efficiency": "КПД",
+      "batteries": "Батареи"
     },
     "plugin": {
       "missing": "Плагин не найден"

@@ -34,6 +34,7 @@ static bool device_from_list = false;      // a device opened from the list goes
 static eh::Ask list_ask;                   // ... the list it came from
 static std::string title_name;             // the device's or the group's name while its answer is on its way
 static std::vector<std::shared_ptr<const eh::Data>> kept;  // the last answers, newest last
+static uint8_t house_tabs = eh::TABS_ALL;  // the tabs the house has, from the last answer (`tb`)
 constexpr size_t KEPT = 6;
 static uint32_t asked_at = 0;
 static lv_timer_t *again = nullptr;        // asks once more when no answer came
@@ -46,9 +47,12 @@ struct Open {
   eh::Scale scale;
   int finger = -1;
   int plot_x = 0, plot_w = 0, plot_h = 0;  // in the chart object
+  int zero = 0;                             // the line bars stand on, from the plot's top (below it: what went in)
   bool stacked_legend = false;
   bool bare_legend = false;  // the legend's values without their unit: a line with it did not fit (the number says kWh)
   bool panel_legend = false;  // the big glass's panel is the legend: its lines are the values a finger changes
+  std::vector<lv_obj_t *> period_only;  // Storage's panel lines that say the whole period: hidden under a finger
+  std::string label_words;  // the words over the number without a finger: the period, and Storage's state where it fits
 };
 static Open shown;
 
@@ -70,18 +74,20 @@ static void send(const eh::Ask &a) {
 }
 
 static bool wants_panel();
+// The panel's list of devices: Usage and Solar have one; Storage's panel is the batteries' own.
+static bool wants_devices() { return wants_panel() && ask.what != eh::STORAGE; }
 static void ask_again(lv_timer_t *);
 // Asks for what the card stands on (and the devices of its panel) unless an answer is kept; once more after a while.
 static void request() {
   if (!answer_to(ask)) send(ask);
-  if (wants_panel() && !answer_to(panel_ask)) send(panel_ask);
+  if (wants_devices() && !answer_to(panel_ask)) send(panel_ask);
   asked_at = esphome::millis();
   if (!again) again = lv_timer_create(ask_again, 10000, nullptr);
   else lv_timer_reset(again);
 }
 static void ask_again(lv_timer_t *) {
   if (!visible()) { lv_timer_delete(again); again = nullptr; return; }
-  if (!answer_to(ask) || (wants_panel() && !answer_to(panel_ask))) request();
+  if (!answer_to(ask) || (wants_devices() && !answer_to(panel_ask))) request();
   else { lv_timer_delete(again); again = nullptr; }
 }
 
@@ -161,6 +167,7 @@ void start(eh::What what, const std::string &id, const std::string &name) {
 
 void receive(std::shared_ptr<const eh::Data> data) {
   if (!data) return;
+  house_tabs = data->tabs;
   for (auto it = kept.begin(); it != kept.end();)
     if ((*it)->what == data->what && (*it)->span == data->span && (*it)->back == data->back && (*it)->id == data->id &&
         (*it)->page == data->page) it = kept.erase(it);
@@ -168,7 +175,7 @@ void receive(std::shared_ptr<const eh::Data> data) {
   kept.push_back(data);
   if (kept.size() > KEPT) kept.erase(kept.begin());
   // Drawn when it is what the card shows; an answer to an earlier question waits in `kept`.
-  if (visible() && (ask.answered_by(*data) || (wants_panel() && panel_ask.answered_by(*data)))) rebuild();
+  if (visible() && (ask.answered_by(*data) || (wants_devices() && panel_ask.answered_by(*data)))) rebuild();
 }
 
 // ---- Keys
@@ -256,6 +263,7 @@ static lv_color_t paint(const eh::Layer &l) {
     case eh::P_SOLAR: return theme::color(theme::ENERGY_SOLAR);
     case eh::P_BATTERY: return theme::color(theme::ENERGY_BATTERY_OUT);
     case eh::P_RETURN: return theme::color(theme::ENERGY_RETURN);
+    case eh::P_BATTERY_IN: return theme::color(theme::ENERGY_BATTERY_IN);
     case eh::P_HOME: return theme::color(theme::ACCENT);
     case eh::P_DEVICE: return theme::color(theme::Role(theme::CHART_1 + std::min<int>(l.device, 8)));
     default: return theme::color(theme::ENERGY_GRID);
@@ -276,7 +284,17 @@ static void fill_rect(lv_layer_t *layer, int x1, int y1, int x2, int y2, lv_colo
   lv_draw_rect(layer, &dsc, &box);
 }
 
-// The bars, the line across and the base, in one object.
+static void line(lv_layer_t *layer, float x1, float y1, float x2, float y2, lv_color_t color, int width) {
+  lv_draw_line_dsc_t d;
+  lv_draw_line_dsc_init(&d);
+  d.color = color; d.width = width; d.round_start = d.round_end = 1;
+  d.p1 = {(lv_value_precise_t) x1, (lv_value_precise_t) y1};
+  d.p2 = {(lv_value_precise_t) x2, (lv_value_precise_t) y2};
+  lv_draw_line(layer, &d);
+}
+
+// The bars, the line across and the base, in one object. What went into a battery stands below the base (Storage), on
+// the same kWh to a pixel, and the batteries' charge is a line over the bars from 0 at the foot to 100 % at the top.
 static void draw(lv_event_t *e) {
   auto *obj = static_cast<lv_obj_t *>(lv_event_get_current_target(e));
   if (!shown.data || obj != shown.chart) return;
@@ -284,12 +302,18 @@ static void draw(lv_event_t *e) {
   auto *layer = lv_event_get_layer(e);
   lv_area_t a;
   lv_obj_get_coords(obj, &a);
-  const int left = a.x1 + shown.plot_x, base = a.y1 + shown.plot_h, w = shown.plot_w, h = shown.plot_h;
-  if (d.n == 0 || w <= 0 || h <= 0) return;
-  const float top = shown.scale.top;
-  // The line across at a round value, and the base.
-  const int line_y = base - int(std::lround(shown.scale.line / top * h));
-  fill_rect(layer, left, line_y, left + w - 1, line_y, theme::color(theme::GRID), LV_OPA_COVER, 0);
+  const int left = a.x1 + shown.plot_x, base = a.y1 + shown.zero, w = shown.plot_w, h = shown.plot_h;
+  if (d.n == 0 || w <= 0 || h <= 0 || shown.zero <= 0) return;
+  const float top = shown.scale.top, per_kwh = float(shown.zero) / top;
+  // The lines across at a round value above the base and below it, and the base.
+  if (shown.scale.line > 0) {
+    const int line_y = base - int(std::lround(shown.scale.line * per_kwh));
+    fill_rect(layer, left, line_y, left + w - 1, line_y, theme::color(theme::GRID), LV_OPA_COVER, 0);
+  }
+  if (shown.scale.line_below > 0) {
+    const int below_y = base + int(std::lround(shown.scale.line_below * per_kwh));
+    if (below_y < a.y1 + h) fill_rect(layer, left, below_y, left + w - 1, below_y, theme::color(theme::GRID), LV_OPA_COVER, 0);
+  }
   fill_rect(layer, left, base, left + w - 1, base, theme::color(theme::LINE), LV_OPA_COVER, 0);
   const float slot = float(w) / d.n;
   const float share = d.span == eh::WEEK ? 0.46f : d.span == eh::MONTH ? 0.58f : 0.62f;
@@ -300,14 +324,14 @@ static void draw(lv_event_t *e) {
     const lv_opa_t opa = shown.finger < 0 || shown.finger == i ? LV_OPA_COVER : LV_OPA_30;
     float sum = 0;
     int y = base;
-    // The layers from the bottom up; the top one rounded at its top only.
+    // The layers from the base up; the top one rounded at its top only.
     int last = -1;
     for (size_t l = 0; l < d.series.size(); ++l)
-      if (i < int(d.series[l].size()) && std::isfinite(d.series[l][i]) && d.series[l][i] > 0) last = int(l);
+      if (!d.below(l) && i < int(d.series[l].size()) && std::isfinite(d.series[l][i]) && d.series[l][i] > 0) last = int(l);
     for (size_t l = 0; l < d.series.size(); ++l) {
-      if (i >= int(d.series[l].size()) || !std::isfinite(d.series[l][i]) || d.series[l][i] <= 0) continue;
+      if (d.below(l) || i >= int(d.series[l].size()) || !std::isfinite(d.series[l][i]) || d.series[l][i] <= 0) continue;
       sum += d.series[l][i];
-      const int to = base - int(std::lround(sum / top * h));
+      const int to = base - int(std::lround(sum * per_kwh));
       if (to >= y) continue;
       const lv_color_t c = paint(d.layers[l]);
       if (int(l) == last && y - to > radius) {
@@ -318,10 +342,68 @@ static void draw(lv_event_t *e) {
       }
       y = to;
     }
+    // What went in, from the base down; rounded at its foot.
+    float depth = 0;
+    int yb = base + 1;
+    for (size_t l = 0; l < d.series.size(); ++l) {
+      if (!d.below(l) || i >= int(d.series[l].size()) || !std::isfinite(d.series[l][i]) || d.series[l][i] <= 0) continue;
+      depth += d.series[l][i];
+      const int to = base + int(std::lround(depth * per_kwh));
+      if (to <= yb) continue;
+      const lv_color_t c = paint(d.layers[l]);
+      if (to - yb > radius) {
+        fill_rect(layer, x1, yb, x2, to, c, opa, radius);
+        fill_rect(layer, x1, yb, x2, yb + radius, c, opa, 0);
+      } else {
+        fill_rect(layer, x1, yb, x2, to, c, opa, 0);
+      }
+      yb = to + 1;
+    }
     // What the sun is expected to make in the hours still to come, behind and above what it made.
     if (i < int(d.forecast.size()) && std::isfinite(d.forecast[i]) && d.forecast[i] > sum) {
-      const int to = base - int(std::lround(d.forecast[i] / top * h));
+      const int to = base - int(std::lround(d.forecast[i] * per_kwh));
       if (to < y) fill_rect(layer, x1, to, x2, y - 1, theme::color(theme::ENERGY_SOLAR), lv_opa_t(opa * 70 / 255), y - to > radius ? radius : 0);
+    }
+  }
+  // The charge: a line through each bucket's mean, on a ground of the card so it reads over the bars, a ring at the
+  // bucket under the finger (or now), and today a dotted line from now to full (or empty) at the power of now.
+  if (!d.charge.empty()) {
+    auto px_of = [&](int i) { return float(left) + slot * (i + 0.5f); };
+    auto py_of = [&](float soc) { return float(a.y1) + (1.0f - std::clamp(soc, 0.0f, 100.0f) / 100.0f) * h; };
+    const int width = std::max(2, (ui::px(5) + 1) / 2), halo = width + std::max(2, ui::px(4));
+    for (int pass = 0; pass < 2; ++pass)
+      for (int i = 0; i + 1 < d.n && i + 1 < int(d.charge.size()); ++i) {
+        if (!std::isfinite(d.charge[i]) || !std::isfinite(d.charge[i + 1])) continue;
+        line(layer, px_of(i), py_of(d.charge[i]), px_of(i + 1), py_of(d.charge[i + 1]),
+             theme::color(pass == 0 ? theme::CARD : theme::INK), pass == 0 ? halo : width);
+      }
+    int mark = shown.finger;
+    float mark_soc = mark >= 0 ? d.charge_at(mark) : NAN;
+    if (mark < 0 && eh::today(d) && std::isfinite(d.soc_now)) { mark = d.now; mark_soc = d.soc_now; }
+    if (mark >= 0 && std::isfinite(mark_soc)) {
+      // From the last mean to now's charge, then the ring.
+      const int prev = mark - 1;
+      if (shown.finger < 0 && prev >= 0 && std::isfinite(d.charge_at(prev))) {
+        line(layer, px_of(prev), py_of(d.charge_at(prev)), px_of(mark), py_of(mark_soc), theme::color(theme::CARD), halo);
+        line(layer, px_of(prev), py_of(d.charge_at(prev)), px_of(mark), py_of(mark_soc), theme::color(theme::INK), width);
+      }
+      const uint32_t until = shown.finger < 0 ? (d.full_at ? d.full_at : d.empty_at) : 0;
+      if (until && d.span == eh::DAY) {
+        const float x2 = std::min(float(left + w - 1), float(left) + slot * float(int64_t(until) - int64_t(d.t0)) / 3600.0f);
+        const float y2 = py_of(d.full_at ? 100.0f : 0.0f), x1 = px_of(mark), y1 = py_of(mark_soc);
+        const float len = std::hypot(x2 - x1, y2 - y1), stepx = (x2 - x1) / std::max(1.0f, len), stepy = (y2 - y1) / std::max(1.0f, len);
+        const int dot = std::max(2, width), gap = dot * 3;
+        for (float t = gap; t < len; t += gap)
+          fill_rect(layer, int(x1 + stepx * t) - dot / 2, int(y1 + stepy * t) - dot / 2, int(x1 + stepx * t) + dot / 2,
+                    int(y1 + stepy * t) + dot / 2, theme::color(theme::INK), LV_OPA_60, LV_RADIUS_CIRCLE);
+      }
+      lv_draw_rect_dsc_t ring;
+      lv_draw_rect_dsc_init(&ring);
+      ring.bg_color = theme::color(theme::CARD); ring.radius = LV_RADIUS_CIRCLE;
+      ring.border_color = theme::color(theme::INK); ring.border_width = std::max(2, ui::px(3));
+      const int r = std::max(4, ui::px(6));
+      lv_area_t at = {int32_t(px_of(mark) - r), int32_t(py_of(mark_soc) - r), int32_t(px_of(mark) + r), int32_t(py_of(mark_soc) + r)};
+      lv_draw_rect(layer, &ring, &at);
     }
   }
 }
@@ -344,7 +426,15 @@ static void touch(lv_event_t *e) {
 }
 
 static std::string number_of(const eh::Data &d, int finger) {
+  // Storage's charge is a whole percent; every other number is kWh as Home Assistant writes energy.
+  if (eh::headline_percent(d, finger)) return history_view::number(std::round(eh::headline(d, finger)), 0, "");
   return eh::kwh(eh::headline(d, finger), false);
+}
+static std::string unit_of(const eh::Data &d, int finger) { return eh::headline_percent(d, finger) ? "%" : "kWh"; }
+// The period, and on Storage what the batteries do now (charging, discharging) or what the number is (discharged).
+static std::string period_words(const eh::Data &d) {
+  const std::string state = eh::storage_state(d);
+  return eh::period_label(d) + (state.empty() ? "" : " \u00B7 " + state);
 }
 
 static void place_unit() {
@@ -380,15 +470,20 @@ static void show_finger(int finger) {
   shown.finger = finger;
   const bool h24 = screen_settings::current.clock_24h != 0;
   const eh::Data &d = *shown.data;
-  if (shown.label) lv_label_set_text(shown.label, (finger < 0 ? eh::period_label(d) : eh::bucket_label(d, finger, h24)).c_str());
+  if (shown.label) lv_label_set_text(shown.label, (finger < 0 ? shown.label_words : eh::bucket_label(d, finger, h24)).c_str());
   if (shown.number) lv_label_set_text(shown.number, number_of(d, finger).c_str());
+  if (shown.unit) lv_label_set_text(shown.unit, unit_of(d, finger).c_str());
   place_unit();
   const auto items = eh::legend(d, finger, h24);
   for (size_t i = 0; i < shown.legend_values.size() && i < items.size(); ++i) {
     const std::string value = shown.bare_legend ? bare(items[i].value) : items[i].value;
-    const std::string text = shown.panel_legend ? share_line(d, items[i], finger)
+    const std::string text = shown.panel_legend ? (d.what == eh::STORAGE ? items[i].value : share_line(d, items[i], finger))
                              : shown.stacked_legend ? value : items[i].name + " " + value;
     lv_label_set_text(shown.legend_values[i], text.c_str());
+  }
+  for (auto *o : shown.period_only) {
+    if (finger >= 0) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
   }
   if (shown.chart) lv_obj_invalidate(shown.chart);
 }
@@ -445,7 +540,8 @@ constexpr const char *CHEVRON_LEFT = "\U000F0141", *CHEVRON_RIGHT = "\U000F0142"
 static bool wants_panel() {
   const int w = overlay_card::content_width(overlay_card::graph), h = overlay_card::screen_height();
   const auto arrangement = eh::arrange(w, h, ui::mm(160));
-  return (arrangement == eh::PANEL || arrangement == eh::PANEL_TALL) && (ask.what == eh::USAGE || ask.what == eh::SOLAR);
+  return (arrangement == eh::PANEL || arrangement == eh::PANEL_TALL) &&
+         (ask.what == eh::USAGE || ask.what == eh::SOLAR || ask.what == eh::STORAGE);
 }
 
 // The rows of the devices: an icon where there is room, the name, the devices inside it, the number and a bar as long
@@ -511,6 +607,122 @@ static void rows(lv_obj_t *root, const eh::Data &d, int x, int y, int w, int h, 
 }
 
 // ---- The card
+// A big glass's panel on Storage: the batteries as a shape filled as far as they are charged, with what they hold and
+// what they do now; what went in (from the sun, from the grid) and what came out (to the house, to the grid) with their
+// shares; what that covered of the house's use, the cycles and, for a month or a year, out over in; each battery when
+// there are more. The two totals are the legend a finger changes; the lines that say the whole period hide under it.
+static void storage_panel(lv_obj_t *root, const eh::Data &d, int px, int py, int pw, int ph, const lv_font_t *tab_font,
+                          const lv_font_t *word_font, const lv_font_t *big) {
+  using namespace screen_text;
+  const bool h24 = screen_settings::current.clock_24h != 0;
+  const int ip = ui::px(18), word_h = line_h(word_font);
+  int y = py + ip;
+  text(root, tr(txt::energy_history_storage), px + ip, y, pw - 2 * ip, tab_font, theme::INK);
+  y += line_h(tab_font) + ui::px(14);
+  auto pct = [](float v) { return history_view::number(std::round(v), 0, "") + percent_sign(); };
+  if (eh::today(d) && std::isfinite(d.soc_now)) {
+    const int bw = pw - 2 * ip - ui::px(10), bh = std::max(line_h(big) + ui::px(16), ui::px(56));
+    auto *shell = box(root, px + ip, y, bw, bh, theme::CARD, ui::px(14));
+    lv_obj_set_style_border_width(shell, std::max(2, ui::px(2)), 0);
+    lv_obj_set_style_border_color(shell, theme::color(theme::INK), 0);
+    box(root, px + ip + bw + ui::px(2), y + bh / 2 - ui::px(11), ui::px(6), ui::px(22), theme::INK, ui::px(3));
+    const int inner = bw - ui::px(10), fill_w = std::max(ui::px(12), int(inner * std::clamp(d.soc_now, 0.0f, 100.0f) / 100.0f));
+    auto *level = box(root, px + ip + ui::px(5), y + ui::px(5), fill_w, bh - ui::px(10), theme::CARD, ui::px(10));
+    lv_obj_set_style_bg_color(level, theme::color(theme::ENERGY_BATTERY_OUT), 0);
+    const std::string soc = pct(d.soc_now);
+    const int sw = width_of(soc, big) + 2;
+    // On the fill where it is wide enough to hold the number, after it where it is not.
+    const bool inside = fill_w >= sw + ui::px(24);
+    text(root, soc, inside ? px + ip + ui::px(16) : px + ip + ui::px(5) + fill_w + ui::px(12), y + (bh - line_h(big)) / 2, sw, big,
+         inside ? theme::ON_ACCENT : theme::INK);
+    y += bh + ui::px(12);
+    std::string held;
+    if (std::isfinite(d.capacity))
+      held = fill(fill(txt::energy_history_of, "stored", eh::kwh(d.soc_now / 100.0f * d.capacity, false)), "capacity", eh::kwh(d.capacity));
+    const std::string state = eh::storage_state(d);
+    std::string now_line = held;
+    if (!state.empty()) {
+      now_line += (now_line.empty() ? "" : " · ") + state;
+      if (std::isfinite(d.power)) now_line += " " + history_view::number(std::fabs(d.power) / 1000.0f, 1, "kW");
+    }
+    if (!now_line.empty()) {
+      text(root, now_line, px + ip, y, pw - 2 * ip, word_font, theme::MUTED);
+      y += word_h + ui::px(4);
+    }
+    const std::string until = eh::storage_until(d, h24);
+    if (!until.empty()) {
+      text(root, until, px + ip, y, pw - 2 * ip, word_font, theme::INK);
+      y += word_h;
+    }
+    y += ui::px(20);
+  }
+  const auto items = eh::legend(d, -1, h24);  // charged, discharged: the totals a finger changes
+  struct Part { uint16_t name; float value; theme::Role role; };
+  auto section = [&](size_t item, const Part (&parts)[2]) {
+    if (item >= items.size()) return;
+    text(root, items[item].name, px + ip, y, pw / 2, word_font, theme::INK);
+    shown.legend_values.push_back(text(root, items[item].value, px + pw / 2, y, pw / 2 - ip, word_font, theme::INK, LV_TEXT_ALIGN_RIGHT));
+    y += word_h + ui::px(8);
+    float total = 0;
+    for (const auto &p : parts) total += std::isfinite(p.value) ? std::max(0.0f, p.value) : 0.0f;
+    const int bar_w = pw - 2 * ip, bar_h = ui::px(10);
+    int bx = px + ip;
+    // Nothing went in (or out): the empty track, as a battery's own bar shows it, so the section keeps its shape.
+    if (total <= 0) shown.period_only.push_back(box(root, bx, y, bar_w, bar_h, theme::GRID, bar_h / 2));
+    for (const auto &p : parts) {
+      const int w = total > 0 && std::isfinite(p.value) ? int(bar_w * std::max(0.0f, p.value) / total) : 0;
+      if (w > 2) shown.period_only.push_back(box(root, bx, y, w - 2, bar_h, p.role, bar_h / 2));
+      bx += w;
+    }
+    y += bar_h + ui::px(10);
+    for (const auto &p : parts) {
+      if (!std::isfinite(p.value)) continue;
+      const int dot = std::max(6, ui::px(10));
+      auto *disc = box(root, px + ip, y + (word_h - dot) / 2, dot, dot, p.role, LV_RADIUS_CIRCLE);
+      theme::rim(disc, true);
+      shown.period_only.push_back(disc);
+      shown.period_only.push_back(text(root, tr(p.name), px + ip + dot * 2, y, pw / 2, word_font, theme::MUTED));
+      const std::string share = total > 0 ? " · " + pct(100.0f * std::max(0.0f, p.value) / total) : "";
+      shown.period_only.push_back(text(root, eh::kwh(p.value) + share, px + pw / 2, y, pw / 2 - ip, word_font, theme::INK,
+                                       LV_TEXT_ALIGN_RIGHT));
+      y += word_h + ui::px(5);
+    }
+    y += ui::px(16);
+  };
+  section(0, {{txt::energy_history_from_sun, d.split[0], theme::ENERGY_SOLAR}, {txt::energy_history_from_grid, d.split[1], theme::ENERGY_GRID}});
+  section(1, {{txt::energy_history_to_home, d.split[2], theme::ACCENT}, {txt::energy_history_to_grid, d.split[3], theme::ENERGY_RETURN}});
+  if (d.coverage >= 0 && y + word_h < py + ph - ip) {
+    shown.period_only.push_back(text(root, fill(txt::energy_history_covered, "percent", pct(d.coverage)), px + ip, y, pw - 2 * ip,
+                                     word_font, theme::INK));
+    y += word_h + ui::px(5);
+  }
+  std::string facts;
+  if (std::isfinite(d.cycles)) facts = std::string(tr(txt::energy_history_cycles)) + " " + history_view::number(d.cycles, d.cycles < 10 ? 1 : 0, "");
+  if (d.efficiency >= 0)
+    facts += std::string(facts.empty() ? "" : " · ") + tr(txt::energy_history_efficiency) + " " + pct(d.efficiency);
+  if (!facts.empty() && y + word_h < py + ph - ip) {
+    shown.period_only.push_back(text(root, facts, px + ip, y, pw - 2 * ip, word_font, theme::MUTED));
+    y += word_h + ui::px(16);
+  }
+  if (d.batteries.size() > 1 && y + line_h(tab_font) < py + ph - ip) {
+    text(root, tr(txt::energy_history_batteries), px + ip, y, pw - 2 * ip, tab_font, theme::INK);
+    y += line_h(tab_font) + ui::px(10);
+    for (const auto &b : d.batteries) {
+      if (y + word_h + ui::px(14) > py + ph - ip) break;
+      text(root, b.name, px + ip, y, pw / 2, word_font, theme::INK);
+      std::string right = std::isfinite(b.soc) ? pct(b.soc) : "--";
+      if (std::isfinite(b.capacity)) right += " · " + eh::kwh(b.capacity);
+      text(root, right, px + pw / 2, y, pw / 2 - ip, word_font, theme::MUTED, LV_TEXT_ALIGN_RIGHT);
+      y += word_h + ui::px(4);
+      const int bar_w = pw - 2 * ip, bar_h = ui::px(8);
+      box(root, px + ip, y, bar_w, bar_h, theme::GRID, bar_h / 2);
+      if (std::isfinite(b.soc)) box(root, px + ip, y, std::max(bar_h, int(bar_w * std::clamp(b.soc, 0.0f, 100.0f) / 100.0f)), bar_h,
+                                     theme::ENERGY_BATTERY_OUT, bar_h / 2);
+      y += bar_h + ui::px(14);
+    }
+  }
+}
+
 void open(lv_obj_t *root) {
   shown = Open{};
   shown.root = root;
@@ -541,31 +753,65 @@ void open(lv_obj_t *root) {
   tell("back", bar.back);
   const auto bm = detail_bar::metrics();
   if (tabs) {
-    const char *words[] = {screen_text::tr(screen_text::txt::energy_history_usage), screen_text::tr(screen_text::txt::energy_solar),
-                           screen_text::tr(screen_text::txt::energy_history_devices)};
+    // The tabs the house has (Home Assistant's Energy settings, `tb`): no Solar without solar, no Storage without a
+    // battery (docs/ENERGY_HISTORY.md, "Tabs").
+    const auto whats = eh::tabs_of(house_tabs);
+    const int count = int(whats.size());
+    auto word_of = [](eh::What w) {
+      using namespace screen_text;
+      return tr(w == eh::SOLAR ? txt::energy_solar : w == eh::STORAGE ? txt::energy_history_storage
+                : w == eh::DEVICES ? txt::energy_history_devices : txt::energy_history_usage);
+    };
+    auto icon_of = [](eh::What w) -> uint32_t {
+      return w == eh::SOLAR ? 0xF0A72 : w == eh::STORAGE ? 0xF0080 : w == eh::DEVICES ? 0xF0241 : 0xF02DC;  // home, sun, battery, flash
+    };
     const int tab_h = std::min(bm.key, line_h(tab_font) + ui::px(20));
     // The room beside the back key, to as far from the capsule's right end as the back key stands from its left.
     const int left = bm.x + bm.key + bm.gap, room = W - bm.x - left;
-    // The words with room around each; where the three do not fit, less room around them, then the small font (on a
-    // glass 320 wide "Devices" stood past the capsule's end and the glass's).
-    int widths[3];
+    // The words with room around each; where they do not fit, less room around them, then the small font (on a glass
+    // 320 wide "Devices" stood past the capsule's end and the glass's); where four do not fit even so, each tab its
+    // icon and the chosen one its word beside it.
+    std::vector<int> widths(count);
     auto measure = [&](const lv_font_t *font, int around) {
       int sum = 0;
-      for (int i = 0; i < 3; ++i) { widths[i] = width_of(words[i], font) + 2 * around; sum += widths[i]; }
+      for (int i = 0; i < count; ++i) { widths[i] = width_of(word_of(whats[i]), font) + 2 * around; sum += widths[i]; }
       return sum;
     };
     const lv_font_t *words_font = tab_font;
     int total = measure(words_font, ui::px(16));
-    if (total > room) total = measure(words_font, std::max(ui::px(6), (room - measure(words_font, 0)) / 6));
+    if (total > room) total = measure(words_font, std::max(ui::px(6), (room - measure(words_font, 0)) / (2 * count)));
     if (total > room) {
       words_font = small;
-      total = measure(words_font, std::clamp((room - measure(words_font, 0)) / 6, ui::px(4), ui::px(16)));
+      total = measure(words_font, std::clamp((room - measure(words_font, 0)) / (2 * count), ui::px(4), ui::px(16)));
+    }
+    const lv_font_t *glyphs = rt::mini_icon_font ? rt::mini_icon_font : detail_bar::icon_font;
+    const bool icons = total > room && glyphs;
+    bool chosen_word = true;
+    if (icons) {
+      // Each icon with room around it, the chosen one its word beside it: less room, then the small font, then the
+      // chosen one's icon alone, until they fit.
+      auto icon_total = [&](const lv_font_t *font, int around, bool word) {
+        int sum = 0;
+        for (int i = 0; i < count; ++i) {
+          widths[i] = line_h(glyphs) + 2 * around;
+          if (word && whats[i] == ask.what) widths[i] += ui::px(6) + width_of(word_of(whats[i]), font);
+          sum += widths[i];
+        }
+        return sum;
+      };
+      words_font = tab_font;
+      int around = ui::px(12);
+      total = icon_total(words_font, around, true);
+      while (total > room && around > ui::px(4)) total = icon_total(words_font, --around, true);
+      if (total > room) { words_font = small; total = icon_total(words_font, around, true); }
+      if (total > room) { chosen_word = false; total = icon_total(words_font, ui::px(10), false); }
     }
     // In the middle of the glass where the tabs fit there, else in the room beside the back key.
     int tx = W / 2 - total / 2;
     if (tx < left) tx = left + std::max(0, (room - total) / 2);
-    for (int i = 0; i < 3; ++i) {
-      const bool on = int(ask.what) == i;
+    for (int i = 0; i < count; ++i) {
+      const eh::What w = whats[i];
+      const bool on = ask.what == w;
       // The chosen tab is a key on the bar's capsule (a card's ground), the others its words.
       auto *tab = box(root, tx, bm.y + (bm.key - tab_h) / 2, widths[i], tab_h, theme::KEY, tab_h / 2);
       lv_obj_set_style_bg_opa(tab, on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
@@ -574,10 +820,18 @@ void open(lv_obj_t *root) {
       // On a glass of ink the key's grey is no shape: the chosen tab gets the rim a key has there (docs/PAPER.md).
       theme::rim(tab, on);
       lv_obj_add_flag(tab, LV_OBJ_FLAG_CLICKABLE);
-      if (!on) lv_obj_add_event_cb(tab, tab_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(i)));
-      tell(std::string("tab-") + eh::WHAT_WORDS[i], tab);
-      auto *l = text(tab, words[i], 0, 0, widths[i], words_font, on ? theme::INK : theme::SUBTLE, LV_TEXT_ALIGN_CENTER);
-      lv_obj_center(l);
+      if (!on) lv_obj_add_event_cb(tab, tab_key, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void *>(uintptr_t(w)));
+      tell(std::string("tab-") + eh::WHAT_WORDS[w], tab);
+      const theme::Role role = on ? theme::INK : theme::SUBTLE;
+      if (icons) {
+        const int gw = line_h(glyphs), word_w = on && chosen_word ? ui::px(6) + width_of(word_of(w), words_font) : 0;
+        const int gx = (widths[i] - gw - word_w) / 2;
+        text(tab, tile_icon::utf8(icon_of(w)), gx, (tab_h - line_h(glyphs)) / 2, gw, glyphs, role, LV_TEXT_ALIGN_CENTER);
+        if (word_w) text(tab, word_of(w), gx + gw + ui::px(6), (tab_h - line_h(words_font)) / 2, word_w - ui::px(6), words_font, role);
+      } else {
+        auto *l = text(tab, word_of(w), 0, 0, widths[i], words_font, role, LV_TEXT_ALIGN_CENTER);
+        lv_obj_center(l);
+      }
       overlay_card::touchable(tab, tab_h);
       tx += widths[i];
     }
@@ -645,18 +899,32 @@ void open(lv_obj_t *root) {
                     (!side && int(items.size()) * (word_h + ui::px(2)) > word_h + big_h + gap / 2);
   shown.stacked_legend = side;
   int card_x = pad, card_y = body_y, card_w = main_w, card_h = main_h;
-  const std::string period = data ? eh::period_label(*data) : std::string();
+  const std::string period = data ? period_words(*data) : std::string();
   const std::string number = data ? number_of(*data, -1) : std::string("--");
-  const std::string unit = "kWh";
-  auto number_row = [&](int x, int y) {
-    shown.label = text(root, period, x, y, std::max(width_of(period, word_font) + 2, ui::px(240)), word_font, theme::MUTED);
+  const std::string unit = data ? unit_of(*data, -1) : std::string("kWh");
+  // `room` is the width the words over the number have: Storage's state after the period only where it fits there.
+  auto number_row = [&](int x, int y, int room) {
+    // The first that fits: the period with when the batteries are full (or empty), with what they do, the period alone.
+    shown.label_words = period;
+    if (data) {
+      const std::string until = eh::storage_until(*data, h24);
+      std::vector<std::string> choices;
+      if (!until.empty()) choices.push_back(eh::period_label(*data) + " \u00B7 " + until);
+      choices.push_back(period);
+      choices.push_back(eh::period_label(*data));
+      shown.label_words = choices.back();
+      for (const auto &c : choices)
+        if (width_of(c, word_font) + 2 <= room) { shown.label_words = c; break; }
+    }
+    shown.label = text(root, shown.label_words, x, y, std::max(1, room), word_font, theme::MUTED);
     // The number, and its unit after it, moved along when a finger changes the number (place_unit).
     shown.number = text(root, number, x, y + word_h, width_of(number, big) + 2, big, theme::INK);
     lv_label_set_long_mode(shown.number, LV_LABEL_LONG_CLIP);
     lv_obj_set_width(shown.number, LV_SIZE_CONTENT);
     // Roboto's digits stand on the baseline a fifth of the line above the foot of the line: the unit stands there too.
-    shown.unit = text(root, unit, x, y + word_h + big_h - word_h - (big_h - word_h) / 5, width_of(unit, word_font) + 2, word_font,
-                      theme::MUTED);
+    // As wide as its widest form: a finger on Storage changes "%" to "kWh" and back.
+    shown.unit = text(root, unit, x, y + word_h + big_h - word_h - (big_h - word_h) / 5,
+                      std::max(width_of(unit, word_font), width_of("kWh", word_font)) + 2, word_font, theme::MUTED);
     place_unit();
   };
   const int dot = std::max(6, ui::px(10)), column_gap = ui::px(16);
@@ -704,14 +972,14 @@ void open(lv_obj_t *root) {
     return used;
   };
   if (shown.panel_legend) {
-    number_row(pad, body_y);
+    number_row(pad, body_y, main_w);
     card_y = body_y + word_h + big_h + ui::px(8);
     card_h = main_h - (card_y - body_y);
   } else if (side) {
     int widest = width_of(number, big) + width_of(unit, word_font) + ui::px(30);
     for (const auto &item : items) widest = std::max(widest, width_of(item.name + " " + item.value, small) + ui::px(26));
     const int lead = std::min(main_w * 2 / 5, std::max(ui::px(180), widest));
-    number_row(pad, body_y);
+    number_row(pad, body_y, lead);
     // The legend beside the graph: each name over its value where the column is tall enough, else one line each in the
     // small font (a 480 x 320 glass holds two layers so, not three).
     const int small_h = line_h(small), top = body_y + word_h + big_h + ui::px(18);
@@ -728,12 +996,15 @@ void open(lv_obj_t *root) {
     const int count = std::max(1, int(items.size()));
     int columns = std::clamp((main_w + column_gap) / (widest + column_gap), 1, count);
     columns = (count + (count + columns - 1) / columns - 1) / ((count + columns - 1) / columns);
-    number_row(pad, body_y);
+    number_row(pad, body_y, main_w);
     const int used = legend_lines(pad, body_y + word_h + big_h + ui::px(10), main_w, false, false, word_font, columns);
     card_y = body_y + word_h + big_h + ui::px(10) + used + ui::px(8);
     card_h = main_h - (card_y - body_y);
   } else {
-    number_row(pad, body_y);
+    // Beside the legend at the right: the words keep clear of its widest line.
+    int widest = 0;
+    for (const auto &item : items) widest = std::max(widest, line_width(item, word_font, true));
+    number_row(pad, body_y, main_w - widest - ui::px(12));
     const int lines = int(items.size()) * (word_h + ui::px(2));
     legend_lines(pad, body_y + word_h + big_h - lines, main_w, true, false, word_font);
     card_y = body_y + word_h + big_h + ui::px(8);
@@ -791,15 +1062,35 @@ void open(lv_obj_t *root) {
     shown.plot_x = gutter;
     shown.plot_w = card_w - 2 * card_pad - gutter;
     shown.plot_h = card_h - 2 * card_pad - axis_h - 1;
+    // Storage: the base stands where the room above and below it share the plot as out and in share their kWh, and
+    // the charge's scale takes a narrow margin at the right ("100%" at the top).
+    const float span = shown.scale.top + shown.scale.bottom;
+    shown.zero = span > 0 ? int(std::lround(shown.plot_h * shown.scale.top / span)) : shown.plot_h;
+    const std::string full_word = std::string("100") + screen_text::percent_sign();
+    const int charge_margin = data->charge.empty() ? 0 : width_of(full_word, small) + ui::px(6);
+    shown.plot_w -= charge_margin;
     lv_obj_add_event_cb(shown.chart, draw, LV_EVENT_DRAW_MAIN, nullptr);
     tell("chart", shown.chart);
     lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_PRESSED, nullptr);
     lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_PRESSING, nullptr);
     lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_RELEASED, nullptr);
     lv_obj_add_event_cb(shown.chart, touch, LV_EVENT_PRESS_LOST, nullptr);
-    const int line_y = card_y + card_pad + shown.plot_h - int(std::lround(shown.scale.line / shown.scale.top * shown.plot_h));
-    text(root, line_text, card_x + card_pad, line_y - line_h(small) / 2, gutter - ui::px(6), small, theme::SUBTLE,
-         LV_TEXT_ALIGN_RIGHT);
+    const float per_kwh = float(shown.zero) / shown.scale.top;
+    const int plot_top = card_y + card_pad, base_y = plot_top + shown.zero;
+    const int line_y = base_y - int(std::lround(shown.scale.line * per_kwh));
+    if (shown.scale.line > 0)
+      text(root, line_text, card_x + card_pad, line_y - line_h(small) / 2, gutter - ui::px(6), small, theme::SUBTLE,
+           LV_TEXT_ALIGN_RIGHT);
+    if (shown.scale.line_below > 0) {
+      const int below_y = base_y + int(std::lround(shown.scale.line_below * per_kwh));
+      if (below_y + line_h(small) / 2 < plot_top + shown.plot_h)
+        text(root, eh::kwh(shown.scale.line_below, true), card_x + card_pad, below_y - line_h(small) / 2, gutter - ui::px(6),
+             small, theme::SUBTLE, LV_TEXT_ALIGN_RIGHT);
+    }
+    if (charge_margin) {
+      const int cx = card_x + card_pad + gutter + shown.plot_w + ui::px(6);
+      text(root, full_word, cx, plot_top - line_h(small) / 2 + 1, charge_margin - ui::px(6), small, theme::SUBTLE);
+    }
     const int plot_left = card_x + card_pad + gutter;
     const float slot = float(shown.plot_w) / data->n;
     int widest = 0;
@@ -822,7 +1113,9 @@ void open(lv_obj_t *root) {
     theme::rim(panel, true);
     const int ip = ui::px(18), title_h = line_h(tab_font);
     int y = py + ip;
-    if (data && !data->totals.empty()) {
+    if (data && ask.what == eh::STORAGE) {
+      storage_panel(root, *data, px, py, pw, ph, tab_font, word_font, big);
+    } else if (data && !data->totals.empty()) {
       text(root, screen_text::tr(ask.what == eh::SOLAR ? screen_text::txt::energy_solar : screen_text::txt::energy_history_usage),
            px + ip, y, pw - 2 * ip, tab_font, theme::INK);
       y += title_h + ui::px(10);
@@ -848,6 +1141,7 @@ void open(lv_obj_t *root) {
       }
       y += ui::px(14);
     }
+    if (ask.what != eh::STORAGE) {
     text(root, screen_text::tr(screen_text::txt::energy_history_devices), px + ip, y, pw - 2 * ip, tab_font, theme::INK);
     y += title_h + ui::px(8);
     const int row_h = std::max(ui::touch_min(), title_h + ui::px(24));
@@ -860,9 +1154,10 @@ void open(lv_obj_t *root) {
         send(panel_ask);
       }
     }
+    }
   }
 
-  if ((!data || (wants_panel() && !answer_to(panel_ask))) && esphome::millis() - asked_at > 3000) request();
+  if ((!data || (wants_devices() && !answer_to(panel_ask))) && esphome::millis() - asked_at > 3000) request();
   tell_layout(root);
 }
 

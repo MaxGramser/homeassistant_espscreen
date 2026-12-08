@@ -129,6 +129,8 @@ def prefs_and_states():
         if f'sensor.{extra}_energy' not in known:
             devices.append({'stat_consumption': f'sensor.{extra}_energy'})
     prefs = {**prefs, 'device_consumption': devices}
+    # The battery a usable capacity, so Storage says what it holds and when it is full (10 kWh, as the mockups had).
+    prefs['energy_sources'] = [{**s, 'capacity': 10} if s.get('type') == 'battery' else s for s in prefs['energy_sources']]
     if HOME_METER:
         prefs['energy_sources'] = list(prefs['energy_sources']) + [{'type': 'home', 'stat_energy_to': 'sensor.home_meter'}]
     for d in devices:
@@ -165,6 +167,46 @@ def hour_profile(hour, day):
     devices['living_room'] = sum(devices[n] for n in ('tv', 'speakers', 'lamps', 'game_console')) + 0.01
     return {'grid': from_grid, 'export': to_grid, 'solar': sun, 'battery_out': from_battery, 'battery_in': to_battery,
             'home': load + 0.15, **{f'dev:{k}': v for k, v in devices.items()}}
+
+
+def charge(prefs, w):
+    """The battery's mean charge per bucket (the recorder's mean of stat_soc), from the profile's flows: 40 % at the
+    start of the day, what went in and out of a 10 kWh battery since."""
+    src = eh.sources(prefs)
+    socs = [b.soc for b in src.batteries if b.soc]
+    if not socs or w.span == 'year':
+        return {}
+    moment = int(run.MOMENT.timestamp())
+    ends = w.starts[1:] + [int(w.end.timestamp())]
+    out = []
+    for begin, finish in zip(w.starts, ends):
+        if begin > moment:
+            out.append(None)
+            continue
+        hours, total = 0, 0.0
+        for hour_start in range(begin, finish, 3600):
+            if hour_start > moment:
+                break
+            hour = int(time.strftime('%H', time.gmtime(hour_start + 7200)))
+            soc = 40.0
+            for h in range(hour + 1):
+                p = hour_profile(h, hour_start // 86400)
+                soc = min(100.0, max(5.0, soc + (p['battery_in'] * 0.95 - p['battery_out']) * 10))
+            total += soc
+            hours += 1
+        out.append(round(total / hours, 1) if hours else None)
+    return {s: out for s in socs}
+
+
+def charge_at_moment():
+    """The battery's charge at the render's moment, on the same line as `charge` draws, so the ring sits on it."""
+    moment = int(run.MOMENT.timestamp())
+    hour = int(time.strftime('%H', time.gmtime(moment + 7200)))
+    soc = 40.0
+    for h in range(hour + 1):
+        p = hour_profile(h, moment // 86400)
+        soc = min(100.0, max(5.0, soc + (p['battery_in'] * 0.95 - p['battery_out']) * 10))
+    return round(soc, 1)
 
 
 def statistics(prefs, w):
@@ -219,9 +261,19 @@ class Study(run.Run):
         fc = None
         if asked['view'] == 'solar' and w.now_index >= 0:
             fc = [round(max(0.0, math.sin((h + 0.5 - 6.5) / 13 * math.pi)) * 1.25, 3) if h >= w.now_index else 0.0 for h in range(len(w.starts))]
+        socs = now = None
+        if asked['view'] == 'storage':
+            import energy_flow
+            socs = charge(self.prefs, w)
+            states = {**self.house_states}
+            for b in src.batteries:
+                if b.soc:
+                    states[b.soc] = {**states.get(b.soc, {}), 'state': str(charge_at_moment())}
+            now = eh.charge_now(src, states, power_w=energy_flow.power_w)
+            now['at'] = run.MOMENT.timestamp()
         message = eh.message(asked['view'], w, src, changes, glyph=None, icons=eh.names(src, self.house_states),
                              device=stat if asked['view'] == 'device' else '', group=stat if asked['view'] == 'devices' else '',
-                             page=asked['page'], per=asked['per'], fc=fc)
+                             page=asked['page'], per=asked['per'], fc=fc, charge=socs, now=now)
         if asked['id']:
             message['id'] = asked['id']
         task = asyncio.get_running_loop().create_task(
@@ -265,9 +317,11 @@ class Study(run.Run):
         mark = len(self.lines)
         await self.tap(*keys[name])
         await asyncio.sleep(wait)
-        await self.render(shot, timeout=8)
+        # A step without a shot only moves the card on (back to the day and to Usage after Storage).
+        if shot:
+            await self.render(shot, timeout=8)
         self.mark = mark
-        return True
+        return bool(shot)
 
     async def drive(self):
         self.client = run.APIClient('127.0.0.1', self.item.port, None)
@@ -346,17 +400,23 @@ class Study(run.Run):
             await asyncio.sleep(2.0)
             await self.render(f'usage-today-{look}', timeout=8)
             shots += 1
-            steps = [('earlier', f'usage-yesterday-{look}'), ('tab-solar', f'solar-yesterday-{look}'),
+            steps = [('tab-storage', f'storage-today-{look}'), ('earlier', f'storage-yesterday-{look}'),
+                     ('span-month', f'storage-month-{look}'), ('span-year', f'storage-year-{look}'),
+                     ('span-day', None), ('tab-usage', None),
+                     ('earlier', f'usage-yesterday-{look}'), ('tab-solar', f'solar-yesterday-{look}'),
                      ('span-week', f'solar-week-{look}'), ('tab-devices', f'devices-week-{look}'),
                      ('span-month', f'devices-month-{look}'), ('earlier', f'devices-last-month-{look}'),
                      ('row-sensor.kitchen_energy', f'kitchen-{look}'), ('page-down', f'kitchen-page-2-{look}'),
                      ('back', f'devices-back-{look}'), ('row-device', f'device-{look}'),
                      ('span-year', f'device-year-{look}'), ('back', f'device-back-{look}')]
             if look == 'dark':
-                steps = steps[:3]
+                steps = steps[:1] + [('tab-usage', None), ('earlier', f'usage-yesterday-{look}'),
+                                     ('tab-solar', f'solar-yesterday-{look}'), ('span-week', f'solar-week-{look}')]
             for key, shot in steps:
-                if await self.press(key, mark, shot):
+                pressed = await self.press(key, mark, shot)
+                if pressed:
                     shots += 1
+                if pressed or not shot:
                     mark = self.mark
             await self.tap(30, 30)
             await asyncio.sleep(0.8)

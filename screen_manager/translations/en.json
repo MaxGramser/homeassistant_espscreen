@@ -676,7 +676,24 @@
       "average": "Average",
       "highest": "Highest",
       "inside": "1 device | {n} devices",
-      "empty": "No data for this period"
+      "empty": "No data for this period",
+      "storage": "Storage",
+      "charged": "Charged",
+      "discharged": "Discharged",
+      "discharged_short": "discharged",
+      "charging": "charging",
+      "discharging": "discharging",
+      "full_at": "full at {time}",
+      "empty_at": "empty at {time}",
+      "of": "{stored} of {capacity}",
+      "from_sun": "From the sun",
+      "from_grid": "From the grid",
+      "to_home": "To the house",
+      "to_grid": "To the grid",
+      "covered": "Covered {percent} of your use",
+      "cycles": "Cycles",
+      "efficiency": "Efficiency",
+      "batteries": "Batteries"
     },
     "plugin": {
       "missing": "Plugin missing"

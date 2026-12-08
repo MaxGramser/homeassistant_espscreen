@@ -438,12 +438,13 @@ bool tap(Widgets &w, const Tile &t, const lv_point_t &point) {
   const ec::Circle *hit = ec::hit(view->scene, float(point.x - a.x1), float(point.y - a.y1), ui::touch_min());
 #ifdef SD_MOD_ENERGY_HISTORY
   // With the energy history (module energy_history) the card's card is the history, and a circle opens its own part of
-  // it: the house, the grid and the battery what the house used and where it came from, the sun what it made, a device
-  // what it took, Other and Untracked the devices. A tap beside the circles opens the house's use (tile_tap_lvgl.h).
+  // it: the house and the grid what the house used and where it came from, the battery its Storage, the sun what it
+  // made, a device what it took, Other and Untracked the devices. A tap beside the circles opens the house's use (tile_tap_lvgl.h).
   if (hit && view->data) {
     const ec::Data &data = *view->data;
     namespace eh = energy_history;
-    if ((hit->entity.empty() && hit->paint != ec::Paint::REST) || hit->entity == data.grid_entity || hit->entity == data.battery_entity) {
+    if (!data.battery_entity.empty() && hit->entity == data.battery_entity) { energy_history_view::start(eh::STORAGE); return true; }
+    if ((hit->entity.empty() && hit->paint != ec::Paint::REST) || hit->entity == data.grid_entity) {
       energy_history_view::start(eh::USAGE);
       return true;
     }

@@ -795,6 +795,30 @@ std::string receive(const std::string &payload) {
       d->biggest = number(root["max"], 0);
       d->page = static_cast<uint8_t>(std::min<unsigned>(root["pg"] | 0u, 255));
       d->pages = static_cast<uint8_t>(std::clamp<unsigned>(root["pages"] | 1u, 1, 255));
+      // The tabs the house has, and for Storage the charge, the moment and what the batteries did (docs/ENERGY_HISTORY.md).
+      d->tabs = static_cast<uint8_t>((root["tb"] | unsigned(eh::TABS_ALL)) & eh::TABS_ALL);
+      if (root["sc"].is<JsonArray>()) {
+        d->charge.assign(d->n, NAN);
+        unsigned i = 0;
+        for (JsonVariant v : root["sc"].as<JsonArray>()) { if (i == d->n) break; d->charge[i++] = number(v); }
+      }
+      d->soc_now = number(root["sn"]);
+      d->power = number(root["pw"]);
+      d->capacity = number(root["cap"]);
+      d->cycles = number(root["cy"]);
+      d->full_at = root["tf"] | 0u;
+      d->empty_at = root["te"] | 0u;
+      if (root["sp"].is<JsonArray>()) {
+        unsigned i = 0;
+        for (JsonVariant v : root["sp"].as<JsonArray>()) { if (i == 4) break; d->split[i++] = number(v); }
+      }
+      d->coverage = static_cast<int8_t>(std::clamp(root["cv"] | -1, -1, 100));
+      d->efficiency = static_cast<int8_t>(std::clamp(root["ef"] | -1, -1, 100));
+      if (root["bt"].is<JsonArray>())
+        for (JsonVariant b : root["bt"].as<JsonArray>()) {
+          if (d->batteries.size() == 4 || !b.is<JsonArray>()) break;
+          d->batteries.push_back({string(b[0], eh::NAME_BYTES), number(b[1]), number(b[2])});
+        }
       if (root["d"].is<JsonArray>())
         for (JsonVariant r : root["d"].as<JsonArray>()) {
           if (d->rows.size() == size_t(eh::MAX_ROWS)) break;

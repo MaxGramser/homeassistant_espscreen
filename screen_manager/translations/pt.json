@@ -676,7 +676,24 @@
       "average": "Média",
       "highest": "Máximo",
       "inside": "1 dispositivo | {n} dispositivos",
-      "empty": "Sem dados neste período"
+      "empty": "Sem dados neste período",
+      "storage": "Armazenamento",
+      "charged": "Carregado",
+      "discharged": "Descarregado",
+      "discharged_short": "descarregado",
+      "charging": "a carregar",
+      "discharging": "a descarregar",
+      "full_at": "cheia às {time}",
+      "empty_at": "vazia às {time}",
+      "of": "{stored} de {capacity}",
+      "from_sun": "Do sol",
+      "from_grid": "Da rede",
+      "to_home": "Para a casa",
+      "to_grid": "Para a rede",
+      "covered": "Cobriu {percent} do seu consumo",
+      "cycles": "Ciclos",
+      "efficiency": "Eficiência",
+      "batteries": "Baterias"
     },
     "plugin": {
       "missing": "Plugin ausente"

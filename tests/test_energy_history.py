@@ -223,6 +223,72 @@ class TheLabels(unittest.TestCase):
                          ['Loose meter', 'sensor.gone', 'Meter from outside'])
 
 
+class Storage(unittest.TestCase):
+    """The Storage tab: out above the line, in below it, the charge per bucket and of the moment (docs/ENERGY_HISTORY.md)."""
+
+    def prefs(self, **battery):
+        return {'energy_sources': [{'type': 'grid', 'stat_energy_from': 'sensor.in', 'stat_energy_to': 'sensor.out'},
+                                   {'type': 'solar', 'stat_energy_from': 'sensor.sun'},
+                                   {'type': 'battery', 'stat_energy_from': 'sensor.b_out', 'stat_energy_to': 'sensor.b_in',
+                                    'stat_soc': 'sensor.b_soc', 'stat_rate': 'sensor.b_power', **battery}],
+                'device_consumption': [{'stat_consumption': 'sensor.fridge'}]}
+
+    def test_the_tabs_follow_the_house(self):
+        self.assertEqual(eh.tabs(eh.sources(self.prefs())), eh.TAB_SOLAR | eh.TAB_STORAGE | eh.TAB_DEVICES)
+        self.assertEqual(eh.tabs(eh.sources({'energy_sources': [{'type': 'grid', 'stat_energy_from': 'sensor.in'}]})), 0)
+
+    def test_a_day_of_the_battery(self):
+        src = eh.sources(self.prefs(capacity=10))
+        w = eh.window('day', 0, at(2026, 12, 6, 14), AMS)
+        hours = len(w.starts)
+        sun = [0.0] * 9 + [1.5] * 6 + [0.0] * (hours - 15)
+        b_in = [0.0] * 9 + [1.0] * 6 + [0.0] * (hours - 15)
+        b_out = [0.4] * 7 + [0.0] * (hours - 7)
+        data = eh.changes({'sensor.in': rows(w, [0.5] * hours), 'sensor.out': rows(w, [0.0] * hours), 'sensor.sun': rows(w, sun),
+                           'sensor.b_in': rows(w, b_in), 'sensor.b_out': rows(w, b_out), 'sensor.fridge': rows(w, [0.05] * hours)}, w)
+        charge = {'sensor.b_soc': [50.0] * hours}
+        now = eh.charge_now(src, {'sensor.b_soc': {'state': '62'}, 'sensor.b_power': {'state': '-1.8', 'attributes': {'unit_of_measurement': 'kW'}}},
+                            power_w=__import__('energy_flow').power_w)
+        now['at'] = at(2026, 12, 6, 14).timestamp()
+        m = eh.message('storage', w, src, data, charge=charge, now=now)
+        self.assertEqual(m['k'], ['battery', 'charge'])
+        self.assertEqual(m['tb'], eh.TAB_SOLAR | eh.TAB_STORAGE | eh.TAB_DEVICES)
+        self.assertAlmostEqual(m['tot'][0], 7 * 0.4, places=2)
+        self.assertAlmostEqual(m['tot'][1], 6 * 1.0, places=2)
+        self.assertAlmostEqual(m['u'], 2.8, places=2)
+        # What went in came from the sun (it made more than the house took while it charged), what went out to the house.
+        self.assertAlmostEqual(m['sp'][0], 6.0, places=2)
+        self.assertAlmostEqual(m['sp'][2], 2.8, places=2)
+        self.assertEqual(m['sn'], 62.0)
+        self.assertEqual(m['pw'], -1800)
+        self.assertEqual(m['tf'], int(now['at'] + 0.38 * 10 / 1.8 * 3600))
+        self.assertEqual(m['cap'], 10.0)
+        self.assertEqual(m['sc'][0], 50.0)
+        # This month holds now too, but when they are full is a word of the day, beside its percent.
+        wm = eh.window('month', 0, at(2026, 12, 6, 14), AMS)
+        days = len(wm.starts)
+        mdata = eh.changes({k: rows(wm, [0.1] * days) for k in ('sensor.in', 'sensor.out', 'sensor.sun', 'sensor.b_in', 'sensor.b_out')}, wm)
+        mm = eh.message('storage', wm, src, mdata, charge={}, now=now)
+        self.assertEqual(mm['sn'], 62.0)
+        self.assertNotIn('tf', mm)
+
+    def test_a_capacity_sensor_in_wh(self):
+        b = eh.Battery(capacity=4.0, capacity_entity='sensor.cap')
+        self.assertEqual(eh.capacity(b, {'sensor.cap': {'state': '13500', 'attributes': {'unit_of_measurement': 'Wh'}}}), 13.5)
+        self.assertIsNone(eh.capacity(b, {'sensor.cap': {'state': 'unavailable'}}))
+        self.assertEqual(eh.capacity(eh.Battery(capacity=4.0), {}), 4.0)
+
+    def test_several_batteries_weighed_by_capacity(self):
+        self.assertAlmostEqual(eh.weighted([(80.0, 10.0), (20.0, 5.0)]), 60.0)
+        # One without a capacity counts as the mean of the others; none at all is a plain mean.
+        self.assertAlmostEqual(eh.weighted([(80.0, 10.0), (20.0, None)]), 50.0)
+        self.assertAlmostEqual(eh.weighted([(80.0, None), (20.0, None)]), 50.0)
+        self.assertIsNone(eh.weighted([(None, 10.0)]))
+
+    def test_the_request_takes_storage(self):
+        self.assertEqual(eh.request({'what': 'storage', 'span': 'month', 'back': 1})['view'], 'storage')
+
+
 class TheSettings(unittest.TestCase):
     def test_every_kind_is_found(self):
         src = eh.sources(PREFS)

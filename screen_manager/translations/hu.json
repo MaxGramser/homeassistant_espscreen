@@ -676,7 +676,24 @@
       "average": "Átlag",
       "highest": "Legtöbb",
       "inside": "1 eszköz | {n} eszköz",
-      "empty": "Nincs adat ebben az időszakban"
+      "empty": "Nincs adat ebben az időszakban",
+      "storage": "Tárolás",
+      "charged": "Töltve",
+      "discharged": "Merítve",
+      "discharged_short": "merítve",
+      "charging": "töltődik",
+      "discharging": "merül",
+      "full_at": "tele: {time}",
+      "empty_at": "üres: {time}",
+      "of": "{stored} / {capacity}",
+      "from_sun": "A napból",
+      "from_grid": "A hálózatból",
+      "to_home": "A háznak",
+      "to_grid": "A hálózatnak",
+      "covered": "A fogyasztás {percent} részét fedezte",
+      "cycles": "Ciklusok",
+      "efficiency": "Hatásfok",
+      "batteries": "Akkumulátorok"
     },
     "plugin": {
       "missing": "Hiányzó bővítmény"

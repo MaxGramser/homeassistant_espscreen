@@ -3,7 +3,7 @@
 #pragma once
 #include "components/smart_display/screen_text.h"
 
-static_assert(screen_text::KEYS_HASH == 0x491D1262u && screen_text::KEY_COUNT == 618,
+static_assert(screen_text::KEYS_HASH == 0x346B4AD0u && screen_text::KEY_COUNT == 635,
               "screen_text_keys.h does not match screen_manager/translations/en.json: run tools/i18n.py header");
 const char *const screen_text::TABLE[] = {
     ".",
@@ -560,6 +560,23 @@ const char *const screen_text::TABLE[] = {
     "Highest",
     "1 device | {n} devices",
     "No data for this period",
+    "Storage",
+    "Charged",
+    "Discharged",
+    "discharged",
+    "charging",
+    "discharging",
+    "full at {time}",
+    "empty at {time}",
+    "{stored} of {capacity}",
+    "From the sun",
+    "From the grid",
+    "To the house",
+    "To the grid",
+    "Covered {percent} of your use",
+    "Cycles",
+    "Efficiency",
+    "Batteries",
     "Plugin missing",
     "Free",
     "Busy",

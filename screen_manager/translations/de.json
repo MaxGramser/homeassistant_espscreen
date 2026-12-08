@@ -676,7 +676,24 @@
       "average": "Durchschnitt",
       "highest": "Höchster",
       "inside": "1 Gerät | {n} Geräte",
-      "empty": "Keine Daten in diesem Zeitraum"
+      "empty": "Keine Daten in diesem Zeitraum",
+      "storage": "Speicher",
+      "charged": "Geladen",
+      "discharged": "Entladen",
+      "discharged_short": "entladen",
+      "charging": "lädt",
+      "discharging": "entlädt",
+      "full_at": "voll um {time}",
+      "empty_at": "leer um {time}",
+      "of": "{stored} von {capacity}",
+      "from_sun": "Von der Sonne",
+      "from_grid": "Aus dem Netz",
+      "to_home": "Ins Haus",
+      "to_grid": "Ins Netz",
+      "covered": "Deckte {percent} deines Verbrauchs",
+      "cycles": "Zyklen",
+      "efficiency": "Wirkungsgrad",
+      "batteries": "Batterien"
     },
     "plugin": {
       "missing": "Plugin fehlt"

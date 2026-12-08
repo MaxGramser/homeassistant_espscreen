@@ -2950,7 +2950,7 @@ class Manager:
         prefs = self.energy_prefs()
         # The live energy card's circles carry a device's power sensor: its energy statistic is what the app sums.
         stat = energy_history.device_for(prefs, asked['id']) or asked['id'] if asked['id'] else ''
-        if asked['view'] in ('usage', 'solar') or (asked['view'] == 'devices' and not asked['id']):
+        if asked['view'] in ('usage', 'solar', 'storage') or (asked['view'] == 'devices' and not asked['id']):
             if not house:
                 return
         elif stat not in devices:
@@ -2970,12 +2970,18 @@ class Manager:
                 fc = energy_history.forecast_buckets(fc, src.forecasts, w) if fc else None
             except Exception:  # a forecast is a nicety: the bars go out without it
                 fc = None
+        charge = now = None
+        if asked['view'] == 'storage':
+            # The batteries' charge per bucket (the recorder's mean of stat_soc) and of the moment (their sensors).
+            charge = await self.energy_charge(src, w)
+            now = energy_history.charge_now(src, self.ha.states, power_w=energy_flow.power_w)
+            now['at'] = energy_history.now_utc().timestamp()
         glyph = lambda icon: tile_icons.GLYPHS.get(icon[4:]) if isinstance(icon, str) and icon.startswith('mdi:') else None
         message = energy_history.message(asked['view'], w, src, data, glyph=glyph,
                                          icons=await self.energy_names(src),
                                          device=stat if asked['view'] == 'device' else '',
                                          group=stat if asked['view'] == 'devices' else '',
-                                         page=asked['page'], per=asked['per'], fc=fc)
+                                         page=asked['page'], per=asked['per'], fc=fc, charge=charge, now=now)
         # The answer names what was asked, so the card that asked by a power sensor knows it as its own.
         if asked['id']:
             message['id'] = asked['id']
@@ -3016,6 +3022,22 @@ class Manager:
             self.card_history_fetches[key] = fetch
             fetch.add_done_callback(lambda _: self.card_history_fetches.pop(key, None))
         data = await asyncio.shield(fetch)
+        self.card_histories[key] = (time.monotonic(), data)
+        return data
+
+    async def energy_charge(self, src, w):
+        """The batteries' charge per bucket of a period (energy_history.fetch_charge), kept as the energy is."""
+        ids = tuple(b.soc for b in src.batteries if b.soc)
+        if not ids or w.span == 'year':
+            return {}
+        key = ('energy-charge', w.span, w.starts[0], ids)
+        cached = self.card_histories.get(key)
+        if cached and time.monotonic() - cached[0] < energy_history.CACHE_SECONDS[w.now_index >= 0]:
+            return cached[1]
+        try:
+            data = await energy_history.fetch_charge(self.ha, src, w)
+        except Exception:  # noqa: BLE001 - the bars go out without the line
+            data = {}
         self.card_histories[key] = (time.monotonic(), data)
         return data
 

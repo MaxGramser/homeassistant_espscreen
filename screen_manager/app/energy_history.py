@@ -31,7 +31,12 @@ FEATURE = 'energy_history'
 # of them, or with the live energy card, may ask for the whole house.
 TILES = ('screen.energy_today', 'screen.solar_today')
 SPANS = ('day', 'week', 'month', 'year')
-VIEWS = ('usage', 'solar', 'devices', 'device')
+VIEWS = ('usage', 'solar', 'devices', 'device', 'storage')
+# The tabs a house has (`tb` in every answer): Usage always, Solar with a solar source, Storage with a battery,
+# Devices with devices in the Energy settings. A tab for what the house has not is no tab (docs/ENERGY_HISTORY.md).
+TAB_SOLAR, TAB_STORAGE, TAB_DEVICES = 1, 2, 4
+# getBatteryCapacity (data/energy-battery.ts): a capacity sensor's unit to kWh.
+CAPACITY_UNITS = {'Wh': 0.001, 'kWh': 1.0, 'MWh': 1000.0}
 # getSuggestedPeriod: an hour for a day, a day for a week or a month, a month for a year.
 PERIOD = {'day': 'hour', 'week': 'day', 'month': 'day', 'year': 'month'}
 # How far back a screen may step: two years of days, as far as Home Assistant keeps long-term statistics by default
@@ -119,6 +124,17 @@ class Device:
     order: int
 
 
+@dataclass
+class Battery:
+    """What the Energy settings say of a battery besides its energy: its name, its charge sensor (stat_soc), its usable
+    capacity (`capacity` in kWh, or a sensor, entity_capacity) and its power sensor (stat_rate: + out, - in)."""
+    name: str = ''
+    soc: str = ''
+    capacity: float | None = None
+    capacity_entity: str = ''
+    rate: str = ''
+
+
 # A battery's statistics per direction (Home Assistant 2026, BATTERY_FLOW_KEYS in data/energy.ts): measured flows.
 FLOW_STATS = {'grid_to_battery': 'stat_energy_from_grid', 'solar_to_battery': 'stat_energy_from_solar',
               'battery_to_home': 'stat_energy_to_home', 'battery_to_grid': 'stat_energy_to_grid'}
@@ -138,6 +154,7 @@ class Sources:
     flows: dict = field(default_factory=dict)
     from_battery_totals: list[str] = field(default_factory=list)
     to_battery_totals: list[str] = field(default_factory=list)
+    batteries: list[Battery] = field(default_factory=list)
 
     @property
     def measured(self) -> bool:
@@ -178,6 +195,11 @@ def sources(prefs: dict) -> Sources:
             out.home = [source.get('stat_energy_to')]
         elif kind == 'battery':
             batteries.append(source)
+            capacity = source.get('capacity')
+            out.batteries.append(Battery(
+                name=str(source.get('name') or '').strip(), soc=str(source.get('stat_soc') or ''),
+                capacity=float(capacity) if isinstance(capacity, (int, float)) and capacity > 0 else None,
+                capacity_entity=str(source.get('entity_capacity') or ''), rate=str(source.get('stat_rate') or '')))
             if any(source.get(stat) for stat in FLOW_STATS.values()):
                 out.to_battery += [source.get('stat_energy_from_grid'), source.get('stat_energy_from_solar')]
                 out.from_battery += [source.get('stat_energy_to_home'), source.get('stat_energy_to_grid')]
@@ -197,6 +219,94 @@ def sources(prefs: dict) -> Sources:
     for order, d in enumerate(listed):
         parent = d.get('included_in_stat')
         out.devices.append(Device(d['stat_consumption'], (d.get('name') or '').strip(), parent if parent in stats else None, order))
+    return out
+
+
+def tabs(src: Sources) -> int:
+    """The tabs the house has beside Usage (TAB_SOLAR, TAB_STORAGE, TAB_DEVICES)."""
+    return (TAB_SOLAR if src.solar else 0) | (TAB_STORAGE if src.from_battery or src.to_battery else 0) | \
+        (TAB_DEVICES if src.devices else 0)
+
+
+def _number(state: dict | None) -> float | None:
+    try:
+        value = float((state or {}).get('state'))
+    except (TypeError, ValueError):
+        return None
+    return value if value == value else None
+
+
+def capacity(battery: Battery, states: dict) -> float | None:
+    """getBatteryCapacity (data/energy-battery.ts): the capacity sensor's value in kWh where there is one, else the
+    number in the settings; None when neither is a positive number."""
+    value = battery.capacity
+    if battery.capacity_entity:
+        state = states.get(battery.capacity_entity)
+        unit = ((state or {}).get('attributes') or {}).get('unit_of_measurement')
+        number = _number(state)
+        value = number * CAPACITY_UNITS[unit] if number is not None and unit in CAPACITY_UNITS else None
+    return value if value is not None and value > 0 else None
+
+
+def weighted(charges: list[tuple[float, float | None]]) -> float | None:
+    """Several batteries' charge as one, as the energy distribution card weighs them: by capacity, a battery without
+    one counted as the mean of those that have one, and with none at all a plain mean."""
+    charges = [(soc, cap) for soc, cap in charges if soc is not None]
+    if not charges:
+        return None
+    known = [cap for _, cap in charges if cap]
+    mean = sum(known) / len(known) if known else 1.0
+    weights = [(soc, cap if cap else mean) for soc, cap in charges]
+    return sum(soc * cap for soc, cap in weights) / sum(cap for _, cap in weights)
+
+
+def charge_now(src: Sources, states: dict, power_w=None) -> dict:
+    """The batteries now: their charge as one (`soc`), the power (`power`, W, + out and - in, the sum of their stat_rate),
+    their capacity together (`capacity`, kWh, only when every battery has one) and each battery's own (`each`).
+    `power_w` reads a power sensor in W (energy_flow.power_w)."""
+    each, total_power, any_power = [], 0.0, False
+    for b in src.batteries:
+        soc = _number(states.get(b.soc)) if b.soc else None
+        cap = capacity(b, states)
+        each.append((b.name, soc, cap))
+        if b.rate and power_w:
+            watts = power_w(states.get(b.rate))
+            if watts is not None:
+                total_power += watts
+                any_power = True
+    caps = [cap for _, _, cap in each]
+    return {'soc': weighted([(soc, cap) for _, soc, cap in each]), 'power': total_power if any_power else None,
+            'capacity': sum(caps) if caps and all(caps) else None, 'each': each}
+
+
+async def fetch_charge(ha, src: Sources, w: Window) -> dict[str, list[float | None]]:
+    """The batteries' charge per bucket of a day, a week or a month: the recorder's mean of each stat_soc (a sensor
+    with a state class keeps one an hour), None where it has no row. A year has no line."""
+    ids = [b.soc for b in src.batteries if b.soc]
+    if not ids or w.span == 'year':
+        return {}
+    result = await ha.request('recorder/statistics_during_period', start_time=w.start.isoformat(),
+                              end_time=w.end.isoformat(), statistic_ids=ids, period=w.period, types=['mean'])
+    return means(result, w)
+
+
+def means(result, w: Window) -> dict[str, list[float | None]]:
+    """The recorder's rows ({statistic: [{start, mean}]}) by bucket of the window."""
+    where = {start: i for i, start in enumerate(w.starts)}
+    out = {}
+    for stat, rows in (result or {}).items() if isinstance(result, dict) else []:
+        values: list[float | None] = [None] * len(w.starts)
+        for row in rows if isinstance(rows, list) else []:
+            start = row.get('start') if isinstance(row, dict) else None
+            mean = row.get('mean') if isinstance(row, dict) else None
+            if not isinstance(start, (int, float)) or not isinstance(mean, (int, float)):
+                continue
+            if start > 1e11:
+                start /= 1000
+            index = where.get(int(round(start)))
+            if index is not None:
+                values[index] = float(mean)
+        out[stat] = values
     return out
 
 
@@ -377,13 +487,14 @@ def _known(data: dict, ids: list[str], n: int) -> list[bool]:
 # ---- The message
 
 def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: dict | None = None,
-            device: str = '', group: str = '', page: int = 0, per: int = 4, fc: list[float] | None = None) -> dict:
+            device: str = '', group: str = '', page: int = 0, per: int = 4, fc: list[float] | None = None,
+            charge: dict | None = None, now: dict | None = None) -> dict:
     """What the card draws (op `energy`, page_receiver.cpp): the period (`span`, `back`, `t0`, `o`, `n`, `now`), the
     bars from the bottom up (`s`, a list of series in the order of `k`, the colours' keys), the totals of `k` (`tot`; the page protocol keeps `v` for itself),
     the house's use (`u`) and for the devices view a page of rows (`d`) with the page (`pg`, `pages`)."""
     n = len(w.starts)
     out = {'op': 'energy', 'what': view, 'span': w.span, 'back': w.back, 't0': w.starts[0], 'o': w.offset, 'n': n,
-           'now': w.now_index}
+           'now': w.now_index, 'tb': tabs(src)}
     known = _known(data, src.source_ids(), n)
     split = flows(src, data, n)
     # The house's use: used_total summed over the buckets with a reading, as the usage graph's total (unclamped).
@@ -415,6 +526,8 @@ def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: d
         out['u'] = _round(sum(made))
         if fc:
             out['f'] = [_round(v) for v in fc]
+    elif view == 'storage':
+        storage(out, w, src, data, split, known, charge or {}, now or {})
     elif view == 'device':
         own = own_use(src, data, n).get(device)
         if own is None:
@@ -473,6 +586,60 @@ def message(view: str, w: Window, src: Sources, data: dict, glyph=None, icons: d
     else:
         raise ValueError(view)
     return out
+
+
+def storage(out: dict, w: Window, src: Sources, data: dict, split: list[dict], known: list[bool], charge: dict, now: dict):
+    """The Storage tab (docs/ENERGY_HISTORY.md, "Storage"): what went out of the batteries above the line (`battery`)
+    and what went in below it (`charge`; a screen reads a key of eight letters at most), as Home Assistant's usage graph draws them, with where it came from and
+    went (`sp`: from the sun, from the grid, to the house, to the grid, computeConsumptionSingle); the charge per bucket
+    (`sc`, the recorder's mean, weighted by capacity); the period's out (`u`), and for the period that holds now the
+    charge (`sn`), the power (`pw`, W, + out) and when the batteries are full or empty at that power (`tf`, `te`,
+    unix time; `now['at']` is now). `cap` the capacity, `cy` the cycles (out over capacity), `cv` what went to the house as a part of the
+    house's use, `ef` out over in for a month or a year, `bt` each battery when there are more."""
+    n = len(w.starts)
+    ins, outs = _summed(data, src.to_battery, n), _summed(data, src.from_battery, n)
+    out['k'] = ['battery', 'charge']
+    out['s'] = [[_round(outs[i]) if known[i] else None for i in range(n)], [_round(ins[i]) if known[i] else None for i in range(n)]]
+    total_out, total_in = sum(outs), sum(ins)
+    out['tot'] = [_round(total_out), _round(total_in)]
+    out['u'] = _round(total_out)
+    from_solar = sum(f.get('solar_to_battery', 0.0) for f in split)
+    from_grid = sum(f.get('grid_to_battery', 0.0) for f in split)
+    to_grid = sum(f.get('battery_to_grid', 0.0) for f in split)
+    to_home = sum(f.get('used_battery', 0.0) for f in split)
+    out['sp'] = [_round(from_solar), _round(from_grid), _round(to_home), _round(to_grid)]
+    used = sum(f['used_total'] for i, f in enumerate(split) if known[i])
+    if used > 0:
+        out['cv'] = int(round(min(max(to_home / used, 0.0), 1.0) * 100))
+    cap = now.get('capacity')
+    if cap:
+        out['cap'] = _round(cap)
+        out['cy'] = _round(total_out / cap)
+    if w.span in ('month', 'year') and total_in > 0:
+        out['ef'] = int(round(total_out / total_in * 100))
+    if charge and w.span != 'year':
+        caps = {b.soc: c for b, (_, _, c) in zip(src.batteries, now.get('each') or [])}
+        line = []
+        for i in range(n):
+            line.append(weighted([((charge.get(b.soc) or [None] * n)[i], caps.get(b.soc)) for b in src.batteries if b.soc]))
+        if any(v is not None for v in line):
+            out['sc'] = [None if v is None else round(v, 1) for v in line]
+    if w.now_index >= 0:
+        if now.get('soc') is not None:
+            out['sn'] = round(now['soc'], 1)
+        power = now.get('power')
+        if power is not None:
+            out['pw'] = round(power)
+            at = now.get('at')
+            # When they are full (or empty) at the power of now: a day's word, beside its percent.
+            if w.span == 'day' and cap and now.get('soc') is not None and abs(power) >= 10 and at:
+                if power < 0:
+                    out['tf'] = int(at + (100.0 - now['soc']) / 100.0 * cap / (-power / 1000.0) * 3600)
+                else:
+                    out['te'] = int(at + now['soc'] / 100.0 * cap / (power / 1000.0) * 3600)
+    if len(src.batteries) > 1:
+        out['bt'] = [[(name or '')[:NAME_BYTES], None if soc is None else round(soc), None if c is None else _round(c)]
+                     for name, soc, c in now.get('each') or []]
 
 
 def _all_inside(src: Sources, stat: str) -> list[str]:
