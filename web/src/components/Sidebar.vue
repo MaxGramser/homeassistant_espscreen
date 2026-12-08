@@ -201,7 +201,7 @@ const lastLog = () => {
         :title="sidebar.folded ? undefined : t('editor.nav.new_screen')" v-tooltip="tip('new', t('editor.nav.new_screen'))" @click="ui.go('#new-screen')"><Icon name="plus" /></button>
     </div>
     <div id="screens">
-      <div v-for="screen in inv.inventory.screens" :key="screen.id" class="screen-item" :class="[{ selected: isSelected(screen), open: isOpen(screen) }, status(screen)]">
+      <div v-for="screen in inv.inventory.screens" :key="screen.id" class="screen-item" :class="[{ selected: isSelected(screen), open: isOpen(screen), 'plugin-news-row': status(screen) !== 'update' && typeof pluginNews(screen) === 'number' }, status(screen)]">
         <button type="button" class="nav-item" :data-tip="`screen:${screen.id}`" :aria-current="isSelected(screen) ? 'true' : 'false'"
           :aria-label="screenTip(screen)" :title="tip(`screen:${screen.id}`, screenTip(screen)) ? undefined : subline(screen)?.text"
           v-tooltip="tip(`screen:${screen.id}`, screenTip(screen))" @click="choose(screen)">

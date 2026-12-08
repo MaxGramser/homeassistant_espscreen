@@ -427,7 +427,10 @@ new one and stopped at "CMake configure failed", on packages that had built the 
   monitor tools) are installed by ESPHome at a machine's first build, under a list of constraints it downloads.
   Espressif's list moves (between 2026-10-23 and 2026-12-07 it raised the component manager and esptool), so the app
   sets `ESP_IDF_CONSTRAINTS_MIRRORS` (`idf_constraints()` in `firmware.py`) to this repository's frozen list,
-  `screen_manager/idf/espidf.constraints.v<ESP-IDF major.minor>.txt`, at the app's own ref and then at main. A step of
+  `screen_manager/idf/espidf.constraints.v<ESP-IDF major.minor>.txt`, as an asset of the app's own GitHub release and
+  then of the latest one (`tools/release.py publish` puts every list on the release it makes). Never from
+  raw.githubusercontent.com: it sends text gzipped under the length of the gzipped bytes, and ESPHome holds the
+  unpacked file against that length, so the download fails with "size mismatch" and so does the build. A step of
   ESPHome to another ESP-IDF stops at "Downloading constraints file" until it has a list of its own: make the
   environment from an empty `penvs` folder with Espressif's list, build a board with it, and write its `pip freeze`
   (pip and setuptools included) into the new file. What an ESPHome Device Builder or a build server makes of its own

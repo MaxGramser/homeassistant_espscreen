@@ -65,6 +65,12 @@ WORK = 'dev'
 RELEASES = 'main'
 CANDIDATE = 'release-candidate'
 REPOSITORY = 'MaxGramser/homeassistant_espscreen'
+# ESP-IDF's frozen Python lists (screen_manager/idf/), an asset of every release: a screen's first build downloads its
+# list from there (idf_constraints in screen_manager/app/firmware.py, GitHub #543).
+def IDF_LISTS():
+    return sorted((ROOT / 'screen_manager' / 'idf').glob('espidf.constraints.v*.txt'))
+
+
 # The CI jobs a release waits for (.github/workflows/ci.yml).
 CI_JOBS = ('checks', 'firmware (sample)')
 
@@ -620,7 +626,8 @@ def publish(args):
     except BaseException:
         git('tag', '-d', tag)  # so the next try is not refused for a tag that only exists here
         raise
-    gh('release', 'create', tag, '--repo', REPOSITORY, '--title', name, '--notes-file', str(notes), '--verify-tag')
+    gh('release', 'create', tag, '--repo', REPOSITORY, '--title', name, '--notes-file', str(notes), '--verify-tag',
+       *[str(path) for path in IDF_LISTS()])
     if git('ls-remote', '--heads', 'origin', CANDIDATE):
         git('push', '--quiet', 'origin', '--delete', CANDIDATE)
     print(f'Published {name}: main is {head[:12]}, tag {tag}.')
