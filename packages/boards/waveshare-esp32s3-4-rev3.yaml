@@ -62,7 +62,8 @@ esp32:
 
 logger:
   tx_buffer_size: 2048
-  hardware_uart: UART0   # GUESS - not confirmed for Rev 3.0
+  # Not confirmed for Rev 3.0 (the console may be the chip's own USB instead).
+  hardware_uart: UART0
 
 # Confirmed by Waveshare's own official V3.0 example (examples/Arduino-v3.1.3/.../IOExpander_general_example)
 # and independently by vincentmakes/ComfoSense-Touch's board auto-detection code.
