@@ -539,7 +539,18 @@
         "vertical": "Vertical",
         "horizontal": "Horizontal"
       },
+      "climate_preset": {
+        "none": "None",
+        "eco": "Eco",
+        "away": "Away",
+        "boost": "Boost",
+        "comfort": "Comfort",
+        "home": "Home",
+        "sleep": "Sleep",
+        "activity": "Activity"
+      },
       "climate_row": {
+        "preset_mode": "Preset",
         "fan_mode": "Fan mode",
         "swing_mode": "Swing mode",
         "mode": "Mode",

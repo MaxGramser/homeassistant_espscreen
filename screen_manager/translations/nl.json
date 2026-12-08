@@ -539,7 +539,18 @@
         "vertical": "Verticaal",
         "horizontal": "Horizontaal"
       },
+      "climate_preset": {
+        "none": "Geen",
+        "eco": "Eco",
+        "away": "Weg",
+        "boost": "Boost",
+        "comfort": "Comfort",
+        "home": "Thuis",
+        "sleep": "Slapen",
+        "activity": "Activiteit"
+      },
       "climate_row": {
+        "preset_mode": "Voorinstelling",
         "fan_mode": "Ventilatormodus",
         "swing_mode": "Zwenkmodus",
         "mode": "Modus",

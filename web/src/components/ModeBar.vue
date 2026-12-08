@@ -9,7 +9,7 @@ import { computed } from "vue";
 import theme from "virtual:esp-screens-theme";
 import { te } from "../i18n";
 import { glyph } from "../model/topbar";
-import { barKeys, thermostatMode } from "../model/tall-controls";
+import { barKeys, climateUsesPresets, thermostatMode } from "../model/tall-controls";
 import { thermostatModeColor } from "../model/tile-palette";
 import { cardContent, grownKey, restContent, modeBar, uiScale } from "../model/ui-scale";
 import { useRegionStore } from "../stores/region";
@@ -39,13 +39,17 @@ const bar = computed(() => {
   return props.fit ? { ...found, finger, room: props.fit.room, width: props.fit.width } : { ...found, finger };
 });
 const keys = computed(() => barKeys(props.a, props.mode, bar.value.room, props.domain));
-const current = computed(() => thermostatMode(props.domain, props.mode, props.a));
-// A humidifier's or a water heater's mode of the integration's own keeps its name (tile_controls::thermostat_mode_text).
+const presets = computed(() => climateUsesPresets(props.a, props.domain));
+const off = computed(() => ["off", "", "unknown", "unavailable"].includes(props.mode.toLowerCase()));
+const current = computed(() => (presets.value && off.value ? "" : thermostatMode(props.domain, props.mode, props.a)));
+const formatSetting = (raw: string) => raw.replace(/_/g, " ").replace(/^[a-z]/, (ch) => ch.toUpperCase());
+// A humidifier's, water heater's, or custom climate preset mode keeps its name (tile_controls::thermostat_mode_text).
 const word = (mode?: string) => {
   if (!mode) return "";
-  const key = `screen.ha.${props.domain === "humidifier" ? "humidifier_mode" : props.domain}.${mode}`;
+  const group = props.domain === "humidifier" ? "humidifier_mode" : presets.value ? "climate_preset" : props.domain;
+  const key = `screen.ha.${group}.${mode}`;
   if (te(key)) return region.screenText(key);
-  return props.domain === "climate" ? "" : props.domain === "water_heater" && mode === "on" ? region.screenText("screen.ha.on") : mode;
+  return presets.value ? formatSetting(mode) : props.domain === "climate" ? "" : props.domain === "water_heater" && mode === "on" ? region.screenText("screen.ha.on") : mode;
 };
 // Words where every segment has room for its icon, a gap and its word (runtime_tiles draw_mode_bar), measured with
 // the board's own sizes: its key icons and the card's value line.
@@ -76,7 +80,7 @@ const style = computed(() => {
   <span class="mode-bar" :class="`at-${place}`">
     <span v-if="keys.length" class="track" :style="style">
       <span v-for="(k, i) in keys" :key="i" class="mode-seg" :class="{ on: k.mode === current, other: !k.mode }"
-        :style="k.mode === current ? { '--mode': thermostatModeColor(domain, k.mode) } : undefined">
+        :style="k.mode === current ? { '--mode': thermostatModeColor(domain, k.mode, mode, presets) } : undefined">
         <span class="mdi">{{ icon(k) }}</span><span v-if="words && k.mode" class="word">{{ word(k.mode) }}</span>
       </span>
     </span>

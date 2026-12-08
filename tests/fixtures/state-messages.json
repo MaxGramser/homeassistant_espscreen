@@ -185,7 +185,7 @@
     "target_temp_step": 0.5,
     "supported_features": 511
    },
-   "message": "{\"a\":{\"current_humidity\":47,\"current_temperature\":20.5,\"fan_mode\":\"medium\",\"fan_modes\":[\"auto\",\"low\",\"medium\",\"high\",\"top\",\"middle\",\"focus\",\"diffuse\"],\"humidity\":50,\"hvac_action\":\"heating\",\"hvac_modes\":[\"off\",\"heat\",\"cool\",\"heat_cool\",\"auto\",\"dry\",\"fan_only\"],\"max_temp\":35,\"min_temp\":7,\"supported_features\":511,\"swing_mode\":\"vertical\",\"swing_modes\":[\"off\",\"vertical\",\"horizontal\",\"both\",\"swing_on\",\"swing_off\"],\"target_temp_high\":23.5,\"target_temp_low\":19.5,\"target_temp_step\":0.5},\"entity\":\"climate.living_room_floor_lamp_left\",\"i\":0,\"name\":\"Living Room Floor Lamp Left Side\",\"o\":{},\"op\":\"state\",\"state\":\"heat_cool\",\"v\":1}"
+   "message": "{\"a\":{\"current_humidity\":47,\"current_temperature\":20.5,\"fan_mode\":\"medium\",\"fan_modes\":[\"auto\",\"low\",\"medium\",\"high\",\"top\",\"middle\",\"focus\",\"diffuse\"],\"humidity\":50,\"hvac_action\":\"heating\",\"hvac_modes\":[\"off\",\"heat\",\"cool\",\"heat_cool\",\"auto\",\"dry\",\"fan_only\"],\"max_temp\":35,\"min_temp\":7,\"preset_mode\":\"comfort\",\"preset_modes\":[\"eco\",\"away\",\"boost\",\"comfort\",\"home\",\"sleep\",\"activity\"],\"supported_features\":511,\"swing_mode\":\"vertical\",\"swing_modes\":[\"off\",\"vertical\",\"horizontal\",\"both\",\"swing_on\",\"swing_off\"],\"target_temp_high\":23.5,\"target_temp_low\":19.5,\"target_temp_step\":0.5},\"entity\":\"climate.living_room_floor_lamp_left\",\"i\":0,\"name\":\"Living Room Floor Lamp Left Side\",\"o\":{},\"op\":\"state\",\"state\":\"heat_cool\",\"v\":1}"
   },
   {
    "case": "cover example 0",

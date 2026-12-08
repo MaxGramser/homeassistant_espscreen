@@ -539,7 +539,18 @@
         "vertical": "Függőleges",
         "horizontal": "Vízszintes"
       },
+      "climate_preset": {
+        "none": "Nincs",
+        "eco": "Takarékos",
+        "away": "Távol",
+        "boost": "Gyorsfelfűtés",
+        "comfort": "Komfort",
+        "home": "Otthon",
+        "sleep": "Alvás",
+        "activity": "Aktivitás"
+      },
       "climate_row": {
+        "preset_mode": "Előbeállítás",
         "fan_mode": "Ventilátor mód",
         "swing_mode": "Legyezés mód",
         "mode": "Mód",

@@ -539,7 +539,18 @@
         "vertical": "Vertikal",
         "horizontal": "Horizontal"
       },
+      "climate_preset": {
+        "none": "Keine",
+        "eco": "Eco",
+        "away": "Abwesend",
+        "boost": "Boost",
+        "comfort": "Komfort",
+        "home": "Zuhause",
+        "sleep": "Schlafen",
+        "activity": "Aktivität"
+      },
       "climate_row": {
+        "preset_mode": "Voreinstellung",
         "fan_mode": "Lüftermodus",
         "swing_mode": "Oszillationsart",
         "mode": "Betriebsart",

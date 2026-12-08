@@ -283,7 +283,7 @@ inline void climate_row_choose(Tile &t,const tile_controls::ClimateRow &row,cons
   if(row.kind=='m'){climate_mode_wish(t,value);return;}
   const auto a=tile_controls::climate_row_action(t,row.kind,value);
   using F=optimistic::Field;
-  wish(t,row.kind=='a'?F::AWAY_MODE:row.kind=='f'?F::FAN_MODE:F::SWING_MODE,value,a.service,a.key,a.value);
+  wish(t,row.kind=='a'?F::AWAY_MODE:row.kind=='p'?F::PRESET_MODE:row.kind=='f'?F::FAN_MODE:F::SWING_MODE,value,a.service,a.key,a.value);
 }
 // What a key on a card does; `cmd` is the key's command. Shared by the plain keys (detail_button) and the round
 // keys of the media card. -1 is Back.
@@ -295,7 +295,7 @@ inline bool alarm_keypad_first(const Tile &t);
 // a thermostat's rows and the power keys.
 inline bool wish_command(int cmd){
   return cmd==20||cmd==23||cmd==25||cmd==26||(cmd>=SELECT_OPTION_FIRST&&cmd<SELECT_OPTION_FIRST+64)||
-         (cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_ROW_FIRST+12)||cmd==CLIMATE_POWER||cmd==LIGHT_POWER||
+         (cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_ROW_FIRST+18)||cmd==CLIMATE_POWER||cmd==LIGHT_POWER||
          (cmd>=CLIMATE_LIST_FIRST&&cmd<CLIMATE_LIST_FIRST+(int)tile_controls::CLIMATE_ROW_MOST);
 }
 inline void detail_command(int cmd){
@@ -367,7 +367,7 @@ inline void detail_command(int cmd){
   if(cmd==28){media_library::speakers(t.entity);return;}
   if(cmd==29){media_library::inputs(t.entity);return;}
   // A thermostat's row with more choices than its segments hold: its list opens, also while a choice is on its way.
-  if(cmd>=CLIMATE_LIST_OPEN&&cmd<CLIMATE_LIST_OPEN+2){
+  if(cmd>=CLIMATE_LIST_OPEN&&cmd<CLIMATE_LIST_OPEN+3){
     const auto rows=tile_controls::climate_rows(t);
     const unsigned r=cmd-CLIMATE_LIST_OPEN;
     if(r<rows.size()&&rows[r].listed()){climate_list=rows[r].kind;select_page=-1;redraw_detail();}
@@ -404,16 +404,20 @@ inline void detail_command(int cmd){
   if(cmd>=70 && cmd<130){if(t.domain()=="cover")cover_key(t,cmd-70);}
   if(cmd==40)action(t.state=="active"?"timer.pause":"timer.start",t.entity);
   if(cmd==41)action("timer.cancel",t.entity);
-  // The climate card: a mode (200-207), a fan or swing choice (210-221) and the power key (230). The card
+  // The climate card: a mode (200-207), a preset, fan or swing choice (210-227) and the power key (230). The card
   // shows the choice at once and waits for Home Assistant, like the vacuum card's chips.
   if(cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_MODE_FIRST+8){
     const auto modes=tile_controls::climate_modes(t);
     const unsigned i=cmd-CLIMATE_MODE_FIRST;
-    if(i<modes.size()&&modes[i]!=tile_controls::current_mode(t))climate_mode_wish(t,modes[i]);
+    if(i<modes.size()&&tile_controls::climate_uses_presets(t)&&modes[i]!=t.extra().preset_mode){
+      wish(t,optimistic::Field::PRESET_MODE,modes[i],"climate.set_preset_mode","preset_mode",modes[i]);
+    }else if(i<modes.size()&&!tile_controls::climate_uses_presets(t)&&modes[i]!=tile_controls::current_mode(t)){
+      climate_mode_wish(t,modes[i]);
+    }
     return;
   }
   // A segment of a row: row r's choice i is CLIMATE_ROW_FIRST + r * 6 + i.
-  if(cmd>=CLIMATE_ROW_FIRST&&cmd<CLIMATE_ROW_FIRST+12){
+  if(cmd>=CLIMATE_ROW_FIRST&&cmd<CLIMATE_ROW_FIRST+18){
     const auto rows=tile_controls::climate_rows(t);
     const unsigned r=(cmd-CLIMATE_ROW_FIRST)/6,i=(cmd-CLIMATE_ROW_FIRST)%6;
     if(r<rows.size()&&i<rows[r].values.size())climate_row_choose(t,rows[r],rows[r].values[i]);
