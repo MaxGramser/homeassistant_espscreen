@@ -1,11 +1,11 @@
-# ESP Screens - Waveshare ESP32-S3-Touch-LCD-4 board, Hardware-Revision 3.0, DRAFT/experimental: a 4-inch
+# ESP Screens - Waveshare ESP32-S3-Touch-LCD-4 board, Hardware-Revision 3.0, experimental: a 4-inch
 # 480 x 480 IPS panel (ST7701S over RGB) with GT911 capacitive touch and a TCA9554 expander, on an ESP32-S3.
 # NOT the "4B" board (packages/boards/waveshare-esp32s3-4b.yaml) and NOT Revision 4.0
 # (packages/boards/waveshare-esp32s3-4v4.yaml, which has Waveshare's CH32V003 expander instead of a TCA9554):
-# those two board files use OTHER pins, confirmed by their own comments and by this research. There is no
-# upstream board file for the plain Rev 3.0 board yet.
+# those two board files use OTHER pins (docs/WAVESHARE4REV3.md). Seen on one board: picture, touch and the
+# backlight on and off; standby, cold starts and rotation are not tried yet.
 #
-# CONFIDENCE (built 2026-11-13, see the accompanying GitHub issue/PR description for full sourcing):
+# SOURCES (docs/WAVESHARE4REV3.md has the table):
 #   HIGH    -> i2c (sda/scl), the pca9554 address, the expander's pin roles (touch reset/backlight enable/
 #              LCD reset), and the GT911 interrupt pin. Confirmed independently by Waveshare's own official
 #              example repo (waveshareteam/ESP32-S3-Touch-LCD-4, branch V3.0) and by vincentmakes/
@@ -17,8 +17,8 @@
 #   HIGH    -> (2026-11-15) the RGB data bus pins (de/pclk/hsync/vsync/red/green/blue), the init-SPI
 #              pins (clk 2, mosi 1, cs 42) and the hsync/vsync porches and pulse widths: identical to the
 #              Arduino_ESP32RGBPanel/Arduino_SWSPI arguments in Waveshare's own V3.0 branch,
-#              examples/Arduino-v3.1.3/examples/01_HelloWorld.ino (and the ay129-35MR config). Not yet
-#              tested on real hardware.
+#              examples/Arduino-v3.1.3/examples/01_HelloWorld.ino (and the ay129-35MR config). The picture is right on
+#              the board that was tried.
 #   GUESS   -> pclk_frequency, pclk_inverted, color_order, invert_colors, flash_size, hardware_uart:
 #              not given by the sources above (copied from waveshare-esp32s3-4b.yaml).
 #
@@ -38,6 +38,9 @@ substitutions:
   BOARD_ID: "waveshare4rev3"
   DEVICE_NAME: "waveshare4rev3-new"
   DEVICE_FRIENDLY_NAME: "My Waveshare 4 Rev3"
+  # One line on the I2C expander (EXIO1), not a PWM pin: the panel is lit or it is not. Seen on a board: the
+  # brightness cannot be changed. The settings that would be a percentage are a switch instead.
+  BACKLIGHT_DIMMABLE: "false"
 
   # Same glass size/resolution as the 4B board and the 4-inch Guition.
   PANEL_W: "480"
@@ -96,9 +99,9 @@ output:
     id: gpio_backlight_pwm
     type: float
     write_action:
-      - lambda: id(backlight_line).set_state(state > 0.0f);
+      - lambda: id(backlight_enable).set_state(state > 0.0f);
   - platform: gpio
-    id: backlight_line
+    id: backlight_enable
     pin:
       pca9554: expander
       number: 1
