@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.115 (firmware 0.73.0)
 
 - **Plugin updates in the screen list sit beside the status.** A screen with a plugin update showed its puzzle icon with the number under it, on top of a word like "Offline". The icon and its number now sit side by side at the end of the row, and the status keeps its own room.
 
