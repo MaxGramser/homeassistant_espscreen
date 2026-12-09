@@ -578,10 +578,11 @@ inline uint32_t temperature(float celsius) {
 }
 
 constexpr uint32_t STATE_OFF = ha::GREY;
-// The soft area under a graph line: a fifth of the line's colour in light; less over graphite, where the same share
-// turns a large brown or purple block. The same on every glass: where a glass has no shade it is a raster with
-// nothing on it.
-inline uint8_t fill_opacity() { return dark ? 38 : 51; }
+// The soft area under a graph line: an even, light tone, about an eighth of the line's colour in light and a tenth
+// over graphite, where a larger share turns a large brown or purple block. Even, without a fade: in the 16 bits a
+// panel takes, a fade this faint is a few steps of colour, and those read as bands (12-09). The same on every glass:
+// where a glass has no shade it is a raster with nothing on it.
+inline uint8_t fill_opacity() { return dark ? 25 : 34; }
 
 }  // namespace theme
 
@@ -704,6 +705,13 @@ inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_valu
     dsc.p[2] = ay < by ? lv_point_precise_t{ax, by} : lv_point_precise_t{bx, ay};
     lv_draw_triangle(layer, &dsc);
   }
+}
+// The same on a ground of one colour (a card): the share is mixed into the ground first, so the stretch is an even
+// tone. Two triangles at a share blend their soft pixels twice where they meet, a seam at every stretch, and on a dark
+// card the seams of a graph read as stripes (12-09, tools/render/graph_study.py).
+inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_color_t ground, lv_value_precise_t ax,
+                       lv_value_precise_t ay, lv_value_precise_t bx, lv_value_precise_t by, lv_value_precise_t base) {
+  area_under(layer, opa < LV_OPA_COVER ? lv_color_mix(tone, ground, opa) : tone, LV_OPA_COVER, ax, ay, bx, by, base);
 }
 
 // A part on an object: its ground, how much of it shows, and on a glass of ink the line around it, or none. On a

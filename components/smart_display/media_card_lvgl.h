@@ -143,16 +143,23 @@ inline void marquee_ease(lv_event_t *e){
   if(a->act_time>0)reinterpret_cast<lv_label_t*>(label)->offset.x=lv_anim_path_ease_in_out(a);
 }
 // A soft edge (dev, 11-29): a band in the colour of the ground a part stands on, solid at the edge and clear inwards,
-// drawn over the part so it fades out there instead of being cut. One gradient rectangle: no layer, no mask, no object.
-// `from_edge`: solid at the area's first side (left, or top), clear at its last.
+// drawn over the part so it fades out there instead of being cut. No layer, no mask, no object: one line of a pixel
+// a step, each at its own share. A gradient rectangle whose stops go from solid to clear did it in one draw, but on the
+// 16 bits a panel takes LVGL rounds that blend down, and the band was a step darker than the card it fades into: a dark
+// edge at both sides of every graph (12-09, tools/render/graph_study.py). `from_edge`: solid at the area's first side
+// (left, or top), clear at its last.
 inline void soft_edge(lv_layer_t *layer,const lv_area_t &area,lv_color_t ground,lv_grad_dir_t dir,bool from_edge){
   if(area.x2<area.x1||area.y2<area.y1)return;
-  lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);d.bg_opa=LV_OPA_COVER;
-  d.bg_grad.dir=dir;d.bg_grad.stops_count=2;
-  d.bg_grad.stops[0].color=d.bg_grad.stops[1].color=ground;
-  d.bg_grad.stops[0].opa=from_edge?LV_OPA_COVER:LV_OPA_TRANSP;d.bg_grad.stops[0].frac=0;
-  d.bg_grad.stops[1].opa=from_edge?LV_OPA_TRANSP:LV_OPA_COVER;d.bg_grad.stops[1].frac=255;
-  lv_draw_rect(layer,&d,&area);
+  lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);d.bg_color=ground;
+  const bool across=dir==LV_GRAD_DIR_HOR;
+  const int32_t length=across?area.x2-area.x1+1:area.y2-area.y1+1;
+  for(int32_t i=0;i<length;++i){
+    const int32_t share=255*(2*i+1)/(2*length);  // clear at the far side, solid at the near one: the middle of each step
+    d.bg_opa=static_cast<lv_opa_t>(from_edge?255-share:share);
+    if(d.bg_opa<=LV_OPA_MIN)continue;
+    const lv_area_t piece=across?lv_area_t{area.x1+i,area.y1,area.x1+i,area.y2}:lv_area_t{area.x1,area.y1+i,area.x2,area.y1+i};
+    lv_draw_rect(layer,&d,&piece);
+  }
 }
 // The width of a soft edge: about 3 mm on every glass.
 inline int soft_edge_width(){return ui::px(ui::large()?24:16);}

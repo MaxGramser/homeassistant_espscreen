@@ -1,6 +1,7 @@
 ## Unreleased
 
 - **Download saves only real firmware.** Download in New screen and in Firmware & USB saved whatever the app answered, so when the firmware was not ready the file held a short error message, and ESPHome Web wrote that onto the screen, which then kept restarting with "invalid header". The page now checks that the file is a whole firmware for the chip before it saves it, and otherwise says why. Installing from this browser checks the same before it writes anything.
+- **Smoother graphs.** A sensor's graph on a tile is now a smooth illustration of its trend: one gentle line, no more small steps or a bump before a drop, over one even, light colour instead of a fade that showed as stripes and bands on dark cards. On screens with PSRAM it is drawn between pixels, so the line has no edges at all; the CYD draws the same shape with its own line. The graph still fades in and out at its sides, now without the dark edge it had there, and so does a long name that rolls by. The graph in a tile's card still goes through every value as it was measured. A screen update brings it.
 
 ## 0.4.116 (firmware 0.73.0)
 

@@ -5,14 +5,15 @@ describe('the graph on a card (render_graph)', () => {
   it('runs one line past a missing average, from the bottom to the top, with the area under it closed', () => {
     const graph = cardGraph([0, 2, null, 4], 200, 50, 2)!;
     expect(graph.line.startsWith('M1,48')).toBe(true);
-    expect(graph.line.endsWith('L26,3')).toBe(true);
+    expect(graph.line.endsWith('L27,3')).toBe(true);
     expect(graph.line.match(/M/g)).toHaveLength(1);
     expect(graph.area.endsWith('L1,50 Z')).toBe(true);
     expect(cardGraph([null, null], 200, 50, 2)).toBeNull();
   });
+  // The middle of 50 - 2 - 1 - 2 is 25.5 below the top of the line; points are rounded (history_view::monotone), not cut.
   it('draws one level in the middle, and a single average across the width', () => {
-    expect(new Set(cardGraph([5, 5, 5], 200, 50, 2)!.line.match(/,\d+/g))).toEqual(new Set([',25']));
-    expect(cardGraph([5], 200, 50, 2)!.line.endsWith('L199,25')).toBe(true);
+    expect(new Set(cardGraph([5, 5, 5], 200, 50, 2)!.line.match(/,\d+/g))).toEqual(new Set([',26']));
+    expect(cardGraph([5], 200, 50, 2)!.line.endsWith('L199,26')).toBe(true);
   });
 });
 

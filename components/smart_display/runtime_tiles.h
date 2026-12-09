@@ -69,6 +69,7 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "group_page.h"
 #include "tile_controls.h"
 #include "history_view.h"
+#include "graph_picture.h"
 #include "camera_view.h"
 #include "picture_fetch.h"
 #include "file_fetch.h"
@@ -692,6 +693,7 @@ struct PaintedFrom {
            letterbox == o.letterbox && bar == o.bar && mode == o.mode;
   }
 };
+struct GraphPicture;
 struct Widgets {
   lv_obj_t *tile{}, *title{}, *value{}, *circle{}, *icon{}; size_t index{}; lv_obj_t *slider{}, *progress{}, *unit{};
   // What the card's colours were last painted from (render_slot); paint_again() makes the next render paint them.
@@ -720,11 +722,13 @@ struct Widgets {
   // A media tile over the whole page (firmware 0.2.64+): the width of its progress bar, so the fill can run once a
   // second without a card redraw.
   int media_bar_w=0;
-  // Soft area under a polyline (graph, sun path), painted by the extra container's draw event.
+  // The area under a polyline (graph, sun path) in one even tone, painted by the extra container's draw event.
   const lv_point_precise_t *fill_points{}; unsigned fill_count=0; int fill_x=0, fill_y=0, fill_base=0; lv_color_t fill_color{}; lv_opa_t fill_opa=0;
-  // A graph's soft edges (dev, 11-29): its fill fades towards the bottom and the whole graph in and out at its sides,
-  // over fill_w from fill_x (render_graph); 0 for none.
+  // A graph's soft sides (dev, 11-29): the whole graph fades in at its left and out at its right, over fill_w from
+  // fill_x (render_graph, extra_edges); 0 for none.
   int fill_w=0;
+  // A graph on a board with PSRAM is a picture of its own (graph_picture.h, 12-09), drawn in its line's colour.
+  GraphPicture *graph_picture{}; lv_color_t graph_line{};
   // Direct controls on a wide card: a panel at the right with pill keys, a -/+ pill,
   // a slider or a toggle. Objects are rebuilt only when the control set changes.
   lv_obj_t *panel{}; std::string panel_mode; bool panel_dirty=false, panel_full=false, panel_tall=false; uint8_t panel_pair=0; int panel_w=0; uint16_t panel_layout_w=0,panel_layout_h=0;
@@ -2676,6 +2680,7 @@ inline void render_slot(size_t slot) {
   // The sun path sets its own colours on every render, the sunlit area under its arc too: taking the
   // accent here made that area orange after a palette change and yellow again after the next minute.
   if(w.extra_mode!="sunpath")w.fill_color=lv_color_hex(theme::area(theme::state(state_color)).ground);
+  w.graph_line=color;
   // The media tile (firmware 0.2.64+) paints its own parts on every render: keys, the bar and the cover's placeholder
   // in the media colours, not the card's.
   // A clock's minute hand and its centre stand on the card, not on a disc: the icon's colour on a card, which on a

@@ -261,21 +261,33 @@ inline void render_forecast(Widgets &w,const Tile &t,bool large,int width,int he
     if(!c.rain.empty()&&std::isfinite(f.rain)&&f.rain>=30)words(base+4,text,c.rain,LV_TEXT_ALIGN_CENTER,screen_text::percent((int)std::lround(f.rain)),rain);
   }
 }
-// Smoothed trend of the manager's 24 history samples with a soft fill beneath, which fades towards the bottom, and soft
-// ends at both sides (fill_w: extra_draw, extra_edges).
+// The trend of the manager's 24 history samples, an illustration (12-09): the averages gentled and placed
+// (graph_picture::place), a monotone curve through them, one even, light tone beneath and soft sides (extra_edges). A
+// board with PSRAM draws it as a picture of its own, one smooth line computed between pixels (graph_picture.h); a board
+// without draws the same curve with LVGL's line through rounded points a few pixels apart (curve_steps). The open card
+// shows the values themselves (history_card_lvgl.h); this one only their shape.
 inline void render_graph(Widgets &w,const Tile &t,bool large,int x,int y,int width,int height) {
   begin_extra(w,"graph",x+width,y+height);
-  float minimum=INFINITY,maximum=-INFINITY;for(float v:t.history)if(std::isfinite(v)){minimum=std::min(minimum,v);maximum=std::max(maximum,v);}
-  lv_point_precise_t raw[24];unsigned n=0;int stroke=ui::px(large?3:2),top=stroke;
-  for(unsigned i=0;i<t.history.size() && i<24;++i){
-    if(!std::isfinite(t.history[i]))continue;
-    float level=maximum>minimum?(t.history[i]-minimum)/(maximum-minimum):0.5f;
-    raw[n++]={(lv_value_precise_t)(stroke/2+i*(width-stroke-1)/23),(lv_value_precise_t)(height-stroke/2-1-level*(height-stroke-1-top))};
+  const int stroke=ui::px(large?3:2);
+  float xs[graph_picture::MOST],ys[graph_picture::MOST];
+  const unsigned n=graph_picture::place(t.history.data(),t.history.size(),width,height,stroke,xs,ys);
+  w.fill_x=x;w.fill_y=y;w.fill_base=height;w.fill_opa=theme::area(0).opa;w.fill_w=width;
+  if(graph_as_picture()){
+    if(w.parts[0])lv_obj_add_flag(w.parts[0],LV_OBJ_FLAG_HIDDEN);
+    if(!w.graph_picture)w.graph_picture=new GraphPicture();
+    auto &g=*w.graph_picture;
+    const bool same=g.n==n&&g.x==x&&g.y==y&&g.w==width&&g.h==height&&g.stroke==stroke&&
+      std::equal(xs,xs+n,g.xs)&&std::equal(ys,ys+n,g.ys);
+    std::copy(xs,xs+n,g.xs);std::copy(ys,ys+n,g.ys);g.n=n;g.x=x;g.y=y;g.w=width;g.h=height;g.stroke=stroke;
+    if(!same)lv_obj_invalidate(w.extra);
+    return;
   }
-  if(n==1){raw[1]=raw[0];raw[1].x=(lv_value_precise_t)(width-1);n=2;}
-  unsigned count=smooth(raw,n,w.points,POINT_BUFFER,width,height);
-  part_line(w,0,w.points,count,stroke,x,y);
-  w.fill_points=w.points;w.fill_count=count;w.fill_x=x;w.fill_y=y;w.fill_base=height;w.fill_opa=theme::area(0).opa;w.fill_w=width;
+  graph_picture_release(w);
+  unsigned count=n>=2?history_view::monotone(xs,ys,n,history_view::curve_steps(xs[1]-xs[0],ui::px(large?7:5)),w.points,POINT_BUFFER):0;
+  for(unsigned i=0;i<count;++i){w.points[i].x=std::clamp<lv_value_precise_t>(w.points[i].x,0,width-1);w.points[i].y=std::clamp<lv_value_precise_t>(w.points[i].y,0,height-1);}
+  auto *line=part_line(w,0,w.points,count,stroke,x,y);
+  lv_obj_remove_flag(line,LV_OBJ_FLAG_HIDDEN);
+  w.fill_points=w.points;w.fill_count=count;
 }
 // Sun path: horizon, an arc from sunrise to sunset and the sun at the current
 // position (or below the horizon at night). Wide cards only.

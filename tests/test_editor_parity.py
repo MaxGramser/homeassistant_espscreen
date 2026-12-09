@@ -5,7 +5,7 @@ TypeScript: ui::px and the look (ui_scale.h) in web/src/model/ui-scale.ts, the -
 (runtime_tiles panel_metrics, stepper_keys, climate_tile::bar_room) there too, the top bar (header_bar.h and the look's
 fonts) in topbar.ts, a tile's size (page_protocol.h, core.py) in sizes.ts, a card's colour (Tile::active,
 tile_controls::accent) in tile-palette.ts, a thermostat's modes (tile_controls::climate_bar_keys) in tall-controls.ts, and
-a cover card's layout and its slats (cover_tile.h) in cover-tile.ts, a sensor's graph on a card (render_graph, smooth(),
+a cover card's layout and its slats (cover_tile.h) in cover-tile.ts, a sensor's graph on a card (render_graph, monotone(),
 graph_side, theme::fill_opacity()) in history-preview.ts, the words a card writes where the firmware has a rule for them (tile_controls::temperature_text, humidity_text,
 reading_text, status_text, binary_state_text) in tile-text.ts, and what a tap does (tile_controls::tap_route) in
 layout.ts's ACTS_ON_TAP and SWITCHES_ON_TAP.
@@ -1689,14 +1689,19 @@ GRAPH_BOXES = [(200, 50, 2), (120, 40, 2), (331, 92, 3), (64, 18, 2), (600, 160,
 
 
 class Graph(unittest.TestCase):
-    """A sensor's graph on a card: render_graph's points through smooth(), the wide card's share and the fill."""
+    """A sensor's graph on a card: render_graph's points (graph_picture::place, history_view::monotone()), the wide card's share and the fill."""
 
     def test_the_points_are_render_graphs(self):
         compiler(), node()
-        graph = cut(r'inline void render_graph\(Widgets &w,const Tile &t,bool large,int x,int y,int width,int height\) \{\s*'
-                    r'begin_extra\(w,"graph",x\+width,y\+height\);(.*?)unsigned count=smooth',
-                    (ROOT / 'components/smart_display/weather_tile_lvgl.h').read_text(), 'render_graph')
-        smooth = cut(r'inline unsigned smooth\(.*?\n\}', (ROOT / 'components/smart_display/tile_widgets_lvgl.h').read_text(), 'smooth()')
+        source = (ROOT / 'components/smart_display/weather_tile_lvgl.h').read_text()
+        # render_graph's points: the averages placed (graph_picture::place) and, on a board without PSRAM, the curve
+        # through them; a board with PSRAM draws that same curve as a picture (graph_picture::draw).
+        placed = cut(r'inline void render_graph\(Widgets &w,const Tile &t,bool large,int x,int y,int width,int height\) \{\s*'
+                     r'begin_extra\(w,"graph",x\+width,y\+height\);\s*(const int stroke=.*?graph_picture::place\(.*?\);)',
+                     source, "render_graph's placing")
+        curve = cut(r'(unsigned count=n>=2\?history_view::monotone\(.*?\n  for\(unsigned i=0;i<count;\+\+i\).*?\n)', source,
+                    "render_graph's curve")
+        graph = placed + '\n' + curve
         cases = [(series, box) for series in GRAPH_SERIES for box in GRAPH_BOXES]
         rows = ',\n'.join('{{%s}, %d, %d, %d}' % (', '.join('NAN' if v is None else repr(float(v)) + 'f' for v in series), *box)
                            for series, box in cases)
@@ -1709,7 +1714,8 @@ class Graph(unittest.TestCase):
 typedef int32_t lv_value_precise_t;
 struct lv_point_precise_t {{ lv_value_precise_t x, y; }};
 static const unsigned POINT_BUFFER = 256;
-{smooth}
+#include "{ROOT / 'components/smart_display/history_view.h'}"
+#include "{ROOT / 'components/smart_display/graph_picture.h'}"
 struct Tile {{ std::vector<float> history; }};
 struct Case {{ std::vector<float> history; int width, height, stroke; }};
 static const Case CASES[] = {{
@@ -1723,8 +1729,8 @@ int main() {{
     struct {{ int px(int v) const {{ return v; }} }} ui_;
     const bool large=c.stroke==3;
     auto px=[&](int v){{ return v; }};
+    struct {{ lv_point_precise_t *points; }} w{{points}};
 {graph.replace('ui::px', 'px')}
-    unsigned count=smooth(raw,n,points,POINT_BUFFER,width,height);
     for (unsigned i = 0; i < count; ++i) std::printf("%d,%d ", (int)points[i].x, (int)points[i].y);
     std::printf("\\n");
   }}
@@ -1738,7 +1744,7 @@ console.log(JSON.stringify(DATA.cases.map(([series, [w, h, stroke]]: any) => car
         for (series, box), fw, ts in zip(cases, out.splitlines(), mine):
             theirs = [tuple(map(int, p.split(','))) for p in fw.split()]
             ours = [tuple(map(int, p.split(','))) for p in ts.split()]
-            self.assertEqual(len(ours), len(theirs), f'{box} {series}: cardPoints draws another number of points than smooth()')
+            self.assertEqual(len(ours), len(theirs), f'{box} {series}: cardPoints draws another number of points than render_graph')
             for a, b in zip(ours, theirs):
                 self.assertLessEqual(max(abs(a[0] - b[0]), abs(a[1] - b[1])), 1, f'{box} {series}: {a} is not render_graph\'s {b}')
 

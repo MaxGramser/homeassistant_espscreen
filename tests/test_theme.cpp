@@ -54,7 +54,7 @@ int main() {
   assert(channel_gap(tint(ha::ORANGE, 36), 0xFFF0DA) <= 2 && channel_gap(tint(ha::RED, 36), 0xFDE4E2) <= 2);
   assert(channel_gap(tint(ha::SKY, 22), 0xEAF5FC) <= 2);
   assert(channel_gap(tint(ha::PURPLE, 37), 0xEFE8F7) <= 2 && channel_gap(tint(ha::PURPLE, 80), 0xDDD0EF) <= 2);
-  assert(fill_opacity() == 51);
+  assert(fill_opacity() == 34);
 
   // ---- named card colours: identity in light, deep in dark, the normal card for none or an unknown colour
   assert(SWATCH_COUNT == 9 && swatch("red") == 0xFADADD && swatch("gray") == 0xE5E7EB && swatch("none") == 0 && swatch("") == 0);
@@ -143,7 +143,7 @@ int main() {
   assert(lightness(key_on(hex(CARD), 236)) > lightness(hex(CARD)));
   assert(pressed(hex(CARD)) == mix(hex(CARD), 0xFFFFFF, 224) && lightness(pressed(hex(CARD))) > lightness(hex(CARD)));
   assert(lightness(outline(0xFADADD)) > lightness(surface(0xFADADD)));
-  assert(fill_opacity() < 51);
+  assert(fill_opacity() < 34);
 
   // ---- the look is read here and written only by set_dark() and a card's scope (theme.h, Looks)
   static_assert(std::is_same<decltype(dark), const bool &>::value && std::is_same<decltype(screen_dark), const bool &>::value,
