@@ -4173,7 +4173,7 @@
         "buy": "Acquista",
         "buy_discount": "Acquista · {discount}",
         "note": "Link di affiliazione: paghi lo stesso o meno.",
-        "code": "Per lo sconto su {shop}, usa il codice {code} al pagamento.",
+        "code": "Per lo sconto su {shop}, accedi al tuo account e usa il codice {code} al pagamento.",
         "off": "{n}% di sconto"
       }
     },

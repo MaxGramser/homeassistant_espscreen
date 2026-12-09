@@ -3680,7 +3680,7 @@
         "buy": "Buy",
         "buy_discount": "Buy · {discount}",
         "note": "Affiliate links: you pay the same or less.",
-        "code": "For the discount at {shop}, use code {code} at checkout.",
+        "code": "For the discount at {shop}, log in to your account there and use code {code} at checkout.",
         "off": "{n}% off"
       }
     },

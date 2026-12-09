@@ -4173,7 +4173,7 @@
         "buy": "Vásárlás",
         "buy_discount": "Vásárlás · {discount}",
         "note": "Partnerlinkek: ugyanannyit vagy kevesebbet fizetsz.",
-        "code": "A(z) {shop} kedvezményéhez fizetéskor használd a(z) {code} kódot.",
+        "code": "A(z) {shop} kedvezményéhez jelentkezz be ott a fiókodba, és fizetéskor használd a(z) {code} kódot.",
         "off": "{n}% kedvezmény"
       }
     },

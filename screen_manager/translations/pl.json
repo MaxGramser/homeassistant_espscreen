@@ -4173,7 +4173,7 @@
         "buy": "Kup",
         "buy_discount": "Kup · {discount}",
         "note": "Linki partnerskie: płacisz tyle samo lub mniej.",
-        "code": "Aby dostać zniżkę w {shop}, użyj kodu {code} przy płatności.",
+        "code": "Aby dostać zniżkę w {shop}, zaloguj się tam na swoje konto i użyj kodu {code} przy płatności.",
         "off": "{n}% zniżki"
       }
     },
