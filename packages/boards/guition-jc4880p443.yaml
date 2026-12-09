@@ -59,6 +59,9 @@ substitutions:
   SCREEN_MAX_PAGES: "16"
   SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
   LVGL_BUFFER_SIZE: "50%"                       # LVGL's draw buffer as a share of the screen, as on the other P4 boards
+  # The backlight's PWM above hearing: at ESPHome's own 1 kHz this board's backlight whines clearly around half
+  # brightness. At 20 kHz it is silent and still dims evenly down to its lowest level (a rev3 board, 2026-12-09).
+  BACKLIGHT_FREQUENCY: "20000Hz"
   # The Wi-Fi link at 20 MHz instead of 40: what community configurations for this board run.
   HOSTED_SDIO_FREQUENCY: "20MHz"
   # The audio on the JC-ESP32P4-M3 module board (hardware/guition-p4-audio.yaml): the microphone's data and the
