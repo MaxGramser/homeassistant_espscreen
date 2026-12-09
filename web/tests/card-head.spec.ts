@@ -24,8 +24,8 @@ describe("the head of a card of one row", () => {
   });
 
   it("has them share one line where the room is too low for two, the state at the right", () => {
-    // Since the state stands right under the name (head_gap 0, 2026-12-09) a D1001's section of one row holds both
-    // lines; a room lower than the two lines less the card's padding under them is what still shares the line.
+    // The state stands head_gap (2 px) under the name since 2026-12-09; a room lower than the two lines less the
+    // card's padding under them is what shares the line.
     const loose = cardRoom(d1001, place), two = cardHead(d1001, cardLook(d1001), loose, 0, "F0335", true, false, true, "Off");
     const section = inSection(), room = { ...section, height: two.title.line + two.value!.line - section.padY - 1 };
     expect(room.height).toBeLessThan(loose.height);

@@ -117,8 +117,12 @@ export type TextBox = { x: number; y: number; width: number; size: number; line:
 export type Circle = { x: number; y: number; size: number } & ReturnType<typeof circleIcon>;
 export type Head = { circle: Circle; title: TextBox; value: TextBox | null };
 
+/** The room between a head's name and its state (tile_widgets_lvgl.h head_gap): 2 px of the reference look on every
+ * card alike. */
+export const headGap = (px: (n: number) => number) => px(2);
+
 /** Whether a head's two lines give way to one (tile_widgets_lvgl.h head_shares_line): the two lines (`lines`: the name,
- * and the state right under it) centred on the `room` would end past the card's padding under it (`pad`). The second
+ * headGap and the state) centred on the `room` would end past the card's padding under it (`pad`). The second
  * line may hang into the padding; past it the card's foot cuts its letters. A card in a section one row high comes
  * here, where the section's title takes its room from that one row. */
 export const headSharesLine = (room: number, pad: number, lines: number) => Math.max(0, Math.trunc((room - lines) / 2)) + lines > room + pad;
@@ -137,11 +141,11 @@ export function cardHead(shape: Shape, look: CardLook, room: { width: number; he
   if (!wide && !panel && (room.outer ?? 0) >= 2 * px(large ? 108 : 52)) {
     const circle = Math.trunc((Math.min(room.width, (room.height * (large ? 45 : 40)) / 100))), gap = px(large ? 10 : 6);
     const titleLine = lineOf(look.label), valueLine = lineOf(look.sublabel);
-    const top = Math.max(0, Math.trunc((room.height - (circle + gap + titleLine + valueLine)) / 2));
+    const between = headGap(px), top = Math.max(0, Math.trunc((room.height - (circle + gap + titleLine + between + valueLine)) / 2));
     return {
       circle: { x: Math.trunc((room.width - circle) / 2), y: top, size: circle, ...circleIcon(look, code, circle) },
       title: { x: 0, y: top + circle + gap, width: room.width, size: look.label, line: titleLine, weight: look.labelWeight, center: true },
-      value: withValue ? { x: 0, y: top + circle + gap + titleLine, width: room.width, size: look.sublabel, line: valueLine, weight: 400, center: true } : null,
+      value: withValue ? { x: 0, y: top + circle + gap + titleLine + between, width: room.width, size: look.sublabel, line: valueLine, weight: 400, center: true } : null,
     };
   }
   const dpi = shape.dpi || (compact ? 143 : 170), mm = (n: number) => Math.floor((dpi * n + 12) / 25);
@@ -151,8 +155,9 @@ export function cardHead(shape: Shape, look: CardLook, room: { width: number; he
   const titleSize = roomy ? look.sublabelBig : look.label, titleLine = lineOf(titleSize), valueLine = lineOf(look.sublabel);
   // The circle may stand in the card's padding and its border's pixel (head_row counts LVGL's space, which is both).
   const circle = Math.max(1, Math.min(look.circle, room.height + 2 * room.padY + 2 - 2 * px(large ? 6 : 3)));
-  const shared = withValue && line !== "" && headSharesLine(room.height, room.padY, titleLine + valueLine);  // the state right under the name's line, no gap (head_row)
-  const titleY = Math.max(0, Math.trunc((room.height - (titleLine + (withValue && !shared ? valueLine : 0))) / 2));
+  const gap = headGap(px);  // the state 2 px under the name's line (head_row)
+  const shared = withValue && line !== "" && headSharesLine(room.height, room.padY, titleLine + gap + valueLine);
+  const titleY = Math.max(0, Math.trunc((room.height - (titleLine + (withValue && !shared ? gap + valueLine : 0))) / 2));
   const x = circle + px(large ? 10 : 12), width = Math.max(1, room.width - x - panel);
   const at = { x: 0, y: Math.trunc((room.height - circle) / 2), size: circle, ...circleIcon(look, code, circle) };
   if (shared) {
@@ -167,7 +172,7 @@ export function cardHead(shape: Shape, look: CardLook, room: { width: number; he
   return {
     circle: at,
     title: { x, y: titleY, width, size: titleSize, line: titleLine, weight: roomy ? 400 : look.labelWeight },
-    value: withValue ? { x, y: titleY + titleLine, width, size: look.sublabel, line: valueLine, weight: 400 } : null,
+    value: withValue ? { x, y: titleY + titleLine + gap, width, size: look.sublabel, line: valueLine, weight: 400 } : null,
   };
 }
 

@@ -184,8 +184,8 @@ character outside the set still shows as a box.
 - A card's head (the icon circle, the name and the state beside it) is one computed row on every board
   (`runtime_tiles::head_row`): centred on the cell the card really got, whether that is two rows or three on
   the same glass. The circle keeps `TILE_ICON_SIZE` while it leaves a few pixels to the card's border, standing a
-  little into the padding for that, and shrinks only on a cell shorter than that; the state stands right under the
-  name's line, with no gap, on every card alike (a card of one row, a strip card, a card of more rows, a card with
+  little into the padding for that, and shrinks only on a cell shorter than that; the state stands 2 px of the reference
+  look (`head_gap()`) under the name's line, on every card alike (a card of one row, a strip card, a card of more rows, a card with
   its icon above). A full-page card's head is one cell of the look (`ui::cell_height()`), never more than 30 % of the
   card, not one row of the board. A strip card (a slider or a graph under the head) keeps its two lines while
   the value's letters stay above the strip; when the strip would cover them, the name and the value share one
