@@ -20,6 +20,7 @@
 #include "pressure.h"
 #include "live_view.h"
 #include "volume_lift.h"
+#include "rolling_line.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -552,49 +553,10 @@ void set_font(lv_obj_t *l, Font f) {
   if (one_line && lv_obj_get_style_height(l, LV_PART_MAIN) != lv_font_get_line_height(face))
     lv_obj_set_height(l, lv_font_get_line_height(face));
 }
-// What a plugin's line stands on. The core's own cards know their picture (on_picture); a plugin lays out what it likes,
-// so this looks at what is drawn under the line: the parts before it, each from its topmost child down, then the parent.
-enum class Under : uint8_t { NOTHING, PLAIN, MIXED };  // MIXED: a picture, a gradient, a part that covers it half
-static Under drawn_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground);
-static Under painted(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
-  lv_area_t r;
-  lv_obj_get_coords(o, &r);
-  if (r.x1 > line.x2 || line.x1 > r.x2 || r.y1 > line.y2 || line.y1 > r.y2) return Under::NOTHING;
-#if LV_USE_IMAGE
-  if (lv_obj_check_type(o, &lv_image_class)) return Under::MIXED;
-#endif
-  if (lv_obj_get_style_bg_image_src(o, LV_PART_MAIN)) return Under::MIXED;
-  const lv_opa_t opa = lv_obj_get_style_bg_opa(o, LV_PART_MAIN);
-  if (opa <= LV_OPA_MIN) return Under::NOTHING;
-  // A line that reaches into a rounded corner is not wholly on it: a straight band would draw the corner square.
-  const int corner = std::min<int>(lv_obj_get_style_radius(o, LV_PART_MAIN), std::min(lv_area_get_width(&r), lv_area_get_height(&r)) / 2);
-  const bool straight = line.y1 >= r.y1 + corner && line.y2 <= r.y2 - corner;
-  const int in = straight ? 0 : corner * 3 / 10;  // a corner's arc is this far in on its diagonal
-  const bool whole = r.x1 + in <= line.x1 && line.x2 <= r.x2 - in && r.y1 <= line.y1 && line.y2 <= r.y2;
-  if (opa < LV_OPA_MAX || !whole || lv_obj_get_style_bg_grad_dir(o, LV_PART_MAIN) != LV_GRAD_DIR_NONE) return Under::MIXED;
-  ground = lv_obj_get_style_bg_color(o, LV_PART_MAIN);
-  return Under::PLAIN;
-}
-static Under drawn_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return Under::NOTHING;
-  for (uint32_t i = lv_obj_get_child_count(o); i-- > 0;)
-    if (const Under under = drawn_under(lv_obj_get_child(o, i), line, ground); under != Under::NOTHING) return under;
-  return painted(o, line, ground);
-}
-static bool line_ground(lv_obj_t *label, lv_color_t &ground) {
-  lv_area_t line;
-  lv_obj_get_coords(label, &line);
-  for (lv_obj_t *o = label, *parent; (parent = lv_obj_get_parent(o)); o = parent) {
-    for (int32_t i = lv_obj_get_index(o); i-- > 0;)
-      if (const Under under = drawn_under(lv_obj_get_child(parent, i), line, ground); under != Under::NOTHING)
-        return under == Under::PLAIN;
-    if (const Under under = painted(parent, line, ground); under != Under::NOTHING) return under == Under::PLAIN;
-  }
-  return false;
-}
-static void line_edges(lv_event_t *e) { rt::roll_edges(e, line_ground); }
+// A plugin's line rolls as every line does (rolling_line.h): the core's own cards know their picture, a plugin lays out
+// what it likes, so its soft ends stand on what LVGL draws under the line (rolling_line::drawn_under, the default).
 void marquee(lv_obj_t *l, bool on) {
-  if (l && lv_obj_check_type(l, &lv_label_class)) rt::marquee(l, true, on, line_edges);
+  if (l && lv_obj_check_type(l, &lv_label_class)) rolling_line::roll(l, rolling_line::Roll().when(on));
 }
 void set_color(lv_obj_t *l, theme::Role role) {
   theme::LookOf look(l);

@@ -1434,6 +1434,9 @@ inline void setting_event(const std::string &key, int value) {
 // Small shared native-LVGL detail cards. No images, canvas buffers or free scrolling.
 namespace runtime_tiles {
 inline lv_obj_t *detail_root=nullptr,*detail_backdrop=nullptr;
+// The open card's name in its top bar, and the state line under it in the bar's capsule (detail_bar::state_line);
+// nullptr where the card says its state below the bar.
+inline lv_obj_t *detail_heading=nullptr,*detail_bar_state=nullptr;
 // A place in the open card, in the screen's coordinates: what a finger's point may be compared with.
 // Everything a card draws is placed in detail_root's room, which overlay_card::frame puts in the middle
 // of the glass, so the two only agree on a board whose cards fill their screen.
@@ -1441,8 +1444,12 @@ inline int detail_screen_x(int in_card){
   if(!detail_root)return in_card;
   lv_area_t a;lv_obj_get_content_coords(detail_root,&a);return int(a.x1)+in_card;
 }
-// The place of the `i`-th key from the right in an open card's top bar (detail_bar), in the card's own coordinates.
-inline climate_card::Rect bar_key(int i=0){const auto r=detail_bar::right_slot(detail_root,i);return {r.x,r.y,r.w,r.h};}
+// The place of the `i`-th key from the right in an open card's top bar (detail_bar), in the card's own coordinates: the
+// one way a card puts a key there, so the name and its state make room for it (detail_bar::make_room).
+inline climate_card::Rect bar_key(int i=0){
+  detail_bar::make_room(detail_root,detail_heading,detail_bar_state,i+1);
+  const auto r=detail_bar::right_slot(detail_root,i);return {r.x,r.y,r.w,r.h};
+}
 // A card that works out its own room says so, and the frame then leaves it where it put itself.
 inline bool detail_placed=false;
 // What the climate card's keys answer with: a mode, a fan or swing choice, the power key and the setpoint's

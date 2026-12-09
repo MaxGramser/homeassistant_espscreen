@@ -464,13 +464,13 @@ inline void extra_edges(lv_event_t *e) {
   CardScope look(static_cast<lv_obj_t *>(lv_event_get_current_target(e)));
   if(!owner || owner->fill_w<=0 || owner->extra_mode!="graph" || !theme::shades())return;
   auto &w=*owner;
-  const int band=std::min(soft_edge_width()*3/4,w.fill_w/6);
+  const int band=std::min(rolling_line::soft_edge_width()*3/4,w.fill_w/6);
   if(band<2)return;
   lv_area_t area;lv_obj_get_coords(w.extra,&area);
   const int32_t x1=area.x1+w.fill_x,x2=x1+w.fill_w-1,y1=area.y1+w.fill_y,y2=y1+w.fill_base-1;
   const lv_color_t ground=ground_under(w.tile);auto *layer=lv_event_get_layer(e);
-  soft_edge(layer,{x1,y1,x1+band-1,y2},ground,LV_GRAD_DIR_HOR,true);
-  soft_edge(layer,{x2-band+1,y1,x2,y2},ground,LV_GRAD_DIR_HOR,false);
+  rolling_line::soft_edge(layer,{x1,y1,x1+band-1,y2},ground,LV_GRAD_DIR_HOR,true);
+  rolling_line::soft_edge(layer,{x2-band+1,y1,x2,y2},ground,LV_GRAD_DIR_HOR,false);
 }
 inline void begin_extra(Widgets &w,const char *mode,int width,int height) {
   if(!w.extra){

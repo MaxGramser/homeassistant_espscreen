@@ -16,12 +16,16 @@
 //
 // What a card puts in the bar of its own, a key that follows its entity or a battery's meter, takes the bar's place for
 // it (right_slot) and the room between the keys (middle), so it lines up with the rest without a number of its own.
+//
+// A name or a state too long for the room between the keys rolls by (rolling_line.h): "Air conditioner living room"
+// stood as "Air conditioner livi" under a 4.3-inch glass's power key (2026-12-09). On a still glass it ends in dots.
 #include <algorithm>
 #include <string>
 #include "ui_scale.h"
 #ifndef DETAIL_BAR_TEST
 #include "lvgl.h"
 #include "overlay_card.h"
+#include "rolling_line.h"
 #include "theme.h"
 #endif
 
@@ -123,12 +127,10 @@ inline lv_obj_t *key(lv_obj_t *parent, const Rect &at, const char *glyph, lv_eve
   return key;
 }
 
-// Put the name in the room between the keys, on the keys' middle line; a long name ends in dots.
-inline void place_title(lv_obj_t *title, const lv_obj_t *parent, int right = 1) {
-  if (!title) return;
+// The name's room between the back key and `right` keys at the right, on the keys' middle line.
+inline Rect title_room(lv_obj_t *title, const lv_obj_t *parent, int right) {
   auto room = middle(parent, right);
   const lv_font_t *font = lv_obj_get_style_text_font(title, LV_PART_MAIN);
-  const int line = font ? lv_font_get_line_height(font) : room.h;
   // A name too long for the room that keeps its middle on the glass's takes all there is between the back key and the
   // keys at the right: beside two keys "Living room" stood as "L..." on a narrow glass, with a key's width unused. With
   // no key at the right it takes the room a key would have there ("Heat pump energy" stood as "Heat Pump Ene..." on a
@@ -144,9 +146,33 @@ inline void place_title(lv_obj_t *title, const lv_obj_t *parent, int right = 1) 
       room.w = end - from;
     }
   }
+  return room;
+}
+// Put the name in the room between the keys, on the keys' middle line; a name longer than the room rolls by.
+inline void place_title(lv_obj_t *title, const lv_obj_t *parent, int right = 1) {
+  if (!title) return;
+  const auto room = title_room(title, parent, right);
+  const lv_font_t *font = lv_obj_get_style_text_font(title, LV_PART_MAIN);
+  const int line = font ? lv_font_get_line_height(font) : room.h;
   lv_obj_set_align(title, LV_ALIGN_TOP_LEFT);
   lv_obj_set_pos(title, room.x, room.y + (room.h - line) / 2);
   lv_obj_set_size(title, room.w, line);
+  if (lv_obj_check_type(title, &lv_label_class)) rolling_line::roll(title);
+}
+// A key a page puts in its bar after make() built it (a card's power key, its lamps key: runtime_tiles' bar_key): the
+// name and the state under it (state_line) give up the room the key takes and keep their lines, so neither runs under
+// it. A thermostat's name stood under its power key, cut there, as the bar had given it the whole width (2026-12-09).
+// `right`: how many keys stand at the right now. Only ever narrows: a key at the second place before the first's
+// leaves the room the second gave.
+inline void make_room(const lv_obj_t *parent, lv_obj_t *title, lv_obj_t *state, int right) {
+  if (!title) return;
+  const auto room = title_room(title, parent, right);
+  if (room.w >= lv_obj_get_style_width(title, LV_PART_MAIN)) return;
+  for (auto *line : {title, state})
+    if (line) {
+      lv_obj_set_x(line, room.x);
+      lv_obj_set_width(line, room.w);
+    }
 }
 
 struct Key { const char *glyph = nullptr; lv_event_cb_t handler = nullptr; void *user = nullptr; };
@@ -179,7 +205,6 @@ inline Bar make(lv_obj_t *parent, const std::string &title, Key back, Key right 
   if (title_font) lv_obj_set_style_text_font(bar.title, title_font, 0);
   lv_obj_set_style_text_color(bar.title, theme::color(theme::INK), 0);
   lv_obj_set_style_text_align(bar.title, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_long_mode(bar.title, LV_LABEL_LONG_DOT);
   lv_label_set_text(bar.title, title.c_str());
   int count = 0;
   for (const Key &k : {right, right2})
@@ -202,13 +227,13 @@ inline lv_obj_t *state_line(lv_obj_t *parent, Bar &bar, const lv_font_t *font) {
   lv_obj_set_style_text_font(state, font, 0);
   lv_obj_set_style_text_color(state, theme::color(theme::MUTED), 0);
   lv_obj_set_style_text_align(state, LV_TEXT_ALIGN_CENTER, 0);
-  lv_label_set_long_mode(state, LV_LABEL_LONG_DOT);
   // The name's place as place_title set it (its style: LVGL lays the page out only after this).
   const int x = lv_obj_get_style_x(bar.title, LV_PART_MAIN), y = lv_obj_get_style_y(bar.title, LV_PART_MAIN);
   const int w = lv_obj_get_style_width(bar.title, LV_PART_MAIN), top = y + name / 2 - (name + line) / 2;
   lv_obj_set_y(bar.title, top);
   lv_obj_set_pos(state, x, top + name);
   lv_obj_set_size(state, w, line);
+  rolling_line::roll(state);
   lv_obj_set_user_data(state, bar.title);  // drop_state() puts the name back
   return state;
 }

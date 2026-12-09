@@ -1,8 +1,8 @@
 # ESP Screens - Guition JC4880P443 board, EXPERIMENTAL: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
 # capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi.
 #
-# 800x480 at 217 dpi lying down, the glass of the Waveshare 4.3, so it takes that board's grid: 3 x 3 lying down and
-# 1 x 4 standing up. The panel itself is 480x800 (portrait); LVGL turns the picture and the touch a quarter, as on the
+# 800x480 at 217 dpi lying down, the glass of the Waveshare 4.3, so it takes that board's grid lying down, 3 x 3, and
+# 1 x 5 standing up. The panel itself is 480x800 (portrait); LVGL turns the picture and the touch a quarter, as on the
 # 10.1-inch Guition. Built from ESPHome's own panel model and the pins community configurations for this board run;
 # tried on one pre-v3 board lying down (touch, backlight, colours), the rest is in docs/JC4880P443.md. Guition sells it
 # with pre-v3 and with rev3 silicon, marked "V3" (10150002-V3) or not at all; ESP Screen Manager reads the chip and builds for the revision it finds (CHIP_REVISION, docs/CHIP_REVISIONS.md).
@@ -49,9 +49,10 @@ substitutions:
   # the editor within what the glass holds (docs/RESPONSIVE.md, "The grid a screen is given").
   GRID_COLS: "3"
   GRID_ROWS: "3"
-  # The grid it starts with standing up: one column of four keeps the standard tile size.
+  # The grid it starts with standing up: one column of five, as on the Waveshare 5-inch standing up. The board is sold
+  # and stood this way, and five rows of a hand's width each fill its tall glass without a row left half empty.
   GRID_COLS_PORTRAIT: "1"
-  GRID_ROWS_PORTRAIT: "4"
+  GRID_ROWS_PORTRAIT: "5"
   # More tiles and pages than the 64 and eight of a board without PSRAM (firmware 0.34.0+): an ESP32-P4 has the PSRAM and
   # the memory inside the chip for them, and the memory budget (tile_memory.h) says how many a layout really takes.
   SCREEN_MAX_TILES: "256"
