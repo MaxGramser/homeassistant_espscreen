@@ -626,6 +626,29 @@ int main() {
     rows = climate_rows(ducted);                                               // a flag without a list is no row either
     assert(rows.size() == 1 && rows[0].kind == 'f');
     ducted.supported = 0; assert(climate_rows(ducted).empty() && climate_modes(ducted).size() == 4);
+    // Four speeds are segments; their key shows Home Assistant's word for the one it is on.
+    ducted.supported = 393; rows = climate_rows(ducted);
+    assert(!rows[0].listed() && rows[0].current_label() == "Low");
+  }
+  // A fan with nine speeds keeps all nine, in its own order (Home Assistant sorts no fan modes either), and is listed:
+  // one key that opens them as a list, where segments cut it at six and left speeds 7 to 9 out of reach. Six stay
+  // segments. A row is named as Home Assistant names its attribute, and a choice of the integration's own is its own label.
+  {
+    Tile split = make("climate.split", "cool", feature::CLIMATE_FAN | feature::CLIMATE_SWING);
+    auto &x = split.edit_extra();
+    x.fan_modes = "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\"]"; x.fan_mode = "7";
+    x.swing_modes = "[\"auto\",\"low\",\"high\",\"middle\",\"Turbo\"]"; x.swing_mode = "middle";
+    auto rows = climate_rows(split);
+    assert(rows.size() == 2 && rows[0].kind == 'f' && rows[0].values.size() == 9 && rows[0].listed());
+    assert(rows[0].values[6] == "7" && rows[0].values[8] == "9" && rows[0].current_label() == "7");
+    assert(!rows[1].listed() && rows[1].values[2] == "high" && rows[1].values[3] == "middle");
+    assert(climate_row_name(split, 'f') == "Fan mode" && climate_row_name(split, 's') == "Swing mode");
+    x.fan_modes = "[\"auto\",\"low\",\"medium\",\"high\",\"middle\",\"Turbo\"]"; x.fan_mode = "middle";
+    rows = climate_rows(split);
+    assert(rows[0].values.size() == 6 && !rows[0].listed() && rows[0].current_label() == "Middle");
+    // A choice the entity is on that it does not list is shown as it is.
+    x.fan_modes = "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\"]"; x.fan_mode = "boost";
+    assert(climate_rows(split)[0].listed() && climate_rows(split)[0].current_label() == "boost");
   }
   // Where a thermostat's line has no room, the tile tries shorter ones in turn: without the room's temperature, then
   // without the mode too, so the temperature it is set to stays readable beside a long word for the mode.

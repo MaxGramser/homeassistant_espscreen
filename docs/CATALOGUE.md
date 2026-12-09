@@ -54,6 +54,13 @@ not show. The thermostat's card follows this for its fan row (`FAN_MODE` and `fa
 (`SWING_MODE` and `swing_modes`), in `tile_controls::climate_rows`; its mode keys follow `hvac_modes` alone, which has
 no flag in Home Assistant. `tests/test_tile_controls.cpp` holds the case.
 
+Such a row keeps every choice of its list, in the integration's own order: Home Assistant sorts a thermostat's modes,
+never its fan or swing modes (an ESPHome device lists its fan modes in ESPHome's fixed order, then its own, so "Auto,
+Low, High, Middle, Turbo" is what Home Assistant shows too). Up to six choices stand as segments. A row with more (a fan
+with nine speeds) is one key with the row's name and the choice it is on, and a tap opens every choice as a list in
+the select card's rows (`render_choice_list`), as Home Assistant's dialog puts them in a menu. The key and the list are
+named as Home Assistant names the attribute (Fan mode, Swing mode, Mode, Operation mode).
+
 Three other lists go with a flag the same way, and the screen keeps such a list only with its flag
 (`tile_controls::list_supported`, asked where the attributes arrive in `page_receiver.cpp`), so no tile, row or card
 offers it: a humidifier's `available_modes` with `MODES`, a water heater's `operation_list` with `OPERATION_MODE`, a vacuum's `fan_speed_list` with `FAN_SPEED` (the add-on's

@@ -130,12 +130,16 @@ inline void place_title(lv_obj_t *title, const lv_obj_t *parent, int right = 1) 
   const lv_font_t *font = lv_obj_get_style_text_font(title, LV_PART_MAIN);
   const int line = font ? lv_font_get_line_height(font) : room.h;
   // A name too long for the room that keeps its middle on the glass's takes all there is between the back key and the
-  // keys at the right: beside two keys "Living room" stood as "L..." on a narrow glass, with a key's width unused.
-  if (font && right > 1 && lv_obj_check_type(title, &lv_label_class)) {
+  // keys at the right: beside two keys "Living room" stood as "L..." on a narrow glass, with a key's width unused. With
+  // no key at the right it takes the room a key would have there ("Heat pump energy" stood as "Heat Pump Ene..." on a
+  // standing 4-inch glass, the energy history's device, firmware dev 2026-12-06).
+  if (font && right != 1 && lv_obj_check_type(title, &lv_label_class)) {
     lv_point_t need;
     lv_text_get_size(&need, lv_label_get_text(title), font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
     if (need.x > room.w) {
-      const int from = middle(parent, 1).x, end = room.x + room.w;
+      const auto m = metrics();
+      const int from = middle(parent, 1).x;
+      const int end = right > 1 ? room.x + room.w : glass_left(parent) + overlay_card::screen_width() - m.x - ui::px(8);
       room.x = from;
       room.w = end - from;
     }

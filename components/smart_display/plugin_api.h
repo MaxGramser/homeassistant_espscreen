@@ -39,7 +39,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 31;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 32;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -231,12 +231,13 @@ struct TapContext {
 };
 
 // The rows a plugin adds to the screen's settings page (hold the top bar): Settings > Plugins > the plugin's page,
-// drawn exactly as Tessera's own rows. A value lives where the plugin keeps it, usually an ESPHome entity of its
-// plugin.yaml (a switch, a number, a select), so Home Assistant and the app show and change the same thing.
+// drawn, paged and summed up exactly as Tessera's own parts are (docs/SETTINGS.md): one model for every page, whoever
+// brings its rows. A value lives where the plugin keeps it, usually an ESPHome entity of its plugin.yaml (a switch, a
+// number, a select), so Home Assistant and the app show and change the same thing.
 class SettingsPage {
  public:
   struct Item {
-    enum Kind : uint8_t { TOGGLE, NUMBER, CHOICE, ACTION, INFO, CARD } kind;
+    enum Kind : uint8_t { TOGGLE, NUMBER, CHOICE, ACTION, INFO, CARD, GROUP } kind;
     std::string label, confirm, icon, card;
     int low = 0, high = 0, step = 1;
     std::string unit;
@@ -252,7 +253,8 @@ class SettingsPage {
   // A number between low and high in steps, with - and + keys and a unit straight after it ("%", " min").
   SettingsPage &number(const char *label, int low, int high, int step, const char *unit, std::function<int()> read,
                        std::function<void(int)> write);
-  // One of a few words; a tap takes the next.
+  // One of a few words: side by side in its row while they fit there (a segmented control), else its word in the row
+  // and a tap shows them all to choose from, the chosen one marked (0.32; before, a tap took the next).
   SettingsPage &choice(const char *label, std::vector<std::string> options, std::function<int()> read,
                        std::function<void(int)> write);
   // A row that does something on a tap; with `confirm` it asks once ("Tap again to ...") as Restart does. With `text`
@@ -266,7 +268,15 @@ class SettingsPage {
   SettingsPage &info(const char *label, std::function<std::string()> text);
   // A row that opens a card of this plugin (by its id in the manifest).
   SettingsPage &card(const char *label, const char *icon, const char *card);
+  // The rows after it in a card of their own, under `title` when the page has more than one card (0.32): the page's
+  // first rows need none. As Standby and Night stand apart on Tessera's own Standby & night. Without a title the card
+  // only stands apart (the actions under the facts).
+  SettingsPage &group(const char *title = nullptr);
   std::string title, icon;   // the page's title (the plugin's name when left empty) and its row's icon
+  // What the plugin's row says under its name in the list of plugins (0.32), read whenever that row is drawn: a few
+  // words of what is set ("Wake word on"). Without, the rule every page follows: a number, a time and a choice by their
+  // values, a switch by its name while it is on, in the order of the rows.
+  std::function<std::string()> summary;
   std::vector<Item> items;
 };
 

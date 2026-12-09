@@ -19,11 +19,15 @@ static void sound(const Metrics &m, const Layout &l, int width, int top, int bot
   const Rect *parts[] = {&l.setpoint, &l.minus, &l.plus, &l.number};
   for (const Rect *r : parts) { assert(r->w > 0 && r->h > 0); assert(inside(*r, width, top, bottom)); }
   assert(inside(l.power, width, 0, bottom));
-  // The keys stand at the two edges of the setpoint card with the number between them, all on one centre line.
+  // The keys stand beside the number, the same distance from the middle on either side, all on one centre line, and
+  // no bigger than a mode key: the card has one size of key.
   assert(l.minus.w == l.minus.h && l.plus.w == l.plus.h && l.minus.w == l.plus.w);
-  assert(l.minus.w >= m.touch && l.minus.cy() == l.plus.cy() && std::abs(l.minus.cy() - l.setpoint.cy()) <= 1);
+  assert(l.minus.w >= m.touch && l.minus.cy() == l.plus.cy());
+  if (!l.range) assert(std::abs(l.minus.cy() - l.setpoint.cy()) <= 1);
   assert(l.minus.right() <= l.number.x && l.number.right() <= l.plus.x);
-  if (!l.caption.empty()) assert(l.caption.y == l.number.bottom() && l.caption.x == l.number.x);
+  assert(std::abs((l.minus.x - l.setpoint.x) - (l.setpoint.right() - l.plus.right())) <= 1);
+  if (l.mode_count) assert(l.minus.w <= std::max(m.touch, l.modes.h));
+  if (!l.caption.empty() && !l.range) assert(l.caption.y == l.number.bottom() && l.caption.x == l.number.x);
   // The blocks share one width: the fan row is never wider than the setpoint above it (0.2.92 and before drew
   // the settings card at 94 % of the glass while its rows kept the capped width, leaving a white strip).
   if (l.mode_count) { assert(l.modes.w == l.setpoint.w || l.columns == 2); assert(l.modes.h >= m.min_key()); }
@@ -95,7 +99,9 @@ int main() {
     sound(m, l, width, top, bottom);
     assert(l.columns == 1 && l.mode_count == 3 && l.row_count == 1);
     assert(!l.status.empty() && !l.caption.empty());
-    assert(l.setpoint.h >= 160 && l.minus.w >= 96);
+    // The - and + are a mode key's size and stand a gap from the widest number, not at the far edges of the glass.
+    assert(l.setpoint.h >= 160 && l.minus.w == l.modes.h);
+    assert(l.plus.x - l.minus.right() == m.number_w + 2 * m.key_gap());
     // Three modes and a fan row still leave the setpoint most of the card.
     assert(l.setpoint.h > l.modes.h && l.setpoint.h > l.settings.h);
   }
@@ -151,15 +157,40 @@ int main() {
     assert(l.setpoint.h >= m.min_setpoint(false));
   }
   // The same CYD with fan and swing, which is what a real air conditioner brings: everything keeps its place,
-  // and the state line, the word under the number and the size of the number give way in that order.
+  // and the state line, the word under the number and the size of the number give way in that order. The word goes
+  // first: the number is what the card is for, and until 2026-12 the CYD drew it at 3.6 mm, smaller than its keys.
   {
     Metrics m = cyd();
     const int width = 320, top = 52, bottom = 240 - m.margin();
     Layout l = layout(m, width, top, bottom, 3, 2);
     sound(m, l, width, top, bottom);
     assert(l.row_count == 2 && l.mode_count == 3 && !l.settings.empty());
-    assert(l.status.empty() && l.small_number);        // no room for a line of its own, so smaller digits
+    assert(l.status.empty() && l.caption.empty() && !l.small_number);   // the word gone, the number at its size
+    assert(l.number.h == m.number_h && l.number.h >= l.minus.h);
     assert(l.settings.bottom() <= bottom);             // and nothing hangs over the bottom edge
+    // It fits on one page, so it stays one.
+    Layout paged = paged_layout(m, width, top, 240, 36, 0, 3, 2);
+    assert(paged.pages == 1 && paged.row_count == 2 && paged.number.h == l.number.h);
+  }
+  // A range on the CYD: the band under the number takes the word's room, and with a fan row the number would get the
+  // small digits. The row goes to a second page instead, under the pager, and the first keeps the number at its size,
+  // its keys above the band.
+  {
+    Metrics m = cyd();
+    m.caption_h = 24 + ui::px(4) + 13;   // the band's row: its knob, a hair of air and the degrees (render_climate_detail)
+    const int width = 320, top = 52, pager = 36;
+    Layout one = layout(m, width, top, 240 - m.margin(), 3, 1, 1, true);
+    assert(one.small_number);
+    Layout first = paged_layout(m, width, top, 240, pager, 0, 3, 1, 1, true);
+    sound(m, first, width, top, 240 - pager);
+    assert(first.pages == 2 && first.page == 0 && !first.small_number && first.row_count == 0 && first.mode_count == 3);
+    assert(first.modes.bottom() <= 240 - pager && first.minus.bottom() <= first.caption.y);
+    Layout second = paged_layout(m, width, top, 240, pager, 1, 3, 1, 1, true);
+    assert(second.pages == 2 && second.page == 1 && second.row_count == 1 && second.mode_count == 0);
+    assert(second.setpoint.empty() && second.minus.empty() && second.settings.bottom() <= 240 - pager);
+    // The Guition has the room: one page.
+    Metrics g = guition();
+    assert(paged_layout(g, 451, 84, 480, 60, 0, 3, 1, 1, true).pages == 1);
   }
   // A 480 x 272 panel: the stack still fits in one column, concessions and all.
   {

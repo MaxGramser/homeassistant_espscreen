@@ -159,6 +159,13 @@
       "this_screen": "This screen",
       "extras": "Extras",
       "display": "Display",
+      "standby_night": "Standby & night",
+      "navigation": "Navigation",
+      "standby": "Standby",
+      "standby_after_time": "Standby after {time}",
+      "no_standby": "No standby",
+      "night_from_to": "Night {start} to {end}",
+      "home_after_time": "Back to Home after {time}",
       "microphone": "Microphone",
       "media_player": "Volume",
       "volume": "Volume",
@@ -532,6 +539,12 @@
         "vertical": "Vertical",
         "horizontal": "Horizontal"
       },
+      "climate_row": {
+        "fan_mode": "Fan mode",
+        "swing_mode": "Swing mode",
+        "mode": "Mode",
+        "operation_mode": "Operation mode"
+      },
       "alarm": {
         "disarmed": "Disarmed",
         "armed_home": "Armed home",
@@ -644,6 +657,43 @@
       "other": "Other",
       "untracked": "Untracked",
       "no_power": "No power sensors in Home Assistant's energy settings"
+    },
+    "energy_history": {
+      "usage": "Usage",
+      "devices": "Devices",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "this_week": "This week",
+      "last_week": "Last week",
+      "this_month": "This month",
+      "this_year": "This year",
+      "self_consumed": "Self-consumed",
+      "exported": "Exported",
+      "average": "Average",
+      "highest": "Highest",
+      "inside": "1 device | {n} devices",
+      "empty": "No data for this period",
+      "storage": "Storage",
+      "charged": "Charged",
+      "discharged": "Discharged",
+      "discharged_short": "discharged",
+      "charging": "charging",
+      "discharging": "discharging",
+      "full_at": "full at {time}",
+      "empty_at": "empty at {time}",
+      "of": "{stored} of {capacity}",
+      "from_sun": "From the sun",
+      "from_grid": "From the grid",
+      "to_home": "To the house",
+      "to_grid": "To the grid",
+      "covered": "Covered {percent} of your use",
+      "cycles": "Cycles",
+      "efficiency": "Efficiency",
+      "batteries": "Batteries"
     },
     "plugin": {
       "missing": "Plugin missing"
@@ -1602,7 +1652,9 @@
         "map": "Map",
         "energy": "Energy",
         "text": "Template",
-        "call": "Call"
+        "call": "Call",
+        "energy_today": "Used today",
+        "solar_today": "Solar today"
       },
       "identify": {
         "title": "This is {name}",
@@ -1768,7 +1820,8 @@
       "new_screen_detail": "Connect and install",
       "plugins": "Plugins",
       "manual": "Manual",
-      "overview": "Overview"
+      "overview": "Overview",
+      "ideas": "Ideas"
     },
     "api": {
       "failed": "That didn't work. Refresh the page and try again."
@@ -3209,6 +3262,11 @@
       "alerts": {
         "text": "A card over the whole screen from an automation, on one screen or on all of them. The cheatsheet has the action names, fields, icons, and colors, and a form to try one.",
         "detail": "Full-screen notifications, from an automation"
+      },
+      "esphome": {
+        "title": "ESPHome version",
+        "text": "Tessera builds every screen with ESPHome {version}: the version it was tested with. Updating Home Assistant or the ESPHome app doesn't change it.",
+        "elsewhere": "Building a screen outside Tessera, in the ESPHome Device Builder or with your own ESPHome? Use ESPHome {version} too, or a later {month} release. A screen refuses other versions before it builds."
       },
       "build_server": {
         "title": "Build server",
@@ -5511,6 +5569,110 @@
         "done_lead": "Choose what it plays for alerts and for the doorbell under Events.",
         "update_title": "A newer firmware for the buzzer",
         "update_lead": "Tessera has a newer firmware for the chip that drives this screen's buzzer than the one on it. It takes half a minute."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Welcome to Tessera",
+      "title": "Your screens can do a lot more than switches",
+      "text": "Here are {count} ideas, drawn by the same firmware your screens run. Every card works in every cell of every page, so take what you like.",
+      "show": "Show me the ideas",
+      "skip": "Skip",
+      "counter": "Idea {n} of {total}",
+      "back": "Back",
+      "next": "Next",
+      "steps": "Steps of the tour",
+      "step": "Step {n}",
+      "drawn": "Drawn by the firmware your screens run",
+      "menu": "Ideas for your screens",
+      "menu_detail": "The welcome tour, with screens drawn by their own firmware",
+      "end": {
+        "title": "Make it yours",
+        "text_first": "Every idea starts as a tile. Add your screen and choose what goes on it, or try the editor first with a screen that lives in this browser.",
+        "text": "Every idea starts as a tile: open a screen and add one from the library.",
+        "first": "Add my first screen",
+        "preview": "Try it without a screen",
+        "start": "Start building",
+        "again": "You find these ideas again under Ideas in the sidebar."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energy",
+          "title": "See where your power goes",
+          "text": "Solar, the grid, the battery and your biggest users in one live picture, straight from Home Assistant's Energy dashboard. Tap a circle for its day.",
+          "needs": "Needs the Energy dashboard set up in Home Assistant."
+        },
+        "music": {
+          "label": "Music",
+          "title": "The album cover, big",
+          "text": "Grow a player's tile and its cover fills it edge to edge, with the track and the keys at its corners.",
+          "needs": "The large cover is for screens of 7 inches and more."
+        },
+        "calendar": {
+          "label": "Calendar",
+          "title": "The family's week on the wall",
+          "text": "Every calendar Home Assistant knows, as today, the week or the hours ahead. A meeting room's calendar shows busy or free.",
+          "needs": "Needs a calendar in Home Assistant."
+        },
+        "vacuum": {
+          "label": "Robot vacuum",
+          "title": "Your robot, room by room",
+          "text": "Its map, the rooms to send it to, how hard it vacuums and mops, and your routines. Tap Kitchen and off it goes.",
+          "needs": "The map needs a robot whose integration draws one, and a screen with 8 MB of flash."
+        },
+        "map": {
+          "label": "Map",
+          "title": "Who is where",
+          "text": "Everyone Home Assistant knows the place of, on a map of your own streets. Tap a face to follow them.",
+          "needs": "Needs people or trackers with a location."
+        },
+        "controls": {
+          "label": "Controls",
+          "title": "Right on the tile",
+          "text": "Blinds with their position and their slats, a thermostat's temperature and mode, a lamp's brightness and its favorite colors: no card to open first.",
+          "needs": "Choose it in a tile's settings, under Direct control on the tile."
+        },
+        "climate": {
+          "label": "Climate",
+          "title": "A thermostat you want to touch",
+          "text": "Tap a climate tile for its card: the temperature or a range to keep between, the mode, the fan and the swing.",
+          "needs": "It shows what your thermostat or air conditioner can do."
+        },
+        "weather": {
+          "label": "Weather",
+          "title": "The days ahead, or the next hours",
+          "text": "A weather tile shows the coming days or the coming hours, with the rain and its chance.",
+          "needs": "Works with any weather entity in Home Assistant."
+        },
+        "meters": {
+          "label": "Meters",
+          "title": "Sensors at a glance",
+          "text": "Rings, tapes and bars show where a value stands in its range, with its day behind it.",
+          "needs": "For any sensor with a number."
+        },
+        "albums": {
+          "label": "Music library",
+          "title": "Your music, by its covers",
+          "text": "Browse playlists and albums on the screen and play them on any speaker in the house.",
+          "needs": "Needs a player whose library Home Assistant can browse, such as Spotify or Sonos."
+        },
+        "clocks": {
+          "label": "Screensaver",
+          "title": "A clock while the screen rests",
+          "text": "When nobody touches it, the screen shows a clock face, Glass, Classic or Bauhaus, your photos or the cover of what is playing.",
+          "needs": "Clock faces are for screens with 8 MB of flash."
+        },
+        "events": {
+          "label": "Events",
+          "title": "When something happens, the screen says so",
+          "text": "An automation shows an alert with keys to answer it, a doorbell opens its camera with a key to talk, and screens call each other.",
+          "needs": "Set them up under Events. Calls and a doorbell's live picture with sound need a screen with an ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugins",
+          "title": "Cards made by the community",
+          "text": "Plugins bring cards of their own: the planes overhead with their route, new music from your artists, what plays in the cinema, an alarm clock, your radio stations.",
+          "needs": "Find them under Plugins."
+        }
       }
     }
   }

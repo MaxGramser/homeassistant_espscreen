@@ -48,15 +48,57 @@ for (const shape of SHAPES) {
   }
   const number = labels.findLast((o) => o.text === '70°');
   assert.ok(number, `${shape.key}: the setpoint drawn`);
-  // The setpoint card: the smallest object that holds the number and both its keys, wider than the number alone.
-  const holds = (o) => o.type !== 'label' && o.x1 <= number.x1 && o.x2 >= number.x2 && o.y1 <= number.y1 && o.y2 >= number.y2;
-  const area = (o) => (o.x2 - o.x1) * (o.y2 - o.y1);
-  // The number's label may be as wide as its row; its text is what the card is wider than.
-  const card = all.filter((o) => holds(o) && o.x2 - o.x1 >= 2 * (number.text_width ?? number.x2 - number.x1) && o.x2 - o.x1 < shape.width - 4)
-    .sort((a, b) => area(a) - area(b))[0];
-  assert.ok(card, `${shape.key}: the setpoint card found`);
+  // The setpoint stands on the glass's ground (no card since 2026-12): the number and its - and +, the keys that hold
+  // the minus and plus glyphs. Its top is the highest of them.
+  const keyOf = (cp) => { const g = labels.find((o) => o.card === -1 && o.icon && o.text?.codePointAt(0) === cp); return g && all.find((o) => o.id === g.parent); };
+  const minus = keyOf(0xf0374), plus = keyOf(0xf0415);
+  assert.ok(minus && plus, `${shape.key}: the - and + drawn`);
+  const card = { y1: Math.min(number.y1, minus.y1, plus.y1) };
   const air = card.y1 - status.y2;
-  console.log(`  ${shape.key}: state line ${status.y1}-${status.y2}, card from ${card.y1}, air ${air}`);
-  assert.ok(air >= 1, `${shape.key}: the state line (to ${status.y2}) runs into the setpoint card (from ${card.y1})`);
+  console.log(`  ${shape.key}: state line ${status.y1}-${status.y2}, setpoint from ${card.y1}, air ${air}`);
+  assert.ok(air >= 1, `${shape.key}: the state line (to ${status.y2}) runs into the setpoint (from ${card.y1})`);
+  // The - and + beside the number, the same distance on either side, and a mode key's size.
+  const glyphs = number.text_width ?? number.x2 - number.x1, left = (number.x1 + number.x2) / 2 - glyphs / 2;
+  assert.ok(minus.x2 <= left && Math.abs((left - minus.x2) - (plus.x1 - (left + glyphs))) <= 2, `${shape.key}: the keys beside the number`);
 }
-console.log(`PASS climate detail: the state line clear of the setpoint card on ${SHAPES.map((s) => s.key).join(', ')}`);
+console.log(`PASS climate detail: the state line clear of the setpoint on ${SHAPES.map((s) => s.key).join(', ')}`);
+
+// A range with a fan row on the CYD: one page would give the number the small digits, so the fan row has a page of its
+// own (climate_card::paged_layout). Page 1: the number at its size and the modes, page 2: the fan row; the pager turns
+// them, and the Guition keeps one page.
+const range = { entity: 'climate.living', name: 'Living room', state: 'heat_cool', slot: 0, o: {},
+  a: { supported_features: 394, hvac_modes: ['off', 'heat_cool', 'cool', 'heat'], fan_modes: ['auto', 'low', 'high'], fan_mode: 'auto',
+       target_temp_low: 19, target_temp_high: 24, current_temperature: 21.5, min_temp: 7, max_temp: 35, target_temp_step: 0.5, hvac_action: 'idle' } };
+for (const shape of [SHAPES[0], SHAPES[1]]) {
+  const m = await createModule({ wasmBinary });
+  assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
+  configure(connection(m), 'Room', 1, [range]);
+  let ms = 0;
+  const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
+  const layout = () => JSON.parse(m.ccall('preview_layout', 'string', [], []));
+  const press = (o) => { tick(10); const x = (o.x1 + o.x2) / 2, y = (o.y1 + o.y2) / 2; m._preview_touch(x, y, 1); tick(2); m._preview_touch(x, y, 0); tick(6); };
+  const over = () => {
+    const l = layout(), labels = l.objects.filter((o) => o.card < 0 && o.type === 'label' && o.text);
+    const keyOf = (label) => { for (let o = label; o; o = l.objects.find((p) => p.id === o.parent)) if (o.clickable) return o; return undefined; };
+    return { labels, words: labels.filter((o) => !o.icon).map((o) => o.text),
+      key: (cp) => { const g = labels.find((o) => o.icon && o.text.codePointAt(0) === cp); return g && keyOf(g); } };
+  };
+  tick();
+  const l = layout(); press(l.objects.find((o) => o.id === l.cards[0].object));
+  let card = over();
+  const number = card.labels.find((o) => o.text === '19.0°');
+  assert.ok(number, `${shape.key} range: the number drawn (${card.words.join(' | ')})`);
+  if (shape.key === 'cyd') {
+    assert.ok(number.y2 - number.y1 >= 40, `${shape.key} range: the number at its size (${number.y2 - number.y1} px)`);
+    assert.ok(!card.words.includes('Auto') && card.key(0xf0142), `${shape.key} range: the fan row on a page of its own (${card.words.join(' | ')})`);
+    press(card.key(0xf0142));
+    card = over();
+    assert.ok(card.words.includes('Auto') && !card.words.includes('19.0°'), `${shape.key} range: page 2 has the fan row (${card.words.join(' | ')})`);
+    press(card.key(0xf0141));
+    assert.ok(over().words.includes('19.0°'), `${shape.key} range: back on page 1`);
+  } else {
+    assert.ok(card.words.includes('Auto'), `${shape.key} range: one page (${card.words.join(' | ')})`);
+  }
+  console.log(`  ${shape.key}: a range with a fan row, ${shape.key === 'cyd' ? 'two pages' : 'one page'}`);
+}
+console.log('PASS climate detail: a range on the CYD keeps its number on a page of its own');

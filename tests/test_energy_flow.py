@@ -203,6 +203,14 @@ class Wire(unittest.TestCase):
         self.assertEqual(len(x['u']), 3)
         self.assertEqual(x['u'][1][0], states[x['e'][1]]['state'])
 
+    def test_a_device_goes_by_the_label_the_app_worked_out(self):
+        # The app names the devices by their power sensors as Home Assistant's live view does (energy_history.labels,
+        # with the registries this module has not); the name in the Energy settings stays the fallback.
+        prefs, states = load('full-busy')
+        first = energy_flow.payload(prefs, states)['d'][0]
+        x = energy_flow.payload(prefs, states, labels={first['e']: 'Kitchen plug'})
+        self.assertEqual(next(d for d in x['d'] if d['e'] == first['e'])['n'], 'Kitchen plug')
+
     def test_tiny_devices_are_other_not_untracked(self):
         # Under 0.1 % of the house a device has no place of its own, but Home Assistant's sankey counts it in "Other"
         # (common/sankey.ts): it travels in `o`, so what the screen works out as untracked is only what nothing measures.

@@ -53,6 +53,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | change what a troubleshooting report holds, or how a crash is read | docs/REPORTS.md | `reports.py`, `redaction.py`, `ReportPanel.vue`, the website's `AddonReportController` |
 | change the alarm panel's card, the keypad for a code, or what the screens do when it goes off | docs/ALARM_PANEL.md | `alarm_panel.h`, `alarm_panel_lvgl.h`, `screen_manager/app/alarm_screens.py` |
 | make a control show its change before Home Assistant confirms it | docs/OPTIMISTIC.md | `optimistic.h`, `wish()` in `optimistic_lvgl.h` |
+| change the energy history (a period of the house's use, its solar, its devices) | docs/ENERGY_HISTORY.md | `screen_manager/app/energy_history.py`, `energy_history.h`, `module_energy_history.cpp` |
 | make something move, dim the page behind an overlay, or change the whole glass at once | docs/MOTION.md | `screen_motion.h`, `glass::veil`, `sheet_motion.h`, `hw::Caps::motion` |
 | change what differs between a glass that is lit and a glass of ink, or add a part a card asks for (a disc that says a state, a mark, a part that waits) | docs/GLASS_KINDS.md | `glass_kind.h`, `theme_parts.h`, `theme_lit.h`, `theme_ink.h`, `tests/test_glass_kinds.py` |
 | give a board a glass of e-paper, or change how one prints, its inks or a slider on it | docs/PAPER.md | `components/paper_glass/`, `still_glass_lvgl.h`, `level_bar.h`, the ink table in `theme.h` |
@@ -114,12 +115,14 @@ Most of these are guarded by a test; the test names the doc to read when it fail
   (`web/wasm/`, docs/EMULATOR_ARCHITECTURE.md) is the real firmware code.
 - **Everything a screen builds with is pinned** (docs/RELEASING.md, "Libraries a screen builds with"). A screen keeps
   building from its release's packages for as long as it lives, and nobody updates what it builds from, so nothing
-  may move by itself: what we make has to keep building and working without us. The app's ESPHome is one version,
-  every IDF registry component one exact version (never `^`, `~` or `>=`), what those take in with a range of their
-  own is held by `components/smart_display/idf_pins.py`, and what the packages fetch is a commit or a release, never
-  a branch. A new library comes with its version and its row; a pin moves only on purpose, in a change of its own,
-  after a build from an empty component mirror. Choose what is pinned over what is newest. `tests/test_idf_pins.py`
-  fails on a range.
+  may move by itself: what we make has to keep building and working without us. The app's ESPHome is one version
+  and its image one digest, every IDF registry component one exact version (never `^`, `~` or `>=`, in a plugin as
+  well), what those take in with a range of their own is held by `components/smart_display/idf_pins.py`, what the
+  packages fetch is a commit or a release, never a branch, and the Python packages the app adds and ESP-IDF's own are
+  one version each (`screen_manager/requirements.txt`, `screen_manager/idf/`). A screen builds only with the app's month
+  of ESPHome (`esphome_series.py`). A new library comes with its version and its row; a pin moves only on purpose, in a
+  change of its own, after a build from an empty component mirror. Choose what is pinned over what is newest.
+  `tests/test_idf_pins.py` fails on a range.
 - **Compatibility.** Preserve the data schema, protocol compatibility, unique keys and screen preferences. Test updates
   against existing data (`tests/test_compat_0431.py` keeps every layout saved by 0.4.31). Don't publish an unknown
   storage version without a migration. Future protocol extensions are negotiated, as with `tile_sizes`, never another
@@ -188,18 +191,19 @@ release is checked fully, once a week. docs/TESTING.md says what each layer prov
   `tools/check.sh`, no builds of other boards and no renders on dev, and a push to dev starts no CI but the Docker
   image `:dev` when `screen_manager/` changed (docs/DOCKER.md, "Testing dev"). After a change
   under `web/src`, `cd web && npm run build` (the app serves that build) and commit `screen_manager/app/static` with it.
-- **At a release** (and a hotfix) everything runs, on the commit that goes out: `tools/check.sh`, CI on that commit
-  (`tools/release.py ci`: every board on both ESPHome versions), the renders when the release changes what screens
-  draw, and the upgrade test on the home Home Assistant (docs/TESTING.md, "6. The upgrade"). What fails there is fixed
-  in the release.
+- **At a release** (and a hotfix) what takes under half an hour runs before it, on the commit that goes out:
+  `tools/check.sh`, CI on that commit (`tools/release.py ci`: the checks and, beside them, the four boards of the
+  sample), the renders when the release changes what screens draw, and the upgrade test on one screen of the home Home
+  Assistant (docs/TESTING.md, "6. The upgrade"). What fails there is fixed in the release. Every board the release
+  reaches builds on main after the publish (three to four hours); a board that fails there is a hotfix.
 - **A release of the app and the editor alone** runs `tools/check.sh --app` instead: no firmware builds, no preview
-  rebuild, no CI on every board, no upgrade test (docs/RELEASING.md, "An app and editor release").
+  rebuild, no CI, no upgrade test (docs/RELEASING.md, "An app and editor release").
 - `tools/check.sh`: Python and C++ tests, package and generator checks, translations, the editor's tests, lint, types
   and build, the WASM preview tests and the layout audit of every card on every board shape.
 - Its firmware builds: `tools/check.sh --firmware --affected` builds the boards a change reaches; a change that reaches
-  every board builds `SAMPLE` in `tools/profiles.py` (four boards that differ in chip, flash and glass). On the
-  packages' older `min_version` ESPHome the same `--affected` build is one board (`MIN_VERSION_SAMPLE`), plus a
-  board for each changed file that one doesn't build. CI builds every board each night on main and at a release. Renders
+  every board builds `SAMPLE` in `tools/profiles.py` (four boards that differ in chip, flash and glass). Everything
+  builds with the app's ESPHome alone (`min_version` is that one, and a screen refuses a later month), and nothing is
+  built at night: everything is pinned, and main moves only in a release. Renders
   use `RENDER_SAMPLE`, the smallest, a middle and the largest glass (`tools/check.sh --render --sample`), by hand.
 - A firmware change makes the committed WASM preview stale: CI's preview job rebuilds it after the push to dev and
   commits it there (pull before the next push), or `web/wasm/build.sh` does it locally.
@@ -245,7 +249,7 @@ blueprint. Tiles live in the add-on's data; Wi-Fi, API and OTA stay in the scree
 1. Install from ESP Screens: the add-on writes the screen's own YAML with its name, Wi-Fi reference and unique keys,
    and flashes it over USB. Identify the USB port and board first, and check whether a profile for this screen
    already exists; never overwrite a working one. The add-on builds with the ESPHome in `screen_manager/Dockerfile`;
-   the packages also build with their `min_version` (`packages/core.yaml`). Don't show keys in logs or chat.
+   the packages promise that same ESPHome as their `min_version` (`packages/core.yaml`). Don't show keys in logs or chat.
 2. Touch: a resistive board (the CYD) shows its calibration on first boot and someone taps the crosshairs;
    `tools/calibrate.py` with docs/CALIBRATING.md is the USB route. Capacitive boards report pixels and need none
    (GT911: `tools/verify_gt911.py`). Only a person can tap the glass; an agent cannot replace that with software
@@ -286,10 +290,14 @@ release is out. Then a short reply says which version has it and how to get it (
 Update), and the issue is closed: `tools/release.py publish` lists the issues the release's CHANGELOG section names.
 
 A reply on GitHub goes out under the project owner's own account, so every comment on an issue or a pull request ends
-with the same signature: a blank line, a `---` rule, and two italic lines, each its own paragraph.
+with the same signature: a blank line, a `---` rule, and three italic lines, each its own paragraph. The first says the
+reply was written with an AI agent and that the owner reads every one before it goes out: people should know they are
+reading an agent's words, and that a person stands behind them.
 
 ```
 ---
+
+_Posted with help from my AI agent. I read every reply before it goes out._
 
 _Join our brand-new [Discord](https://discord.gg/AqvWBtKGYp) and help build the Tessera community._
 
@@ -298,7 +306,9 @@ _Want me to keep building? Consider [supporting monthly](https://buymeacoffee.co
 
 Keep the blank line above the `---`. Without it, markdown reads the rule as underlining and turns the last line of the
 reply into a heading instead of drawing a separator. The signature belongs under comments only, never in commit
-messages, release notes, the README or the docs, where the button under the title already does this.
+messages, release notes, the README or the docs, where the button under the title already does this. A reply an agent
+posts anywhere else in the owner's name (a wish or a discussion on the website) ends with the first line alone, under
+the same blank line and rule.
 
 ## Owner's machine
 

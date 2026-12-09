@@ -199,6 +199,12 @@ SettingsPage &SettingsPage::card(const char *label, const char *icon, const char
   items.push_back(std::move(item));
   return *this;
 }
+SettingsPage &SettingsPage::group(const char *title) {
+  Item item{Item::GROUP};
+  item.label = title ? title : "";
+  items.push_back(std::move(item));
+  return *this;
+}
 
 uint32_t epoch() { return rt::now_epoch(); }
 
@@ -2060,14 +2066,18 @@ static void build_settings() {
     row.own = own.get();
     store.owns.push_back(std::move(own));
     row.icon = added[i].second->icon.c_str();
+    // In the colour of the Plugins part: a plugin's row is one of its rows, as in the app.
+    row.tone = settings_screen::Tone::plugins;
     row.opens = static_cast<uint8_t>(settings_screen::PLUGINS_PAGE + 1 + i);
     list->push_back(row);
   }
-  // The settings page draws twelve rows at most (settings_screen::draw): a thirteenth plugin's page is out of reach.
-  if (list->size() > 12)
-    ESP_LOGW("plugins", "%u plugins have settings; the settings page lists the first 12", (unsigned) list->size());
+  // A page is a uint8_t of rows and pages beside the plugins' own: past that a plugin's page is out of reach. The pager
+  // shows any number below it (settings_screen::paginate).
+  constexpr size_t MOST = settings_screen::BOARD_PAGE - settings_screen::PLUGINS_PAGE - 1;
+  if (list->size() > MOST)
+    ESP_LOGW("plugins", "%u plugins have settings; the settings page lists the first %u", (unsigned) list->size(), (unsigned) MOST);
   settings_screen::plugin_pages.push_back({screen_text::txt::settings_plugins, list->data(),
-                                           static_cast<uint8_t>(std::min<size_t>(list->size(), 12)), 0, nullptr});
+                                           static_cast<uint8_t>(std::min<size_t>(list->size(), MOST)), 0, nullptr});
   store.rows.push_back(std::move(list));
   for (auto &[plugin, page] : added) {
     auto rows = std::make_unique<std::vector<Row>>();
@@ -2099,6 +2109,7 @@ static void build_settings() {
           if (!item.confirm.empty()) own->confirm = item.confirm.c_str();
           break;
         case Item::INFO: row.kind = Kind::info; break;
+        case Item::GROUP: row.kind = Kind::group; break;
       }
       if (item.kind == Item::CARD) {
         store.cards.push_back({plugin, item.card});
@@ -2115,14 +2126,23 @@ static void build_settings() {
       row.own = own.get();
       store.owns.push_back(std::move(own));
       rows->push_back(row);
-      if (rows->size() == 12 && page->items.size() > 12) {   // what one page draws (settings_screen::draw)
-        ESP_LOGW("plugins", "%s added %u settings rows; the page draws the first 12", plugin->plugin_id(),
+      if (rows->size() == 255 && page->items.size() > 255) {   // a page counts its rows in a uint8_t
+        ESP_LOGW("plugins", "%s added %u settings rows; the page shows the first 255", plugin->plugin_id(),
                  (unsigned) page->items.size());
         break;
       }
     }
+    // The plugin's own summary under its name in the list (0.32), or the rule every page follows.
+    const settings_screen::Own *said = nullptr;
+    if (page->summary) {
+      auto own = std::make_unique<settings_screen::Own>();
+      own->ctx = page;
+      own->text = [](void *c) -> std::string { return static_cast<tessera::SettingsPage *>(c)->summary(); };
+      said = own.get();
+      store.owns.push_back(std::move(own));
+    }
     settings_screen::plugin_pages.push_back({0, rows->data(), static_cast<uint8_t>(rows->size()),
-                                             settings_screen::PLUGINS_PAGE, page->title.c_str()});
+                                             settings_screen::PLUGINS_PAGE, page->title.c_str(), nullptr, said});
     store.rows.push_back(std::move(rows));
   }
 }

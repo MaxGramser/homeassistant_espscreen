@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.72.0"
+  SCREEN_FIRMWARE_VERSION: "0.73.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -36,6 +36,8 @@ substitutions:
   SWIPE_PAGES_DEFAULT: "0"
   # The text font of a large cover tile's title (features/large-title.yaml, on the boards whose glass takes such a tile).
   FONT_LARGE_TITLE: "watch_value"
+  # The thermostat card's setpoint, larger on the same boards (features/large-title.yaml); elsewhere the setpoint digits.
+  FONT_LARGE_SETPOINT: "setpoint_digits"
 
   ## DIM settings
   AUTO_DIM: "true"                                 # true = enable auto dimming
@@ -124,11 +126,10 @@ substitutions:
 # board file's, the credentials the entry file's (secrets.yaml, see secrets.yaml.example).
 # ============================================================
 esphome:
-  # The oldest ESPHome these packages build with, not the one the add-on ships (2026.9.0, screen_manager/Dockerfile): an
-  # add-on or ESPHome Device Builder that isn't updated yet keeps building every screen (firmware 0.2.75+). Raise it in a
-  # release of its own, with the camera images' `image:` form (before ESPHome 2027.1) and OTA with the api key for new
-  # screens; docs/RELEASING.md, "ESPHome versions".
-  min_version: 2026.6.2
+  # The oldest ESPHome these packages build with: the one the app ships (2026.11.1, screen_manager/Dockerfile) since
+  # 2026-12-04, when it went up from 2026.6.2 (the owner's choice: one ESPHome to build and test with). An ESPHome Device
+  # Builder older than this refuses the build with ESPHome's own message. docs/RELEASING.md, "ESPHome versions".
+  min_version: 2026.11.1
   project:
     name: maxgramser.esp_screen
     version: "${SCREEN_FIRMWARE_VERSION}"
@@ -205,6 +206,7 @@ esphome:
           runtime_tiles::watch_font = id(headline)->get_lv_font();
           runtime_tiles::watch_value_font = id(watch_value)->get_lv_font();
           runtime_tiles::large_title_font = id(${FONT_LARGE_TITLE})->get_lv_font();
+          runtime_tiles::large_setpoint_font = id(${FONT_LARGE_SETPOINT})->get_lv_font();
           runtime_tiles::watch_icon_font = id(watch_icon)->get_lv_font();
           runtime_tiles::clock_font = id(clock_digits)->get_lv_font();
           runtime_tiles::bedside_font = id(bedside_digits)->get_lv_font();
@@ -521,6 +523,7 @@ esphome:
           if (!runtime_tiles::enabled) return;
           settings_screen::title_font = id(headline)->get_lv_font();
           settings_screen::row_font = id(sublabel_big)->get_lv_font();
+          settings_screen::sub_font = id(sublabel)->get_lv_font();
           settings_screen::icon_font = id(materialdesign_icons_mini)->get_lv_font();
           settings_screen::store = []() { runtime_tiles::persist_settings(); };
           settings_screen::apply = []() {
@@ -679,8 +682,8 @@ api:
             // Whatever a hold on the tile itself opens (runtime_tiles::hold_card): the runtime card for almost everything,
             // the colour card for a light with a colour.
             if (index >= 0) runtime_tiles::hold_card(index);
-    # The settings page from Home Assistant: `page` 0 is its menu, 1-4 open a group straight away
-    # (Brightness, Night, Screen, This screen) and a negative page closes it and goes back to page 1.
+    # The settings page from Home Assistant: `page` 0 is its menu, 1-4 open a part straight away
+    # (Display, Standby & night, Navigation, This screen) and a negative page closes it and goes back to page 1.
     # Handy for support ("look at Screen -> Rotation") and for the render tests.
     - action: open_settings
       variables:
@@ -904,6 +907,9 @@ api:
                     // bar_status (firmware 0.38.0, app 0.4.63): the top bar's own items, Wi-Fi ("wifi") and the link to
                     // Home Assistant and Tessera ("link"), which the screen reads itself.
                     features.add("bar_status");
+                    // short_values (firmware dev, GitHub #539): the op "value", a sensor's new state alone, in place of a
+                    // whole state message when nothing else of the tile changed (docs/PAGES.md "A value alone").
+                    features.add("short_values");
                     // battery (firmware 0.41.0): this screen has a battery sensor (runtime_tiles::find_battery), so the
                     // top bar can show it; a screen without one never says so, and ESP Screens does not offer the item.
                     if (battery_status::level) features.add("battery");
@@ -1012,6 +1018,11 @@ api:
                     // its presets, so ESP Screens sends the controls presets and brightness_presets; another screen gets the slider.
                     #ifdef SD_MOD_LIGHT_PRESETS
                     features.add("light_presets");
+                    #endif
+                    // energy_history (module energy_history, docs/ENERGY_HISTORY.md): the energy card's circles and a device's
+                    // tile open a day, a week, a month or a year of energy, so ESP Screens answers its questions (op "energy").
+                    #ifdef SD_MOD_ENERGY_HISTORY
+                    features.add("energy_history");
                     #endif
                     auto sizes = root["tile_sizes"].to<JsonArray>();
                     for (const auto &size : page_protocol::TILE_SIZES)
@@ -1417,6 +1428,10 @@ font:
       - "\U000F1126" # diabetes
       - "\U000F05D6" # alert-circle-outline
       - "\U000F0A66" # puzzle-outline
+      - "\U000F05A8" # white-balance-sunny
+      - "\U000F0D76" # gesture-swipe
+      - "\U000F061A" # chip
+      - "\U000F1542" # tune-variant
       - "\U000F0143" # chevron-up
       - "\U000F0140" # chevron-down
       - "\U000F17B3" # arrow-u-left-top

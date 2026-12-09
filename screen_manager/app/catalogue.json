@@ -2064,6 +2064,14 @@
     "screen.text": {
      "bytes": 2048,
      "extras": true
+    },
+    "screen.energy_today": {
+     "bytes": 1024,
+     "extras": true
+    },
+    "screen.solar_today": {
+     "bytes": 1024,
+     "extras": true
     }
    },
    "key": false,

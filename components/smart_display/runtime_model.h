@@ -25,6 +25,9 @@
 #ifdef SD_MOD_TODO
 #include "module_todo.h"
 #endif
+#ifdef SD_MOD_ENERGY_HISTORY
+#include "energy_history.h"
+#endif
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -214,6 +217,12 @@ inline bool valid_entity(const std::string &entity) {
     // screen.text (module text_card, firmware 0.58.0+): a template Home Assistant renders, as rows the app sends.
     if (entity == "screen.text") return true;
 #endif
+#if defined(SD_MOD_ENERGY_HISTORY) || defined(ESP_SCREEN_HOST)
+    // screen.energy_today and screen.solar_today (module energy_history): today's hours, and a tap opens the history.
+    // The editor's preview (ESP_SCREEN_HOST) is built without the module, as for the Call tile, and takes them all the
+    // same: drawn as any built-in tile, with their icon. Refusing them would refuse the whole layout.
+    if (entity == "screen.energy_today" || entity == "screen.solar_today") return true;
+#endif
 #if defined(SD_MOD_CALL) || defined(ESP_SCREEN_HOST)
     // screen.call (module call): opens the list of the house's screens, or calls one (docs/CALLS.md). The editor's
     // preview (ESP_SCREEN_HOST) is built without the module, since a browser calls nobody, and takes the tile all the
@@ -364,6 +373,10 @@ struct Extra {
   // A template tile's rows (module text_card, firmware 0.58.0+): its own block, kept in PSRAM.
   std::shared_ptr<const text_card::Data> text;
 #endif
+#ifdef SD_MOD_ENERGY_HISTORY
+  // Used today or Solar today (module energy_history): today's hours, its own block.
+  std::shared_ptr<const energy_history::Data> today;
+#endif
 #ifdef SD_MOD_TODO
   // A to-do card's items (module todo, firmware 0.61.0+): its own block too, kept in PSRAM.
   std::shared_ptr<const todo::Data> todo;
@@ -450,6 +463,9 @@ struct Extra {
            fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() && plugin_state.empty() && plugin_entity.empty()
 #ifdef SD_MOD_TEXT_CARD
            && !text  // a template tile's rows, even an empty list: "nothing to say" hides the card
+#endif
+#ifdef SD_MOD_ENERGY_HISTORY
+           && !today
 #endif
 #ifdef SD_MOD_TODO
            && !todo
@@ -593,6 +609,8 @@ struct Tile {
   bool is_energy() const { return entity == "screen.energy"; }
   // The template tile (module text_card, firmware 0.58.0+): rows of text the app sends, drawn by its module.
   bool is_text() const { return entity == "screen.text"; }
+  // Used today and Solar today (module energy_history): today's hours of the house's use or its solar.
+  bool is_energy_today() const { return entity == "screen.energy_today" || entity == "screen.solar_today"; }
   // A favourite (firmware 0.24.0+): a player's tile that plays one thing of its library on a tap, with that thing's
   // picture over the card where the board draws pictures. Never a whole page: the player's card is that.
   bool favorite() const { return display == "favorite" && domain() == "media_player" && !full; }
@@ -652,6 +670,8 @@ struct Tile {
   unsigned history_hours = 24;
   std::vector<float> history;
   bool has_history = false;
+  // A device of Home Assistant's Energy settings (app `eh`, module energy_history): its card is its energy history.
+  bool energy_device = false;
   // When a scene, script, automation or button last ran (unix time), pre-computed by the manager.
   uint32_t last_run = 0;
   // An automation whose actions run right now (Home Assistant's `current` above 0, firmware 0.7.0+).

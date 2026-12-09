@@ -226,7 +226,7 @@ def generate(dpi, look, profile):
 
 
 if __name__ == '__main__':
-    expected = re.search(r'FROM ghcr.io/esphome/esphome:([^\s]+)', (ROOT / 'screen_manager/Dockerfile').read_text())[1]
+    expected = re.search(r'FROM ghcr.io/esphome/esphome:(\d+\.\d+\.\d+)', (ROOT / 'screen_manager/Dockerfile').read_text())[1]
     if version('esphome') != expected:
         raise SystemExit(f'Use ESPHome {expected}, matching the add-on, to regenerate the preview.')
     targets = variants()
