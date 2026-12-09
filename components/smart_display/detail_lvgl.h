@@ -409,10 +409,10 @@ inline void detail_command(int cmd){
   if(cmd>=CLIMATE_MODE_FIRST&&cmd<CLIMATE_MODE_FIRST+8){
     const auto modes=tile_controls::climate_modes(t);
     const unsigned i=cmd-CLIMATE_MODE_FIRST;
-    if(i<modes.size()&&tile_controls::climate_uses_presets(t)&&modes[i]!=t.extra().preset_mode){
-      wish(t,optimistic::Field::PRESET_MODE,modes[i],"climate.set_preset_mode","preset_mode",modes[i]);
-    }else if(i<modes.size()&&!tile_controls::climate_uses_presets(t)&&modes[i]!=tile_controls::current_mode(t)){
-      climate_mode_wish(t,modes[i]);
+    if(i<modes.size()&&modes[i]!=tile_controls::current_mode(t)){
+      if(tile_controls::climate_uses_presets(t))
+        wish(t,optimistic::Field::PRESET_MODE,modes[i],"climate.set_preset_mode","preset_mode",modes[i]);
+      else climate_mode_wish(t,modes[i]);
     }
     return;
   }
