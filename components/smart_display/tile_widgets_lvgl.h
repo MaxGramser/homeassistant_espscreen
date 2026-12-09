@@ -123,10 +123,11 @@ inline int rest_content_width(const Widgets &w) {
 // has: the row is centred on the room it got, never on a place typed per board, so two rows or three on the same
 // glass both stand in the middle. The circle keeps the board's icon size (TILE_ICON_SIZE) while it leaves `edge`
 // to the tile's border, standing a little into the padding for that (three rows on 800x480: a 69 px circle in
-// 65 px of content); a cell shorter than that shrinks it. The two lines keep the look's own spacing (the
-// Guition's 6 px between the name and the state) instead of packing when the rows are short.
+// 65 px of content); a cell shorter than that shrinks it. The state stands right under the name's line, on every
+// card alike: a card of one row, a card with a strip and a card of more rows (tall_tile) all draw the two lines with
+// no gap between them (until 2026-12-09 the cards of one row kept 6 px on a large look, and a thermostat of two rows
+// beside a light showed its two lines visibly closer).
 struct HeadRow { int circle=0, circle_y=0, text_x=0, title_y=0, value_y=0; };
-inline int head_gap(bool large) { return ui::px(large ? 6 : 1); }
 inline int head_text_x(int circle, bool large) { return circle + ui::px(large ? 10 : 12); }
 // `value_h` is 0 for a card with no second line (firmware 0.2.90+): the name is then the whole head and stands in
 // the middle of the room on its own, instead of sitting high with an empty line under it. One rule, so it holds on
@@ -136,13 +137,13 @@ inline HeadRow head_row(const Widgets &w, bool large, int circle, int room, int 
   const int pad = lv_obj_get_style_space_top(w.tile, LV_PART_MAIN) + lv_obj_get_style_space_bottom(w.tile, LV_PART_MAIN);
   h.circle = std::max(1, std::min(circle, room + pad - 2 * ui::px(large ? 6 : 3)));
   h.circle_y = (room - h.circle) / 2;
-  h.title_y = std::max(0, (room - (title_h + (value_h ? head_gap(large) + value_h : 0))) / 2);
-  h.value_y = h.title_y + title_h + head_gap(large);
+  h.title_y = std::max(0, (room - (title_h + value_h)) / 2);
+  h.value_y = h.title_y + title_h;
   h.text_x = head_text_x(h.circle, large);
   return h;
 }
 // Whether a head's two lines give way to one: the name and the state share a line, the state at the right as in a
-// row of Home Assistant, when the two lines (`lines`: the name, the look's gap and the state) centred on the `room`
+// row of Home Assistant, when the two lines (`lines`: the name and the state right under it) centred on the `room`
 // would end past the card's padding under it (`pad`). The second line may hang into the padding, as it does on a
 // short cell; past it the card's foot cuts its letters. A card of a full row never comes here (the layout audit holds
 // its two lines inside the room); a card in a section does, where the section's title takes its room from the rows.

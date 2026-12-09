@@ -2003,7 +2003,7 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
     hide_extra(w);hide_panel(w);lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);
     const lv_font_t *name_font=room_label?lv_obj_get_style_text_font(room_label,LV_PART_MAIN):w.title_font;
     int name_h=lv_font_get_line_height(name_font),circle=ui::px(big?128:64);
-    int block=circle+gap+name_h+2+value_h,top=std::max(0,(content_h-block)/2);
+    int block=circle+gap+name_h+value_h,top=std::max(0,(content_h-block)/2);
     lv_obj_set_size(w.circle,circle,circle);lv_obj_set_pos(w.circle,std::max(0,(content_w-circle)/2),top);
     tile_picture_place(w,t,circle,std::max(0,(content_w-circle)/2),top);
     // The big icon font carries the domain icons; another chosen icon keeps its usual size in the big circle.
@@ -2012,7 +2012,7 @@ inline void render_full(Widgets &w,const Tile &t,bool custom,bool clock,bool sun
     set_font(w.title,name_font);set_text_align(w.title,LV_TEXT_ALIGN_CENTER);set_text_align(w.value,LV_TEXT_ALIGN_CENTER);
     lv_obj_set_height(w.title,name_h);
     lv_obj_set_pos(w.title,0,top+circle+gap);lv_obj_set_width(w.title,content_w);
-    lv_obj_set_pos(w.value,0,top+circle+gap+name_h+2);lv_obj_set_width(w.value,content_w);
+    lv_obj_set_pos(w.value,0,top+circle+gap+name_h);lv_obj_set_width(w.value,content_w);
     if(!unit.empty())label(w.value,screen_text::with_unit(value,unit));
     return;
   }
@@ -2397,15 +2397,15 @@ inline void render_slot(size_t slot) {
     lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);hide_extra(w);lv_obj_add_flag(w.unit,LV_OBJ_FLAG_HIDDEN);
     set_font(w.title,w.title_font);title_height=lv_font_get_line_height(w.title_font);lv_obj_set_height(w.title,title_height);
     const int circle=large_tile?std::min(content_w,content_h*45/100):std::min(content_w,content_h*40/100);
-    const int gap=ui::px(large_tile?10:6),line_gap=ui::px(large_tile?2:1);
-    const int block=circle+gap+title_height+line_gap+value_height;
+    const int gap=ui::px(large_tile?10:6);
+    const int block=circle+gap+title_height+value_height;  // the state right under the name, as in head_row
     const int top=std::max(0,(content_h-block)/2);
     lv_obj_set_size(w.circle,circle,circle);lv_obj_set_pos(w.circle,(content_w-circle)/2,top);
     if(lv_obj_get_style_text_font(w.icon,LV_PART_MAIN)!=w.icon_font){set_font(w.icon,w.icon_font);}
     center_icon(w.icon);tile_picture_place(w,t,circle,(content_w-circle)/2,top);
     set_text_align(w.title,LV_TEXT_ALIGN_CENTER);set_text_align(w.value,LV_TEXT_ALIGN_CENTER);
     lv_obj_set_pos(w.title,0,top+circle+gap);lv_obj_set_width(w.title,content_w);
-    lv_obj_set_pos(w.value,0,top+circle+gap+title_height+line_gap);lv_obj_set_width(w.value,content_w);
+    lv_obj_set_pos(w.value,0,top+circle+gap+title_height);lv_obj_set_width(w.value,content_w);
     fit_value(w.value,value,value_short,value_tail,content_w,roll);
     lap(swipe_profile::CUSTOM);
   }else if(custom){
@@ -2432,7 +2432,7 @@ inline void render_slot(size_t slot) {
   const lv_font_t *title_face=name_font(w,content_w-chart_w-panel_w);
   set_font(w.title,title_face);set_text_align(w.title,LV_TEXT_ALIGN_LEFT);set_text_align(w.value,LV_TEXT_ALIGN_LEFT);
   title_height=lv_font_get_line_height(title_face);lv_obj_set_height(w.title,title_height);
-  int line_gap=head_gap(large_tile),text_height=title_height+line_gap+value_height;
+  int text_height=title_height+value_height;
   int slider_height=ui::px(large_tile?28:8);
   // The circle follows the board's icon size (TILE_ICON_SIZE), so a 73 pt icon on a 294 dpi panel gets its disc;
   // the watch and mini circles keep their ratios to it.
@@ -2472,7 +2472,7 @@ inline void render_slot(size_t slot) {
   // by the same "there is only one line" branch it already had for a head squeezed by its strip.
   const bool one_line=plain ? !value.empty() && head_shares_line(header_height,lv_obj_get_style_pad_bottom(w.tile,LV_PART_MAIN),text_height)
       : (mini||graph_strip) && (value.empty() ||
-      text_y+title_height+line_gap+value_height-value_face->base_line+(ui::px(2))>header_height+(ui::px(large_tile?6:3)));
+      text_y+title_height+value_height-value_face->base_line+(ui::px(2))>header_height+(ui::px(large_tile?6:3)));
   if(one_line){text_height=title_height;text_y=std::max(0,(header_height-title_height)/2);}
   const lv_font_t *icon_font=watch && watch_icon_font ? watch_icon_font : (mini||graph_strip) && mini_icon_font ? mini_icon_font : w.icon_font;
   if(lv_obj_get_style_text_font(w.icon,LV_PART_MAIN)!=icon_font)set_font(w.icon,icon_font);center_icon(w.icon);
@@ -2480,7 +2480,7 @@ inline void render_slot(size_t slot) {
   if(plain){circle_size=head.circle;lv_obj_set_size(w.circle,circle_size,circle_size);}
   int text_x=watch?0:plain?head.text_x:circle_size+(ui::px(large_tile?8:6));
   lv_obj_set_pos(w.title,text_x,watch?0:plain?head.title_y:text_y);
-  lv_obj_set_pos(w.value,text_x,watch?(ui::px(large_tile?42:19)):plain?head.value_y:text_y+title_height+line_gap);
+  lv_obj_set_pos(w.value,text_x,watch?(ui::px(large_tile?42:19)):plain?head.value_y:text_y+title_height);
   const int circle_y=plain?head.circle_y:watch?0:std::max<int>(2-lv_obj_get_style_space_top(w.tile,LV_PART_MAIN),(header_height-circle_size)/2);
   lv_obj_set_pos(w.circle,0,circle_y);
   tile_picture_place(w,t,circle_size,0,circle_y);
