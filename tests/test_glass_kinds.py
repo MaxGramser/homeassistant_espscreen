@@ -58,7 +58,7 @@ MOVES = {
     'module_todo.cpp': 'a ticked item keeps its place longer before the list closes up, a print a finger would '
                        'otherwise tap through',
     'module_doorbell.cpp': 'the bars that run while someone talks at the door',
-    'energy_view.cpp': 'the dots that travel along a flow of power',
+    'module_energy_flow.h': 'the dots that travel along a flow of power',
     'module_clock_faces.cpp': 'a face\'s seconds hand, and the slow drift of a face',
     'travel_stripe_lvgl.h': 'the stripe that glides along a cover while it travels',
     'media_card_lvgl.h': 'a title that rolls',

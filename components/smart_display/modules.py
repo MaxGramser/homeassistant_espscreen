@@ -63,6 +63,13 @@ MODULES = {
     # devices, behind the energy card's circles and a device's tile; lite keeps the power graph a circle opens. It asks
     # the app for the numbers, which answers only a screen that says energy_history.
     "energy_history": {"min_tier": "full", "define": "SD_MOD_ENERGY_HISTORY", "preview": False, "hello": ("energy_history",)},
+    # The calendar card's grids (module_calendar_grid.h): the columns and the week on a card, and the week, the month
+    # and a tall day's hours on its full screen. Lite keeps the card up to its agenda, and a full screen of Up next and
+    # the day's list. The app sends both the same, so the module says nothing in its hello.
+    "calendar_grid": {"min_tier": "full", "define": "SD_MOD_CALENDAR_GRID", "preview": True, "hello": ()},
+    # The energy card's flow (module_energy_flow.h): power-flow-card-plus's circles, lines and running dots. Lite draws
+    # the same moment as rows, one source to a row with its power (energy_rows.h). Nothing in its hello either.
+    "energy_flow": {"min_tier": "full", "define": "SD_MOD_ENERGY_FLOW", "preview": True, "hello": ()},
 }
 
 

@@ -103,7 +103,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -450,7 +452,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -579,7 +583,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -868,7 +874,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -1050,7 +1058,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -1196,7 +1206,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -1377,7 +1389,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -1559,7 +1573,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -1741,7 +1757,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -1923,7 +1941,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -2069,7 +2089,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -2252,7 +2274,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -2402,7 +2426,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -2554,7 +2580,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -2711,7 +2739,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -2858,7 +2888,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -3044,7 +3076,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -3227,7 +3261,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -3410,7 +3446,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -3546,7 +3584,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -3677,7 +3717,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -3823,7 +3865,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -3969,7 +4013,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -4115,7 +4161,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -4261,7 +4309,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -4408,7 +4458,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -4555,7 +4607,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -4742,7 +4796,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -4925,7 +4981,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -5108,7 +5166,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -5254,7 +5314,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -5434,7 +5496,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -5781,7 +5845,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -5910,7 +5976,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -6199,7 +6267,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -6381,7 +6451,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -6527,7 +6599,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -6708,7 +6782,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -6890,7 +6966,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -7072,7 +7150,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -7254,7 +7334,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -7400,7 +7482,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -7580,7 +7664,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -7927,7 +8013,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -8056,7 +8144,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -8345,7 +8435,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -8527,7 +8619,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -8673,7 +8767,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -8854,7 +8950,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -9036,7 +9134,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -9218,7 +9318,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -9400,7 +9502,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -9546,7 +9650,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -9729,7 +9835,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -9879,7 +9987,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -10031,7 +10141,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -10188,7 +10300,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -10335,7 +10449,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -10521,7 +10637,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -10704,7 +10822,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -10887,7 +11007,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -11023,7 +11145,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -11154,7 +11278,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -11300,7 +11426,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -11446,7 +11574,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -11592,7 +11722,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -11738,7 +11870,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -11885,7 +12019,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -12032,7 +12168,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -12219,7 +12357,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -12402,7 +12542,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -12585,7 +12727,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -12731,7 +12875,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -12914,7 +13060,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -13064,7 +13212,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -13216,7 +13366,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -13373,7 +13525,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -13520,7 +13674,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -13706,7 +13862,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -13889,7 +14047,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -14072,7 +14232,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -14208,7 +14370,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -14339,7 +14503,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -14485,7 +14651,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -14631,7 +14799,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -14777,7 +14947,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -14923,7 +15095,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -15070,7 +15244,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -15217,7 +15393,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -15404,7 +15582,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -15587,7 +15767,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -15770,7 +15952,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {
@@ -15916,7 +16100,9 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow"
   ],
   "orientations": {
    "landscape": {

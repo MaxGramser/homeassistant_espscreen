@@ -36,8 +36,8 @@ ALLOWED_IN_FIRMWARE = {
     'picture_question.h': ('snprintf(out, sizeof(out), "%06X", (unsigned) (colour & 0xFFFFFF));',),
     # Masks that keep the colour of a number, the alpha off: an energy flow's dots take their line's paint, and the
     # colours of a media card's palette and of a detail's keys come as numbers from the app.
-    'energy_view.cpp': ('for (size_t i = 0; i < view.dots.size(); ++i) view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;',
-                        'view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;'),
+    'module_energy_flow.h': ('for (size_t i = 0; i < view.dots.size(); ++i) view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;',
+                             'view.dots[i].color = lv_color_to_u32(paint(view.scene.flows[i].paint)) & 0xFFFFFF;'),
     'page_receiver.cpp': ('for (JsonVariant c : options["colors"].as<JsonArray>()) { if (i == 3) break; m->colors[i++] = (c | 0u) & 0xFFFFFF; }',
                           'd->colors.push_back(k[0].is<uint32_t>() ? (k[0].as<uint32_t>() & 0xFFFFFF) : 0);'),
 }
