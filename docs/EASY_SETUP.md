@@ -174,6 +174,11 @@ knows such a port by its USB ids, refuses it at once and says to choose the othe
    computer (other browsers can't reach USB), click **Connect** and choose the screen's port.
 4. Click **Install** and select the downloaded file. The screen restarts and joins your Wi-Fi.
 
+The page saves the file only once it is a whole factory image: the bootloader where the chip expects it, the
+partition table at 0x8000 and the whole app it points to, for the same chip. Anything else (the app's answer that the
+firmware is not built yet, a web page, a download cut short) is not saved, and the page says why instead. The
+installer in this browser asks the same before it writes anything (`imageChip` in `web/src/flasher/logic.ts`).
+
 The file holds your Wi-Fi password and the screen's keys: keep it to yourself. Once the screen is on your Wi-Fi,
 Tessera adds it to Home Assistant as in chapter 3, and every later update goes over Wi-Fi, so the cable is only
 needed once.

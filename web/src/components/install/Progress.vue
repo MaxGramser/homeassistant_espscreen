@@ -14,6 +14,7 @@ import { send } from "../../api";
 import { stepsToDo } from "../../model/board-steps";
 import { useInventoryStore } from "../../stores/inventory";
 import BoardStepView from "../steps/BoardStepView.vue";
+import FirmwareDownload from "../FirmwareDownload.vue";
 import { KINDS as STEP_KINDS } from "../steps/kinds";
 import { ESPHOME_WEB } from "../../model/firmware-job";
 import { injectInstaller } from "../../composables/useInstaller";
@@ -113,7 +114,7 @@ function toPages() { if (install.made) session.select(install.made.id); else ui.
 
     <!-- A file the person puts on the screen: the file and the three steps, until Home Assistant sees the screen. -->
     <div v-if="install.ok && install.download && now === 'write'" id="install-download" class="ob-ask plain">
-      <a class="ob-go" id="download-firmware" :href="install.image.href" :download="install.image.name"><Icon name="tray-arrow-down" />{{ t("editor.firmware.download_file", { name: install.image.name }) }}</a>
+      <FirmwareDownload :file="install.installer.file || ''" id="download-firmware" link-class="ob-go" error-class="ob-alert"><Icon name="tray-arrow-down" /></FirmwareDownload>
       <ol class="ob-howto" id="download-steps">
         <li><span><i18n-t keypath="editor.installer.download_steps.plug" scope="global"><template #bold><b>{{ t("editor.installer.download_steps.plug_bold") }}</b></template></i18n-t></span></li>
         <li><span><i18n-t keypath="editor.installer.download_steps.open" scope="global">

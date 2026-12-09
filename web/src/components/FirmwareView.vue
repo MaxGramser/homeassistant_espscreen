@@ -6,10 +6,11 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { useFirmwareJob, useLineBuild } from "../composables/useFirmwareJob";
 import { useStickToBottom } from "../composables/useStickToBottom";
 import { t } from "../i18n";
-import { afterBrowserBuild, ESPHOME_WEB, firmwareImage, memoryText as memoryOf, usbTarget } from "../model/firmware-job";
+import { afterBrowserBuild, ESPHOME_WEB, memoryText as memoryOf, usbTarget } from "../model/firmware-job";
 import { serverStep } from "../model/screen-status";
 import type { ServerSide } from "../types";
 import BrowserFlash from "./BrowserFlash.vue";
+import FirmwareDownload from "./FirmwareDownload.vue";
 import KeptLogList from "./KeptLogList.vue";
 import Icon from "./ui/Icon.vue";
 import { flashSupport } from "../flasher/logic";
@@ -100,7 +101,6 @@ const current = computed(() => {
 });
 const cancel = () => { if (current.value) void builds.cancelBuild(current.value, current.value.file || t("editor.firmware.title")); };
 const downloadReady = computed(() => target.value === "download" && !!file.value && !!data.value?.downloads?.includes(file.value));
-const image = computed(() => firmwareImage(file.value));
 async function run(action: "validate" | "build" | "install") {
   if (action === "install" && target.value === "browser") return runBrowser();
   try {
@@ -189,7 +189,7 @@ onBeforeUnmount(() => flash.cancel());
         <BrowserFlash :state="flash.state" />
       </template>
       <div v-if="downloadReady" id="firmware-download" class="card" style="background: var(--surface-2)">
-        <a class="btn primary" id="firmware-download-link" :href="image.href" :download="image.name">{{ t("editor.firmware.download_file", { name: image.name }) }}</a>
+        <FirmwareDownload :file="file" id="firmware-download-link" link-class="btn primary" error-class="notice warn" />
         <i18n-t keypath="editor.firmware.download_how" tag="small" scope="global">
           <template #esphome_web><a :href="ESPHOME_WEB" target="_blank" rel="noopener">ESPHome Web</a></template>
         </i18n-t>
