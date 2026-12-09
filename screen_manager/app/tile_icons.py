@@ -431,6 +431,9 @@ HA_DEFAULTS = (
     ('wifi', 'F05A9'),
     ('window-closed', 'F05AE'),
     ('window-open', 'F05B1'),
+    # Home Assistant 2026.12 draws an open window (binary_sensor window on, cover window) with the variant; its closed
+    # one, window-closed-variant, is in the picker above.
+    ('window-open-variant', 'F11DC'),
     # A humidifier's modes (firmware 0.42.0+), as Home Assistant draws them (humidifier/icons.json); a mode of the
     # integration's own takes Home Assistant's default, circle-medium.
     ('baby-carriage', 'F068F'),

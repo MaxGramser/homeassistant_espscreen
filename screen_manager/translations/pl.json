@@ -3672,7 +3672,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Ekrany będą teraz aktualizowane automatycznie w nocy.",
+        "auto_on": "Ekrany będą teraz aktualizowane automatycznie codziennie, o wybranej godzinie.",
         "auto_off": "Automatyczne aktualizacje są wyłączone.",
         "title": "Aktualizacje firmware",
         "busy": "Aktualizowanie do firmware {version}…",
@@ -3683,7 +3683,7 @@
         "current_mixed": "Wszystkie ekrany są aktualne.",
         "all": "Aktualizuj 1 ekran | Aktualizuj wszystkie ekrany ({n}) | Aktualizuj wszystkie ekrany ({n})",
         "whats_new": "Co nowego w firmware {version}",
-        "auto_label": "Aktualizuj automatycznie co noc",
+        "auto_label": "Aktualizuj automatycznie codziennie",
         "reinstall_all": "Zainstaluj ponownie 1 ekran z dev | Zainstaluj ponownie {n} ekrany z dev | Zainstaluj ponownie {n} ekranów z dev",
         "reinstall_all_hint": "Kompiluje najnowszą wersję dev dla każdego ekranu, jeden po drugim, i instaluje ją przez Wi-Fi. Na dev numer wersji się nie zmienia, więc nowa wersja dev nigdy nie pojawia się jako aktualizacja.",
         "reinstall_all_confirm": "Zainstalować ponownie 1 ekran z najnowszej wersji dev? Uruchomi się ponownie, gdy dostanie firmware. | Zainstalować ponownie {n} ekrany z najnowszej wersji dev? Kompilują się po kolei i każdy uruchamia się ponownie, gdy dostanie firmware. | Zainstalować ponownie {n} ekranów z najnowszej wersji dev? Kompilują się po kolei i każdy uruchamia się ponownie, gdy dostanie firmware.",
@@ -3739,7 +3739,7 @@
         "unchecked": "{name} · jeszcze niesprawdzony, pomoc mile widziana",
         "help": "{name} nie jest jeszcze sprawdzony, pomoc mile widziana: {guide}",
         "guide": "jak tłumaczyć",
-        "update_hint": "Po zmianie każdy ekran wymaga aktualizacji firmware, po jednej kompilacji na ekran: przyciskiem „Aktualizuj” albo w nocnych aktualizacjach.",
+        "update_hint": "Po zmianie każdy ekran wymaga aktualizacji firmware, po jednej kompilacji na ekran: przyciskiem „Aktualizuj” albo w codziennych automatycznych aktualizacjach.",
         "time": "Format czasu",
         "time_auto": "Automatycznie, według języka ({clock})",
         "clock_24": "24-godzinny",
@@ -3850,7 +3850,7 @@
       "parts": {
         "updates": {
           "title": "Aktualizacje",
-          "nightly": "Aktualizowane każdej nocy",
+          "nightly": "Aktualizowane codziennie",
           "badge": "1 aktualizacja | {n} aktualizacje | {n} aktualizacji"
         },
         "builds": {

@@ -3672,7 +3672,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Die Bildschirme aktualisieren sich jetzt nachts automatisch.",
+        "auto_on": "Die Bildschirme aktualisieren sich jetzt jeden Tag automatisch, zur gewählten Stunde.",
         "auto_off": "Automatische Updates sind aus.",
         "title": "Firmware-Updates",
         "busy": "Aktualisiere auf Firmware {version}…",
@@ -3683,7 +3683,7 @@
         "current_mixed": "Alle Bildschirme sind aktuell.",
         "all": "1 Bildschirm aktualisieren | Alle {n} Bildschirme aktualisieren",
         "whats_new": "Neu in Firmware {version}",
-        "auto_label": "Jede Nacht automatisch aktualisieren",
+        "auto_label": "Jeden Tag automatisch aktualisieren",
         "reinstall_all": "1 Bildschirm von Dev neu installieren | Alle {n} Bildschirme von Dev neu installieren",
         "reinstall_all_hint": "Baut für jeden Bildschirm den neuesten Dev-Stand, einen nach dem anderen, und installiert ihn über WLAN. Auf Dev bleibt die Versionsnummer gleich, darum wird ein neuer Dev-Stand nie als Update angeboten.",
         "reinstall_all_confirm": "1 Bildschirm vom neuesten Dev-Stand neu installieren? Er startet neu, sobald die Firmware drauf ist. | {n} Bildschirme vom neuesten Dev-Stand neu installieren? Sie werden nacheinander gebaut, und jeder startet neu, sobald seine Firmware drauf ist.",
@@ -3739,7 +3739,7 @@
         "unchecked": "{name} · noch nicht geprüft, Hilfe willkommen",
         "help": "{name} ist noch nicht geprüft, Hilfe ist willkommen: {guide}",
         "guide": "Anleitung zum Übersetzen",
-        "update_hint": "Nach einer Änderung braucht jeder Bildschirm ein eigenes Firmware-Update: über seine Schaltfläche „Aktualisieren“ oder mit den nächtlichen Updates.",
+        "update_hint": "Nach einer Änderung braucht jeder Bildschirm ein eigenes Firmware-Update: über seine Schaltfläche „Aktualisieren“ oder mit den täglichen automatischen Updates.",
         "time": "Uhrzeitformat",
         "time_auto": "Automatisch, folgt der Sprache ({clock})",
         "clock_24": "24 Stunden",
@@ -3850,7 +3850,7 @@
       "parts": {
         "updates": {
           "title": "Updates",
-          "nightly": "Jede Nacht aktualisiert",
+          "nightly": "Jeden Tag aktualisiert",
           "badge": "1 Update | {n} Updates"
         },
         "builds": {

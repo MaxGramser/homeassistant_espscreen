@@ -32,7 +32,7 @@ describe("the app's Settings in parts", () => {
     const view = mount(AppSettingsView);
     const rows = view.findAll("#settings-parts .set-link");
     expect(rows.map((row) => row.find("b").text())).toEqual(["Updates", "Builds", "Home Assistant"]);
-    expect(rows[0].find("small").text()).toBe("All screens have firmware 0.62.0. · Updated every night");
+    expect(rows[0].find("small").text()).toBe("All screens have firmware 0.62.0. · Updated every day");
     expect(view.find("#updates").exists()).toBe(false);
   });
 

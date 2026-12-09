@@ -3672,7 +3672,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Les écrans se mettront désormais à jour automatiquement la nuit.",
+        "auto_on": "Les écrans se mettront désormais à jour automatiquement chaque jour, à l'heure choisie.",
         "auto_off": "Les mises à jour automatiques sont désactivées.",
         "title": "Mises à jour du firmware",
         "busy": "Mise à jour vers le firmware {version}…",
@@ -3683,7 +3683,7 @@
         "current_mixed": "Tous les écrans sont à jour.",
         "all": "Mettre à jour {n} écran | Mettre à jour les {n} écrans",
         "whats_new": "Nouveautés du firmware {version}",
-        "auto_label": "Mettre à jour automatiquement chaque nuit",
+        "auto_label": "Mettre à jour automatiquement chaque jour",
         "reinstall_all": "Réinstaller 1 écran depuis dev | Réinstaller les {n} écrans depuis dev",
         "reinstall_all_hint": "Compile la dev la plus récente pour chaque écran, l'un après l'autre, et l'installe par Wi-Fi. Sur dev, le numéro de version ne change pas : une nouvelle dev n'est donc jamais proposée comme mise à jour.",
         "reinstall_all_confirm": "Réinstaller 1 écran depuis la dev la plus récente ? Il redémarre dès que son firmware est installé. | Réinstaller {n} écrans depuis la dev la plus récente ? Ils sont compilés l'un après l'autre, et chacun redémarre dès que son firmware est installé.",
@@ -3739,7 +3739,7 @@
         "unchecked": "{name} · pas encore vérifié, aide bienvenue",
         "help": "{name} n'est pas encore vérifié, votre aide est la bienvenue : {guide}",
         "guide": "comment traduire",
-        "update_hint": "Après un changement, chaque écran a besoin d'une mise à jour du firmware, soit une compilation par écran : avec son bouton Mettre à jour, ou lors des mises à jour nocturnes.",
+        "update_hint": "Après un changement, chaque écran a besoin d'une mise à jour du firmware, soit une compilation par écran : avec son bouton Mettre à jour, ou lors des mises à jour automatiques quotidiennes.",
         "time": "Format de l'heure",
         "time_auto": "Automatique, selon la langue ({clock})",
         "clock_24": "24 heures",
@@ -3850,7 +3850,7 @@
       "parts": {
         "updates": {
           "title": "Mises à jour",
-          "nightly": "Mis à jour chaque nuit",
+          "nightly": "Mis à jour chaque jour",
           "badge": "1 mise à jour | {n} mises à jour"
         },
         "builds": {

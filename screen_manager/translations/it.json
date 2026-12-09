@@ -3672,7 +3672,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Gli schermi ora si aggiorneranno automaticamente di notte.",
+        "auto_on": "Gli schermi ora si aggiorneranno automaticamente ogni giorno, all'ora che scegli.",
         "auto_off": "Gli aggiornamenti automatici sono disattivati.",
         "title": "Aggiornamenti del firmware",
         "busy": "Aggiornamento al firmware {version}…",
@@ -3683,7 +3683,7 @@
         "current_mixed": "Tutti gli schermi sono aggiornati.",
         "all": "Aggiorna 1 schermo | Aggiorna tutti i {n} schermi",
         "whats_new": "Novità del firmware {version}",
-        "auto_label": "Aggiorna automaticamente ogni notte",
+        "auto_label": "Aggiorna automaticamente ogni giorno",
         "reinstall_all": "Reinstalla 1 schermo da dev | Reinstalla tutti i {n} schermi da dev",
         "reinstall_all_hint": "Compila la dev più recente per ogni schermo, uno dopo l'altro, e la installa via Wi-Fi. Su dev il numero di versione resta uguale, quindi una nuova dev non viene mai offerta come aggiornamento.",
         "reinstall_all_confirm": "Reinstallare 1 schermo dalla dev più recente? Si riavvia appena ha il firmware. | Reinstallare {n} schermi dalla dev più recente? Vengono compilati uno dopo l'altro e ognuno si riavvia appena ha il suo firmware.",
@@ -3739,7 +3739,7 @@
         "unchecked": "{name} · non ancora verificato, aiuto benvenuto",
         "help": "{name} non è ancora verificato, ogni aiuto è benvenuto: {guide}",
         "guide": "come tradurre",
-        "update_hint": "Dopo una modifica ogni schermo ha bisogno di un aggiornamento del firmware, una compilazione per schermo: con il suo pulsante Aggiorna, o con gli aggiornamenti notturni.",
+        "update_hint": "Dopo una modifica ogni schermo ha bisogno di un aggiornamento del firmware, una compilazione per schermo: con il suo pulsante Aggiorna, o con gli aggiornamenti automatici giornalieri.",
         "time": "Formato orario",
         "time_auto": "Automatico, segue la lingua ({clock})",
         "clock_24": "24 ore",
@@ -3850,7 +3850,7 @@
       "parts": {
         "updates": {
           "title": "Aggiornamenti",
-          "nightly": "Aggiornato ogni notte",
+          "nightly": "Aggiornato ogni giorno",
           "badge": "1 aggiornamento | {n} aggiornamenti"
         },
         "builds": {

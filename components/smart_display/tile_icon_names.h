@@ -361,6 +361,7 @@ inline constexpr Named NAMES[] = {
   {"wifi", 0xF05A9},
   {"window-closed", 0xF05AE},
   {"window-open", 0xF05B1},
+  {"window-open-variant", 0xF11DC},
   {"baby-carriage", 0xF068F},
   {"circle-medium", 0xF09DE},
   {"leaf", 0xF032A},

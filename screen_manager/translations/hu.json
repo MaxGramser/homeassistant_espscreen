@@ -3672,7 +3672,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "A kijelzők mostantól éjszakánként automatikusan frissülnek.",
+        "auto_on": "A kijelzők mostantól minden nap automatikusan frissülnek, a választott órában.",
         "auto_off": "Az automatikus frissítés ki van kapcsolva.",
         "title": "Firmware-frissítések",
         "busy": "Frissítés a(z) {version} firmware-re…",
@@ -3683,7 +3683,7 @@
         "current_mixed": "Minden kijelző naprakész.",
         "all": "1 kijelző frissítése | Mind a(z) {n} kijelző frissítése",
         "whats_new": "A(z) {version} firmware újdonságai",
-        "auto_label": "Automatikus frissítés minden éjjel",
+        "auto_label": "Automatikus frissítés minden nap",
         "reinstall_all": "1 kijelző újratelepítése dev-ből | Mind a(z) {n} kijelző újratelepítése dev-ből",
         "reinstall_all_hint": "Minden kijelzőhöz lefordítja a legújabb dev változatot, egymás után, és Wi-Fin telepíti. Dev-en a verziószám nem változik, ezért egy új dev sosem jelenik meg frissítésként.",
         "reinstall_all_confirm": "Újratelepíted 1 kijelzőt a legújabb dev-ből? Újraindul, amint rajta van a firmware. | Újratelepítesz {n} kijelzőt a legújabb dev-ből? Egymás után fordulnak, és mindegyik újraindul, amint rajta van a firmware.",
@@ -3739,7 +3739,7 @@
         "unchecked": "{name} · még nincs ellenőrizve, a segítség jól jön",
         "help": "{name} még nincs ellenőrizve, a segítség jól jön: {guide}",
         "guide": "hogyan fordíts",
-        "update_hint": "Módosítás után minden kijelzőnek firmware-frissítés kell, mindegyiknek egy fordítás: a Frissítés gombbal vagy az éjszakai frissítéssel.",
+        "update_hint": "Módosítás után minden kijelzőnek firmware-frissítés kell, mindegyiknek egy fordítás: a Frissítés gombbal vagy a napi automatikus frissítéssel.",
         "time": "Időformátum",
         "time_auto": "Automatikus, a nyelvet követi ({clock})",
         "clock_24": "24 órás",
@@ -3850,7 +3850,7 @@
       "parts": {
         "updates": {
           "title": "Frissítések",
-          "nightly": "Minden éjjel frissül",
+          "nightly": "Minden nap frissül",
           "badge": "1 frissítés | {n} frissítés"
         },
         "builds": {

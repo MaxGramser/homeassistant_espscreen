@@ -840,7 +840,11 @@ struct Tile {
     // A remote that never reports on or off (Home Assistant's Android TV integration over ADB: always "unknown") still
     // sends its keys, as in Home Assistant, whose toggle shows both keys for "unknown" and turns them off only for
     // "unavailable" (frontend components/entity/ha-entity-toggle.ts; GitHub #387).
-    return state != "unknown" || d == "scene" || d == "button" || d == "input_button" || d == "cover" || d == "remote";
+    // A select with no option yet (WLED's preset after the lamp turns on) is "unknown" and still takes a choice, as in
+    // Home Assistant, whose select rows turn off only for "unavailable" (hui-select-entity-row.ts,
+    // hui-input-select-entity-row.ts: "UNKNOWN state is allowed"; GitHub #541).
+    return state != "unknown" || d == "scene" || d == "button" || d == "input_button" || d == "cover" || d == "remote" ||
+           d == "select" || d == "input_select";
   }
   // Home Assistant's stateActive() (frontend src/common/entity/state_active.ts), the rule its cards colour by: an
   // entity it calls inactive is grey, such as an airco that is off, a closed blind, a docked robot, a player in

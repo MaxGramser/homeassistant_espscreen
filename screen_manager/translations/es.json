@@ -3672,7 +3672,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Ahora las pantallas se actualizarán automáticamente por la noche.",
+        "auto_on": "Ahora las pantallas se actualizarán automáticamente cada día, a la hora que elijas.",
         "auto_off": "Las actualizaciones automáticas están desactivadas.",
         "title": "Actualizaciones de firmware",
         "busy": "Actualizando al firmware {version}…",
@@ -3683,7 +3683,7 @@
         "current_mixed": "Todas las pantallas están al día.",
         "all": "Actualizar 1 pantalla | Actualizar las {n} pantallas",
         "whats_new": "Novedades del firmware {version}",
-        "auto_label": "Actualizar automáticamente cada noche",
+        "auto_label": "Actualizar automáticamente cada día",
         "reinstall_all": "Reinstalar 1 pantalla desde dev | Reinstalar las {n} pantallas desde dev",
         "reinstall_all_hint": "Compila la dev más reciente para cada pantalla, una tras otra, y la instala por Wi-Fi. En dev el número de versión no cambia, así que una dev nueva nunca se ofrece como actualización.",
         "reinstall_all_confirm": "¿Reinstalar 1 pantalla desde la dev más reciente? Se reinicia cuando tenga el firmware. | ¿Reinstalar {n} pantallas desde la dev más reciente? Se compilan una tras otra y cada una se reinicia cuando tiene su firmware.",
@@ -3739,7 +3739,7 @@
         "unchecked": "{name} · aún sin revisar, se agradece ayuda",
         "help": "{name} aún no está revisado; se agradece ayuda: {guide}",
         "guide": "cómo traducir",
-        "update_hint": "Tras un cambio, cada pantalla necesita una actualización de firmware, una compilación por pantalla: con su botón Actualizar o en las actualizaciones nocturnas.",
+        "update_hint": "Tras un cambio, cada pantalla necesita una actualización de firmware, una compilación por pantalla: con su botón Actualizar o en las actualizaciones automáticas diarias.",
         "time": "Formato de hora",
         "time_auto": "Automático, según el idioma ({clock})",
         "clock_24": "24 horas",
@@ -3850,7 +3850,7 @@
       "parts": {
         "updates": {
           "title": "Actualizaciones",
-          "nightly": "Se actualiza cada noche",
+          "nightly": "Se actualiza cada día",
           "badge": "1 actualización | {n} actualizaciones"
         },
         "builds": {

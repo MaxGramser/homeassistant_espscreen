@@ -1625,6 +1625,7 @@ font:
       - "\U000F05A9" # wifi
       - "\U000F05AE" # window-closed
       - "\U000F05B1" # window-open
+      - "\U000F11DC" # window-open-variant
       - "\U000F068F" # baby-carriage
       - "\U000F09DE" # circle-medium
       - "\U000F032A" # leaf

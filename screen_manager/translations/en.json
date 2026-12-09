@@ -3179,7 +3179,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Screens will now update automatically at night.",
+        "auto_on": "Screens will now update automatically every day, at the hour you choose.",
         "auto_off": "Automatic updates are off.",
         "title": "Firmware updates",
         "busy": "Updating to firmware {version}…",
@@ -3190,7 +3190,7 @@
         "current_mixed": "All screens are up to date.",
         "all": "Update 1 screen | Update all {n} screens",
         "whats_new": "What's new in firmware {version}",
-        "auto_label": "Update automatically every night",
+        "auto_label": "Update automatically every day",
         "reinstall_all": "Reinstall 1 screen from dev | Reinstall all {n} screens from dev",
         "reinstall_all_hint": "Builds the newest dev for every screen, one after the other, and installs it over Wi-Fi. On dev the version number stays the same, so a new dev is never offered as an update.",
         "reinstall_all_confirm": "Reinstall 1 screen from the newest dev? It restarts once its firmware is on. | Reinstall {n} screens from the newest dev? They are built one after the other, and each restarts once its firmware is on.",
@@ -3246,7 +3246,7 @@
         "unchecked": "{name} · not checked yet, help welcome",
         "help": "{name} is not checked yet, help welcome: {guide}",
         "guide": "how to translate",
-        "update_hint": "After a change every screen needs a firmware update, one build each: with its Update button, or in the nightly updates.",
+        "update_hint": "After a change every screen needs a firmware update, one build each: with its Update button, or in the daily automatic updates.",
         "time": "Time format",
         "time_auto": "Automatic, follows the language ({clock})",
         "clock_24": "24 hour",
@@ -3357,7 +3357,7 @@
       "parts": {
         "updates": {
           "title": "Updates",
-          "nightly": "Updated every night",
+          "nightly": "Updated every day",
           "badge": "1 update | {n} updates"
         },
         "builds": {

@@ -3179,7 +3179,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Schermen worden voortaan 's nachts automatisch bijgewerkt.",
+        "auto_on": "Schermen worden voortaan elke dag automatisch bijgewerkt, op het uur dat je kiest.",
         "auto_off": "Automatisch bijwerken staat uit.",
         "title": "Firmware-updates",
         "busy": "Bezig met bijwerken naar firmware {version}…",
@@ -3190,7 +3190,7 @@
         "current_mixed": "Alle schermen zijn bijgewerkt.",
         "all": "1 scherm bijwerken | Alle {n} schermen bijwerken",
         "whats_new": "Nieuw in firmware {version}",
-        "auto_label": "Elke nacht automatisch bijwerken",
+        "auto_label": "Elke dag automatisch bijwerken",
         "reinstall_all": "1 scherm opnieuw installeren van dev | Alle {n} schermen opnieuw installeren van dev",
         "reinstall_all_hint": "Bouwt voor elk scherm de nieuwste dev, de een na de ander, en zet die via Wi-Fi op het scherm. Op dev blijft het versienummer gelijk, dus een nieuwe dev wordt nooit als update aangeboden.",
         "reinstall_all_confirm": "1 scherm opnieuw installeren van de nieuwste dev? Het herstart zodra de firmware erop staat. | {n} schermen opnieuw installeren van de nieuwste dev? Ze worden een voor een gebouwd, en elk herstart zodra de firmware erop staat.",
@@ -3246,7 +3246,7 @@
         "unchecked": "{name} · nog niet nagekeken, hulp welkom",
         "help": "{name} is nog niet nagekeken, hulp welkom: {guide}",
         "guide": "zo vertaal je mee",
-        "update_hint": "Na een wijziging heeft elk scherm een firmware-update nodig, één build per scherm: met de knop Bijwerken, of via de nachtelijke updates.",
+        "update_hint": "Na een wijziging heeft elk scherm een firmware-update nodig, één build per scherm: met de knop Bijwerken, of via de dagelijkse automatische updates.",
         "time": "Tijdnotatie",
         "time_auto": "Automatisch, volgt de taal ({clock})",
         "clock_24": "24 uur",
@@ -3357,7 +3357,7 @@
       "parts": {
         "updates": {
           "title": "Updates",
-          "nightly": "Elke nacht bijgewerkt",
+          "nightly": "Elke dag bijgewerkt",
           "badge": "1 update | {n} updates"
         },
         "builds": {
