@@ -161,6 +161,12 @@ the add-on and the editor offer a module's options only on boards that have it.
   "Sections", `module_sections.h`, with the pure `section_layout.h` beside it). Its screens say `sections` in their
   hello and ESP Screens sends them each page's sections and their summaries (`sums`); the editor offers sections where
   `boards.json` lists the module, and lite gets the same tiles in the same cells without them.
+- **saver_menu** (full): the screensaver's card on the settings page, under Standby & night: Show in standby, the step
+  it shows first and the face of each step that has more than one (docs/SCREENSAVER.md, "On the screen itself",
+  `module_saver_menu.cpp` with its header, the pure `saver_menu.h` beside it). It adds its rows to the part through
+  `settings_screen::add_rows`. Its screens say `saver_menu` in their hello and ESP Screens sends them the card (op
+  `saver_menu`, `screen_manager/app/saver_menu.py`) and takes a tap on it (`esphome.screen_saver_choice`); lite has no
+  card, and its screensaver is chosen in the app alone. Not in the editor's preview: a tap there has nothing to tell.
 - **energy_history** (full): the energy history (docs/ENERGY_HISTORY.md, `module_energy_history.cpp` with the pure
   `energy_history.h` beside it): a day, a week, a month or a year of the house's use, its solar and its devices, behind
   the energy card's circles and a device's tile. Its screens say `energy_history` in their hello and ESP Screens answers

@@ -1724,6 +1724,27 @@
         "genre": "Genre",
         "directory": "Dossier",
         "music": "Musique"
+      },
+      "saver": {
+        "title": "Économiseur d'écran",
+        "show": "Afficher en veille",
+        "first": "En premier",
+        "face": "Cadran",
+        "media_face": "Vue musique",
+        "photos_face": "Vue photos",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Musique en cours",
+          "photos": "Photos",
+          "camera": "Caméra",
+          "clock": "Horloge"
+        },
+        "faces": {
+          "digital": "Numérique",
+          "glass": "Verre",
+          "classic": "Classique",
+          "bauhaus": "Bauhaus"
+        }
       }
     },
     "doorbell": {

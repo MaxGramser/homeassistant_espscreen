@@ -1724,6 +1724,27 @@
         "genre": "Genere",
         "directory": "Cartella",
         "music": "Musica"
+      },
+      "saver": {
+        "title": "Salvaschermo",
+        "show": "Mostra in standby",
+        "first": "Per primo",
+        "face": "Quadrante",
+        "media_face": "Vista musica",
+        "photos_face": "Vista foto",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Musica in riproduzione",
+          "photos": "Foto",
+          "camera": "Telecamera",
+          "clock": "Orologio"
+        },
+        "faces": {
+          "digital": "Digitale",
+          "glass": "Vetro",
+          "classic": "Classico",
+          "bauhaus": "Bauhaus"
+        }
       }
     },
     "doorbell": {

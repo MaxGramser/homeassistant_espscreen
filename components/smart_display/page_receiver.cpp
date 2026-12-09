@@ -658,6 +658,39 @@ std::string receive(const std::string &payload) {
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
     }();
+#ifdef SD_MOD_SAVER_MENU
+    // The screensaver's card on the settings page (module saver_menu, screen_saver.menu in the app): `t` the card's
+    // words, `sw` and `s` Show in standby's name and state, `r` the rows of choices, each its key `k`, its name `n`, its
+    // options `o` as [id, words] and the chosen one's place `c` (-1 for none). Checked whole: a menu past the screen's
+    // caps, or with an id it could not send back as it came, is refused and the card stays as it was.
+    if (op == "saver_menu") return [&]() __attribute__((noinline)) -> bool {
+      saver_menu::Menu next;
+      next.title = string(root["t"], saver_menu::WORDS_BYTES);
+      next.show_words = string(root["sw"], saver_menu::WORDS_BYTES);
+      next.show = root["s"].is<int>() && root["s"].as<int>() == 1;
+      if (next.title.empty() || next.show_words.empty() || !root["r"].is<JsonArray>() ||
+          root["r"].as<JsonArray>().size() > saver_menu::MAX_CHOICES) return false;
+      for (JsonVariant row : root["r"].as<JsonArray>()) {
+        saver_menu::Choice choice;
+        choice.key = string(row["k"], saver_menu::KEY_BYTES + 1);
+        choice.words = string(row["n"], saver_menu::WORDS_BYTES);
+        if (!saver_menu::valid_key(choice.key) || choice.key == saver_menu::SHOW || choice.words.empty() ||
+            !row["o"].is<JsonArray>() || row["o"].as<JsonArray>().size() > saver_menu::MAX_OPTIONS) return false;
+        for (JsonVariant pair : row["o"].as<JsonArray>()) {
+          if (!pair.is<JsonArray>() || pair.size() != 2 || !pair[0].is<const char *>()) return false;
+          saver_menu::Option option{string(pair[0], saver_menu::ID_BYTES + 1), string(pair[1], saver_menu::WORDS_BYTES)};
+          if (!saver_menu::valid_id(option.id) || option.words.empty()) return false;
+          choice.options.push_back(std::move(option));
+        }
+        const int chosen = row["c"].is<int>() ? row["c"].as<int>() : -1;
+        choice.chosen = chosen >= 0 && static_cast<size_t>(chosen) < choice.options.size() ? chosen : -1;
+        next.choices.push_back(std::move(choice));
+      }
+      saver_menu_rows::receive(std::move(next));
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+#endif
     if (op == "history") return [&]() __attribute__((noinline)) -> bool {
       if (!root["view"].is<unsigned>() || root["view"].as<unsigned>() != history_view_id) {
         result = "Synced"; return true;

@@ -1724,6 +1724,27 @@
         "genre": "Genre",
         "directory": "Ordner",
         "music": "Musik"
+      },
+      "saver": {
+        "title": "Bildschirmschoner",
+        "show": "Im Standby anzeigen",
+        "first": "Zuerst",
+        "face": "Zifferblatt",
+        "media_face": "Musikansicht",
+        "photos_face": "Fotoansicht",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Laufende Musik",
+          "photos": "Fotos",
+          "camera": "Kamera",
+          "clock": "Uhr"
+        },
+        "faces": {
+          "digital": "Digital",
+          "glass": "Glas",
+          "classic": "Klassisch",
+          "bauhaus": "Bauhaus"
+        }
       }
     },
     "doorbell": {

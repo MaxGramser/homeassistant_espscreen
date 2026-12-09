@@ -1724,6 +1724,27 @@
         "genre": "Genre",
         "directory": "Folder",
         "music": "Music"
+      },
+      "saver": {
+        "title": "Screensaver",
+        "show": "Show in standby",
+        "first": "Shows first",
+        "face": "Clock face",
+        "media_face": "Music face",
+        "photos_face": "Photos face",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Music playing",
+          "photos": "Photos",
+          "camera": "Camera",
+          "clock": "Clock"
+        },
+        "faces": {
+          "digital": "Digital",
+          "glass": "Glass",
+          "classic": "Classic",
+          "bauhaus": "Bauhaus"
+        }
       }
     },
     "doorbell": {

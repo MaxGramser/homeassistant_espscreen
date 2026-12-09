@@ -642,6 +642,11 @@ shows it over the whole glass while Auto standby dims it. A plugin adds to that 
   (`domains`, `attributes`, `fields`, as a tile of an entity), shown while its manifest's `when` holds: `always`,
   `data` (its fetch has an answer) or `{state: [...]}` (its entity is in one of those states).
 
+On a screen with 8 MB of flash or more the person can also pick a saver on the screen itself, on the Screensaver card
+under Standby & night (docs/SCREENSAVER.md, "On the screen itself"): a face among its step's faces, a step of its own
+under Shows first once it is in the order. It stands there under its manifest's `name` in the screen's language, and
+only on a screen that runs the plugin. Its options stay in the app. A plugin needs nothing of its own for it.
+
 The core decides when a saver shows: standby at a level above 0 (a Sleep from Home Assistant too, firmware 0.64.0+), the cards closed,
 no alert. It goes on a wake, an alert, an update (`before_update` first), a level of 0, a new layout or another word.
 

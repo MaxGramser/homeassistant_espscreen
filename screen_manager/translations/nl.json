@@ -1724,6 +1724,27 @@
         "genre": "Genre",
         "directory": "Map",
         "music": "Muziek"
+      },
+      "saver": {
+        "title": "Screensaver",
+        "show": "Tonen in stand-by",
+        "first": "Eerst te zien",
+        "face": "Wijzerplaat",
+        "media_face": "Muziekweergave",
+        "photos_face": "Fotoweergave",
+        "standard": "Standaard",
+        "kinds": {
+          "media": "Muziek die speelt",
+          "photos": "Foto's",
+          "camera": "Camera",
+          "clock": "Klok"
+        },
+        "faces": {
+          "digital": "Digitaal",
+          "glass": "Glas",
+          "classic": "Klassiek",
+          "bauhaus": "Bauhaus"
+        }
       }
     },
     "doorbell": {

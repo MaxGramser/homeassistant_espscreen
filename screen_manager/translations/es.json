@@ -1724,6 +1724,27 @@
         "genre": "Género",
         "directory": "Carpeta",
         "music": "Música"
+      },
+      "saver": {
+        "title": "Salvapantallas",
+        "show": "Mostrar en reposo",
+        "first": "Primero",
+        "face": "Esfera",
+        "media_face": "Vista de música",
+        "photos_face": "Vista de fotos",
+        "standard": "Estándar",
+        "kinds": {
+          "media": "Música sonando",
+          "photos": "Fotos",
+          "camera": "Cámara",
+          "clock": "Reloj"
+        },
+        "faces": {
+          "digital": "Digital",
+          "glass": "Cristal",
+          "classic": "Clásica",
+          "bauhaus": "Bauhaus"
+        }
       }
     },
     "doorbell": {

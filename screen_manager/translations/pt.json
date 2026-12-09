@@ -1724,6 +1724,27 @@
         "genre": "Género",
         "directory": "Pasta",
         "music": "Música"
+      },
+      "saver": {
+        "title": "Proteção de ecrã",
+        "show": "Mostrar em espera",
+        "first": "Primeiro",
+        "face": "Mostrador",
+        "media_face": "Vista de música",
+        "photos_face": "Vista de fotos",
+        "standard": "Padrão",
+        "kinds": {
+          "media": "Música a tocar",
+          "photos": "Fotografias",
+          "camera": "Câmara",
+          "clock": "Relógio"
+        },
+        "faces": {
+          "digital": "Digital",
+          "glass": "Vidro",
+          "classic": "Clássico",
+          "bauhaus": "Bauhaus"
+        }
       }
     },
     "doorbell": {

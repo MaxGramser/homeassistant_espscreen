@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **Choose the screensaver on the screen itself.** On a screen with 8 MB of flash or more, the settings page has a Screensaver card under Standby & night: turn Show in standby on or off, choose what it shows first (music, photos, camera or the clock, whichever you set up in Tessera) and pick the clock's face, Flip clock and the other plugin faces this screen runs included. The editor shows the change at once. Which player, camera or folder it uses is still chosen in Tessera. The CYD, the CYD with the ILI9342 and the Hosyond 4.0 have no room for it. A screen update brings it.
 - **The Guition 4.3 is stable.** The Guition JC4880P443 now runs on both kinds of chip it is sold with, also the newer rev3 silicon, and is no longer marked experimental in New screen. What was checked on it is in its page of the docs.
 - **The Guition 4.3 no longer whines.** Its backlight ran at ESPHome's own 1 kHz, which made the board whine clearly around half brightness. It now runs at 20 kHz, silent, and still dims evenly down to the lowest level. A screen update brings it.
 - **A long name rolls by in the top bar.** On a card that opens from a tile, a name too long for the top bar ran on under the power key and was cut off there. The name and the state under it now stop before the keys and roll by, as a long title on a tile does. A screen update brings it.

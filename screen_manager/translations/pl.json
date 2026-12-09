@@ -1724,6 +1724,27 @@
         "genre": "Gatunek",
         "directory": "Folder",
         "music": "Muzyka"
+      },
+      "saver": {
+        "title": "Wygaszacz ekranu",
+        "show": "Pokazuj w trybie czuwania",
+        "first": "Najpierw",
+        "face": "Tarcza",
+        "media_face": "Widok muzyki",
+        "photos_face": "Widok zdjęć",
+        "standard": "Standardowa",
+        "kinds": {
+          "media": "Odtwarzana muzyka",
+          "photos": "Zdjęcia",
+          "camera": "Kamera",
+          "clock": "Zegar"
+        },
+        "faces": {
+          "digital": "Cyfrowa",
+          "glass": "Szkło",
+          "classic": "Klasyczna",
+          "bauhaus": "Bauhaus"
+        }
       }
     },
     "doorbell": {

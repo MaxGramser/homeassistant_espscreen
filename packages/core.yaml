@@ -955,6 +955,12 @@ api:
                     #ifdef SD_MOD_CLOCK_FACES
                     features.add("clock_faces");
                     #endif
+                    // saver_menu (module saver_menu, tier full): the settings page has a card for the screensaver under
+                    // Standby & night, so ESP Screens sends its rows (the op "saver_menu") and hears a tap on them
+                    // (esphome.screen_saver_choice).
+                    #ifdef SD_MOD_SAVER_MENU
+                    features.add("saver_menu");
+                    #endif
                     // vacuum_card (module vacuum, tier full): the vacuum card draws its map, rooms and routines, so ESP
                     // Screens sends them (the `vc` block, screen_manager/app/vacuum_card.py).
                     // doorbell (module doorbell, docs/DOORBELL.md): a ring of a doorbell in Home Assistant opens its camera here,

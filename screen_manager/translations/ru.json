@@ -1724,6 +1724,27 @@
         "genre": "Жанр",
         "directory": "Папка",
         "music": "Музыка"
+      },
+      "saver": {
+        "title": "Заставка",
+        "show": "Показывать в ожидании",
+        "first": "Сначала",
+        "face": "Циферблат",
+        "media_face": "Вид музыки",
+        "photos_face": "Вид фото",
+        "standard": "Стандартный",
+        "kinds": {
+          "media": "Играющая музыка",
+          "photos": "Фото",
+          "camera": "Камера",
+          "clock": "Часы"
+        },
+        "faces": {
+          "digital": "Цифровой",
+          "glass": "Стекло",
+          "classic": "Классика",
+          "bauhaus": "Баухаус"
+        }
       }
     },
     "doorbell": {

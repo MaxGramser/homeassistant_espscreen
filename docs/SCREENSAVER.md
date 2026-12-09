@@ -56,6 +56,29 @@ goes first, whatever its place in the list, with one exception: the player you p
 for two minutes, so its play key is still there. Ten minutes after the pause the screensaver moves on to the next step,
 the camera or the clock, since a speaker stays paused in Home Assistant for days.
 
+## On the screen itself
+
+A screen with 8 MB of flash or more (every board but the CYD, the CYD with the ILI9342 and the Hosyond 4.0) also has the
+screensaver on its own settings page. Swipe down from the top edge, or hold the top bar, and open **Standby & night**.
+Under Standby and Night stands a **Screensaver** card:
+
+- **Show in standby**, the same switch as in Tessera. It waits while Auto standby is off.
+- **Shows first**: the step the screen tries first. The chosen one moves to the top of the order and is switched on;
+  the others keep their order. Only the steps Tessera has set up are offered: Music playing once a player is chosen,
+  Photos once a folder is, Camera once a camera is, and the Clock always. A plugin's step of its own is offered once it
+  is in the order.
+- **Clock face**: Digital, Glass, Classic, Bauhaus, and the clock face of every plugin this screen runs (Flip clock).
+- **Music face** and **Photos face**: the step's own picture (Standard) or a plugin's face for it (Vinyl deck, Photo
+  clock). A row shows only when there is something to choose: on a screen without such a plugin it is not there.
+
+These rows wait while Show in standby is off. A choice whose words fit beside its name shows them side by side; one with
+more opens its options on a sheet, the chosen one marked. The choice is the one Tessera keeps: a tap shows at once,
+Tessera stores it, and the editor's Screensaver card shows it within a second. Which player, camera or folder, the
+clock's entities and the faces' own options (its numbers, its seconds hand, a plugin's options) stay in Tessera, where
+you choose them from a list. The card needs the app, and appears once the screen is linked to it.
+
+A screen with 4 MB of flash has no room for the card: there the screensaver is chosen in Tessera alone.
+
 ## What you see
 
 - **Music playing**: the cover over the whole glass, with the title and the artist small at the bottom left. On a screen
@@ -206,6 +229,21 @@ has.
 - **Faces and steps of plugins** (plugin API 0.14): `media_face`, `photos_face` and `face` may name a plugin's saver,
   `order` may hold up to four plugin steps, and `plugins` keeps their options and entities. The message gains `pf`;
   docs/PLUGINS.md, "A screensaver", has the rest.
+- **The card on the screen** (module saver_menu, docs/MODULES.md): `screen_manager/app/saver_menu.py` says what the card
+  offers one screen (`offer`: the steps set up and drawn there in `KINDS` order, then the plugins' steps in the order
+  by their key; `digital`, the module clock_faces' faces where the hello says `clock_faces`, the plugins' faces of the
+  clock; `''` and the plugins' faces of the music and the photos while that step is offered; a row with fewer than two
+  options left out) and what a tap changes (`apply`, through `screen_saver.validate`). A screen whose hello says
+  `saver_menu` gets `{"op": "saver_menu", "t", "sw", "s", "r": [{"k", "n", "o": [[id, words]], "c"}]}` in its
+  session, when it changes and once in every session (`Manager._sync_saver_menu`, beside `_sync_saver`), in its
+  language (`addon.screen.saver`, a plugin's saver by its own name). The options keep one order whatever is chosen,
+  so a tap never moves the words under a finger. On the screen `saver_menu.h` is the model (`tests/test_saver_menu.cpp`)
+  and `module_saver_menu.cpp` makes the rows: a group row, a toggle and a choice per row, settings_screen's own kinds
+  in the Standby & night page (`settings_screen::add_rows`), so they are drawn, paged and greyed as every row is. A tap
+  marks the row at once and fires `esphome.screen_saver_choice` with the screen's inbox and session, `k` and `v`
+  (`library_event`); `Manager.answer_saver_menu` takes it only from that inbox's current session and only for an option
+  `offer` gives this screen, stores it with `ScreenSavers.set` and notifies the editor. The next pass sends the next card,
+  which squares what the row showed. `tests/test_saver_menu.py` covers the offer, the words, a tap and the session.
 - **The editor** (app 0.4.83): `ScreensaverCard.vue` lists the steps and `SaverInspector.vue` opens one in the drawer;
   both read and change the choice through `web/src/stores/screensaver.ts`, and drag their lists with
   `web/src/composables/useSortableRows.ts`.

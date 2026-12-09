@@ -47,6 +47,7 @@ import screen_video
 import debug_sensors
 import screen_hang
 import screen_labels
+import saver_menu
 import screen_saver
 import saver_photos
 import feedback
@@ -338,6 +339,9 @@ class HomeAssistant:
         self.calendar_requests = asyncio.Queue()
         # What a screen asks of a to-do list (todo_feed.EVENT): {inbox, entity, i, a, n, t}, for Manager.todo_loop.
         self.todo_requests = asyncio.Queue()
+        # A tap on the screensaver's card of a screen's settings page (saver_menu.EVENT): {inbox, session, k, v}, for
+        # Manager.saver_menu_loop.
+        self.saver_menu_requests = asyncio.Queue()
         # What a screen's energy history card asks for (energy_history.EVENT): a view of a period, for Manager.energy_loop.
         self.energy_requests = asyncio.Queue()
         # A player's library (firmware 0.24.0+): a folder a screen opens and an item it plays, for Manager.media_loop.
@@ -420,6 +424,9 @@ class HomeAssistant:
                 elif event.get('event_type') == todo_feed.EVENT:
                     if self.todo_requests.qsize() < 64:
                         self.todo_requests.put_nowait(body)
+                elif event.get('event_type') == saver_menu.EVENT:
+                    if self.saver_menu_requests.qsize() < 16:
+                        self.saver_menu_requests.put_nowait(body)
                 elif event.get('event_type') == PLUGIN_EVENT:
                     if self.plugin_requests.qsize() < 32:
                         self.plugin_requests.put_nowait(body)
@@ -794,6 +801,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=light_effects.OPTIONS_EVENT)
                     await self.request('subscribe_events', event_type=calendar_feed.EVENT)
                     await self.request('subscribe_events', event_type=todo_feed.EVENT)
+                    await self.request('subscribe_events', event_type=saver_menu.EVENT)
                     await self.request('subscribe_events', event_type=energy_history.EVENT)
                     await self.request('subscribe_events', event_type=PLUGIN_EVENT)
                     await self.request('subscribe_events', event_type=media_library.BROWSE_EVENT)
@@ -1271,6 +1279,8 @@ class Manager:
         # each screen holds, by its session: a screen that starts a new session gets it again.
         self.savers = screen_saver.ScreenSavers(self.path.parent / 'screensavers.json')
         self.saver_sent = {}
+        # The last screensaver card each screen's settings page holds (saver_menu.py), by inbox: (session, message).
+        self.saver_menu_sent = {}
         self.saver_shown = {}  # the player each screen's screensaver shows, by inbox
         # The photos step (app 0.4.89, saver_photos.py): a folder of Home Assistant's media, walked per screen.
         self.photos = saver_photos.Photos(lambda kind, **data: self.ha.request(kind, **data),
@@ -4267,7 +4277,8 @@ class Manager:
 
     async def sync_saver(self, inbox, screen):
         with self.drawing(inbox, screen):
-            return await self._sync_saver(inbox, screen)
+            await self._sync_saver(inbox, screen)
+            await self._sync_saver_menu(inbox, screen)
 
     async def _sync_saver(self, inbox, screen):
         """Tell a screen that takes a screensaver (its hello lists it, firmware 0.29.0+) what it shows now, whenever that
@@ -4295,6 +4306,77 @@ class Manager:
             self.saver_sent[inbox] = key
             self.saver_shown[inbox] = message.get('e', '') if message['k'] == 'media' else ''
             LOG.info('Screensaver on %s: %s', screen.get('name', inbox), message['k'] or 'dark')
+
+    # ----- The screensaver on a screen's own settings page (saver_menu.py, module saver_menu) -----
+    def saver_menu_screen(self, screen):
+        """What a screen can show in its screensaver, for the card on its settings page: its board's pictures, the steps
+        and faces its hello names, and the savers of the plugins it runs with the step each stands in for."""
+        features = getattr(self.page_senders.get(screen.get('id')), 'features', None) or ()
+        kinds = self.plugins.saver_kinds(screen.get('id')) if core.plugins_enabled() else {}
+        return saver_menu.Screen(pictures=bool(picture_question.box(screen, 'full')),
+                                 photos=screen_saver.PHOTOS_FEATURE in features,
+                                 faces=screen_saver.FACES_FEATURE in features,
+                                 plugins={key: kind['step'] for key, (_, kind) in kinds.items()})
+
+    def saver_menu_message(self, screen):
+        """The card for this screen in its language (saver_menu.message): the app's words for its rows and options, the
+        plugins' own for their savers."""
+        language = i18n.screen_language()
+        names = {key: entry.text(kind['name'], language)
+                 for key, (entry, kind) in (self.plugins.saver_kinds(screen.get('id')) if core.plugins_enabled() else {}).items()}
+        return saver_menu.message(self.saver_choice(screen), self.saver_menu_screen(screen),
+                                  lambda key: screen_t(f'addon.screen.saver.{key}'), names)
+
+    async def _sync_saver_menu(self, inbox, screen):
+        """Tell a screen whose hello says saver_menu what its settings page offers for the screensaver: whenever that
+        changes (an edit in the editor, a tap on another screen of the same device, a plugin built in) and once in every
+        new session, the way the screensaver itself is told (_sync_saver)."""
+        sender = self.page_senders.get(inbox)
+        if not sender or sender.protocol != 2 or not sender.confirmed or not screen.get('device_id') \
+                or saver_menu.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        message = self.saver_menu_message(screen)
+        key = (sender.session, json.dumps(message, sort_keys=True))
+        if self.saver_menu_sent.get(inbox) == key:
+            return
+        try:
+            delivered = await sender.auxiliary(message, session=sender.session, revision=sender.confirmed)
+        except Exception as error:
+            self.saver_menu_sent.pop(inbox, None)
+            LOG.info('Screensaver card for %s not delivered (%s)', screen.get('name', inbox), type(error).__name__)
+            return
+        if delivered:
+            self.saver_menu_sent[inbox] = key
+
+    async def saver_menu_loop(self):
+        """Take a tap on the screensaver's card of a screen's settings page (saver_menu.EVENT)."""
+        while True:
+            request = await self.ha.saver_menu_requests.get()
+            try:
+                self.answer_saver_menu(request)
+            except Exception as error:   # one screen's tap never ends the app
+                LOG.info('A screensaver was not changed from its screen (%s)', type(error).__name__)
+
+    def answer_saver_menu(self, request):
+        """One tap: from the screen of this inbox in the session it holds now, on a row and an option it was offered
+        (saver_menu.apply). The choice is kept as the editor keeps it, every screen of the device hears it on the next
+        pass, this one its next card, and the editor shows it at once."""
+        if not isinstance(request, dict):
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not screen or not screen.get('device_id') or not sender or not sender.session \
+                or request.get('session') != sender.session \
+                or saver_menu.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        changed = saver_menu.apply(self.saver_choice(screen), self.saver_menu_screen(screen), request.get('k'), request.get('v'))
+        if changed is None:
+            return
+        self.savers.set(screen['device_id'], changed)
+        LOG.info('Screensaver of %s changed on its screen: %s', screen.get('name', inbox), request.get('k'))
+        self.ha.changed.set()
+        self.notify()
 
     # ----- pictures (docs/PICTURES.md): every question a screen asks, answered by one service -----
     async def answer_camera(self, request):
@@ -7275,7 +7357,7 @@ async def main():
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
+                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:

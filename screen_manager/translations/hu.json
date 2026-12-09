@@ -1724,6 +1724,27 @@
         "genre": "Műfaj",
         "directory": "Mappa",
         "music": "Zene"
+      },
+      "saver": {
+        "title": "Képernyővédő",
+        "show": "Megjelenítés készenlétben",
+        "first": "Elsőként",
+        "face": "Számlap",
+        "media_face": "Zenenézet",
+        "photos_face": "Fotónézet",
+        "standard": "Alapértelmezett",
+        "kinds": {
+          "media": "Szóló zene",
+          "photos": "Fotók",
+          "camera": "Kamera",
+          "clock": "Óra"
+        },
+        "faces": {
+          "digital": "Digitális",
+          "glass": "Üveg",
+          "classic": "Klasszikus",
+          "bauhaus": "Bauhaus"
+        }
       }
     },
     "doorbell": {
