@@ -18,6 +18,15 @@ The tier follows from the flash the firmware is built for, never from a board's 
 line in its file. A host build (the renders) has no `esp32` block, so `tools/render/host.py` gives a 4 MB board
 `smart_display: flash_mb: 4` and it builds lite there too. The look (`standard` or `compact`) is a separate thing: it sets sizes, not what the firmware has.
 
+## What else lite leaves out
+
+Besides the modules, a lite screen is built without WPA3 (`LITE_SDKCONFIG` in `modules.py`, set by the component's
+`_tier`): ESP-IDF's WPA3-SAE and OWE, 62.6 KB of the CYD's image on ESPHome 2026.11.1. Such a screen joins a WPA2
+network and a mixed WPA2/WPA3 network as before, over WPA2, but not a network that allows WPA3 alone. Most routers
+offer WPA2 and WPA3 together on 2.4 GHz by default, and many smart home devices need WPA2 there. A screen whose own
+YAML sets one of these options in `esp32: framework: sdkconfig_options:` keeps its own value, so an Override can put
+WPA3 back on a screen that needs it, at the cost of that room. `tests/test_modules.py` holds both.
+
 ## A module
 
 A module is listed in `components/smart_display/modules.py` with the lowest tier that has it, its define, whether

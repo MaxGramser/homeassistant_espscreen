@@ -172,6 +172,12 @@ def _tier(config):
     for name in modules.modules_for(tier):
         cg.add_define(modules.MODULES[name]["define"])
     _LOGGER.info("Tier %s: %s", tier, ", ".join(modules.modules_for(tier)) or "no modules")
+    if CORE.is_esp32:
+        from esphome.components.esp32 import add_idf_sdkconfig_option
+
+        own = ((CORE.config.get("esp32") or {}).get("framework") or {}).get("sdkconfig_options") or {}
+        for name, value in modules.sdkconfig_for(tier, own).items():
+            add_idf_sdkconfig_option(name, value)
 
 
 # ---- The ESP32-P4 boards' network (docs/CAMERA.md, "Live on the P4 boards") ----

@@ -66,6 +66,22 @@ MODULES = {
 }
 
 
+# What ESP-IDF leaves out of a lite screen, besides the modules: WPA3 (docs/MODULES.md, "What else lite leaves out").
+# It is 62.6 KB of the CYD's image (measured 2026-12-09 on ESPHome 2026.11.1). Without it a screen joins a WPA2 network
+# and a mixed WPA2/WPA3 one as before, over WPA2, but not a network that allows WPA3 alone. A screen whose own YAML sets
+# one of these options keeps its own value (an Override that puts WPA3 back).
+LITE_SDKCONFIG = {
+    "CONFIG_ESP_WIFI_ENABLE_WPA3_SAE": False,
+    "CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_STA": False,
+}
+
+
+def sdkconfig_for(tier, own):
+    """The ESP-IDF options a screen of `tier` gets, less those its own `sdkconfig_options` set."""
+    options = LITE_SDKCONFIG if tier == "lite" else {}
+    return {name: value for name, value in options.items() if name not in own}
+
+
 def preview_modules():
     """The names of the modules the editor's firmware preview is built with, in the table's order."""
     return [name for name, m in MODULES.items() if m["preview"]]
