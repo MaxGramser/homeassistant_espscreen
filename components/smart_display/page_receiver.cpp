@@ -6,6 +6,7 @@
 // grew past that range: the S3 boards failed to link with "dangerous relocation: l32r: literal target out of range",
 // in this very function, and the CYD was 1.5 KB from the same error. Its own file gives it its own literal pool and
 // takes some 30 KB out of main.cpp. docs/RELEASING.md tells how to recognise the limit.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
 

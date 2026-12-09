@@ -79,7 +79,7 @@ inline lv_obj_t *climate_ends[2]={nullptr,nullptr};       // the knob of each en
 inline lv_obj_t *climate_now_mark=nullptr;                // the current temperature on the band, while it is outside the range
 inline lv_obj_t *climate_keys[2]={nullptr,nullptr};       // the - and +, which take the chosen side's colour
 inline int climate_track_x=0,climate_track_w=1,climate_track_y=0,climate_knob_d=24;
-inline std::vector<std::string> climate_tick_words;inline std::vector<const char*> climate_tick_src;
+SD_GLOBAL std::vector<std::string> climate_tick_words;SD_GLOBAL std::vector<const char*> climate_tick_src;
 inline lv_style_t climate_sec_style[5];inline bool climate_sec_init=false;   // heat 50 %, cool 50 %, heat full, cool full, the bare track
 // The swatch a side of a range is drawn in: Home Assistant's heat and cool, as the tiles' own card colours.
 inline uint32_t range_tint(uint8_t end){return theme::surface(theme::swatch(end==tile_controls::RANGE_HIGH?"blue":"orange"));}

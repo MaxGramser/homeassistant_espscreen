@@ -2,6 +2,7 @@
 // and page_receiver.cpp are: main.cpp's literal pool is close to the S3's l32r range.
 // USE_TESSERA_PLUGINS: set by smart_display.register_plugin() when the build has a plugin. Without one this file holds
 // only the stubs at its end, and leaves runtime_tiles.h out: every file that includes it pays for its globals' start-up.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST  // the WASM preview has no ESPHome defines (and no plugins)
 #include "esphome/core/defines.h"
 #endif

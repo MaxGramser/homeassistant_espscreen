@@ -37,7 +37,7 @@ struct HistoryChart {
   std::string value_text,first_text,second_text;
   lv_point_precise_t *points=nullptr;unsigned count=0;
 };
-inline HistoryChart history_chart;
+SD_GLOBAL HistoryChart history_chart;
 inline void history_forget(){
   auto &c=history_chart;c.value=c.first=c.second=c.area=c.status=nullptr;c.count=0;c.ready=false;c.high=c.low=NAN;
 }

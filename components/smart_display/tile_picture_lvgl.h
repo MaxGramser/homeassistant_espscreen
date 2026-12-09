@@ -16,7 +16,7 @@ namespace runtime_tiles {
 // the page. A tile on the glass asks at once; a tile of a kept page has a picture that does not refresh (a cover, a
 // favourite, a map) fetched ahead while the screen is in use, after everything on the glass, as a media card's cover is
 // (card_picture_wants). Until its next picture is here, a card keeps the one it shows of the same place.
-inline tile_picture::Questions tile_questions;
+SD_GLOBAL tile_picture::Questions tile_questions;
 inline bool tile_pictures_supported() { return static_cast<bool>(camera_live.load); }
 // The detail card a tap opens (detail_root) is up.
 inline bool detail_shown() { return detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN); }

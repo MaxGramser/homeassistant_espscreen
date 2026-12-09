@@ -12,6 +12,7 @@
 // moves on its own every second (tick), redrawing only the strip it leaves and the strip it takes. A face without its
 // minute hand (the face's option, off to start with on a still glass) shows its hour hand alone and is drawn again
 // every ten minutes instead: the same drift and Bauhaus's new composition, a step at a time.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_CLOCK_FACES
 #include "esphome/core/log.h"

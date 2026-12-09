@@ -1,4 +1,5 @@
 #pragma once
+#include "sd_global.h"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -640,7 +641,7 @@ inline constexpr Row about_rows[] = {
 
 // The plugins' pages (docs/PLUGINS.md): built once at the start from what each plugin adds (plugin_host.cpp), after the
 // table's own pages. The first is the list of plugins, each opening its own page.
-inline std::vector<Page> plugin_pages;
+SD_GLOBAL std::vector<Page> plugin_pages;
 inline bool has_plugin_pages() { return !plugin_pages.empty(); }
 constexpr uint8_t PLUGINS_PAGE = 5;  // the first page after the table's own (PAGE_COUNT, checked below)
 
@@ -648,7 +649,7 @@ constexpr uint8_t PLUGINS_PAGE = 5;  // the first page after the table's own (PA
 // hook (BOOT_AUDIO, BOOT_BOARD_SETTINGS in packages/core.yaml), each bound to an ESPHome entity of the screen
 // so Home Assistant and the app show and change the same value. The page and its row in the menu are there only when a
 // board has some: a screen without stays as it was.
-inline std::vector<Row> board_rows;
+SD_GLOBAL std::vector<Row> board_rows;
 inline bool has_board_rows() { return !board_rows.empty(); }
 constexpr uint8_t BOARD_PAGE = 250;  // beside the numbered pages: the plugins' pages count up from PLUGINS_PAGE
 
@@ -768,9 +769,9 @@ namespace settings_screen {
 // Bound by the board profile on boot: the fonts of the board and what the page may do to it. A row's name is in
 // row_font, a part's summary and the words above a card in sub_font (both of the screen's fixed set).
 inline const lv_font_t *title_font = nullptr, *row_font = nullptr, *icon_font = nullptr, *sub_font = nullptr;
-inline std::function<bool()> may_open;   // awake, no calibration, runtime tiles alive
-inline std::function<int()> drift;       // how far the finger travelled during this touch
-inline std::function<void()> before_open;  // close whatever card is open first
+SD_GLOBAL std::function<bool()> may_open;   // awake, no calibration, runtime tiles alive
+SD_GLOBAL std::function<int()> drift;       // how far the finger travelled during this touch
+SD_GLOBAL std::function<void()> before_open;  // close whatever card is open first
 // Holding the top bar opens the page; a finger that travels further than this is swiping, not holding.
 inline uint32_t hold_ms = 1500;
 inline int hold_limit = 20;

@@ -8,6 +8,7 @@
 // Compiled on its own, as module_todo.cpp is: every header of this component lands in main.cpp, and this keeps the
 // keyboard in the boards that have the module. The module's define comes from ESPHome's defines; the editor's preview
 // (web/wasm/build.py) passes it on its command line.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST
 #include "esphome/core/defines.h"
 #include "esphome/core/log.h"

@@ -1,4 +1,5 @@
 #pragma once
+#include "sd_global.h"
 // The binder of the tile renderer (docs/ARCHITECTURE.md, "The binder and its parts"). What draws one kind of thing with
 // LVGL stands in a file of its own, <thing>_lvgl.h, included below in its place. Those files have their code only
 // while this is defined: ESPHome includes every header of a component on its own too, where they must be empty.
@@ -223,8 +224,8 @@ inline void screen_text_numbers(uint32_t word) {
   screen_text::number_group_min = (word >> 4 & 3) <= 2 ? word >> 4 & 3 : 0;
   screen_text::number_percent = (word >> 6 & 3) <= 2 ? word >> 6 & 3 : 0;
 }
-inline Model model;
-inline std::string inbox;
+SD_GLOBAL Model model;
+SD_GLOBAL std::string inbox;
 inline const lv_font_t *watch_font = nullptr;
 inline const lv_font_t *mini_icon_font = nullptr;
 // The large icon font of a full-page card (firmware 0.2.62+): the domain icons only, so the flash stays free.
@@ -260,7 +261,7 @@ inline lv_obj_t *room_label = nullptr;  // remembered by render() so page switch
 // it covers and puts "..." in their place, so lv_label_get_text() answers "Ha..." from then on. The bar measures the
 // name to decide how wide the label may be, and measuring the dotted answer made that room a little smaller every
 // time, until one letter and dots were left (GitHub #27). It measures this copy instead, which no dot ever touches.
-inline std::string header_name;
+SD_GLOBAL std::string header_name;
 // False until the bar carries a name of ours: before that the label still says the profile's ${ROOM_NAME}, which
 // an empty first name has to replace.
 inline bool header_named = false;
@@ -308,10 +309,10 @@ inline bool header_back() {
 inline lv_obj_t *time_label = nullptr;
 inline const lv_font_t *header_text_font = nullptr, *header_icon_font = nullptr;
 inline void render_header();
-inline std::function<esphome::ESPTime()> now_time;
+SD_GLOBAL std::function<esphome::ESPTime()> now_time;
 // True while the screen is in use: the profile reports standby (also the night level) as not awake.
 // The analog clock's second hand runs only then; a standby screen stays on its minute redraws.
-inline std::function<bool()> screen_awake;
+SD_GLOBAL std::function<bool()> screen_awake;
 inline bool awake() { return !screen_awake || screen_awake(); }
 // The screensaver (firmware 0.29.0+) shows a cover or a camera in standby: those two load their picture while the screen
 // is not awake, everything else keeps waiting for a touch.
@@ -342,7 +343,7 @@ struct SaverFace {
 // which is drawn again for every minute it shows, and one on every other glass.
 inline bool saver_minute_hand_default() { return !screen_motion::still(); }
 // The photos step's picture on the wire (screen_saver.PHOTOS_ENTITY): no entity of Home Assistant's, the step itself.
-inline const std::string SAVER_PHOTOS = "saver.photos";
+inline constexpr char SAVER_PHOTOS[] = "saver.photos";
 struct SaverChoice {
   std::string kind, entity, name, title, artist, album, picture, ground;
   SaverFace face;
@@ -368,7 +369,7 @@ struct SaverChoice {
            plugin_data == o.plugin_data && motion == o.motion;
   }
 };
-inline SaverChoice saver_next, saver_now;  // the app's latest word, and what the glass shows
+SD_GLOBAL SaverChoice saver_next, saver_now;  // the app's latest word, and what the glass shows
 inline lv_obj_t *saver_root = nullptr;      // the clock
 // The words over the screensaver's picture (firmware 0.32.0+): drawn again with the next track's picture, and
 // `saver_words_due` until it has come.
@@ -417,7 +418,7 @@ inline void refresh_all(redraw_log::Why why=redraw_log::Why::unnamed);
 inline void refresh_detail(unsigned index);
 // What a finger changed, shown at once (optimistic.h, docs/OPTIMISTIC.md): Home Assistant's answers reach it from
 // watch_call; defined with the wishes below.
-inline optimistic::Pool<6> wishes;
+SD_GLOBAL optimistic::Pool<6> wishes;
 inline lv_timer_t *wish_timer{};
 inline void wish_answered(const std::string &target, bool ok);
 // A wish of the entity went out a while ago and Home Assistant has not squared it: its tile says "Updating..."
@@ -449,7 +450,7 @@ struct CardPart {
   std::string value;  // what the part stands for (a mode key's mode), for its paint function
   intptr_t arg = 0;
 };
-inline std::vector<CardPart> card_parts;               // cleared whenever a card is built
+SD_GLOBAL std::vector<CardPart> card_parts;               // cleared whenever a card is built
 inline uint32_t card_pass = 0;                         // counts the card's paints, for a part that works out once per paint
 // The open card's keys wait with a command of the tile, or for Home Assistant (tick() sets it). A part that fades for
 // a reason of its own (- at the end of the span) fades for this one too: paint_state(key, DISABLED, card_blocked || own).
@@ -518,7 +519,7 @@ struct CoverAsk {
   bool valid() const { return !entity.empty() && !mark.empty() && size > 0; }
 };
 // The cover the open media card wants (media_face_follow sets it while it paints; empty while it wants none).
-inline CoverAsk media_card_cover;
+SD_GLOBAL CoverAsk media_card_cover;
 inline bool pictures_kept();
 // Whether the store still holds this picture (a board without the store: always), and a cover no card wants any more
 // (both with the store, further down).
@@ -573,7 +574,7 @@ inline uint32_t last_received = 0;
 inline uint32_t keepalive_seconds = 120;
 // Revision of the layout the manager sent last (app 0.2.39+). A keepalive ping carries the
 // manager's revision; a mismatch (a restart, a demo layout) asks for the whole layout again.
-inline std::string layout_rev;
+SD_GLOBAL std::string layout_rev;
 // History on a detail card (firmware 0.2.51+): the last history the manager sent (app 0.2.59+ answers
 // history_request with op "history"), for the card that asked.
 struct HistoryState { std::string label; uint32_t color = 0; uint32_t seconds = 0; };
@@ -595,14 +596,14 @@ struct History {
   // Home Assistant's words for the states (raw state, words), so the heading follows a state that changes.
   std::vector<std::pair<std::string, std::string>> words;
 };
-inline History history;
+SD_GLOBAL History history;
 // The range the open card shows (1, 24 or 168 hours); what it asked for last and when; whether that answer came.
 inline uint32_t history_hours = 24, history_asked_at = 0, history_asked_hours = 0, history_received_at = 0;
-inline std::string history_asked_entity;
+SD_GLOBAL std::string history_asked_entity;
 inline bool history_answered = false;
 // What the history card drew from: the range, when its history came, and whether it still waited (picture_card_shape).
 inline uint32_t history_shown() { return history_hours * 31u + history_received_at + (history_answered ? 7u : 0u); }
-inline std::function<void()> layout_changed, refresh, dismiss, settings_changed;
+SD_GLOBAL std::function<void()> layout_changed, refresh, dismiss, settings_changed;
 inline esphome::ESPPreferenceObject settings_preference;
 // The two extra values of 0.2.44+ in one record: going back to page 1 by itself, and after how long.
 struct HomeTimeout { uint32_t enabled = 1, seconds = 120; };
@@ -676,7 +677,7 @@ inline void persist_settings() {
   rotation_preference.save(&turned);
 }
 // One page of a picker's names (op "options", app 0.2.83+), for the light's effects page.
-inline std::function<void(const std::string &, unsigned, unsigned, std::vector<std::string> &&)> options_received;
+SD_GLOBAL std::function<void(const std::string &, unsigned, unsigned, std::vector<std::string> &&)> options_received;
 // What a card was painted from (GitHub #349): everything the palette pass of render_slot reads, kept as one value and
 // compared whole. A card skips that pass only when all of it is as it was. The pass once compared a list of fields and
 // the state's colour was missing from it (a thermostat from Auto to Heat on a kept page came back in its old colour); a
@@ -843,7 +844,7 @@ inline std::array<Widgets, CELLS_MAX> &glass_cards() {
 #endif
   return *new (memory) Table();
 }
-inline std::array<Widgets, CELLS_MAX> &widgets = glass_cards();
+SD_GLOBAL std::array<Widgets, CELLS_MAX> &widgets SD_INIT(= glass_cards());
 // ---- Pages kept whole (firmware 0.3.2+, kept_pages.h) ----
 // A board with PSRAM keeps the cards of the pages it has shown. `widgets` is always the set on the glass; a page that
 // leaves the glass takes its set onto the shelf, hidden, and a page that comes back brings its own set with it. A card
@@ -1344,7 +1345,7 @@ inline bool app_reads_questions = false;
 // The app paints the shade of a large cover tile's words (its hello's `words_shade`, tile_picture::WORDS); for an older one
 // the whole cover is dimmed, as on a smaller card.
 inline bool app_paints_words = false;
-inline picture_question::Numbers picture_numbers;
+SD_GLOBAL picture_question::Numbers picture_numbers;
 inline void picture_ask(const picture_question::Question &q, const char *kind, const std::string &entity, uint32_t own) {
 #if defined(USE_ESP32) && !defined(SCREEN_PICTURES)
   // A board without pictures (the CYD, picture_store.h) never shows one, so it asks for none, and the question's text
@@ -1476,7 +1477,7 @@ inline unsigned detail_index=0;
 // sensor's history, as a node of Home Assistant's own live view opens its more-info. Its index lies past every tile, so
 // what works on a tile's card (its keys, its tile) finds nothing to do; what reads the open card asks detail_tile().
 inline constexpr unsigned SENSOR_DETAIL=0xFFFFu;
-inline Tile detail_sensor;
+SD_GLOBAL Tile detail_sensor;
 inline Tile *detail_tile(){return detail_index<model.count?&model.tiles[detail_index]:detail_index==SENSOR_DETAIL?&detail_sensor:nullptr;}
 // The open card painted for the tile as it is now; false when it must be built again (another shape, or none).
 inline bool card_repaint(const Tile &t) {
@@ -3022,7 +3023,7 @@ inline void boot_status(lv_obj_t *page, const char *text, bool waiting = true, b
 // client names itself in its first message after the encrypted handshake, so one without a name never got through it.
 // That is Home Assistant (or another ESPHome client) with a key that is not this screen's, and the starting screen says
 // so while it waits for Home Assistant. A client that does get in clears it.
-inline std::string turned_away;
+SD_GLOBAL std::string turned_away;
 inline void client_left(const std::string &name, const std::string &address) {
   if (name.empty() && !address.empty()) turned_away = address;
 }
@@ -3309,10 +3310,10 @@ inline void render(lv_obj_t *room) {
 inline const void *header_home_mark = nullptr;  // the Tessera mark of the home key, an lv_image_dsc_t
 inline const lv_font_t *header_back_font = nullptr;
 inline const lv_font_t *header_status_font = nullptr;  // the Wi-Fi item's bars (firmware 0.38.0)
-inline std::function<void()> back_home;
+SD_GLOBAL std::function<void()> back_home;
 // The home key held for half a second (firmware 0.64.0+): the screensaver at once, the way the standby time running
 // out brings it. True when the screen went to standby; core.yaml supplies it.
-inline std::function<bool()> hold_home;
+SD_GLOBAL std::function<bool()> hold_home;
 // The battery the top bar can show (firmware 0.41.0, docs/BATTERY.md): the first of the screen's sensors in Home
 // Assistant's `battery` device class (percent), and the first binary sensor in its `battery_charging` class. Whatever the
 // board measures them with, a fuel gauge, a power chip, a voltage on a pin and a formula or the Tab5's INA226, the
@@ -3378,7 +3379,7 @@ inline void draw_header(bool live) {
   });
 }
 // A tap on the Wi-Fi item or the link mark opens "This screen" (firmware 0.38.0), the network and links in words.
-inline std::function<void()> open_this_screen;
+SD_GLOBAL std::function<void()> open_this_screen;
 inline void render_header() {
   if (!enabled) return;
   // Only the home key: Back held is still Back.
@@ -3987,7 +3988,7 @@ inline void release_kept(size_t from) {
   }
 }
 // Told when the grid changed (packages/core.yaml: the Screen layout sensor says so at once).
-inline std::function<void()> grid_changed;
+SD_GLOBAL std::function<void()> grid_changed;
 // Another grid for the way the glass hangs now, sent by ESP Screens with a layout (firmware 0.53.0+, page_receiver.cpp):
 // every card goes, the kept ones too, as each was measured in a cell of the old grid, and the cards of the new one are
 // made, all under the loading screen the layout brings. The caller has closed what was open (cancel_layout_input). The
@@ -4630,17 +4631,17 @@ inline void swipe_glow(Edge edge) {
 
 namespace touch_input {
 // A finger arrived or left: the standby clock, the "back to page 1" clock and the finger itself (screen_standby::contact).
-inline std::function<void(bool down)> contact;
+SD_GLOBAL std::function<void(bool down)> contact;
 // A touchscreen's report in the screen's own coordinates: ESPHome's LvglComponent::rotate_coordinates,
 // which already carries the board's quarter turn and the turn the user chose.
-inline std::function<void(int &x, int &y)> to_screen;
+SD_GLOBAL std::function<void(int &x, int &y)> to_screen;
 // Why no edge swipe may do anything now, or nullptr when one may. Reads what only the YAML knows (a dimmed screen, a
 // calibration, an alert).
-inline std::function<const char *()> swipe_blocked;
+SD_GLOBAL std::function<const char *()> swipe_blocked;
 // Whether a card is open (what only the YAML knows): a page stays where it is under it.
-inline std::function<bool()> card_open;
+SD_GLOBAL std::function<bool()> card_open;
 // One page further or back, and draw it.
-inline std::function<void(int target)> turn_page;
+SD_GLOBAL std::function<void(int target)> turn_page;
 // Both capacitive edge swipes and resistive LVGL gestures resolve one target
 // here. An edge or excluded page neither glows nor logs a move that did not run.
 inline bool step_page(int step) {

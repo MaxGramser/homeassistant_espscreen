@@ -4,6 +4,7 @@
 // literal pool of one object file must stay within reach of all of its code (page_receiver.cpp says how that broke).
 // Its tests: tests/test_media_library.cpp and tests/test_media_library.py (the library, and its way from the app to a
 // tap that plays).
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
 

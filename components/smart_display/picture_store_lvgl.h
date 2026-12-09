@@ -13,7 +13,7 @@ namespace runtime_tiles {
 // online_image buffer the next download overwrites: a kept page keeps its pictures, a cover is fetched once per track,
 // and a camera shows its last picture at once when its page comes back. A board without PSRAM stores nothing and draws
 // from the download as before.
-inline picture_store::Store<lv_image_dsc_t> pictures;
+SD_GLOBAL picture_store::Store<lv_image_dsc_t> pictures;
 // The whole picture budget of this board; the streams that run take their share of it (pictures_share, docs/PICTURES.md).
 inline size_t pictures_budget_whole = 0;
 inline bool pictures_kept() {
@@ -183,8 +183,8 @@ struct MapSheet {
   std::vector<Hit> hits;
   std::vector<Row> rows;
 };
-inline MapSheet map_sheet;
-inline std::string map_focus;
+SD_GLOBAL MapSheet map_sheet;
+SD_GLOBAL std::string map_focus;
 inline bool map_pinned = false;  // opened focused on its person: the focus is the view, not a step into it
 inline lv_obj_t *map_card_obj = nullptr;
 // A map's full view moved by its own keys (dev): whole zoom steps from the view the app frames, and its middle moved by
@@ -216,7 +216,7 @@ inline void camera_map_sheet(const MapSheet &next);
 inline void camera_request(const std::string &entity, int size = 0, uint32_t background = 0);
 inline void camera_release();
 
-inline picture_loader::Loader loader;
+SD_GLOBAL picture_loader::Loader loader;
 namespace owners {
 using picture_loader::Kind;
 using picture_loader::Owner;
@@ -232,7 +232,7 @@ inline ImageHooks &slot_hooks(picture_loader::Slot slot) {
 }
 // What each download slot holds, for a board without the store (or a picture the store had no room for): the owner
 // draws the download itself until the slot loads another.
-inline std::array<std::string, 3> slot_key{};
+SD_GLOBAL std::array<std::string, 3> slot_key;
 inline std::array<uint32_t, 3> slot_at{};
 // The picture for `key`: the store's copy, or the download that holds it.
 inline lv_image_dsc_t *picture_of(const std::string &key) {

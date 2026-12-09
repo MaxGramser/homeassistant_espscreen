@@ -295,7 +295,7 @@ struct MediaFace {
   uint32_t recheck=0;            // when a wait runs out and the face is worked out again (tick), 0 for none
   bool drawn=false;              // the card has shown a face since it opened
 };
-inline MediaFace media_face;
+SD_GLOBAL MediaFace media_face;
 constexpr uint32_t MEDIA_FACE_WAIT_MS=8000,MEDIA_FACE_HOLD_MS=3000;
 // The volume row's keys (firmware 0.39.0, GitHub #146), on the card and on a tile over the whole page, the keys the
 // screensaver has: volume down and up step the player (Home Assistant's volume_down and volume_up), every clean tap
@@ -382,11 +382,11 @@ inline void media_volume_row(lv_obj_t *parent,lv_obj_t **parts,const media_card:
 // The bar then stands there until Home Assistant reports the player near it (media_card::Seek).
 // A cover is asked for once the app has read its colour (the corners are cut over it), or after MEDIA_GROUND_WAIT_MS
 // without it (an app from before): one download per track, not one for each colour.
-inline std::string media_ground_waited;
+SD_GLOBAL std::string media_ground_waited;
 inline uint32_t media_ground_since=0;
 constexpr uint32_t MEDIA_GROUND_WAIT_MS=2500;
-inline media_card::Seek media_seek;
-inline std::string media_seek_entity;
+SD_GLOBAL media_card::Seek media_seek;
+SD_GLOBAL std::string media_seek_entity;
 inline lv_obj_t *media_knob=nullptr;
 // The card's pill and library key (firmware 0.24.0+), for the render harness.
 inline lv_obj_t *media_pill_obj=nullptr,*media_library_key=nullptr,*media_input_key=nullptr;
@@ -520,7 +520,7 @@ inline bool media_at_rest(const Tile &t){
 // stands at nought with 0:00 at its ends.
 constexpr uint32_t MEDIA_LIVE_MS=1500;
 struct MediaLiveMark { std::string entity; uint32_t since=0; };
-inline std::array<MediaLiveMark,4> media_live_marks{};  // when each player began to play without a length
+SD_GLOBAL std::array<MediaLiveMark,4> media_live_marks;  // when each player began to play without a length
 inline bool media_live(const Tile &t){
   const bool stream=media_track(t)&&!t.extra().media_duration;
   MediaLiveMark *mark=nullptr,*spare=&media_live_marks[0];

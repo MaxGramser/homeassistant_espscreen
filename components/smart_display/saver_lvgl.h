@@ -171,7 +171,7 @@ inline void saver_send(const char *service, const char *key = nullptr, const cha
 // (docs/OPTIMISTIC.md): the app's next word that still says the old value keeps the wish in front, the value wished
 // ends it, and silence puts the old value back. The player is no tile of the page (a speaker in another room), so the
 // wish reads and writes the screensaver's word where a tile's wish reads and writes the tile.
-inline optimistic::Pool<2> saver_wishes;
+SD_GLOBAL optimistic::Pool<2> saver_wishes;
 inline std::string saver_read(const SaverChoice &c, optimistic::Field f) {
   if (f == optimistic::Field::PLAYING) return c.state == "playing" ? "1" : "0";
   if (f == optimistic::Field::MUTED) return c.muted ? "1" : "0";
@@ -297,7 +297,7 @@ inline void saver_keys_draw() {
 // screen itself hid the sheet with it, and no finger woke a screen under its clock any more (a Guition 4-inch,
 // 2026-11-30, the day this was built).
 inline lv_obj_t *saver_wake_sheet = nullptr;  // set once by the core
-inline std::vector<lv_obj_t *> saver_covered;  // the parts hidden now
+SD_GLOBAL std::vector<lv_obj_t *> saver_covered;  // the parts hidden now
 inline bool saver_covers = false;
 inline void saver_cover(bool on) {
   if (on == saver_covers) return;
