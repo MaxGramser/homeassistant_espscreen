@@ -429,7 +429,7 @@ console.log(JSON.stringify(DATA.shapes.map((shape: any, i: number) => {
             self.assertIn('section', shape, f'{key}: boards.json has no section numbers for it, so the editor would guess')
 
     # The preview has one look per density (web/wasm/preview_profiles.py), made from the first board that has it. The
-    # experimental 4.3-inch JC4880P443 shares 217 dpi with the Waveshare 4.3-inch, whose rows stand 13 pixels apart where
+    # 4.3-inch JC4880P443 shares 217 dpi with the Waveshare 4.3-inch, whose rows stand 13 pixels apart where
     # its own stand 12, so the preview draws this board's rows a pixel further apart than its glass does. That is the
     # preview's, not the editor's: the editor's numbers are the board's own. Kept here so a fix shows up.
     KNOWN = {'jc4880p443-landscape'}

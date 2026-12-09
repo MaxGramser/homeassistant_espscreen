@@ -1340,7 +1340,7 @@
     "call_voice_switching",
     "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
@@ -6733,7 +6733,7 @@
     "call_voice_switching",
     "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",
@@ -8901,7 +8901,7 @@
     "call_voice_switching",
     "echo_cancellation"
    ],
-   "status": "experimental",
+   "status": "stable",
    "touch": "GT911"
   },
   "chip": "ESP32-P4",

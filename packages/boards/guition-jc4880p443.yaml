@@ -1,14 +1,14 @@
-# ESP Screens - Guition JC4880P443 board, EXPERIMENTAL: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
+# ESP Screens - Guition JC4880P443 board: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
 # capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi.
 #
 # 800x480 at 217 dpi lying down, the glass of the Waveshare 4.3, so it takes that board's grid lying down, 3 x 3, and
 # 1 x 5 standing up. The panel itself is 480x800 (portrait); LVGL turns the picture and the touch a quarter, as on the
 # 10.1-inch Guition. Built from ESPHome's own panel model and the pins community configurations for this board run;
-# tried on one pre-v3 board lying down (touch, backlight, colours), the rest is in docs/JC4880P443.md. Guition sells it
+# tried on a pre-v3 board lying down and on a rev3 board standing up (docs/JC4880P443.md says what). Guition sells it
 # with pre-v3 and with rev3 silicon, marked "V3" (10150002-V3) or not at all; ESP Screen Manager reads the chip and builds for the revision it finds (CHIP_REVISION, docs/CHIP_REVISIONS.md).
 # The speaker and the microphone are the Guition P4 panels' audio (hardware/guition-p4-audio.yaml) on the pins of the
-# JC-ESP32P4-M3 module board, experimental: the same codec wiring runs on a 10.1-inch V3 (pull request #259), not yet
-# on this board.
+# JC-ESP32P4-M3 module board: neither is tried by a person on this board yet (the unit tried had no speaker fitted);
+# the same codec wiring plays and listens on a 10.1-inch V3 (pull request #259).
 #
 # A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
