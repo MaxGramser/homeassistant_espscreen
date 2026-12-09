@@ -231,6 +231,11 @@ SHOWN_ATTRS = frozenset(('media_title',))
 WEATHER_WEEK = 'weather_week'
 # Attributes whose boolean value the screen needs; every other bool stays behind.
 BOOL_ATTRS = frozenset(['is_volume_muted', 'code_arm_required', 'assumed_state'])
+# The lists a thermostat's card shows as a row of keys, or past six as a list it pages through (firmware 0.73.0,
+# CLIMATE_ROW_MOST in tile_controls.h): an air conditioner with nine fan speeds sends all nine. They run to sixty-four,
+# as long as the list stays within the 512 bytes the screen keeps of one (runtime_tiles::list), which would drop the
+# whole list. Older firmware reads the first six and leaves the rest.
+ROW_LISTS, ROW_LIST_MOST, ROW_LIST_BYTES = frozenset(('hvac_modes', 'fan_modes', 'swing_modes', 'available_modes')), 64, 512
 
 
 # The labels in English, as the Claude skill writes them; the editor gets them in its language (backgrounds()).
@@ -2840,9 +2845,13 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
             # Attribute lists have bounded lengths, strings and numeric ranges.
             # A select's options run to sixteen (firmware 0.3.3 pages through them; older firmware keeps the first eight).
             # A remote's activities (firmware 0.22.0+) are a select's options on its card, so they run to sixteen too.
-            limit = 2 if key == 'hs_color' else 4 if key == 'fan_speed_list' else 16 if key in ('options', 'activity_list') else 8
+            # A thermostat's modes, fan speeds and swings run to what its card lists (ROW_LISTS).
+            limit = (2 if key == 'hs_color' else 4 if key == 'fan_speed_list' else 16 if key in ('options', 'activity_list')
+                     else ROW_LIST_MOST if key in ROW_LISTS else 8)
             bounded[key] = [short(v, 48) if isinstance(v, str) else v for v in value[:limit]
                             if isinstance(v, str) or isinstance(v, (float, int)) and math.isfinite(v) and abs(v) <= 1000000]
+            while key in ROW_LISTS and len(json.dumps(bounded[key], ensure_ascii=False, separators=(',', ':')).encode()) > ROW_LIST_BYTES:
+                bounded[key].pop()
     # A thermostat or a water heater without a step of its own steps as Home Assistant's own controls step it: 1 degree in Fahrenheit,
     # half a degree otherwise (hui-target-temperature-card-feature), which also decides the decimals it shows.
     if tile['entity'].startswith(('climate.', 'water_heater.')) and 'target_temp_step' not in bounded and units is not None:

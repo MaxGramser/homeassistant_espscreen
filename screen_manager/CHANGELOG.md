@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **Every fan speed reaches the screen.** The thermostat card lists every fan speed since 0.4.114, but the app still sent only the first eight, so an air conditioner with nine speeds showed 1 to 8 in the list. The app now sends all of them, and the same for swing modes and a humidifier's modes. Updating the app is enough; the screen needs no update.
 - **Shop discount codes say to log in.** In New screen, the line with a shop's discount code now says to log in to your account at that shop first: the shop gives the discount only to a logged-in shopper, not at a guest checkout.
 - **An open window shows an open window again.** Home Assistant 2026.12 draws an open window with a new icon, which the screens did not have, so an open window sensor or window cover showed a gauge. Every screen now carries it. A screen update brings it. GitHub #544.
 - **A select without a choice yet can be used.** A select whose state is "unknown", such as WLED's preset right after the lamp turns on, was greyed out on the screen. It now takes a choice, as in Home Assistant, where only an unavailable one is off. A screen update brings it. GitHub #541.
