@@ -242,6 +242,28 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
     GRIDS = {'upright': False, 'landscape': {'columns': 2, 'rows': 3, 'min': [1, 1], 'max': [3, 5]},
              'portrait': {'columns': 2, 'rows': 3, 'min': [1, 1], 'max': [3, 5]}}
 
+    async def test_a_screen_never_saved_takes_a_grid_change_at_its_first_save(self):
+        layout = self.record()['layout']
+        self.manager.store.forget('text.screen')
+        sender = self.manager.page_sender('text.screen', self.manager.screen('text.screen'))
+        sender.grids = deepcopy(self.GRIDS)
+        target = {'columns': 2, 'rows': 4}
+        adaptation = {'from': {'columns': 3, 'rows': 3}, 'to': target}
+        request = {'format': 'pages-v2', 'revision': None, 'layout': layout, 'adaptation': adaptation}
+        response = await self.client.put('/api/screens/text.screen', headers=self.headers, json=request)
+        self.assertEqual(response.status, 400)
+        self.assertIsNone(self.record())
+        adaptation['from'] = {'columns': 2, 'rows': 3}
+        adaptation['to'] = {'columns': 4, 'rows': 3}
+        response = await self.client.put('/api/screens/text.screen', headers=self.headers, json=request)
+        self.assertEqual(response.status, 400)
+        self.assertIsNone(self.record())
+        adaptation['to'] = target
+        response = await self.client.put('/api/screens/text.screen', headers=self.headers, json=request)
+        self.assertEqual(response.status, 200, await response.text())
+        self.assertEqual(self.record()['sourceGrid'], target)
+        self.assertEqual(self.manager.record_grid('text.screen', self.record()), Grid(2, 4))
+
     async def test_a_screen_that_takes_another_grid_is_given_the_one_the_editor_chose(self):
         # Firmware 0.53.0+ says in its hello which grids it takes: the editor's choice beside the mockup is saved on that
         # grid, the mockup shows it before the screen has it, and a grid its glass does not take is refused.
