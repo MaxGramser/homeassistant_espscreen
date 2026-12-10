@@ -12,7 +12,8 @@ first (a garage door, the alarm). `color` is one of Home Assistant's theme colou
 screen's neutral key, as a pastel of it unless `bold` (the colour itself); the screen picks words that read on it
 (theme_lit.h, cap). `align`: where the icon and the words
 stand, "left" or "right", the middle without it. On the wire (firmware with the hello feature `button`): `bt` and `bh`
-(button_press.h), `ask`, `kc` (the colour as a number), `bold`, `al`, and `bk`, the tile's key the screen sends back.
+(button_press.h), `ask`, `kc` (the colour as a number), `bold`, `al`, `bi` (its photo's id: the screen asks for the
+picture of its tile, button_images.py), and `bk`, the tile's key the screen sends back.
 
 A screen without the feature gets a button that only goes to a page as the Go to page tile (screen.page_<n>), which every
 firmware since 0.2.62 draws, and no other button: it could not do what it says."""
@@ -32,6 +33,7 @@ ALIGNS = ('left', 'right')
 # black, which Home Assistant's list has too.
 COLORS = {**meter.COLORS, 'white': 0xFFFFFF, 'black': 0x000000}
 PURE = ('white', 'black')
+IMAGE_ID = re.compile(r'[0-9a-f]{16}\Z')
 ACTION_NAME = re.compile(r'[a-z0-9_]+\.[a-z0-9_]+\Z')
 ENTITY_ID = re.compile(r'[a-z0-9_]+\.[a-z0-9_]+\Z')
 FIELD = re.compile(r'[a-z0-9_]{1,32}\Z')
@@ -91,7 +93,7 @@ def _press(value, pages):
 
 def validate(value, pages):
     """The stored form of a button's presses; ValueError with what to change. `pages`: how many pages the screen holds."""
-    if not isinstance(value, dict) or set(value) - {'tap', 'hold', 'ask', 'color', 'bold', 'align'} or 'tap' not in value:
+    if not isinstance(value, dict) or set(value) - {'tap', 'hold', 'ask', 'color', 'bold', 'align', 'image'} or 'tap' not in value:
         raise _error()
     clean = {press: _press(value[press], pages) for press in PRESSES if press in value}
     if 'color' in value:
@@ -104,6 +106,11 @@ def validate(value, pages):
             raise _error('bold')
         if value['bold']:
             clean['bold'] = True
+    # A photo of its own (button_images.py): its id; a board that draws pictures shows it on the key's face.
+    if 'image' in value:
+        if not isinstance(value['image'], str) or not IMAGE_ID.fullmatch(value['image']):
+            raise _error('image')
+        clean['image'] = value['image']
     if 'align' in value:
         if value['align'] not in ALIGNS:
             raise _error('align')
@@ -148,6 +155,8 @@ def wire(button, key):
             out['bold'] = True
     if button.get('align') in ALIGNS:
         out['al'] = button['align']
+    if button.get('image'):
+        out['bi'] = button['image']
     return out
 
 

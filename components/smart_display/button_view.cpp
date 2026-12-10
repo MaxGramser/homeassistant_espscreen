@@ -67,7 +67,7 @@ static void sink_to(lv_anim_t *a, int32_t value){
   if(slot>=widgets.size())return;
   auto &w=widgets[slot];
   w.cap_sink=int16_t(value);
-  for(auto *o:{w.circle,w.title,w.value})if(o)lv_obj_set_style_translate_y(o,value,0);
+  for(auto *o:{w.circle,w.title,w.value,w.picture})if(o)lv_obj_set_style_translate_y(o,value,0);
   lv_obj_invalidate(w.tile);
 }
 void press(lv_event_t *e){
@@ -98,7 +98,9 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   // least twice as wide as it is tall puts its icon beside its words there, any other key above them. What does not
   // fit goes: the second line first, then the icon.
   lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);hide_extra(w);set_hidden(w.unit,true);
-  if(w.picture)lv_obj_add_flag(w.picture,LV_OBJ_FLAG_HIDDEN);
+  // A photo of its own lies on the key's face (tile_picture_place, which knows a button's place); any other has none.
+  if(t.photo_button())tile_picture_place(w,t,0,0,0);
+  else if(w.picture)lv_obj_add_flag(w.picture,LV_OBJ_FLAG_HIDDEN);
   const auto &b=*t.button;
   const int foot=foot_of(theme::cap_strong(b.paint(),b.bold)),face_h=content_h-foot,top=-foot/2;
   // A key two rows tall says its name in the page's headline size where the whole name fits, as a big key does.
@@ -123,6 +125,8 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   bool icon=has_icon,line=has_line;
   auto total=[&]{return beside?std::max(ih,(has_name?title_height:0)+(line?value_height:0))
                               :(icon?ih:0)+(has_name?title_height:0)+(line?value_height:0)+((icon&&(has_name||line))?gap:0);};
+  // While Ask first waits for its second tap, its line says so: the icon goes before it does.
+  if(asking(w.index)&&total()>face_h)icon=false;
   if(total()>face_h)line=false;
   if(total()>face_h&&has_name)icon=false;
   set_hidden(w.circle,!icon);set_hidden(w.icon,!icon);
@@ -154,7 +158,10 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
 }
 
 void paint(Widgets &w, const Tile &t, bool strong) {
-  const theme::Cap c=theme::cap(t.button?t.button->paint():theme::NEUTRAL,false,strong);
+  theme::Cap c=theme::cap(t.button?t.button->paint():theme::NEUTRAL,false,strong);
+  // On its photo, darkened by the app until white words read on it (button_images.py), its words and icon are the
+  // words on a picture.
+  if(t.photo_button()&&w.picture&&!lv_obj_has_flag(w.picture,LV_OBJ_FLAG_HIDDEN))c.ink=c.soft=c.icon=theme::hex(theme::CAMERA_INK);
   set_number(w.tile,LV_STYLE_BG_OPA,LV_OPA_TRANSP);set_number(w.tile,LV_STYLE_BG_OPA,LV_OPA_TRANSP,LV_STATE_PRESSED);
   set_number(w.tile,LV_STYLE_BORDER_OPA,LV_OPA_TRANSP);
   set_color(w.title,LV_STYLE_TEXT_COLOR,lv_color_hex(c.ink));

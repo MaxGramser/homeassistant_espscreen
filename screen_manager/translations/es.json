@@ -1146,7 +1146,8 @@
       },
       "steps": {
         "request": "Este paso no existe en esta pantalla."
-      }
+      },
+      "button_image": "No es una imagen que la app pueda leer. Prueba un JPEG, PNG o HEIC."
     },
     "status": {
       "first_tiles": "Elige tus primeros mosaicos",
@@ -3410,7 +3411,17 @@
           "turn_off": "Apagar",
           "press": "Pulsar un botón",
           "custom": "Realizar una acción"
-        }
+        },
+        "photo": "Foto",
+        "photo_hint": "Una foto propia en el botón. Suéltala aquí o sobre el botón, pégala o añádela. El texto sigue legible: la foto se oscurece detrás.",
+        "photo_none_here": "Esta pantalla no muestra fotos: el botón conserva su color.",
+        "photo_off": "Ninguna",
+        "photo_use": "Usar esta foto",
+        "photo_remove": "Quitar de las fotos",
+        "photo_remove_ask": "¿Eliminar esta foto? Los botones que la muestran conservan su color.",
+        "photo_add": "Añadir foto",
+        "photo_adding": "Añadiendo…",
+        "photo_too_large": "Esta foto ocupa más de 16 MB."
       }
     },
     "precision": {

@@ -9,7 +9,8 @@ export type ButtonLocal = "back" | "home" | "standby" | "settings";
 export type ButtonPress = { action?: string; target?: string; data?: Record<string, unknown>; local?: ButtonLocal; page?: string };
 // `color`: one of Home Assistant's theme colours by name (meter.COLORS), none for the screen's neutral key; `bold`: the
 // colour itself as its face, else a pastel of it.
-export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right" };
+// `image`: a photo of its own (api/button-images), on the key's face on a board that draws pictures.
+export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; image?: string };
 /** Used today and Solar today (module energy_history, docs/ENERGY_HISTORY.md): today's hours, a tap opens the history. */
 export const ENERGY_TODAY_TILES: readonly string[] = ["screen.energy_today", "screen.solar_today"];
 // A plugin tile's option as it is kept (plugin API 0.12): a text, number or toggle; a pick of a list found by searching,

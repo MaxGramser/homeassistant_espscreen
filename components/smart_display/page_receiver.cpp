@@ -1134,6 +1134,7 @@ std::string receive(const std::string &payload) {
       b->colored = options["kc"].is<uint32_t>();
       b->color = b->colored ? (options["kc"].as<uint32_t>() & 0xFFFFFF) : 0;
       b->bold = options["bold"].is<bool>() && options["bold"].as<bool>();
+      b->image = string(options["bi"], 24);
       const std::string align = string(options["al"], 8);
       b->align = align == "left" ? 1 : align == "right" ? 2 : 0;
       tile.button = b;

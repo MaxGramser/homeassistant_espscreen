@@ -42,6 +42,19 @@ the editor's mockup the same way (`web/src/model/button-cap.ts`):
 
 On a glass of ink a button is paper with an ink rim on a foot of ink, in any colour, and it stands still under a finger.
 
+## A picture
+
+On a board that draws pictures (one with PSRAM), a button can carry a photo of its own on its key's face: one you drop
+on the key in the editor, paste, or add in its settings. The app keeps every photo for good in its own data
+(`screen_manager/app/button_images.py`, `api/button-images`), once, as a JPEG of at most 1600 pixels on its longest side,
+so every editor and every screen has them. A screen gets the photo as any tile's picture (docs/PICTURES.md, the source
+`tile:<index>`): the app draws it for the key's face, the card less its foot, cut to it and darkened where the words
+stand (the middle, or the side they are set to) until white words read on it at 4.5:1 wherever 99 in 100 of its pixels
+there lie, softly beyond that place, so the rest of the photo keeps its light; a dark photo stays as it is. The words
+and the icon on a photo are the words on a picture (CAMERA_INK), and the photo goes down with the face under a finger.
+The editor shows the photo as the screen gets it, drawn by the app for the key's size. A board without pictures, and a
+glass of ink, shows the button in its colour.
+
 A key two rows tall says its name in the page's headline size where the whole name fits, and its icon large where the big
 icon font has it (the domains' icons). A key at least twice as wide as it is tall, set to the left or the right, puts its
 icon beside its words.
@@ -52,7 +65,8 @@ Stored, a button's tile has the option `button`:
 
 ```json
 {"tap": {"action": "scene.turn_on", "target": "scene.movie", "page": 2},
- "hold": {"local": "standby"}, "ask": true, "color": "deep-orange", "bold": true, "align": "left"}
+ "hold": {"local": "standby"}, "ask": true, "color": "deep-orange", "bold": true, "align": "left",
+ "image": "5857c65604db8773"}
 ```
 
 In the page document a page is the page's id, in a flat layout its number from 1 (`button.ids_to_pages`,
@@ -60,7 +74,8 @@ In the page document a page is the page's id, in a flat layout its number from 1
 
 A screen whose hello says `button` gets `bt` and `bh` (the tap and the hold in words: `e` tells the app, `p3` goes to
 page 3, `back`, `home`, `standby`, `settings`, joined by `+`), `ask`, `kc` (the colour as a number; none for the
-neutral key, so black is `0`), `bold`, `al` and `bk`.
+neutral key, so black is `0`), `bold`, `al`, `bi` (the photo's id: the screen asks for its tile's picture) and
+`bk`.
 A screen without it gets a button that only goes to a page as the Go to page tile it understands, and any other button as
 a Go to page tile that does nothing, so it shows its name and icon and the rest of the layout is not refused.
 
@@ -70,7 +85,8 @@ a Go to page tile that does nothing, so it shows its name and icon and the rest 
   `runtime_model.h`, the key, its push, its layout and its colours in `button_view.cpp` (a unit of its own: in
   `main.cpp` it pushed the ESP32-S3 boards out of the Xtensa literal range, docs/RELEASING.md), the tap
   in `tile_tap_lvgl.h` (`button_pressed`), its colours in `theme_lit.h` and `theme_ink.h` (`tests/test_button_cap.cpp`).
-- The app: `screen_manager/app/button.py`, `Manager.answer_button` in `server.py`, `tests/test_button.py`.
+- The app: `screen_manager/app/button.py`, `button_images.py`, `Manager.answer_button` in `server.py`, `tests/test_button.py`.
 - The editor: `web/src/components/inspector/ButtonSection.vue`, `web/src/components/tile/TileButton.vue`,
-  `web/src/model/button.ts`, `web/src/model/button-cap.ts`, `web/tests/button-cap.spec.ts`.
-- The host render of a page of buttons: `tools/render/button_pages.py`.
+  `web/src/model/button.ts`, `web/src/model/button-cap.ts`, `web/src/stores/buttonImages.ts`, `web/tests/button-cap.spec.ts`.
+- The host render of a page of buttons: `tools/render/button_pages.py` (`--dashboard`, `--photos FOLDER` with
+  `KEPT_PAGES_HOST=1`), and a finger on them on every board: `tools/render/button_finger.py`.

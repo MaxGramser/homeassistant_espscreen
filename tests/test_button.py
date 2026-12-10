@@ -115,3 +115,48 @@ class Pressed(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Photo(unittest.TestCase):
+    """A button's own photo (button_images.py): kept once, drawn for a key's face with its words' place darkened until
+    white words read there at 4.5:1, asked for as a tile's picture, and nothing for a screen without its image."""
+
+    def photo(self, colour=(250, 250, 245), size=(800, 500)):
+        import io
+        from PIL import Image
+        out = io.BytesIO()
+        Image.new('RGB', size, colour).save(out, 'PNG')
+        return out.getvalue()
+
+    def test_a_photo_is_kept_once_and_its_words_read_on_it(self):
+        import tempfile
+        import button_images
+        with tempfile.TemporaryDirectory() as tmp:
+            store = button_images.ButtonImages(tmp)
+            first = store.add(self.photo())
+            self.assertEqual(store.add(self.photo()), first)
+            self.assertEqual([m['id'] for m in store.list()], [first])
+            for align in ('center', 'left', 'right'):
+                placed = store.for_place(first, 240, 120, align)
+                self.assertEqual(placed.size, (240, 120))
+                box = (120, 60) if align == 'center' else (40, 60) if align == 'left' else (200, 60)
+                r, g, b = placed.getpixel(box)
+                lum = sum(w * button_images._linear(c) for w, c in zip((0.2126, 0.7152, 0.0722), (r, g, b)))
+                self.assertGreaterEqual(1.05 / (lum + 0.05), 4.5, f'white words on {align}')
+            # A dark photo is left as it is.
+            dark = store.add(self.photo((20, 30, 40)))
+            self.assertEqual(store.for_place(dark, 100, 60).getpixel((50, 30)), (20, 30, 40))
+            store.remove(first)
+            self.assertIsNone(store.raw(first))
+            with self.assertRaises(ValueError):
+                store.add(b'no picture')
+
+    def test_a_button_with_a_photo_is_a_pictured_tile(self):
+        import picture_sources
+        tile = {'entity': 'screen.button', 'options': {'button': {'tap': {'page': 1}, 'image': '0123456789abcdef'}}}
+        self.assertTrue(picture_sources.Sources(None, None).pictured(tile))
+        self.assertFalse(picture_sources.Sources(None, None).pictured({'entity': 'screen.button', 'options': {'button': {'tap': {'page': 1}}}}))
+        message = core.state_message(0, core.validate_layout(layout({'icon': 'power', 'button': {'tap': {'page': 1}, 'image': '0123456789abcdef'}}))['tiles'][0], {})
+        self.assertEqual(message['o']['bi'], '0123456789abcdef')
+        with self.assertRaises(ValueError):
+            core.validate_layout(layout({'icon': 'power', 'button': {'tap': {'page': 1}, 'image': '../../etc'}}))

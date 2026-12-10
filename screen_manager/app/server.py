@@ -38,6 +38,7 @@ import talk_bridge
 import calls
 import shops
 import sounds
+import button_images
 import board_steps
 import screen_files
 import screen_source
@@ -1263,6 +1264,8 @@ class Manager:
         # Updates said in Home Assistant: the firmware's and the plugins' (update_notice.py).
         self.update_notice = update_notice.UpdateNotice(self)
         self.icons = screen_icons.ScreenIcons(self, self.path.parent)
+        # The buttons' own photos (docs/BUTTON.md, "A picture"), kept in the app's data for good.
+        self.button_images = button_images.ButtonImages(self.path.parent)
         # What the screens do when an alarm goes off (Events, Alarm; docs/ALARM_PANEL.md): set once per alarm.
         self.alarm_screens = alarm_screens.AlarmScreens(self.path.parent)
         # The files screens download from the camera port (docs/SCREEN_FILES.md), and the sounds among them (docs/SOUNDS.md).
@@ -6514,6 +6517,48 @@ def create_app(manager, development=False):
         except ValueError as error:
             raise sound_error(str(error)) from None
         return web.json_response({'id': sound, **manager.sounds.view(manager.sound_screens())})
+    async def button_images_view(request):
+        """The photos kept for buttons (button_images.py): id, size and how far each is darkened for white words."""
+        return web.json_response({'images': manager.button_images.list()})
+    async def button_image_add(request):
+        """A photo for a button from the editor, read in parts past the app's limit for a request (128 KB)."""
+        data = bytearray()
+        async for part in request.content.iter_chunked(64 * 1024):
+            data += part
+            if len(data) > button_images.MOST_BYTES:
+                raise web.HTTPRequestEntityTooLarge(max_size=button_images.MOST_BYTES, actual_size=len(data))
+        try:
+            image = manager.button_images.add(data)
+        except ValueError:
+            raise web.HTTPBadRequest(text=t('addon.errors.button_image')) from None
+        return web.json_response({'id': image, 'images': manager.button_images.list()})
+    async def button_image_file(request):
+        """A kept photo as it is, or (`?w=&h=&align=`) as a screen gets it for a key's face of that size: the editor's
+        mockup and its choices."""
+        image = request.match_info['image']
+        try:
+            width, height = int(request.query.get('w', 0)), int(request.query.get('h', 0))
+        except ValueError:
+            width = height = 0
+        if 0 < width <= 2048 and 0 < height <= 2048:
+            # As a screen gets it for a key's face of that size, its words' place darkened (button_images.for_place).
+            placed = manager.button_images.for_place(image, width, height, request.query.get('align', 'center'))
+            if placed is None:
+                raise web.HTTPNotFound()
+            out = io.BytesIO()
+            placed.save(out, 'JPEG', quality=85)
+            data = out.getvalue()
+        else:
+            data = manager.button_images.raw(image)
+        if data is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=data, content_type='image/jpeg', headers={'Cache-Control': 'max-age=31536000, immutable'})
+    async def button_image_remove(request):
+        try:
+            manager.button_images.remove(request.match_info['image'])
+        except ValueError:
+            raise web.HTTPBadRequest(text=t('addon.errors.button_image')) from None
+        return web.json_response({'images': manager.button_images.list()})
     async def sound_remove(request):
         try:
             manager.sounds.remove(request.match_info['sound'])
@@ -7317,6 +7362,10 @@ def create_app(manager, development=False):
     app.router.add_post('/api/screens/{inbox}/steps/{step}', step_answer)
     app.router.add_get('/api/chips/{chip}/firmware', chip_firmware)
     app.router.add_get('/api/sounds', sounds_view)
+    app.router.add_get('/api/button-images', button_images_view)
+    app.router.add_post('/api/button-images', button_image_add)
+    app.router.add_get('/api/button-images/{image}', button_image_file)
+    app.router.add_delete('/api/button-images/{image}', button_image_remove)
     app.router.add_post('/api/sounds', sound_add)
     app.router.add_put('/api/sounds/choice', sound_choose)
     app.router.add_put('/api/sounds/volume', sound_volume)

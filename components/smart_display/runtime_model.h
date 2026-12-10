@@ -618,6 +618,7 @@ struct Tile {
     int32_t paint() const { return colored ? int32_t(color) : -1; }
     uint8_t align = 0;    // where its icon and words stand: 0 the middle, 1 left, 2 right
     std::string key;      // the tile's own key in the app, sent back with the press
+    std::string image;    // its own photo's id (the app's button_images): on a board that draws pictures, the key's face
   };
   std::shared_ptr<const Button> button;
   bool is_button() const { return entity == "screen.button"; }
@@ -639,7 +640,9 @@ struct Tile {
   // picture over the card where the board draws pictures. Never a whole page: the player's card is that.
   bool favorite() const { return display == "favorite" && domain() == "media_player" && !full; }
   // A tile that draws its picture out of the page's strip (runtime_tiles.h, live_*).
-  bool pictured() const { return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map(); }
+  bool pictured() const { return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map() || photo_button(); }
+  // A button with a photo of its own (docs/BUTTON.md, "A picture").
+  bool photo_button() const { return is_button() && button && !button->image.empty(); }
   // A robot's map on its larger tile (module vacuum, module_vacuum_tile.cpp): the app draws it at the map's place.
   bool vacuum_map() const {
 #ifdef SD_MOD_VACUUM_CARD

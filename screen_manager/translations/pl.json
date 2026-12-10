@@ -1146,7 +1146,8 @@
       },
       "steps": {
         "request": "Ten krok nie istnieje na tym ekranie."
-      }
+      },
+      "button_image": "To nie jest obraz, który aplikacja potrafi odczytać. Spróbuj JPEG, PNG lub HEIC."
     },
     "status": {
       "first_tiles": "Wybierz pierwsze kafelki",
@@ -3410,7 +3411,17 @@
           "turn_off": "Wyłącz",
           "press": "Naciśnij przycisk",
           "custom": "Wykonaj akcję"
-        }
+        },
+        "photo": "Zdjęcie",
+        "photo_hint": "Własne zdjęcie na przycisku. Upuść je tutaj lub na przycisk, wklej albo dodaj. Tekst pozostaje czytelny: zdjęcie jest za nim przyciemniane.",
+        "photo_none_here": "Ten ekran nie pokazuje zdjęć: przycisk zachowuje swój kolor.",
+        "photo_off": "Brak",
+        "photo_use": "Użyj tego zdjęcia",
+        "photo_remove": "Usuń ze zdjęć",
+        "photo_remove_ask": "Usunąć to zdjęcie? Przyciski, które je pokazują, zachowają swój kolor.",
+        "photo_add": "Dodaj zdjęcie",
+        "photo_adding": "Dodawanie…",
+        "photo_too_large": "To zdjęcie ma ponad 16 MB."
       }
     },
     "precision": {

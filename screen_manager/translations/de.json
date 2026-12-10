@@ -1146,7 +1146,8 @@
       },
       "steps": {
         "request": "Diesen Schritt gibt es auf diesem Bildschirm nicht."
-      }
+      },
+      "button_image": "Das ist kein Bild, das die App lesen kann. Versuche ein JPEG, PNG oder HEIC."
     },
     "status": {
       "first_tiles": "Wähle deine ersten Kacheln",
@@ -3410,7 +3411,17 @@
           "turn_off": "Ausschalten",
           "press": "Taste drücken",
           "custom": "Aktion ausführen"
-        }
+        },
+        "photo": "Foto",
+        "photo_hint": "Ein eigenes Foto auf der Taste. Zieh eines hierher oder auf die Taste, füge es ein oder lade es hoch. Die Schrift bleibt lesbar: das Foto wird dahinter abgedunkelt.",
+        "photo_none_here": "Dieser Bildschirm zeigt keine Fotos: die Taste behält ihre Farbe.",
+        "photo_off": "Keins",
+        "photo_use": "Dieses Foto verwenden",
+        "photo_remove": "Aus den Fotos entfernen",
+        "photo_remove_ask": "Dieses Foto entfernen? Tasten, die es zeigen, behalten ihre Farbe.",
+        "photo_add": "Foto hinzufügen",
+        "photo_adding": "Wird hinzugefügt…",
+        "photo_too_large": "Dieses Foto ist größer als 16 MB."
       }
     },
     "precision": {

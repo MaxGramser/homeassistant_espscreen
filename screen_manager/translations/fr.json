@@ -1146,7 +1146,8 @@
       },
       "steps": {
         "request": "Cette étape n'existe pas sur cet écran."
-      }
+      },
+      "button_image": "Ce n'est pas une image que l'app peut lire. Essayez un JPEG, PNG ou HEIC."
     },
     "status": {
       "first_tiles": "Choisissez vos premières tuiles",
@@ -3410,7 +3411,17 @@
           "turn_off": "Éteindre",
           "press": "Appuyer sur un bouton",
           "custom": "Effectuer une action"
-        }
+        },
+        "photo": "Photo",
+        "photo_hint": "Une photo à vous sur le bouton. Déposez-en une ici ou sur le bouton, collez-la ou ajoutez-la. Le texte reste lisible : la photo est assombrie derrière lui.",
+        "photo_none_here": "Cet écran n'affiche pas de photos : le bouton garde sa couleur.",
+        "photo_off": "Aucune",
+        "photo_use": "Utiliser cette photo",
+        "photo_remove": "Retirer des photos",
+        "photo_remove_ask": "Supprimer cette photo ? Les boutons qui l'affichent gardent leur couleur.",
+        "photo_add": "Ajouter une photo",
+        "photo_adding": "Ajout…",
+        "photo_too_large": "Cette photo dépasse 16 Mo."
       }
     },
     "precision": {

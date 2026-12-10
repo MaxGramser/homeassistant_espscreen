@@ -1146,7 +1146,8 @@
       },
       "steps": {
         "request": "Deze stap bestaat niet op dit scherm."
-      }
+      },
+      "button_image": "Dit is geen foto die de app kan lezen. Probeer een JPEG, PNG of HEIC."
     },
     "status": {
       "first_tiles": "Kies je eerste tegels",
@@ -2917,7 +2918,17 @@
           "turn_off": "Uitzetten",
           "press": "Knop indrukken",
           "custom": "Actie uitvoeren"
-        }
+        },
+        "photo": "Foto",
+        "photo_hint": "Een eigen foto op de knop. Sleep er een hierheen of op de knop, plak hem, of voeg hem toe. De tekst blijft leesbaar: de foto wordt erachter donkerder gemaakt.",
+        "photo_none_here": "Dit scherm tekent geen foto's: de knop houdt zijn kleur.",
+        "photo_off": "Geen",
+        "photo_use": "Deze foto gebruiken",
+        "photo_remove": "Uit de foto's halen",
+        "photo_remove_ask": "Deze foto verwijderen? Knoppen die hem tonen houden hun kleur.",
+        "photo_add": "Foto toevoegen",
+        "photo_adding": "Toevoegen…",
+        "photo_too_large": "Deze foto is groter dan 16 MB."
       }
     },
     "precision": {

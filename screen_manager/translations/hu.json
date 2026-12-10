@@ -1146,7 +1146,8 @@
       },
       "steps": {
         "request": "Ez a lépés nem létezik ezen a kijelzőn."
-      }
+      },
+      "button_image": "Ezt a képet az alkalmazás nem tudja olvasni. Próbálj JPEG, PNG vagy HEIC fájlt."
     },
     "status": {
       "first_tiles": "Válaszd ki az első csempéidet",
@@ -3410,7 +3411,17 @@
           "turn_off": "Kikapcsolás",
           "press": "Gomb megnyomása",
           "custom": "Művelet végrehajtása"
-        }
+        },
+        "photo": "Fotó",
+        "photo_hint": "Saját fotó a gombon. Húzz ide vagy a gombra egyet, illeszd be, vagy add hozzá. A szöveg olvasható marad: a fotó mögötte sötétebb lesz.",
+        "photo_none_here": "Ez a képernyő nem mutat fotókat: a gomb megtartja a színét.",
+        "photo_off": "Nincs",
+        "photo_use": "Ennek a fotónak a használata",
+        "photo_remove": "Eltávolítás a fotók közül",
+        "photo_remove_ask": "Törlöd ezt a fotót? Az ezt mutató gombok megtartják a színüket.",
+        "photo_add": "Fotó hozzáadása",
+        "photo_adding": "Hozzáadás…",
+        "photo_too_large": "Ez a fotó nagyobb 16 MB-nál."
       }
     },
     "precision": {

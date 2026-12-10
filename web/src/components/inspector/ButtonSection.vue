@@ -3,7 +3,7 @@
 // an action a page to go to), whether a tap asks first, its colour, its second line and where its icon and words stand.
 // What is stored is button.validate's (the add-on), made by model/button.ts; a choice that still needs its entity or
 // action waits for it before anything is stored.
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { t } from "../../i18n";
 import { cleanPress, ENTITY_KINDS, kindOf, PRESS_KINDS, pressOf, withEntity, type PressKind } from "../../model/button";
@@ -19,16 +19,22 @@ import UiSelect from "../ui/UiSelect.vue";
 import { setTileOption } from "../../editor/tiles";
 import { useDocumentStore } from "../../stores/document";
 import { useInventoryStore } from "../../stores/inventory";
+import { useScreenStore } from "../../stores/screen";
+import { buttonImageUrl, useButtonImagesStore } from "../../stores/buttonImages";
+import { askConfirm } from "../../composables/useConfirm";
 
 type Which = "tap" | "hold";
 const doc = useDocumentStore();
 const inv = useInventoryStore();
+const scr = useScreenStore();
+const photos = useButtonImagesStore();
 const props = defineProps<{ tile: Tile }>();
 const button = computed<ButtonOptions>(() => props.tile.options?.button ?? { tap: { local: "home" } });
 function store(next: ButtonOptions) {
   const clean: ButtonOptions = { tap: cleanPress(next.tap),
     ...(next.hold ? { hold: cleanPress(next.hold) } : {}), ...(next.ask ? { ask: true as const } : {}),
-    ...(next.color ? { color: next.color } : {}), ...(next.color && next.bold && !pureColor(next.color) ? { bold: true as const } : {}), ...(next.align ? { align: next.align } : {}) };
+    ...(next.color ? { color: next.color } : {}), ...(next.color && next.bold && !pureColor(next.color) ? { bold: true as const } : {}), ...(next.align ? { align: next.align } : {}),
+    ...(next.image ? { image: next.image } : {}) };
   setTileOption(props.tile, "button", clean);
 }
 
@@ -99,6 +105,41 @@ function commitData(which: Which) {
 const dataText = (which: Which) => drafts.value[`${which}-data`] ?? (button.value[which]?.data ? JSON.stringify(button.value[which]!.data, null, 2) : "");
 const allEntities = computed(() => inv.inventory.entities.map((e) => ({ id: e.id, name: e.name || e.id, hint: e.area })));
 
+// ---- Its own photo (docs/BUTTON.md, "A picture"): the ones kept, a new one picked, dropped here or pasted ----
+if (!photos.loaded) void photos.load();
+const fileInput = ref<HTMLInputElement | null>(null);
+const dropping = ref(false);
+async function usePhoto(file: Blob | null | undefined) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const id = await photos.add(file);
+  if (id) store({ ...button.value, image: id });
+}
+function picked(e: Event) {
+  const input = e.target as HTMLInputElement;
+  void usePhoto(input.files?.[0]);
+  input.value = "";
+}
+function dropped(e: DragEvent) {
+  dropping.value = false;
+  void usePhoto(Array.from(e.dataTransfer?.files ?? []).find((file) => file.type.startsWith("image/")));
+}
+// A photo pasted (⌘V) while this button's settings are open, and no text field takes it.
+function pasted(e: ClipboardEvent) {
+  const target = e.target as HTMLElement | null;
+  if (!scr.pictures || target?.closest("input, textarea, [contenteditable]")) return;
+  const file = Array.from(e.clipboardData?.files ?? []).find((item) => item.type.startsWith("image/"));
+  if (!file) return;
+  e.preventDefault();
+  void usePhoto(file);
+}
+onMounted(() => window.addEventListener("paste", pasted));
+onBeforeUnmount(() => window.removeEventListener("paste", pasted));
+async function forget(id: string) {
+  if (!(await askConfirm(t("editor.tile.button.photo_remove_ask"), { confirm: t("editor.common.remove") }))) return;
+  if (button.value.image === id) store({ ...button.value, image: undefined });
+  await photos.remove(id);
+}
+
 // ---- How it looks: its second line, its colour, where its icon and words stand ----
 const subText = computed(() => { const sub = String(props.tile.options?.sub ?? ""); return sub.startsWith("text:") ? sub.slice(5) : ""; });
 function writeSub(text: string) { setTileOption(props.tile, "sub", text.trim() ? `text:${text}` : undefined, `sub:${props.tile.id}`); }
@@ -162,6 +203,20 @@ function pickAlign(value: string) { store({ ...button.value, align: value === "c
   </Section>
 
   <Section :title="t('editor.tile.sections.look')">
+    <PropRow :label="t('editor.tile.button.photo')" icon="palette-outline" :hint="t(scr.pictures ? 'editor.tile.button.photo_hint' : 'editor.tile.button.photo_none_here')" stack>
+      <div v-if="scr.pictures" class="button-photos" :class="{ dropping }" @dragover.prevent="dropping = true" @dragleave="dropping = false" @drop.prevent="dropped">
+        <button type="button" class="photo none" :aria-pressed="!button.image ? 'true' : 'false'" :title="t('editor.tile.button.photo_off')" @click="store({ ...button, image: undefined })">
+          <span>{{ t("editor.tile.button.photo_off") }}</span></button>
+        <span v-for="image in photos.images" :key="image.id" class="photo-item">
+          <button type="button" class="photo" :aria-pressed="button.image === image.id ? 'true' : 'false'" :aria-label="t('editor.tile.button.photo_use')"
+            :style="{ backgroundImage: `url(${buttonImageUrl(image.id, { width: 160, height: 100 })})` }" @click="store({ ...button, image: image.id })"></button>
+          <button type="button" class="forget" :title="t('editor.tile.button.photo_remove')" :aria-label="t('editor.tile.button.photo_remove')" @click="forget(image.id)">✕</button>
+        </span>
+        <button type="button" class="photo add" :disabled="photos.busy" @click="fileInput?.click()">
+          <span>{{ photos.busy ? t("editor.tile.button.photo_adding") : t("editor.tile.button.photo_add") }}</span></button>
+        <input ref="fileInput" type="file" accept="image/*" hidden @change="picked" />
+      </div>
+    </PropRow>
     <PropRow :label="t('editor.tile.button.line')" icon="text-short" :hint="t('editor.tile.button.line_hint')">
       <input class="button-line" :value="subText" maxlength="60" :placeholder="t('editor.tile.sub.text_placeholder')" :aria-label="t('editor.tile.button.line')"
         @focus="doc.beginFieldEdit(`sub:${tile.id}`)" @blur="doc.endFieldEdit()" @input="writeSub(($event.target as HTMLInputElement).value)" />
@@ -199,5 +254,15 @@ function pickAlign(value: string) { store({ ...button.value, align: value === "c
 .button-data { width: 100%; padding: 6px 8px; font-size: 12px; border-radius: 7px; resize: vertical; }
 .button-then { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 .button-swatch { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.12); padding: 0; }
+.button-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; border-radius: 9px; padding: 2px; }
+.button-photos.dropping { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.photo-item { position: relative; display: block; }
+.photo { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; border: 1px solid rgba(0, 0, 0, 0.12);
+  background: var(--surface-2, #f2f3f5) center / cover no-repeat; padding: 0; font-size: 11px; color: var(--muted); cursor: pointer; }
+.photo[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.photo.add { border-style: dashed; }
+.forget { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; border: 0; padding: 0; font-size: 10px; line-height: 18px;
+  background: rgba(0, 0, 0, 0.55); color: #fff; opacity: 0; transition: opacity 120ms; }
+.photo-item:hover .forget, .forget:focus-visible { opacity: 1; }
 .link { justify-self: start; padding: 0; font-size: 12px; color: var(--accent); text-decoration: underline; }
 </style>

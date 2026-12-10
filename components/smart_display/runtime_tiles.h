@@ -949,7 +949,7 @@ inline bool tile_picture_marquee_ready(const Widgets &w, const Tile &t);
 // A favourite (firmware 0.24.0+) fills its card with what it plays on every size, as a live camera does.
 // A player's album cover over the whole card on every size (a card of one row since the picture system; taller ones
 // since firmware 0.3.1, when it stood in the icon's place on one row), as a camera's and a favourite's picture are.
-inline bool card_art(const Tile &t) {return (!t.full && t.cover_tile()) || t.live() || t.is_map() || (t.favorite() && t.pictured());}
+inline bool card_art(const Tile &t) {return (!t.full && t.cover_tile()) || t.live() || t.is_map() || (t.favorite() && t.pictured()) || t.photo_button();}
 // All icon fonts carry the same generated glyph set, so the first bound one answers for all.
 inline bool has_icon_glyph(uint32_t codepoint) {
   for (auto &w : widgets) if (w.icon_font) { lv_font_glyph_dsc_t dsc; return lv_font_get_glyph_dsc(w.icon_font, &dsc, codepoint, 0); }

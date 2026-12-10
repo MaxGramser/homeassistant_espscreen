@@ -1146,7 +1146,8 @@
       },
       "steps": {
         "request": "Questo passaggio non esiste su questo schermo."
-      }
+      },
+      "button_image": "Non è un'immagine che l'app sa leggere. Prova un JPEG, PNG o HEIC."
     },
     "status": {
       "first_tiles": "Scegli i tuoi primi riquadri",
@@ -3410,7 +3411,17 @@
           "turn_off": "Spegni",
           "press": "Premi un pulsante",
           "custom": "Esegui un'azione"
-        }
+        },
+        "photo": "Foto",
+        "photo_hint": "Una tua foto sul pulsante. Trascinala qui o sul pulsante, incollala o aggiungila. Il testo resta leggibile: la foto viene scurita dietro.",
+        "photo_none_here": "Questo schermo non mostra foto: il pulsante mantiene il suo colore.",
+        "photo_off": "Nessuna",
+        "photo_use": "Usa questa foto",
+        "photo_remove": "Togli dalle foto",
+        "photo_remove_ask": "Eliminare questa foto? I pulsanti che la mostrano mantengono il loro colore.",
+        "photo_add": "Aggiungi foto",
+        "photo_adding": "Aggiunta…",
+        "photo_too_large": "Questa foto supera i 16 MB."
       }
     },
     "precision": {

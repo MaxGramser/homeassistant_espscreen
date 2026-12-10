@@ -1146,7 +1146,8 @@
       },
       "steps": {
         "request": "Este passo não existe neste ecrã."
-      }
+      },
+      "button_image": "Não é uma imagem que a app consiga ler. Experimente um JPEG, PNG ou HEIC."
     },
     "status": {
       "first_tiles": "Escolha os primeiros mosaicos",
@@ -3410,7 +3411,17 @@
           "turn_off": "Desligar",
           "press": "Premir um botão",
           "custom": "Executar uma ação"
-        }
+        },
+        "photo": "Foto",
+        "photo_hint": "Uma foto sua no botão. Largue uma aqui ou no botão, cole-a ou adicione-a. O texto continua legível: a foto é escurecida por trás.",
+        "photo_none_here": "Este ecrã não mostra fotos: o botão mantém a sua cor.",
+        "photo_off": "Nenhuma",
+        "photo_use": "Usar esta foto",
+        "photo_remove": "Retirar das fotos",
+        "photo_remove_ask": "Remover esta foto? Os botões que a mostram mantêm a sua cor.",
+        "photo_add": "Adicionar foto",
+        "photo_adding": "A adicionar…",
+        "photo_too_large": "Esta foto tem mais de 16 MB."
       }
     },
     "precision": {
