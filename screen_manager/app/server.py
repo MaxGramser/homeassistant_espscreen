@@ -5659,6 +5659,8 @@ def create_app(manager, development=False):
             screen['text_edit'] = has_module(screen, 'text_edit')
             # A light's presets (docs/LIGHT_PRESETS.md): only a board with the module light_presets draws them.
             screen['light_presets'] = has_module(screen, 'light_presets')
+            # The clock library (docs/CLOCK_FACES.md): the editor shows such a board's clock tile as the firmware draws it.
+            screen['clock_library'] = has_module(screen, screen_saver.MODULE)
             # Whether the board draws pictures (camera tiles, an alert's snapshot, an album cover): the boards with
             # memory for them say so with their camera sizes (boards.json); the firmware that draws them is a
             # separate question the editor asks by version, so an older screen still learns what an update brings.

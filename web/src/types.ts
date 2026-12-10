@@ -420,6 +420,9 @@ export type Screen = {
   text_edit?: boolean;
   // Whether its board draws a light's presets (boards.json `modules` has light_presets, docs/LIGHT_PRESETS.md).
   light_presets?: boolean;
+  // Whether its board has the clock library (boards.json `modules` has clock_faces, docs/CLOCK_FACES.md): a clock tile
+  // there is the card the firmware preview drew.
+  clock_library?: boolean;
   /** Streams a camera live (a P4 whose hello says `live`, or such a board while it is offline): Live is a camera tile's
    * first and default pace there (app dev). */
   live_camera?: boolean;
