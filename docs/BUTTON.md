@@ -1,0 +1,75 @@
+# The button tile
+
+A button is a tile of Tessera itself (`screen.button`): a key on the glass that does what you set. It looks like a key you
+can press, a face in its own colour standing on a foot of the same colour made deeper, and a finger pushes the face down
+into its foot. It can carry an icon, a name and a second line, each of them optional (at least one), in the middle or to
+the left or the right. It takes the place of the Go to page tile: going to a page is one of the things a button does.
+
+## What a press does
+
+A button has a tap and, if you like, a hold. Each press does up to three things, in this order:
+
+1. **A Home Assistant action**: activate a scene, run a script or an automation, toggle, turn on or turn off an entity,
+   press a button entity, or any action with its own data (`light.turn_on` with a brightness, `notify.mobile_app_phone`
+   with a message).
+2. **Something of the screen's own**: go back, go to page 1, go to standby, open the settings.
+3. **A page** to go to.
+
+A press may be one of these alone, or an action followed by a page: Movie runs the scene and shows the media page.
+**Ask first** makes a tap ask a second tap within four seconds before it acts; the button's second line says "Tap again"
+meanwhile. That suits a garage door or a lock.
+
+The page and the screen's own the screen does by itself, also while Home Assistant is away. The action stays in the app:
+the screen tells the app of a press (the event `esphome.screen_button`, with the button's key, its tile's slot) and the
+app runs the action it keeps for that tile. So an action of any size, with any data, costs the screen nothing, and a
+press is checked against the layout the screen holds now: a press from an old layout or another screen runs nothing.
+
+## Its colour and its words
+
+A button is neutral (the stepper's key: white by day, graphite at night, its icon in the screen's blue), pure white,
+pure black, or one of Home Assistant's theme colours. The screen works out its words itself (`theme_lit.h`, `cap`), and
+the editor's mockup the same way (`web/src/model/button-cap.ts`):
+
+- **A colour, soft** (the default): a pastel of the colour, as a card's disc has it, with the words in ink and the icon
+  in the colour. The pastel is as strong as the words still read on at 4.5:1, and the icon is made deeper where it would
+  read under 3:1. A soft key sits with the other cards of a page.
+- **A colour, bold** (the option Bold): the colour itself, for a key that stands out. Its words and icon are white where
+  they read at 3:1 at least, the rule WCAG sets for large and bold words, on the colour itself or on it made up to two
+  small steps deeper, which the face then takes. On a colour too light for that (yellow, lime, amber, orange) they are
+  dark. A bold key stands a little higher on its foot.
+- **Pure white and pure black** are that colour exactly, soft or bold, with dark words on white and white words on
+  black, and a line round the key where it would melt into the page (white by day, black at night).
+
+On a glass of ink a button is paper with an ink rim on a foot of ink, in any colour, and it stands still under a finger.
+
+A key two rows tall says its name in the page's headline size where the whole name fits, and its icon large where the big
+icon font has it (the domains' icons). A key at least twice as wide as it is tall, set to the left or the right, puts its
+icon beside its words.
+
+## How it is kept and sent
+
+Stored, a button's tile has the option `button`:
+
+```json
+{"tap": {"action": "scene.turn_on", "target": "scene.movie", "page": 2},
+ "hold": {"local": "standby"}, "ask": true, "color": "deep-orange", "bold": true, "align": "left"}
+```
+
+In the page document a page is the page's id, in a flat layout its number from 1 (`button.ids_to_pages`,
+`button.pages_to_ids`). The name and the second line are the tile's own name and `sub` (`text:...`), its icon its `icon`.
+
+A screen whose hello says `button` gets `bt` and `bh` (the tap and the hold in words: `e` tells the app, `p3` goes to
+page 3, `back`, `home`, `standby`, `settings`, joined by `+`), `ask`, `kc` (the colour as a number; none for the
+neutral key, so black is `0`), `bold`, `al` and `bk`.
+A screen without it gets a button that only goes to a page as the Go to page tile it understands, and any other button as
+a Go to page tile that does nothing, so it shows its name and icon and the rest of the layout is not refused.
+
+## Where it lives
+
+- The firmware: `button_press.h` (the words of a press, `tests/test_button_press.cpp`), `Tile::Button` in
+  `runtime_model.h`, the key in `tile_widgets_lvgl.h` (`cap_draw`, `cap_press`), its layout in `runtime_tiles.h`, the tap
+  in `tile_tap_lvgl.h` (`button_pressed`), its colours in `theme_lit.h` and `theme_ink.h` (`tests/test_button_cap.cpp`).
+- The app: `screen_manager/app/button.py`, `Manager.answer_button` in `server.py`, `tests/test_button.py`.
+- The editor: `web/src/components/inspector/ButtonSection.vue`, `web/src/components/tile/TileButton.vue`,
+  `web/src/model/button.ts`, `web/src/model/button-cap.ts`, `web/tests/button-cap.spec.ts`.
+- The host render of a page of buttons: `tools/render/button_pages.py`.

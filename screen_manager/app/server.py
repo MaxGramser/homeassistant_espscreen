@@ -47,6 +47,7 @@ import screen_video
 import debug_sensors
 import screen_hang
 import screen_labels
+import button as button_tile
 import saver_menu
 import screen_saver
 import saver_photos
@@ -342,6 +343,9 @@ class HomeAssistant:
         # A tap on the screensaver's card of a screen's settings page (saver_menu.EVENT): {inbox, session, k, v}, for
         # Manager.saver_menu_loop.
         self.saver_menu_requests = asyncio.Queue()
+        # A press of a button tile that has a Home Assistant action (button.EVENT): {inbox, session, rev, key, press},
+        # for Manager.button_loop.
+        self.button_requests = asyncio.Queue()
         # What a screen's energy history card asks for (energy_history.EVENT): a view of a period, for Manager.energy_loop.
         self.energy_requests = asyncio.Queue()
         # A player's library (firmware 0.24.0+): a folder a screen opens and an item it plays, for Manager.media_loop.
@@ -424,6 +428,9 @@ class HomeAssistant:
                 elif event.get('event_type') == todo_feed.EVENT:
                     if self.todo_requests.qsize() < 64:
                         self.todo_requests.put_nowait(body)
+                elif event.get('event_type') == button_tile.EVENT:
+                    if self.button_requests.qsize() < 32:
+                        self.button_requests.put_nowait(body)
                 elif event.get('event_type') == saver_menu.EVENT:
                     if self.saver_menu_requests.qsize() < 16:
                         self.saver_menu_requests.put_nowait(body)
@@ -802,6 +809,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=calendar_feed.EVENT)
                     await self.request('subscribe_events', event_type=todo_feed.EVENT)
                     await self.request('subscribe_events', event_type=saver_menu.EVENT)
+                    await self.request('subscribe_events', event_type=button_tile.EVENT)
                     await self.request('subscribe_events', event_type=energy_history.EVENT)
                     await self.request('subscribe_events', event_type=PLUGIN_EVENT)
                     await self.request('subscribe_events', event_type=media_library.BROWSE_EVENT)
@@ -4351,6 +4359,41 @@ class Manager:
         if delivered:
             self.saver_menu_sent[inbox] = key
 
+    async def button_loop(self):
+        """Take a press of a button tile (button.EVENT) and run the Home Assistant action it keeps."""
+        while True:
+            request = await self.ha.button_requests.get()
+            try:
+                await self.answer_button(request)
+            except Exception as error:   # one press never ends the app
+                LOG.info('A button did not run its action (%s)', type(error).__name__)
+
+    async def answer_button(self, request):
+        """One press: from the screen of this inbox in the session it holds now, on a button of the layout it holds
+        (its key is the tile's slot), so a stale press or a made-up event runs nothing it was not given."""
+        if not isinstance(request, dict) or request.get('press') not in button_tile.PRESSES:
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not screen or not sender or not sender.session or request.get('session') != sender.session:
+            return
+        try:
+            slot = int(request.get('key'))
+        except (TypeError, ValueError):
+            return
+        flat = self.layouts.get(inbox) or {}
+        tile = next((t for t in flat.get('tiles', ()) if t.get('slot') == slot and t.get('entity') == button_tile.ENTITY), None)
+        press = ((tile or {}).get('options') or {}).get('button', {}).get(request['press'])
+        call = button_tile.call(press)
+        if not call:
+            return
+        domain, service, data, target = call
+        if target:
+            data = {**data, **target}
+        LOG.info('Button %s on %s: %s.%s', tile.get('name') or slot, screen.get('name', inbox), domain, service)
+        await self.ha.call_service(domain, service, data)
+
     async def saver_menu_loop(self):
         """Take a tap on the screensaver's card of a screen's settings page (saver_menu.EVENT)."""
         while True:
@@ -7362,7 +7405,7 @@ async def main():
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(),
+                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:

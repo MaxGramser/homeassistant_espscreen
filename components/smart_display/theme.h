@@ -19,6 +19,8 @@
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"  // the modules this board has (SD_MOD_SECTIONS), and USE_HOST
 #endif
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -363,6 +365,24 @@ constexpr uint32_t ink_value(Ink ink, bool in_dark) {
 // sinks into a dark card.
 constexpr uint32_t lightness(uint32_t color) {
   return ((color >> 16 & 0xFF) * 299 + (color >> 8 & 0xFF) * 587 + (color & 0xFF) * 114) / 1000;
+}
+// WCAG's contrast between two colours, 1 to 21 (its relative luminance, sRGB): what a word on a coloured key needs to
+// read. 3 is its rule for large or bold words, 4.5 for small ones.
+inline float luminance(uint32_t color) {
+  float out = 0;
+  const float weights[3] = {0.2126f, 0.7152f, 0.0722f};
+  for (int i = 0; i < 3; ++i) {
+    const float c = float(color >> (16 - 8 * i) & 0xFF) / 255.0f;
+    out += weights[i] * (c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f));
+  }
+  return out;
+}
+// A button's key drawn strong (docs/BUTTON.md): bold, or pure white or pure black, which are always themselves; a
+// colour below 0 is the neutral key.
+constexpr bool cap_strong(int32_t color, bool bold) { return color >= 0 && (bold || color == 0xFFFFFF || color == 0); }
+inline float contrast(uint32_t a, uint32_t b) {
+  const float x = luminance(a), y = luminance(b);
+  return (std::max(x, y) + 0.05f) / (std::min(x, y) + 0.05f);
 }
 // The tone nearest a colour: what a role prints as when nothing below says otherwise. Near white is the paper and near
 // black the ink, so a page of #E7E7E7 is clean paper and not paper with a dot in every sixteenth place.

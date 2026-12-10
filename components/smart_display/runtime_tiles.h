@@ -726,6 +726,8 @@ struct Widgets {
   // `extra_full`: the size the parts were built for; a slot that changes between full and double width rebuilds them.
   // `base_circle`: the board's icon circle (TILE_ICON_SIZE), the one size of the head a board states.
   int base_circle=0;
+  // A button's key, pushed this far into its foot by a finger (cap_press animates it; docs/BUTTON.md).
+  int16_t cap_sink=0;
   lv_obj_t *extra{}; std::string extra_mode; bool extra_full=false; std::array<lv_obj_t *, 36> parts{}; lv_point_precise_t *points{};
   // Cache shared by mutually exclusive custom renderers. Clocks store their dial
   // geometry; cover tiles reuse cx/cy/width for bounds and a structure signature,
@@ -2132,6 +2134,11 @@ inline void render_slot(size_t slot) {
 #endif
   const auto &t = model.tiles[w.index];
   auto d=t.domain();
+  // A slot that showed a button under a finger stands its parts where they belong again (cap_press).
+  if(w.cap_sink&&!t.is_button()){
+    lv_anim_delete(w.tile,nullptr);w.cap_sink=0;
+    for(auto *o:{w.circle,w.title,w.value})lv_obj_set_style_translate_y(o,0,0);
+  }
   // A slot is another tile on another page: only a camera card that waits for its picture keeps a spinner.
   if(w.loading&&!(t.live()||t.is_map()||t.favorite()))lv_obj_add_flag(w.loading,LV_OBJ_FLAG_HIDDEN);
   // A name wider than its room rolls by and stands still when it fits (dev, Tile::name_scroll), as the second line
@@ -2139,7 +2146,7 @@ inline void render_slot(size_t slot) {
   // A still glass rolls nothing (screen_motion::still(), docs/MOTION.md): there the name ends in dots too.
   if(t.name_scroll&&!screen_motion::still())marquee(w.title,true);
   else if(lv_label_get_long_mode(w.title)!=LV_LABEL_LONG_DOT)lv_label_set_long_mode(w.title,LV_LABEL_LONG_DOT);
-  label(w.title, t.name.empty() ? t.entity : t.name);
+  label(w.title, t.name.empty() ? (t.is_button() ? std::string() : t.entity) : t.name);
   label(w.icon, icon_for(t));
   bool watch=t.display=="watch";
   // Home Assistant's own words for the value (a duration in hours and minutes, firmware 0.56.0+) carry their units.
@@ -2154,6 +2161,9 @@ inline void render_slot(size_t slot) {
   if (t.is_plugin())
     value = plugin_host::known(t) ? std::string() : std::string(tr(txt::plugin_missing));
   // Nothing in Home Assistant stands behind a built-in card, so it says its own line with the link down too.
+  // A button says its own second line or none, and "Tap again" while it waits for the second tap (docs/BUTTON.md).
+  else if (t.is_button())
+    value = button_asking(w.index) ? std::string(tr(txt::tile_tap_again)) : set_by_hand ? chosen : std::string();
   else if (t.is_settings() || t.is_page() || t.is_call())
     value = set_by_hand ? chosen
           : t.is_settings() || t.is_call() ? std::string(tr(txt::tile_tap_to_open))
@@ -2342,6 +2352,71 @@ inline void render_slot(size_t slot) {
       set_font(w.value,face);set_text_align(w.value,LV_TEXT_ALIGN_CENTER);label(w.value,shown);
       const int vh=lv_font_get_line_height(face);lv_obj_set_size(w.value,d,vh);lv_obj_set_pos(w.value,(content_w-d)/2,(content_h-vh)/2);
     }
+    lap(swipe_profile::GEOMETRY);
+  }else if(t.is_button()){
+    // The icon's box: a square round its glyph, wide enough that center_icon keeps the glyph's own size (it takes the
+    // mini font for a glyph that reaches past 78 % of its box, which is right for a disc and not for a key's face).
+    auto place_glyph=[&](Widgets &w,int cx,int cy,int ih){
+      const int side=ih*3/2;lv_obj_set_size(w.circle,side,side);lv_obj_set_pos(w.circle,cx-side/2,cy-side/2);center_icon(w.icon);
+    };
+    // A button (docs/BUTTON.md): its icon, name and second line, each where it has one, on the face of its key
+    // (cap_draw), which is the card less its foot. In the middle by default, or to the left or the right: a key at
+    // least twice as wide as it is tall puts its icon beside its words there, any other key above them. What does not
+    // fit goes: the second line first, then the icon.
+    lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);hide_extra(w);set_hidden(w.unit,true);
+    if(w.picture)lv_obj_add_flag(w.picture,LV_OBJ_FLAG_HIDDEN);
+    const auto &b=*t.button;
+    const int foot=cap_foot(theme::cap_strong(b.paint(),b.bold)),face_h=content_h-foot,top=-foot/2;
+    // A key two rows tall says its name in the page's headline size where the whole name fits, as a big key does.
+    const bool tall_key=t.row_span()>=2&&!w.full;
+    const lv_font_t *name_font=w.title_font;
+    if(tall_key&&room_label){
+      const lv_font_t *headline=lv_obj_get_style_text_font(room_label,LV_PART_MAIN);
+      if(headline&&text_width(t.name,headline)<=content_w)name_font=headline;
+    }
+    set_font(w.title,name_font);title_height=lv_font_get_line_height(name_font);
+    const bool has_icon=!t.icon.empty(),has_name=!t.name.empty(),has_line=!value.empty();
+    const lv_text_align_t align=b.align==1?LV_TEXT_ALIGN_LEFT:b.align==2?LV_TEXT_ALIGN_RIGHT:LV_TEXT_ALIGN_CENTER;
+    const bool beside=b.align!=0&&has_icon&&(has_name||has_line)&&content_w>=2*content_h;
+    const int words_h=(has_name?title_height:0)+(has_line?value_height:0),gap=ui::px(beside?10:4);
+    // The icon in the tile's size, and in the big one on a key that is an icon alone or two rows tall, where the big
+    // font has the glyph (it holds the domains' icons) and the face holds it with what stands under or beside it.
+    const lv_font_t *icon_font=w.icon_font;
+    const bool big_wanted=tall_key||(!has_name&&!has_line);
+    const int room=beside?face_h-ui::px(4):face_h-words_h-(words_h?gap:0)-ui::px(6);
+    if(big_wanted&&has_icon&&big_icon_font&&font_has(big_icon_font,icon_for(t))&&lv_font_get_line_height(big_icon_font)<=room)icon_font=big_icon_font;
+    const int ih=lv_font_get_line_height(icon_font);
+    bool icon=has_icon,line=has_line;
+    auto total=[&]{return beside?std::max(ih,(has_name?title_height:0)+(line?value_height:0))
+                                :(icon?ih:0)+(has_name?title_height:0)+(line?value_height:0)+((icon&&(has_name||line))?gap:0);};
+    if(total()>face_h)line=false;
+    if(total()>face_h&&has_name)icon=false;
+    set_hidden(w.circle,!icon);set_hidden(w.icon,!icon);
+    set_hidden(w.title,!has_name);set_hidden(w.value,!line);
+    if(line)label(w.value,value);
+    set_font(w.icon,icon_font);
+    if(beside){
+      // [icon] name / line, against the side it is set to.
+      const int iw=icon?ih:0,text_h=(has_name?title_height:0)+(line?value_height:0);
+      const int text_w=content_w-iw-(icon?gap:0);
+      const int x0=b.align==1?0:content_w-iw;
+      if(icon)place_glyph(w,x0+iw/2,top+face_h/2,ih);
+      const int tx=b.align==1?iw+(icon?gap:0):0;
+      int y=top+(face_h-text_h)/2;
+      if(has_name){set_text_align(w.title,align);lv_obj_set_pos(w.title,tx,y);lv_obj_set_size(w.title,text_w,title_height);y+=title_height;}
+      if(line){set_text_align(w.value,align);lv_obj_set_pos(w.value,tx,y);lv_obj_set_size(w.value,text_w,value_height);}
+    }else{
+      int y=top+(face_h-total())/2;
+      if(icon){
+        // The icon's box as wide as its glyph, against the side the words stand on.
+        place_glyph(w,b.align==1?ih/2:b.align==2?content_w-ih/2:content_w/2,y+ih/2,ih);
+        y+=ih+((has_name||line)?gap:0);
+      }
+      if(has_name){set_text_align(w.title,align);lv_obj_set_pos(w.title,0,y);lv_obj_set_size(w.title,content_w,title_height);y+=title_height;}
+      if(line){set_text_align(w.value,align);lv_obj_set_pos(w.value,0,y);lv_obj_set_size(w.value,content_w,value_height);}
+    }
+    // What stands on the face goes down with it (cap_press); a card drawn again stands where its key stands now.
+    for(auto *o:{w.circle,w.title,w.value})lv_obj_set_style_translate_y(o,w.cap_sink,0);
     lap(swipe_profile::GEOMETRY);
   }else if(energy){
     lv_obj_add_flag(w.slider,LV_OBJ_FLAG_HIDDEN);hide_panel(w);lv_obj_add_flag(w.progress,LV_OBJ_FLAG_HIDDEN);
@@ -2639,9 +2714,13 @@ inline void render_slot(size_t slot) {
   // the lamp page of a group): a white bulb keeps the amber of a lamp that is on.
   if(d=="light" && on)
     accent=tile_controls::lamp_accent(t);
+  // A button is painted from its key's colour (docs/BUTTON.md).
+  // (a key's colour or its neutral look, apart: black is a colour of its own)
+  if(t.is_button())accent=t.button&&t.button->colored?t.button->color:1u<<24;
+  const bool bold_key=t.is_button()&&t.button&&theme::cap_strong(t.button->paint(),t.button->bold);
   // Everything the pass below reads, compared whole (PaintedFrom): a card whose background alone changed (firmware 0.17.0)
   // or whose colour alone changed (GitHub #349) is painted again, one whose inputs are all as they were is not.
-  const PaintedFrom from{palette_state, uint64_t(paint), accent, w.key, t.is_page(), letterboxed(w), slider_bar_shown(t, slider_on), w.extra_mode};
+  const PaintedFrom from{palette_state, uint64_t(paint)|(t.is_button()?1ull<<60:0)|(bold_key?1ull<<61:0), accent, w.key, t.is_page(), letterboxed(w), slider_bar_shown(t, slider_on), w.extra_mode};
   if (w.painted == from && !w.panel_dirty) { style_tall(w,t);ring_favorite(w,t);lap(swipe_profile::GEOMETRY); return; }
   w.painted = from;w.panel_dirty=false;
   uint32_t state_color=on?accent:theme::STATE_OFF;
@@ -2666,7 +2745,8 @@ inline void render_slot(size_t slot) {
   // "Background: none" hides only the card; geometry and padding stay identical, and the press still shows because
   // it lives on the PRESSED state: a shade of what the finger sees, what is behind the card there (the page or its
   // section), the card everywhere else.
-  set_color(w.tile,LV_STYLE_BG_COLOR,lv_color_hex(bare ? theme::pressed(card_ground(w)) : theme::pressed(face)),LV_STATE_PRESSED);
+  // A button's card stays as it is under a finger: its key sinks instead (cap_draw).
+  set_color(w.tile,LV_STYLE_BG_COLOR,lv_color_hex(bare ? theme::pressed(card_ground(w)) : t.is_button() ? theme::surface(face) : theme::pressed(face)),LV_STATE_PRESSED);
   set_number(w.tile,LV_STYLE_BG_OPA,bare&&!letterboxed(w) ? LV_OPA_TRANSP : LV_OPA_COVER);
   set_number(w.tile,LV_STYLE_BORDER_OPA,bare ? LV_OPA_TRANSP : LV_OPA_COVER);
   // The hairline sets the card off from what is behind it: in a contrast section that is the other look, so a card of
@@ -2680,6 +2760,8 @@ inline void render_slot(size_t slot) {
   }
   set_color(w.tile,LV_STYLE_BORDER_COLOR,lv_color_hex(line));
   set_color(w.circle,LV_STYLE_BG_COLOR,circle_color);
+  // A button's icon stands on its key with no disc of its own (docs/BUTTON.md).
+  set_number(w.circle,LV_STYLE_BG_OPA,t.is_button()?LV_OPA_TRANSP:LV_OPA_COVER);
   theme::rim(w.circle,!w.key&&disc_look.rim>0);
   set_color(w.icon,LV_STYLE_TEXT_COLOR,icon_color);
   // A key is its circle: the card takes the circle's colour and its press, with no border (firmware 0.8.0+).
@@ -2694,6 +2776,16 @@ inline void render_slot(size_t slot) {
   set_color(w.unit,LV_STYLE_TEXT_COLOR,theme::color(t.is_page()?theme::CHEVRON:theme::SLATE));
   set_color(w.title,LV_STYLE_TEXT_COLOR,title_color);
   set_color(w.value,LV_STYLE_TEXT_COLOR,value_color);
+  // A button is its key (cap_draw): no card around it, no shade of a card under a finger, and its words and icon in
+  // the ink its key's colour reads with (theme::cap).
+  if(t.is_button()){
+    const theme::Cap c=theme::cap(t.button?t.button->paint():theme::NEUTRAL,false,bold_key);
+    set_number(w.tile,LV_STYLE_BG_OPA,LV_OPA_TRANSP);set_number(w.tile,LV_STYLE_BG_OPA,LV_OPA_TRANSP,LV_STATE_PRESSED);
+    set_number(w.tile,LV_STYLE_BORDER_OPA,LV_OPA_TRANSP);
+    set_color(w.title,LV_STYLE_TEXT_COLOR,lv_color_hex(c.ink));
+    set_color(w.value,LV_STYLE_TEXT_COLOR,lv_color_hex(c.soft));
+    set_color(w.icon,LV_STYLE_TEXT_COLOR,lv_color_hex(c.icon));
+  }else set_number(w.tile,LV_STYLE_BG_OPA,LV_OPA_COVER,LV_STATE_PRESSED);
   // The controls take the state's colour even while the card is grey: a closed blind's position slider stays coloured
   // (Tile::slider_active), while the slider of something off turns grey and the Off mode key has a grey of its own.
   style_panel(w,t,lv_color_hex(theme::state(accent)),title_color);
@@ -3336,6 +3428,19 @@ SD_GLOBAL std::function<void()> back_home;
 // The home key held for half a second (firmware 0.64.0+): the screensaver at once, the way the standby time running
 // out brings it. True when the screen went to standby; core.yaml supplies it.
 SD_GLOBAL std::function<bool()> hold_home;
+// Standby by hand from a button tile (docs/BUTTON.md), as Home Assistant's Sleep: set by packages/core.yaml.
+SD_GLOBAL std::function<void()> standby_now;
+// A button's press of the screen's own (button_press::Local): back, home (the one way home, which closes everything),
+// standby, the settings page.
+inline void button_local(uint8_t local) {
+  switch (local) {
+    case button_press::BACK: go_back(); break;
+    case button_press::HOME: if (back_home) back_home(); break;
+    case button_press::STANDBY: if (standby_now) standby_now(); break;
+    case button_press::SETTINGS: settings_screen::open(0); break;
+    default: break;
+  }
+}
 // The battery the top bar can show (firmware 0.41.0, docs/BATTERY.md): the first of the screen's sensors in Home
 // Assistant's `battery` device class (percent), and the first binary sensor in its `battery_charging` class. Whatever the
 // board measures them with, a fuel gauge, a power chip, a voltage on a pin and a formula or the Tab5's INA226, the

@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Toque para abrir",
+      "tap_again": "Toque novamente",
       "page": "Página {n}",
       "refused": "Recusado",
       "command_sent": "Comando enviado...",
@@ -809,6 +810,7 @@
         "tile_name": "O nome de um mosaico pode ter no máximo 80 bytes.",
         "unknown_settings": "Opções de mosaico desconhecidas.",
         "navigation_size": "Um mosaico de navegação tem largura normal ou dupla.",
+        "button_empty": "Um botão mostra um ícone, um nome ou uma segunda linha.",
         "background": "Escolha uma cor de fundo pastel da paleta.",
         "invalid_setting": "Opção de mosaico inválida: {setting}",
         "no_toggle": "Esta entidade não pode ser ligada e desligada.",
@@ -1654,7 +1656,8 @@
         "text": "Modelo",
         "call": "Ligar",
         "energy_today": "Consumo de hoje",
-        "solar_today": "Solar de hoje"
+        "solar_today": "Solar de hoje",
+        "button": "Botão"
       },
       "identify": {
         "title": "Este é {name}",
@@ -3357,6 +3360,57 @@
       "text_entity": {
         "edit": "Um toque abre o valor num campo com o teclado do ecrã. Uma palavra-passe aparece como pontos.",
         "view_only": "Esta placa mostra apenas o valor: alterá-lo no ecrã precisa de uma placa com 8 MB de flash ou mais."
+      },
+      "button": {
+        "does": "O que faz",
+        "tap": "Tocar",
+        "hold": "Manter",
+        "tap_hint": "O que faz um toque curto.",
+        "hold_hint": "O que faz mantê-lo premido. Opcional.",
+        "page": "Página",
+        "page_n": "Página {n}",
+        "choose_entity": "Escolher…",
+        "search": "Procurar",
+        "no_entities": "Nada encontrado",
+        "action": "Ação",
+        "no_target": "Sem entidade",
+        "clear_target": "Sem entidade",
+        "data": "Dados",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "data_wrong": "Isto não é JSON com nomes e valores.",
+        "then": "Depois",
+        "stay": "Ficar nesta página",
+        "ask": "Perguntar primeiro",
+        "ask_hint": "Um primeiro toque pergunta, um segundo em quatro segundos executa. Para um portão de garagem ou uma fechadura.",
+        "line": "Segunda linha",
+        "line_hint": "Palavras sob o nome. Opcional.",
+        "color": "Cor",
+        "color_hint": "O texto e o ícone ficam brancos ou escuros, o que se ler melhor.",
+        "neutral": "Neutro",
+        "white": "Branco",
+        "black": "Preto",
+        "bold": "Forte",
+        "bold_hint": "A própria cor, para um botão que se destaca. Desligado: um pastel dela, como os outros cartões.",
+        "align": "Ícone e texto",
+        "align_left": "Esquerda",
+        "align_center": "Meio",
+        "align_right": "Direita",
+        "kinds": {
+          "none": "Nada",
+          "page": "Ir para uma página",
+          "back": "Voltar",
+          "home": "Ir para a página 1",
+          "standby": "Repouso",
+          "settings": "Abrir as definições",
+          "scene": "Ativar uma cena",
+          "script": "Executar um script",
+          "automation": "Executar uma automação",
+          "toggle": "Alternar",
+          "turn_on": "Ligar",
+          "turn_off": "Desligar",
+          "press": "Premir um botão",
+          "custom": "Executar uma ação"
+        }
       }
     },
     "precision": {

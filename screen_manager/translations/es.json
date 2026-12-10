@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Toca para abrir",
+      "tap_again": "Toca otra vez",
       "page": "Página {n}",
       "refused": "Rechazado",
       "command_sent": "Orden enviada...",
@@ -809,6 +810,7 @@
         "tile_name": "El nombre de un mosaico puede tener 80 bytes como máximo.",
         "unknown_settings": "Opciones de mosaico desconocidas.",
         "navigation_size": "Un mosaico de navegación tiene ancho normal o doble.",
+        "button_empty": "Un botón muestra un icono, un nombre o una segunda línea.",
         "background": "Elige un color de fondo pastel de la paleta.",
         "invalid_setting": "Opción de mosaico no válida: {setting}",
         "no_toggle": "Esta entidad no se puede encender y apagar.",
@@ -1654,7 +1656,8 @@
         "text": "Plantilla",
         "call": "Llamar",
         "energy_today": "Consumo de hoy",
-        "solar_today": "Solar de hoy"
+        "solar_today": "Solar de hoy",
+        "button": "Botón"
       },
       "identify": {
         "title": "Esta es {name}",
@@ -3357,6 +3360,57 @@
       "text_entity": {
         "edit": "Un toque abre el valor en un campo con el teclado de la pantalla. Una contraseña se muestra con puntos.",
         "view_only": "Esta placa solo muestra el valor: cambiarlo en la pantalla requiere una placa con 8 MB de flash o más."
+      },
+      "button": {
+        "does": "Qué hace",
+        "tap": "Tocar",
+        "hold": "Mantener",
+        "tap_hint": "Lo que hace un toque breve.",
+        "hold_hint": "Lo que hace mantenerlo un momento. Opcional.",
+        "page": "Página",
+        "page_n": "Página {n}",
+        "choose_entity": "Elegir…",
+        "search": "Buscar",
+        "no_entities": "No se encontró nada",
+        "action": "Acción",
+        "no_target": "Sin entidad",
+        "clear_target": "Sin entidad",
+        "data": "Datos",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "data_wrong": "Esto no es JSON con nombres y valores.",
+        "then": "Después",
+        "stay": "Quedarse en esta página",
+        "ask": "Preguntar antes",
+        "ask_hint": "Un primer toque pregunta, un segundo en cuatro segundos actúa. Para una puerta de garaje o una cerradura.",
+        "line": "Segunda línea",
+        "line_hint": "Palabras bajo el nombre. Opcional.",
+        "color": "Color",
+        "color_hint": "El texto y el icono se vuelven blancos u oscuros, lo que mejor se lea.",
+        "neutral": "Neutro",
+        "white": "Blanco",
+        "black": "Negro",
+        "bold": "Intenso",
+        "bold_hint": "El color mismo, para un botón que destaca. Desactivado: un pastel de él, como las otras tarjetas.",
+        "align": "Icono y texto",
+        "align_left": "Izquierda",
+        "align_center": "Centro",
+        "align_right": "Derecha",
+        "kinds": {
+          "none": "Nada",
+          "page": "Ir a una página",
+          "back": "Volver",
+          "home": "Ir a la página 1",
+          "standby": "Reposo",
+          "settings": "Abrir los ajustes",
+          "scene": "Activar una escena",
+          "script": "Ejecutar un script",
+          "automation": "Ejecutar una automatización",
+          "toggle": "Alternar",
+          "turn_on": "Encender",
+          "turn_off": "Apagar",
+          "press": "Pulsar un botón",
+          "custom": "Realizar una acción"
+        }
       }
     },
     "precision": {

@@ -1119,6 +1119,25 @@ std::string receive(const std::string &payload) {
       if (ps->count) tile.presets = ps;
     }
 #endif
+    // A button tile (screen.button, docs/BUTTON.md): its tap, its hold, whether it asks first and its key in the app.
+    tile.button.reset();
+    if (tile.is_button()) {
+      auto b = std::make_shared<Tile::Button>();
+      const auto press = [](const std::string &text) {
+        const auto p = button_press::parse(text, grid.pages());
+        Tile::Press out;out.event = p.event;out.page = p.page;out.local = p.local;return out;
+      };
+      b->tap = press(string(options["bt"], 48));
+      b->hold = press(string(options["bh"], 48));
+      b->ask = options["ask"].is<bool>() && options["ask"].as<bool>();
+      b->key = string(options["bk"], 64);
+      b->colored = options["kc"].is<uint32_t>();
+      b->color = b->colored ? (options["kc"].as<uint32_t>() & 0xFFFFFF) : 0;
+      b->bold = options["bold"].is<bool>() && options["bold"].as<bool>();
+      const std::string align = string(options["al"], 8);
+      b->align = align == "left" ? 1 : align == "right" ? 2 : 0;
+      tile.button = b;
+    }
     // A sensor's meter (firmware 0.56.0, meter_card.h): a ring, a tape or a bar, its own range, one to three colours.
     tile.meter.reset();
     if (tile.display == "meter") {

@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Tik om te openen",
+      "tap_again": "Tik nogmaals",
       "page": "Pagina {n}",
       "refused": "Geweigerd",
       "command_sent": "Opdracht verstuurd...",
@@ -809,6 +810,7 @@
         "tile_name": "Een tegelnaam mag maximaal 80 bytes bevatten.",
         "unknown_settings": "Onbekende tegelinstellingen.",
         "navigation_size": "Een navigatietegel is normaal of dubbelbreed.",
+        "button_empty": "Een knop toont een icoon, een naam of een tweede regel.",
         "background": "Kies een pastelkleur voor de achtergrond uit het palet.",
         "invalid_setting": "Ongeldige tegelinstelling: {setting}",
         "no_toggle": "Deze entiteit ondersteunt geen aan/uit-actie.",
@@ -1654,7 +1656,8 @@
         "text": "Template",
         "call": "Bellen",
         "energy_today": "Verbruik vandaag",
-        "solar_today": "Zon vandaag"
+        "solar_today": "Zon vandaag",
+        "button": "Knop"
       },
       "identify": {
         "title": "Dit is {name}",
@@ -2864,6 +2867,57 @@
       "text_entity": {
         "edit": "Een tik opent de waarde in een veld met het toetsenbord van het scherm. Een wachtwoord staat er als stippen.",
         "view_only": "Dit bord toont alleen de waarde: wijzigen op het scherm vraagt een bord met 8 MB flash of meer."
+      },
+      "button": {
+        "does": "Wat hij doet",
+        "tap": "Tikken",
+        "hold": "Vasthouden",
+        "tap_hint": "Wat een korte tik doet.",
+        "hold_hint": "Wat even vasthouden doet. Optioneel.",
+        "page": "Pagina",
+        "page_n": "Pagina {n}",
+        "choose_entity": "Kies…",
+        "search": "Zoeken",
+        "no_entities": "Niets gevonden",
+        "action": "Actie",
+        "no_target": "Geen entiteit",
+        "clear_target": "Zonder entiteit",
+        "data": "Gegevens",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "data_wrong": "Dit is geen JSON met namen en waarden.",
+        "then": "Daarna",
+        "stay": "Op deze pagina blijven",
+        "ask": "Eerst vragen",
+        "ask_hint": "Een eerste tik vraagt, een tweede binnen vier seconden voert uit. Voor een garagedeur of een slot.",
+        "line": "Tweede regel",
+        "line_hint": "Woorden onder de naam. Optioneel.",
+        "color": "Kleur",
+        "color_hint": "Tekst en icoon worden wit of donker, wat het best leest.",
+        "neutral": "Neutraal",
+        "white": "Wit",
+        "black": "Zwart",
+        "bold": "Vol",
+        "bold_hint": "De kleur zelf, voor een knop die opvalt. Uit: een pastel ervan, zoals de andere tiles.",
+        "align": "Icoon en tekst",
+        "align_left": "Links",
+        "align_center": "Midden",
+        "align_right": "Rechts",
+        "kinds": {
+          "none": "Niets",
+          "page": "Naar een pagina",
+          "back": "Terug",
+          "home": "Naar pagina 1",
+          "standby": "Standby",
+          "settings": "Instellingen openen",
+          "scene": "Scène activeren",
+          "script": "Script uitvoeren",
+          "automation": "Automatisering uitvoeren",
+          "toggle": "Omschakelen",
+          "turn_on": "Aanzetten",
+          "turn_off": "Uitzetten",
+          "press": "Knop indrukken",
+          "custom": "Actie uitvoeren"
+        }
       }
     },
     "precision": {

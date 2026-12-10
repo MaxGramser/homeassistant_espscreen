@@ -77,6 +77,15 @@ inline uint32_t surface(uint32_t) { return paper(); }
 inline uint32_t outline(uint32_t) { return greys() ? ink_value(Ink::SOFT, dark) : hex(LINE); }
 inline uint32_t outline(Face f) { return f.kind == Face::INSTRUMENT ? hex(INSTRUMENT_LINE) : outline(uint32_t{0}); }
 inline uint32_t pressed(Face f) { return surface(f); }
+// A button's key is paper with an ink rim on a foot of ink, whatever its colour (a colour would be a raster under its
+// words), and it stands still under a finger: nothing prints for a press.
+inline Cap cap(int32_t, bool, bool) {
+  Cap c;
+  c.top = c.face = paper();
+  c.foot = c.line = c.ink = c.soft = c.icon = ink();
+  c.rim = PAPER_RIM;
+  return c;
+}
 
 // ---- lines and strengths
 // Only ink is a line, and a line of one pixel is a row of dots on some panels.

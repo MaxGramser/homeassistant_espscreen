@@ -16,6 +16,7 @@ import calendar_feed
 import todo_feed
 import light_presets
 import meter
+import button as button_tile
 import text_tile
 import catalogue
 import tile_icons
@@ -27,7 +28,7 @@ import chip_revision
 DOMAINS = catalogue.DOMAINS
 # Built-in cards without a Home Assistant entity; firmware 0.2.14+ renders them. The names in English: a screen gets them in
 # its language and the editor in its own (builtin_name, app 0.2.90).
-BUILTIN = {'screen.clock': 'Clock', 'screen.nightstand': 'Bedside clock', 'screen.settings': 'Settings', 'screen.map': 'Map', 'screen.energy': 'Energy', 'screen.text': 'Template', 'screen.call': 'Call', 'screen.energy_today': 'Used today', 'screen.solar_today': 'Solar today', **{f'screen.page_{n}': f'Go to page {n}' for n in range(1, 33)}}
+BUILTIN = {'screen.clock': 'Clock', 'screen.nightstand': 'Bedside clock', 'screen.settings': 'Settings', 'screen.map': 'Map', 'screen.energy': 'Energy', 'screen.text': 'Template', 'screen.call': 'Call', 'screen.energy_today': 'Used today', 'screen.solar_today': 'Solar today', 'screen.button': 'Button', **{f'screen.page_{n}': f'Go to page {n}' for n in range(1, 33)}}
 # A navigation tile (firmware 0.2.62+): screen.page_<n> goes to page n, up to page 32 on a board that holds that many
 # (firmware 0.34.0+); whether the screen has page n is the screen's Grid's to say. Firmware 0.2.65+ takes the same one on several
 # pages (a "Back to page 1" on every page), firmware 0.16.0+ any entity on several tiles (GitHub #83) but the bedside
@@ -65,6 +66,8 @@ def builtin_name(entity, text=screen_t):
         return text('addon.screen.builtin.energy_today')
     if entity == 'screen.solar_today':
         return text('addon.screen.builtin.solar_today')
+    if entity == 'screen.button':
+        return text('addon.screen.builtin.button')
     return text('screen.settings.title' if entity == 'screen.settings' else 'addon.screen.builtin.clock')
 # A camera or an image entity opens full screen on a Guition with firmware 0.2.57+ (docs/PICTURES.md).
 CAMERA_DOMAINS = frozenset(('camera', 'image'))
@@ -2074,7 +2077,7 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
         # The bedside clock is the whole page also when it comes without options (GitHub #475): one rule for every way in.
         if 'options' in tile or tile['entity'] == NIGHTSTAND:
             options = tile.get('options', {})
-            if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', 'send_after', 'flow', light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
+            if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', 'send_after', 'flow', 'button', light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
                 raise ValueError(t('addon.errors.layout.unknown_settings'))
             # A calendar card's choices (firmware 0.56.0): its calendars, its filters, its look; other tiles have none.
             if tile['entity'].startswith('calendar.'):
@@ -2096,6 +2099,16 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                 options = meter.validate(options)
             except ValueError as error:
                 raise ValueError(t('addon.errors.layout.invalid_setting', setting=str(error))) from None
+            # A button (docs/BUTTON.md) keeps what its tap and hold do, and shows an icon, a name or a second line: at
+            # least one. Every other tile has no such option.
+            if tile['entity'] == button_tile.ENTITY:
+                options = {k: v for k, v in options.items() if k not in ('display', 'inline', 'controls', 'history_hours', 'action', 'guard')}
+                options['button'] = button_tile.validate(options.get('button'), grid.pages if grid else FIRMWARE_MAX_PAGES)
+                icon = options.get('icon')
+                if not (tile.get('name') or (icon and icon != 'auto') or str(options.get('sub') or '').startswith('text:')):
+                    raise ValueError(t('addon.errors.layout.button_empty'))
+            elif 'button' in options:
+                raise ValueError(t('addon.errors.layout.unknown_settings'))
             # A navigation tile (screen.page_<n>, firmware 0.2.62+) has a name, an icon, a colour and a width; never the page.
             if page_target(tile['entity']):
                 if options.get('size') == 'full':
@@ -2823,6 +2836,11 @@ def state_message(index, tile, states, extra=None, precision=None, entry=None, u
                    'name': words(tile['name'] or builtin_name(tile['entity']), 80), 'state': 'ok', 'a': {}}
         # The same wire form as any tile, so a chosen icon travels as its codepoint (app 0.2.74+).
         options = screen_options(tile, {})
+        # A button's presses as the screen does them (button.wire), its key the tile's slot: the screen sends it back.
+        if tile['entity'] == button_tile.ENTITY:
+            options = {k: v for k, v in (options or {}).items() if k != 'button'}
+            options.update(button_tile.wire((tile.get('options') or {}).get('button') or {}, tile.get('slot', index)))
+            message['name'] = words(tile['name'] or '', 80)
         if options is not None:
             message['o'] = options
         # The map tile's movement mark (app 0.4.36), as any map's.

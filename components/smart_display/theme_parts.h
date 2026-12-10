@@ -36,6 +36,14 @@ struct ClockTones {
   uint32_t face = 0, ink = 0, soft = 0, tick = 0, minor = 0, hand = 0, edge = 0, accent = 0, raised = 0;
   bool hands_rimmed = false;  // a hand has a rim of the face's tone around it
 };
+// A button tile's key (docs/BUTTON.md): its face (a little lighter at the top, lit from above), the foot it stands on
+// (the key's own colour, deeper), the words and icon on it and the second line, its line, and the shadow it casts.
+// `sinks`: a finger pushes it down into its foot; where nothing moves it stands.
+struct Cap {
+  uint32_t top = 0, face = 0, foot = 0, ink = 0, soft = 0, icon = 0, line = 0, shade = 0;
+  uint8_t rim = 0, shadow = 0;
+  bool sinks = false;
+};
 // And of Bauhaus: the school's five colours, the clock's hands and marks, and its dial.
 struct BauhausTones { uint32_t cream = 0, black = 0, red = 0, yellow = 0, blue = 0, hand = 0, mark = 0, face = 0; };
 
@@ -91,6 +99,11 @@ inline uint32_t key_on(uint32_t card, uint8_t depth) { return THEME_ON_GLASS(key
 // A card under a finger (firmware 0.2.95+).
 inline uint32_t pressed(uint32_t card) { return THEME_ON_GLASS(pressed(card)); }
 inline uint32_t pressed(Face f) { return THEME_ON_GLASS(pressed(f)); }
+// A button's key in its own colour, 0xRRGGBB, or NEUTRAL for the screen's neutral key, standing or under a finger;
+// `bold`: the colour itself as its face, else a pastel of it as the cards have. Pure white and pure black are always
+// themselves.
+constexpr int32_t NEUTRAL = -1;
+inline Cap cap(int32_t color, bool down, bool bold = false) { return THEME_ON_GLASS(cap(color, down, bold)); }
 // The card's colour as this look draws it, and one kept as its light value (a tile's background: a swatch, or 0).
 inline uint32_t surface(Face f) { return THEME_ON_GLASS(surface(f)); }
 inline uint32_t surface(uint32_t own) { return THEME_ON_GLASS(surface(own)); }

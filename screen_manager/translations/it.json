@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Tocca per aprire",
+      "tap_again": "Tocca di nuovo",
       "page": "Pagina {n}",
       "refused": "Rifiutato",
       "command_sent": "Comando inviato...",
@@ -809,6 +810,7 @@
         "tile_name": "Il nome di un riquadro può contenere al massimo 80 byte.",
         "unknown_settings": "Impostazioni del riquadro sconosciute.",
         "navigation_size": "Un riquadro di navigazione ha dimensione normale o larghezza doppia.",
+        "button_empty": "Un pulsante mostra un'icona, un nome o una seconda riga.",
         "background": "Scegli un colore di sfondo pastello dalla tavolozza.",
         "invalid_setting": "Impostazione del riquadro non valida: {setting}",
         "no_toggle": "Questa entità non supporta un'azione di accensione e spegnimento.",
@@ -1654,7 +1656,8 @@
         "text": "Modello",
         "call": "Chiama",
         "energy_today": "Consumo di oggi",
-        "solar_today": "Solare di oggi"
+        "solar_today": "Solare di oggi",
+        "button": "Pulsante"
       },
       "identify": {
         "title": "Questo è {name}",
@@ -3357,6 +3360,57 @@
       "text_entity": {
         "edit": "Un tocco apre il valore in un campo con la tastiera dello schermo. Una password appare come punti.",
         "view_only": "Questa scheda mostra solo il valore: per cambiarlo sullo schermo serve una scheda con 8 MB di flash o più."
+      },
+      "button": {
+        "does": "Cosa fa",
+        "tap": "Tocco",
+        "hold": "Pressione lunga",
+        "tap_hint": "Cosa fa un tocco breve.",
+        "hold_hint": "Cosa fa tenerlo premuto un momento. Facoltativo.",
+        "page": "Pagina",
+        "page_n": "Pagina {n}",
+        "choose_entity": "Scegli…",
+        "search": "Cerca",
+        "no_entities": "Nessun risultato",
+        "action": "Azione",
+        "no_target": "Nessuna entità",
+        "clear_target": "Senza entità",
+        "data": "Dati",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "data_wrong": "Questo non è JSON con nomi e valori.",
+        "then": "Poi",
+        "stay": "Resta su questa pagina",
+        "ask": "Chiedi prima",
+        "ask_hint": "Un primo tocco chiede, un secondo entro quattro secondi agisce. Per una porta del garage o una serratura.",
+        "line": "Seconda riga",
+        "line_hint": "Parole sotto il nome. Facoltativo.",
+        "color": "Colore",
+        "color_hint": "Testo e icona diventano bianchi o scuri, quello che si legge meglio.",
+        "neutral": "Neutro",
+        "white": "Bianco",
+        "black": "Nero",
+        "bold": "Pieno",
+        "bold_hint": "Il colore stesso, per un pulsante che si nota. Spento: un pastello del colore, come le altre schede.",
+        "align": "Icona e testo",
+        "align_left": "Sinistra",
+        "align_center": "Centro",
+        "align_right": "Destra",
+        "kinds": {
+          "none": "Niente",
+          "page": "Vai a una pagina",
+          "back": "Indietro",
+          "home": "Vai alla pagina 1",
+          "standby": "Standby",
+          "settings": "Apri le impostazioni",
+          "scene": "Attiva una scena",
+          "script": "Esegui uno script",
+          "automation": "Esegui un'automazione",
+          "toggle": "Commuta",
+          "turn_on": "Accendi",
+          "turn_off": "Spegni",
+          "press": "Premi un pulsante",
+          "custom": "Esegui un'azione"
+        }
       }
     },
     "precision": {

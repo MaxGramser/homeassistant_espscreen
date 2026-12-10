@@ -430,6 +430,8 @@ esphome:
           // The home key held for half a second (firmware 0.64.0+): standby by hand, with its screensaver, as the
           // board's key does. False leaves the lift a tap home (screen_standby::hold_home says when).
           runtime_tiles::hold_home = []() { return screen_standby::the().hold_home(millis()); };
+          // A button tile set to Standby (docs/BUTTON.md): standby by hand, as Home Assistant's Sleep.
+          runtime_tiles::standby_now = []() { screen_standby::the().standby_by_hand("a button", millis()); };
           // An alarm panel that someone comes in on, or that goes off, wakes the screen as a touch does and opens its
           // card (firmware 0.3.3+): Back to page 1 counts from now.
           runtime_tiles::alarm_wake = []() { screen_standby::the().use(millis()); screen_standby::the().wake(millis()); };
@@ -948,6 +950,11 @@ api:
                     // bar_cards (firmware 0.56.0): an entity's item in the top bar opens its tile's card (hold_card), so ESP
                     // Screens names that tile in the item (`d`) and sends a tile without a cell for an entity on no tile.
                     features.add("bar_cards");
+                    // button (docs/BUTTON.md): the button tile (screen.button) draws its key and does its tap and hold
+                    // (`bt`, `bh`, `ask`, `bk`), and tells ESP Screens of a press (esphome.screen_button) for the
+                    // Home Assistant action it keeps; to a screen without it a button that only goes to a page is sent
+                    // as the Go to page tile it was.
+                    features.add("button");
                     // text_icons (firmware 0.70.0, text_icons.h): the text fonts have an icon font behind them, so ESP
                     // Screens sends a known emoji in a name or a title as the icon that stands for it, not left out.
                     if (text_icons::bound) features.add("text_icons");

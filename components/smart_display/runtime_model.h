@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "button_press.h"
 #include "cover_travel.h"
 #include "screen_text.h"
 #include "ui_scale.h"
@@ -229,6 +230,8 @@ inline bool valid_entity(const std::string &entity) {
     // same: it is drawn as any built-in tile and a tap does nothing. Refusing it would refuse the whole layout.
     if (entity == "screen.call") return true;
 #endif
+    // screen.button (firmware dev, docs/BUTTON.md): a key that does what its tap and hold say (Tile::Button).
+    if (entity == "screen.button") return true;
     return page_entity(entity) && page_number(entity) <= grid.pages();
   }
   // The types the tile catalogue has (catalogue/*.yaml, tile_catalogue.h): the same list the add-on and the editor take.
@@ -597,6 +600,27 @@ struct Tile {
   std::shared_ptr<const light_presets::Presets> presets;
 #endif
   bool is_meter() const { return display == "meter" && domain() == "sensor"; }
+  // A button tile (screen.button, firmware dev, docs/BUTTON.md): what its tap and its hold do, and whether a tap asks
+  // first. Only a button pays for it: one pointer on every other tile.
+  struct Press {
+    bool event = false;   // tell the app (esphome.screen_button): it runs the Home Assistant action it keeps
+    uint8_t page = 0;     // then go to this page, counted from one; 0 for none
+    uint8_t local = 0;    // or something of the screen's own: button_press::Local
+    bool any() const { return event || page || local; }
+  };
+  struct Button {
+    Press tap, hold;
+    bool ask = false;     // a tap asks a second tap before it acts
+    uint32_t color = 0;   // the key's colour, 0xRRGGBB (Home Assistant's theme colours, pure white, pure black)
+    bool colored = false; // it has one; without, the screen's neutral key
+    bool bold = false;    // the colour itself as its face, not a pastel of it
+    // The colour as theme::cap takes it: -1 for the neutral key (theme::NEUTRAL).
+    int32_t paint() const { return colored ? int32_t(color) : -1; }
+    uint8_t align = 0;    // where its icon and words stand: 0 the middle, 1 left, 2 right
+    std::string key;      // the tile's own key in the app, sent back with the press
+  };
+  std::shared_ptr<const Button> button;
+  bool is_button() const { return entity == "screen.button"; }
   bool live() const { const auto d = domain(); return display == "live" && (d == "camera" || d == "image"); }
   // A media player's album cover in the icon's place (firmware 0.2.78+): "display": "cover" on a single or double-width
   // tile, while the player has a picture; the tile over the whole page keeps the card's big cover.

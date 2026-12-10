@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Otwórz",
+      "tap_again": "Dotknij ponownie",
       "page": "Strona {n}",
       "refused": "Odrzucono",
       "command_sent": "Wysłano polecenie...",
@@ -809,6 +810,7 @@
         "tile_name": "Nazwa kafelka może mieć najwyżej 80 bajtów.",
         "unknown_settings": "Nieznane ustawienia kafelka.",
         "navigation_size": "Kafelek nawigacji ma pojedynczą lub podwójną szerokość.",
+        "button_empty": "Przycisk pokazuje ikonę, nazwę lub drugi wiersz.",
         "background": "Wybierz pastelowy kolor tła z palety.",
         "invalid_setting": "Nieprawidłowe ustawienie kafelka: {setting}",
         "no_toggle": "Ta encja nie obsługuje włączania i wyłączania.",
@@ -1654,7 +1656,8 @@
         "text": "Szablon",
         "call": "Zadzwoń",
         "energy_today": "Zużycie dziś",
-        "solar_today": "Słońce dziś"
+        "solar_today": "Słońce dziś",
+        "button": "Przycisk"
       },
       "identify": {
         "title": "To jest {name}",
@@ -3357,6 +3360,57 @@
       "text_entity": {
         "edit": "Dotknięcie otwiera wartość w polu z klawiaturą ekranu. Hasło widać jako kropki.",
         "view_only": "Ta płytka pokazuje tylko wartość: zmiana na ekranie wymaga płytki z 8 MB pamięci flash lub więcej."
+      },
+      "button": {
+        "does": "Co robi",
+        "tap": "Dotknięcie",
+        "hold": "Przytrzymanie",
+        "tap_hint": "Co robi krótkie dotknięcie.",
+        "hold_hint": "Co robi chwilowe przytrzymanie. Opcjonalne.",
+        "page": "Strona",
+        "page_n": "Strona {n}",
+        "choose_entity": "Wybierz…",
+        "search": "Szukaj",
+        "no_entities": "Nic nie znaleziono",
+        "action": "Akcja",
+        "no_target": "Bez encji",
+        "clear_target": "Bez encji",
+        "data": "Dane",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "data_wrong": "To nie jest JSON z nazwami i wartościami.",
+        "then": "Potem",
+        "stay": "Zostań na tej stronie",
+        "ask": "Najpierw zapytaj",
+        "ask_hint": "Pierwsze dotknięcie pyta, drugie w ciągu czterech sekund wykonuje. Do bramy garażowej lub zamka.",
+        "line": "Drugi wiersz",
+        "line_hint": "Słowa pod nazwą. Opcjonalne.",
+        "color": "Kolor",
+        "color_hint": "Tekst i ikona stają się białe lub ciemne, zależnie od czytelności.",
+        "neutral": "Neutralny",
+        "white": "Biały",
+        "black": "Czarny",
+        "bold": "Pełny",
+        "bold_hint": "Sam kolor, dla przycisku, który się wyróżnia. Wyłączone: jego pastel, jak w innych kafelkach.",
+        "align": "Ikona i tekst",
+        "align_left": "Do lewej",
+        "align_center": "Środek",
+        "align_right": "Do prawej",
+        "kinds": {
+          "none": "Nic",
+          "page": "Przejdź do strony",
+          "back": "Wstecz",
+          "home": "Przejdź do strony 1",
+          "standby": "Czuwanie",
+          "settings": "Otwórz ustawienia",
+          "scene": "Aktywuj scenę",
+          "script": "Uruchom skrypt",
+          "automation": "Uruchom automatyzację",
+          "toggle": "Przełącz",
+          "turn_on": "Włącz",
+          "turn_off": "Wyłącz",
+          "press": "Naciśnij przycisk",
+          "custom": "Wykonaj akcję"
+        }
       }
     },
     "precision": {

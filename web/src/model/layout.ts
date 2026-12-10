@@ -309,6 +309,8 @@ export function defaultOptions(id: string, covers = false): Partial<Tile> {
   if (id === "screen.text") return { options: { size: "square" } };
   // Used today and Solar today start two cells wide: the number beside today's hours.
   if (id === "screen.energy_today" || id === "screen.solar_today") return { options: { size: "wide" } };
+  // A new button (docs/BUTTON.md) is a key with its icon that goes to page 1, until its tap is chosen.
+  if (id === "screen.button") return { options: { icon: "gesture-tap-button", button: { tap: { local: "home" } } } };
   return {};
 }
 export const newTile = (id: string, covers = false): Tile => ({ entity: id, name: "", slot: -1, ...defaultOptions(id, covers) } as Tile);

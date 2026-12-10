@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Zum Öffnen",
+      "tap_again": "Erneut tippen",
       "page": "Seite {n}",
       "refused": "Abgelehnt",
       "command_sent": "Befehl gesendet...",
@@ -809,6 +810,7 @@
         "tile_name": "Ein Kachelname darf höchstens 80 Bytes lang sein.",
         "unknown_settings": "Unbekannte Kacheleinstellungen.",
         "navigation_size": "Eine Navigationskachel ist einfach oder doppelt breit.",
+        "button_empty": "Eine Taste zeigt ein Symbol, einen Namen oder eine zweite Zeile.",
         "background": "Wähle eine Pastell-Hintergrundfarbe aus der Palette.",
         "invalid_setting": "Ungültige Kacheleinstellung: {setting}",
         "no_toggle": "Diese Entität lässt sich nicht ein- und ausschalten.",
@@ -1654,7 +1656,8 @@
         "text": "Template",
         "call": "Anrufen",
         "energy_today": "Verbrauch heute",
-        "solar_today": "Solar heute"
+        "solar_today": "Solar heute",
+        "button": "Taste"
       },
       "identify": {
         "title": "Das ist {name}",
@@ -3357,6 +3360,57 @@
       "text_entity": {
         "edit": "Ein Tippen öffnet den Wert in einem Feld mit der Tastatur des Bildschirms. Ein Passwort erscheint als Punkte.",
         "view_only": "Dieses Board zeigt nur den Wert: Ändern auf dem Bildschirm braucht ein Board mit 8 MB Flash oder mehr."
+      },
+      "button": {
+        "does": "Was sie tut",
+        "tap": "Tippen",
+        "hold": "Halten",
+        "tap_hint": "Was ein kurzes Tippen tut.",
+        "hold_hint": "Was kurzes Halten tut. Optional.",
+        "page": "Seite",
+        "page_n": "Seite {n}",
+        "choose_entity": "Wählen…",
+        "search": "Suchen",
+        "no_entities": "Nichts gefunden",
+        "action": "Aktion",
+        "no_target": "Keine Entität",
+        "clear_target": "Ohne Entität",
+        "data": "Daten",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "data_wrong": "Das ist kein JSON mit Namen und Werten.",
+        "then": "Danach",
+        "stay": "Auf dieser Seite bleiben",
+        "ask": "Erst fragen",
+        "ask_hint": "Ein erstes Tippen fragt, ein zweites innerhalb von vier Sekunden führt aus. Für ein Garagentor oder ein Schloss.",
+        "line": "Zweite Zeile",
+        "line_hint": "Worte unter dem Namen. Optional.",
+        "color": "Farbe",
+        "color_hint": "Text und Symbol werden weiß oder dunkel, je nachdem, was lesbar ist.",
+        "neutral": "Neutral",
+        "white": "Weiß",
+        "black": "Schwarz",
+        "bold": "Kräftig",
+        "bold_hint": "Die Farbe selbst, für eine Taste, die auffällt. Aus: ein Pastell davon, wie die anderen Kacheln.",
+        "align": "Symbol und Text",
+        "align_left": "Links",
+        "align_center": "Mitte",
+        "align_right": "Rechts",
+        "kinds": {
+          "none": "Nichts",
+          "page": "Zu einer Seite",
+          "back": "Zurück",
+          "home": "Zu Seite 1",
+          "standby": "Standby",
+          "settings": "Einstellungen öffnen",
+          "scene": "Szene aktivieren",
+          "script": "Skript ausführen",
+          "automation": "Automation ausführen",
+          "toggle": "Umschalten",
+          "turn_on": "Einschalten",
+          "turn_off": "Ausschalten",
+          "press": "Taste drücken",
+          "custom": "Aktion ausführen"
+        }
       }
     },
     "precision": {

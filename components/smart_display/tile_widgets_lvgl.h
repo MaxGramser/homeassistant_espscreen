@@ -218,6 +218,80 @@ inline void ring_draw(lv_event_t *e){
   lv_area_t box;lv_obj_get_coords(tile,&box);
   lv_draw_rect(lv_event_get_layer(e),&ring,&box);
 }
+// A button's key (docs/BUTTON.md): the card is the key. Its face over the whole card but its foot, lit a little from
+// above, on a foot of its own colour made deeper, with a soft shadow under it. A finger pushes the face down into the
+// foot (cap_sink, animated by cap_press) and the shadow goes with it. Drawn under what the card holds (its icon and
+// words stand on the face and go down with it).
+// A bold key stands a little higher on its foot than a soft one.
+inline int cap_foot(bool bold) { return bold ? std::max(ui::px(5), (ui::mm(3) + 1) / 2) : std::max(ui::px(4), ui::mm(1)); }
+inline int32_t cap_color(const Widgets &w) {
+  const auto &t = model.tiles[w.index];
+  return t.button ? t.button->paint() : theme::NEUTRAL;
+}
+inline bool cap_bold(const Widgets &w) {
+  const auto &t = model.tiles[w.index];
+  return t.button && theme::cap_strong(t.button->paint(), t.button->bold);
+}
+inline void cap_draw(lv_event_t *e){
+  const unsigned slot=(uintptr_t)lv_event_get_user_data(e);
+  if(slot>=widgets.size())return;
+  auto &w=widgets[slot];
+  if(w.index>=model.count||!model.tiles[w.index].is_button())return;
+  auto *tile=w.tile;
+  CardScope look(tile);
+  const int foot=cap_foot(cap_bold(w)),sink=std::clamp<int>(w.cap_sink,0,foot);
+  const theme::Cap c=theme::cap(cap_color(w),sink*2>foot,cap_bold(w));
+  const int radius=lv_obj_get_style_radius(tile,LV_PART_MAIN);
+  lv_area_t box;lv_obj_get_coords(tile,&box);
+  if(box.y2-box.y1<=2*foot)return;
+  // The foot: the key's whole shape, as deep as the card, under the face; the shadow goes as the face goes down.
+  lv_area_t base=box;base.y1+=foot;
+  lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);
+  d.radius=radius;d.bg_opa=LV_OPA_COVER;d.bg_color=lv_color_hex(c.foot);
+  if(c.shadow&&theme::shades()){
+    d.shadow_width=ui::px(10);d.shadow_offset_y=ui::px(3);d.shadow_spread=-ui::px(2);
+    d.shadow_color=lv_color_hex(c.shade);d.shadow_opa=lv_opa_t(c.shadow*(foot-sink)/foot);
+  }
+  if(c.rim){d.border_width=c.rim;d.border_color=lv_color_hex(c.line);d.border_opa=LV_OPA_COVER;}
+  lv_draw_rect(lv_event_get_layer(e),&d,&base);
+  // The face, `sink` down from the top.
+  lv_area_t face=box;face.y2-=foot;face.y1+=sink;face.y2+=sink;
+  lv_draw_rect_dsc_init(&d);
+  d.radius=radius;d.bg_opa=LV_OPA_COVER;d.bg_color=lv_color_hex(c.face);
+  if(c.top!=c.face){
+    d.bg_grad.dir=LV_GRAD_DIR_VER;d.bg_grad.stops_count=2;
+    d.bg_grad.stops[0].color=lv_color_hex(c.top);d.bg_grad.stops[0].opa=LV_OPA_COVER;d.bg_grad.stops[0].frac=0;
+    d.bg_grad.stops[1].color=lv_color_hex(c.face);d.bg_grad.stops[1].opa=LV_OPA_COVER;d.bg_grad.stops[1].frac=255;
+  }
+  if(c.rim){d.border_width=c.rim;d.border_color=lv_color_hex(c.line);d.border_opa=LV_OPA_COVER;}
+  lv_draw_rect(lv_event_get_layer(e),&d,&face);
+}
+// The push: down at once under a finger (in 60 ms), up a little slower as it lets go (140 ms), and what stands on the
+// face goes with it. A glass where nothing moves (theme::Cap::sinks) keeps the key standing.
+inline void cap_sink_to(lv_anim_t *a, int32_t value){
+  const unsigned slot=(uintptr_t)lv_anim_get_user_data(a);
+  if(slot>=widgets.size())return;
+  auto &w=widgets[slot];
+  w.cap_sink=int16_t(value);
+  for(auto *o:{w.circle,w.title,w.value})if(o)lv_obj_set_style_translate_y(o,value,0);
+  lv_obj_invalidate(w.tile);
+}
+inline void cap_press(lv_event_t *e){
+  const unsigned slot=(uintptr_t)lv_event_get_user_data(e);
+  if(slot>=widgets.size())return;
+  auto &w=widgets[slot];
+  if(w.index>=model.count||!model.tiles[w.index].is_button())return;
+  if(!theme::cap(cap_color(w),false,cap_bold(w)).sinks)return;
+  const bool down=lv_event_get_code(e)==LV_EVENT_PRESSED;
+  lv_anim_delete(w.tile,nullptr);
+  lv_anim_t a;lv_anim_init(&a);
+  lv_anim_set_var(&a,w.tile);lv_anim_set_user_data(&a,(void*)(uintptr_t)slot);
+  lv_anim_set_custom_exec_cb(&a,cap_sink_to);
+  lv_anim_set_values(&a,w.cap_sink,down?cap_foot(cap_bold(w)):0);
+  lv_anim_set_duration(&a,down?60:140);
+  lv_anim_set_path_cb(&a,lv_anim_path_ease_out);
+  screen_motion::start(&a);
+}
 // A card into its set at `index`. Its callbacks name the index and `widgets[index]`: they only fire while the card is on
 // the glass, and then that is where it is (the set exchange in keep_page never moves a card to another index).
 // `like`: a card of the board's own set whose measurements this one takes over (make_card), instead of laying the grid
@@ -269,6 +343,8 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   lv_obj_add_event_cb(tile, event, LV_EVENT_LONG_PRESSED, &widgets[index]);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}) lv_obj_add_event_cb(tile, press_shown, code, &widgets[index]);
   lv_obj_add_event_cb(tile, ring_draw, LV_EVENT_DRAW_POST, nullptr);
+  lv_obj_add_event_cb(tile, cap_draw, LV_EVENT_DRAW_MAIN_END, (void *)(uintptr_t)index);
+  for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}) lv_obj_add_event_cb(tile, cap_press, code, (void *)(uintptr_t)index);
 }
 // A card: the four styles of packages/core.yaml (card_look), a circle of the board's icon size with its icon, and the
 // name and the state. Hidden until a page shows it. Without `like` it is measured in the grid's first cell (bind_card),

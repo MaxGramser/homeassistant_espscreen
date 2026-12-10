@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Ouvrir",
+      "tap_again": "Touchez encore",
       "page": "Page {n}",
       "refused": "Refusé",
       "command_sent": "Commande envoyée...",
@@ -809,6 +810,7 @@
         "tile_name": "Un nom de tuile peut contenir au plus 80 octets.",
         "unknown_settings": "Réglages de tuile inconnus.",
         "navigation_size": "Une tuile de navigation est de taille normale ou double largeur.",
+        "button_empty": "Un bouton affiche une icône, un nom ou une deuxième ligne.",
         "background": "Choisissez une couleur de fond pastel dans la palette.",
         "invalid_setting": "Réglage de tuile non valide : {setting}",
         "no_toggle": "Cette entité ne prend pas en charge une action allumer/éteindre.",
@@ -1654,7 +1656,8 @@
         "text": "Modèle",
         "call": "Appeler",
         "energy_today": "Consommé aujourd'hui",
-        "solar_today": "Solaire aujourd'hui"
+        "solar_today": "Solaire aujourd'hui",
+        "button": "Bouton"
       },
       "identify": {
         "title": "Voici {name}",
@@ -3357,6 +3360,57 @@
       "text_entity": {
         "edit": "Un appui ouvre la valeur dans un champ avec le clavier de l'écran. Un mot de passe s'affiche en points.",
         "view_only": "Cette carte affiche seulement la valeur : la modifier sur l'écran demande une carte avec 8 Mo de flash ou plus."
+      },
+      "button": {
+        "does": "Ce qu'il fait",
+        "tap": "Toucher",
+        "hold": "Maintenir",
+        "tap_hint": "Ce que fait un toucher bref.",
+        "hold_hint": "Ce que fait un appui maintenu. Facultatif.",
+        "page": "Page",
+        "page_n": "Page {n}",
+        "choose_entity": "Choisir…",
+        "search": "Rechercher",
+        "no_entities": "Rien trouvé",
+        "action": "Action",
+        "no_target": "Aucune entité",
+        "clear_target": "Sans entité",
+        "data": "Données",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "data_wrong": "Ce n'est pas du JSON avec des noms et des valeurs.",
+        "then": "Ensuite",
+        "stay": "Rester sur cette page",
+        "ask": "Demander d'abord",
+        "ask_hint": "Un premier toucher demande, un second dans les quatre secondes agit. Pour une porte de garage ou une serrure.",
+        "line": "Deuxième ligne",
+        "line_hint": "Des mots sous le nom. Facultatif.",
+        "color": "Couleur",
+        "color_hint": "Le texte et l'icône deviennent blancs ou foncés, selon ce qui se lit le mieux.",
+        "neutral": "Neutre",
+        "white": "Blanc",
+        "black": "Noir",
+        "bold": "Vive",
+        "bold_hint": "La couleur elle-même, pour un bouton qui se remarque. Désactivé : un pastel de celle-ci, comme les autres tuiles.",
+        "align": "Icône et texte",
+        "align_left": "Gauche",
+        "align_center": "Milieu",
+        "align_right": "Droite",
+        "kinds": {
+          "none": "Rien",
+          "page": "Aller à une page",
+          "back": "Retour",
+          "home": "Aller à la page 1",
+          "standby": "Veille",
+          "settings": "Ouvrir les réglages",
+          "scene": "Activer une scène",
+          "script": "Lancer un script",
+          "automation": "Lancer une automatisation",
+          "toggle": "Basculer",
+          "turn_on": "Allumer",
+          "turn_off": "Éteindre",
+          "press": "Appuyer sur un bouton",
+          "custom": "Effectuer une action"
+        }
       }
     },
     "precision": {

@@ -17,6 +17,7 @@ import IconPicker from "./IconPicker.vue";
 import TileAnchor from "./TileAnchor.vue";
 import { coverPrimary, coverTiltKind, hasCoverTilt, isDegrees, withCoverTilt } from "../model/tall-controls";
 import ChoiceField from "./ChoiceField.vue";
+import ButtonSection from "./inspector/ButtonSection.vue";
 import CalendarSection from "./inspector/CalendarSection.vue";
 import FavoriteSection from "./inspector/FavoriteSection.vue";
 import MapSection from "./inspector/MapSection.vue";
@@ -77,6 +78,8 @@ const name = computed(() => entities.entityName(props.tile.entity));
 // A navigation tile (screen.page_<n>): the page it opens, its size, icon and colour; nothing else applies. Pages counted
 // from 1: the pages the screen has and the empty one after them, where a sub-page starts (app 0.2.78).
 const goesTo = computed(() => pageTarget(props.tile.entity));
+// A button (docs/BUTTON.md): what it does and how it looks are its own section; the card's look and colour are not its.
+const buttonTile = computed(() => props.tile.entity === "screen.button");
 const pageTotal = computed(() => (doc.layout ? pageCount(entriesOf(doc.layout), doc.layout.pages) : 1));
 // A key stands on its clock's page (it has no cell of its own); the clock is on a screen once.
 const holder = computed(() => props.tile.in !== undefined ? doc.layout?.tiles.find((item) => item.entity === props.tile.in && item.in === undefined) : undefined);
@@ -296,7 +299,8 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[props.tile.opt
         <UiSelect :model-value="String(current('call_kind', 'video'))" :options="callKinds" :aria-label="t('editor.tile.call.kind')" @update:model-value="(v) => setTileOption(tile, 'call_kind', v === 'video' ? undefined : v)" />
       </PropRow>
     </Section>
-    <Section v-if="(lookShown || (!bedside && !key)) && !calendarCard && !textTile" :title="t('editor.tile.sections.look')">
+    <ButtonSection v-if="buttonTile" :tile="tile" />
+    <Section v-if="(lookShown || (!bedside && !key)) && !calendarCard && !textTile && !buttonTile" :title="t('editor.tile.sections.look')">
       <p v-if="textEntity" class="hint">{{ t(scr.currentScreen?.text_edit === false ? "editor.tile.text_entity.view_only" : "editor.tile.text_entity.edit") }}</p>
       <p v-if="energyTile" class="hint">{{ t(scr.supports(0, 47, 0) ? "editor.tile.energy.hint" : "editor.tile.energy.needs_firmware") }}</p>
       <PropRow v-if="energyTile" :label="t('editor.tile.energy.flow.label')" icon="flash" :hint="t('editor.tile.energy.flow.hint')">
@@ -404,7 +408,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[props.tile.opt
         :auto-label="t(fromHA ? 'editor.tile.icon.auto_ha' : 'editor.tile.icon.auto_default')"
         :note="scr.supports(0, 2, 18) ? '' : t('editor.tile.icon.needs_firmware')"
         @pick="(n) => setTileOption(tile, 'icon', n)" />
-      <PropRow v-if="!key" :label="t('editor.tile.background.label')" icon="palette-outline" stack>
+      <PropRow v-if="!key && !buttonTile" :label="t('editor.tile.background.label')" icon="palette-outline" stack>
         <template #aside>{{ backgroundName }}</template>
         <div class="sw" @pointerleave="previewBackground(null)">
           <button v-for="[background, choice] in backgrounds" :key="background" type="button" :aria-label="t('editor.tile.background.aria', { name: choice.label })" :title="choice.label"

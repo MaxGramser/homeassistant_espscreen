@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import { useTileCard, type TileCardProps } from "../composables/useTileCard";
 import TileResize from "./TileResize.vue";
 import TileBedside from "./tile/TileBedside.vue";
+import TileButton from "./tile/TileButton.vue";
 import TileClockFace from "./tile/TileClockFace.vue";
 import TileEnergy from "./tile/TileEnergy.vue";
 import TileLine from "./tile/TileLine.vue";
@@ -62,7 +63,7 @@ const removeLabel = computed(() => t("editor.tile_card.remove_named", { name: ca
 const reachable = computed(() => !card.foreign && (props.preview ? Boolean(card.goesTo) : card.live));
 const classes = computed(() => {
   const face = card.face;
-  return { wide: face.wide, full: face.full, tall: face.tall, "watch-card": kind.value === "watch", "tall-action": face.tallAction || face.tallStack, "big-key": face.bigKey,
+  return { wide: face.wide, full: face.full, tall: face.tall, "watch-card": kind.value === "watch", "tall-action": face.tallAction || face.tallStack, "big-key": face.bigKey, "button-tile": kind.value === "button",
     photo: card.loaded.artwork && !!card.artwork, camera: (kind.value === "camera" && card.loaded.camera) || (kind.value === "favorite" && card.loaded.favorite),
     glass: !!card.head, bare: props.tile.options?.background === "none", placeholder: props.placeholder || (!card.live && !card.foreign), chosen: card.chosen,
     "just-added": !props.preview && !!props.tile.id && doc.justAdded === props.tile.id };
@@ -115,7 +116,8 @@ async function onKey(e: KeyboardEvent) {
   <div v-else class="tile" :class="classes" :data-slot="at" :data-tile-id="tile.id" :data-columns="card.shape.columns" :data-rows="card.shape.rows" :style="style"
     :tabindex="reachable ? 0 : -1" :role="reachable ? 'button' : undefined" :aria-label="card.live ? label : undefined"
     v-drag="preview || card.foreign ? null : { kind: 'tile', tile }" @click="activate" @dblclick="renameFrom" @keydown="card.live && onKey($event)">
-    <TileBedside v-if="kind === 'bedside'" :card="card" />
+    <TileButton v-if="kind === 'button'" :card="card" />
+    <TileBedside v-else-if="kind === 'bedside'" :card="card" />
     <TilePlugin v-else-if="kind === 'plugin-live' || kind === 'plugin'" :card="card" />
     <TileEnergy v-else-if="kind === 'energy'" :card="card" />
     <TileMeter v-else-if="kind === 'meter'" :card="card" />
@@ -143,4 +145,6 @@ async function onKey(e: KeyboardEvent) {
 .tile.tall.tall-action { justify-content: center; }
 .tile.tall.photo { color: white; }
 .tile.camera { justify-content: end; }
+/* A button is its key (TileButton): no card around it. */
+.tile.button-tile { background: transparent !important; border-color: transparent !important; box-shadow: none; padding: 0; overflow: visible; }
 </style>

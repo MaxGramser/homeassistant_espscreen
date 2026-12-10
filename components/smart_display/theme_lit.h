@@ -88,6 +88,54 @@ inline uint32_t outline(uint32_t own) {
 }
 // An instrument's face is dark in both looks, so it goes towards white in both.
 inline uint32_t pressed(Face f) { return mix(surface(f), dark || f.kind == Face::INSTRUMENT ? 0xFFFFFF : 0x000000, 224); }
+// A button's key. Neutral: the stepper's key (white by day, graphite at night) on a grey foot, words in ink and the
+// icon in the screen's blue. Pure white and pure black: that face exactly, with dark words on white and white on
+// black, on a grey foot, and a line where the key would melt into the page. In a colour, soft (the default): a pastel
+// of the colour as a card's disc has it, as strong as the words in ink still read on at 4.5:1, and the icon in the
+// colour, made deeper where it would read under 3:1 on the pastel. In a colour, bold: the colour itself, with white
+// words where they read at 3:1 (WCAG's rule for large and bold words) on the colour or on it made up to two steps
+// deeper, which the face then takes, and dark words on a colour too light for that (yellow, lime, amber).
+// The foot is the face's colour deeper; under a finger the face goes a shade deeper still.
+inline Cap cap(int32_t color, bool down, bool bold) {
+  Cap c;
+  const bool neutral = color < 0, white = color == 0xFFFFFF, black = color == 0;
+  const uint32_t rgb = neutral ? 0 : uint32_t(color);
+  uint32_t face = hex(STEPPER_KEY);
+  if (neutral) {
+    c.ink = hex(INK);c.soft = hex(MUTED);c.icon = hex(ACCENT);
+  } else if (white || black) {
+    face = rgb;
+    c.ink = c.soft = c.icon = white ? 0x1C1C1C : 0xFFFFFF;
+  } else if (!bold) {
+    // The pastel as strong as the words on it still read at 4.5:1 (a light colour in dark goes towards the card).
+    c.ink = hex(INK);c.soft = hex(MUTED);c.icon = icon(rgb);
+    int amount = dark ? 70 : 56;
+    face = tint(rgb, uint8_t(amount));
+    while (amount > 16 && contrast(c.ink, face) < 4.5f) face = tint(rgb, uint8_t(amount -= 8));
+    for (int step = 0; step < 6 && contrast(c.icon, face) < 3.0f; ++step) c.icon = mix(dark ? 0xFFFFFF : 0x000000, c.icon, 40);
+  } else {
+    uint32_t deeper = rgb;
+    for (int step = 0; step < 2 && contrast(0xFFFFFF, deeper) < 3.0f; ++step) deeper = mix(0x000000, deeper, 18);
+    face = rgb;
+    if (contrast(0xFFFFFF, deeper) >= 3.0f) { face = deeper;c.ink = 0xFFFFFF; }
+    else c.ink = 0x1C1C1C;
+    c.soft = c.icon = c.ink;
+  }
+  const bool pure = white || black, strong = pure || (bold && !neutral);
+  if (down) face = black ? mix(0xFFFFFF, face, 22) : mix(dark && !strong ? 0xFFFFFF : 0x000000, face, 14);
+  c.face = face;
+  c.top = down || pure ? face : mix(0xFFFFFF, face, strong ? 26 : dark ? 14 : 0);
+  c.foot = neutral ? mix(0x000000, face, dark ? 120 : 52) : black ? 0x404040 : white ? 0xBDBDBD
+         : bold ? mix(0x000000, face, 92) : tint(rgb, dark ? 120 : 130);
+  // A line where the key would melt into what is behind it: the neutral key by day, white by day, black at night.
+  const bool lined = (neutral && !dark) || (white && !dark) || (black && dark);
+  c.line = lined && !black ? hex(LINE) : c.foot;
+  c.rim = lined ? 1 : 0;
+  c.shade = 0x000000;
+  c.shadow = strong ? (dark ? 140 : 70) : dark ? 120 : 45;
+  c.sinks = true;
+  return c;
+}
 
 // ---- lines and strengths
 inline int hairline() { return 1; }

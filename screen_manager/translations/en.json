@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Tap to open",
+      "tap_again": "Tap again",
       "page": "Page {n}",
       "refused": "Refused",
       "command_sent": "Command sent...",
@@ -809,6 +810,7 @@
         "tile_name": "A tile name may contain at most 80 bytes.",
         "unknown_settings": "Unknown tile settings.",
         "navigation_size": "A navigation tile is single or double width.",
+        "button_empty": "A button shows an icon, a name or a second line.",
         "background": "Choose a pastel background color from the palette.",
         "invalid_setting": "Invalid tile setting: {setting}",
         "no_toggle": "This entity doesn't support an on/off action.",
@@ -1654,7 +1656,8 @@
         "text": "Template",
         "call": "Call",
         "energy_today": "Used today",
-        "solar_today": "Solar today"
+        "solar_today": "Solar today",
+        "button": "Button"
       },
       "identify": {
         "title": "This is {name}",
@@ -2864,6 +2867,57 @@
       "text_entity": {
         "edit": "A tap opens the value in a field with the screen's keyboard. A password shows as dots.",
         "view_only": "This board shows the value only: changing it on the screen needs a board with 8 MB of flash or more."
+      },
+      "button": {
+        "does": "What it does",
+        "tap": "Tap",
+        "hold": "Hold",
+        "tap_hint": "What a short tap does.",
+        "hold_hint": "What holding it for a moment does. Optional.",
+        "page": "Page",
+        "page_n": "Page {n}",
+        "choose_entity": "Choose…",
+        "search": "Search",
+        "no_entities": "Nothing found",
+        "action": "Action",
+        "no_target": "No entity",
+        "clear_target": "Without an entity",
+        "data": "Data",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "data_wrong": "This is not JSON with names and values.",
+        "then": "Then",
+        "stay": "Stay on this page",
+        "ask": "Ask first",
+        "ask_hint": "A first tap asks, a second within four seconds acts. For a garage door or a lock.",
+        "line": "Second line",
+        "line_hint": "Words under the name. Optional.",
+        "color": "Colour",
+        "color_hint": "The words and the icon turn white or dark, whichever reads.",
+        "neutral": "Neutral",
+        "white": "White",
+        "black": "Black",
+        "bold": "Bold",
+        "bold_hint": "The colour itself, for a key that stands out. Off: a pastel of it, as the other tiles have.",
+        "align": "Icon and words",
+        "align_left": "Left",
+        "align_center": "Middle",
+        "align_right": "Right",
+        "kinds": {
+          "none": "Nothing",
+          "page": "Go to a page",
+          "back": "Go back",
+          "home": "Go to page 1",
+          "standby": "Standby",
+          "settings": "Open the settings",
+          "scene": "Activate a scene",
+          "script": "Run a script",
+          "automation": "Run an automation",
+          "toggle": "Toggle",
+          "turn_on": "Turn on",
+          "turn_off": "Turn off",
+          "press": "Press a button",
+          "custom": "Perform an action"
+        }
       }
     },
     "precision": {

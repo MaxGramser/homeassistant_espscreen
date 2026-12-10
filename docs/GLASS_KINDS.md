@@ -91,6 +91,7 @@ paper. A key that waits is paler there and whole here. So a card asks `theme_par
 | the knob of a switch | `toggle_knob(on)` | the knob's role | on: the knob's role; off: ink |
 | keys drawn inside a card of any colour | `key_on(card, depth)` | a shade away from the card | the card itself (its maker gives it a rim) |
 | a card under a finger | `pressed(card)`, `pressed(face)` | an eighth of the way to black (to white in dark) | the card: nothing prints under a finger |
+| a button's key, its foot and its words (docs/BUTTON.md) | `cap(colour, down, bold)` | a pastel of the colour with ink words, or the colour itself with white or dark words that read, on a deeper foot, sinking under a finger | paper with an ink rim on a foot of ink, standing still |
 | the card's colour in this look | `surface(face)`, `surface(own)` | the card, a swatch or an instrument's face | paper; an instrument's face its own |
 | the hairline around a card | `outline(face)`, `outline(own)` | a shade of the card's colour, or the line's role | two inks: ink; four greys: the lighter grey, an even hairline |
 | a key in a colour of its own | `key_swatch(name)` | that colour | none |

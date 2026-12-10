@@ -59,6 +59,7 @@ function inventory(): Inventory {
     builtin: [
       { id: "screen.clock", name: "Clock", device: "Built into the screen", area: "", state: "ok" },
       { id: "screen.page_1", name: "Go to page 1", device: "Built into the screen", area: "", state: "ok" },
+      { id: "screen.button", name: "Button", device: "Built into the screen", area: "", state: "ok" },
     ],
     icons: { groups: [], weather: { partlycloudy: "F0595" }, sun: { below_horizon: "F0594" }, defaults: { light: "F0335", sensor: "F050F", cover: "F1846" }, fallback: "F0335", builtin: { "screen.clock": "F0150" }, controls: { minus: "F0374", plus: "F0415" } },
     backgrounds: { auto: { label: "Default" }, none: { label: "None" } },
@@ -371,7 +372,7 @@ describe("Library", () => {
     const names = () => library.findAll(".ent .tx b").map((b) => b.text());
     // Browsing, the screen's own cards first, then each room under its name (app 0.4.32).
     expect(library.findAll(".lib-group-title").map((h) => h.text())).toEqual(["Screen 2", "Kitchen 1", "Living room 3"]);
-    expect(names()).toEqual(["Clock", "Go to page 1", "Lamp B", "Lamp A", "Temperature", "Curtains"]);
+    expect(names()).toEqual(["Clock", "Button", "Lamp B", "Lamp A", "Temperature", "Curtains"]);
     expect(library.find('.ent[title="light.a"]').attributes("disabled")).toBeDefined();
     expect(library.find('.ent[title="light.a"] .av').classes()).toContain("on");
     expect(library.find('.ent[title="light.b"] .av').classes()).toContain("gone");
@@ -383,7 +384,7 @@ describe("Library", () => {
     await room(library, "Kitchen").trigger("click");
     expect(useUiStore().room).toBe("");
     await library.find("#hide-placed").trigger("click");
-    expect(names()).toEqual(["Clock", "Go to page 1", "Lamp B", "Temperature", "Curtains"]);
+    expect(names()).toEqual(["Clock", "Button", "Lamp B", "Temperature", "Curtains"]);
     useUiStore().filter = "light";
     await library.vm.$nextTick();
     expect(names()).toEqual(["Lamp B"]);
@@ -604,17 +605,18 @@ describe("full-page and navigation tiles on the mockup", () => {
 
 describe("several tiles of one entity in the library (firmware 0.2.65 for a page tile, 0.16.0 for any)", () => {
   beforeEach(() => { useUiStore().libraryView = "list"; });
-  it("keeps offering a placed navigation tile when the screen takes several, and adds another copy", async () => {
-    Object.assign(useInventoryStore().inventory.screens[0], { firmware: "0.2.65", page_tiles_repeat: true, entity_tiles_repeat: false });
-    appendTiles({ entity: "screen.page_1", name: "", slot: 0 }, { entity: "light.a", name: "", slot: 1 });
+  it("keeps offering the button when one is placed, and adds another that goes to page 1 (docs/BUTTON.md)", async () => {
+    Object.assign(useInventoryStore().inventory.screens[0], { firmware: "0.16.0", page_tiles_repeat: true, entity_tiles_repeat: true });
+    appendTiles({ entity: "screen.button", name: "", slot: 0, options: { icon: "power", button: { tap: { local: "home" } } } }, { entity: "light.a", name: "", slot: 1 });
     const library = mount(Library);
-    const row = () => library.find('.ent[title^="screen.page_1 "]');
+    const row = () => library.find('.ent[title^="screen.button "]');
     expect(row().attributes("disabled")).toBeUndefined();
     expect(row().attributes("title")).toContain("add it again");
     expect(row().find(".add").text()).toBe("✓");
-    expect(library.find('.ent[title="light.a"]').attributes("disabled")).toBeDefined();
     await row().trigger("click");
-    expect(doc.layout!.tiles.filter((t) => t.entity === "screen.page_1")).toHaveLength(2);
+    const buttons = doc.layout!.tiles.filter((t) => t.entity === "screen.button");
+    expect(buttons).toHaveLength(2);
+    expect(buttons[1].options?.button).toEqual({ tap: { local: "home" } });
     expect(row().find(".add").text()).toBe("×2");
     // Hide placed hides what is on the screen, a copy it could take again too.
     await library.find("#hide-placed").trigger("click");
@@ -633,12 +635,10 @@ describe("several tiles of one entity in the library (firmware 0.2.65 for a page
     expect(useScreenStore().repeatable("screen.nightstand")).toBe(false);
     expect(useScreenStore().repeatable("light.b")).toBe(true);
   });
-  it("marks it placed when the screen takes one per page", () => {
-    Object.assign(useInventoryStore().inventory.screens[0], { page_tiles_repeat: false });
-    appendTiles({ entity: "screen.page_1", name: "", slot: 0 });
+  it("offers no Go to page tile: the button goes to a page now", () => {
     const library = mount(Library);
-    expect(library.find('.ent[title="screen.page_1"]').attributes("disabled")).toBeDefined();
-    expect(library.find('.ent[title="screen.page_1"] .add').text()).toBe("✓");
+    expect(library.find('.ent[title^="screen.page_1"]').exists()).toBe(false);
+    expect(library.find('.ent[title^="screen.button"]').exists()).toBe(true);
   });
 });
 

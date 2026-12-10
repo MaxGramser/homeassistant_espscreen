@@ -14,6 +14,7 @@ from tile_icons import ICONS
 import calendar_feed
 import todo_feed
 import meter
+import button
 import plugin_manifest
 
 
@@ -34,6 +35,9 @@ def rules():
             'picture': {key: list(values) for key, values in PICTURE_OPTIONS.items()}, 'icons': sorted(ICONS),
             # The built-in cards of a page document (content.name) and the tiles that hold keys, with how many.
             'builtins': sorted(entity[7:] for entity in BUILTIN if not entity.startswith('screen.page_')),
+            # A button's colours (button.py, docs/BUTTON.md): Home Assistant's theme colours by name.
+            'buttonColors': list(button.COLORS),
+            'buttonPure': list(button.PURE),
             'keyHolders': KEY_HOLDERS, 'keyDomains': sorted(KEY_DOMAINS),
             # A favourite's own shuffle and repeat (app 0.4.84).
             'favoriteShuffles': list(FAVORITE_SHUFFLES), 'favoriteRepeats': list(FAVORITE_REPEATS),

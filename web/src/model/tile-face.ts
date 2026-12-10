@@ -10,7 +10,7 @@ import { availableControl, controlKeys, coverPrimary, hasCoverTilt, isThermostat
 import type { Live } from "./tile-text";
 import type { TileOptions } from "../types";
 
-export type FaceKind = "bedside" | "plugin-live" | "plugin" | "energy" | "text" | "todo" | "analog" | "dial" | "flip-wide" | "flip" | "digital" | "graph" | "meter"
+export type FaceKind = "button" | "bedside" | "plugin-live" | "plugin" | "energy" | "text" | "todo" | "analog" | "dial" | "flip-wide" | "flip" | "digital" | "graph" | "meter"
   | "favorite" | "camera" | "watch" | "full" | "big-key" | "vacuum" | "tall" | "wide" | "standard";
 
 export type FaceInput = {
@@ -154,6 +154,8 @@ export function tileFace(input: FaceInput): Face {
 function faceKind(input: FaceInput, face: Omit<Face, "kind">): FaceKind {
   const { entity, shape } = input, { domain, display } = face;
   if (entity === "screen.nightstand") return "bedside";
+  // A button (docs/BUTTON.md): the card is its key, at every size.
+  if (entity === "screen.button") return "button";
   if (input.plugin) return input.pluginRow ? "plugin-live" : "plugin";
   if (entity === "screen.energy") return "energy";
   // The template tile (docs/TEXT_TILE.md): the rows Home Assistant rendered, over the whole card at every size.
