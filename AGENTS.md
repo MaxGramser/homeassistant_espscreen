@@ -42,7 +42,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | change the picture engine, the glass or a live stream's spot, or add a chip or panel kind | docs/PICTURE_ARCHITECTURE.md | `picture_engine.h`, `glass.h`, `glass_dsi_refresh.cpp`, `live_spots.h`, `p4_build.py`, `live_view.cpp` |
 | change how a screen joins Home Assistant | docs/EASY_SETUP.md, chapter 3 | `screen_manager/app/ha_pairing.py`, Home Assistant's esphome config flow |
 | add an icon to the fixed set, or change how a screen gets icons of its own | docs/ICONS.md | `screen_manager/app/tile_icons.py`, `screen_manager/app/screen_icons.py` |
-| change the button tile, what a press can do, or how a key looks and sinks | docs/BUTTON.md | `button.py`, `button_press.h`, `cap_draw` in `tile_widgets_lvgl.h`, `cap` in `theme_lit.h` |
+| change the button tile, what a press can do, or how a key looks and sinks | docs/BUTTON.md | `button.py`, `button_press.h`, `button_view.cpp`, `cap` in `theme_lit.h` |
 | change a colour | docs/THEME.md | `components/smart_display/theme.h` |
 | change Layoutbot, the editor's chat that arranges pages | docs/LAYOUTBOT.md | `screen_manager/app/layoutbot.py`, `web/src/stores/layoutbot.ts` |
 | change how pages are kept or prepared | docs/KEPT_PAGES.md, docs/PAGES.md | `kept_pages.h`, `page_protocol.h` |

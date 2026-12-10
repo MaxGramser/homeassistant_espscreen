@@ -8,44 +8,6 @@
 // What proves it: web/wasm/test_page_frame.mjs, tests/test_new_screen_swipe.py.
 #ifdef RUNTIME_TILES_PARTS
 namespace runtime_tiles {
-// A button tile (screen.button, docs/BUTTON.md): a tap or a hold does what its press says. A tap that asks first only
-// arms the button, which says so on its second line for button_press::ASK_MS; a second tap in that time acts. What the
-// press says runs in one order: the app hears it (it runs the Home Assistant action it keeps), then the screen's own,
-// then the page.
-inline void button_local(uint8_t local);  // after the ways home and to standby, further down
-inline int button_armed = -1;
-inline uint32_t button_armed_at = 0;
-inline lv_timer_t *button_disarm = nullptr;
-inline bool button_asking(size_t index) {
-  return button_armed == int(index) && button_press::armed(button_armed_at, esphome::millis());
-}
-inline void button_pressed(size_t index, bool hold) {
-  if (index >= model.count || !model.tiles[index].button) return;
-  auto &card = model.tiles[index];
-  const auto b = card.button;
-  const Tile::Press &press = hold ? b->hold : b->tap;
-  if (!press.any() || (!hold && card.tap == "none")) return;
-  const uint32_t now = esphome::millis();
-  if (!allowed(now, TILE_TOUCH + static_cast<int>(index), card.entity)) return;
-  if (!hold && b->ask && !button_asking(index)) {
-    const int before = button_armed;
-    button_armed = int(index);button_armed_at = std::max<uint32_t>(1, now);
-    if (before >= 0 && before != int(index)) refresh_tile(size_t(before));
-    refresh_tile(index);
-    if (button_disarm) lv_timer_delete(button_disarm);
-    button_disarm = lv_timer_create([](lv_timer_t *) {
-      button_disarm = nullptr;
-      const int was = button_armed;button_armed = -1;
-      if (was >= 0 && size_t(was) < model.count) refresh_tile(size_t(was));
-    }, button_press::ASK_MS, nullptr);
-    lv_timer_set_repeat_count(button_disarm, 1);
-    return;
-  }
-  if (button_armed == int(index)) { button_armed = -1; refresh_tile(index); }
-  if (press.event) library_event("esphome.screen_button", {{"key", b->key}, {"press", hold ? "hold" : "tap"}});
-  if (press.local) button_local(press.local);
-  if (press.page) go_to_page(press.page - 1);
-}
 // What a hold on tile `index` opens, without the finger: the one way to a tile's card, for a tap or a hold on the tile
 // that opens it (event), an entity's item in the top bar (render_header, firmware 0.56.0+), the screen's
 // preview_runtime_card action and the browser preview. The colour card for a light with a colour, the runtime card for
@@ -137,7 +99,7 @@ inline void event(lv_event_t *event) {
     auto &card = model.tiles[w.index];
     if (card.is_button()) {
       if (code == LV_EVENT_SHORT_CLICKED || code == LV_EVENT_LONG_PRESSED)
-        button_pressed(w.index, code == LV_EVENT_LONG_PRESSED);
+        button_view::pressed(w.index, code == LV_EVENT_LONG_PRESSED);
       return;
     }
     if (card.is_page()) {

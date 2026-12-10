@@ -67,7 +67,8 @@ a Go to page tile that does nothing, so it shows its name and icon and the rest 
 ## Where it lives
 
 - The firmware: `button_press.h` (the words of a press, `tests/test_button_press.cpp`), `Tile::Button` in
-  `runtime_model.h`, the key in `tile_widgets_lvgl.h` (`cap_draw`, `cap_press`), its layout in `runtime_tiles.h`, the tap
+  `runtime_model.h`, the key, its push, its layout and its colours in `button_view.cpp` (a unit of its own: in
+  `main.cpp` it pushed the ESP32-S3 boards out of the Xtensa literal range, docs/RELEASING.md), the tap
   in `tile_tap_lvgl.h` (`button_pressed`), its colours in `theme_lit.h` and `theme_ink.h` (`tests/test_button_cap.cpp`).
 - The app: `screen_manager/app/button.py`, `Manager.answer_button` in `server.py`, `tests/test_button.py`.
 - The editor: `web/src/components/inspector/ButtonSection.vue`, `web/src/components/tile/TileButton.vue`,
