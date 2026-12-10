@@ -64,7 +64,9 @@ so every editor and every screen has them. A screen gets the photo as any tile's
 stand (the middle, or the side they are set to) until white words read on it at 4.5:1 wherever 99 in 100 of its pixels
 there lie, softly beyond that place, so the rest of the photo keeps its light; a dark photo stays as it is. The words
 and the icon on a photo are the words on a picture (CAMERA_INK), and the photo goes down with the face under a finger.
-The editor shows the photo as the screen gets it, drawn by the app for the key's size. A board without pictures, and a
+The editor shows the photo as the screen gets it, drawn by the app for the key's size; it hands the photo's address to
+CSS whole (`cssUrl` in `web/src/stores/buttonImages.ts`), since a url() in a custom property is read against the built
+stylesheet's folder, not the page's. A board without pictures, and a
 glass of ink, shows the button in its colour.
 
 A key two rows tall says its name in the page's headline size where the whole name fits, and its icon large where the big

@@ -10,7 +10,7 @@ import { glyph } from "../../model/topbar";
 import { cardLook } from "../../model/card-layout";
 import { uiScale } from "../../model/ui-scale";
 import { buttonColor, cap, hex, pureColor } from "../../model/button-cap";
-import { buttonImageUrl, useButtonImagesStore } from "../../stores/buttonImages";
+import { buttonImageUrl, cssUrl, useButtonImagesStore } from "../../stores/buttonImages";
 import { useDocumentStore } from "../../stores/document";
 import { useScreenStore } from "../../stores/screen";
 import { setTileOption } from "../../editor/tiles";
@@ -73,7 +73,7 @@ const style = computed(() => ({
   "--soft": photo.value ? ink.value : hex(paint.value.soft), "--icon": photo.value ? ink.value : hex(paint.value.icon),
   "--name": px(card.shape.rows >= 2 ? look.value.headline : look.value.label), "--line-size": px(look.value.sublabel),
   "--glyph": px(big.value ? look.value.icon * 1.5 : look.value.icon * 0.6),
-  ...(photo.value ? { "--photo": `url("${photo.value}")` } : {}),
+  ...(photo.value ? { "--photo": cssUrl(photo.value) } : {}),
 }));
 
 // A photo from the computer, dropped on the key: kept by the add-on, and the key's own.

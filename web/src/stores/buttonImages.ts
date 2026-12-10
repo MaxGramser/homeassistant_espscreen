@@ -20,6 +20,13 @@ export function buttonImageUrl(id: string, size?: { width: number; height: numbe
   return `api/button-images/${id}?w=${Math.round(size.width)}&h=${Math.round(size.height)}&align=${size.align ?? "center"}`;
 }
 
+/** A photo for a CSS custom property: its whole address from the page's own (behind ingress too). A url() in a custom
+ * property is read against the stylesheet that uses it, which a build puts in assets/, so a relative "api/..." there
+ * would be assets/api/... and show nothing (12-10). */
+export function cssUrl(path: string, base = document.baseURI) {
+  return `url("${new URL(path, base).href}")`;
+}
+
 export const useButtonImagesStore = defineStore("buttonImages", () => {
   const ui = useUiStore();
   const images = ref<ButtonImage[]>([]);
