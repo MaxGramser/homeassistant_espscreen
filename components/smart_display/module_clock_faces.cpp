@@ -1063,12 +1063,16 @@ inline void face_wander(lv_obj_t *s, const Room &room, const Tones &k, const esp
   const float pad = std::max<float>(room.pad + ui::px(4), std::min(W, H) * 0.08f);
   const std::string h = hours_of(now);
   const float frac = now.minute / 60.f;
-  const lv_font_t *nf = fit("23", (int) (W * 0.35f), (int) (H * (tall ? 0.3f : 0.5f)));
-  if (!nf) nf = smallest_step();
   const lv_font_t *sf = label_font;
+  // Lying, the hour stands on the scale: it takes the height there is above it, inside the card's padding, so a low card
+  // (one cell of the 4.3-inch) gets a smaller hour instead of one cut at its top.
+  const float scale_y = H - pad - line_h(sf) - ui::px(6);
+  const int room_above = (int) (scale_y - ui::px(14)) - room.pad;
+  const lv_font_t *nf = fit("23", (int) (W * 0.35f), tall ? (int) (H * 0.3f) : std::min((int) (H * 0.5f), room_above));
+  if (!nf) nf = smallest_step();
   auto &p = painter(s);
   if (!tall) {
-    const float y = H - pad - line_h(sf) - ui::px(6), x0 = pad, x1 = W - pad;
+    const float y = scale_y, x0 = pad, x1 = W - pad;
     p.line(x0, y, x1, y, std::max(2, ui::px(2)), k.tick, true);
     for (int m = 0; m <= 60; m += 5) {
       const float x = x0 + (x1 - x0) * m / 60.f;
@@ -1078,7 +1082,8 @@ inline void face_wander(lv_obj_t *s, const Room &room, const Tones &k, const esp
     const float x = x0 + (x1 - x0) * frac;
     p.line(x0, y, x, y, std::max(3, ui::px(4)), k.accent, true);
     p.tri(x, y - ui::px(4), x - ui::px(6), y - ui::px(12), x + ui::px(6), y - ui::px(12), k.accent);
-    const int w = text_width(h, nf), hx = std::max(0, std::min(W - w, (int) (x - w / 2)));
+    // The hour travels with the minute but keeps the card's padding at either end of the scale.
+    const int w = text_width(h, nf), hx = std::max(room.pad, std::min(W - room.pad - w, (int) (x - w / 2)));
     digits_box(s, h, hx, (int) (y - ui::px(14) - digits_h(nf)), w + 2, nf, k.ink, LV_TEXT_ALIGN_CENTER);
     return;
   }

@@ -21,7 +21,7 @@ digital clock on its screensaver.
 | Sun | `sun` | yes | yes | The outline is the whole day, noon at the top: the daylight from Home Assistant's sun, a sun at the hour. |
 | Words | `words` | yes | yes | A word clock: a grid of letters with the time lit in words. Dutch on a Dutch screen, English on every other. |
 | LCD | `lcd` | yes | yes | Grey-green seven-segment digits with their unlit segments, and the day above them. |
-| Wandering hour | `wander` | yes | yes | The hour itself travels along a scale of the minutes; where it stands is the minute. |
+| Wandering hour | `wander` | yes | yes | The hour itself travels along a scale of the minutes; where it stands is the minute. Lying, the hour is as large as the room above the scale allows (one cell of a small grid gets a smaller hour) and keeps the card's padding at either end. |
 | One dot | `onedot` | yes | yes | An empty room with one gold dot at 12 and two slim hands. |
 | Pride | `pride` | yes | yes | The Progress Pride flag over the whole room, its stripes and its chevron, with white hands. |
 
