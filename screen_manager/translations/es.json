@@ -1743,7 +1743,17 @@
           "digital": "Digital",
           "glass": "Cristal",
           "classic": "Clásica",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Pila",
+          "ring": "Anillo",
+          "fan": "Abanico",
+          "sun": "Sol",
+          "dots": "Puntos",
+          "words": "Palabras",
+          "lcd": "LCD",
+          "wander": "Hora errante",
+          "onedot": "Un punto",
+          "pride": "Pride"
         }
       }
     },
@@ -2781,7 +2791,17 @@
       "live": "imagen en vivo",
       "cover": "carátula",
       "map": "mapa",
-      "favorite": "favorito"
+      "favorite": "favorito",
+      "stack": "pila",
+      "corner": "esquina",
+      "ring": "anillo",
+      "fan": "abanico",
+      "sun": "sol",
+      "words": "palabras",
+      "lcd": "LCD",
+      "wander": "hora errante",
+      "onedot": "un punto",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normal",
@@ -2834,7 +2854,17 @@
         "map_tile_needs_firmware": "El mosaico de mapa necesita el firmware 0.21.0 o posterior: pulsa Actualizar en la pantalla después de guardar.",
         "favorite": "Favorito",
         "favorite_hint": "Una lista, un álbum o un artista de este reproductor, iniciado con un toque en su altavoz; un toque mientras suena lo pausa y mantener pulsado abre el reproductor. Donde la pantalla dibuja imágenes, la portada llena el mosaico.",
-        "favorite_needs_firmware": "Un favorito necesita el firmware 0.24.0 o más reciente: pulsa Actualizar en la pantalla después de guardar."
+        "favorite_needs_firmware": "Un favorito necesita el firmware 0.24.0 o más reciente: pulsa Actualizar en la pantalla después de guardar.",
+        "stack": "Pila",
+        "corner": "Esquina",
+        "ring": "Anillo",
+        "fan": "Abanico",
+        "sun": "Sol",
+        "words": "Palabras",
+        "lcd": "LCD",
+        "wander": "Hora errante",
+        "onedot": "Un punto",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Actualizar",
@@ -3582,7 +3612,17 @@
           "digital": "Digital",
           "glass": "Cristal",
           "classic": "Clásica",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Pila",
+          "ring": "Anillo",
+          "fan": "Abanico",
+          "sun": "Sol",
+          "dots": "Puntos",
+          "words": "Palabras",
+          "lcd": "LCD",
+          "wander": "Hora errante",
+          "onedot": "Un punto",
+          "pride": "Pride"
         },
         "look": "Aspecto",
         "look_dark": "Oscuro",

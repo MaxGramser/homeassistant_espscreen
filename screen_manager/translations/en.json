@@ -1743,7 +1743,17 @@
           "digital": "Digital",
           "glass": "Glass",
           "classic": "Classic",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stack",
+          "ring": "Ring",
+          "fan": "Fan",
+          "sun": "Sun",
+          "dots": "Dots",
+          "words": "Words",
+          "lcd": "LCD",
+          "wander": "Wandering hour",
+          "onedot": "One dot",
+          "pride": "Pride"
         }
       }
     },
@@ -2288,7 +2298,17 @@
       "live": "live picture",
       "cover": "album cover",
       "map": "map",
-      "favorite": "favourite"
+      "favorite": "favourite",
+      "stack": "stack",
+      "corner": "corner",
+      "ring": "ring",
+      "fan": "fan",
+      "sun": "sun",
+      "words": "words",
+      "lcd": "LCD",
+      "wander": "wandering hour",
+      "onedot": "one dot",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normal",
@@ -2341,7 +2361,17 @@
         "map_tile_needs_firmware": "The map tile needs firmware 0.21.0 or newer: press Update on the screen after saving.",
         "favorite": "Favourite",
         "favorite_hint": "One playlist, album or artist of this player, started with a tap on its speaker; a tap while it plays pauses it, holding opens the player. Where the screen draws pictures, its cover fills the tile.",
-        "favorite_needs_firmware": "A favourite needs firmware 0.24.0 or newer: press Update on the screen after saving."
+        "favorite_needs_firmware": "A favourite needs firmware 0.24.0 or newer: press Update on the screen after saving.",
+        "stack": "Stack",
+        "corner": "Corner",
+        "ring": "Ring",
+        "fan": "Fan",
+        "sun": "Sun",
+        "words": "Words",
+        "lcd": "LCD",
+        "wander": "Wandering hour",
+        "onedot": "One dot",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Refresh",
@@ -3089,7 +3119,17 @@
           "digital": "Digital",
           "glass": "Glass",
           "classic": "Classic",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stack",
+          "ring": "Ring",
+          "fan": "Fan",
+          "sun": "Sun",
+          "dots": "Dots",
+          "words": "Words",
+          "lcd": "LCD",
+          "wander": "Wandering hour",
+          "onedot": "One dot",
+          "pride": "Pride"
         },
         "look": "Look",
         "look_dark": "Dark",

@@ -223,7 +223,7 @@ export type SaverPluginSetting = { options: Record<string, PluginValue>; entity:
 // `face` may also be a plugin's face of the clock, and `media_face`, `photos_face` a plugin's face of those steps ('' for
 // the screen's own). `plugins`: the options and entity of each plugin face or step, by its key.
 export type ScreensaverChoice = { show: boolean; media: string; camera: string; order: SaverStep[]; off: SaverStep[]; weather?: string; more?: string[]; items?: HeaderItem[];
-  face?: "digital" | "glass" | "classic" | "bauhaus" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto";
+  face?: "digital" | "glass" | "classic" | "bauhaus" | "stack" | "ring" | "fan" | "sun" | "dots" | "words" | "lcd" | "wander" | "onedot" | "pride" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto";
   photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting>;
   play_on?: Record<string, string[]> };
 // `faces`: the screen's board has the clock's faces (docs/MODULES.md). `photos_step`: the screen's firmware takes the photos step.

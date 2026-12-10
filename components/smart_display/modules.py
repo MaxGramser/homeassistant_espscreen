@@ -41,8 +41,11 @@ MODULES = {
                     "hello": ("vacuum_card", "vacuum_tile"), "units": ("vacuum_card", "vacuum_tile")},
     # A cover group's page, a card per cover, behind a key on its card; lite keeps the cover card alone.
     "cover_groups": {"min_tier": "full", "define": "SD_MOD_COVER_GROUPS", "preview": False, "hello": ("group_covers",)},
-    # The screensaver's clock faces beside the digital clock: Glass, Classic and Bauhaus; lite keeps the digital clock.
-    "clock_faces": {"min_tier": "full", "define": "SD_MOD_CLOCK_FACES", "preview": False, "hello": ("clock_faces",)},
+    # The clock library (docs/CLOCK_FACES.md): the faces the clock tile and the screensaver share, beside the
+    # screensaver's Glass, Classic and Bauhaus; lite keeps the digital clock on its screensaver and the four faces of
+    # clock_tile_lvgl.h on its tiles. `clock_library` (firmware 0.60.0+): the tile and the screensaver draw its faces.
+    "clock_faces": {"min_tier": "full", "define": "SD_MOD_CLOCK_FACES", "preview": True,
+                    "hello": ("clock_faces", "clock_library")},
     # A doorbell's ring opens its camera live with a chime, on a screen that streams (a P4); lite shows alerts only.
     "doorbell": {"min_tier": "full", "define": "SD_MOD_DOORBELL", "preview": False, "hello": ("doorbell",)},
     # Calls between screens (docs/CALLS.md): needs a microphone, a speaker and live pictures, which only a P4 has together.

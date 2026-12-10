@@ -148,6 +148,26 @@ enum Role : uint8_t {
   BAUHAUS_BLUE,
   BAUHAUS_BLACK,
   BAUHAUS_CREAM,
+  // ---- the clock library's own (module clock_faces, docs/CLOCK_FACES.md): the LCD face's grey-green glass, its digits
+  // and the segments they leave unlit, and the one gold dot of the face with one dot. The same in both looks: a
+  // watch's glass is not the screen's.
+  CLOCK_LCD,
+  CLOCK_LCD_INK,
+  CLOCK_LCD_GHOST,
+  CLOCK_GOLD,
+  // The Progress Pride flag (Daniel Quasar, 2018), for the Pride face, the same in both looks: its six stripes and the
+  // five colours of its chevron.
+  PRIDE_RED,
+  PRIDE_ORANGE,
+  PRIDE_YELLOW,
+  PRIDE_GREEN,
+  PRIDE_BLUE,
+  PRIDE_VIOLET,
+  PRIDE_BLACK,
+  PRIDE_BROWN,
+  PRIDE_LIGHT_BLUE,
+  PRIDE_PINK,
+  PRIDE_WHITE,
   // ---- a light's presets (module light_presets): the brightness on a preset's disc, dark on a pale disc and white on a
   // deep one. The disc is the light's own colour, so these stay the same in both looks.
   PRESET_INK_DARK,
@@ -282,6 +302,21 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* BAUHAUS_BLUE */             {0x2B4E9B, 0x284783},
   /* BAUHAUS_BLACK */            {0x1D1D1B, 0x0B0B0B},
   /* BAUHAUS_CREAM */            {0xF2EBDD, 0x1A1A19},
+  /* CLOCK_LCD */                {0x9FA892, 0x9FA892},
+  /* CLOCK_LCD_INK */            {0x1E2418, 0x1E2418},
+  /* CLOCK_LCD_GHOST */          {0x929B85, 0x929B85},
+  /* CLOCK_GOLD */               {0xB8913A, 0xB8913A},
+  /* PRIDE_RED */                {0xE40303, 0xE40303},
+  /* PRIDE_ORANGE */             {0xFF8C00, 0xFF8C00},
+  /* PRIDE_YELLOW */             {0xFFED00, 0xFFED00},
+  /* PRIDE_GREEN */              {0x008026, 0x008026},
+  /* PRIDE_BLUE */               {0x004DFF, 0x004DFF},
+  /* PRIDE_VIOLET */             {0x750787, 0x750787},
+  /* PRIDE_BLACK */              {0x000000, 0x000000},
+  /* PRIDE_BROWN */              {0x613915, 0x613915},
+  /* PRIDE_LIGHT_BLUE */         {0x74D7EE, 0x74D7EE},
+  /* PRIDE_PINK */               {0xFFAFC8, 0xFFAFC8},
+  /* PRIDE_WHITE */              {0xFFFFFF, 0xFFFFFF},
   /* PRESET_INK_DARK */          {0x1B1B1B, 0x1B1B1B},
   /* PRESET_INK_LIGHT */         {0xFFFFFF, 0xFFFFFF},
   /* INSTRUMENT */               {0x0E1621, 0x0B1119},
@@ -367,6 +402,8 @@ inline constexpr InkOf INKS[] = {
   // The battery's share of the house beside the sun's: both colours are nearest the light grey, so a bar of the energy
   // history and its legend could not tell them apart (the sun stays light, the grid the darker tone, the battery ink).
   {ENERGY_BATTERY_OUT, Ink::INK},
+  // The LCD face is paper with digits of ink, its unlit segments the lighter tone; the one dot is ink.
+  {CLOCK_LCD, Ink::PAPER}, {CLOCK_LCD_INK, Ink::INK}, {CLOCK_LCD_GHOST, Ink::SOFT}, {CLOCK_GOLD, Ink::INK},
 };
 
 // The grounds that are paper on paper and would be no shape there without a line around them: a key, a track, an empty

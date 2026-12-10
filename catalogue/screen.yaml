@@ -26,4 +26,27 @@ displays:
     screen: {firmware: 0.3.6, else: digital}
   flip:
     screen: {firmware: 0.3.6, else: digital}
+  # The faces of the clock library (module clock_faces, firmware 0.60.0+; docs/CLOCK_FACES.md), which the screensaver
+  # shares: on a screen whose hello says clock_library. There `analog`, `dial` and `digital` draw the library's rim,
+  # round dial and dots in their places; a lite screen or an older one draws these as the face named in `else`.
+  stack:
+    screen: {feature: clock_library, else: digital}
+  corner:
+    screen: {feature: clock_library, else: digital}
+  ring:
+    screen: {feature: clock_library, else: digital}
+  fan:
+    screen: {feature: clock_library, else: dial}
+  sun:
+    screen: {feature: clock_library, else: digital}
+  words:
+    screen: {feature: clock_library, else: digital}
+  lcd:
+    screen: {feature: clock_library, else: digital}
+  wander:
+    screen: {feature: clock_library, else: digital}
+  onedot:
+    screen: {feature: clock_library, else: analog}
+  pride:
+    screen: {feature: clock_library, else: analog}
 key: false

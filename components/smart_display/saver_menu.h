@@ -19,7 +19,8 @@ namespace saver_menu {
 
 // The most the screen keeps of a menu: rows of choices, options in a row, and the bytes of a word, an option's id
 // (`plugin:<plugin>.<saver>`) and a row's key. A menu past them is refused whole (page_receiver, op "saver_menu").
-constexpr size_t MAX_CHOICES = 4, MAX_OPTIONS = 12, WORDS_BYTES = 48, ID_BYTES = 72, KEY_BYTES = 16;
+// MAX_OPTIONS: 20 since the clock library (firmware 0.60.0+, saver_menu.LIBRARY_MAX_OPTIONS in the app): its faces.
+constexpr size_t MAX_CHOICES = 4, MAX_OPTIONS = 20, WORDS_BYTES = 48, ID_BYTES = 72, KEY_BYTES = 16;
 // The key of Show in standby, the one row that is a switch: the others are choices of the app's own keys.
 constexpr const char *SHOW = "show";
 

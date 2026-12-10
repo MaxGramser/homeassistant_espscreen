@@ -1743,7 +1743,17 @@
           "digital": "Digitale",
           "glass": "Vetro",
           "classic": "Classico",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Pila",
+          "ring": "Anello",
+          "fan": "Ventaglio",
+          "sun": "Sole",
+          "dots": "Punti",
+          "words": "Parole",
+          "lcd": "LCD",
+          "wander": "Ora vagante",
+          "onedot": "Un punto",
+          "pride": "Pride"
         }
       }
     },
@@ -2781,7 +2791,17 @@
       "live": "immagine dal vivo",
       "cover": "copertina",
       "map": "mappa",
-      "favorite": "preferito"
+      "favorite": "preferito",
+      "stack": "pila",
+      "corner": "angolo",
+      "ring": "anello",
+      "fan": "ventaglio",
+      "sun": "sole",
+      "words": "parole",
+      "lcd": "LCD",
+      "wander": "ora vagante",
+      "onedot": "un punto",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normale",
@@ -2834,7 +2854,17 @@
         "map_tile_needs_firmware": "Il riquadro mappa richiede il firmware 0.21.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato.",
         "favorite": "Preferito",
         "favorite_hint": "Una playlist, un album o un artista di questo lettore, avviato con un tocco sul suo altoparlante; un tocco durante la riproduzione mette in pausa, tenendo premuto si apre il lettore. Dove lo schermo mostra immagini, la copertina riempie il riquadro.",
-        "favorite_needs_firmware": "Un preferito richiede il firmware 0.24.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato."
+        "favorite_needs_firmware": "Un preferito richiede il firmware 0.24.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato.",
+        "stack": "Pila",
+        "corner": "Angolo",
+        "ring": "Anello",
+        "fan": "Ventaglio",
+        "sun": "Sole",
+        "words": "Parole",
+        "lcd": "LCD",
+        "wander": "Ora vagante",
+        "onedot": "Un punto",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Aggiorna",
@@ -3582,7 +3612,17 @@
           "digital": "Digitale",
           "glass": "Vetro",
           "classic": "Classico",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Pila",
+          "ring": "Anello",
+          "fan": "Ventaglio",
+          "sun": "Sole",
+          "dots": "Punti",
+          "words": "Parole",
+          "lcd": "LCD",
+          "wander": "Ora vagante",
+          "onedot": "Un punto",
+          "pride": "Pride"
         },
         "look": "Aspetto",
         "look_dark": "Scuro",

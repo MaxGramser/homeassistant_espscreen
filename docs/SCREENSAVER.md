@@ -67,7 +67,8 @@ Under Standby and Night stands a **Screensaver** card:
   the others keep their order. Only the steps Tessera has set up are offered: Music playing once a player is chosen,
   Photos once a folder is, Camera once a camera is, and the Clock always. A plugin's step of its own is offered once it
   is in the order.
-- **Clock face**: Digital, Glass, Classic, Bauhaus, and the clock face of every plugin this screen runs (Flip clock).
+- **Clock face**: Digital, Glass, Classic, Bauhaus, the faces of the clock library (docs/CLOCK_FACES.md: Stack, Ring, Fan,
+  Sun, Dots, Words, LCD, Wandering hour, One dot and Pride), and the clock face of every plugin this screen runs (Flip clock).
 - **Music face** and **Photos face**: the step's own picture (Standard) or a plugin's face for it (Vinyl deck, Photo
   clock). A row shows only when there is something to choose: on a screen without such a plugin it is not there.
 
@@ -117,6 +118,10 @@ choice shown as a small picture of your own glass:
   square glass the date stands in a small window at 3, as on a watch.
 - **Bauhaus**: the whole glass is a grid of squares, each a circle, a half or quarter circle, a half square or stripes
   in red, yellow, blue, black and cream, with a round clock on top.
+
+- **The clock library** (docs/CLOCK_FACES.md): Stack, Ring, Fan, Sun, Dots, Words, LCD, Wandering hour, One dot and
+  Pride, the faces a clock tile has too, over the whole glass. Each has its **Look** and nothing else to set; none has
+  a seconds hand. Sun shows the daylight of Home Assistant's sun.
 
 For Glass, Classic and Bauhaus, **Look** is Dark, Light, or the screen's own Dark mode, and **Seconds hand** turns the
 seconds hand on or off. **Minute hand** does the same for the minute hand. Without it the face shows its hour hand
@@ -187,7 +192,7 @@ has.
   (`tests/test_header_bar.cpp`). The editor uses the top bar's entity list (`EntityItemPicker.vue`) and its add, move
   and remove (`itemList` in `stores/topbar.ts`), and edits one entity in `SaverClock.vue`, under the row.
 - **The clock's faces** are the module `clock_faces` (docs/MODULES.md), so only a board of the full tier compiles them.
-  The choice holds `face` (`digital`, `glass`, `classic` or `bauhaus`), `numerals` (0, 4 or 12), `seconds`,
+  The choice holds `face` (`digital`, `glass`, `classic`, `bauhaus` or a face of the clock library, `LIBRARY_FACES`), `numerals` (0, 4 or 12), `seconds`,
   `minute_hand` and `look` (`dark`, `light` or `auto`). A screen whose hello lists `clock_faces` gets them as `cf` in
   the clock's message (`screen_saver.face`): `f`, `n`, `s` (1 or 0), `m` (1 or 0) and `l`. `minute_hand` is true, false
   or, in a choice that never set it, nothing: then `screen_saver.minute_hand` takes false for a screen of e-paper

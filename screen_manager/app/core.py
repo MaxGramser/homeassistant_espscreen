@@ -77,7 +77,8 @@ LIVE_REFRESH = tuple(catalogue.of_type('camera')['picture']['refresh'])
 LIVE_REFRESH_DEFAULT = 15
 # A media tile's album cover in the icon's place ("display": "cover", app 0.2.92): the same strip, firmware from here.
 COVER_TILE_MIN_FIRMWARE = (0, 2, 78)
-CLOCK_DEFAULT_DISPLAY = 'dial'
+# A new clock starts with the fan (app 0.4.118, the clock library): a screen without the library draws it as the calm dial.
+CLOCK_DEFAULT_DISPLAY = 'fan'
 # The bedside clock (firmware 0.8.0+): a clock that always takes the whole page, digits as large as the page allows and
 # up to three keys under them, each a tile of its own (a lamp, a temperature, a lock). It starts without a card behind
 # it, so the digits stand on the dark page at night; any background can still be chosen.
@@ -1848,7 +1849,7 @@ def run_placed_event(layout, action, data, repeat_pages=False, grid=DEFAULT_GRID
         options = tile_options(data, (found or {}).get('options'))
         if 'size' in options:
             options['size'] = event_size(options['size'], grid)
-        # A new clock starts with the calm dial, as in the editor (app 0.3.12); an older screen draws it as the digital clock.
+        # A new clock starts with the fan, as in the editor (CLOCK_DEFAULT_DISPLAY); an older screen draws it as the dial.
         if found is None and entity == 'screen.clock' and 'display' not in options:
             options['display'] = CLOCK_DEFAULT_DISPLAY
         tile = found or {'entity': entity, 'name': ''}
@@ -2635,6 +2636,12 @@ def extras(tile, states, forecast=None, tz=None, hourly=None, now=None, device=N
         return energy_flow.payload(energy or {}, states, glyph, home_name, energy_labels)
     domain = tile['entity'].split('.')[0]
     attrs = states.get(tile['entity'], {}).get('attributes', {})
+    # The clock's sun face (the clock library, firmware 0.60.0+): today's sunrise and sunset from Home Assistant's sun,
+    # read as the sun's own tile reads them.
+    if tile['entity'] == 'screen.clock' and (tile.get('options') or {}).get('display') == 'sun':
+        sun = states.get('sun.sun', {}).get('attributes', {})
+        rise, down = local_clock(sun.get('next_rising'), tz), local_clock(sun.get('next_setting'), tz)
+        return {'rise': rise, 'set': down} if rise or down else None
     # A map card carries only its movement mark (app 0.4.33): the screen asks for a new picture when it changes, so
     # nothing polls and no place goes out (map_card.fingerprint).
     if (tile.get('options') or {}).get('display') == 'map':

@@ -120,9 +120,9 @@ the editor, and the screen keeps what it was given. Nothing is built for it.
 
 ## One set of fonts
 
-Every board builds the same sixteen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
-`label`, `sublabel_big`, `headline`, `watch_value`), four digit steps (`clock_digits`, `setpoint_digits`,
-`display_digits`, `bedside_digits`), six icon fonts (five sizes and the top bar's status font) and the brand
+Every board builds the same seventeen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
+`label`, `sublabel_big`, `headline`, `watch_value`), five digit steps (`clock_digits`, `setpoint_digits`,
+`display_digits`, `bedside_digits` and the clock tile's `tile_digits`, docs/CLOCK_FACES.md), six icon fonts (five sizes and the top bar's status font) and the brand
 wordmark, all in `packages/core.yaml`; `tests/test_font_set.py` holds the set. The text, digit and wordmark fonts take
 their bits from `FONT_TEXT_BPP`: 4, and 1 on a glass of ink (`packages/features/paper.yaml`), whose panel shows no
 soft edge. The icon fonts take theirs from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one,

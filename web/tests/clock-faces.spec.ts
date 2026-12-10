@@ -5,7 +5,7 @@ import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SaverClock from "../src/components/SaverClock.vue";
-import { bauhaus, minuteHandOf, mix32, ringEdge, stood, twelveFits } from "../src/model/clock-faces";
+import { LIBRARY_FACES, bauhaus, minuteHandOf, mix32, ringEdge, stood, twelveFits } from "../src/model/clock-faces";
 import type { Inventory, ScreensaverView } from "../src/types";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useScreenStore } from "../src/stores/screen";
@@ -41,7 +41,7 @@ describe("the clock's faces", () => {
   it("picks a face from its picture and shows its options", async () => {
     screen(480, 480);
     const wrapper = mount(SaverClock, { props: { index: -1 } });
-    expect(wrapper.findAll(".face-pick").map((b) => b.attributes("data-face"))).toEqual(["digital", "glass", "classic", "bauhaus"]);
+    expect(wrapper.findAll(".face-pick").map((b) => b.attributes("data-face"))).toEqual(["digital", "glass", "classic", "bauhaus", ...LIBRARY_FACES]);
     expect(wrapper.find("#saver-weather").exists()).toBe(true);
     await wrapper.find('.face-pick[data-face="glass"]').trigger("click");
     await nextTick();

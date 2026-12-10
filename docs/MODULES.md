@@ -101,10 +101,12 @@ the add-on and the editor offer a module's options only on boards that have it.
   or beside the power key on its light card when the group only dims or switches, GitHub #458) (docs/RESPONSIVE.md,
   "A cover's controls by its room"). Its screens say `group_covers` in their hello and ESP Screens sends them the
   group's covers (`covers`, `cover_groups.py`); lite keeps the cover card alone.
-- **clock_faces** (full): the screensaver's clock faces Glass, Classic and Bauhaus beside the digital clock
-  (docs/SCREENSAVER.md, "Clock faces", `module_clock_faces.h`, included by `saver_lvgl.h` before `saver_clock_draw`).
-  Its screens say `clock_faces` in their hello and ESP Screens sends them the face (`cf`); the editor offers faces only
-  where `boards.json` lists the module, and lite keeps the digital clock.
+- **clock_faces** (full): the clock library the clock tile and the screensaver share (docs/CLOCK_FACES.md), and the
+  screensaver's Glass, Classic and Bauhaus beside the digital clock (docs/SCREENSAVER.md, "Clock faces",
+  `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`). Its screens say `clock_faces` and
+  `clock_library` in their hello; ESP Screens sends them the screensaver's face (`cf`) and a tile's face of the library.
+  The editor offers faces only where `boards.json` lists the module. Lite keeps the digital clock on its screensaver
+  and the four faces of `clock_tile_lvgl.h` on its tiles.
 - **text_card** (full): the template tile, `screen.text` (docs/TEXT_TILE.md, `module_text_card.cpp` with its headers).
   Its screens say `text_card` in their hello, with `text_tiles` and `text_bytes` in their caps, and ESP Screens offers
   the tile and sends its rows (`md`) to those only; the editor offers it where `boards.json` lists the module.

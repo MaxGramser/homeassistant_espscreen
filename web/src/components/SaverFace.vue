@@ -2,9 +2,10 @@
 // One of the screensaver clock's faces in miniature (app: Screensaver, Clock), in the glass's own proportions and drawn
 // by the firmware's rules (model/clock-faces.ts): Glass, Classic or Bauhaus. Its letters are the browser's, so only the
 // places, the sizes and the colours are the screen's. Without its minute hand a face shows its hour hand alone, has no
-// seconds hand and is drawn for the ten minutes it stands for, as on the screen.
+// seconds hand and is drawn for the ten minutes it stands for, as on the screen. A face of the clock library (Stack,
+// Fan, Words...) shows its time here in the face's tones; the screen draws the face itself (module_clock_faces.cpp).
 import { computed } from "vue";
-import { bauhaus, faceInk, ringEdge, stood, type SaverFaceKind } from "../model/clock-faces";
+import { bauhaus, faceInk, isLibraryFace, ringEdge, stood, type SaverFaceKind } from "../model/clock-faces";
 
 const props = defineProps<{
   kind: Exclude<SaverFaceKind, "digital">; dark: boolean; numerals: number; seconds: boolean; minuteHand: boolean; width: number; height: number; at: Date;
@@ -93,7 +94,10 @@ const art = computed(() => bauhaus(W.value, H.value, now.value, props.dark));
 <template>
   <svg class="saver-face" :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <rect :width="W" :height="H" :fill="kind === 'bauhaus' ? art.squares[0]?.ground : k.face" />
-    <template v-if="kind === 'glass'">
+    <text v-if="isLibraryFace(kind)" :x="W / 2" :y="H / 2" text-anchor="middle" dominant-baseline="central" :font-size="S * 0.32" :fill="k.ink">
+      {{ String(now.getHours()).padStart(2, "0") }}:{{ String(now.getMinutes()).padStart(2, "0") }}
+    </text>
+    <template v-else-if="kind === 'glass'">
       <line v-for="(t, i) in glass.ticks" :key="i" v-bind="t" :stroke="t.c" :stroke-width="t.w" />
       <text v-for="n in glass.numerals" :key="n.text" :x="n.x" :y="n.y" :font-size="glass.size" :fill="k.ink" text-anchor="middle" dominant-baseline="central">{{ n.text }}</text>
       <line v-for="(l, i) in glass.hands.lines" :key="`h${i}`" v-bind="l" :stroke="l.c" :stroke-width="l.w" stroke-linecap="round" />

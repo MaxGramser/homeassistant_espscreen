@@ -26,9 +26,11 @@ SHOW = 'show'
 # The rows of choices, in the order the card shows them: the step that goes first, and the choice's field of each face.
 FIRST, FACE, MEDIA_FACE, PHOTOS_FACE = 'first', 'face', 'media_face', 'photos_face'
 # The clock's faces of the module clock_faces, after the digital clock every screen has.
-DRAWN_FACES = tuple(face for face in screen_saver.FACES if face != 'digital')
+DRAWN_FACES = tuple(face for face in screen_saver.FACES if face != 'digital' and face not in screen_saver.LIBRARY_FACES)
 # The caps the screen keeps of a menu (saver_menu.h): more options than these are not sent.
 MAX_OPTIONS = 12
+# A screen with the clock library (its hello says clock_library, firmware 0.60.0+) keeps more: the library's faces.
+LIBRARY_MAX_OPTIONS = 20
 # The bytes of a word the screen keeps (saver_menu.h, WORDS_BYTES): a plugin's name past it is cut here, as the screen
 # would, and in the letters the screen can draw.
 WORDS_BYTES = 48
@@ -47,6 +49,7 @@ class Screen:
     photos: bool = False
     faces: bool = False
     plugins: dict = field(default_factory=dict)
+    library: bool = False
 
 
 @dataclass(frozen=True)
@@ -82,7 +85,8 @@ def offer(choice, screen):
     steps = _steps(choice, screen)
     first = next((kind for kind in choice.get('order') or () if kind in steps and kind not in choice.get('off', ())), '')
     rows.append(Row(FIRST, tuple(steps), first))
-    clock = ('digital', *(DRAWN_FACES if screen.faces else ()), *_faces(screen, 'clock'))
+    clock = ('digital', *(DRAWN_FACES if screen.faces else ()), *(screen_saver.LIBRARY_FACES if screen.library else ()),
+             *_faces(screen, 'clock'))
     rows.append(Row(FACE, clock, choice.get('face') if choice.get('face') in clock else 'digital'))
     if 'media' in steps:
         media = ('', *_faces(screen, 'media'))
@@ -90,14 +94,15 @@ def offer(choice, screen):
     if 'photos' in steps:
         photos = ('', *_faces(screen, 'photos'))
         rows.append(Row(PHOTOS_FACE, photos, choice.get('photos_face') if choice.get('photos_face') in photos else ''))
-    return [Row(row.key, _capped(row.options, row.chosen), row.chosen) for row in rows if len(row.options) >= 2]
+    cap = LIBRARY_MAX_OPTIONS if screen.library else MAX_OPTIONS
+    return [Row(row.key, _capped(row.options, row.chosen, cap), row.chosen) for row in rows if len(row.options) >= 2]
 
 
-def _capped(options, chosen):
-    """The first MAX_OPTIONS options, the chosen one among them wherever it stood."""
-    if len(options) <= MAX_OPTIONS or chosen not in options[MAX_OPTIONS - 1:]:
-        return options[:MAX_OPTIONS]
-    return (*options[:MAX_OPTIONS - 1], chosen)
+def _capped(options, chosen, cap=MAX_OPTIONS):
+    """The first `cap` options, the chosen one among them wherever it stood."""
+    if len(options) <= cap or chosen not in options[cap - 1:]:
+        return options[:cap]
+    return (*options[:cap - 1], chosen)
 
 
 def message(choice, screen, words, names):

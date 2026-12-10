@@ -1743,7 +1743,17 @@
           "digital": "Digitális",
           "glass": "Üveg",
           "classic": "Klasszikus",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Halom",
+          "ring": "Gyűrű",
+          "fan": "Legyező",
+          "sun": "Nap",
+          "dots": "Pontok",
+          "words": "Szavak",
+          "lcd": "LCD",
+          "wander": "Vándorló óra",
+          "onedot": "Egy pont",
+          "pride": "Pride"
         }
       }
     },
@@ -2781,7 +2791,17 @@
       "live": "élő kép",
       "cover": "albumborító",
       "map": "térkép",
-      "favorite": "kedvenc"
+      "favorite": "kedvenc",
+      "stack": "halom",
+      "corner": "sarok",
+      "ring": "gyűrű",
+      "fan": "legyező",
+      "sun": "nap",
+      "words": "szavak",
+      "lcd": "LCD",
+      "wander": "vándorló óra",
+      "onedot": "egy pont",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normál",
@@ -2834,7 +2854,17 @@
         "map_tile_needs_firmware": "A térképcsempéhez 0.21.0 vagy újabb firmware kell: mentés után nyomd meg a Frissítés gombot a kijelzőnél.",
         "favorite": "Kedvenc",
         "favorite_hint": "Ennek a lejátszónak egy lejátszási listája, albuma vagy előadója, egy koppintással indítva a hangszóróján; lejátszás közbeni koppintás szünetel, nyomva tartás megnyitja a lejátszót. Ahol a képernyő képeket mutat, a borító kitölti a csempét.",
-        "favorite_needs_firmware": "A kedvenchez 0.24.0 vagy újabb firmware kell: mentés után nyomd meg a Frissítés gombot a képernyőnél."
+        "favorite_needs_firmware": "A kedvenchez 0.24.0 vagy újabb firmware kell: mentés után nyomd meg a Frissítés gombot a képernyőnél.",
+        "stack": "Halom",
+        "corner": "Sarok",
+        "ring": "Gyűrű",
+        "fan": "Legyező",
+        "sun": "Nap",
+        "words": "Szavak",
+        "lcd": "LCD",
+        "wander": "Vándorló óra",
+        "onedot": "Egy pont",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Frissítés",
@@ -3582,7 +3612,17 @@
           "digital": "Digitális",
           "glass": "Üveg",
           "classic": "Klasszikus",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Halom",
+          "ring": "Gyűrű",
+          "fan": "Legyező",
+          "sun": "Nap",
+          "dots": "Pontok",
+          "words": "Szavak",
+          "lcd": "LCD",
+          "wander": "Vándorló óra",
+          "onedot": "Egy pont",
+          "pride": "Pride"
         },
         "look": "Megjelenés",
         "look_dark": "Sötét",

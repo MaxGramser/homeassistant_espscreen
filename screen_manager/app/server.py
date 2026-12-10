@@ -4259,7 +4259,9 @@ class Manager:
         message = screen_saver.message(choice, self.ha.states, pictures, core.words, media_extras, self.player_ground, keys,
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
                                        broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice),
-                                       paper=is_paper(screen))
+                                       paper=is_paper(screen),
+                                       library=screen_saver.LIBRARY_FEATURE in (getattr(sender, 'features', None) or ()),
+                                       zone=getattr(self.ha, 'time_zone', None))
         # A plugin's face or step gets its options with the manifest's defaults, as a plugin tile does (plugin API 0.14).
         if 'pf' in message and core.plugins_enabled():
             message['pf']['o'] = self.plugins.saver_values(screen.get('id'), message['pf']['p'], message['pf']['o'])
@@ -4316,6 +4318,7 @@ class Manager:
         return saver_menu.Screen(pictures=bool(picture_question.box(screen, 'full')),
                                  photos=screen_saver.PHOTOS_FEATURE in features,
                                  faces=screen_saver.FACES_FEATURE in features,
+                                 library=screen_saver.LIBRARY_FEATURE in features,
                                  plugins={key: kind['step'] for key, (_, kind) in kinds.items()})
 
     def saver_menu_message(self, screen):

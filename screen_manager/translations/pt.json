@@ -1743,7 +1743,17 @@
           "digital": "Digital",
           "glass": "Vidro",
           "classic": "Clássico",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Pilha",
+          "ring": "Anel",
+          "fan": "Leque",
+          "sun": "Sol",
+          "dots": "Pontos",
+          "words": "Palavras",
+          "lcd": "LCD",
+          "wander": "Hora errante",
+          "onedot": "Um ponto",
+          "pride": "Pride"
         }
       }
     },
@@ -2781,7 +2791,17 @@
       "live": "imagem ao vivo",
       "cover": "capa do álbum",
       "map": "mapa",
-      "favorite": "favorito"
+      "favorite": "favorito",
+      "stack": "pilha",
+      "corner": "canto",
+      "ring": "anel",
+      "fan": "leque",
+      "sun": "sol",
+      "words": "palavras",
+      "lcd": "LCD",
+      "wander": "hora errante",
+      "onedot": "um ponto",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normal",
@@ -2834,7 +2854,17 @@
         "map_tile_needs_firmware": "O mosaico de mapa precisa do firmware 0.21.0 ou mais recente: carregue em Atualizar no ecrã depois de guardar.",
         "favorite": "Favorito",
         "favorite_hint": "Uma playlist, um álbum ou um artista deste leitor, iniciado com um toque na sua coluna; um toque durante a reprodução pausa, manter premido abre o leitor. Onde o ecrã mostra imagens, a capa preenche o mosaico.",
-        "favorite_needs_firmware": "Um favorito precisa do firmware 0.24.0 ou mais recente: prima Atualizar no ecrã depois de guardar."
+        "favorite_needs_firmware": "Um favorito precisa do firmware 0.24.0 ou mais recente: prima Atualizar no ecrã depois de guardar.",
+        "stack": "Pilha",
+        "corner": "Canto",
+        "ring": "Anel",
+        "fan": "Leque",
+        "sun": "Sol",
+        "words": "Palavras",
+        "lcd": "LCD",
+        "wander": "Hora errante",
+        "onedot": "Um ponto",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Atualizar",
@@ -3582,7 +3612,17 @@
           "digital": "Digital",
           "glass": "Vidro",
           "classic": "Clássico",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Pilha",
+          "ring": "Anel",
+          "fan": "Leque",
+          "sun": "Sol",
+          "dots": "Pontos",
+          "words": "Palavras",
+          "lcd": "LCD",
+          "wander": "Hora errante",
+          "onedot": "Um ponto",
+          "pride": "Pride"
         },
         "look": "Aspeto",
         "look_dark": "Escuro",

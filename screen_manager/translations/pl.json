@@ -1743,7 +1743,17 @@
           "digital": "Cyfrowa",
           "glass": "Szkło",
           "classic": "Klasyczna",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stos",
+          "ring": "Pierścień",
+          "fan": "Wachlarz",
+          "sun": "Słońce",
+          "dots": "Kropki",
+          "words": "Słowa",
+          "lcd": "LCD",
+          "wander": "Wędrująca godzina",
+          "onedot": "Jedna kropka",
+          "pride": "Pride"
         }
       }
     },
@@ -2781,7 +2791,17 @@
       "live": "obraz na żywo",
       "cover": "okładka albumu",
       "map": "mapa",
-      "favorite": "ulubione"
+      "favorite": "ulubione",
+      "stack": "stos",
+      "corner": "róg",
+      "ring": "pierścień",
+      "fan": "wachlarz",
+      "sun": "słońce",
+      "words": "słowa",
+      "lcd": "LCD",
+      "wander": "wędrująca godzina",
+      "onedot": "jedna kropka",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normalny",
@@ -2834,7 +2854,17 @@
         "map_tile_needs_firmware": "Kafelek mapy wymaga oprogramowania 0.21.0 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie.",
         "favorite": "Ulubione",
         "favorite_hint": "Jedna playlista, album lub wykonawca tego odtwarzacza, uruchamiany dotknięciem na jego głośniku; dotknięcie podczas odtwarzania wstrzymuje, przytrzymanie otwiera odtwarzacz. Tam, gdzie ekran wyświetla obrazy, okładka wypełnia kafelek.",
-        "favorite_needs_firmware": "Ulubione wymaga firmware 0.24.0 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie."
+        "favorite_needs_firmware": "Ulubione wymaga firmware 0.24.0 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie.",
+        "stack": "Stos",
+        "corner": "Róg",
+        "ring": "Pierścień",
+        "fan": "Wachlarz",
+        "sun": "Słońce",
+        "words": "Słowa",
+        "lcd": "LCD",
+        "wander": "Wędrująca godzina",
+        "onedot": "Jedna kropka",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Odświeżanie",
@@ -3582,7 +3612,17 @@
           "digital": "Cyfrowa",
           "glass": "Szkło",
           "classic": "Klasyczna",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stos",
+          "ring": "Pierścień",
+          "fan": "Wachlarz",
+          "sun": "Słońce",
+          "dots": "Kropki",
+          "words": "Słowa",
+          "lcd": "LCD",
+          "wander": "Wędrująca godzina",
+          "onedot": "Jedna kropka",
+          "pride": "Pride"
         },
         "look": "Wygląd",
         "look_dark": "Ciemny",

@@ -498,7 +498,7 @@ inline void begin_extra(Widgets &w,const char *mode,int width,int height) {
   lv_obj_set_pos(w.extra,0,0);lv_obj_set_size(w.extra,width,height);
   // A clock face may use the card's padding (firmware 0.3.6+): a dial or flip blocks reach nearer the card's edge
   // on a one-row card, and a big font's letters below the line (a date's y and p) are not cut off.
-  const bool face=w.extra_mode=="calm"||w.extra_mode=="flip"||w.extra_mode=="digital"||w.extra_mode=="bedside";
+  const bool face=w.extra_mode=="calm"||w.extra_mode=="flip"||w.extra_mode=="digital"||w.extra_mode=="bedside"||w.extra_mode=="library";
   if(face!=lv_obj_has_flag(w.extra,LV_OBJ_FLAG_OVERFLOW_VISIBLE)){
     if(face)lv_obj_add_flag(w.extra,LV_OBJ_FLAG_OVERFLOW_VISIBLE);else lv_obj_remove_flag(w.extra,LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   }

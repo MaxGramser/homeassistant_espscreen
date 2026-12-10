@@ -1743,7 +1743,17 @@
           "digital": "Numérique",
           "glass": "Verre",
           "classic": "Classique",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Pile",
+          "ring": "Anneau",
+          "fan": "Éventail",
+          "sun": "Soleil",
+          "dots": "Points",
+          "words": "Mots",
+          "lcd": "LCD",
+          "wander": "Heure vagabonde",
+          "onedot": "Un point",
+          "pride": "Pride"
         }
       }
     },
@@ -2781,7 +2791,17 @@
       "live": "image en direct",
       "cover": "pochette",
       "map": "carte",
-      "favorite": "favori"
+      "favorite": "favori",
+      "stack": "pile",
+      "corner": "coin",
+      "ring": "anneau",
+      "fan": "éventail",
+      "sun": "soleil",
+      "words": "mots",
+      "lcd": "LCD",
+      "wander": "heure vagabonde",
+      "onedot": "un point",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normale",
@@ -2834,7 +2854,17 @@
         "map_tile_needs_firmware": "La tuile carte nécessite le firmware 0.21.0 ou plus récent : appuyez sur Mettre à jour sur l'écran après l'enregistrement.",
         "favorite": "Favori",
         "favorite_hint": "Une playlist, un album ou un artiste de ce lecteur, lancé d’un toucher sur son enceinte ; un toucher pendant la lecture la met en pause, un appui long ouvre le lecteur. Là où l’écran affiche des images, la pochette remplit la tuile.",
-        "favorite_needs_firmware": "Un favori nécessite le firmware 0.24.0 ou plus récent : appuyez sur Mettre à jour pour l’écran après l’enregistrement."
+        "favorite_needs_firmware": "Un favori nécessite le firmware 0.24.0 ou plus récent : appuyez sur Mettre à jour pour l’écran après l’enregistrement.",
+        "stack": "Pile",
+        "corner": "Coin",
+        "ring": "Anneau",
+        "fan": "Éventail",
+        "sun": "Soleil",
+        "words": "Mots",
+        "lcd": "LCD",
+        "wander": "Heure vagabonde",
+        "onedot": "Un point",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Rafraîchir",
@@ -3582,7 +3612,17 @@
           "digital": "Numérique",
           "glass": "Verre",
           "classic": "Classique",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Pile",
+          "ring": "Anneau",
+          "fan": "Éventail",
+          "sun": "Soleil",
+          "dots": "Points",
+          "words": "Mots",
+          "lcd": "LCD",
+          "wander": "Heure vagabonde",
+          "onedot": "Un point",
+          "pride": "Pride"
         },
         "look": "Apparence",
         "look_dark": "Sombre",

@@ -90,6 +90,9 @@ const NOT_KEYS = ["toggle", "setpoint", "volume", "run", "stepper", "slider", "b
 // stand where the cards above and below have theirs; keys, a switch and a run key keep their own size.
 const FILLS_CELL = ["brightness", "speed", "position", "slider", "volume", "setpoint", "mode"];
 const CLOCK_FACES = ["dial", "flip", "digital"];
+// The clock library's faces (firmware 0.60.0+) in the drawn mockup: the screen's preview draws them themselves; the
+// mockup shows the nearest of the old faces, the ones with hands as the dial and the rest as the digital clock.
+const LIBRARY_HANDS = ["fan", "onedot", "pride"], LIBRARY_DIGITS = ["stack", "corner", "ring", "sun", "words", "lcd", "wander"];
 
 /** The display a card shows: a settings card stays a plain card, as the screen draws it. */
 export const displayOf = (entity: string, options?: TileOptions) => (entity === "screen.settings" ? "standard" : String(options?.display || "standard"));
@@ -158,6 +161,8 @@ function faceKind(input: FaceInput, face: Omit<Face, "kind">): FaceKind {
   // The to-do card (docs/TODO.md) on a board that draws it: the list, at every size. Any other board draws the count.
   if (domain === "todo" && input.todoLists !== false) return "todo";
   if (display === "analog") return "analog";
+  if (entity === "screen.clock" && LIBRARY_HANDS.includes(display)) return "dial";
+  if (entity === "screen.clock" && LIBRARY_DIGITS.includes(display)) return "digital";
   if (domain === "screen" && CLOCK_FACES.includes(display)) {
     // The flip clock on a card two columns wide and two rows tall, or a whole page (firmware 0.17.0): the blocks share
     // the width and the day and AM or PM stand on one line under them.

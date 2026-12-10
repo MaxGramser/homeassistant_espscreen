@@ -250,6 +250,9 @@ inline const lv_font_t *clock_font = nullptr;
 inline const lv_font_t *setpoint_font = nullptr;
 // The bedside clock's own digit step (firmware 0.8.0+), where the board has one (FONT_BEDSIDE_SIZE, looks/shared/digits.yaml).
 inline const lv_font_t *bedside_font = nullptr;
+// The clock tile's own step (module clock_tiles, FONT_TILE_SIZE, looks/shared/digits.yaml): the time a clock card of two
+// cells takes; an 8 px place holder on a board with 4 MB of flash.
+inline const lv_font_t *tile_font = nullptr;
 // The display step (firmware 0.17.0+, packages/looks/shared/digits.yaml): digits as large as half a page's width.
 inline const lv_font_t *display_font = nullptr;
 // Text in the -/+ pill and the run key of direct controls; the board profile sets it.
@@ -330,16 +333,21 @@ inline bool pictures_awake() { return awake() || saver_pictures; }
 // Its minute hand (app `m`): without it a face with hands shows its hour hand alone and stands for a step of ten
 // minutes (still_glass.h, clock_minute), so it has no seconds hand either. The clock in numbers keeps its minutes.
 struct SaverFace {
-  enum Kind : uint8_t { DIGITAL, GLASS, CLASSIC, BAUHAUS };
+  // LIBRARY (firmware 0.60.0+): a face of the library the clock tile shares (`library`, the module's Face).
+  enum Kind : uint8_t { DIGITAL, GLASS, CLASSIC, BAUHAUS, LIBRARY };
   enum Look : uint8_t { DARK, LIGHT, FOLLOW };
-  uint8_t kind = DIGITAL, numerals = 4, look = DARK;
+  uint8_t kind = DIGITAL, numerals = 4, look = DARK, library = 255;
   bool seconds = true, minute_hand = true;
-  // Whether this face is drawn for the step of ten minutes instead of the minute.
-  bool hour_alone() const { return kind != DIGITAL && !minute_hand; }
+  // Today's sunrise and sunset ("HH:MM"), for the sun face of the library.
+  std::string rise, set;
+  // Whether this face is drawn for the step of ten minutes instead of the minute: a face with hands and without its
+  // minute hand. The library's faces show the minute.
+  bool hour_alone() const { return (kind == GLASS || kind == CLASSIC || kind == BAUHAUS) && !minute_hand; }
   // The minute of the day the face is drawn for, and so when it is drawn again.
   int drawn_for(int minute_of_day) const { return still_glass::clock_drawn_for(minute_of_day, !hour_alone()); }
   bool operator==(const SaverFace &o) const {
-    return kind == o.kind && numerals == o.numerals && look == o.look && seconds == o.seconds && minute_hand == o.minute_hand;
+    return kind == o.kind && numerals == o.numerals && look == o.look && seconds == o.seconds && minute_hand == o.minute_hand &&
+           library == o.library && rise == o.rise && set == o.set;
   }
 };
 // A face's minute hand where the app does not say (an app before the option): none on a glass where nothing moves,
@@ -1519,6 +1527,10 @@ inline bool card_repaint(const Tile &t) {
 #include "colour_card_lvgl.h"
 #include "tile_tap_lvgl.h"
 #include "tile_widgets_lvgl.h"
+#ifdef SD_MOD_CLOCK_FACES
+// The library of clock faces the tile shares with the screensaver (module_clock_faces.cpp).
+#include "module_clock_faces.h"
+#endif
 #include "clock_tile_lvgl.h"
 #include "weather_tile_lvgl.h"
 #include "tile_controls_lvgl.h"
@@ -2697,7 +2709,7 @@ inline void render_slot(size_t slot) {
   // A clock's minute hand and its centre stand on the card, not on a disc: the icon's colour on a card, which on a
   // glass of ink is ink (the disc's own ink is paper there, and the hand was not there).
   const lv_color_t hand_color=available?lv_color_hex(theme::icon(state_color)):icon_color;
-  if(w.extra_mode=="bedside"){}  // render_bedside paints its own parts
+  if(w.extra_mode=="bedside"||w.extra_mode=="library"){}  // render_bedside and the clock library paint their own parts
   else if(w.extra_mode=="calm"||w.extra_mode=="flip")paint_face(w,title_color,value_color,icon_color);
   else for(unsigned i=0;i<w.parts.size() && w.extra_mode!="media" && w.extra_mode!="media_large" && w.extra_mode!="tall" && w.extra_mode!="cover_tilt" && w.extra_mode!="forecast" && w.extra_mode!="forecast_rows" && w.extra_mode!="week" && w.extra_mode!="favorite" && w.extra_mode!="energy" && w.extra_mode!="calendar_card" && w.extra_mode!="meter_card";++i){
     auto *p=w.parts[i];if(!p)continue;
@@ -3608,7 +3620,8 @@ inline bool check_tile_geometry() {
     // box may stand in the padding too, the digits themselves stay in the content area.
     // The calendar card's canvas covers the whole card, its padding too (calendar_view.cpp), and paints its plan in the
     // content's coordinates: it is held to the card's border as well.
-    const bool dial=w.extra_mode=="calendar" || w.extra_mode=="calendar_card" || w.extra_mode=="analog" || w.extra_mode=="calm" || w.extra_mode=="flip" || w.extra_mode=="digital" || w.extra_mode=="bedside";
+    // A face of the clock library takes the whole card, its padding and its corner, as the screensaver's take the glass.
+    const bool dial=w.extra_mode=="calendar" || w.extra_mode=="calendar_card" || w.extra_mode=="analog" || w.extra_mode=="calm" || w.extra_mode=="flip" || w.extra_mode=="digital" || w.extra_mode=="bedside" || w.extra_mode=="library";
     lv_area_t card_box;lv_obj_get_coords(w.tile,&card_box);
       for(auto *p:w.parts){
         if(!p || lv_obj_has_flag(p,LV_OBJ_FLAG_HIDDEN))continue;

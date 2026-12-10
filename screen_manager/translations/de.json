@@ -1743,7 +1743,17 @@
           "digital": "Digital",
           "glass": "Glas",
           "classic": "Klassisch",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Fächer",
+          "sun": "Sonne",
+          "dots": "Punkte",
+          "words": "Wörter",
+          "lcd": "LCD",
+          "wander": "Wandernde Stunde",
+          "onedot": "Ein Punkt",
+          "pride": "Pride"
         }
       }
     },
@@ -2781,7 +2791,17 @@
       "live": "Livebild",
       "cover": "Albumcover",
       "map": "Karte",
-      "favorite": "Favorit"
+      "favorite": "Favorit",
+      "stack": "Stapel",
+      "corner": "Ecke",
+      "ring": "Ring",
+      "fan": "Fächer",
+      "sun": "Sonne",
+      "words": "Wörter",
+      "lcd": "LCD",
+      "wander": "Wandernde Stunde",
+      "onedot": "Ein Punkt",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normal",
@@ -2834,7 +2854,17 @@
         "map_tile_needs_firmware": "Die Kartenkachel braucht Firmware 0.21.0 oder neuer: Nach dem Speichern beim Bildschirm auf Aktualisieren drücken.",
         "favorite": "Favorit",
         "favorite_hint": "Eine Playlist, ein Album oder ein Künstler dieses Players, mit einem Tippen auf seinem Lautsprecher gestartet; ein Tippen während der Wiedergabe pausiert, Halten öffnet den Player. Wo der Bildschirm Bilder zeigt, füllt das Cover die Kachel.",
-        "favorite_needs_firmware": "Ein Favorit braucht Firmware 0.24.0 oder neuer: drücke nach dem Speichern beim Bildschirm auf Aktualisieren."
+        "favorite_needs_firmware": "Ein Favorit braucht Firmware 0.24.0 oder neuer: drücke nach dem Speichern beim Bildschirm auf Aktualisieren.",
+        "stack": "Stapel",
+        "corner": "Ecke",
+        "ring": "Ring",
+        "fan": "Fächer",
+        "sun": "Sonne",
+        "words": "Wörter",
+        "lcd": "LCD",
+        "wander": "Wandernde Stunde",
+        "onedot": "Ein Punkt",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Auffrischen",
@@ -3582,7 +3612,17 @@
           "digital": "Digital",
           "glass": "Glas",
           "classic": "Klassisch",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Fächer",
+          "sun": "Sonne",
+          "dots": "Punkte",
+          "words": "Wörter",
+          "lcd": "LCD",
+          "wander": "Wandernde Stunde",
+          "onedot": "Ein Punkt",
+          "pride": "Pride"
         },
         "look": "Aussehen",
         "look_dark": "Dunkel",

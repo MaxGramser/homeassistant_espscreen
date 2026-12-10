@@ -647,6 +647,13 @@ std::string receive(const std::string &payload) {
         auto cf = root["cf"];
         const std::string face = string(cf["f"], 12), look = string(cf["l"], 8);
         next.face.kind = face == "glass" ? SaverFace::GLASS : face == "classic" ? SaverFace::CLASSIC : face == "bauhaus" ? SaverFace::BAUHAUS : SaverFace::DIGITAL;
+        // A face of the library the clock tile shares (firmware 0.60.0+, app `clock_library`), with the sun's times for
+        // the sun face (`sr`, `ss`). The tile's own faces (`analog`, `dial`, `digital`, `corner`) are no screensaver's.
+        if (face != "digital" && face != "analog" && face != "dial" && face != "corner") {
+          const auto library = clock_faces::face_of(face);
+          if (library != clock_faces::NONE) { next.face.kind = SaverFace::LIBRARY; next.face.library = library; }
+        }
+        next.face.rise = string(cf["sr"], 5); next.face.set = string(cf["ss"], 5);
         const int numerals = cf["n"].is<int>() ? cf["n"].as<int>() : 4;
         next.face.numerals = numerals == 0 || numerals == 12 ? numerals : 4;
         next.face.minute_hand = cf["m"].is<int>() ? cf["m"].as<int>() != 0 : saver_minute_hand_default();

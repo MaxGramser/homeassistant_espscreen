@@ -231,6 +231,19 @@ class Choice(unittest.TestCase):
         # A face is the clock's: a cover or a camera carries none.
         self.assertNotIn('cf', screen_saver.message({**CHOICE, 'face': 'glass'}, {PLAYER: PLAYING}, True, short, media_extras, faces=True))
 
+    def test_a_face_of_the_clock_library_goes_to_a_screen_that_draws_it(self):
+        """The clock library (docs/CLOCK_FACES.md): its faces only to a screen whose hello says clock_library, any other
+        keeps the digital clock; the sun face carries today's sunrise and sunset from Home Assistant's sun."""
+        self.assertEqual(screen_saver.LIBRARY_FACES, ('stack', 'ring', 'fan', 'sun', 'dots', 'words', 'lcd', 'wander', 'onedot', 'pride'))
+        for face in screen_saver.LIBRARY_FACES:
+            self.assertEqual(screen_saver.validate({'face': face})['face'], face)
+        clock = {**CHOICE, 'off': ['media', 'camera'], 'face': 'pride'}
+        self.assertEqual(screen_saver.message(clock, {}, True, short, media_extras, faces=True, library=True)['cf']['f'], 'pride')
+        self.assertNotIn('cf', screen_saver.message(clock, {}, True, short, media_extras, faces=True))
+        sun = {'sun.sun': {'state': 'above_horizon', 'attributes': {'next_rising': '2026-12-11T07:41:00+00:00', 'next_setting': '2026-12-10T15:29:00+00:00'}}}
+        drawn = screen_saver.message({**clock, 'face': 'sun'}, sun, True, short, media_extras, faces=True, library=True)
+        self.assertEqual((drawn['cf']['f'], drawn['cf']['sr'], drawn['cf']['ss']), ('sun', '07:41', '15:29'))
+
     def test_a_face_has_its_minute_hand_or_its_hour_hand_alone(self):
         """The face's minute hand (`m` in `cf`): the editor's choice, and where it made none, none on e-paper and one on
         every other glass. Without it the screen draws the face every ten minutes, so it has no seconds hand either."""

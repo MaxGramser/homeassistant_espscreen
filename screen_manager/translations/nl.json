@@ -1743,7 +1743,17 @@
           "digital": "Digitaal",
           "glass": "Glas",
           "classic": "Klassiek",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Waaier",
+          "sun": "Zon",
+          "dots": "Punten",
+          "words": "Woorden",
+          "lcd": "LCD",
+          "wander": "Zwervend uur",
+          "onedot": "Eén stip",
+          "pride": "Pride"
         }
       }
     },
@@ -2288,7 +2298,17 @@
       "live": "livebeeld",
       "cover": "albumhoes",
       "map": "kaart",
-      "favorite": "favoriet"
+      "favorite": "favoriet",
+      "stack": "stapel",
+      "corner": "hoek",
+      "ring": "ring",
+      "fan": "waaier",
+      "sun": "zon",
+      "words": "woorden",
+      "lcd": "LCD",
+      "wander": "zwervend uur",
+      "onedot": "eén stip",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normaal",
@@ -2341,7 +2361,17 @@
         "map_tile_needs_firmware": "De kaarttegel heeft firmware 0.21.0 of nieuwer nodig: druk na het opslaan op Bijwerken bij het scherm.",
         "favorite": "Favoriet",
         "favorite_hint": "Eén playlist, album of artiest van deze speler, gestart met een tik op zijn speaker; een tik terwijl hij speelt pauzeert, vasthouden opent de speler. Waar het scherm plaatjes tekent, vult de hoes de tegel.",
-        "favorite_needs_firmware": "Een favoriet heeft firmware 0.24.0 of nieuwer nodig: druk na het opslaan op Bijwerken bij het scherm."
+        "favorite_needs_firmware": "Een favoriet heeft firmware 0.24.0 of nieuwer nodig: druk na het opslaan op Bijwerken bij het scherm.",
+        "stack": "Stapel",
+        "corner": "Hoek",
+        "ring": "Ring",
+        "fan": "Waaier",
+        "sun": "Zon",
+        "words": "Woorden",
+        "lcd": "LCD",
+        "wander": "Zwervend uur",
+        "onedot": "Eén stip",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Verversen",
@@ -3089,7 +3119,17 @@
           "digital": "Digitaal",
           "glass": "Glas",
           "classic": "Klassiek",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Waaier",
+          "sun": "Zon",
+          "dots": "Punten",
+          "words": "Woorden",
+          "lcd": "LCD",
+          "wander": "Zwervend uur",
+          "onedot": "Eén stip",
+          "pride": "Pride"
         },
         "look": "Uiterlijk",
         "look_dark": "Donker",

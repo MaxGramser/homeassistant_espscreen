@@ -8,9 +8,13 @@
 // still_glass.h clock_minute and clock_faces::stood).
 import theme from "virtual:esp-screens-theme";
 
-export type SaverFaceKind = "digital" | "glass" | "classic" | "bauhaus";
+/** The faces of the clock library (firmware 0.60.0+, docs/CLOCK_FACES.md) the screensaver shares with the clock tile. */
+export const LIBRARY_FACES = ["stack", "ring", "fan", "sun", "dots", "words", "lcd", "wander", "onedot", "pride"] as const;
+export type LibraryFace = (typeof LIBRARY_FACES)[number];
+export type SaverFaceKind = "digital" | "glass" | "classic" | "bauhaus" | LibraryFace;
 export type SaverLook = "dark" | "light" | "auto";
-export const SAVER_FACES: SaverFaceKind[] = ["digital", "glass", "classic", "bauhaus"];
+export const SAVER_FACES: SaverFaceKind[] = ["digital", "glass", "classic", "bauhaus", ...LIBRARY_FACES];
+export const isLibraryFace = (kind: string): kind is LibraryFace => (LIBRARY_FACES as readonly string[]).includes(kind);
 export const SAVER_LOOKS: SaverLook[] = ["dark", "light", "auto"];
 
 const hex = (color: number) => `#${color.toString(16).padStart(6, "0")}`;

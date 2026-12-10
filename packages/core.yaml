@@ -210,6 +210,7 @@ esphome:
           runtime_tiles::watch_icon_font = id(watch_icon)->get_lv_font();
           runtime_tiles::clock_font = id(clock_digits)->get_lv_font();
           runtime_tiles::bedside_font = id(bedside_digits)->get_lv_font();
+          runtime_tiles::tile_font = id(tile_digits)->get_lv_font();
           runtime_tiles::display_font = id(display_digits)->get_lv_font();
           runtime_tiles::brand_font = id(brand_wordmark)->get_lv_font();
           runtime_tiles::brand_mark = id(tessera_mark)->get_lv_image_dsc();
@@ -954,6 +955,10 @@ api:
                     // so ESP Screens sends the face chosen for it (`cf` of the op "saver").
                     #ifdef SD_MOD_CLOCK_FACES
                     features.add("clock_faces");
+                    // clock_library (firmware 0.60.0+): the clock tile and the screensaver draw the faces of the clock
+                    // library (docs/CLOCK_FACES.md), so ESP Screens sends a tile's new display and the screensaver's
+                    // new face, and the sun's times with the sun face.
+                    features.add("clock_library");
                     #endif
                     // saver_menu (module saver_menu, tier full): the settings page has a card for the screensaver under
                     // Standby & night, so ESP Screens sends its rows (the op "saver_menu") and hears a tap on them
@@ -1189,6 +1194,14 @@ font:
   - file: "${FONT_DIR}/Roboto-400.ttf"
     id: bedside_digits
     size: ${FONT_BEDSIDE_SIZE}
+    bpp: ${FONT_TEXT_BPP}
+    glyphs: [':','0','1','2','3','4','5','6','7','8','9']
+
+  # The clock tile's own step (module clock_tiles, firmware 0.60.0+), as large as a clock card of two cells takes its
+  # time; 8 px on a board with 4 MB of flash (packages/looks/shared/digits.yaml).
+  - file: "${FONT_DIR}/Roboto-400.ttf"
+    id: tile_digits
+    size: ${FONT_TILE_SIZE}
     bpp: ${FONT_TEXT_BPP}
     glyphs: [':','0','1','2','3','4','5','6','7','8','9']
 
