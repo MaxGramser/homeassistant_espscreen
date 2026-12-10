@@ -11,16 +11,18 @@
 
 using namespace theme;
 
+// WCAG's luminance and contrast of their own, in double precision: the oracle the table is held to, apart from
+// theme::luminance and theme::contrast (floats, for the button's key), so a fault there cannot pass here.
 static double channel(uint32_t value) {
   const double c = value / 255.0;
   return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
 }
-static double luminance(uint32_t color) {
+static double wcag_luminance(uint32_t color) {
   return 0.2126 * channel(color >> 16 & 0xFF) + 0.7152 * channel(color >> 8 & 0xFF) + 0.0722 * channel(color & 0xFF);
 }
 // WCAG contrast ratio of two colours.
-static double contrast(uint32_t a, uint32_t b) {
-  double la = luminance(a), lb = luminance(b);
+static double wcag_contrast(uint32_t a, uint32_t b) {
+  double la = wcag_luminance(a), lb = wcag_luminance(b);
   if (la < lb) std::swap(la, lb);
   return (la + 0.05) / (lb + 0.05);
 }
@@ -72,24 +74,24 @@ int main() {
   for (const auto &s : SWATCHES) {
     assert(surface(s.light) == s.dark);
     // Light words read on every dark card colour, the slate of a value too.
-    assert(contrast(ROLES[INK].dark, s.dark) >= 7.0);
-    assert(contrast(ROLES[SLATE].dark, s.dark) >= 4.5);
-    assert(contrast(ROLES[INK].light, s.light) >= 7.0);
+    assert(wcag_contrast(ROLES[INK].dark, s.dark) >= 7.0);
+    assert(wcag_contrast(ROLES[SLATE].dark, s.dark) >= 4.5);
+    assert(wcag_contrast(ROLES[INK].light, s.light) >= 7.0);
   }
   // Text reads in both looks: names and values, secondary and quiet words, the top bar on the page.
   for (bool on : {false, true}) {
     look(on);
-    assert(contrast(hex(INK), hex(CARD)) >= 7.0 && contrast(hex(INK), hex(PAGE)) >= 7.0);
-    assert(contrast(hex(MUTED), hex(CARD)) >= 4.5 && contrast(hex(SUBTLE), hex(CARD)) >= 4.5);
-    assert(contrast(hex(SLATE), hex(PAGE)) >= 4.5 && contrast(hex(INK_SOFT), hex(RAISED)) >= 4.5);
-    assert(contrast(hex(INK), hex(RAISED)) >= 7.0 && contrast(hex(INK), hex(TRACK)) >= 7.0);
-    assert(contrast(hex(ON_ACCENT), hex(BUTTON_DARK)) >= 4.5);
+    assert(wcag_contrast(hex(INK), hex(CARD)) >= 7.0 && wcag_contrast(hex(INK), hex(PAGE)) >= 7.0);
+    assert(wcag_contrast(hex(MUTED), hex(CARD)) >= 4.5 && wcag_contrast(hex(SUBTLE), hex(CARD)) >= 4.5);
+    assert(wcag_contrast(hex(SLATE), hex(PAGE)) >= 4.5 && wcag_contrast(hex(INK_SOFT), hex(RAISED)) >= 4.5);
+    assert(wcag_contrast(hex(INK), hex(RAISED)) >= 7.0 && wcag_contrast(hex(INK), hex(TRACK)) >= 7.0);
+    assert(wcag_contrast(hex(ON_ACCENT), hex(BUTTON_DARK)) >= 4.5);
   }
   // The blue keys keep at least the contrast they always had (white on #009FE3, just under 3:1).
   look(false);
-  const double blue_light = contrast(hex(ON_ACCENT), hex(ACCENT));
+  const double blue_light = wcag_contrast(hex(ON_ACCENT), hex(ACCENT));
   look(true);
-  assert(blue_light > 2.9 && contrast(hex(ON_ACCENT), hex(ACCENT)) >= blue_light);
+  assert(blue_light > 2.9 && wcag_contrast(hex(ON_ACCENT), hex(ACCENT)) >= blue_light);
   look(true);
   // Surfaces step up from the black page, a raised card and a key under a finger stand out.
   assert(lightness(hex(PAGE)) < lightness(hex(CARD)) && lightness(hex(CARD)) < lightness(hex(LINE)));
@@ -106,10 +108,10 @@ int main() {
   for (bool d : {false, true}) {
     auto v = [d](Role r) { return d ? ROLES[r].dark : ROLES[r].light; };
     assert(lightness(v(INSTRUMENT)) < 40);
-    assert(contrast(v(INSTRUMENT_INK), v(INSTRUMENT)) >= 12.0);
-    assert(contrast(v(INSTRUMENT_MUTED), v(INSTRUMENT)) >= 4.5);
-    assert(contrast(v(INSTRUMENT_GLOW), v(INSTRUMENT)) >= 7.0);
-    assert(contrast(v(INSTRUMENT_LINE), v(INSTRUMENT)) >= 1.4 && contrast(v(INSTRUMENT_LINE), v(INSTRUMENT)) < 3.0);
+    assert(wcag_contrast(v(INSTRUMENT_INK), v(INSTRUMENT)) >= 12.0);
+    assert(wcag_contrast(v(INSTRUMENT_MUTED), v(INSTRUMENT)) >= 4.5);
+    assert(wcag_contrast(v(INSTRUMENT_GLOW), v(INSTRUMENT)) >= 7.0);
+    assert(wcag_contrast(v(INSTRUMENT_LINE), v(INSTRUMENT)) >= 1.4 && wcag_contrast(v(INSTRUMENT_LINE), v(INSTRUMENT)) < 3.0);
   }
   // A card that is an instrument's face (0.28): the instrument's ground and line in both looks, apart from every swatch.
   const bool was = dark;
@@ -132,12 +134,12 @@ int main() {
   assert(foreground(ha::AMBER) == ha::AMBER && foreground(ha::LIGHT_BLUE) == ha::LIGHT_BLUE);
   for (uint32_t deep : {ha::INDIGO, ha::DEEP_PURPLE, uint32_t{0}}) {
     assert(lightness(foreground(deep)) > lightness(deep));
-    assert(contrast(foreground(deep), hex(CARD)) >= 3.0);
+    assert(wcag_contrast(foreground(deep), hex(CARD)) >= 3.0);
   }
   // A circle stays dark and tinted, its icon light; a slider track stays dark.
   for (uint32_t accent : {ha::AMBER, ha::TEAL, ha::INDIGO, ha::GREY, ha::DEEP_ORANGE}) {
     assert(lightness(tint(accent, 38)) < 110 && lightness(tint(accent, 51)) < 120);
-    assert(contrast(icon(accent), tint(accent, 38)) >= 3.0);
+    assert(wcag_contrast(icon(accent), tint(accent, 38)) >= 3.0);
   }
   // Keys in a card are lighter than the card, its hairline too; so is the card under a finger.
   assert(lightness(key_on(hex(CARD), 236)) > lightness(hex(CARD)));
