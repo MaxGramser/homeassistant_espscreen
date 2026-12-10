@@ -1,8 +1,8 @@
 # The button tile
 
 A button is a tile of Tessera itself (`screen.button`): a key on the glass that does what you set. It looks like a key you
-can press, a face in its own colour standing on a foot of the same colour made deeper, and a finger pushes the face down
-into its foot. It can carry an icon, a name and a second line, each of them optional (at least one), in the middle or to
+can press, a face in its own colour as flat as the cards round it, with a card's hairline, standing on a low edge of the
+same colour made deeper, and a finger pushes the face down into that edge. It can carry an icon, a name and a second line, each of them optional (at least one), in the middle or to
 the left or the right. It takes the place of the Go to page tile: going to a page is one of the things a button does.
 
 ## What a press does
@@ -48,11 +48,17 @@ the editor's mockup the same way (`web/src/model/button-cap.ts`):
 - **A colour, bold** (the option Bold): the colour itself, for a key that stands out. Its words and icon are white where
   they read at 3:1 at least, the rule WCAG sets for large and bold words, on the colour itself or on it made up to two
   small steps deeper, which the face then takes. On a colour too light for that (yellow, lime, amber, orange) they are
-  dark. A bold key stands a little higher on its foot.
+  dark.
 - **Pure white and pure black** are that colour exactly, soft or bold, with dark words on white and white words on
-  black, and a line round the key where it would melt into the page (white by day, black at night).
+  black.
 
-On a glass of ink a button is paper with an ink rim on a foot of ink, in any colour, and it stands still under a finger.
+Every key stands as high as a card: its edge is half a millimetre of glass (`foot_of` in `button_view.cpp`), with no
+light from above and no shadow, and it has the hairline a card has, the card's own on a neutral key and the face's
+colour a little deeper by day and lighter at night on any other, so white by day and black at night still have their
+shape. Firmware 0.74.0 stood a key on a foot of 1 to 1.5 mm with a shadow, which lifted it out of the page of flat
+cards round it.
+
+On a glass of ink a button is paper with an ink rim on a low edge of ink, in any colour, and it stands still under a finger.
 
 ## A picture
 
@@ -60,7 +66,7 @@ On a board that draws pictures (one with PSRAM), a button can carry a photo of i
 on the key in the editor, paste, or add in its settings. The app keeps every photo for good in its own data
 (`screen_manager/app/button_images.py`, `api/button-images`), once, as a JPEG of at most 1600 pixels on its longest side,
 so every editor and every screen has them. A screen gets the photo as any tile's picture (docs/PICTURES.md, the source
-`tile:<index>`): the app draws it for the key's face, the card less its foot, cut to it and darkened where the words
+`tile:<index>`): the app draws it for the key's face, the card less its edge, cut to it and darkened where the words
 stand (the middle, or the side they are set to) until white words read on it at 4.5:1 wherever 99 in 100 of its pixels
 there lie, softly beyond that place, so the rest of the photo keeps its light; a dark photo stays as it is. The words
 and the icon on a photo are the words on a picture (CAMERA_INK), and the photo goes down with the face under a finger.

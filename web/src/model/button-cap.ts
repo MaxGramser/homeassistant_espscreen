@@ -24,7 +24,7 @@ export const contrast = (a: number, b: number) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
-export type Cap = { top: number; face: number; foot: number; ink: number; soft: number; icon: number; line: number; rim: number };
+export type Cap = { face: number; foot: number; ink: number; soft: number; icon: number; line: number; rim: number };
 const WHITE = 0xffffff, BLACK = 0x000000, DARK_WORDS = 0x1c1c1c;
 
 // theme_lit.h's tint and icon in the light look: the colour over white, and the colour a touch darker.
@@ -55,13 +55,12 @@ export function cap(color: number, down = false, bold = false): Cap {
     if (contrast(WHITE, deeper) >= 3) { face = deeper; ink = WHITE; } else ink = DARK_WORDS;
     soft = icon = ink;
   }
-  const strong = pure || (bold && !neutral);
+  const rest = face;
   if (down) face = black ? mix(WHITE, face, 22) : mix(BLACK, face, 14);
-  const top = down || pure ? face : mix(WHITE, face, strong ? 26 : 0);
-  const foot = neutral ? mix(BLACK, face, 52) : black ? 0x404040 : white ? 0xbdbdbd : bold ? mix(BLACK, face, 92) : tint(color, 130);
-  // The light look: a line round the neutral key and round white, where they would melt into the page.
-  const lined = neutral || white;
-  return { top, face, foot, ink, soft, icon, line: lined ? role("LINE") : foot, rim: lined ? 1 : 0 };
+  // As flat as a card on a low edge of its colour deeper, with a card's hairline: the card's own on the neutral key,
+  // the face's colour a little deeper on any other (the light look).
+  const foot = neutral ? mix(BLACK, rest, 52) : black ? 0x404040 : white ? 0xbdbdbd : bold ? mix(BLACK, rest, 92) : tint(color, 130);
+  return { face, foot, ink, soft, icon, line: neutral ? role("LINE") : mix(rest, BLACK, 220), rim: 1 };
 }
 
 const PURE: Record<string, number> = { white: WHITE, black: BLACK };

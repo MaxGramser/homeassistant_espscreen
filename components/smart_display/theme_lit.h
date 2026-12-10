@@ -88,14 +88,17 @@ inline uint32_t outline(uint32_t own) {
 }
 // An instrument's face is dark in both looks, so it goes towards white in both.
 inline uint32_t pressed(Face f) { return mix(surface(f), dark || f.kind == Face::INSTRUMENT ? 0xFFFFFF : 0x000000, 224); }
-// A button's key. Neutral: the stepper's key (white by day, graphite at night) on a grey foot, words in ink and the
+// A button's key. Neutral: the stepper's key (white by day, graphite at night) on a grey edge, words in ink and the
 // icon in the screen's blue. Pure white and pure black: that face exactly, with dark words on white and white on
-// black, on a grey foot, and a line where the key would melt into the page. In a colour, soft (the default): a pastel
+// black, on a grey edge. In a colour, soft (the default): a pastel
 // of the colour as a card's disc has it, as strong as the words in ink still read on at 4.5:1, and the icon in the
 // colour, made deeper where it would read under 3:1 on the pastel. In a colour, bold: the colour itself, with white
 // words where they read at 3:1 (WCAG's rule for large and bold words) on the colour or on it made up to two steps
 // deeper, which the face then takes, and dark words on a colour too light for that (yellow, lime, amber).
-// The foot is the face's colour deeper; under a finger the face goes a shade deeper still.
+// The key is as flat as a card, with a card's hairline, and stands on a low edge of the face's colour deeper (no light
+// from above and no shadow: it stood higher than the cards round it, docs/BUTTON.md); under a finger the face goes a
+// shade deeper still. The line is the card's own on the neutral key and the face's colour a little deeper by day and
+// lighter at night on any other, and black's edge at night where black would melt into the page.
 inline Cap cap(int32_t color, bool down, bool bold) {
   Cap c;
   const bool neutral = color < 0, white = color == 0xFFFFFF, black = color == 0;
@@ -121,18 +124,14 @@ inline Cap cap(int32_t color, bool down, bool bold) {
     else c.ink = 0x1C1C1C;
     c.soft = c.icon = c.ink;
   }
-  const bool pure = white || black, strong = pure || (bold && !neutral);
+  const bool strong = white || black || (bold && !neutral);
+  const uint32_t rest = face;
   if (down) face = black ? mix(0xFFFFFF, face, 22) : mix(dark && !strong ? 0xFFFFFF : 0x000000, face, 14);
   c.face = face;
-  c.top = down || pure ? face : mix(0xFFFFFF, face, strong ? 26 : dark ? 14 : 0);
-  c.foot = neutral ? mix(0x000000, face, dark ? 120 : 52) : black ? 0x404040 : white ? 0xBDBDBD
-         : bold ? mix(0x000000, face, 92) : tint(rgb, dark ? 120 : 130);
-  // A line where the key would melt into what is behind it: the neutral key by day, white by day, black at night.
-  const bool lined = (neutral && !dark) || (white && !dark) || (black && dark);
-  c.line = lined && !black ? hex(LINE) : c.foot;
-  c.rim = lined ? 1 : 0;
-  c.shade = 0x000000;
-  c.shadow = strong ? (dark ? 140 : 70) : dark ? 120 : 45;
+  c.foot = neutral ? mix(0x000000, rest, dark ? 120 : 52) : black ? 0x404040 : white ? 0xBDBDBD
+         : bold ? mix(0x000000, rest, 92) : tint(rgb, dark ? 120 : 130);
+  c.line = neutral ? hex(LINE) : black && dark ? c.foot : dark ? mix(rest, 0xFFFFFF, 232) : mix(rest, 0x000000, 220);
+  c.rim = 1;
   c.sinks = true;
   return c;
 }
