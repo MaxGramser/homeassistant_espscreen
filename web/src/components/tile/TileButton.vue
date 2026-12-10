@@ -97,38 +97,38 @@ async function drop(e: DragEvent) {
 </script>
 
 <template>
-  <span ref="root" class="key" :class="[`align-${align}`, { beside, photo: Boolean(photo), dropping }]" :style="style"
+  <span ref="root" class="bk" :class="[`bk-align-${align}`, { 'bk-beside': beside, 'bk-photo': Boolean(photo), 'bk-dropping': dropping }]" :style="style"
     @dragover="over" @dragleave="dropping = false" @drop="drop">
-    <span class="foot"></span>
-    <span class="face">
-      <span v-if="hasIcon" class="glyph mdi">{{ glyph(card.icon) }}</span>
-      <span v-if="name || line" class="words">
-        <span v-if="name" class="name">{{ name }}</span>
-        <span v-if="line" class="line">{{ line }}</span>
+    <span class="bk-foot"></span>
+    <span class="bk-face">
+      <span v-if="hasIcon" class="bk-glyph mdi">{{ glyph(card.icon) }}</span>
+      <span v-if="name || line" class="bk-words">
+        <span v-if="name" class="bk-name">{{ name }}</span>
+        <span v-if="line" class="bk-line">{{ line }}</span>
       </span>
     </span>
   </span>
 </template>
 
 <style scoped>
-.key { position: absolute; inset: 0; display: block; border-radius: var(--radius); }
-.foot, .face { position: absolute; left: 0; right: 0; border-radius: var(--radius); box-sizing: border-box; border: 1px solid var(--line); }
-.foot { top: var(--foot); bottom: 0; background: var(--base); box-shadow: 0 3px 10px -2px rgb(0 0 0 / .28); transition: box-shadow 140ms ease-out; }
-.face { top: 0; bottom: var(--foot); background: linear-gradient(var(--top), var(--face)); color: var(--ink); padding: var(--pad);
+.bk { position: absolute; inset: 0; display: block; border-radius: var(--radius); }
+.bk-foot, .bk-face { position: absolute; left: 0; right: 0; border-radius: var(--radius); box-sizing: border-box; border: 1px solid var(--line); }
+.bk-foot { top: var(--foot); bottom: 0; background: var(--base); box-shadow: 0 3px 10px -2px rgb(0 0 0 / .28); transition: box-shadow 140ms ease-out; }
+.bk-face { top: 0; bottom: var(--foot); background: linear-gradient(var(--top), var(--face)); color: var(--ink); padding: var(--pad);
   display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 2px; transition: transform 140ms ease-out; }
-.photo .face { background: var(--photo) center / cover no-repeat, var(--face); }
-.dropping .face { outline: 3px dashed var(--accent, #2196f3); outline-offset: -6px; }
-.align-left .face { align-items: flex-start; text-align: left; }
-.align-right .face { align-items: flex-end; text-align: right; }
-.beside .face { flex-direction: row; align-items: center; gap: calc(var(--pad) * 1.2); }
-.beside.align-right .face { flex-direction: row-reverse; justify-content: flex-start; }
-.beside.align-left .face { justify-content: flex-start; }
-.glyph { color: var(--icon); font-size: var(--glyph); line-height: 1; }
-.words { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
-.name { font-size: var(--name); font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.line { font-size: var(--line-size); color: var(--soft); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-photo .bk-face { background: var(--photo) center / cover no-repeat, var(--face); }
+.bk-dropping .bk-face { outline: 3px dashed var(--accent, #2196f3); outline-offset: -6px; }
+.bk-align-left .bk-face { align-items: flex-start; text-align: left; }
+.bk-align-right .bk-face { align-items: flex-end; text-align: right; }
+.bk-beside .bk-face { flex-direction: row; align-items: center; gap: calc(var(--pad) * 1.2); }
+.bk-beside.bk-align-right .bk-face { flex-direction: row-reverse; justify-content: flex-start; }
+.bk-beside.bk-align-left .bk-face { justify-content: flex-start; }
+.bk-glyph { color: var(--icon); font-size: var(--glyph); line-height: 1; }
+.bk-words { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
+.bk-name { font-size: var(--name); font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-line { font-size: var(--line-size); color: var(--soft); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The push, as on the glass: down at once, up as it lets go. */
-:global(.tile.button-tile:active) .face { transform: translateY(var(--foot)); background: var(--down); transition-duration: 60ms; }
-:global(.tile.button-tile:active) .photo .face { background: var(--photo) center / cover no-repeat, var(--down); filter: brightness(.9); }
-:global(.tile.button-tile:active) .foot { box-shadow: none; transition-duration: 60ms; }
+:global(.tile.button-tile:active) .bk-face { transform: translateY(var(--foot)); background: var(--down); transition-duration: 60ms; }
+:global(.tile.button-tile:active) .bk-photo .bk-face { background: var(--photo) center / cover no-repeat, var(--down); filter: brightness(.9); }
+:global(.tile.button-tile:active) .bk-foot { box-shadow: none; transition-duration: 60ms; }
 </style>

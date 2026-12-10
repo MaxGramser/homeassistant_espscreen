@@ -3368,18 +3368,11 @@
         "hold": "Maintenir",
         "tap_hint": "Ce que fait un toucher bref.",
         "hold_hint": "Ce que fait un appui maintenu. Facultatif.",
-        "page": "Page",
         "page_n": "Page {n}",
-        "choose_entity": "Choisir…",
-        "search": "Rechercher",
         "no_entities": "Rien trouvé",
         "action": "Action",
-        "no_target": "Aucune entité",
-        "clear_target": "Sans entité",
         "data": "Données",
         "data_placeholder": "\"brightness_pct\": 30",
-        "data_wrong": "Ce n'est pas du JSON avec des noms et des valeurs.",
-        "then": "Ensuite",
         "stay": "Rester sur cette page",
         "ask": "Demander d'abord",
         "ask_hint": "Un premier toucher demande, un second dans les quatre secondes agit. Pour une porte de garage ou une serrure.",
@@ -3421,7 +3414,49 @@
         "photo_remove_ask": "Supprimer cette photo ? Les boutons qui l'affichent gardent leur couleur.",
         "photo_add": "Ajouter une photo",
         "photo_adding": "Ajout…",
-        "photo_too_large": "Cette photo dépasse 16 Mo."
+        "photo_too_large": "Cette photo dépasse 16 Mo.",
+        "wizard": {
+          "change": "Modifier",
+          "back": "Retour",
+          "cancel": "Annuler",
+          "next": "Suivant",
+          "ask_tap": "Que fait un appui ?",
+          "ask_hold": "Que fait un appui long ?",
+          "in_house": "Dans la maison",
+          "on_screen": "Sur l'écran",
+          "which_page": "Quelle page ?",
+          "search": "Chercher par nom ou pièce",
+          "no_room": "Sans pièce",
+          "more_actions": "{n} autres actions",
+          "add_value": "Régler aussi une valeur (facultatif)",
+          "and_then": "Et ensuite ?",
+          "then_go": "Puis aller à une page",
+          "then_line": "Puis vers {page}",
+          "custom_hint": "Pour qui connaît les actions de Home Assistant : l'action en domaine.action et ses données en JSON.",
+          "custom_wrong": "Écrivez l'action en domaine.action et les données en JSON avec des noms et des valeurs.",
+          "kinds": {
+            "device": "Piloter un appareil",
+            "scene": "Activer une scène",
+            "script": "Lancer un script",
+            "automation": "Lancer une automatisation",
+            "press": "Appuyer sur un bouton",
+            "custom": "Autre action (avancé)"
+          },
+          "hints": {
+            "device": "Lumières, prises, volets, médias et plus",
+            "scene": "Une ambiance créée dans Home Assistant",
+            "script": "Plusieurs étapes d'un coup",
+            "automation": "L'exécute maintenant, quel que soit son déclencheur",
+            "press": "Une sonnette, un redémarrage, une télécommande"
+          },
+          "which": {
+            "device": "Quel appareil ?",
+            "scene": "Quelle scène ?",
+            "script": "Quel script ?",
+            "automation": "Quelle automatisation ?",
+            "press": "Quel bouton ?"
+          }
+        }
       }
     },
     "precision": {

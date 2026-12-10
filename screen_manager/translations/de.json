@@ -3368,18 +3368,11 @@
         "hold": "Halten",
         "tap_hint": "Was ein kurzes Tippen tut.",
         "hold_hint": "Was kurzes Halten tut. Optional.",
-        "page": "Seite",
         "page_n": "Seite {n}",
-        "choose_entity": "Wählen…",
-        "search": "Suchen",
         "no_entities": "Nichts gefunden",
         "action": "Aktion",
-        "no_target": "Keine Entität",
-        "clear_target": "Ohne Entität",
         "data": "Daten",
         "data_placeholder": "\"brightness_pct\": 30",
-        "data_wrong": "Das ist kein JSON mit Namen und Werten.",
-        "then": "Danach",
         "stay": "Auf dieser Seite bleiben",
         "ask": "Erst fragen",
         "ask_hint": "Ein erstes Tippen fragt, ein zweites innerhalb von vier Sekunden führt aus. Für ein Garagentor oder ein Schloss.",
@@ -3421,7 +3414,49 @@
         "photo_remove_ask": "Dieses Foto entfernen? Tasten, die es zeigen, behalten ihre Farbe.",
         "photo_add": "Foto hinzufügen",
         "photo_adding": "Wird hinzugefügt…",
-        "photo_too_large": "Dieses Foto ist größer als 16 MB."
+        "photo_too_large": "Dieses Foto ist größer als 16 MB.",
+        "wizard": {
+          "change": "Ändern",
+          "back": "Zurück",
+          "cancel": "Abbrechen",
+          "next": "Weiter",
+          "ask_tap": "Was macht ein Tippen?",
+          "ask_hold": "Was macht Gedrückthalten?",
+          "in_house": "Im Zuhause",
+          "on_screen": "Auf dem Bildschirm",
+          "which_page": "Welche Seite?",
+          "search": "Nach Name oder Raum suchen",
+          "no_room": "Ohne Raum",
+          "more_actions": "{n} weitere Aktionen",
+          "add_value": "Auch einen Wert setzen (optional)",
+          "and_then": "Und dann?",
+          "then_go": "Dann zu einer Seite",
+          "then_line": "Dann zu {page}",
+          "custom_hint": "Für alle, die die Aktionen von Home Assistant kennen: die Aktion als domain.aktion und ihre Daten als JSON.",
+          "custom_wrong": "Schreibe die Aktion als domain.aktion und die Daten als JSON mit Namen und Werten.",
+          "kinds": {
+            "device": "Ein Gerät steuern",
+            "scene": "Szene aktivieren",
+            "script": "Skript starten",
+            "automation": "Automatisierung starten",
+            "press": "Taste drücken",
+            "custom": "Andere Aktion (erweitert)"
+          },
+          "hints": {
+            "device": "Lichter, Schalter, Rollläden, Medien und mehr",
+            "scene": "Eine Stimmung aus Home Assistant",
+            "script": "Mehrere Schritte auf einmal",
+            "automation": "Führt sie jetzt aus, egal welcher Auslöser",
+            "press": "Eine Klingel, ein Neustart, eine Fernbedienung"
+          },
+          "which": {
+            "device": "Welches Gerät?",
+            "scene": "Welche Szene?",
+            "script": "Welches Skript?",
+            "automation": "Welche Automatisierung?",
+            "press": "Welche Taste?"
+          }
+        }
       }
     },
     "precision": {

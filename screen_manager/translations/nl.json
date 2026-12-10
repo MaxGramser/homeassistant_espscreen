@@ -2875,18 +2875,11 @@
         "hold": "Vasthouden",
         "tap_hint": "Wat een korte tik doet.",
         "hold_hint": "Wat even vasthouden doet. Optioneel.",
-        "page": "Pagina",
         "page_n": "Pagina {n}",
-        "choose_entity": "Kies…",
-        "search": "Zoeken",
         "no_entities": "Niets gevonden",
         "action": "Actie",
-        "no_target": "Geen entiteit",
-        "clear_target": "Zonder entiteit",
         "data": "Gegevens",
         "data_placeholder": "\"brightness_pct\": 30",
-        "data_wrong": "Dit is geen JSON met namen en waarden.",
-        "then": "Daarna",
         "stay": "Op deze pagina blijven",
         "ask": "Eerst vragen",
         "ask_hint": "Een eerste tik vraagt, een tweede binnen vier seconden voert uit. Voor een garagedeur of een slot.",
@@ -2928,7 +2921,49 @@
         "photo_remove_ask": "Deze foto verwijderen? Knoppen die hem tonen houden hun kleur.",
         "photo_add": "Foto toevoegen",
         "photo_adding": "Toevoegen…",
-        "photo_too_large": "Deze foto is groter dan 16 MB."
+        "photo_too_large": "Deze foto is groter dan 16 MB.",
+        "wizard": {
+          "change": "Wijzigen",
+          "back": "Terug",
+          "cancel": "Annuleren",
+          "next": "Verder",
+          "ask_tap": "Wat doet een tik?",
+          "ask_hold": "Wat doet vasthouden?",
+          "in_house": "In huis",
+          "on_screen": "Op het scherm",
+          "which_page": "Welke pagina?",
+          "search": "Zoek op naam of ruimte",
+          "no_room": "Zonder ruimte",
+          "more_actions": "Nog {n} acties",
+          "add_value": "Ook een waarde instellen (optioneel)",
+          "and_then": "En daarna?",
+          "then_go": "Daarna naar een pagina",
+          "then_line": "Daarna naar {page}",
+          "custom_hint": "Voor wie de acties van Home Assistant kent: de actie als domein.actie en de gegevens als JSON.",
+          "custom_wrong": "Schrijf de actie als domein.actie en de gegevens als JSON met namen en waarden.",
+          "kinds": {
+            "device": "Apparaat bedienen",
+            "scene": "Scène activeren",
+            "script": "Script starten",
+            "automation": "Automatisering starten",
+            "press": "Knop indrukken",
+            "custom": "Andere actie (gevorderd)"
+          },
+          "hints": {
+            "device": "Lampen, schakelaars, rolluiken, media en meer",
+            "scene": "Een sfeer die je in Home Assistant maakte",
+            "script": "Een reeks stappen in één keer",
+            "automation": "Voert hem nu uit, los van zijn trigger",
+            "press": "Een deurbel, een herstart, een afstandsbediening"
+          },
+          "which": {
+            "device": "Welk apparaat?",
+            "scene": "Welke scène?",
+            "script": "Welk script?",
+            "automation": "Welke automatisering?",
+            "press": "Welke knop?"
+          }
+        }
       }
     },
     "precision": {

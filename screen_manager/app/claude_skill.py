@@ -12,6 +12,7 @@ from pathlib import Path
 import zipfile
 
 import atomic
+import button as button_tile
 import core
 from i18n import t
 import tile_icons
@@ -66,7 +67,7 @@ def _lines(names):
 
 # The words after the boards are few, so the catalog's names have the room: each maker a new board brings adds its name,
 # and a second board of a line it already names adds nothing (_lines).
-DESCRIPTION = f'ESP Screens ({_and(_lines(NAMES))}) in Home Assistant: order tiles, show alerts, open a page, keep awake.'
+DESCRIPTION = f'ESP Screens ({_and(_lines(NAMES))}) in Home Assistant: order tiles and buttons, alerts, open a page, keep awake.'
 TYPES = {'string': 'text', 'int': 'number', 'bool': 'on/off'}
 
 def skill_dir(config=None):
@@ -147,13 +148,45 @@ actions:
 | `icon`, `color` | An icon from the list further down, and one of the pastel colors. |
 | `tap` | What a tap does: `auto`, `detail` (open the card), `toggle`, `action` or `none`. `toggle` works for anything Home Assistant can toggle for that entity, such as a light, a cover (open, close, or stop while it moves) or a speaker that turns on and off. Holding the tile still opens its card. An automation (firmware 0.7.0 or newer) also takes `run`: `auto` switches it on or off and holding the tile runs its actions (as Home Assistant's Run actions does, conditions skipped), `run` does it the other way round. |
 | `action`, `data` | Perform action: an action Home Assistant offers for the tile's own entity, such as `cover.set_cover_position`, with `data` for its fields (`position: 50`). Giving `action` sets `tap` to `action`. The target is always the tile's entity. Only actions and fields Home Assistant lists for that entity are accepted; the answer says what is missing. |
+| `button`, `line` | Only for a button (`screen.button`): what its tap and hold do and how it looks, and its second line ([Buttons](#buttons)). |
 | `entities` | Only for `esp_screens_order_tiles`: the entities in the order you want them. |
 
 A tile with a control, a forecast or a sun path is drawn double-width on its own; you don't have to ask for that.
 
-A navigation tile goes to another page: add the entity `screen.page_3` (for page 3, `screen.page_1` and up, as far as the screen's `max_pages` goes) with a `name` such as "Heating"; it shows an arrow (or an `icon`), its name and the page number, and a tap opens that page. Handy as a menu on page 2 when page 1 is one full-page light switch. It is single or double width, never full-page.
+### Buttons
 
-On firmware {ENTITY_REPEAT_VERSION} or newer an entity can be on a screen more than once, such as a light as a small tile on page 1 and with its slider on page 3, or a `screen.page_1` named "Back" on every other page. `esp_screens_add_tile` always puts a new tile on the screen, also when the entity is there already; to change a tile, remove it and add it again with what it should have. Only the bedside clock (`screen.nightstand`) is on a screen once. On older firmware an entity is on a screen once (a navigation tile once per page from firmware {PAGE_TILE_REPEAT_VERSION}), and adding it again changes the tile that is there, or moves it when you name another place.
+A button (`screen.button`, firmware 0.74.0 or newer) is a tile of the screen's own that looks like a key you press: it sinks under a finger and does what you choose, for a tap and for holding it. It shows an icon (`icon`), a name (`name`) and a second line of words (`line`), each optional, one at least. It is how a screen goes to another page, runs a scene, switches a light or puts itself in standby with one press.
+
+| In `button` | Meaning |
+|---|---|
+| `tap`, `hold` | What a tap does (required) and what holding it for a moment does (leave it out for nothing): one press each, below. |
+| `ask` | `true`: a first tap asks ("Tap again"), a second within four seconds acts. For a garage door, a gate or a lock. |
+| `color`, `bold` | The key's colour: {_and(f'`{name}`' for name in button_tile.COLORS)}; without it the neutral grey of the cards. The words and the icon turn white or dark, whichever reads. A soft pastel of the colour like the other tiles, or with `bold: true` the colour itself, for a key that stands out (not with `white` or `black`). |
+| `align` | `left` or `right`: where the icon and the words stand. Without it, in the middle. |
+
+A press is one of these:
+- **An action**: `action` is any action Home Assistant has (`scene.turn_on`, `script.turn_on`, `automation.trigger`, `button.press`, `light.turn_on`, `cover.open_cover`, `notify.notify` ...), `target` the one entity it acts on (leave it out for an action that needs none) and `data` its fields, such as `brightness_pct: 30`. ESP Screen Manager runs it in Home Assistant when the key is pressed, so the screen needs no permission of its own. Use a real entity ID and an action Home Assistant lists for it; never invent one.
+- **The screen's own**: `local` is `back` (the page you came from), `home` (page 1), `standby` (dark at once, until a touch) or `settings` (the screen's settings page).
+- **A page**: `page` is the page to go to, by its id from `page_list` in the screen's sensor (preferred: it stays with the page however the pages are ordered) or by its number. Next to an `action`, the screen goes there after the action.
+
+```yaml
+actions:
+  - event: esp_screens_add_tile
+    event_data:
+      screen: living room
+      entity: screen.button
+      name: Movie night
+      icon: movie
+      line: Lights low, TV on
+      button:
+        tap: {{action: scene.turn_on, target: scene.movie_night, page: "3f9a0c1d2e4b5a67"}}   # then the TV page
+        hold: {{local: settings}}
+        color: purple
+```
+
+`button` may also be written as JSON text, which is handy from a template. Everything in it is checked as the editor checks it, and a button that does nothing or shows nothing is refused with the reason. A photo on the key is chosen in the editor. A screen with older firmware shows a button that only goes to a page as a Go to page tile, and any other button as its name and icon until the screen is updated. The Go to page tiles of older layouts (`screen.page_<n>`) keep working; for a new one, add a button with `tap: {{page: ...}}`.
+
+On firmware {ENTITY_REPEAT_VERSION} or newer an entity can be on a screen more than once, such as a light as a small tile on page 1 and with its slider on page 3, or a button named "Back" with `tap: {{local: back}}` on every other page. `esp_screens_add_tile` always puts a new tile on the screen, also when the entity is there already; to change a tile, remove it and add it again with what it should have. Only the bedside clock (`screen.nightstand`) is on a screen once. On older firmware an entity is on a screen once (a navigation tile once per page from firmware {PAGE_TILE_REPEAT_VERSION}), and adding it again changes the tile that is there, or moves it when you name another place.
 
 When an entity is on several tiles, say which copy you mean: `page` or `slot` for `esp_screens_remove_tile`, `from_page` or `from_slot` for `esp_screens_move_tile` (its `page` and `slot` say where to), and in `esp_screens_order_tiles` each time you name it takes the next copy. An event that doesn't say acts on the first copy, the one with the lowest `slot` in the sensor.
 
@@ -171,7 +204,7 @@ Everything else shows its name and state, and opens a card of its own on a long 
 
 ### Reading a screen first
 
-Every screen also publishes what it shows, as `sensor.esp_screens_<device name>`: the state is the number of tiles, and the attributes hold `title`, the grid of its pages (`columns`, `rows`, `max_pages` and `max_tiles`), `pages`, `page_list` (every page's `number`, `id` and `title`; the id stays with the page, the number is only its place) and `tiles` with `entity`, `name`, `page`, `row`, `column`, `slot`, `size`, `controls` and `display` per tile (and `to_page` for a `screen.page_<n>` tile), every copy of an entity on its own. The `column` is `left` or `right` on a two-column screen and a number counted from 1 on any other. Read that before moving things around, so you know what is already there and where.
+Every screen also publishes what it shows, as `sensor.esp_screens_<device name>`: the state is the number of tiles, and the attributes hold `title`, the grid of its pages (`columns`, `rows`, `max_pages` and `max_tiles`), `pages`, `page_list` (every page's `number`, `id` and `title`; the id stays with the page, the number is only its place) and `tiles` with `entity`, `name`, `page`, `row`, `column`, `slot`, `size`, `controls` and `display` per tile (and `to_page` for a `screen.page_<n>` tile, `button` and `line` for a button, its pages by number), every copy of an entity on its own. The `column` is `left` or `right` on a two-column screen and a number counted from 1 on any other. Read that before moving things around, so you know what is already there and where.
 
 Ordering a page means naming the tiles that are on it, in the order you want:
 

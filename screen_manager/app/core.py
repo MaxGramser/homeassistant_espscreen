@@ -1476,7 +1476,10 @@ TILE_EVENT_OPTIONS = {'size': 'size', 'controls': 'controls', 'display': 'displa
                       # A to-do card: its order and what it shows and offers (todo_feed.validate).
                       **{key: key for key in todo_feed.KEYS},
                       # A sensor's meter (firmware 0.56.0): its look, its range and its colours (meter.validate).
-                      **{key: key for key in meter.KEYS}}
+                      **{key: key for key in meter.KEYS},
+                      # A button (docs/BUTTON.md): what its tap and hold do and how it looks (button.validate), and its
+                      # second line in words of its own.
+                      'button': 'button', 'line': 'sub'}
 TILE_SIZES = {'full': 'full', 'fullscreen': 'full', 'full screen': 'full', 'full-screen': 'full', 'page': 'full', 'whole page': 'full',
               'wide': 'wide', 'double': 'wide', 'large': 'wide', 'big': 'wide',
               'single': 'single', 'small': 'single', 'normal': 'single', 'tall': 'tall', 'high': 'tall', 'square': 'square'}
@@ -1552,6 +1555,15 @@ def place_tile(tile, tiles, page=None, slot=None, grid=DEFAULT_GRID):
         raise ValueError(t('addon.errors.events.page_full', page=page + 1) if page is not None else t('addon.errors.events.no_room'))
     tile['slot'] = free
 
+def _json_or_text(value):
+    """A value an event may write as JSON text (a template renders to text): the object it says, or the text itself."""
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
+
 def tile_options(data, current=None):
     """The settings an event asks for, on top of what the tile already has. A direct control, a forecast
     and a sun path only fit a double-width card, so they widen the tile themselves."""
@@ -1567,6 +1579,12 @@ def tile_options(data, current=None):
         elif name == 'play':
             # What a favourite plays is an object, as the editor stores it (validate_favorite checks it).
             options[name] = value
+        elif name == 'button':
+            # A button's presses and look: an object, or that object written as JSON (button.validate checks it).
+            options[name] = _json_or_text(value)
+        elif key == 'line':
+            # Words of the button's own under its name, as the editor's second line keeps them.
+            options[name] = f'text:{value}'
         elif name == 'presets':
             # A light's presets: a list, or that list written as JSON (light_presets.validate checks it).
             if isinstance(value, str):
@@ -1660,6 +1678,18 @@ def event_page_ids(data, ids):
             if word not in ids:
                 raise ValueError(t('addon.errors.events.page_gone', id=word))
             out[key] = list(ids).index(word) + 1
+    # A button's tap and hold go to a page by its id too (docs/BUTTON.md): the number it has now, the same way.
+    button = _json_or_text(data.get('button'))
+    if isinstance(button, dict):
+        button = dict(button)
+        for press in button_tile.PRESSES:
+            item = button.get(press)
+            word = str(item.get('page') or '').strip().lower() if isinstance(item, dict) else ''
+            if EVENT_PAGE_ID.fullmatch(word):
+                if word not in ids:
+                    raise ValueError(t('addon.errors.events.page_gone', id=word))
+                button[press] = {**item, 'page': list(ids).index(word) + 1}
+        out['button'] = button
     return out
 
 def event_column(value, grid):
@@ -1913,7 +1943,10 @@ def layout_snapshot(screen, layout, grid=None, pages=None):
                       'size': options.get('size', 'single'), 'controls': options.get('controls', ''),
                       'display': options.get('display', 'standard'), 'tap': options.get('tap', 'auto'),
                       **({'action': options['action']} if options.get('tap') == 'action' and 'action' in options else {}),
-                      **({'to_page': page_target(tile['entity'])} if page_target(tile['entity']) else {})})
+                      **({'to_page': page_target(tile['entity'])} if page_target(tile['entity']) else {}),
+                      # What a button does, with its pages by number, and its own second line (docs/BUTTON.md).
+                      **({'button': options['button']} if tile['entity'] == button_tile.ENTITY and options.get('button') else {}),
+                      **({'line': options['sub'][5:]} if tile['entity'] == button_tile.ENTITY and str(options.get('sub') or '').startswith('text:') else {})})
     snapshot = {'screen': screen.get('name', ''), 'node': screen.get('node') or '', 'title': layout.get('title', ''),
                 'columns': grid.columns, 'rows': grid.rows, 'max_pages': grid.pages, 'max_tiles': grid.max_tiles,
                 'pages': max([tile['page'] for tile in tiles], default=1), 'tiles': tiles}
@@ -2074,8 +2107,9 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                 item['options'] = deepcopy(options)
             clean.append(item)
             continue
-        # The bedside clock is the whole page also when it comes without options (GitHub #475): one rule for every way in.
-        if 'options' in tile or tile['entity'] == NIGHTSTAND:
+        # The bedside clock is the whole page also when it comes without options (GitHub #475), and a button without them
+        # is refused for what it lacks: one rule for every way in.
+        if 'options' in tile or tile['entity'] in (NIGHTSTAND, button_tile.ENTITY):
             options = tile.get('options', {})
             if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', 'send_after', 'flow', 'button', light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
                 raise ValueError(t('addon.errors.layout.unknown_settings'))

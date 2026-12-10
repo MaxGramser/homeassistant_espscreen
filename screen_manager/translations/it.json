@@ -3368,18 +3368,11 @@
         "hold": "Pressione lunga",
         "tap_hint": "Cosa fa un tocco breve.",
         "hold_hint": "Cosa fa tenerlo premuto un momento. Facoltativo.",
-        "page": "Pagina",
         "page_n": "Pagina {n}",
-        "choose_entity": "Scegli…",
-        "search": "Cerca",
         "no_entities": "Nessun risultato",
         "action": "Azione",
-        "no_target": "Nessuna entità",
-        "clear_target": "Senza entità",
         "data": "Dati",
         "data_placeholder": "\"brightness_pct\": 30",
-        "data_wrong": "Questo non è JSON con nomi e valori.",
-        "then": "Poi",
         "stay": "Resta su questa pagina",
         "ask": "Chiedi prima",
         "ask_hint": "Un primo tocco chiede, un secondo entro quattro secondi agisce. Per una porta del garage o una serratura.",
@@ -3421,7 +3414,49 @@
         "photo_remove_ask": "Eliminare questa foto? I pulsanti che la mostrano mantengono il loro colore.",
         "photo_add": "Aggiungi foto",
         "photo_adding": "Aggiunta…",
-        "photo_too_large": "Questa foto supera i 16 MB."
+        "photo_too_large": "Questa foto supera i 16 MB.",
+        "wizard": {
+          "change": "Modifica",
+          "back": "Indietro",
+          "cancel": "Annulla",
+          "next": "Avanti",
+          "ask_tap": "Cosa fa un tocco?",
+          "ask_hold": "Cosa fa tenerlo premuto?",
+          "in_house": "In casa",
+          "on_screen": "Sullo schermo",
+          "which_page": "Quale pagina?",
+          "search": "Cerca per nome o stanza",
+          "no_room": "Senza stanza",
+          "more_actions": "Altre {n} azioni",
+          "add_value": "Imposta anche un valore (facoltativo)",
+          "and_then": "E poi?",
+          "then_go": "Poi vai a una pagina",
+          "then_line": "Poi a {page}",
+          "custom_hint": "Per chi conosce le azioni di Home Assistant: l'azione come dominio.azione e i suoi dati in JSON.",
+          "custom_wrong": "Scrivi l'azione come dominio.azione e i dati in JSON con nomi e valori.",
+          "kinds": {
+            "device": "Comandare un dispositivo",
+            "scene": "Attivare una scena",
+            "script": "Avviare uno script",
+            "automation": "Avviare un'automazione",
+            "press": "Premere un pulsante",
+            "custom": "Altra azione (avanzata)"
+          },
+          "hints": {
+            "device": "Luci, prese, tapparelle, media e altro",
+            "scene": "Un'atmosfera creata in Home Assistant",
+            "script": "Più passaggi in una volta",
+            "automation": "La esegue ora, qualunque sia il suo trigger",
+            "press": "Un campanello, un riavvio, un telecomando"
+          },
+          "which": {
+            "device": "Quale dispositivo?",
+            "scene": "Quale scena?",
+            "script": "Quale script?",
+            "automation": "Quale automazione?",
+            "press": "Quale pulsante?"
+          }
+        }
       }
     },
     "precision": {

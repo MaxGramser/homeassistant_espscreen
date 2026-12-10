@@ -642,6 +642,93 @@ describe("several tiles of one entity in the library (firmware 0.2.65 for a page
   });
 });
 
+describe("TileInspector: a button's press, one question at a time (docs/BUTTON.md)", () => {
+  const press = () => doc.layout!.tiles.find((tile) => tile.entity === "screen.button")!.options!.button!;
+  const click = async (wrapper: { find: (s: string) => any }, selector: string) => { await wrapper.find(selector).trigger("click"); await flushPromises(); };
+  const rowNamed = (wrapper: { findAll: (s: string) => any[] }, name: string) => wrapper.findAll(".wiz-row").find((r) => r.text().includes(name))!;
+  beforeEach(() => {
+    useInventoryStore().inventory.entities.push({ id: "scene.evening", name: "Evening", state: "scening", area: "Living room" } as any);
+    useEntitiesStore().entityActions["light.a"] = [
+      { action: "light.turn_off", name: "Turn off", description: "", fields: [] },
+      { action: "light.turn_on", name: "Turn on", description: "", fields: [
+        { key: "brightness_pct", name: "Brightness", selector: { number: { min: 0, max: 100, step: 1, unit_of_measurement: "%" } } },
+        { key: "transition", name: "Transition", selector: { number: { min: 0, max: 300 } }, section: "Additional options", more: true }] },
+      { action: "light.toggle", name: "Toggle", description: "", fields: [] },
+      { action: "homeassistant.update_entity", name: "Update entity", description: "", fields: [] },
+    ];
+    appendTiles({ entity: "screen.button", name: "", slot: 0, options: { icon: "power", button: { tap: { local: "home" } } } });
+  });
+  it("says what a tap does, and sets a device's action with a value and a page after it", async () => {
+    const drawer = inspector(doc.layout!.tiles.find((tile) => tile.entity === "screen.button")!);
+    const tap = drawer.find(".button-tap");
+    expect(tap.find(".wiz-summary b").text()).toBe(t("editor.tile.button.kinds.home"));
+    await click(tap, ".wiz-summary");
+    expect(tap.find(".wiz-title").text()).toBe(t("editor.tile.button.wizard.ask_tap"));
+    await click(tap, ".wiz-kind-device");
+    // Only devices, by room: the light, the curtains; no sensor, no scene.
+    expect(tap.findAll(".wiz-room").map((r: any) => r.text())).toEqual(["Kitchen", "Living room"]);
+    expect(tap.findAll(".wiz-row .wiz-name").map((r: any) => r.text())).toEqual(["Lamp B", "Curtains", "Lamp A"]);
+    await tap.find(".wiz-search input").setValue("lamp living");
+    expect(tap.findAll(".wiz-row .wiz-name").map((r: any) => r.text())).toEqual(["Lamp A"]);
+    await rowNamed(tap, "Lamp A").trigger("click"); await flushPromises();
+    // Its own actions, the usual three first; Home Assistant's general one waits behind More.
+    expect(tap.findAll(".wiz-row .wiz-name").map((r: any) => r.text())).toEqual(["Toggle", "Turn on", "Turn off"]);
+    await rowNamed(tap, "Turn on").trigger("click"); await flushPromises();
+    expect(tap.findAll(".wiz-field")).toHaveLength(0);
+    // Home Assistant's usual values to add; what it folds away waits behind More.
+    expect(tap.findAll(".wiz-chip").map((c: any) => c.text().replace(/^\W+/u, ""))).toEqual(["Brightness"]);
+    expect(tap.find(".wiz-more-values").text()).toContain("Additional options (1)");
+    await click(tap, ".wiz-more-values");
+    expect(tap.findAll(".wiz-chip").map((c: any) => c.text().replace(/^\W+/u, ""))).toEqual(["Brightness", "Transition"]);
+    await tap.findAll(".wiz-chip").find((c: any) => c.text().includes("Brightness"))!.trigger("click");
+    // Switched on, it starts where Home Assistant starts it: a number at its lowest.
+    expect((tap.find('.wiz-field input[type="range"]').element as HTMLInputElement).value).toBe("0");
+    await tap.find('.wiz-field input[type="range"]').setValue("30");
+    await click(tap, ".wiz-next");
+    expect(tap.find(".wiz-title").text()).toBe(t("editor.tile.button.wizard.and_then"));
+    await tap.findAll(".wiz-row").at(-1)!.trigger("click"); await flushPromises();
+    const stored = press()!.tap;
+    expect(stored).toMatchObject({ action: "light.turn_on", target: "light.a", data: { brightness_pct: 30 } });
+    expect(stored.page).toBeTruthy();
+    expect(tap.find(".wiz-summary b").text()).toBe("Turn on");
+    expect(tap.find(".wiz-summary small").text()).toBe("Lamp A · Living room");
+    expect(tap.find(".wiz-then").exists()).toBe(true);
+  });
+  it("runs a scene in three steps, and a hold that does nothing is taken away", async () => {
+    const drawer = inspector(doc.layout!.tiles.find((tile) => tile.entity === "screen.button")!);
+    const tap = drawer.find(".button-tap");
+    await click(tap, ".wiz-summary");
+    await click(tap, ".wiz-kind-scene");
+    expect(tap.findAll(".wiz-row .wiz-name").map((r: any) => r.text())).toEqual(["Evening"]);
+    await rowNamed(tap, "Evening").trigger("click"); await flushPromises();
+    await click(tap, ".wiz-stay");
+    expect(press()!.tap).toEqual({ action: "scene.turn_on", target: "scene.evening" });
+    const hold = drawer.find(".button-hold");
+    expect(hold.find(".wiz-summary b").text()).toBe(t("editor.tile.button.kinds.none"));
+    await click(hold, ".wiz-summary");
+    await click(hold, ".wiz-kind-settings");
+    expect(press()!.hold).toEqual({ local: "settings" });
+    await click(hold, ".wiz-summary");
+    await click(hold, ".wiz-kind-none");
+    expect(press()!.hold).toBeUndefined();
+  });
+  it("takes Home Assistant's own action and data from who knows them, and says what is wrong", async () => {
+    const drawer = inspector(doc.layout!.tiles.find((tile) => tile.entity === "screen.button")!);
+    const tap = drawer.find(".button-tap");
+    await click(tap, ".wiz-summary");
+    await click(tap, ".wiz-kind-custom");
+    await tap.find(".wiz-custom-action").setValue("notify notify");
+    await click(tap, ".wiz-next");
+    expect(tap.find(".warn").text()).toBe(t("editor.tile.button.wizard.custom_wrong"));
+    await tap.find(".wiz-custom-action").setValue("notify.notify");
+    await tap.find("textarea").setValue('{"message": "Hi"}');
+    await click(tap, ".wiz-next");
+    await click(tap, ".wiz-stay");
+    expect(press()!.tap).toEqual({ action: "notify.notify", data: { message: "Hi" } });
+    expect(tap.find(".wiz-summary").text()).toContain("notify.notify");
+  });
+});
+
 describe("TileInspector: a live picture on a camera tile (app 0.2.91)", () => {
   const row = (wrapper: ReturnType<typeof mount>, label: string) =>
     wrapper.findAll(".prop").find((f) => f.find(".prop-label").text().replace(/^[^\p{L}\d]+/u, "").trim() === label)!;

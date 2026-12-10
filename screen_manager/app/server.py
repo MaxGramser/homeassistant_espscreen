@@ -647,8 +647,8 @@ class HomeAssistant:
             language = self.language_of()
             names = await self.request('frontend/get_translations', language=language, category='services')
             if isinstance((names or {}).get('resources'), dict):
-                self.service_names = names['resources']
-                self.service_names_by_language = {language: names['resources']}
+                self.service_names = {**names['resources'], **await self.selector_words(language)}
+                self.service_names_by_language = {language: self.service_names}
             by_language = {}
             for code in dict.fromkeys((language, 'en')):
                 words = {}
@@ -671,6 +671,16 @@ class HomeAssistant:
             # The editor then shows the names services.yaml still carries, and tiles keep their raw states.
             LOG.info('No action names or state words from Home Assistant (%s)', type(error).__name__)
 
+    async def selector_words(self, language):
+        """Home Assistant's words for the choices of an action's lists (component.<domain>.selector.<key>.options.<value>:
+        a light's Flash is Short or Long), which its own action form shows; nothing when it does not answer."""
+        try:
+            found = await self.request('frontend/get_translations', language=language, category='selector')
+        except (Refused, TimeoutError, ConnectionError):
+            return {}
+        resources = (found or {}).get('resources')
+        return resources if isinstance(resources, dict) else {}
+
     async def service_names_in(self, language):
         """Home Assistant's names of actions in `language` (the editor's), fetched once per language; the screens' own
         when Home Assistant doesn't answer."""
@@ -679,7 +689,8 @@ class HomeAssistant:
         if language not in self.service_names_by_language:
             try:
                 names = await self.request('frontend/get_translations', language=language, category='services')
-                self.service_names_by_language[language] = (names or {}).get('resources') or self.service_names
+                found = (names or {}).get('resources')
+                self.service_names_by_language[language] = {**found, **await self.selector_words(language)} if isinstance(found, dict) and found else self.service_names
             except (Refused, TimeoutError, ConnectionError):
                 return self.service_names
         return self.service_names_by_language[language]

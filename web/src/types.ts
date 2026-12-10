@@ -598,5 +598,11 @@ export type Inventory = {
 export type Capability = { toggle: boolean; inline: boolean; controls: string[]; displays: string[]; favorite?: string[] };
 export type EntityAction = {
   action: string; name: string; description: string;
-  fields: { key: string; name: string; required?: boolean; description?: string; example?: unknown; selector?: Record<string, any>; options?: string[]; suggestions?: string[] }[];
+  fields: { key: string; name: string; required?: boolean; description?: string; example?: unknown; selector?: Record<string, any>; options?: string[]; suggestions?: string[];
+    /** Home Assistant's value when the field is switched on. */
+    default?: unknown;
+    /** The section it stands in, by Home Assistant's name, and whether Home Assistant shows that section folded. */
+    section?: string; more?: boolean;
+    /** Home Assistant's words for a list's choices (its selector's translation_key). */
+    labels?: Record<string, string> }[];
 };

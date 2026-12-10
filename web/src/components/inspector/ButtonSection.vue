@@ -6,26 +6,23 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import { t } from "../../i18n";
-import { cleanPress, ENTITY_KINDS, kindOf, PRESS_KINDS, pressOf, withEntity, type PressKind } from "../../model/button";
+import { cleanPress } from "../../model/button";
 import { buttonColor, cap, hex, pureColor } from "../../model/button-cap";
 import rules from "../../model/page-rules.json";
 import type { ButtonOptions, ButtonPress, Tile } from "../../types";
 import PropRow from "../ui/PropRow.vue";
 import Section from "../ui/Section.vue";
 import SwitchRow from "../ui/SwitchRow.vue";
-import UiPicker from "../ui/UiPicker.vue";
 import UiSegmented from "../ui/UiSegmented.vue";
-import UiSelect from "../ui/UiSelect.vue";
+import ButtonPressWizard from "./ButtonPressWizard.vue";
 import { setTileOption } from "../../editor/tiles";
 import { useDocumentStore } from "../../stores/document";
-import { useInventoryStore } from "../../stores/inventory";
 import { useScreenStore } from "../../stores/screen";
 import { buttonImageUrl, useButtonImagesStore } from "../../stores/buttonImages";
 import { askConfirm } from "../../composables/useConfirm";
 
 type Which = "tap" | "hold";
 const doc = useDocumentStore();
-const inv = useInventoryStore();
 const scr = useScreenStore();
 const photos = useButtonImagesStore();
 const props = defineProps<{ tile: Tile }>();
@@ -40,70 +37,15 @@ function store(next: ButtonOptions) {
 
 // ---- The pages a press goes to: every page of this screen, by its title or its number ----
 const pages = computed(() => (doc.document?.pages ?? []).map((page, i) => [page.id,
-  page.topbar.title.source === "text" && page.topbar.title.text ? `${i + 1} · ${page.topbar.title.text}` : t("editor.tile.button.page_n", { n: i + 1 })] as [string, string]));
-const firstPage = computed(() => doc.document?.homePageId ?? pages.value[0]?.[0] ?? "");
+  page.topbar.title.source === "text" && page.topbar.title.text ? `${t("editor.tile.button.page_n", { n: i + 1 })} · ${page.topbar.title.text}` : t("editor.tile.button.page_n", { n: i + 1 })] as [string, string]));
 
-// ---- A press: its choice, its entity, its page, its action ----
-const kind = (which: Which) => kindOf(button.value[which]);
-// A choice that needs what it has not got yet (an entity, an action) is held here until it has.
-const waiting = ref<Partial<Record<Which, PressKind>>>({});
-const shownKind = (which: Which) => waiting.value[which] ?? kind(which);
-const kindChoices = (which: Which) => [...(which === "hold" ? ["none"] : []), ...PRESS_KINDS]
-  .map((k) => [k, t(`editor.tile.button.kinds.${k}`)] as [string, string]);
-function pickKind(which: Which, value: string) {
-  const k = value as PressKind;
-  if (k === "none") {
-    waiting.value[which] = undefined;
-    const rest: ButtonOptions = { ...button.value };
-    delete rest.hold;
-    store(rest);
-    return;
-  }
-  const press = pressOf(k, button.value[which], firstPage.value);
-  if (!press) { waiting.value[which] = k; return; }
-  waiting.value[which] = undefined;
-  store({ ...button.value, [which]: press });
+// ---- A press: set by its wizard, one question at a time ----
+function setPress(which: Which, press: ButtonPress | undefined) {
+  if (which === "tap") { if (press) store({ ...button.value, tap: press }); return; }
+  const rest: ButtonOptions = { ...button.value };
+  if (press) rest.hold = press; else delete rest.hold;
+  store(rest);
 }
-const entityItems = (which: Which) => {
-  const domains = ENTITY_KINDS[shownKind(which)]?.domains ?? [];
-  return inv.inventory.entities.filter((e) => domains.includes(e.id.split(".")[0])).map((e) => ({ id: e.id, name: e.name || e.id, hint: e.area }));
-};
-const entityName = (id?: string) => (id ? inv.inventory.entities.find((e) => e.id === id)?.name || id : t("editor.tile.button.choose_entity"));
-function pickEntity(which: Which, entity: string) {
-  const k = shownKind(which);
-  waiting.value[which] = undefined;
-  store({ ...button.value, [which]: withEntity(k, button.value[which], entity) });
-}
-function setPress(which: Which, change: Partial<ButtonPress>) {
-  store({ ...button.value, [which]: { ...(button.value[which] ?? {}), ...change } });
-}
-// After an action, a page to go to: none, or one of the pages.
-const thenChoices = computed(() => [["", t("editor.tile.button.stay")] as [string, string], ...pages.value]);
-const actsOnEntity = (which: Which) => Boolean(ENTITY_KINDS[shownKind(which)]);
-// A custom action: Home Assistant's domain.action, an entity it acts on (if any) and its data as JSON.
-const drafts = ref<Record<string, string>>({});
-const dataWrong = ref<Partial<Record<Which, boolean>>>({});
-function commitAction(which: Which) {
-  const key = `${which}-action`, action = (drafts.value[key] ?? button.value[which]?.action ?? "").trim();
-  delete drafts.value[key];
-  if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(action)) return;
-  waiting.value[which] = undefined;
-  const was = button.value[which]?.action ? button.value[which]! : {};
-  store({ ...button.value, [which]: { ...was, action, local: undefined } });
-}
-function commitData(which: Which) {
-  const key = `${which}-data`, text = drafts.value[key];
-  if (text === undefined) return;
-  delete drafts.value[key];
-  try {
-    const data = text.trim() ? JSON.parse(text) : undefined;
-    if (data !== undefined && (typeof data !== "object" || Array.isArray(data) || data === null)) throw new Error("not an object");
-    dataWrong.value[which] = false;
-    setPress(which, { data });
-  } catch { dataWrong.value[which] = true; }
-}
-const dataText = (which: Which) => drafts.value[`${which}-data`] ?? (button.value[which]?.data ? JSON.stringify(button.value[which]!.data, null, 2) : "");
-const allEntities = computed(() => inv.inventory.entities.map((e) => ({ id: e.id, name: e.name || e.id, hint: e.area })));
 
 // ---- Its own photo (docs/BUTTON.md, "A picture"): the ones kept, a new one picked, dropped here or pasted ----
 if (!photos.loaded) void photos.load();
@@ -157,47 +99,10 @@ function pickAlign(value: string) { store({ ...button.value, align: value === "c
 
 <template>
   <Section :title="t('editor.tile.button.does')">
-    <template v-for="which in (['tap', 'hold'] as const)" :key="which">
-      <PropRow :label="t(`editor.tile.button.${which}`)" :icon="which === 'tap' ? 'gesture-tap' : 'clock-outline'" :hint="t(`editor.tile.button.${which}_hint`)" stack>
-        <UiSelect :class="`button-${which}-kind`" :model-value="shownKind(which)" :options="kindChoices(which)" :aria-label="t(`editor.tile.button.${which}`)"
-          @update:model-value="(v) => pickKind(which, String(v))" />
-        <template v-if="shownKind(which) !== 'none'" #note>
-          <div class="button-press">
-            <UiPicker v-if="actsOnEntity(which)" :items="entityItems(which)" :placeholder="t('editor.tile.button.search')" :empty="t('editor.tile.button.no_entities')"
-              @pick="(id) => pickEntity(which, id)">
-              <template #trigger>
-                <button type="button" class="btn button-entity" :class="{ empty: !button[which]?.target || waiting[which] }">
-                  {{ waiting[which] ? t("editor.tile.button.choose_entity") : entityName(button[which]?.target) }}</button>
-              </template>
-            </UiPicker>
-            <UiSelect v-if="shownKind(which) === 'page'" :model-value="button[which]?.page ?? firstPage" :options="pages" :aria-label="t('editor.tile.button.page')"
-              @update:model-value="(v) => setPress(which, { page: String(v) })" />
-            <template v-if="shownKind(which) === 'custom'">
-              <input class="button-action" :value="drafts[`${which}-action`] ?? button[which]?.action ?? ''" placeholder="light.turn_on" spellcheck="false"
-                :aria-label="t('editor.tile.button.action')" @input="drafts[`${which}-action`] = ($event.target as HTMLInputElement).value"
-                @blur="commitAction(which)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
-              <template v-if="button[which]?.action && !waiting[which]">
-                <UiPicker :items="allEntities" :placeholder="t('editor.tile.button.search')" :empty="t('editor.tile.button.no_entities')"
-                  @pick="(id) => setPress(which, { target: id })">
-                  <template #trigger>
-                    <button type="button" class="btn button-entity" :class="{ empty: !button[which]?.target }">
-                      {{ button[which]?.target ? entityName(button[which]?.target) : t("editor.tile.button.no_target") }}</button>
-                  </template>
-                </UiPicker>
-                <button v-if="button[which]?.target" type="button" class="link" @click="setPress(which, { target: undefined })">{{ t("editor.tile.button.clear_target") }}</button>
-                <textarea class="button-data" rows="3" spellcheck="false" :value="dataText(which)" :placeholder="t('editor.tile.button.data_placeholder')"
-                  :aria-label="t('editor.tile.button.data')" @input="drafts[`${which}-data`] = ($event.target as HTMLTextAreaElement).value" @blur="commitData(which)"></textarea>
-                <small v-if="dataWrong[which]" class="help warn">{{ t("editor.tile.button.data_wrong") }}</small>
-              </template>
-            </template>
-            <label v-if="button[which]?.action && !waiting[which]" class="button-then">{{ t("editor.tile.button.then") }}
-              <UiSelect :model-value="button[which]?.page ?? ''" :options="thenChoices" :aria-label="t('editor.tile.button.then')"
-                @update:model-value="(v) => setPress(which, { page: String(v) || undefined })" />
-            </label>
-          </div>
-        </template>
-      </PropRow>
-    </template>
+    <PropRow v-for="which in (['tap', 'hold'] as const)" :key="which" :class="`button-${which}`" :label="t(`editor.tile.button.${which}`)"
+      :icon="which === 'tap' ? 'gesture-tap' : 'clock-outline'" :hint="t(`editor.tile.button.${which}_hint`)" stack>
+      <ButtonPressWizard :model-value="button[which]" :which="which" :pages="pages" @update:model-value="(press) => setPress(which, press)" />
+    </PropRow>
     <SwitchRow class="button-ask" :label="t('editor.tile.button.ask')" :description="t('editor.tile.button.ask_hint')" :model-value="Boolean(button.ask)"
       @update:model-value="(on) => store({ ...button, ask: on ? true : undefined })" />
   </Section>
@@ -246,14 +151,8 @@ function pickAlign(value: string) { store({ ...button.value, align: value === "c
 </template>
 
 <style scoped>
-.button-press { display: grid; gap: 6px; min-width: 0; }
-.button-entity { justify-content: flex-start; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.button-entity.empty { color: var(--muted); }
-.button-action, .button-line { width: 100%; height: 30px; padding: 4px 8px; font-size: 13px; border-radius: 7px; }
-.button-action, .button-data { font-family: ui-monospace, monospace; }
-.button-data { width: 100%; padding: 6px 8px; font-size: 12px; border-radius: 7px; resize: vertical; }
-.button-then { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
-.button-swatch { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.12); padding: 0; }
+.button-line { width: 100%; height: 30px; padding: 4px 8px; font-size: 13px; border-radius: 7px; }
+.button-swatch { flex: 0 0 26px; justify-self: start; width: 26px; min-width: 26px; max-width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.12); padding: 0; }
 .button-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; border-radius: 9px; padding: 2px; }
 .button-photos.dropping { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .photo-item { position: relative; display: block; }
@@ -264,5 +163,4 @@ function pickAlign(value: string) { store({ ...button.value, align: value === "c
 .forget { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; border: 0; padding: 0; font-size: 10px; line-height: 18px;
   background: rgba(0, 0, 0, 0.55); color: #fff; opacity: 0; transition: opacity 120ms; }
 .photo-item:hover .forget, .forget:focus-visible { opacity: 1; }
-.link { justify-self: start; padding: 0; font-size: 12px; color: var(--accent); text-decoration: underline; }
 </style>

@@ -3368,18 +3368,11 @@
         "hold": "Przytrzymanie",
         "tap_hint": "Co robi krótkie dotknięcie.",
         "hold_hint": "Co robi chwilowe przytrzymanie. Opcjonalne.",
-        "page": "Strona",
         "page_n": "Strona {n}",
-        "choose_entity": "Wybierz…",
-        "search": "Szukaj",
         "no_entities": "Nic nie znaleziono",
         "action": "Akcja",
-        "no_target": "Bez encji",
-        "clear_target": "Bez encji",
         "data": "Dane",
         "data_placeholder": "\"brightness_pct\": 30",
-        "data_wrong": "To nie jest JSON z nazwami i wartościami.",
-        "then": "Potem",
         "stay": "Zostań na tej stronie",
         "ask": "Najpierw zapytaj",
         "ask_hint": "Pierwsze dotknięcie pyta, drugie w ciągu czterech sekund wykonuje. Do bramy garażowej lub zamka.",
@@ -3421,7 +3414,49 @@
         "photo_remove_ask": "Usunąć to zdjęcie? Przyciski, które je pokazują, zachowają swój kolor.",
         "photo_add": "Dodaj zdjęcie",
         "photo_adding": "Dodawanie…",
-        "photo_too_large": "To zdjęcie ma ponad 16 MB."
+        "photo_too_large": "To zdjęcie ma ponad 16 MB.",
+        "wizard": {
+          "change": "Zmień",
+          "back": "Wstecz",
+          "cancel": "Anuluj",
+          "next": "Dalej",
+          "ask_tap": "Co robi dotknięcie?",
+          "ask_hold": "Co robi przytrzymanie?",
+          "in_house": "W domu",
+          "on_screen": "Na ekranie",
+          "which_page": "Która strona?",
+          "search": "Szukaj po nazwie lub pomieszczeniu",
+          "no_room": "Bez pomieszczenia",
+          "more_actions": "Jeszcze {n} akcji",
+          "add_value": "Ustaw też wartość (opcjonalnie)",
+          "and_then": "A potem?",
+          "then_go": "Potem przejdź do strony",
+          "then_line": "Potem do: {page}",
+          "custom_hint": "Dla znających akcje Home Assistant: akcja jako domena.akcja i jej dane w JSON.",
+          "custom_wrong": "Wpisz akcję jako domena.akcja, a dane jako JSON z nazwami i wartościami.",
+          "kinds": {
+            "device": "Steruj urządzeniem",
+            "scene": "Aktywuj scenę",
+            "script": "Uruchom skrypt",
+            "automation": "Uruchom automatyzację",
+            "press": "Naciśnij przycisk",
+            "custom": "Inna akcja (zaawansowane)"
+          },
+          "hints": {
+            "device": "Światła, gniazdka, rolety, multimedia i więcej",
+            "scene": "Nastrój utworzony w Home Assistant",
+            "script": "Kilka kroków naraz",
+            "automation": "Uruchamia ją teraz, niezależnie od wyzwalacza",
+            "press": "Dzwonek, restart, pilot"
+          },
+          "which": {
+            "device": "Które urządzenie?",
+            "scene": "Która scena?",
+            "script": "Który skrypt?",
+            "automation": "Która automatyzacja?",
+            "press": "Który przycisk?"
+          }
+        }
       }
     },
     "precision": {

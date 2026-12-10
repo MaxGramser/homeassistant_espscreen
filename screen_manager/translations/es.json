@@ -3368,18 +3368,11 @@
         "hold": "Mantener",
         "tap_hint": "Lo que hace un toque breve.",
         "hold_hint": "Lo que hace mantenerlo un momento. Opcional.",
-        "page": "Página",
         "page_n": "Página {n}",
-        "choose_entity": "Elegir…",
-        "search": "Buscar",
         "no_entities": "No se encontró nada",
         "action": "Acción",
-        "no_target": "Sin entidad",
-        "clear_target": "Sin entidad",
         "data": "Datos",
         "data_placeholder": "\"brightness_pct\": 30",
-        "data_wrong": "Esto no es JSON con nombres y valores.",
-        "then": "Después",
         "stay": "Quedarse en esta página",
         "ask": "Preguntar antes",
         "ask_hint": "Un primer toque pregunta, un segundo en cuatro segundos actúa. Para una puerta de garaje o una cerradura.",
@@ -3421,7 +3414,49 @@
         "photo_remove_ask": "¿Eliminar esta foto? Los botones que la muestran conservan su color.",
         "photo_add": "Añadir foto",
         "photo_adding": "Añadiendo…",
-        "photo_too_large": "Esta foto ocupa más de 16 MB."
+        "photo_too_large": "Esta foto ocupa más de 16 MB.",
+        "wizard": {
+          "change": "Cambiar",
+          "back": "Atrás",
+          "cancel": "Cancelar",
+          "next": "Siguiente",
+          "ask_tap": "¿Qué hace un toque?",
+          "ask_hold": "¿Qué hace mantenerlo pulsado?",
+          "in_house": "En casa",
+          "on_screen": "En la pantalla",
+          "which_page": "¿Qué página?",
+          "search": "Buscar por nombre o habitación",
+          "no_room": "Sin habitación",
+          "more_actions": "{n} acciones más",
+          "add_value": "Ajustar también un valor (opcional)",
+          "and_then": "¿Y después?",
+          "then_go": "Después ir a una página",
+          "then_line": "Después a {page}",
+          "custom_hint": "Para quien conoce las acciones de Home Assistant: la acción como dominio.acción y sus datos en JSON.",
+          "custom_wrong": "Escribe la acción como dominio.acción y los datos en JSON con nombres y valores.",
+          "kinds": {
+            "device": "Controlar un dispositivo",
+            "scene": "Activar una escena",
+            "script": "Ejecutar un script",
+            "automation": "Ejecutar una automatización",
+            "press": "Pulsar un botón",
+            "custom": "Otra acción (avanzado)"
+          },
+          "hints": {
+            "device": "Luces, enchufes, persianas, multimedia y más",
+            "scene": "Un ambiente creado en Home Assistant",
+            "script": "Varios pasos de una vez",
+            "automation": "La ejecuta ahora, sea cual sea su disparador",
+            "press": "Un timbre, un reinicio, un mando"
+          },
+          "which": {
+            "device": "¿Qué dispositivo?",
+            "scene": "¿Qué escena?",
+            "script": "¿Qué script?",
+            "automation": "¿Qué automatización?",
+            "press": "¿Qué botón?"
+          }
+        }
       }
     },
     "precision": {

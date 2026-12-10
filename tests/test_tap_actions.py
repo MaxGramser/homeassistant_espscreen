@@ -126,6 +126,27 @@ class HomeAssistantsList(unittest.TestCase):
         self.assertEqual(ha_catalogue.attribute_options({'supported_speeds': ['slow', 'fast']}, 'speed'), ['slow', 'fast'])
         self.assertIsNone(ha_catalogue.attribute_options({'source_list': []}, 'source'))
 
+    def test_fields_as_home_assistants_own_action_form_shows_them(self):
+        """As frontend ha-service-control.ts does: a section's fields carry its name, those of a folded section (a light's
+        additional fields) come after the rest in the button's wizard (docs/BUTTON.md), a list's choices carry Home
+        Assistant's words for them (the selector's translation_key), and a colour temperature spans what this light can do."""
+        described = {'light': {'turn_on': {'fields': {
+            'brightness_pct': {'selector': {'number': {'min': 0, 'max': 100}}},
+            'color_temp_kelvin': {'selector': {'color_temp': {'unit': 'kelvin', 'min': 2000, 'max': 6500}}},
+            'additional_fields': {'collapsed': True, 'fields': {
+                'flash': {'selector': {'select': {'translation_key': 'flash', 'options': ['long', 'short']}}}}}}}}}
+        names = {'component.light.services.turn_on.sections.additional_fields.name': 'Additional options',
+                 'component.light.selector.flash.options.long': 'Long', 'component.light.selector.flash.options.short': 'Short'}
+        lamp = {'state': 'on', 'attributes': {'min_color_temp_kelvin': 2202, 'max_color_temp_kelvin': 4000}}
+        fields = ha_catalogue.action_choices('light.desk', ['light.turn_on'], lamp, described, names)[0]['fields']
+        self.assertEqual([(f['key'], f.get('section'), f.get('more', False)) for f in fields],
+                         [('brightness_pct', None, False), ('color_temp_kelvin', None, False), ('flash', 'Additional options', True)])
+        self.assertEqual(fields[2]['labels'], {'long': 'Long', 'short': 'Short'})
+        self.assertEqual(fields[1]['selector'], {'color_temp': {'unit': 'kelvin', 'min': 2202, 'max': 4000}})
+        # A light that says no range keeps the selector's; a section without Home Assistant's name gets its key, readable.
+        plain = ha_catalogue.action_choices('light.desk', ['light.turn_on'], {'state': 'on', 'attributes': {}}, described, {})[0]['fields']
+        self.assertEqual((plain[1]['selector']['color_temp']['min'], plain[2]['section'], 'labels' in plain[2]), (2000, 'Additional fields', False))
+
     def test_what_a_save_refuses(self):
         curtains = actions('cover.curtains')
         problem = lambda action, entity='cover.curtains', offered=curtains: ha_catalogue.action_problem(

@@ -2875,18 +2875,11 @@
         "hold": "Hold",
         "tap_hint": "What a short tap does.",
         "hold_hint": "What holding it for a moment does. Optional.",
-        "page": "Page",
         "page_n": "Page {n}",
-        "choose_entity": "Choose…",
-        "search": "Search",
         "no_entities": "Nothing found",
         "action": "Action",
-        "no_target": "No entity",
-        "clear_target": "Without an entity",
         "data": "Data",
         "data_placeholder": "\"brightness_pct\": 30",
-        "data_wrong": "This is not JSON with names and values.",
-        "then": "Then",
         "stay": "Stay on this page",
         "ask": "Ask first",
         "ask_hint": "A first tap asks, a second within four seconds acts. For a garage door or a lock.",
@@ -2928,7 +2921,49 @@
         "photo_remove_ask": "Remove this photo? Buttons that show it keep their colour.",
         "photo_add": "Add photo",
         "photo_adding": "Adding…",
-        "photo_too_large": "This photo is larger than 16 MB."
+        "photo_too_large": "This photo is larger than 16 MB.",
+        "wizard": {
+          "change": "Change",
+          "back": "Back",
+          "cancel": "Cancel",
+          "next": "Next",
+          "ask_tap": "What does a tap do?",
+          "ask_hold": "What does holding it do?",
+          "in_house": "In your home",
+          "on_screen": "On the screen",
+          "which_page": "Which page?",
+          "search": "Search by name or room",
+          "no_room": "No room",
+          "more_actions": "{n} more actions",
+          "add_value": "Set a value as well (optional)",
+          "and_then": "And then?",
+          "then_go": "Then go to a page",
+          "then_line": "Then to {page}",
+          "custom_hint": "For who knows Home Assistant's actions: the action as domain.action and its data as JSON.",
+          "custom_wrong": "Write the action as domain.action and the data as JSON with names and values.",
+          "kinds": {
+            "device": "Control a device",
+            "scene": "Activate a scene",
+            "script": "Run a script",
+            "automation": "Run an automation",
+            "press": "Press a button",
+            "custom": "Another action (advanced)"
+          },
+          "hints": {
+            "device": "Lights, switches, blinds, media and more",
+            "scene": "A mood you made in Home Assistant",
+            "script": "A row of steps in one go",
+            "automation": "Runs it now, whatever its trigger",
+            "press": "A doorbell, a restart, a remote"
+          },
+          "which": {
+            "device": "Which device?",
+            "scene": "Which scene?",
+            "script": "Which script?",
+            "automation": "Which automation?",
+            "press": "Which button?"
+          }
+        }
       }
     },
     "precision": {

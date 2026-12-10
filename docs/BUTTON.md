@@ -24,6 +24,18 @@ the screen tells the app of a press (the event `esphome.screen_button`, with the
 app runs the action it keeps for that tile. So an action of any size, with any data, costs the screen nothing, and a
 press is checked against the layout the screen holds now: a press from an old layout or another screen runs nothing.
 
+In the editor a press is set by a wizard, one question at a time (`ButtonPressWizard.vue`): what kind of thing (a
+device, a scene, a script, an automation, a button entity, or the screen's own), which one (the house's entities by
+room, searchable), for a device what to do with it (the actions Home Assistant offers for that entity under its own
+names, the usual ones first, a value only when asked for), and last where the screen goes after the action. Closed, it
+says in two lines what the press does. Anything else, an action and its data as JSON, is behind "Another action".
+
+From Home Assistant, `esp_screens_add_tile` puts a button on a screen with the same option, `button` (an object, or
+that object as JSON text), and its second line as `line`; a page in a press may be the page's id from the screen's
+sensor, which becomes its number of that moment (`core.event_page_ids`). The sensor gives each button's `button` and
+`line` back. The Claude skill (`claude_skill.py`, Settings, Claude) says how, so Claude in Home Assistant can make
+buttons too (`tests/test_tile_events.py`, `tests/test_claude_skill.py`).
+
 ## Its colour and its words
 
 A button is neutral (the stepper's key: white by day, graphite at night, its icon in the screen's blue), pure white,
@@ -86,7 +98,7 @@ a Go to page tile that does nothing, so it shows its name and icon and the rest 
   `main.cpp` it pushed the ESP32-S3 boards out of the Xtensa literal range, docs/RELEASING.md), the tap
   in `tile_tap_lvgl.h` (`button_pressed`), its colours in `theme_lit.h` and `theme_ink.h` (`tests/test_button_cap.cpp`).
 - The app: `screen_manager/app/button.py`, `button_images.py`, `Manager.answer_button` in `server.py`, `tests/test_button.py`.
-- The editor: `web/src/components/inspector/ButtonSection.vue`, `web/src/components/tile/TileButton.vue`,
+- The editor: `web/src/components/inspector/ButtonSection.vue`, `ButtonPressWizard.vue`, `web/src/components/tile/TileButton.vue`,
   `web/src/model/button.ts`, `web/src/model/button-cap.ts`, `web/src/stores/buttonImages.ts`, `web/tests/button-cap.spec.ts`.
 - The host render of a page of buttons: `tools/render/button_pages.py` (`--dashboard`, `--photos FOLDER` with
   `KEPT_PAGES_HOST=1`), and a finger on them on every board: `tools/render/button_finger.py`.

@@ -3368,18 +3368,11 @@
         "hold": "Nyomva tartás",
         "tap_hint": "Mit csinál egy rövid koppintás.",
         "hold_hint": "Mit csinál egy pillanatnyi nyomva tartás. Nem kötelező.",
-        "page": "Oldal",
         "page_n": "{n}. oldal",
-        "choose_entity": "Válassz…",
-        "search": "Keresés",
         "no_entities": "Nincs találat",
         "action": "Művelet",
-        "no_target": "Nincs entitás",
-        "clear_target": "Entitás nélkül",
         "data": "Adatok",
         "data_placeholder": "\"brightness_pct\": 30",
-        "data_wrong": "Ez nem nevekből és értékekből álló JSON.",
-        "then": "Utána",
         "stay": "Maradj ezen az oldalon",
         "ask": "Előbb kérdezzen",
         "ask_hint": "Az első koppintás kérdez, a második négy másodpercen belül végrehajt. Garázskapuhoz vagy zárhoz.",
@@ -3421,7 +3414,49 @@
         "photo_remove_ask": "Törlöd ezt a fotót? Az ezt mutató gombok megtartják a színüket.",
         "photo_add": "Fotó hozzáadása",
         "photo_adding": "Hozzáadás…",
-        "photo_too_large": "Ez a fotó nagyobb 16 MB-nál."
+        "photo_too_large": "Ez a fotó nagyobb 16 MB-nál.",
+        "wizard": {
+          "change": "Módosítás",
+          "back": "Vissza",
+          "cancel": "Mégse",
+          "next": "Tovább",
+          "ask_tap": "Mit csinál egy koppintás?",
+          "ask_hold": "Mit csinál a nyomva tartás?",
+          "in_house": "Otthon",
+          "on_screen": "A képernyőn",
+          "which_page": "Melyik oldal?",
+          "search": "Keresés név vagy helyiség szerint",
+          "no_room": "Helyiség nélkül",
+          "more_actions": "Még {n} művelet",
+          "add_value": "Érték beállítása is (nem kötelező)",
+          "and_then": "És utána?",
+          "then_go": "Utána egy oldalra",
+          "then_line": "Utána: {page}",
+          "custom_hint": "Aki ismeri a Home Assistant műveleteit: a művelet tartomany.muvelet formában, az adatai JSON-ként.",
+          "custom_wrong": "Írd a műveletet tartomany.muvelet formában, az adatokat JSON-ként nevekkel és értékekkel.",
+          "kinds": {
+            "device": "Eszköz vezérlése",
+            "scene": "Jelenet aktiválása",
+            "script": "Szkript indítása",
+            "automation": "Automatizálás indítása",
+            "press": "Gomb megnyomása",
+            "custom": "Más művelet (haladó)"
+          },
+          "hints": {
+            "device": "Lámpák, kapcsolók, redőnyök, média és más",
+            "scene": "A Home Assistantben készített hangulat",
+            "script": "Több lépés egyszerre",
+            "automation": "Most futtatja, bármi is az indítója",
+            "press": "Csengő, újraindítás, távirányító"
+          },
+          "which": {
+            "device": "Melyik eszköz?",
+            "scene": "Melyik jelenet?",
+            "script": "Melyik szkript?",
+            "automation": "Melyik automatizálás?",
+            "press": "Melyik gomb?"
+          }
+        }
       }
     },
     "precision": {

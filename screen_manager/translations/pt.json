@@ -3368,18 +3368,11 @@
         "hold": "Manter",
         "tap_hint": "O que faz um toque curto.",
         "hold_hint": "O que faz mantê-lo premido. Opcional.",
-        "page": "Página",
         "page_n": "Página {n}",
-        "choose_entity": "Escolher…",
-        "search": "Procurar",
         "no_entities": "Nada encontrado",
         "action": "Ação",
-        "no_target": "Sem entidade",
-        "clear_target": "Sem entidade",
         "data": "Dados",
         "data_placeholder": "\"brightness_pct\": 30",
-        "data_wrong": "Isto não é JSON com nomes e valores.",
-        "then": "Depois",
         "stay": "Ficar nesta página",
         "ask": "Perguntar primeiro",
         "ask_hint": "Um primeiro toque pergunta, um segundo em quatro segundos executa. Para um portão de garagem ou uma fechadura.",
@@ -3421,7 +3414,49 @@
         "photo_remove_ask": "Remover esta foto? Os botões que a mostram mantêm a sua cor.",
         "photo_add": "Adicionar foto",
         "photo_adding": "A adicionar…",
-        "photo_too_large": "Esta foto tem mais de 16 MB."
+        "photo_too_large": "Esta foto tem mais de 16 MB.",
+        "wizard": {
+          "change": "Alterar",
+          "back": "Voltar",
+          "cancel": "Cancelar",
+          "next": "Seguinte",
+          "ask_tap": "O que faz um toque?",
+          "ask_hold": "O que faz mantê-lo premido?",
+          "in_house": "Em casa",
+          "on_screen": "No ecrã",
+          "which_page": "Que página?",
+          "search": "Procurar por nome ou divisão",
+          "no_room": "Sem divisão",
+          "more_actions": "Mais {n} ações",
+          "add_value": "Definir também um valor (opcional)",
+          "and_then": "E depois?",
+          "then_go": "Depois ir para uma página",
+          "then_line": "Depois para {page}",
+          "custom_hint": "Para quem conhece as ações do Home Assistant: a ação como domínio.ação e os seus dados em JSON.",
+          "custom_wrong": "Escreva a ação como domínio.ação e os dados em JSON com nomes e valores.",
+          "kinds": {
+            "device": "Controlar um dispositivo",
+            "scene": "Ativar uma cena",
+            "script": "Executar um script",
+            "automation": "Executar uma automação",
+            "press": "Premir um botão",
+            "custom": "Outra ação (avançado)"
+          },
+          "hints": {
+            "device": "Luzes, tomadas, estores, multimédia e mais",
+            "scene": "Um ambiente criado no Home Assistant",
+            "script": "Vários passos de uma vez",
+            "automation": "Executa-a agora, seja qual for o seu acionador",
+            "press": "Uma campainha, um reinício, um comando"
+          },
+          "which": {
+            "device": "Que dispositivo?",
+            "scene": "Que cena?",
+            "script": "Que script?",
+            "automation": "Que automação?",
+            "press": "Que botão?"
+          }
+        }
       }
     },
     "precision": {
