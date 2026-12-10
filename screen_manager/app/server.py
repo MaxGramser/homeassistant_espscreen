@@ -38,6 +38,7 @@ import talk_bridge
 import calls
 import shops
 import sounds
+import button_images
 import board_steps
 import screen_files
 import screen_source
@@ -47,6 +48,8 @@ import screen_video
 import debug_sensors
 import screen_hang
 import screen_labels
+import button as button_tile
+import saver_menu
 import screen_saver
 import saver_photos
 import feedback
@@ -338,6 +341,12 @@ class HomeAssistant:
         self.calendar_requests = asyncio.Queue()
         # What a screen asks of a to-do list (todo_feed.EVENT): {inbox, entity, i, a, n, t}, for Manager.todo_loop.
         self.todo_requests = asyncio.Queue()
+        # A tap on the screensaver's card of a screen's settings page (saver_menu.EVENT): {inbox, session, k, v}, for
+        # Manager.saver_menu_loop.
+        self.saver_menu_requests = asyncio.Queue()
+        # A press of a button tile that has a Home Assistant action (button.EVENT): {inbox, session, rev, key, press},
+        # for Manager.button_loop.
+        self.button_requests = asyncio.Queue()
         # What a screen's energy history card asks for (energy_history.EVENT): a view of a period, for Manager.energy_loop.
         self.energy_requests = asyncio.Queue()
         # A player's library (firmware 0.24.0+): a folder a screen opens and an item it plays, for Manager.media_loop.
@@ -420,6 +429,12 @@ class HomeAssistant:
                 elif event.get('event_type') == todo_feed.EVENT:
                     if self.todo_requests.qsize() < 64:
                         self.todo_requests.put_nowait(body)
+                elif event.get('event_type') == button_tile.EVENT:
+                    if self.button_requests.qsize() < 32:
+                        self.button_requests.put_nowait(body)
+                elif event.get('event_type') == saver_menu.EVENT:
+                    if self.saver_menu_requests.qsize() < 16:
+                        self.saver_menu_requests.put_nowait(body)
                 elif event.get('event_type') == PLUGIN_EVENT:
                     if self.plugin_requests.qsize() < 32:
                         self.plugin_requests.put_nowait(body)
@@ -632,8 +647,8 @@ class HomeAssistant:
             language = self.language_of()
             names = await self.request('frontend/get_translations', language=language, category='services')
             if isinstance((names or {}).get('resources'), dict):
-                self.service_names = names['resources']
-                self.service_names_by_language = {language: names['resources']}
+                self.service_names = {**names['resources'], **await self.selector_words(language)}
+                self.service_names_by_language = {language: self.service_names}
             by_language = {}
             for code in dict.fromkeys((language, 'en')):
                 words = {}
@@ -656,6 +671,16 @@ class HomeAssistant:
             # The editor then shows the names services.yaml still carries, and tiles keep their raw states.
             LOG.info('No action names or state words from Home Assistant (%s)', type(error).__name__)
 
+    async def selector_words(self, language):
+        """Home Assistant's words for the choices of an action's lists (component.<domain>.selector.<key>.options.<value>:
+        a light's Flash is Short or Long), which its own action form shows; nothing when it does not answer."""
+        try:
+            found = await self.request('frontend/get_translations', language=language, category='selector')
+        except (Refused, TimeoutError, ConnectionError):
+            return {}
+        resources = (found or {}).get('resources')
+        return resources if isinstance(resources, dict) else {}
+
     async def service_names_in(self, language):
         """Home Assistant's names of actions in `language` (the editor's), fetched once per language; the screens' own
         when Home Assistant doesn't answer."""
@@ -664,7 +689,8 @@ class HomeAssistant:
         if language not in self.service_names_by_language:
             try:
                 names = await self.request('frontend/get_translations', language=language, category='services')
-                self.service_names_by_language[language] = (names or {}).get('resources') or self.service_names
+                found = (names or {}).get('resources')
+                self.service_names_by_language[language] = {**found, **await self.selector_words(language)} if isinstance(found, dict) and found else self.service_names
             except (Refused, TimeoutError, ConnectionError):
                 return self.service_names
         return self.service_names_by_language[language]
@@ -794,6 +820,8 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=light_effects.OPTIONS_EVENT)
                     await self.request('subscribe_events', event_type=calendar_feed.EVENT)
                     await self.request('subscribe_events', event_type=todo_feed.EVENT)
+                    await self.request('subscribe_events', event_type=saver_menu.EVENT)
+                    await self.request('subscribe_events', event_type=button_tile.EVENT)
                     await self.request('subscribe_events', event_type=energy_history.EVENT)
                     await self.request('subscribe_events', event_type=PLUGIN_EVENT)
                     await self.request('subscribe_events', event_type=media_library.BROWSE_EVENT)
@@ -1247,6 +1275,8 @@ class Manager:
         # Updates said in Home Assistant: the firmware's and the plugins' (update_notice.py).
         self.update_notice = update_notice.UpdateNotice(self)
         self.icons = screen_icons.ScreenIcons(self, self.path.parent)
+        # The buttons' own photos (docs/BUTTON.md, "A picture"), kept in the app's data for good.
+        self.button_images = button_images.ButtonImages(self.path.parent)
         # What the screens do when an alarm goes off (Events, Alarm; docs/ALARM_PANEL.md): set once per alarm.
         self.alarm_screens = alarm_screens.AlarmScreens(self.path.parent)
         # The files screens download from the camera port (docs/SCREEN_FILES.md), and the sounds among them (docs/SOUNDS.md).
@@ -1271,6 +1301,8 @@ class Manager:
         # each screen holds, by its session: a screen that starts a new session gets it again.
         self.savers = screen_saver.ScreenSavers(self.path.parent / 'screensavers.json')
         self.saver_sent = {}
+        # The last screensaver card each screen's settings page holds (saver_menu.py), by inbox: (session, message).
+        self.saver_menu_sent = {}
         self.saver_shown = {}  # the player each screen's screensaver shows, by inbox
         # The photos step (app 0.4.89, saver_photos.py): a folder of Home Assistant's media, walked per screen.
         self.photos = saver_photos.Photos(lambda kind, **data: self.ha.request(kind, **data),
@@ -4249,7 +4281,9 @@ class Manager:
         message = screen_saver.message(choice, self.ha.states, pictures, core.words, media_extras, self.player_ground, keys,
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
                                        broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice),
-                                       paper=is_paper(screen))
+                                       paper=is_paper(screen),
+                                       library=screen_saver.LIBRARY_FEATURE in (getattr(sender, 'features', None) or ()),
+                                       zone=getattr(self.ha, 'time_zone', None))
         # A plugin's face or step gets its options with the manifest's defaults, as a plugin tile does (plugin API 0.14).
         if 'pf' in message and core.plugins_enabled():
             message['pf']['o'] = self.plugins.saver_values(screen.get('id'), message['pf']['p'], message['pf']['o'])
@@ -4267,7 +4301,8 @@ class Manager:
 
     async def sync_saver(self, inbox, screen):
         with self.drawing(inbox, screen):
-            return await self._sync_saver(inbox, screen)
+            await self._sync_saver(inbox, screen)
+            await self._sync_saver_menu(inbox, screen)
 
     async def _sync_saver(self, inbox, screen):
         """Tell a screen that takes a screensaver (its hello lists it, firmware 0.29.0+) what it shows now, whenever that
@@ -4295,6 +4330,113 @@ class Manager:
             self.saver_sent[inbox] = key
             self.saver_shown[inbox] = message.get('e', '') if message['k'] == 'media' else ''
             LOG.info('Screensaver on %s: %s', screen.get('name', inbox), message['k'] or 'dark')
+
+    # ----- The screensaver on a screen's own settings page (saver_menu.py, module saver_menu) -----
+    def saver_menu_screen(self, screen):
+        """What a screen can show in its screensaver, for the card on its settings page: its board's pictures, the steps
+        and faces its hello names, and the savers of the plugins it runs with the step each stands in for."""
+        features = getattr(self.page_senders.get(screen.get('id')), 'features', None) or ()
+        kinds = self.plugins.saver_kinds(screen.get('id')) if core.plugins_enabled() else {}
+        return saver_menu.Screen(pictures=bool(picture_question.box(screen, 'full')),
+                                 photos=screen_saver.PHOTOS_FEATURE in features,
+                                 faces=screen_saver.FACES_FEATURE in features,
+                                 library=screen_saver.LIBRARY_FEATURE in features,
+                                 plugins={key: kind['step'] for key, (_, kind) in kinds.items()})
+
+    def saver_menu_message(self, screen):
+        """The card for this screen in its language (saver_menu.message): the app's words for its rows and options, the
+        plugins' own for their savers."""
+        language = i18n.screen_language()
+        names = {key: entry.text(kind['name'], language)
+                 for key, (entry, kind) in (self.plugins.saver_kinds(screen.get('id')) if core.plugins_enabled() else {}).items()}
+        return saver_menu.message(self.saver_choice(screen), self.saver_menu_screen(screen),
+                                  lambda key: screen_t(f'addon.screen.saver.{key}'), names)
+
+    async def _sync_saver_menu(self, inbox, screen):
+        """Tell a screen whose hello says saver_menu what its settings page offers for the screensaver: whenever that
+        changes (an edit in the editor, a tap on another screen of the same device, a plugin built in) and once in every
+        new session, the way the screensaver itself is told (_sync_saver)."""
+        sender = self.page_senders.get(inbox)
+        if not sender or sender.protocol != 2 or not sender.confirmed or not screen.get('device_id') \
+                or saver_menu.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        message = self.saver_menu_message(screen)
+        key = (sender.session, json.dumps(message, sort_keys=True))
+        if self.saver_menu_sent.get(inbox) == key:
+            return
+        try:
+            delivered = await sender.auxiliary(message, session=sender.session, revision=sender.confirmed)
+        except Exception as error:
+            self.saver_menu_sent.pop(inbox, None)
+            LOG.info('Screensaver card for %s not delivered (%s)', screen.get('name', inbox), type(error).__name__)
+            return
+        if delivered:
+            self.saver_menu_sent[inbox] = key
+
+    async def button_loop(self):
+        """Take a press of a button tile (button.EVENT) and run the Home Assistant action it keeps."""
+        while True:
+            request = await self.ha.button_requests.get()
+            try:
+                await self.answer_button(request)
+            except Exception as error:   # one press never ends the app
+                LOG.info('A button did not run its action (%s)', type(error).__name__)
+
+    async def answer_button(self, request):
+        """One press: from the screen of this inbox in the session it holds now, on a button of the layout it holds
+        (its key is the tile's slot), so a stale press or a made-up event runs nothing it was not given."""
+        if not isinstance(request, dict) or request.get('press') not in button_tile.PRESSES:
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not screen or not sender or not sender.session or request.get('session') != sender.session:
+            return
+        try:
+            slot = int(request.get('key'))
+        except (TypeError, ValueError):
+            return
+        flat = self.layouts.get(inbox) or {}
+        tile = next((t for t in flat.get('tiles', ()) if t.get('slot') == slot and t.get('entity') == button_tile.ENTITY), None)
+        press = ((tile or {}).get('options') or {}).get('button', {}).get(request['press'])
+        call = button_tile.call(press)
+        if not call:
+            return
+        domain, service, data, target = call
+        if target:
+            data = {**data, **target}
+        LOG.info('Button %s on %s: %s.%s', tile.get('name') or slot, screen.get('name', inbox), domain, service)
+        await self.ha.call_service(domain, service, data)
+
+    async def saver_menu_loop(self):
+        """Take a tap on the screensaver's card of a screen's settings page (saver_menu.EVENT)."""
+        while True:
+            request = await self.ha.saver_menu_requests.get()
+            try:
+                self.answer_saver_menu(request)
+            except Exception as error:   # one screen's tap never ends the app
+                LOG.info('A screensaver was not changed from its screen (%s)', type(error).__name__)
+
+    def answer_saver_menu(self, request):
+        """One tap: from the screen of this inbox in the session it holds now, on a row and an option it was offered
+        (saver_menu.apply). The choice is kept as the editor keeps it, every screen of the device hears it on the next
+        pass, this one its next card, and the editor shows it at once."""
+        if not isinstance(request, dict):
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not screen or not screen.get('device_id') or not sender or not sender.session \
+                or request.get('session') != sender.session \
+                or saver_menu.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        changed = saver_menu.apply(self.saver_choice(screen), self.saver_menu_screen(screen), request.get('k'), request.get('v'))
+        if changed is None:
+            return
+        self.savers.set(screen['device_id'], changed)
+        LOG.info('Screensaver of %s changed on its screen: %s', screen.get('name', inbox), request.get('k'))
+        self.ha.changed.set()
+        self.notify()
 
     # ----- pictures (docs/PICTURES.md): every question a screen asks, answered by one service -----
     async def answer_camera(self, request):
@@ -5574,6 +5716,8 @@ def create_app(manager, development=False):
             screen['text_edit'] = has_module(screen, 'text_edit')
             # A light's presets (docs/LIGHT_PRESETS.md): only a board with the module light_presets draws them.
             screen['light_presets'] = has_module(screen, 'light_presets')
+            # The clock library (docs/CLOCK_FACES.md): the editor shows such a board's clock tile as the firmware draws it.
+            screen['clock_library'] = has_module(screen, screen_saver.MODULE)
             # Whether the board draws pictures (camera tiles, an alert's snapshot, an album cover): the boards with
             # memory for them say so with their camera sizes (boards.json); the firmware that draws them is a
             # separate question the editor asks by version, so an older screen still learns what an update brings.
@@ -6384,6 +6528,48 @@ def create_app(manager, development=False):
         except ValueError as error:
             raise sound_error(str(error)) from None
         return web.json_response({'id': sound, **manager.sounds.view(manager.sound_screens())})
+    async def button_images_view(request):
+        """The photos kept for buttons (button_images.py): id, size and how far each is darkened for white words."""
+        return web.json_response({'images': manager.button_images.list()})
+    async def button_image_add(request):
+        """A photo for a button from the editor, read in parts past the app's limit for a request (128 KB)."""
+        data = bytearray()
+        async for part in request.content.iter_chunked(64 * 1024):
+            data += part
+            if len(data) > button_images.MOST_BYTES:
+                raise web.HTTPRequestEntityTooLarge(max_size=button_images.MOST_BYTES, actual_size=len(data))
+        try:
+            image = manager.button_images.add(data)
+        except ValueError:
+            raise web.HTTPBadRequest(text=t('addon.errors.button_image')) from None
+        return web.json_response({'id': image, 'images': manager.button_images.list()})
+    async def button_image_file(request):
+        """A kept photo as it is, or (`?w=&h=&align=`) as a screen gets it for a key's face of that size: the editor's
+        mockup and its choices."""
+        image = request.match_info['image']
+        try:
+            width, height = int(request.query.get('w', 0)), int(request.query.get('h', 0))
+        except ValueError:
+            width = height = 0
+        if 0 < width <= 2048 and 0 < height <= 2048:
+            # As a screen gets it for a key's face of that size, its words' place darkened (button_images.for_place).
+            placed = manager.button_images.for_place(image, width, height, request.query.get('align', 'center'))
+            if placed is None:
+                raise web.HTTPNotFound()
+            out = io.BytesIO()
+            placed.save(out, 'JPEG', quality=85)
+            data = out.getvalue()
+        else:
+            data = manager.button_images.raw(image)
+        if data is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=data, content_type='image/jpeg', headers={'Cache-Control': 'max-age=31536000, immutable'})
+    async def button_image_remove(request):
+        try:
+            manager.button_images.remove(request.match_info['image'])
+        except ValueError:
+            raise web.HTTPBadRequest(text=t('addon.errors.button_image')) from None
+        return web.json_response({'images': manager.button_images.list()})
     async def sound_remove(request):
         try:
             manager.sounds.remove(request.match_info['sound'])
@@ -7187,6 +7373,10 @@ def create_app(manager, development=False):
     app.router.add_post('/api/screens/{inbox}/steps/{step}', step_answer)
     app.router.add_get('/api/chips/{chip}/firmware', chip_firmware)
     app.router.add_get('/api/sounds', sounds_view)
+    app.router.add_get('/api/button-images', button_images_view)
+    app.router.add_post('/api/button-images', button_image_add)
+    app.router.add_get('/api/button-images/{image}', button_image_file)
+    app.router.add_delete('/api/button-images/{image}', button_image_remove)
     app.router.add_post('/api/sounds', sound_add)
     app.router.add_put('/api/sounds/choice', sound_choose)
     app.router.add_put('/api/sounds/volume', sound_volume)
@@ -7275,7 +7465,7 @@ async def main():
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
+                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:

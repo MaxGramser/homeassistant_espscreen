@@ -9,8 +9,15 @@ packages:
 esp32:
   flash_size: 16MB
 
+substitutions:
+  # The backlight's PWM: ESPHome's own 1 kHz unless the board file says otherwise. Its driver whines at that frequency
+  # on the 4.3-inch board around half brightness, which runs it above hearing (guition-jc4880p443.yaml). A screen's
+  # own YAML may set it too (docs/EASY_SETUP.md, "Hardware-specific YAML overrides").
+  BACKLIGHT_FREQUENCY: "1000Hz"
+
 # The backlight, a PWM pin (features/backlight.yaml makes it the light).
 output:
   - platform: ledc
     pin: GPIO23
     id: gpio_backlight_pwm
+    frequency: ${BACKLIGHT_FREQUENCY}

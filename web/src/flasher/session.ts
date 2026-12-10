@@ -6,6 +6,7 @@
 // esptool-js comes with ./esptool.ts, which is imported here only when a port has been picked.
 import { reactive } from "vue";
 import { api, send } from "../api";
+import { firmwareImage } from "../model/firmware-job";
 import { chipMatches, CONNECT_SECONDS, connectProblem, flashSupport, imageChip, imageRevisions, otherChip, pickProblem, revisionFits, revisionText,
   type FlashProblem } from "./logic";
 
@@ -168,7 +169,7 @@ export function useBrowserFlash() {
     state.phase = "downloading";
     let data: Uint8Array;
     try {
-      const response = await api(`firmware/profiles/${encodeURIComponent(file)}/download`);
+      const response = await api(firmwareImage(file).path);
       data = new Uint8Array(await response.arrayBuffer());
     } catch (error) {
       await close();
@@ -176,8 +177,14 @@ export function useBrowserFlash() {
       return false;
     }
     if (loader !== current) return false;  // unplugged while the image came in
+    // Only a whole factory image goes on (logic.ts imageChip): never an error, a web page or a cut download.
     const built = imageChip(data);
-    if (built && !chipMatches(state.chip, built)) {
+    if (!built) {
+      await close();
+      fail("not_image");
+      return false;
+    }
+    if (!chipMatches(state.chip, built)) {
       await close();
       fail("wrong_image", { found: state.chip, expected: built });
       return false;

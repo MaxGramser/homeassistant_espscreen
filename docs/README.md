@@ -20,6 +20,7 @@
   keyboard on the larger boards and shown only on the 4 MB ones.
 - [ALARM_PANEL.md](ALARM_PANEL.md): the alarm panel's card and keypad, what the screens do when the alarm goes off,
   and the Alarm tab of Events: which screens open the keypad and a code that sends itself after its last digit.
+- [CLOCK_FACES.md](CLOCK_FACES.md): the library of clock faces the clock tile and the screensaver share, and how to add a face.
 - [SCREENSAVER.md](SCREENSAVER.md): what a screen shows in standby instead of its dimmed tiles: a cover, a camera or the clock.
 - [BATTERY.md](BATTERY.md): a screen's battery in its top bar, and how a board or your own YAML measures it (also a
   recipe for the code).
@@ -90,6 +91,7 @@
 - [PROFILES.md](PROFILES.md): how a screen's YAML is put together from the core, looks, features and board files.
 - [THEME.md](THEME.md): colours and Dark mode, from one table.
 - [SETTINGS.md](SETTINGS.md): the screen settings, and adding one; a board's own settings (Extras), and adding one.
+- [BUTTON.md](BUTTON.md): the button tile, what a tap and a hold do, its colours and how it reaches the screen.
 - [PAGES.md](PAGES.md): the page model, tile sizes, navigation, storage and the message rules.
 - [AUTO_LAYOUT.md](AUTO_LAYOUT.md): the first layout the editor makes from a home's areas and devices, how it groups,
   sizes and labels tiles per screen, and the places a change of it touches.

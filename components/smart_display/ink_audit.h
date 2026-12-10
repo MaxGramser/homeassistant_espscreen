@@ -1,4 +1,5 @@
 #pragma once
+#include "sd_global.h"
 // What the host render sees LVGL draw, for the ink audit (docs/GLASS_KINDS.md, "The audit"): where every glyph and
 // word stands on the glass, which grounds cover what lies under them, and where pictures are. tools/render/run.py
 // holds the first rule of a glass of ink against it for every picture it takes: a glyph or a word stands on ink or on
@@ -25,7 +26,7 @@ struct Seen {
   std::string text;
 };
 inline bool recording = false;
-inline std::vector<Seen> seen;
+SD_GLOBAL std::vector<Seen> seen;
 
 // The box a text's ink lies in: the extent of its lines in the room it was given, by its alignment.
 inline lv_area_t ink_box(const lv_area_t &room, const lv_draw_label_dsc_t &d) {

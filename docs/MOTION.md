@@ -41,6 +41,23 @@ goes there and back rests where it began. An animation that keeps time for somet
 is not motion and keeps LVGL's own call. Whoever draws again by itself, once a frame or once a second, asks `still()`
 and does it at a pace a print keeps up with (`still_glass.h`) or not at all.
 
+## A line that rolls
+
+A text wider than its room rolls by instead of ending in dots: round and round, with a pause to read it, easing in and
+out, and fading at both sides into the colour it stands on. A text that fits stands still, and on a still glass a long
+one ends in dots. One header does it for every part, `rolling_line.h`:
+
+| Call | What it does |
+|---|---|
+| `rolling_line::roll(label)` | The label rolls whenever its text is wider than it, from now on, also after a new text. Its soft ends take the plain colour LVGL draws under it; over a picture, a gradient or a part that covers it half, it keeps a clean cut |
+| `rolling_line::roll(label, Roll().when(ready))` | Dots until `ready` (a picture still on its way under it), rolling from a later call with true |
+| `rolling_line::roll(label, Roll().at_glance())` | LVGL's own pace, no pause to read |
+| `rolling_line::roll(label, Roll().ends(my_edges))` | Its own rule for what it stands on: `my_edges` calls `rolling_line::edges(e, find)` |
+
+Who uses it: a tile's name and second line and a player's title (the cards' `marquee()`, whose ends know the card's
+own picture), a plugin's line (`ui::marquee`), and the name and the state in the top bar of every page a tap opens
+(`detail_bar.h`). A new part with a line that may be too long calls `roll()` once after it sets the label's size.
+
 ## What each block rests on
 
 - **The dim** is `glass::veil`: every pixel in the frame buffer mixed with the scrim's colour, to the bit what LVGL
@@ -76,5 +93,5 @@ fact goes into `hw::Caps`, never into the caller. Measure on real glass before i
 
 ## Places a change touches
 
-`screen_motion.h`, `glass.h` and `glass_core.cpp` (the veil), `sheet_motion.h`, `hw.h` and `hw.cpp` (the rule),
+`screen_motion.h`, `glass.h` and `glass_core.cpp` (the veil), `sheet_motion.h`, `rolling_line.h` (a line that rolls), `hw.h` and `hw.cpp` (the rule),
 `tests/test_sheet_motion.cpp`, `tests/test_hw.cpp`, this document, and docs/ARCHITECTURE.md when a rule changes.

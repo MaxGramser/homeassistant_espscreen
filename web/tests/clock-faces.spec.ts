@@ -5,7 +5,7 @@ import { mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SaverClock from "../src/components/SaverClock.vue";
-import { bauhaus, minuteHandOf, mix32, ringEdge, stood, twelveFits } from "../src/model/clock-faces";
+import { LIBRARY_FACES, bauhaus, minuteHandOf, mix32, ringEdge, stood, twelveFits } from "../src/model/clock-faces";
 import type { Inventory, ScreensaverView } from "../src/types";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useScreenStore } from "../src/stores/screen";
@@ -41,7 +41,7 @@ describe("the clock's faces", () => {
   it("picks a face from its picture and shows its options", async () => {
     screen(480, 480);
     const wrapper = mount(SaverClock, { props: { index: -1 } });
-    expect(wrapper.findAll(".face-pick").map((b) => b.attributes("data-face"))).toEqual(["digital", "glass", "classic", "bauhaus"]);
+    expect(wrapper.findAll(".face-pick").map((b) => b.attributes("data-face"))).toEqual(["digital", "glass", "classic", "bauhaus", ...LIBRARY_FACES]);
     expect(wrapper.find("#saver-weather").exists()).toBe(true);
     await wrapper.find('.face-pick[data-face="glass"]').trigger("click");
     await nextTick();
@@ -112,8 +112,8 @@ describe("the clock's faces", () => {
     const at = new Date(2026, 9, 16, 10, 9);
     const a = bauhaus(800, 480, at, false), b = bauhaus(800, 480, new Date(2026, 9, 16, 10, 10), false);
     expect(a.squares.length).toBe(15);
-    // A new ten minutes is a new composition, and the clock moves with it.
+    // A new ten minutes is a new composition, around a clock that stays in the middle.
     expect(a.squares.map((q) => q.ground).join()).not.toBe(b.squares.map((q) => q.ground).join());
-    expect(a.cx).not.toBeCloseTo(b.cx);
+    expect([a.cx, a.cy, b.cx, b.cy]).toEqual([400, 240, 400, 240]);
   });
 });

@@ -16,7 +16,7 @@ import { bigKeyLine, bigValue, bodyText, ownWords, favoriteLine, fillPercent, he
 import { glyph, clockText } from "../model/topbar";
 import { resolveControls } from "../model/catalogue";
 import { cardContent, cardHeight, lineOf, restContent, uiScale, watchCard, watchPadding, wideChip, widestSetpoint } from "../model/ui-scale";
-import { cardHead, cardLook, cardPanel, cardRoom, circleIcon, panelFits, panelMetrics, pillFace, sliderCorner, type Circle, type PanelKind } from "../model/card-layout";
+import { cardHead, cardLook, cardPanel, cardRoom, circleIcon, headGap, panelFits, panelMetrics, pillFace, sliderCorner, type Circle, type PanelKind } from "../model/card-layout";
 import { dotted, textPx } from "../model/text-fit";
 import { mediaLargeLayout, mediaLargeShown, mm } from "../model/media-large";
 import { tallCard, type Rect, type TallText } from "../model/tall-layout";
@@ -340,12 +340,12 @@ export function useTileCard(props: TileCardProps) {
     }
     if (f.controls) return null;
     const circle = px(large ? 128 : 64), gap = px(large ? 12 : 6), nameH = lineOf(lk.headline), valueH = lineOf(lk.sublabel);
-    const top = Math.max(0, Math.trunc((r.height - (circle + gap + nameH + 2 + valueH)) / 2));
+    const between = headGap(px), top = Math.max(0, Math.trunc((r.height - (circle + gap + nameH + between + valueH)) / 2));
     // A chosen icon in the card's icon face, a domain's own in the big face of a full card (its box an estimate: the
     // table holds the faces of a card's circle and keys).
     const chosen = props.tile.options?.icon && props.tile.options.icon !== "auto";
     return { kind: "stack" as const, circle: { x: Math.max(0, Math.trunc((r.width - circle) / 2)), y: top, size: circle,
-      ...circleIcon(lk, icon.value, circle, chosen ? lk.icon : Math.max(8, px(large ? 64 : 40))) }, nameY: top + circle + gap, nameH, valueY: top + circle + gap + nameH + 2, valueH };
+      ...circleIcon(lk, icon.value, circle, chosen ? lk.icon : Math.max(8, px(large ? 64 : 40))) }, nameY: top + circle + gap, nameH, valueY: top + circle + gap + nameH + between, valueH };
   });
   const fullStyle = computed(() => {
     const r = room.value, f = full.value;

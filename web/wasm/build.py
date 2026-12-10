@@ -55,6 +55,7 @@ for name, source_path in [('adapter', ROOT / 'web/wasm/firmware_preview.cpp'),
                           ('energy', ROOT / 'components/smart_display/energy_view.cpp'),
                           ('calendar', ROOT / 'components/smart_display/calendar_view.cpp'),
                           ('meter', ROOT / 'components/smart_display/meter_view.cpp'),
+                          ('button', ROOT / 'components/smart_display/button_view.cpp'),
                           ('settings', ROOT / 'components/smart_display/settings_screen.cpp'),
                           *[(unit, ROOT / f'components/smart_display/module_{unit}.cpp') for name in preview_modules
                             for unit in toolchain.modules().units_of(name)
@@ -67,7 +68,7 @@ for name, source_path in [('adapter', ROOT / 'web/wasm/firmware_preview.cpp'),
 exports = ['init', 'receive', 'next_action', 'action_response', 'time', 'touch', 'cancel', 'render', 'frame', 'page', 'diagnostics', 'layout']
 exports += ['next_image', 'image_buffer', 'image_ready', 'pictures', 'card', 'card_builds', 'dark', 'language']
 exports += ['settings', 'extras', 'settings_controls', 'next_setting', 'keep_pages']
-exports += ['plugin', 'plugin_abi', 'show', 'cards', 'inks']
+exports += ['plugin', 'plugin_abi', 'show', 'cards', 'inks', 'clock_face']
 out = ROOT / 'web/src/wasm'
 out.mkdir(exist_ok=True)
 # MAIN_MODULE=1: a main module that keeps every symbol, so a plugin's module finds LVGL, the plugin API and the C++

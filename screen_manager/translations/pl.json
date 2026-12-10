@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Otwórz",
+      "tap_again": "Dotknij ponownie",
       "page": "Strona {n}",
       "refused": "Odrzucono",
       "command_sent": "Wysłano polecenie...",
@@ -809,6 +810,7 @@
         "tile_name": "Nazwa kafelka może mieć najwyżej 80 bajtów.",
         "unknown_settings": "Nieznane ustawienia kafelka.",
         "navigation_size": "Kafelek nawigacji ma pojedynczą lub podwójną szerokość.",
+        "button_empty": "Przycisk pokazuje ikonę, nazwę lub drugi wiersz.",
         "background": "Wybierz pastelowy kolor tła z palety.",
         "invalid_setting": "Nieprawidłowe ustawienie kafelka: {setting}",
         "no_toggle": "Ta encja nie obsługuje włączania i wyłączania.",
@@ -1144,7 +1146,8 @@
       },
       "steps": {
         "request": "Ten krok nie istnieje na tym ekranie."
-      }
+      },
+      "button_image": "To nie jest obraz, który aplikacja potrafi odczytać. Spróbuj JPEG, PNG lub HEIC."
     },
     "status": {
       "first_tiles": "Wybierz pierwsze kafelki",
@@ -1654,7 +1657,8 @@
         "text": "Szablon",
         "call": "Zadzwoń",
         "energy_today": "Zużycie dziś",
-        "solar_today": "Słońce dziś"
+        "solar_today": "Słońce dziś",
+        "button": "Przycisk"
       },
       "identify": {
         "title": "To jest {name}",
@@ -1724,6 +1728,37 @@
         "genre": "Gatunek",
         "directory": "Folder",
         "music": "Muzyka"
+      },
+      "saver": {
+        "title": "Wygaszacz ekranu",
+        "show": "Pokazuj w trybie czuwania",
+        "first": "Najpierw",
+        "face": "Tarcza",
+        "media_face": "Widok muzyki",
+        "photos_face": "Widok zdjęć",
+        "standard": "Standardowa",
+        "kinds": {
+          "media": "Odtwarzana muzyka",
+          "photos": "Zdjęcia",
+          "camera": "Kamera",
+          "clock": "Zegar"
+        },
+        "faces": {
+          "digital": "Cyfrowa",
+          "glass": "Szkło",
+          "classic": "Klasyczna",
+          "bauhaus": "Bauhaus",
+          "stack": "Stos",
+          "ring": "Pierścień",
+          "fan": "Wachlarz",
+          "sun": "Słońce",
+          "dots": "Kropki",
+          "words": "Słowa",
+          "lcd": "LCD",
+          "wander": "Wędrująca godzina",
+          "onedot": "Jedna kropka",
+          "pride": "Pride"
+        }
       }
     },
     "doorbell": {
@@ -2760,7 +2795,17 @@
       "live": "obraz na żywo",
       "cover": "okładka albumu",
       "map": "mapa",
-      "favorite": "ulubione"
+      "favorite": "ulubione",
+      "stack": "stos",
+      "corner": "róg",
+      "ring": "pierścień",
+      "fan": "wachlarz",
+      "sun": "słońce",
+      "words": "słowa",
+      "lcd": "LCD",
+      "wander": "wędrująca godzina",
+      "onedot": "jedna kropka",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normalny",
@@ -2813,7 +2858,17 @@
         "map_tile_needs_firmware": "Kafelek mapy wymaga oprogramowania 0.21.0 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie.",
         "favorite": "Ulubione",
         "favorite_hint": "Jedna playlista, album lub wykonawca tego odtwarzacza, uruchamiany dotknięciem na jego głośniku; dotknięcie podczas odtwarzania wstrzymuje, przytrzymanie otwiera odtwarzacz. Tam, gdzie ekran wyświetla obrazy, okładka wypełnia kafelek.",
-        "favorite_needs_firmware": "Ulubione wymaga firmware 0.24.0 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie."
+        "favorite_needs_firmware": "Ulubione wymaga firmware 0.24.0 lub nowszego: po zapisaniu naciśnij Aktualizuj przy ekranie.",
+        "stack": "Stos",
+        "corner": "Róg",
+        "ring": "Pierścień",
+        "fan": "Wachlarz",
+        "sun": "Słońce",
+        "words": "Słowa",
+        "lcd": "LCD",
+        "wander": "Wędrująca godzina",
+        "onedot": "Jedna kropka",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Odświeżanie",
@@ -3306,6 +3361,102 @@
       "text_entity": {
         "edit": "Dotknięcie otwiera wartość w polu z klawiaturą ekranu. Hasło widać jako kropki.",
         "view_only": "Ta płytka pokazuje tylko wartość: zmiana na ekranie wymaga płytki z 8 MB pamięci flash lub więcej."
+      },
+      "button": {
+        "does": "Co robi",
+        "tap": "Dotknięcie",
+        "hold": "Przytrzymanie",
+        "tap_hint": "Co robi krótkie dotknięcie.",
+        "hold_hint": "Co robi chwilowe przytrzymanie. Opcjonalne.",
+        "page_n": "Strona {n}",
+        "no_entities": "Nic nie znaleziono",
+        "action": "Akcja",
+        "data": "Dane",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Zostań na tej stronie",
+        "ask": "Najpierw zapytaj",
+        "ask_hint": "Pierwsze dotknięcie pyta, drugie w ciągu czterech sekund wykonuje. Do bramy garażowej lub zamka.",
+        "line": "Drugi wiersz",
+        "line_hint": "Słowa pod nazwą. Opcjonalne.",
+        "color": "Kolor",
+        "color_hint": "Tekst i ikona stają się białe lub ciemne, zależnie od czytelności.",
+        "neutral": "Neutralny",
+        "white": "Biały",
+        "black": "Czarny",
+        "bold": "Pełny",
+        "bold_hint": "Sam kolor, dla przycisku, który się wyróżnia. Wyłączone: jego pastel, jak w innych kafelkach.",
+        "align": "Ikona i tekst",
+        "align_left": "Do lewej",
+        "align_center": "Środek",
+        "align_right": "Do prawej",
+        "kinds": {
+          "none": "Nic",
+          "page": "Przejdź do strony",
+          "back": "Wstecz",
+          "home": "Przejdź do strony 1",
+          "standby": "Czuwanie",
+          "settings": "Otwórz ustawienia",
+          "scene": "Aktywuj scenę",
+          "script": "Uruchom skrypt",
+          "automation": "Uruchom automatyzację",
+          "toggle": "Przełącz",
+          "turn_on": "Włącz",
+          "turn_off": "Wyłącz",
+          "press": "Naciśnij przycisk",
+          "custom": "Wykonaj akcję"
+        },
+        "photo": "Zdjęcie",
+        "photo_hint": "Własne zdjęcie na przycisku. Upuść je tutaj lub na przycisk, wklej albo dodaj. Tekst pozostaje czytelny: zdjęcie jest za nim przyciemniane.",
+        "photo_none_here": "Ten ekran nie pokazuje zdjęć: przycisk zachowuje swój kolor.",
+        "photo_off": "Brak",
+        "photo_use": "Użyj tego zdjęcia",
+        "photo_remove": "Usuń ze zdjęć",
+        "photo_remove_ask": "Usunąć to zdjęcie? Przyciski, które je pokazują, zachowają swój kolor.",
+        "photo_add": "Dodaj zdjęcie",
+        "photo_adding": "Dodawanie…",
+        "photo_too_large": "To zdjęcie ma ponad 16 MB.",
+        "wizard": {
+          "change": "Zmień",
+          "back": "Wstecz",
+          "cancel": "Anuluj",
+          "next": "Dalej",
+          "ask_tap": "Co robi dotknięcie?",
+          "ask_hold": "Co robi przytrzymanie?",
+          "in_house": "W domu",
+          "on_screen": "Na ekranie",
+          "which_page": "Która strona?",
+          "search": "Szukaj po nazwie lub pomieszczeniu",
+          "no_room": "Bez pomieszczenia",
+          "more_actions": "Jeszcze {n} akcji",
+          "add_value": "Ustaw też wartość (opcjonalnie)",
+          "and_then": "A potem?",
+          "then_go": "Potem przejdź do strony",
+          "then_line": "Potem do: {page}",
+          "custom_hint": "Dla znających akcje Home Assistant: akcja jako domena.akcja i jej dane w JSON.",
+          "custom_wrong": "Wpisz akcję jako domena.akcja, a dane jako JSON z nazwami i wartościami.",
+          "kinds": {
+            "device": "Steruj urządzeniem",
+            "scene": "Aktywuj scenę",
+            "script": "Uruchom skrypt",
+            "automation": "Uruchom automatyzację",
+            "press": "Naciśnij przycisk",
+            "custom": "Inna akcja (zaawansowane)"
+          },
+          "hints": {
+            "device": "Światła, gniazdka, rolety, multimedia i więcej",
+            "scene": "Nastrój utworzony w Home Assistant",
+            "script": "Kilka kroków naraz",
+            "automation": "Uruchamia ją teraz, niezależnie od wyzwalacza",
+            "press": "Dzwonek, restart, pilot"
+          },
+          "which": {
+            "device": "Które urządzenie?",
+            "scene": "Która scena?",
+            "script": "Który skrypt?",
+            "automation": "Która automatyzacja?",
+            "press": "Który przycisk?"
+          }
+        }
       }
     },
     "precision": {
@@ -3561,7 +3712,17 @@
           "digital": "Cyfrowa",
           "glass": "Szkło",
           "classic": "Klasyczna",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stos",
+          "ring": "Pierścień",
+          "fan": "Wachlarz",
+          "sun": "Słońce",
+          "dots": "Kropki",
+          "words": "Słowa",
+          "lcd": "LCD",
+          "wander": "Wędrująca godzina",
+          "onedot": "Jedna kropka",
+          "pride": "Pride"
         },
         "look": "Wygląd",
         "look_dark": "Ciemny",
@@ -3672,7 +3833,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Ekrany będą teraz aktualizowane automatycznie w nocy.",
+        "auto_on": "Ekrany będą teraz aktualizowane automatycznie codziennie, o wybranej godzinie.",
         "auto_off": "Automatyczne aktualizacje są wyłączone.",
         "title": "Aktualizacje firmware",
         "busy": "Aktualizowanie do firmware {version}…",
@@ -3683,7 +3844,7 @@
         "current_mixed": "Wszystkie ekrany są aktualne.",
         "all": "Aktualizuj 1 ekran | Aktualizuj wszystkie ekrany ({n}) | Aktualizuj wszystkie ekrany ({n})",
         "whats_new": "Co nowego w firmware {version}",
-        "auto_label": "Aktualizuj automatycznie co noc",
+        "auto_label": "Aktualizuj automatycznie codziennie",
         "reinstall_all": "Zainstaluj ponownie 1 ekran z dev | Zainstaluj ponownie {n} ekrany z dev | Zainstaluj ponownie {n} ekranów z dev",
         "reinstall_all_hint": "Kompiluje najnowszą wersję dev dla każdego ekranu, jeden po drugim, i instaluje ją przez Wi-Fi. Na dev numer wersji się nie zmienia, więc nowa wersja dev nigdy nie pojawia się jako aktualizacja.",
         "reinstall_all_confirm": "Zainstalować ponownie 1 ekran z najnowszej wersji dev? Uruchomi się ponownie, gdy dostanie firmware. | Zainstalować ponownie {n} ekrany z najnowszej wersji dev? Kompilują się po kolei i każdy uruchamia się ponownie, gdy dostanie firmware. | Zainstalować ponownie {n} ekranów z najnowszej wersji dev? Kompilują się po kolei i każdy uruchamia się ponownie, gdy dostanie firmware.",
@@ -3739,7 +3900,7 @@
         "unchecked": "{name} · jeszcze niesprawdzony, pomoc mile widziana",
         "help": "{name} nie jest jeszcze sprawdzony, pomoc mile widziana: {guide}",
         "guide": "jak tłumaczyć",
-        "update_hint": "Po zmianie każdy ekran wymaga aktualizacji firmware, po jednej kompilacji na ekran: przyciskiem „Aktualizuj” albo w nocnych aktualizacjach.",
+        "update_hint": "Po zmianie każdy ekran wymaga aktualizacji firmware, po jednej kompilacji na ekran: przyciskiem „Aktualizuj” albo w codziennych automatycznych aktualizacjach.",
         "time": "Format czasu",
         "time_auto": "Automatycznie, według języka ({clock})",
         "clock_24": "24-godzinny",
@@ -3850,7 +4011,7 @@
       "parts": {
         "updates": {
           "title": "Aktualizacje",
-          "nightly": "Aktualizowane każdej nocy",
+          "nightly": "Aktualizowane codziennie",
           "badge": "1 aktualizacja | {n} aktualizacje | {n} aktualizacji"
         },
         "builds": {
@@ -3900,6 +4061,7 @@
       "download_target": "Pobierz plik i wgraj go samodzielnie",
       "host": "Adres IP lub nazwa hosta",
       "download_file": "Pobierz {name}",
+      "download_not_image": "To, co wysłał Tessera, nie jest kompletnym firmware, więc nic nie zostało zapisane. Skompiluj firmware ponownie i pobierz go po zakończeniu kompilacji.",
       "download_how": "Wgraj go na ekran przez {esphome_web} w Chrome lub Edge: „Connect”, wybierz port USB ekranu, „Install” i wskaż ten plik. Zawiera Twoje hasło Wi-Fi i klucze ekranu: nie udostępniaj go nikomu.",
       "waiting": "czeka, najpierw 1 kompilacja | czeka, najpierw {n} kompilacje | czeka, najpierw {n} kompilacji",
       "kept_title": "Dzienniki kompilacji",
@@ -4172,7 +4334,7 @@
         "buy": "Kup",
         "buy_discount": "Kup · {discount}",
         "note": "Linki partnerskie: płacisz tyle samo lub mniej.",
-        "code": "Aby dostać zniżkę w {shop}, użyj kodu {code} przy płatności.",
+        "code": "Aby dostać zniżkę w {shop}, zaloguj się tam na swoje konto i użyj kodu {code} przy płatności.",
         "off": "{n}% zniżki"
       }
     },
@@ -4643,6 +4805,7 @@
         "other_chip": "Ten port należy do drugiego układu płytki (RP2040), a nie do układu, na którym działa ekran. Niczego nie zainstalowano. Spróbuj ponownie i wybierz drugi port płytki; w SenseCAP Indicator jest to port o nazwie USB Serial.",
         "wrong_chip": "Podłączona płytka ma układ {found}, a firmware tego ekranu jest dla {expected}. Podłącz właściwy ekran albo wybierz jego płytkę.",
         "wrong_image": "Firmware skompilowany przez Tessera jest dla {expected}, a podłączona płytka ma {found}. Nic nie zostało zapisane.",
+        "not_image": "To, co wysłał Tessera, nie jest kompletnym firmware, więc nic nie zostało wgrane, a płytka jest taka jak była. Zacznij od nowa, aby Tessera ponownie skompilował firmware.",
         "wrong_revision": "Firmware zbudowany przez Tessera jest dla rewizji układu od {from} do {to}, ale układ na kablu to {found}. Nic nie zostało zapisane. Zacznij od nowa, aby Tessera zbudowała go dla tego układu.",
         "disconnected": "Ekran został odłączony. Podłącz go ponownie i spróbuj jeszcze raz.",
         "download": "Nie udało się pobrać firmware z Tessera: {error}",

@@ -404,7 +404,7 @@ own. On a still glass it does not run:
 An animation that keeps time for something, such as a key held long enough, is not motion and is started with LVGL's
 own call. Whatever else draws again by itself, once a frame or once a second, asks `screen_motion::still()` and leaves
 it: a clock's second hand, the dots that travel on the energy card, the stripe of a cover on its way, a screensaver's
-photo that moves and the drift of its clock face, the glow at the edge of a page, the bars of a doorbell's Talk, and
+photo that moves, the glow at the edge of a page, the bars of a doorbell's Talk, and
 the fade of a card after a press, which is its own colour again at once.
 
 ### What counts time
@@ -522,7 +522,7 @@ A glass that keeps its picture without a light has no dark (`screen_standby.h`, 
   A clock face there is paper with everything on it in ink, or the other way round in its dark look
   (`module_clock_faces.cpp`, `ink()`; the digital clock in `saver_lvgl.h`): a pale face would be a raster over the
   whole glass, and a white hand with a pale rim next to nothing. Its hands are solid with a rim of the face's tone,
-  it has no seconds hand, and it does not drift. A face with hands starts without its minute hand here: it shows its
+  it has no seconds hand. A face with hands starts without its minute hand here: it shows its
   hour hand alone and is printed again every ten minutes, not every minute (`still_glass.h`, `CLOCK_STEP_MINUTES`
   and `clock_minute`). That is the face's own option, Minute hand in the editor, which is off to start with on a
   glass of ink and on everywhere else (docs/SCREENSAVER.md); the clock in numbers keeps its minutes. On Bauhaus the school's black is ink, its cream paper and its

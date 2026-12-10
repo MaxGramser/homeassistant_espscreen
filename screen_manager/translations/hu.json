@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Megnyitás",
+      "tap_again": "Koppints újra",
       "page": "{n}. oldal",
       "refused": "Elutasítva",
       "command_sent": "Parancs elküldve...",
@@ -809,6 +810,7 @@
         "tile_name": "A csempe neve legfeljebb 80 bájt lehet.",
         "unknown_settings": "Ismeretlen csempebeállítások.",
         "navigation_size": "A navigációs csempe egyszeres vagy dupla szélességű.",
+        "button_empty": "A gomb ikont, nevet vagy második sort mutat.",
         "background": "Válassz pasztell háttérszínt a palettáról.",
         "invalid_setting": "Érvénytelen csempebeállítás: {setting}",
         "no_toggle": "Ez az entitás nem támogatja a be-/kikapcsolást.",
@@ -1144,7 +1146,8 @@
       },
       "steps": {
         "request": "Ez a lépés nem létezik ezen a kijelzőn."
-      }
+      },
+      "button_image": "Ezt a képet az alkalmazás nem tudja olvasni. Próbálj JPEG, PNG vagy HEIC fájlt."
     },
     "status": {
       "first_tiles": "Válaszd ki az első csempéidet",
@@ -1654,7 +1657,8 @@
         "text": "Sablon",
         "call": "Hívás",
         "energy_today": "Mai fogyasztás",
-        "solar_today": "Mai napenergia"
+        "solar_today": "Mai napenergia",
+        "button": "Gomb"
       },
       "identify": {
         "title": "Ez itt: {name}",
@@ -1724,6 +1728,37 @@
         "genre": "Műfaj",
         "directory": "Mappa",
         "music": "Zene"
+      },
+      "saver": {
+        "title": "Képernyővédő",
+        "show": "Megjelenítés készenlétben",
+        "first": "Elsőként",
+        "face": "Számlap",
+        "media_face": "Zenenézet",
+        "photos_face": "Fotónézet",
+        "standard": "Alapértelmezett",
+        "kinds": {
+          "media": "Szóló zene",
+          "photos": "Fotók",
+          "camera": "Kamera",
+          "clock": "Óra"
+        },
+        "faces": {
+          "digital": "Digitális",
+          "glass": "Üveg",
+          "classic": "Klasszikus",
+          "bauhaus": "Bauhaus",
+          "stack": "Halom",
+          "ring": "Gyűrű",
+          "fan": "Legyező",
+          "sun": "Nap",
+          "dots": "Pontok",
+          "words": "Szavak",
+          "lcd": "LCD",
+          "wander": "Vándorló óra",
+          "onedot": "Egy pont",
+          "pride": "Pride"
+        }
       }
     },
     "doorbell": {
@@ -2760,7 +2795,17 @@
       "live": "élő kép",
       "cover": "albumborító",
       "map": "térkép",
-      "favorite": "kedvenc"
+      "favorite": "kedvenc",
+      "stack": "halom",
+      "corner": "sarok",
+      "ring": "gyűrű",
+      "fan": "legyező",
+      "sun": "nap",
+      "words": "szavak",
+      "lcd": "LCD",
+      "wander": "vándorló óra",
+      "onedot": "egy pont",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normál",
@@ -2813,7 +2858,17 @@
         "map_tile_needs_firmware": "A térképcsempéhez 0.21.0 vagy újabb firmware kell: mentés után nyomd meg a Frissítés gombot a kijelzőnél.",
         "favorite": "Kedvenc",
         "favorite_hint": "Ennek a lejátszónak egy lejátszási listája, albuma vagy előadója, egy koppintással indítva a hangszóróján; lejátszás közbeni koppintás szünetel, nyomva tartás megnyitja a lejátszót. Ahol a képernyő képeket mutat, a borító kitölti a csempét.",
-        "favorite_needs_firmware": "A kedvenchez 0.24.0 vagy újabb firmware kell: mentés után nyomd meg a Frissítés gombot a képernyőnél."
+        "favorite_needs_firmware": "A kedvenchez 0.24.0 vagy újabb firmware kell: mentés után nyomd meg a Frissítés gombot a képernyőnél.",
+        "stack": "Halom",
+        "corner": "Sarok",
+        "ring": "Gyűrű",
+        "fan": "Legyező",
+        "sun": "Nap",
+        "words": "Szavak",
+        "lcd": "LCD",
+        "wander": "Vándorló óra",
+        "onedot": "Egy pont",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Frissítés",
@@ -3306,6 +3361,102 @@
       "text_entity": {
         "edit": "Egy koppintás megnyitja az értéket egy mezőben a képernyő billentyűzetével. A jelszó pontokként látszik.",
         "view_only": "Ez a panel csak az értéket mutatja: a képernyőn való módosításhoz legalább 8 MB flash memóriájú panel kell."
+      },
+      "button": {
+        "does": "Mit csinál",
+        "tap": "Koppintás",
+        "hold": "Nyomva tartás",
+        "tap_hint": "Mit csinál egy rövid koppintás.",
+        "hold_hint": "Mit csinál egy pillanatnyi nyomva tartás. Nem kötelező.",
+        "page_n": "{n}. oldal",
+        "no_entities": "Nincs találat",
+        "action": "Művelet",
+        "data": "Adatok",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Maradj ezen az oldalon",
+        "ask": "Előbb kérdezzen",
+        "ask_hint": "Az első koppintás kérdez, a második négy másodpercen belül végrehajt. Garázskapuhoz vagy zárhoz.",
+        "line": "Második sor",
+        "line_hint": "Szavak a név alatt. Nem kötelező.",
+        "color": "Szín",
+        "color_hint": "A szöveg és az ikon fehér vagy sötét lesz, ami jobban olvasható.",
+        "neutral": "Semleges",
+        "white": "Fehér",
+        "black": "Fekete",
+        "bold": "Teli",
+        "bold_hint": "Maga a szín, egy feltűnő gombhoz. Kikapcsolva: a szín pasztell változata, mint a többi csempén.",
+        "align": "Ikon és szöveg",
+        "align_left": "Balra",
+        "align_center": "Középen",
+        "align_right": "Jobbra",
+        "kinds": {
+          "none": "Semmi",
+          "page": "Ugrás egy oldalra",
+          "back": "Vissza",
+          "home": "Ugrás az 1. oldalra",
+          "standby": "Készenlét",
+          "settings": "Beállítások megnyitása",
+          "scene": "Jelenet aktiválása",
+          "script": "Szkript futtatása",
+          "automation": "Automatizálás futtatása",
+          "toggle": "Átkapcsolás",
+          "turn_on": "Bekapcsolás",
+          "turn_off": "Kikapcsolás",
+          "press": "Gomb megnyomása",
+          "custom": "Művelet végrehajtása"
+        },
+        "photo": "Fotó",
+        "photo_hint": "Saját fotó a gombon. Húzz ide vagy a gombra egyet, illeszd be, vagy add hozzá. A szöveg olvasható marad: a fotó mögötte sötétebb lesz.",
+        "photo_none_here": "Ez a képernyő nem mutat fotókat: a gomb megtartja a színét.",
+        "photo_off": "Nincs",
+        "photo_use": "Ennek a fotónak a használata",
+        "photo_remove": "Eltávolítás a fotók közül",
+        "photo_remove_ask": "Törlöd ezt a fotót? Az ezt mutató gombok megtartják a színüket.",
+        "photo_add": "Fotó hozzáadása",
+        "photo_adding": "Hozzáadás…",
+        "photo_too_large": "Ez a fotó nagyobb 16 MB-nál.",
+        "wizard": {
+          "change": "Módosítás",
+          "back": "Vissza",
+          "cancel": "Mégse",
+          "next": "Tovább",
+          "ask_tap": "Mit csinál egy koppintás?",
+          "ask_hold": "Mit csinál a nyomva tartás?",
+          "in_house": "Otthon",
+          "on_screen": "A képernyőn",
+          "which_page": "Melyik oldal?",
+          "search": "Keresés név vagy helyiség szerint",
+          "no_room": "Helyiség nélkül",
+          "more_actions": "Még {n} művelet",
+          "add_value": "Érték beállítása is (nem kötelező)",
+          "and_then": "És utána?",
+          "then_go": "Utána egy oldalra",
+          "then_line": "Utána: {page}",
+          "custom_hint": "Aki ismeri a Home Assistant műveleteit: a művelet tartomany.muvelet formában, az adatai JSON-ként.",
+          "custom_wrong": "Írd a műveletet tartomany.muvelet formában, az adatokat JSON-ként nevekkel és értékekkel.",
+          "kinds": {
+            "device": "Eszköz vezérlése",
+            "scene": "Jelenet aktiválása",
+            "script": "Szkript indítása",
+            "automation": "Automatizálás indítása",
+            "press": "Gomb megnyomása",
+            "custom": "Más művelet (haladó)"
+          },
+          "hints": {
+            "device": "Lámpák, kapcsolók, redőnyök, média és más",
+            "scene": "A Home Assistantben készített hangulat",
+            "script": "Több lépés egyszerre",
+            "automation": "Most futtatja, bármi is az indítója",
+            "press": "Csengő, újraindítás, távirányító"
+          },
+          "which": {
+            "device": "Melyik eszköz?",
+            "scene": "Melyik jelenet?",
+            "script": "Melyik szkript?",
+            "automation": "Melyik automatizálás?",
+            "press": "Melyik gomb?"
+          }
+        }
       }
     },
     "precision": {
@@ -3561,7 +3712,17 @@
           "digital": "Digitális",
           "glass": "Üveg",
           "classic": "Klasszikus",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Halom",
+          "ring": "Gyűrű",
+          "fan": "Legyező",
+          "sun": "Nap",
+          "dots": "Pontok",
+          "words": "Szavak",
+          "lcd": "LCD",
+          "wander": "Vándorló óra",
+          "onedot": "Egy pont",
+          "pride": "Pride"
         },
         "look": "Megjelenés",
         "look_dark": "Sötét",
@@ -3672,7 +3833,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "A kijelzők mostantól éjszakánként automatikusan frissülnek.",
+        "auto_on": "A kijelzők mostantól minden nap automatikusan frissülnek, a választott órában.",
         "auto_off": "Az automatikus frissítés ki van kapcsolva.",
         "title": "Firmware-frissítések",
         "busy": "Frissítés a(z) {version} firmware-re…",
@@ -3683,7 +3844,7 @@
         "current_mixed": "Minden kijelző naprakész.",
         "all": "1 kijelző frissítése | Mind a(z) {n} kijelző frissítése",
         "whats_new": "A(z) {version} firmware újdonságai",
-        "auto_label": "Automatikus frissítés minden éjjel",
+        "auto_label": "Automatikus frissítés minden nap",
         "reinstall_all": "1 kijelző újratelepítése dev-ből | Mind a(z) {n} kijelző újratelepítése dev-ből",
         "reinstall_all_hint": "Minden kijelzőhöz lefordítja a legújabb dev változatot, egymás után, és Wi-Fin telepíti. Dev-en a verziószám nem változik, ezért egy új dev sosem jelenik meg frissítésként.",
         "reinstall_all_confirm": "Újratelepíted 1 kijelzőt a legújabb dev-ből? Újraindul, amint rajta van a firmware. | Újratelepítesz {n} kijelzőt a legújabb dev-ből? Egymás után fordulnak, és mindegyik újraindul, amint rajta van a firmware.",
@@ -3739,7 +3900,7 @@
         "unchecked": "{name} · még nincs ellenőrizve, a segítség jól jön",
         "help": "{name} még nincs ellenőrizve, a segítség jól jön: {guide}",
         "guide": "hogyan fordíts",
-        "update_hint": "Módosítás után minden kijelzőnek firmware-frissítés kell, mindegyiknek egy fordítás: a Frissítés gombbal vagy az éjszakai frissítéssel.",
+        "update_hint": "Módosítás után minden kijelzőnek firmware-frissítés kell, mindegyiknek egy fordítás: a Frissítés gombbal vagy a napi automatikus frissítéssel.",
         "time": "Időformátum",
         "time_auto": "Automatikus, a nyelvet követi ({clock})",
         "clock_24": "24 órás",
@@ -3850,7 +4011,7 @@
       "parts": {
         "updates": {
           "title": "Frissítések",
-          "nightly": "Minden éjjel frissül",
+          "nightly": "Minden nap frissül",
           "badge": "1 frissítés | {n} frissítés"
         },
         "builds": {
@@ -3900,6 +4061,7 @@
       "download_target": "Fájl letöltése és saját flashelés",
       "host": "IP-cím vagy hosztnév",
       "download_file": "{name} letöltése",
+      "download_not_image": "Amit a Tessera küldött, az nem teljes firmware, ezért semmi sem lett mentve. Fordítsd le újra a firmware-t, és töltsd le, ha a fordítás elkészült.",
       "download_how": "Töltsd fel a kijelzőre a(z) {esphome_web} segítségével Chrome-ban vagy Edge-ben: Connect, válaszd a kijelző USB-portját, Install, majd jelöld ki ezt a fájlt. Tartalmazza a Wi-Fi-jelszavadat és a kijelző kulcsait: ne add ki másnak.",
       "waiting": "várakozik, 1 fordítás előtte | várakozik, {n} fordítás előtte",
       "kept_title": "Fordítási naplók",
@@ -4172,7 +4334,7 @@
         "buy": "Vásárlás",
         "buy_discount": "Vásárlás · {discount}",
         "note": "Partnerlinkek: ugyanannyit vagy kevesebbet fizetsz.",
-        "code": "A(z) {shop} kedvezményéhez fizetéskor használd a(z) {code} kódot.",
+        "code": "A(z) {shop} kedvezményéhez jelentkezz be ott a fiókodba, és fizetéskor használd a(z) {code} kódot.",
         "off": "{n}% kedvezmény"
       }
     },
@@ -4643,6 +4805,7 @@
         "other_chip": "Ez a port a lap második chipjéhez (egy RP2040-hez) tartozik, nem ahhoz a chiphez, amelyen a képernyő fut. Semmi sem települt. Próbáld újra, és válaszd a lap másik portját; a SenseCAP Indicatoron ez az USB Serial nevű.",
         "wrong_chip": "A kábelen lévő panelen {found} chip van, de ennek a kijelzőnek a firmware-e {expected} chiphez készült. Csatlakoztasd a megfelelő kijelzőt, vagy válaszd ki a paneljét.",
         "wrong_image": "A Tessera által fordított firmware {expected} chiphez készült, de a kábelen lévő panelen {found} van. Semmi sem lett felírva.",
+        "not_image": "Amit a Tessera küldött, az nem teljes firmware, ezért semmi sem lett felírva, és a panel olyan, mint előtte. Kezdd újra, hogy a Tessera újra lefordítsa a firmware-t.",
         "wrong_revision": "A Tessera által készített firmware a(z) {from}–{to} chip-revíziókhoz való, de a kábelen lévő chip {found}. Semmi sem lett felírva. Kezdd újra, hogy a Tessera ehhez a chiphez készítse el.",
         "disconnected": "A kijelző kapcsolata megszakadt. Csatlakoztasd újra, és próbáld újra.",
         "download": "Nem sikerült lekérni a firmware-t a Tesserától: {error}",

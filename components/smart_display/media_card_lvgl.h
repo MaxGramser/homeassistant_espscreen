@@ -7,7 +7,6 @@
 // What it knows nothing of: the rules themselves, which are plain C++ without LVGL in media_card.h, media_library.h.
 // What proves it: tests/test_media_card.cpp, tests/test_media_card.py.
 #ifdef RUNTIME_TILES_PARTS
-#include "lvgl_private.h"  // a label's offset (lv_label_t), which a rolling line's soft edges follow
 namespace runtime_tiles {
 // ---- The media card (firmware 0.2.64+) ----
 // "Now playing" as a phone shows it: the album cover (app 0.2.77+ serves it, a Guition draws it; the CYD keeps the
@@ -127,45 +126,12 @@ inline lv_obj_t *media_picture_show(lv_obj_t *parent,lv_obj_t *existing,const me
   (void)parent;(void)r;(void)src;return existing;
 #endif
 }
-// Each round of a rolling text eases in and out (dev): it starts gently, is quickest in the middle and slows down to
-// stand still where it began, instead of LVGL's even pace that starts and stops with a jolt. LVGL makes the scroll's
-// animation anew whenever the text or the label's size changes, always even (lv_label.c takes only the delays from the
-// style's template, not the curve), so the curve is put on the running one each time the label is about to draw: the
-// moment a new one shows its first step. The circular scroll is the only animation LVGL runs on a label itself (from 0
-// to minus its width and a gap); anything else is left alone.
-inline void marquee_ease(lv_event_t *e){
-  auto *label=static_cast<lv_obj_t*>(lv_event_get_target(e));
-  lv_anim_t *a=lv_anim_get(label,nullptr);
-  if(!a||a->start_value!=0||a->end_value>=0||a->path_cb==lv_anim_path_ease_in_out)return;
-  a->path_cb=lv_anim_path_ease_in_out;
-  // A roll under way that LVGL made anew (a style refreshed around it, as a press of the card does) has its offset on the
-  // even pace: drawn so, the words jumped for one frame. They stand where the curve has them, in this frame already.
-  if(a->act_time>0)reinterpret_cast<lv_label_t*>(label)->offset.x=lv_anim_path_ease_in_out(a);
-}
-// A soft edge (dev, 11-29): a band in the colour of the ground a part stands on, solid at the edge and clear inwards,
-// drawn over the part so it fades out there instead of being cut. One gradient rectangle: no layer, no mask, no object.
-// `from_edge`: solid at the area's first side (left, or top), clear at its last.
-inline void soft_edge(lv_layer_t *layer,const lv_area_t &area,lv_color_t ground,lv_grad_dir_t dir,bool from_edge){
-  if(area.x2<area.x1||area.y2<area.y1)return;
-  lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);d.bg_opa=LV_OPA_COVER;
-  d.bg_grad.dir=dir;d.bg_grad.stops_count=2;
-  d.bg_grad.stops[0].color=d.bg_grad.stops[1].color=ground;
-  d.bg_grad.stops[0].opa=from_edge?LV_OPA_COVER:LV_OPA_TRANSP;d.bg_grad.stops[0].frac=0;
-  d.bg_grad.stops[1].opa=from_edge?LV_OPA_TRANSP:LV_OPA_COVER;d.bg_grad.stops[1].frac=255;
-  lv_draw_rect(layer,&d,&area);
-}
-// The width of a soft edge: about 3 mm on every glass.
-inline int soft_edge_width(){return ui::px(ui::large()?24:16);}
 // The colour a part stands on: its own ground or the nearest one under it that covers (the card, pressed or not).
 inline lv_color_t ground_under(lv_obj_t *o){
   for(;o;o=lv_obj_get_parent(o))
     if(lv_obj_get_style_bg_opa(o,LV_PART_MAIN)>=LV_OPA_MAX)return lv_obj_get_style_bg_color(o,LV_PART_MAIN);
   return theme::color(theme::CARD);
 }
-// A rolling line ends softly at both sides (dev, 11-29), as a phone's does: while it stands still in its reading pause
-// only its end fades, where the words go on past the line; once it rolls its start fades too, the band growing in as
-// the words leave their place and going again as they come back to it, so no letter pops in or out. A line that fits
-// has no animation and so no band. The roll is LVGL's own: its offset is the label's, its round the animation's.
 // Whether a line stands on a picture of its own card: an album cover, a camera, a favourite with its words on it
 // (card_art). Asked of the card, never of colours: a band in a card's colour over a picture would be a pale smear where
 // there was a clean cut, so such a line keeps its cut. A picture in the icon's place lies beside the words, not under.
@@ -182,51 +148,21 @@ inline bool on_picture(lv_obj_t *label){
   });
   return on;
 }
-// The bands of a line that rolls now; `ground` says what it stands on, false to keep its clean cut.
-template<class Ground> inline void roll_edges(lv_event_t *e,Ground find){
-  auto *label=static_cast<lv_obj_t*>(lv_event_get_current_target(e));
-  CardScope look(label);
-  lv_anim_t *a=lv_anim_get(label,nullptr);
-  lv_color_t ground;
-  if(!a||a->start_value!=0||a->end_value>=0||!theme::shades()||!find(label,ground))return;
-  const int band=soft_edge_width(),distance=-a->end_value,shift=std::clamp<int>(-reinterpret_cast<lv_label_t*>(label)->offset.x,0,distance);
-  lv_area_t r;lv_obj_get_coords(label,&r);
-  if(lv_area_get_width(&r)<3*band)return;
-  auto *layer=lv_event_get_layer(e);
-  const int lead=std::min({shift,distance-shift,band});
-  if(lead>0)soft_edge(layer,{r.x1,r.y1,r.x1+lead-1,r.y2},ground,LV_GRAD_DIR_HOR,true);
-  soft_edge(layer,{r.x2-band+1,r.y1,r.x2,r.y2},ground,LV_GRAD_DIR_HOR,false);
-}
+// The soft ends of a card's rolling line (rolling_line::edges): on the card's ground, and a clean cut on its picture.
 inline void marquee_edges(lv_event_t *e){
-  roll_edges(e,[](lv_obj_t *label,lv_color_t &ground){
+  rolling_line::edges(e,[](lv_obj_t *label,lv_color_t &ground){
     if(on_picture(label))return false;
     ground=ground_under(lv_obj_get_parent(label));
     return true;
   });
 }
-// A media text that is wider than its line rolls by, round and round, and stands still when it fits (firmware 0.2.77+):
-// LVGL's own circular scroll, at its own pace, where the dots of LV_LABEL_LONG_DOT cut a long title short.
+// A card's text that is wider than its line rolls by, round and round, and stands still when it fits (firmware 0.2.77+):
+// rolling_line::roll with the card's own ends (marquee_edges). `reading_pause` false: LVGL's own pace, as a player's
+// title has; `ready` false: dots for now (a picture still on its way).
 inline void marquee(lv_obj_t *label,bool reading_pause=false,bool ready=true,lv_event_cb_t edges=marquee_edges){
-  if(!label)return;
-  // A line that rolls is motion: on a still glass it is cut with dots.
-  if(!ready||screen_motion::still()){
-    lv_obj_remove_event_cb(label,edges);
-    if(lv_label_get_long_mode(label)!=LV_LABEL_LONG_DOT)lv_label_set_long_mode(label,LV_LABEL_LONG_DOT);
-    return;
-  }
-  if(lv_label_get_long_mode(label)==LV_LABEL_LONG_SCROLL_CIRCULAR)return;
-  if(reading_pause){
-    static const lv_anim_t timing=[](){lv_anim_t a;lv_anim_init(&a);lv_anim_set_delay(&a,1400);lv_anim_set_repeat_delay(&a,1800);lv_anim_set_repeat_count(&a,LV_ANIM_REPEAT_INFINITE);return a;}();
-    lv_obj_set_style_anim(label,&timing,0);
-    lv_obj_set_style_anim_duration(label,lv_anim_speed(ui::px(24)),0);
-  }
-  // Once per label: a label that rolled before already eases.
-  lv_obj_remove_event_cb(label,marquee_ease);
-  lv_obj_add_event_cb(label,marquee_ease,LV_EVENT_DRAW_MAIN_BEGIN,nullptr);
-  lv_obj_remove_event_cb(label,edges);
-  lv_obj_add_event_cb(label,edges,LV_EVENT_DRAW_POST,nullptr);
-  // LVGL cancels the old animation when long mode is assigned, even unchanged.
-  lv_label_set_long_mode(label,LV_LABEL_LONG_SCROLL_CIRCULAR);
+  rolling_line::Roll how;
+  if(!reading_pause)how.at_glance();
+  rolling_line::roll(label,how.when(ready).ends(edges));
 }
 // The bar's fill and the elapsed time follow the track: once a second from tick(), without a redraw.
 inline void media_progress(const Tile &t,lv_obj_t *fill,lv_obj_t *elapsed,int bar_w){
@@ -288,7 +224,7 @@ struct MediaFace {
   uint32_t recheck=0;            // when a wait runs out and the face is worked out again (tick), 0 for none
   bool drawn=false;              // the card has shown a face since it opened
 };
-inline MediaFace media_face;
+SD_GLOBAL MediaFace media_face;
 constexpr uint32_t MEDIA_FACE_WAIT_MS=8000,MEDIA_FACE_HOLD_MS=3000;
 // The volume row's keys (firmware 0.39.0, GitHub #146), on the card and on a tile over the whole page, the keys the
 // screensaver has: volume down and up step the player (Home Assistant's volume_down and volume_up), every clean tap
@@ -375,11 +311,11 @@ inline void media_volume_row(lv_obj_t *parent,lv_obj_t **parts,const media_card:
 // The bar then stands there until Home Assistant reports the player near it (media_card::Seek).
 // A cover is asked for once the app has read its colour (the corners are cut over it), or after MEDIA_GROUND_WAIT_MS
 // without it (an app from before): one download per track, not one for each colour.
-inline std::string media_ground_waited;
+SD_GLOBAL std::string media_ground_waited;
 inline uint32_t media_ground_since=0;
 constexpr uint32_t MEDIA_GROUND_WAIT_MS=2500;
-inline media_card::Seek media_seek;
-inline std::string media_seek_entity;
+SD_GLOBAL media_card::Seek media_seek;
+SD_GLOBAL std::string media_seek_entity;
 inline lv_obj_t *media_knob=nullptr;
 // The card's pill and library key (firmware 0.24.0+), for the render harness.
 inline lv_obj_t *media_pill_obj=nullptr,*media_library_key=nullptr,*media_input_key=nullptr;
@@ -513,7 +449,7 @@ inline bool media_at_rest(const Tile &t){
 // stands at nought with 0:00 at its ends.
 constexpr uint32_t MEDIA_LIVE_MS=1500;
 struct MediaLiveMark { std::string entity; uint32_t since=0; };
-inline std::array<MediaLiveMark,4> media_live_marks{};  // when each player began to play without a length
+SD_GLOBAL std::array<MediaLiveMark,4> media_live_marks;  // when each player began to play without a length
 inline bool media_live(const Tile &t){
   const bool stream=media_track(t)&&!t.extra().media_duration;
   MediaLiveMark *mark=nullptr,*spare=&media_live_marks[0];

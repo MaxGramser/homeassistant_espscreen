@@ -51,7 +51,7 @@ on those, and say how it goes.
 | Waveshare P4, 10.1 inch (experimental) | ESP32-P4-WIFI6-Touch-LCD-10.1, 1280×800, JD9365 MIPI-DSI and GT911, pre-v3 ESP32-P4 ([details](WAVESHARE101.md)) |
 | Guition, 7 inch (experimental) | JC1060P470 or JC1060P470 V2, 1024×600, JD9165 MIPI-DSI and GT911, ESP32-P4 ([details](JC1060P470.md)) |
 | Waveshare P4, 4 inch (experimental) | ESP32-P4-86-Panel-ETH-2RO, 720×720, ST7703 MIPI-DSI and GT911, ESP32-P4 ([details](WAVESHAREP4.md)) |
-| Guition, 4.3 inch (experimental) | JC4880P443, 480×800, ST7701 MIPI-DSI and GT911, pre-v3 ESP32-P4 ([details](JC4880P443.md)) |
+| Guition, 4.3 inch | JC4880P443, 480×800, ST7701 MIPI-DSI and GT911, ESP32-P4 (pre-v3 and rev3) ([details](JC4880P443.md)) |
 | CrowPanel, 10.1 inch (experimental) | Elecrow CrowPanel Advanced 10.1 ESP32-P4 (DHE04310D, V1.1 or V1.2), 1024×600, EK79007 MIPI-DSI and GT911, pre-v3 ESP32-P4 ([details](CROWPANEL101.md)) |
 | M5Stack Tab5, 5 inch (new) | Tab5, 1280×720, ST7121 or ST7123 MIPI-DSI and touch (New screen asks which), ESP32-P4 ([details](TAB5.md)) |
 
@@ -174,6 +174,11 @@ knows such a port by its USB ids, refuses it at once and says to choose the othe
 3. Open [ESPHome Web](https://web.esphome.io/?dashboard_install) in Chrome or Edge on that
    computer (other browsers can't reach USB), click **Connect** and choose the screen's port.
 4. Click **Install** and select the downloaded file. The screen restarts and joins your Wi-Fi.
+
+The page saves the file only once it is a whole factory image: the bootloader where the chip expects it, the
+partition table at 0x8000 and the whole app it points to, for the same chip. Anything else (the app's answer that the
+firmware is not built yet, a web page, a download cut short) is not saved, and the page says why instead. The
+installer in this browser asks the same before it writes anything (`imageChip` in `web/src/flasher/logic.ts`).
 
 The file holds your Wi-Fi password and the screen's keys: keep it to yourself. Once the screen is on your Wi-Fi,
 Tessera adds it to Home Assistant as in chapter 3, and every later update goes over Wi-Fi, so the cable is only
@@ -418,7 +423,7 @@ as soon as the screen comes back. The app must keep running for current tile dat
 | --- | --- | --- |
 | Different entities, names, or order | Save in Tessera | Wi-Fi, keys, calibration |
 | New management page/app version | App store → Tessera Screen Manager → Update | All layouts in `/data/screens.json` |
-| New screen feature/card | The **Update** button on the screen, or **Update automatically every night** under Settings (manually: Firmware & USB → Wi-Fi / OTA) | Own YAML, keys, and CYD calibration; the app resends tiles |
+| New screen feature/card | The **Update** button on the screen, or **Update automatically every day** under Settings (manually: Firmware & USB → Wi-Fi / OTA) | Own YAML, keys, and CYD calibration; the app resends tiles |
 
 The device's own YAML references the firmware packages on `main`. On a new build,
 ESPHome fetches the latest published package and component code. So you don't

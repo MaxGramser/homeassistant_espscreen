@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Zum Öffnen",
+      "tap_again": "Erneut tippen",
       "page": "Seite {n}",
       "refused": "Abgelehnt",
       "command_sent": "Befehl gesendet...",
@@ -809,6 +810,7 @@
         "tile_name": "Ein Kachelname darf höchstens 80 Bytes lang sein.",
         "unknown_settings": "Unbekannte Kacheleinstellungen.",
         "navigation_size": "Eine Navigationskachel ist einfach oder doppelt breit.",
+        "button_empty": "Eine Taste zeigt ein Symbol, einen Namen oder eine zweite Zeile.",
         "background": "Wähle eine Pastell-Hintergrundfarbe aus der Palette.",
         "invalid_setting": "Ungültige Kacheleinstellung: {setting}",
         "no_toggle": "Diese Entität lässt sich nicht ein- und ausschalten.",
@@ -1144,7 +1146,8 @@
       },
       "steps": {
         "request": "Diesen Schritt gibt es auf diesem Bildschirm nicht."
-      }
+      },
+      "button_image": "Das ist kein Bild, das die App lesen kann. Versuche ein JPEG, PNG oder HEIC."
     },
     "status": {
       "first_tiles": "Wähle deine ersten Kacheln",
@@ -1654,7 +1657,8 @@
         "text": "Template",
         "call": "Anrufen",
         "energy_today": "Verbrauch heute",
-        "solar_today": "Solar heute"
+        "solar_today": "Solar heute",
+        "button": "Taste"
       },
       "identify": {
         "title": "Das ist {name}",
@@ -1724,6 +1728,37 @@
         "genre": "Genre",
         "directory": "Ordner",
         "music": "Musik"
+      },
+      "saver": {
+        "title": "Bildschirmschoner",
+        "show": "Im Standby anzeigen",
+        "first": "Zuerst",
+        "face": "Zifferblatt",
+        "media_face": "Musikansicht",
+        "photos_face": "Fotoansicht",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Laufende Musik",
+          "photos": "Fotos",
+          "camera": "Kamera",
+          "clock": "Uhr"
+        },
+        "faces": {
+          "digital": "Digital",
+          "glass": "Glas",
+          "classic": "Klassisch",
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Fächer",
+          "sun": "Sonne",
+          "dots": "Punkte",
+          "words": "Wörter",
+          "lcd": "LCD",
+          "wander": "Wandernde Stunde",
+          "onedot": "Ein Punkt",
+          "pride": "Pride"
+        }
       }
     },
     "doorbell": {
@@ -2760,7 +2795,17 @@
       "live": "Livebild",
       "cover": "Albumcover",
       "map": "Karte",
-      "favorite": "Favorit"
+      "favorite": "Favorit",
+      "stack": "Stapel",
+      "corner": "Ecke",
+      "ring": "Ring",
+      "fan": "Fächer",
+      "sun": "Sonne",
+      "words": "Wörter",
+      "lcd": "LCD",
+      "wander": "Wandernde Stunde",
+      "onedot": "Ein Punkt",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normal",
@@ -2813,7 +2858,17 @@
         "map_tile_needs_firmware": "Die Kartenkachel braucht Firmware 0.21.0 oder neuer: Nach dem Speichern beim Bildschirm auf Aktualisieren drücken.",
         "favorite": "Favorit",
         "favorite_hint": "Eine Playlist, ein Album oder ein Künstler dieses Players, mit einem Tippen auf seinem Lautsprecher gestartet; ein Tippen während der Wiedergabe pausiert, Halten öffnet den Player. Wo der Bildschirm Bilder zeigt, füllt das Cover die Kachel.",
-        "favorite_needs_firmware": "Ein Favorit braucht Firmware 0.24.0 oder neuer: drücke nach dem Speichern beim Bildschirm auf Aktualisieren."
+        "favorite_needs_firmware": "Ein Favorit braucht Firmware 0.24.0 oder neuer: drücke nach dem Speichern beim Bildschirm auf Aktualisieren.",
+        "stack": "Stapel",
+        "corner": "Ecke",
+        "ring": "Ring",
+        "fan": "Fächer",
+        "sun": "Sonne",
+        "words": "Wörter",
+        "lcd": "LCD",
+        "wander": "Wandernde Stunde",
+        "onedot": "Ein Punkt",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Auffrischen",
@@ -3306,6 +3361,102 @@
       "text_entity": {
         "edit": "Ein Tippen öffnet den Wert in einem Feld mit der Tastatur des Bildschirms. Ein Passwort erscheint als Punkte.",
         "view_only": "Dieses Board zeigt nur den Wert: Ändern auf dem Bildschirm braucht ein Board mit 8 MB Flash oder mehr."
+      },
+      "button": {
+        "does": "Was sie tut",
+        "tap": "Tippen",
+        "hold": "Halten",
+        "tap_hint": "Was ein kurzes Tippen tut.",
+        "hold_hint": "Was kurzes Halten tut. Optional.",
+        "page_n": "Seite {n}",
+        "no_entities": "Nichts gefunden",
+        "action": "Aktion",
+        "data": "Daten",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Auf dieser Seite bleiben",
+        "ask": "Erst fragen",
+        "ask_hint": "Ein erstes Tippen fragt, ein zweites innerhalb von vier Sekunden führt aus. Für ein Garagentor oder ein Schloss.",
+        "line": "Zweite Zeile",
+        "line_hint": "Worte unter dem Namen. Optional.",
+        "color": "Farbe",
+        "color_hint": "Text und Symbol werden weiß oder dunkel, je nachdem, was lesbar ist.",
+        "neutral": "Neutral",
+        "white": "Weiß",
+        "black": "Schwarz",
+        "bold": "Kräftig",
+        "bold_hint": "Die Farbe selbst, für eine Taste, die auffällt. Aus: ein Pastell davon, wie die anderen Kacheln.",
+        "align": "Symbol und Text",
+        "align_left": "Links",
+        "align_center": "Mitte",
+        "align_right": "Rechts",
+        "kinds": {
+          "none": "Nichts",
+          "page": "Zu einer Seite",
+          "back": "Zurück",
+          "home": "Zu Seite 1",
+          "standby": "Standby",
+          "settings": "Einstellungen öffnen",
+          "scene": "Szene aktivieren",
+          "script": "Skript ausführen",
+          "automation": "Automation ausführen",
+          "toggle": "Umschalten",
+          "turn_on": "Einschalten",
+          "turn_off": "Ausschalten",
+          "press": "Taste drücken",
+          "custom": "Aktion ausführen"
+        },
+        "photo": "Foto",
+        "photo_hint": "Ein eigenes Foto auf der Taste. Zieh eines hierher oder auf die Taste, füge es ein oder lade es hoch. Die Schrift bleibt lesbar: das Foto wird dahinter abgedunkelt.",
+        "photo_none_here": "Dieser Bildschirm zeigt keine Fotos: die Taste behält ihre Farbe.",
+        "photo_off": "Keins",
+        "photo_use": "Dieses Foto verwenden",
+        "photo_remove": "Aus den Fotos entfernen",
+        "photo_remove_ask": "Dieses Foto entfernen? Tasten, die es zeigen, behalten ihre Farbe.",
+        "photo_add": "Foto hinzufügen",
+        "photo_adding": "Wird hinzugefügt…",
+        "photo_too_large": "Dieses Foto ist größer als 16 MB.",
+        "wizard": {
+          "change": "Ändern",
+          "back": "Zurück",
+          "cancel": "Abbrechen",
+          "next": "Weiter",
+          "ask_tap": "Was macht ein Tippen?",
+          "ask_hold": "Was macht Gedrückthalten?",
+          "in_house": "Im Zuhause",
+          "on_screen": "Auf dem Bildschirm",
+          "which_page": "Welche Seite?",
+          "search": "Nach Name oder Raum suchen",
+          "no_room": "Ohne Raum",
+          "more_actions": "{n} weitere Aktionen",
+          "add_value": "Auch einen Wert setzen (optional)",
+          "and_then": "Und dann?",
+          "then_go": "Dann zu einer Seite",
+          "then_line": "Dann zu {page}",
+          "custom_hint": "Für alle, die die Aktionen von Home Assistant kennen: die Aktion als domain.aktion und ihre Daten als JSON.",
+          "custom_wrong": "Schreibe die Aktion als domain.aktion und die Daten als JSON mit Namen und Werten.",
+          "kinds": {
+            "device": "Ein Gerät steuern",
+            "scene": "Szene aktivieren",
+            "script": "Skript starten",
+            "automation": "Automatisierung starten",
+            "press": "Taste drücken",
+            "custom": "Andere Aktion (erweitert)"
+          },
+          "hints": {
+            "device": "Lichter, Schalter, Rollläden, Medien und mehr",
+            "scene": "Eine Stimmung aus Home Assistant",
+            "script": "Mehrere Schritte auf einmal",
+            "automation": "Führt sie jetzt aus, egal welcher Auslöser",
+            "press": "Eine Klingel, ein Neustart, eine Fernbedienung"
+          },
+          "which": {
+            "device": "Welches Gerät?",
+            "scene": "Welche Szene?",
+            "script": "Welches Skript?",
+            "automation": "Welche Automatisierung?",
+            "press": "Welche Taste?"
+          }
+        }
       }
     },
     "precision": {
@@ -3561,7 +3712,17 @@
           "digital": "Digital",
           "glass": "Glas",
           "classic": "Klassisch",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Fächer",
+          "sun": "Sonne",
+          "dots": "Punkte",
+          "words": "Wörter",
+          "lcd": "LCD",
+          "wander": "Wandernde Stunde",
+          "onedot": "Ein Punkt",
+          "pride": "Pride"
         },
         "look": "Aussehen",
         "look_dark": "Dunkel",
@@ -3672,7 +3833,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Die Bildschirme aktualisieren sich jetzt nachts automatisch.",
+        "auto_on": "Die Bildschirme aktualisieren sich jetzt jeden Tag automatisch, zur gewählten Stunde.",
         "auto_off": "Automatische Updates sind aus.",
         "title": "Firmware-Updates",
         "busy": "Aktualisiere auf Firmware {version}…",
@@ -3683,7 +3844,7 @@
         "current_mixed": "Alle Bildschirme sind aktuell.",
         "all": "1 Bildschirm aktualisieren | Alle {n} Bildschirme aktualisieren",
         "whats_new": "Neu in Firmware {version}",
-        "auto_label": "Jede Nacht automatisch aktualisieren",
+        "auto_label": "Jeden Tag automatisch aktualisieren",
         "reinstall_all": "1 Bildschirm von Dev neu installieren | Alle {n} Bildschirme von Dev neu installieren",
         "reinstall_all_hint": "Baut für jeden Bildschirm den neuesten Dev-Stand, einen nach dem anderen, und installiert ihn über WLAN. Auf Dev bleibt die Versionsnummer gleich, darum wird ein neuer Dev-Stand nie als Update angeboten.",
         "reinstall_all_confirm": "1 Bildschirm vom neuesten Dev-Stand neu installieren? Er startet neu, sobald die Firmware drauf ist. | {n} Bildschirme vom neuesten Dev-Stand neu installieren? Sie werden nacheinander gebaut, und jeder startet neu, sobald seine Firmware drauf ist.",
@@ -3739,7 +3900,7 @@
         "unchecked": "{name} · noch nicht geprüft, Hilfe willkommen",
         "help": "{name} ist noch nicht geprüft, Hilfe ist willkommen: {guide}",
         "guide": "Anleitung zum Übersetzen",
-        "update_hint": "Nach einer Änderung braucht jeder Bildschirm ein eigenes Firmware-Update: über seine Schaltfläche „Aktualisieren“ oder mit den nächtlichen Updates.",
+        "update_hint": "Nach einer Änderung braucht jeder Bildschirm ein eigenes Firmware-Update: über seine Schaltfläche „Aktualisieren“ oder mit den täglichen automatischen Updates.",
         "time": "Uhrzeitformat",
         "time_auto": "Automatisch, folgt der Sprache ({clock})",
         "clock_24": "24 Stunden",
@@ -3850,7 +4011,7 @@
       "parts": {
         "updates": {
           "title": "Updates",
-          "nightly": "Jede Nacht aktualisiert",
+          "nightly": "Jeden Tag aktualisiert",
           "badge": "1 Update | {n} Updates"
         },
         "builds": {
@@ -3900,6 +4061,7 @@
       "download_target": "Datei herunterladen und selbst flashen",
       "host": "IP-Adresse oder Hostname",
       "download_file": "{name} herunterladen",
+      "download_not_image": "Was Tessera geschickt hat, ist keine vollständige Firmware, daher wurde nichts gespeichert. Erstelle die Firmware erneut und lade sie herunter, wenn der Build fertig ist.",
       "download_how": "Spiele sie mit {esphome_web} in Chrome oder Edge auf den Bildschirm: „Connect“ klicken, den USB-Port des Bildschirms wählen, „Install“ klicken und diese Datei auswählen. Sie enthält dein Wi-Fi-Passwort und die Schlüssel des Bildschirms: Behalte sie für dich.",
       "waiting": "wartet, 1 Build zuerst | wartet, {n} Builds zuerst",
       "kept_title": "Build-Protokolle",
@@ -4172,7 +4334,7 @@
         "buy": "Kaufen",
         "buy_discount": "Kaufen · {discount}",
         "note": "Affiliate-Links: Du zahlst gleich viel oder weniger.",
-        "code": "Für den Rabatt bei {shop}: Nutze beim Bezahlen den Code {code}.",
+        "code": "Für den Rabatt bei {shop}: Melde dich dort in deinem Konto an und nutze beim Bezahlen den Code {code}.",
         "off": "{n} % Rabatt"
       }
     },
@@ -4643,6 +4805,7 @@
         "other_chip": "Dieser Anschluss gehört zum zweiten Chip des Boards (einem RP2040), nicht zu dem Chip, auf dem der Bildschirm läuft. Es wurde nichts installiert. Versuche es erneut und wähle den anderen Anschluss des Boards; bei einem SenseCAP Indicator ist das der mit dem Namen USB Serial.",
         "wrong_chip": "Das Board am Kabel hat einen {found}-Chip, aber die Firmware dieses Bildschirms ist für einen {expected}. Schließe den richtigen Bildschirm an oder wähle sein Board.",
         "wrong_image": "Die Firmware von Tessera ist für einen {expected}, aber das Board am Kabel hat einen {found}. Es wurde nichts geschrieben.",
+        "not_image": "Was Tessera geschickt hat, ist keine vollständige Firmware, daher wurde nichts geschrieben und das Board ist unverändert. Starte neu, damit Tessera die Firmware neu erstellt.",
         "wrong_revision": "Die von Tessera gebaute Firmware ist für die Chip-Revisionen {from} bis {to}, aber der Chip am Kabel ist {found}. Es wurde nichts geschrieben. Fang neu an, damit Tessera für diesen Chip baut.",
         "disconnected": "Der Bildschirm wurde getrennt. Schließe ihn wieder an und versuche es erneut.",
         "download": "Die Firmware konnte nicht von Tessera geholt werden: {error}",

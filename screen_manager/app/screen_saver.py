@@ -76,7 +76,11 @@ MEDIA_SOURCE = re.compile(r'^media-source://[^\s]{1,500}$')
 # with (minute_hand below): none on e-paper, one on every other glass. Without it the face shows its hour hand alone,
 # has no seconds hand, and the screen draws it again every ten minutes instead of every minute (firmware
 # still_glass.h). A choice saved before the option has no such key and so keeps None.
-FACES = ('digital', 'glass', 'classic', 'bauhaus')
+# The faces of the clock library (firmware 0.60.0+, docs/CLOCK_FACES.md), which the clock tile shares: only to a screen
+# whose hello says clock_library; any other draws the digital clock in their place.
+LIBRARY_FEATURE = 'clock_library'
+LIBRARY_FACES = ('stack', 'ring', 'fan', 'sun', 'dots', 'words', 'lcd', 'wander', 'onedot', 'pride')
+FACES = ('digital', 'glass', 'classic', 'bauhaus', *LIBRARY_FACES)
 LOOKS = ('dark', 'light', 'auto')
 NUMERALS = (0, 4, 12)
 # `media_face`, `photos_face` (plugin API 0.14): a plugin's face for that step, '' for the screen's own; `face` takes a
@@ -388,18 +392,28 @@ def minute_hand(choice, paper):
     return chosen if isinstance(chosen, bool) else not paper
 
 
-def face(choice, paper=False):
+def face(choice, paper=False, library=False, states=None, zone=None):
     """The clock's face as the screen reads it (`cf`), or None for the digital clock. `m` is its minute hand (firmware
-    before it reads past the key), and a face without one has no seconds hand."""
-    if choice.get('face', 'digital') not in FACES[1:]:
+    before it reads past the key), and a face without one has no seconds hand. A face of the library goes only to a
+    screen that draws it (`library`), the sun face with today's sunrise and sunset (`sr`, `ss`) from Home Assistant."""
+    chosen = choice.get('face', 'digital')
+    if chosen not in FACES[1:] or (chosen in LIBRARY_FACES and not library):
         return None
     minutes = minute_hand(choice, paper)
-    return {'f': choice['face'], 'n': choice.get('numerals', 4), 's': 1 if minutes and choice.get('seconds', True) else 0,
-            'm': 1 if minutes else 0, 'l': choice.get('look', 'dark')}
+    result = {'f': chosen, 'n': choice.get('numerals', 4), 's': 1 if minutes and choice.get('seconds', True) else 0,
+              'm': 1 if minutes else 0, 'l': choice.get('look', 'dark')}
+    if chosen == 'sun':
+        sun = ((states or {}).get('sun.sun') or {}).get('attributes', {})
+        rise, down = core.local_clock(sun.get('next_rising'), zone), core.local_clock(sun.get('next_setting'), zone)
+        if rise:
+            result['sr'] = rise
+        if down:
+            result['ss'] = down
+    return result
 
 
 def message(choice, states, pictures, short, media_extras, ground=None, keys=False, now=None, held='', bar=None, broken=(),
-            faces=False, photos=None, plugins=None, paper=False):
+            faces=False, photos=None, plugins=None, paper=False, library=False, zone=None):
     """The screen message for what the screensaver shows now. `short(text, n)` cuts a text the way every message does,
     `media_extras(attrs)` is the media card's (core.media_extras), `ground(entity, attrs)` the cover's colours, `keys`
     whether the screen's screensaver has keys (KEYS_FEATURE), `held` the player it shows now, `bar(item)` the top bar's
@@ -433,7 +447,7 @@ def message(choice, states, pictures, short, media_extras, ground=None, keys=Fal
             if row:
                 result['wi'] = row
         # The clock's face (clock_faces): only to a screen that draws them; older firmware and lite boards read past it.
-        chosen = face(choice, paper) if faces and not own else None
+        chosen = face(choice, paper, library, states, zone) if faces and not own else None
         if chosen:
             result['cf'] = chosen
         if own:

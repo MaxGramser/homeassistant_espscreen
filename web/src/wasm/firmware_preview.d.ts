@@ -15,6 +15,9 @@ export type FirmwarePreviewModule = {
   _preview_cancel(): void;
   _preview_render(): void;
   _preview_frame(): number;
+  // A face of the screensaver's clock, drawn by the firmware over the whole glass (firmware_preview.cpp
+  // preview_clock_face): a pointer to its RGBA pixels, 0 for a face the build lacks. A build from before has none.
+  _preview_clock_face?(key: number, look: number): number;
   _preview_page(): number;
   // Another page on the glass, as a swipe brings it (the editor reads a page's cards from the frame).
   _preview_show?(page: number): number;

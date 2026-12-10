@@ -1,4 +1,5 @@
 #pragma once
+#include "sd_global.h"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -640,7 +641,7 @@ inline constexpr Row about_rows[] = {
 
 // The plugins' pages (docs/PLUGINS.md): built once at the start from what each plugin adds (plugin_host.cpp), after the
 // table's own pages. The first is the list of plugins, each opening its own page.
-inline std::vector<Page> plugin_pages;
+SD_GLOBAL std::vector<Page> plugin_pages;
 inline bool has_plugin_pages() { return !plugin_pages.empty(); }
 constexpr uint8_t PLUGINS_PAGE = 5;  // the first page after the table's own (PAGE_COUNT, checked below)
 
@@ -648,7 +649,7 @@ constexpr uint8_t PLUGINS_PAGE = 5;  // the first page after the table's own (PA
 // hook (BOOT_AUDIO, BOOT_BOARD_SETTINGS in packages/core.yaml), each bound to an ESPHome entity of the screen
 // so Home Assistant and the app show and change the same value. The page and its row in the menu are there only when a
 // board has some: a screen without stays as it was.
-inline std::vector<Row> board_rows;
+SD_GLOBAL std::vector<Row> board_rows;
 inline bool has_board_rows() { return !board_rows.empty(); }
 constexpr uint8_t BOARD_PAGE = 250;  // beside the numbered pages: the plugins' pages count up from PLUGINS_PAGE
 
@@ -720,8 +721,32 @@ inline constexpr Page pages[] = {
 };
 constexpr uint8_t PAGE_COUNT = (uint8_t) std::size(pages);
 static_assert(PLUGINS_PAGE == PAGE_COUNT, "the plugins' pages follow the table's own");
+constexpr uint8_t STANDBY_PAGE = 2;  // Standby & night, where a module adds the screensaver's card
+static_assert(STANDBY_PAGE < PAGE_COUNT, "Standby & night is one of the table's own parts");
 inline uint8_t page_total() { return (uint8_t) (PAGE_COUNT + plugin_pages.size()); }
+
+// Rows a module adds after the rows of one of Tessera's own parts (docs/MODULES.md): the screensaver's card under Standby
+// & night (module saver_menu). The part's table stays in flash; a part with rows added is that table and the rows after
+// it, one Page like any other, so it is drawn, paged and summed up as one. A module hands its rows whole whenever they
+// change, and then draws the page again (restyle) or paints its values (refresh): the rows are read through page_at on
+// every paint, never kept. A screen without such a module adds none and has the tables as they were.
+SD_GLOBAL std::array<std::vector<Row>, PAGE_COUNT> joined_rows;
+inline std::array<Page, PAGE_COUNT> joined_pages{};
+inline void add_rows(uint8_t part, const std::vector<Row> &rows) {
+  if (part == 0 || part >= PAGE_COUNT) return;  // the menu is the app's parts and nothing else
+  std::vector<Row> &all = joined_rows[part];
+  all.clear();
+  if (rows.empty()) return;
+  all.reserve(pages[part].count + rows.size());
+  all.insert(all.end(), pages[part].rows, pages[part].rows + pages[part].count);
+  all.insert(all.end(), rows.begin(), rows.end());
+  joined_pages[part] = pages[part];
+  joined_pages[part].rows = all.data();
+  joined_pages[part].count = (uint8_t) std::min<size_t>(all.size(), 255);
+}
+
 inline const Page &page_at(uint8_t index) {
+  if (index < PAGE_COUNT && !joined_rows[index].empty()) return joined_pages[index];
   if (index == BOARD_PAGE) {
     static Page board{screen_text::txt::settings_extras, nullptr, 0};
     board.rows = board_rows.data();
@@ -733,7 +758,8 @@ inline const Page &page_at(uint8_t index) {
 }
 inline const char *page_title(const Page &page) {
   // Standby & night on a glass without a night is its standby alone, and says so.
-  if (&page == &pages[2] && !has_night()) return screen_text::tr(screen_text::txt::settings_standby);
+  if (page.title == screen_text::txt::settings_standby_night && !has_night())
+    return screen_text::tr(screen_text::txt::settings_standby);
   return page.words ? page.words : screen_text::tr(page.title);
 }
 // A page this screen has something on: the menu, and a page with a row that shows. Standby & night on a board that
@@ -768,9 +794,9 @@ namespace settings_screen {
 // Bound by the board profile on boot: the fonts of the board and what the page may do to it. A row's name is in
 // row_font, a part's summary and the words above a card in sub_font (both of the screen's fixed set).
 inline const lv_font_t *title_font = nullptr, *row_font = nullptr, *icon_font = nullptr, *sub_font = nullptr;
-inline std::function<bool()> may_open;   // awake, no calibration, runtime tiles alive
-inline std::function<int()> drift;       // how far the finger travelled during this touch
-inline std::function<void()> before_open;  // close whatever card is open first
+SD_GLOBAL std::function<bool()> may_open;   // awake, no calibration, runtime tiles alive
+SD_GLOBAL std::function<int()> drift;       // how far the finger travelled during this touch
+SD_GLOBAL std::function<void()> before_open;  // close whatever card is open first
 // Holding the top bar opens the page; a finger that travels further than this is swiping, not holding.
 inline uint32_t hold_ms = 1500;
 inline int hold_limit = 20;

@@ -6,6 +6,7 @@
 // grew past that range: the S3 boards failed to link with "dangerous relocation: l32r: literal target out of range",
 // in this very function, and the CYD was 1.5 KB from the same error. Its own file gives it its own literal pool and
 // takes some 30 KB out of main.cpp. docs/RELEASING.md tells how to recognise the limit.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
 
@@ -646,6 +647,13 @@ std::string receive(const std::string &payload) {
         auto cf = root["cf"];
         const std::string face = string(cf["f"], 12), look = string(cf["l"], 8);
         next.face.kind = face == "glass" ? SaverFace::GLASS : face == "classic" ? SaverFace::CLASSIC : face == "bauhaus" ? SaverFace::BAUHAUS : SaverFace::DIGITAL;
+        // A face of the library the clock tile shares (firmware 0.60.0+, app `clock_library`), with the sun's times for
+        // the sun face (`sr`, `ss`). The tile's own faces (`analog`, `dial`, `digital`, `corner`) are no screensaver's.
+        if (face != "digital" && face != "analog" && face != "dial" && face != "corner") {
+          const auto library = clock_faces::face_of(face);
+          if (library != clock_faces::NONE) { next.face.kind = SaverFace::LIBRARY; next.face.library = library; }
+        }
+        next.face.rise = string(cf["sr"], 5); next.face.set = string(cf["ss"], 5);
         const int numerals = cf["n"].is<int>() ? cf["n"].as<int>() : 4;
         next.face.numerals = numerals == 0 || numerals == 12 ? numerals : 4;
         next.face.minute_hand = cf["m"].is<int>() ? cf["m"].as<int>() != 0 : saver_minute_hand_default();
@@ -657,6 +665,39 @@ std::string receive(const std::string &payload) {
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
     }();
+#ifdef SD_MOD_SAVER_MENU
+    // The screensaver's card on the settings page (module saver_menu, screen_saver.menu in the app): `t` the card's
+    // words, `sw` and `s` Show in standby's name and state, `r` the rows of choices, each its key `k`, its name `n`, its
+    // options `o` as [id, words] and the chosen one's place `c` (-1 for none). Checked whole: a menu past the screen's
+    // caps, or with an id it could not send back as it came, is refused and the card stays as it was.
+    if (op == "saver_menu") return [&]() __attribute__((noinline)) -> bool {
+      saver_menu::Menu next;
+      next.title = string(root["t"], saver_menu::WORDS_BYTES);
+      next.show_words = string(root["sw"], saver_menu::WORDS_BYTES);
+      next.show = root["s"].is<int>() && root["s"].as<int>() == 1;
+      if (next.title.empty() || next.show_words.empty() || !root["r"].is<JsonArray>() ||
+          root["r"].as<JsonArray>().size() > saver_menu::MAX_CHOICES) return false;
+      for (JsonVariant row : root["r"].as<JsonArray>()) {
+        saver_menu::Choice choice;
+        choice.key = string(row["k"], saver_menu::KEY_BYTES + 1);
+        choice.words = string(row["n"], saver_menu::WORDS_BYTES);
+        if (!saver_menu::valid_key(choice.key) || choice.key == saver_menu::SHOW || choice.words.empty() ||
+            !row["o"].is<JsonArray>() || row["o"].as<JsonArray>().size() > saver_menu::MAX_OPTIONS) return false;
+        for (JsonVariant pair : row["o"].as<JsonArray>()) {
+          if (!pair.is<JsonArray>() || pair.size() != 2 || !pair[0].is<const char *>()) return false;
+          saver_menu::Option option{string(pair[0], saver_menu::ID_BYTES + 1), string(pair[1], saver_menu::WORDS_BYTES)};
+          if (!saver_menu::valid_id(option.id) || option.words.empty()) return false;
+          choice.options.push_back(std::move(option));
+        }
+        const int chosen = row["c"].is<int>() ? row["c"].as<int>() : -1;
+        choice.chosen = chosen >= 0 && static_cast<size_t>(chosen) < choice.options.size() ? chosen : -1;
+        next.choices.push_back(std::move(choice));
+      }
+      saver_menu_rows::receive(std::move(next));
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+#endif
     if (op == "history") return [&]() __attribute__((noinline)) -> bool {
       if (!root["view"].is<unsigned>() || root["view"].as<unsigned>() != history_view_id) {
         result = "Synced"; return true;
@@ -1078,6 +1119,26 @@ std::string receive(const std::string &payload) {
       if (ps->count) tile.presets = ps;
     }
 #endif
+    // A button tile (screen.button, docs/BUTTON.md): its tap, its hold, whether it asks first and its key in the app.
+    tile.button.reset();
+    if (tile.is_button()) {
+      auto b = std::make_shared<Tile::Button>();
+      const auto press = [](const std::string &text) {
+        const auto p = button_press::parse(text, grid.pages());
+        Tile::Press out;out.event = p.event;out.page = p.page;out.local = p.local;return out;
+      };
+      b->tap = press(string(options["bt"], 48));
+      b->hold = press(string(options["bh"], 48));
+      b->ask = options["ask"].is<bool>() && options["ask"].as<bool>();
+      b->key = string(options["bk"], 64);
+      b->colored = options["kc"].is<uint32_t>();
+      b->color = b->colored ? (options["kc"].as<uint32_t>() & 0xFFFFFF) : 0;
+      b->bold = options["bold"].is<bool>() && options["bold"].as<bool>();
+      b->image = string(options["bi"], 24);
+      const std::string align = string(options["al"], 8);
+      b->align = align == "left" ? 1 : align == "right" ? 2 : 0;
+      tile.button = b;
+    }
     // A sensor's meter (firmware 0.56.0, meter_card.h): a ring, a tape or a bar, its own range, one to three colours.
     tile.meter.reset();
     if (tile.display == "meter") {

@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Ouvrir",
+      "tap_again": "Touchez encore",
       "page": "Page {n}",
       "refused": "Refusé",
       "command_sent": "Commande envoyée...",
@@ -809,6 +810,7 @@
         "tile_name": "Un nom de tuile peut contenir au plus 80 octets.",
         "unknown_settings": "Réglages de tuile inconnus.",
         "navigation_size": "Une tuile de navigation est de taille normale ou double largeur.",
+        "button_empty": "Un bouton affiche une icône, un nom ou une deuxième ligne.",
         "background": "Choisissez une couleur de fond pastel dans la palette.",
         "invalid_setting": "Réglage de tuile non valide : {setting}",
         "no_toggle": "Cette entité ne prend pas en charge une action allumer/éteindre.",
@@ -1144,7 +1146,8 @@
       },
       "steps": {
         "request": "Cette étape n'existe pas sur cet écran."
-      }
+      },
+      "button_image": "Ce n'est pas une image que l'app peut lire. Essayez un JPEG, PNG ou HEIC."
     },
     "status": {
       "first_tiles": "Choisissez vos premières tuiles",
@@ -1654,7 +1657,8 @@
         "text": "Modèle",
         "call": "Appeler",
         "energy_today": "Consommé aujourd'hui",
-        "solar_today": "Solaire aujourd'hui"
+        "solar_today": "Solaire aujourd'hui",
+        "button": "Bouton"
       },
       "identify": {
         "title": "Voici {name}",
@@ -1724,6 +1728,37 @@
         "genre": "Genre",
         "directory": "Dossier",
         "music": "Musique"
+      },
+      "saver": {
+        "title": "Économiseur d'écran",
+        "show": "Afficher en veille",
+        "first": "En premier",
+        "face": "Cadran",
+        "media_face": "Vue musique",
+        "photos_face": "Vue photos",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Musique en cours",
+          "photos": "Photos",
+          "camera": "Caméra",
+          "clock": "Horloge"
+        },
+        "faces": {
+          "digital": "Numérique",
+          "glass": "Verre",
+          "classic": "Classique",
+          "bauhaus": "Bauhaus",
+          "stack": "Pile",
+          "ring": "Anneau",
+          "fan": "Éventail",
+          "sun": "Soleil",
+          "dots": "Points",
+          "words": "Mots",
+          "lcd": "LCD",
+          "wander": "Heure vagabonde",
+          "onedot": "Un point",
+          "pride": "Pride"
+        }
       }
     },
     "doorbell": {
@@ -2760,7 +2795,17 @@
       "live": "image en direct",
       "cover": "pochette",
       "map": "carte",
-      "favorite": "favori"
+      "favorite": "favori",
+      "stack": "pile",
+      "corner": "coin",
+      "ring": "anneau",
+      "fan": "éventail",
+      "sun": "soleil",
+      "words": "mots",
+      "lcd": "LCD",
+      "wander": "heure vagabonde",
+      "onedot": "un point",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normale",
@@ -2813,7 +2858,17 @@
         "map_tile_needs_firmware": "La tuile carte nécessite le firmware 0.21.0 ou plus récent : appuyez sur Mettre à jour sur l'écran après l'enregistrement.",
         "favorite": "Favori",
         "favorite_hint": "Une playlist, un album ou un artiste de ce lecteur, lancé d’un toucher sur son enceinte ; un toucher pendant la lecture la met en pause, un appui long ouvre le lecteur. Là où l’écran affiche des images, la pochette remplit la tuile.",
-        "favorite_needs_firmware": "Un favori nécessite le firmware 0.24.0 ou plus récent : appuyez sur Mettre à jour pour l’écran après l’enregistrement."
+        "favorite_needs_firmware": "Un favori nécessite le firmware 0.24.0 ou plus récent : appuyez sur Mettre à jour pour l’écran après l’enregistrement.",
+        "stack": "Pile",
+        "corner": "Coin",
+        "ring": "Anneau",
+        "fan": "Éventail",
+        "sun": "Soleil",
+        "words": "Mots",
+        "lcd": "LCD",
+        "wander": "Heure vagabonde",
+        "onedot": "Un point",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Rafraîchir",
@@ -3306,6 +3361,102 @@
       "text_entity": {
         "edit": "Un appui ouvre la valeur dans un champ avec le clavier de l'écran. Un mot de passe s'affiche en points.",
         "view_only": "Cette carte affiche seulement la valeur : la modifier sur l'écran demande une carte avec 8 Mo de flash ou plus."
+      },
+      "button": {
+        "does": "Ce qu'il fait",
+        "tap": "Toucher",
+        "hold": "Maintenir",
+        "tap_hint": "Ce que fait un toucher bref.",
+        "hold_hint": "Ce que fait un appui maintenu. Facultatif.",
+        "page_n": "Page {n}",
+        "no_entities": "Rien trouvé",
+        "action": "Action",
+        "data": "Données",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Rester sur cette page",
+        "ask": "Demander d'abord",
+        "ask_hint": "Un premier toucher demande, un second dans les quatre secondes agit. Pour une porte de garage ou une serrure.",
+        "line": "Deuxième ligne",
+        "line_hint": "Des mots sous le nom. Facultatif.",
+        "color": "Couleur",
+        "color_hint": "Le texte et l'icône deviennent blancs ou foncés, selon ce qui se lit le mieux.",
+        "neutral": "Neutre",
+        "white": "Blanc",
+        "black": "Noir",
+        "bold": "Vive",
+        "bold_hint": "La couleur elle-même, pour un bouton qui se remarque. Désactivé : un pastel de celle-ci, comme les autres tuiles.",
+        "align": "Icône et texte",
+        "align_left": "Gauche",
+        "align_center": "Milieu",
+        "align_right": "Droite",
+        "kinds": {
+          "none": "Rien",
+          "page": "Aller à une page",
+          "back": "Retour",
+          "home": "Aller à la page 1",
+          "standby": "Veille",
+          "settings": "Ouvrir les réglages",
+          "scene": "Activer une scène",
+          "script": "Lancer un script",
+          "automation": "Lancer une automatisation",
+          "toggle": "Basculer",
+          "turn_on": "Allumer",
+          "turn_off": "Éteindre",
+          "press": "Appuyer sur un bouton",
+          "custom": "Effectuer une action"
+        },
+        "photo": "Photo",
+        "photo_hint": "Une photo à vous sur le bouton. Déposez-en une ici ou sur le bouton, collez-la ou ajoutez-la. Le texte reste lisible : la photo est assombrie derrière lui.",
+        "photo_none_here": "Cet écran n'affiche pas de photos : le bouton garde sa couleur.",
+        "photo_off": "Aucune",
+        "photo_use": "Utiliser cette photo",
+        "photo_remove": "Retirer des photos",
+        "photo_remove_ask": "Supprimer cette photo ? Les boutons qui l'affichent gardent leur couleur.",
+        "photo_add": "Ajouter une photo",
+        "photo_adding": "Ajout…",
+        "photo_too_large": "Cette photo dépasse 16 Mo.",
+        "wizard": {
+          "change": "Modifier",
+          "back": "Retour",
+          "cancel": "Annuler",
+          "next": "Suivant",
+          "ask_tap": "Que fait un appui ?",
+          "ask_hold": "Que fait un appui long ?",
+          "in_house": "Dans la maison",
+          "on_screen": "Sur l'écran",
+          "which_page": "Quelle page ?",
+          "search": "Chercher par nom ou pièce",
+          "no_room": "Sans pièce",
+          "more_actions": "{n} autres actions",
+          "add_value": "Régler aussi une valeur (facultatif)",
+          "and_then": "Et ensuite ?",
+          "then_go": "Puis aller à une page",
+          "then_line": "Puis vers {page}",
+          "custom_hint": "Pour qui connaît les actions de Home Assistant : l'action en domaine.action et ses données en JSON.",
+          "custom_wrong": "Écrivez l'action en domaine.action et les données en JSON avec des noms et des valeurs.",
+          "kinds": {
+            "device": "Piloter un appareil",
+            "scene": "Activer une scène",
+            "script": "Lancer un script",
+            "automation": "Lancer une automatisation",
+            "press": "Appuyer sur un bouton",
+            "custom": "Autre action (avancé)"
+          },
+          "hints": {
+            "device": "Lumières, prises, volets, médias et plus",
+            "scene": "Une ambiance créée dans Home Assistant",
+            "script": "Plusieurs étapes d'un coup",
+            "automation": "L'exécute maintenant, quel que soit son déclencheur",
+            "press": "Une sonnette, un redémarrage, une télécommande"
+          },
+          "which": {
+            "device": "Quel appareil ?",
+            "scene": "Quelle scène ?",
+            "script": "Quel script ?",
+            "automation": "Quelle automatisation ?",
+            "press": "Quel bouton ?"
+          }
+        }
       }
     },
     "precision": {
@@ -3561,7 +3712,17 @@
           "digital": "Numérique",
           "glass": "Verre",
           "classic": "Classique",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Pile",
+          "ring": "Anneau",
+          "fan": "Éventail",
+          "sun": "Soleil",
+          "dots": "Points",
+          "words": "Mots",
+          "lcd": "LCD",
+          "wander": "Heure vagabonde",
+          "onedot": "Un point",
+          "pride": "Pride"
         },
         "look": "Apparence",
         "look_dark": "Sombre",
@@ -3672,7 +3833,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Les écrans se mettront désormais à jour automatiquement la nuit.",
+        "auto_on": "Les écrans se mettront désormais à jour automatiquement chaque jour, à l'heure choisie.",
         "auto_off": "Les mises à jour automatiques sont désactivées.",
         "title": "Mises à jour du firmware",
         "busy": "Mise à jour vers le firmware {version}…",
@@ -3683,7 +3844,7 @@
         "current_mixed": "Tous les écrans sont à jour.",
         "all": "Mettre à jour {n} écran | Mettre à jour les {n} écrans",
         "whats_new": "Nouveautés du firmware {version}",
-        "auto_label": "Mettre à jour automatiquement chaque nuit",
+        "auto_label": "Mettre à jour automatiquement chaque jour",
         "reinstall_all": "Réinstaller 1 écran depuis dev | Réinstaller les {n} écrans depuis dev",
         "reinstall_all_hint": "Compile la dev la plus récente pour chaque écran, l'un après l'autre, et l'installe par Wi-Fi. Sur dev, le numéro de version ne change pas : une nouvelle dev n'est donc jamais proposée comme mise à jour.",
         "reinstall_all_confirm": "Réinstaller 1 écran depuis la dev la plus récente ? Il redémarre dès que son firmware est installé. | Réinstaller {n} écrans depuis la dev la plus récente ? Ils sont compilés l'un après l'autre, et chacun redémarre dès que son firmware est installé.",
@@ -3739,7 +3900,7 @@
         "unchecked": "{name} · pas encore vérifié, aide bienvenue",
         "help": "{name} n'est pas encore vérifié, votre aide est la bienvenue : {guide}",
         "guide": "comment traduire",
-        "update_hint": "Après un changement, chaque écran a besoin d'une mise à jour du firmware, soit une compilation par écran : avec son bouton Mettre à jour, ou lors des mises à jour nocturnes.",
+        "update_hint": "Après un changement, chaque écran a besoin d'une mise à jour du firmware, soit une compilation par écran : avec son bouton Mettre à jour, ou lors des mises à jour automatiques quotidiennes.",
         "time": "Format de l'heure",
         "time_auto": "Automatique, selon la langue ({clock})",
         "clock_24": "24 heures",
@@ -3850,7 +4011,7 @@
       "parts": {
         "updates": {
           "title": "Mises à jour",
-          "nightly": "Mis à jour chaque nuit",
+          "nightly": "Mis à jour chaque jour",
           "badge": "1 mise à jour | {n} mises à jour"
         },
         "builds": {
@@ -3900,6 +4061,7 @@
       "download_target": "Télécharger le fichier et le flasher vous-même",
       "host": "Adresse IP ou nom d'hôte",
       "download_file": "Télécharger {name}",
+      "download_not_image": "Ce que Tessera a envoyé n'est pas un firmware complet, rien n'a donc été enregistré. Compilez à nouveau le firmware et téléchargez-le une fois la compilation terminée.",
       "download_how": "Installez-le sur l'écran avec {esphome_web} dans Chrome ou Edge : Connect, choisissez le port USB de l'écran, Install, puis sélectionnez ce fichier. Il contient votre mot de passe Wi-Fi et les clés de l'écran : gardez-le pour vous.",
       "waiting": "en attente, 1 compilation avant | en attente, {n} compilations avant",
       "kept_title": "Journaux de compilation",
@@ -4172,7 +4334,7 @@
         "buy": "Acheter",
         "buy_discount": "Acheter · {discount}",
         "note": "Liens affiliés : vous payez autant ou moins.",
-        "code": "Pour la remise chez {shop}, utilisez le code {code} au paiement.",
+        "code": "Pour la remise chez {shop}, connectez-vous à votre compte et utilisez le code {code} au paiement.",
         "off": "{n} % de remise"
       }
     },
@@ -4643,6 +4805,7 @@
         "other_chip": "Ce port appartient à la deuxième puce de la carte (un RP2040), pas à celle qui fait tourner l'écran. Rien n'a été installé. Réessayez et choisissez l'autre port de la carte ; sur un SenseCAP Indicator, c'est celui qui s'appelle USB Serial.",
         "wrong_chip": "La carte branchée a une puce {found}, mais le firmware de cet écran est prévu pour une {expected}. Branchez le bon écran ou choisissez sa carte.",
         "wrong_image": "Le firmware compilé par Tessera est prévu pour une {expected}, mais la carte branchée a une {found}. Rien n'a été écrit.",
+        "not_image": "Ce que Tessera a envoyé n'est pas un firmware complet, rien n'a donc été écrit et la carte est restée telle quelle. Recommencez pour que Tessera compile à nouveau le firmware.",
         "wrong_revision": "Le firmware créé par Tessera est pour les révisions de puce {from} à {to}, mais la puce sur le câble est {found}. Rien n'a été écrit. Recommence, pour que Tessera le crée pour cette puce.",
         "disconnected": "L'écran a été débranché. Rebranchez-le et réessayez.",
         "download": "Impossible de récupérer le firmware auprès d'Tessera : {error}",

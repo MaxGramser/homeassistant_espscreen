@@ -89,6 +89,7 @@ class ClockFaces(unittest.TestCase):
 // What LVGL and the rest of the component answer to the cut pieces: a box records itself, a painter paints nowhere.
 struct lv_obj_t { int id; };
 static const int LV_RADIUS_CIRCLE = 0x7FFF;
+static const unsigned char LV_OPA_COVER = 255;  // a mark's strength in struct Paint
 namespace theme { inline uint32_t rgb(uint32_t v) { return v; } }
 namespace screen_motion { inline bool still() { return false; } }
 namespace esphome { struct ESPTime { int hour = 0, minute = 0, second = 0, day_of_year = 1; bool is_valid() const { return true; } }; }
@@ -205,7 +206,7 @@ console.log(JSON.stringify({ ink, edges, art, still, step: CLOCK_STEP_MINUTES })
         bauhaus = swap(bauhaus, 'switch (next() % 5) {', 'switch (shape_of(next() % 5)) {', where)
         bauhaus = swap(bauhaus, 'const int q = next() % 4;', 'const int q = extra_of(next() % 4);', where)
         bauhaus = swap(bauhaus, 'const bool up = next() & 1;', 'const bool up = extra_of(next() & 1);', where)
-        clock = piece(r'^  const float cx = W / 2\.f \+ .*?;$', bauhaus, "the clock's place in bauhaus()", where)
+        clock = piece(r'^  const float cx = W / 2\.f, .*?;', bauhaus, "the clock's place in bauhaus()", where)
         bauhaus = swap(bauhaus, clock, clock + ' clock_at(cx, cy, R);', where)
         parts = {
             'PI': piece(r'^constexpr float PI = .*?;$', text, 'PI', where),

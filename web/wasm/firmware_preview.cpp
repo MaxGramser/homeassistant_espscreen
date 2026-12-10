@@ -245,6 +245,42 @@ int preview_language(const char *code) {
   if (runtime_tiles::enabled) theme::redraw();
   return own ? 1 : 0;
 }
+// One face of the screensaver's clock, as the screen draws it (module clock_faces, docs/CLOCK_FACES.md): `key` as the
+// app sends it (`glass`, `fan`, `pride`...), `look` 0 light, 1 dark, 2 the screen's own. Drawn over the whole glass on
+// the top layer at the preview's own time, read from the frame and taken away again; the editor shows it as the face's
+// picture (SaverFace.vue), so there is one drawing of each face, the firmware's. Null for a face this build lacks.
+const uint32_t *preview_clock_face(const char *key, int look) {
+#ifdef SD_MOD_CLOCK_FACES
+  using runtime_tiles::SaverFace;
+  const std::string face = key ? key : "";
+  SaverFace f;
+  f.kind = face == "glass" ? SaverFace::GLASS : face == "classic" ? SaverFace::CLASSIC : face == "bauhaus" ? SaverFace::BAUHAUS : SaverFace::DIGITAL;
+  if (f.kind == SaverFace::DIGITAL) {
+    const auto library = runtime_tiles::clock_faces::face_of(face);
+    if (library == runtime_tiles::clock_faces::NONE || face == "digital" || face == "analog" || face == "dial" || face == "corner") return nullptr;
+    f.kind = SaverFace::LIBRARY;
+    f.library = library;
+  }
+  f.look = look == 0 ? SaverFace::LIGHT : look == 2 ? SaverFace::FOLLOW : SaverFace::DARK;
+  f.seconds = false;
+  auto *root = lv_obj_create(lv_layer_top());
+  lv_obj_remove_style_all(root);
+  lv_obj_set_size(root, width, height);
+  lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
+  const esphome::ESPTime now = runtime_tiles::now_time ? runtime_tiles::now_time() : esphome::ESPTime{};
+  runtime_tiles::clock_faces::draw(root, f, now, {}, "");
+  lv_refr_now(display);
+  static std::vector<uint32_t> picture;
+  picture = framebuffer;
+  lv_obj_delete(root);
+  runtime_tiles::clock_faces::forget();
+  lv_refr_now(display);
+  return picture.data();
+#else
+  (void) key; (void) look;
+  return nullptr;
+#endif
+}
 // What a hold on tile `index` opens (runtime_tiles::hold_card): 2 for a light's colour card, else the runtime card
 // built anew and 1 when it paints itself (docs/CARD_PARTS.md).
 int preview_card(int index) {

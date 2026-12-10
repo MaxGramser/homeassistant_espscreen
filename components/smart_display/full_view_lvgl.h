@@ -137,7 +137,7 @@ inline void camera_close() {
 // The card over the bottom of a focused map: the effects page's card of rows (effects_page::card, its Metrics, its fonts,
 // an icon at the left, the name, the value at the right), and the one picked as the top bar's name, as a deeper card
 // names what it shows. Every word and icon comes ready from the app, from Home Assistant.
-inline std::string camera_name;  // the tile's own name, the top bar's when nobody is picked
+SD_GLOBAL std::string camera_name;  // the tile's own name, the top bar's when nobody is picked
 inline void map_keys_place();
 inline void map_sheet_draw() {
   if (map_card_obj) { lv_obj_delete(map_card_obj); map_card_obj = nullptr; }

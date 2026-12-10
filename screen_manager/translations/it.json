@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Tocca per aprire",
+      "tap_again": "Tocca di nuovo",
       "page": "Pagina {n}",
       "refused": "Rifiutato",
       "command_sent": "Comando inviato...",
@@ -809,6 +810,7 @@
         "tile_name": "Il nome di un riquadro può contenere al massimo 80 byte.",
         "unknown_settings": "Impostazioni del riquadro sconosciute.",
         "navigation_size": "Un riquadro di navigazione ha dimensione normale o larghezza doppia.",
+        "button_empty": "Un pulsante mostra un'icona, un nome o una seconda riga.",
         "background": "Scegli un colore di sfondo pastello dalla tavolozza.",
         "invalid_setting": "Impostazione del riquadro non valida: {setting}",
         "no_toggle": "Questa entità non supporta un'azione di accensione e spegnimento.",
@@ -1144,7 +1146,8 @@
       },
       "steps": {
         "request": "Questo passaggio non esiste su questo schermo."
-      }
+      },
+      "button_image": "Non è un'immagine che l'app sa leggere. Prova un JPEG, PNG o HEIC."
     },
     "status": {
       "first_tiles": "Scegli i tuoi primi riquadri",
@@ -1654,7 +1657,8 @@
         "text": "Modello",
         "call": "Chiama",
         "energy_today": "Consumo di oggi",
-        "solar_today": "Solare di oggi"
+        "solar_today": "Solare di oggi",
+        "button": "Pulsante"
       },
       "identify": {
         "title": "Questo è {name}",
@@ -1724,6 +1728,37 @@
         "genre": "Genere",
         "directory": "Cartella",
         "music": "Musica"
+      },
+      "saver": {
+        "title": "Salvaschermo",
+        "show": "Mostra in standby",
+        "first": "Per primo",
+        "face": "Quadrante",
+        "media_face": "Vista musica",
+        "photos_face": "Vista foto",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Musica in riproduzione",
+          "photos": "Foto",
+          "camera": "Telecamera",
+          "clock": "Orologio"
+        },
+        "faces": {
+          "digital": "Digitale",
+          "glass": "Vetro",
+          "classic": "Classico",
+          "bauhaus": "Bauhaus",
+          "stack": "Pila",
+          "ring": "Anello",
+          "fan": "Ventaglio",
+          "sun": "Sole",
+          "dots": "Punti",
+          "words": "Parole",
+          "lcd": "LCD",
+          "wander": "Ora vagante",
+          "onedot": "Un punto",
+          "pride": "Pride"
+        }
       }
     },
     "doorbell": {
@@ -2760,7 +2795,17 @@
       "live": "immagine dal vivo",
       "cover": "copertina",
       "map": "mappa",
-      "favorite": "preferito"
+      "favorite": "preferito",
+      "stack": "pila",
+      "corner": "angolo",
+      "ring": "anello",
+      "fan": "ventaglio",
+      "sun": "sole",
+      "words": "parole",
+      "lcd": "LCD",
+      "wander": "ora vagante",
+      "onedot": "un punto",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normale",
@@ -2813,7 +2858,17 @@
         "map_tile_needs_firmware": "Il riquadro mappa richiede il firmware 0.21.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato.",
         "favorite": "Preferito",
         "favorite_hint": "Una playlist, un album o un artista di questo lettore, avviato con un tocco sul suo altoparlante; un tocco durante la riproduzione mette in pausa, tenendo premuto si apre il lettore. Dove lo schermo mostra immagini, la copertina riempie il riquadro.",
-        "favorite_needs_firmware": "Un preferito richiede il firmware 0.24.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato."
+        "favorite_needs_firmware": "Un preferito richiede il firmware 0.24.0 o successivo: premi Aggiorna sullo schermo dopo aver salvato.",
+        "stack": "Pila",
+        "corner": "Angolo",
+        "ring": "Anello",
+        "fan": "Ventaglio",
+        "sun": "Sole",
+        "words": "Parole",
+        "lcd": "LCD",
+        "wander": "Ora vagante",
+        "onedot": "Un punto",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Aggiorna",
@@ -3306,6 +3361,102 @@
       "text_entity": {
         "edit": "Un tocco apre il valore in un campo con la tastiera dello schermo. Una password appare come punti.",
         "view_only": "Questa scheda mostra solo il valore: per cambiarlo sullo schermo serve una scheda con 8 MB di flash o più."
+      },
+      "button": {
+        "does": "Cosa fa",
+        "tap": "Tocco",
+        "hold": "Pressione lunga",
+        "tap_hint": "Cosa fa un tocco breve.",
+        "hold_hint": "Cosa fa tenerlo premuto un momento. Facoltativo.",
+        "page_n": "Pagina {n}",
+        "no_entities": "Nessun risultato",
+        "action": "Azione",
+        "data": "Dati",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Resta su questa pagina",
+        "ask": "Chiedi prima",
+        "ask_hint": "Un primo tocco chiede, un secondo entro quattro secondi agisce. Per una porta del garage o una serratura.",
+        "line": "Seconda riga",
+        "line_hint": "Parole sotto il nome. Facoltativo.",
+        "color": "Colore",
+        "color_hint": "Testo e icona diventano bianchi o scuri, quello che si legge meglio.",
+        "neutral": "Neutro",
+        "white": "Bianco",
+        "black": "Nero",
+        "bold": "Pieno",
+        "bold_hint": "Il colore stesso, per un pulsante che si nota. Spento: un pastello del colore, come le altre schede.",
+        "align": "Icona e testo",
+        "align_left": "Sinistra",
+        "align_center": "Centro",
+        "align_right": "Destra",
+        "kinds": {
+          "none": "Niente",
+          "page": "Vai a una pagina",
+          "back": "Indietro",
+          "home": "Vai alla pagina 1",
+          "standby": "Standby",
+          "settings": "Apri le impostazioni",
+          "scene": "Attiva una scena",
+          "script": "Esegui uno script",
+          "automation": "Esegui un'automazione",
+          "toggle": "Commuta",
+          "turn_on": "Accendi",
+          "turn_off": "Spegni",
+          "press": "Premi un pulsante",
+          "custom": "Esegui un'azione"
+        },
+        "photo": "Foto",
+        "photo_hint": "Una tua foto sul pulsante. Trascinala qui o sul pulsante, incollala o aggiungila. Il testo resta leggibile: la foto viene scurita dietro.",
+        "photo_none_here": "Questo schermo non mostra foto: il pulsante mantiene il suo colore.",
+        "photo_off": "Nessuna",
+        "photo_use": "Usa questa foto",
+        "photo_remove": "Togli dalle foto",
+        "photo_remove_ask": "Eliminare questa foto? I pulsanti che la mostrano mantengono il loro colore.",
+        "photo_add": "Aggiungi foto",
+        "photo_adding": "Aggiunta…",
+        "photo_too_large": "Questa foto supera i 16 MB.",
+        "wizard": {
+          "change": "Modifica",
+          "back": "Indietro",
+          "cancel": "Annulla",
+          "next": "Avanti",
+          "ask_tap": "Cosa fa un tocco?",
+          "ask_hold": "Cosa fa tenerlo premuto?",
+          "in_house": "In casa",
+          "on_screen": "Sullo schermo",
+          "which_page": "Quale pagina?",
+          "search": "Cerca per nome o stanza",
+          "no_room": "Senza stanza",
+          "more_actions": "Altre {n} azioni",
+          "add_value": "Imposta anche un valore (facoltativo)",
+          "and_then": "E poi?",
+          "then_go": "Poi vai a una pagina",
+          "then_line": "Poi a {page}",
+          "custom_hint": "Per chi conosce le azioni di Home Assistant: l'azione come dominio.azione e i suoi dati in JSON.",
+          "custom_wrong": "Scrivi l'azione come dominio.azione e i dati in JSON con nomi e valori.",
+          "kinds": {
+            "device": "Comandare un dispositivo",
+            "scene": "Attivare una scena",
+            "script": "Avviare uno script",
+            "automation": "Avviare un'automazione",
+            "press": "Premere un pulsante",
+            "custom": "Altra azione (avanzata)"
+          },
+          "hints": {
+            "device": "Luci, prese, tapparelle, media e altro",
+            "scene": "Un'atmosfera creata in Home Assistant",
+            "script": "Più passaggi in una volta",
+            "automation": "La esegue ora, qualunque sia il suo trigger",
+            "press": "Un campanello, un riavvio, un telecomando"
+          },
+          "which": {
+            "device": "Quale dispositivo?",
+            "scene": "Quale scena?",
+            "script": "Quale script?",
+            "automation": "Quale automazione?",
+            "press": "Quale pulsante?"
+          }
+        }
       }
     },
     "precision": {
@@ -3561,7 +3712,17 @@
           "digital": "Digitale",
           "glass": "Vetro",
           "classic": "Classico",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Pila",
+          "ring": "Anello",
+          "fan": "Ventaglio",
+          "sun": "Sole",
+          "dots": "Punti",
+          "words": "Parole",
+          "lcd": "LCD",
+          "wander": "Ora vagante",
+          "onedot": "Un punto",
+          "pride": "Pride"
         },
         "look": "Aspetto",
         "look_dark": "Scuro",
@@ -3672,7 +3833,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Gli schermi ora si aggiorneranno automaticamente di notte.",
+        "auto_on": "Gli schermi ora si aggiorneranno automaticamente ogni giorno, all'ora che scegli.",
         "auto_off": "Gli aggiornamenti automatici sono disattivati.",
         "title": "Aggiornamenti del firmware",
         "busy": "Aggiornamento al firmware {version}…",
@@ -3683,7 +3844,7 @@
         "current_mixed": "Tutti gli schermi sono aggiornati.",
         "all": "Aggiorna 1 schermo | Aggiorna tutti i {n} schermi",
         "whats_new": "Novità del firmware {version}",
-        "auto_label": "Aggiorna automaticamente ogni notte",
+        "auto_label": "Aggiorna automaticamente ogni giorno",
         "reinstall_all": "Reinstalla 1 schermo da dev | Reinstalla tutti i {n} schermi da dev",
         "reinstall_all_hint": "Compila la dev più recente per ogni schermo, uno dopo l'altro, e la installa via Wi-Fi. Su dev il numero di versione resta uguale, quindi una nuova dev non viene mai offerta come aggiornamento.",
         "reinstall_all_confirm": "Reinstallare 1 schermo dalla dev più recente? Si riavvia appena ha il firmware. | Reinstallare {n} schermi dalla dev più recente? Vengono compilati uno dopo l'altro e ognuno si riavvia appena ha il suo firmware.",
@@ -3739,7 +3900,7 @@
         "unchecked": "{name} · non ancora verificato, aiuto benvenuto",
         "help": "{name} non è ancora verificato, ogni aiuto è benvenuto: {guide}",
         "guide": "come tradurre",
-        "update_hint": "Dopo una modifica ogni schermo ha bisogno di un aggiornamento del firmware, una compilazione per schermo: con il suo pulsante Aggiorna, o con gli aggiornamenti notturni.",
+        "update_hint": "Dopo una modifica ogni schermo ha bisogno di un aggiornamento del firmware, una compilazione per schermo: con il suo pulsante Aggiorna, o con gli aggiornamenti automatici giornalieri.",
         "time": "Formato orario",
         "time_auto": "Automatico, segue la lingua ({clock})",
         "clock_24": "24 ore",
@@ -3850,7 +4011,7 @@
       "parts": {
         "updates": {
           "title": "Aggiornamenti",
-          "nightly": "Aggiornato ogni notte",
+          "nightly": "Aggiornato ogni giorno",
           "badge": "1 aggiornamento | {n} aggiornamenti"
         },
         "builds": {
@@ -3900,6 +4061,7 @@
       "download_target": "Scarica il file e flashalo tu",
       "host": "Indirizzo IP o nome host",
       "download_file": "Scarica {name}",
+      "download_not_image": "Ciò che Tessera ha inviato non è un firmware completo, quindi non è stato salvato nulla. Compila di nuovo il firmware e scaricalo quando la compilazione è terminata.",
       "download_how": "Mettilo sullo schermo con {esphome_web} in Chrome o Edge: Connect, scegli la porta USB dello schermo, Install e seleziona questo file. Contiene la tua password Wi-Fi e le chiavi dello schermo: tienilo per te.",
       "waiting": "in attesa, prima 1 compilazione | in attesa, prima {n} compilazioni",
       "kept_title": "Log di compilazione",
@@ -4172,7 +4334,7 @@
         "buy": "Acquista",
         "buy_discount": "Acquista · {discount}",
         "note": "Link di affiliazione: paghi lo stesso o meno.",
-        "code": "Per lo sconto su {shop}, usa il codice {code} al pagamento.",
+        "code": "Per lo sconto su {shop}, accedi al tuo account e usa il codice {code} al pagamento.",
         "off": "{n}% di sconto"
       }
     },
@@ -4643,6 +4805,7 @@
         "other_chip": "Quella porta appartiene al secondo chip della scheda (un RP2040), non al chip su cui gira lo schermo. Non è stato installato nulla. Riprova e scegli l'altra porta della scheda; su un SenseCAP Indicator è quella chiamata USB Serial.",
         "wrong_chip": "La scheda collegata ha un chip {found}, ma il firmware di questo schermo è per un {expected}. Collega lo schermo giusto o scegli la sua scheda.",
         "wrong_image": "Il firmware compilato da Tessera è per un {expected}, ma la scheda collegata ha un {found}. Non è stato scritto nulla.",
+        "not_image": "Ciò che Tessera ha inviato non è un firmware completo, quindi non è stato scritto nulla e la scheda è rimasta com'era. Ricomincia, così Tessera compila di nuovo il firmware.",
         "wrong_revision": "Il firmware creato da Tessera è per le revisioni del chip da {from} a {to}, ma il chip sul cavo è {found}. Non è stato scritto nulla. Ricomincia, così Tessera lo crea per questo chip.",
         "disconnected": "Lo schermo è stato scollegato. Ricollegalo e riprova.",
         "download": "Impossibile recuperare il firmware da Tessera: {error}",

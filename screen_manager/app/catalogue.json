@@ -2097,6 +2097,76 @@
       "firmware": "0.3.6",
       "else": "digital"
      }
+    },
+    {
+     "key": "stack",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "corner",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "ring",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "fan",
+     "screen": {
+      "feature": "clock_library",
+      "else": "dial"
+     }
+    },
+    {
+     "key": "sun",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "words",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "lcd",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "wander",
+     "screen": {
+      "feature": "clock_library",
+      "else": "digital"
+     }
+    },
+    {
+     "key": "onedot",
+     "screen": {
+      "feature": "clock_library",
+      "else": "analog"
+     }
+    },
+    {
+     "key": "pride",
+     "screen": {
+      "feature": "clock_library",
+      "else": "analog"
+     }
     }
    ],
    "controls": [],

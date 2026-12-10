@@ -15,6 +15,7 @@ import { useScreenStore } from "../src/stores/screen";
 import { PLUGIN_STEPS_MAX, useScreensaverStore } from "../src/stores/screensaver";
 import type { Screen, ScreensaverView } from "../src/types";
 import { fakeApi } from "./helpers/fake-api";
+import { LIBRARY_FACES } from "../src/model/clock-faces";
 
 const t = (key: string, named: Record<string, unknown> = {}) => i18n.global.t(key, named);
 const T = (key: string, named: Record<string, unknown> = {}) => t(`editor.screen_settings.screensaver.${key}`, named);
@@ -190,7 +191,7 @@ describe("plugin faces", () => {
   it("stand beside the clock's own faces in its drawer, and as a choice of the music's face", async () => {
     const { saver } = open({ faces: true });
     const clock = mount(SaverClock, { props: { index: -1 } });
-    expect(clock.findAll(".face-pick").map((pick) => pick.attributes("data-face"))).toEqual(["digital", "glass", "classic", "bauhaus", "plugin:radar.big"]);
+    expect(clock.findAll(".face-pick").map((pick) => pick.attributes("data-face"))).toEqual(["digital", "glass", "classic", "bauhaus", ...LIBRARY_FACES, "plugin:radar.big"]);
     await clock.find('.face-pick[data-face="plugin:radar.big"]').trigger("click");
     expect(saver.saver?.face).toBe("plugin:radar.big");
     expect(clock.find('.face-pick[data-face="plugin:radar.big"]').attributes("aria-checked")).toBe("true");

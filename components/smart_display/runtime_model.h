@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "button_press.h"
 #include "cover_travel.h"
 #include "screen_text.h"
 #include "ui_scale.h"
@@ -229,6 +230,8 @@ inline bool valid_entity(const std::string &entity) {
     // same: it is drawn as any built-in tile and a tap does nothing. Refusing it would refuse the whole layout.
     if (entity == "screen.call") return true;
 #endif
+    // screen.button (firmware dev, docs/BUTTON.md): a key that does what its tap and hold say (Tile::Button).
+    if (entity == "screen.button") return true;
     return page_entity(entity) && page_number(entity) <= grid.pages();
   }
   // The types the tile catalogue has (catalogue/*.yaml, tile_catalogue.h): the same list the add-on and the editor take.
@@ -597,6 +600,28 @@ struct Tile {
   std::shared_ptr<const light_presets::Presets> presets;
 #endif
   bool is_meter() const { return display == "meter" && domain() == "sensor"; }
+  // A button tile (screen.button, firmware dev, docs/BUTTON.md): what its tap and its hold do, and whether a tap asks
+  // first. Only a button pays for it: one pointer on every other tile.
+  struct Press {
+    bool event = false;   // tell the app (esphome.screen_button): it runs the Home Assistant action it keeps
+    uint8_t page = 0;     // then go to this page, counted from one; 0 for none
+    uint8_t local = 0;    // or something of the screen's own: button_press::Local
+    bool any() const { return event || page || local; }
+  };
+  struct Button {
+    Press tap, hold;
+    bool ask = false;     // a tap asks a second tap before it acts
+    uint32_t color = 0;   // the key's colour, 0xRRGGBB (Home Assistant's theme colours, pure white, pure black)
+    bool colored = false; // it has one; without, the screen's neutral key
+    bool bold = false;    // the colour itself as its face, not a pastel of it
+    // The colour as theme::cap takes it: -1 for the neutral key (theme::NEUTRAL).
+    int32_t paint() const { return colored ? int32_t(color) : -1; }
+    uint8_t align = 0;    // where its icon and words stand: 0 the middle, 1 left, 2 right
+    std::string key;      // the tile's own key in the app, sent back with the press
+    std::string image;    // its own photo's id (the app's button_images): on a board that draws pictures, the key's face
+  };
+  std::shared_ptr<const Button> button;
+  bool is_button() const { return entity == "screen.button"; }
   bool live() const { const auto d = domain(); return display == "live" && (d == "camera" || d == "image"); }
   // A media player's album cover in the icon's place (firmware 0.2.78+): "display": "cover" on a single or double-width
   // tile, while the player has a picture; the tile over the whole page keeps the card's big cover.
@@ -615,7 +640,9 @@ struct Tile {
   // picture over the card where the board draws pictures. Never a whole page: the player's card is that.
   bool favorite() const { return display == "favorite" && domain() == "media_player" && !full; }
   // A tile that draws its picture out of the page's strip (runtime_tiles.h, live_*).
-  bool pictured() const { return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map(); }
+  bool pictured() const { return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map() || photo_button(); }
+  // A button with a photo of its own (docs/BUTTON.md, "A picture").
+  bool photo_button() const { return is_button() && button && !button->image.empty(); }
   // A robot's map on its larger tile (module vacuum, module_vacuum_tile.cpp): the app draws it at the map's place.
   bool vacuum_map() const {
 #ifdef SD_MOD_VACUUM_CARD
@@ -840,7 +867,11 @@ struct Tile {
     // A remote that never reports on or off (Home Assistant's Android TV integration over ADB: always "unknown") still
     // sends its keys, as in Home Assistant, whose toggle shows both keys for "unknown" and turns them off only for
     // "unavailable" (frontend components/entity/ha-entity-toggle.ts; GitHub #387).
-    return state != "unknown" || d == "scene" || d == "button" || d == "input_button" || d == "cover" || d == "remote";
+    // A select with no option yet (WLED's preset after the lamp turns on) is "unknown" and still takes a choice, as in
+    // Home Assistant, whose select rows turn off only for "unavailable" (hui-select-entity-row.ts,
+    // hui-input-select-entity-row.ts: "UNKNOWN state is allowed"; GitHub #541).
+    return state != "unknown" || d == "scene" || d == "button" || d == "input_button" || d == "cover" || d == "remote" ||
+           d == "select" || d == "input_select";
   }
   // Home Assistant's stateActive() (frontend src/common/entity/state_active.ts), the rule its cards colour by: an
   // entity it calls inactive is grey, such as an airco that is off, a closed blind, a docked robot, a player in

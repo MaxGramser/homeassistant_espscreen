@@ -1,0 +1,210 @@
+"""The button tile (screen.button, docs/BUTTON.md): a key on the screen that does what its tap and its hold say.
+
+A press is up to three things in one order: a Home Assistant action, then something of the screen's own (back, home,
+standby, settings), then a page. The page and the screen's own the screen does by itself; the action stays here in the
+app, which the screen tells of a press (the event `esphome.screen_button`, with the tile's key) and which runs the
+action it keeps for that tile. So an action of any size, with any data, costs the screen nothing.
+
+Stored (a tile's `button` option): {"tap": PRESS, "hold": PRESS, "ask": bool, "color": NAME, "bold": bool, "align": "left"}, PRESS being
+{"action": "domain.action", "target": "entity_id", "data": {...}, "local": "back", "page": 3}, every part optional but
+one. In a page document the page is the page's id; flat, as here, its number from 1. `ask` makes a tap ask a second tap
+first (a garage door, the alarm). `color` is one of Home Assistant's theme colours by name (COLORS), none for the
+screen's neutral key, as a pastel of it unless `bold` (the colour itself); the screen picks words that read on it
+(theme_lit.h, cap). `align`: where the icon and the words
+stand, "left" or "right", the middle without it. On the wire (firmware with the hello feature `button`): `bt` and `bh`
+(button_press.h), `ask`, `kc` (the colour as a number), `bold`, `al`, `bi` (its photo's id: the screen asks for the
+picture of its tile, button_images.py), and `bk`, the tile's key the screen sends back.
+
+A screen without the feature gets a button that only goes to a page as the Go to page tile (screen.page_<n>), which every
+firmware since 0.2.62 draws, and no other button: it could not do what it says."""
+import json
+import re
+
+from i18n import t
+import meter
+
+FEATURE = 'button'
+EVENT = 'esphome.screen_button'
+ENTITY = 'screen.button'
+PRESSES = ('tap', 'hold')
+LOCALS = ('back', 'home', 'standby', 'settings')
+ALIGNS = ('left', 'right')
+# A button's colours: Home Assistant's theme colours (meter.COLORS, its frontend's THEME_COLORS), and pure white and pure
+# black, which Home Assistant's list has too.
+COLORS = {**meter.COLORS, 'white': 0xFFFFFF, 'black': 0x000000}
+PURE = ('white', 'black')
+IMAGE_ID = re.compile(r'[0-9a-f]{16}\Z')
+ACTION_NAME = re.compile(r'[a-z0-9_]+\.[a-z0-9_]+\Z')
+ENTITY_ID = re.compile(r'[a-z0-9_]+\.[a-z0-9_]+\Z')
+FIELD = re.compile(r'[a-z0-9_]{1,32}\Z')
+TARGET_KEYS = frozenset(('entity_id', 'device_id', 'area_id', 'floor_id', 'label_id'))
+MOST_FIELDS = 16
+MOST_BYTES = 4096
+
+
+def _error(setting='button'):
+    return ValueError(t('addon.errors.layout.invalid_setting', setting=setting))
+
+
+def _press(value, pages):
+    if not isinstance(value, dict) or not value or set(value) - {'action', 'target', 'data', 'local', 'page'}:
+        raise _error()
+    clean = {}
+    if 'action' in value:
+        name = value['action']
+        if not isinstance(name, str) or len(name) > 64 or not ACTION_NAME.fullmatch(name):
+            raise ValueError(t('addon.errors.tap_action.choose'))
+        clean['action'] = name
+        if 'target' in value:
+            target = value['target']
+            if not isinstance(target, str) or len(target) > 120 or not ENTITY_ID.fullmatch(target):
+                raise _error('target')
+            clean['target'] = target
+        data = value.get('data', {})
+        if not isinstance(data, dict) or len(data) > MOST_FIELDS:
+            raise ValueError(t('addon.errors.tap_action.fields_max', n=MOST_FIELDS))
+        for key in data:
+            if not isinstance(key, str) or not FIELD.fullmatch(key) or key in TARGET_KEYS:
+                raise ValueError(t('addon.errors.tap_action.field_not_allowed', field=key))
+        try:
+            if len(json.dumps(data, ensure_ascii=False, allow_nan=False).encode()) > MOST_BYTES:
+                raise ValueError(t('addon.errors.tap_action.too_long'))
+        except TypeError:
+            raise ValueError(t('addon.errors.tap_action.unsendable')) from None
+        if data:
+            clean['data'] = dict(data)
+    elif 'target' in value or 'data' in value:
+        raise _error()
+    if 'local' in value:
+        if value['local'] not in LOCALS:
+            raise _error()
+        clean['local'] = value['local']
+    if 'page' in value:
+        page = value['page']
+        if type(page) is not int or not 1 <= page <= pages:
+            raise ValueError(t('addon.errors.pages.page_missing'))
+        if 'local' in clean:
+            raise _error()
+        clean['page'] = page
+    if not clean:
+        raise _error()
+    return clean
+
+
+def validate(value, pages):
+    """The stored form of a button's presses; ValueError with what to change. `pages`: how many pages the screen holds."""
+    if not isinstance(value, dict) or set(value) - {'tap', 'hold', 'ask', 'color', 'bold', 'align', 'image'} or 'tap' not in value:
+        raise _error()
+    clean = {press: _press(value[press], pages) for press in PRESSES if press in value}
+    if 'color' in value:
+        if value['color'] not in COLORS:
+            raise _error('color')
+        clean['color'] = value['color']
+    if 'bold' in value:
+        # Pure white and pure black are themselves already: bold says nothing for them.
+        if type(value['bold']) is not bool or (value['bold'] and ('color' not in clean or clean['color'] in PURE)):
+            raise _error('bold')
+        if value['bold']:
+            clean['bold'] = True
+    # A photo of its own (button_images.py): its id; a board that draws pictures shows it on the key's face.
+    if 'image' in value:
+        if not isinstance(value['image'], str) or not IMAGE_ID.fullmatch(value['image']):
+            raise _error('image')
+        clean['image'] = value['image']
+    if 'align' in value:
+        if value['align'] not in ALIGNS:
+            raise _error('align')
+        clean['align'] = value['align']
+    if 'ask' in value:
+        if type(value['ask']) is not bool:
+            raise _error('ask')
+        if value['ask']:
+            clean['ask'] = True
+    return clean
+
+
+def page_only(button):
+    """The page a button goes to and nothing else (as the Go to page tile does), or 0."""
+    tap = (button or {}).get('tap') or {}
+    if set(tap) == {'page'} and 'hold' not in button and not button.get('ask'):
+        return tap['page']
+    return 0
+
+
+def _words(press):
+    parts = []
+    if press.get('action'):
+        parts.append('e')
+    if press.get('local'):
+        parts.append(press['local'])
+    if press.get('page'):
+        parts.append(f"p{press['page']}")
+    return '+'.join(parts)
+
+
+def wire(button, key):
+    """What the screen is sent of a button (with the feature `button`)."""
+    out = {'bt': _words(button.get('tap') or {}), 'bk': str(key)}
+    if button.get('hold'):
+        out['bh'] = _words(button['hold'])
+    if button.get('ask'):
+        out['ask'] = True
+    if button.get('color') in COLORS:
+        out['kc'] = COLORS[button['color']]
+        if button.get('bold'):
+            out['bold'] = True
+    if button.get('align') in ALIGNS:
+        out['al'] = button['align']
+    if button.get('image'):
+        out['bi'] = button['image']
+    return out
+
+
+def call(press):
+    """The Home Assistant action of a press as Home Assistant's call_service takes it: (domain, service, data, target),
+    or None for a press without one."""
+    if not press or not press.get('action'):
+        return None
+    domain, service = press['action'].split('.', 1)
+    target = {'entity_id': press['target']} if press.get('target') else None
+    return domain, service, dict(press.get('data') or {}), target
+
+
+def pages_to_ids(button, page_ids):
+    """A stored button's page numbers as the page document keeps them (the pages' ids)."""
+    out = json.loads(json.dumps(button))
+    for press in PRESSES:
+        if press in out and 'page' in out[press]:
+            n = out[press]['page']
+            if not 1 <= n <= len(page_ids):
+                raise ValueError(t('addon.errors.pages.page_missing'))
+            out[press]['page'] = page_ids[n - 1]
+    return out
+
+
+def ids_to_pages(button, page_indexes):
+    """A page document's button with its pages' ids as page numbers, counted from 1."""
+    if not isinstance(button, dict):
+        return button
+    out = json.loads(json.dumps(button))
+    for press in PRESSES:
+        if isinstance(out.get(press), dict) and 'page' in out[press]:
+            page = out[press]['page']
+            if page not in page_indexes:
+                raise ValueError(t('addon.errors.pages.page_missing'))
+            out[press]['page'] = page_indexes[page] + 1
+    return out
+
+
+def for_screen(tile, features):
+    """A tile as this screen gets it: a button as it is to a screen that draws buttons (its hello says `button`; None:
+    the editor's preview, which runs the newest firmware), else the Go to page tile of the page it only goes to, or a
+    Go to page tile that does nothing, which shows its name and icon: a screen that cannot do what a button says shows it
+    still, and refusing it would refuse the whole layout."""
+    if tile.get('entity') != ENTITY or features is None or FEATURE in features:
+        return tile
+    options = {k: v for k, v in (tile.get('options') or {}).items() if k != 'button'}
+    page = page_only((tile.get('options') or {}).get('button'))
+    if not page:
+        page, options = 1, {**options, 'tap': 'none'}
+    return {**tile, 'entity': f'screen.page_{page}', 'options': options}

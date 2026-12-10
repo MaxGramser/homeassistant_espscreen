@@ -296,8 +296,8 @@ export function defaultOptions(id: string, covers = false): Partial<Tile> {
   if (domain === "weather") return { options: { display: "forecast", size: "wide" } };
   if (pageTarget(id)) return {};
   // The clock is the one built-in card with a face; the settings card is a plain card, as the screen draws it (GitHub #47).
-  // A new clock starts with the calm dial (app 0.3.12): it reads well on every size of card.
-  if (id === "screen.clock") return { options: { display: "dial", size: "wide" } };
+  // A new clock starts with the fan (the clock library, app 0.4.118); a screen without the library draws it as the calm dial.
+  if (id === "screen.clock") return { options: { display: "fan", size: "wide" } };
   // The bedside clock is the whole page, always, and starts without a card: its digits on the dark page (app 0.4.12).
   if (id === "screen.nightstand") return { options: { size: "full", background: "none" } };
   // The map tile (app 0.4.36) starts double width, following everyone Home Assistant knows the place of.
@@ -309,6 +309,8 @@ export function defaultOptions(id: string, covers = false): Partial<Tile> {
   if (id === "screen.text") return { options: { size: "square" } };
   // Used today and Solar today start two cells wide: the number beside today's hours.
   if (id === "screen.energy_today" || id === "screen.solar_today") return { options: { size: "wide" } };
+  // A new button (docs/BUTTON.md) is a key with its icon that goes to page 1, until its tap is chosen.
+  if (id === "screen.button") return { options: { icon: "gesture-tap-button", button: { tap: { local: "home" } } } };
   return {};
 }
 export const newTile = (id: string, covers = false): Tile => ({ entity: id, name: "", slot: -1, ...defaultOptions(id, covers) } as Tile);
@@ -340,7 +342,8 @@ export const supportsFirmware = (firmware: string | undefined | null, major: num
 // add-on tells the editor per screen (tile_limit, app 0.2.78); this rule stays for a screen entry without it.
 
 // What a tile shows and how big it is, in a few words (editor.displays, editor.sizes); a key it doesn't know stays as it is.
-export const DISPLAYS = ["standard", "watch", "forecast", "hourly", "graph", "digital", "analog", "dial", "flip", "sunpath", "live", "cover", "meter"];
+export const DISPLAYS = ["standard", "watch", "forecast", "hourly", "graph", "digital", "analog", "dial", "flip", "sunpath", "live", "cover", "meter",
+  "stack", "corner", "ring", "fan", "sun", "words", "lcd", "wander", "onedot", "pride"];
 export const displayName = (display: string) => (DISPLAYS.includes(display) ? t(`editor.displays.${display}`) : display);
 export const sizeName = (size: string | undefined) => t(`editor.sizes.${SIZES.includes(size as Size) ? size : "single"}`);
 export const TOGGLE_BEFORE = ["light", "switch", "input_boolean", "automation", "fan", "media_player", "climate"];

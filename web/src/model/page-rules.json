@@ -142,7 +142,17 @@
       "digital",
       "analog",
       "dial",
-      "flip"
+      "flip",
+      "stack",
+      "corner",
+      "ring",
+      "fan",
+      "sun",
+      "words",
+      "lcd",
+      "wander",
+      "onedot",
+      "pride"
     ],
     "sensor": [
       "standard",
@@ -451,6 +461,7 @@
     "window-shutter-open"
   ],
   "builtins": [
+    "button",
     "call",
     "clock",
     "energy",
@@ -460,6 +471,33 @@
     "settings",
     "solar_today",
     "text"
+  ],
+  "buttonColors": [
+    "red",
+    "pink",
+    "purple",
+    "deep-purple",
+    "indigo",
+    "blue",
+    "light-blue",
+    "cyan",
+    "teal",
+    "green",
+    "light-green",
+    "lime",
+    "yellow",
+    "amber",
+    "orange",
+    "deep-orange",
+    "brown",
+    "grey",
+    "blue-grey",
+    "white",
+    "black"
+  ],
+  "buttonPure": [
+    "white",
+    "black"
   ],
   "keyHolders": {
     "screen.nightstand": 3

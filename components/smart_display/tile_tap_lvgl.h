@@ -97,6 +97,11 @@ inline void event(lv_event_t *event) {
   // the link down too, as its card says (firmware 0.2.49+), and the clock card does nothing under a finger.
   if (model.tiles[w.index].builtin()) {
     auto &card = model.tiles[w.index];
+    if (card.is_button()) {
+      if (code == LV_EVENT_SHORT_CLICKED || code == LV_EVENT_LONG_PRESSED)
+        button_view::pressed(w.index, code == LV_EVENT_LONG_PRESSED);
+      return;
+    }
     if (card.is_page()) {
       // A navigation tile goes to its page on a short tap, with the link down too; holding does nothing.
       if (code != LV_EVENT_SHORT_CLICKED || card.tap == "none" || card.page_target() < 1) return;

@@ -1,12 +1,13 @@
 """A cover group's covers (firmware 0.57.0): what the screen's group page shows of each cover of a group, as
 light_groups.py does for a light group's lamps.
 
-Home Assistant lists a group's members in the group's `entity_id` attribute (the cover group helper and the old group
-platform both do), and its own more-info dialog shows each of them as a tile with the cover-position feature. Each cover
-travels with its name as Home Assistant shows it, its state, its position and its tilt where it reports them, its own
-`supported_features` (the screen reads them with the rules of every cover tile: tile_controls::cover_card) and its
-device class (a curtain's and a gate's keys point sideways). A cover Home Assistant no longer knows is left out; one that
-is unavailable is sent as such, so the screen can grey it.
+Home Assistant lists a group's members in the group's `group_entities` attribute, or, in an older Home Assistant, in
+`entity_id` (the cover group helper and the old group platform: light_groups.members()), and its own more-info dialog
+shows each of them as a tile with the cover-position feature. Each cover travels with its name as Home Assistant shows
+it, its state, its position and its tilt where it reports them, its own `supported_features` (the screen reads them with
+the rules of every cover tile: tile_controls::cover_card) and its device class (a curtain's and a gate's keys point
+sideways). A cover Home Assistant no longer knows is left out; one that is unavailable is sent as such, so the screen
+can grey it.
 
 The covers go only to a screen whose hello lists `group_covers`, and never more than fit the message: MAX_COVERS at
 most, and within COVERS_BYTES of JSON, so the tile's own state and its other extras still fit the 4096 bytes of one
@@ -14,7 +15,7 @@ message.
 """
 import json
 
-from light_groups import LAMPS_BYTES as COVERS_BYTES, MAX_LAMPS as MAX_COVERS, NAME_LIMIT, _int
+from light_groups import LAMPS_BYTES as COVERS_BYTES, MAX_LAMPS as MAX_COVERS, NAME_LIMIT, _int, members as group_members
 
 FEATURE = 'group_covers'
 
@@ -23,8 +24,8 @@ def cover_ids(entity, states):
     """The covers of a cover group in Home Assistant's order: cover entities only, never the group itself, each once."""
     if not entity.startswith('cover.'):
         return []
-    members = ((states.get(entity) or {}).get('attributes') or {}).get('entity_id')
-    if not isinstance(members, (list, tuple)):
+    members = group_members((states.get(entity) or {}).get('attributes'))
+    if members is None:
         return []
     seen, out = set(), []
     for eid in members:

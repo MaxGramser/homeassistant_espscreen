@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Tik om te openen",
+      "tap_again": "Tik nogmaals",
       "page": "Pagina {n}",
       "refused": "Geweigerd",
       "command_sent": "Opdracht verstuurd...",
@@ -809,6 +810,7 @@
         "tile_name": "Een tegelnaam mag maximaal 80 bytes bevatten.",
         "unknown_settings": "Onbekende tegelinstellingen.",
         "navigation_size": "Een navigatietegel is normaal of dubbelbreed.",
+        "button_empty": "Een knop toont een icoon, een naam of een tweede regel.",
         "background": "Kies een pastelkleur voor de achtergrond uit het palet.",
         "invalid_setting": "Ongeldige tegelinstelling: {setting}",
         "no_toggle": "Deze entiteit ondersteunt geen aan/uit-actie.",
@@ -1144,7 +1146,8 @@
       },
       "steps": {
         "request": "Deze stap bestaat niet op dit scherm."
-      }
+      },
+      "button_image": "Dit is geen foto die de app kan lezen. Probeer een JPEG, PNG of HEIC."
     },
     "status": {
       "first_tiles": "Kies je eerste tegels",
@@ -1654,7 +1657,8 @@
         "text": "Template",
         "call": "Bellen",
         "energy_today": "Verbruik vandaag",
-        "solar_today": "Zon vandaag"
+        "solar_today": "Zon vandaag",
+        "button": "Knop"
       },
       "identify": {
         "title": "Dit is {name}",
@@ -1724,6 +1728,37 @@
         "genre": "Genre",
         "directory": "Map",
         "music": "Muziek"
+      },
+      "saver": {
+        "title": "Screensaver",
+        "show": "Tonen in stand-by",
+        "first": "Eerst te zien",
+        "face": "Wijzerplaat",
+        "media_face": "Muziekweergave",
+        "photos_face": "Fotoweergave",
+        "standard": "Standaard",
+        "kinds": {
+          "media": "Muziek die speelt",
+          "photos": "Foto's",
+          "camera": "Camera",
+          "clock": "Klok"
+        },
+        "faces": {
+          "digital": "Digitaal",
+          "glass": "Glas",
+          "classic": "Klassiek",
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Waaier",
+          "sun": "Zon",
+          "dots": "Punten",
+          "words": "Woorden",
+          "lcd": "LCD",
+          "wander": "Zwervend uur",
+          "onedot": "Eén stip",
+          "pride": "Pride"
+        }
       }
     },
     "doorbell": {
@@ -2267,7 +2302,17 @@
       "live": "livebeeld",
       "cover": "albumhoes",
       "map": "kaart",
-      "favorite": "favoriet"
+      "favorite": "favoriet",
+      "stack": "stapel",
+      "corner": "hoek",
+      "ring": "ring",
+      "fan": "waaier",
+      "sun": "zon",
+      "words": "woorden",
+      "lcd": "LCD",
+      "wander": "zwervend uur",
+      "onedot": "eén stip",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normaal",
@@ -2320,7 +2365,17 @@
         "map_tile_needs_firmware": "De kaarttegel heeft firmware 0.21.0 of nieuwer nodig: druk na het opslaan op Bijwerken bij het scherm.",
         "favorite": "Favoriet",
         "favorite_hint": "Eén playlist, album of artiest van deze speler, gestart met een tik op zijn speaker; een tik terwijl hij speelt pauzeert, vasthouden opent de speler. Waar het scherm plaatjes tekent, vult de hoes de tegel.",
-        "favorite_needs_firmware": "Een favoriet heeft firmware 0.24.0 of nieuwer nodig: druk na het opslaan op Bijwerken bij het scherm."
+        "favorite_needs_firmware": "Een favoriet heeft firmware 0.24.0 of nieuwer nodig: druk na het opslaan op Bijwerken bij het scherm.",
+        "stack": "Stapel",
+        "corner": "Hoek",
+        "ring": "Ring",
+        "fan": "Waaier",
+        "sun": "Zon",
+        "words": "Woorden",
+        "lcd": "LCD",
+        "wander": "Zwervend uur",
+        "onedot": "Eén stip",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Verversen",
@@ -2813,6 +2868,102 @@
       "text_entity": {
         "edit": "Een tik opent de waarde in een veld met het toetsenbord van het scherm. Een wachtwoord staat er als stippen.",
         "view_only": "Dit bord toont alleen de waarde: wijzigen op het scherm vraagt een bord met 8 MB flash of meer."
+      },
+      "button": {
+        "does": "Wat hij doet",
+        "tap": "Tikken",
+        "hold": "Vasthouden",
+        "tap_hint": "Wat een korte tik doet.",
+        "hold_hint": "Wat even vasthouden doet. Optioneel.",
+        "page_n": "Pagina {n}",
+        "no_entities": "Niets gevonden",
+        "action": "Actie",
+        "data": "Gegevens",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Op deze pagina blijven",
+        "ask": "Eerst vragen",
+        "ask_hint": "Een eerste tik vraagt, een tweede binnen vier seconden voert uit. Voor een garagedeur of een slot.",
+        "line": "Tweede regel",
+        "line_hint": "Woorden onder de naam. Optioneel.",
+        "color": "Kleur",
+        "color_hint": "Tekst en icoon worden wit of donker, wat het best leest.",
+        "neutral": "Neutraal",
+        "white": "Wit",
+        "black": "Zwart",
+        "bold": "Vol",
+        "bold_hint": "De kleur zelf, voor een knop die opvalt. Uit: een pastel ervan, zoals de andere tiles.",
+        "align": "Icoon en tekst",
+        "align_left": "Links",
+        "align_center": "Midden",
+        "align_right": "Rechts",
+        "kinds": {
+          "none": "Niets",
+          "page": "Naar een pagina",
+          "back": "Terug",
+          "home": "Naar pagina 1",
+          "standby": "Standby",
+          "settings": "Instellingen openen",
+          "scene": "Scène activeren",
+          "script": "Script uitvoeren",
+          "automation": "Automatisering uitvoeren",
+          "toggle": "Omschakelen",
+          "turn_on": "Aanzetten",
+          "turn_off": "Uitzetten",
+          "press": "Knop indrukken",
+          "custom": "Actie uitvoeren"
+        },
+        "photo": "Foto",
+        "photo_hint": "Een eigen foto op de knop. Sleep er een hierheen of op de knop, plak hem, of voeg hem toe. De tekst blijft leesbaar: de foto wordt erachter donkerder gemaakt.",
+        "photo_none_here": "Dit scherm tekent geen foto's: de knop houdt zijn kleur.",
+        "photo_off": "Geen",
+        "photo_use": "Deze foto gebruiken",
+        "photo_remove": "Uit de foto's halen",
+        "photo_remove_ask": "Deze foto verwijderen? Knoppen die hem tonen houden hun kleur.",
+        "photo_add": "Foto toevoegen",
+        "photo_adding": "Toevoegen…",
+        "photo_too_large": "Deze foto is groter dan 16 MB.",
+        "wizard": {
+          "change": "Wijzigen",
+          "back": "Terug",
+          "cancel": "Annuleren",
+          "next": "Verder",
+          "ask_tap": "Wat doet een tik?",
+          "ask_hold": "Wat doet vasthouden?",
+          "in_house": "In huis",
+          "on_screen": "Op het scherm",
+          "which_page": "Welke pagina?",
+          "search": "Zoek op naam of ruimte",
+          "no_room": "Zonder ruimte",
+          "more_actions": "Nog {n} acties",
+          "add_value": "Ook een waarde instellen (optioneel)",
+          "and_then": "En daarna?",
+          "then_go": "Daarna naar een pagina",
+          "then_line": "Daarna naar {page}",
+          "custom_hint": "Voor wie de acties van Home Assistant kent: de actie als domein.actie en de gegevens als JSON.",
+          "custom_wrong": "Schrijf de actie als domein.actie en de gegevens als JSON met namen en waarden.",
+          "kinds": {
+            "device": "Apparaat bedienen",
+            "scene": "Scène activeren",
+            "script": "Script starten",
+            "automation": "Automatisering starten",
+            "press": "Knop indrukken",
+            "custom": "Andere actie (gevorderd)"
+          },
+          "hints": {
+            "device": "Lampen, schakelaars, rolluiken, media en meer",
+            "scene": "Een sfeer die je in Home Assistant maakte",
+            "script": "Een reeks stappen in één keer",
+            "automation": "Voert hem nu uit, los van zijn trigger",
+            "press": "Een deurbel, een herstart, een afstandsbediening"
+          },
+          "which": {
+            "device": "Welk apparaat?",
+            "scene": "Welke scène?",
+            "script": "Welk script?",
+            "automation": "Welke automatisering?",
+            "press": "Welke knop?"
+          }
+        }
       }
     },
     "precision": {
@@ -3068,7 +3219,17 @@
           "digital": "Digitaal",
           "glass": "Glas",
           "classic": "Klassiek",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Waaier",
+          "sun": "Zon",
+          "dots": "Punten",
+          "words": "Woorden",
+          "lcd": "LCD",
+          "wander": "Zwervend uur",
+          "onedot": "Eén stip",
+          "pride": "Pride"
         },
         "look": "Uiterlijk",
         "look_dark": "Donker",
@@ -3179,7 +3340,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Schermen worden voortaan 's nachts automatisch bijgewerkt.",
+        "auto_on": "Schermen worden voortaan elke dag automatisch bijgewerkt, op het uur dat je kiest.",
         "auto_off": "Automatisch bijwerken staat uit.",
         "title": "Firmware-updates",
         "busy": "Bezig met bijwerken naar firmware {version}…",
@@ -3190,7 +3351,7 @@
         "current_mixed": "Alle schermen zijn bijgewerkt.",
         "all": "1 scherm bijwerken | Alle {n} schermen bijwerken",
         "whats_new": "Nieuw in firmware {version}",
-        "auto_label": "Elke nacht automatisch bijwerken",
+        "auto_label": "Elke dag automatisch bijwerken",
         "reinstall_all": "1 scherm opnieuw installeren van dev | Alle {n} schermen opnieuw installeren van dev",
         "reinstall_all_hint": "Bouwt voor elk scherm de nieuwste dev, de een na de ander, en zet die via Wi-Fi op het scherm. Op dev blijft het versienummer gelijk, dus een nieuwe dev wordt nooit als update aangeboden.",
         "reinstall_all_confirm": "1 scherm opnieuw installeren van de nieuwste dev? Het herstart zodra de firmware erop staat. | {n} schermen opnieuw installeren van de nieuwste dev? Ze worden een voor een gebouwd, en elk herstart zodra de firmware erop staat.",
@@ -3246,7 +3407,7 @@
         "unchecked": "{name} · nog niet nagekeken, hulp welkom",
         "help": "{name} is nog niet nagekeken, hulp welkom: {guide}",
         "guide": "zo vertaal je mee",
-        "update_hint": "Na een wijziging heeft elk scherm een firmware-update nodig, één build per scherm: met de knop Bijwerken, of via de nachtelijke updates.",
+        "update_hint": "Na een wijziging heeft elk scherm een firmware-update nodig, één build per scherm: met de knop Bijwerken, of via de dagelijkse automatische updates.",
         "time": "Tijdnotatie",
         "time_auto": "Automatisch, volgt de taal ({clock})",
         "clock_24": "24 uur",
@@ -3357,7 +3518,7 @@
       "parts": {
         "updates": {
           "title": "Updates",
-          "nightly": "Elke nacht bijgewerkt",
+          "nightly": "Elke dag bijgewerkt",
           "badge": "1 update | {n} updates"
         },
         "builds": {
@@ -3407,6 +3568,7 @@
       "download_target": "Bestand downloaden en zelf flashen",
       "host": "IP-adres of hostnaam",
       "download_file": "{name} downloaden",
+      "download_not_image": "Wat Tessera stuurde is geen complete firmware, dus er is niets opgeslagen. Bouw de firmware opnieuw en download hem zodra de build klaar is.",
       "download_how": "Zet het met {esphome_web} op het scherm, in Chrome of Edge: klik op Connect, kies de USB-poort van het scherm, klik op Install en selecteer dit bestand. Het bevat je Wi-Fi-wachtwoord en de sleutels van het scherm: houd het voor jezelf.",
       "waiting": "wacht op zijn beurt, 1 build eerst | wacht op zijn beurt, {n} builds eerst",
       "kept_title": "Build-logs",
@@ -3679,7 +3841,7 @@
         "buy": "Kopen",
         "buy_discount": "Kopen · {discount}",
         "note": "Affiliatelinks: je betaalt hetzelfde of minder.",
-        "code": "Voor de korting bij {shop}: gebruik code {code} bij het afrekenen.",
+        "code": "Voor de korting bij {shop}: log in op je account daar en gebruik code {code} bij het afrekenen.",
         "off": "{n}% korting"
       }
     },
@@ -4150,6 +4312,7 @@
         "other_chip": "Die poort hoort bij de tweede chip van het bord (een RP2040), niet bij de chip waarop het scherm draait. Er is niets geïnstalleerd. Probeer het opnieuw en kies de andere poort van het bord; op een SenseCAP Indicator is dat de poort die USB Serial heet.",
         "wrong_chip": "Het bord aan de kabel heeft een {found}-chip, maar de firmware van dit scherm is voor een {expected}. Sluit het juiste scherm aan, of kies het juiste bord.",
         "wrong_image": "De firmware die Tessera bouwde is voor een {expected}, maar het bord aan de kabel heeft een {found}. Er is niets geschreven.",
+        "not_image": "Wat Tessera stuurde is geen complete firmware, dus er is niets geschreven en het bord is nog zoals het was. Begin opnieuw, zodat Tessera de firmware opnieuw bouwt.",
         "wrong_revision": "De firmware die Tessera bouwde is voor chipversies {from} tot en met {to}, maar de chip aan de kabel is {found}. Er is niets geschreven. Begin opnieuw, dan bouwt Tessera voor deze chip.",
         "disconnected": "Het scherm is losgekoppeld. Sluit het opnieuw aan en probeer het nog eens.",
         "download": "Kon de firmware niet ophalen bij Tessera: {error}",

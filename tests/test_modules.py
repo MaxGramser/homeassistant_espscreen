@@ -139,6 +139,16 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual(modules.tier_for_flash(8), 'full')
         self.assertEqual(modules.tier_for_flash(None), 'full')
 
+    def test_a_lite_screen_leaves_wpa3_out_unless_its_own_yaml_says_otherwise(self):
+        # docs/MODULES.md, "What else lite leaves out": 62.6 KB of the CYD, a network that allows WPA3 alone is lost.
+        self.assertEqual(modules.sdkconfig_for('lite', {}), {'CONFIG_ESP_WIFI_ENABLE_WPA3_SAE': False,
+                                                              'CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_STA': False})
+        self.assertEqual(modules.sdkconfig_for('full', {}), {})
+        own = {'CONFIG_ESP_WIFI_ENABLE_WPA3_SAE': True}
+        self.assertEqual(modules.sdkconfig_for('lite', own), {'CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_STA': False})
+        init = (COMPONENT / '__init__.py').read_text()
+        self.assertIn('modules.sdkconfig_for(tier, own)', init)
+
 
 class Preview(unittest.TestCase):
     """The editor's firmware preview is built with the modules the table says, by the table (web/wasm/build.py)."""

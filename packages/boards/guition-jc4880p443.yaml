@@ -1,14 +1,14 @@
-# ESP Screens - Guition JC4880P443 board, EXPERIMENTAL: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
+# ESP Screens - Guition JC4880P443 board: a 4.3-inch 480x800 MIPI-DSI panel (ST7701) with GT911
 # capacitive touch, on an ESP32-P4 with an ESP32-C6 for Wi-Fi.
 #
-# 800x480 at 217 dpi lying down, the glass of the Waveshare 4.3, so it takes that board's grid: 3 x 3 lying down and
-# 1 x 4 standing up. The panel itself is 480x800 (portrait); LVGL turns the picture and the touch a quarter, as on the
+# 800x480 at 217 dpi lying down, the glass of the Waveshare 4.3, so it takes that board's grid lying down, 3 x 3, and
+# 1 x 5 standing up. The panel itself is 480x800 (portrait); LVGL turns the picture and the touch a quarter, as on the
 # 10.1-inch Guition. Built from ESPHome's own panel model and the pins community configurations for this board run;
-# tried on one pre-v3 board lying down (touch, backlight, colours), the rest is in docs/JC4880P443.md. Guition sells it
+# tried on a pre-v3 board lying down and on a rev3 board standing up (docs/JC4880P443.md says what). Guition sells it
 # with pre-v3 and with rev3 silicon, marked "V3" (10150002-V3) or not at all; ESP Screen Manager reads the chip and builds for the revision it finds (CHIP_REVISION, docs/CHIP_REVISIONS.md).
 # The speaker and the microphone are the Guition P4 panels' audio (hardware/guition-p4-audio.yaml) on the pins of the
-# JC-ESP32P4-M3 module board, experimental: the same codec wiring runs on a 10.1-inch V3 (pull request #259), not yet
-# on this board.
+# JC-ESP32P4-M3 module board: neither is tried by a person on this board yet (the unit tried had no speaker fitted);
+# the same codec wiring plays and listens on a 10.1-inch V3 (pull request #259).
 #
 # A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
@@ -49,15 +49,19 @@ substitutions:
   # the editor within what the glass holds (docs/RESPONSIVE.md, "The grid a screen is given").
   GRID_COLS: "3"
   GRID_ROWS: "3"
-  # The grid it starts with standing up: one column of four keeps the standard tile size.
+  # The grid it starts with standing up: one column of five, as on the Waveshare 5-inch standing up. The board is sold
+  # and stood this way, and five rows of a hand's width each fill its tall glass without a row left half empty.
   GRID_COLS_PORTRAIT: "1"
-  GRID_ROWS_PORTRAIT: "4"
+  GRID_ROWS_PORTRAIT: "5"
   # More tiles and pages than the 64 and eight of a board without PSRAM (firmware 0.34.0+): an ESP32-P4 has the PSRAM and
   # the memory inside the chip for them, and the memory budget (tile_memory.h) says how many a layout really takes.
   SCREEN_MAX_TILES: "256"
   SCREEN_MAX_PAGES: "16"
   SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
   LVGL_BUFFER_SIZE: "50%"                       # LVGL's draw buffer as a share of the screen, as on the other P4 boards
+  # The backlight's PWM above hearing: at ESPHome's own 1 kHz this board's backlight whines clearly around half
+  # brightness. At 20 kHz it is silent and still dims evenly down to its lowest level (a rev3 board, 2026-12-09).
+  BACKLIGHT_FREQUENCY: "20000Hz"
   # The Wi-Fi link at 20 MHz instead of 40: what community configurations for this board run.
   HOSTED_SDIO_FREQUENCY: "20MHz"
   # The audio on the JC-ESP32P4-M3 module board (hardware/guition-p4-audio.yaml): the microphone's data and the

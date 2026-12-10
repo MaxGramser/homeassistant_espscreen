@@ -1,6 +1,7 @@
 // Calls between screens on the glass (module call, tier full; docs/CALLS.md). What its header promises; compiled on its
 // own, as module_doorbell.cpp is. The looks follow the study of 2026-11-10: a dark ground, a disc with the screen's icon,
 // the name, and round keys; a key that is off is white with dark ink.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_CALL
 #include <algorithm>

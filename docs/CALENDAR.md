@@ -39,6 +39,15 @@ on show (Up next, Day, Week or Month), Today, and back and forward. A narrow scr
   shows or hides a calendar on the full screen until it closes.
 - **An event**: a tap opens a sheet with its title, calendar, day, times, place and notes.
 
+### On a board with 4 MB of flash
+
+The columns, the week and the month are module `calendar_grid` (`module_calendar_grid.h`, docs/MODULES.md), which a
+lite screen does not have. With the energy card's rows (docs/ENERGY.md) that took 48.7 KB off the CYD's image on
+2026-12-09. Its card climbs the same ladder up to the agenda
+however much room it gets, and its full screen has Up next and the day, the day always as a list. A tile set to open
+on the week or the month opens on the day there, and the view key offers Up next and Day. Status and booking stays.
+`tests/test_calendar_lite.cpp` holds it.
+
 ## The card's choices
 
 Set in the editor's inspector for the tile:
@@ -112,9 +121,9 @@ left, the events the app left out too, without naming the week ("40 more").
 
 | Part | File |
 |---|---|
-| The views and the full screen, planned | `components/smart_display/calendar_card.h` |
+| The views and the full screen, planned | `components/smart_display/calendar_card.h`, with the columns, the week and the month in `module_calendar_grid.h` |
 | Painting a plan, one object per card | `components/smart_display/calendar_paint.h`, `calendar_view.cpp` |
 | Fetching, filtering and packing the events | `screen_manager/app/calendar_feed.py` |
 | The type | `catalogue/calendar.yaml` |
-| Tests | `tests/test_calendar_card.cpp`, `tests/test_calendar_feed.py` |
+| Tests | `tests/test_calendar_card.cpp`, `tests/test_calendar_lite.cpp`, `tests/test_calendar_feed.py` |
 | A study of every view on every board, in host LVGL (`CAL_EDGE=1` the edge cases, `CAL_FEATURES=1` the newer choices) | `tools/render/calendar_firmware.py` |

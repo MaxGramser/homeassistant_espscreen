@@ -105,7 +105,9 @@ const pagesOffered = computed(() => Math.min(doc.editorLayout.grid.pages, Math.m
 const query = computed(() => ui.search.trim().toLocaleLowerCase());
 // What the search and the hide switch leave over (model/library.ts). The picker offers what a tile can show; camera and
 // image tiles need a board that draws pictures (app 0.2.66).
-const entries = computed(() => [...pluginEntries.value, ...(inv.inventory.builtin || []), ...inv.inventory.entities]);
+// The button goes to a page now (docs/BUTTON.md): the Go to page tiles keep their names for the layouts that have them,
+// and the library no longer offers them.
+const entries = computed(() => [...pluginEntries.value, ...(inv.inventory.builtin || []).filter((item) => !/^screen\.page_\d+$/.test(item.id)), ...inv.inventory.entities]);
 const filterNow = computed<LibraryFilter>(() => ({ query: query.value, pages: pagesOffered.value, pictures: scr.pictures, textTiles: Boolean(scr.currentScreen?.text_tiles), callTiles: Boolean(scr.currentScreen?.call_tiles), energyTiles: Boolean(scr.currentScreen?.energy_tiles), todoLists: Boolean(scr.currentScreen?.todo_lists), hidePlaced: ui.hidePlaced, counts: chosen.value }));
 const base = computed(() => libraryBase(entries.value, filterNow.value));
 const pool = computed(() => base.value.filter((e) => !ui.room || e.area === ui.room));

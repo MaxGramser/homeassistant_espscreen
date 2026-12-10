@@ -1,4 +1,5 @@
 #pragma once
+#include "sd_global.h"
 // The colour card's three rows: a light's colour, white shade and brightness (firmware 0.2.80+). Since dev the card is
 // built the way the pages over a card are (group_page.h, effects_page.h): made when it opens and thrown away when it
 // closes (runtime_tiles::colour_open, colour_close), painted from the light's tile on every change (paint), and a
@@ -54,7 +55,7 @@ struct Row {
 inline Row rows[3];
 // The card the rows stand on: a hand's width, in the middle of the overlay that covers the glass.
 inline lv_obj_t *card = nullptr;
-inline std::function<void(int)> commits[3];
+SD_GLOBAL std::function<void(int)> commits[3];
 inline bool demo = false;
 // What the rows show now (paint): a white shade let go is held to the light's own range.
 inline Values shown;

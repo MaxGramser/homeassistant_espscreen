@@ -232,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Tap to open",
+      "tap_again": "Tap again",
       "page": "Page {n}",
       "refused": "Refused",
       "command_sent": "Command sent...",
@@ -809,6 +810,7 @@
         "tile_name": "A tile name may contain at most 80 bytes.",
         "unknown_settings": "Unknown tile settings.",
         "navigation_size": "A navigation tile is single or double width.",
+        "button_empty": "A button shows an icon, a name or a second line.",
         "background": "Choose a pastel background color from the palette.",
         "invalid_setting": "Invalid tile setting: {setting}",
         "no_toggle": "This entity doesn't support an on/off action.",
@@ -1144,7 +1146,8 @@
       },
       "steps": {
         "request": "This step does not exist on this screen."
-      }
+      },
+      "button_image": "This is no picture the app can read. Try a JPEG, PNG or HEIC."
     },
     "status": {
       "first_tiles": "Choose your first tiles",
@@ -1654,7 +1657,8 @@
         "text": "Template",
         "call": "Call",
         "energy_today": "Used today",
-        "solar_today": "Solar today"
+        "solar_today": "Solar today",
+        "button": "Button"
       },
       "identify": {
         "title": "This is {name}",
@@ -1724,6 +1728,37 @@
         "genre": "Genre",
         "directory": "Folder",
         "music": "Music"
+      },
+      "saver": {
+        "title": "Screensaver",
+        "show": "Show in standby",
+        "first": "Shows first",
+        "face": "Clock face",
+        "media_face": "Music face",
+        "photos_face": "Photos face",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Music playing",
+          "photos": "Photos",
+          "camera": "Camera",
+          "clock": "Clock"
+        },
+        "faces": {
+          "digital": "Digital",
+          "glass": "Glass",
+          "classic": "Classic",
+          "bauhaus": "Bauhaus",
+          "stack": "Stack",
+          "ring": "Ring",
+          "fan": "Fan",
+          "sun": "Sun",
+          "dots": "Dots",
+          "words": "Words",
+          "lcd": "LCD",
+          "wander": "Wandering hour",
+          "onedot": "One dot",
+          "pride": "Pride"
+        }
       }
     },
     "doorbell": {
@@ -2267,7 +2302,17 @@
       "live": "live picture",
       "cover": "album cover",
       "map": "map",
-      "favorite": "favourite"
+      "favorite": "favourite",
+      "stack": "stack",
+      "corner": "corner",
+      "ring": "ring",
+      "fan": "fan",
+      "sun": "sun",
+      "words": "words",
+      "lcd": "LCD",
+      "wander": "wandering hour",
+      "onedot": "one dot",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normal",
@@ -2320,7 +2365,17 @@
         "map_tile_needs_firmware": "The map tile needs firmware 0.21.0 or newer: press Update on the screen after saving.",
         "favorite": "Favourite",
         "favorite_hint": "One playlist, album or artist of this player, started with a tap on its speaker; a tap while it plays pauses it, holding opens the player. Where the screen draws pictures, its cover fills the tile.",
-        "favorite_needs_firmware": "A favourite needs firmware 0.24.0 or newer: press Update on the screen after saving."
+        "favorite_needs_firmware": "A favourite needs firmware 0.24.0 or newer: press Update on the screen after saving.",
+        "stack": "Stack",
+        "corner": "Corner",
+        "ring": "Ring",
+        "fan": "Fan",
+        "sun": "Sun",
+        "words": "Words",
+        "lcd": "LCD",
+        "wander": "Wandering hour",
+        "onedot": "One dot",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Refresh",
@@ -2813,6 +2868,102 @@
       "text_entity": {
         "edit": "A tap opens the value in a field with the screen's keyboard. A password shows as dots.",
         "view_only": "This board shows the value only: changing it on the screen needs a board with 8 MB of flash or more."
+      },
+      "button": {
+        "does": "What it does",
+        "tap": "Tap",
+        "hold": "Hold",
+        "tap_hint": "What a short tap does.",
+        "hold_hint": "What holding it for a moment does. Optional.",
+        "page_n": "Page {n}",
+        "no_entities": "Nothing found",
+        "action": "Action",
+        "data": "Data",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Stay on this page",
+        "ask": "Ask first",
+        "ask_hint": "A first tap asks, a second within four seconds acts. For a garage door or a lock.",
+        "line": "Second line",
+        "line_hint": "Words under the name. Optional.",
+        "color": "Colour",
+        "color_hint": "The words and the icon turn white or dark, whichever reads.",
+        "neutral": "Neutral",
+        "white": "White",
+        "black": "Black",
+        "bold": "Bold",
+        "bold_hint": "The colour itself, for a key that stands out. Off: a pastel of it, as the other tiles have.",
+        "align": "Icon and words",
+        "align_left": "Left",
+        "align_center": "Middle",
+        "align_right": "Right",
+        "kinds": {
+          "none": "Nothing",
+          "page": "Go to a page",
+          "back": "Go back",
+          "home": "Go to page 1",
+          "standby": "Standby",
+          "settings": "Open the settings",
+          "scene": "Activate a scene",
+          "script": "Run a script",
+          "automation": "Run an automation",
+          "toggle": "Toggle",
+          "turn_on": "Turn on",
+          "turn_off": "Turn off",
+          "press": "Press a button",
+          "custom": "Perform an action"
+        },
+        "photo": "Photo",
+        "photo_hint": "A photo of your own on the key. Drop one here or on the key, paste it, or add it. The words stay readable: the photo is darkened behind them.",
+        "photo_none_here": "This screen draws no photos: the key keeps its colour.",
+        "photo_off": "None",
+        "photo_use": "Use this photo",
+        "photo_remove": "Remove from the photos",
+        "photo_remove_ask": "Remove this photo? Buttons that show it keep their colour.",
+        "photo_add": "Add photo",
+        "photo_adding": "Adding…",
+        "photo_too_large": "This photo is larger than 16 MB.",
+        "wizard": {
+          "change": "Change",
+          "back": "Back",
+          "cancel": "Cancel",
+          "next": "Next",
+          "ask_tap": "What does a tap do?",
+          "ask_hold": "What does holding it do?",
+          "in_house": "In your home",
+          "on_screen": "On the screen",
+          "which_page": "Which page?",
+          "search": "Search by name or room",
+          "no_room": "No room",
+          "more_actions": "{n} more actions",
+          "add_value": "Set a value as well (optional)",
+          "and_then": "And then?",
+          "then_go": "Then go to a page",
+          "then_line": "Then to {page}",
+          "custom_hint": "For who knows Home Assistant's actions: the action as domain.action and its data as JSON.",
+          "custom_wrong": "Write the action as domain.action and the data as JSON with names and values.",
+          "kinds": {
+            "device": "Control a device",
+            "scene": "Activate a scene",
+            "script": "Run a script",
+            "automation": "Run an automation",
+            "press": "Press a button",
+            "custom": "Another action (advanced)"
+          },
+          "hints": {
+            "device": "Lights, switches, blinds, media and more",
+            "scene": "A mood you made in Home Assistant",
+            "script": "A row of steps in one go",
+            "automation": "Runs it now, whatever its trigger",
+            "press": "A doorbell, a restart, a remote"
+          },
+          "which": {
+            "device": "Which device?",
+            "scene": "Which scene?",
+            "script": "Which script?",
+            "automation": "Which automation?",
+            "press": "Which button?"
+          }
+        }
       }
     },
     "precision": {
@@ -3068,7 +3219,17 @@
           "digital": "Digital",
           "glass": "Glass",
           "classic": "Classic",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stack",
+          "ring": "Ring",
+          "fan": "Fan",
+          "sun": "Sun",
+          "dots": "Dots",
+          "words": "Words",
+          "lcd": "LCD",
+          "wander": "Wandering hour",
+          "onedot": "One dot",
+          "pride": "Pride"
         },
         "look": "Look",
         "look_dark": "Dark",
@@ -3179,7 +3340,7 @@
     },
     "settings": {
       "updates": {
-        "auto_on": "Screens will now update automatically at night.",
+        "auto_on": "Screens will now update automatically every day, at the hour you choose.",
         "auto_off": "Automatic updates are off.",
         "title": "Firmware updates",
         "busy": "Updating to firmware {version}…",
@@ -3190,7 +3351,7 @@
         "current_mixed": "All screens are up to date.",
         "all": "Update 1 screen | Update all {n} screens",
         "whats_new": "What's new in firmware {version}",
-        "auto_label": "Update automatically every night",
+        "auto_label": "Update automatically every day",
         "reinstall_all": "Reinstall 1 screen from dev | Reinstall all {n} screens from dev",
         "reinstall_all_hint": "Builds the newest dev for every screen, one after the other, and installs it over Wi-Fi. On dev the version number stays the same, so a new dev is never offered as an update.",
         "reinstall_all_confirm": "Reinstall 1 screen from the newest dev? It restarts once its firmware is on. | Reinstall {n} screens from the newest dev? They are built one after the other, and each restarts once its firmware is on.",
@@ -3246,7 +3407,7 @@
         "unchecked": "{name} · not checked yet, help welcome",
         "help": "{name} is not checked yet, help welcome: {guide}",
         "guide": "how to translate",
-        "update_hint": "After a change every screen needs a firmware update, one build each: with its Update button, or in the nightly updates.",
+        "update_hint": "After a change every screen needs a firmware update, one build each: with its Update button, or in the daily automatic updates.",
         "time": "Time format",
         "time_auto": "Automatic, follows the language ({clock})",
         "clock_24": "24 hour",
@@ -3357,7 +3518,7 @@
       "parts": {
         "updates": {
           "title": "Updates",
-          "nightly": "Updated every night",
+          "nightly": "Updated every day",
           "badge": "1 update | {n} updates"
         },
         "builds": {
@@ -3407,6 +3568,7 @@
       "download_target": "Download the file and flash it yourself",
       "host": "IP address or hostname",
       "download_file": "Download {name}",
+      "download_not_image": "What Tessera sent is not a complete firmware, so nothing was saved. Build the firmware again and download it once the build has finished.",
       "download_how": "Put it on the screen with {esphome_web} in Chrome or Edge: Connect, choose the screen's USB port, Install, and select this file. It holds your Wi-Fi password and the screen's keys: keep it to yourself.",
       "waiting": "waiting its turn, 1 build first | waiting its turn, {n} builds first",
       "kept_title": "Build logs",
@@ -3679,7 +3841,7 @@
         "buy": "Buy",
         "buy_discount": "Buy · {discount}",
         "note": "Affiliate links: you pay the same or less.",
-        "code": "For the discount at {shop}, use code {code} at checkout.",
+        "code": "For the discount at {shop}, log in to your account there and use code {code} at checkout.",
         "off": "{n}% off"
       }
     },
@@ -4150,6 +4312,7 @@
         "other_chip": "That port belongs to the board's second chip (an RP2040), not to the chip the screen runs on. Nothing was installed. Try again and choose the board's other port; on a SenseCAP Indicator that is the one called USB Serial.",
         "wrong_chip": "The board on the cable has an {found} chip, but this screen's firmware is for an {expected}. Plug in the right screen, or choose its board.",
         "wrong_image": "The firmware Tessera built is for an {expected}, but the board on the cable has an {found}. Nothing was written.",
+        "not_image": "What Tessera sent is not a complete firmware, so nothing was written and the board is as it was. Start again, so Tessera builds the firmware anew.",
         "wrong_revision": "The firmware Tessera built is for chip revisions {from} to {to}, but the chip on the cable is {found}. Nothing was written. Start again, so Tessera builds for this chip.",
         "disconnected": "The screen was disconnected. Plug it in again and try again.",
         "download": "Couldn't fetch the firmware from Tessera: {error}",

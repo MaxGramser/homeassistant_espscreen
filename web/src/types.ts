@@ -1,6 +1,16 @@
 /** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
-export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy" | "text";
-export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "screen.settings", "screen.map", "screen.energy", "screen.text", "screen.call", "screen.energy_today", "screen.solar_today"];
+export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy" | "text" | "button";
+export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "screen.settings", "screen.map", "screen.energy", "screen.text", "screen.call", "screen.energy_today", "screen.solar_today", "screen.button"];
+/** The button tile (docs/BUTTON.md, the add-on's button.py). */
+export const BUTTON_TILE = "screen.button";
+// A press of a button: a Home Assistant action (on an entity, with data), then the screen's own or a page (its id in the
+// page document; the add-on keeps its number in a flat layout). At least one part.
+export type ButtonLocal = "back" | "home" | "standby" | "settings";
+export type ButtonPress = { action?: string; target?: string; data?: Record<string, unknown>; local?: ButtonLocal; page?: string };
+// `color`: one of Home Assistant's theme colours by name (meter.COLORS), none for the screen's neutral key; `bold`: the
+// colour itself as its face, else a pastel of it.
+// `image`: a photo of its own (api/button-images), on the key's face on a board that draws pictures.
+export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; image?: string };
 /** Used today and Solar today (module energy_history, docs/ENERGY_HISTORY.md): today's hours, a tap opens the history. */
 export const ENERGY_TODAY_TILES: readonly string[] = ["screen.energy_today", "screen.solar_today"];
 // A plugin tile's option as it is kept (plugin API 0.12): a text, number or toggle; a pick of a list found by searching,
@@ -38,6 +48,8 @@ export type TileOptions = {
   call_to?: string;
   call_kind?: string;
   action?: { action: string; data?: Record<string, unknown> };
+  // A button's tap and hold, colour and alignment (docs/BUTTON.md).
+  button?: ButtonOptions;
   // The template tile's template (docs/TEXT_TILE.md, text_tile.py): Home Assistant renders it, the screen gets rows.
   template?: string;
   // A calendar card's choices (firmware 0.56.0, calendar_feed.validate): what it shows, the calendars beside the tile's
@@ -136,7 +148,7 @@ export type PageTile = {
     // A sensor's meter (firmware 0.56.0): TileOptions' meter, min, max, segments, colors and thresholds.
     meterStyle?: string; meterMin?: number; meterMax?: number; meterSegments?: number; meterColors?: string[]; meterThresholds?: number[] };
   interaction: { tap?: string; inline?: string; controls?: string; action?: TileOptions["action"]; guard?: string; play?: FavoritePlay; speaker?: string; shuffle?: string; repeat?: string; tilt_open?: string;
-    presets?: LightPreset[]; preset_levels?: boolean };
+    presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions };
   children?: ChildTile[];
 };
 export type Page = {
@@ -223,7 +235,7 @@ export type SaverPluginSetting = { options: Record<string, PluginValue>; entity:
 // `face` may also be a plugin's face of the clock, and `media_face`, `photos_face` a plugin's face of those steps ('' for
 // the screen's own). `plugins`: the options and entity of each plugin face or step, by its key.
 export type ScreensaverChoice = { show: boolean; media: string; camera: string; order: SaverStep[]; off: SaverStep[]; weather?: string; more?: string[]; items?: HeaderItem[];
-  face?: "digital" | "glass" | "classic" | "bauhaus" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto";
+  face?: "digital" | "glass" | "classic" | "bauhaus" | "stack" | "ring" | "fan" | "sun" | "dots" | "words" | "lcd" | "wander" | "onedot" | "pride" | PluginSaverKey; numerals?: number; seconds?: boolean; minute_hand?: boolean | null; look?: "dark" | "light" | "auto";
   photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting>;
   play_on?: Record<string, string[]> };
 // `faces`: the screen's board has the clock's faces (docs/MODULES.md). `photos_step`: the screen's firmware takes the photos step.
@@ -420,6 +432,9 @@ export type Screen = {
   text_edit?: boolean;
   // Whether its board draws a light's presets (boards.json `modules` has light_presets, docs/LIGHT_PRESETS.md).
   light_presets?: boolean;
+  // Whether its board has the clock library (boards.json `modules` has clock_faces, docs/CLOCK_FACES.md): a clock tile
+  // there is the card the firmware preview drew.
+  clock_library?: boolean;
   /** Streams a camera live (a P4 whose hello says `live`, or such a board while it is offline): Live is a camera tile's
    * first and default pace there (app dev). */
   live_camera?: boolean;
@@ -583,5 +598,11 @@ export type Inventory = {
 export type Capability = { toggle: boolean; inline: boolean; controls: string[]; displays: string[]; favorite?: string[] };
 export type EntityAction = {
   action: string; name: string; description: string;
-  fields: { key: string; name: string; required?: boolean; description?: string; example?: unknown; selector?: Record<string, any>; options?: string[]; suggestions?: string[] }[];
+  fields: { key: string; name: string; required?: boolean; description?: string; example?: unknown; selector?: Record<string, any>; options?: string[]; suggestions?: string[];
+    /** Home Assistant's value when the field is switched on. */
+    default?: unknown;
+    /** The section it stands in, by Home Assistant's name, and whether Home Assistant shows that section folded. */
+    section?: string; more?: boolean;
+    /** Home Assistant's words for a list's choices (its selector's translation_key). */
+    labels?: Record<string, string> }[];
 };

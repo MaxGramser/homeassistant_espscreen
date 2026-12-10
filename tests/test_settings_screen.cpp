@@ -509,6 +509,41 @@ int main() {
     assert(moved == 1 && get(page_at(BOARD_PAGE).rows[0]) == 1);
     assert(page_total() == PAGE_COUNT && BOARD_PAGE > PAGE_COUNT + 32);   // beside the numbered pages, never among them
     board_rows.clear();
+    // Rows a module adds to a part (the screensaver's card under Standby & night, module saver_menu): the part is its
+    // table and the rows after it, one page with its own title, facts and parent, a card of its own under a group row.
+    {
+      const bool lit_was = lit, standby_was = can_standby;
+      lit = true; can_standby = true;
+      assert(&page_at(2) == &pages[2]);
+      Own saver{}, show{};
+      saver.words = "Screensaver"; show.words = "Show in standby";
+      show.read = [](void *) -> int32_t { return 1; };
+      Row group_row{}, show_row{};
+      group_row.kind = Kind::group; group_row.own = &saver;
+      show_row.kind = Kind::toggle; show_row.own = &show;
+      add_rows(2, {group_row, show_row});
+      const Page &joined = page_at(2);
+      assert(&joined != &pages[2] && joined.count == pages[2].count + 2);
+      assert(joined.title == pages[2].title && joined.facts == pages[2].facts && joined.parent == pages[2].parent);
+      assert(std::string(page_title(joined)) == "Standby & night");
+      assert(std::string(label_text(joined.rows[joined.count - 1])) == "Show in standby");
+      const Visible v = visible(joined);
+      assert(v.cards.size() == 3 && v.cards[2].count == 1 && v.cards[2].head == joined.count - 2);
+      // On a glass without a light the part is the standby alone, and says so with the rows added as well.
+      lit = false;
+      assert(std::string(page_title(page_at(2))) == "Standby");
+      lit = true;
+      // Handed again, the rows take the place of the ones before; handed none, the part is its table again.
+      add_rows(2, {show_row});
+      assert(page_at(2).count == pages[2].count + 1);
+      add_rows(2, {});
+      assert(&page_at(2) == &pages[2]);
+      // The menu stays the app's parts, and a part past the table's is no part.
+      add_rows(0, {show_row});
+      add_rows(PAGE_COUNT, {show_row});
+      assert(&page_at(0) == &pages[0] && page_at(0).count == pages[0].count);
+      lit = lit_was; can_standby = standby_was;
+    }
     // An action says how it is going on its right when it has a text (plugin API 0.3), and nothing when it has none.
     static bool playing = false;
     Own test{};

@@ -8,9 +8,13 @@
 // still_glass.h clock_minute and clock_faces::stood).
 import theme from "virtual:esp-screens-theme";
 
-export type SaverFaceKind = "digital" | "glass" | "classic" | "bauhaus";
+/** The faces of the clock library (firmware 0.60.0+, docs/CLOCK_FACES.md) the screensaver shares with the clock tile. */
+export const LIBRARY_FACES = ["stack", "ring", "fan", "sun", "dots", "words", "lcd", "wander", "onedot", "pride"] as const;
+export type LibraryFace = (typeof LIBRARY_FACES)[number];
+export type SaverFaceKind = "digital" | "glass" | "classic" | "bauhaus" | LibraryFace;
 export type SaverLook = "dark" | "light" | "auto";
-export const SAVER_FACES: SaverFaceKind[] = ["digital", "glass", "classic", "bauhaus"];
+export const SAVER_FACES: SaverFaceKind[] = ["digital", "glass", "classic", "bauhaus", ...LIBRARY_FACES];
+export const isLibraryFace = (kind: string): kind is LibraryFace => (LIBRARY_FACES as readonly string[]).includes(kind);
 export const SAVER_LOOKS: SaverLook[] = ["dark", "light", "auto"];
 
 const hex = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
@@ -83,10 +87,8 @@ export function bauhaus(width: number, height: number, at: Date, dark: boolean) 
     const extra = shape === 1 ? next() % 4 : shape === 2 ? next() & 1 : 0;
     squares.push({ x, y, w, h, ground, fig, shape, extra });
   }
-  // In the firmware's float steps: the turn is some ten thousand radians, where a double lands a fiftieth of a pixel
-  // away from the screen's clock.
-  const f = Math.fround, turn = f(f(period) * f(2.39996)), reach = f(S * f(0.05));
-  const cx = f(f(width / 2) + f(f(Math.cos(turn)) * reach)), cy = f(f(height / 2) + f(f(Math.sin(turn)) * reach));
-  return { squares, cx, cy, r: f(S * f(0.36)),
+  // The clock in the middle, in the firmware's float steps; the squares change around it.
+  const f = Math.fround;
+  return { squares, cx: f(width / 2), cy: f(height / 2), r: f(S * f(0.36)),
     red: colours[0], dial: dark ? black : cream, hand: hex(role(dark ? "BAUHAUS_CREAM" : "BAUHAUS_BLACK", false)) };
 }

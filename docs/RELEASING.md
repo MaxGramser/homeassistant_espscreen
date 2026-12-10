@@ -344,9 +344,15 @@ ESP-IDF's build folder, or from PlatformIO's (`.pioenvs/<name>/firmware.map`) wh
 an inline function laid out far from its literals) and stood at 24 KB on the Guition and 50 KB on the CYD once the loader
 left main.cpp. On 2026-12-08 (release 0.4.114) the screen's settings page in the app's look left the 4-inch Guition 7.3 KB
 (settings_screen::draw_row): its drawing went to `settings_screen.cpp`, and the tightest margin is 13.9 KB on the
-Guition, 16.0 KB on the 7-inch Waveshare and 40.5 KB on the CYD. Such a unit costs a little flash, because GCC makes
+Guition, 16.0 KB on the 7-inch Waveshare and 40.5 KB on the CYD. On 2026-12-10 the button tile's layout, colours and key in `render_slot` failed the link on the
+4-inch Guition: they live in `button_view.cpp`. Such a unit costs a little flash, because GCC makes
 its own copies of the inline helpers it calls: including only its own header (not `runtime_tiles.h`, which cost the
 CYD 5 KB) kept it at 1.5 KB. The ESP32-P4 is RISC-V and has no such limit.
+A unit of its own that includes `runtime_tiles.h` (or any header with an `SD_GLOBAL`) says
+`#define SD_GLOBALS_ELSEWHERE` before its first include: the headers' globals with a constructor are defined in
+main.cpp alone (`components/smart_display/sd_global.h`). As `inline` variables they gave every such unit its own
+start-up code for all of them, about 3.5 KB a unit, 23 KB on the CYD until 2026-12-09. `tests/test_sd_global.py` holds
+it, and a unit that forgets the line fails to link with "multiple definition".
 
 Before a release, test app start, saving, restarting and updating with existing layouts, reconnecting to Home
 Assistant and an ESP restart (the upgrade test walks them), and a new card on real hardware. A good build doesn't

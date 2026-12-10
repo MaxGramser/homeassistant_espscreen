@@ -18,11 +18,11 @@ export function memoryText(job: { memory?: BuildMemory | null } | null | undefin
   return { reason: note.reason, title: t(`editor.installer.memory.${note.reason}_title`, params), text: t(`editor.installer.memory.${note.reason}`, params) };
 }
 
-/** The factory image a build of this profile leaves to download, and the name it is saved as. */
-export const firmwareImage = (file: string) => ({
-  href: `api/firmware/profiles/${encodeURIComponent(file)}/download`,
-  name: file.replace(/\.yaml$/, "") + ".factory.bin",
-});
+/** The factory image a build of this profile leaves to download: its path for api(), its address, the name it is saved as. */
+export const firmwareImage = (file: string) => {
+  const path = `firmware/profiles/${encodeURIComponent(file)}/download`;
+  return { path, href: `api/${path}`, name: file.replace(/\.yaml$/, "") + ".factory.bin" };
+};
 
 /** The browser flasher's turn once the build it waits for has ended: write the image when the build succeeded and the
  * port waits, let go of the port when the build failed. Nothing while the build waits its turn or runs. */
