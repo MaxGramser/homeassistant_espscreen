@@ -1,4 +1,4 @@
-// A button tile on the glass (docs/BUTTON.md): its key drawn in the card's draw event, the push into its foot, and its
+// A button tile on the glass (docs/BUTTON.md): its key drawn in the card's draw event, the push into its edge, and its
 // icon, name and second line laid out on the key's face and painted in the ink its colour reads with (theme::cap), and
 // what a tap or a hold on it does.
 //
@@ -12,12 +12,12 @@
 namespace button_view {
 using namespace runtime_tiles;
 
-// A button's key (docs/BUTTON.md): the card is the key. Its face over the whole card but its foot, lit a little from
-// above, on a foot of its own colour made deeper, with a soft shadow under it. A finger pushes the face down into the
-// foot (cap_sink, animated by press) and the shadow goes with it. Drawn under what the card holds (its icon and
-// words stand on the face and go down with it).
-// A bold key stands a little higher on its foot than a soft one.
-int foot_of(bool bold) { return bold ? std::max(ui::px(5), (ui::mm(3) + 1) / 2) : std::max(ui::px(4), ui::mm(1)); }
+// A button's key (docs/BUTTON.md): the card is the key. Its face over the whole card but its foot, as flat as a card
+// with a card's hairline, on a low edge of its own colour made deeper: half a millimetre of glass, no light from above
+// and no shadow, so the key stands no higher than the cards round it (a foot of 1 to 1.5 mm with a shadow, firmware
+// 0.74.0, stood out of the page). A finger pushes the face down into its edge (cap_sink, animated by press). Drawn
+// under what the card holds (its icon and words stand on the face and go down with it).
+int foot_of() { return std::max(ui::px(2), (ui::mm(1) + 1) / 2); }
 static int32_t color_of(const Widgets &w) {
   const auto &t = model.tiles[w.index];
   return t.button ? t.button->paint() : theme::NEUTRAL;
@@ -33,30 +33,21 @@ void draw(lv_event_t *e){
   if(w.index>=model.count||!model.tiles[w.index].is_button())return;
   auto *tile=w.tile;
   CardScope look(tile);
-  const int foot=foot_of(strong_of(w)),sink=std::clamp<int>(w.cap_sink,0,foot);
+  const int foot=foot_of(),sink=std::clamp<int>(w.cap_sink,0,foot);
   const theme::Cap c=theme::cap(color_of(w),sink*2>foot,strong_of(w));
   const int radius=lv_obj_get_style_radius(tile,LV_PART_MAIN);
   lv_area_t box;lv_obj_get_coords(tile,&box);
   if(box.y2-box.y1<=2*foot)return;
-  // The foot: the key's whole shape, as deep as the card, under the face; the shadow goes as the face goes down.
+  // The edge: the key's whole shape, as deep as the card, under the face.
   lv_area_t base=box;base.y1+=foot;
   lv_draw_rect_dsc_t d;lv_draw_rect_dsc_init(&d);
   d.radius=radius;d.bg_opa=LV_OPA_COVER;d.bg_color=lv_color_hex(c.foot);
-  if(c.shadow){  // none on a glass of ink: the part says so (theme_ink.h)
-    d.shadow_width=ui::px(10);d.shadow_offset_y=ui::px(3);d.shadow_spread=-ui::px(2);
-    d.shadow_color=lv_color_hex(c.shade);d.shadow_opa=lv_opa_t(c.shadow*(foot-sink)/foot);
-  }
   if(c.rim){d.border_width=c.rim;d.border_color=lv_color_hex(c.line);d.border_opa=LV_OPA_COVER;}
   lv_draw_rect(lv_event_get_layer(e),&d,&base);
   // The face, `sink` down from the top.
   lv_area_t face=box;face.y2-=foot;face.y1+=sink;face.y2+=sink;
   lv_draw_rect_dsc_init(&d);
   d.radius=radius;d.bg_opa=LV_OPA_COVER;d.bg_color=lv_color_hex(c.face);
-  if(c.top!=c.face){
-    d.bg_grad.dir=LV_GRAD_DIR_VER;d.bg_grad.stops_count=2;
-    d.bg_grad.stops[0].color=lv_color_hex(c.top);d.bg_grad.stops[0].opa=LV_OPA_COVER;d.bg_grad.stops[0].frac=0;
-    d.bg_grad.stops[1].color=lv_color_hex(c.face);d.bg_grad.stops[1].opa=LV_OPA_COVER;d.bg_grad.stops[1].frac=255;
-  }
   if(c.rim){d.border_width=c.rim;d.border_color=lv_color_hex(c.line);d.border_opa=LV_OPA_COVER;}
   lv_draw_rect(lv_event_get_layer(e),&d,&face);
 }
@@ -81,7 +72,7 @@ void press(lv_event_t *e){
   lv_anim_t a;lv_anim_init(&a);
   lv_anim_set_var(&a,w.tile);lv_anim_set_user_data(&a,(void*)(uintptr_t)slot);
   lv_anim_set_custom_exec_cb(&a,sink_to);
-  lv_anim_set_values(&a,w.cap_sink,down?foot_of(strong_of(w)):0);
+  lv_anim_set_values(&a,w.cap_sink,down?foot_of():0);
   lv_anim_set_duration(&a,down?60:140);
   lv_anim_set_path_cb(&a,lv_anim_path_ease_out);
   screen_motion::start(&a);
@@ -102,7 +93,7 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   if(t.photo_button())tile_picture_place(w,t,0,0,0);
   else if(w.picture)lv_obj_add_flag(w.picture,LV_OBJ_FLAG_HIDDEN);
   const auto &b=*t.button;
-  const int foot=foot_of(theme::cap_strong(b.paint(),b.bold)),face_h=content_h-foot,top=-foot/2;
+  const int foot=foot_of(),face_h=content_h-foot,top=-foot/2;
   // A key two rows tall says its name in the page's headline size where the whole name fits, as a big key does.
   const bool tall_key=t.row_span()>=2&&!w.full;
   const lv_font_t *name_font=w.title_font;

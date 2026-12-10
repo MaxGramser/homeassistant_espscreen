@@ -1,5 +1,5 @@
 #pragma once
-// A button tile on the glass (docs/BUTTON.md): its key, the push into its foot, and what stands on its face. Compiled on
+// A button tile on the glass (docs/BUTTON.md): its key, the push into its edge, and what stands on its face. Compiled on
 // its own (button_view.cpp says why); runtime_tiles calls these.
 #include <cstddef>
 #include <string>
@@ -11,8 +11,8 @@ struct Tile;
 }
 
 namespace button_view {
-// The depth of a key's foot: a bold key (and pure white or black) stands a little higher on it.
-int foot_of(bool strong);
+// The depth of the low edge a key stands on, half a millimetre of glass (button_view.cpp).
+int foot_of();
 // Lays out a button's icon, name and second line (`value`) on its key's face, in the card's content box; `title_height`
 // becomes the height of the name's font, which a key two rows tall may take larger.
 void layout(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, const std::string &value, int content_w, int content_h,

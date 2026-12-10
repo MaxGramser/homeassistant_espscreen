@@ -36,12 +36,12 @@ struct ClockTones {
   uint32_t face = 0, ink = 0, soft = 0, tick = 0, minor = 0, hand = 0, edge = 0, accent = 0, raised = 0;
   bool hands_rimmed = false;  // a hand has a rim of the face's tone around it
 };
-// A button tile's key (docs/BUTTON.md): its face (a little lighter at the top, lit from above), the foot it stands on
-// (the key's own colour, deeper), the words and icon on it and the second line, its line, and the shadow it casts.
-// `sinks`: a finger pushes it down into its foot; where nothing moves it stands.
+// A button tile's key (docs/BUTTON.md): its face, the low edge it stands on (the key's own colour, deeper), the words
+// and icon on it and the second line, and its line. `sinks`: a finger pushes it down into its edge; where nothing moves
+// it stands.
 struct Cap {
-  uint32_t top = 0, face = 0, foot = 0, ink = 0, soft = 0, icon = 0, line = 0, shade = 0;
-  uint8_t rim = 0, shadow = 0;
+  uint32_t face = 0, foot = 0, ink = 0, soft = 0, icon = 0, line = 0;
+  uint8_t rim = 0;
   bool sinks = false;
 };
 // And of Bauhaus: the school's five colours, the clock's hands and marks, and its dial.

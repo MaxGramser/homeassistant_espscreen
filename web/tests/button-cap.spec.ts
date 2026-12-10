@@ -29,6 +29,12 @@ describe("a button's key", () => {
     expect(contrast(key.ink, key.face)).toBeGreaterThanOrEqual(4.5);
     expect(key.rim).toBe(1);
   });
+  it("every key has a card's hairline, and white's shows on a light page", () => {
+    for (const name of [undefined, "white", "black", "red", "yellow"]) for (const bold of [false, true]) {
+      expect(cap(buttonColor(name), false, bold).rim).toBe(1);
+    }
+    expect(cap(buttonColor("white")).line).not.toBe(0xffffff);
+  });
 });
 
 describe("a button's presses", () => {

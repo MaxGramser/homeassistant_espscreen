@@ -1,10 +1,11 @@
 <script setup lang="ts">
-// A button (docs/BUTTON.md) as the glass draws it (button_view.cpp): the card is its key, a face in the key's colour over
-// a foot of the same colour made deeper, with the icon, the name and the second line it has on the face, in the middle
-// or to the left or the right. A coloured key is a pastel of its colour, or the colour itself when it is bold. A finger on
-// it pushes the face into the foot. Colours as theme_lit.h paints them (model/button-cap.ts), sizes in the board's own
-// pixels. A key with a photo of its own shows it on its face as the screen gets it (button_images.for_place: its words'
-// place darkened), on a screen whose board draws pictures; a photo dropped on the key from the computer becomes its own.
+// A button (docs/BUTTON.md) as the glass draws it (button_view.cpp): the card is its key, a face in the key's colour as
+// flat as a card, on a low edge of the same colour made deeper, with the icon, the name and the second line it has on the
+// face, in the middle or to the left or the right. A coloured key is a pastel of its colour, or the colour itself when it
+// is bold. A finger on it pushes the face into the edge. Colours as theme_lit.h paints them (model/button-cap.ts), sizes
+// in the board's own pixels. A key with a photo of its own shows it on its face as the screen gets it
+// (button_images.for_place: its words' place darkened), on a screen whose board draws pictures; a photo dropped on the
+// key from the computer becomes its own.
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { glyph } from "../../model/topbar";
 import { cardLook } from "../../model/card-layout";
@@ -25,11 +26,10 @@ const options = computed(() => card.tile.options?.button);
 const look = computed(() => cardLook(doc.screenShape));
 const px = (n: number) => `${(n * card.glassScale).toFixed(2)}px`;
 const bold = computed(() => Boolean(options.value?.color && (options.value?.bold || pureColor(options.value.color))));
-// The foot's depth: tile_widgets_lvgl.h cap_foot, a millimetre and a half of the glass on a bold key, one on any other.
+// The edge's depth: button_view.cpp foot_of, half a millimetre of the glass.
 const foot = computed(() => {
   const dpi = Math.round(doc.screenShape.dpi || (doc.screenShape.look === "compact" ? 143 : 170)), mm = (n: number) => Math.floor((dpi * n + 12) / 25);
-  const px = uiScale(doc.screenShape).px;
-  return bold.value ? Math.max(px(5), Math.floor((mm(3) + 1) / 2)) : Math.max(px(4), mm(1));
+  return Math.max(uiScale(doc.screenShape).px(2), Math.floor((mm(1) + 1) / 2));
 });
 const paint = computed(() => cap(buttonColor(options.value?.color), false, bold.value));
 const pressed = computed(() => cap(buttonColor(options.value?.color), true, bold.value));
@@ -68,7 +68,7 @@ const ink = computed(() => (photo.value ? "#f2f2f2" : hex(paint.value.ink)));
 
 const style = computed(() => ({
   "--foot": px(foot.value), "--radius": px(look.value.radius), "--pad": px(look.value.pad),
-  "--top": hex(paint.value.top), "--face": hex(paint.value.face), "--down": hex(pressed.value.face), "--base": hex(paint.value.foot),
+  "--face": hex(paint.value.face), "--down": hex(pressed.value.face), "--base": hex(paint.value.foot),
   "--line": paint.value.rim && !photo.value ? hex(paint.value.line) : "transparent", "--ink": ink.value,
   "--soft": photo.value ? ink.value : hex(paint.value.soft), "--icon": photo.value ? ink.value : hex(paint.value.icon),
   "--name": px(card.shape.rows >= 2 ? look.value.headline : look.value.label), "--line-size": px(look.value.sublabel),
@@ -113,8 +113,8 @@ async function drop(e: DragEvent) {
 <style scoped>
 .bk { position: absolute; inset: 0; display: block; border-radius: var(--radius); }
 .bk-foot, .bk-face { position: absolute; left: 0; right: 0; border-radius: var(--radius); box-sizing: border-box; border: 1px solid var(--line); }
-.bk-foot { top: var(--foot); bottom: 0; background: var(--base); box-shadow: 0 3px 10px -2px rgb(0 0 0 / .28); transition: box-shadow 140ms ease-out; }
-.bk-face { top: 0; bottom: var(--foot); background: linear-gradient(var(--top), var(--face)); color: var(--ink); padding: var(--pad);
+.bk-foot { top: var(--foot); bottom: 0; background: var(--base); }
+.bk-face { top: 0; bottom: var(--foot); background: var(--face); color: var(--ink); padding: var(--pad);
   display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 2px; transition: transform 140ms ease-out; }
 .bk-photo .bk-face { background: var(--photo) center / cover no-repeat, var(--face); }
 .bk-dropping .bk-face { outline: 3px dashed var(--accent, #2196f3); outline-offset: -6px; }
@@ -130,5 +130,4 @@ async function drop(e: DragEvent) {
 /* The push, as on the glass: down at once, up as it lets go. */
 :global(.tile.button-tile:active) .bk-face { transform: translateY(var(--foot)); background: var(--down); transition-duration: 60ms; }
 :global(.tile.button-tile:active) .bk-photo .bk-face { background: var(--photo) center / cover no-repeat, var(--down); filter: brightness(.9); }
-:global(.tile.button-tile:active) .bk-foot { box-shadow: none; transition-duration: 60ms; }
 </style>
