@@ -73,6 +73,35 @@ class LampTests(unittest.TestCase):
         tv = light_groups.lamps('light.living_room', states)[0]
         self.assertNotIn('sa', tv)
 
+    def test_a_zha_group_names_its_lamps_in_group_entities(self):
+        # A ZHA group (a group of the Zigbee network itself) as Home Assistant 2026.12 reports it: its lamps only in
+        # `group_entities`, no `entity_id`. Its lamp page was empty, so the tile had no button to it.
+        states = {
+            'light.spots_upstairs': light('on', 'Spots upstairs', ['color_temp', 'xy'], brightness=180, color_mode='color_temp',
+                                          color_temp_kelvin=2700, off_brightness=None, off_with_transition=False,
+                                          group_entities=['light.spot_desk', 'light.spot_stairs', 'light.spot_corner']),
+            'light.spot_desk': light('on', 'Spot desk', ['color_temp', 'xy'], brightness=180, color_temp_kelvin=2700,
+                                     min_color_temp_kelvin=1800, max_color_temp_kelvin=6500),
+            'light.spot_stairs': light('off', 'Spot stairs', ['color_temp', 'xy'], brightness=None),
+            'light.spot_corner': light('unavailable', 'Spot corner', ['color_temp', 'xy']),
+        }
+        self.assertEqual(light_groups.lamp_ids('light.spots_upstairs', states),
+                         ['light.spot_desk', 'light.spot_stairs', 'light.spot_corner'])
+        desk, stairs, corner = light_groups.lamps('light.spots_upstairs', states)
+        self.assertEqual(desk, {'e': 'light.spot_desk', 'n': 'Spot desk', 's': 1, 'd': 1, 'c': 3, 'b': 71, 'k': 2700,
+                                'lo': 1800, 'hi': 6500})
+        self.assertNotIn('s', stairs)
+        self.assertEqual(corner['u'], 1)
+
+    def test_group_entities_comes_before_entity_id(self):
+        # Home Assistant's group helpers carry both; `group_entities` is the one every kind of group has.
+        self.assertEqual(light_groups.members({'group_entities': ['light.a'], 'entity_id': ['light.b']}), ['light.a'])
+        self.assertEqual(light_groups.members({'entity_id': ['light.b']}), ['light.b'])
+        self.assertEqual(light_groups.members({'group_entities': []}), [])
+        self.assertIsNone(light_groups.members({'entity_id': 'light.b'}))
+        self.assertIsNone(light_groups.members({}))
+        self.assertIsNone(light_groups.members(None))
+
     def test_a_light_that_is_not_a_group_has_none(self):
         states = living_room()
         self.assertIsNone(light_groups.lamps('light.tv', states))
