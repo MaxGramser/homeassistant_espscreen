@@ -393,12 +393,7 @@ bool popup_shown(const Plugin *plugin) { return plugin_host::popup_of(plugin); }
 
 Point tap_point() { return plugin_host::tapped; }
 
-Point drift(uint32_t when) {
-  if (!when) return {0, 0};
-  const LocalTime t = local_time(when);
-  const auto at = saver_view::drift(t.hour * 60 + t.minute, ::ui::mm(1));
-  return {at.x, at.y};
-}
+Point drift(uint32_t) { return {0, 0}; }  // a saver stands still (plugin_api.h)
 
 uint32_t send(const Plugin *plugin, JsonObjectConst request) {
   static uint32_t next = 0;
@@ -1746,9 +1741,8 @@ static void card_pictures_end(OpenCard &open) { pictures_end(card_side, open.pla
 
 // ---- A plugin's screensaver (plugin API 0.14, docs/PLUGINS.md "A screensaver") ----
 // runtime_tiles shows the screensaver (saver_show, saver_hide, saver_sync); when the app's word names a plugin's saver
-// this screen has, it hands the glass here. The saver draws in a stage over the whole glass, which the host moves a
-// millimetre along a slow circle every minute (saver_view::drift, as the clock's faces), unless the manifest says the
-// saver moves itself. Its places for pictures are asked for as a card's are, with `saver` instead of `card`; the
+// this screen has, it hands the glass here. The saver draws in a stage over the whole glass, which stands still at 0,0,
+// edge to edge. Its places for pictures are asked for as a card's are, with `saver` instead of `card`; the
 // address "step:" is the step's own picture, which the app cuts to the place, and the key carries the step's
 // mark of it, so the next cover or photo is another picture.
 struct OpenSaver : tessera::InPsram {
@@ -1761,7 +1755,6 @@ struct OpenSaver : tessera::InPsram {
   roomy::Text data;              // the app's word for it ({"o", "x"}), as it came
   std::string mark, entity;      // the step's picture's mark (its `mark`), and the entity it belongs to (pictures)
   size_t state = 0;              // the data it was last given (a hash)
-  int minute = -1;
 };
 static OpenSaver *saver_open = nullptr;
 static std::vector<Place> *saver_places() { return saver_open ? &saver_open->places : nullptr; }
@@ -1826,19 +1819,6 @@ static void saver_feed(bool force) {
   saver_call([&](tessera::Saver &saver) { saver.on_state(x); });
 }
 
-// Every minute the stage takes its next spot on the slow circle (nothing stands on the same pixels for hours).
-static void saver_drift() {
-  OpenSaver *open = saver_open;
-  if (!open || !open->stage) return;
-  const int minute = rt::minute_of_day();
-  if (minute == open->minute) return;
-  open->minute = minute;
-  bool moves = false;
-  for (const auto &type : tessera::saver_types()) if (type.key == open->key) moves = type.plugin->moves(type.id);
-  const auto at = moves ? saver_view::Offset{} : saver_view::drift(minute, ::ui::mm(1));
-  lv_obj_set_pos(open->stage, at.x, at.y);
-}
-
 void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data, int level, bool night) {
   saver_hide();
   const tessera::SaverType *type = nullptr;
@@ -1872,7 +1852,6 @@ void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data,
   saver_call([&](tessera::Saver &s) { s.show(context); });
   saver_feed(true);
   saver_call([](tessera::Saver &s) { s.on_tick(rt::now_epoch()); });
-  saver_drift();
 }
 
 void saver_state(const roomy::Text &data) {
@@ -1903,7 +1882,6 @@ void saver_hide() {
 static void saver_tick(uint32_t epoch) {
   if (!saver_open) return;
   saver_call([&](tessera::Saver &s) { s.on_tick(epoch); });
-  saver_drift();
 }
 
 // A tap or a hold on a part the saver made with ui::takes_taps: the guard every key passes, the screen stays in standby.

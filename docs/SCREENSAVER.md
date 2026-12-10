@@ -127,10 +127,9 @@ on on every other screen; the digital clock always keeps its minutes. Glass and 
 Digital. Every size follows the glass and every letter is one of the screen's own font steps, so a face fills a small
 square screen and a wide 10-inch screen alike.
 
-A face never stands still long enough to mark the glass. Glass and Classic move up to a millimetre every minute, along
-a slow circle; you do not see it, but nothing stays on the same pixels for hours. Bauhaus gives one square a new shape
-every minute and paints a whole new picture every ten minutes, and its clock moves to another spot near the middle
-with each new picture. A face without its minute hand takes the same steps once every ten minutes. The seconds hand
+Every face stands still in the middle of the glass, edge to edge: no screen we make has a glass that burns in, so
+nothing shifts it. Bauhaus gives one square a new shape every minute and paints a whole new picture every ten minutes
+around a clock that stays in the middle. A face without its minute hand takes those steps once every ten minutes. The seconds hand
 redraws only the strip of glass it passes. Boards with 4 MB of flash (the CYD
 and its kin) have no room for the faces and keep the digital clock, and so does a screen whose firmware predates them.
 
@@ -202,7 +201,7 @@ has.
   `components/smart_display/module_clock_faces.h` with the colours of `theme.h` (`CLOCK_HAND` and `BAUHAUS_*`, read by
   the face's own look), and the editor's picture of them is `SaverFace.vue` with the same rules in
   `web/src/model/clock-faces.ts`, Bauhaus's composition from the same hash. The clock is drawn whole again once for
-  each minute, which moves Glass and Classic (`clock_faces::drift`) and Bauhaus. `apply_screen_settings` asks for it
+  each minute, which moves the hands and Bauhaus's squares. `apply_screen_settings` asks for it
   on the minute and once more whenever Home Assistant's time arrives; `saver_sync` keeps the minute the clock on the
   glass was drawn for (`saver_minute`) and leaves a clock that already shows it, since a second drawing in the same
   minute is a second print on a screen of e-paper. `saver_tick` moves the seconds hand every second and invalidates

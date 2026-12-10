@@ -83,10 +83,8 @@ export function bauhaus(width: number, height: number, at: Date, dark: boolean) 
     const extra = shape === 1 ? next() % 4 : shape === 2 ? next() & 1 : 0;
     squares.push({ x, y, w, h, ground, fig, shape, extra });
   }
-  // In the firmware's float steps: the turn is some ten thousand radians, where a double lands a fiftieth of a pixel
-  // away from the screen's clock.
-  const f = Math.fround, turn = f(f(period) * f(2.39996)), reach = f(S * f(0.05));
-  const cx = f(f(width / 2) + f(f(Math.cos(turn)) * reach)), cy = f(f(height / 2) + f(f(Math.sin(turn)) * reach));
-  return { squares, cx, cy, r: f(S * f(0.36)),
+  // The clock in the middle, in the firmware's float steps; the squares change around it.
+  const f = Math.fround;
+  return { squares, cx: f(width / 2), cy: f(height / 2), r: f(S * f(0.36)),
     red: colours[0], dial: dark ? black : cream, hand: hex(role(dark ? "BAUHAUS_CREAM" : "BAUHAUS_BLACK", false)) };
 }

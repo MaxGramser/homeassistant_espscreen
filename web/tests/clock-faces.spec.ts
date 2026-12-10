@@ -112,8 +112,8 @@ describe("the clock's faces", () => {
     const at = new Date(2026, 9, 16, 10, 9);
     const a = bauhaus(800, 480, at, false), b = bauhaus(800, 480, new Date(2026, 9, 16, 10, 10), false);
     expect(a.squares.length).toBe(15);
-    // A new ten minutes is a new composition, and the clock moves with it.
+    // A new ten minutes is a new composition, around a clock that stays in the middle.
     expect(a.squares.map((q) => q.ground).join()).not.toBe(b.squares.map((q) => q.ground).join());
-    expect(a.cx).not.toBeCloseTo(b.cx);
+    expect([a.cx, a.cy, b.cx, b.cy]).toEqual([400, 240, 400, 240]);
   });
 });

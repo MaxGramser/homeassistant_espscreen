@@ -6,12 +6,11 @@
 // the clock's own fonts, words and row of entities.
 //
 // Every size follows the glass (its short side S, ui::mm) and every letter is one of the board's own font steps, the
-// largest that fits. Nothing stands still long enough to mark the glass: the whole clock is drawn again every minute
-// (apply_screen_settings), Glass and Classic then stand a fraction further along a slow circle of a millimetre, and
-// Bauhaus gives one square a new shape every minute and the whole glass a new composition every ten. The seconds hand
-// moves on its own every second (tick), redrawing only the strip it leaves and the strip it takes. A face without its
-// minute hand (the face's option, off to start with on a still glass) shows its hour hand alone and is drawn again
-// every ten minutes instead: the same drift and Bauhaus's new composition, a step at a time.
+// largest that fits. Glass and Classic stand still in the middle of the glass: the whole clock is drawn again every
+// minute (apply_screen_settings), and Bauhaus gives one square a new shape every minute and the whole glass a new
+// composition every ten. The seconds hand moves on its own every second (tick), redrawing only the strip it leaves and
+// the strip it takes. A face without its minute hand (the face's option, off to start with on a still glass) shows its
+// hour hand alone and is drawn again every ten minutes instead: Bauhaus's new composition, a step at a time.
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_CLOCK_FACES
@@ -472,8 +471,7 @@ inline void bauhaus(lv_obj_t *stage, const SaverFace &f, const Ink &k, int W, in
       default: for (int i = 0; i < 3; ++i) box(square, 0, i * h / 3 + h / 12, w, std::max(2, h / 6), fig); break;  // stripes
     }
   }
-  const float turn = period * 2.39996f, reach = S * 0.05f;
-  const float cx = W / 2.f + std::cos(turn) * reach, cy = Hh / 2.f + std::sin(turn) * reach, R = S * 0.36f;
+  const float cx = W / 2.f, cy = Hh / 2.f, R = S * 0.36f;  // the clock in the middle; the squares change around it
   // A ring in the hands' colour keeps the clock its own object, also where a shape of its colour touches it.
   auto *face = box(stage, (int) (cx - R), (int) (cy - R), (int) (2 * R), (int) (2 * R), tones.face, LV_RADIUS_CIRCLE);
   lv_obj_set_style_border_width(face, std::max(2, (int) (R * 0.035f)), 0);
@@ -496,12 +494,6 @@ inline void bauhaus(lv_obj_t *stage, const SaverFace &f, const Ink &k, int W, in
 }
 
 // ---- the face on the glass: drawn whole into the screensaver's root, every minute
-// Glass and Classic stand a fraction further along a slow circle every minute, up to a millimetre from their place.
-inline lv_point_t drift(const esphome::ESPTime &now) {
-  if (!now.is_valid() || screen_motion::still()) return {0, 0};  // paper keeps no shadow of a face that stands
-  const auto at = saver_view::drift(now.hour * 60 + now.minute, ui::mm(1));
-  return {(int32_t) at.x, (int32_t) at.y};
-}
 void draw(lv_obj_t *root, const SaverFace &f, const esphome::ESPTime &at, const std::vector<header_bar::Item> &row,
                  const std::string &degrees) {
   forget();
@@ -515,12 +507,7 @@ void draw(lv_obj_t *root, const SaverFace &f, const esphome::ESPTime &at, const 
   lv_obj_remove_flag(stage, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_remove_flag(stage, LV_OBJ_FLAG_SCROLLABLE);
   lv_obj_set_size(stage, W, Hh);
-  if (f.kind != SaverFace::BAUHAUS) {
-    const auto at = drift(now);
-    lv_obj_set_pos(stage, at.x, at.y);
-  } else {
-    lv_obj_set_style_bg_opa(stage, LV_OPA_COVER, 0);
-  }
+  if (f.kind == SaverFace::BAUHAUS) lv_obj_set_style_bg_opa(stage, LV_OPA_COVER, 0);
   if (f.kind == SaverFace::GLASS) glass(stage, f, k, W, Hh, now);
   else if (f.kind == SaverFace::CLASSIC) classic(stage, f, k, W, Hh, now, row, degrees);
   else bauhaus(stage, f, k, W, Hh, now);

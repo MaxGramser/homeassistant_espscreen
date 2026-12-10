@@ -205,7 +205,7 @@ console.log(JSON.stringify({ ink, edges, art, still, step: CLOCK_STEP_MINUTES })
         bauhaus = swap(bauhaus, 'switch (next() % 5) {', 'switch (shape_of(next() % 5)) {', where)
         bauhaus = swap(bauhaus, 'const int q = next() % 4;', 'const int q = extra_of(next() % 4);', where)
         bauhaus = swap(bauhaus, 'const bool up = next() & 1;', 'const bool up = extra_of(next() & 1);', where)
-        clock = piece(r'^  const float cx = W / 2\.f \+ .*?;$', bauhaus, "the clock's place in bauhaus()", where)
+        clock = piece(r'^  const float cx = W / 2\.f, .*?;', bauhaus, "the clock's place in bauhaus()", where)
         bauhaus = swap(bauhaus, clock, clock + ' clock_at(cx, cy, R);', where)
         parts = {
             'PI': piece(r'^constexpr float PI = .*?;$', text, 'PI', where),

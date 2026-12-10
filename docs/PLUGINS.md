@@ -29,7 +29,7 @@ component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the fi
 | Firmware | `components/smart_display/roomy.h` | Memory that takes PSRAM first: `roomy::Text`, `roomy::List`, the allocator behind `tessera::Text`, `tessera::List` and the plugin host's documents (below, "Rules a change keeps"). |
 | Firmware | `components/smart_display/plugin_host.h`, `plugin_host.cpp` | The core's side: the register, a plugin tile in a card, its places for pictures, the moments, the hello. |
 | Add-on | `screen_manager/app/plugin_pictures.py` | What a plugin's places may show (0.10 a tile, 0.13 a card, 0.14 a screensaver): the manifest's rules for its addresses and the fetching of them, kept by address. The question, the painting and the link are the one picture system's (docs/PICTURES.md). |
-| Firmware | `components/smart_display/__init__.py` | `register_plugin()`, which a plugin's `__init__.py` calls: id, version, tile memory and screen texts from its manifest, through `Plugin::set_identity`, `set_memory`, `set_moves`, `set_taps`, `set_backdrop` and `set_text`, which a plugin never calls itself; the host reads them back (`moves`, `taps`, `backdrop`, `text`, `memory`). `PLUGIN_API`, read from `plugin_api.h`. |
+| Firmware | `components/smart_display/__init__.py` | `register_plugin()`, which a plugin's `__init__.py` calls: id, version, tile memory and screen texts from its manifest, through `Plugin::set_identity`, `set_memory`, `set_taps`, `set_backdrop` and `set_text`, which a plugin never calls itself; the host reads them back (`taps`, `backdrop`, `text`, `memory`). `PLUGIN_API`, read from `plugin_api.h`. |
 | Add-on | `screen_manager/app/plugin_manifest.py` | Reads and checks a manifest. Standalone: the plugins repository's `tools/check.py` runs this file. `PLUGIN_API`. |
 | Add-on | `screen_manager/app/plugin_fetch.py` | The building block `fetch`: fill in, ask, map, cache (at most `MAX_QUESTIONS` questions, the one asked longest ago makes way, never one a tile follows), back off (a failure per question; a service that answers 429 or 503 is left alone as a whole host for as long as its Retry-After says, `ServiceBusy`). |
 | Add-on | `screen_manager/app/plugin_store.py` | `/data/plugins.json` (per screen) and `/data/plugin_secrets.json` (0600). |
@@ -653,8 +653,7 @@ no alert. It goes on a wake, an alert, an update (`before_update` first), a leve
 **A backdrop.** A face of the music or the photos whose manifest says `backdrop: true` has the step's own picture under
 it: runtime_tiles opens the full view as Tessera's own face does (the cover, or the photo with its motion), bare
 (`saver_bare`: no words, no keys), and lays the saver's glass clear over it (index 1, under an alert). It follows the next
-cover or photo as the core's face does (`saver_follow`). The saver draws only what goes over the picture; the drift
-moves its stage alone, so a photo that fills the glass never shows a black edge.
+cover or photo as the core's face does (`saver_follow`). The saver draws only what goes over the picture.
 
 **The wire.** The app's word for the step (`op saver`) gains `pf`: `p` the saver (`plugin:<plugin>.<saver>`), `o` its
 options and `x` what it draws from. For a step of its own the word is `k: "plugin"` with `pf` alone. `x` is the step's
@@ -671,9 +670,9 @@ added; within major 0 none is renamed or taken away.
 
 **On the screen** (`plugin_host.cpp`, "A plugin's screensaver"): runtime_tiles makes the black glass on LVGL's top layer
 (`saver_glass`) and hands it to `plugin_host::saver_show` when `saver_plugin_draws` (the screen has that saver). The
-saver draws in a stage over the glass, which the host moves a millimetre along a slow circle every minute
-(`saver_view::drift`, the clock faces' rule) unless the manifest says `moves: true` (`Plugin::set_moves`, from
-`register_plugin`). Every call of a saver runs in the dark look (`theme::dark` set in `saver_call`), so its roles are
+saver draws in a stage over the whole glass, which stands still, edge to edge: the screen moves no saver against
+burn-in (it did up to plugin API 0.32). A manifest's `moves` is still accepted and read no more, and `drift()` answers
+`{0, 0}`, so a plugin written for the moving stage builds and stands still. Every call of a saver runs in the dark look (`theme::dark` set in `saver_call`), so its roles are
 white on black whatever the screen's look. `on_tick` comes from `tick_cards`, so it ticks on boards without pictures
 too, once a second, or once a minute on a still glass ("Drawing" above). A new word for the same saver goes to `on_state` in place (`saver_state`); a finger's wish on the player is laid
 over `x` (`state`, `muted`) before the saver hears it. Other options make the saver anew (`saver_sync` compares

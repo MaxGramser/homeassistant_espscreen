@@ -98,7 +98,7 @@ def glue(manifest, header, scope, name, table):
         if isinstance(tile.get('memory'), int):
             lines.append(f'  plugin->set_memory({literal(tile["id"])}, {tile["memory"]});')
     for saver in manifest.get('savers') or []:
-        for flag, call in (('moves', 'set_moves'), ('taps', 'set_taps'), ('backdrop', 'set_backdrop')):
+        for flag, call in (('taps', 'set_taps'), ('backdrop', 'set_backdrop')):
             if saver.get(flag) is True:
                 lines.append(f'  plugin->{call}({literal(saver["id"])});')
     lines += ['  const std::string speaks = language ? language : "en";']

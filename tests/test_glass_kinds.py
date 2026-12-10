@@ -59,7 +59,7 @@ MOVES = {
                        'otherwise tap through',
     'module_doorbell.cpp': 'the bars that run while someone talks at the door',
     'module_energy_flow.h': 'the dots that travel along a flow of power',
-    'module_clock_faces.cpp': 'a face\'s seconds hand, and the slow drift of a face',
+    'module_clock_faces.cpp': 'a face\'s seconds hand, and its minute hand to start with',
     'travel_stripe_lvgl.h': 'the stripe that glides along a cover while it travels',
     'rolling_line.h': 'a line that rolls: a tile\'s name, a title, a plugin\'s line, the top bar\'s name and state',
     'clock_tile_lvgl.h': 'a clock tile\'s seconds hand',

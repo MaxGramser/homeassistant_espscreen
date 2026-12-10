@@ -343,10 +343,8 @@ async def register_plugin(var, component_file):
             raise cv.Invalid(f"Plugin {manifest.get('id')}: tile {tile.get('id')} names its memory in bytes, 64 to 16384 "
                              "(tessera-plugin.yaml, tiles[].memory)")
         cg.add(var.set_memory(str(tile["id"]), memory))
-    # A screensaver that moves itself (plugin API 0.14, `moves: true`): the host leaves it where it draws.
+    # A saver's `moves` (plugin API 0.14) is read no more: every saver stands still, edge to edge.
     for saver in manifest.get("savers") or []:
-        if saver.get("moves") is True:
-            cg.add(var.set_moves(str(saver["id"])))
         # Parts that take taps only on a saver whose manifest says so (`taps: true`), as the editor tells the person.
         if saver.get("taps") is True:
             cg.add(var.set_taps(str(saver["id"])))
