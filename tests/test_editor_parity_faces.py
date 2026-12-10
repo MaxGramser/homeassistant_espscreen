@@ -89,6 +89,7 @@ class ClockFaces(unittest.TestCase):
 // What LVGL and the rest of the component answer to the cut pieces: a box records itself, a painter paints nowhere.
 struct lv_obj_t { int id; };
 static const int LV_RADIUS_CIRCLE = 0x7FFF;
+static const unsigned char LV_OPA_COVER = 255;  // a mark's strength in struct Paint
 namespace theme { inline uint32_t rgb(uint32_t v) { return v; } }
 namespace screen_motion { inline bool still() { return false; } }
 namespace esphome { struct ESPTime { int hour = 0, minute = 0, second = 0, day_of_year = 1; bool is_valid() const { return true; } }; }

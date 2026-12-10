@@ -455,7 +455,11 @@ inline bool render_library(Widgets &w,const Tile &t,int width,int height){
   lv_obj_clean(stage);
   const int radius=std::max(0,(int)lv_obj_get_style_radius(w.tile,LV_PART_MAIN)-border);
   lv_obj_set_pos(stage,-pad,-top);lv_obj_set_size(stage,W,H);
-  lv_obj_set_style_radius(stage,radius,0);lv_obj_set_style_clip_corner(stage,true,0);lv_obj_set_style_bg_opa(stage,LV_OPA_TRANSP,0);
+  // A face keeps to the card's rounded corners itself (Room::radius), but Pride, which fills the card to its edges with
+  // its stripes and chevron: only its corners are clipped, a layer as large as the card once a minute, and only on the
+  // boards with this module, which all have PSRAM (tests/test_layer_free.py names it).
+  lv_obj_set_style_radius(stage,radius,0);lv_obj_set_style_clip_corner(stage,face==clock_faces::PRIDE,0);
+  lv_obj_set_style_bg_opa(stage,LV_OPA_TRANSP,0);
   const lv_color_t bg=lv_obj_get_style_bg_color(w.tile,LV_PART_MAIN);
   const uint32_t ground=lv_obj_get_style_bg_opa(w.tile,LV_PART_MAIN)==LV_OPA_TRANSP?card_ground(w):(uint32_t)bg.red<<16|(uint32_t)bg.green<<8|bg.blue;
   clock_faces::Tones k;

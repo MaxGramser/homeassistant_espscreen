@@ -23,6 +23,7 @@ files = [root / "components/smart_display/runtime_tiles.h", root / "components/s
          root / "components/smart_display/energy_view.cpp",
          root / "components/smart_display/calendar_view.cpp",
          root / "components/smart_display/meter_view.cpp",
+         root / "components/smart_display/button_view.cpp",
          root / "components/smart_display/settings_screen.cpp",
          *module_sources(root),
          root / "components/smart_display/plugin_host.cpp",
