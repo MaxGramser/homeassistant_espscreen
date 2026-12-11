@@ -32,6 +32,9 @@ const CALENDAR_MORE = ['calendarWeekStart', 'calendarHours', 'calendarWeekNumber
 const TODO_FIELDS = ['todoOrder', 'todoCompleted', 'todoDue', 'todoAdd', 'todoSuggest', 'todoClear'] as const;
 // A sensor's meter (firmware 0.56.0, meter.validate), as the page document names it.
 const METER_FIELDS = ['meterStyle', 'meterMin', 'meterMax', 'meterSegments', 'meterColors', 'meterThresholds'] as const;
+/** The screen's own cards without a second line, whose `sub` and `sub_scroll` core.validate_layout drops: the map tile,
+ * the energy card, the template tile, Used today and Solar today. */
+export const NO_SECOND_LINE = ['screen.map', 'screen.energy', 'screen.text', 'screen.energy_today', 'screen.solar_today'];
 const entity = (value: any, domains: string[]) => typeof value === 'string' && value.length <= 120 &&
   matches(/^[a-z0-9_]+\.[a-z0-9_]+$/, value) && domains.includes(value.split('.')[0]);
 // Any icon's name: which ones a screen can draw is its own (docs/ICONS.md), and the add-on checks the name.
@@ -211,6 +214,12 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
     if (value !== undefined && !choices.includes(value)) fail();
   // Where a cover's slats stand open (core.validate_layout): Home Assistant's 100, the default, is never stored.
   if (i.tilt_open !== undefined && i.tilt_open === ofType(domain)?.tilt_open?.[0]) fail('normalization');
+  // A lock's first guard (Ask first) is what no guard means: core.validate_layout drops it, so it is never stored.
+  if (i.guard !== undefined && i.guard === ofType(domain)?.guards?.[0]) fail('normalization');
+  // A card without a second line keeps none, and no way for one to roll (core.validate_layout drops both).
+  if (NO_SECOND_LINE.includes(entityId) && (a.subtitle !== undefined || a.subtitleScroll !== undefined)) fail('normalization');
+  // A button keeps its own tap and hold, none of a tile's face, slider, controls, action or guard (core.validate_layout).
+  if (entityId === 'screen.button' && [a.display, a.historyHours, i.inline, i.controls, i.action, i.guard].some((value) => value !== undefined)) fail('normalization');
   // A light's presets (light_presets.validate): at most four on a light, none stored empty; their brightness shown only when true.
   if (i.presets !== undefined && (domain !== 'light' || !Array.isArray(i.presets) || !i.presets.length || i.presets.length > PRESETS_MAX
     || i.presets.some((p) => canon(cleanPreset(p)) !== canon(p)))) fail('normalization');
