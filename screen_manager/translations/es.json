@@ -830,10 +830,13 @@
         "map_unsupported": "Esta pantalla no puede mostrar un mapa.",
         "map_entities": "Un mapa muestra como máximo {n} personas y rastreadores, cada uno una vez, junto a la persona del mosaico.",
         "firmware_first": "Para estos mosaicos, instala antes el firmware {version} o posterior en la pantalla.",
+        "text_not_built": "El firmware de esta pantalla no tiene el mosaico de plantilla: hace falta una pantalla con 8 MB de flash o más.",
+        "todo_not_built": "El firmware de esta pantalla no tiene el mosaico de tareas: hace falta una pantalla con 8 MB de flash o más.",
+        "call_not_built": "El firmware de esta pantalla no tiene el mosaico de llamada: hace falta una pantalla que muestre vídeo en directo y tenga micrófono y altavoz.",
         "entity_gone": "Una de las entidades elegidas ya no existe. Busca la entidad nueva.",
         "ids_too_long": "Juntos, los ID de entidad de estos mosaicos son demasiado largos para caber en un mensaje a la pantalla; elimina algunos mosaicos.",
         "favorite_play": "Elige qué reproduce este favorito.",
-        "text_template": "Un mosaico de plantilla necesita una plantilla de 4000 caracteres como máximo."
+        "text_template": "Un mosaico de plantilla necesita una plantilla: escribe una en su campo, de 4000 caracteres como máximo."
       },
       "top_bar": {
         "invalid": "Barra superior no válida; recarga la página de gestión.",
@@ -1153,6 +1156,7 @@
       "first_tiles": "Elige tus primeros mosaicos",
       "saved": "Guardado; esperando la sincronización",
       "firmware_needed": "Diseño guardado; estos mosaicos necesitan el firmware {version}+",
+      "not_built": "Diseño guardado; el firmware de esta pantalla no puede dibujar algunos de estos mosaicos",
       "too_large": "Diseño guardado; es demasiado grande para un mensaje a la pantalla, elimina algunos mosaicos",
       "sent": "Enviado a Home Assistant",
       "offline": "Pantalla sin conexión; cambios guardados",
@@ -3389,6 +3393,13 @@
         "align_left": "Izquierda",
         "align_center": "Centro",
         "align_right": "Derecha",
+        "size": "Tamaño del texto",
+        "size_hint": "¿Demasiado largo para la tecla? El nombre se desplaza.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Nada",
           "page": "Ir a una página",
@@ -4098,12 +4109,14 @@
       "choice": {
         "DISPLAY_MODEL": "Controlador de pantalla",
         "FLASH_SIZE": "Memoria flash",
-        "BOARD_VARIANT": "Placa"
+        "BOARD_VARIANT": "Placa",
+        "PANEL": "Panel de pantalla"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Empieza por el primero. Elige el otro si la pantalla se queda negra o muestra ruido o una imagen distorsionada.",
         "FLASH_SIZE": "La mayoría de estas placas tienen 16 MB. Elige 8 MB si la pantalla se queda negra tras la instalación y se reinicia una y otra vez.",
-        "BOARD_VARIANT": "Elige la que tienes. En la placa amarilla sin carcasa, un toque arriba a la izquierda acabaría si no abajo a la derecha."
+        "BOARD_VARIANT": "Elige la que tienes. En la placa amarilla sin carcasa, un toque arriba a la izquierda acabaría si no abajo a la derecha.",
+        "PANEL": "Seeed monta uno de dos paneles; la etiqueta no dice cuál. Empieza con GX. Elige DX si la pantalla se ve pálida con una imagen anterior de fondo."
       },
       "choice_option": {
         "BOARD_VARIANT": {

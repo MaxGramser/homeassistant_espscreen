@@ -830,10 +830,13 @@
         "map_unsupported": "Ez a kijelző nem tud térképet mutatni.",
         "map_entities": "Egy térkép legfeljebb {n} személyt és nyomkövetőt mutat, mindegyiket egyszer, a csempe saját személye mellett.",
         "firmware_first": "Ezekhez a csempékhez előbb telepíts {version} vagy újabb kijelző-firmware-t.",
+        "text_not_built": "A kijelző firmware-ében nincs sablon csempe: ehhez legalább 8 MB flash-memóriás kijelző kell.",
+        "todo_not_built": "A kijelző firmware-ében nincs teendő csempe: ehhez legalább 8 MB flash-memóriás kijelző kell.",
+        "call_not_built": "A kijelző firmware-ében nincs hívás csempe: ehhez élő videót mutató, mikrofonnal és hangszóróval rendelkező kijelző kell.",
         "entity_gone": "Egy kiválasztott entitás már nem létezik. Keresd meg az újat.",
         "ids_too_long": "Ezeknek a csempéknek az entitásazonosítói együtt túl hosszúak ahhoz, hogy egy üzenetben elférjenek; távolíts el néhány csempét.",
         "favorite_play": "Válaszd ki, mit játsszon ez a kedvenc.",
-        "text_template": "A sablon csempének legfeljebb 4000 karakteres sablon kell."
+        "text_template": "A sablon csempének sablon kell: írj egyet a mezőjébe, legfeljebb 4000 karakterből."
       },
       "top_bar": {
         "invalid": "Érvénytelen felső sáv; frissítsd a kezelőoldalt.",
@@ -1155,6 +1158,7 @@
       "applying": "Elrendezés alkalmazása",
       "applied": "Elrendezés alkalmazva",
       "firmware_needed": "Elrendezés mentve; ezekhez a csempékhez {version}+ firmware kell",
+      "not_built": "Elrendezés mentve; a kijelző firmware-e néhány csempét nem tud megjeleníteni",
       "too_large": "Elrendezés mentve; túl nagy egyetlen üzenethez, távolíts el néhány csempét",
       "sent": "Elküldve a Home Assistantnak",
       "offline": "A kijelző offline; a módosítások mentve",
@@ -3389,6 +3393,13 @@
         "align_left": "Balra",
         "align_center": "Középen",
         "align_right": "Jobbra",
+        "size": "Szövegméret",
+        "size_hint": "Túl hosszú a gombhoz? A név végigfut.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Semmi",
           "page": "Ugrás egy oldalra",
@@ -4098,12 +4109,14 @@
       "choice": {
         "DISPLAY_MODEL": "Kijelzővezérlő",
         "FLASH_SIZE": "Flash-memória",
-        "BOARD_VARIANT": "Panel"
+        "BOARD_VARIANT": "Panel",
+        "PANEL": "Kijelzőpanel"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Kezdd az elsővel. Ha a kijelző fekete marad, zajos vagy torz képet mutat, válaszd a másikat.",
         "FLASH_SIZE": "A legtöbb ilyen panelen 16 MB van. Válaszd a 8 MB-ot, ha a kijelző a telepítés után fekete marad és újra meg újra elindul.",
-        "BOARD_VARIANT": "Válaszd azt, amelyik nálad van. A sárga, ház nélküli panelen a bal felső koppintás különben a jobb alsó sarokba kerülne."
+        "BOARD_VARIANT": "Válaszd azt, amelyik nálad van. A sárga, ház nélküli panelen a bal felső koppintás különben a jobb alsó sarokba kerülne.",
+        "PANEL": "A Seeed kétféle panel egyikét szereli be; a címke nem mondja meg, melyiket. Kezdd a GX-szel. Válaszd a DX-et, ha a kép fakó és átsejlik mögötte egy korábbi."
       },
       "choice_option": {
         "BOARD_VARIANT": {

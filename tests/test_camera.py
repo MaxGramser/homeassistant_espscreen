@@ -473,6 +473,7 @@ class RecordingSession:
         self.calls.append((url, (headers or {}).get('Authorization'), allow_redirects))
 
         class Response:
+            status, headers = 200, {}  # picture_bytes reads a redirect from these
             content_length = 7
 
             class content:
@@ -567,6 +568,7 @@ class Photos(unittest.IsolatedAsyncioTestCase):
                 info = self.info
 
                 class Response:
+                    status, headers = 200, {}  # picture_bytes reads a redirect from these
                     def raise_for_status(self):
                         if isinstance(info, Exception):
                             raise info
@@ -1761,6 +1763,7 @@ class PublishedPort(unittest.IsolatedAsyncioTestCase):
         from unittest import mock
 
         class Response:
+            status, headers = 200, {}  # picture_bytes reads a redirect from these
             async def __aenter__(self):
                 return self
             async def __aexit__(self, *exc):

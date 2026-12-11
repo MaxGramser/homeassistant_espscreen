@@ -118,6 +118,24 @@ class PageApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status, 400)
         self.assertIn('20', (await response.json())['error'])
 
+    async def test_a_template_tile_on_a_build_without_it_is_refused_with_why(self):
+        # GitHub #538: a 4 MB build (the lite tier) has no template tile. Its firmware is new, so the editor's save says the
+        # tile needs 8 MB of flash, not to install a firmware the screen already runs, and nothing is saved.
+        from page_delivery import Sender
+        sender = Sender(AsyncMock())
+        sender.last_protocol, sender.protocol, sender.features, sender.last_features = 2, 2, set(), set()
+        self.manager.page_senders['text.screen'] = sender
+        raw = {'title': 'Note', 'tiles': [{'entity': 'screen.text', 'slot': 0, 'name': 'Note', 'options': {'template': 'hi'}}]}
+        before = self.record()
+        document = migrate_legacy(raw, Grid())['layout']
+        request = {'format': 'pages-v2', 'revision': before['revision'], 'layout': document}
+        for firmware, words in (((0, 75, 0), '8 MB'), ((0, 57, 0), '0.58.0')):
+            with patch.object(self.manager, 'firmware_version', return_value=firmware):
+                response = await self.client.put('/api/screens/text.screen', headers=self.headers, json=request)
+            self.assertEqual(response.status, 400)
+            self.assertIn(words, (await response.json())['error'])
+        self.assertEqual(self.record(), before, 'nothing saved')
+
     async def test_a_layout_past_the_screens_memory_still_saves(self):
         # Firmware 0.34.0+ says how much memory it has for tiles. Since app 0.4.61 that is a warning in the editor, not a
         # rule: a save that needs more goes through (GitHub #157), and the screen protects itself.

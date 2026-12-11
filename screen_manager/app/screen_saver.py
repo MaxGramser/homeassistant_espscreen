@@ -291,12 +291,15 @@ def players(choice):
 
 def plays_here(entity, choice, states):
     """Whether a player plays on a device the step counts it on (`play_on`): anywhere without names, else only while its
-    `source` is one of them."""
+    `source` is one of them. A player whose source list names apps (Apple TV) says what plays in `app_name` and gives
+    no `source` at all (GitHub #554; homeassistant/components/apple_tv/media_player.py: source_list is its apps' names,
+    app_name the one that runs), so the app counts as its source."""
     names = (choice.get('play_on') or {}).get(entity)
     if not names:
         return True
-    source = ((states.get(entity) or {}).get('attributes') or {}).get('source')
-    return isinstance(source, str) and source.strip() in {name.strip() for name in names}
+    attributes = (states.get(entity) or {}).get('attributes') or {}
+    wanted = {name.strip() for name in names}
+    return any(isinstance(attributes.get(key), str) and attributes[key].strip() in wanted for key in ('source', 'app_name'))
 
 
 def _has_cover(state, words=PLAYING):

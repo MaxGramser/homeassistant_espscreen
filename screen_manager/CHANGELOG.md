@@ -1,6 +1,36 @@
 ## Unreleased
 
+- **An Apple TV on the screensaver, only while one app plays.** "Only while it plays on" lists an Apple TV's apps, but the screensaver compared them with a source the Apple TV never reports, so a chosen app never counted. It now goes by the app that plays, as Home Assistant reports it. Updating the app is enough. GitHub #554.
+- **A screen on Ethernet takes plugins.** A screen without Wi-Fi has no IP address sensor, so the app did not know where to install a plugin or an update. It now uses the address Home Assistant itself reaches the screen at. Updating the app is enough. GitHub #551.
+- **Station logos from Wikimedia and from a moved address.** Some favourites showed a folder instead of their logo: Wikimedia refuses a picture to an app that does not say who it is, and a logo that had moved to another address was read as a page. The app now names itself when it fetches a public picture and follows a move to another public address. Updating the app is enough. GitHub #552.
+- **A template tile on a 4 MB screen says why.** A screen built with 4 MB of flash has no template tile, but the app asked for a newer firmware it already ran. It now says the tile needs a screen with 8 MB of flash or more, and the same for the to-do and Call tiles. GitHub #538.
+- **Your own "Tessera:" automations show in Events.** An automation you wrote yourself and named "Tessera: ..." was missing from the Alerts and Doorbell lists. It now shows in the list of what it fires, and the app still leaves it alone. GitHub #501.
+- **A quieter app log.** A camera stream with broken video wrote one warning per frame, which filled a troubleshooting report with little else. The same warning now shows once a minute with a count.
+- **The SenseCAP Indicator's DX panel.** Seeed builds the Indicator with one of two panels, GX or DX, under the same model number. New screen now asks which one yours has. With the DX panel built as GX, the screen looked pale with an earlier picture ghosting behind it. The DX choice follows Seeed's own firmware and is new: tell us how it works on yours.
+- **A weather or sun tile of one cell.** The library showed a weather tile and the sun at one cell with their forecast and day path, which need two cells, so the editor refused to place them ("Tile options need normalization"). One cell now gives the normal weather or sun tile; two cells and more keep the forecast and the day path. GitHub #506.
+
+## 0.4.121 (firmware 0.75.0)
+
+- **A button's icon could not be chosen.** On a button tile, the Icon and colour section of the editor stood empty, so there was no way to give the button an icon of its own. It now has the icon picker, as every other tile. Updating the app is enough; the screen needs no update.
+
+## 0.4.120 (firmware 0.75.0)
+
+- **Three more pages that would not save.** The editor and the app each keep their own copy of the rules for what a tile stores, and in three places they disagreed, so Save & Send failed with "Tile options need normalization":
+  - **A taller button.** Making a button tile taller than one row gave it a setting buttons do not have. Thanks to [@scraane](https://github.com/scraane), who found where it came from. GitHub #555.
+  - **A lock's Ask first.** After choosing Lock only on a lock's tile, choosing Ask first again could not be saved.
+  - **Used today and Solar today.** The editor offered these tiles a display, a second line and a switch to let that line roll, none of which they have: the display and the second line did nothing, and turning the rolling off blocked the save. The editor no longer offers them.
+
+  Both copies of the rules are now checked against each other for these cases. Updating the app is enough; the screen needs no update.
+
+## 0.4.119 (firmware 0.75.0)
+
 - **Buttons sit with the cards.** A button tile stood on a foot with a shadow and light from above, which lifted it higher off the page than a lamp or a thermostat card beside it. A button is now as flat as the cards round it, with the same thin line around it, on a low edge of half a millimetre of its own colour, and your finger still pushes it into that edge. The editor shows it the same way. A screen update brings it.
+- **Choose how large a button's name is.** A button has a Text size: Auto as before, or S, M, L and on screens of 7 inches and more XL, the text sizes the screen already has. A name too long for its key rolls by, as a tile's long name does. A screen update brings it; until then a screen shows the name as before.
+- **The word clock fills its glass.** The Words face of the clock tile and the screensaver no longer has dots in its corners for the minutes past the five, and its letters fill the room: a square glass or card to its edges, in letters as large as the room takes. A screen update brings it.
+
+## 0.4.118 (firmware 0.74.0)
+
+- **The template tile saves again.** Since 0.4.114 the editor dropped a template tile's template on its way to the app, so a new template tile, or one whose template you changed, could not be saved: the app said the template had to be at most 4000 characters, even for a single word. The editor keeps the template again, and the message now says to write one when the field is empty. Updating the app is enough; the screen needs no update. Thanks to [@superdschin](https://github.com/superdschin), who found the line that did it. GitHub #550.
 
 ## 0.4.117 (firmware 0.74.0)
 

@@ -14,7 +14,7 @@ import socket
 import time
 from datetime import date, datetime, timedelta, timezone
 import math
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 import automations
 import ha_entities
 import calendar_feed
@@ -53,6 +53,8 @@ import saver_menu
 import screen_saver
 import saver_photos
 import feedback
+import plugin_fetch
+import quiet_logs
 import reports
 import build_server
 import build_files
@@ -81,7 +83,7 @@ import drawn_text
 import home_facts
 import text_tile
 import template_service
-from updates import Updater
+from updates import Updater, entry_host as esphome_entry_host
 import core
 import entity_settings
 import plugins
@@ -930,20 +932,35 @@ class HomeAssistant:
     PICTURE_LIMITS = {'snapshot': 8 * 1024 * 1024, 'entity': 4 * 1024 * 1024, 'thumbnail': 2 * 1024 * 1024,
                       'photo': saver_photos.MAX_PHOTO_BYTES}
 
+    # How many times a public picture may move before it counts as gone.
+    PICTURE_MOVES = 3
+
     async def picture_bytes(self, url, headers, kind, timeout=None, **options):
-        """The bytes at `url`, never more than the limit of its `kind` (PICTURE_LIMITS), never through a redirect."""
+        """The bytes at `url`, never more than the limit of its `kind` (PICTURE_LIMITS). One of Home Assistant's own
+        (sent with the token) never follows a redirect (GitHub #77); a public one follows it to another public address,
+        checked as the first was (_allow_media_url), a few times at most (GitHub #552: a station's logo that moved to
+        another host). A redirect not followed is no picture, never its page handed on as one."""
         limit = self.PICTURE_LIMITS[kind]
-        async with self.session.get(url, headers=headers, timeout=ClientTimeout(total=timeout or picture_sources.FETCH_SECONDS),
-                                    allow_redirects=False, **options) as response:
-            response.raise_for_status()
-            if (response.content_length or 0) > limit:
-                raise ValueError('picture too large')
-            raw = bytearray()
-            async for chunk in response.content.iter_chunked(65536):
-                raw += chunk
-                if len(raw) > limit:
+        for _move in range(self.PICTURE_MOVES + 1):
+            async with self.session.get(url, headers=headers, timeout=ClientTimeout(total=timeout or picture_sources.FETCH_SECONDS),
+                                        allow_redirects=False, **options) as response:
+                if 300 <= response.status < 400:
+                    location = response.headers.get('Location')
+                    target = urljoin(url, location) if location else ''
+                    if 'Authorization' in headers or not target or not await self._allow_media_url(target):
+                        raise ValueError('picture moved')
+                    url = target
+                    continue
+                response.raise_for_status()
+                if (response.content_length or 0) > limit:
                     raise ValueError('picture too large')
-            return bytes(raw)
+                raw = bytearray()
+                async for chunk in response.content.iter_chunked(65536):
+                    raw += chunk
+                    if len(raw) > limit:
+                        raise ValueError('picture too large')
+                return bytes(raw)
+        raise ValueError('picture moved too often')
 
     async def picture_address(self, address, allowed, what='picture'):
         """(url, headers) of a picture's address: a path of Home Assistant's own that `allowed(path)` takes, with the
@@ -959,7 +976,8 @@ class HomeAssistant:
         if address.startswith(('http://', 'https://')):
             if not await self._allow_media_url(address):
                 raise ValueError(f'unsafe {what} address')
-            return address, {}
+            # A User-Agent that names the app and where to find it: Wikimedia and others refuse a library's own (GitHub #552).
+            return address, {'User-Agent': plugin_fetch.USER_AGENT}
         raise ValueError(f'unknown {what} address')
 
     async def camera_image(self, entity):
@@ -1143,6 +1161,20 @@ class HomeAssistant:
                 answer = await response.json(content_type=None)
                 raise ValueError(t('addon.errors.automations.refused', reason=str((answer or {}).get('message', ''))[:200]))
             response.raise_for_status()
+
+    async def automation_config(self, automation_id):
+        """One automation's config as Home Assistant's own editor reads it, or None when it cannot be read (one in a
+        package, or no administrator token)."""
+        try:
+            async with self.session.get(f'{self.base}/config/automation/config/{automation_id}',
+                                        headers={'Authorization': 'Bearer ' + self.token},
+                                        timeout=ClientTimeout(total=15)) as response:
+                if response.status != 200:
+                    return None
+                answer = await response.json(content_type=None)
+                return answer if isinstance(answer, dict) else None
+        except (ClientError, asyncio.TimeoutError):
+            return None
 
     async def delete_automation(self, automation_id):
         """Remove one automation, as Home Assistant's own editor does."""
@@ -3290,24 +3322,47 @@ class Manager:
         return header_bar.message(layout, self.ha.states, self.registry_index(), getattr(self.ha, 'units', {}), getattr(self.ha, 'time_zone', None),
                                   getattr(self.ha, 'state_words', None), features, cards)
 
-    def needs_firmware(self, inbox, layout, screen=None):
-        """Version string the screen must run first, or None when the layout can be sent."""
-        needed=min_firmware(layout)
-        if needed and not ((self.firmware_version(inbox, screen) or (0,0,0)) >= needed):
-            return '.'.join(str(part) for part in needed)
-        # A template tile: a screen whose hello names text_card (module text_card, a full-tier build) draws it.
+    def _modules_asked(self, inbox, layout):
+        """(firmware, kind) of each tile of the layout that only a screen with a module of its own draws, and that this
+        screen's last hello says it lacks: a template tile, a to-do tile, the Call tile."""
         # Judged by what the screen said in its last hello, also while it is away (GitHub #452: an offline screen's features
         # were an empty set, so every template, to-do and call tile asked for a firmware the screen had long had).
         sender = self.page_senders.get(inbox)
         features = sender.known_features() if sender is not None and hasattr(sender, 'known_features') else getattr(sender, 'features', None)
-        if features is not None and text_tile.unsupported(layout.get('tiles', []), features):
-            return text_tile.FIRMWARE
+        tiles = layout.get('tiles', [])
+        found = []
+        # A template tile: a screen whose hello names text_card (module text_card, a full-tier build) draws it.
+        if features is not None and text_tile.unsupported(tiles, features):
+            found.append((text_tile.FIRMWARE, 'text'))
         # A to-do tile: a screen whose hello names todo_card (module todo, a full-tier build) draws it.
-        if features is not None and todo_feed.unsupported(layout.get('tiles', []), features):
-            return todo_feed.FIRMWARE
+        if features is not None and todo_feed.unsupported(tiles, features):
+            found.append((todo_feed.FIRMWARE, 'todo'))
         # The Call tile: a screen whose hello names call (module call, a P4 with a microphone and a speaker) draws it.
-        if calls.unsupported(layout.get('tiles', []), features):
-            return calls.FIRMWARE
+        if calls.unsupported(tiles, features):
+            found.append((calls.FIRMWARE, 'call'))
+        return found
+
+    def needs_firmware(self, inbox, layout, screen=None):
+        """Version string the screen must run first, or None when the layout can be sent."""
+        needed=min_firmware(layout)
+        running = self.firmware_version(inbox, screen) or (0, 0, 0)
+        if needed and not (running >= needed):
+            return '.'.join(str(part) for part in needed)
+        # A tile of a module the screen lacks asks for the firmware that brought the module only while the screen runs
+        # an older one; on a newer one its build has no such module (missing_module).
+        for firmware, _kind in self._modules_asked(inbox, layout):
+            if running < tuple(int(part) for part in firmware.split('.')):
+                return firmware
+        return None
+
+    def missing_module(self, inbox, layout, screen=None):
+        """The kind of tile ('text', 'todo', 'call') a screen with a new enough firmware cannot draw because its build
+        has no module for it (GitHub #538: a 4 MB screen builds the lite tier, without the template tile), or None. A
+        newer firmware would not help it, so it is told what the tile needs instead (addon.errors.layout.<kind>_not_built)."""
+        running = self.firmware_version(inbox, screen) or (0, 0, 0)
+        for firmware, kind in self._modules_asked(inbox, layout):
+            if running >= tuple(int(part) for part in firmware.split('.')):
+                return kind
         return None
 
     def save(self, inbox, data):
@@ -3335,6 +3390,9 @@ class Manager:
         needed = self.needs_firmware(inbox, layout, screen)
         if needed:
             raise ValueError(t('addon.errors.layout.firmware_first', version=needed))
+        missing = self.missing_module(inbox, layout, screen)
+        if missing:
+            raise ValueError(t(f'addon.errors.layout.{missing}_not_built'))
         # Settings change through their own call (change_settings). A page from before app 0.2.57 still sends them
         # with the tiles: a screen that owns its settings ignores them, so a stale form never undoes a change
         # made on the screen; other screens keep taking them, as before.
@@ -3945,6 +4003,9 @@ class Manager:
         needed = self.needs_firmware(inbox, layout, screen)
         if needed:
             self.status[inbox]=english('addon.status.firmware_needed', version=needed)
+            return False
+        if self.missing_module(inbox, layout, screen):
+            self.status[inbox] = english('addon.status.not_built')
             return False
         tiles = layout['tiles']
         layout_msg = self.layout_message(inbox, layout, screen)
@@ -5300,6 +5361,18 @@ class Manager:
         key = self.call_api_key(screen)
         return screen_source.rtsp_url(screen['ip'], key) if screen and screen.get('ip') and key else None
 
+    def entry_host(self, screen):
+        """The address Home Assistant's ESPHome integration reaches a screen at (its entry's host), for a screen without the
+        IP address sensor, one on Ethernet (GitHub #551); None when it cannot be read."""
+        device = next((d for d in getattr(self.ha, 'devices', None) or [] if isinstance(d, dict) and d.get('id') == (screen or {}).get('device_id')), None)
+        if not device:
+            return None
+        try:
+            entries = json.loads((Path(os.environ.get('HA_CONFIG', '/homeassistant')) / '.storage/core.config_entries').read_text())
+        except (OSError, ValueError):
+            return None
+        return esphome_entry_host(entries, set(device.get('config_entries') or ()))
+
     def call_api_key(self, screen):
         """A screen's API key: from the profile this app keeps for it, else from Home Assistant's own record of it."""
         if not screen:
@@ -6266,7 +6339,12 @@ def create_app(manager, development=False):
                 raise web.HTTPNotFound() from None
             while len(manager.thumbnails) > 96:
                 manager.thumbnails.popitem(last=False)
-        body = await asyncio.get_running_loop().run_in_executor(None, media_library.preview_jpeg, manager.thumbnails[url])
+        try:
+            body = await asyncio.get_running_loop().run_in_executor(None, media_library.preview_jpeg, manager.thumbnails[url])
+        except Exception:  # noqa: BLE001 - whatever Pillow raises for bytes that are no picture
+            # Not a picture (a host's page instead of its logo, GitHub #552): no picture, and the next ask fetches again.
+            manager.thumbnails.pop(url, None)
+            raise web.HTTPNotFound() from None
         return web.Response(body=body, content_type='image/jpeg', headers={'Cache-Control': 'private, max-age=3600'})
 
     async def camera_preview(request):
@@ -6618,7 +6696,16 @@ def create_app(manager, development=False):
         return web.json_response(await manager.doorbell_show(data))
     async def list_automations(request):
         """Events: the automations this app put into Home Assistant (automations.py), for the wizard's list."""
-        return web.json_response({'automations': automations.listed(manager.ha.states, request.query.get('kind') or None)})
+        kind = request.query.get('kind') or None
+        states = manager.ha.states
+        fired = {}
+        if kind is not None:
+            # One made by hand ("Tessera: ...", an id not of ours) goes on the list of the events it fires (GitHub #501).
+            by_hand = [item['id'] for item in automations.listed(states) if item['kind'] is None and item['id']]
+            configs = await asyncio.gather(*(manager.ha.automation_config(automation_id) for automation_id in by_hand))
+            fired = {automation_id: automations.events_of(config)
+                     for automation_id, config in zip(by_hand, configs) if config is not None}
+        return web.json_response({'automations': automations.listed(states, kind, fired)})
     async def save_automation(request):
         """Events, Add to Home Assistant: the wizard's automation into Home Assistant, a new one or one of ours again."""
         body = await request.json()
@@ -7474,6 +7561,7 @@ async def main():
 
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
+    quiet_logs.install()
     # The signal arrives as GracefulExit once everything is cleaned up, as in aiohttp's own run_app: a normal stop.
     with contextlib.suppress(web.GracefulExit):
         asyncio.run(main())

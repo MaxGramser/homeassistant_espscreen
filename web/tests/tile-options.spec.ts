@@ -15,6 +15,7 @@ import MapSection from "../src/components/inspector/MapSection.vue";
 import { canonicalOptions, choiceOffered, controlChoices, controlHint, displayChoices, displayHint, goesToChoices, goesToHint, sliderOffered, subChoices,
   tapChoices, tapHint, tileControls, tileDisplay, type TilePanel } from "../src/model/tile-options";
 import { supportsFirmware } from "../src/model/layout";
+import { resizeTile, setTileOption } from "../src/editor/tiles";
 import { t } from "../src/i18n";
 import { validatePages } from "../src/model/pages";
 import { PLUGIN_TILE_OPTIONS } from "../src/model/plugins";
@@ -80,6 +81,18 @@ describe("the canonical options (tile-options.ts)", () => {
     // The map tile and the energy card have no controls, slider or second line (core.validate_layout drops them).
     expect(canonicalOptions("screen.map", { size: "square", controls: "none" })).toEqual({ display: "map", size: "square" });
     expect(canonicalOptions("screen.energy", { size: "tall", controls: "none", inline: "none", sub: "none" })).toEqual({ size: "tall" });
+    // The template tile keeps its template, and no other tile has one (GitHub #550: every template was dropped).
+    expect(canonicalOptions("screen.text", { size: "square", template: "Hello", tap: "none", sub: "none" })).toEqual({ size: "square", template: "Hello" });
+    expect(canonicalOptions("light.a", { template: "Hello" })).toEqual({});
+    expect(canonicalOptions("screen.energy_today", { size: "wide", template: "Hello", tap: "none" })).toEqual({ size: "wide" });
+    // A card without a second line keeps no way for one to roll; its name may still roll (core.validate_layout).
+    for (const entity of ["screen.energy_today", "screen.solar_today", "screen.energy", "screen.text"])
+      expect(canonicalOptions(entity, { size: "wide", sub: "none", sub_scroll: "off", name_scroll: "off" }), entity).toEqual({ size: "wide", name_scroll: "off" });
+    expect(canonicalOptions("screen.map", { size: "wide", sub_scroll: "off" })).toEqual({ size: "wide", display: "map" });
+    expect(canonicalOptions("light.a", { sub_scroll: "off" })).toEqual({ sub_scroll: "off" });
+    // A lock's Ask first is what no guard means, so it is not stored; Lock only is.
+    expect(canonicalOptions("lock.door", { guard: "confirm" })).toEqual({});
+    expect(canonicalOptions("lock.door", { guard: "lock_only" })).toEqual({ guard: "lock_only" });
     // A map (app 0.4.33) keeps its name choice, its framing and who rides along; defaults and an empty list are not stored.
     expect(canonicalOptions("person.p", { display: "map", map: [], framing: "everyone", distance: "neighbourhood", overlay: "name" })).toEqual({ display: "map" });
     expect(canonicalOptions("person.p", { display: "map", map: ["person.q"], framing: "home", distance: "street", overlay: "none" }))
@@ -112,6 +125,54 @@ describe("the tile panel", () => {
     expect(useUiStore().notice).toBeNull();
     expect(current(tile)!.options?.sub).toBeUndefined();
     expect(doc.dirty).toBe(true);
+  });
+
+  it("keeps what is written in a template tile's field, as the add-on gets it (GitHub #550)", () => {
+    const tile: Tile = { entity: "screen.text", name: "", slot: 0, options: { size: "square" } };
+    appendTiles(tile);
+    // The field writes through setTileOption (inspector/TextSection.vue); the layout is what Save & Send hands the add-on.
+    setTileOption(current(tile), "template", "Hallo Viktor!");
+    expect(useUiStore().notice).toBeNull();
+    expect(current(tile).options).toEqual({ size: "square", template: "Hallo Viktor!" });
+    expect(doc.dirty).toBe(true);
+  });
+
+  it("saves a lock's Ask first again after Lock only, by storing no guard", () => {
+    const tile: Tile = { entity: "lock.door", name: "", slot: 0, options: { guard: "lock_only" } };
+    appendTiles(tile);
+    // The panel still offers Ask first after Lock only, though it stores nothing for it.
+    expect(choiceOffered(current(tile), "guard", "confirm", false)).toBe(true);
+    // The guard's choice writes through setTileOption (TileInspector.vue); the add-on refused a stored "confirm".
+    setTileOption(current(tile), "guard", "confirm");
+    expect(useUiStore().notice).toBeNull();
+    expect(current(tile).options?.guard).toBeUndefined();
+    expect(() => validatePages(doc.document!, doc.documentGrid!)).not.toThrow();
+  });
+
+  it("makes a button taller without giving it controls, so it saves (GitHub #555)", () => {
+    Object.assign(useInventoryStore().inventory, { editor_features: { tall_tiles: true } });
+    const tile: Tile = { entity: "screen.button", name: "Help", slot: 0, options: { icon: "gesture-tap-button", button: { tap: { local: "home" } } } as any };
+    appendTiles(tile);
+    // The handle's resize (editor/tiles.ts resizeTile) gave a tile that grows past one row controls "none".
+    expect(resizeTile(current(tile), "tall", "rows")).toBe(true);
+    expect(current(tile).options?.size).toBe("tall");
+    expect(current(tile).options?.controls).toBeUndefined();
+    expect(() => validatePages(doc.document!, doc.documentGrid!)).not.toThrow();
+  });
+
+  it("offers Used today and Solar today no face and no second line, which the add-on keeps none of", () => {
+    for (const entity of ["screen.energy_today", "screen.solar_today"]) {
+      const tile: Tile = { entity, name: "", slot: 0, options: { size: "wide" } };
+      appendTiles(tile);
+      const panel = mount(TileInspector, { props: { tile: current(tile)! } });
+      const rows = panel.findAll(".prop").map((row) => row.text());
+      expect(rows.some((row) => row.includes("Display")), entity).toBe(false);
+      expect(rows.some((row) => row.includes("Second line")), entity).toBe(false);
+      expect(panel.find(".sub-scroll-choice").exists(), entity).toBe(false);
+      // The name is the tile's own and may still roll.
+      expect(panel.find(".name-scroll-choice").exists(), entity).toBe(true);
+      panel.unmount();
+    }
   });
 
   it("stores Perform action once an action is chosen, and keeps it (GitHub #47)", async () => {

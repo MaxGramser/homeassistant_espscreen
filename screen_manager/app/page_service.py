@@ -117,6 +117,9 @@ def save_pages(manager, inbox, data):
         raise LayoutError(t('addon.errors.layout.map_unsupported'))
     needed = manager.needs_firmware(inbox, flat, screen)
     if needed: raise LayoutError(t('addon.errors.layout.firmware_first', version=needed))
+    # A tile whose module this screen's build lacks: no firmware brings it, the board does (GitHub #538).
+    missing = manager.missing_module(inbox, flat, screen)
+    if missing: raise LayoutError(t(f'addon.errors.layout.{missing}_not_built'))
     _, entities = manager.inventory()
     known = {e['id'] for e in entities} | set(BUILTIN)
     existing = {tile['entity'] for tile in manager.layouts.get(inbox, {}).get('tiles', [])}

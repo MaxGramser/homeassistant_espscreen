@@ -830,10 +830,13 @@
         "map_unsupported": "Questo schermo non può mostrare una mappa.",
         "map_entities": "Una mappa mostra al massimo {n} persone e tracker, ognuno una volta, accanto alla persona del riquadro.",
         "firmware_first": "Per questi riquadri installa prima sullo schermo il firmware {version} o più recente.",
+        "text_not_built": "Il firmware di questo schermo non ha il riquadro modello: serve uno schermo con 8 MB di flash o più.",
+        "todo_not_built": "Il firmware di questo schermo non ha il riquadro delle attività: serve uno schermo con 8 MB di flash o più.",
+        "call_not_built": "Il firmware di questo schermo non ha il riquadro di chiamata: serve uno schermo che mostri video dal vivo e abbia un microfono e un altoparlante.",
         "entity_gone": "Un'entità scelta non esiste più. Cerca la nuova entità.",
         "ids_too_long": "Insieme, gli ID entità di questi riquadri sono troppo lunghi per stare in un solo messaggio allo schermo; rimuovi qualche riquadro.",
         "favorite_play": "Scegli cosa riproduce questo preferito.",
-        "text_template": "Un riquadro modello ha bisogno di un modello di al massimo 4000 caratteri."
+        "text_template": "Un riquadro modello ha bisogno di un modello: scrivine uno nel suo campo, di al massimo 4000 caratteri."
       },
       "top_bar": {
         "invalid": "Barra superiore non valida; ricarica la pagina di gestione.",
@@ -1153,6 +1156,7 @@
       "first_tiles": "Scegli i tuoi primi riquadri",
       "saved": "Salvato; in attesa di sincronizzazione",
       "firmware_needed": "Disposizione salvata; per questi riquadri serve il firmware {version}+",
+      "not_built": "Disposizione salvata; il firmware di questo schermo non può disegnare alcuni di questi riquadri",
       "too_large": "Disposizione salvata; troppo grande per un solo messaggio allo schermo, rimuovi qualche riquadro",
       "sent": "Inviato a Home Assistant",
       "offline": "Schermo offline; modifiche salvate",
@@ -3389,6 +3393,13 @@
         "align_left": "Sinistra",
         "align_center": "Centro",
         "align_right": "Destra",
+        "size": "Dimensione del testo",
+        "size_hint": "Troppo lungo per il tasto? Il nome scorre.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Niente",
           "page": "Vai a una pagina",
@@ -4098,12 +4109,14 @@
       "choice": {
         "DISPLAY_MODEL": "Controller del display",
         "FLASH_SIZE": "Memoria flash",
-        "BOARD_VARIANT": "Scheda"
+        "BOARD_VARIANT": "Scheda",
+        "PANEL": "Pannello del display"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Inizia con il primo. Scegli l'altro se lo schermo resta nero o mostra rumore o un'immagine disturbata.",
         "FLASH_SIZE": "La maggior parte di queste schede ha 16 MB. Scegli 8 MB se lo schermo resta nero dopo l'installazione e si riavvia di continuo.",
-        "BOARD_VARIANT": "Scegli quella che hai. Sulla scheda gialla senza custodia, un tocco in alto a sinistra finirebbe altrimenti in basso a destra."
+        "BOARD_VARIANT": "Scegli quella che hai. Sulla scheda gialla senza custodia, un tocco in alto a sinistra finirebbe altrimenti in basso a destra.",
+        "PANEL": "Seeed monta uno di due pannelli; l'etichetta non dice quale. Inizia con GX. Scegli DX se lo schermo appare sbiadito con un'immagine precedente in trasparenza."
       },
       "choice_option": {
         "BOARD_VARIANT": {

@@ -43,7 +43,7 @@ body:
         - Guition (JC4880P443)
         - CrowPanel (Advanced 10.1 ESP32-P4)
         - Waveshare (ESP32-S3-Touch-LCD-4 V4.0)
-        - SenseCAP (Indicator D1, D1S, D1L, D1Pro (GX))
+        - SenseCAP (Indicator D1, D1S, D1L, D1Pro)
         - reTerminal Sticky (Seeed reTerminal Sticky)
         - reTerminal E1001 (Seeed reTerminal E1001)
         - Freenove (FNK0104S)

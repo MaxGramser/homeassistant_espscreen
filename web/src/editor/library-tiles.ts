@@ -79,6 +79,13 @@ export function richest(start: Tile, size: Size): Tile {
   if (size === "single") delete options.size;
   let tile: Tile = { ...start, options };
   if (size === ((start.options?.size as Size | undefined) ?? "single")) tile = start;
+  // A face that needs more room than this size (a forecast, the sun's path: two cells wide) gives way to the type's own
+  // tile, which the add-on saves on one cell too: a weather or sun tile of one cell is the normal one (GitHub #506).
+  if (!saves(tile, size) && tile.options?.display !== undefined) {
+    const plain = { ...tile.options };
+    delete plain.display;
+    tile = { ...tile, options: canonicalOptions(start.entity, plain, false) };
+  }
   const panel = tilePanel(tile), face = showcaseOf(domain);
   if (face && size !== "single" && displayChoices(tile, panel).some(([key]) => key === face)) {
     const shown: Tile = { ...tile, options: canonicalOptions(start.entity, { ...tile.options, display: face }, false) };

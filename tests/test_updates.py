@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import importlib.util
 import json
 import os
+from unittest.mock import patch
 from pathlib import Path
 import re
 import sys
@@ -186,6 +187,29 @@ class UpdaterTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(ValueError, 'latest'): m.updates.start('text.screen2')
             m.ha.states['text.fw1'] = {'state': FIRMWARE_VERSION}
             self.assertEqual(m.updates.pending(), [])
+
+    async def test_a_screen_on_ethernet_is_reached_where_home_assistant_reaches_it(self):
+        """GitHub #551: a screen on Ethernet has no Wi-Fi IP sensor, so plugins and updates had no address for it. The
+        host of its ESPHome integration (Home Assistant's .storage/core.config_entries) is where it is reached then."""
+        from updates import entry_host
+        with tempfile.TemporaryDirectory() as tmp:
+            storage = Path(tmp) / 'ha' / '.storage'
+            storage.mkdir(parents=True)
+            (storage / 'core.config_entries').write_text(json.dumps({'data': {'entries': [
+                {'entry_id': 'e1', 'domain': 'esphome', 'data': {'host': '10.0.0.5'}},
+                {'entry_id': 'e9', 'domain': 'mqtt', 'data': {'host': '10.0.0.99'}},
+                {'entry_id': 'e2', 'domain': 'esphome', 'data': {'host': '10.0.0.7', 'port': 6053}}]}}))
+            with patch.dict(os.environ, {'HA_CONFIG': str(Path(tmp) / 'ha')}):
+                m = self.setup_manager(tmp)
+                m.ha.devices[1]['config_entries'] = ['e9', 'e2']
+                first, second = m.inventory()[0]
+                self.assertEqual(m.updates.state_for(first)['host'], '10.0.0.5', 'the IP sensor first')
+                self.assertEqual(m.updates.state_for(second)['host'], '10.0.0.7')
+                m.ha.devices[1]['config_entries'] = ['e9']
+                self.assertIsNone(m.updates.state_for(second)['host'], 'only an ESPHome entry of its own device')
+        self.assertEqual(entry_host({'data': {'entries': [{'entry_id': 'a', 'domain': 'esphome', 'data': {'host': 'kitchen.local'}}]}}, {'a'}), 'kitchen.local')
+        self.assertIsNone(entry_host({'data': {'entries': [{'entry_id': 'a', 'domain': 'esphome', 'data': {'host': 'bad host!'}}]}}, {'a'}))
+        self.assertIsNone(entry_host(None, {'a'}))
 
     async def test_a_failed_round_is_dropped_once_the_screen_runs_its_version(self):
         """A round refused while another build ran stays news only until the screen runs what it went for (installed

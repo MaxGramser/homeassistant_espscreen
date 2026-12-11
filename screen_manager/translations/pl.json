@@ -830,10 +830,13 @@
         "map_unsupported": "Ten ekran nie może pokazać mapy.",
         "map_entities": "Mapa pokazuje najwyżej {n} osób i lokalizatorów, każdy raz, obok osoby z kafelka.",
         "firmware_first": "Dla tych kafelków najpierw zainstaluj na ekranie firmware {version} lub nowszy.",
+        "text_not_built": "Firmware tego ekranu nie ma kafelka szablonu: potrzebny jest ekran z 8 MB pamięci flash lub więcej.",
+        "todo_not_built": "Firmware tego ekranu nie ma kafelka zadań: potrzebny jest ekran z 8 MB pamięci flash lub więcej.",
+        "call_not_built": "Firmware tego ekranu nie ma kafelka połączeń: potrzebny jest ekran, który pokazuje obraz na żywo i ma mikrofon oraz głośnik.",
         "entity_gone": "Wybrana encja już nie istnieje. Wyszukaj nową encję.",
         "ids_too_long": "Identyfikatory encji tych kafelków są razem za długie, by zmieścić się w jednej wiadomości do ekranu; usuń kilka kafelków.",
         "favorite_play": "Wybierz, co odtwarza ten ulubiony.",
-        "text_template": "Kafelek szablonu potrzebuje szablonu o długości najwyżej 4000 znaków."
+        "text_template": "Kafelek szablonu potrzebuje szablonu: wpisz go w jego polu, najwyżej 4000 znaków."
       },
       "top_bar": {
         "invalid": "Nieprawidłowy górny pasek; odśwież stronę zarządzania.",
@@ -1153,6 +1156,7 @@
       "first_tiles": "Wybierz pierwsze kafelki",
       "saved": "Zapisano; oczekiwanie na synchronizację",
       "firmware_needed": "Układ zapisany; te kafelki wymagają firmware {version}+",
+      "not_built": "Układ zapisany; firmware tego ekranu nie potrafi narysować niektórych z tych kafelków",
       "too_large": "Układ zapisany; za duży na jedną wiadomość do ekranu, usuń kilka kafelków",
       "sent": "Wysłano do Home Assistant",
       "offline": "Ekran offline; zmiany zapisane",
@@ -3389,6 +3393,13 @@
         "align_left": "Do lewej",
         "align_center": "Środek",
         "align_right": "Do prawej",
+        "size": "Rozmiar tekstu",
+        "size_hint": "Za długi na przycisk? Nazwa się przewija.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Nic",
           "page": "Przejdź do strony",
@@ -4098,12 +4109,14 @@
       "choice": {
         "DISPLAY_MODEL": "Kontroler wyświetlacza",
         "FLASH_SIZE": "Pamięć flash",
-        "BOARD_VARIANT": "Płytka"
+        "BOARD_VARIANT": "Płytka",
+        "PANEL": "Panel wyświetlacza"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Zacznij od pierwszego. Wybierz drugi, gdy ekran pozostaje czarny albo pokazuje szum lub zniekształcony obraz.",
         "FLASH_SIZE": "Większość tych płytek ma 16 MB. Wybierz 8 MB, gdy ekran po instalacji pozostaje czarny i ciągle uruchamia się od nowa.",
-        "BOARD_VARIANT": "Wybierz tę, którą masz. Na żółtej płytce bez obudowy dotknięcie w lewym górnym rogu trafiłoby inaczej w prawy dolny."
+        "BOARD_VARIANT": "Wybierz tę, którą masz. Na żółtej płytce bez obudowy dotknięcie w lewym górnym rogu trafiłoby inaczej w prawy dolny.",
+        "PANEL": "Seeed montuje jeden z dwóch paneli; etykieta nie mówi który. Zacznij od GX. Wybierz DX, gdy obraz jest blady, a za nim prześwituje wcześniejszy."
       },
       "choice_option": {
         "BOARD_VARIANT": {

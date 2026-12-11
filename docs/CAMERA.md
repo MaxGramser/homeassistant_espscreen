@@ -54,7 +54,7 @@ what plays, with the title, the artist and the album, a progress bar and the key
   internet or on a server in the house hands out the picture's own address and the proxy beside
   it, and the app takes the proxy, so Home Assistant fetches the picture itself. A player that
   hands out an address without a proxy gets its picture fetched from the internet only, never from
-  an address in the house, and without following a redirect.
+  an address in the house, and following a redirect only to another public address.
 - A cover is fetched once per picture: the state carries a short mark of the picture, and the
   screen asks again only when the mark changes (a new track), when the card opens again or
   when the page turns back to a full-page media tile. Nothing polls.
