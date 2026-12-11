@@ -40,8 +40,17 @@ describe("the tiles the library offers", () => {
   });
 
   it("offers only tiles the add-on saves", () => {
-    for (const id of ["cover.blind", "climate.living", "light.hall", "sensor.power", "media_player.kitchen", "switch.fan"])
-      for (const sample of samplesOf(id)) expect(optionsSave(sample.tile, sample.tile.options ?? {})).toBe(true);
+    for (const id of ["cover.blind", "climate.living", "light.hall", "sensor.power", "media_player.kitchen", "switch.fan", "weather.home", "sun.sun"])
+      for (const sample of samplesOf(id)) expect(optionsSave(sample.tile, sample.tile.options ?? {}), `${id} ${sample.size}`).toBe(true);
+  });
+
+  it("offers a weather or sun tile of one cell as the normal tile, its forecast and day path from two cells (GitHub #506)", () => {
+    for (const [id, face] of [["weather.home", "forecast"], ["sun.sun", "sunpath"]]) {
+      const [one, ...larger] = samplesOf(id);
+      expect([one.size, one.columns, one.rows], id).toEqual(["single", 1, 1]);
+      expect(one.tile.options?.display, id).toBeUndefined();
+      for (const sample of larger) expect(sample.tile.options?.display, `${id} ${sample.size}`).toBe(face);
+    }
   });
 
   it("shows a sensor's curve from two cells up (catalogue showcase)", () => {
