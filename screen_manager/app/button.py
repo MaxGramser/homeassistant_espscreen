@@ -5,15 +5,19 @@ standby, settings), then a page. The page and the screen's own the screen does b
 app, which the screen tells of a press (the event `esphome.screen_button`, with the tile's key) and which runs the
 action it keeps for that tile. So an action of any size, with any data, costs the screen nothing.
 
-Stored (a tile's `button` option): {"tap": PRESS, "hold": PRESS, "ask": bool, "color": NAME, "bold": bool, "align": "left"}, PRESS being
+Stored (a tile's `button` option): {"tap": PRESS, "hold": PRESS, "ask": bool, "color": NAME, "bold": bool, "align": "left",
+"size": "l"}, PRESS being
 {"action": "domain.action", "target": "entity_id", "data": {...}, "local": "back", "page": 3}, every part optional but
 one. In a page document the page is the page's id; flat, as here, its number from 1. `ask` makes a tap ask a second tap
 first (a garage door, the alarm). `color` is one of Home Assistant's theme colours by name (COLORS), none for the
 screen's neutral key, as a pastel of it unless `bold` (the colour itself); the screen picks words that read on it
 (theme_lit.h, cap). `align`: where the icon and the words
-stand, "left" or "right", the middle without it. On the wire (firmware with the hello feature `button`): `bt` and `bh`
-(button_press.h), `ask`, `kc` (the colour as a number), `bold`, `al`, `bi` (its photo's id: the screen asks for the
-picture of its tile, button_images.py), and `bk`, the tile's key the screen sends back.
+stand, "left" or "right", the middle without it. `size`: how large its name is, one of the text steps every screen has
+(SIZES: the tile name's, the headline, the large value, and the large title on a board with one, elsewhere the large
+value); without it the screen chooses. On the wire (firmware with the hello feature `button`): `bt` and `bh`
+(button_press.h), `ask`, `kc` (the colour as a number), `bold`, `al`, `ts` (the size; firmware before 0.75.0 reads past
+it), `bi` (its photo's id: the screen asks for the picture of its tile, button_images.py), and `bk`, the tile's key the
+screen sends back.
 
 A screen without the feature gets a button that only goes to a page as the Go to page tile (screen.page_<n>), which every
 firmware since 0.2.62 draws, and no other button: it could not do what it says."""
@@ -29,6 +33,9 @@ ENTITY = 'screen.button'
 PRESSES = ('tap', 'hold')
 LOCALS = ('back', 'home', 'standby', 'settings')
 ALIGNS = ('left', 'right')
+# How large a button's name is (button_view.cpp, layout): the tile name's step, the headline, the large value, the large
+# title. Without one the screen chooses: the tile name's, and the headline on a key two rows tall where the name fits.
+SIZES = ('s', 'm', 'l', 'xl')
 # A button's colours: Home Assistant's theme colours (meter.COLORS, its frontend's THEME_COLORS), and pure white and pure
 # black, which Home Assistant's list has too.
 COLORS = {**meter.COLORS, 'white': 0xFFFFFF, 'black': 0x000000}
@@ -93,7 +100,7 @@ def _press(value, pages):
 
 def validate(value, pages):
     """The stored form of a button's presses; ValueError with what to change. `pages`: how many pages the screen holds."""
-    if not isinstance(value, dict) or set(value) - {'tap', 'hold', 'ask', 'color', 'bold', 'align', 'image'} or 'tap' not in value:
+    if not isinstance(value, dict) or set(value) - {'tap', 'hold', 'ask', 'color', 'bold', 'align', 'size', 'image'} or 'tap' not in value:
         raise _error()
     clean = {press: _press(value[press], pages) for press in PRESSES if press in value}
     if 'color' in value:
@@ -115,6 +122,10 @@ def validate(value, pages):
         if value['align'] not in ALIGNS:
             raise _error('align')
         clean['align'] = value['align']
+    if 'size' in value:
+        if value['size'] not in SIZES:
+            raise _error('size')
+        clean['size'] = value['size']
     if 'ask' in value:
         if type(value['ask']) is not bool:
             raise _error('ask')
@@ -155,6 +166,8 @@ def wire(button, key):
             out['bold'] = True
     if button.get('align') in ALIGNS:
         out['al'] = button['align']
+    if button.get('size') in SIZES:
+        out['ts'] = button['size']
     if button.get('image'):
         out['bi'] = button['image']
     return out

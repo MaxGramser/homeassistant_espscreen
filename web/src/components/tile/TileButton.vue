@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A button (docs/BUTTON.md) as the glass draws it (button_view.cpp): the card is its key, a face in the key's colour as
 // flat as a card, on a low edge of the same colour made deeper, with the icon, the name and the second line it has on the
-// face, in the middle or to the left or the right. A coloured key is a pastel of its colour, or the colour itself when it
+// face, in the middle or to the left or the right, its name in the size chosen for it. A coloured key is a pastel of its colour, or the colour itself when it
 // is bold. A finger on it pushes the face into the edge. Colours as theme_lit.h paints them (model/button-cap.ts), sizes
 // in the board's own pixels. A key with a photo of its own shows it on its face as the screen gets it
 // (button_images.for_place: its words' place darkened), on a screen whose board draws pictures; a photo dropped on the
@@ -65,13 +65,25 @@ const photo = computed(() => {
   return buttonImageUrl(image, { width: step(face.value.width), height: step(face.value.height), align: align.value });
 });
 const ink = computed(() => (photo.value ? "#f2f2f2" : hex(paint.value.ink)));
+// Its name's size (button_view.cpp layout): the step chosen for it (the tile name's, the headline, the large value, the
+// large title where the board has one), a step down while its line is taller than the face; without a choice the tile
+// name's, and the headline on a key two rows tall. A line is LVGL's, about 1.17 of the size in Roboto.
+const nameFace = computed(() => {
+  const l = look.value, chosen = options.value?.size;
+  if (!chosen) return card.shape.rows >= 2 ? { size: l.headline, weight: 500 } : { size: l.label, weight: l.labelWeight };
+  const steps = [l.label, l.headline, l.watch, l.largeTitle || l.watch];
+  const room = face.value.height - uiScale(doc.screenShape).px(4);
+  let i = ["s", "m", "l", "xl"].indexOf(chosen);
+  while (i > 0 && face.value.height > 0 && Math.round(steps[i] * 1.17) > room) i--;
+  return { size: steps[i], weight: i === 0 ? l.labelWeight : 500 };
+});
 
 const style = computed(() => ({
   "--foot": px(foot.value), "--radius": px(look.value.radius), "--pad": px(look.value.pad),
   "--face": hex(paint.value.face), "--down": hex(pressed.value.face), "--base": hex(paint.value.foot),
   "--line": paint.value.rim && !photo.value ? hex(paint.value.line) : "transparent", "--ink": ink.value,
   "--soft": photo.value ? ink.value : hex(paint.value.soft), "--icon": photo.value ? ink.value : hex(paint.value.icon),
-  "--name": px(card.shape.rows >= 2 ? look.value.headline : look.value.label), "--line-size": px(look.value.sublabel),
+  "--name": px(nameFace.value.size), "--name-weight": String(nameFace.value.weight), "--line-size": px(look.value.sublabel),
   "--glyph": px(big.value ? look.value.icon * 1.5 : look.value.icon * 0.6),
   ...(photo.value ? { "--photo": cssUrl(photo.value) } : {}),
 }));
@@ -125,7 +137,7 @@ async function drop(e: DragEvent) {
 .bk-beside.bk-align-left .bk-face { justify-content: flex-start; }
 .bk-glyph { color: var(--icon); font-size: var(--glyph); line-height: 1; }
 .bk-words { display: flex; flex-direction: column; min-width: 0; max-width: 100%; }
-.bk-name { font-size: var(--name); font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-name { font-size: var(--name); font-weight: var(--name-weight); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bk-line { font-size: var(--line-size); color: var(--soft); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The push, as on the glass: down at once, up as it lets go. */
 :global(.tile.button-tile:active) .bk-face { transform: translateY(var(--foot)); background: var(--down); transition-duration: 60ms; }
