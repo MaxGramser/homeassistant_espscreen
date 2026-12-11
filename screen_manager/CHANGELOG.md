@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **CrowPanel Advance 2.8-inch ESP32-S3.** An experimental profile brings the ST7789V display and FT63x6 touch to Tessera. The screen and touch have been tried on one board; standing up and longer use still need testing.
 - **An Apple TV on the screensaver, only while one app plays.** "Only while it plays on" lists an Apple TV's apps, but the screensaver compared them with a source the Apple TV never reports, so a chosen app never counted. It now goes by the app that plays, as Home Assistant reports it. Updating the app is enough. GitHub #554.
 - **A screen on Ethernet takes plugins.** A screen without Wi-Fi has no IP address sensor, so the app did not know where to install a plugin or an update. It now uses the address Home Assistant itself reaches the screen at. Updating the app is enough. GitHub #551.
 - **Station logos from Wikimedia and from a moved address.** Some favourites showed a folder instead of their logo: Wikimedia refuses a picture to an app that does not say who it is, and a logo that had moved to another address was read as a page. The app now names itself when it fetches a public picture and follows a move to another public address. Updating the app is enough. GitHub #552.

@@ -1,0 +1,87 @@
+# Elecrow CrowPanel Advance 2.8-inch ESP32-S3 (DIS01728A-1), experimental.
+# Display and touch wiring follow an ESPHome configuration; display and touch have been tried on one screen.
+# See docs/CROWPANEL28.md.
+packages:
+  build: !include ../hardware/esp-idf.yaml
+  look: !include ../looks/compact.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  self_test: !include ../features/self-test.yaml
+
+substitutions:
+  BOARD_ID: "crowpanel28"
+  DEVICE_NAME: "crowpanel28-new"
+  DEVICE_FRIENDLY_NAME: "My CrowPanel 2.8"
+  PANEL_W: "240"
+  PANEL_H: "320"
+  DISPLAY_DPI: "143.000"
+  ROTATION_LANDSCAPE: "270"
+  GRID_COLS: "2"
+  GRID_ROWS: "3"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "4"
+  LVGL_BUFFER_SIZE: "12%"
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  BACKLIGHT_FREQUENCY: "1000Hz"
+
+# ============================================================
+# No need to edit below this line.
+# ============================================================
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  cpu_frequency: 240MHz
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+spi:
+  id: lcd
+  clk_pin: GPIO42
+  mosi_pin: GPIO39
+
+i2c:
+  id: touch_bus
+  sda: GPIO15
+  scl: GPIO16
+  frequency: 400kHz
+
+output:
+  - platform: ledc
+    pin: GPIO38
+    id: gpio_backlight_pwm
+    frequency: ${BACKLIGHT_FREQUENCY}
+    min_power: 0.07
+    zero_means_zero: true
+
+touchscreen:
+  - platform: ft63x6
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    address: 0x38
+    update_interval: 20ms
+    # FT63x6 defaults to the native 240 x 320 display size. LVGL rotates the coordinates with the display.
+
+display:
+  - platform: mipi_spi
+    id: my_display
+    model: ST7789V
+    spi_id: lcd
+    cs_pin: GPIO40
+    dc_pin: GPIO41
+    reset_pin: GPIO3
+    dimensions:
+      width: 240
+      height: 320
+    color_order: bgr
+    invert_colors: true
+    spi_mode: MODE0
+    data_rate: 20MHz
+    draw_rounding: 1
+    update_interval: never
+    auto_clear_enabled: false
