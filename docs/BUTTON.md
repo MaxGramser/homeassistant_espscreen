@@ -96,6 +96,7 @@ Stored, a button's tile has the option `button`:
 
 In the page document a page is the page's id, in a flat layout its number from 1 (`button.ids_to_pages`,
 `button.pages_to_ids`). The name and the second line are the tile's own name and `sub` (`text:...`), its icon its `icon`.
+Choose the icon in the Button tile's Icon and color section, or click its icon in the preview at the top of the settings.
 
 A screen whose hello says `button` gets `bt` and `bh` (the tap and the hold in words: `e` tells the app, `p3` goes to
 page 3, `back`, `home`, `standby`, `settings`, joined by `+`), `ask`, `kc` (the colour as a number; none for the

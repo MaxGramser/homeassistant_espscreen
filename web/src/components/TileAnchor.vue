@@ -41,7 +41,7 @@ const zoom = computed(() => (key.value ? 1 : Math.min(1, (room.value || size.val
 const grid = computed(() => ({ gridTemplateColumns: `repeat(${size.value.columns}, ${size.value.cell.width}px)`, gridTemplateRows: `repeat(${size.value.rows}, ${size.value.cell.height}px)` }));
 function click(e: MouseEvent) {
   const at = e.target as HTMLElement;
-  if (props.icon && at.closest(".ic, .disc, .tile-icon")) emit("icon");
+  if (props.icon && at.closest(".ic, .disc, .tile-icon, .bk-glyph")) emit("icon");
   else if (at.closest(".nm, .round-name, .camera-name")) emit("name");
 }
 </script>
@@ -68,6 +68,6 @@ function click(e: MouseEvent) {
    finger. Only its icon and its name answer, as the way to them. */
 .tile-anchor :deep(.tile), .tile-anchor :deep(.tile *), .tile-anchor :deep(.round-tile), .tile-anchor :deep(.round-tile *) { pointer-events: none; cursor: default; }
 .tile-anchor :deep(.tile.chosen), .tile-anchor :deep(.round-tile.chosen) { outline: none; }
-.tile-anchor :deep(.ic), .tile-anchor :deep(.disc), .tile-anchor :deep(.nm), .tile-anchor :deep(.round-name) { pointer-events: auto; cursor: pointer; }
-.tile-anchor :deep(.ic:hover), .tile-anchor :deep(.disc:hover), .tile-anchor :deep(.nm:hover) { opacity: 0.7; }
+.tile-anchor :deep(.ic), .tile-anchor :deep(.disc), .tile-anchor :deep(.bk-glyph), .tile-anchor :deep(.nm), .tile-anchor :deep(.round-name) { pointer-events: auto; cursor: pointer; }
+.tile-anchor :deep(.ic:hover), .tile-anchor :deep(.disc:hover), .tile-anchor :deep(.bk-glyph:hover), .tile-anchor :deep(.nm:hover) { opacity: 0.7; }
 </style>

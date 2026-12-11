@@ -127,6 +127,34 @@ describe("the screensaver's clock with its row at the head", () => {
 describe("a tile with itself at the head", () => {
   const lamp = (): Tile => { appendTiles({ entity: "light.a", name: "", slot: 0 }); const tile = doc.layout!.tiles[0]; insp.openTile(tile); return tile; };
   const panel = (tile: Tile) => mount(TileInspector, { props: { tile: current(tile) } });
+  const button = (): Tile => {
+    appendTiles({ entity: "screen.button", name: "Go home", slot: 0, options: { icon: "lamp", button: { tap: { local: "home" } } } });
+    const tile = doc.layout!.tiles[0];
+    insp.openTile(tile);
+    return tile;
+  };
+
+  it("offers a Button's icon and saves the chosen glyph without changing the button action", async () => {
+    const tile = button();
+    const view = panel(tile);
+    expect(view.find(".tile-anchor .bk-glyph").text()).toBe(String.fromCodePoint(0xF06B5));
+    await view.get(".style-section .choice-field").trigger("click");
+    await view.get('.bar-part .icon-grid button[title="Thermometer"]').trigger("click");
+    const saved = doc.document!.pages[0].tiles.find((item) => item.id === tile.id)!;
+    expect(saved.appearance.icon).toBe("thermometer");
+    expect(saved.interaction.button).toEqual({ tap: { local: "home" } });
+
+    await view.setProps({ tile: current(tile) });
+    expect(view.find(".tile-anchor .bk-glyph").text()).toBe(String.fromCodePoint(0xF050F));
+    view.unmount();
+  });
+
+  it("opens the Button's icon picker from the glyph on its preview", async () => {
+    const view = panel(button());
+    await view.get(".tile-anchor .bk-glyph").trigger("click");
+    expect(view.find(".bar-part .icon-grid").exists()).toBe(true);
+    view.unmount();
+  });
 
   it("draws the tile as its page does, and the icon pointed at shows on it before it is picked", async () => {
     const tile = lamp();
