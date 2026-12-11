@@ -1,0 +1,64 @@
+# ESP Screens - the DX panel of the Seeed SenseCAP Indicator D1 series ("DaXian" in Seeed's SDK), EXPERIMENTAL: an RGB
+# panel that sets itself up, with no SPI bus. The board file takes this one with PANEL "DX", which New screen asks for
+# (boards.yaml `choices`, docs/SENSECAP_INDICATOR.md "Which panel").
+#
+# What differs from the GX panel comes from Seeed's own SDK (Seeed-Solution/SenseCAP_Indicator_ESP32, commit 77edb8d2,
+# components/bsp: SENSECAP_INDICATOR_SCREEN_DX, "RGB only"): no init sequence at all, the panel's chip select and reset
+# held high, the same RGB pins and porches, and the touch panel at 0x38 instead of 0x48. Sending the GX panel's
+# sequence to this one leaves its colours pale and an earlier picture ghosting behind the page. Not yet run on a unit.
+
+# The panel's chip select and reset (expander lines 4 and 5), held high as Seeed's firmware holds them for this panel.
+switch:
+  - platform: gpio
+    id: dx_panel_cs_high
+    internal: true
+    restore_mode: ALWAYS_ON
+    pin:
+      pca9554: indicator_io
+      number: 4
+      mode: OUTPUT
+  - platform: gpio
+    id: dx_panel_reset_high
+    internal: true
+    restore_mode: ALWAYS_ON
+    pin:
+      pca9554: indicator_io
+      number: 5
+      mode: OUTPUT
+
+# The FT5x06 of this panel answers at 0x38. Its interrupt is line 6 of the expander, so it is polled.
+touchscreen:
+  - platform: ft5x06
+    id: ts_touch
+    display: my_display
+    i2c_id: touch_bus
+    address: 0x38
+    update_interval: 20ms
+
+# ESPHome's model for a panel without an init sequence (RPI), with the pins and porches of the D1 written out: they are
+# the same as the GX panel's (ESPHome's SEEED-INDICATOR-D1 model and Seeed's SDK agree on them).
+display:
+  - platform: mipi_rgb
+    model: RPI
+    id: my_display
+    dimensions:
+      width: 480
+      height: 480
+    de_pin: GPIO18
+    hsync_pin: GPIO16
+    vsync_pin: GPIO17
+    pclk_pin: GPIO21
+    pclk_inverted: false
+    hsync_front_porch: 10
+    hsync_pulse_width: 8
+    hsync_back_porch: 50
+    vsync_front_porch: 10
+    vsync_pulse_width: 8
+    vsync_back_porch: 20
+    data_pins:
+      red: [GPIO4, GPIO3, GPIO2, GPIO1, GPIO0]
+      green: [GPIO10, GPIO9, GPIO8, GPIO7, GPIO6, GPIO5]
+      blue: [GPIO15, GPIO14, GPIO13, GPIO12, GPIO11]
+    pclk_frequency: 16MHz
+    update_interval: never
+    auto_clear_enabled: false

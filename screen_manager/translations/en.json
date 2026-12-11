@@ -830,6 +830,9 @@
         "map_unsupported": "This screen cannot show a map.",
         "map_entities": "A map shows at most {n} people and trackers, each once, beside the tile's own person.",
         "firmware_first": "Install screen firmware {version} or newer first for these tiles.",
+        "text_not_built": "This screen's firmware has no template tile: it needs a screen with 8 MB of flash or more.",
+        "todo_not_built": "This screen's firmware has no to-do tile: it needs a screen with 8 MB of flash or more.",
+        "call_not_built": "This screen's firmware has no Call tile: it needs a screen that shows live video and has a microphone and a speaker.",
         "entity_gone": "A chosen entity no longer exists. Look up the new entity.",
         "ids_too_long": "These tiles' entity IDs are too long together to fit in one message to the screen; remove a few tiles.",
         "favorite_play": "Choose what this favourite plays.",
@@ -1155,6 +1158,7 @@
       "applying": "Applying layout",
       "applied": "Layout applied",
       "firmware_needed": "Layout saved; firmware {version}+ needed for these tiles",
+      "not_built": "Layout saved; this screen's firmware cannot draw some of these tiles",
       "too_large": "Layout saved; too large for one message to the screen, remove a few tiles",
       "sent": "Sent to Home Assistant",
       "offline": "Screen offline; changes saved",
@@ -3612,12 +3616,14 @@
       "choice": {
         "DISPLAY_MODEL": "Display controller",
         "FLASH_SIZE": "Flash memory",
-        "BOARD_VARIANT": "Board"
+        "BOARD_VARIANT": "Board",
+        "PANEL": "Display panel"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Start with the first. Take the other when the screen stays black or shows noise or a garbled picture.",
         "FLASH_SIZE": "Most of these boards have 16 MB. Take 8 MB when the screen stays black after the install and keeps starting again.",
-        "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right."
+        "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right.",
+        "PANEL": "Seeed fits one of two panels; the label doesn't say which. Start with GX. Take DX when the screen looks pale with an earlier picture ghosting behind it."
       },
       "choice_option": {
         "BOARD_VARIANT": {

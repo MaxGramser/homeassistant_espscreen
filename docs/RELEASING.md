@@ -345,7 +345,11 @@ an inline function laid out far from its literals) and stood at 24 KB on the Gui
 left main.cpp. On 2026-12-08 (release 0.4.114) the screen's settings page in the app's look left the 4-inch Guition 7.3 KB
 (settings_screen::draw_row): its drawing went to `settings_screen.cpp`, and the tightest margin is 13.9 KB on the
 Guition, 16.0 KB on the 7-inch Waveshare and 40.5 KB on the CYD. On 2026-12-10 the button tile's layout, colours and key in `render_slot` failed the link on the
-4-inch Guition: they live in `button_view.cpp`. Such a unit costs a little flash, because GCC makes
+4-inch Guition: they live in `button_view.cpp`. On 2026-12-11 five ESP32-S3 boards (the Waveshare 4-inch B and v4, the SenseCAP
+Indicator, the reTerminal Sticky and E1001) stood at 8.0 KB, under the floor, on `runtime_tiles::weather_attributes`:
+the weather card's full screen went to `weather_view.cpp`, and the tightest margin is `render_flip`, 21.7 KB on the
+Sticky, 24.2 KB on the E1001, 29.3 KB on the Waveshare 4-inch and the SenseCAP, and 50.6 KB on the CYD, which came out
+480 bytes smaller. Such a unit costs a little flash, because GCC makes
 its own copies of the inline helpers it calls: including only its own header (not `runtime_tiles.h`, which cost the
 CYD 5 KB) kept it at 1.5 KB. The ESP32-P4 is RISC-V and has no such limit.
 A unit of its own that includes `runtime_tiles.h` (or any header with an `SD_GLOBAL`) says

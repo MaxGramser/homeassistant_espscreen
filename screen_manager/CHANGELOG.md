@@ -1,3 +1,16 @@
+## Unreleased
+
+- **Panlee ZX7D00CE01S-V13.** New screen offers this experimental 7-inch ESP32-S3 panel with an 800 × 480 display, GT911 touch, a 4 × 4 landscape grid and a 2 × 7 portrait grid.
+
+- **An Apple TV on the screensaver, only while one app plays.** "Only while it plays on" lists an Apple TV's apps, but the screensaver compared them with a source the Apple TV never reports, so a chosen app never counted. It now goes by the app that plays, as Home Assistant reports it. Updating the app is enough. GitHub #554.
+- **A screen on Ethernet takes plugins.** A screen without Wi-Fi has no IP address sensor, so the app did not know where to install a plugin or an update. It now uses the address Home Assistant itself reaches the screen at. Updating the app is enough. GitHub #551.
+- **Station logos from Wikimedia and from a moved address.** Some favourites showed a folder instead of their logo: Wikimedia refuses a picture to an app that does not say who it is, and a logo that had moved to another address was read as a page. The app now names itself when it fetches a public picture and follows a move to another public address. Updating the app is enough. GitHub #552.
+- **A template tile on a 4 MB screen says why.** A screen built with 4 MB of flash has no template tile, but the app asked for a newer firmware it already ran. It now says the tile needs a screen with 8 MB of flash or more, and the same for the to-do and Call tiles. GitHub #538.
+- **Your own "Tessera:" automations show in Events.** An automation you wrote yourself and named "Tessera: ..." was missing from the Alerts and Doorbell lists. It now shows in the list of what it fires, and the app still leaves it alone. GitHub #501.
+- **A quieter app log.** A camera stream with broken video wrote one warning per frame, which filled a troubleshooting report with little else. The same warning now shows once a minute with a count.
+- **The SenseCAP Indicator's DX panel.** Seeed builds the Indicator with one of two panels, GX or DX, under the same model number. New screen now asks which one yours has. With the DX panel built as GX, the screen looked pale with an earlier picture ghosting behind it. The DX choice follows Seeed's own firmware and is new: tell us how it works on yours.
+- **A weather or sun tile of one cell.** The library showed a weather tile and the sun at one cell with their forecast and day path, which need two cells, so the editor refused to place them ("Tile options need normalization"). One cell now gives the normal weather or sun tile; two cells and more keep the forecast and the day path. GitHub #506.
+
 ## 0.4.121 (firmware 0.75.0)
 
 - **A button's icon could not be chosen.** On a button tile, the Icon and colour section of the editor stood empty, so there was no way to give the button an icon of its own. It now has the icon picker, as every other tile. Updating the app is enough; the screen needs no update.

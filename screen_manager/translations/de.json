@@ -830,6 +830,9 @@
         "map_unsupported": "Dieser Bildschirm kann keine Karte anzeigen.",
         "map_entities": "Eine Karte zeigt höchstens {n} Personen und Tracker, jeden einmal, neben der Person der Kachel.",
         "firmware_first": "Installiere für diese Kacheln zuerst Bildschirm-Firmware {version} oder neuer.",
+        "text_not_built": "Die Firmware dieses Bildschirms hat keine Template-Kachel: Dafür braucht es einen Bildschirm mit 8 MB Flash oder mehr.",
+        "todo_not_built": "Die Firmware dieses Bildschirms hat keine To-do-Kachel: Dafür braucht es einen Bildschirm mit 8 MB Flash oder mehr.",
+        "call_not_built": "Die Firmware dieses Bildschirms hat keine Anrufen-Kachel: Dafür braucht es einen Bildschirm, der Live-Video zeigt und ein Mikrofon und einen Lautsprecher hat.",
         "entity_gone": "Eine gewählte Entität gibt es nicht mehr. Such die neue Entität heraus.",
         "ids_too_long": "Die Entitäts-IDs dieser Kacheln sind zusammen zu lang für eine Nachricht an den Bildschirm; entferne ein paar Kacheln.",
         "favorite_play": "Wähle, was dieser Favorit abspielt.",
@@ -1153,6 +1156,7 @@
       "first_tiles": "Wähle deine ersten Kacheln",
       "saved": "Gespeichert; warte auf Abgleich",
       "firmware_needed": "Layout gespeichert; diese Kacheln brauchen Firmware {version}+",
+      "not_built": "Layout gespeichert; die Firmware dieses Bildschirms kann einige dieser Kacheln nicht zeichnen",
       "too_large": "Layout gespeichert; zu groß für eine Nachricht an den Bildschirm, entferne ein paar Kacheln",
       "sent": "An Home Assistant gesendet",
       "offline": "Bildschirm offline; Änderungen gespeichert",
@@ -4105,12 +4109,14 @@
       "choice": {
         "DISPLAY_MODEL": "Display-Controller",
         "FLASH_SIZE": "Flash-Speicher",
-        "BOARD_VARIANT": "Board"
+        "BOARD_VARIANT": "Board",
+        "PANEL": "Display-Panel"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm den anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
         "FLASH_SIZE": "Die meisten dieser Boards haben 16 MB. Nimm 8 MB, wenn der Bildschirm nach der Installation schwarz bleibt und immer wieder neu startet.",
-        "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts."
+        "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts.",
+        "PANEL": "Seeed verbaut eines von zwei Panels; das Etikett sagt nicht, welches. Beginne mit GX. Nimm DX, wenn das Bild blass ist und ein früheres Bild durchscheint."
       },
       "choice_option": {
         "BOARD_VARIANT": {

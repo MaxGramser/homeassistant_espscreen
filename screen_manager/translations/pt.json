@@ -830,6 +830,9 @@
         "map_unsupported": "Este ecrã não consegue mostrar um mapa.",
         "map_entities": "Um mapa mostra no máximo {n} pessoas e localizadores, cada um uma vez, ao lado da pessoa do mosaico.",
         "firmware_first": "Para estes mosaicos, instale primeiro o firmware {version} ou mais recente no ecrã.",
+        "text_not_built": "O firmware deste ecrã não tem o mosaico de modelo: é preciso um ecrã com 8 MB de flash ou mais.",
+        "todo_not_built": "O firmware deste ecrã não tem o mosaico de tarefas: é preciso um ecrã com 8 MB de flash ou mais.",
+        "call_not_built": "O firmware deste ecrã não tem o mosaico de chamada: é preciso um ecrã que mostre vídeo em direto e tenha microfone e altifalante.",
         "entity_gone": "Uma das entidades escolhidas já não existe. Procure a nova entidade.",
         "ids_too_long": "Em conjunto, os IDs de entidade destes mosaicos são demasiado longos para caberem numa mensagem para o ecrã; remova alguns mosaicos.",
         "favorite_play": "Escolha o que este favorito reproduz.",
@@ -1153,6 +1156,7 @@
       "first_tiles": "Escolha os primeiros mosaicos",
       "saved": "Guardado; à espera da sincronização",
       "firmware_needed": "Layout guardado; estes mosaicos precisam do firmware {version}+",
+      "not_built": "Layout guardado; o firmware deste ecrã não consegue desenhar alguns destes mosaicos",
       "too_large": "Layout guardado; demasiado grande para uma mensagem para o ecrã, remova alguns mosaicos",
       "sent": "Enviado para o Home Assistant",
       "offline": "Ecrã offline; alterações guardadas",
@@ -4105,12 +4109,14 @@
       "choice": {
         "DISPLAY_MODEL": "Controlador do ecrã",
         "FLASH_SIZE": "Memória flash",
-        "BOARD_VARIANT": "Placa"
+        "BOARD_VARIANT": "Placa",
+        "PANEL": "Painel do ecrã"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Comece pelo primeiro. Escolha o outro se o ecrã ficar preto ou mostrar ruído ou uma imagem distorcida.",
         "FLASH_SIZE": "A maioria destas placas tem 16 MB. Escolha 8 MB se o ecrã ficar preto após a instalação e reiniciar uma e outra vez.",
-        "BOARD_VARIANT": "Escolha a que tem. Na placa amarela sem caixa, um toque no canto superior esquerdo iria parar ao canto inferior direito."
+        "BOARD_VARIANT": "Escolha a que tem. Na placa amarela sem caixa, um toque no canto superior esquerdo iria parar ao canto inferior direito.",
+        "PANEL": "A Seeed monta um de dois painéis; a etiqueta não diz qual. Comece com GX. Escolha DX se o ecrã parecer pálido com uma imagem anterior por trás."
       },
       "choice_option": {
         "BOARD_VARIANT": {

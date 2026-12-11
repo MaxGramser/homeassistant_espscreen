@@ -122,6 +122,13 @@ class Choice(unittest.TestCase):
         self.assertEqual(screen_saver.player(choice, {spotify: paused('Living Room TV')}, True, now, held=spotify), spotify)
         self.assertEqual(screen_saver.player(choice, {spotify: paused('Phone')}, True, now, held=spotify), '')
         self.assertEqual(screen_saver.player(choice, {spotify: paused('Phone')}, True, now), '')
+        # GitHub #554: an Apple TV lists its apps as sources but says the one that plays in app_name, with no source.
+        music = {'state': 'playing', 'attributes': {'friendly_name': 'Apple TV', 'entity_picture': '/api/media_player_proxy/tv?cache=3',
+                                                    'source_list': ['Muziek', 'YouTube'], 'app_id': 'com.apple.TVMusic', 'app_name': 'Muziek'}}
+        apple = screen_saver.validate({**CHOICE, 'media': tv, 'play_on': {tv: ['Muziek']}})
+        self.assertEqual(screen_saver.player(apple, {tv: music}), tv)
+        youtube = {**music, 'attributes': {**music['attributes'], 'app_id': 'com.google.ios.youtube', 'app_name': 'YouTube'}}
+        self.assertEqual(screen_saver.player(apple, {tv: youtube}), '')
         # A player that leaves the step takes its names along; a player without names is not kept.
         self.assertEqual(screen_saver.validate({**CHOICE, 'play_on': {spotify: ['TV']}})['play_on'], {})
         self.assertEqual(screen_saver.validate({**CHOICE, 'play_on': {PLAYER: []}})['play_on'], {})

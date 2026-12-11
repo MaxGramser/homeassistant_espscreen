@@ -54,10 +54,29 @@ def checked(kind, config):
     return out
 
 
-def listed(states, kind=None):
+def events_of(config):
+    """The events an automation's config fires, wherever its actions hold them (in a choose, a sequence or an if as well)."""
+    found = set()
+
+    def walk(part):
+        if isinstance(part, dict):
+            if isinstance(part.get('event'), str):
+                found.add(part['event'])
+            for value in part.values():
+                walk(value)
+        elif isinstance(part, list):
+            for value in part:
+                walk(value)
+    walk((config or {}).get('actions', (config or {}).get('action')) if isinstance(config, dict) else None)
+    return found
+
+
+def listed(states, kind=None, fired=None):
     """The automations of Tessera in Home Assistant's states (an automation entity carries its id and name): the ones this
     app saved (an id of ours) and any whose name starts with "Tessera:". Entity, id, kind (None for one this app did not
-    save, which it never changes), name, whether it is on and when it last ran, by name. With `kind`, only that kind's."""
+    save, which it never changes), name, whether it is on and when it last ran, by name. With `kind`, only that kind's:
+    one of ours by its id, one made by hand by the events it fires (`fired`, its id to events_of its config), and one
+    made by hand whose config could not be read on every kind's list, as docs/DOORBELL.md promises it is listed."""
     out = []
     for entity, state in states.items():
         if not entity.startswith('automation.'):
@@ -68,7 +87,11 @@ def listed(states, kind=None):
         if not found and not name.lower().startswith(TITLE.strip().lower()):
             continue
         if kind is not None and found != kind:
-            continue
+            if found is not None:
+                continue
+            events = (fired or {}).get(attributes.get('id'))
+            if events is not None and not events & set(KINDS.get(kind, ())):
+                continue
         out.append({'entity': entity, 'id': attributes.get('id'), 'kind': found, 'name': name,
                     'on': (state or {}).get('state') == 'on', 'last': attributes.get('last_triggered')})
     return sorted(out, key=lambda item: item['name'].lower())

@@ -16,6 +16,7 @@ Rules:
 
 | File | What | Since |
 |---|---|---|
+| [dock-home-check-on-the-guition.md](dock-home-check-on-the-guition.md) | The host render's Dock round fails its last check on the 4-inch Guition: after the Dock's way home (a second swipe up from page 2) page 1 differs from before, on 0.4.118 and 0.4.119 alike, every time; the CYD and the 10.1 pass. Keeping both pictures decides which part of the page it is | 2026-12-11 |
 | [cyd-flash-at-96-percent.md](cyd-flash-at-96-percent.md) | The CYD builds 96.8 % of its update slot at 0.4.114 (+17 KB over 0.4.113, the maintainer's yes), the Hosyond 4.0 97.4 %, over the 97 % no release passes (left as it is, the maintainer's yes). The next feature on the 4 MB boards comes with a saving of its own size, plus 8.5 KB for the Hosyond; the candidates and the measurement that decides | 2026-12-08 |
 | [call-picture-stops-the-host-render.md](call-picture-stops-the-host-render.md) | The host render of calls (features.py on the 10.1) stops when a live call's picture arrives, with drawn and with photographed pictures, with and without a P4's picture budget; a doorbell's picture draws on the same build. A backtrace under lldb and a call between two P4 screens on the bench decide whether it is the host's or the firmware's | 2026-12-06 |
 | [energy-card-words-on-ink.md](energy-card-words-on-ink.md) | On e-paper the energy card prints its coloured words (the grid's and the battery's power) as a raster; older than 2026-12-03, never rendered on ink before | 2026-12-03 |

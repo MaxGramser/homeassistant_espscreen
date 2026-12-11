@@ -830,6 +830,9 @@
         "map_unsupported": "Dit scherm kan geen kaart tonen.",
         "map_entities": "Een kaart toont hoogstens {n} personen en trackers, elk één keer, naast de eigen persoon van de tegel.",
         "firmware_first": "Installeer eerst schermfirmware {version} of nieuwer voor deze tegels.",
+        "text_not_built": "De firmware van dit scherm heeft geen Template-tegel: daarvoor is een scherm met 8 MB flash of meer nodig.",
+        "todo_not_built": "De firmware van dit scherm heeft geen to-do-tegel: daarvoor is een scherm met 8 MB flash of meer nodig.",
+        "call_not_built": "De firmware van dit scherm heeft geen Bellen-tegel: daarvoor is een scherm nodig dat live video toont en een microfoon en een luidspreker heeft.",
         "entity_gone": "Een gekozen entiteit bestaat niet meer. Zoek de nieuwe entiteit op.",
         "ids_too_long": "De entiteits-ID's van deze tegels zijn samen te lang voor één bericht aan het scherm; verwijder een paar tegels.",
         "favorite_play": "Kies wat deze favoriet afspeelt.",
@@ -1155,6 +1158,7 @@
       "applying": "Indeling toepassen",
       "applied": "Indeling toegepast",
       "firmware_needed": "Indeling bewaard; firmware {version}+ nodig voor deze tegels",
+      "not_built": "Indeling bewaard; de firmware van dit scherm kan sommige van deze tegels niet tekenen",
       "too_large": "Indeling bewaard; te groot voor één bericht aan het scherm, verwijder een paar tegels",
       "sent": "Verstuurd naar Home Assistant",
       "offline": "Scherm offline; wijzigingen bewaard",
@@ -3612,12 +3616,14 @@
       "choice": {
         "DISPLAY_MODEL": "Displaycontroller",
         "FLASH_SIZE": "Flashgeheugen",
-        "BOARD_VARIANT": "Bord"
+        "BOARD_VARIANT": "Bord",
+        "PANEL": "Beeldscherm"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Begin met de eerste. Kies de andere als het scherm zwart blijft of ruis of een verminkt beeld laat zien.",
         "FLASH_SIZE": "De meeste van deze borden hebben 16 MB. Kies 8 MB als het scherm na de installatie zwart blijft en steeds opnieuw start.",
-        "BOARD_VARIANT": "Kies het bord dat je hebt. Op het gele bord zonder behuizing komt een tik linksboven anders rechtsonder terecht."
+        "BOARD_VARIANT": "Kies het bord dat je hebt. Op het gele bord zonder behuizing komt een tik linksboven anders rechtsonder terecht.",
+        "PANEL": "Seeed bouwt een van twee panelen in; het label zegt niet welk. Begin met GX. Kies DX als het scherm flets is met een eerder beeld dat erachter doorschemert."
       },
       "choice_option": {
         "BOARD_VARIANT": {
