@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.121 (firmware 0.75.0)
 
 - **A button's icon could not be chosen.** On a button tile, the Icon and colour section of the editor stood empty, so there was no way to give the button an icon of its own. It now has the icon picker, as every other tile. Updating the app is enough; the screen needs no update.
 
