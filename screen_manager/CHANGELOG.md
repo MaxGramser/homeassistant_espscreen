@@ -1,6 +1,7 @@
 ## Unreleased
 
 - **Buttons sit with the cards.** A button tile stood on a foot with a shadow and light from above, which lifted it higher off the page than a lamp or a thermostat card beside it. A button is now as flat as the cards round it, with the same thin line around it, on a low edge of half a millimetre of its own colour, and your finger still pushes it into that edge. The editor shows it the same way. A screen update brings it.
+- **The word clock fills its glass.** The Words face of the clock tile and the screensaver no longer has dots in its corners for the minutes past the five, and its letters fill the room: a square glass or card to its edges, in letters as large as the room takes. A screen update brings it.
 
 ## 0.4.117 (firmware 0.74.0)
 

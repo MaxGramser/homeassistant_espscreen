@@ -916,9 +916,11 @@ inline void face_dots(lv_obj_t *s, const Room &room, const Tones &k, const espho
     }
 }
 
-// ---- Words (a word clock): the room is a grid of letters, the time lit in words, the rest faint; the minutes past the
-// five as dots in the corners. Dutch on a Dutch screen, English on every other; a room too small for the grid shows the
-// words alone.
+// ---- Words (a word clock): the room is a grid of letters, the time lit in words to the five minutes, the rest faint.
+// The grid fills the room, a square one (a square glass, a square card) to its edges, a long one as far as a cell stays
+// within a third of square, in the middle; its letters are the largest text step a cell takes. Nothing else is on it
+// (firmware 0.74.0 showed the minutes past the five as dots in its corners). Dutch on a Dutch screen, English on every
+// other; a room too small for the grid shows the words alone.
 struct WordGrid { const char *const *rows; int cols, count; };
 inline WordGrid word_grid() {
   static const char *const NL[] = {"HETKISAVIJF", "TIENATZVOOR", "OVERMEKWART", "HALFSPMOVER", "VOORTHGEENS",
@@ -986,10 +988,12 @@ inline void face_words(lv_obj_t *s, const Room &room, const Tones &k, const esph
   const bool dutch = grid.rows[0][0] == 'H';
   std::string spoken;
   const auto on = lit_words(now, dutch, spoken);
-  const float dr = std::max<float>(ui::px(2), std::min(W, H) * 0.012f), margin = dr * 5;
-  const float cell = std::min((W - 2 * margin) / grid.cols, (H - 2 * margin) / grid.count);
+  float cw = (float) W / grid.cols, ch = (float) H / grid.count;
+  cw = std::min(cw, ch * 4 / 3.f);
+  ch = std::min(ch, cw * 4 / 3.f);
   const lv_font_t *lf = nullptr;
-  for (auto *g : {watch_value_font, watch_font, control_font, label_font}) if (g && text_width("W", g) <= cell * 0.92f && digits_h(g) <= cell * 0.8f) { lf = g; break; }
+  for (auto *g : {large_title_font, watch_value_font, watch_font, control_font, label_font})
+    if (g && text_width("W", g) <= cw * 0.92f && digits_h(g) <= ch * 0.8f) { lf = g; break; }
   const uint32_t off = theme::mix(k.ink, k.ground, k.dark ? 45 : 32);
   if (!lf) {
     // Too small for the grid: the words alone, as large as the room takes them, on two lines.
@@ -1003,18 +1007,14 @@ inline void face_words(lv_obj_t *s, const Room &room, const Tones &k, const esph
     words_at(s, b, x0, y + line_h(pf), W, pf, k.ink);
     return;
   }
-  const float gx = x0 + (W - grid.cols * cell) / 2, gy = y0 + (H - grid.count * cell) / 2;
+  const float gx = x0 + (W - grid.cols * cw) / 2, gy = y0 + (H - grid.count * ch) / 2;
   for (int r = 0; r < grid.count; ++r)
     for (int i = 0; i < grid.cols; ++i) {
       bool lit = false;
       for (const auto &l : on) lit = lit || (l.row == r && i >= l.from && i <= l.to);
       const char letter[2] = {grid.rows[r][i], 0};
-      words_at(s, letter, (int) (gx + i * cell), (int) (gy + r * cell + (cell - line_h(lf)) / 2), (int) cell, lf, lit ? k.ink : off, LV_TEXT_ALIGN_CENTER);
+      words_at(s, letter, (int) (gx + i * cw), (int) (gy + r * ch + (ch - line_h(lf)) / 2), (int) cw, lf, lit ? k.ink : off, LV_TEXT_ALIGN_CENTER);
     }
-  auto &p = painter(s);
-  const float in = dr * 2.5f;
-  const float pts[4][2] = {{x0 + in, y0 + in}, {x0 + W - in, y0 + in}, {x0 + W - in, y0 + H - in}, {x0 + in, y0 + H - in}};
-  for (int i = 0; i < 4; ++i) p.dot(pts[i][0], pts[i][1], dr, i < now.minute % 5 ? k.accent : off);
 }
 
 // ---- LCD (Casio's F-91W): seven-segment digits and the faint segments they leave unlit, the seconds small, the day.
