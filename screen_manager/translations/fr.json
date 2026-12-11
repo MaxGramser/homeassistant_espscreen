@@ -833,7 +833,7 @@
         "entity_gone": "Une entité choisie n'existe plus. Cherchez la nouvelle entité.",
         "ids_too_long": "Ensemble, les ID d'entité de ces tuiles sont trop longs pour tenir dans un seul message à l'écran ; retirez quelques tuiles.",
         "favorite_play": "Choisissez ce que ce favori lit.",
-        "text_template": "Une tuile modèle a besoin d’un modèle de 4000 caractères au plus."
+        "text_template": "Une tuile modèle a besoin d’un modèle : écrivez-en un dans son champ, de 4000 caractères au plus."
       },
       "top_bar": {
         "invalid": "Barre supérieure non valide ; actualisez la page de gestion.",

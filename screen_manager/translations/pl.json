@@ -833,7 +833,7 @@
         "entity_gone": "Wybrana encja już nie istnieje. Wyszukaj nową encję.",
         "ids_too_long": "Identyfikatory encji tych kafelków są razem za długie, by zmieścić się w jednej wiadomości do ekranu; usuń kilka kafelków.",
         "favorite_play": "Wybierz, co odtwarza ten ulubiony.",
-        "text_template": "Kafelek szablonu potrzebuje szablonu o długości najwyżej 4000 znaków."
+        "text_template": "Kafelek szablonu potrzebuje szablonu: wpisz go w jego polu, najwyżej 4000 znaków."
       },
       "top_bar": {
         "invalid": "Nieprawidłowy górny pasek; odśwież stronę zarządzania.",
