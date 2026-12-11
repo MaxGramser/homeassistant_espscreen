@@ -9,6 +9,10 @@
 - **The SenseCAP Indicator's DX panel.** Seeed builds the Indicator with one of two panels, GX or DX, under the same model number. New screen now asks which one yours has. With the DX panel built as GX, the screen looked pale with an earlier picture ghosting behind it. The DX choice follows Seeed's own firmware and is new: tell us how it works on yours.
 - **A weather or sun tile of one cell.** The library showed a weather tile and the sun at one cell with their forecast and day path, which need two cells, so the editor refused to place them ("Tile options need normalization"). One cell now gives the normal weather or sun tile; two cells and more keep the forecast and the day path. GitHub #506.
 
+## 0.4.121 (firmware 0.75.0)
+
+- **A button's icon could not be chosen.** On a button tile, the Icon and colour section of the editor stood empty, so there was no way to give the button an icon of its own. It now has the icon picker, as every other tile. Updating the app is enough; the screen needs no update.
+
 ## 0.4.120 (firmware 0.75.0)
 
 - **Three more pages that would not save.** The editor and the app each keep their own copy of the rules for what a tile stores, and in three places they disagreed, so Save & Send failed with "Tile options need normalization":
