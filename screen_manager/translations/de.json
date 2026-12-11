@@ -833,7 +833,7 @@
         "entity_gone": "Eine gewählte Entität gibt es nicht mehr. Such die neue Entität heraus.",
         "ids_too_long": "Die Entitäts-IDs dieser Kacheln sind zusammen zu lang für eine Nachricht an den Bildschirm; entferne ein paar Kacheln.",
         "favorite_play": "Wähle, was dieser Favorit abspielt.",
-        "text_template": "Eine Template-Kachel braucht ein Template mit höchstens 4000 Zeichen."
+        "text_template": "Eine Template-Kachel braucht ein Template: Schreibe eines in ihr Feld, mit höchstens 4000 Zeichen."
       },
       "top_bar": {
         "invalid": "Ungültige Kopfleiste; lade die Verwaltungsseite neu.",

@@ -833,7 +833,7 @@
         "entity_gone": "Un'entità scelta non esiste più. Cerca la nuova entità.",
         "ids_too_long": "Insieme, gli ID entità di questi riquadri sono troppo lunghi per stare in un solo messaggio allo schermo; rimuovi qualche riquadro.",
         "favorite_play": "Scegli cosa riproduce questo preferito.",
-        "text_template": "Un riquadro modello ha bisogno di un modello di al massimo 4000 caratteri."
+        "text_template": "Un riquadro modello ha bisogno di un modello: scrivine uno nel suo campo, di al massimo 4000 caratteri."
       },
       "top_bar": {
         "invalid": "Barra superiore non valida; ricarica la pagina di gestione.",
