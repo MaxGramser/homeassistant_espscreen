@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.120 (firmware 0.75.0)
 
 - **Three more pages that would not save.** The editor and the app each keep their own copy of the rules for what a tile stores, and in three places they disagreed, so Save & Send failed with "Tile options need normalization":
   - **A taller button.** Making a button tile taller than one row gave it a setting buttons do not have. Thanks to [@scraane](https://github.com/scraane), who found where it came from. GitHub #555.
