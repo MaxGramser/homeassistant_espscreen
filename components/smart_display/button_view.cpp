@@ -51,6 +51,18 @@ void draw(lv_event_t *e){
   if(c.rim){d.border_width=c.rim;d.border_color=lv_color_hex(c.line);d.border_opa=LV_OPA_COVER;}
   lv_draw_rect(lv_event_get_layer(e),&d,&face);
 }
+bool face_under(lv_obj_t *label, lv_color_t &ground){
+  for(auto &w:widgets){
+    if(!w.tile||w.index>=model.count||!model.tiles[w.index].is_button())continue;
+    bool inside=false;
+    for(lv_obj_t *o=lv_obj_get_parent(label);o&&!inside;o=lv_obj_get_parent(o))inside=o==w.tile;
+    if(!inside)continue;
+    const int foot=foot_of(),sink=std::clamp<int>(w.cap_sink,0,foot);
+    ground=lv_color_hex(theme::cap(color_of(w),sink*2>foot,strong_of(w)).face);
+    return true;
+  }
+  return false;
+}
 // The push: down at once under a finger (in 60 ms), up a little slower as it lets go (140 ms), and what stands on the
 // face goes with it. A glass where nothing moves (theme::Cap::sinks) keeps the key standing.
 static void sink_to(lv_anim_t *a, int32_t value){

@@ -78,7 +78,7 @@ glass of ink, shows the button in its colour.
 Its name is as large as you choose (`size`), one of the text steps every screen has: S is a tile's name, M the page's
 headline, L the large value, XL the large title, which the boards of 7 inches and more have (the others draw XL as L,
 and the editor offers it only where the board has it). A name wider than its key rolls by, the way a tile's long name
-does, and ends in dots on a glass of ink; a step taller than the key's face takes the largest step that stands on it.
+does, its soft ends in the key's own colour (`face_under`), and ends in dots on a glass of ink; a step taller than the key's face takes the largest step that stands on it.
 Without a choice a key says its name in a tile's name size, and a key two rows tall in the page's headline size where
 the whole name fits. A key two rows tall, or one with an icon alone, shows its icon large where the big icon font has it
 (the domains' icons). A key at least twice as wide as it is tall, set to the left or the right, puts its
