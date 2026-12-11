@@ -4098,12 +4098,14 @@
       "choice": {
         "DISPLAY_MODEL": "Controlador de pantalla",
         "FLASH_SIZE": "Memoria flash",
-        "BOARD_VARIANT": "Placa"
+        "BOARD_VARIANT": "Placa",
+        "PANEL": "Panel de pantalla"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Empieza por el primero. Elige el otro si la pantalla se queda negra o muestra ruido o una imagen distorsionada.",
         "FLASH_SIZE": "La mayoría de estas placas tienen 16 MB. Elige 8 MB si la pantalla se queda negra tras la instalación y se reinicia una y otra vez.",
-        "BOARD_VARIANT": "Elige la que tienes. En la placa amarilla sin carcasa, un toque arriba a la izquierda acabaría si no abajo a la derecha."
+        "BOARD_VARIANT": "Elige la que tienes. En la placa amarilla sin carcasa, un toque arriba a la izquierda acabaría si no abajo a la derecha.",
+        "PANEL": "Seeed monta uno de dos paneles; la etiqueta no dice cuál. Empieza con GX. Elige DX si la pantalla se ve pálida con una imagen anterior de fondo."
       },
       "choice_option": {
         "BOARD_VARIANT": {

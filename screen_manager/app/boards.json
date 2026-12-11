@@ -2692,9 +2692,14 @@
   "can_standby": true,
   "catalog": {
    "calibrate": false,
-   "choices": {},
+   "choices": {
+    "PANEL": [
+     "GX",
+     "DX"
+    ]
+   },
    "inch": 4.0,
-   "model": "Indicator D1, D1S, D1L, D1Pro (GX)",
+   "model": "Indicator D1, D1S, D1L, D1Pro",
    "name": "SenseCAP",
    "order": 24,
    "recommended": true,
@@ -10295,9 +10300,14 @@
   "can_standby": true,
   "catalog": {
    "calibrate": false,
-   "choices": {},
+   "choices": {
+    "PANEL": [
+     "GX",
+     "DX"
+    ]
+   },
    "inch": 4.0,
-   "model": "Indicator D1, D1S, D1L, D1Pro (GX)",
+   "model": "Indicator D1, D1S, D1L, D1Pro",
    "name": "SenseCAP",
    "order": 24,
    "recommended": true,
@@ -13540,9 +13550,14 @@
   "can_standby": true,
   "catalog": {
    "calibrate": false,
-   "choices": {},
+   "choices": {
+    "PANEL": [
+     "GX",
+     "DX"
+    ]
+   },
    "inch": 4.0,
-   "model": "Indicator D1, D1S, D1L, D1Pro (GX)",
+   "model": "Indicator D1, D1S, D1L, D1Pro",
    "name": "SenseCAP",
    "order": 24,
    "recommended": true,

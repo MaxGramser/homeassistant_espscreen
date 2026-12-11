@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **The SenseCAP Indicator's DX panel.** Seeed builds the Indicator with one of two panels, GX or DX, under the same model number. New screen now asks which one yours has. With the DX panel built as GX, the screen looked pale with an earlier picture ghosting behind it. The DX choice follows Seeed's own firmware and is new: tell us how it works on yours.
 - **Buttons sit with the cards.** A button tile stood on a foot with a shadow and light from above, which lifted it higher off the page than a lamp or a thermostat card beside it. A button is now as flat as the cards round it, with the same thin line around it, on a low edge of half a millimetre of its own colour, and your finger still pushes it into that edge. The editor shows it the same way. A screen update brings it.
 
 ## 0.4.117 (firmware 0.74.0)

@@ -4098,12 +4098,14 @@
       "choice": {
         "DISPLAY_MODEL": "Controlador do ecrã",
         "FLASH_SIZE": "Memória flash",
-        "BOARD_VARIANT": "Placa"
+        "BOARD_VARIANT": "Placa",
+        "PANEL": "Painel do ecrã"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Comece pelo primeiro. Escolha o outro se o ecrã ficar preto ou mostrar ruído ou uma imagem distorcida.",
         "FLASH_SIZE": "A maioria destas placas tem 16 MB. Escolha 8 MB se o ecrã ficar preto após a instalação e reiniciar uma e outra vez.",
-        "BOARD_VARIANT": "Escolha a que tem. Na placa amarela sem caixa, um toque no canto superior esquerdo iria parar ao canto inferior direito."
+        "BOARD_VARIANT": "Escolha a que tem. Na placa amarela sem caixa, um toque no canto superior esquerdo iria parar ao canto inferior direito.",
+        "PANEL": "A Seeed monta um de dois painéis; a etiqueta não diz qual. Comece com GX. Escolha DX se o ecrã parecer pálido com uma imagem anterior por trás."
       },
       "choice_option": {
         "BOARD_VARIANT": {

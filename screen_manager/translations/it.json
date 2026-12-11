@@ -4098,12 +4098,14 @@
       "choice": {
         "DISPLAY_MODEL": "Controller del display",
         "FLASH_SIZE": "Memoria flash",
-        "BOARD_VARIANT": "Scheda"
+        "BOARD_VARIANT": "Scheda",
+        "PANEL": "Pannello del display"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Inizia con il primo. Scegli l'altro se lo schermo resta nero o mostra rumore o un'immagine disturbata.",
         "FLASH_SIZE": "La maggior parte di queste schede ha 16 MB. Scegli 8 MB se lo schermo resta nero dopo l'installazione e si riavvia di continuo.",
-        "BOARD_VARIANT": "Scegli quella che hai. Sulla scheda gialla senza custodia, un tocco in alto a sinistra finirebbe altrimenti in basso a destra."
+        "BOARD_VARIANT": "Scegli quella che hai. Sulla scheda gialla senza custodia, un tocco in alto a sinistra finirebbe altrimenti in basso a destra.",
+        "PANEL": "Seeed monta uno di due pannelli; l'etichetta non dice quale. Inizia con GX. Scegli DX se lo schermo appare sbiadito con un'immagine precedente in trasparenza."
       },
       "choice_option": {
         "BOARD_VARIANT": {

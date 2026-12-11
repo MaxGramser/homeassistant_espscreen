@@ -3605,12 +3605,14 @@
       "choice": {
         "DISPLAY_MODEL": "Displaycontroller",
         "FLASH_SIZE": "Flashgeheugen",
-        "BOARD_VARIANT": "Bord"
+        "BOARD_VARIANT": "Bord",
+        "PANEL": "Beeldscherm"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Begin met de eerste. Kies de andere als het scherm zwart blijft of ruis of een verminkt beeld laat zien.",
         "FLASH_SIZE": "De meeste van deze borden hebben 16 MB. Kies 8 MB als het scherm na de installatie zwart blijft en steeds opnieuw start.",
-        "BOARD_VARIANT": "Kies het bord dat je hebt. Op het gele bord zonder behuizing komt een tik linksboven anders rechtsonder terecht."
+        "BOARD_VARIANT": "Kies het bord dat je hebt. Op het gele bord zonder behuizing komt een tik linksboven anders rechtsonder terecht.",
+        "PANEL": "Seeed bouwt een van twee panelen in; het label zegt niet welk. Begin met GX. Kies DX als het scherm flets is met een eerder beeld dat erachter doorschemert."
       },
       "choice_option": {
         "BOARD_VARIANT": {

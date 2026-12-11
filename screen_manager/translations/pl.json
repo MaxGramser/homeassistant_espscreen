@@ -4098,12 +4098,14 @@
       "choice": {
         "DISPLAY_MODEL": "Kontroler wyświetlacza",
         "FLASH_SIZE": "Pamięć flash",
-        "BOARD_VARIANT": "Płytka"
+        "BOARD_VARIANT": "Płytka",
+        "PANEL": "Panel wyświetlacza"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Zacznij od pierwszego. Wybierz drugi, gdy ekran pozostaje czarny albo pokazuje szum lub zniekształcony obraz.",
         "FLASH_SIZE": "Większość tych płytek ma 16 MB. Wybierz 8 MB, gdy ekran po instalacji pozostaje czarny i ciągle uruchamia się od nowa.",
-        "BOARD_VARIANT": "Wybierz tę, którą masz. Na żółtej płytce bez obudowy dotknięcie w lewym górnym rogu trafiłoby inaczej w prawy dolny."
+        "BOARD_VARIANT": "Wybierz tę, którą masz. Na żółtej płytce bez obudowy dotknięcie w lewym górnym rogu trafiłoby inaczej w prawy dolny.",
+        "PANEL": "Seeed montuje jeden z dwóch paneli; etykieta nie mówi który. Zacznij od GX. Wybierz DX, gdy obraz jest blady, a za nim prześwituje wcześniejszy."
       },
       "choice_option": {
         "BOARD_VARIANT": {

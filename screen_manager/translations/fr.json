@@ -4098,12 +4098,14 @@
       "choice": {
         "DISPLAY_MODEL": "Contrôleur d'affichage",
         "FLASH_SIZE": "Mémoire flash",
-        "BOARD_VARIANT": "Carte"
+        "BOARD_VARIANT": "Carte",
+        "PANEL": "Dalle d'écran"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Commencez par le premier. Prenez l'autre si l'écran reste noir ou affiche du bruit ou une image brouillée.",
         "FLASH_SIZE": "La plupart de ces cartes ont 16 Mo. Prenez 8 Mo si l'écran reste noir après l'installation et redémarre sans cesse.",
-        "BOARD_VARIANT": "Prenez celle que vous avez. Sur la carte jaune sans boîtier, un appui en haut à gauche arriverait sinon en bas à droite."
+        "BOARD_VARIANT": "Prenez celle que vous avez. Sur la carte jaune sans boîtier, un appui en haut à gauche arriverait sinon en bas à droite.",
+        "PANEL": "Seeed monte l'une de deux dalles ; l'étiquette ne dit pas laquelle. Commencez par GX. Prenez DX si l'écran paraît pâle avec une image précédente en filigrane."
       },
       "choice_option": {
         "BOARD_VARIANT": {

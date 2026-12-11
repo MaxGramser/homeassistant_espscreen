@@ -3605,12 +3605,14 @@
       "choice": {
         "DISPLAY_MODEL": "Display controller",
         "FLASH_SIZE": "Flash memory",
-        "BOARD_VARIANT": "Board"
+        "BOARD_VARIANT": "Board",
+        "PANEL": "Display panel"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Start with the first. Take the other when the screen stays black or shows noise or a garbled picture.",
         "FLASH_SIZE": "Most of these boards have 16 MB. Take 8 MB when the screen stays black after the install and keeps starting again.",
-        "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right."
+        "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right.",
+        "PANEL": "Seeed fits one of two panels; the label doesn't say which. Start with GX. Take DX when the screen looks pale with an earlier picture ghosting behind it."
       },
       "choice_option": {
         "BOARD_VARIANT": {
