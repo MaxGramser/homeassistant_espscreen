@@ -1,3 +1,12 @@
+## Unreleased
+
+- **Three more pages that would not save.** The editor and the app each keep their own copy of the rules for what a tile stores, and in three places they disagreed, so Save & Send failed with "Tile options need normalization":
+  - **A taller button.** Making a button tile taller than one row gave it a setting buttons do not have. Thanks to [@scraane](https://github.com/scraane), who found where it came from. GitHub #555.
+  - **A lock's Ask first.** After choosing Lock only on a lock's tile, choosing Ask first again could not be saved.
+  - **Used today and Solar today.** The editor offered these tiles a display, a second line and a switch to let that line roll, none of which they have: the display and the second line did nothing, and turning the rolling off blocked the save. The editor no longer offers them.
+
+  Both copies of the rules are now checked against each other for these cases. Updating the app is enough; the screen needs no update.
+
 ## 0.4.118 (firmware 0.74.0)
 
 - **The template tile saves again.** Since 0.4.114 the editor dropped a template tile's template on its way to the app, so a new template tile, or one whose template you changed, could not be saved: the app said the template had to be at most 4000 characters, even for a single word. The editor keeps the template again, and the message now says to write one when the field is empty. Updating the app is enough; the screen needs no update. Thanks to [@superdschin](https://github.com/superdschin), who found the line that did it. GitHub #550.
