@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.118 (firmware 0.74.0)
 
 - **The template tile saves again.** Since 0.4.114 the editor dropped a template tile's template on its way to the app, so a new template tile, or one whose template you changed, could not be saved: the app said the template had to be at most 4000 characters, even for a single word. The editor keeps the template again, and the message now says to write one when the field is empty. Updating the app is enough; the screen needs no update. Thanks to [@superdschin](https://github.com/superdschin), who found the line that did it. GitHub #550.
 
