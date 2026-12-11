@@ -833,7 +833,7 @@
         "entity_gone": "Egy kiválasztott entitás már nem létezik. Keresd meg az újat.",
         "ids_too_long": "Ezeknek a csempéknek az entitásazonosítói együtt túl hosszúak ahhoz, hogy egy üzenetben elférjenek; távolíts el néhány csempét.",
         "favorite_play": "Válaszd ki, mit játsszon ez a kedvenc.",
-        "text_template": "A sablon csempének legfeljebb 4000 karakteres sablon kell."
+        "text_template": "A sablon csempének sablon kell: írj egyet a mezőjébe, legfeljebb 4000 karakterből."
       },
       "top_bar": {
         "invalid": "Érvénytelen felső sáv; frissítsd a kezelőoldalt.",

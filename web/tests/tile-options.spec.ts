@@ -15,6 +15,7 @@ import MapSection from "../src/components/inspector/MapSection.vue";
 import { canonicalOptions, choiceOffered, controlChoices, controlHint, displayChoices, displayHint, goesToChoices, goesToHint, sliderOffered, subChoices,
   tapChoices, tapHint, tileControls, tileDisplay, type TilePanel } from "../src/model/tile-options";
 import { supportsFirmware } from "../src/model/layout";
+import { setTileOption } from "../src/editor/tiles";
 import { t } from "../src/i18n";
 import { validatePages } from "../src/model/pages";
 import { PLUGIN_TILE_OPTIONS } from "../src/model/plugins";
@@ -80,6 +81,10 @@ describe("the canonical options (tile-options.ts)", () => {
     // The map tile and the energy card have no controls, slider or second line (core.validate_layout drops them).
     expect(canonicalOptions("screen.map", { size: "square", controls: "none" })).toEqual({ display: "map", size: "square" });
     expect(canonicalOptions("screen.energy", { size: "tall", controls: "none", inline: "none", sub: "none" })).toEqual({ size: "tall" });
+    // The template tile keeps its template, and no other tile has one (GitHub #550: every template was dropped).
+    expect(canonicalOptions("screen.text", { size: "square", template: "Hello", tap: "none", sub: "none" })).toEqual({ size: "square", template: "Hello" });
+    expect(canonicalOptions("light.a", { template: "Hello" })).toEqual({});
+    expect(canonicalOptions("screen.energy_today", { size: "wide", template: "Hello", tap: "none" })).toEqual({ size: "wide" });
     // A map (app 0.4.33) keeps its name choice, its framing and who rides along; defaults and an empty list are not stored.
     expect(canonicalOptions("person.p", { display: "map", map: [], framing: "everyone", distance: "neighbourhood", overlay: "name" })).toEqual({ display: "map" });
     expect(canonicalOptions("person.p", { display: "map", map: ["person.q"], framing: "home", distance: "street", overlay: "none" }))
@@ -111,6 +116,16 @@ describe("the tile panel", () => {
     await automatic.trigger("click");
     expect(useUiStore().notice).toBeNull();
     expect(current(tile)!.options?.sub).toBeUndefined();
+    expect(doc.dirty).toBe(true);
+  });
+
+  it("keeps what is written in a template tile's field, as the add-on gets it (GitHub #550)", () => {
+    const tile: Tile = { entity: "screen.text", name: "", slot: 0, options: { size: "square" } };
+    appendTiles(tile);
+    // The field writes through setTileOption (inspector/TextSection.vue); the layout is what Save & Send hands the add-on.
+    setTileOption(current(tile), "template", "Hallo Viktor!");
+    expect(useUiStore().notice).toBeNull();
+    expect(current(tile).options).toEqual({ size: "square", template: "Hallo Viktor!" });
     expect(doc.dirty).toBe(true);
   });
 

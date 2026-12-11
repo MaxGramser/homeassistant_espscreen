@@ -833,7 +833,7 @@
         "entity_gone": "A chosen entity no longer exists. Look up the new entity.",
         "ids_too_long": "These tiles' entity IDs are too long together to fit in one message to the screen; remove a few tiles.",
         "favorite_play": "Choose what this favourite plays.",
-        "text_template": "A template tile needs a template of at most 4000 characters."
+        "text_template": "A template tile needs a template: write one in its field, of at most 4000 characters."
       },
       "top_bar": {
         "invalid": "Invalid top bar; refresh the management page.",

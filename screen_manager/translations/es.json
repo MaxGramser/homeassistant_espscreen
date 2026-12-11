@@ -833,7 +833,7 @@
         "entity_gone": "Una de las entidades elegidas ya no existe. Busca la entidad nueva.",
         "ids_too_long": "Juntos, los ID de entidad de estos mosaicos son demasiado largos para caber en un mensaje a la pantalla; elimina algunos mosaicos.",
         "favorite_play": "Elige qué reproduce este favorito.",
-        "text_template": "Un mosaico de plantilla necesita una plantilla de 4000 caracteres como máximo."
+        "text_template": "Un mosaico de plantilla necesita una plantilla: escribe una en su campo, de 4000 caracteres como máximo."
       },
       "top_bar": {
         "invalid": "Barra superior no válida; recarga la página de gestión.",

@@ -833,7 +833,7 @@
         "entity_gone": "Uma das entidades escolhidas já não existe. Procure a nova entidade.",
         "ids_too_long": "Em conjunto, os IDs de entidade destes mosaicos são demasiado longos para caberem numa mensagem para o ecrã; remova alguns mosaicos.",
         "favorite_play": "Escolha o que este favorito reproduz.",
-        "text_template": "Um mosaico de modelo precisa de um modelo com no máximo 4000 caracteres."
+        "text_template": "Um mosaico de modelo precisa de um modelo: escreva um no campo, com no máximo 4000 caracteres."
       },
       "top_bar": {
         "invalid": "Barra superior inválida; recarregue a página de gestão.",
