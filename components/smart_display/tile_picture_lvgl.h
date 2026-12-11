@@ -54,9 +54,9 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
   if (!theme::shades() && art && (t.cover_tile() || t.favorite() || t.photo_button())) return false;
   lv_obj_t *place = art ? w.tile : w.circle;
   lv_obj_update_layout(place);
-  // A button's photo is its key's face: the card less the foot it stands on (button_view.cpp).
+  // A button's photo is its key's face: the card less the edge it stands on (button_view.cpp).
   const int width = lv_obj_get_width(place),
-            height = lv_obj_get_height(place) - (t.photo_button() ? button_view::foot_of(theme::cap_strong(t.button->paint(), t.button->bold)) : 0);
+            height = lv_obj_get_height(place) - (t.photo_button() ? button_view::foot_of() : 0);
   if (width <= 0 || height <= 0) return false;
   const int radius = art ? lv_obj_get_style_radius(w.tile, LV_PART_MAIN) : width / 6;
   const uint32_t ground = t.transparent || art ? card_ground(w) : card_surface(w);
@@ -151,8 +151,8 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
     }
     lv_image_set_src(w.picture, src);
     const int left = lv_obj_get_style_space_left(w.tile, LV_PART_MAIN), top = lv_obj_get_style_space_top(w.tile, LV_PART_MAIN);
-    // A button's photo is its face, the card less its foot, and goes down with it under a finger (button_view.cpp).
-    const int foot = t.photo_button() ? button_view::foot_of(theme::cap_strong(t.button->paint(), t.button->bold)) : 0;
+    // A button's photo is its face, the card less its edge, and goes down with it under a finger (button_view.cpp).
+    const int foot = t.photo_button() ? button_view::foot_of() : 0;
     const int width = background ? lv_obj_get_width(w.tile) : size, height = background ? lv_obj_get_height(w.tile) - foot : size;
     const int pw = src->header.w, ph = src->header.h;
     lv_obj_set_pos(w.picture, (background ? -left : x) + (width - pw) / 2, (background ? -top : y) + (height - ph) / 2);

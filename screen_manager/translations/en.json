@@ -2896,6 +2896,13 @@
         "align_left": "Left",
         "align_center": "Middle",
         "align_right": "Right",
+        "size": "Text size",
+        "size_hint": "Too long for the key? The name rolls by.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Nothing",
           "page": "Go to a page",

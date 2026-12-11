@@ -55,14 +55,19 @@ int main() {
     for (const int32_t pure : {0xFFFFFF, 0x000000}) {
       for (const bool bold : {false, true}) {
         const theme::Cap p = theme::cap(pure, false, bold);
-        assert(p.face == uint32_t(pure) && p.top == p.face);
+        assert(p.face == uint32_t(pure));
         assert(theme::contrast(p.ink, p.face) >= 7.0f && p.icon == p.ink);
         assert(p.foot != p.face);
       }
     }
-    // A line where the key would melt into what is behind it: white by day, black at night.
-    assert(theme::cap(0xFFFFFF, false, false).rim == (dark ? 0 : 1));
-    assert(theme::cap(0x000000, false, false).rim == (dark ? 1 : 0));
+    // Every key has a card's hairline, and it shows where the key would melt into the page: white by day, black at
+    // night (docs/BUTTON.md).
+    for (const int32_t key : {int32_t(theme::NEUTRAL), 0xFFFFFF, 0x000000, 0xF44336, 0xFFEB3B}) {
+      for (const bool bold : {false, true}) assert(theme::cap(key, false, bold).rim == 1);
+    }
+    const uint32_t page = theme::hex(theme::PAGE);
+    if (!dark) assert(theme::cap(0xFFFFFF, false, false).line != 0xFFFFFF && theme::cap(0xFFFFFF, false, false).line != page);
+    else assert(theme::cap(0x000000, false, false).line != 0x000000 && theme::cap(0x000000, false, false).line != page);
     const theme::Cap n = theme::cap(theme::NEUTRAL, false);
     assert(n.face == theme::hex(theme::STEPPER_KEY));
     assert(theme::contrast(n.ink, n.face) >= 4.5f);
