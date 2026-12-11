@@ -56,6 +56,7 @@ for name, source_path in [('adapter', ROOT / 'web/wasm/firmware_preview.cpp'),
                           ('calendar', ROOT / 'components/smart_display/calendar_view.cpp'),
                           ('meter', ROOT / 'components/smart_display/meter_view.cpp'),
                           ('button', ROOT / 'components/smart_display/button_view.cpp'),
+                          ('weather', ROOT / 'components/smart_display/weather_view.cpp'),
                           ('settings', ROOT / 'components/smart_display/settings_screen.cpp'),
                           *[(unit, ROOT / f'components/smart_display/module_{unit}.cpp') for name in preview_modules
                             for unit in toolchain.modules().units_of(name)
