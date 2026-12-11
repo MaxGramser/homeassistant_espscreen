@@ -75,8 +75,13 @@ CSS whole (`cssUrl` in `web/src/stores/buttonImages.ts`), since a url() in a cus
 stylesheet's folder, not the page's. A board without pictures, and a
 glass of ink, shows the button in its colour.
 
-A key two rows tall says its name in the page's headline size where the whole name fits, and its icon large where the big
-icon font has it (the domains' icons). A key at least twice as wide as it is tall, set to the left or the right, puts its
+Its name is as large as you choose (`size`), one of the text steps every screen has: S is a tile's name, M the page's
+headline, L the large value, XL the large title, which the boards of 7 inches and more have (the others draw XL as L,
+and the editor offers it only where the board has it). A name wider than its key rolls by, the way a tile's long name
+does, and ends in dots on a glass of ink; a step taller than the key's face takes the largest step that stands on it.
+Without a choice a key says its name in a tile's name size, and a key two rows tall in the page's headline size where
+the whole name fits. A key two rows tall, or one with an icon alone, shows its icon large where the big icon font has it
+(the domains' icons). A key at least twice as wide as it is tall, set to the left or the right, puts its
 icon beside its words.
 
 ## How it is kept and sent
@@ -85,7 +90,7 @@ Stored, a button's tile has the option `button`:
 
 ```json
 {"tap": {"action": "scene.turn_on", "target": "scene.movie", "page": 2},
- "hold": {"local": "standby"}, "ask": true, "color": "deep-orange", "bold": true, "align": "left",
+ "hold": {"local": "standby"}, "ask": true, "color": "deep-orange", "bold": true, "align": "left", "size": "l",
  "image": "5857c65604db8773"}
 ```
 
@@ -94,8 +99,8 @@ In the page document a page is the page's id, in a flat layout its number from 1
 
 A screen whose hello says `button` gets `bt` and `bh` (the tap and the hold in words: `e` tells the app, `p3` goes to
 page 3, `back`, `home`, `standby`, `settings`, joined by `+`), `ask`, `kc` (the colour as a number; none for the
-neutral key, so black is `0`), `bold`, `al`, `bi` (the photo's id: the screen asks for its tile's picture) and
-`bk`.
+neutral key, so black is `0`), `bold`, `al`, `ts` (the size, `s` to `xl`; firmware before 0.75.0 reads past it and
+chooses), `bi` (the photo's id: the screen asks for its tile's picture) and `bk`.
 A screen without it gets a button that only goes to a page as the Go to page tile it understands, and any other button as
 a Go to page tile that does nothing, so it shows its name and icon and the rest of the layout is not refused.
 

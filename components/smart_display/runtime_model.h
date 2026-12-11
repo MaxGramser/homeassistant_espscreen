@@ -617,6 +617,9 @@ struct Tile {
     // The colour as theme::cap takes it: -1 for the neutral key (theme::NEUTRAL).
     int32_t paint() const { return colored ? int32_t(color) : -1; }
     uint8_t align = 0;    // where its icon and words stand: 0 the middle, 1 left, 2 right
+    // How large its name is (firmware 0.75.0+, `ts`): 0 the screen chooses, 1 the tile name's step, 2 the headline,
+    // 3 the large value, 4 the large title (the large value on a board without one).
+    uint8_t size = 0;
     std::string key;      // the tile's own key in the app, sent back with the press
     std::string image;    // its own photo's id (the app's button_images): on a board that draws pictures, the key's face
   };

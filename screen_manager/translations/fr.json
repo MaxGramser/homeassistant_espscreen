@@ -3389,6 +3389,13 @@
         "align_left": "Gauche",
         "align_center": "Milieu",
         "align_right": "Droite",
+        "size": "Taille du texte",
+        "size_hint": "Trop long pour la touche ? Le nom défile.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Rien",
           "page": "Aller à une page",

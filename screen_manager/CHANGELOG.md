@@ -1,6 +1,7 @@
 ## Unreleased
 
 - **Buttons sit with the cards.** A button tile stood on a foot with a shadow and light from above, which lifted it higher off the page than a lamp or a thermostat card beside it. A button is now as flat as the cards round it, with the same thin line around it, on a low edge of half a millimetre of its own colour, and your finger still pushes it into that edge. The editor shows it the same way. A screen update brings it.
+- **Choose how large a button's name is.** A button has a Text size: Auto as before, or S, M, L and on screens of 7 inches and more XL, the text sizes the screen already has. A name too long for its key rolls by, as a tile's long name does. A screen update brings it; until then a screen shows the name as before.
 - **The word clock fills its glass.** The Words face of the clock tile and the screensaver no longer has dots in its corners for the minutes past the five, and its letters fill the room: a square glass or card to its edges, in letters as large as the room takes. A screen update brings it.
 
 ## 0.4.117 (firmware 0.74.0)

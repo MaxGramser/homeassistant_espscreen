@@ -94,10 +94,18 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   else if(w.picture)lv_obj_add_flag(w.picture,LV_OBJ_FLAG_HIDDEN);
   const auto &b=*t.button;
   const int foot=foot_of(),face_h=content_h-foot,top=-foot/2;
-  // A key two rows tall says its name in the page's headline size where the whole name fits, as a big key does.
+  // Its name in the size chosen for it (Button::size), one of the text steps every board has: the tile name's, the
+  // headline, the large value, the large title where the board has one. A name wider than its key rolls by (render_slot's
+  // marquee, dots on a still glass); a step taller than the face takes the largest step that stands on it. Without a
+  // choice a key says its name in the tile name's size, and a key two rows tall in the page's headline size where the
+  // whole name fits, as a big key does.
   const bool tall_key=t.row_span()>=2&&!w.full;
   const lv_font_t *name_font=w.title_font;
-  if(tall_key&&room_label){
+  if(b.size){
+    const lv_font_t *steps[]={w.title_font,watch_font,watch_value_font,large_title_font?large_title_font:watch_value_font};
+    for(int i=std::min<int>(b.size,4)-1;i>=0;--i)
+      if(steps[i]&&(i==0||lv_font_get_line_height(steps[i])<=face_h-ui::px(4))){name_font=steps[i];break;}
+  }else if(tall_key&&room_label){
     const lv_font_t *headline=lv_obj_get_style_text_font(room_label,LV_PART_MAIN);
     if(headline&&text_width(t.name,headline)<=content_w)name_font=headline;
   }

@@ -162,7 +162,7 @@ A button (`screen.button`, firmware 0.74.0 or newer) is a tile of the screen's o
 | `tap`, `hold` | What a tap does (required) and what holding it for a moment does (leave it out for nothing): one press each, below. |
 | `ask` | `true`: a first tap asks ("Tap again"), a second within four seconds acts. For a garage door, a gate or a lock. |
 | `color`, `bold` | The key's colour: {_and(f'`{name}`' for name in button_tile.COLORS)}; without it the neutral grey of the cards. The words and the icon turn white or dark, whichever reads. A soft pastel of the colour like the other tiles, or with `bold: true` the colour itself, for a key that stands out (not with `white` or `black`). |
-| `align` | `left` or `right`: where the icon and the words stand. Without it, in the middle. |
+| `align`, `size` | `align` is `left` or `right`: where the icon and the words stand, without it in the middle. `size` is how large the name is: `s` (a tile's name), `m`, `l` or `xl` (the largest the screen has), without it the screen chooses; a name too long for the key rolls by. |
 
 A press is one of these:
 - **An action**: `action` is any action Home Assistant has (`scene.turn_on`, `script.turn_on`, `automation.trigger`, `button.press`, `light.turn_on`, `cover.open_cover`, `notify.notify` ...), `target` the one entity it acts on (leave it out for an action that needs none) and `data` its fields, such as `brightness_pct: 30`. ESP Screen Manager runs it in Home Assistant when the key is pressed, so the screen needs no permission of its own. Use a real entity ID and an action Home Assistant lists for it; never invent one.
