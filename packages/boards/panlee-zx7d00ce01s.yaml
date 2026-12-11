@@ -1,0 +1,120 @@
+# Panlee ZX7D00CE01S-V13. 7-inch RGB565 panel, ESP32-S3, 16 MB flash, 8 MB octal PSRAM.
+# Manufacturer product page: http://en.smartpanle.com/product-item-73.html
+# Pinout and 16 MHz timing are from Panlee's SC05 BSP. The board on the bench confirmed AW9523B at 0x5B.
+packages:
+  hardware: !include ../hardware/esp32s3-rgb.yaml
+  look: !include ../looks/standard.yaml
+  large_title: !include ../features/large-title.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  camera: !include ../features/camera.yaml
+  self_test: !include ../features/self-test.yaml
+
+substitutions:
+  BOARD_ID: "panleezx7d00ce01s"
+  DEVICE_NAME: "panlee-zx7d00ce01s"
+  DEVICE_FRIENDLY_NAME: "Panlee 7-inch"
+  PANEL_W: "800"
+  PANEL_H: "480"
+  DISPLAY_DPI: "133.279"
+  GRID_COLS: "4"
+  GRID_ROWS: "4"
+  GRID_COLS_PORTRAIT: "2"
+  GRID_ROWS_PORTRAIT: "7"
+  SCREEN_MAX_TILES: "128"
+  SCREEN_MAX_PAGES: "24"
+  SCREEN_MAX_BAR_ITEMS: "12"
+  LVGL_BUFFER_SIZE: "12%"
+  BACKLIGHT_FREQUENCY: "22222Hz"
+
+esp32:
+  flash_size: 16MB
+
+logger:
+  tx_buffer_size: 2048
+  hardware_uart: UART0
+
+i2c:
+  id: touch_bus
+  sda: GPIO48
+  scl: GPIO47
+  frequency: 100kHz
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/m5stack/esphome-yaml.git
+      ref: 69e33e1daa1d5cf9f9ad8907ddb536a7c777e4fb
+      path: components
+    components: [aw9523b]
+
+aw9523b:
+  - id: panlee_expander
+    i2c_id: touch_bus
+    address: 0x5B
+
+output:
+  - platform: ledc
+    id: gpio_backlight_pwm
+    pin:
+      number: GPIO45
+      ignore_strapping_warning: true
+    frequency: ${BACKLIGHT_FREQUENCY}
+    min_power: 0.01
+    zero_means_zero: true
+
+touchscreen:
+  - platform: gt911
+    id: ts_touch
+    display: my_display
+    i2c_id: touch_bus
+    address: 0x5D
+    update_interval: 20ms
+    reset_pin:
+      aw9523b_id: panlee_expander
+      number: 9
+    calibration:
+      x_min: 0
+      x_max: ${PANEL_W}
+      y_min: 0
+      y_max: ${PANEL_H}
+
+display:
+  - platform: mipi_rgb
+    # RPI selects the RGB driver without SPI initialization.
+    model: RPI
+    id: my_display
+    dimensions:
+      width: ${PANEL_W}
+      height: ${PANEL_H}
+    color_order: RGB
+    update_interval: never
+    auto_clear_enabled: false
+    reset_pin:
+      aw9523b_id: panlee_expander
+      number: 8
+    de_pin: GPIO39
+    pclk_pin: GPIO9
+    hsync_pin: GPIO5
+    vsync_pin: GPIO38
+    pclk_frequency: 16MHz
+    pclk_inverted: false
+    hsync_pulse_width: 1
+    hsync_back_porch: 87
+    hsync_front_porch: 20
+    vsync_pulse_width: 1
+    vsync_back_porch: 31
+    vsync_front_porch: 5
+    data_pins:
+      red: [GPIO10, GPIO11, GPIO12, GPIO13, GPIO14]
+      green:
+        - GPIO21
+        - number: GPIO0
+          ignore_strapping_warning: true
+        - number: GPIO46
+          ignore_strapping_warning: true
+        - number: GPIO3
+          ignore_strapping_warning: true
+        - GPIO8
+        - GPIO18
+      blue: [GPIO17, GPIO16, GPIO15, GPIO7, GPIO6]
