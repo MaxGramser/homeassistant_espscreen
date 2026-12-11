@@ -148,10 +148,12 @@ inline bool on_picture(lv_obj_t *label){
   });
   return on;
 }
-// The soft ends of a card's rolling line (rolling_line::edges): on the card's ground, and a clean cut on its picture.
+// The soft ends of a card's rolling line (rolling_line::edges): on the card's ground, a button's on its key's face (the
+// key draws it, under a card of no ground of its own), and a clean cut on its picture.
 inline void marquee_edges(lv_event_t *e){
   rolling_line::edges(e,[](lv_obj_t *label,lv_color_t &ground){
     if(on_picture(label))return false;
+    if(button_view::face_under(label,ground))return true;
     ground=ground_under(lv_obj_get_parent(label));
     return true;
   });

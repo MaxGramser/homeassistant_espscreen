@@ -3393,6 +3393,13 @@
         "align_left": "Do lewej",
         "align_center": "Środek",
         "align_right": "Do prawej",
+        "size": "Rozmiar tekstu",
+        "size_hint": "Za długi na przycisk? Nazwa się przewija.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Nic",
           "page": "Przejdź do strony",

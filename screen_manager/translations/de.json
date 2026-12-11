@@ -3393,6 +3393,13 @@
         "align_left": "Links",
         "align_center": "Mitte",
         "align_right": "Rechts",
+        "size": "Textgröße",
+        "size_hint": "Zu lang für die Taste? Der Name läuft durch.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Nichts",
           "page": "Zu einer Seite",

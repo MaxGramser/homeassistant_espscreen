@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // A button (docs/BUTTON.md): what a tap and a hold do (a page, the screen's own, or something in Home Assistant, and after
-// an action a page to go to), whether a tap asks first, its colour, its second line and where its icon and words stand.
+// an action a page to go to), whether a tap asks first, its colour, its second line, where its icon and words stand and
+// how large its name is.
 // What is stored is button.validate's (the add-on), made by model/button.ts; a choice that still needs its entity or
 // action waits for it before anything is stored.
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
@@ -9,7 +10,8 @@ import { t } from "../../i18n";
 import { cleanPress } from "../../model/button";
 import { buttonColor, cap, hex, pureColor } from "../../model/button-cap";
 import rules from "../../model/page-rules.json";
-import type { ButtonOptions, ButtonPress, Tile } from "../../types";
+import type { ButtonOptions, ButtonPress, ButtonSize, Tile } from "../../types";
+import { cardLook } from "../../model/card-layout";
 import PropRow from "../ui/PropRow.vue";
 import Section from "../ui/Section.vue";
 import SwitchRow from "../ui/SwitchRow.vue";
@@ -31,7 +33,7 @@ function store(next: ButtonOptions) {
   const clean: ButtonOptions = { tap: cleanPress(next.tap),
     ...(next.hold ? { hold: cleanPress(next.hold) } : {}), ...(next.ask ? { ask: true as const } : {}),
     ...(next.color ? { color: next.color } : {}), ...(next.color && next.bold && !pureColor(next.color) ? { bold: true as const } : {}), ...(next.align ? { align: next.align } : {}),
-    ...(next.image ? { image: next.image } : {}) };
+    ...(next.size ? { size: next.size } : {}), ...(next.image ? { image: next.image } : {}) };
   setTileOption(props.tile, "button", clean);
 }
 
@@ -95,6 +97,14 @@ function pickColor(name?: string) { colorOpen.value = false; store({ ...button.v
 const aligns = computed(() => [{ value: "left", label: t("editor.tile.button.align_left") }, { value: "center", label: t("editor.tile.button.align_center") },
   { value: "right", label: t("editor.tile.button.align_right") }]);
 function pickAlign(value: string) { store({ ...button.value, align: value === "center" ? undefined : value as "left" | "right" }); }
+// How large its name is: the text steps this screen's board has (button_view.cpp layout), XL only where it has the large
+// title; a key keeps XL on a board without it, which draws it as L.
+const hasLargest = computed(() => cardLook(doc.screenShape).largeTitle > 0);
+const sizes = computed(() => [{ value: "auto", label: t("editor.tile.button.size_auto") }, { value: "s", label: t("editor.tile.button.size_s") },
+  { value: "m", label: t("editor.tile.button.size_m") }, { value: "l", label: t("editor.tile.button.size_l") },
+  ...(hasLargest.value ? [{ value: "xl", label: t("editor.tile.button.size_xl") }] : [])]);
+const shownSize = computed(() => (button.value.size === "xl" && !hasLargest.value ? "l" : button.value.size ?? "auto"));
+function pickSize(value: string) { store({ ...button.value, size: value === "auto" ? undefined : value as ButtonSize }); }
 </script>
 
 <template>
@@ -146,6 +156,9 @@ function pickAlign(value: string) { store({ ...button.value, align: value === "c
       :model-value="Boolean(button.bold)" @update:model-value="(on) => store({ ...button, bold: on ? true : undefined })" />
     <PropRow :label="t('editor.tile.button.align')" icon="text-short">
       <UiSegmented class="button-align" :model-value="button.align ?? 'center'" :segments="aligns" :label="t('editor.tile.button.align')" @update:model-value="pickAlign" />
+    </PropRow>
+    <PropRow :label="t('editor.tile.button.size')" icon="format-title" :hint="t('editor.tile.button.size_hint')">
+      <UiSegmented class="button-size" :model-value="shownSize" :segments="sizes" :label="t('editor.tile.button.size')" @update:model-value="pickSize" />
     </PropRow>
   </Section>
 </template>

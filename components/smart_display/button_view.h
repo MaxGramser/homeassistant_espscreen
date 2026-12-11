@@ -22,6 +22,9 @@ void paint(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, bool strong)
 // The card's draw event (LV_EVENT_DRAW_MAIN_END) and its press (PRESSED, RELEASED, PRESS_LOST); user data: the slot.
 void draw(lv_event_t *e);
 void press(lv_event_t *e);
+// The colour a line on a key's face stands on (a rolling name's soft ends, marquee_edges): the face, which the key draws
+// itself under a card without a ground of its own, as it stands under a finger now. False for a line on any other card.
+bool face_under(lv_obj_t *label, lv_color_t &ground);
 // A tap or a hold on button tile `index` (tile_tap_lvgl.h), and whether it waits for the second tap of Ask first.
 void pressed(size_t index, bool hold);
 bool asking(size_t index);

@@ -2900,6 +2900,13 @@
         "align_left": "Links",
         "align_center": "Midden",
         "align_right": "Rechts",
+        "size": "Tekstgrootte",
+        "size_hint": "Te lang voor de knop? De naam loopt voorbij.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Niets",
           "page": "Naar een pagina",

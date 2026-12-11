@@ -3393,6 +3393,13 @@
         "align_left": "Esquerda",
         "align_center": "Meio",
         "align_right": "Direita",
+        "size": "Tamanho do texto",
+        "size_hint": "Demasiado longo para a tecla? O nome desliza.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Nada",
           "page": "Ir para uma página",

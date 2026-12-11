@@ -3393,6 +3393,13 @@
         "align_left": "Balra",
         "align_center": "Középen",
         "align_right": "Jobbra",
+        "size": "Szövegméret",
+        "size_hint": "Túl hosszú a gombhoz? A név végigfut.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
         "kinds": {
           "none": "Semmi",
           "page": "Ugrás egy oldalra",
