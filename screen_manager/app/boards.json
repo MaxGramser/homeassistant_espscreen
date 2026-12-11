@@ -4185,7 +4185,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.73.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -4219,7 +4219,11 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "cover_window",
+   "saver_menu"
   ],
   "orientations": {
    "landscape": {
@@ -11994,7 +11998,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.73.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -12028,7 +12032,11 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "cover_window",
+   "saver_menu"
   ],
   "orientations": {
    "landscape": {
@@ -15411,7 +15419,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.73.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -15445,7 +15453,11 @@
    "todo",
    "text_edit",
    "sections",
-   "energy_history"
+   "energy_history",
+   "calendar_grid",
+   "energy_flow",
+   "cover_window",
+   "saver_menu"
   ],
   "orientations": {
    "landscape": {
