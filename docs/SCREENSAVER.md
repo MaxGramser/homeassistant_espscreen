@@ -216,7 +216,7 @@ has.
   Assistant's websocket (`media_source/browse_media`, three levels deep, at most 500 photos, again after an hour),
   walks it per screen, and fetches the next photo before its turn: `media_source/resolve_media` names its address and
   the app fetches it with its own token (`HomeAssistant.media_file`: a path of Home Assistant's, or a public address,
-  never a redirect, at most 25 MB). Under the Supervisor, whose proxy passes `/api/` alone, a media source's file
+  a public one following a redirect only to another public address, at most 25 MB). Under the Supervisor, whose proxy passes `/api/` alone, a media source's file
   (`/media/local/...`) comes from Home Assistant itself by the signature `resolve_media` gave it: at the internal
   address its Network settings name, or, when they name none, at `homeassistant` on the port and scheme the
   Supervisor's `/core/info` names (`HomeAssistant.core_address`); a failed question is asked again for the next photo.
@@ -256,7 +256,7 @@ has.
 - **The pick.** The app follows the chosen players and camera like a tile's entities (`watched_entities`). After every
   pass of a screen it works out the first step that is on and available (`screen_saver.pick`): the first player of the
   list (`media`, then `more`, `screen_saver.player`) whose state is `playing` with an `entity_picture` (and, where
-  `play_on` names devices for it, whose `source` is one of them: `screen_saver.plays_here`), a camera whose state is not `unavailable` or `unknown`, the clock always. A
+  `play_on` names devices for it, whose `source` is one of them, or whose `app_name` is where a player lists its apps as sources and gives no `source`, as Home Assistant's Apple TV does: `screen_saver.plays_here`), a camera whose state is not `unavailable` or `unknown`, the clock always. A
   board without pictures has only the clock. A player whose cover could not be fetched for its current picture
   (`picture_sources.Snapshots.cover_broken`) counts as one without a cover: a screen told there is no picture keeps a black glass until
   the next track, so the app answers that once and moves on to the next step at once. It fetches the cover again by

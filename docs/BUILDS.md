@@ -116,6 +116,11 @@ address, at the start (`resume_after_start`) and whenever the editor asks. The r
 cut off a second time, or a screen still without an address ten minutes after the start (`RESUME_WAIT`), counts as failed
 (`interrupted`), with the log it wrote until then.
 
+A build installs at the screen's address (`Updater.resolve`): its IP address sensor, else an address typed in for an
+update, else the host Home Assistant's ESPHome integration reaches it at (`Manager.entry_host`, from
+`.storage/core.config_entries`). The last one is for a screen without the Wi-Fi sensor, such as one on Ethernet
+(GitHub #551).
+
 A build names its log by that key (`log` in the line), and so does a plugin that did not build (`log` on a failed plugin,
 `failed_update.log` on an update the screen went back from). `GET api/firmware/logs` lists the kept logs, newest first,
 and `GET api/firmware/logs/{key}` sends one as a file. In the editor:

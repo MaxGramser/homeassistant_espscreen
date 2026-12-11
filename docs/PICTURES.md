@@ -125,7 +125,7 @@ In `screen_manager/app/`:
 | `camera_source.py` | a camera live: one source per camera for every screen that watches it (Home Assistant's WebRTC, else snapshots), its stills first and its sound |
 | `live_pictures.py` | a live camera's frame as the screen takes it: sized for the rectangle it asked for, its own JPEG untouched where the decoder takes it, made once per frame and room |
 | `live_stream.py` | how a live camera travels: its links, the stream on the camera port, the tiles' cameras a full view keeps running, a Live tile's pace |
-| `server.py` (`HomeAssistant.picture_bytes`, `picture_address`) | one way to read a picture from Home Assistant or the internet: a byte limit per kind, Home Assistant's token only to Home Assistant, no redirects, nothing from an address in the house unless Home Assistant serves it |
+| `server.py` (`HomeAssistant.picture_bytes`, `picture_address`) | one way to read a picture from Home Assistant or the internet: a byte limit per kind, Home Assistant's token only to Home Assistant, which never follows a redirect, a public picture asked for with the app's User-Agent and following a redirect only to another public address, three at most (GitHub #552), nothing from an address in the house unless Home Assistant serves it |
 
 A camera has one source in the app for both routes: while a stream of it runs for a screen, a still of it (a tile, an
 alert, the screensaver) is that stream's newest frame, not another snapshot from Home Assistant.
