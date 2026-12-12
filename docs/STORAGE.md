@@ -203,6 +203,9 @@ was mostly 66 to 88 KB free and 43 KB at its lowest. An ESP32-P4 kept at least 1
   `sd_card.cpp`), and an S3 uses it for storage as well. No second one is taken beside it.
 - **The size of a piece belongs to the board**, as the pins of its slot do: 8 KB by default, and larger only on a board
   where a measurement says that it is faster and the memory is there. It is written nowhere in the app.
+- **A round leaves nothing behind.** Its buffer, its task and its connection go with it, also when a card is pulled or a
+  person stops a file halfway. On a PC a hundred rounds of everything, a third of them broken off, left the same number of
+  bytes and open files as before (`tests/test_storage_link.py`, `Memory`). The same has to be measured on the screen.
 - **A job that finds no memory waits and tries again**, as a photo does. It is not a failure of the file.
 
 This is also why the album keeps a copy made for the screen. On that S3 a photo of 24 megapixels takes 7 to 11 s, and a

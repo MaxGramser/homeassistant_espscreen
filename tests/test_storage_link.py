@@ -27,15 +27,15 @@ STUBS = {'defines.h': '', 'hal.h': '#include <cstdint>\nnamespace esphome { uint
          'log.h': '#include <cstdio>\n#define ESP_LOGW(tag, ...) (std::fputs(tag, stderr), std::fputs(": ", stderr), std::fprintf(stderr, __VA_ARGS__), std::fprintf(stderr, "\\n"))\n#define ESP_LOGI ESP_LOGW\n'}
 
 
-def build(folder):
+def build(folder, sanitize='address,undefined'):
     """The firmware's link as a program, with ESPHome's clock and log in three lines."""
     core = Path(folder) / 'esphome' / 'core'
-    core.mkdir(parents=True)
+    core.mkdir(parents=True, exist_ok=True)
     for name, text in STUBS.items():
         (core / name).write_text('#pragma once\n' + text)
-    program = Path(folder) / 'storage_link'
+    program = Path(folder) / ('storage_link' if sanitize else 'storage_link_plain')
     parts = ROOT / 'components' / 'smart_display'
-    subprocess.run([CXX, '-std=c++17', '-O1', '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined', '-pthread', '-DUSE_SD_CARD', '-DSCREEN_PICTURES',
+    subprocess.run([CXX, '-std=c++17', '-O1', '-Wall', '-Wextra', '-Werror', *([f'-fsanitize={sanitize}'] if sanitize else []), '-pthread', '-DUSE_SD_CARD', '-DSCREEN_PICTURES',
                     f'-I{folder}', f'-I{ROOT}', str(ROOT / 'tests' / 'storage_link' / 'host.cpp'), str(parts / 'storage_link.cpp'),
                     str(parts / 'http_get.cpp'), '-o', str(program)], check=True)
     return program
@@ -111,6 +111,15 @@ class LinkScreen:
                 return None
             state, n, fs, mb, free = rest
             return {'state': state, 'n': int(n), **({'fs': fs, 'mb': int(mb), 'free_mb': int(free)} if state == 'ready' else {})}
+
+    def memory(self):
+        """(bytes of the heap in use, open files and sockets) of the program."""
+        self.tell('memory')
+        while True:
+            word, *rest = self.run.stdout.readline().split()
+            if word == 'memory':
+                return int(rest[0]), int(rest[1])
+            self.events.append(rest)
 
     @property
     def n(self):
@@ -300,6 +309,75 @@ class TheFirmware(test_storage.WithAScreen):
         self.assertEqual(card_of(self.screen.record())['state'], 'unreadable')
 
 
+
+class Memory(TheFirmware):
+    """The same program without a sanitizer: what it holds after a hundred rounds is what it held after the first few."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.built = tempfile.TemporaryDirectory()
+        cls.program = build(cls.built.name, sanitize='')
+
+    async def round(self, number):
+        """Everything once: a photo in, shown, listed, counted and deleted, and one that breaks off in each way."""
+        name = f'r{number}.jpg'
+        await self.until(self.put(name, self.photo), 'done')
+        [one] = [one for one in await self.storage.photos('s') if one['name'] == name]
+        self.storage.desk('s').small.clear()
+        await self.storage.small('s', one['key'])
+        await self.storage.large('s', one['key'])
+        root = {one['name']: one['key'] for one in (await self.storage.files('s'))['entries']}
+        self.storage.desk('s').counts.clear()
+        await self.storage.count_of('s', root['DCIM'])
+        await self.storage.delete('s', [one['key']])
+        with self.assertRaises(storage.Fault):
+            await self.storage.ask('s', 'read', '/recipes.pdf', most=10)
+        if number % 3 == 0:  # the card is pulled in the middle of a file, and comes back
+            self.screen.pull_at = 20000
+            waits = self.put('gone.bin', bytes(60000), album=False)
+            for _ in range(400):
+                if self.storage.desk('s').uploads[waits].why == 'gone':
+                    break
+                await asyncio.sleep(0.01)
+            self.screen.insert(None)
+            self.hear()
+            self.storage.desk('s').knocked = -1e9
+            await self.until(waits, 'done')
+            [left] = [one for one in (await self.storage.files('s'))['entries'] if one['name'] == 'gone.bin']
+            await self.storage.delete('s', [left['key']])
+        if number % 3 == 1:  # the person stops it in the middle
+            self.screen.hold = asyncio.Event()
+            stopped = self.put('stopped.bin', bytes(900000), album=False)
+            await self.until(stopped, 'sending', 'checking')
+            self.storage.cancel('s', stopped)
+            self.screen.hold.set()
+            self.storage.desk('s').knocked = -1e9
+            await self.storage.files('s')
+        self.storage.desk('s').uploads.clear()
+
+    async def test_a_hundred_rounds_leave_nothing_behind(self):
+        self.photo = photo()
+        files = None
+        for number in range(112):
+            await self.round(number)
+            if number in (11, 111):
+                for _ in range(100):  # the last round's task and its socket are gone
+                    heap, descriptors = self.screen.memory()
+                    if files is None or descriptors <= files:
+                        break
+                    await asyncio.sleep(0.02)
+                if files is None:
+                    before, files = heap, descriptors
+        self.assertEqual(descriptors, files, 'a file or a socket stayed open')
+        self.assertLess(heap - before, 4096, f'{heap - before} bytes more after a hundred rounds')
+        self.assertEqual(self.part(), [])
+        print(f'\nstorage_link after 100 more rounds: {heap - before:+d} bytes, {descriptors - files:+d} open files')
+
+
+# Only its own case: the rest ran above with the sanitizers.
+for name in dir(TheFirmware):
+    if name.startswith('test_') and name != 'test_a_hundred_rounds_leave_nothing_behind':
+        setattr(Memory, name, None)
 
 if __name__ == '__main__':
     unittest.main()

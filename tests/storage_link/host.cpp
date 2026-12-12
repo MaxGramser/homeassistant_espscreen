@@ -3,8 +3,9 @@
 // the app's own service against it.
 //
 //   storage_link <folder> <mb>
-//   in:  knock <url> | pull | insert | unreadable | extra <mb> | bump | worn | pull_at <bytes> | hold | go | record | quit
-//   out: event <state> <n>, and for `record` one line: record <state> <n> <fs> <mb> <free_mb>, or record none
+//   in:  knock <url> | pull | insert | unreadable | extra <mb> | bump | worn | pull_at <bytes> | hold | go | record | memory | quit
+//   out: event <state> <n>, and for `record` one line: record <state> <n> <fs> <mb> <free_mb>, or record none;
+//        memory <bytes in use> <open files and sockets>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -14,6 +15,11 @@
 #include <mutex>
 #include <poll.h>
 #include <sys/stat.h>
+#ifdef __APPLE__
+#include <malloc/malloc.h>
+#else
+#include <malloc.h>
+#endif
 #include <thread>
 #include <unistd.h>
 #include "../../components/smart_display/sd_files.h"
@@ -32,6 +38,25 @@ static uint32_t fat_time(time_t at) {
   const tm *t = localtime(&at);
   return (static_cast<uint32_t>((t->tm_year - 80) << 9 | (t->tm_mon + 1) << 5 | t->tm_mday) << 16) |
          static_cast<uint32_t>(t->tm_hour << 11 | t->tm_min << 5 | t->tm_sec / 2);
+}
+
+// What this program holds: its heap (not in a build with a sanitizer, which has its own) and its file descriptors.
+static size_t heap_in_use() {
+#ifdef __APPLE__
+  malloc_statistics_t all;
+  malloc_zone_statistics(nullptr, &all);
+  return all.size_in_use;
+#else
+  return mallinfo2().uordblks;
+#endif
+}
+static int open_files() {
+  int n = 0;
+  for (int fd = 0; fd < 256; ++fd) {
+    struct ::stat s;
+    if (::fstat(fd, &s) == 0) ++n;
+  }
+  return n;
 }
 
 // A card as FatFs gives one, on a folder: every call fails as GONE once it was pulled, also for what was open.
@@ -205,6 +230,7 @@ int main(int argc, char **argv) {
         else std::cout << "record " << r.state << " " << r.n << " " << (r.exfat ? "exfat" : "fat") << " " << r.mb << " " << r.free_mb << std::endl;
         continue;
       }
+      if (word == "memory") { std::cout << "memory " << heap_in_use() << " " << open_files() << std::endl; continue; }
       if (word == "hold" || word == "go") { card.held = word == "hold"; continue; }
       std::lock_guard<std::mutex> hold(card.one);
       if (word == "pull") card.pull();
