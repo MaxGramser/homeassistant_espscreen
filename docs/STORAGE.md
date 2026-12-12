@@ -105,7 +105,8 @@ camera's answer):
 
 It says that the app has something to ask, or that a person has the tab open. The screen looks at its slot at once, and
 often for the next two minutes (the pace above), and starts asking for jobs at `u`. A knock while it is already busy
-with jobs changes `u` for the next question and nothing else. The message is acknowledged as any other, before the work.
+with jobs is remembered: when the round it is in ends, the screen asks once more at the link of the last knock, so a
+knock that meets the end of a round is never lost. The message is acknowledged as any other, before the work.
 
 **The rest is plain HTTP** between the screen and the app, on the port it already uses for pictures, files and a voice:
 HTTP/1.1, one request a connection, `Connection: close`. The app always sends `Content-Length`. The screen may send

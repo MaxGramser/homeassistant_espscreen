@@ -32,6 +32,7 @@ class StorageScreen:
     def __init__(self, card=None):
         self.card, self.n = card, 1
         self.task = self.link = None
+        self.wanted = False
         self.knocks, self.seen, self.part = 0, [], {}
         # The faults. `silent`: it takes a file's job and never answers. `cut`: so many answers break off in the middle.
         # `spoil`: so many files come in damaged. `pull_at`: the card is pulled when that many bytes of a file are in.
@@ -59,9 +60,16 @@ class StorageScreen:
         assert message['op'] == 'storage'
         self.knocks += 1
         self.link = message['u']
+        self.wanted = True
         if self.task is None or self.task.done():
-            self.task = asyncio.ensure_future(self.work())
+            self.task = asyncio.ensure_future(self.rounds())
         return True
+
+    async def rounds(self):
+        """A knock that comes while a round ends is not lost: there is another round."""
+        while self.wanted:
+            self.wanted = False
+            await self.work()
 
     async def work(self):
         async with ClientSession(timeout=ClientTimeout(total=30), headers={'Connection': 'close'}) as http:
