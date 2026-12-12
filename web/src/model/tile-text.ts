@@ -173,6 +173,8 @@ export function ownWords(domain: string, live: Live | null | undefined) {
 /** The text under the name: Home Assistant's word where it has one, the value with its unit for a sensor. */
 export function stateText(entity: string, live: Live | null | undefined, options: StateTextOptions, words: ScreenWords) {
   const domain = entity.split(".")[0], note = options.note || "";
+  // Nothing in Home Assistant stands behind the settings and a call: the card says its own line (runtime_tiles render).
+  if (entity === "screen.settings" || entity === "screen.call") return screenText(words, "screen.tile.tap_to_open");
   if (!live || NO_STATUS.includes(domain)) return note;
   // A text's value as it is (tile_controls::text_shown, docs/TEXT_ENTITY.md): "on" stays "on", an empty value leaves the
   // line empty, and a password is a dot per character.

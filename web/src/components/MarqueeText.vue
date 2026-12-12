@@ -31,8 +31,10 @@ onMounted(measure);
 
 <style scoped>
 .marquee { display: block; min-width: 0; overflow: hidden; white-space: nowrap; }
-.marquee-track { display: flex; width: max-content; }
-.marquee-text, .marquee-copy { flex: none; }
+/* Words that fit take the whole line, so a name centred on its card stands in the middle (a tile that is one stack). */
+.marquee-track { display: flex; width: max-content; min-width: 100%; }
+.marquee-text { flex: 1 0 auto; }
+.marquee-copy { flex: none; }
 .marquee-copy { padding-left: 32px; }
 .scrolling .marquee-track { animation: media-title var(--marquee-duration) linear 1.4s infinite; }
 /* A rolling line ends softly, as on the glass (marquee_edges): its end fades while it waits, and its start fades in

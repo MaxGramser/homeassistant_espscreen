@@ -43,7 +43,7 @@ describe("English", () => {
     expect(Object.keys((en as any).addon.screen)).toEqual(["media"]);
     expect(t("addon.screen.media.playlist")).toBe("Playlist");
     expect(Object.keys((en as any).screen).sort()).toEqual(["climate", "cover", "date", "ha", "navigation", "number", "script", "tile", "time"]);
-    expect(Object.keys((en as any).screen.tile)).toEqual(["page"]);
+    expect(Object.keys((en as any).screen.tile)).toEqual(["page", "tap_to_open"]);
     expect(languageMeta("en")?.plural).toBe("one_other");
     expect(languages()[0]).toBe("en");
     // Every file in the folder is a language the editor can load.

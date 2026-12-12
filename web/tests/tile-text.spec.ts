@@ -24,6 +24,11 @@ describe("the firmware's number rules", () => {
     expect([readingText("climate", 20.5, en), readingText("humidifier", 40, en)]).toEqual(["20.5°", "40%"]);
   });
 
+  it("says a built-in card's own line where nothing in Home Assistant stands behind it (runtime_tiles render)", () => {
+    expect(["screen.settings", "screen.call", "screen.clock"].map((entity) => stateText(entity, null, {}, en))).toEqual(["Tap to open", "Tap to open", ""]);
+    expect(subLine("none", null, stateText("screen.call", null, {}, en))).toBe("");
+  });
+
   it("spaces a unit as Home Assistant does", () => {
     expect([unitSuffix("°"), unitSuffix("%"), unitSuffix("%", true), unitSuffix("kWh"), unitSuffix(undefined)]).toEqual(["°", "%", " %", " kWh", ""]);
   });

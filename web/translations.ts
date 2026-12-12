@@ -21,7 +21,7 @@ function filled(node: unknown): unknown {
 export function pageTexts(data: any) {
   const screen = data?.screen || {};
   const words: Record<string, unknown> = Object.fromEntries(SCREEN_PARTS.filter((part) => part in screen).map((part) => [part, screen[part]]));
-  if (screen.tile?.page !== undefined) words.tile = { page: screen.tile.page };
+  if (screen.tile) words.tile = Object.fromEntries(["page", "tap_to_open"].filter((key) => screen.tile[key] !== undefined).map((key) => [key, screen.tile[key]]));
   const errors = Object.fromEntries(['pages', 'layout', 'top_bar'].filter((key) => data?.addon?.errors?.[key])
     .map((key) => [key, data.addon.errors[key]]));
   const media = data?.addon?.screen?.media;
