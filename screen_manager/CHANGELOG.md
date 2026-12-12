@@ -5,9 +5,12 @@
 - **An awning's bar fills the right way.** An awning that is out is open, and its bar now fills as it comes out.
 - **The page buttons no longer open the Dock by accident.** The page dots between the buttons are a key that opens the Dock, and that key was far wider than the dots: a third of the bar on a 4-inch screen. A tap a little inward of a page button landed on it. The key is now as wide as the dots, and the rest of the bar belongs to the buttons. While you leaf quickly, a tap that lands on the dots also counts for the button you were tapping. Needs a firmware update.
 - **A quick drag works on a plugin's dial or slider.** A quick drag on a plugin's round dial or slider was taken for a flick over the tiles and cut off, so only a slow drag worked. On a CYD it could turn the page. The drag now stays with the control, quick or slow, for every plugin. Needs a firmware update.
-- **A wide clock no longer restarts the screen.** The clock tile's digital face, drawn in dots since firmware 0.74.0, asked for more of the chip's own memory than a screen may have free when the tile was five or six cells wide. The screen then restarted as its tiles loaded, and an update went back to the firmware before it. What a clock face draws is now kept in the large memory. Needs a firmware update.
 - **Layoutbot can be turned off.** Layoutbot's button stood over the corner of every screen's pages, with no way to remove it. Settings now has a Layoutbot part that turns it off in every browser that opens the app, and its chat links there. Updating the app is enough. GitHub #561.
 - **Touch that did not start is started again.** On some screens, the Waveshare 7-inch 7B above all, the touch chip now and then did not answer while the screen started. Touch then stayed dead until a restart, while the rest of the screen worked, and a screensaver could not be tapped away. The screen now starts the touch chip again by itself, up to ten times. Needs a firmware update. GitHub #257.
+
+## 0.4.123 (firmware 0.77.0)
+
+- **A wide clock no longer restarts the screen.** The clock tile's digital face is drawn in dots since firmware 0.74.0. On a tile five or six cells wide that asked for more of the chip's own memory in one piece than a screen may have free: the screen restarted as its tiles loaded, and an update went back to the firmware before it. What a clock face draws is now kept in the large memory, for every face, on a tile and on the screensaver. Needs a firmware update. Tested with the page of a screen that had it, replayed on a computer: it stopped in this clock before and draws now. A 10.1-inch Guition took the update over Wi-Fi with its pages and settings kept and showed the dots over its full width without a restart.
 
 ## 0.4.122 (firmware 0.76.0)
 
