@@ -388,6 +388,9 @@ KNOWN = [
     {'layout': r': [a-z_]+-watch ', 'problem': "^text '[\U000f0000-\U000fffff]' is cut by its object$",
      'cause': 'the watch face\'s circle is half the board\'s icon disc while its glyph keeps '
               'watch_icon_font\'s line: a line box a pixel or two taller than the circle'},
+    {'layout': r'^reterminald1001-(landscape|portrait): (climate|humidifier|water_heater)-', 'problem': r"^text '[\d.]+[°%]' is cut by its object$",
+     'cause': 'the number between - and + takes the largest step whose digits fit the pill: the font\'s line box is 83 px in '
+              'a pill of 76, its digits are 52 (drawn by the firmware preview 12-12, when it learnt which glass is large)'},
     # The clock faces of firmware 0.74.0 (module_clock_faces.cpp, docs/CLOCK_FACES.md) size and place their digits by the
     # ink (fit, digits_h, digits_box); a digit font's line box is taller than its ink, so the boxes pass the card or one
     # another where the digits do not. Each face was rendered by the real firmware on the 4, 4.3, 7 and 10.1-inch
@@ -510,7 +513,7 @@ TOUCH_FLOORS = {
     **{domain: {'floor': 6.0, 'cause': _KEY} for domain in ('button', 'input_button', 'input_select', 'scene', 'script', 'select',
                                                              'timer', 'vacuum')},
     **{domain: {'floor': 5.3, 'cause': _STEPPER} for domain in ('input_number', 'number')},
-    'cover': {'floor': 5.3, 'cause': 'the position slider, slider_h of the look (tile_controls_lvgl.h panel_metrics), touch area '
+    'cover': {'floor': 5.9, 'cause': 'the position slider, slider_h of the look (tile_controls_lvgl.h panel_metrics), touch area '
                                      'grown by m.ext + 2; its keys are the panel\'s (panel_metrics)'},
     'humidifier': {'floor': 4.6, 'cause': 'its on/off switch is the shared toggle (the automation, fan and light entry), its '
                                           'mode bar and -/+ keys the thermostat\'s (the climate entry)'},
