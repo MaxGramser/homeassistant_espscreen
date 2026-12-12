@@ -1,7 +1,8 @@
 # Storage: the SD card as a part of Tessera
 
-**Status.** The app and the editor are built and tested against a screen that speaks the wire in a test. The firmware's
-side is being built, and nothing here has been tried with a real card. The editor shows the tab only for a screen that
+**Status.** The app, the editor and the screen's link to the app are built, and the two sides of the wire are tested
+against each other on a PC. What is left is the slot's part of it on FatFs (The seam, below) and everything that only a
+real card can prove: nothing here has been tried with one. The editor shows the tab only for a screen that
 says it can (`storage` in its hello), and offers the update only once `storage.MIN_FIRMWARE` names the firmware that
 brings it, so nobody meets it before then. What screens have today is reading by plugins (docs/SD_CARD.md). "The wire"
 below is the contract between the two halves: it changes here first, for both at once.
@@ -80,10 +81,10 @@ A change of the state does not wait for a ping. The screen sends the event `esph
 **Looking after the card costs something, so it has a pace.** Today the slot sleeps until a plugin asks. With storage
 the screen looks once, half a minute after it started, so the app knows what is in it. After that:
 
-- with a detect pin, the pin is read every two seconds, which costs nothing;
-- without one, a card that is in is asked whether it is still there every ten seconds. An empty slot is tried every ten
-  seconds for two minutes after a knock or while a consumer waits, and once every five minutes otherwise. The app knocks
-  every minute while someone has the tab open.
+- a card that is in is asked every ten seconds whether it is still there;
+- an empty slot is tried every ten seconds for two minutes after a knock, and once every five minutes otherwise. The app
+  knocks every minute while someone has the tab open;
+- a plugin that uses the card keeps the slot looking at its own pace, as it does today (docs/SD_CARD.md).
 
 The free room comes from `f_getfree`. FAT32 keeps the number on the card, but when that note is missing it reads its
 whole table: 32 GB of it is about 4 MB, so about three seconds at the speed measured so far. exFAT reads a bitmap of
@@ -181,8 +182,8 @@ while a folder's list is far larger, and a photo is larger still.
 4. It closes the file, opens it again, reads it back and compares the checksum. A card that lies about what it wrote,
    which worn and fake cards do, is caught here.
 5. It makes the folders and renames the file to its own name. Only now does the file exist for anyone.
-6. What stands in `/Tessera/.part/` when a card comes up is from a transfer that broke off, and is deleted. This is the
-   one thing the screen deletes by itself.
+6. What stands in `/Tessera/.part/` before a transfer is from one that broke off, and is deleted before the next one
+   starts. This is the one thing the screen deletes by itself.
 
 A card pulled out or a power cut in the middle leaves at most a piece in `.part`. FAT keeps no journal, so a cut in the
 very moment of a rename can still damage the folder that is being written, which is ours. That is why this has to be
@@ -213,6 +214,22 @@ A delete names the size and the time it saw. A person looks at a list, someone s
 same name: then nothing is deleted and the app reads the folder again. A folder is deleted from the inside out, and
 stops at the first file that fails. Hidden files a computer left (`._IMG_1.jpg`) go along with the folder they are in.
 
+### The seam
+
+Two tasks share the work, and one small interface stands between them.
+
+| | Has | Knows |
+|---|---|---|
+| `storage_link` (a task only while there are jobs) | the network | the wire, every step and every rule of this page |
+| the slot, `components/sd_card` (its own task) | the card, FatFs, the buffer inside the chip | pins, a card that comes and goes, photos for the glass |
+
+`storage_volume.h` is what the one asks of the other: look at a file, open, read, write and close one, walk a folder,
+make
+one, rename, remove. `Slot::with` runs such a piece of work, at most 8 KB or two dozen names, on the slot's task and
+comes back when it is done. So a connection that stalls holds no card, a photo for the glass goes between two pieces of
+a transfer, and the rules run on a PC with a folder for a card (`tests/test_storage_link.py`), against the app's own
+service. A slot that says nothing of `seen()` is one that only reads, and its screen does not claim the feature.
+
 ### Negotiation
 
 Every step is additive. The hello's record and feature are new keys that an older app ignores. The app sends the op
@@ -222,11 +239,13 @@ Every step is additive. The hello's record and feature are new keys that an olde
 
 | File | What changes |
 |---|---|
-| `components/smart_display/sd_files.h` | `Kind` gets PUT, DELETE, HEAD, COUNT; `Slot` gets the size, the free room and the count `n`. The rule "read only" of its head becomes "writes only for a job with an owner". The path rule of our own folder (`own_path`) lives here. Test: `tests/test_sd_files.cpp` |
-| `components/sd_card/sd_card.cpp`, `.h` | The new kinds in the slot's task, `.part`, the pace of looking, `f_getfree` |
-| `components/smart_display/storage_link.h`, `.cpp` (new) | The link: fetches jobs, streams answers. A task of its own beside `file_fetch`, only in a build with a slot (`USE_SD_CARD`). The wire's rules are pure, test `tests/test_storage_link.cpp` |
-| `components/smart_display/http_get.h` | A POST with a chunked body, which `talk_uplink` writes by hand today |
-| `components/smart_display/page_receiver.cpp`, `packages/core.yaml` | The op `storage`, the hello's and the ping's record |
+| `components/smart_display/storage_wire.h` | A job as it comes, an answer as it goes, the checksum, what no job may touch, the pace. Pure: `tests/test_storage_wire.cpp` |
+| `components/smart_display/storage_link.h`, `.cpp` | The task and each job, step by step. Only in a build with a slot (`USE_SD_CARD`). `tests/test_storage_link.py` runs it against the app's service |
+| `components/smart_display/storage_hello.h`, `.cpp` | The record and the feature in the hello and the ping |
+| `components/smart_display/storage_volume.h`, `sd_files.h` | The seam: `Volume`, and what `Slot` gains for it |
+| `components/sd_card/sd_card.cpp`, `.h` | `Volume` on FatFs, `with`, `look`, the free room, the count |
+| `components/smart_display/http_get.h` | A POST with a chunked body, which a screen's voice uses too |
+| `components/smart_display/page_receiver.cpp`, `packages/core.yaml`, `packages/features/camera.yaml` | The op `storage`, the event, the hello, the tick |
 | `docs/SD_CARD.md`, `docs/ARCHITECTURE.md` | "Read only" becomes the rules above; storage becomes a layer on the map |
 
 A board without a slot compiles none of it. The boards with a slot are ESP32-P4 and, with the Guition 4848S040,

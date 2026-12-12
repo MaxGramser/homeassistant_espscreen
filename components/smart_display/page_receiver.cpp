@@ -785,6 +785,15 @@ std::string receive(const std::string &payload) {
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
     }();
+#if defined(USE_SD_CARD) && defined(SCREEN_PICTURES)
+    // The app has something to ask of the SD card, or someone has the Storage tab open (docs/STORAGE.md, "The wire"): a
+    // link, and nothing else. Taken at once; the work is storage_link's own task's.
+    if (op == "storage") return [&]() __attribute__((noinline)) -> bool {
+      if (!storage_link::knock(string(root["u"], 240))) return false;
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+#endif
     // An answer of the app to a plugin's request (docs/PLUGINS.md, tessera::send): to that plugin, as it came.
     if (op == "plugin") return [&]() __attribute__((noinline)) -> bool {
       const std::string plugin = string(root["p"], 32);
@@ -1803,4 +1812,9 @@ std::string receive(const std::string &payload) {
   return result;
 }
 #pragma GCC diagnostic pop
+void storage_boot() {
+#if defined(USE_SD_CARD) && defined(SCREEN_PICTURES)
+  storage_link::report = [](const char *state, uint32_t n) { library_event("esphome.screen_storage", {{"state", state}, {"n", std::to_string(n)}}); };
+#endif
+}
 }  // namespace runtime_tiles

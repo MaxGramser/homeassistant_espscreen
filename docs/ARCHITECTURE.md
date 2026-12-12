@@ -338,6 +338,15 @@ the chip, the rest leave it running. It drives ESPHome's own driver through its 
 adds nothing to its loop. `packages/features/capacitive-touch.yaml` hands it the panel at the end of the boot. Seen on
 the Waveshare 7B (GitHub #257); test: `tests/test_touch_retry.cpp`.
 
+### 17. The SD card managed from the app
+
+On a board with a slot the app may manage the card (docs/STORAGE.md). `storage_link` is a task that exists only while
+there are jobs: it fetches each from the app's LAN port, as the pictures come, and posts the answer. It never touches
+the card. It asks the slot's own task (`components/sd_card`) for small pieces of work through `storage_volume.h`, so a
+photo for the glass goes first and no connection ever holds the card. The main loop only starts it, reaps it and says
+when a card came or went. No file is ever whole in memory, and no file's name goes to Home Assistant. Tests:
+`tests/test_storage_wire.cpp` and `tests/test_storage_link.py`, which runs this code against the app's own service.
+
 ## The hard rules, and the measurement behind each
 
 - **Nothing in the shared code reads a board, a chip or a pin.** The engine table, the modules table and `hw::caps` are

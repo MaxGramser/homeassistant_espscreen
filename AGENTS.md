@@ -35,7 +35,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | give a board a battery in the top bar | docs/BATTERY.md | the board's `battery` sensors, `battery_status.h` |
 | change what a screen at rest saves, or let a board on a battery sleep while its screen rests | docs/BATTERY.md, "A dark screen saves power" and "A screen that rests" | `screen_power.h` (when), `chip_sleep.h` and `packages/features/sleeps-at-rest.yaml` (how), `tests/test_screen_power.cpp` |
 | change how a picture reaches the screen | docs/PICTURES.md, then docs/CAMERA.md | `picture_question.h`, `picture_loader.h`, `picture_fetch.h`, `screen_manager/app/picture_service.py` |
-| change how the SD card in a screen is managed (what the app asks of it, the Storage tab, the photo album) | docs/STORAGE.md | `screen_manager/app/storage.py`, `photo_album.py`, `web/src/stores/storage.ts`, `tests/storage_screen.py` |
+| change how the SD card in a screen is managed (what the app asks of it, the Storage tab, the photo album) | docs/STORAGE.md | `screen_manager/app/storage.py`, `photo_album.py`, `web/src/stores/storage.ts`, `storage_link.h`, `storage_volume.h` |
 | send a file from the add-on to a screen (a ringtone, a new kind of file) | docs/SCREEN_FILES.md | `screen_manager/app/screen_files.py`, `file_fetch.h`, `http_get.h` |
 | give a board a step of its own in New screen (a second chip's firmware, something set by hand), or add a kind of step | docs/BOARD_STEPS.md | `boards.yaml` `steps`, `KINDS` in `screen_manager/app/board_steps.py`, `web/src/components/steps/` |
 | change the firmware of a board's second chip (the SenseCAP Indicator's RP2040), or the buzzer as a speaker | docs/SECOND_CHIP.md | `chips/`, `components/chip_link/`, `tools/build_chips.py` |

@@ -143,7 +143,10 @@ def web_app(links, stream=None, talks=None, files=None, storage=None):
             for at in range(0, len(data), STORAGE_PART):
                 if storage.bytes_for(token, found.id) is not found:
                     break  # cancelled: the screen sees the bytes end early and lets the file go
-                await response.write(data[at:at + STORAGE_PART])
+                try:
+                    await response.write(data[at:at + STORAGE_PART])
+                except ConnectionError:
+                    return response  # the screen let go (its card was taken out, say): its answer says why
                 storage.served(token, found, min(STORAGE_PART, len(data) - at))
             else:
                 await response.write_eof()

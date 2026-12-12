@@ -6,4 +6,6 @@
 namespace runtime_tiles {
 // Reads one message and applies it; returns the status the screen reports back ("Synced", "Loading tiles", an error).
 std::string receive(const std::string &payload);
+// At boot: an SD card that comes or goes is told to the app (esphome.screen_storage, docs/STORAGE.md), as numbers alone.
+void storage_boot();
 }  // namespace runtime_tiles

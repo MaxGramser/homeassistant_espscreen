@@ -1,6 +1,6 @@
 #pragma once
 // The card as storage_link's jobs use it (docs/STORAGE.md, "The seam"): one file and one folder open at a time, each call
-// a small piece of work. The slot (components/sd_card) makes it on FatFs; tests/storage_link_host.cpp makes one in memory.
+// a small piece of work. The slot (components/sd_card) makes it on FatFs; tests/storage_link/host.cpp makes one of a folder on a PC.
 //
 // Who does what: storage_link has the network, the order of the steps and the rules (a file is written beside its place,
 // read back and renamed; a delete looks at size and time first). The slot has the card, the one task that touches it and

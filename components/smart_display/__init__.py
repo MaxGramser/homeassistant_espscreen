@@ -72,6 +72,8 @@ TALK_SOCKETS = 1
 # A direct call's own server (call_serve.h): its door and the other screen.
 CALL_SOCKETS = 2
 PICTURE_SOCKETS = 3
+# The SD card's link to the app (storage_link.h): one connection, only while there are jobs.
+STORAGE_SOCKETS = 1
 
 
 def _engine_of(full_config):
@@ -92,6 +94,8 @@ def _sockets(config):
 
     if "USE_LIVE_VIEW" in _engine_of(fv.full_config.get())["defines"]:
         socket.consume_sockets(P4_STREAM_SOCKETS + PICTURE_SOCKETS + TALK_SOCKETS + CALL_SOCKETS, "smart_display")(config)
+    if "sd_card" in fv.full_config.get():
+        socket.consume_sockets(STORAGE_SOCKETS, "smart_display storage")(config)
     return config
 
 
@@ -150,6 +154,9 @@ async def to_code(config):
     # microphone, an echo canceller, a camera of the board's own, as defines; the boot adds what only it knows.
     for define in hw_build.defines(CORE.config):
         cg.add_define(define)
+    # A board whose files name a slot (components/sd_card): the app may manage the card in it (storage_link.h).
+    if "sd_card" in CORE.config:
+        cg.add_define("USE_SD_CARD")
     _tier(config)
 
 

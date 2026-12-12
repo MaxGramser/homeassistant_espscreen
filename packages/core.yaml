@@ -932,6 +932,9 @@ api:
                     // once, its memory. ESP Screens reads it where it reads a screen's features; the features "live"
                     // and "doorbell" below stay for an app that reads only those.
                     hw::hello(root);
+                    // storage (docs/STORAGE.md): this screen has a slot for an SD card that the app may manage, with what is
+                    // in it now. A board without one writes nothing here.
+                    storage_link::hello(root);
                     // weather_week: the weather card draws the week (weather_chart.h), so ESP Screens sends seven days
                     // with their weekday, the next 48 hours with their hour, and the wind's bearing, the air pressure,
                     // the visibility and the rain's unit.

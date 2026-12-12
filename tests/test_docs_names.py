@@ -67,9 +67,6 @@ ELSEWHERE = {
     'esp32_p4_re_terminal_d1001.h': IDF,
     'm5stack_tab5.h': IDF,
     'backlight_fade.h': 'history: the LEDC fader of firmware 0.2.13 to 0.2.56 (docs/GUITION.md)',
-    # docs/STORAGE.md is a design: the names it has for what is to be made. A file that is there leaves this list.
-    'components/smart_display/storage_link.h': 'a design, not built (docs/STORAGE.md)',
-    'tests/test_storage_link.cpp': 'a design, not built (docs/STORAGE.md)',
     # docs/PLATFORM_PLAN.md tells a design and its steps: the names it had for what a step was to make.
     'test_boards.py': "the platform plan's name for a test a step may add",
 }
