@@ -1163,7 +1163,8 @@
         "card": "La carte SD refuse. Elle est peut-être usée, verrouillée ou contrefaite.",
         "large": "Ce fichier est trop volumineux. 50 Mo au maximum par fichier.",
         "unreadable": "Ce n'est pas une photo que Tessera peut lire.",
-        "busy": "Deux fichiers sont déjà en route. Réessayez dans un instant.",
+        "busy": "L'écran est occupé pour le moment. Réessayez dans un instant.",
+        "enough": "Deux fichiers sont déjà en route. Réessayez dans un instant.",
         "lost": "Ce fichier a été perdu parce que l'application a redémarré. Ajoutez-le à nouveau.",
         "unknown": "Le firmware de cet écran ne sait pas encore le faire."
       }

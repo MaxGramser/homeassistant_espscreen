@@ -1163,7 +1163,8 @@
         "card": "De SD-kaart weigert het. Misschien is hij versleten, vergrendeld of nep.",
         "large": "Dit bestand is te groot. Per bestand kan maximaal 50 MB.",
         "unreadable": "Dit is geen foto die Tessera kan lezen.",
-        "busy": "Er zijn al twee bestanden onderweg. Probeer het zo opnieuw.",
+        "busy": "Het scherm heeft het nu even te druk. Probeer het zo opnieuw.",
+        "enough": "Er zijn al twee bestanden onderweg. Probeer het zo opnieuw.",
         "lost": "Dit bestand is losgelaten omdat de app opnieuw startte. Voeg het opnieuw toe.",
         "unknown": "De firmware van dit scherm kan dat nog niet."
       }

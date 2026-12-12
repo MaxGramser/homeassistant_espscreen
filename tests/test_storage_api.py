@@ -132,6 +132,44 @@ class StorageApi(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.02)
         self.assertEqual(self.manager.storage.desk('text.kitchen').card['state'], 'empty')
 
+    async def test_the_port_on_the_network_answers_a_living_link_and_nothing_else(self):
+        """What anyone on the network can ask of port 8098: nothing without a link, and with one only that screen's jobs."""
+        await self.ask('POST', '/files', {})
+        token, base = self.manager.storage.desk('text.kitchen').token, await self.manager.storage.base('')
+        async def raw(method, path):
+            """The path as it is written: no client that tidies the dots away first."""
+            reader, writer = await asyncio.open_connection('127.0.0.1', int(base.rsplit(':', 1)[1]))
+            writer.write(f'{method} {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Length: 0\r\n\r\n'.encode())
+            answer = await reader.read()
+            writer.close()
+            return int(answer.split(b' ')[1]), answer.partition(b'\r\n\r\n')[2]
+        self.assertEqual((await raw('GET', f'/storage/{token}/next'))[0], 204)
+        dead = 'A' * len(token)
+        for path in ('/storage', '/storage/', f'/storage/{token}', f'/storage/{token}/', f'/storage/{dead}/next', f'/storage/{dead}/0a/file', f'/storage/{token}/0a/file',
+                     '/storage/../files/x', f'/storage/{token}/../../etc/passwd', f'/storage/{token}/..%2f..%2fetc%2fpasswd', f'/storage/{token}/%2e%2e/next',
+                     f'/storage/{token}/0a/../../../data/screens.json', '/storage/..%2f..%2fdata/next', f'/storage/{token}/secret%20plan.pdf/file'):
+            status, body = await raw('GET', path)
+            self.assertEqual(status, 404, path)
+            self.assertNotIn(b'secret', body.lower().replace(b'/secret', b''), path)
+        self.assertEqual((await raw('POST', f'/storage/{dead}/0a'))[0], 404)
+        self.assertEqual((await raw('POST', f'/storage/{token}/0a'))[0], 204, 'an answer nobody waits for')
+        self.assertEqual((await raw('DELETE', f'/storage/{token}/next'))[0], 405)
+
+    async def test_the_log_names_no_file_and_no_folder(self):
+        with self.assertLogs(level='DEBUG') as log:
+            import logging
+            logging.getLogger().debug('a line at least')
+            _, listed = await self.ask('POST', '/files', {})
+            _, view = await self.ask('POST', '/uploads', {'name': 'Holiday Rome.jpg', 'size': 9})
+            await self.ask('PUT', f'/uploads/{view["id"]}?at=0', b'not a one', headers={'Content-Type': 'application/octet-stream'})
+            await asyncio.sleep(0.3)
+            await self.ask('POST', '/uploads/watch', {'uploads': [view['id']]})
+            await self.ask('POST', '/delete', {'keys': [listed['entries'][0]['key']]})
+            await self.ask('GET', f'/large/{listed["entries"][0]["key"]}')
+        said = '\n'.join(log.output)
+        for name in ('secret', 'plan.pdf', 'Holiday', 'Rome', '/Tessera'):
+            self.assertNotIn(name, said)
+
     async def test_home_assistant_never_hears_a_name(self):
         await self.ask('POST', '/files', {})
         sent = [message for message in self.screens['kitchen'].glass.messages if message['op'] == 'storage']

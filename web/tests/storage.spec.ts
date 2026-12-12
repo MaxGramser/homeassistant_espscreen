@@ -171,6 +171,21 @@ describe("the tab", () => {
     tab.unmount();
   });
 
+  it("keeps nothing of the card and asks nothing more once the tab closed", async () => {
+    vi.useFakeTimers();
+    const tab = await open({ ready: true, layout: true, card: CARD }, {}, "/screens/text.hall?storage=photos");
+    const storage = useStorageStore();
+    expect(storage.photos).toHaveLength(3);
+    tab.unmount();
+    await flushPromises();
+    expect([storage.overview, storage.photos, storage.folder, storage.trail, storage.counts]).toEqual([null, null, null, [], {}]);
+    const before = calls.length;
+    await vi.advanceTimersByTimeAsync(300000);
+    expect(calls).toHaveLength(before);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
+
   it("puts no file name in an address", async () => {
     const tab = await open({ ready: true, layout: true, card: CARD }, {}, "/screens/text.hall?storage=files");
     expect(calls.some((one) => /DCIM|recipes|IMG_/.test(one.url))).toBe(false);
@@ -221,7 +236,11 @@ describe("files on their way", () => {
     expect(addon.most()).toBe(2);
     await vi.advanceTimersByTimeAsync(3000);
     expect(tab.find("#storage-sending").exists()).toBe(false);
+    // Nothing is left of them: no file, no small picture, no timer.
+    expect(storage.sends).toEqual([]);
     tab.unmount();
+    await vi.advanceTimersByTimeAsync(10000);  // the toast that said so
+    expect(vi.getTimerCount()).toBe(0);
     vi.useRealTimers();
   });
 

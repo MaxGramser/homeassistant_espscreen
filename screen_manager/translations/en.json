@@ -1163,7 +1163,8 @@
         "card": "The SD card refuses it. It may be worn, locked or fake.",
         "large": "This file is too large. At most 50 MB fits in one go.",
         "unreadable": "This isn't a photo Tessera can read.",
-        "busy": "Two files are already on their way. Try again in a moment.",
+        "busy": "The screen has its hands full right now. Try again in a moment.",
+        "enough": "Two files are already on their way. Try again in a moment.",
         "lost": "This file was let go because the app restarted. Add it again.",
         "unknown": "This screen's firmware can't do that yet."
       }

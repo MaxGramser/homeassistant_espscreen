@@ -22,6 +22,7 @@
 #ifdef USE_ESP32
 #include "psram_task.h"
 #else
+#include <chrono>
 #include <thread>
 #endif
 
@@ -130,6 +131,14 @@ class Reply {
   size_t spare_at_ = 0, taken_ = 0;
 };
 
+static void pause(uint32_t ms) {
+#ifdef USE_ESP32
+  vTaskDelay(pdMS_TO_TICKS(ms));
+#else
+  std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+#endif
+}
+
 // ---- the card ----
 // A piece of work on the slot's task. Without a card it is GONE, as it is when the card goes during it.
 template <typename Work> Did on_card(Work &&work) {
@@ -141,7 +150,10 @@ template <typename Work> Did on_card(Work &&work) {
 // ---- a round of jobs ----
 class Round {
  public:
-  explicit Round(http_get::Address base) : base_(std::move(base)), piece_(static_cast<uint8_t *>(roomy::allocate(PIECE))) {}
+  explicit Round(http_get::Address base) : base_(std::move(base)), piece_(static_cast<uint8_t *>(roomy::allocate(PIECE))) {
+    // A screen that has no room for a piece now can still hear what is asked and say that it is busy.
+    if (!this->piece_) this->piece_ = static_cast<uint8_t *>(roomy::allocate(ASK_MAX)), this->busy_ = true;
+  }
   ~Round() { if (this->piece_) roomy::release(this->piece_); }
   Round(const Round &) = delete;
   Round &operator=(const Round &) = delete;
@@ -153,7 +165,8 @@ class Round {
       if (!this->next_(ask)) return;
       this->id_ = ask.id;
       const bool path = sd_files::path_ok(ask.path);
-      if (ask.what == "list") path ? this->list_(ask) : this->say_("missing");
+      if (this->busy_ || !this->counted_()) this->say_("busy");
+      else if (ask.what == "list") path ? this->list_(ask) : this->say_("missing");
       else if (ask.what == "put") path && !storage_wire::kept(ask.path) ? this->put_(ask) : this->say_("missing");
       else if (ask.what == "delete") path && !storage_wire::kept(ask.path) ? this->delete_(ask) : this->say_("missing");
       else if (ask.what == "head") path ? this->send_(ask, false) : this->say_("missing");
@@ -178,8 +191,21 @@ class Round {
     return true;
   }
 
+  // The room on a card that just came up is counted once the slot has nothing else to do (it may read the whole table of
+  // a FAT32 card for it). Until then nobody can say whether a file fits, so a job waits for it a while. Without a card
+  // there is nothing to wait for: the job says so itself.
+  bool counted_() {
+    for (int i = 0; i < 40; ++i) {
+      if (sd_files::slot->seen() != sd_files::State::READY || sd_files::slot->space().mb) return true;
+      pause(250);
+    }
+    return false;
+  }
+
   // ---- answers ----
-  std::string line_(const std::string &why, const std::string &more) const {
+  std::string line_(const std::string &said, const std::string &more) const {
+    // Work that did not run while a card is in: the slot found no memory for it.
+    const std::string why = said == "gone" && sd_files::slot->seen() == sd_files::State::READY ? "busy" : said;
     const bool card = why != "gone" && sd_files::slot->seen() == sd_files::State::READY;
     return storage_wire::answer(why, more, card, card ? sd_files::slot->space().free_mb : 0, sd_files::slot->changes());
   }
@@ -495,7 +521,7 @@ class Round {
   http_get::Address base_;
   uint8_t *piece_;
   std::string id_;
-  bool lost_ = false;
+  bool lost_ = false, busy_ = false;
 };
 
 // ---- the main loop's side ----
@@ -565,7 +591,8 @@ bool record(Record &out) {
   const auto seen = sd_files::slot->seen();
   if (seen == sd_files::State::NO_SLOT) return false;  // a slot of a firmware that only reads
   const auto space = sd_files::slot->space();
-  out.state = word(seen);
+  // A card whose room is not counted yet is still coming up: "ready" says how much is on it.
+  out.state = word(seen == sd_files::State::READY && !space.mb ? sd_files::State::STARTING : seen);
   out.exfat = space.exfat;
   out.mb = space.mb;
   out.free_mb = space.free_mb;
@@ -582,8 +609,9 @@ void tick() {
     state.store(Work::IDLE, std::memory_order_release);
   }
   start();
-  const auto seen = sd_files::slot->seen();
+  auto seen = sd_files::slot->seen();
   if (pace.due(esphome::millis(), seen == sd_files::State::READY)) sd_files::slot->look();
+  if (seen == sd_files::State::READY && !sd_files::slot->space().mb) seen = sd_files::State::STARTING;
   // A card that came, went, or was exchanged between two looks. What a job changed the app knows from its answer.
   const uint32_t mounts = sd_files::slot->mounts();
   if (seen == sd_files::State::STARTING || seen == sd_files::State::NO_SLOT || (seen == reported && mounts == reported_mounts)) return;

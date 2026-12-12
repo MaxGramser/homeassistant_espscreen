@@ -66,7 +66,7 @@ Its hello and every ping carry a small record beside `steps`:
 
 | Field | What |
 |---|---|
-| `state` | `empty`, `starting`, `ready` or `unreadable`: the states of `sd_files::State`, without `NO_SLOT` |
+| `state` | `empty`, `starting`, `ready` or `unreadable`: the states of `sd_files::State`, without `NO_SLOT`. A card whose room is not counted yet is `starting` |
 | `fs` | `fat` or `exfat`, only when ready |
 | `mb`, `free_mb` | the size and the free room of the file system, in MB of 1024 x 1024 bytes |
 | `n` | goes up with every card that comes up and with every change of its files, so the app knows that a list is old |
@@ -163,6 +163,7 @@ starts with a dot) and `/Tessera/.part` are left out.
 | `broken` | the bytes of a `put` broke off, or do not match `crc` as they came |
 | `card` | the card refused a write or a read, or the read back does not match |
 | `large` | a `read` over `most`. Never for want of memory: no job needs a whole file in it |
+| `busy` | the screen has no memory for a job now, or still counts the room on a card that just came up. The app asks the same again after a few seconds |
 | `unknown` | a `do` this firmware does not know |
 
 **Time.** The app takes a screen for gone after 30 seconds without a byte either way, and after 60 during a `put`: there
@@ -198,15 +199,17 @@ was mostly 66 to 88 KB free and 43 KB at its lowest. An ESP32-P4 kept at least 1
 
 - **No job holds a whole file or a whole list**, on any board. What comes from the card goes to the socket piece by
   piece, and the other way round, and a checksum is counted along.
-- **One buffer for the job at hand, taken once.** The card is read and written through memory inside the chip (its SPI
-  works by DMA), and that is what an S3 has little of. The slot has such a buffer already, 8 KB (`STRIDE` in
-  `sd_card.cpp`), and an S3 uses it for storage as well. No second one is taken beside it.
+- **One buffer inside the chip, and only for the work at hand.** The card is read and written through memory inside the
+  chip (its SPI works by DMA), and that is what an S3 has little of. The slot takes 8 KB for it (`STRIDE` in
+  `sd_card.cpp`) when there is work and gives it back after, for a photo and for storage alike. One task serves the card,
+  so there is never a second.
 - **The size of a piece belongs to the board**, as the pins of its slot do: 8 KB by default, and larger only on a board
   where a measurement says that it is faster and the memory is there. It is written nowhere in the app.
 - **A round leaves nothing behind.** Its buffer, its task and its connection go with it, also when a card is pulled or a
   person stops a file halfway. On a PC a hundred rounds of everything, a third of them broken off, left the same number of
   bytes and open files as before (`tests/test_storage_link.py`, `Memory`). The same has to be measured on the screen.
-- **A job that finds no memory waits and tries again**, as a photo does. It is not a failure of the file.
+- **A job that finds no memory says `busy`**, and the app asks again. It is not a failure of the file, and the screen never
+  falls silent over it.
 
 This is also why the album keeps a copy made for the screen. On that S3 a photo of 24 megapixels takes 7 to 11 s, and a
 progressive one of 36 megapixels does not fit at all. The copy for its 480 x 480 glass is
@@ -451,6 +454,21 @@ Each step is of use by itself and can be released by itself.
 3. **Writing**, behind the proof below: photos in, files in, deleting.
 4. **The screensaver's Photos step from the card**, and `sd_photos` starting in the same folder.
 5. **Plugins write**, in an API version of their own.
+
+## What was measured: nothing stays behind
+
+A job that is done, stopped or broken off leaves no file, no picture, no link and no line in a queue, on any side.
+
+| Side | What was done | Before | After |
+|---|---|---|---|
+| The app as a process, in its own Linux image (aarch64) | 210 photos of 12 megapixels (7.5 MB each), one after the other | 79 MB | 76 MB, with 203 MB at the most while a photo is made ready |
+| The app's own memory (`test_a_hundred_photos_leave_nothing_in_the_app`) | 100 photos of 1.4 MB: a quarter goes well, a quarter is stopped, a quarter's page is closed, a quarter's screen goes away | | 11 KB more, no job, no file, no key, no small picture, no link |
+| The screen's link on a PC (`tests/test_storage_link.py`, `Memory`) | 100 rounds: photos in, shown, counted and deleted, a third with the card pulled, a third stopped, a third with the app gone and started anew | | the same bytes to the byte, and the same open files |
+| The editor (`web/tests/storage.spec.ts`) | three photos sent, then the tab closed for five minutes | | no file, no picture, no timer, and nothing asked any more |
+
+What was read of a card (lists, small pictures) the app keeps for ten minutes after the last person looked, and then lets
+it go. After the last file it hands the memory back to Linux (`storage.give_back`): without that the process stayed at
+162 MB, the same after 10 photos as after 210. Still to measure on the screen itself: see the next table.
 
 ## What has to be proven on real glass
 

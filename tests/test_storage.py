@@ -129,15 +129,20 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         self.online, self.changes = True, 0
         self.now = 0.0  # added to the clock, to let time pass
         self.saved = {name: getattr(storage, name) for name in ('KNOCK_SECONDS', 'SILENT_SECONDS')}
+        self.port = 0
+        await self.serve()
+        self.hear()
+
+    async def serve(self):
+        """The app's service on its port, as after a start: it knows no link and no file."""
         loop = asyncio.get_running_loop()
         self.storage = storage.Storage(self.send, self.base, lambda inbox: self.online, lambda inbox: (800, 480),
                                        self.changed, clock=lambda: loop.time() + self.now)
-        self.runner = web.AppRunner(picture_links.web_app(picture_links.Links(), storage=self.storage), access_log=None)
+        self.runner = web.AppRunner(picture_links.web_app(picture_links.Links(), storage=self.storage), access_log=None, shutdown_timeout=0.05)
         await self.runner.setup()
-        site = web.TCPSite(self.runner, '127.0.0.1', 0)
+        site = web.TCPSite(self.runner, '127.0.0.1', self.port, reuse_address=True)
         await site.start()
         self.port = site._server.sockets[0].getsockname()[1]
-        self.hear()
 
     async def asyncTearDown(self):
         self.storage.forget('s')
@@ -260,7 +265,7 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         await self.until(second, 'waiting')
         with self.assertRaises(Fault) as busy:
             self.storage.start('s', 'c.jpg', 10)
-        self.assertEqual(busy.exception.why, 'busy')
+        self.assertEqual(busy.exception.why, 'enough')
         listing = asyncio.ensure_future(self.storage.files('s'))
         await asyncio.sleep(0.05)
         self.screen.hold.set()
@@ -345,6 +350,26 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.until(self.put('b.txt', b'abc', album=False), 'failed'))['why'], 'broken')
         self.assertNotIn('/b.txt', self.screen.card.files)
 
+    async def test_a_busy_screen_is_asked_again(self):
+        self.screen.busy = 2
+        number = self.put('a.txt', b'abc', album=False)
+        await asyncio.sleep(0.2)
+        for _ in range(40):
+            if self.storage.desk('s').uploads[number].state == 'done':
+                break
+            self.now += 3
+            self.storage.upload('s', number)
+            await asyncio.sleep(0.2)
+        self.assertEqual(self.screen.card.files['/a.txt'][0], b'abc')
+        self.screen.busy = 99
+        asked = asyncio.ensure_future(self.storage.files('s'))
+        for _ in range(20):
+            await asyncio.sleep(0.1)
+            self.now += 1
+        with self.assertRaises(Fault) as busy:
+            await asked
+        self.assertEqual(busy.exception.why, 'busy')
+
     async def test_a_worn_card_and_a_file_that_is_no_photo(self):
         self.assertEqual((await self.until(self.put('a.jpg', b'not a photo'), 'failed'))['why'], 'unreadable')
         self.screen.worn = True
@@ -386,6 +411,74 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
                 break
             await asyncio.sleep(0.02)
         self.assertEqual(self.storage.desk('s').uploads, {})
+
+    async def test_a_hundred_photos_leave_nothing_in_the_app(self):
+        """A quarter goes well, a quarter is stopped, a quarter's page is closed, and a quarter's screen goes away."""
+        import gc
+        import tracemalloc
+        noise = io.BytesIO()
+        Image.effect_noise((1600, 1200), 60).convert('RGB').save(noise, 'JPEG', quality=90)
+        raw = noise.getvalue()
+        self.assertGreater(len(raw), 500_000)
+
+        async def one(number):
+            kind, desk = number % 4, self.storage.desk('s')
+            if kind == 0:
+                await self.until(self.put('a.jpg', raw), 'done')
+                [entry] = await self.storage.photos('s')
+                await self.storage.small('s', entry['key'])
+                await self.storage.large('s', entry['key'])
+                self.storage.watch('s', list(desk.uploads))
+                await self.storage.delete('s', [entry['key']])
+                return
+            self.screen.hold = asyncio.Event()
+            upload = self.put('b.jpg', raw)
+            await self.until(upload, 'sending', 'checking')
+            if kind == 1:
+                self.storage.cancel('s', upload)
+            elif kind == 2:
+                self.now += storage.AWAY_SECONDS + 1
+            else:
+                self.online = False
+                self.now += storage.PUT_SECONDS + 1
+                await asyncio.sleep(0.02)
+                self.now += storage.AWAY_SECONDS + 1
+            self.screen.hold.set()
+            for _ in range(200):
+                if not desk.uploads and (self.screen.task is None or self.screen.task.done()):
+                    break
+                await asyncio.sleep(0.02)
+            self.assertEqual(desk.uploads, {})
+            self.online = True
+            self.screen.card.files.pop('/Tessera/photos/b.jpg', None)
+            self.screen.part.clear()
+            self.screen.n += 1
+            self.hear()
+
+        def held():
+            self.screen.seen.clear()
+            gc.collect()
+            return tracemalloc.get_traced_memory()[0]
+        asyncio.get_running_loop().set_debug(False)  # a loop that debugs keeps where each of its callbacks came from
+        tracemalloc.start()
+        try:
+            # aiohttp keeps the last 128 addresses it read, and every job has one of its own: a list with an end, and none
+            # of ours. So the count starts once it is full.
+            for number in range(160):
+                await one(number)
+                if number in (59, 159):
+                    self.now += storage.IDLE_SECONDS + 1
+                    self.storage.tidy()
+                    before, after = (held(), 0) if number == 59 else (before, held())
+        finally:
+            tracemalloc.stop()
+        desk = self.storage.desk('s')
+        left = {name: getattr(desk, name) for name in ('token', 'jobs', 'current', 'uploads', 'keys', 'small', 'album', 'rest', 'counts')}
+        self.assertEqual(left, {'token': '', 'jobs': [], 'current': None, 'uploads': {}, 'keys': {}, 'small': {}, 'album': None, 'rest': None, 'counts': {}})
+        self.assertEqual(self.storage.tokens, {})
+        self.assertFalse([thing for thing in gc.get_objects() if isinstance(thing, (storage.Job, storage.Upload))], 'a job or a file is still held')
+        print(f'\nthe app after 100 more photos: {after - before:+d} bytes (a photo is {len(raw)})')
+        self.assertLess(after - before, 100_000, 'a fraction of one photo, after a hundred')
 
     async def test_a_link_is_one_screen_s_and_dies(self):
         await self.storage.files('s')

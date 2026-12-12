@@ -1163,7 +1163,8 @@
         "card": "O cartão SD recusa. Pode estar gasto, bloqueado ou ser falso.",
         "large": "Este ficheiro é demasiado grande. No máximo 50 MB por ficheiro.",
         "unreadable": "Esta não é uma fotografia que o Tessera consiga ler.",
-        "busy": "Já há dois ficheiros a caminho. Tente novamente dentro de momentos.",
+        "busy": "O ecrã está ocupado neste momento. Tente novamente dentro de momentos.",
+        "enough": "Já há dois ficheiros a caminho. Tente novamente dentro de momentos.",
         "lost": "Este ficheiro perdeu-se porque a aplicação reiniciou. Adicione-o novamente.",
         "unknown": "O firmware deste ecrã ainda não consegue fazer isso."
       }
