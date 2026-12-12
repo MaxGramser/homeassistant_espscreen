@@ -40,6 +40,7 @@ import shops
 import sounds
 import button_images
 import board_steps
+import hello_backoff
 import screen_files
 import screen_source
 import claude_skill
@@ -1377,6 +1378,8 @@ class Manager:
         # Answers (firmware 0.2.49+): when to send everything again after one said the screen lacks something,
         # how often that failed in a row, and actions Home Assistant refused to answer for.
         self.retry_at, self.retries, self.no_answers = {}, {}, set()
+        # A screen whose round failed waits before its next hello, longer with every failure in a row (hello_backoff.py).
+        self.hello_backoff = hello_backoff.HelloBackoff()
         # History for detail cards (firmware 0.2.51+): (entity, hours) -> (monotonic, message), and the fetches under way.
         self.card_histories, self.card_history_fetches = {}, {}
         # Pictures (docs/PICTURES.md): the cameras' snapshots and the players' covers, once for every screen; the links on
@@ -1925,6 +1928,7 @@ class Manager:
         self.updates.forget(inbox)
         for store in (self.sent, self.status, self.last, self.pinged, self.published, self.retry_at, self.retries):
             store.pop(inbox, None)
+        self.hello_backoff.answered(inbox)
         self.aliases = {key: value for key, value in self.aliases.items() if inbox not in (key, value)}
         self._inbox_devices.pop(inbox, None)
         self._screens_key = None
@@ -4185,6 +4189,12 @@ class Manager:
                     self.status[inbox] = english('addon.status.offline')
                     changed = changed or self.status[inbox] != before
                     continue
+                if self.hello_backoff.waiting(inbox):
+                    # Its last round failed: no hello until the pause is over, however often a state change wakes this
+                    # loop (hello_backoff.py; on 5 December 2026 one screen got two or three hellos a second).
+                    self.status[inbox] = english('addon.status.retrying')
+                    changed = changed or self.status[inbox] != before
+                    continue
                 try:
                     if inbox not in self.layouts:
                         sender = self.page_senders.get(inbox)
@@ -4192,6 +4202,7 @@ class Manager:
                         sender = await self.probe_pages(inbox, screen)
                         changed = changed or previous_protocol != sender.protocol
                         changed = await self.sync_pending_legacy(inbox, screen, sender, dirty) or changed
+                        self.hello_backoff.answered(inbox)
                         continue
                     now = time.monotonic()
                     pings = self.supports_ping(inbox, screen)
@@ -4209,6 +4220,7 @@ class Manager:
                     await self.sync_saver(inbox, screen)
                     if pings and inbox in self.sent and now - self.pinged.get(inbox, 0) >= KEEPALIVE_SECONDS:
                         await self.ping(inbox, screen)
+                    self.hello_backoff.answered(inbox)
                 except Exception as error:
                     self.sent.pop(inbox, None)
                     if inbox in self.page_senders:
@@ -4217,7 +4229,8 @@ class Manager:
                         if isinstance(error, TimeoutError): sender.timed_out()
                         else: sender.disconnected()
                     self.status[inbox] = english('addon.status.retrying')
-                    LOG.warning('Retrying screen sync (%s)', type(error).__name__)
+                    pause = self.hello_backoff.failed(inbox)
+                    LOG.warning('Retrying screen sync (%s) in %d s', type(error).__name__, pause)
                     await asyncio.sleep(1)
                 changed = changed or self.status.get(inbox) != before
             await self.publish_layouts()

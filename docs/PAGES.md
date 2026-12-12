@@ -547,6 +547,16 @@ one message or one answer is lost now and then, and a layout is dozens of messag
   only the values without an answer go out; the bars always do. A screen that restarted holds no layout, so it gets all
   of it. Any other failure, or a screen Home Assistant says is offline, forgets the values.
 
+### A screen that keeps failing
+
+Every failed pass ends the session, so the next pass greets the screen with a new hello. The loop wakes on every change
+of an entity it watches, the screen's own among them, so the next hello waits for a pause instead (`hello_backoff.py`):
+5 seconds after the first failure in a row, then 10, 20 and so on, at most 5 minutes (`FIRST_SECONDS`,
+`MOST_SECONDS`). Until it is over the screen gets no message at all and its status says it is retrying. The first pass
+with the screen that goes through, a hello with its whole delivery or a ping that is answered, starts the pause over.
+Before this, a screen whose hello got no session was greeted two or three times a second, and every hello was an action
+call that Home Assistant wrote to its database (`tests/test_hello_backoff.py`).
+
 `tests/test_page_delivery.py` proves both, with lost messages and lost answers.
 
 ## A value alone
