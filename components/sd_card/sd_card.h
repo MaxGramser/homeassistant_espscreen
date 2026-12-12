@@ -28,6 +28,7 @@ class SdCard : public Component, public sd_files::Slot {
     sd_files::slot = this;
   }
   void loop() override;
+  void on_shutdown() override;  // the card is let go between two pieces of work, before the chip starts again
   void dump_config() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
 
@@ -56,6 +57,7 @@ class SdCard : public Component, public sd_files::Slot {
   [[noreturn]] void work_();
   bool power_up_();
   esp_err_t card_up_();     // the card on its bus, its answers checked
+  void free_the_card_();    // out of a write the screen was cut off in
   void what_is_it_();       // a card without a file system this reads: what it holds, in the log
   bool inserted_() const;   // by the detect pin; true on a board without one
   void mount_();
@@ -72,7 +74,7 @@ class SdCard : public Component, public sd_files::Slot {
   int clk_ = -1, cmd_ = -1, data0_ = -1, data3_ = -1, detect_ = -1, power_ = -1, ldo_ = 0, host_ = 2;
   std::atomic<sd_files::State> state_{sd_files::State::STARTING};
   std::atomic<uint32_t> mounts_{0}, asked_at_{0}, changes_{0};
-  std::atomic<bool> look_now_{false}, started_{false};
+  std::atomic<bool> look_now_{false}, started_{false}, stopping_{false}, stopped_{false};
   psram_task::Task task_;
   mutable std::mutex lock_;  // over the lists, the room and the task's start
   std::vector<std::shared_ptr<sd_files::Job>> todo_, done_;

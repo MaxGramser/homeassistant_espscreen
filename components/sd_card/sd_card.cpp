@@ -14,6 +14,7 @@
 #include <esp_ldo_regulator.h>
 #endif
 #include "esphome/core/hal.h"
+#include "esphome/core/application.h"
 #include "esphome/core/log.h"
 #include "photo_fit.h"
 #include "progressive.h"
@@ -87,6 +88,7 @@ bool SdCard::with(const std::function<void(storage::Volume &)> &work) {
   if (!started_) return false;
   Errand errand{&work};
   std::unique_lock<std::mutex> hold(lock_);
+  if (stopped_) return false;
   errands_.push_back(&errand);
   hold.unlock();
   wake_();
@@ -106,6 +108,17 @@ void SdCard::submit(std::shared_ptr<Job> job) {
   wanted_now_();
   wake_();
 }
+void SdCard::on_shutdown() {
+  if (!started_) return;
+  stopping_ = true;
+  wake_();
+  // A piece of work is short, a photo is not: what has not stopped by then is cut off, and free_the_card_ is there for it.
+  const uint32_t from = millis();
+  while (!stopped_ && millis() - from < 1500) {
+    App.feed_wdt();
+    vTaskDelay(pdMS_TO_TICKS(5));
+  }
+}
 void SdCard::loop() {
   if (!started_) return;
   std::vector<std::shared_ptr<Job>> ready;
@@ -121,6 +134,15 @@ void SdCard::loop() {
 void SdCard::work_() {
   uint32_t looked = 0;
   for (;;) {
+    if (stopping_) {
+      unmount_(State::EMPTY);
+      std::lock_guard<std::mutex> hold(lock_);
+      for (auto *errand : errands_) errand->done = true;
+      errands_.clear();
+      errand_done_.notify_all();
+      stopped_ = true;
+    }
+    if (stopped_) vTaskSuspend(nullptr);
     std::shared_ptr<Job> job;
     Errand *errand = nullptr;
     {
@@ -241,7 +263,12 @@ void SdCard::mount_() {
   const State was = state_;
   if (was != State::UNREADABLE && was != State::EMPTY) state_ = State::STARTING;
   const uint32_t began = millis();
-  const esp_err_t err = card_up_();
+  esp_err_t err = card_up_();
+  if (err != ESP_OK) {
+    unmount_(was);
+    free_the_card_();
+    err = card_up_();
+  }
   if (err != ESP_OK) {
     // Without a detect pin a slot that does not answer is most often an empty one.
     const State now = detect_ >= 0 ? State::UNREADABLE : State::EMPTY;
@@ -274,6 +301,47 @@ void SdCard::mount_() {
   ESP_LOGI(TAG, "Card %s of %llu MB, %s, ready in %u ms", card_->cid.name,
            static_cast<unsigned long long>(card_->csd.capacity) * card_->csd.sector_size >> 20,
            fat_->fs_type == FS_EXFAT ? "exFAT" : "FAT", (unsigned) (millis() - began));
+}
+// The screen can start again in the middle of a write (a crash, an update that could not wait), while the card has its power
+// on: it goes on waiting for the rest of its block and answers nothing, until someone takes it out (2026-12-12, a restart a
+// second into a file). So: the rest of a block, which the card throws away because its checksum is wrong (ESP-IDF switches
+// that check on), the token that ends a write, and the command that ends a read.
+void SdCard::free_the_card_() {
+  const auto cs = static_cast<gpio_num_t>(data3_);
+  spi_device_interface_config_t config{};
+  config.clock_speed_hz = 400000;
+  config.spics_io_num = -1;
+  config.queue_size = 1;
+  spi_device_handle_t device = nullptr;
+  if (spi_bus_add_device(static_cast<spi_host_device_t>(host_ - 1), &config, &device) != ESP_OK) return;
+  gpio_set_direction(cs, GPIO_MODE_OUTPUT);
+  const auto send = [device](const uint8_t *bytes, size_t size) {
+    alignas(4) uint8_t out[64], in[64];
+    std::memset(out, 0xFF, sizeof out);
+    if (bytes) std::memcpy(out, bytes, size);
+    spi_transaction_t t{};
+    t.length = size * 8;
+    t.tx_buffer = out;
+    t.rx_buffer = in;
+    return spi_device_polling_transmit(device, &t) == ESP_OK && in[size - 1] == 0xFF;
+  };
+  const auto ready = [&send] {
+    for (int i = 0; i < 250; ++i) {
+      if (send(nullptr, 8)) return;
+      vTaskDelay(pdMS_TO_TICKS(2));
+    }
+  };
+  gpio_set_level(cs, 0);
+  for (int i = 0; i < 9; ++i) send(nullptr, 64);
+  ready();
+  static constexpr uint8_t END_OF_WRITE[] = {0xFF, 0xFD, 0xFF, 0xFF}, END_OF_READ[] = {0xFF, 0x4C, 0, 0, 0, 0, 0x61, 0xFF};
+  send(END_OF_WRITE, sizeof END_OF_WRITE);
+  ready();
+  send(END_OF_READ, sizeof END_OF_READ);
+  ready();
+  gpio_set_level(cs, 1);
+  send(nullptr, 16);
+  spi_bus_remove_device(device);
 }
 esp_err_t SdCard::card_up_() {
   const auto host_id = static_cast<spi_host_device_t>(host_ - 1);
