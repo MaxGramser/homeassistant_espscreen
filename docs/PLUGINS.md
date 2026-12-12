@@ -5,7 +5,7 @@ from a web service, hardware on one board, a feature not everyone needs. How to 
 [github.com/MaxGramser/tessera-plugins](https://github.com/MaxGramser/tessera-plugins) (its `docs/` and `AGENTS.md`).
 This page is the core's side: what the firmware, the add-on and the editor do, and the rules a change here keeps.
 
-Plugins are on in every app since 0.4.87 (the plugin API is 0.32 now); before, only in the dev app.
+Plugins are on in every app since 0.4.87 (the plugin API is 0.33 now); before, only in the dev app.
 `core.plugins_enabled()` is the one switch: false takes the Plugins page, its routes and its loops out of the app.
 
 **The API's number.** A plugin builds on every core with the same major and at least its minor. From 1.0 on that is a
@@ -266,6 +266,7 @@ beside it, read again a few times after a press, so a test can say how it went. 
 | The clocks' digits (0.29) | `Font::DIGITS_LARGE` is `display_digits` (half a page's width for two digits, the flip clock's), `Font::DIGITS_PAGE` is `runtime_tiles::bedside_digits()` (the bedside clock's own step, or `display_digits` where that is an 8 px place holder): fonts every build has, so a plugin's clock costs no flash. They hold the digits and the colon alone | nothing | nothing |
 | A sound louder than the screen (0.29) | `tessera::audio::raise_volume(plugin, volume)` and `audio::restore_volume(plugin)`: a lift of `volume_lift.h` (the screen's one set, which a call's ring lifts too), `volume` on the media player's 0 to 1 (`volume_lift::on_dac`, its `volume_min` and `volume_max`); `before_update` takes every lift down; nothing is stored, so a restart comes back at the media player's kept volume (docs/SOUNDS.md, "Louder than the screen") | nothing | nothing |
 | A plugin tile renamed (0.29) | `render()` compares one value, `made_from()`: everything of the tile that `create()` reads (the type, the room, the spans, the name, the entity, the index, the options, `full`). A tile that differs in any of it gets a new card, so a rename reaches `TileContext::name`; `tests/test_plugins.py` fails when a field of `TileContext` is read without being in it | nothing | nothing |
+| The SD card (0.33) | `tessera::sd`: `sd::card()`, `sd::Folder`, `sd::File` and `sd::address()` over `sd_files.h`, answered by the board's slot (`components/sd_card`); a place with an address `sd:/...` is no part of the card's question to the app: the host has the photo made and lays it (`photo_picture_want`); `Fit::AUTO` | the feature `sd_card`, only a board's; a step of its own with `when: always` needs no `data` or `domains` | the feature's name |
 | A line that rolls (0.30) | `ui::marquee(label, on)`: the core's own rolling line (`rolling_line::roll`, docs/MOTION.md "A line that rolls"), with its reading pause, its easing and its dots on a still glass. The soft ends take the colour that is drawn under the line (`rolling_line::drawn_under`: the parts before it, then its parents); over a picture, a gradient or a part that covers it half it keeps a clean cut | nothing | nothing |
 | A value a finger changes, on a tile, a card and a popup (0.31) | `tessera::wish` writes the value into the data of every plugin tile that hears of the entity (docs/OPTIMISTIC.md, "A plugin's wish"); the open card and popup hear it too (`Popup::on_state`); `Tile::tap_repeats`, `Card::tap_repeats` and `Popup::tap_repeats` say where a tap may follow another at once (`allowed_wish`), else a second one within 600 ms is a bounce. `ui::takes_taps` makes a part of a tile, a card or a popup a key: an object that takes the finger, so it lights and the tile does not; its tap goes on to `on_tap` | nothing: the data a tile gets | nothing |
 | The large digits (0.9) | `Font::DIGITS` is `setpoint_digits`, a font every board has, so it costs no flash; `ui::covers()` says whether a value has only its characters (`face_covers`) | nothing | nothing |
@@ -461,7 +462,7 @@ moves a screen to another origin unless the person switches in the plugin's deta
 
 `requires.plugins` names plugins a plugin needs: they come along from the index, the newest that fits the screen.
 `requires.features` names features (`plugin_manifest.FEATURES`: speaker, microphone, media player, camera, camera
-sensor, Bluetooth), each a promise about one ESPHome id (`ts_speaker`, ...), which a board brings (boards.json
+sensor, Bluetooth, SD card), each a promise about one ESPHome id (`ts_speaker`, ...), which a board brings (boards.json
 `features`) or a plugin (`provides`). The camera sensor is only a board's (`BOARD_ONLY`): its promise is the board file's
 substitution `CAMERA_I2C`, the bus a camera plugin drives the sensor on, and the board powers the sensor itself.
 Bluetooth is only a board's as well: a radio for it and the memory to run ESPHome's Bluetooth stack beside the screen.

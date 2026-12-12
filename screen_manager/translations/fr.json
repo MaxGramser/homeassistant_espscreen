@@ -2580,7 +2580,8 @@
         "media_player": "lecteur multimédia",
         "camera": "flux caméra pour Home Assistant",
         "camera_sensor": "capteur de caméra",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "lecteur de carte SD"
       },
       "fitting_only": "Seulement ce qui convient à mes écrans",
       "made_by": {

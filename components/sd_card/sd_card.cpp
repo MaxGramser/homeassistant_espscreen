@@ -1,0 +1,462 @@
+#include "sd_card.h"
+#ifdef USE_ESP32
+#include <algorithm>
+#include <cstring>
+#include <diskio_impl.h>
+#include <diskio_sdmmc.h>
+#include <driver/gpio.h>
+#include <driver/spi_master.h>
+#include <esp_heap_caps.h>
+#include <esp_jpeg_dec.h>
+#include <sd_protocol_defs.h>
+#include <soc/soc_caps.h>
+#if __has_include(<esp_ldo_regulator.h>)
+#include <esp_ldo_regulator.h>
+#endif
+#include "esphome/core/hal.h"
+#include "esphome/core/log.h"
+#include "photo_fit.h"
+
+// ESP-IDF's own (sdmmc_common.h, not among its public headers): tells a card that counts in bytes how long a block is.
+extern "C" esp_err_t sdmmc_send_cmd_set_blocklen(sdmmc_card_t *card, sdmmc_csd_t *csd);
+
+namespace esphome::sd_card {
+
+using sd_files::Job;
+using sd_files::Kind;
+using sd_files::Outcome;
+using sd_files::State;
+
+static const char *const TAG = "sd_card";
+// How long after the last question the task still looks whether a card came or went, and how often.
+constexpr uint32_t WANTED_MS = 10000, LOOK_MS = 2000;
+// An empty slot without a detect pin is only known by asking a card that is not there, which takes a while and leaves
+// ESP-IDF's own errors in the log: seldom.
+constexpr uint32_t LOOK_EMPTY_MS = 10000;
+// A read goes through this much memory inside the chip: the SPI's DMA writes there, and a whole run of sectors is one
+// command. Straight into PSRAM ESP-IDF reads one sector a command.
+constexpr size_t STRIDE = 8192;
+// What a photo leaves free in PSRAM for everything else of the screen.
+constexpr size_t SPARE = 2u << 20;
+// The main loop's neighbour, never before it: the decoder runs a second or more without a pause.
+constexpr UBaseType_t PRIORITY = 1;
+constexpr uint32_t STACK = 8192;
+#if defined(USE_ESP32_VARIANT_ESP32P4)
+constexpr BaseType_t CORE = 1;  // away from LVGL (picture_engine's stream_core)
+#else
+constexpr BaseType_t CORE = 0;
+#endif
+
+void SdCard::dump_config() {
+  ESP_LOGCONFIG(TAG, "SD card:\n  CLK GPIO%d, CMD GPIO%d, D0 GPIO%d, D3 GPIO%d on SPI%d\n  Read only, started when a plugin asks",
+                clk_, cmd_, data0_, data3_, host_);
+}
+
+// ---- The main loop's side ----
+void SdCard::wanted_now_() {
+  const uint32_t now = millis();
+  asked_at_ = now ? now : 1;
+  if (started_) return;
+  started_ = psram_task::start(task_, run, "sd_card", STACK, this, PRIORITY, CORE);
+  if (!started_) ESP_LOGW(TAG, "No memory for the card's task");
+}
+State SdCard::state() {
+  wanted_now_();
+  return state_;
+}
+void SdCard::submit(std::shared_ptr<Job> job) {
+  {
+    std::lock_guard<std::mutex> hold(lock_);
+    todo_.push_back(std::move(job));
+  }
+  wanted_now_();
+  if (started_) xTaskNotifyGive(task_.handle);
+}
+void SdCard::loop() {
+  if (!started_) return;
+  std::vector<std::shared_ptr<Job>> ready;
+  {
+    std::lock_guard<std::mutex> hold(lock_);
+    ready.swap(done_);
+  }
+  for (auto &job : ready)
+    if (!job->dropped && job->done) job->done(*job);
+}
+
+// ---- The task's side ----
+void SdCard::work_() {
+  uint32_t looked = 0;
+  for (;;) {
+    std::shared_ptr<Job> job;
+    {
+      std::lock_guard<std::mutex> hold(lock_);
+      if (!todo_.empty()) {
+        job = std::move(todo_.front());
+        todo_.erase(todo_.begin());
+      }
+    }
+    const uint32_t now = millis();
+    const bool wanted = job || now - asked_at_ < WANTED_MS;
+    const uint32_t pause = card_ || detect_ >= 0 ? LOOK_MS : LOOK_EMPTY_MS;
+    if (wanted && (!looked || now - looked >= pause)) {
+      looked = now ? now : 1;
+      if (card_ && (!inserted_() || !answers_())) {
+        ESP_LOGI(TAG, "The card is gone");
+        unmount_(State::EMPTY);
+      }
+      // A card that could not be read is tried again once it was out: with a detect pin that is seen, else every look.
+      if (!inserted_()) state_ = State::EMPTY;
+      else if (!card_ && (state_ != State::UNREADABLE || detect_ < 0)) mount_();
+    }
+    if (!job) {
+      ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500));
+      continue;
+    }
+    if (!job->dropped) {
+      if (card_) answer_(*job);
+      else job->outcome = Outcome::MISSING;
+    }
+    std::lock_guard<std::mutex> hold(lock_);
+    done_.push_back(std::move(job));  // also a dropped one: what it holds is let go on the main loop
+  }
+}
+
+bool SdCard::power_up_() {
+  if (powered_) return true;
+  if (detect_ >= 0) {
+    gpio_set_direction(static_cast<gpio_num_t>(detect_), GPIO_MODE_INPUT);
+    gpio_set_pull_mode(static_cast<gpio_num_t>(detect_), GPIO_PULLUP_ONLY);
+  }
+#if defined(SOC_GP_LDO_SUPPORTED) && __has_include(<esp_ldo_regulator.h>)
+  if (ldo_ > 0) {
+    esp_ldo_channel_handle_t channel = nullptr;  // kept for as long as the screen runs
+    esp_ldo_channel_config_t config{};
+    config.chan_id = ldo_;
+    config.voltage_mv = 3300;
+    const esp_err_t err = esp_ldo_acquire_channel(&config, &channel);
+    if (err != ESP_OK) {
+      ESP_LOGW(TAG, "Regulator %d for the slot's pins: %s", ldo_, esp_err_to_name(err));
+      return false;
+    }
+  }
+#endif
+  if (power_ >= 0) {
+    // Off first: a card that was left in the middle of something starts afresh.
+    gpio_set_direction(static_cast<gpio_num_t>(power_), GPIO_MODE_OUTPUT);
+    gpio_set_level(static_cast<gpio_num_t>(power_), 0);
+    vTaskDelay(pdMS_TO_TICKS(100));
+    gpio_set_level(static_cast<gpio_num_t>(power_), 1);
+  }
+  vTaskDelay(pdMS_TO_TICKS(100));
+  powered_ = true;
+  return true;
+}
+
+bool SdCard::inserted_() const {
+  return detect_ < 0 || !powered_ || gpio_get_level(static_cast<gpio_num_t>(detect_)) == 0;
+}
+
+void SdCard::mount_() {
+  if (!power_up_()) { state_ = State::UNREADABLE; return; }
+  if (!inserted_()) { state_ = State::EMPTY; return; }
+  if (!bus_) {
+    const auto host_id = static_cast<spi_host_device_t>(host_ - 1);  // SPI2_HOST is 1
+    spi_bus_config_t bus{};
+    bus.mosi_io_num = cmd_;
+    bus.miso_io_num = data0_;
+    bus.sclk_io_num = clk_;
+    bus.quadwp_io_num = bus.quadhd_io_num = -1;
+    bus.data4_io_num = bus.data5_io_num = bus.data6_io_num = bus.data7_io_num = -1;
+    bus.max_transfer_sz = static_cast<int>(STRIDE);
+    const esp_err_t err = spi_bus_initialize(host_id, &bus, SPI_DMA_CH_AUTO);
+    if (err != ESP_OK) {
+      ESP_LOGW(TAG, "SPI%d for the card: %s", host_, esp_err_to_name(err));
+      state_ = State::UNREADABLE;
+      return;
+    }
+    // A slot wired for four data lines has pull-ups; these help one that has not.
+    for (const int pin : {cmd_, data0_, data3_}) gpio_set_pull_mode(static_cast<gpio_num_t>(pin), GPIO_PULLUP_ONLY);
+    bus_ = true;
+  }
+  if (state_ != State::UNREADABLE) state_ = State::STARTING;
+  const uint32_t began = millis();
+  const esp_err_t err = card_up_();
+  if (err != ESP_OK) {
+    // Without a detect pin a slot that does not answer is most often an empty one.
+    const State now = detect_ >= 0 ? State::UNREADABLE : State::EMPTY;
+    if (state_ != now) ESP_LOGW(TAG, "No card that answers: %s", esp_err_to_name(err));
+    unmount_(now);
+    return;
+  }
+  // The file system, read by FatFs itself: no path of the screen's firmware leads to the card but this component's.
+  fat_ = static_cast<FATFS *>(heap_caps_calloc(1, sizeof(FATFS), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+  if (!fat_ || ff_diskio_get_drive(&drive_number_) != ESP_OK) {
+    ESP_LOGW(TAG, "No memory to read the card");
+    unmount_(State::UNREADABLE);
+    return;
+  }
+  ff_diskio_register_sdmmc(drive_number_, card_);
+  const FRESULT mounted = f_mount(fat_, drive_("").c_str(), 1);
+  if (mounted != FR_OK) {
+    // Said once: nothing here formats a card, so it is the person's to do.
+    if (state_ != State::UNREADABLE) {
+      ESP_LOGW(TAG, "The card answers, but holds no FAT32 or exFAT that can be read (%d)", (int) mounted);
+      what_is_it_();
+    }
+    unmount_(State::UNREADABLE);
+    return;
+  }
+  ++mounts_;
+  state_ = State::READY;
+  ESP_LOGI(TAG, "Card %s of %llu MB, %s, ready in %u ms", card_->cid.name,
+           static_cast<unsigned long long>(card_->csd.capacity) * card_->csd.sector_size >> 20,
+           fat_->fs_type == FS_EXFAT ? "exFAT" : "FAT", (unsigned) (millis() - began));
+}
+esp_err_t SdCard::card_up_() {
+  const auto host_id = static_cast<spi_host_device_t>(host_ - 1);
+  sdspi_device_config_t config = SDSPI_DEVICE_CONFIG_DEFAULT();
+  config.gpio_cs = static_cast<gpio_num_t>(data3_);
+  config.host_id = host_id;
+  esp_err_t err = sdspi_host_init();
+  if (err != ESP_OK) return err;
+  sdspi_dev_handle_t handle = -1;
+  err = sdspi_host_init_device(&config, &handle);
+  if (err != ESP_OK) return err;
+  device_ = handle;
+  sdmmc_host_t host = SDSPI_HOST_DEFAULT();
+  host.slot = handle;
+  card_ = static_cast<sdmmc_card_t *>(heap_caps_calloc(1, sizeof(sdmmc_card_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+  if (!card_) return ESP_ERR_NO_MEM;
+  err = sdmmc_card_init(&host, card_);
+  // A card of 2 GB or less counts its memory in bytes, a larger one in sectors, and the card says which twice: in its OCR
+  // and by the version of its CSD. ESP-IDF goes by the OCR alone, and a 2 GB card was found whose OCR claims sectors while
+  // it counts in bytes (2026-12-12): every sector but the first came from the wrong place, and the card seemed empty. The
+  // CSD decides: its first version exists only for cards that count in bytes. Such a card also has to be told that a
+  // block is 512 bytes, which ESP-IDF did not do for what it took for a large one.
+  if (err == ESP_OK && card_->csd.csd_ver == SD_CSD_CSDVER_1_0 && (card_->ocr & SD_OCR_SDHC_CAP)) {
+    ESP_LOGD(TAG, "The card says it counts in sectors, but is one that counts in bytes");
+    card_->ocr &= ~SD_OCR_SDHC_CAP;
+    err = sdmmc_send_cmd_set_blocklen(card_, &card_->csd);
+  }
+  return err;
+}
+void SdCard::what_is_it_() {
+  auto *sector = static_cast<uint8_t *>(heap_caps_aligned_calloc(64, 1, 512, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+  if (!sector) return;
+  // What a formatter leaves in a first sector's name field: "MSDOS5.0", "EXFAT   ", "NTFS    ".
+  const auto name = [&](uint32_t at) {
+    std::string text(8, '.');
+    if (sdmmc_read_sectors(card_, sector, at, 1) != ESP_OK) return std::string("unread");
+    for (int i = 0; i < 8; ++i)
+      if (sector[3 + i] >= 0x20 && sector[3 + i] < 0x7F) text[i] = static_cast<char>(sector[3 + i]);
+    return text;
+  };
+  ESP_LOGW(TAG, "Its first sector says \"%s\"", name(0).c_str());
+  uint8_t table[64];
+  std::memcpy(table, sector + 446, sizeof table);
+  const bool partitions = sector[510] == 0x55 && sector[511] == 0xAA;
+  for (int i = 0; partitions && i < 4; ++i) {
+    const uint8_t *entry = table + 16 * i;
+    uint32_t at;
+    std::memcpy(&at, entry + 8, 4);
+    if (entry[4]) ESP_LOGW(TAG, "Partition %d, type %02x, says \"%s\"", i + 1, entry[4], name(at).c_str());
+  }
+  heap_caps_free(sector);
+}
+void SdCard::unmount_(State why) {
+  if (drive_number_ != 0xFF) {
+    f_mount(nullptr, drive_("").c_str(), 0);
+    ff_diskio_unregister(drive_number_);
+    drive_number_ = 0xFF;
+  }
+  heap_caps_free(fat_);
+  fat_ = nullptr;
+  if (device_ != -1) sdspi_host_remove_device(device_);
+  device_ = -1;
+  heap_caps_free(card_);
+  card_ = nullptr;
+  state_ = why;
+}
+bool SdCard::answers_() {
+  // Twice: one answer may be lost on a long line.
+  return sdmmc_get_status(card_) == ESP_OK || sdmmc_get_status(card_) == ESP_OK;
+}
+std::string SdCard::drive_(const std::string &path) const { return std::string(1, static_cast<char>('0' + drive_number_)) + ":" + path; }
+
+static Outcome outcome_of(FRESULT result) {
+  switch (result) {
+    case FR_OK: return Outcome::DONE;
+    case FR_NO_FILE: case FR_NO_PATH: case FR_INVALID_NAME: return Outcome::MISSING;
+    default: return Outcome::FAILED;
+  }
+}
+
+void SdCard::answer_(Job &job) {
+  const uint32_t began = millis();
+  switch (job.kind) {
+    case Kind::LIST:
+      list_(job, "", 0);
+      std::sort(job.entries.begin(), job.entries.end(), [](const auto &a, const auto &b) { return a.name < b.name; });
+      ESP_LOGD(TAG, "%s: %u entries in %u ms", job.path.c_str(), (unsigned) job.entries.size(), (unsigned) (millis() - began));
+      break;
+    case Kind::READ:
+      job.data = read_(job, job.most, SPARE, &job.size);
+      break;
+    case Kind::PHOTO:
+      photo_(job);
+      break;
+  }
+}
+
+void SdCard::list_(Job &job, const std::string &below, int depth) {
+  const std::string base = job.path == "/" ? std::string() : job.path;
+  std::vector<std::string> folders;
+  {
+    FF_DIR dir;
+    const std::string path = base + (below.empty() ? "" : "/" + below);
+    const FRESULT opened = f_opendir(&dir, drive_(path.empty() ? "/" : path).c_str());
+    if (depth == 0) job.outcome = outcome_of(opened);
+    if (opened != FR_OK) return;
+    // A FILINFO holds a name of 255 letters: not on the stack of a walk four folders deep.
+    auto info = std::make_unique<FILINFO>();
+    while (job.entries.size() < job.most && !job.dropped) {
+      const FRESULT read = f_readdir(&dir, info.get());
+      if (read != FR_OK) { job.outcome = Outcome::FAILED; break; }
+      if (!info->fname[0]) break;
+      const std::string name = info->fname;
+      if (sd_files::hidden(name) || (info->fattrib & (AM_HID | AM_SYS))) continue;
+      const std::string full = below.empty() ? name : below + "/" + name;
+      const bool folder = info->fattrib & AM_DIR;
+      if (folder && job.deep && depth < sd_files::DEPTH_MAX) folders.push_back(full);
+      if (folder ? !job.endings.empty() : !sd_files::ends_with(name, job.endings)) continue;
+      if (base.size() + 1 + full.size() > sd_files::PATH_MAX_BYTES) continue;  // it could not be asked for
+      job.entries.push_back({roomy::text(full), folder ? 0 : static_cast<uint32_t>(std::min<uint64_t>(info->fsize, UINT32_MAX)), folder});
+    }
+    f_closedir(&dir);
+  }
+  for (const auto &folder : folders)
+    if (job.outcome == Outcome::DONE && job.entries.size() < job.most) list_(job, folder, depth + 1);
+}
+
+uint8_t *SdCard::read_(Job &job, size_t most, size_t reserve, size_t *size) {
+  auto file = std::make_unique<FIL>();
+  const FRESULT opened = f_open(file.get(), drive_(job.path).c_str(), FA_READ);
+  job.outcome = outcome_of(opened);
+  if (opened != FR_OK) return nullptr;
+  // exFAT holds files larger than a size_t counts: such a one is too large, whatever its lower half says.
+  const FSIZE_t exact = f_size(file.get());
+  const size_t length = exact > most ? most + 1 : static_cast<size_t>(exact);
+  uint8_t *data = nullptr, *stride = nullptr;
+  bool whole = false;
+  if (length > most || heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < length + reserve) {
+    ESP_LOGW(TAG, "%s: %llu KB is too large for this screen now", job.path.c_str(),
+             static_cast<unsigned long long>(exact) >> 10);
+  } else {
+    data = static_cast<uint8_t *>(heap_caps_malloc(length + 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    stride = static_cast<uint8_t *>(heap_caps_aligned_alloc(64, STRIDE, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+    size_t at = 0;
+    while (data && stride && at < length && !job.dropped) {
+      UINT got = 0;
+      if (f_read(file.get(), stride, static_cast<UINT>(std::min(STRIDE, length - at)), &got) != FR_OK || !got) break;
+      std::memcpy(data + at, stride, got);
+      at += got;
+    }
+    whole = data && stride && at == length;
+  }
+  heap_caps_free(stride);
+  f_close(file.get());
+  if (!whole) {
+    heap_caps_free(data);
+    job.outcome = Outcome::FAILED;
+    return nullptr;
+  }
+  data[length] = 0;
+  *size = length;
+  return data;
+}
+
+// A decoder for one photo, closed as it goes out of scope.
+struct Decoder {
+  jpeg_dec_handle_t handle = nullptr;
+  jpeg_dec_io_t io{};
+  jpeg_dec_header_info_t header{};
+  Decoder(uint8_t *data, size_t length, const photo_fit::Plan &plan, int turn) {
+    jpeg_dec_config_t config = DEFAULT_JPEG_DEC_CONFIG();
+    config.output_type = JPEG_PIXEL_FORMAT_RGB565_LE;  // LVGL's own pixels
+    config.scale.width = static_cast<uint16_t>(plan.scale_w);
+    config.scale.height = static_cast<uint16_t>(plan.scale_h);
+    config.rotate = turn == 90 ? JPEG_ROTATE_90D : turn == 180 ? JPEG_ROTATE_180D : turn == 270 ? JPEG_ROTATE_270D : JPEG_ROTATE_0D;
+    if (jpeg_dec_open(&config, &handle) != JPEG_ERR_OK) { handle = nullptr; return; }
+    io.inbuf = data;
+    io.inbuf_len = static_cast<int>(length);
+    if (jpeg_dec_parse_header(handle, &io, &header) != JPEG_ERR_OK) close();
+  }
+  ~Decoder() { close(); }
+  void close() {
+    if (handle) jpeg_dec_close(handle);
+    handle = nullptr;
+  }
+};
+
+void SdCard::photo_(Job &job) {
+  const uint32_t began = millis();
+  const auto &box = job.box;
+  const size_t wanted = static_cast<size_t>(box.width) * box.height * 2;
+  if (box.width <= 0 || box.height <= 0) return;
+  size_t length = 0;
+  struct Freed { void operator()(uint8_t *p) const { heap_caps_free(p); } };
+  // Room beside the file for what it decodes to (at most twice the place, by its shape) and for the place itself.
+  const std::unique_ptr<uint8_t, Freed> file(read_(job, sd_files::PHOTO_MAX, SPARE + wanted * 3, &length));
+  if (!file || job.dropped) return;
+  job.outcome = Outcome::FAILED;
+  const uint32_t read = millis();
+  const int turn = photo_fit::turn_of(file.get(), length);
+  int w = 0, h = 0;
+  {
+    Decoder head(file.get(), length, {}, 0);
+    if (!head.handle) {
+      ESP_LOGW(TAG, "%s is no baseline JPEG (a progressive one is not read)", job.path.c_str());
+      return;
+    }
+    w = head.header.width;
+    h = head.header.height;
+  }
+  const bool side = turn == 90 || turn == 270;
+  const bool contain = box.contain || (box.by_shape && !photo_fit::about(side ? h : w, side ? w : h, box.width, box.height));
+  const photo_fit::Plan plan = photo_fit::plan(w, h, turn, box.width, box.height, contain);
+  if (!plan.w || plan.whole) return;
+  std::unique_ptr<uint8_t, Freed> pixels;
+  {
+    Decoder decoder(file.get(), length, plan, turn);
+    int bytes = 0;
+    if (!decoder.handle || jpeg_dec_get_outbuf_len(decoder.handle, &bytes) != JPEG_ERR_OK || bytes < plan.w * plan.h * 2) {
+      ESP_LOGW(TAG, "%s: %dx%d does not decode to %dx%d", job.path.c_str(), w, h, plan.w, plan.h);
+      return;
+    }
+    if (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < bytes + wanted + SPARE) {
+      ESP_LOGW(TAG, "%s: no memory to decode %dx%d now", job.path.c_str(), plan.w, plan.h);
+      return;
+    }
+    pixels.reset(static_cast<uint8_t *>(heap_caps_aligned_calloc(16, 1, (bytes + 15) & ~15, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
+    decoder.io.outbuf = pixels.get();
+    if (!pixels || jpeg_dec_process(decoder.handle, &decoder.io) != JPEG_ERR_OK) {
+      ESP_LOGW(TAG, "%s breaks off while it decodes", job.path.c_str());
+      return;
+    }
+  }
+  const uint32_t decoded = millis();
+  auto *out = static_cast<uint16_t *>(heap_caps_aligned_alloc(64, (wanted + 63) & ~size_t(63), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+  if (!out) return;
+  const uint16_t ground = photo_fit::rgb565(box.ground);
+  photo_fit::place(reinterpret_cast<const uint16_t *>(pixels.get()), plan.w, plan.h, out, box.width, box.height, contain, ground);
+  photo_fit::corners(out, box.width, box.height, box.radius, ground);
+  job.data = reinterpret_cast<uint8_t *>(out);
+  job.size = wanted;
+  job.outcome = Outcome::DONE;
+  ESP_LOGD(TAG, "%s: %dx%d, %u KB, turned %d, for %dx%d: read %u ms, decoded %u ms, placed %u ms", job.path.c_str(), w, h,
+           (unsigned) (length >> 10), turn, box.width, box.height, (unsigned) (read - began), (unsigned) (decoded - read),
+           (unsigned) (millis() - decoded));
+}
+
+}  // namespace esphome::sd_card
+#endif

@@ -2580,7 +2580,8 @@
         "media_player": "reproductor multimedia",
         "camera": "flujo de cámara para Home Assistant",
         "camera_sensor": "sensor de cámara",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "ranura para tarjeta SD"
       },
       "fitting_only": "Solo lo que cabe en mis pantallas",
       "made_by": {

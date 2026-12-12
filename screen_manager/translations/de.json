@@ -2580,7 +2580,8 @@
         "media_player": "Mediaplayer",
         "camera": "Kamerastream für Home Assistant",
         "camera_sensor": "Kamerasensor",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "SD-Kartensteckplatz"
       },
       "fitting_only": "Nur was auf meine Bildschirme passt",
       "made_by": {

@@ -381,6 +381,7 @@ inline void pictures_round() {
   card_picture_wants();
   plugin_host::card_picture_want();
   plugin_host::saver_picture_want();
+  plugin_host::photo_picture_want();
   // Never under a finger, and not between two quick page turns (camera_view::settled): a download that starts then is
   // for a page on its way past. Asking the app is an event and goes at once.
   auto *input = lv_indev_get_next(nullptr);
