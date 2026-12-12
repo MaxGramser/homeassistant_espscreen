@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Nyitás, állj, zárás",
-          "position": "Pozíció-csúszka",
+          "position": "Pozíció",
           "tilt": "Lamella dőlése",
           "buttons_tilt": "Nyitás, állj, zárás és lamelladőlés",
           "position_tilt": "Pozíció és lamelladőlés"
@@ -3031,6 +3031,45 @@
         "50": "50 %",
         "100_hint": "Ahogy a Home Assistant: 0 % zárva, 100 % teljesen nyitva.",
         "50_hint": "Olyan redőnyökhöz, amelyek 50 %-nál nyitva, 0 %-nál és 100 %-nál az egyik és a másik irányba zárva vannak, mint a SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Árnyékoló",
+        "auto": "Automatikus ({what})",
+        "kind": "Fajta",
+        "kind_hint": "A Home Assistantból olvasva. Válassz másikat, ha nem ez van felszerelve.",
+        "kind_unknown": "A Home Assistant nem mondja meg, mi ez. Itt választhatod ki.",
+        "kinds": {
+          "curtain": "Függöny",
+          "shade": "Roló",
+          "blind": "Lamellás reluxa",
+          "shutter": "Redőny",
+          "awning": "Napellenző",
+          "garage": "Garázskapu",
+          "gate": "Kapu",
+          "panel": "Sima felület"
+        },
+        "closes": "Innen záródik",
+        "sides": {
+          "sides": "Mindkét oldalról",
+          "left": "Balról",
+          "right": "Jobbról",
+          "top": "Felülről",
+          "bottom": "Alulról"
+        },
+        "look": "Stílus",
+        "looks": {
+          "flat": "Lapos",
+          "window": "Ablak",
+          "real": "Majdnem valódi"
+        },
+        "look_hints": {
+          "flat": "Egyszerű színfelületek: nyugodt és világos.",
+          "window": "Egy ablak előtt, kint a nappal vagy az éjszaka fényével.",
+          "real": "Szőtt anyag, fal és kert odakint. A szoba elsötétül, ahogy záródik."
+        },
+        "fabric": "Az anyag színe",
+        "fabric_auto": "A stílusé",
+        "fabric_aria": "Anyag: {name}"
       },
       "sub": {
         "label": "Második sor",

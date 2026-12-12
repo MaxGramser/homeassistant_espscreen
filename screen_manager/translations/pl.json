@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Otwórz, stop, zamknij",
-          "position": "Suwak pozycji",
+          "position": "Pozycja",
           "tilt": "",
           "buttons_tilt": "",
           "position_tilt": ""
@@ -3031,6 +3031,45 @@
         "50": "50 %",
         "100_hint": "Jak w Home Assistant: 0 % to zamknięte, 100 % całkiem otwarte.",
         "50_hint": "Dla żaluzji otwartych przy 50 % i zamkniętych przy 0 % i 100 %, w jedną i w drugą stronę, jak SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Osłona",
+        "auto": "Automatycznie ({what})",
+        "kind": "Rodzaj",
+        "kind_hint": "Odczytane z Home Assistant. Wybierz inny, jeśli wisi tam coś innego.",
+        "kind_unknown": "Home Assistant nie podaje, co to jest. Wybierz tutaj.",
+        "kinds": {
+          "curtain": "Zasłona",
+          "shade": "Roleta",
+          "blind": "Żaluzja z lamelami",
+          "shutter": "Roleta zewnętrzna",
+          "awning": "Markiza",
+          "garage": "Brama garażowa",
+          "gate": "Brama",
+          "panel": "Gładki panel"
+        },
+        "closes": "Zamyka się od",
+        "sides": {
+          "sides": "Obu stron",
+          "left": "Lewej",
+          "right": "Prawej",
+          "top": "Góry",
+          "bottom": "Dołu"
+        },
+        "look": "Styl",
+        "looks": {
+          "flat": "Płaski",
+          "window": "Okno",
+          "real": "Prawie prawdziwy"
+        },
+        "look_hints": {
+          "flat": "Proste plamy koloru: spokojnie i czytelnie.",
+          "window": "Osłona przed oknem, a za nim światło dnia lub nocy.",
+          "real": "Tkanina, ściana i ogród za oknem. Pokój ciemnieje, gdy się zamyka."
+        },
+        "fabric": "Kolor tkaniny",
+        "fabric_auto": "Taki jak w stylu",
+        "fabric_aria": "Tkanina: {name}"
       },
       "sub": {
         "label": "Druga linia",

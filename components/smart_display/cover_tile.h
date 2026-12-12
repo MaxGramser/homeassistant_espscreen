@@ -47,10 +47,29 @@ inline Slats slats(int w,int h,float tilt,int step,int thickness,bool at_half=fa
 // A bar or a key may be drawn at `bar` (85 % of a finger, the size of the tile's own bars) where a whole finger does
 // not fit; a standing slider needs `slider_min`. A card one row high lays its groups only (`standing` false): two
 // thin standing sliders beside a name read worse than two bars. Nothing fits: no layout, and the card keeps its primary.
-enum Tier { NONE=0, SWAP, ROWS, COLUMNS, COLUMNS_SIDE, COLUMNS_KEYS };
+enum Tier { NONE=0, SWAP, ROWS, COLUMNS, COLUMNS_SIDE, COLUMNS_KEYS, WINDOW };
 struct Group { Rect area, control, caption; int keys=0; bool slider=false,horizontal=false,lying=false; };
 struct Layout { bool fits=false; Tier tier=NONE; std::array<Group,3> groups{}; Rect swap{}; };
 inline int bar_height(int touch){return touch*85/100;}
+// A cover's position as a window (docs/COVERS.md): the cover drawn as large as the card has room, a blind's slats in a
+// narrower window beside it, and its keys in a row under them where that leaves a window worth looking at. `least` is
+// the lowest one (9 mm); `chosen` says the tile chose the keys, so without room for both there is no window and the
+// card keeps its keys. A window is at most `most` times as wide as high: three for one that is drawn, and as wide as the
+// card for the flat form, which has no proportions to keep.
+inline Layout window_layout(Rect body,int touch,int gap,int least,bool tilt,int keys,bool chosen,bool one_row,int most=3) {
+  Layout l;
+  const int bar=bar_height(touch),row=bar+2*gap,key_w=keys?std::min(body.w,keys*2*touch+(keys-1)*gap):0;
+  const bool under=keys&&!one_row&&body.w>=keys*bar+(keys-1)*gap&&body.h-row>=(chosen?least:3*touch);
+  if(chosen&&!under)return l;
+  const int h=body.h-(under?row:0);
+  if(h<least||body.w<2*least)return l;
+  const int tw=tilt&&body.w>=4*touch?std::min(body.w/4,std::max(touch,h)):0,beside=tw?tw+2*gap:0;
+  const int w=std::min(body.w-beside,most*h),x=body.x+(body.w-w-beside)/2;
+  l.groups[0].slider=true;l.groups[0].area=l.groups[0].control={x,body.y,w,h};
+  if(tw){l.groups[1].slider=true;l.groups[1].area=l.groups[1].control={x+w+2*gap,body.y,tw,h};}
+  if(under){auto &k=l.groups[2];k.keys=keys;k.horizontal=true;k.area=k.control={body.x+(body.w-key_w)/2,body.bottom()-bar,key_w,bar};}
+  l.tier=WINDOW;l.fits=true;return l;
+}
 inline Layout layout(Rect body,int touch,int gap,int caption,int slider_min,
                      bool position,int primary_keys,bool tilt,int tilt_keys,int extra_keys=0,bool standing=true) {
   Layout out;

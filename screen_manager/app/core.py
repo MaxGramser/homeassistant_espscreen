@@ -216,6 +216,11 @@ LOCK_GUARDS = tuple(catalogue.of_type('lock')['guards'])
 # Where a cover's slats stand open (the `tilt_open` option): 100 as Home Assistant's rule has it, the default and never
 # stored, or 50 for a blind that reports 0 and 100 as closed one way and the other (catalogue/cover.yaml).
 COVER_TILT_OPEN = tuple(catalogue.of_type('cover')['tilt_open'])
+# How a cover is drawn (docs/COVERS.md): its kind, the edge it closes from, its style and its cloth. `auto`, the first
+# of each, is never stored; firmware that does not know an option reads past it.
+COVER_DRAWN = {key: tuple(values) for key, values in catalogue.of_type('cover')['drawn'].items() if key != 'sides'}
+# The hello flag of a screen that draws a cover as a window (module cover_window): it gets the sun's times for the light.
+COVER_WINDOW = 'cover_window'
 # An automation as a tile (GitHub #62): a tap switches it on or off and holding runs its actions, or with the tap option
 # `run` the other way round. Older firmware refuses the domain, so a layout with one waits for the update.
 AUTOMATION_MIN_FIRMWARE = catalogue.parse_version(catalogue.of_type('automation')['firmware'])
@@ -1459,6 +1464,9 @@ TILE_EVENT_OPTIONS = {'size': 'size', 'controls': 'controls', 'display': 'displa
                       'name_scroll': 'name_scroll', 'sub_scroll': 'sub_scroll',
                       # Where a cover's slats stand open: 100 (Home Assistant's rule) or 50.
                       'tilt_open': 'tilt_open',
+                      # How a cover is drawn: its kind (curtain, shade, blind, ...), the edge it closes from (sides, left,
+                      # right, top, bottom), its style (flat, window, real) and the colour of its cloth.
+                      'cover_kind': 'cover_kind', 'closes': 'closes', 'cover_look': 'cover_look', 'fabric': 'fabric',
                       # A light's presets: a list of at most four, each {"b": 1-100} with "k" kelvin or "h" and "s".
                       'presets': 'presets',
                       # Whether the presets show their brightness on their discs (off unless asked).
@@ -2111,7 +2119,7 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
         # is refused for what it lacks: one rule for every way in.
         if 'options' in tile or tile['entity'] in (NIGHTSTAND, button_tile.ENTITY):
             options = tile.get('options', {})
-            if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', 'send_after', 'flow', 'button', light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
+            if not isinstance(options, dict) or set(options) - {'call_to', 'call_kind', 'tap', 'display', 'inline', 'history_hours', 'background', 'size', 'icon', 'controls', 'action', 'refresh', 'sub', 'sub_scroll', 'name_scroll', 'fit', 'overlay', 'guard', 'tilt_open', *COVER_DRAWN, 'send_after', 'flow', 'button', light_presets.OPTION, light_presets.LEVELS, text_tile.OPTION, *MAP_OWN, *FAVORITE_OWN, *calendar_feed.KEYS, *todo_feed.KEYS, *meter.KEYS}:
                 raise ValueError(t('addon.errors.layout.unknown_settings'))
             # A calendar card's choices (firmware 0.56.0): its calendars, its filters, its look; other tiles have none.
             if tile['entity'].startswith('calendar.'):
@@ -2211,6 +2219,14 @@ def validate_layout(data, stored=False, grid=DEFAULT_GRID):
                 options = {k: v for k, v in options.items() if k != 'tilt_open'}
                 if value != COVER_TILT_OPEN[0]:
                     options['tilt_open'] = value
+            # How a cover is drawn (docs/COVERS.md): no other tile has these, and the default of each is never stored.
+            for key, values in COVER_DRAWN.items():
+                if key not in options:
+                    continue
+                if domain != 'cover' or options[key] not in values:
+                    raise ValueError(t('addon.errors.layout.invalid_setting', setting=key))
+                if options[key] == values[0]:
+                    options = {k: v for k, v in options.items() if k != key}
             # An alarm's code length is the alarm's, set on the Events page (alarm_screens), never a tile's: a layout
             # saved while dev had it on the tile drops it.
             options = {k: v for k, v in options.items() if k not in ('send_after', 'alarm_wake')}
@@ -2702,7 +2718,12 @@ def extras(tile, states, forecast=None, tz=None, hourly=None, now=None, device=N
     if domain == 'vacuum':
         return vacuum_extras(tile, states, device)
     if domain == 'cover':
-        return device_power(attrs, cover_related(tile['entity'], device, states), states) or None
+        # A cover's window shows the light outside (docs/COVERS.md): today's sunrise and sunset, as the clock's sun face
+        # gets them. A screen without the window reads past them.
+        sun = states.get('sun.sun', {}).get('attributes', {})
+        rise, down = local_clock(sun.get('next_rising'), tz), local_clock(sun.get('next_setting'), tz)
+        return {**device_power(attrs, cover_related(tile['entity'], device, states), states),
+                **({'rise': rise, 'set': down} if rise and down else {})} or None
     if domain == 'media_player':
         return media_extras(attrs)
     if domain == 'weather' and (forecast or hourly):

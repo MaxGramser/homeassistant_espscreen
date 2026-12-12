@@ -34,6 +34,12 @@ export type TileOptions = {
   guard?: string;
   // Where a cover's slats stand open: "100" (Home Assistant's rule, never stored) or "50".
   tilt_open?: string;
+  // How a cover is drawn (docs/COVERS.md): its kind, the edge it closes from, its style and the colour of its cloth;
+  // "auto", what it does by itself, is never stored.
+  cover_kind?: string;
+  closes?: string;
+  cover_look?: string;
+  fabric?: string;
   // A name and a second line too wide for their room roll by; "off" ends them in dots (never "on": that is the default).
   name_scroll?: "off";
   sub_scroll?: "off";
@@ -148,7 +154,9 @@ export type PageTile = {
     // A to-do card's choices: TileOptions' todo_order, todo_completed, todo_due, todo_add, todo_suggest and todo_clear.
     todoOrder?: string; todoCompleted?: boolean; todoDue?: boolean; todoAdd?: boolean; todoSuggest?: boolean; todoClear?: boolean;
     // A sensor's meter (firmware 0.56.0): TileOptions' meter, min, max, segments, colors and thresholds.
-    meterStyle?: string; meterMin?: number; meterMax?: number; meterSegments?: number; meterColors?: string[]; meterThresholds?: number[] };
+    meterStyle?: string; meterMin?: number; meterMax?: number; meterSegments?: number; meterColors?: string[]; meterThresholds?: number[];
+    // How a cover is drawn: TileOptions' cover_kind, closes, cover_look and fabric.
+    coverKind?: string; coverCloses?: string; coverLook?: string; coverFabric?: string };
   interaction: { tap?: string; inline?: string; controls?: string; action?: TileOptions["action"]; guard?: string; play?: FavoritePlay; speaker?: string; shuffle?: string; repeat?: string; tilt_open?: string;
     presets?: LightPreset[]; preset_levels?: boolean; button?: ButtonOptions };
   children?: ChildTile[];
@@ -437,6 +445,9 @@ export type Screen = {
   // Whether its board has the clock library (boards.json `modules` has clock_faces, docs/CLOCK_FACES.md): a clock tile
   // there is the card the firmware preview drew.
   clock_library?: boolean;
+  // Whether its board draws a cover as a window (boards.json `modules` has cover_window) on a glass with shades
+  // (docs/COVERS.md): elsewhere a cover is drawn flat, and the editor offers no style.
+  cover_window?: boolean;
   /** Streams a camera live (a P4 whose hello says `live`, or such a board while it is offline): Live is a camera tile's
    * first and default pace there (app dev). */
   live_camera?: boolean;

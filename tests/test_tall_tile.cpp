@@ -94,6 +94,22 @@ int main(){
   assert(cover_tile::layout({0,0,132,50},40,4,13,80,true,0,true,0,3).tier==cover_tile::SWAP);
   assert(cover_tile::layout({0,0,208,94},48,8,16,96,true,0,true,0,3).tier==cover_tile::ROWS);
   assert(cover_tile::layout({0,0,424,180},48,8,16,96,true,0,true,0,3).tier==cover_tile::COLUMNS_SIDE);
+  // A cover's position as a window (docs/COVERS.md): inside the card, apart from the slats and the keys, never lower than
+  // asked, and no wider than its proportions let it be. Keys the tile chose are never left out for a window.
+  unsigned windows=0,with_slats=0,with_keys=0;
+  for(int touch:{28,39,48,60})for(int width=20;width<1200;width+=37)for(int height=20;height<760;height+=23)
+  for(int keys:{0,2,3})for(int most:{3,100})for(int flags=0;flags<8;++flags){
+    const bool tilt=flags&1,chosen=(flags&2)&&keys,one_row=flags&4;const int least=touch*9/7;
+    const auto l=cover_tile::window_layout({0,0,width,height},touch,8,least,tilt,keys,chosen,one_row,most);
+    if(!l.fits){assert(l.tier==cover_tile::NONE);continue;}
+    const auto &g=l.groups[0].control,&s=l.groups[1].control,&k=l.groups[2].control;
+    assert(l.tier==cover_tile::WINDOW&&inside(g,width,height)&&g.h>=least&&g.w<=most*g.h&&g.w>=least);
+    if(!s.empty()){assert(tilt&&inside(s,width,height)&&s.w>=touch&&g.right()<s.x&&s.y==g.y&&s.h==g.h);++with_slats;}
+    if(!k.empty()){assert(inside(k,width,height)&&g.bottom()<k.y&&l.groups[2].keys==keys&&k.h>=cover_tile::bar_height(touch)&&k.w>=keys*cover_tile::bar_height(touch)+(keys-1)*8);++with_keys;}
+    assert(!chosen||!k.empty());
+    ++windows;
+  }
+  assert(windows>1000&&with_slats>100&&with_keys>100);
   // The slats: within the slider, as many as fit at their pitch, flat when open and steep when closed.
   for(int w:{30,60,96,180})for(int h:{30,80,240,500})for(float tilt:{0.0f,45.0f,100.0f}){
     const auto s=cover_tile::slats(w,h,tilt,12,6);

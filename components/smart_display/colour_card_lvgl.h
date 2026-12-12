@@ -204,6 +204,12 @@ inline void bind_pages() {
   };
   // Both pages change a lamp or a row as a wish, shown at once and squared with Home Assistant (docs/OPTIMISTIC.md).
   group_page::wish = wish_part;
+#ifdef SD_MOD_COVER_GROUPS
+  if (cover_view::able()) {
+    group_page::cover_bar = cover_view::bar;
+    group_page::cover_bar_finger = [](lv_obj_t *slider, int touch) { cover_view::bar_finger(slider, static_cast<cover_view::Touch>(touch)); };
+  }
+#endif
   effects_page::wish = wish_part;
   effects_page::ask = [](const std::string &entity, unsigned page) { options_request(entity, page); };
   effects_page::drift = []() { return screen_input::touch_guard.distance(); };

@@ -59,6 +59,7 @@ namespace glyph {
 constexpr const char *PLAY = "\U000F040A", *PAUSE = "\U000F03E4", *STOP = "\U000F04DB", *NEXT = "\U000F04AD", *PREVIOUS = "\U000F04AE";
 constexpr const char *VOLUME = "\U000F057E", *MUTED = "\U000F0581", *UP = "\U000F005D", *DOWN = "\U000F0045";
 constexpr const char *EXPAND = "\U000F084E", *COLLAPSE = "\U000F084C", *DOCK = "\U000F05F8", *PLUS = "\U000F0415", *MINUS = "\U000F0374";
+constexpr const char *ARROW_LEFT = "\U000F004D", *ARROW_RIGHT = "\U000F0054";
 constexpr const char *LEFT = "\U000F0141", *RIGHT = "\U000F0142", *CLOSE = "\U000F0156", *POWER = "\U000F0425", *STANDBY = "\U000F0906", *FIRE = "\U000F0238";
 constexpr const char *SNOWFLAKE = "\U000F0717", *HEAT_COOL = "\U000F1A79", *AUTO = "\U000F1B17", *DRY = "\U000F058E", *FAN = "\U000F0210";
 constexpr const char *BLINDS_OPEN = "\U000F1011", *BLINDS = "\U000F00AC", *MORE = "\U000F01D8";
@@ -342,9 +343,17 @@ inline const char *mode_icon(const std::string &mode) {
   if (mode == "dry") return glyph::DRY;
   return glyph::FAN;
 }
-// Covers that move sideways get the horizontal arrows, like Home Assistant.
-inline bool sideways_cover(const std::string &device_class) {
-  return device_class == "curtain" || device_class == "awning" || device_class == "door" || device_class == "gate";
+// The arrow on a cover's open or close key: the way its edge goes (cover_look::arrow). A curtain of two halves has Home
+// Assistant's horizontal pair, an awning opens down.
+inline const char *cover_arrow(cover_look::Kind kind, cover_look::Way way, bool open) {
+  switch (cover_look::arrow(kind, way, open)) {
+    case cover_look::Arrow::APART: return glyph::EXPAND;
+    case cover_look::Arrow::TOGETHER: return glyph::COLLAPSE;
+    case cover_look::Arrow::LEFT: return glyph::ARROW_LEFT;
+    case cover_look::Arrow::RIGHT: return glyph::ARROW_RIGHT;
+    case cover_look::Arrow::DOWN: return glyph::DOWN;
+    default: return glyph::UP;
+  }
 }
 inline float numeric_state(const Tile &t) {
   char *end; float value = std::strtof(t.state.c_str(), &end);
@@ -925,14 +934,17 @@ inline std::string cover_card_status(const Tile &t) {
 inline unsigned cover_keys(const Tile &t, std::array<Key, 3> &out) {
   unsigned n = 0;
   const uint32_t f = t.supported ? t.supported : feature::COVER_OPEN | feature::COVER_STOP | feature::COVER_CLOSE;
-  bool sideways = sideways_cover(t.device_class);
+  const auto kind = cover_look::kind(t.cover_choice, t.device_class);
+  const auto way = cover_look::way(t.cover_choice, t.device_class);
+  // A door nobody said more about has Home Assistant's pair: it swings, whatever its plain panel does.
+  const bool door = t.cover_choice == cover_look::Choice{} && t.device_class == "door";
   // A cover that only assumes its state (assumed_state, firmware 0.57.0) keeps open and close, as Home Assistant does.
   const bool assumed = t.extra().assumed;
   bool fully_open = !assumed && (std::isfinite(t.position) ? t.position >= 99.5f : t.state == "open");
   bool fully_closed = !assumed && (std::isfinite(t.position) ? t.position <= 0.5f : t.state == "closed");
-  if (f & feature::COVER_OPEN) out[n++] = Key{sideways ? glyph::EXPAND : glyph::UP, COVER_OPEN, "", t.state == "opening", fully_open && t.state != "closing"};
+  if (f & feature::COVER_OPEN) out[n++] = Key{door ? glyph::EXPAND : cover_arrow(kind, way, true), COVER_OPEN, "", t.state == "opening", fully_open && t.state != "closing"};
   if (f & feature::COVER_STOP) out[n++] = Key{glyph::STOP, COVER_STOP, "", false, false};
-  if (f & feature::COVER_CLOSE) out[n++] = Key{sideways ? glyph::COLLAPSE : glyph::DOWN, COVER_CLOSE, "", t.state == "closing", fully_closed && t.state != "opening"};
+  if (f & feature::COVER_CLOSE) out[n++] = Key{door ? glyph::COLLAPSE : cover_arrow(kind, way, false), COVER_CLOSE, "", t.state == "closing", fully_closed && t.state != "opening"};
   return n;
 }
 inline unsigned cover_tilt_keys(const Tile &t, std::array<Key, 3> &out) {

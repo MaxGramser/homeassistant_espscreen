@@ -139,7 +139,7 @@ inline void enable(lv_obj_t *key, bool on) {
 // The page dots, centred in `row`: the page on screen in ink and the others a quiet grey, or on a glass that shows
 // no grey a pill of ink among dots of ink (theme::pager_dot, theme::pager_span). The dots are made once and
 // reused; `row` takes no touches. More pages than eight dots hold: "3 / 12" in their place. Returns how wide what it
-// shows is, for a row that is a key of its own (the Dock's, dock::dots_fit).
+// shows is, for a row that is a key of its own (the Dock's).
 inline int dots(lv_obj_t *row, int current, int total) {
   if (!row) return 0;
   const bool large = ui::large();

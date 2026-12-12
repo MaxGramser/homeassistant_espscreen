@@ -9,6 +9,7 @@
 #include <vector>
 #include "button_press.h"
 #include "cover_travel.h"
+#include "cover_look.h"
 #include "screen_text.h"
 #include "ui_scale.h"
 #include "page_protocol.h"
@@ -691,6 +692,9 @@ struct Tile {
   // Where the slats stand open (the tile's tilt_open option): at 100 as Home Assistant's rule has it, or at 50 for a blind
   // that reports 0 and 100 as closed one way and the other.
   bool tilt_middle = false;
+  // How a cover's tile wants it drawn (cover_look.h): its kind, the side it closes from, its style and its cloth, each
+  // by itself unless the tile chose.
+  cover_look::Choice cover_choice;
   // An alarm panel's tile: how many digits send the code by themselves (4 to 8, the alarm's choice on the Events page,
   // which the app gives every tile of it), 0 for the OK key. Home Assistant never says how long a code is.
   uint8_t send_after = 0;

@@ -45,6 +45,7 @@ node web/wasm/test_colour_card.mjs
 node web/wasm/test_light_group_key.mjs
 node web/wasm/test_kept_colour.mjs
 node web/wasm/test_cover_keys.mjs
+node web/wasm/test_cover_window.mjs
 node web/wasm/test_top_bar_cards.mjs
 node web/wasm/test_weather_detail.mjs
 node web/wasm/test_climate_detail.mjs

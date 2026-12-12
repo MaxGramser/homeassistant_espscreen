@@ -13,8 +13,9 @@ displays:
 # `room`: a screen that says cover_rows (firmware 0.57.0) lays a cover's controls out by the room its card has
 # (cover_tile.h): the slats on a card one row high, and a control on a card of one cell, where they fit.
 # A tile that grows suggests the richest set it has room for (docs/CATALOGUE.md, "A tile that grows"): a blind's
-# position and slats, else its keys and slats, where the card has room for them.
-grow: [position_tilt, buttons_tilt]
+# position and slats, else its position, which is drawn as the cover itself (docs/COVERS.md), else its keys and slats,
+# where the card has room for them.
+grow: [position_tilt, position, buttons_tilt]
 controls:
   buttons:
     needs: {actions: [cover.open_cover, cover.close_cover, cover.stop_cover]}
@@ -48,3 +49,21 @@ inline:
 # is 100: its tilt runs from 0 closed to 100 fully open. Some blinds report 50 as open and 0 and 100 as closed one way
 # and the other (the SwitchBot Blind Tilt); the screen then draws them flat at 50 (cover_tile::slat_angle).
 tilt_open: ['100', '50']
+# How its tile and its card draw it (docs/COVERS.md), each a tile's own choice in the editor, the first the default and
+# never stored. `cover_kind`: what hangs there, by itself Home Assistant's device class. `closes`: the edge it closes
+# from, by itself the first of its kind in `sides`, which is every edge that kind has. `cover_look`: its style, by
+# itself what the board's glass has room for. `fabric`: the colour of its cloth, by itself the style's own.
+drawn:
+  cover_kind: [auto, curtain, shade, blind, shutter, awning, garage, gate, panel]
+  closes: [auto, sides, left, right, top, bottom]
+  cover_look: [auto, flat, window, real]
+  fabric: [auto, red, orange, yellow, green, mint, blue, purple, pink, gray]
+  sides:
+    curtain: [sides, left, right]
+    shade: [top, bottom]
+    blind: [top, bottom]
+    shutter: [top, bottom]
+    awning: [top]
+    garage: [top]
+    gate: [left, right, sides]
+    panel: [top, bottom, left, right, sides]

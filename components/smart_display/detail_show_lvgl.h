@@ -73,7 +73,7 @@ inline void show_detail(unsigned index){
   // range keys under it keeps a hand's width (overlay_card::reach). Asked here because every size below
   // follows from `width`.
   const bool with_history=history_card(t);
-  auto kind=d=="media_player"?overlay_card::picture:with_history||d=="weather"?overlay_card::graph:overlay_card::controls;
+  auto kind=d=="media_player"?overlay_card::picture:with_history||d=="weather"||(d=="cover"&&cover_view::able()&&ui::large())?overlay_card::graph:overlay_card::controls;
 #ifdef SD_MOD_VACUUM_CARD
   // The vacuum card of the module takes the whole glass on landscape glass with a map, and on low glass.
   if(d=="vacuum"&&!with_history&&vacuum_card::wide(t))kind=overlay_card::picture;
