@@ -244,11 +244,12 @@ character outside the set still shows as a box.
   to the first (`climate_tile::beside_bar`): the air over the bar gives first, then the line under the number, then the
   number's size, and the circle beside the name gives the few pixels that are still missing, down to its two lines of
   text (`head_icon`). A cover does the same with its keys and slats (`render_tall`), and a cover one row high with slats
-  has them beside its name where there is no room left under it. Without a page bar nothing of this runs. Measured on
-  2026-12-12 with every kind, size and control on every board's grids, one page against two (224,452 tiles): no tile of
-  one page changed, and of the thermostats on the boards' own grids none loses its large number or its modes; a 4.3-inch
-  lying down still loses the line under the number. A cover of one cell (1x1) on a 3.5-, 5- or 7-inch lying down or a
-  Tab5 loses its slider: the bar would be lower than a finger.
+  has them beside its name where there is no room under it, with or without a page bar. Measured on 2026-12-12 with every
+  kind, size and control on every board's grids, one page against two (224,452 tiles): of one page only 122 changed, wide
+  covers with a long name that showed no slats before and now have them beside it. Of the thermostats on the boards' own
+  grids none loses its large number or its modes beside a page bar; a 4.3-inch lying down still loses the line under the
+  number. A cover of one cell (1x1) still loses its slider on a few boards, such as a Tab5 lying down: the slider would
+  be lower than a finger.
 - The icon circle's size is `TILE_ICON_SIZE`, the only size of the head a board states; the forecast's
   weather now uses that circle as every other card does.
 
