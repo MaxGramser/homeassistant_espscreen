@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **A wide clock no longer restarts the screen.** The clock tile's digital face, drawn in dots since firmware 0.74.0, asked for more of the chip's own memory than a screen may have free when the tile was five or six cells wide. The screen then restarted as its tiles loaded, and an update went back to the firmware before it. What a clock face draws is now kept in the large memory. Needs a firmware update.
 - **Layoutbot can be turned off.** Layoutbot's button stood over the corner of every screen's pages, with no way to remove it. Settings now has a Layoutbot part that turns it off in every browser that opens the app, and its chat links there. Updating the app is enough. GitHub #561.
 - **Touch that did not start is started again.** On some screens, the Waveshare 7-inch 7B above all, the touch chip now and then did not answer while the screen started. Touch then stayed dead until a restart, while the rest of the screen worked, and a screensaver could not be tapped away. The screen now starts the touch chip again by itself, up to ten times. Needs a firmware update. GitHub #257.
 
