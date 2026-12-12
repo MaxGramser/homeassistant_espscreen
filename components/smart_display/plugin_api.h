@@ -40,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 33;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 34;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -793,6 +793,10 @@ lv_obj_t *picture(lv_obj_t *parent, Placeholder placeholder = Placeholder::BLOCK
 // MIRROR_PERCENT of the picture's height, holds it). Places may overlap: they are layers, a place made later lies over
 // one made earlier, and the app paints them so (a cover flow, a stack of photos). An older app draws them flat.
 void set_picture(lv_obj_t *place, const std::string &url, Fit fit = Fit::COVER, Turn turn = Turn::NONE, bool mirror = false);
+// The next photo of the SD card on this place comes through the one before it in `ms` (0.34), instead of at once; 0 for
+// at once. Say it once, after ui::picture. On a screen that can (the ESP32-P4 boards); everywhere else, and for a picture
+// of any other address, the change is made at once. What lies over the place in the same parent (a clock) goes along.
+void dissolve(lv_obj_t *place, uint32_t ms = 1000);
 // Slide every place of the tile `dx` pixels sideways over `ms` (0.10), and keep them there until the tile's next
 // picture is here: then they are back where the tile laid them out, with it, in the same frame. Call it beside the
 // set_picture calls of a change (a cover flow that turns), so the change shows which way it goes while the next picture

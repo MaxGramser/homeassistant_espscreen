@@ -52,6 +52,9 @@ Two decoders, by what the file is:
 One photo is made at a time. One that nothing shows any more is dropped. One that did not come is not tried again until
 a card comes up anew.
 
+With `ui::dissolve(place, ms)` (plugin API 0.34) the next photo comes through the one before it, on an ESP32-P4
+(docs/MOTION.md, "A dissolve").
+
 `SHOWN`: it is on its place. `NONE`: no card, or no such file. `FAILED`: the file is no JPEG this reads (a PNG, an
 iPhone's HEIC, CMYK), or it is too large for the memory that is free. A photo of up to 16 MB is tried, when the file,
 the decoded picture and 2 MB for everything else fit in the free PSRAM.

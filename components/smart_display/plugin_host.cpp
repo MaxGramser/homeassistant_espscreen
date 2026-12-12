@@ -21,6 +21,7 @@
 #include "live_view.h"
 #include "volume_lift.h"
 #include "rolling_line.h"
+#include "dissolve.h"
 #include "sd_files.h"
 #include <algorithm>
 #include <cmath>
@@ -611,6 +612,7 @@ struct Place {
   int8_t told = -1;      // the PictureState the plugin last heard for this address (0.17, on_picture), -1 none yet
   bool live = false;     // a tile's place that streams its camera on a P4 (0.17, ui::live; runtime_tiles live places)
   bool by_shape = false;  // tessera::Fit::AUTO (0.33)
+  uint32_t dissolve_ms = 0;  // its next photo comes through the one before it in this time (0.34, ui::dissolve)
   std::string file_key;  // the photo of the SD card on it now (0.33, "Photos of the SD card" below), "" for none
   // A photo of the SD card is no part of the card's atlas: the screen makes it itself, the app never hears of it.
   bool on_sd() const { return sd_files::is_address(url); }
@@ -2031,14 +2033,21 @@ static void photo_lay(Place &p, lv_image_dsc_t *src, const std::string &key) {
   if (lv_obj_get_style_translate_x(p.place, LV_PART_MAIN)) lv_obj_set_style_translate_x(p.place, 0, 0);
   const std::string before = p.file_key;
   const int w = src->header.w, h = src->header.h;
-  lv_image_set_src(p.image, src);
-  lv_image_set_offset_x(p.image, 0);
-  lv_image_set_offset_y(p.image, 0);
-  lv_obj_set_pos(p.image, (lv_obj_get_width(p.place) - w) / 2, (lv_obj_get_height(p.place) - h) / 2);
-  lv_obj_set_size(p.image, w, h);
-  lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
-  rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
-  lv_obj_invalidate(p.image);
+  const auto change = [&] {
+    lv_image_set_src(p.image, src);
+    lv_image_set_offset_x(p.image, 0);
+    lv_image_set_offset_y(p.image, 0);
+    lv_obj_set_pos(p.image, (lv_obj_get_width(p.place) - w) / 2, (lv_obj_get_height(p.place) - h) / 2);
+    lv_obj_set_size(p.image, w, h);
+    lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
+    rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
+    lv_obj_invalidate(p.image);
+  };
+  // Only a photo that fills its place to the edge: what lies under a smaller one would come through (dissolve.h).
+  if (p.dissolve_ms && w == lv_obj_get_width(p.place) && h == lv_obj_get_height(p.place))
+    dissolve::run(p.place, lv_obj_get_parent(p.place), p.dissolve_ms, change);
+  else
+    change();
   p.laid = true;
   p.file_key = key;
   // The photo it showed goes now and not when the store runs full: a photo frame would fill it with photos gone by.
@@ -2650,6 +2659,10 @@ void set_picture(lv_obj_t *place, const std::string &url, Fit fit, Turn turn, bo
   // showed until it is here (tile_picture_place), so a row of posters turns without a flash of blocks; "" takes the
   // picture away at once, and a place that showed none keeps its block.
   if (url.empty()) plugin_host::place_clear(*p);
+}
+
+void dissolve(lv_obj_t *place, uint32_t ms) {
+  if (plugin_host::Place *p = plugin_host::find_place(place)) p->dissolve_ms = ms;
 }
 
 void live(lv_obj_t *place, bool on) {

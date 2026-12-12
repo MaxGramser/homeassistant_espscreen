@@ -63,6 +63,7 @@ for name, source_path in [('adapter', ROOT / 'web/wasm/firmware_preview.cpp'),
                             for unit in toolchain.modules().units_of(name)
                             if (ROOT / f'components/smart_display/module_{unit}.cpp').is_file()],
                           ('plugins', ROOT / 'components/smart_display/plugin_host.cpp'),
+                          ('dissolve', ROOT / 'components/smart_display/dissolve.cpp'),
                           ('hooks', ROOT / 'components/smart_display/screen_hooks.cpp')]:
     obj = objects / f'{name}.o'
     run(['em++', *flags, '-std=c++17', '-c', source_path, '-o', obj])

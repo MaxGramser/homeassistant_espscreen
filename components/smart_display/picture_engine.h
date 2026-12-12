@@ -57,6 +57,15 @@ struct Block {
   // `out` wants each RGB565 pixel's two bytes swapped (a panel LVGL draws big-endian, glass::Panel::swapped).
   bool swap = false;
 };
+// Two pictures of one size (`w` x `h`, RGB565) mixed into one: `from` at 0, `to` at 255, to x, y of the picture `out`
+// (dissolve.cpp). An ESP32-P4's alone: its PPA does it without the CPU.
+struct Mix {
+  const void *from = nullptr, *to = nullptr;
+  int w = 0, h = 0, by = 0;
+  void *out = nullptr;
+  size_t out_size = 0;
+  int out_w = 0, out_h = 0, x = 0, y = 0;
+};
 // A client of the PPA, one per stream; nullptr for none.
 using Client = void *;
 
@@ -209,6 +218,9 @@ bool decode_into(const uint8_t *data, size_t length, uint8_t *into, size_t into_
 uint8_t *decode(const uint8_t *data, size_t length, Still &out);
 #endif
 #if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES)
+// A client for mix(), nullptr for none, and the mix: 0 (ESP_OK) when it is done. The caller holds the glass.
+Client mixer();
+int mix(Client client, const Mix &m);
 // The other way, on a P4 alone (its hardware encoder; a call's own picture, call_serve.h): a buffer the encoder may read
 // pixels from and one it may write a JPEG to (free() them), and RGB565 pixels in LVGL's order (`w` x `h`, both whole
 // blocks of 16) as a JPEG of `quality` (1 to 100). The JPEG's length, 0 when it failed. The caller holds the glass; the
