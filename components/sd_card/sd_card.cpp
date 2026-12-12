@@ -61,9 +61,38 @@ void SdCard::dump_config() {
 void SdCard::wanted_now_() {
   const uint32_t now = millis();
   asked_at_ = now ? now : 1;
+  start_();
+}
+void SdCard::start_() {
+  if (started_) return;
+  std::lock_guard<std::mutex> hold(lock_);  // the main loop and the link's task may both be the first
   if (started_) return;
   started_ = psram_task::start(task_, run, "sd_card", STACK, this, PRIORITY, CORE);
   if (!started_) ESP_LOGW(TAG, "No memory for the card's task");
+}
+void SdCard::wake_() {
+  if (started_) xTaskNotifyGive(task_.handle);
+}
+void SdCard::look() {
+  look_now_ = true;
+  start_();
+  wake_();
+}
+storage::Space SdCard::space() const {
+  std::lock_guard<std::mutex> hold(lock_);
+  return space_;
+}
+bool SdCard::with(const std::function<void(storage::Volume &)> &work) {
+  wanted_now_();
+  if (!started_) return false;
+  Errand errand{&work};
+  std::unique_lock<std::mutex> hold(lock_);
+  errands_.push_back(&errand);
+  hold.unlock();
+  wake_();
+  hold.lock();
+  errand_done_.wait(hold, [&errand] { return errand.done; });
+  return errand.ran;
 }
 State SdCard::state() {
   wanted_now_();
@@ -75,7 +104,7 @@ void SdCard::submit(std::shared_ptr<Job> job) {
     todo_.push_back(std::move(job));
   }
   wanted_now_();
-  if (started_) xTaskNotifyGive(task_.handle);
+  wake_();
 }
 void SdCard::loop() {
   if (!started_) return;
@@ -93,15 +122,20 @@ void SdCard::work_() {
   uint32_t looked = 0;
   for (;;) {
     std::shared_ptr<Job> job;
+    Errand *errand = nullptr;
     {
       std::lock_guard<std::mutex> hold(lock_);
       if (!todo_.empty()) {
         job = std::move(todo_.front());
         todo_.erase(todo_.begin());
+      } else if (!errands_.empty()) {  // after every photo the glass waits for
+        errand = errands_.front();
+        errands_.erase(errands_.begin());
       }
     }
     const uint32_t now = millis();
-    const bool wanted = job || now - asked_at_ < WANTED_MS;
+    if (look_now_.exchange(false)) looked = 0;
+    const bool wanted = !looked || job || now - asked_at_ < WANTED_MS;
     const uint32_t pause = card_ || detect_ >= 0 ? LOOK_MS : LOOK_EMPTY_MS;
     if (wanted && (!looked || now - looked >= pause)) {
       looked = now ? now : 1;
@@ -113,7 +147,27 @@ void SdCard::work_() {
       if (!inserted_()) state_ = State::EMPTY;
       else if (!card_ && (state_ != State::UNREADABLE || detect_ < 0)) mount_();
     }
+    if (errand) {
+      if (card_ && !stride_) {
+        stride_ = static_cast<uint8_t *>(heap_caps_aligned_alloc(64, STRIDE, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+        volume_.up(drive_(""), stride_, STRIDE);
+      }
+      const bool run = card_ && stride_;
+      if (run) (*errand->work)(volume_);
+      std::lock_guard<std::mutex> hold(lock_);
+      errand->ran = run;
+      errand->done = true;
+      errand_done_.notify_all();
+      continue;
+    }
     if (!job) {
+      // Read when nothing waits for it: a large card of FAT32 takes seconds to count.
+      if (card_ && !measured_) measure_();
+      if (stride_ && !volume_.busy() && now - asked_at_ > 2000) {
+        volume_.down();
+        heap_caps_free(stride_);
+        stride_ = nullptr;
+      }
       ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500));
       continue;
     }
@@ -183,13 +237,15 @@ void SdCard::mount_() {
     for (const int pin : {cmd_, data0_, data3_}) gpio_set_pull_mode(static_cast<gpio_num_t>(pin), GPIO_PULLUP_ONLY);
     bus_ = true;
   }
-  if (state_ != State::UNREADABLE) state_ = State::STARTING;
+  // An empty slot stays one while it is asked again: it neither blinks on the glass nor fills the log.
+  const State was = state_;
+  if (was != State::UNREADABLE && was != State::EMPTY) state_ = State::STARTING;
   const uint32_t began = millis();
   const esp_err_t err = card_up_();
   if (err != ESP_OK) {
     // Without a detect pin a slot that does not answer is most often an empty one.
     const State now = detect_ >= 0 ? State::UNREADABLE : State::EMPTY;
-    if (state_ != now) ESP_LOGW(TAG, "No card that answers: %s", esp_err_to_name(err));
+    if (was != now) ESP_LOGW(TAG, "No card that answers: %s", esp_err_to_name(err));
     unmount_(now);
     return;
   }
@@ -211,7 +267,9 @@ void SdCard::mount_() {
     unmount_(State::UNREADABLE);
     return;
   }
+  measured_ = false;
   ++mounts_;
+  ++changes_;
   state_ = State::READY;
   ESP_LOGI(TAG, "Card %s of %llu MB, %s, ready in %u ms", card_->cid.name,
            static_cast<unsigned long long>(card_->csd.capacity) * card_->csd.sector_size >> 20,
@@ -268,7 +326,38 @@ void SdCard::what_is_it_() {
   }
   heap_caps_free(sector);
 }
+void SdCard::measure_() {
+  measured_ = true;
+  const uint32_t began = millis();
+  DWORD clusters = 0;
+  FATFS *fat = nullptr;
+  storage::Space space;
+  if (f_getfree(drive_("").c_str(), &clusters, &fat) == FR_OK && fat) {
+#if FF_MAX_SS != FF_MIN_SS
+    const uint64_t cluster = static_cast<uint64_t>(fat->csize) * fat->ssize;
+#else
+    const uint64_t cluster = static_cast<uint64_t>(fat->csize) * FF_MAX_SS;
+#endif
+    space.mb = static_cast<uint32_t>((fat->n_fatent - 2) * cluster >> 20);
+    space.free_mb = static_cast<uint32_t>(clusters * cluster >> 20);
+    space.exfat = fat->fs_type == FS_EXFAT;
+  }
+  {
+    std::lock_guard<std::mutex> hold(lock_);
+    space_ = space;
+  }
+  ++changes_;
+  ESP_LOGD(TAG, "%u of %u MB free, counted in %u ms", (unsigned) space.free_mb, (unsigned) space.mb, (unsigned) (millis() - began));
+}
 void SdCard::unmount_(State why) {
+  volume_.down();  // before the file system goes: it points into that
+  heap_caps_free(stride_);
+  stride_ = nullptr;
+  if (card_) {
+    std::lock_guard<std::mutex> hold(lock_);
+    space_ = {};
+    ++changes_;
+  }
   if (drive_number_ != 0xFF) {
     f_mount(nullptr, drive_("").c_str(), 0);
     ff_diskio_unregister(drive_number_);
