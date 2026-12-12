@@ -16,6 +16,7 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 #include "photo_fit.h"
+#include "progressive.h"
 
 // ESP-IDF's own (sdmmc_common.h, not among its public headers): tells a card that counts in bytes how long a block is.
 extern "C" esp_err_t sdmmc_send_cmd_set_blocklen(sdmmc_card_t *card, sdmmc_csd_t *csd);
@@ -398,64 +399,122 @@ struct Decoder {
   }
 };
 
+using Memory = std::unique_ptr<uint8_t, decltype(&heap_caps_free)>;
+static Memory memory(size_t bytes, size_t spare) {
+  if (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < bytes + spare) return {nullptr, heap_caps_free};
+  return {static_cast<uint8_t *>(heap_caps_aligned_calloc(64, 1, (bytes + 63) & ~size_t(63), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)),
+          heap_caps_free};
+}
+
+// A photo decoded for its place: upright, at about the place's size.
+struct Decoded {
+  Memory pixels{nullptr, heap_caps_free};
+  int w = 0, h = 0;             // of the pixels
+  int full_w = 0, full_h = 0;   // of the photo as it lies in the file
+  bool contain = false;
+  const char *why = nullptr;    // why there are none
+};
+static bool stands_whole(const sd_files::Box &box, int w, int h, bool side) {
+  return box.contain || (box.by_shape && !photo_fit::about(side ? h : w, side ? w : h, box.width, box.height));
+}
+// Espressif's decoder: baseline, scaled and turned on the way.
+static bool baseline(uint8_t *file, size_t length, int turn, const sd_files::Box &box, size_t spare, Decoded &out) {
+  {
+    Decoder head(file, length, {}, 0);
+    if (!head.handle) return false;
+    out.full_w = head.header.width;
+    out.full_h = head.header.height;
+  }
+  out.contain = stands_whole(box, out.full_w, out.full_h, turn % 180);
+  const photo_fit::Plan plan = photo_fit::plan(out.full_w, out.full_h, turn, box.width, box.height, out.contain);
+  Decoder decoder(file, length, plan, turn);
+  int bytes = 0;
+  if (!plan.w || plan.whole || !decoder.handle || jpeg_dec_get_outbuf_len(decoder.handle, &bytes) != JPEG_ERR_OK ||
+      bytes < plan.w * plan.h * 2) {
+    out.why = "cannot be brought to size";
+    return true;
+  }
+  out.pixels = memory(bytes, spare);
+  if (!out.pixels) { out.why = "takes more memory than is free"; return true; }
+  decoder.io.outbuf = out.pixels.get();
+  if (jpeg_dec_process(decoder.handle, &decoder.io) != JPEG_ERR_OK) {
+    out.pixels.reset();
+    out.why = "breaks off while it decodes";
+  }
+  out.w = plan.w;
+  out.h = plan.h;
+  return true;
+}
+// Our own for a progressive one (progressive.h), at an eighth, a quarter, a half or whole: the least that fills the place
+// (a little short is enlarged by place()), or what the memory holds.
+static bool progressive(const uint8_t *file, size_t length, int turn, const sd_files::Box &box, size_t spare, Decoded &out) {
+  using photo_fit::Progressive;
+  const Memory room = memory(sizeof(Progressive), spare);  // its tables are 10 KB: not inside the chip
+  if (!room) return false;
+  auto *photo = new (room.get()) Progressive();
+  if (!photo->open(file, length)) return false;
+  out.full_w = photo->width;
+  out.full_h = photo->height;
+  photo->breathe = [] { vTaskDelay(1); };
+  const bool side = turn % 180;
+  out.contain = stands_whole(box, out.full_w, out.full_h, side);
+  const double sx = static_cast<double>(box.width) / (side ? photo->height : photo->width);
+  const double sy = static_cast<double>(box.height) / (side ? photo->width : photo->height);
+  const double wanted = 0.95 * 8 * (out.contain ? std::min(sx, sy) : std::max(sx, sy));
+  int k = wanted <= 1 ? 1 : wanted <= 2 ? 2 : wanted <= 4 ? 4 : 8;
+  Memory kept{nullptr, heap_caps_free};
+  for (;; k /= 2) {
+    out.w = Progressive::side(photo->width, k);
+    out.h = Progressive::side(photo->height, k);
+    const size_t pixels = static_cast<size_t>(out.w) * out.h * 2;
+    kept = memory(photo->bytes(k), spare + pixels);
+    if (kept) out.pixels = memory(pixels, spare);
+    if (out.pixels) break;
+    kept.reset();
+    if (k == 1) { out.why = "takes more memory than is free"; return true; }
+  }
+  if (!photo->read(k, reinterpret_cast<int16_t *>(kept.get()))) {
+    out.pixels.reset();
+    out.why = "breaks off before its picture";
+    return true;
+  }
+  photo->draw(reinterpret_cast<uint16_t *>(out.pixels.get()), turn);
+  if (side) std::swap(out.w, out.h);
+  return true;
+}
+
 void SdCard::photo_(Job &job) {
   const uint32_t began = millis();
   const auto &box = job.box;
-  const size_t wanted = static_cast<size_t>(box.width) * box.height * 2;
   if (box.width <= 0 || box.height <= 0) return;
+  const size_t wanted = static_cast<size_t>(box.width) * box.height * 2;
   size_t length = 0;
-  struct Freed { void operator()(uint8_t *p) const { heap_caps_free(p); } };
-  // Room beside the file for what it decodes to (at most twice the place, by its shape) and for the place itself.
-  const std::unique_ptr<uint8_t, Freed> file(read_(job, sd_files::PHOTO_MAX, SPARE + wanted * 3, &length));
+  const Memory file(read_(job, sd_files::PHOTO_MAX, SPARE + wanted * 2, &length), heap_caps_free);
   if (!file || job.dropped) return;
   job.outcome = Outcome::FAILED;
   const uint32_t read = millis();
   const int turn = photo_fit::turn_of(file.get(), length);
-  int w = 0, h = 0;
-  {
-    Decoder head(file.get(), length, {}, 0);
-    if (!head.handle) {
-      ESP_LOGW(TAG, "%s is no baseline JPEG (a progressive one is not read)", job.path.c_str());
-      return;
-    }
-    w = head.header.width;
-    h = head.header.height;
-  }
-  const bool side = turn == 90 || turn == 270;
-  const bool contain = box.contain || (box.by_shape && !photo_fit::about(side ? h : w, side ? w : h, box.width, box.height));
-  const photo_fit::Plan plan = photo_fit::plan(w, h, turn, box.width, box.height, contain);
-  if (!plan.w || plan.whole) return;
-  std::unique_ptr<uint8_t, Freed> pixels;
-  {
-    Decoder decoder(file.get(), length, plan, turn);
-    int bytes = 0;
-    if (!decoder.handle || jpeg_dec_get_outbuf_len(decoder.handle, &bytes) != JPEG_ERR_OK || bytes < plan.w * plan.h * 2) {
-      ESP_LOGW(TAG, "%s: %dx%d does not decode to %dx%d", job.path.c_str(), w, h, plan.w, plan.h);
-      return;
-    }
-    if (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < bytes + wanted + SPARE) {
-      ESP_LOGW(TAG, "%s: no memory to decode %dx%d now", job.path.c_str(), plan.w, plan.h);
-      return;
-    }
-    pixels.reset(static_cast<uint8_t *>(heap_caps_aligned_calloc(16, 1, (bytes + 15) & ~15, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
-    decoder.io.outbuf = pixels.get();
-    if (!pixels || jpeg_dec_process(decoder.handle, &decoder.io) != JPEG_ERR_OK) {
-      ESP_LOGW(TAG, "%s breaks off while it decodes", job.path.c_str());
-      return;
-    }
-  }
+  Decoded photo;
+  if (!progressive(file.get(), length, turn, box, SPARE + wanted, photo) &&
+      !baseline(file.get(), length, turn, box, SPARE + wanted, photo))
+    photo.why = "is no JPEG this reads";
   const uint32_t decoded = millis();
-  auto *out = static_cast<uint16_t *>(heap_caps_aligned_alloc(64, (wanted + 63) & ~size_t(63), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
-  if (!out) return;
+  Memory out = photo.pixels ? memory(wanted, SPARE) : Memory{nullptr, heap_caps_free};
+  if (!out) {
+    ESP_LOGW(TAG, "%s (%dx%d) %s", job.path.c_str(), photo.full_w, photo.full_h, photo.why ? photo.why : "takes more memory than is free");
+    return;
+  }
+  auto *pixels = reinterpret_cast<uint16_t *>(out.get());
   const uint16_t ground = photo_fit::rgb565(box.ground);
-  photo_fit::place(reinterpret_cast<const uint16_t *>(pixels.get()), plan.w, plan.h, out, box.width, box.height, contain, ground);
-  photo_fit::corners(out, box.width, box.height, box.radius, ground);
-  job.data = reinterpret_cast<uint8_t *>(out);
+  photo_fit::place(reinterpret_cast<const uint16_t *>(photo.pixels.get()), photo.w, photo.h, pixels, box.width, box.height, photo.contain, ground);
+  photo_fit::corners(pixels, box.width, box.height, box.radius, ground);
+  job.data = out.release();
   job.size = wanted;
   job.outcome = Outcome::DONE;
-  ESP_LOGD(TAG, "%s: %dx%d, %u KB, turned %d, for %dx%d: read %u ms, decoded %u ms, placed %u ms", job.path.c_str(), w, h,
-           (unsigned) (length >> 10), turn, box.width, box.height, (unsigned) (read - began), (unsigned) (decoded - read),
-           (unsigned) (millis() - decoded));
+  ESP_LOGD(TAG, "%s: %dx%d, %u KB, turned %d, decoded to %dx%d for %dx%d: read %u ms, decoded %u ms, placed %u ms, %u KB PSRAM free",
+           job.path.c_str(), photo.full_w, photo.full_h, (unsigned) (length >> 10), turn, photo.w, photo.h, box.width, box.height,
+           (unsigned) (read - began), (unsigned) (decoded - read), (unsigned) (millis() - decoded),
+           (unsigned) (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) >> 10));
 }
 
 }  // namespace esphome::sd_card

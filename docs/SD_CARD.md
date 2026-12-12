@@ -27,6 +27,7 @@ example there is the plugin `sd_photos`.
 | `components/smart_display/sd_files.h` | What the screen's code asks and gets: `State`, `Job`, `Folder`, `File`, the rules for a path and a name, the address `sd:/...`. Free of hardware. `tests/test_sd_files.cpp`. |
 | `components/sd_card/` | The slot of a board, an ESPHome component: the pins, the task, the card that comes and goes, FAT, the decoder. Proven on the bench. |
 | `components/sd_card/photo_fit.h` | A photo for its place: which way up its EXIF says it is, the size asked of the decoder, the cut, the scale and the corners. Free of hardware. `tests/test_photo_fit.cpp`. |
+| `components/sd_card/progressive.h` | A progressive JPEG, smaller than it is: the decoder Espressif's library lacks. Free of hardware. `tests/test_progressive.py` compares it with Pillow. |
 | `components/smart_display/plugin_api.h` | `tessera::sd`, the plugin API's names for it (0.33). |
 | `components/smart_display/plugin_host.cpp` | "Photos of the SD card": the places with an address `sd:/...`, which are no part of the question to the app. |
 
@@ -34,15 +35,25 @@ example there is the plugin `sd_photos`.
 
 `ui::set_picture(place, "sd:/photos/a.jpg")` is a picture as any other: the place keeps what it showed until the photo
 is there, `on_picture` says what came of it, and the picture store keeps it within the same budget (docs/PICTURES.md,
-"Memory"). What differs is who makes it. The screen reads the file into PSRAM, decodes it with Espressif's software
-decoder (`esp_new_jpeg`, which scales and turns while it decodes, so a photo of twelve megapixels never stands whole in
-memory), cuts it to the place and rounds its corners. The app never hears of it and the network is not used.
+"Memory"). What differs is who makes it. The screen reads the file into PSRAM, decodes it at
+about the place's size, turns it as the camera noted, cuts it to the place and rounds its corners. The app never hears
+of it and the network is not used.
+
+Two decoders, by what the file is:
+
+- **Baseline**, what phones and cameras write: Espressif's `esp_new_jpeg`, which scales and turns while it decodes.
+- **Progressive**, what many websites save (photos from Unsplash, for one): `progressive.h`. Such a file holds the photo
+  in rounds, the coarse parts first, and a screen needs only the first of them. A block of 8 x 8 pixels comes out as 1, 2,
+  4 or 8 pixels a side, the least that fills the place or the most the free memory holds, and only the frequencies of
+  that size are kept. So 36 megapixels take 1.7 to 6.8 MB, where a decoder of the whole photo takes over 100. No library
+  for this chip did that: JPEGDEC gives a progressive photo at an eighth alone, and lowzag's own figures are four times
+  the memory.
 
 One photo is made at a time. One that nothing shows any more is dropped. One that did not come is not tried again until
 a card comes up anew.
 
-`SHOWN`: it is on its place. `NONE`: no card, or no such file. `FAILED`: the file is no baseline JPEG (a progressive one,
-a PNG, an iPhone's HEIC), or it is too large for the memory that is free. A photo of up to 16 MB is tried, when the file,
+`SHOWN`: it is on its place. `NONE`: no card, or no such file. `FAILED`: the file is no JPEG this reads (a PNG, an
+iPhone's HEIC, CMYK), or it is too large for the memory that is free. A photo of up to 16 MB is tried, when the file,
 the decoded picture and 2 MB for everything else fit in the free PSRAM.
 
 ## What a card must be
@@ -82,5 +93,11 @@ on an IO expander (several Waveshare boards), and one behind a second chip (the 
 
 | Board | Wiring from | Tried with a card |
 |---|---|---|
+| Guition JC4880P443 | Guition's BSP | yes, 2026-12-12 |
+| Guition JC1060P470 and V2, JC8012P4A1, V2 and V3 | Guition's BSPs, the same pins | no |
 | Seeed reTerminal D1001 | Seeed's BSP | no |
-| Guition JC4880P443, JC1060P470 and V2, JC8012P4A1, V2 and V3 | Guition's BSPs | no |
+
+On the JC4880P443 (a rev3 chip, 20 MHz SPI), with two progressive photos of Unsplash on a 16 GB exFAT card: 24 megapixels
+(4.8 MB) read in 3.5 s and decoded in 1.2 s at an eighth, 3.7 s at a quarter; 36 megapixels (3.1 MB) in 2.3 s, and 1.7 s
+or 5.2 s. At least 17 MB of PSRAM stayed free. A card comes up in 70 to 170 ms. An old 2 GB card on FAT16 reads too: its
+OCR claims the addressing of a large card and its CSD that of a small one, and the CSD is right (`card_up_`).

@@ -680,7 +680,7 @@ bool wish(const std::string &entity, Wish field, const std::string &value);
 // An answer comes on the screen's loop, once; a Folder or a File that is deleted takes its question along, so `this`
 // in its `done` is always there. A photo of the card is a picture as any other (ui::set_picture, on_picture): the screen
 // reads and decodes it beside the loop, at the place's own size, the right way up, without the app or the network. JPEG
-// alone, not progressive; the place keeps the photo it has until the next is ready, a few seconds for one of a phone.
+// alone, progressive ones too; the place keeps the photo it has until the next is ready, a few seconds for one of a phone.
 namespace sd {
 // What the slot holds now: NO_SLOT, EMPTY, STARTING, READY, UNREADABLE. Ask it in on_tick and open the folder once it is
 // READY; a card that was out and comes back is STARTING or EMPTY first, so open the folder again then.
