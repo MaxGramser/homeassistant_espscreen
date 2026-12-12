@@ -1,0 +1,353 @@
+# Storage: the SD card as a part of Tessera
+
+**Status: a design, nothing here is built.** What is built today is reading: a plugin lists a folder, reads a file and
+shows a photo of the card (docs/SD_CARD.md). This page is the plan for the rest: the screen tells the app what is in
+its slot, and a person manages it in the editor. The sketch of the editor's tab goes with it.
+
+A screen with a microSD slot has gigabytes of its own. Storage makes that a base part of the product, like pictures or
+settings: the core owns the card, the app and the editor manage it, and everything that wants to keep something on it
+(a photo album first) is a consumer with a folder.
+
+## The rules
+
+- **Tessera writes in its own folder.** The core, the app and every plugin write only under `/Tessera/` by themselves.
+  Nothing else on the card is ever changed without a person asking for it.
+- **A person may do more.** In the Storage tab a person can add a file to any folder and delete any file, each delete
+  after a confirmation that names what goes. Files the card's owner put there may be the only copy, so the question
+  says so.
+- **No formatting.** There is no button, no call and no code for it. A card that cannot be read says how to prepare it
+  on a computer.
+- **A file is whole or not there.** It is written under another name, checked, and only then given its own.
+- **Names and contents never pass through Home Assistant.** Everything that travels as an action or an event ends up in
+  its recorder for days (docs/PAGES.md, "A value alone"). Home Assistant carries numbers and a link, no file name.
+- **The app keeps no file.** It holds a photo in memory from the upload until the screen has it, writes it nowhere and
+  logs no name.
+- **The main loop never waits**, and what is on the glass goes before a transfer.
+
+## The words
+
+The tab is **Storage** (Dutch: Opslag). A screen's energy card already has a page with that name, about the home
+battery. The two stay apart by where the word may stand:
+
+- In the editor, the tab is Storage and its sentences say **SD card**: "12.9 GB free on the SD card".
+- On the glass, storage is never called Storage. A message there says **SD card**. The word belongs to the battery.
+- The texts are keys of their own, `editor.storage.*`, next to nothing of `energy.*`.
+
+## The four layers
+
+```
+ consumers     the photo album      a plugin's own files      later: sounds, recordings
+                     │                      │
+ editor        the Storage tab ─────────────┤        web/src/components/storage/
+                     │ its own app's API    │
+ app           the storage service, one queue per screen   screen_manager/app/storage.py
+                     │ a link in one message, the rest over HTTP on port 8098
+ firmware      storage_link ── sd_files ── the slot         components/
+```
+
+A layer knows only the one below it. The firmware knows files and folders, never an album. The app's service knows jobs,
+never a photo. The album knows photos and asks the service to put a file somewhere.
+
+## Firmware
+
+### What the screen says
+
+Its hello and every ping carry a small record beside `steps`:
+
+```json
+"storage": {"state": "ready", "fs": "exfat", "mb": 15193, "free_mb": 12902, "n": 3}
+```
+
+| Field | What |
+|---|---|
+| `state` | `empty`, `starting`, `ready` or `unreadable`: the states of `sd_files::State`, without `NO_SLOT` |
+| `fs` | `fat` or `exfat`, only when ready |
+| `mb`, `free_mb` | the size and the free room of the file system, in MB of 1024 x 1024 bytes |
+| `n` | goes up with every card that comes up and with every change of its files, so the app knows that a list is old |
+
+The feature `storage` in the hello says that the screen takes jobs (below). A screen with a slot and older firmware has
+neither, and the app knows from `boards.json` that its board has the feature `sd_card`: that is how the tab can offer
+the update. A screen without a slot says nothing, and has no tab.
+
+A change of the state does not wait for a ping. The screen sends the event `esphome.screen_storage` with `state` and
+`n`, nothing more, and the app pings it for the rest.
+
+**Looking after the card costs something, so it has a pace.** Today the slot sleeps until a plugin asks. With storage
+the screen looks once, half a minute after it started, so the app knows what is in it. After that:
+
+- with a detect pin, the pin is read every two seconds, which costs nothing;
+- without one, a card that is in is asked whether it is still there every ten seconds; an empty slot is tried every ten
+  seconds while the tab is open (the app says so) or a consumer waits, and once every five minutes otherwise.
+
+The free room comes from `f_getfree`. FAT32 keeps the number on the card, but when that note is missing it reads its
+whole table: 32 GB of it is about 4 MB, so about three seconds at the speed measured so far. exFAT reads a bitmap of
+about 64 KB for 16 GB. Both run in the slot's task, once a mount, and are counted along after that.
+
+### Jobs
+
+The app sends one message through Home Assistant, as any other (`screen_message`):
+
+```json
+{"op": "storage", "u": "http://192.0.2.10:8098/storage/<token>"}
+```
+
+The rest is plain HTTP between the screen and the app, on the port it already uses for pictures, files and a voice. The
+screen fetches `<u>/next`, does the job, posts the answer to `<u>/<job>`, and asks again until the answer is `204`. One
+job at a time, one link per screen. The token is random, belongs to one screen, and is dead two minutes after its last
+use.
+
+| Job | Asks | Answers |
+|---|---|---|
+| `list` | a folder, whether to go into the folders below it | one line of JSON per entry (name, size, time changed, folder or not), sent in parts as the folder is read, so a folder of thousands of files never stands in memory. At most 5000, then `more` |
+| `put` | a path, the size, a checksum, a link to the bytes | done with the new `free_mb`, or `full`, `exists`, `card`, `broken` |
+| `delete` | a path with the size and the time from the list | done, or `changed` when another file has that name now |
+| `head` | a path and a number of bytes, at most 64 KB | the first bytes of the file: the small picture most photos carry inside them |
+| `read` | a path | the file, for a person who wants to see or download one |
+| `count` | a folder, at most ten levels deep | how many files and how many bytes are in it |
+
+Over HTTP and not as actions for three reasons: names stay out of the recorder, an action holds 4 KB (`MAX_MESSAGE`)
+while a folder's list is far larger, and a photo is larger still.
+
+### A put, step by step
+
+1. The app names a free path first. The screen never overwrites: a name that is taken is `exists`.
+2. The screen refuses when less than the file plus a reserve of 64 MB would stay free.
+3. It writes to `/Tessera/.part/<job>`, in pieces of 64 KB straight from the socket. The file is never whole in memory,
+   so its size does not matter. Between two pieces the task answers whatever else waits: a photo for the glass goes
+   before a transfer.
+4. It closes the file, opens it again, reads it back and compares the checksum. A card that lies about what it wrote,
+   which worn and fake cards do, is caught here.
+5. It makes the folders and renames the file to its own name. Only now does the file exist for anyone.
+6. What stands in `/Tessera/.part/` when a card comes up is from a transfer that broke off, and is deleted. This is the
+   one thing the screen deletes by itself.
+
+A card pulled out or a power cut in the middle leaves at most a piece in `.part`. FAT keeps no journal, so a cut in the
+very moment of a rename can still damage the folder that is being written, which is ours. That is why this has to be
+proven on a real card before anyone's photos are near it (below).
+
+### Deleting
+
+A delete names the size and the time it saw. A person looks at a list, someone swaps the card, and another file has the
+same name: then nothing is deleted and the app reads the folder again. A folder is deleted from the inside out, and
+stops at the first file that fails. Hidden files a computer left (`._IMG_1.jpg`) go along with the folder they are in.
+
+### Negotiation
+
+Every step is additive. The hello's record and feature are new keys that an older app ignores. The app sends the op
+`storage` only to a screen that names the feature, so older firmware never sees it. No protocol number changes.
+
+### Files
+
+| File | What changes |
+|---|---|
+| `components/smart_display/sd_files.h` | `Kind` gets PUT, DELETE, HEAD, COUNT; `Slot` gets the size, the free room and the count `n`. The rule "read only" of its head becomes "writes only for a job with an owner". The path rule of our own folder (`own_path`) lives here. Test: `tests/test_sd_files.cpp` |
+| `components/sd_card/sd_card.cpp`, `.h` | The new kinds in the slot's task, `.part`, the pace of looking, `f_getfree` |
+| `components/smart_display/storage_link.h`, `.cpp` (new) | The link: fetches jobs, streams answers. A task of its own beside `file_fetch`, only in a build with a slot (`USE_SD_CARD`). The wire's rules are pure, test `tests/test_storage_link.cpp` |
+| `components/smart_display/http_get.h` | A POST with a chunked body, which `talk_uplink` writes by hand today |
+| `components/smart_display/page_receiver.cpp`, `packages/core.yaml` | The op `storage`, the hello's and the ping's record |
+| `docs/SD_CARD.md`, `docs/ARCHITECTURE.md` | "Read only" becomes the rules above; storage becomes a layer on the map |
+
+A board without a slot compiles none of it. Every board with a slot today is an ESP32-P4 with 16 MB of flash; the 4 MB
+boards are not touched.
+
+### Risks
+
+| Risk | What is done about it |
+|---|---|
+| A write damages a person's card | Own folder only, write then rename, read back, no overwriting, no formatting |
+| The glass stutters while a transfer runs | The slot's task runs under the main loop and away from LVGL's core, pieces of 64 KB, the glass first. To be measured |
+| Wi-Fi of an ESP32-P4 is slow or drops | The card has a bus of its own; a broken transfer starts over for that one file, the app tries twice |
+| Looking for a card that is not there fills the log | The pace above |
+| A worn or fake card | The read back, with a message that names the card and not the app |
+
+## App
+
+`screen_manager/app/storage.py` is one service with one queue per screen. It knows nothing of photos.
+
+- **The state** of each screen from its hello and pings, in the inventory as `storage`, and on the event stream as it
+  changes. The last known state stays while a screen is offline, marked as such.
+- **The queue.** Jobs go one by one: first what a person waits for (a list, a small picture), then deletes, then puts. A
+  job is `waiting`, `sending` (with the bytes the screen took), `checking`, `done` or `failed` with one reason. Progress
+  is counted where the bytes are served, so the screen reports nothing in between.
+- **What can go wrong has one name each**, and every name has one sentence and one next step in the editor:
+
+| Reason | When | What the person can do |
+|---|---|---|
+| `full` | not enough room with the reserve | delete something, or a larger card |
+| `gone` | the card was taken out | put it back: what was waiting goes on |
+| `offline` | no answer for 30 seconds | nothing: it goes on when the screen is back, as long as the tab is open |
+| `unreadable` | the file cannot be read as a photo | skipped, the rest goes on |
+| `card` | the read back differs, or the card refuses a write | the card is worn, locked or fake |
+| `changed` | the file was replaced since the list | look again, the list is already fresh |
+
+- **The bytes.** The editor sends a file in pieces of 1 MB, because Home Assistant's Supervisor holds each request of an
+  app's page in memory and refuses one over 16 MB. The browser sends the next file only when the one before is on the
+  card, with one ready behind it. So the app holds at most two files per screen, in memory, at most 50 MB each, and
+  forgets a file the moment the screen says `done`. A closed tab ends what was not sent yet, and the tab says so.
+- **The links** are the service's own, beside the picture links on port 8098: random, for one screen, two minutes after
+  the last use. The store of `screen_files.py` is not used: its names are no secret and it keeps what it gets.
+- **The log** counts: "3 files, 812 KB, to one screen". Never a name.
+
+The wire to the screen is plain HTTP on the LAN, as the camera pictures are. Someone who can read the network between the
+app and the screen can read a photo on its way, and only then.
+
+| File | What changes |
+|---|---|
+| `screen_manager/app/storage.py` (new) | The service, the queue, the links. Test `tests/test_storage.py` with a screen that is slow, full, gone and wrong |
+| `screen_manager/app/picture_links.py` | The routes `/storage/...` on the port's app; its limit of 1 KB a request does not hold for them |
+| `screen_manager/app/page_delivery.py` | `storage_of(answer)` beside `steps_of`, read at every ping |
+| `screen_manager/app/server.py` | `GET /api/screens/{id}/storage`, `.../storage/files?path=`, `POST .../storage/files`, `DELETE .../storage/files`, the event `esphome.screen_storage` |
+| `screen_manager/app/photo_album.py` (new) | The first consumer, below |
+
+Risks: memory on a small Raspberry Pi (a HEIC of 50 megapixels is 150 MB while it is decoded, so one photo at a time for
+the whole app, not per screen), and two people with the same tab open (the queue is the app's, so both see one).
+
+## Editor
+
+A fourth tab of a screen, **Storage**, after Plugins, on every board with the feature `sd_card`, also when the slot is
+empty. A board without a slot and a preview screen do not have it. On a phone it is a row in the **···** menu, where
+Screen settings and Plugins are, and opens as they do.
+
+Three directions are in the sketch:
+
+| Direction | The heart of the page | For | Against |
+|---|---|---|---|
+| **A. By what it is for** (advised) | The room on the card, then a row per consumer: Photos, the plugins that keep something, and Other files. A row opens its own page: photos as pictures, files as a list | The editor's own pattern (docs/PAGES.md, "Pages of parts"), so it works on a phone as it is. Grows by a row. What is Tessera's and what is yours is clear before anyone deletes | Two taps to a photo |
+| **B. The photos are the page** | The pictures at once, the room as a line above them, the files behind a key | Fastest for the one thing that exists today | The album is the storage again. A second consumer has no natural place |
+| **C. A file manager** | Folders on the left, a list on the right, as on a computer | Everything in one place, quick for who knows files | Busy, folders called `Tessera/photos` mean nothing to most people, and on a phone it is a different page |
+
+A also takes the best of B: the row of Photos shows the latest pictures, so the page is not a list of words.
+
+What every direction shares:
+
+- **The room.** One bar, with what each consumer takes, and one sentence: "12.9 GB free of 14.8 GB". It turns amber at
+  90 % and red when a photo no longer fits. Sizes are counted in 1024s and written as GB, as the card's own number on
+  a computer.
+- **Add.** One key, and the whole page takes a drop. In Photos it makes photos ready for the screen; in a folder it
+  copies the file as it is.
+- **Sending** is a card at the foot of the page with one line per file, its progress and a cross, and the same card on
+  every part of the tab, so one can look around meanwhile. Cancel takes away what was not sent yet and leaves what is on
+  the card.
+- **Deleting** asks with the editor's own question (`useConfirm`): what goes, and for a file that is not Tessera's, that
+  it may be the only copy. Several at once by choosing them first.
+- **Nothing to see is an answer too**: an empty slot invites, an unreadable card says how to prepare it, old firmware
+  offers the update with the editor's own Update key, an offline screen shows the last known numbers, in grey. It shows
+  no pictures then, because the app has none: they are on the card.
+
+Small pictures come from the photo itself: a camera, a phone and the app's own conversion put a small one in the first
+kilobytes of a JPEG (EXIF). The app asks the screen for the head of the files that are in view, 16 KB each for our own
+and up to 64 KB for others, and hands the picture to the browser without keeping it. A photo without one shows an icon.
+
+| File | What changes |
+|---|---|
+| `web/src/components/StorageTab.vue` (new), `web/src/components/storage/` (new) | The tab: `StorageRoom`, `StoragePhotos`, `StorageFiles`, `StorageSending`, `StorageEmpty`. On `PartList` and `PartHead` |
+| `web/src/stores/storage.ts` (new), `web/src/model/storage.ts` (new) | The state, the uploads; the sizes, the bar and the words, with a test |
+| `web/src/stores/ui.ts`, `web/src/components/ScreenView.vue` | `tab` gets `"storage"`, `?storage=<part>` as `?settings=<part>`, the tab, the phone's menu row |
+| `web/src/model/settings-parts.ts`, `ui-icons.json` | The icons and colours of the rows |
+| `screen_manager/translations/*.json` | `editor.storage.*` in every language |
+
+Risk: four tabs need more room in the head than three. They already become icons under 900 px; the width where that
+happens has to be measured again, in German first.
+
+## Consumers
+
+Each consumer has one folder, `/Tessera/<consumer>/`. Today's names: `photos` is the core's. A plugin's folder is its
+id. The core's names are reserved in the plugin manifest's check, so no plugin can be called `photos`. FAT does not tell
+capitals apart, so the check does not either. The editor shows a consumer's own name and icon, never the folder.
+
+### A small API for plugins
+
+```cpp
+// Members of a tile, a card or the plugin, as Folder and File are. Paths are from the plugin's own folder:
+// "2026/log.json" is /Tessera/<plugin id>/2026/log.json, and nothing leads out of it.
+tessera::sd::Store store_;
+store_.write("log.json", bytes, size, [this](tessera::sd::Wrote how) { ... });  // DONE, FULL, NO_CARD, FAILED
+store_.remove("old.json", [this](bool ok) { ... });
+store_.room();       // free bytes, 0 without a card
+store_.address("a.jpg");   // for ui::set_picture
+```
+
+Reading stays as it is: a plugin may list and read the whole card. Writing is new and takes a word in the plugin's
+manifest (`storage: write`), which its page in the store shows. A plugin's write replaces its own file of that name, in
+the same way as a put: written beside it, checked, renamed. At most 1 MB a file from memory. When the plugin is removed
+from a screen its files stay, and the Storage tab shows them as "left by ..." with a key to delete them.
+
+This goes in an API version of its own, after the core's own writing has proven itself on cards.
+
+### The photo album
+
+1. A person drops photos on the tab, or chooses them on a phone.
+2. The app makes each one ready, once: it opens it (HEIC through `pillow-heif`, which the app already ships for the
+   screensaver, PNG, WebP, JPEG), turns it the right way up, scales it so that it fills the screen's glass either way it
+   hangs and no larger, and writes a **baseline** JPEG with a small picture inside. Nothing is cropped: how a photo meets
+   its place stays the choice of who shows it. The place and the camera the photo names are left out.
+3. The service puts it in `/Tessera/photos/`, and the app forgets it.
+4. The screen shows it from the card, with or without a network.
+
+For a screen of 1280 x 800 such a photo is some 250 KB, where the original is 5 MB. Originals were measured at 3.5 s to
+read and 3.5 s to decode (docs/SD_CARD.md); at a twentieth of the bytes and the pixels this should be well under half a
+second. That is an expectation until it is measured.
+
+Photos someone put on the card with a computer stay where they are and keep working. The tab shows them under Other
+files; it does not move or convert them.
+
+### Core or plugin?
+
+**Advice: the album is core, and the plugin `sd_photos` stays as the tile that shows it.** Two questions hide in this
+one, and they have different answers.
+
+*Who makes and keeps the photos?* The core. Making a photo ready needs the app (HEIC, the size of the glass, the queue,
+the tab), and a plugin has no code in the app. If the plugin owned the folder, the tab would be empty until someone
+found the plugin, and the first thing a person wants to do with a card would need a build first.
+
+*Who shows them?* For the screensaver, the core as well. It already has a Photos step, with a folder of Home
+Assistant's media, an order, a fit and a clock (docs/SCREENSAVER.md). The card becomes a second place to take photos
+from in that step: one question, "Where are the photos?", instead of two photo screensavers with settings of their own.
+It also works when the network is gone, which that step cannot do now. For a tile, the plugin: a tile of photos is a
+taste, costs flash on every screen that does not use it, and works today.
+
+| | Album all core | Album core, tile plugin (advised) | All in `sd_photos` |
+|---|---|---|---|
+| Photos on the screen without a build | yes | yes, as the screensaver | no |
+| Ways to show photos in standby | one | one | two |
+| Firmware on a board with a slot | more: a tile for everyone | a source for the step that is there | none |
+| `sd_photos` | goes | stays, its folder starts at `/Tessera/photos`, its own screensaver step retires | becomes the product |
+| Released | with the app | the album with the app, the tile by itself | by itself |
+
+The plugin's screensaver keeps working for who has it. It is no longer offered once the core's step can read the card.
+The address `sd:/...` of a picture, which only plugins have today (`plugin_host.cpp`), moves to the shared picture
+loader for this, so the core's step and a plugin's place read the card in one way.
+
+## The order to build it in
+
+Each step is of use by itself and can be released by itself.
+
+1. **The screen says what it has**, the app shows it: the tab with the room, the empty slot, the unreadable card, the
+   update. Only reading, so no risk to a card.
+2. **Looking**: lists, small pictures, one file to see.
+3. **Writing**, behind the proof below: photos in, files in, deleting.
+4. **The screensaver's Photos step from the card**, and `sd_photos` starting in the same folder.
+5. **Plugins write**, in an API version of their own.
+
+## What has to be proven on real glass
+
+A build and a test on a PC prove none of these.
+
+| What | How | Good when |
+|---|---|---|
+| Writing is safe | A copy of a real card. 500 puts with the power cut at random moments, then a check of the card on a computer, FAT32 and exFAT | Every file that was there before is bit for bit the same, and only `.part` holds leftovers |
+| Pulling the card | During a put, a rename and a delete, 20 times each | The screen goes on, the app says `gone`, the next card works |
+| The glass during a transfer | 100 photos while a live camera is on the page, then while one turns pages, filmed | No stutter that is not there without the transfer, no lost frames in the panel's count |
+| Wi-Fi during a transfer | A P4 board and its Wi-Fi chip, 100 photos | Values keep coming, no reconnect |
+| The speed | A 250 KB and a 5 MB file, each way | Written here. A guess until then: 2 photos a second |
+| The free room | FAT32 of 32 GB without its note, exFAT of 64 GB | The main loop's longest pause does not change; the number matches a computer's |
+| An empty slot without a detect pin | A night with nothing in it | The log stays quiet, no reset |
+| A converted photo on the glass | The same photo, as it came and converted | The right way up, no difference one sees at arm's length, shown within half a second |
+| A second card | Every board with a slot that has not had a card in it yet (docs/SD_CARD.md, "Which boards") | One put, one list, one delete |
+
+## What this does not do
+
+- No formatting, no partitions, no repair of a damaged card.
+- No network drive: the card is not shared on the network and not in Home Assistant's media browser.
+- No sync between screens. An album sent to two screens is sent twice.
+- No backup. The card is in a wall; the tab says once that a converted photo is a copy for the screen, not the original.
