@@ -3589,6 +3589,10 @@
           "asking_on": "Vraagt om sterren",
           "asking_off": "Vraagt nooit om sterren"
         },
+        "layoutbot": {
+          "on": "Zichtbaar in de editor",
+          "off": "Uit"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -3599,6 +3603,13 @@
           "update": "update klaar",
           "restart": "herstart nodig"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot is de chat in de hoek van de editor van een scherm. Hij deelt pagina's in met de AI die je aan Home Assistant hebt gekoppeld.",
+        "label": "Layoutbot tonen",
+        "hint": "Uit: de knop en de chat zijn weg in elke browser die deze app opent. Je pagina's blijven zoals ze zijn.",
+        "on": "Layoutbot staat weer in de editor.",
+        "off": "Layoutbot staat uit."
       }
     },
     "firmware": {
@@ -5550,6 +5561,7 @@
       "privacy": "Ik gebruik {agent} uit Home Assistant. Je vraag, de pagina's van je schermen en de id's, namen en ruimtes van je entiteiten gaan daarheen.",
       "model_hint": "Ik werk veel beter met een groter model dan met het goedkoopste. Voeg in Home Assistant een AI Task voor mij toe aan je AI-integratie, zet 'Aanbevolen modelinstellingen' uit, kies een groter model en kies het dan bovenaan deze chat.",
       "model_link": "Integraties openen",
+      "turn_off": "Liever zonder mij? Zet me uit in Instellingen",
       "placeholder": "Maak een pagina met…",
       "ask": "Vragen",
       "send": {

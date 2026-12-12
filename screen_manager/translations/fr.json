@@ -4082,6 +4082,10 @@
           "asking_on": "Demande des étoiles",
           "asking_off": "Ne demande jamais d’étoiles"
         },
+        "layoutbot": {
+          "on": "Visible dans l'éditeur",
+          "off": "Désactivé"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Vidéo {state}",
@@ -4092,6 +4096,13 @@
           "update": "mise à jour prête",
           "restart": "redémarrage requis"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot est le chat dans le coin de l'éditeur d'un écran. Il organise les pages avec l'IA que vous avez connectée à Home Assistant.",
+        "label": "Afficher Layoutbot",
+        "hint": "Désactivé, son bouton et son chat disparaissent dans tous les navigateurs qui ouvrent cette application. Vos pages restent telles quelles.",
+        "on": "Layoutbot est de retour dans l'éditeur.",
+        "off": "Layoutbot est désactivé."
       }
     },
     "firmware": {
@@ -5550,6 +5561,7 @@
       "privacy": "J'utilise {agent} de Home Assistant. Votre question, les pages de vos écrans et les identifiants, noms et pièces de vos entités lui sont envoyés.",
       "model_hint": "Je travaille bien mieux avec un modèle plus grand qu'avec le moins cher. Dans Home Assistant, ajoutez un AI Task pour moi à votre intégration d'IA, désactivez « Paramètres de modèle recommandés », choisissez un modèle plus grand, puis sélectionnez-le en haut de ce chat.",
       "model_link": "Ouvrir les intégrations",
+      "turn_off": "Plutôt sans moi ? Désactivez-moi dans les paramètres",
       "placeholder": "Crée une page avec…",
       "ask": "Demander",
       "send": {

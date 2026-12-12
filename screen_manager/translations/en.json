@@ -3589,6 +3589,10 @@
           "asking_on": "Asks for stars",
           "asking_off": "Never asks for stars"
         },
+        "layoutbot": {
+          "on": "Shown in the editor",
+          "off": "Off"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -3599,6 +3603,13 @@
           "update": "update ready",
           "restart": "restart needed"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot is the chat in the corner of a screen's editor. It arranges pages with the AI you connected to Home Assistant.",
+        "label": "Show Layoutbot",
+        "hint": "When off, its button and its chat are gone in every browser that opens this app. Your pages stay as they are.",
+        "on": "Layoutbot is back in the editor.",
+        "off": "Layoutbot is off."
       }
     },
     "firmware": {
@@ -5550,6 +5561,7 @@
       "privacy": "I use {agent} from Home Assistant. Your question, the pages of your screens and the ids, names and areas of your entities go to it.",
       "model_hint": "I work much better with a larger model than the cheapest one. In Home Assistant, add an AI Task for me to your AI integration, turn off Recommended model settings and choose a larger model, then pick it at the top of this chat.",
       "model_link": "Open integrations",
+      "turn_off": "Rather without me? Turn me off in Settings",
       "placeholder": "Make a page with…",
       "ask": "Ask",
       "send": {

@@ -3,7 +3,7 @@
 // it (model/layoutbot.ts, its own tests in layoutbot-plan.spec.ts) as one step of undo that the chat can take back, and
 // while it thinks the pages take no edit.
 import { flushPromises, mount } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LayoutBot from "../src/components/LayoutBot.vue";
 import { clone, emptyPage, instanceId } from "../src/model/pages";
 import { useDocumentStore } from "../src/stores/document";
@@ -14,6 +14,7 @@ import type { PageLayout } from "../src/types";
 import { fakeApi, type FakeApi } from "./helpers/fake-api";
 import { openScreen, screenFixture } from "./helpers/fixtures";
 import { useScreenStore } from "../src/stores/screen";
+import { useUiStore } from "../src/stores/ui";
 import { router } from "../src/router";
 
 const hall = () => screenFixture({ id: "hall", name: "Hall", online: true,
@@ -45,6 +46,23 @@ beforeEach(async () => {
 afterEach(() => { document.body.replaceChildren(); });
 
 describe("Layoutbot", () => {
+  it("is nowhere once it is turned off, and a question on its way ends", async () => {
+    const bot = useLayoutbotStore();
+    document.body.innerHTML = '<div id="canvas"></div>';
+    mount(LayoutBot, { attachTo: document.body });
+    bot.open = true;
+    await flushPromises();
+    expect(document.querySelector(".bot-fab")).not.toBeNull();
+    const opened = vi.spyOn(useUiStore(), "openSettings");
+    document.querySelector<HTMLButtonElement>(".off-link")!.click();
+    expect(opened).toHaveBeenCalledWith("layoutbot");
+    bot.busy = true;
+    useInventoryStore().inventory.layoutbot_on = false;
+    await flushPromises();
+    expect([bot.shown, bot.available, bot.busy]).toEqual([false, false, false]);
+    expect(document.querySelector(".bot-fab, .bot-chat, .bot-shine")).toBeNull();
+  });
+
   it("works where Home Assistant has an AI Task that makes data, and elsewhere says how to connect one", async () => {
     const bot = useLayoutbotStore();
     expect(bot.available).toBe(true);

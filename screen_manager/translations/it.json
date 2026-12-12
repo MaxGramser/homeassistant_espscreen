@@ -4082,6 +4082,10 @@
           "asking_on": "Chiede le stelle",
           "asking_off": "Non chiede mai le stelle"
         },
+        "layoutbot": {
+          "on": "Visibile nell'editor",
+          "off": "Disattivato"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -4092,6 +4096,13 @@
           "update": "aggiornamento pronto",
           "restart": "riavvio necessario"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot è la chat nell'angolo dell'editor di uno schermo. Organizza le pagine con l'IA che hai collegato a Home Assistant.",
+        "label": "Mostra Layoutbot",
+        "hint": "Se disattivato, il pulsante e la chat spariscono in ogni browser che apre questa app. Le tue pagine restano come sono.",
+        "on": "Layoutbot è di nuovo nell'editor.",
+        "off": "Layoutbot è disattivato."
       }
     },
     "firmware": {
@@ -5550,6 +5561,7 @@
       "privacy": "Uso {agent} di Home Assistant. La tua domanda, le pagine dei tuoi schermi e gli id, i nomi e le aree delle tue entità vanno lì.",
       "model_hint": "Lavoro molto meglio con un modello più grande che con il più economico. In Home Assistant, aggiungi un AI Task per me alla tua integrazione IA, disattiva «Impostazioni del modello consigliate», scegli un modello più grande e selezionalo in cima a questa chat.",
       "model_link": "Apri le integrazioni",
+      "turn_off": "Preferisci senza di me? Disattivami nelle impostazioni",
       "placeholder": "Crea una pagina con…",
       "ask": "Chiedi",
       "send": {

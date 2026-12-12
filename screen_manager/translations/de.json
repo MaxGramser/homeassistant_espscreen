@@ -4082,6 +4082,10 @@
           "asking_on": "Fragt nach Sternen",
           "asking_off": "Fragt nie nach Sternen"
         },
+        "layoutbot": {
+          "on": "Im Editor sichtbar",
+          "off": "Aus"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -4092,6 +4096,13 @@
           "update": "Update bereit",
           "restart": "Neustart nötig"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot ist der Chat in der Ecke des Editors eines Bildschirms. Er ordnet Seiten mit der KI an, die du mit Home Assistant verbunden hast.",
+        "label": "Layoutbot anzeigen",
+        "hint": "Ausgeschaltet verschwinden Schaltfläche und Chat in jedem Browser, der diese App öffnet. Deine Seiten bleiben, wie sie sind.",
+        "on": "Layoutbot ist wieder im Editor.",
+        "off": "Layoutbot ist aus."
       }
     },
     "firmware": {
@@ -5550,6 +5561,7 @@
       "privacy": "Ich nutze {agent} aus Home Assistant. Deine Frage, die Seiten deiner Bildschirme und die IDs, Namen und Bereiche deiner Entitäten gehen dorthin.",
       "model_hint": "Ich arbeite mit einem größeren Modell viel besser als mit dem günstigsten. Füge in Home Assistant deiner KI-Integration einen AI Task für mich hinzu, schalte „Empfohlene Modelleinstellungen“ aus, wähle ein größeres Modell und wähle es dann oben in diesem Chat aus.",
       "model_link": "Integrationen öffnen",
+      "turn_off": "Lieber ohne mich? Schalte mich in den Einstellungen aus",
       "placeholder": "Erstelle eine Seite mit…",
       "ask": "Fragen",
       "send": {
