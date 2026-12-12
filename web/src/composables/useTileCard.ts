@@ -15,7 +15,7 @@ import { bigKeyLine, bigValue, bodyText, ownWords, favoriteLine, fillPercent, he
   roundValue, runText, sameLive, sameWords, screenText, setpointText, stateText, subLine, tallValue, type Live, type ScreenWords } from "../model/tile-text";
 import { glyph, clockText } from "../model/topbar";
 import { resolveControls } from "../model/catalogue";
-import { cardContent, cardHeight, lineOf, restContent, uiScale, watchCard, watchPadding, wideChip, widestSetpoint } from "../model/ui-scale";
+import { cardContent, cardHeight, frameOf, lineOf, restContent, uiScale, watchCard, watchPadding, wideChip, widestSetpoint } from "../model/ui-scale";
 import { cardHead, cardLook, cardPanel, cardRoom, circleIcon, headGap, panelFits, panelMetrics, pillFace, sliderCorner, type Circle, type PanelKind } from "../model/card-layout";
 import { dotted, textPx } from "../model/text-fit";
 import { mediaLargeLayout, mediaLargeShown, mm } from "../model/media-large";
@@ -283,6 +283,12 @@ export function useTileCard(props: TileCardProps) {
       keys: g.keys.map((k, i) => ({ style: { ...box(l.keys[i]), ...icon }, primary: i === g.primary, disabled: k.disabled, text: k.cp ? glyph(k.cp) : key(k.icon) })),
       minus: l.minus.w ? { ...box(l.minus), ...icon } : null, plus: l.plus.w ? { ...box(l.plus), ...icon } : null, muted: g.muted };
   });
+  // The pixels of this card's height the page bar takes (runtime_tiles page_bar_takes).
+  const barTakes = computed(() => {
+    if (!canvas.pageBarShown) return 0;
+    const s = frameOf(doc.screenShape), rows = grid.value.rows;
+    return Math.trunc((Math.max(0, s.page_bar - s.margin) * (face.value.full ? rows : shape.value.rows)) / rows);
+  });
   const tall = computed(() => {
     const r = room.value, f = face.value, a = current.value?.a || {}, state = current.value?.state || "";
     if (!r || !(f.kind === "tall" || f.kind === "big-key") || f.coverExtended) return null;
@@ -294,7 +300,7 @@ export function useTileCard(props: TileCardProps) {
       title: track, artist: mediaSubtitle(current.value), reading: texts.reading, now: texts.now,
       value: domain.value === "screen" || gone.value ? "" : tallValue(domain.value, current.value, texts.status, words.value), setpoint: texts.setpoint, widest: chip.value ? widestSetpoint(a) : undefined,
       runWidth: Math.ceil(textPx(texts.runText, look.value.sublabelBig, 400)),
-      presets: presets.value.length, presetCell: f.presetCell,
+      presets: presets.value.length, presetCell: f.presetCell, barTakes: barTakes.value,
     });
   });
   const tallStyle = computed(() => {

@@ -509,7 +509,7 @@ inline cover_tile::Layout cover_tile_layout(const Tile &t,tall_tile::Rect body,i
     // One row high the window stands beside the name, never under it (render_tall asks for both places).
     if(one_row&&!body.x&&!tilt)return {};
     const auto window=one_row&&!body.x?cover_tile::Layout{}:cover_tile::window_layout(body,touch,gap,ui::mm(9),card.tilt&&(tilt||!one_row),card.keys?tile_controls::cover_keys(t,keys):0,kind=="buttons",one_row,
-      cover_look::style(t.cover_choice,cover_view::glass())>=cover_look::WINDOW?3:100);
+      cover_look::style(t.cover_choice,cover_view::glass())>=cover_look::WINDOW?3:100,page_bar_takes(t));
     // Slats a tile chose are never left out for a window: without room beside it the card keeps its bars.
     const bool slats=tilt&&(card.tilt||card.tilt_keys);
     if(window.fits&&(!slats||!window.groups[1].control.empty()))return window;

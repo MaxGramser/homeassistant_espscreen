@@ -88,6 +88,31 @@ int main() {
   const Layout alone = check(phone, 416, 79, 79 + 171, 4, "1x2 one page"), paged = check(phone, 416, 79, 79 + 154, 4, "1x2 page bar");
   assert(alone.form == Form::big && paged.form == Form::big && paged.face == alone.face && paged.caption && alone.caption);
   assert(paged.room == alone.room && paged.minus.w == alone.minus.w && paged.bar.y - paged.number.bottom() >= phone.gap);
+  // Beside a page bar a tile stays what it is without one, as near as its room allows (beside_bar): the air over the bar
+  // gives, then the circle in the head by just what is missed.
+  {
+    auto under = [](int icon) { return icon + 10; };  // the head over the room, as tall_tile::layout puts it
+    // The 4.3-inch standing up: the same number, line, keys and modes.
+    const Layout same = beside_bar(phone, 416, 79, 79 + 154, 4, alone);
+    assert(same.form == Form::big && same.face == alone.face && same.caption && same.room == alone.room);
+    assert(head_icon(phone, 416, 79 + 154, 4, alone, 69, 50, under) == 69);  // nothing missed: the circle stays
+    // Lying down, two columns: large with one page, and with the bar the number still over its modes, its line gone.
+    const Layout wide = layout(phone, 476, under(67), 230, 4);
+    assert(wide.form == Form::big && wide.room == 4);
+    const int icon = head_icon(phone, 476, 200, 4, wide, 67, 50, under);
+    const Layout wide_bar = beside_bar(phone, 476, under(icon), 200, 4, wide);
+    assert(icon < 67 && icon >= 50 && wide_bar.form == Form::big && wide_bar.face == wide.face && wide_bar.room == 4);
+    // One column: a stepper over its modes, and with the bar they are still there.
+    phone.face_w = {170, 101, 60};
+    const Layout narrow = layout(phone, 216, under(67), 230, 4);
+    const int small = head_icon(phone, 216, 200, 4, narrow, 67, 50, under);
+    const Layout narrow_bar = beside_bar(phone, 216, under(small), 200, 4, narrow);
+    assert(narrow.room >= 2 && narrow_bar.room == narrow.room && small > 50);
+    // A larger number is kept in its size, with less air, before it steps down.
+    Metrics roomy = phone; roomy.face_w = {170, 101, 60};
+    const Layout tall = layout(roomy, 476, 79, 79 + 180, 4);
+    assert(tall.face == 0 && beside_bar(roomy, 476, 79, 79 + 170, 4, tall).face == 0 && layout(roomy, 476, 79, 79 + 170, 4).face == 1);
+  }
   // Shorter than that, the row as before.
   assert(check(phone, 416, 79, 79 + 140, 4, "1x2 shorter").form == Form::row);
   // Too short for a finger: nothing, the card opens on a tap.

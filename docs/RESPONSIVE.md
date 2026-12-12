@@ -236,10 +236,19 @@ character outside the set still shows as a box.
 - A thermostat tile of more than one row (`climate_tile.h`) has two groups: the number between - and +, and a
   bar with one segment per mode. Off is not on the bar; the tile's circle switches the thermostat on and off.
   With room the number stands large with the bar under it; where that form just misses, half the air over the bar gives
-  before the form does, so a tile keeps its form when a second page brings the page bar (2026-12-12: a 4.3-inch standing
-  up missed it by 7 px; of the 59 tiles of two rows swept over every board's own grid, none lost the large form); otherwise the stepper and the bar share one row, or
-  on a narrow card the bar goes under the stepper. The bar shows heat and cool first and always the mode the
+  before the form does; otherwise the stepper and the bar share one row, or on a narrow card the bar goes under the
+  stepper. The bar shows heat and cool first and always the mode the
   thermostat is in; what does not fit is behind "…".
+- A tile keeps what it has when a second page brings the page bar, which takes 5 to 30 px of a card's height. A
+  thermostat is laid out twice, in the height it would have without the bar and in its own, and takes what comes nearest
+  to the first (`climate_tile::beside_bar`): the air over the bar gives first, then the line under the number, then the
+  number's size, and the circle beside the name gives the few pixels that are still missing, down to its two lines of
+  text (`head_icon`). A cover does the same with its keys and slats (`render_tall`), and a cover one row high with slats
+  has them beside its name where there is no room left under it. Without a page bar nothing of this runs. Measured on
+  2026-12-12 with every kind, size and control on every board's grids, one page against two (224,452 tiles): no tile of
+  one page changed, and of the thermostats on the boards' own grids none loses its large number or its modes; a 4.3-inch
+  lying down still loses the line under the number. A cover of one cell (1x1) on a 3.5-, 5- or 7-inch lying down or a
+  Tab5 loses its slider: the bar would be lower than a finger.
 - The icon circle's size is `TILE_ICON_SIZE`, the only size of the head a board states; the forecast's
   weather now uses that circle as every other card does.
 

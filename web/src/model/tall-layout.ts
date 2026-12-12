@@ -63,9 +63,25 @@ export function barRoom(m: ClimateMetrics, reach: number, modes: number) {
 }
 const barWidth = (m: ClimateMetrics, reach: number, room: number, stretches: boolean) => room >= 2 ? (stretches ? reach : Math.min(reach, room * m.touch + 2 * inset(m))) : 0;
 export type ClimateLayout = { form: "none" | "row" | "big"; face: number; caption: boolean; stepper: Rect; minus: Rect; plus: Rect; number: Rect; captionBox: Rect; bar: Rect; room: number };
+// The big form with one face, over the bar with `air` between them (climate_tile::big_key, big_fits, big).
+const bigKeySize = (m: ClimateMetrics, body: number, room: number, air: number) =>
+  Math.min(Math.max(Math.min(body - (room >= 2 ? m.touch + air : 0), div(m.touch * 115, 100)), m.touch), m.touch * 2);
+function bigFits(m: ClimateMetrics, reach: number, body: number, room: number, face: number, caption: boolean, air: number) {
+  const zone = body - (room >= 2 ? m.touch + air : 0);
+  return zone >= m.touch && m.faceW[face] > 0 && m.faceW[face] <= reach - 2 * bigKeySize(m, body, room, air) - 2 * m.gap && m.faceH[face] + (caption ? m.captionH : 0) <= zone;
+}
+function big(m: ClimateMetrics, x0: number, reach: number, top: number, end: number, room: number, face: number, caption: boolean, air: number): ClimateLayout {
+  const body = end - top, t = m.touch, g = m.gap, key = bigKeySize(m, body, room, air);
+  const block = m.faceH[face] + (caption ? m.captionH : 0), lead = Math.max(block, key);
+  const group = lead + (room >= 2 ? air + t : 0), first = top + Math.max(0, div(body - group, 2));
+  const minus = { x: x0, y: first + div(lead - key, 2), w: key, h: key }, number = { x: x0 + key + g, y: first + div(lead - block, 2), w: reach - 2 * key - 2 * g, h: m.faceH[face] };
+  return { form: "big", face, caption, stepper: EMPTY, minus, plus: { x: x0 + reach - key, y: minus.y, w: key, h: key }, number,
+    captionBox: caption ? { x: number.x, y: bottom(number), w: number.w, h: m.captionH } : EMPTY,
+    bar: room >= 2 ? { x: x0, y: Math.min(end - t, first + lead + air), w: reach, h: t } : EMPTY, room: room >= 2 ? room : 0 };
+}
 /** A thermostat's controls under its head (climate_tile::layout): the number big between its keys with the bar under
  * it, a stepper and the bar on one finger's row, or none. */
-export function climateLayout(m: ClimateMetrics, width: number, top: number, end: number, modes: number): ClimateLayout {
+export function climateLayout(m: ClimateMetrics, width: number, top: number, end: number, modes: number, close = false): ClimateLayout {
   const l: ClimateLayout = { form: "none", face: -1, caption: false, stepper: EMPTY, minus: EMPTY, plus: EMPTY, number: EMPTY, captionBox: EMPTY, bar: EMPTY, room: 0 };
   const body = end - top, t = m.touch, g = m.gap, inn = inset(m);
   if (body < t || width < 2 * t + g) return l;
@@ -73,26 +89,8 @@ export function climateLayout(m: ClimateMetrics, width: number, top: number, end
   const room0 = barRoom(m, reach, modes);
   // Half the air over the bar gives before the form does (climate_tile.h).
   for (const air of room0 >= 2 ? [2 * g, g] : [2 * g]) {
-    const zone = body - (room0 >= 2 ? t + air : 0);
-    const key = Math.min(Math.max(Math.min(zone, div(t * 115, 100)), t), t * 2);
-    if (zone < t) continue;
-    for (const [f, withLine] of [[0, 1], [0, 0], [1, 1], [2, 1], [1, 0], [2, 0]]) {
-      if (m.faceW[f] <= 0 || m.faceW[f] > reach - 2 * key - 2 * g) continue;
-      if (m.faceH[f] + (withLine ? m.captionH : 0) > zone) continue;
-      l.face = f; l.caption = withLine === 1; break;
-    }
-    if (l.face >= 0 && m.faceH[l.face] + (l.caption ? m.captionH : 0) >= t + g) {
-      l.form = "big";
-      const block = m.faceH[l.face] + (l.caption ? m.captionH : 0), lead = Math.max(block, key);
-      const group = lead + (room0 >= 2 ? air + t : 0), first = top + Math.max(0, div(body - group, 2));
-      l.minus = { x: x0, y: first + div(lead - key, 2), w: key, h: key };
-      l.plus = { x: x0 + reach - key, y: l.minus.y, w: key, h: key };
-      l.number = { x: right(l.minus) + g, y: first + div(lead - block, 2), w: reach - 2 * key - 2 * g, h: m.faceH[l.face] };
-      if (l.caption) l.captionBox = { x: l.number.x, y: bottom(l.number), w: l.number.w, h: m.captionH };
-      if (room0 >= 2) { l.bar = { x: x0, y: Math.min(end - t, first + lead + air), w: reach, h: t }; l.room = room0; }
-      return l;
-    }
-    l.face = -1; l.caption = false;
+    const found = [[0, 1], [0, 0], [1, 1], [2, 1], [1, 0], [2, 0]].find(([f, line]) => bigFits(m, reach, body, room0, f, line === 1, air));
+    if (found && m.faceH[found[0]] + (found[1] ? m.captionH : 0) >= t + g) return big(m, x0, reach, top, end, room0, found[0], found[1] === 1, air);
   }
   let face = -1;
   for (let f = 0; f < 3; ++f) if (m.faceW[f] > 0 && m.faceH[f] <= t + m.px(m.large ? 6 : 4)) { face = f; break; }
@@ -103,18 +101,42 @@ export function climateLayout(m: ClimateMetrics, width: number, top: number, end
   const need = 2 * keyIn + 2 * inn + m.faceW[face] + extra;
   if (need > reach) return l;
   let room = barRoom(m, reach - need - g, modes);
-  const twoLines = room < 2 && body >= 2 * t + g && barRoom(m, reach, modes) >= 2;
+  const between = close && body < 2 * t + g ? div(g, 2) : g;
+  const twoLines = room < 2 && body >= 2 * t + between && barRoom(m, reach, modes) >= 2;
   if (twoLines) room = barRoom(m, reach, modes);
   const barW = barWidth(m, reach, room, twoLines);
   const stepW = twoLines ? reach : Math.min(barW ? reach - barW - g : reach, Math.max(need, m.px(m.large ? 250 : 170)));
-  const y = top + div(body - (twoLines ? 2 * t + g : t), 2);
+  const y = top + div(body - (twoLines ? 2 * t + between : t), 2);
   l.form = "row"; l.face = face;
   l.stepper = { x: x0, y, w: Math.max(need, stepW), h: t };
   l.minus = { x: x0 + inn, y: y + inn, w: keyIn, h: keyIn };
   l.plus = { x: right(l.stepper) - inn - keyIn, y: y + inn, w: keyIn, h: keyIn };
   l.number = { x: right(l.minus), y: y + div(t - m.faceH[face], 2), w: l.plus.x - right(l.minus), h: m.faceH[face] };
-  if (room >= 2) { l.bar = twoLines ? { x: x0, y: y + t + g, w: barW, h: t } : { x: x0 + reach - barW, y, w: barW, h: t }; l.room = room; }
+  if (room >= 2) { l.bar = twoLines ? { x: x0, y: y + t + between, w: barW, h: t } : { x: x0 + reach - barW, y, w: barW, h: t }; l.room = room; }
   return l;
+}
+
+/** The same beside a page bar (climate_tile::beside_bar): as near to `alone`, the tile without one, as the room allows. */
+export function climateBesideBar(m: ClimateMetrics, width: number, top: number, end: number, modes: number, alone: ClimateLayout): ClimateLayout {
+  const body = end - top, t = m.touch, g = m.gap;
+  if (alone.form === "big" && body >= t && width >= 2 * t + g) {
+    const reach = Math.min(width, m.maxWidth), x0 = div(width - reach, 2), room = barRoom(m, reach, modes);
+    for (let f = alone.face; f < 3; ++f) for (const caption of [true, false]) for (const air of [2 * g, g]) {
+      if (caption && f === alone.face && !alone.caption) continue;
+      if (m.faceH[f] + (caption ? m.captionH : 0) < t + g && (f === 2 || m.faceH[f] * 10 < t * 9)) continue;
+      if (bigFits(m, reach, body, room, f, caption, air)) return big(m, x0, reach, top, end, room, f, caption, air);
+    }
+  }
+  return climateLayout(m, width, top, end, modes, true);
+}
+const near = (l: ClimateLayout, alone: ClimateLayout) =>
+  (l.form === alone.form ? 8 : 0) + (l.room >= 2 === alone.room >= 2 ? 4 : 0) + (l.face === alone.face ? 2 : 0) + (l.caption === alone.caption ? 1 : 0);
+/** The height of the circle in the head beside a page bar (climate_tile::head_icon). */
+export function headIcon(m: ClimateMetrics, width: number, end: number, modes: number, alone: ClimateLayout, icon: number, lines: number, bodyTop: (icon: number) => number) {
+  const at = (size: number) => near(climateBesideBar(m, width, bodyTop(size), end, modes, alone), alone);
+  let best = icon, score = at(icon);
+  for (let size = icon - 1; size >= lines; --size) { const s = at(size); if (s > score) { best = size; score = s; } }
+  return best;
 }
 
 // ---- render_tall ----
@@ -136,6 +158,8 @@ export type TallInput = {
   setpoint?: string; widest?: string; runWidth?: number;
   /** "Now 23°" under a thermostat's big number. */
   now?: string;
+  /** The pixels of the card's height the page bar takes (runtime_tiles page_bar_takes); none on a layout of one page. */
+  barTakes?: number;
   /** A light's presets: how many the tile has, and whether the card is one cell with its heading over them (preset_cell). */
   presets?: number; presetCell?: boolean;
 };
@@ -146,6 +170,14 @@ export type TallCard = {
     standing: Rect | null; dots?: { x: number; y: number; size: number }[] } | null;
   climate: (ClimateLayout & { faceSize: number; faceWeight: number; now: string }) | null;
 };
+
+// A thermostat's number in the faces a board has for it, and what its controls are made of (climate_tile_metrics).
+const climateFaces = (look: CardLook): Face[] => [{ size: look.setpoint, weight: 400 }, { size: look.watch, weight: 500 }, { size: look.sublabelBig, weight: 400 }];
+function climateMetrics(shape: Shape, look: CardLook, input: TallInput, touch: number): ClimateMetrics {
+  const { large, px } = uiScale(shape), faces = climateFaces(look), target = input.widest ? `${input.widest}88` : input.setpoint || "";
+  return { large, touch, gap: px(large ? 8 : 4), faceH: faces.map((f) => lineOf(f.size)), faceW: faces.map((f) => Math.ceil(textPx(target, f.size, f.weight)) + 2),
+    captionH: lineOf(look.sublabel), maxWidth: px(large ? 740 : 620), px };
+}
 
 /** What runtime_tiles render_tall draws in a card's content `width` x `height`; null where it draws something else (a
  * cover's slats and keys, which cover-tile.ts lays out). */
@@ -176,6 +208,15 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
     if (tallLayout(both)) m = both;
   }
   if (selected && (input.presetCell || input.controls === "presets")) m = { ...m, rows: [presetRow] };
+  // A thermostat looks the same with and without a page bar (climate_tile.h beside_bar, head_icon).
+  const barTakes = selected && isThermostat(input.domain) ? input.barTakes ?? 0 : 0, modesWanted = input.controls === "setpoint_mode" ? input.modes : 0;
+  let alone: ClimateLayout | null = null;
+  if (barTakes) {
+    const cm = climateMetrics(shape, look, input, touchKey), base = m, bodyTop = (icon: number, more: number) => tallLayout({ ...base, icon, height: height + more })?.body.y ?? 0;
+    const bare = climateLayout(cm, width, bodyTop(m.icon, barTakes), height + barTakes, modesWanted);
+    m = { ...m, icon: headIcon(cm, width, height, modesWanted, bare, m.icon, nameH + stateH, (icon) => bodyTop(icon, 0)) };
+    alone = bare;
+  }
   let l = tallLayout(m);
   if (!l) { selected = false; m = { ...m, rows: [] }; l = tallLayout(m); }
   if (!l) return { circle: null, title: null, value: null, body: [], panel: null, climate: null };
@@ -254,11 +295,8 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
   }
   // A thermostat's -/+ and modes (climate_tile.h).
   if (isThermostat(input.domain) && out.panel && (kind === "setpoint" || kind === "setpoint_mode")) {
-    const target = input.widest ? `${input.widest}88` : input.setpoint || "";
-    const faces: Face[] = [{ size: look.setpoint, weight: 400 }, { size: look.watch, weight: 500 }, { size: look.sublabelBig, weight: 400 }];
-    const cm: ClimateMetrics = { large, touch: touchKey, gap, faceH: faces.map((f) => lineOf(f.size)), faceW: faces.map((f) => Math.ceil(textPx(target, f.size, f.weight)) + 2),
-      captionH: stateH, maxWidth: reach, px };
-    const cl = climateLayout(cm, width, l.body.y, height, kind === "setpoint_mode" ? input.modes : 0);
+    const faces = climateFaces(look), cm = climateMetrics(shape, look, input, touchKey);
+    const cl = alone ? climateBesideBar(cm, width, l.body.y, height, modesWanted, alone) : climateLayout(cm, width, l.body.y, height, modesWanted);
     if (cl.form !== "none") {
       out.panel = null;
       out.climate = { ...cl, faceSize: faces[cl.face].size, faceWeight: faces[cl.face].weight, now: cl.caption ? input.now ?? "" : "" };

@@ -144,7 +144,7 @@ import {{ ACTS_ON_TAP, SWITCHES_ON_TAP }} from "{model / 'layout'}";
 import {{ coverLayout, slats }} from "{model / 'cover-tile'}";
 import {{ humidityText, readingText, stateText, temperatureText }} from "{model / 'tile-text'}";
 import {{ cardHead, cardLook, cardPanel, cardRoom, circleIcon, inkBox, panelMetrics }} from "{model / 'card-layout'}";
-import {{ climateLayout, tallAction, tallLayout }} from "{model / 'tall-layout'}";
+import {{ climateBesideBar, climateLayout, headIcon, tallAction, tallLayout }} from "{model / 'tall-layout'}";
 import {{ mediaLayout }} from "{model / 'media-layout'}";
 import {{ mediaLargeLayout, mediaLargeShown, mm }} from "{model / 'media-large'}";
 import {{ vacuumLayout, vacuumMetrics }} from "{model / 'vacuum-tile'}";
@@ -1223,9 +1223,12 @@ for (const look of DATA.looks) {
     const a = tallAction(width, height, look.circle, look.circle - 10, look.name, look.state, gap, Math.min(width, 2 * touch), touch);
     out.push(`action ${a ? `${r(a.icon)} ${r(a.title)} ${r(a.state)} ${r(a.control)}` : "none"}`);
     for (const modes of DATA.modes) for (const wide of [0, 60, 200]) {
-      const c = climateLayout({ large, touch, gap, faceH: look.faces, faceW: [wide * 2, wide, Math.floor(wide / 2)], captionH: look.state, maxWidth: reach, px },
-        width, Math.floor(height / 4), height, modes);
-      out.push(`climate ${c.form} ${c.face} ${c.caption ? 1 : 0} ${r(c.stepper)} ${r(c.minus)} ${r(c.plus)} ${r(c.number)} ${r(c.captionBox)} ${r(c.bar)} ${c.room}`);
+      const cm = { large, touch, gap, faceH: look.faces, faceW: [wide * 2, wide, Math.floor(wide / 2)], captionH: look.state, maxWidth: reach, px };
+      const alone = climateLayout(cm, width, Math.floor(height / 4), height, modes), less = height - px(24), lines = look.name + look.state;
+      const icon = headIcon(cm, width, less, modes, alone, look.circle, lines, (size) => size + gap);
+      // As one page has it, and beside a page bar that takes 24 px of the height.
+      for (const c of [alone, climateBesideBar(cm, width, icon + gap, less, modes, alone)])
+        out.push(`climate ${c.form} ${c.face} ${c.caption ? 1 : 0} ${r(c.stepper)} ${r(c.minus)} ${r(c.plus)} ${r(c.number)} ${r(c.captionBox)} ${r(c.bar)} ${c.room} ${icon}`);
     }
     for (const art of [false, true]) for (const clockW of [0, 70]) {
       const m = mediaLayout({ large, art, clockW, titleH: look.title, artistH: look.artist, smallH: look.small, px }, width, height);
@@ -1281,10 +1284,14 @@ int main() {{
         climate_tile::Metrics cm;cm.large = large;cm.touch = touch;cm.gap = gap;cm.max_width = reach;cm.caption_h = look.state;
         for (int f = 0; f < 3; ++f) cm.face_h[f] = look.faces[f];
         cm.face_w = {{wide * 2, wide, wide / 2}};
-        const auto c = climate_tile::layout(cm, width, height / 4, height, modes);
-        const char *form = c.form == climate_tile::Form::big ? "big" : c.form == climate_tile::Form::row ? "row" : "none";
-        std::printf("climate %s %d %d", form, c.face, c.caption ? 1 : 0);
-        r(c.stepper); r(c.minus); r(c.plus); r(c.number); r(c.caption_box); r(c.bar); std::printf(" %d\\n", c.room);
+        const auto alone = climate_tile::layout(cm, width, height / 4, height, modes);
+        const int less = height - ui::px(24);
+        const int icon = climate_tile::head_icon(cm, width, less, modes, alone, look.circle, look.name + look.state, [&](int size) {{ return size + gap; }});
+        for (const auto &c : {{alone, climate_tile::beside_bar(cm, width, icon + gap, less, modes, alone)}}) {{
+          const char *form = c.form == climate_tile::Form::big ? "big" : c.form == climate_tile::Form::row ? "row" : "none";
+          std::printf("climate %s %d %d", form, c.face, c.caption ? 1 : 0);
+          r(c.stepper); r(c.minus); r(c.plus); r(c.number); r(c.caption_box); r(c.bar); std::printf(" %d %d\\n", c.room, icon);
+        }}
       }}
       for (int art = 0; art < 2; ++art) for (int clock : {{0, 70}}) {{
         media_card::Metrics mm;mm.large = large;mm.art = art;mm.clock_w = clock;mm.title_h = look.title;mm.artist_h = look.artist;mm.small_h = look.small;

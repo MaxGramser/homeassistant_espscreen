@@ -928,6 +928,14 @@ inline void grid_cells() {
   lv_obj_update_layout(tile_grid);
 }
 
+// The pixels of a card's height that the page bar takes: its rows' share of the band, less the margin that is there
+// without one (place_page). 0 on a layout of one page.
+inline bool applied_bar=true;  // whether the layout on the glass has a page bar (place_page)
+inline int page_bar_takes(const Tile &t){
+  const int rows=t.full?(int)grid.rows:(int)t.row_span();
+  return applied_bar&&grid.rows?std::max(0,page_bar::band-grid_margin)*rows/(int)grid.rows:0;
+}
+
 inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y);
 // A camera or cover that fills its card but came smaller than the card (the picture cap, GitHub #68): the card behind
 // it is dark, as around a picture full screen, so the white name over it stays readable (firmware 0.9.0+).
@@ -1678,6 +1686,21 @@ inline bool preset_cell(const Widgets &w,const Tile &t){
   (void)w;(void)t;return false;
 #endif
 }
+// What a thermostat's controls on a taller card are made of (climate_tile.h): its faces as its target needs them.
+inline climate_tile::Metrics climate_tile_metrics(const Widgets &w,const Tile &t,int touch,int gap,int caption_h){
+  const float value=std::isfinite(t.edit_value)?t.edit_value:tile_controls::edit_target(t);
+  // A range's chip carries an icon beside the number (two digits' room for it) and is measured by its widest temperature.
+  const std::string target=tile_controls::climate_range(t)?tile_controls::widest_setpoint(t)+"88"
+    :std::isfinite(value)?tile_controls::format_value(value,tile_controls::edit_step(t),tile_controls::setpoint_suffix(t)):std::string("--");
+  climate_tile::Metrics cm;cm.large=ui::large();cm.touch=touch;cm.gap=gap;cm.max_width=ui::control_max_width();
+  const lv_font_t *faces[climate_tile::FACES]={setpoint_font,watch_value_font,control_font?control_font:w.title_font};
+  for(int f=0;f<climate_tile::FACES;++f){
+    const bool usable=faces[f]&&face_covers(faces[f],target);
+    cm.face_h[f]=usable?lv_font_get_line_height(faces[f]):0;cm.face_w[f]=usable?text_width(target,faces[f])+2:0;
+  }
+  cm.caption_h=caption_h;
+  return cm;
+}
 inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int height) {
   selected=selected&&tile_controls::panel_available(t);
   const bool large=ui::large();const int gap=ui::px(large?8:4);
@@ -1712,20 +1735,43 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
   if(selected&&tile_controls::panel_kind(t)=="presets")m.row_heights={light_presets::tile_key()+2*light_presets::ring(),0};
 #endif
   auto cover_metrics=m;cover_metrics.row_count=0;
-  const auto cover_base=tall_tile::layout(cover_metrics);
-  auto cover=cover_tile_layout(t,cover_base.body,touch,gap,m.state_h);
+  auto cover=cover_tile_layout(t,tall_tile::layout(cover_metrics).body,touch,gap,m.state_h);
+  // A cover keeps beside a page bar what it has without one, its keys or its slats: the circle beside its name gives what
+  // they miss, as a thermostat's does (climate_tile::head_icon).
+  if(const int takes=t.domain()=="cover"?page_bar_takes(t):0){
+    auto whole=cover_metrics;whole.height+=takes;
+    const auto alone=cover_tile_layout(t,tall_tile::layout(whole).body,touch,gap,m.state_h);
+    for(auto tight=cover_metrics;cover.tier<alone.tier&&tight.icon>m.name_h+m.state_h;){
+      --tight.icon;
+      const auto got=cover_tile_layout(t,tall_tile::layout(tight).body,touch,gap,m.state_h);
+      if(got.tier>cover.tier){cover=got;m.icon=tight.icon;}
+    }
+  }
   // A card (not a full page) at least twice as wide as high puts its heading at the left and the cover's controls at the right, where
   // that gives them a richer layout than under the heading (a CYD's 2x2: two bars instead of one and its swap key).
   bool beside=false;
   // Only where the whole name fits the left half: a name cut short is worse than a poorer layout under it.
   const int side_circle=std::min(w.base_circle,width/6);
-  // (A window one row high stands there whatever the name: the name rolls, and there is no place under it.)
-  if(!w.full&&width>=2*height&&((t.row_span()==1&&cover_windowed(t))||text_width(lv_label_get_text(w.title),w.title_font)<=width/2-side_circle-gap)){
+  // (One row high a window stands there whatever the name, and so do the slats a tile chose on a card of more columns
+  // that has no room for them under its name: the name rolls.)
+  const bool name_rolls=t.row_span()==1&&(cover_windowed(t)||(t.column_span()>1&&!cover.fits));
+  if(!w.full&&width>=2*height&&(name_rolls||text_width(lv_label_get_text(w.title),w.title_font)<=width/2-side_circle-gap)){
     const auto side=cover_tile_layout(t,{width/2+gap,0,width-width/2-gap,height},touch,gap,m.state_h);
     if(side.fits&&(!cover.fits||side.tier>cover.tier)){cover=side;beside=true;}
   }
   if((w.full||t.row_span()==1)&&!cover.fits&&!tile_controls::climate_modes_selected(t)&&!preset_cell(w,t)){if(w.extra_mode=="cover_tilt")hide_extra(w);return false;}
   if(cover.fits){selected=false;m.row_count=0;}
+  // A thermostat looks the same with and without a page bar (climate_tile.h): what it would be in the height the bar
+  // takes of it as well, and a circle beside its name that gives what the controls miss.
+  climate_tile::Layout alone;const int bar_takes=selected&&tile_controls::thermostat(t)?page_bar_takes(t):0;
+  if(bar_takes){
+    std::array<tile_controls::Key,CLIMATE_MODE_PARTS> modes;
+    const int want=tile_controls::climate_modes_selected(t)?(int)tile_controls::climate_bar_keys(t,modes):0;
+    const auto cm=climate_tile_metrics(w,t,touch,gap,m.state_h);
+    auto body_top=[&](int icon,int more){auto head=m;head.icon=icon;head.height+=more;return tall_tile::layout(head).body.y;};
+    alone=climate_tile::layout(cm,width,body_top(m.icon,bar_takes),height+bar_takes,want);
+    m.icon=climate_tile::head_icon(cm,width,height,want,alone,m.icon,m.name_h+m.state_h,[&](int icon){return body_top(icon,0);});
+  }
   auto l=tall_tile::layout(m);
   // An unusual override can leave too little physical room for the selection.
   // Keep the entity heading and its existing detail action rather than clipping keys.
@@ -1830,16 +1876,9 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
     std::array<tile_controls::Key,CLIMATE_MODE_PARTS> modes;
     const bool wanted=tile_controls::climate_modes_selected(t);
     const int want=wanted?(int)tile_controls::climate_bar_keys(t,modes):0;
-    // A range's chip carries an icon beside the number (two digits' room for it) and is measured by its widest temperature.
-    const std::string target=tile_controls::climate_range(t)?tile_controls::widest_setpoint(t)+"88":std::string(lv_label_get_text(w.pill_value));
-    climate_tile::Metrics cm;cm.large=large;cm.touch=touch;cm.gap=gap;cm.max_width=ui::control_max_width();
     const lv_font_t *faces[climate_tile::FACES]={setpoint_font,watch_value_font,control_font?control_font:w.title_font};
-    for(int f=0;f<climate_tile::FACES;++f){
-      const bool usable=faces[f]&&face_covers(faces[f],target);
-      cm.face_h[f]=usable?lv_font_get_line_height(faces[f]):0;cm.face_w[f]=usable?text_width(target,faces[f])+2:0;
-    }
-    cm.caption_h=m.state_h;
-    const auto cl=climate_tile::layout(cm,width,l.body.y,height,want);
+    const auto cm=climate_tile_metrics(w,t,touch,gap,m.state_h);
+    const auto cl=bar_takes?climate_tile::beside_bar(cm,width,l.body.y,height,want,alone):climate_tile::layout(cm,width,l.body.y,height,want);
     if(cl.form!=climate_tile::Form::none){
       w.hand_r=cl.form==climate_tile::Form::row?1:2;
       const bool row=cl.form==climate_tile::Form::row;
@@ -3475,8 +3514,6 @@ inline void render_header() {
 // Inspect actual LVGL coordinates, including padding and the loaded font metrics.
 // The Previous and Next bar and the page number between them (show_page binds them).
 inline lv_obj_t *nav_prev=nullptr,*nav_next=nullptr,*nav_number=nullptr,*nav_back_label=nullptr;
-// Whether the Previous and Next bar was on screen at the last placement (the grid is taller without it).
-inline bool applied_bar=true;
 inline bool check_tile_geometry() {
   bool ok=true;
   for(auto &w:widgets){
