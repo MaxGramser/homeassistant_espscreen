@@ -192,7 +192,7 @@ class Desk:
         self.keys = {}             # key: (path, size, time, folder)
         self.small = {}            # key: (when, bytes of a small picture, or None: it has none)
         self.album = None          # (n, entries) of the photos, newest first
-        self.rest = None           # (n, [(plugin id, files, bytes)])
+        self.rest = None           # (n, ([(plugin id, files, bytes)], whether the person has files on it))
         self.counts = {}           # (n, path): (files, bytes)
         self.driver = None
         self.wake = asyncio.Event()
@@ -448,6 +448,8 @@ class Storage:
             upload = job.upload
             upload.state, upload.why = 'done', ''
             desk.counts.clear()
+            if not upload.album:
+                desk.rest = None
             self._landed(desk, upload, job, facts.get('time'))
             upload.let_go()
         if not job.future.done():
@@ -521,7 +523,7 @@ class Storage:
         return entries
 
     async def _rest(self, inbox):
-        """What the plugins keep: [(id, files, bytes)]."""
+        """What the plugins keep, [(id, files, bytes)], and whether there is anything on the card that is not ours."""
         desk = self.desk(inbox)
         n = desk.card['n'] if desk.card else 0
         if desk.rest and desk.rest[0] == n:
@@ -539,8 +541,9 @@ class Storage:
                 files, size = await self.count(inbox, join(ROOT, name))
                 if files:
                     found.append((name, files, size))
-        desk.rest = (desk.card['n'] if desk.card else 0, found)
-        return found
+        root = await self.ask(inbox, 'list', '/', deep=False, most=20)
+        desk.rest = (desk.card['n'] if desk.card else 0, (found, any(not self._system(one['n']) for one in root['entries'])))
+        return desk.rest[1]
 
     async def count(self, inbox, path, rank=WAITING_FIRST):
         """(files, bytes) of everything in a folder."""
@@ -554,8 +557,7 @@ class Storage:
     async def overview(self, inbox):
         """The card by what it is for: the photos, the plugins' folders and everything else."""
         desk = self.desk(inbox)
-        photos, rest = await self._album(inbox), await self._rest(inbox)
-        others_there = await self._has_others(inbox)
+        photos, (rest, others_there) = await self._album(inbox), await self._rest(inbox)
         card = desk.card or {}
         ours = sum(one['size'] for one in photos) + sum(size for _, _, size in rest)
         used = max(0, card.get('mb', 0) - card.get('free_mb', 0)) * 1024 * 1024
@@ -566,10 +568,6 @@ class Storage:
                 # What is left of the room in use. Every card has some of its own bookkeeping, so it counts as files of the
                 # person only when the card holds some.
                 'others': max(0, used - ours) if others_there else 0, 'others_there': others_there}
-
-    async def _has_others(self, inbox):
-        answer = await self.ask(inbox, 'list', '/', deep=False, most=20)
-        return any(not self._system(one['n']) for one in answer['entries'])
 
     @staticmethod
     def _system(name):
@@ -677,7 +675,7 @@ class Storage:
             desk.small.pop(key, None)
             if desk.album:
                 desk.album = (desk.album[0], [one for one in desk.album[1] if one['key'] != key])
-            if path.startswith(ROOT + '/') and not path.startswith(PHOTOS + '/'):
+            if not path.startswith(PHOTOS + '/'):
                 desk.rest = None
             desk.counts.clear()
         LOG.info('Storage: %d of %d deleted on a screen', deleted, len(keys))
