@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 #include "roomy.h"
+#include "storage_volume.h"
 
 namespace sd_files {
 
@@ -123,6 +124,19 @@ class Slot {
   virtual State state() = 0;
   virtual uint32_t mounts() const = 0;  // how often a card came up: what failed before is worth another try after
   virtual void submit(std::shared_ptr<Job> job) = 0;
+
+  // ---- For storage_link (docs/STORAGE.md, "The seam"); a slot that has none of it manages no card ----
+  // The state as it was last seen. Unlike state() it asks for nothing, so the slot may go on sleeping.
+  virtual State seen() const { return State::NO_SLOT; }
+  // Look once whether a card is in, soon, and bring up one that is. From any task.
+  virtual void look() {}
+  // The room on the card that is up, as it was after the last change. From any task; nothing is read for it.
+  virtual storage::Space space() const { return {}; }
+  // Up by one with every card that comes up and with every Volume::changed.
+  virtual uint32_t changes() const { return this->mounts(); }
+  // Runs `work` on the slot's task and returns when it is done; false when there is no card, and `work` did not run. It
+  // blocks the task that calls it, so never the main loop. A photo that waits for the glass goes before it.
+  virtual bool with(const std::function<void(storage::Volume &)> &) { return false; }
 };
 inline Slot *slot = nullptr;
 
