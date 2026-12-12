@@ -1,5 +1,8 @@
 # The SD card
 
+> Managing the card from the app (what is on it, photos in, files out) is docs/STORAGE.md. It changes the first rule
+> below once its firmware is there.
+
 A board with a microSD slot can give it to plugins: a photo frame whose photos stay in the screen, a list someone keeps
 on a card. The core does nothing with a card itself. This page is how the slot works, what a plugin may ask, and the
 recipe for another board. How a plugin uses it is in the plugins repository, docs/FIRMWARE_API.md, "The SD card"; its

@@ -67,6 +67,14 @@ ELSEWHERE = {
     'esp32_p4_re_terminal_d1001.h': IDF,
     'm5stack_tab5.h': IDF,
     'backlight_fade.h': 'history: the LEDC fader of firmware 0.2.13 to 0.2.56 (docs/GUITION.md)',
+    # docs/STORAGE.md: the firmware's half, which is on a branch until a real screen proved it. Each leaves with its file.
+    'tests/test_storage_link.py': "the firmware's half of docs/STORAGE.md, not on dev yet",
+    'storage_volume.h': "the firmware's half of docs/STORAGE.md, not on dev yet",
+    'components/smart_display/storage_wire.h': "the firmware's half of docs/STORAGE.md, not on dev yet",
+    'tests/test_storage_wire.cpp': "the firmware's half of docs/STORAGE.md, not on dev yet",
+    'components/smart_display/storage_link.h': "the firmware's half of docs/STORAGE.md, not on dev yet",
+    'components/smart_display/storage_hello.h': "the firmware's half of docs/STORAGE.md, not on dev yet",
+    'components/smart_display/storage_volume.h': "the firmware's half of docs/STORAGE.md, not on dev yet",
     # docs/PLATFORM_PLAN.md tells a design and its steps: the names it had for what a step was to make.
     'test_boards.py': "the platform plan's name for a test a step may add",
 }

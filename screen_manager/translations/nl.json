@@ -1150,7 +1150,24 @@
       "steps": {
         "request": "Deze stap bestaat niet op dit scherm."
       },
-      "button_image": "Dit is geen foto die de app kan lezen. Probeer een JPEG, PNG of HEIC."
+      "button_image": "Dit is geen foto die de app kan lezen. Probeer een JPEG, PNG of HEIC.",
+      "storage": {
+        "offline": "Het scherm antwoordt nu niet.",
+        "layout": "Geef dit scherm eerst een indeling, dan kun je de SD-kaart beheren.",
+        "gone": "De SD-kaart is uit het scherm gehaald.",
+        "missing": "Dat staat niet meer op de SD-kaart.",
+        "full": "Er is geen ruimte meer op de SD-kaart.",
+        "exists": "Er staat al een bestand met die naam op de SD-kaart.",
+        "changed": "Het bestand is intussen veranderd. Er is niets verwijderd.",
+        "broken": "Het bestand is niet heel aangekomen. Probeer het opnieuw.",
+        "card": "De SD-kaart weigert het. Misschien is hij versleten, vergrendeld of nep.",
+        "large": "Dit bestand is te groot. Per bestand kan maximaal 50 MB.",
+        "unreadable": "Dit is geen foto die Tessera kan lezen.",
+        "busy": "Het scherm heeft het nu even te druk. Probeer het zo opnieuw.",
+        "enough": "Er zijn al twee bestanden onderweg. Probeer het zo opnieuw.",
+        "lost": "Dit bestand is losgelaten omdat de app opnieuw startte. Voeg het opnieuw toe.",
+        "unknown": "De firmware van dit scherm kan dat nog niet."
+      }
     },
     "status": {
       "first_tiles": "Kies je eerste tegels",
@@ -2091,7 +2108,8 @@
       "tabs": {
         "layout": "Indeling",
         "settings": "Scherminstellingen",
-        "plugins": "Plugins"
+        "plugins": "Plugins",
+        "storage": "Opslag"
       },
       "sent": "Opgeslagen · naar scherm verstuurd",
       "all_saved": "Alles opgeslagen",
@@ -5900,6 +5918,117 @@
           "title": "Kaarten gemaakt door de community",
           "text": "Plugins brengen eigen kaarten mee: de vliegtuigen boven je huis met hun route, nieuwe muziek van je artiesten, wat er in de bioscoop draait, een wekker, je radiozenders.",
           "needs": "Je vindt ze onder Plugins."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Bestanden kiezen",
+      "add": "Toevoegen",
+      "again": "Opnieuw proberen",
+      "reading": "De kaart wordt gelezen…",
+      "room": {
+        "label": "Ruimte op de SD-kaart",
+        "free": "{size} vrij",
+        "of": "van {size} op de SD-kaart",
+        "bar": "{free} vrij van {all}",
+        "full": "Er past geen foto meer bij. Verwijder iets, of neem een grotere kaart."
+      },
+      "photos": {
+        "title": "Foto's",
+        "add": "Foto's toevoegen",
+        "summary": "1 foto · {size} | {n} foto's · {size}",
+        "none": "Nog geen foto's",
+        "select": "Selecteren",
+        "chosen": "{n} gekozen | {n} gekozen",
+        "empty_title": "Zet je eerste foto's erop",
+        "empty_text": "Sleep foto's hierheen, of kies ze zelf. Tessera maakt ze klaar voor dit scherm, ook HEIC van een iPhone. Je originelen blijven waar ze zijn.",
+        "empty_phone": "Kies foto's van je telefoon. Tessera maakt ze klaar voor dit scherm, ook HEIC van een iPhone. Je originelen blijven waar ze zijn.",
+        "no_picture": "Deze foto kan hier niet getoond worden.",
+        "before": "Vorige foto",
+        "after": "Volgende foto"
+      },
+      "plugin": {
+        "summary": "Plugin · {size}",
+        "summary_gone": "Achtergelaten door een plugin · {size}",
+        "intro": "Deze plugin bewaart hier zijn bestanden.",
+        "intro_gone": "De plugin die deze bestanden bewaarde, staat niet meer op dit scherm."
+      },
+      "files": {
+        "title": "Andere bestanden",
+        "summary": "Niet van Tessera · {size}",
+        "none": "Hier staat niets",
+        "intro": "Deze bestanden heb je zelf op de kaart gezet.",
+        "add": "Bestand toevoegen",
+        "root": "SD-kaart",
+        "where": "Map",
+        "count": "1 bestand | {n} bestanden",
+        "empty": "Deze map is leeg.",
+        "more": "Alleen de eerste {n} staan hier.",
+        "delete": "{name} verwijderen"
+      },
+      "delete": {
+        "yes": "Verwijderen",
+        "done": "Verwijderd",
+        "photos": "Deze foto van de SD-kaart verwijderen? | {n} foto's van de SD-kaart verwijderen?",
+        "photos_detail": "Dit is een kopie voor het scherm. Je origineel blijft waar het is. | Dit zijn kopieën voor het scherm. Je originelen blijven waar ze zijn.",
+        "photos_done": "1 foto verwijderd | {n} foto's verwijderd",
+        "file": "{name} verwijderen?",
+        "file_detail": "Dit bestand is niet van Tessera. Misschien is het het enige exemplaar, en terughalen kan niet.",
+        "folder": "De map {name} met 1 bestand verwijderen? | De map {name} met {n} bestanden verwijderen?",
+        "folder_detail": "Deze map is niet van Tessera. Misschien zijn dit de enige exemplaren, en terughalen kan niet.",
+        "plugin_detail": "Een plugin bewaart hier zijn gegevens in. Terughalen kan niet."
+      },
+      "send": {
+        "label": "Bestanden onderweg",
+        "title": "{done} van {all} op de kaart",
+        "failed": "1 niet verstuurd | {n} niet verstuurd",
+        "keep_open": "Laat deze pagina open",
+        "stop": "Stoppen",
+        "stopped": "Gestopt. Wat op de kaart staat, blijft.",
+        "cancel": "{name} niet versturen",
+        "queued": "Wacht",
+        "receiving": "Uploaden",
+        "making": "Klaarmaken voor dit scherm",
+        "waiting": "Wacht",
+        "sending": "Versturen, {percent}%",
+        "checking": "Controleren",
+        "done": "Op de kaart",
+        "too_large": "Te groot: maximaal 50 MB",
+        "photos_done": "1 foto op de kaart | {n} foto's op de kaart",
+        "files_done": "1 bestand op de kaart | {n} bestanden op de kaart"
+      },
+      "offline": {
+        "title": "{screen} is offline",
+        "text": "Dit is wat het laatst bekend was. Toevoegen en verwijderen kan weer zodra het scherm terug is.",
+        "photos": "Je ziet je foto's weer zodra het scherm terug is. Ze staan op de kaart in het scherm; Tessera bewaart ze niet.",
+        "files": "Je ziet de bestanden weer zodra het scherm terug is."
+      },
+      "invite": {
+        "empty": {
+          "title": "Stop een SD-kaart in {screen}",
+          "text": "Dan blijven je foto's in het scherm zelf staan, en kunnen plugins er iets bewaren. Een microSD-kaart uit de winkel werkt meteen.",
+          "wait": "Zodra de kaart erin zit, zie je hem hier"
+        },
+        "starting": {
+          "title": "De kaart in {screen} wordt gelezen",
+          "text": "Dit duurt even.",
+          "wait": "De kaart wordt gelezen…"
+        },
+        "unreadable": {
+          "title": "Deze kaart is niet te lezen",
+          "text": "Er zit een kaart in {screen}, maar geen FAT32 of exFAT. Formatteer hem op een computer als exFAT. Daarmee wis je alles wat erop staat. Tessera formatteert nooit een kaart."
+        },
+        "update": {
+          "title": "Werk {screen} bij voor opslag",
+          "text": "Dit scherm heeft een plek voor een SD-kaart. Met firmware {version} beheer je hier wat erop staat."
+        },
+        "layout": {
+          "title": "Geef {screen} een eerste indeling",
+          "text": "Zodra het scherm zijn tegels heeft, beheer je hier de SD-kaart."
+        },
+        "offline": {
+          "title": "{screen} is offline",
+          "text": "Je ziet wat er op de SD-kaart staat zodra het scherm terug is."
         }
       }
     }

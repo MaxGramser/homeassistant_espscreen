@@ -1150,7 +1150,24 @@
       "steps": {
         "request": "Diesen Schritt gibt es auf diesem Bildschirm nicht."
       },
-      "button_image": "Das ist kein Bild, das die App lesen kann. Versuche ein JPEG, PNG oder HEIC."
+      "button_image": "Das ist kein Bild, das die App lesen kann. Versuche ein JPEG, PNG oder HEIC.",
+      "storage": {
+        "offline": "Der Bildschirm antwortet gerade nicht.",
+        "layout": "Gib diesem Bildschirm zuerst ein Layout, dann lässt sich seine SD-Karte verwalten.",
+        "gone": "Die SD-Karte wurde aus dem Bildschirm genommen.",
+        "missing": "Das ist nicht mehr auf der SD-Karte.",
+        "full": "Auf der SD-Karte ist kein Platz mehr.",
+        "exists": "Auf der SD-Karte gibt es schon eine Datei mit diesem Namen.",
+        "changed": "Die Datei hat sich inzwischen geändert. Es wurde nichts gelöscht.",
+        "broken": "Die Datei kam nicht vollständig an. Versuche es noch einmal.",
+        "card": "Die SD-Karte verweigert das. Vielleicht ist sie verschlissen, gesperrt oder gefälscht.",
+        "large": "Diese Datei ist zu groß. Höchstens 50 MB pro Datei.",
+        "unreadable": "Das ist kein Foto, das Tessera lesen kann.",
+        "busy": "Der Bildschirm ist gerade beschäftigt. Versuche es gleich noch einmal.",
+        "enough": "Zwei Dateien sind schon unterwegs. Versuche es gleich noch einmal.",
+        "lost": "Diese Datei ging verloren, weil die App neu gestartet ist. Füge sie noch einmal hinzu.",
+        "unknown": "Die Firmware dieses Bildschirms kann das noch nicht."
+      }
     },
     "status": {
       "first_tiles": "Wähle deine ersten Kacheln",
@@ -2091,7 +2108,8 @@
       "tabs": {
         "plugins": "Plugins",
         "layout": "Layout",
-        "settings": "Bildschirmeinstellungen"
+        "settings": "Bildschirmeinstellungen",
+        "storage": "Speicher"
       },
       "sent": "Gespeichert · gesendet",
       "all_saved": "Alles gespeichert",
@@ -5900,6 +5918,117 @@
           "title": "Karten aus der Community",
           "text": "Plugins bringen eigene Karten mit: die Flugzeuge über dir mit ihrer Route, neue Musik deiner Künstler, was im Kino läuft, einen Wecker, deine Radiosender.",
           "needs": "Du findest sie unter Plugins."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Dateien wählen",
+      "add": "Hinzufügen",
+      "again": "Erneut versuchen",
+      "reading": "Karte wird gelesen…",
+      "room": {
+        "label": "Platz auf der SD-Karte",
+        "free": "{size} frei",
+        "of": "von {size} auf der SD-Karte",
+        "bar": "{free} von {all} frei",
+        "full": "Es passt kein Foto mehr darauf. Lösche etwas oder nimm eine größere Karte."
+      },
+      "photos": {
+        "title": "Fotos",
+        "add": "Fotos hinzufügen",
+        "summary": "1 Foto · {size} | {n} Fotos · {size}",
+        "none": "Noch keine Fotos",
+        "select": "Auswählen",
+        "chosen": "{n} ausgewählt | {n} ausgewählt",
+        "empty_title": "Leg deine ersten Fotos darauf ab",
+        "empty_text": "Zieh Fotos hierher oder wähle sie aus. Tessera bereitet sie für diesen Bildschirm vor, auch HEIC von einem iPhone. Deine Originale bleiben, wo sie sind.",
+        "empty_phone": "Wähle Fotos von deinem Handy. Tessera bereitet sie für diesen Bildschirm vor, auch HEIC von einem iPhone. Deine Originale bleiben, wo sie sind.",
+        "no_picture": "Dieses Foto kann hier nicht gezeigt werden.",
+        "before": "Vorheriges Foto",
+        "after": "Nächstes Foto"
+      },
+      "plugin": {
+        "summary": "Plugin · {size}",
+        "summary_gone": "Von einem Plugin zurückgelassen · {size}",
+        "intro": "Dieses Plugin bewahrt hier seine Dateien auf.",
+        "intro_gone": "Das Plugin, das diese Dateien angelegt hat, ist nicht mehr auf diesem Bildschirm."
+      },
+      "files": {
+        "title": "Andere Dateien",
+        "summary": "Nicht von Tessera · {size}",
+        "none": "Hier ist nichts",
+        "intro": "Diese Dateien hast du selbst auf die Karte gelegt.",
+        "add": "Datei hinzufügen",
+        "root": "SD-Karte",
+        "where": "Ordner",
+        "count": "1 Datei | {n} Dateien",
+        "empty": "Dieser Ordner ist leer.",
+        "more": "Nur die ersten {n} werden gezeigt.",
+        "delete": "{name} löschen"
+      },
+      "delete": {
+        "yes": "Löschen",
+        "done": "Gelöscht",
+        "photos": "Dieses Foto von der SD-Karte löschen? | {n} Fotos von der SD-Karte löschen?",
+        "photos_detail": "Das ist eine Kopie für den Bildschirm. Dein Original bleibt, wo es ist. | Das sind Kopien für den Bildschirm. Deine Originale bleiben, wo sie sind.",
+        "photos_done": "1 Foto gelöscht | {n} Fotos gelöscht",
+        "file": "{name} löschen?",
+        "file_detail": "Diese Datei ist nicht von Tessera. Vielleicht ist sie das einzige Exemplar, und sie lässt sich nicht zurückholen.",
+        "folder": "Den Ordner {name} mit 1 Datei löschen? | Den Ordner {name} mit {n} Dateien löschen?",
+        "folder_detail": "Dieser Ordner ist nicht von Tessera. Vielleicht sind das die einzigen Exemplare, und sie lassen sich nicht zurückholen.",
+        "plugin_detail": "Ein Plugin bewahrt hier seine Daten auf. Das lässt sich nicht zurückholen."
+      },
+      "send": {
+        "label": "Dateien unterwegs",
+        "title": "{done} von {all} auf der Karte",
+        "failed": "1 nicht gesendet | {n} nicht gesendet",
+        "keep_open": "Lass diese Seite offen",
+        "stop": "Stopp",
+        "stopped": "Gestoppt. Was auf der Karte ist, bleibt.",
+        "cancel": "{name} nicht senden",
+        "queued": "Wartet",
+        "receiving": "Wird hochgeladen",
+        "making": "Wird für diesen Bildschirm vorbereitet",
+        "waiting": "Wartet",
+        "sending": "Wird gesendet, {percent}%",
+        "checking": "Wird geprüft",
+        "done": "Auf der Karte",
+        "too_large": "Zu groß: höchstens 50 MB",
+        "photos_done": "1 Foto auf der Karte | {n} Fotos auf der Karte",
+        "files_done": "1 Datei auf der Karte | {n} Dateien auf der Karte"
+      },
+      "offline": {
+        "title": "{screen} ist offline",
+        "text": "Das ist der letzte bekannte Stand. Hinzufügen und löschen geht wieder, sobald der Bildschirm zurück ist.",
+        "photos": "Du siehst deine Fotos wieder, sobald der Bildschirm zurück ist. Sie liegen auf der Karte im Bildschirm; Tessera bewahrt sie nicht auf.",
+        "files": "Du siehst die Dateien wieder, sobald der Bildschirm zurück ist."
+      },
+      "invite": {
+        "empty": {
+          "title": "Steck eine SD-Karte in {screen}",
+          "text": "Dann bleiben deine Fotos im Bildschirm selbst, und Plugins können dort etwas aufbewahren. Eine microSD-Karte aus dem Laden funktioniert sofort.",
+          "wait": "Sobald die Karte drin ist, siehst du sie hier"
+        },
+        "starting": {
+          "title": "Die Karte in {screen} wird gelesen",
+          "text": "Das dauert einen Moment.",
+          "wait": "Karte wird gelesen…"
+        },
+        "unreadable": {
+          "title": "Diese Karte ist nicht lesbar",
+          "text": "In {screen} steckt eine Karte, aber sie ist nicht als FAT32 oder exFAT formatiert. Formatiere sie an einem Computer als exFAT. Dabei wird alles darauf gelöscht. Tessera formatiert nie eine Karte."
+        },
+        "update": {
+          "title": "Aktualisiere {screen} für den Speicher",
+          "text": "Dieser Bildschirm hat einen Steckplatz für eine SD-Karte. Mit Firmware {version} verwaltest du hier, was darauf ist."
+        },
+        "layout": {
+          "title": "Gib {screen} ein erstes Layout",
+          "text": "Sobald der Bildschirm seine Kacheln hat, verwaltest du hier seine SD-Karte."
+        },
+        "offline": {
+          "title": "{screen} ist offline",
+          "text": "Du siehst, was auf der SD-Karte ist, sobald der Bildschirm zurück ist."
         }
       }
     }

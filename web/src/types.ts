@@ -1,4 +1,6 @@
 /** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
+import type { ScreenStorage } from "./model/storage";
+
 export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy" | "text" | "button";
 export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "screen.settings", "screen.map", "screen.energy", "screen.text", "screen.call", "screen.energy_today", "screen.solar_today", "screen.button"];
 /** The button tile (docs/BUTTON.md, the add-on's button.py). */
@@ -380,6 +382,8 @@ export type Screen = {
   plugin_suggest?: PluginSuggest | null;
   // Its board's own steps (docs/BOARD_STEPS.md): what is left to do with it beyond its firmware, and what is done.
   steps?: BoardStep[];
+  // Its SD card (docs/STORAGE.md): null for a screen without a Storage tab.
+  storage?: ScreenStorage | null;
   alert_action?: string; dismiss_action?: string;
   // What a doorbell's ring does here (app 0.4.91, docs/DOORBELL.md): its camera live, its alert with the picture, or the alert alone.
   doorbell?: "view" | "picture" | "plain";

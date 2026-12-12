@@ -1150,7 +1150,24 @@
       "steps": {
         "request": "Ez a lépés nem létezik ezen a kijelzőn."
       },
-      "button_image": "Ezt a képet az alkalmazás nem tudja olvasni. Próbálj JPEG, PNG vagy HEIC fájlt."
+      "button_image": "Ezt a képet az alkalmazás nem tudja olvasni. Próbálj JPEG, PNG vagy HEIC fájlt.",
+      "storage": {
+        "offline": "A kijelző most nem válaszol.",
+        "layout": "Előbb adj elrendezést ennek a kijelzőnek, utána kezelheted az SD-kártyáját.",
+        "gone": "Az SD-kártyát kivették a kijelzőből.",
+        "missing": "Ez már nincs az SD-kártyán.",
+        "full": "Nincs több hely az SD-kártyán.",
+        "exists": "Már van ilyen nevű fájl az SD-kártyán.",
+        "changed": "A fájl időközben megváltozott. Semmi sem lett törölve.",
+        "broken": "A fájl nem érkezett meg hiánytalanul. Próbáld újra.",
+        "card": "Az SD-kártya nem fogadja el. Lehet, hogy elhasználódott, zárolt vagy hamis.",
+        "large": "Ez a fájl túl nagy. Fájlonként legfeljebb 50 MB.",
+        "unreadable": "Ez nem olyan fotó, amit a Tessera be tud olvasni.",
+        "busy": "A kijelző most elfoglalt. Próbáld újra egy pillanat múlva.",
+        "enough": "Már két fájl úton van. Próbáld újra egy pillanat múlva.",
+        "lost": "Ez a fájl elveszett, mert az alkalmazás újraindult. Add hozzá újra.",
+        "unknown": "Ennek a kijelzőnek a firmware-e ezt még nem tudja."
+      }
     },
     "status": {
       "first_tiles": "Válaszd ki az első csempéidet",
@@ -2091,7 +2108,8 @@
       "tabs": {
         "plugins": "Bővítmények",
         "layout": "Elrendezés",
-        "settings": "Kijelzőbeállítások"
+        "settings": "Kijelzőbeállítások",
+        "storage": "Tárhely"
       },
       "sent": "Mentve · elküldve a kijelzőre",
       "all_saved": "Minden mentve",
@@ -5900,6 +5918,117 @@
           "title": "A közösség által készített kártyák",
           "text": "A bővítmények saját kártyákat hoznak: a fejed fölött repülő gépeket az útvonalukkal, kedvenc előadóid új zenéit, a mozik műsorát, egy ébresztőórát, a rádióállomásaidat.",
           "needs": "A Bővítmények alatt találod őket."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Fájlok kiválasztása",
+      "add": "Hozzáadás",
+      "again": "Próbáld újra",
+      "reading": "A kártya beolvasása…",
+      "room": {
+        "label": "Hely az SD-kártyán",
+        "free": "{size} szabad",
+        "of": "ennyiből: {size} az SD-kártyán",
+        "bar": "{free} szabad ennyiből: {all}",
+        "full": "Nem fér rá több fotó. Törölj valamit, vagy használj nagyobb kártyát."
+      },
+      "photos": {
+        "title": "Fotók",
+        "add": "Fotók hozzáadása",
+        "summary": "1 fotó · {size} | {n} fotó · {size}",
+        "none": "Még nincsenek fotók",
+        "select": "Kijelölés",
+        "chosen": "{n} kijelölve | {n} kijelölve",
+        "empty_title": "Tedd rá az első fotóidat",
+        "empty_text": "Húzz ide fotókat, vagy válaszd ki őket. A Tessera előkészíti őket ehhez a kijelzőhöz, az iPhone HEIC-fájljait is. Az eredetik ott maradnak, ahol vannak.",
+        "empty_phone": "Válassz fotókat a telefonodról. A Tessera előkészíti őket ehhez a kijelzőhöz, az iPhone HEIC-fájljait is. Az eredetik ott maradnak, ahol vannak.",
+        "no_picture": "Ez a fotó itt nem jeleníthető meg.",
+        "before": "Előző fotó",
+        "after": "Következő fotó"
+      },
+      "plugin": {
+        "summary": "Bővítmény · {size}",
+        "summary_gone": "Egy bővítmény hagyta itt · {size}",
+        "intro": "Ez a bővítmény itt tartja a fájljait.",
+        "intro_gone": "A bővítmény, amelyé ezek a fájlok voltak, már nincs ezen a kijelzőn."
+      },
+      "files": {
+        "title": "Egyéb fájlok",
+        "summary": "Nem a Tesseráé · {size}",
+        "none": "Itt nincs semmi",
+        "intro": "Ezeket a fájlokat te tetted a kártyára.",
+        "add": "Fájl hozzáadása",
+        "root": "SD-kártya",
+        "where": "Mappa",
+        "count": "1 fájl | {n} fájl",
+        "empty": "Ez a mappa üres.",
+        "more": "Csak az első {n} látható.",
+        "delete": "{name} törlése"
+      },
+      "delete": {
+        "yes": "Törlés",
+        "done": "Törölve",
+        "photos": "Törlöd ezt a fotót az SD-kártyáról? | Törölsz {n} fotót az SD-kártyáról?",
+        "photos_detail": "Ez a kijelzőnek készült másolat. Az eredeti ott marad, ahol van. | Ezek a kijelzőnek készült másolatok. Az eredetik ott maradnak, ahol vannak.",
+        "photos_done": "1 fotó törölve | {n} fotó törölve",
+        "file": "Törlöd ezt: {name}?",
+        "file_detail": "Ez a fájl nem a Tesseráé. Lehet, hogy ez az egyetlen példány, és nem állítható vissza.",
+        "folder": "Törlöd a(z) {name} mappát 1 fájllal együtt? | Törlöd a(z) {name} mappát {n} fájllal együtt?",
+        "folder_detail": "Ez a mappa nem a Tesseráé. Lehet, hogy ezek az egyetlen példányok, és nem állíthatók vissza.",
+        "plugin_detail": "Egy bővítmény itt tartja az adatait. Ez nem állítható vissza."
+      },
+      "send": {
+        "label": "Úton lévő fájlok",
+        "title": "{done} / {all} a kártyán",
+        "failed": "1 nem lett elküldve | {n} nem lett elküldve",
+        "keep_open": "Hagyd nyitva ezt az oldalt",
+        "stop": "Leállítás",
+        "stopped": "Leállítva. Ami a kártyán van, ott marad.",
+        "cancel": "Ne küldd el: {name}",
+        "queued": "Várakozik",
+        "receiving": "Feltöltés",
+        "making": "Előkészítés ehhez a kijelzőhöz",
+        "waiting": "Várakozik",
+        "sending": "Küldés, {percent}%",
+        "checking": "Ellenőrzés",
+        "done": "A kártyán",
+        "too_large": "Túl nagy: legfeljebb 50 MB",
+        "photos_done": "1 fotó a kártyán | {n} fotó a kártyán",
+        "files_done": "1 fájl a kártyán | {n} fájl a kártyán"
+      },
+      "offline": {
+        "title": "{screen} offline",
+        "text": "Ez az utolsó ismert állapot. Hozzáadni és törölni újra lehet, amint a kijelző visszatér.",
+        "photos": "Újra látod a fotóidat, amint a kijelző visszatér. A kijelzőben lévő kártyán vannak; a Tessera nem őrzi meg őket.",
+        "files": "Újra látod a fájlokat, amint a kijelző visszatér."
+      },
+      "invite": {
+        "empty": {
+          "title": "Tegyél SD-kártyát ide: {screen}",
+          "text": "Így a fotóid magában a kijelzőben maradnak, és a bővítmények is tárolhatnak ott dolgokat. Egy boltban vett microSD-kártya azonnal működik.",
+          "wait": "Amint a kártya benne van, itt megjelenik"
+        },
+        "starting": {
+          "title": "A kártya beolvasása: {screen}",
+          "text": "Ez eltart egy pillanatig.",
+          "wait": "A kártya beolvasása…"
+        },
+        "unreadable": {
+          "title": "Ez a kártya nem olvasható",
+          "text": "Van kártya itt: {screen}, de nem FAT32 vagy exFAT formátumú. Formázd exFAT-ra egy számítógépen. Ez mindent töröl róla. A Tessera soha nem formáz kártyát."
+        },
+        "update": {
+          "title": "Frissítsd a tárhelyhez: {screen}",
+          "text": "Ennek a kijelzőnek van SD-kártya-helye. A(z) {version} firmware-rel itt kezelheted, mi van rajta."
+        },
+        "layout": {
+          "title": "Adj első elrendezést ennek: {screen}",
+          "text": "Amint a kijelzőnek vannak csempéi, itt kezelheted az SD-kártyáját."
+        },
+        "offline": {
+          "title": "{screen} offline",
+          "text": "Látod, mi van az SD-kártyáján, amint a kijelző visszatér."
         }
       }
     }

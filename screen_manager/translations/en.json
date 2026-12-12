@@ -1150,7 +1150,24 @@
       "steps": {
         "request": "This step does not exist on this screen."
       },
-      "button_image": "This is no picture the app can read. Try a JPEG, PNG or HEIC."
+      "button_image": "This is no picture the app can read. Try a JPEG, PNG or HEIC.",
+      "storage": {
+        "offline": "The screen isn't answering right now.",
+        "layout": "Give this screen a first layout, then its SD card can be managed.",
+        "gone": "The SD card was taken out of the screen.",
+        "missing": "That is no longer on the SD card.",
+        "full": "No more room on the SD card.",
+        "exists": "A file with that name is already on the SD card.",
+        "changed": "The file changed in the meantime. Nothing was deleted.",
+        "broken": "The file didn't arrive in one piece. Try again.",
+        "card": "The SD card refuses it. It may be worn, locked or fake.",
+        "large": "This file is too large. At most 50 MB fits in one go.",
+        "unreadable": "This isn't a photo Tessera can read.",
+        "busy": "The screen has its hands full right now. Try again in a moment.",
+        "enough": "Two files are already on their way. Try again in a moment.",
+        "lost": "This file was let go because the app restarted. Add it again.",
+        "unknown": "This screen's firmware can't do that yet."
+      }
     },
     "status": {
       "first_tiles": "Choose your first tiles",
@@ -2091,7 +2108,8 @@
       "tabs": {
         "layout": "Layout",
         "settings": "Screen settings",
-        "plugins": "Plugins"
+        "plugins": "Plugins",
+        "storage": "Storage"
       },
       "sent": "Saved · sent to screen",
       "all_saved": "All saved",
@@ -5900,6 +5918,117 @@
           "title": "Cards made by the community",
           "text": "Plugins bring cards of their own: the planes overhead with their route, new music from your artists, what plays in the cinema, an alarm clock, your radio stations.",
           "needs": "Find them under Plugins."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Choose files",
+      "add": "Add",
+      "again": "Try again",
+      "reading": "Reading the card…",
+      "room": {
+        "label": "Room on the SD card",
+        "free": "{size} free",
+        "of": "of {size} on the SD card",
+        "bar": "{free} free of {all}",
+        "full": "No more photos fit. Delete something, or use a larger card."
+      },
+      "photos": {
+        "title": "Photos",
+        "add": "Add photos",
+        "summary": "1 photo · {size} | {n} photos · {size}",
+        "none": "No photos yet",
+        "select": "Select",
+        "chosen": "{n} chosen | {n} chosen",
+        "empty_title": "Put your first photos on it",
+        "empty_text": "Drag photos here, or choose them. Tessera makes them ready for this screen, HEIC from an iPhone too. Your originals stay where they are.",
+        "empty_phone": "Choose photos from your phone. Tessera makes them ready for this screen, HEIC from an iPhone too. Your originals stay where they are.",
+        "no_picture": "This photo can't be shown here.",
+        "before": "Previous photo",
+        "after": "Next photo"
+      },
+      "plugin": {
+        "summary": "Plugin · {size}",
+        "summary_gone": "Left by a plugin · {size}",
+        "intro": "This plugin keeps its files here.",
+        "intro_gone": "The plugin that kept these files is no longer on this screen."
+      },
+      "files": {
+        "title": "Other files",
+        "summary": "Not from Tessera · {size}",
+        "none": "Nothing here",
+        "intro": "You put these files on the card yourself.",
+        "add": "Add a file",
+        "root": "SD card",
+        "where": "Folder",
+        "count": "1 file | {n} files",
+        "empty": "This folder is empty.",
+        "more": "Only the first {n} are shown.",
+        "delete": "Delete {name}"
+      },
+      "delete": {
+        "yes": "Delete",
+        "done": "Deleted",
+        "photos": "Delete this photo from the SD card? | Delete {n} photos from the SD card?",
+        "photos_detail": "This is a copy for the screen. Your original stays where it is. | These are copies for the screen. Your originals stay where they are.",
+        "photos_done": "1 photo deleted | {n} photos deleted",
+        "file": "Delete {name}?",
+        "file_detail": "This file isn't from Tessera. It may be the only copy, and it can't be brought back.",
+        "folder": "Delete the folder {name} with 1 file? | Delete the folder {name} with {n} files?",
+        "folder_detail": "This folder isn't from Tessera. These may be the only copies, and they can't be brought back.",
+        "plugin_detail": "A plugin keeps its things in here. It can't be brought back."
+      },
+      "send": {
+        "label": "Files on their way",
+        "title": "{done} of {all} on the card",
+        "failed": "1 not sent | {n} not sent",
+        "keep_open": "Keep this page open",
+        "stop": "Stop",
+        "stopped": "Stopped. What is on the card stays.",
+        "cancel": "Don't send {name}",
+        "queued": "Waiting",
+        "receiving": "Uploading",
+        "making": "Making it ready for this screen",
+        "waiting": "Waiting",
+        "sending": "Sending, {percent}%",
+        "checking": "Checking",
+        "done": "On the card",
+        "too_large": "Too large: at most 50 MB",
+        "photos_done": "1 photo on the card | {n} photos on the card",
+        "files_done": "1 file on the card | {n} files on the card"
+      },
+      "offline": {
+        "title": "{screen} is offline",
+        "text": "This is what was last known. You can add and delete again once the screen is back.",
+        "photos": "You see your photos again once the screen is back. They are on the card in the screen; Tessera doesn't keep them.",
+        "files": "You see the files again once the screen is back."
+      },
+      "invite": {
+        "empty": {
+          "title": "Put an SD card in {screen}",
+          "text": "Your photos then stay in the screen itself, and plugins can keep things there. A microSD card works straight from the shop.",
+          "wait": "You'll see the card here as soon as it is in"
+        },
+        "starting": {
+          "title": "Reading the card in {screen}",
+          "text": "This takes a moment.",
+          "wait": "Reading the card…"
+        },
+        "unreadable": {
+          "title": "This card can't be read",
+          "text": "There is a card in {screen}, but it isn't formatted as FAT32 or exFAT. Format it as exFAT on a computer. That erases everything on it. Tessera never formats a card."
+        },
+        "update": {
+          "title": "Update {screen} for storage",
+          "text": "This screen has a slot for an SD card. With firmware {version} you manage what is on it here."
+        },
+        "layout": {
+          "title": "Give {screen} a first layout",
+          "text": "Once the screen has its tiles, you manage its SD card here."
+        },
+        "offline": {
+          "title": "{screen} is offline",
+          "text": "You see what is on its SD card once the screen is back."
         }
       }
     }

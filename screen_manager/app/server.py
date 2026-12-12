@@ -38,6 +38,7 @@ import talk_bridge
 import calls
 import shops
 import sounds
+import storage
 import button_images
 import board_steps
 import screen_files
@@ -184,6 +185,8 @@ ANSWER_RETRY_SECONDS = 30
 SERVICE_EVENTS = ('service_registered', 'service_removed')
 # A plugin on a screen asks the app something (docs/PLUGINS.md): the event its tessera::send() fires.
 PLUGIN_EVENT = 'esphome.screen_plugin'
+# The reasons a job of an SD card may fail (storage.Fault), each with a sentence (addon.errors.storage).
+STORAGE_FAULTS = ('offline', 'layout', 'gone', 'missing', 'full', 'exists', 'changed', 'broken', 'card', 'large', 'unreadable', 'busy', 'enough', 'lost', 'unknown')
 CALL_EVENT = 'esphome.screen_call'
 CALL_FEATURE = 'call'
 CALL_ICON = 'F03F2'  # phone
@@ -351,6 +354,8 @@ class HomeAssistant:
         self.button_requests = asyncio.Queue()
         # What a screen's energy history card asks for (energy_history.EVENT): a view of a period, for Manager.energy_loop.
         self.energy_requests = asyncio.Queue()
+        # A screen whose SD card came or went (storage.EVENT), for Manager.storage_loop.
+        self.storage_events = asyncio.Queue()
         # A player's library (firmware 0.24.0+): a folder a screen opens and an item it plays, for Manager.media_loop.
         self.media_requests = asyncio.Queue()
         # A plugin's question to the app (docs/PLUGINS.md, tessera::send): answered by Plugins.answer.
@@ -437,6 +442,9 @@ class HomeAssistant:
                 elif event.get('event_type') == saver_menu.EVENT:
                     if self.saver_menu_requests.qsize() < 16:
                         self.saver_menu_requests.put_nowait(body)
+                elif event.get('event_type') == storage.EVENT:
+                    if self.storage_events.qsize() < 32:
+                        self.storage_events.put_nowait(body)
                 elif event.get('event_type') == PLUGIN_EVENT:
                     if self.plugin_requests.qsize() < 32:
                         self.plugin_requests.put_nowait(body)
@@ -826,6 +834,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=button_tile.EVENT)
                     await self.request('subscribe_events', event_type=energy_history.EVENT)
                     await self.request('subscribe_events', event_type=PLUGIN_EVENT)
+                    await self.request('subscribe_events', event_type=storage.EVENT)
                     await self.request('subscribe_events', event_type=media_library.BROWSE_EVENT)
                     await self.request('subscribe_events', event_type=media_library.PLAY_EVENT)
                     await self.request('subscribe_events', event_type=speakers.SPEAKER_EVENT)
@@ -1395,6 +1404,8 @@ class Manager:
                                        lambda entity: self.ha.camera_streams(entity), live_tiles=self.live_tiles_of,
                                        screen_name=self.name_of)
         self.links = picture_links.Links()
+        # The SD cards of the screens (docs/STORAGE.md): their jobs, and the files on their way.
+        self.storage = storage.Storage(self.storage_send, self.storage_base, self.storage_online, self.storage_glass, self.notify)
         self.sources = picture_sources.Sources(picture_sources.Providers.of(self), self.snapshots)
         self.pictures = picture_service.Service(self, self.sources, self.links, self.live)
         # The streets of the map cards (app 0.4.33): one tile source for every screen, through Home Assistant. And the
@@ -1699,6 +1710,7 @@ class Manager:
                 current = self.screen(inbox) or screen
                 return await self.ha.send(inbox, message, message_action(current.get('node')), respond=True)
             self.page_senders[inbox] = page_delivery.Sender(send, screen.get('name') or inbox)
+            self.page_senders[inbox].on_storage = lambda record: self.storage.heard(inbox, storage.card_of(record))
             self.page_capabilities.restore(inbox, screen, self.page_senders[inbox])
         sender = self.page_senders[inbox]
         marker = page_identity(screen)
@@ -1901,6 +1913,7 @@ class Manager:
         elif old in records:
             LOG.warning('Screen %s already has a layout; the one stored under %s stays untouched', new, old)
         self.page_senders.pop(old, None)
+        self.storage.forget(old)
         self.page_capabilities.forget(old)
         self.page_values.pop(old, None)
         self.icons.renamed(old, new)
@@ -1922,6 +1935,7 @@ class Manager:
         history, and what the sync loop remembered about it. The mirror of `rename_inbox` (app 0.2.112)."""
         self.store.forget(inbox)
         self.page_senders.pop(inbox, None)
+        self.storage.forget(inbox)
         self.page_capabilities.forget(inbox)
         self.page_values.pop(inbox, None)
         self.updates.forget(inbox)
@@ -4471,6 +4485,63 @@ class Manager:
         LOG.info('Button %s on %s: %s.%s', tile.get('name') or slot, screen.get('name', inbox), domain, service)
         await self.ha.call_service(domain, service, data)
 
+    # ----- The SD card (storage.py, docs/STORAGE.md) -----
+    async def storage_send(self, inbox, message):
+        """The knock: a link in the screen's session, as a camera's answer is."""
+        sender = self.page_senders.get(inbox)
+        if not sender or not sender.session or not sender.confirmed:
+            return False
+        return await sender.auxiliary(message, session=sender.session, revision=sender.confirmed)
+
+    async def storage_base(self, inbox):
+        return await self.link_base(self.screen(inbox))
+
+    def storage_online(self, inbox):
+        sender, screen = self.page_senders.get(inbox), self.screen(inbox)
+        return bool(screen and screen.get('online') and sender and sender.confirmed and storage.FEATURE in sender.features)
+
+    def storage_glass(self, inbox):
+        shape = shape_of(self.screen(inbox) or {})
+        return shape.get('width') or 800, shape.get('height') or 480
+
+    def storage_view(self, screen):
+        """What the editor knows of a screen's SD card before anything is asked of the card: None for a screen without a
+        slot, and for one whose firmware cannot manage it while no firmware that can is out (storage.MIN_FIRMWARE)."""
+        inbox = self.aliases.get(screen.get('id'), screen.get('id'))
+        sender = self.page_senders.get(inbox)
+        known = (sender.known_features() if sender else None) or ()
+        if storage.FEATURE in known:
+            return {'ready': True, 'card': self.storage.desk(inbox).card, 'layout': bool(inbox in self.layouts)}
+        slot = 'sd_card' in (SHAPES.get(board_of(screen), {}).get('features') or ())
+        if slot and storage.MIN_FIRMWARE and (core.parse_firmware(self.updates.target_for(screen)) or (0,)) >= storage.MIN_FIRMWARE:
+            return {'ready': False, 'card': None, 'layout': True}
+        return None
+
+    def storage_screen(self, inbox):
+        """The inbox of a screen whose card can be asked now. Raises storage.Fault."""
+        inbox = self.aliases.get(inbox, inbox)
+        if self.screen(inbox) is None:
+            raise ValueError(t('addon.errors.not_paired'))
+        if not self.storage_online(inbox):
+            raise storage.Fault('layout' if self.screen(inbox).get('online') and inbox not in self.layouts else 'offline')
+        return inbox
+
+    async def storage_loop(self):
+        """A card came or went (storage.EVENT): the screen says the rest when it is pinged."""
+        while True:
+            self.storage.tidy()
+            try:
+                data = await asyncio.wait_for(self.ha.storage_events.get(), 30)
+            except TimeoutError:
+                continue
+            try:
+                device = data.get('device_id') if isinstance(data, dict) else None
+                screen = next((one for one in self.screens() if device and one.get('device_id') == device), None)
+                if screen and self.sent.get(screen['id']):
+                    await self.ping(screen['id'], screen)
+            except Exception as error:  # noqa: BLE001 - the next ping tells as well
+                LOG.info('A change of an SD card was not read (%s)', type(error).__name__)
+
     async def saver_menu_loop(self):
         """Take a tap on the screensaver's card of a screen's settings page (saver_menu.EVENT)."""
         while True:
@@ -5613,6 +5684,8 @@ def create_app(manager, development=False):
             response = await handler(request)
         except Conflict as error:
             return web.json_response({'error': str(error), 'conflict': True}, status=409)
+        except storage.Fault as error:
+            return web.json_response({'error': storage_words(error.why), 'why': error.why}, status=409)
         except ValueError as error:
             return web.json_response({'error': str(error)}, status=400)
         # Home Assistant said no, or can't be reached (Identify, Try it, a setting): a sentence the page shows, never a
@@ -5827,6 +5900,8 @@ def create_app(manager, development=False):
             screen['plugin_suggest'] = manager.plugins.suggest_card(screen) if editor_features['plugins'] else None
             # Its board's own steps (docs/BOARD_STEPS.md): what is left to do with it beyond its firmware, and what is done.
             screen['steps'] = manager.steps_of_screen(screen)
+            # Its SD card (docs/STORAGE.md): None where the editor has no Storage tab.
+            screen['storage'] = manager.storage_view(screen)
         return {'csrf': csrf, 'connected': manager.ha.online, 'screens': screens,
                 'editor_features': editor_features,
                 'pending': manager.pending_profiles(screens, profiles),
@@ -6616,6 +6691,82 @@ def create_app(manager, development=False):
         except ValueError as error:
             raise sound_error(str(error)) from None
         return web.json_response({'id': sound, **manager.sounds.view(manager.sound_screens())})
+    # ----- The SD card of a screen (docs/STORAGE.md). File names go in bodies, never in an address. -----
+    def storage_words(why):
+        return t(f'addon.errors.storage.{why if why in STORAGE_FAULTS else "card"}')
+    async def storage_body(request):
+        data = await request.json()
+        if not isinstance(data, dict):
+            raise ValueError(t('addon.errors.invalid_input'))
+        return manager.storage_screen(request.match_info['inbox']), data
+    async def storage_overview(request):
+        return web.json_response(await manager.storage.overview(manager.storage_screen(request.match_info['inbox'])))
+    async def storage_photos(request):
+        return web.json_response({'photos': await manager.storage.photos(manager.storage_screen(request.match_info['inbox']))})
+    async def storage_files(request):
+        inbox, data = await storage_body(request)
+        return web.json_response(await manager.storage.files(inbox, str(data.get('key') or ''), str(data.get('plugin') or '')))
+    async def storage_count(request):
+        inbox, data = await storage_body(request)
+        return web.json_response(await manager.storage.count_of(inbox, str(data.get('key') or '')))
+    async def storage_picture(request):
+        inbox, large = manager.storage_screen(request.match_info['inbox']), request.match_info['size'] == 'large'
+        picture = await (manager.storage.large if large else manager.storage.small)(inbox, request.match_info['key'])
+        if picture is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=picture, content_type='image/jpeg')
+    async def storage_delete(request):
+        inbox, data = await storage_body(request)
+        keys = data.get('keys')
+        if not isinstance(keys, list) or not all(isinstance(key, str) for key in keys) or not keys:
+            raise ValueError(t('addon.errors.invalid_input'))
+        done = await manager.storage.delete(inbox, keys)
+        return web.json_response({'deleted': done['deleted'], 'failed': [{'key': key, 'why': why, 'error': storage_words(why)} for key, why in done['failed']]})
+    async def storage_look(request):
+        """A person has the tab open: the screen looks at its slot often, and says now what is in it."""
+        inbox = manager.storage_screen(request.match_info['inbox'])
+        await manager.storage.knock(inbox)
+        if manager.sent.get(inbox):
+            await manager.ping(inbox, manager.screen(inbox))
+        return web.json_response({'storage': manager.storage_view(manager.screen(inbox))})
+    def storage_upload_view(view):
+        return {**view, 'error': storage_words(view['why']) if view['why'] else ''}
+    async def storage_upload(request):
+        # Also while the screen is away: its file waits here for it, and the page for the files after it.
+        data = await request.json()
+        inbox = manager.aliases.get(request.match_info['inbox'], request.match_info['inbox'])
+        if manager.screen(inbox) is None or not (manager.storage_view(manager.screen(inbox)) or {}).get('ready'):
+            raise ValueError(t('addon.errors.not_paired'))
+        if not isinstance(data, dict):
+            raise ValueError(t('addon.errors.invalid_input'))
+        view = manager.storage.start(inbox, data.get('name'), data.get('size'), data.get('album') is not False, str(data.get('key') or ''))
+        return web.json_response(storage_upload_view(view))
+    async def storage_piece(request):
+        """A piece of a file, read past the app's limit for a request (128 KB): at most storage.MAX_PIECE."""
+        inbox = manager.aliases.get(request.match_info['inbox'], request.match_info['inbox'])
+        piece = bytearray()
+        async for part in request.content.iter_chunked(64 * 1024):
+            piece += part
+            if len(piece) > storage.MAX_PIECE:
+                raise storage.Fault('large')
+        try:
+            at = int(request.query.get('at', '0'))
+        except ValueError:
+            at = -1
+        if at < 0:
+            raise ValueError(t('addon.errors.invalid_input'))
+        return web.json_response(storage_upload_view(manager.storage.piece(inbox, request.match_info['upload'], at, bytes(piece))))
+    async def storage_watch(request):
+        data = await request.json()
+        inbox = manager.aliases.get(request.match_info['inbox'], request.match_info['inbox'])
+        uploads = data.get('uploads') if isinstance(data, dict) else None
+        if not isinstance(uploads, list) or len(uploads) > 50 or not all(isinstance(one, str) for one in uploads):
+            raise ValueError(t('addon.errors.invalid_input'))
+        return web.json_response({'uploads': [storage_upload_view(view) for view in manager.storage.watch(inbox, uploads)]})
+    async def storage_cancel(request):
+        inbox = manager.aliases.get(request.match_info['inbox'], request.match_info['inbox'])
+        manager.storage.cancel(inbox, request.match_info['upload'])
+        return web.json_response({})
     async def button_images_view(request):
         """The photos kept for buttons (button_images.py): id, size and how far each is darkened for white words."""
         return web.json_response({'images': manager.button_images.list()})
@@ -7467,6 +7618,17 @@ def create_app(manager, development=False):
     app.router.add_post('/api/doorbell/test', test_doorbell)
     app.router.add_get('/api/alarms', alarms_view)
     app.router.add_put('/api/alarms', alarms_change)
+    app.router.add_get('/api/screens/{inbox}/storage', storage_overview)
+    app.router.add_get('/api/screens/{inbox}/storage/photos', storage_photos)
+    app.router.add_post('/api/screens/{inbox}/storage/files', storage_files)
+    app.router.add_post('/api/screens/{inbox}/storage/count', storage_count)
+    app.router.add_get('/api/screens/{inbox}/storage/{size:small|large}/{key:[0-9a-f]{20}}', storage_picture)
+    app.router.add_post('/api/screens/{inbox}/storage/delete', storage_delete)
+    app.router.add_post('/api/screens/{inbox}/storage/look', storage_look)
+    app.router.add_post('/api/screens/{inbox}/storage/uploads', storage_upload)
+    app.router.add_post('/api/screens/{inbox}/storage/uploads/watch', storage_watch)
+    app.router.add_put('/api/screens/{inbox}/storage/uploads/{upload:[0-9a-f]{12}}', storage_piece)
+    app.router.add_delete('/api/screens/{inbox}/storage/uploads/{upload:[0-9a-f]{12}}', storage_cancel)
     app.router.add_post('/api/screens/{inbox}/steps', steps_ask)
     app.router.add_post('/api/screens/{inbox}/steps/{step}', step_answer)
     app.router.add_get('/api/chips/{chip}/firmware', chip_firmware)
@@ -7557,13 +7719,13 @@ async def main():
         await runner.setup()
         await web.TCPSite(runner, '127.0.0.1' if development else '0.0.0.0', 8099).start()
         # Camera images for the screens: their own port on the LAN, not the ingress page (docs/CAMERA.md).
-        cameras = web.AppRunner(picture_links.web_app(manager.links, manager.live, manager.talks, manager.files), access_log=None)
+        cameras = web.AppRunner(picture_links.web_app(manager.links, manager.live, manager.talks, manager.files, manager.storage), access_log=None)
         await cameras.setup()
         # A port another program holds turns camera images off, and nothing else.
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(),
+                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(), manager.storage_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:

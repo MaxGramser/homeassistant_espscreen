@@ -1150,7 +1150,24 @@
       "steps": {
         "request": "Ten krok nie istnieje na tym ekranie."
       },
-      "button_image": "To nie jest obraz, który aplikacja potrafi odczytać. Spróbuj JPEG, PNG lub HEIC."
+      "button_image": "To nie jest obraz, który aplikacja potrafi odczytać. Spróbuj JPEG, PNG lub HEIC.",
+      "storage": {
+        "offline": "Ekran teraz nie odpowiada.",
+        "layout": "Najpierw nadaj temu ekranowi układ, potem możesz zarządzać jego kartą SD.",
+        "gone": "Karta SD została wyjęta z ekranu.",
+        "missing": "Tego nie ma już na karcie SD.",
+        "full": "Na karcie SD nie ma już miejsca.",
+        "exists": "Na karcie SD jest już plik o tej nazwie.",
+        "changed": "Plik w międzyczasie się zmienił. Nic nie usunięto.",
+        "broken": "Plik nie dotarł w całości. Spróbuj ponownie.",
+        "card": "Karta SD go odrzuca. Może być zużyta, zablokowana lub podrobiona.",
+        "large": "Ten plik jest za duży. Najwyżej 50 MB na plik.",
+        "unreadable": "To nie jest zdjęcie, które Tessera potrafi odczytać.",
+        "busy": "Ekran jest teraz zajęty. Spróbuj ponownie za chwilę.",
+        "enough": "Dwa pliki są już w drodze. Spróbuj ponownie za chwilę.",
+        "lost": "Ten plik przepadł, bo aplikacja uruchomiła się ponownie. Dodaj go jeszcze raz.",
+        "unknown": "Firmware tego ekranu jeszcze tego nie potrafi."
+      }
     },
     "status": {
       "first_tiles": "Wybierz pierwsze kafelki",
@@ -2091,7 +2108,8 @@
       "tabs": {
         "plugins": "Wtyczki",
         "layout": "Układ",
-        "settings": "Ustawienia ekranu"
+        "settings": "Ustawienia ekranu",
+        "storage": "Pamięć"
       },
       "sent": "Zapisano · wysłano na ekran",
       "all_saved": "Wszystko zapisane",
@@ -5900,6 +5918,117 @@
           "title": "Karty tworzone przez społeczność",
           "text": "Wtyczki dodają własne karty: samoloty nad domem z ich trasą, nową muzykę Twoich artystów, repertuar kina, budzik, Twoje stacje radiowe.",
           "needs": "Znajdziesz je we Wtyczkach."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Wybierz pliki",
+      "add": "Dodaj",
+      "again": "Spróbuj ponownie",
+      "reading": "Odczytywanie karty…",
+      "room": {
+        "label": "Miejsce na karcie SD",
+        "free": "{size} wolne",
+        "of": "z {size} na karcie SD",
+        "bar": "{free} wolne z {all}",
+        "full": "Nie zmieści się więcej zdjęć. Usuń coś albo użyj większej karty."
+      },
+      "photos": {
+        "title": "Zdjęcia",
+        "add": "Dodaj zdjęcia",
+        "summary": "1 zdjęcie · {size} | {n} zdjęcia · {size} | {n} zdjęć · {size}",
+        "none": "Nie ma jeszcze zdjęć",
+        "select": "Zaznacz",
+        "chosen": "Zaznaczono: {n} | Zaznaczono: {n} | Zaznaczono: {n}",
+        "empty_title": "Umieść na niej pierwsze zdjęcia",
+        "empty_text": "Przeciągnij tu zdjęcia albo je wybierz. Tessera przygotuje je dla tego ekranu, także HEIC z iPhone'a. Oryginały zostają na swoim miejscu.",
+        "empty_phone": "Wybierz zdjęcia z telefonu. Tessera przygotuje je dla tego ekranu, także HEIC z iPhone'a. Oryginały zostają na swoim miejscu.",
+        "no_picture": "Tego zdjęcia nie można tu pokazać.",
+        "before": "Poprzednie zdjęcie",
+        "after": "Następne zdjęcie"
+      },
+      "plugin": {
+        "summary": "Wtyczka · {size}",
+        "summary_gone": "Pozostawione przez wtyczkę · {size}",
+        "intro": "Ta wtyczka trzyma tu swoje pliki.",
+        "intro_gone": "Wtyczki, która trzymała te pliki, nie ma już na tym ekranie."
+      },
+      "files": {
+        "title": "Inne pliki",
+        "summary": "Nie od Tessery · {size}",
+        "none": "Nic tu nie ma",
+        "intro": "Te pliki masz na karcie od siebie.",
+        "add": "Dodaj plik",
+        "root": "Karta SD",
+        "where": "Folder",
+        "count": "1 plik | {n} pliki | {n} plików",
+        "empty": "Ten folder jest pusty.",
+        "more": "Pokazano tylko pierwsze {n}.",
+        "delete": "Usuń {name}"
+      },
+      "delete": {
+        "yes": "Usuń",
+        "done": "Usunięto",
+        "photos": "Usunąć to zdjęcie z karty SD? | Usunąć {n} zdjęcia z karty SD? | Usunąć {n} zdjęć z karty SD?",
+        "photos_detail": "To kopia dla ekranu. Oryginał zostaje na swoim miejscu. | To kopie dla ekranu. Oryginały zostają na swoim miejscu. | To kopie dla ekranu. Oryginały zostają na swoim miejscu.",
+        "photos_done": "Usunięto 1 zdjęcie | Usunięto {n} zdjęcia | Usunięto {n} zdjęć",
+        "file": "Usunąć {name}?",
+        "file_detail": "Ten plik nie pochodzi od Tessery. Może to być jedyna kopia i nie da się jej odzyskać.",
+        "folder": "Usunąć folder {name} z 1 plikiem? | Usunąć folder {name} z {n} plikami? | Usunąć folder {name} z {n} plikami?",
+        "folder_detail": "Ten folder nie pochodzi od Tessery. Mogą to być jedyne kopie i nie da się ich odzyskać.",
+        "plugin_detail": "Wtyczka trzyma tu swoje dane. Nie da się ich odzyskać."
+      },
+      "send": {
+        "label": "Pliki w drodze",
+        "title": "{done} z {all} na karcie",
+        "failed": "1 nie wysłano | {n} nie wysłano | {n} nie wysłano",
+        "keep_open": "Zostaw tę stronę otwartą",
+        "stop": "Zatrzymaj",
+        "stopped": "Zatrzymano. To, co jest na karcie, zostaje.",
+        "cancel": "Nie wysyłaj {name}",
+        "queued": "Czeka",
+        "receiving": "Przesyłanie",
+        "making": "Przygotowanie dla tego ekranu",
+        "waiting": "Czeka",
+        "sending": "Wysyłanie, {percent}%",
+        "checking": "Sprawdzanie",
+        "done": "Na karcie",
+        "too_large": "Za duży: najwyżej 50 MB",
+        "photos_done": "1 zdjęcie na karcie | {n} zdjęcia na karcie | {n} zdjęć na karcie",
+        "files_done": "1 plik na karcie | {n} pliki na karcie | {n} plików na karcie"
+      },
+      "offline": {
+        "title": "{screen} jest offline",
+        "text": "To ostatni znany stan. Dodawać i usuwać będzie można znowu, gdy ekran wróci.",
+        "photos": "Zobaczysz swoje zdjęcia znowu, gdy ekran wróci. Są na karcie w ekranie; Tessera ich nie przechowuje.",
+        "files": "Zobaczysz pliki znowu, gdy ekran wróci."
+      },
+      "invite": {
+        "empty": {
+          "title": "Włóż kartę SD do ekranu {screen}",
+          "text": "Zdjęcia zostają wtedy w samym ekranie, a wtyczki mogą coś na niej przechowywać. Karta microSD prosto ze sklepu działa od razu.",
+          "wait": "Zobaczysz tu kartę, gdy tylko będzie w środku"
+        },
+        "starting": {
+          "title": "Odczytywanie karty w ekranie {screen}",
+          "text": "To chwilę potrwa.",
+          "wait": "Odczytywanie karty…"
+        },
+        "unreadable": {
+          "title": "Tej karty nie da się odczytać",
+          "text": "W ekranie {screen} jest karta, ale nie ma formatu FAT32 ani exFAT. Sformatuj ją na komputerze jako exFAT. To usuwa wszystko, co na niej jest. Tessera nigdy nie formatuje karty."
+        },
+        "update": {
+          "title": "Zaktualizuj ekran {screen}, aby używać pamięci",
+          "text": "Ten ekran ma gniazdo na kartę SD. Z firmware'em {version} zarządzasz tu jej zawartością."
+        },
+        "layout": {
+          "title": "Nadaj ekranowi {screen} pierwszy układ",
+          "text": "Gdy ekran dostanie kafelki, będziesz tu zarządzać jego kartą SD."
+        },
+        "offline": {
+          "title": "{screen} jest offline",
+          "text": "Zobaczysz, co jest na jego karcie SD, gdy ekran wróci."
         }
       }
     }

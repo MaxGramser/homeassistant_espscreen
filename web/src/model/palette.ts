@@ -64,7 +64,7 @@ export type PaletteFacts = {
 export type PaletteActions = {
   openScreen: (screen: Screen) => void;
   go: (route: "#new-screen" | "#firmware" | "#events" | "#settings" | "#plugins") => void;
-  showTab: (tab: "layout" | "settings") => void;
+  showTab: (tab: "layout" | "settings" | "storage") => void;
   save: () => void;
   identify: (screen: Screen) => void;
   exportLayout: () => void;
@@ -105,6 +105,7 @@ export function paletteItems(facts: PaletteFacts, actions: PaletteActions): Pale
     { id: "action:save", group: groups.actions, label: t("editor.common.save_send"), detail: facts.dirty ? t("editor.common.unsaved") : t("editor.palette.nothing_to_save"), key: "⌘S", run: actions.save },
     { id: "action:layout", group: groups.actions, label: t("editor.screen_view.tabs.layout"), detail: screen.name, hint: hint.show, run: () => actions.showTab("layout") },
     { id: "action:settings-tab", group: groups.actions, label: t("editor.screen_view.tabs.settings"), detail: screen.name, hint: hint.show, run: () => actions.showTab("settings") },
+    ...(screen.storage ? [{ id: "action:storage", group: groups.actions, label: t("editor.screen_view.tabs.storage"), detail: screen.name, hint: hint.show, run: () => actions.showTab("storage") }] : []),
     { id: "action:identify", group: groups.actions, label: t("editor.palette.identify"), detail: facts.alerts ? t("editor.palette.identify_detail") : t("editor.palette.identify_needs"),
       run: () => { if (facts.alerts) actions.identify(screen); } },
     { id: "action:export", group: groups.actions, label: t("editor.palette.export"), detail: t("editor.palette.export_detail"), run: actions.exportLayout },
