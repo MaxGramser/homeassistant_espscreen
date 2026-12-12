@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Touch that did not start is started again.** On some screens, the Waveshare 7-inch 7B above all, the touch chip now and then did not answer while the screen started. Touch then stayed dead until a restart, while the rest of the screen worked, and a screensaver could not be tapped away. The screen now starts the touch chip again by itself, up to ten times. Needs a firmware update. GitHub #257.
+
 ## 0.4.122 (firmware 0.76.0)
 
 - **An Apple TV on the screensaver, only while one app plays.** "Only while it plays on" lists an Apple TV's apps, but the screensaver compared them with a source the Apple TV never reports, so a chosen app never counted. It now goes by the app that plays, as Home Assistant reports it. Updating the app is enough. GitHub #554.

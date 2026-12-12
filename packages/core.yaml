@@ -164,6 +164,7 @@ esphome:
       - -DSCREEN_MAX_BAR_ITEMS=${SCREEN_MAX_BAR_ITEMS}
   includes:
     - <esphome/components/smart_display/screen_input.h>
+    - <esphome/components/smart_display/touch_retry.h>
     - <esphome/components/smart_display/light_controls.h>
     - <esphome/components/smart_display/alert_overlay.h>
     - <esphome/components/smart_display/screen_motion.h>

@@ -31,6 +31,8 @@ substitutions:
     screen_input::touch_guard.configure(${TOUCH_MOVE_LIMIT_PX}, ${TOUCH_MIN_PRESS_MS});
     screen_input::edge_swipe.configure(${EDGE_SWIPE_BAND_PX}, ${EDGE_SWIPE_TRAVEL_PX});
     screen_input::edge_snap_band = ${SLIDER_EDGE_SNAP_PX};
+    // A GT911 that did not answer while the screen started gets another start (touch_retry.h).
+    touch_retry::watch(id(ts_touch));
     // The page and the tile container take no presses: the theme's pressed style would
     // otherwise repaint nearly the whole screen twice per touch in the empty edge band,
     // starving the touch polling for the whole length of a quick swipe.
