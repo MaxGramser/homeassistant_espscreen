@@ -843,7 +843,8 @@
    "speaker",
    "microphone",
    "media_player",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -1029,7 +1030,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -1365,7 +1367,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -1550,7 +1553,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -1736,7 +1740,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -1922,7 +1927,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -2259,7 +2265,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -6303,7 +6310,8 @@
    "speaker",
    "microphone",
    "media_player",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -6489,7 +6497,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -6825,7 +6834,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -7010,7 +7020,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -7196,7 +7207,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -7382,7 +7394,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -8493,7 +8506,8 @@
    "speaker",
    "microphone",
    "media_player",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -8679,7 +8693,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -9015,7 +9030,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -9200,7 +9216,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -9386,7 +9403,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -9572,7 +9590,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -9909,7 +9928,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {
@@ -13179,7 +13199,8 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
   "firmware": "0.77.0",
   "fonts": {

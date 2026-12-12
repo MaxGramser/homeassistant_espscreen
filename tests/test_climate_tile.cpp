@@ -79,6 +79,17 @@ int main() {
     if (b.h12 >= 2 * m.touch + m.gap) assert(tall.room >= 2);
     if (b.h22 >= 140) assert(square.form == Form::big);
   }
+  // A 4.3-inch standing up, one column of five rows, its thermostat two rows high: with one page the room under the head
+  // is 171 px, and with more pages the page bar leaves 154. Both hold the same form: the number in the same face with its
+  // line, the same keys and as many modes; only the air over the bar is less.
+  ui::configure(217, "standard");
+  Metrics phone = metrics(217);
+  phone.touch = 61; phone.gap = 10; phone.face_h = {96, 57, 32}; phone.caption_h = 23;
+  const Layout alone = check(phone, 416, 79, 79 + 171, 4, "1x2 one page"), paged = check(phone, 416, 79, 79 + 154, 4, "1x2 page bar");
+  assert(alone.form == Form::big && paged.form == Form::big && paged.face == alone.face && paged.caption && alone.caption);
+  assert(paged.room == alone.room && paged.minus.w == alone.minus.w && paged.bar.y - paged.number.bottom() >= phone.gap);
+  // Shorter than that, the row as before.
+  assert(check(phone, 416, 79, 79 + 140, 4, "1x2 shorter").form == Form::row);
   // Too short for a finger: nothing, the card opens on a tap.
   ui::configure(170, "standard");
   assert(layout(metrics(170), 424, 0, 40, 5).form == Form::none);

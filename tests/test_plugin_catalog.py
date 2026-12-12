@@ -50,9 +50,23 @@ class Manifest(unittest.TestCase):
         self.assertEqual(pm.check(manifest('voice', requires={'features': ['laser']}), strict=False)['requires']['features'],
                          ['laser'])
 
+    def test_the_sd_card_is_a_board_s_and_a_step_may_draw_from_it_alone(self):
+        # Plugin API 0.33 (docs/SD_CARD.md): the slot is the board's, and a screensaver step of the photos on it has
+        # neither a fetch nor an entity; it says so with `when: always`.
+        with self.assertRaises(pm.ManifestError):
+            pm.check(manifest('frame', provides=['sd_card']))
+        step = {'id': 'frame', 'name': 'name', 'step': 'own', 'memory': 400, 'pictures': 1, 'when': 'always'}
+        needs = {'features': ['sd_card']}
+        frame = pm.check(manifest('frame', api='0.33', requires=needs, savers=[step]))
+        self.assertEqual((frame['requires']['features'], frame['savers'][0]['when']), (['sd_card'], 'always'))
+        with self.assertRaisesRegex(pm.ManifestError, '0.33'):
+            pm.check(manifest('frame', api='0.32', requires=needs, savers=[step]))
+        with self.assertRaisesRegex(pm.ManifestError, 'when: always'):
+            pm.check(manifest('frame', api='0.33', requires=needs, savers=[{k: v for k, v in step.items() if k != 'when'}]))
+
     def test_a_camera_sensor_only_a_board_brings(self):
         # Plugin API 0.8: the camera sensor is hardware a plugin drives; the board names its bus (CAMERA_I2C) and powers it.
-        self.assertEqual(pm.BOARD_ONLY, ('camera_sensor', 'bluetooth'))
+        self.assertEqual(pm.BOARD_ONLY, ('camera_sensor', 'bluetooth', 'sd_card'))
         with self.assertRaises(pm.ManifestError):
             pm.check(manifest('camera', provides=['camera_sensor']))
         camera = pm.check(manifest('camera', provides=['camera'], requires={'features': ['camera_sensor']}))

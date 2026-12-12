@@ -1,0 +1,26 @@
+# ESP Screens - a microSD slot, for plugins (a part: docs/PROFILES.md, "Parts"; docs/SD_CARD.md). The card is read over
+# SPI, also where the slot hangs on the pins of an ESP32-P4's SDMMC controller, which has the Wi-Fi of every P4 screen.
+# Nothing of it is touched until a plugin asks for the card.
+#
+# The board gives the slot's pins by the names a card has for them. What a slot lacks stays -1: a card detect (low with a
+# card in), a switch for the card's supply (high for on), and the number of the ESP32-P4's own regulator that feeds the
+# slot's pins (SD_LDO_CHANNEL 0 for none). The defaults are the pins of the P4's own SDMMC slot 0, where every board
+# with that chip has its card, and regulator 4, as on Espressif's P4 board.
+substitutions:
+  SD_CLK_PIN: "43"
+  SD_CMD_PIN: "44"
+  SD_D0_PIN: "39"
+  SD_D3_PIN: "42"
+  SD_DETECT_PIN: "-1"
+  SD_POWER_PIN: "-1"
+  SD_LDO_CHANNEL: "4"
+
+sd_card:
+  id: ts_sd_card
+  clk_pin: ${SD_CLK_PIN}
+  cmd_pin: ${SD_CMD_PIN}
+  data0_pin: ${SD_D0_PIN}
+  data3_pin: ${SD_D3_PIN}
+  detect_pin: ${SD_DETECT_PIN}
+  power_pin: ${SD_POWER_PIN}
+  ldo_channel: ${SD_LDO_CHANNEL}

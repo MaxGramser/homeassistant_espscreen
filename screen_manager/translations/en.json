@@ -4903,7 +4903,8 @@
         "media_player": "media player",
         "camera": "camera stream for Home Assistant",
         "camera_sensor": "camera sensor",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "SD card slot"
       },
       "fitting_only": "Only what fits my screens",
       "made_by": {

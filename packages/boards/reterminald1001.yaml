@@ -32,6 +32,8 @@ packages:
   # with their wiring below (docs/PROFILES.md, "Parts").
   microphones: !include ../hardware/parts/es7210.yaml
   speaker: !include ../hardware/parts/es8311.yaml
+  # The microSD slot, on the part's own pins (Seeed's BSP, BSP_SD_* and bsp_sdcard_mount).
+  sd_card: !include ../hardware/parts/sd-card.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
@@ -101,6 +103,10 @@ substitutions:
   AUDIO_LRCLK_PIN: GPIO31
   AUDIO_DOUT_PIN: GPIO30
   AUDIO_REFERENCE_GAIN: "0dB"
+
+  # The microSD slot's card detect, low with a card in, and the switch of the card's supply (Seeed's BSP).
+  SD_DETECT_PIN: "45"
+  SD_POWER_PIN: "46"
 
   # The camera's sensor (the feature camera_sensor, docs/PLUGINS.md): the SC2356 on the MIPI-CSI port answers on the
   # touch bus, and its clock (CAMERA_XCLK_PIN) is its own. The board powers it (switches below); a camera plugin drives

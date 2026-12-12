@@ -4902,7 +4902,8 @@
         "media_player": "медиаплеер",
         "camera": "видеопоток камеры для Home Assistant",
         "camera_sensor": "сенсор камеры",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "слот для SD-карты"
       },
       "fitting_only": "Только подходящие моим экранам",
       "made_by": {

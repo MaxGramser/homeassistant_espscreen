@@ -235,7 +235,9 @@ character outside the set still shows as a box.
   the forms of `forecast_tile.h` with the same columns and no pill. The card a tap opens starts on Hourly.
 - A thermostat tile of more than one row (`climate_tile.h`) has two groups: the number between - and +, and a
   bar with one segment per mode. Off is not on the bar; the tile's circle switches the thermostat on and off.
-  With room the number stands large with the bar under it; otherwise the stepper and the bar share one row, or
+  With room the number stands large with the bar under it; where that form just misses, half the air over the bar gives
+  before the form does, so a tile keeps its form when a second page brings the page bar (2026-12-12: a 4.3-inch standing
+  up missed it by 7 px; of the 59 tiles of two rows swept over every board's own grid, none lost the large form); otherwise the stepper and the bar share one row, or
   on a narrow card the bar goes under the stepper. The bar shows heat and cool first and always the mode the
   thermostat is in; what does not fit is behind "…".
 - The icon circle's size is `TILE_ICON_SIZE`, the only size of the head a board states; the forecast's
