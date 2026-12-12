@@ -123,7 +123,7 @@ rules of `sd_files::path_ok`.
 | `do` | Also has | A good answer |
 |---|---|---|
 | `list` | `deep` (true: the folders below it too, at most 4 deep, names from the folder that was asked), `most` (entries) | `application/x-ndjson`, below |
-| `put` | `size` (bytes), `crc` (CRC-32 of the bytes as zlib counts it, 8 hex digits) | JSON |
+| `put` | `size` (bytes), `crc` (CRC-32 of the bytes as zlib counts it, 8 hex digits) | JSON with `time`, the time of the new file as a list gives it |
 | `delete` | `size` and `time` as `list` gave them, `folder` (true: a folder with everything in it, without `size` and `time`) | JSON |
 | `head` | `most` (bytes, at most 65536) | `application/octet-stream`: the first bytes of the file |
 | `read` | `most` (bytes) | `application/octet-stream`: the file. Larger than `most` is `large` |

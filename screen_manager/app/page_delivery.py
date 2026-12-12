@@ -391,6 +391,9 @@ class Sender:
         # The board's own steps the screen sees done, {step: what it found} (steps_of), from its hello and every ping;
         # None until it said, and for a firmware that says nothing of steps.
         self.steps = None
+        # Told the `storage` record of every hello and ping (docs/STORAGE.md): what is in the screen's slot, None for a
+        # firmware that says nothing of one. Set by the manager.
+        self.on_storage = None
         # The features of its last hello, kept while it is offline (page_capabilities keeps them across restarts of the
         # app): what a save is judged by while the screen is away, so a template, to-do or call tile is not refused as
         # "needs newer firmware" only because the screen is off (GitHub #452). None until a hello named them.
@@ -524,6 +527,8 @@ class Sender:
         if isinstance(record, dict) and isinstance(getattr(self, "caps", None), dict):
             self.caps["speaker"] = record.get("speaker") is True
         self.steps = steps_of(answer)
+        if self.on_storage:
+            self.on_storage(answer.get("storage"))
 
     async def probe(self, empty=False):
         async with self.lock:
