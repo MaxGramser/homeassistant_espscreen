@@ -19,6 +19,7 @@
 // Pure, free of ESP-IDF: tests/test_progressive.py compares it with Pillow's decoder.
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -30,6 +31,7 @@ class Progressive {
  public:
   int width = 0, height = 0;
   void (*breathe)() = nullptr;  // called every few rows of blocks: the decoder's task lets others run
+  const std::atomic<bool> *stop = nullptr;  // once true nobody waits for the photo any more: read() ends at the next row
 
   // Where the file comes from a piece at a time: `load` puts up to `room` bytes from `at` on in `window`, and says how many.
   struct Source {
@@ -95,7 +97,7 @@ class Progressive {
     uint8_t marker;
     size_t body, length;
     bool drawn = false;
-    while (this->segment_(at, marker, body, length)) {
+    while (!this->stopped_() && this->segment_(at, marker, body, length)) {
       if (marker != 0xDB && marker != 0xC4 && marker != 0xDD && marker != 0xDA) continue;
       const uint8_t *p = this->span_(body, length);
       if (!p) continue;
@@ -109,8 +111,9 @@ class Progressive {
         at = this->next_marker_(std::max(body + length, this->at_ > 8 ? this->at_ - 8 : 0));
       }
     }
+    if (this->stopped_()) return false;
     if (drawn) this->draw_(this->y0_, this->y1_);
-    return drawn;
+    return drawn && !this->stopped_();
   }
 
  private:
@@ -154,6 +157,7 @@ class Progressive {
     uint8_t pixels[3][64];
     long have[3] = {-1, -1, -1};
     for (int by = first * vmax; by < end * vmax && by * step_y < h; ++by) {
+      if (this->stopped_()) return;
       if (this->breathe && !this->rows_ && by % 32 == 31) this->breathe();
       for (int bx = 0; bx * step_x < w; ++bx)
         for (int y = by * step_y; y < std::min(h, (by + 1) * step_y); ++y)
@@ -229,6 +233,7 @@ class Progressive {
     }
     return this->window_ + (at - this->from_);
   }
+  bool stopped_() const { return this->stop && *this->stop; }
   static int clamp_(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
   // The segment at `at`: its marker, where its body starts and how long it is; `at` moves past it.
   bool segment_(size_t &at, uint8_t &marker, size_t &body, size_t &length) {
@@ -420,6 +425,7 @@ class Progressive {
     const int kk = this->k_ * this->k_;
     int until = this->restart_;
     for (int my = 0; my < tall; ++my) {
+      if (this->stopped_()) return false;
       if (this->breathe && my % 32 == 31) this->breathe();
       if (this->rows_)
         for (int i = 0; i < this->count_; ++i)
