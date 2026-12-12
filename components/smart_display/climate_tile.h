@@ -12,7 +12,9 @@
 //    narrow for both, the bar under the stepper.
 //  - **none**: no room for a finger's row; the head alone, and a tap opens the card.
 // What gives first when the big form is short: the "now" line under the number (the head says it too), then the
-// number's size. A segment is never narrower than a finger; the caller asks for as many modes as `room` holds.
+// number's size, and where the form itself would go, half the air over the bar before that. A tile keeps its form so when
+// a second page brings the page bar and takes a few pixels of every row (a 4.3-inch standing up missed it by 7). A
+// segment is never narrower than a finger; the caller asks for as many modes as `room` holds.
 #include <algorithm>
 #include <array>
 
@@ -89,9 +91,11 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
   const int bar_room = climate_tile::bar_room(m, reach, modes);
   // Big: the number zone above the bar. The largest face wins, with the "now" line if it fits and without it if
   // only then the face fits; a smaller face with its line comes after.
-  const int zone = body - (bar_room >= 2 ? t + 2 * g : 0);
-  const int key = std::clamp(std::min(zone, t * 115 / 100), t, t * 2);
-  if (zone >= t) {
+  for (const int air : {2 * g, g}) {
+    if (bar_room < 2 && air == g) break;
+    const int zone = body - (bar_room >= 2 ? t + air : 0);
+    const int key = std::clamp(std::min(zone, t * 115 / 100), t, t * 2);
+    if (zone < t) continue;
     // The largest face with its line, then without it, then the smaller faces with their line and last without.
     static constexpr int TRIES[][2] = {{0, 1}, {0, 0}, {1, 1}, {2, 1}, {1, 0}, {2, 0}};
     for (const auto &tr : TRIES) {
@@ -108,12 +112,12 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
       // The number and the bar are one group in the middle of the room: a tall card (a ten-inch standing up)
       // does not stand its number at the top and its bar at the bottom with a field of white between them.
       const int block = m.face_h[l.face] + (l.caption ? m.caption_h : 0), lead = std::max(block, key);
-      const int group = lead + (bar_room >= 2 ? 2 * g + t : 0), first = top + std::max(0, (body - group) / 2);
+      const int group = lead + (bar_room >= 2 ? air + t : 0), first = top + std::max(0, (body - group) / 2);
       l.minus = {x0, first + (lead - key) / 2, key, key};
       l.plus = {x0 + reach - key, l.minus.y, key, key};
       l.number = {l.minus.right() + g, first + (lead - block) / 2, reach - 2 * key - 2 * g, m.face_h[l.face]};
       if (l.caption) l.caption_box = {l.number.x, l.number.bottom(), l.number.w, m.caption_h};
-      if (bar_room >= 2) { l.bar = {x0, std::min(bottom - t, first + lead + 2 * g), reach, t}; l.room = bar_room; }
+      if (bar_room >= 2) { l.bar = {x0, std::min(bottom - t, first + lead + air), reach, t}; l.room = bar_room; }
       return l;
     }
     l.face = -1;

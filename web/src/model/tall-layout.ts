@@ -71,9 +71,11 @@ export function climateLayout(m: ClimateMetrics, width: number, top: number, end
   if (body < t || width < 2 * t + g) return l;
   const reach = Math.min(width, m.maxWidth), x0 = div(width - reach, 2);
   const room0 = barRoom(m, reach, modes);
-  const zone = body - (room0 >= 2 ? t + 2 * g : 0);
-  const key = Math.min(Math.max(Math.min(zone, div(t * 115, 100)), t), t * 2);
-  if (zone >= t) {
+  // Half the air over the bar gives before the form does (climate_tile.h).
+  for (const air of room0 >= 2 ? [2 * g, g] : [2 * g]) {
+    const zone = body - (room0 >= 2 ? t + air : 0);
+    const key = Math.min(Math.max(Math.min(zone, div(t * 115, 100)), t), t * 2);
+    if (zone < t) continue;
     for (const [f, withLine] of [[0, 1], [0, 0], [1, 1], [2, 1], [1, 0], [2, 0]]) {
       if (m.faceW[f] <= 0 || m.faceW[f] > reach - 2 * key - 2 * g) continue;
       if (m.faceH[f] + (withLine ? m.captionH : 0) > zone) continue;
@@ -82,12 +84,12 @@ export function climateLayout(m: ClimateMetrics, width: number, top: number, end
     if (l.face >= 0 && m.faceH[l.face] + (l.caption ? m.captionH : 0) >= t + g) {
       l.form = "big";
       const block = m.faceH[l.face] + (l.caption ? m.captionH : 0), lead = Math.max(block, key);
-      const group = lead + (room0 >= 2 ? 2 * g + t : 0), first = top + Math.max(0, div(body - group, 2));
+      const group = lead + (room0 >= 2 ? air + t : 0), first = top + Math.max(0, div(body - group, 2));
       l.minus = { x: x0, y: first + div(lead - key, 2), w: key, h: key };
       l.plus = { x: x0 + reach - key, y: l.minus.y, w: key, h: key };
       l.number = { x: right(l.minus) + g, y: first + div(lead - block, 2), w: reach - 2 * key - 2 * g, h: m.faceH[l.face] };
       if (l.caption) l.captionBox = { x: l.number.x, y: bottom(l.number), w: l.number.w, h: m.captionH };
-      if (room0 >= 2) { l.bar = { x: x0, y: Math.min(end - t, first + lead + 2 * g), w: reach, h: t }; l.room = room0; }
+      if (room0 >= 2) { l.bar = { x: x0, y: Math.min(end - t, first + lead + air), w: reach, h: t }; l.room = room0; }
       return l;
     }
     l.face = -1; l.caption = false;
