@@ -201,14 +201,17 @@ was mostly 66 to 88 KB free and 43 KB at its lowest. An ESP32-P4 kept at least 1
   piece, and the other way round, and a checksum is counted along.
 - **One buffer inside the chip, and only for the work at hand.** The card is read and written through memory inside the
   chip (its SPI works by DMA), and that is what an S3 has little of. The slot takes 8 KB for it (`STRIDE` in
-  `sd_card.cpp`) when there is work and gives it back after, for a photo and for storage alike. One task serves the card,
+  `sd_card.cpp`) when there is work and gives it back after, for a photo and for storage alike. One task serves the
+  card,
   so there is never a second.
 - **The size of a piece belongs to the board**, as the pins of its slot do: 8 KB by default, and larger only on a board
   where a measurement says that it is faster and the memory is there. It is written nowhere in the app.
 - **A round leaves nothing behind.** Its buffer, its task and its connection go with it, also when a card is pulled or a
-  person stops a file halfway. On a PC a hundred rounds of everything, a third of them broken off, left the same number of
+  person stops a file halfway. On a PC a hundred rounds of everything, a third of them broken off, left the same number
+  of
   bytes and open files as before (`tests/test_storage_link.py`, `Memory`). The same has to be measured on the screen.
-- **A job that finds no memory says `busy`**, and the app asks again. It is not a failure of the file, and the screen never
+- **A job that finds no memory says `busy`**, and the app asks again. It is not a failure of the file, and the screen
+  never
   falls silent over it.
 
 This is also why the album keeps a copy made for the screen. On that S3 a photo of 24 megapixels takes 7 to 11 s, and a
@@ -462,11 +465,12 @@ A job that is done, stopped or broken off leaves no file, no picture, no link an
 | Side | What was done | Before | After |
 |---|---|---|---|
 | The app as a process, in its own Linux image (aarch64) | 210 photos of 12 megapixels (7.5 MB each), one after the other | 79 MB | 76 MB, with 203 MB at the most while a photo is made ready |
-| The app's own memory (`test_a_hundred_photos_leave_nothing_in_the_app`) | 100 photos of 1.4 MB: a quarter goes well, a quarter is stopped, a quarter's page is closed, a quarter's screen goes away | | 11 KB more, no job, no file, no key, no small picture, no link |
+| The app's own memory (`test_a_hundred_photos_leave_nothing_in_the_app`) | 100 photos of 1.4 MB: a quarter goes well, a quarter is stopped, a quarter's page is closed, a quarter's screen goes away | | 10 to 20 KB more, no job, no file, no key, no small picture, no link |
 | The screen's link on a PC (`tests/test_storage_link.py`, `Memory`) | 100 rounds: photos in, shown, counted and deleted, a third with the card pulled, a third stopped, a third with the app gone and started anew | | the same bytes to the byte, and the same open files |
 | The editor (`web/tests/storage.spec.ts`) | three photos sent, then the tab closed for five minutes | | no file, no picture, no timer, and nothing asked any more |
 
-What was read of a card (lists, small pictures) the app keeps for ten minutes after the last person looked, and then lets
+What was read of a card (lists, small pictures) the app keeps for ten minutes after the last person looked, and then
+lets
 it go. After the last file it hands the memory back to Linux (`storage.give_back`): without that the process stayed at
 162 MB, the same after 10 photos as after 210. Still to measure on the screen itself: see the next table.
 
