@@ -103,6 +103,9 @@ State SdCard::state() {
 void SdCard::submit(std::shared_ptr<Job> job) {
   {
     std::lock_guard<std::mutex> hold(lock_);
+    // Nobody waits for a dropped one: a screensaver that came and went a hundred times in a minute left a hundred folders
+    // and photos in line behind the one being decoded, and the memory inside the chip ran out (2026-12-12).
+    todo_.erase(std::remove_if(todo_.begin(), todo_.end(), [](const auto &j) { return j->dropped.load(); }), todo_.end());
     todo_.push_back(std::move(job));
   }
   wanted_now_();
@@ -614,7 +617,7 @@ static bool baseline(uint8_t *file, size_t length, int turn, const sd_files::Box
 // enlarged by place()), or what the memory holds. `open` gives it the file: whole from memory, where it takes a progressive
 // one alone, or in pieces from the card.
 using photo_fit::Progressive;
-template<class Open> static bool own(Open open, int turn, const sd_files::Box &box, size_t spare, Decoded &out) {
+template<class Open> static bool own(Open open, const std::atomic<bool> &stop, int turn, const sd_files::Box &box, size_t spare, Decoded &out) {
   const Memory room = memory(sizeof(Progressive), spare);  // its tables are 10 KB: not inside the chip
   if (!room) { out.why = NO_ROOM; out.shortage = true; return true; }
   auto *photo = new (room.get()) Progressive();
@@ -622,6 +625,7 @@ template<class Open> static bool own(Open open, int turn, const sd_files::Box &b
   out.full_w = photo->width;
   out.full_h = photo->height;
   photo->breathe = [] { vTaskDelay(1); };
+  photo->stop = &stop;
   const bool side = turn % 180;
   out.contain = stands_whole(box, out.full_w, out.full_h, side);
   const double sx = static_cast<double>(box.width) / (side ? photo->height : photo->width);
@@ -720,7 +724,7 @@ void SdCard::photo_(Job &job) {
     Pieces &card = *pieces;
     if (!card.open(job, drive_(job.path))) return;
     turn = card.turn();
-    if (!own([&card](Progressive &own) { return own.open(card.source()); }, turn, box, SPARE + wanted, photo)) photo.why = "is no JPEG this reads";
+    if (!own([&card](Progressive &own) { return own.open(card.source()); }, job.dropped, turn, box, SPARE + wanted, photo)) photo.why = "is no JPEG this reads";
     if (job.dropped) return;
     // A card taken out while it is read looks to the decoder like a file that breaks off.
     if (card.failed) photo.pixels.reset(), photo.why = "could not be read to its end";
@@ -730,7 +734,7 @@ void SdCard::photo_(Job &job) {
     job.outcome = Outcome::FAILED;
     read = millis();
     turn = photo_fit::turn_of(file.get(), length);
-    if (!own([&](Progressive &own) { return own.open(file.get(), length); }, turn, box, SPARE + wanted, photo) &&
+    if (!own([&](Progressive &own) { return own.open(file.get(), length); }, job.dropped, turn, box, SPARE + wanted, photo) &&
         !baseline(file.get(), length, turn, box, SPARE + wanted, photo))
       photo.why = "is no JPEG this reads";
   }
