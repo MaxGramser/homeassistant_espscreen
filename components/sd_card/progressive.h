@@ -9,6 +9,10 @@
 // refinement): without them a pixel is off by a level or two of 255, and with them every block would have to remember
 // which of its 64 frequencies came already.
 //
+// A baseline photo it draws as well, while it reads: a row of blocks at a time, so nothing of it is kept but that row and
+// the picture. Espressif's decoder is quicker, but wants the whole file in memory, and a phone's photo of 5 MB has no room on
+// an ESP32-S3. This one reads the file from its start to its end through a window of a few KB (`Source`).
+//
 // What it reads: 8 bits a sample, one part (grey) or three (YCbCr) in any usual sampling, restart markers. What it
 // refuses: 12 bits, CMYK, arithmetic coding. A file that breaks off gives the photo as far as it came.
 //
@@ -27,32 +31,45 @@ class Progressive {
   int width = 0, height = 0;
   void (*breathe)() = nullptr;  // called every few rows of blocks: the decoder's task lets others run
 
-  // Reads the head. False for anything but a progressive JPEG this can draw.
+  // Where the file comes from a piece at a time: `load` puts up to `room` bytes from `at` on in `window`, and says how many.
+  struct Source {
+    size_t (*load)(void *of, size_t at, uint8_t *window, size_t room);
+    void *of;
+    uint8_t *window;
+    size_t room, size;
+  };
+
+  // Reads the head. False for anything but a JPEG this can draw; a baseline one only when asked for.
   bool open(const uint8_t *data, size_t size) {
-    this->data_ = data;
-    this->size_ = size;
-    size_t at = 2;
-    uint8_t marker;
-    size_t body, length;
-    while (this->segment_(at, marker, body, length)) {
-      if (marker == 0xC2) return this->frame_(body, length);
-      if (marker == 0xDA || (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC)) return false;
-    }
-    return false;
+    this->window_ = data;
+    this->from_ = 0;
+    this->held_ = this->size_ = size;
+    return this->head_(false);
+  }
+  bool open(const Source &source) {
+    this->source_ = source;
+    this->window_ = source.window;
+    this->from_ = this->held_ = 0;
+    this->size_ = source.size;
+    return this->head_(true);
   }
   // The photo at K of 8: its sides, and the bytes its frequencies take.
   static int side(int full, int k) { return std::max(1, (full * k + 7) / 8); }
   size_t bytes(int k) const {
     size_t blocks = 0;
-    for (int i = 0; i < this->count_; ++i) blocks += static_cast<size_t>(this->part_[i].wide) * this->part_[i].high;
+    for (int i = 0; i < this->count_; ++i) blocks += static_cast<size_t>(this->part_[i].wide) * this->kept_high_(this->part_[i]);
     return blocks * k * k * sizeof(int16_t);
   }
-  // Reads the rounds into `room` (bytes(k), zeroed by the caller). False when there was nothing to draw.
-  bool read(int k, int16_t *room) {
+  // Reads the photo through `room` (bytes(k), zeroed by the caller) and draws it in RGB565, turned clockwise by `turn`:
+  // side(width, k) x side(height, k), or those the other way round. False when there was nothing to draw.
+  bool read(int k, int16_t *room, uint16_t *out, int turn) {
     this->k_ = k;
+    this->out_ = out;
+    this->turn_ = turn;
+    this->waves_();
     for (int i = 0; i < this->count_; ++i) {
       this->part_[i].kept = room;
-      room += static_cast<size_t>(this->part_[i].wide) * this->part_[i].high * k * k;
+      room += static_cast<size_t>(this->part_[i].wide) * this->kept_high_(this->part_[i]) * k * k;
     }
     for (int z = 0; z < 64; ++z) {
       const int x = ZIGZAG[z] % 8, y = ZIGZAG[z] / 8;
@@ -64,34 +81,51 @@ class Progressive {
     size_t body, length;
     bool drawn = false;
     while (this->segment_(at, marker, body, length)) {
-      const uint8_t *p = this->data_ + body;
+      if (marker != 0xDB && marker != 0xC4 && marker != 0xDD && marker != 0xDA) continue;
+      const uint8_t *p = this->span_(body, length);
+      if (!p) continue;
       if (marker == 0xDB) this->quants_(p, length);
       else if (marker == 0xC4) this->tables_(p, length);
       else if (marker == 0xDD && length >= 2) this->restart_ = p[0] << 8 | p[1];
       else if (marker == 0xDA) {
+        if (this->rows_) return this->scan_(p, length, body + length);  // the one scan there is, drawn as it came
         drawn = this->scan_(p, length, body + length) || drawn;
-        at = this->next_marker_(body + length);
+        // On from where the round's bits ended: a window only goes forward.
+        at = this->next_marker_(std::max(body + length, this->at_ > 8 ? this->at_ - 8 : 0));
       }
     }
+    if (drawn) this->draw_(0, this->mcu_high_);
     return drawn;
   }
-  // The photo in RGB565, turned clockwise by `turn`: side(width, k) x side(height, k), or those the other way round.
-  void draw(uint16_t *out, int turn) const {
-    const int k = this->k_, w = side(this->width, k), h = side(this->height, k);
-    // The k-point cosine transform back, on the lowest k frequencies of eight.
-    float wave[8][8];
+
+ private:
+  struct Part {
+    uint8_t id = 0, h = 1, v = 1, quant = 0;
+    int wide = 0, high = 0;            // in blocks, up to whole MCUs
+    int own_wide = 0, own_high = 0;    // in blocks that hold the photo: what a round of this part alone has
+    int16_t *kept = nullptr;
+  };
+  // The rows of blocks of a part that are kept: all, or of a baseline photo those of one row of MCUs.
+  int kept_high_(const Part &c) const { return this->rows_ ? c.v : c.high; }
+  void waves_() {  // the k-point cosine transform back, on the lowest k frequencies of eight
+    const int k = this->k_;
     for (int x = 0; x < k; ++x)
       for (int f = 0; f < k; ++f)
-        wave[x][f] = (f ? std::sqrt(2.0f / k) : std::sqrt(1.0f / k)) * std::cos((2 * x + 1) * f * 3.14159265f / (2 * k)) *
-                     std::sqrt(k / 8.0f);
+        this->wave_[x][f] = (f ? std::sqrt(2.0f / k) : std::sqrt(1.0f / k)) * std::cos((2 * x + 1) * f * 3.14159265f / (2 * k)) *
+                            std::sqrt(k / 8.0f);
+  }
+  // The rows of MCUs from `first` to `end`.
+  void draw_(int first, int end) const {
+    const int k = this->k_, w = side(this->width, k), h = side(this->height, k), turn = this->turn_;
+    uint16_t *out = this->out_;
     int hmax = 1, vmax = 1;
     for (int i = 0; i < this->count_; ++i) { hmax = std::max<int>(hmax, this->part_[i].h); vmax = std::max<int>(vmax, this->part_[i].v); }
     // A block at a time of each part, the last one kept: pixels come in rows within a block of the finest part.
     const int step_x = k, step_y = k;
     uint8_t pixels[3][64];
     long have[3] = {-1, -1, -1};
-    for (int by = 0; by * step_y < h; ++by) {
-      if (this->breathe && by % 32 == 31) this->breathe();
+    for (int by = first * vmax; by < end * vmax && by * step_y < h; ++by) {
+      if (this->breathe && !this->rows_ && by % 32 == 31) this->breathe();
       for (int bx = 0; bx * step_x < w; ++bx)
         for (int y = by * step_y; y < std::min(h, (by + 1) * step_y); ++y)
           for (int x = bx * step_x; x < std::min(w, (bx + 1) * step_x); ++x) {
@@ -99,10 +133,10 @@ class Progressive {
             for (int i = 0; i < this->count_; ++i) {
               const Part &c = this->part_[i];
               const int cx = x * c.h / hmax, cy = y * c.v / vmax;
-              const int column = std::min(cx / k, c.wide - 1), row = std::min(cy / k, c.high - 1);
+              const int column = std::min(cx / k, c.wide - 1), row = std::min(cy / k, c.high - 1) - (this->rows_ ? first * c.v : 0);
               const long block = static_cast<long>(row) * c.wide + column;
               if (block != have[i]) {
-                this->block_(c, block, wave, pixels[i]);
+                this->block_(c, block, pixels[i]);
                 have[i] = block;
               }
               value[i] = pixels[i][cy % k * k + cx % k];
@@ -122,16 +156,22 @@ class Progressive {
     }
   }
 
- private:
   static constexpr uint8_t ZIGZAG[64] = {0,  1,  8,  16, 9,  2,  3,  10, 17, 24, 32, 25, 18, 11, 4,  5,  12, 19, 26, 33, 40, 48,
                                          41, 34, 27, 20, 13, 6,  7,  14, 21, 28, 35, 42, 49, 56, 57, 50, 43, 36, 29, 22, 15, 23,
                                          30, 37, 44, 51, 58, 59, 52, 45, 38, 31, 39, 46, 53, 60, 61, 54, 47, 55, 62, 63};
-  struct Part {
-    uint8_t id = 0, h = 1, v = 1, quant = 0;
-    int wide = 0, high = 0;            // in blocks, up to whole MCUs
-    int own_wide = 0, own_high = 0;    // in blocks that hold the photo: what a round of this part alone has
-    int16_t *kept = nullptr;
-  };
+  bool head_(bool baseline) {
+    size_t at = 2;
+    uint8_t marker;
+    size_t body, length;
+    while (this->segment_(at, marker, body, length)) {
+      if (marker == 0xC2 || (baseline && (marker == 0xC0 || marker == 0xC1))) {
+        this->rows_ = marker != 0xC2;
+        return this->frame_(body, length);
+      }
+      if (marker == 0xDA || (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC)) return false;
+    }
+    return false;
+  }
   // A Huffman table: a code of at most FAST bits in one look, a longer one by its length.
   static constexpr int FAST = 9;
   struct Table {
@@ -142,34 +182,51 @@ class Progressive {
     uint8_t symbol[256];
   };
 
+  // The byte at `at`, 0 past the end.
+  uint8_t byte_(size_t at) {
+    if (at - this->from_ < this->held_) return this->window_[at - this->from_];  // one compare: under from_ it wraps round
+    return this->move_(at) ? this->window_[0] : 0;
+  }
+  bool move_(size_t at) {
+    if (!this->source_.load || at >= this->size_) return false;
+    this->from_ = at;
+    this->held_ = this->source_.load(this->source_.of, at, this->source_.window, std::min(this->source_.room, this->size_ - at));
+    return this->held_ != 0;
+  }
+  // `length` bytes from `at` on in one piece, or null: more than the window holds is no table of a photo.
+  const uint8_t *span_(size_t at, size_t length) {
+    if (at - this->from_ >= this->held_ || length > this->held_ - (at - this->from_)) {
+      if (!this->move_(at) || length > this->held_) return nullptr;
+    }
+    return this->window_ + (at - this->from_);
+  }
   static int clamp_(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
   // The segment at `at`: its marker, where its body starts and how long it is; `at` moves past it.
-  bool segment_(size_t &at, uint8_t &marker, size_t &body, size_t &length) const {
-    while (at + 1 < this->size_ && this->data_[at] == 0xFF && this->data_[at + 1] == 0xFF) ++at;
-    if (at + 4 > this->size_ || this->data_[at] != 0xFF) return false;
-    marker = this->data_[at + 1];
+  bool segment_(size_t &at, uint8_t &marker, size_t &body, size_t &length) {
+    while (at + 1 < this->size_ && this->byte_(at) == 0xFF && this->byte_(at + 1) == 0xFF) ++at;
+    if (at + 4 > this->size_) return false;
+    const uint8_t *p = this->span_(at, 4);
+    if (!p || p[0] != 0xFF) return false;
+    marker = p[1];
     if (marker == 0xD9) return false;
-    const size_t whole = static_cast<size_t>(this->data_[at + 2]) << 8 | this->data_[at + 3];
+    const size_t whole = static_cast<size_t>(p[2]) << 8 | p[3];
     if (whole < 2 || at + 2 + whole > this->size_) return false;
     body = at + 4;
     length = whole - 2;
     at += 2 + whole;
     return true;
   }
-  size_t next_marker_(size_t at) const {
-    while (at + 1 < this->size_) {
-      const auto *p = static_cast<const uint8_t *>(std::memchr(this->data_ + at, 0xFF, this->size_ - at - 1));
-      if (!p) break;
-      at = static_cast<size_t>(p - this->data_);
-      const uint8_t next = this->data_[at + 1];
-      if (next != 0 && next != 0xFF && !(next >= 0xD0 && next <= 0xD7)) return at;
-      ++at;
+  size_t next_marker_(size_t at) {
+    for (bool mark = false; at < this->size_; ++at) {
+      const uint8_t byte = this->byte_(at);
+      if (mark && byte != 0 && byte != 0xFF && !(byte >= 0xD0 && byte <= 0xD7)) return at - 1;
+      mark = byte == 0xFF;
     }
     return this->size_;
   }
   bool frame_(size_t body, size_t length) {
-    const uint8_t *p = this->data_ + body;
-    if (length < 6 || p[0] != 8) return false;
+    const uint8_t *p = this->span_(body, length);
+    if (!p || length < 6 || p[0] != 8) return false;
     this->height = p[1] << 8 | p[2];
     this->width = p[3] << 8 | p[4];
     this->count_ = p[5];
@@ -182,6 +239,7 @@ class Progressive {
       c.v = p[7 + 3 * i] & 15;
       c.quant = p[8 + 3 * i] & 3;
       if (c.h < 1 || c.h > 4 || c.v < 1 || c.v > 4) return false;
+      if (this->count_ == 1) c.h = c.v = 1;  // a part alone comes block by block, whatever it says of its sampling
       hmax = std::max<int>(hmax, c.h);
       vmax = std::max<int>(vmax, c.v);
     }
@@ -238,9 +296,9 @@ class Progressive {
     while (this->have_ <= 24) {
       uint32_t byte = 0;
       if (this->at_ < this->size_ && !this->ended_) {
-        byte = this->data_[this->at_];
+        byte = this->byte_(this->at_);
         if (byte == 0xFF) {
-          const uint8_t next = this->at_ + 1 < this->size_ ? this->data_[this->at_ + 1] : 0xD9;
+          const uint8_t next = this->at_ + 1 < this->size_ ? this->byte_(this->at_ + 1) : 0xD9;
           if (next) { this->ended_ = true; byte = 0; }
           else this->at_ += 2;
         } else {
@@ -287,14 +345,16 @@ class Progressive {
     this->dry_ = 0;
     for (auto &c : this->dc_) c = 0;
     // To past the restart marker, when there is one.
-    size_t at = this->at_;
-    while (at + 1 < this->size_) {
-      if (this->data_[at] == 0xFF && this->data_[at + 1] && this->data_[at + 1] != 0xFF) {
-        if (this->data_[at + 1] >= 0xD0 && this->data_[at + 1] <= 0xD7) { this->at_ = at + 2; this->ended_ = false; }
-        else { this->at_ = at; this->ended_ = true; }
+    bool mark = false;
+    for (size_t at = this->at_; at < this->size_; ++at) {
+      const uint8_t byte = this->byte_(at);
+      if (mark && byte && byte != 0xFF) {
+        const bool on = byte >= 0xD0 && byte <= 0xD7;
+        this->at_ = on ? at + 1 : at - 1;
+        this->ended_ = !on;
         return;
       }
-      ++at;
+      mark = byte == 0xFF;
     }
     this->ended_ = true;
   }
@@ -312,8 +372,11 @@ class Progressive {
       if (which[i] < 0) return false;
     }
     const int first = p[1 + 2 * count], last = std::min<int>(63, p[2 + 2 * count]), high = p[3 + 2 * count] >> 4, low = p[3 + 2 * count] & 15;
-    if (first > this->last_ || (first > 0 && (high || count != 1 || !this->table_[1][ac[0]].ok)) || last < first) return false;
-    if (first == 0 && !high) for (int i = 0; i < count; ++i) if (!this->table_[0][dc[i]].ok) return false;
+    if (this->rows_) {
+      if (count != this->count_) return false;  // its parts one after the other: no camera writes that
+      for (int i = 0; i < count; ++i) if (!this->table_[0][dc[i]].ok || !this->table_[1][ac[i]].ok) return false;
+    } else if (first > this->last_ || (first > 0 && (high || count != 1 || !this->table_[1][ac[0]].ok)) || last < first) return false;
+    if (!this->rows_ && first == 0 && !high) for (int i = 0; i < count; ++i) if (!this->table_[0][dc[i]].ok) return false;
     this->at_ = from;
     this->bits_ = 0;
     this->have_ = 0;
@@ -322,18 +385,22 @@ class Progressive {
     this->run_ = 0;
     for (auto &c : this->dc_) c = 0;
     const Part &only = this->part_[which[0]];
+    // A part alone comes in its own blocks, not in MCUs; grey is one part, and of baseline its rows are drawn as MCUs of one.
     const int wide = count == 1 ? only.own_wide : this->mcu_wide_, tall = count == 1 ? only.own_high : this->mcu_high_;
     const int kk = this->k_ * this->k_;
     int until = this->restart_;
     for (int my = 0; my < tall; ++my) {
       if (this->breathe && my % 32 == 31) this->breathe();
+      if (this->rows_)
+        for (int i = 0; i < this->count_; ++i)
+          std::memset(this->part_[i].kept, 0, static_cast<size_t>(this->part_[i].wide) * this->part_[i].v * kk * sizeof(int16_t));
       for (int mx = 0; mx < wide; ++mx) {
         if (this->restart_ && until-- == 0) {
           this->restart_round_();
           until = this->restart_ - 1;
         }
         // Nothing but zeros for a while: the file ends here, what came is drawn.
-        if (this->dry_ >= DRY_MAX) { if (!this->restart_) return true; continue; }
+        if (this->dry_ >= DRY_MAX) { if (!this->restart_ && !this->rows_) return true; continue; }
         if (first > 0) {
           this->frequencies_(this->table_[1][ac[0]], only.kept + (static_cast<size_t>(my) * only.wide + mx) * kk, first, last, low);
           continue;
@@ -343,7 +410,7 @@ class Progressive {
           const int across = count == 1 ? 1 : c.h, down = count == 1 ? 1 : c.v;
           for (int v = 0; v < down; ++v)
             for (int h = 0; h < across; ++h) {
-              int16_t &mean = c.kept[(static_cast<size_t>(my * down + v) * c.wide + mx * across + h) * kk];
+              int16_t &mean = c.kept[(static_cast<size_t>((this->rows_ ? 0 : my * down) + v) * c.wide + mx * across + h) * kk];
               if (high) {
                 if (this->take_(1)) mean = static_cast<int16_t>(mean | 1 << low);
                 continue;
@@ -351,11 +418,28 @@ class Progressive {
               const int bits = this->symbol_(this->table_[0][dc[i]]) & 15;
               this->dc_[which[i]] += signed_(this->take_(bits), bits);
               mean = static_cast<int16_t>(this->dc_[which[i]] * (1 << low));
+              if (this->rows_) this->all_frequencies_(this->table_[1][ac[i]], &mean);
             }
         }
       }
+      if (this->rows_) this->draw_(my, my + 1);
     }
     return true;
+  }
+  // The 63 other frequencies of a baseline block.
+  void all_frequencies_(const Table &t, int16_t *kept) {
+    for (int z = 1; z <= 63;) {
+      const int symbol = this->symbol_(t), zeros = symbol >> 4, bits = symbol & 15;
+      if (!bits) {
+        if (zeros != 15) return;
+        z += 16;
+        continue;
+      }
+      z += zeros;
+      const int value = this->take_(bits);
+      if (z <= this->last_ && this->keep_[z] >= 0) kept[this->keep_[z]] = static_cast<int16_t>(signed_(value, bits));
+      ++z;
+    }
   }
   void frequencies_(const Table &t, int16_t *kept, int first, int last, int low) {
     if (this->run_) { --this->run_; return; }
@@ -372,7 +456,8 @@ class Progressive {
       ++z;
     }
   }
-  void block_(const Part &c, long block, const float (&wave)[8][8], uint8_t *out) const {
+  void block_(const Part &c, long block, uint8_t *out) const {
+    const auto &wave = this->wave_;
     const int k = this->k_;
     const int16_t *kept = c.kept + static_cast<size_t>(block) * k * k;
     const auto &quant = this->quant_[c.quant];
@@ -395,8 +480,13 @@ class Progressive {
   }
 
   static constexpr int DRY_MAX = 64;  // bytes of nothing after a round's end, before it is taken as broken off
-  const uint8_t *data_ = nullptr;
-  size_t size_ = 0;
+  Source source_{};
+  const uint8_t *window_ = nullptr;   // what of the file is in reach: held_ bytes from from_ on
+  size_t from_ = 0, held_ = 0, size_ = 0;
+  bool rows_ = false;                 // baseline: a row of MCUs is kept, and drawn as it is whole
+  uint16_t *out_ = nullptr;
+  int turn_ = 0;
+  float wave_[8][8] = {};
   int count_ = 0, mcu_wide_ = 0, mcu_high_ = 0, k_ = 1, last_ = 0, restart_ = 0;
   std::array<Part, 3> part_{};
   uint16_t quant_[4][64] = {};

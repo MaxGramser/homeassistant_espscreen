@@ -50,6 +50,7 @@ class SdCard : public Component, public sd_files::Slot {
   void list_(sd_files::Job &job, const std::string &below, int depth);
   // A file's bytes in PSRAM with a 0 after them, nullptr when it did not come (job.outcome says why).
   uint8_t *read_(sd_files::Job &job, size_t most, size_t reserve, size_t *size);
+  bool in_pieces_(sd_files::Job &job, size_t wanted, size_t *length);
   void photo_(sd_files::Job &job);
   std::string drive_(const std::string &path) const;
 
