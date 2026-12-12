@@ -3797,6 +3797,7 @@ inline void show_page_keys(int page, bool detail) {
   page_bar::enable(nav_prev,previous!=page);
   page_bar::enable(nav_next,model.page_data.step(page,1,loop)!=page);
 }
+inline void page_dots_fit(lv_obj_t *number, int shown);
 inline int place_page(int page, bool kept = false) {
   swipe_profile::Lap lap;
   std::array<Placement,TILES_MAX> placement;
@@ -3864,7 +3865,7 @@ inline int place_page(int page, bool kept = false) {
   // here would leave the arrows disabled when the same document recovers.
   show_page_keys(page,detail);
   // The dots between the two chevrons (firmware 0.2.69+): the page on screen in ink.
-  if(sequential && nav_number)page_bar::dots(nav_number,model.page_data.ordinal(page),sequential_count);
+  if(sequential && nav_number)page_dots_fit(nav_number,page_bar::dots(nav_number,model.page_data.ordinal(page),sequential_count));
 #ifdef SD_MOD_SECTIONS
   ::sections::show(page);
 #endif
@@ -4733,6 +4734,18 @@ inline bool starts_on_control(int x, int y) {
     if (lv_obj_check_type(o, &lv_slider_class) || lv_obj_check_type(o, &lv_arc_class)) return true;
   return false;
 }
+// Whether the press under way is a drag of a slider or a dial, so LVGL's gesture (a quick flick) leaves it alone: the
+// core's captured slider, or any lv_slider or lv_arc that has the press, a plugin's too. Without it a quick drag on a
+// plugin's dial was taken for a flick over the tiles and cut off, and only a slow one moved it. What lies in a dial
+// without passing its events on (a key in its middle) is its own: a flick over that is still no tap.
+inline bool dragging_control() {
+  if (captured_slider) return true;
+  for (auto *o = lv_indev_get_active_obj(); o; o = lv_obj_get_parent(o)) {
+    if (lv_obj_check_type(o, &lv_slider_class) || lv_obj_check_type(o, &lv_arc_class)) return true;
+    if (!lv_obj_has_flag(o, LV_OBJ_FLAG_EVENT_BUBBLE)) return false;
+  }
+  return false;
+}
 
 }  // namespace touch_input
 }  // namespace runtime_tiles
@@ -4752,6 +4765,15 @@ inline void page_dots_open(lv_obj_t *number) {
   dock::dots_open(number);
 #else
   (void) number;
+#endif
+}
+// That key as wide as the dots it shows, so the rest of the bar stays the chevrons'.
+inline void page_dots_fit(lv_obj_t *number, int shown) {
+#ifdef SD_MOD_DOCK
+  dock::dots_fit(number, shown);
+#else
+  (void) number;
+  (void) shown;
 #endif
 }
 namespace touch_input {
