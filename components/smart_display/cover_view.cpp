@@ -4,7 +4,7 @@
 // Compiled on its own, as weather_view.cpp and button_view.cpp are: every header of this component lands in main.cpp,
 // and on Xtensa the literal pool of one object file must stay within reach of all of its code. With this in main.cpp the
 // 4-inch Guition no longer linked (2026-12-12; docs/RELEASING.md, "The Xtensa literal range"). The cover's card stays in
-// main.cpp (cover_card_lvgl.h): here it brought 12 KB of second copies of the helpers it calls to the CYD.
+// main.cpp (cover_card_lvgl.h): it is what a tile's sliders and keys are made of too.
 // What proves it: web/wasm/test_cover_window.mjs and the host render's cover round.
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "runtime_tiles.h"
@@ -488,9 +488,11 @@ static void undress(lv_obj_t *slider) {
 }
 
 // ---- what Home Assistant says ----
+// "07:12" as minutes of the day, -1 for no time. (sscanf would do it, and brings 10 KB of its own to a 4 MB board.)
 static int minutes_of(const std::string &clock) {
-  int h, m;
-  return std::sscanf(clock.c_str(), "%d:%d", &h, &m) == 2 ? h * 60 + m : -1;
+  const size_t colon = clock.find(':');
+  if (colon == std::string::npos || !colon) return -1;
+  return std::atoi(clock.c_str()) * 60 + std::atoi(clock.c_str() + colon + 1);
 }
 static Light light_now(const Tile &t) {
   const auto now = now_time ? now_time() : esphome::ESPTime{};
