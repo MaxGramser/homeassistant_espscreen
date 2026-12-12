@@ -470,11 +470,17 @@ template<class Open> static bool own(Open open, int turn, const sd_files::Box &b
   const double sx = static_cast<double>(box.width) / (side ? photo->height : photo->width);
   const double sy = static_cast<double>(box.height) / (side ? photo->width : photo->height);
   const double wanted = 0.95 * 8 * (out.contain ? std::min(sx, sy) : std::max(sx, sy));
+  // What fills its place is cut to it: only that is kept, with a step of eight to spare for place()'s own cut.
+  if (!out.contain) {
+    const double s = std::max(sx, sy);
+    const int across = static_cast<int>(std::ceil(box.width / s)), down = static_cast<int>(std::ceil(box.height / s));
+    photo->middle(side ? down : across, side ? across : down);
+  }
   int k = wanted <= 1 ? 1 : wanted <= 2 ? 2 : wanted <= 4 ? 4 : 8;
   Memory kept{nullptr, heap_caps_free};
   for (;; k /= 2) {
-    out.w = Progressive::side(photo->width, k);
-    out.h = Progressive::side(photo->height, k);
+    out.w = photo->wide(k);
+    out.h = photo->high(k);
     const size_t pixels = static_cast<size_t>(out.w) * out.h * 2;
     kept = memory(photo->bytes(k), spare + pixels);
     if (kept) out.pixels = memory(pixels, spare);

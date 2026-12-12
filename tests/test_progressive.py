@@ -18,7 +18,7 @@ PROGRAM = r'''
 #include <cstdlib>
 #include <memory>
 #include <vector>
-// program FILE K TURN OUT [WINDOW]: prints "width height bytes", writes the photo's RGB565. With a WINDOW the file is read
+// program FILE K TURN OUT [WINDOW [W H]]: prints "width height bytes", writes the photo's RGB565. With a WINDOW the file is read
 // through one of that many bytes, as from the card, and a baseline one is drawn too.
 static size_t load(void *of, size_t at, uint8_t *window, size_t room) {
   const auto &data = *static_cast<std::vector<uint8_t> *>(of);
@@ -36,7 +36,8 @@ int main(int argc, char **argv) {
                        : photo->open(photo_fit::Progressive::Source{load, &data, window.data(), window.size(), data.size()}))) { std::puts("no"); return 0; }
   const int k = std::atoi(argv[2]), turn = std::atoi(argv[3]);
   std::vector<int16_t> room(photo->bytes(k) / 2);
-  int w = photo->side(photo->width, k), h = photo->side(photo->height, k);
+  if (argc > 7) photo->middle(std::atoi(argv[6]), std::atoi(argv[7]));
+  int w = photo->wide(k), h = photo->high(k);
   std::vector<uint16_t> out(static_cast<size_t>(w) * h);
   if (!photo->read(k, room.data(), out.data(), turn)) { std::puts("empty"); return 0; }
   if (turn % 180) std::swap(w, h);
@@ -74,11 +75,11 @@ class ProgressivePhotos(unittest.TestCase):
         subprocess.run([shutil.which('clang++') or 'g++', '-std=c++17', '-O1', '-Wall', '-Wextra', '-Werror', '-Wno-parentheses',
                         '-fsanitize=address,undefined', f'-I{ROOT}', str(source), '-o', str(cls.program)], check=True)
 
-    def decoded(self, data, k, turn=0, window=None):
+    def decoded(self, data, k, turn=0, window=None, middle=()):
         path, out = Path(self.folder.name) / 'in.jpg', Path(self.folder.name) / 'out.raw'
         path.write_bytes(data)
         out.unlink(missing_ok=True)
-        done = subprocess.run([str(self.program), str(path), str(k), str(turn), str(out)] + ([str(window)] if window else []), capture_output=True, text=True)
+        done = subprocess.run([str(self.program), str(path), str(k), str(turn), str(out)] + ([str(window)] if window else []) + [str(side) for side in middle], capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr[:2000])
         if not out.exists():
             return None
@@ -158,6 +159,25 @@ class ProgressivePhotos(unittest.TestCase):
                     self.assertEqual(self.decoded(data, 2, turn, 8192).tobytes(), self.decoded(data, 2, 0, 8192).transpose(how_turned).tobytes())
         grey = self.saved(picture((161, 121), 'L'), False)
         self.close(self.decoded(grey, 4, window=8192), picture((161, 121), 'L').reduce(2), 5)
+
+    def test_the_middle_alone(self):
+        """Only what fills the place is kept: the same pixels as the whole photo has there, and less memory."""
+        for progressive in (True, False):
+            for subsampling in (0, 2):
+                data = self.saved(picture((333, 251)), progressive, subsampling=subsampling)
+                for k in (8, 2, 1):
+                    for wanted in ((333, 120), (100, 251), (90, 70), (1, 1), (333, 251), (999, 999)):
+                        with self.subTest(progressive=progressive, subsampling=subsampling, k=k, wanted=wanted):
+                            whole = self.decoded(data, k, window=8192)
+                            part = self.decoded(data, k, window=8192, middle=wanted)
+                            mcu = 8 if subsampling == 0 else 16
+                            x, y = (max(0, full - side) // 2 // mcu * k * mcu // 8 for full, side in zip((333, 251), wanted))
+                            self.assertEqual(part.tobytes(), whole.crop((x, y, x + part.width, y + part.height)).tobytes())
+                            for got, side, full in zip(part.size, wanted, (333, 251)):
+                                self.assertGreaterEqual(got * 8 / k + 1, min(side, full))
+                                self.assertLessEqual(got * 8 / k, min(side, full) + 2 * mcu + 8)
+                            turned = self.decoded(data, k, 90, 8192, wanted)
+                            self.assertEqual(turned.tobytes(), part.transpose(Image.Transpose.ROTATE_270).tobytes())
 
     def test_a_broken_file_reads_nothing_past_its_end(self):
         for window in (None, 701):

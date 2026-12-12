@@ -53,7 +53,22 @@ class Progressive {
     this->size_ = source.size;
     return this->head_(true);
   }
-  // The photo at K of 8: its sides, and the bytes its frequencies take.
+  // Keeps only the middle of the photo, `w` x `h` of its own pixels or a little more (whole MCUs): what fills a place cuts
+  // the rest off, and a photo of 4500 x 8000 in a square keeps a little over half. After open(), before the sizes below.
+  void middle(int w, int h) {
+    const auto cut = [](int full, int wanted, int mcu, int count, int &from, int &to) {
+      const int out = std::max(0, full - std::max(1, wanted)) / 2;
+      from = std::min(out / mcu, count - 1);
+      to = std::max(from + 1, count - (out + mcu * count - full) / mcu);
+      to = std::min(to, count);
+    };
+    cut(this->width, w, 8 * this->hmax_, this->mcu_wide_, this->x0_, this->x1_);
+    cut(this->height, h, 8 * this->vmax_, this->mcu_high_, this->y0_, this->y1_);
+    this->parts_();
+  }
+  // The photo at K of 8: its sides as it is drawn, and the bytes its frequencies take.
+  int wide(int k) const { return std::min(side(this->width, k), this->x1_ * this->hmax_ * k) - this->x0_ * this->hmax_ * k; }
+  int high(int k) const { return std::min(side(this->height, k), this->y1_ * this->vmax_ * k) - this->y0_ * this->vmax_ * k; }
   static int side(int full, int k) { return std::max(1, (full * k + 7) / 8); }
   size_t bytes(int k) const {
     size_t blocks = 0;
@@ -61,7 +76,7 @@ class Progressive {
     return blocks * k * k * sizeof(int16_t);
   }
   // Reads the photo through `room` (bytes(k), zeroed by the caller) and draws it in RGB565, turned clockwise by `turn`:
-  // side(width, k) x side(height, k), or those the other way round. False when there was nothing to draw.
+  // wide(k) x high(k), or those the other way round. False when there was nothing to draw.
   bool read(int k, int16_t *room, uint16_t *out, int turn) {
     this->k_ = k;
     this->out_ = out;
@@ -94,17 +109,31 @@ class Progressive {
         at = this->next_marker_(std::max(body + length, this->at_ > 8 ? this->at_ - 8 : 0));
       }
     }
-    if (drawn) this->draw_(0, this->mcu_high_);
+    if (drawn) this->draw_(this->y0_, this->y1_);
     return drawn;
   }
 
  private:
   struct Part {
     uint8_t id = 0, h = 1, v = 1, quant = 0;
-    int wide = 0, high = 0;            // in blocks, up to whole MCUs
+    int wide = 0, high = 0;            // in blocks, up to whole MCUs: those that are kept
     int own_wide = 0, own_high = 0;    // in blocks that hold the photo: what a round of this part alone has
     int16_t *kept = nullptr;
   };
+  void parts_() {
+    for (int i = 0; i < this->count_; ++i) {
+      Part &c = this->part_[i];
+      c.wide = (this->x1_ - this->x0_) * c.h;
+      c.high = (this->y1_ - this->y0_) * c.v;
+    }
+  }
+  // Where the block at `bx`, `by` of the photo is kept: one outside its middle goes where nobody looks.
+  int16_t *place_(const Part &c, int bx, int by) {
+    bx -= this->x0_ * c.h, by -= this->y0_ * c.v;
+    if (bx < 0 || by < 0 || bx >= c.wide || by >= c.high) return this->nowhere_;
+    if (this->rows_) by %= c.v;
+    return c.kept + (static_cast<size_t>(by) * c.wide + bx) * this->k_ * this->k_;
+  }
   // The rows of blocks of a part that are kept: all, or of a baseline photo those of one row of MCUs.
   int kept_high_(const Part &c) const { return this->rows_ ? c.v : c.high; }
   void waves_() {  // the k-point cosine transform back, on the lowest k frequencies of eight
@@ -114,12 +143,12 @@ class Progressive {
         this->wave_[x][f] = (f ? std::sqrt(2.0f / k) : std::sqrt(1.0f / k)) * std::cos((2 * x + 1) * f * 3.14159265f / (2 * k)) *
                             std::sqrt(k / 8.0f);
   }
-  // The rows of MCUs from `first` to `end`.
+  // The rows of MCUs from `first` to `end` that are kept. Counted from the first one kept, as the blocks are.
   void draw_(int first, int end) const {
-    const int k = this->k_, w = side(this->width, k), h = side(this->height, k), turn = this->turn_;
+    first -= this->y0_, end -= this->y0_;
+    const int k = this->k_, w = this->wide(k), h = this->high(k), turn = this->turn_;
     uint16_t *out = this->out_;
-    int hmax = 1, vmax = 1;
-    for (int i = 0; i < this->count_; ++i) { hmax = std::max<int>(hmax, this->part_[i].h); vmax = std::max<int>(vmax, this->part_[i].v); }
+    const int hmax = this->hmax_, vmax = this->vmax_;
     // A block at a time of each part, the last one kept: pixels come in rows within a block of the finest part.
     const int step_x = k, step_y = k;
     uint8_t pixels[3][64];
@@ -245,10 +274,11 @@ class Progressive {
     }
     this->mcu_wide_ = (this->width + 8 * hmax - 1) / (8 * hmax);
     this->mcu_high_ = (this->height + 8 * vmax - 1) / (8 * vmax);
+    this->hmax_ = hmax, this->vmax_ = vmax;
+    this->x0_ = this->y0_ = 0, this->x1_ = this->mcu_wide_, this->y1_ = this->mcu_high_;
+    this->parts_();
     for (int i = 0; i < this->count_; ++i) {
       Part &c = this->part_[i];
-      c.wide = this->mcu_wide_ * c.h;
-      c.high = this->mcu_high_ * c.v;
       c.own_wide = ((this->width * c.h + hmax - 1) / hmax + 7) / 8;
       c.own_high = ((this->height * c.v + vmax - 1) / vmax + 7) / 8;
     }
@@ -402,7 +432,7 @@ class Progressive {
         // Nothing but zeros for a while: the file ends here, what came is drawn.
         if (this->dry_ >= DRY_MAX) { if (!this->restart_ && !this->rows_) return true; continue; }
         if (first > 0) {
-          this->frequencies_(this->table_[1][ac[0]], only.kept + (static_cast<size_t>(my) * only.wide + mx) * kk, first, last, low);
+          this->frequencies_(this->table_[1][ac[0]], this->place_(only, mx, my), first, last, low);
           continue;
         }
         for (int i = 0; i < count; ++i) {
@@ -410,7 +440,7 @@ class Progressive {
           const int across = count == 1 ? 1 : c.h, down = count == 1 ? 1 : c.v;
           for (int v = 0; v < down; ++v)
             for (int h = 0; h < across; ++h) {
-              int16_t &mean = c.kept[(static_cast<size_t>((this->rows_ ? 0 : my * down) + v) * c.wide + mx * across + h) * kk];
+              int16_t &mean = *this->place_(c, mx * across + h, my * down + v);
               if (high) {
                 if (this->take_(1)) mean = static_cast<int16_t>(mean | 1 << low);
                 continue;
@@ -422,7 +452,8 @@ class Progressive {
             }
         }
       }
-      if (this->rows_) this->draw_(my, my + 1);
+      if (this->rows_ && my >= this->y0_ && my < this->y1_) this->draw_(my, my + 1);
+      if (this->rows_ && my + 1 >= this->y1_) return true;  // the rest of the file lies under the place
     }
     return true;
   }
@@ -487,6 +518,8 @@ class Progressive {
   uint16_t *out_ = nullptr;
   int turn_ = 0;
   float wave_[8][8] = {};
+  int hmax_ = 1, vmax_ = 1, x0_ = 0, y0_ = 0, x1_ = 0, y1_ = 0;  // the MCUs that are kept
+  int16_t nowhere_[64] = {};
   int count_ = 0, mcu_wide_ = 0, mcu_high_ = 0, k_ = 1, last_ = 0, restart_ = 0;
   std::array<Part, 3> part_{};
   uint16_t quant_[4][64] = {};
