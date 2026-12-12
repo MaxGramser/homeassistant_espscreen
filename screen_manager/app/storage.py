@@ -8,6 +8,7 @@ and posts its answer to `<link>/<id>`. docs/STORAGE.md, "The wire", is the contr
 What it knows: files, folders, keys and jobs. What it does not: what a photo is (photo_album.py makes one ready) and who
 shows it. Nothing here is written to disk, and no name of a file is logged: what a person keeps on a card is theirs."""
 import asyncio
+import ctypes
 import hashlib
 import hmac
 import json
@@ -48,10 +49,13 @@ MAX_ENTRIES = 5000
 MAX_LIST_BYTES = 2 * 1024 * 1024
 HEAD_OURS, HEAD_OTHERS = 32 * 1024, 64 * 1024
 SMALL_SECONDS = 600         # how long a small picture is kept in memory
-SMALL_MOST = 600
+SMALL_MOST = 300            # at some 15 KB each
+IDLE_SECONDS = 600          # what was read of a card nobody looks at any more is forgotten after this long
 WHOLE_FOR_SMALL = 1536 * 1024   # a picture without a small one inside is read whole up to this size
 RESERVE_MB = 64
 TRIES = 2
+BUSY_SECONDS = 5            # a screen that says it is busy is asked again after this long
+MAX_BUSY = 12               # and a file is given up after this many times
 MAX_SILENT = 4              # how often a file is tried on a screen that is there and goes silent
 
 PICTURES = ('jpg', 'jpeg', 'heic', 'heif', 'png', 'webp')
@@ -140,14 +144,24 @@ def card_of(record):
 WAITING_FIRST, DELETES, PUTS, LATER = 0, 1, 2, 3
 
 
+def give_back():
+    """Hands the memory the photos took back to the system. Python lets a photo go, but Linux's own allocator keeps what it
+    had for it, some 80 MB after a few photos of a telephone, which a Raspberry Pi has better use for (docs/STORAGE.md)."""
+    try:
+        ctypes.CDLL(None).malloc_trim(0)
+    except (OSError, AttributeError):  # another system's allocator
+        pass
+
+
 class Job:
-    __slots__ = ('id', 'do', 'path', 'more', 'rank', 'data', 'upload', 'future', 'tries', 'deadline', 'served')
+    __slots__ = ('id', 'do', 'path', 'more', 'rank', 'data', 'upload', 'future', 'tries', 'deadline', 'served', 'after', 'waits')
 
     def __init__(self, do, path, rank, more=None, data=None, upload=None):
         self.id, self.do, self.path, self.rank = secrets.token_hex(6), do, path, rank
         self.more, self.data, self.upload = more or {}, data, upload
         self.future = asyncio.get_running_loop().create_future()
         self.tries, self.deadline, self.served = 0, 0.0, 0
+        self.after, self.waits = -1e9, 0  # not before this moment, and how often the screen said it was busy
 
     def wire(self):
         return {'id': self.id, 'do': self.do, 'path': self.path, **self.more}
@@ -199,6 +213,8 @@ class Desk:
         self.counts = {}           # (n, path): (files, bytes)
         self.driver = None
         self.wake = asyncio.Event()
+        self.asked = -1e9          # when a person last wanted something of this card
+        self.sent_files = False    # files went through the app since it last gave their memory back
 
 
 class Storage:
@@ -222,6 +238,21 @@ class Storage:
                 self._drop(desk, upload)
             if desk.driver:
                 desk.driver.cancel()
+
+    def tidy(self):
+        """Lets go what nobody uses any more (Manager.storage_loop, every half minute): a link that died, small pictures
+        past their time, and what was read of a card after the last person left it. What stays of a screen is the state of
+        its slot: a few numbers."""
+        now = self.clock()
+        for desk in self.desks.values():
+            working = desk.jobs or desk.current or desk.uploads
+            if desk.token and not working and now - desk.used > LINK_SECONDS:
+                self.tokens.pop(desk.token, None)
+                desk.token = ''
+            if any(now - when >= SMALL_SECONDS for when, _ in desk.small.values()):
+                desk.small = {key: kept for key, kept in desk.small.items() if now - kept[0] < SMALL_SECONDS}
+            if not working and now - desk.asked > IDLE_SECONDS:
+                desk.keys, desk.small, desk.counts, desk.album, desk.rest = {}, {}, {}, None, None
 
     # ----- what the screen says of its slot -----
     def heard(self, inbox, card):
@@ -295,7 +326,7 @@ class Storage:
 
     def _ready_for(self, desk, job):
         """A `put` waits for a card; what a person waits for goes at once, so it fails at once."""
-        return job.do != 'put' or not desk.card or desk.card['state'] == 'ready'
+        return self.clock() >= job.after and (job.do != 'put' or not desk.card or desk.card['state'] == 'ready')
 
     def _next(self, desk):
         for job in desk.jobs:
@@ -308,11 +339,7 @@ class Storage:
         """While there is work: knocks, gives up on a screen that went silent, and drops what nobody waits for."""
         while desk.jobs or desk.current or desk.uploads:
             now = self.clock()
-            for upload in [one for one in desk.uploads.values() if now - one.seen > AWAY_SECONDS]:
-                self._drop(desk, upload)
-            if desk.current and now > desk.current.deadline:
-                job, desk.current, desk.busy = desk.current, None, False
-                self._silent(desk, job)
+            self._let_go(desk, now)
             if desk.busy and not desk.current and now - desk.used > KNOCK_SECONDS:
                 desk.busy = False
             if not desk.busy and any(self._ready_for(desk, job) for job in desk.jobs) and now - desk.knocked >= KNOCK_SECONDS:
@@ -322,6 +349,17 @@ class Storage:
                 await asyncio.wait_for(desk.wake.wait(), 0.5)
             except TimeoutError:
                 pass
+        if desk.sent_files and not any(other.uploads for other in self.desks.values()):
+            desk.sent_files = False
+            await asyncio.get_running_loop().run_in_executor(None, give_back)
+
+    def _let_go(self, desk, now):
+        """Apart from the loop above, which would hold the last file it looked at for as long as it waits."""
+        for upload in [one for one in desk.uploads.values() if now - one.seen > AWAY_SECONDS]:
+            self._drop(desk, upload)
+        if desk.current and now > desk.current.deadline:
+            job, desk.current, desk.busy = desk.current, None, False
+            self._silent(desk, job)
 
     def _silent(self, desk, job):
         """No byte for too long. A file waits for the screen to come back; what a person waits for is asked once more."""
@@ -352,6 +390,7 @@ class Storage:
         if not self.online(inbox):
             raise Fault('offline')
         desk = self.desk(inbox)
+        desk.asked = self.clock()
         job = Job(do, path, rank, more)
         self._add(desk, job)
         try:
@@ -466,6 +505,13 @@ class Storage:
             desk.card = {'state': 'empty', 'n': desk.card['n']}
             desk.album = desk.rest = None
             self.changed()
+        if why == 'busy' and job.waits < (MAX_BUSY if job.do == 'put' else 2) and not job.future.done():
+            # No memory for it now, or the room on the card is still being counted: the same job again in a moment.
+            job.waits += 1
+            job.after = self.clock() + (BUSY_SECONDS if job.do == 'put' else 2)
+            if job.upload:
+                job.upload.state, job.upload.why = 'waiting', ''
+            return self._add(desk, job)
         if job.do == 'put' and job.upload:
             upload = job.upload
             if why == 'gone':  # it goes on when the card is back
@@ -687,15 +733,16 @@ class Storage:
 
     # ----- files in -----
     def start(self, inbox, name, size, album=True, key=''):
-        """A file of `size` bytes is coming from the browser. Raises Fault `busy` while the app holds two already."""
+        """A file of `size` bytes is coming from the browser. Raises Fault `enough` while the app holds two already."""
         desk = self.desk(inbox)
+        desk.asked = self.clock()
         if not isinstance(size, int) or isinstance(size, bool) or size <= 0:
             raise Fault('unreadable')
         if size > MAX_FILE:
             raise Fault('large')
         held = [one for one in desk.uploads.values() if one.state not in ('done', 'failed')]
         if len(held) >= MAX_UPLOADS:
-            raise Fault('busy')
+            raise Fault('enough')
         if album:
             folder = PHOTOS
         elif key:
@@ -706,6 +753,7 @@ class Storage:
             folder = '/'
         upload = Upload(safe_name(name, 'photo' if album else 'file'), folder, album, size, self.clock())
         desk.uploads[upload.id] = upload
+        desk.sent_files = True
         if desk.driver is None or desk.driver.done():
             desk.driver = asyncio.ensure_future(self._drive(desk))
         return upload.view()
@@ -818,6 +866,7 @@ class Storage:
     def watch(self, inbox, numbers):
         """How far these files are. Asking says that their page is still there; what ended is told once and forgotten."""
         desk, out = self.desk(inbox), []
+        desk.asked = self.clock()
         for number in numbers:
             upload = desk.uploads.get(number)
             if upload is None:

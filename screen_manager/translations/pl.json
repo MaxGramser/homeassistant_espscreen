@@ -1163,7 +1163,8 @@
         "card": "Karta SD go odrzuca. Może być zużyta, zablokowana lub podrobiona.",
         "large": "Ten plik jest za duży. Najwyżej 50 MB na plik.",
         "unreadable": "To nie jest zdjęcie, które Tessera potrafi odczytać.",
-        "busy": "Dwa pliki są już w drodze. Spróbuj ponownie za chwilę.",
+        "busy": "Ekran jest teraz zajęty. Spróbuj ponownie za chwilę.",
+        "enough": "Dwa pliki są już w drodze. Spróbuj ponownie za chwilę.",
         "lost": "Ten plik przepadł, bo aplikacja uruchomiła się ponownie. Dodaj go jeszcze raz.",
         "unknown": "Firmware tego ekranu jeszcze tego nie potrafi."
       }

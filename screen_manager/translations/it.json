@@ -1163,7 +1163,8 @@
         "card": "La scheda SD lo rifiuta. Potrebbe essere usurata, bloccata o falsa.",
         "large": "Questo file è troppo grande. Al massimo 50 MB per file.",
         "unreadable": "Questa non è una foto che Tessera può leggere.",
-        "busy": "Due file sono già in viaggio. Riprova tra un momento.",
+        "busy": "Lo schermo è occupato in questo momento. Riprova tra un momento.",
+        "enough": "Due file sono già in viaggio. Riprova tra un momento.",
         "lost": "Questo file è andato perso perché l'app si è riavviata. Aggiungilo di nuovo.",
         "unknown": "Il firmware di questo schermo non sa ancora farlo."
       }

@@ -232,6 +232,8 @@ class TheFirmware(test_storage.WithAScreen):
     test_a_screen_that_goes_away_gets_the_file_when_it_is_back = None
     test_a_screen_that_never_ends_a_file_does_not_hold_the_line = None
     test_an_answer_that_breaks_off_is_asked_again = None
+    test_a_busy_screen_is_asked_again = None
+    test_a_hundred_photos_leave_nothing_in_the_app = None
     test_bytes_that_came_damaged_go_once_more_and_then_fail = None
 
     # ----- what only the firmware's side can show -----
@@ -243,6 +245,12 @@ class TheFirmware(test_storage.WithAScreen):
         self.screen.files['/Tessera/.part/0123'] = (b'half a photo', OLD)
         await self.until(self.put('a.jpg', photo()), 'done')
         self.assertEqual(self.part(), [])
+
+    async def test_a_card_whose_room_is_still_counted_is_not_full(self):
+        self.screen.tell('counting 600')
+        self.assertEqual(self.screen.record()['state'], 'starting')
+        await self.until(self.put('a.jpg', photo()), 'done')
+        self.assertEqual(self.screen.record()['state'], 'ready')
 
     async def test_a_worn_card_leaves_nothing(self):
         self.screen.worn = True
@@ -353,6 +361,16 @@ class Memory(TheFirmware):
             self.screen.hold.set()
             self.storage.desk('s').knocked = -1e9
             await self.storage.files('s')
+        if number % 3 == 2:  # the app goes away in the middle of a file, and starts anew with nothing it knew
+            self.screen.hold = asyncio.Event()
+            lost = self.put('lost.bin', bytes(900000), album=False)
+            await self.until(lost, 'sending', 'checking')
+            self.storage.forget('s')
+            await self.runner.cleanup()
+            self.screen.hold.set()
+            await asyncio.sleep(0.05)
+            await self.serve()
+            self.hear()
         self.storage.desk('s').uploads.clear()
 
     async def test_a_hundred_rounds_leave_nothing_behind(self):

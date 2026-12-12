@@ -1163,7 +1163,8 @@
         "card": "La tarjeta SD lo rechaza. Puede estar gastada, bloqueada o ser falsa.",
         "large": "Este archivo es demasiado grande. Máximo 50 MB por archivo.",
         "unreadable": "Esto no es una foto que Tessera pueda leer.",
-        "busy": "Ya hay dos archivos en camino. Vuelve a intentarlo en un momento.",
+        "busy": "La pantalla está ocupada ahora mismo. Vuelve a intentarlo en un momento.",
+        "enough": "Ya hay dos archivos en camino. Vuelve a intentarlo en un momento.",
         "lost": "Este archivo se ha perdido porque la aplicación se reinició. Añádelo de nuevo.",
         "unknown": "El firmware de esta pantalla todavía no puede hacer eso."
       }

@@ -186,7 +186,7 @@ SERVICE_EVENTS = ('service_registered', 'service_removed')
 # A plugin on a screen asks the app something (docs/PLUGINS.md): the event its tessera::send() fires.
 PLUGIN_EVENT = 'esphome.screen_plugin'
 # The reasons a job of an SD card may fail (storage.Fault), each with a sentence (addon.errors.storage).
-STORAGE_FAULTS = ('offline', 'layout', 'gone', 'missing', 'full', 'exists', 'changed', 'broken', 'card', 'large', 'unreadable', 'busy', 'lost', 'unknown')
+STORAGE_FAULTS = ('offline', 'layout', 'gone', 'missing', 'full', 'exists', 'changed', 'broken', 'card', 'large', 'unreadable', 'busy', 'enough', 'lost', 'unknown')
 CALL_EVENT = 'esphome.screen_call'
 CALL_FEATURE = 'call'
 CALL_ICON = 'F03F2'  # phone
@@ -4529,7 +4529,11 @@ class Manager:
     async def storage_loop(self):
         """A card came or went (storage.EVENT): the screen says the rest when it is pinged."""
         while True:
-            data = await self.ha.storage_events.get()
+            self.storage.tidy()
+            try:
+                data = await asyncio.wait_for(self.ha.storage_events.get(), 30)
+            except TimeoutError:
+                continue
             try:
                 device = data.get('device_id') if isinstance(data, dict) else None
                 screen = next((one for one in self.screens() if device and one.get('device_id') == device), None)

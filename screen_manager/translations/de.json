@@ -1163,7 +1163,8 @@
         "card": "Die SD-Karte verweigert das. Vielleicht ist sie verschlissen, gesperrt oder gefälscht.",
         "large": "Diese Datei ist zu groß. Höchstens 50 MB pro Datei.",
         "unreadable": "Das ist kein Foto, das Tessera lesen kann.",
-        "busy": "Zwei Dateien sind schon unterwegs. Versuche es gleich noch einmal.",
+        "busy": "Der Bildschirm ist gerade beschäftigt. Versuche es gleich noch einmal.",
+        "enough": "Zwei Dateien sind schon unterwegs. Versuche es gleich noch einmal.",
         "lost": "Diese Datei ging verloren, weil die App neu gestartet ist. Füge sie noch einmal hinzu.",
         "unknown": "Die Firmware dieses Bildschirms kann das noch nicht."
       }

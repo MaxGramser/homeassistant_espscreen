@@ -3,7 +3,7 @@
 // the app's own service against it.
 //
 //   storage_link <folder> <mb>
-//   in:  knock <url> | pull | insert | unreadable | extra <mb> | bump | worn | pull_at <bytes> | hold | go | record | memory | quit
+//   in:  knock <url> | pull | insert | unreadable | extra <mb> | counting <ms> | bump | worn | pull_at <bytes> | hold | go | record | memory | quit
 //   out: event <state> <n>, and for `record` one line: record <state> <n> <fs> <mb> <free_mb>, or record none;
 //        memory <bytes in use> <open files and sockets>
 #include <atomic>
@@ -64,7 +64,7 @@ struct FolderCard : storage::Volume, sd_files::Slot {
   std::string root;
   std::mutex one;  // the slot's task does one thing at a time
   std::atomic<sd_files::State> now{sd_files::State::READY};
-  std::atomic<uint32_t> count{1}, came{1}, mb{0}, free_mb{0}, extra{0};
+  std::atomic<uint32_t> count{1}, came{1}, mb{0}, free_mb{0}, extra{0}, counting_until{0};
   bool worn = false, pulled = false;
   std::atomic<bool> held{false};  // a file's bytes wait, as on a card that is busy with a photo
   long pull_at = -1;
@@ -192,7 +192,11 @@ struct FolderCard : storage::Volume, sd_files::Slot {
   uint32_t mounts() const override { return this->came; }
   uint32_t changes() const override { return this->count; }
   void submit(std::shared_ptr<sd_files::Job>) override {}
-  storage::Space space() const override { return {this->mb, this->free_mb, true}; }
+  // Empty while the slot still counts the room, as after a card comes up.
+  storage::Space space() const override {
+    if (static_cast<int32_t>(this->counting_until - esphome::millis()) > 0) return {};
+    return {this->mb, this->free_mb, true};
+  }
   bool with(const std::function<void(storage::Volume &)> &work) override {
     std::lock_guard<std::mutex> hold(this->one);
     if (this->now != sd_files::State::READY) return false;
@@ -238,6 +242,7 @@ int main(int argc, char **argv) {
       else if (word == "unreadable") { card.pull(); card.now = sd_files::State::UNREADABLE; }
       else if (word == "extra") { card.extra = static_cast<uint32_t>(std::stoul(rest)); card.measure(); }
       else if (word == "bump") { ++card.count; card.measure(); }
+      else if (word == "counting") { card.counting_until = esphome::millis() + static_cast<uint32_t>(std::stoul(rest)); ++card.came; ++card.count; }
       else if (word == "worn") card.worn = true;
       else if (word == "pull_at") card.pull_at = std::stol(rest);
       else return 3;

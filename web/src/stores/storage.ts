@@ -64,6 +64,8 @@ export const useStorageStore = defineStore("storage", () => {
     counts.value = {};
   }
   watch(id, clear);
+  // The tab closed: nothing of the card stays in this page, and no question goes on. Files on their way do.
+  watch(opened, (open) => { if (!open) clear(); });
   // Another card has nothing of the one before it. One that is taken out leaves what was seen until it is back.
   watch(() => card.value?.state, (state, before) => { if (state !== "ready" && before === "ready") clear(); });
 
@@ -245,7 +247,7 @@ export const useStorageStore = defineStore("storage", () => {
       if (!finished.has(mine[0].id)) {
         finished.add(mine[0].id);
         ui.toast(t(mine[0].album ? "editor.storage.send.photos_done" : "editor.storage.send.files_done", { n: mine.length }, mine.length));
-        setTimeout(() => { for (const one of mine) letGo(one); }, SEEN_MS);
+        setTimeout(() => { for (const one of mine) letGo(one); finished.delete(mine[0].id); }, SEEN_MS);
       }
     }
   }

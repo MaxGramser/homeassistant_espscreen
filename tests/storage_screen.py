@@ -39,6 +39,7 @@ class StorageScreen:
         # `worn`: the read back differs. `untimed`: it does not say a new file's time. `hold`: an event a put waits for.
         self.silent, self.cut, self.spoil, self.pull_at = False, 0, 0, None
         self.worn = self.untimed = False
+        self.busy = 0  # so many jobs are answered with `busy`
         self.hold = None
         self.pace = 0  # seconds a 16 KB part takes, for the demo
 
@@ -84,7 +85,11 @@ class StorageScreen:
                 await self.answer(http, job)
 
     async def answer(self, http, job):
-        done = await getattr(self, 'do_' + job['do'], self.do_unknown)(http, job)
+        if self.busy:
+            self.busy -= 1
+            done = self.no('busy')
+        else:
+            done = await getattr(self, 'do_' + job['do'], self.do_unknown)(http, job)
         if isinstance(done, dict):
             body, kind = json.dumps(self.facts(done)).encode(), 'application/json'
         elif isinstance(done, list):

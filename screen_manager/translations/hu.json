@@ -1163,7 +1163,8 @@
         "card": "Az SD-kártya nem fogadja el. Lehet, hogy elhasználódott, zárolt vagy hamis.",
         "large": "Ez a fájl túl nagy. Fájlonként legfeljebb 50 MB.",
         "unreadable": "Ez nem olyan fotó, amit a Tessera be tud olvasni.",
-        "busy": "Már két fájl úton van. Próbáld újra egy pillanat múlva.",
+        "busy": "A kijelző most elfoglalt. Próbáld újra egy pillanat múlva.",
+        "enough": "Már két fájl úton van. Próbáld újra egy pillanat múlva.",
         "lost": "Ez a fájl elveszett, mert az alkalmazás újraindult. Add hozzá újra.",
         "unknown": "Ennek a kijelzőnek a firmware-e ezt még nem tudja."
       }
