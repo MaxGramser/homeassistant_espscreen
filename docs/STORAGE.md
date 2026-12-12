@@ -1,8 +1,12 @@
 # Storage: the SD card as a part of Tessera
 
-**Status: a design, nothing here is built.** What is built today is reading: a plugin lists a folder, reads a file and
-shows a photo of the card (docs/SD_CARD.md). This page is the plan for the rest: the screen tells the app what is in
-its slot, and a person manages it in the editor. The sketch of the editor's tab goes with it.
+**Status: being built.** What screens have today is reading: a plugin lists a folder, reads a file and shows a photo of
+the card (docs/SD_CARD.md). This page is the design of the rest: the screen tells the app what is in its slot, and a
+person manages it in the editor. The app and the firmware are built side by side, and "The wire" below is the contract
+between them: it changes here first, for both at once.
+
+Decided (2026-12-12): the tab is arranged by what a thing is for (direction A), the photo album is a part of the core
+with `sd_photos` as the tile that shows it, and the card gets a copy of a photo made for the screen, not the original.
 
 A screen with a microSD slot has gigabytes of its own. Storage makes that a base part of the product, like pictures or
 settings: the core owns the card, the app and the editor manage it, and everything that wants to keep something on it
@@ -76,43 +80,98 @@ A change of the state does not wait for a ping. The screen sends the event `esph
 the screen looks once, half a minute after it started, so the app knows what is in it. After that:
 
 - with a detect pin, the pin is read every two seconds, which costs nothing;
-- without one, a card that is in is asked whether it is still there every ten seconds; an empty slot is tried every ten
-  seconds while the tab is open (the app says so) or a consumer waits, and once every five minutes otherwise.
+- without one, a card that is in is asked whether it is still there every ten seconds. An empty slot is tried every ten
+  seconds for two minutes after a knock or while a consumer waits, and once every five minutes otherwise. The app knocks
+  every minute while someone has the tab open.
 
 The free room comes from `f_getfree`. FAT32 keeps the number on the card, but when that note is missing it reads its
 whole table: 32 GB of it is about 4 MB, so about three seconds at the speed measured so far. exFAT reads a bitmap of
 about 64 KB for 16 GB. Both run in the slot's task, once a mount, and are counted along after that.
 
-### Jobs
+### The wire
 
-The app sends one message through Home Assistant, as any other (`screen_message`):
+The contract between the firmware (`storage_link`) and the app (`storage.py`). `tests/storage_screen.py` is a screen
+that
+speaks it, with every fault below, and the app's tests run against it.
+
+**The knock.** The app sends one message through Home Assistant, as any other (`screen_message`, in the session like a
+camera's answer):
 
 ```json
 {"op": "storage", "u": "http://192.0.2.10:8098/storage/<token>"}
 ```
 
-The rest is plain HTTP between the screen and the app, on the port it already uses for pictures, files and a voice. The
-screen fetches `<u>/next`, does the job, posts the answer to `<u>/<job>`, and asks again until the answer is `204`. One
-job at a time, one link per screen. The token is random, belongs to one screen, and is dead two minutes after its last
-use.
+It says that the app has something to ask, or that a person has the tab open. The screen looks at its slot at once, and
+often for the next two minutes (the pace above), and starts asking for jobs at `u`. A knock while it is already busy
+with jobs changes `u` for the next question and nothing else. The message is acknowledged as any other, before the work.
 
-| Job | Asks | Answers |
+**The rest is plain HTTP** between the screen and the app, on the port it already uses for pictures, files and a voice:
+HTTP/1.1, one request a connection, `Connection: close`. The app always sends `Content-Length`. The screen may send
+`Content-Length` or chunks. The token is random, belongs to one screen and is dead two minutes after its last use.
+
+| Request | Answer |
+|---|---|
+| `GET <u>/next` | `200` with one job as JSON, or `204`: nothing to do, the screen stops asking until the next knock. `404`: the link is dead, as `204` |
+| `GET <u>/<id>/file` | `200` with the bytes of a `put`, or `404` when the job was cancelled |
+| `POST <u>/<id>` | the screen's answer to a job. `204`, also for a job the app no longer waits for |
+
+One job at a time. The same job may come again when the app heard nothing: each is safe to do twice, as said below.
+
+**A job** has `id` (a short text without a slash), `do`, and a `path` that is absolute on the card, in UTF-8, by the
+rules of `sd_files::path_ok`.
+
+| `do` | Also has | A good answer |
 |---|---|---|
-| `list` | a folder, whether to go into the folders below it | one line of JSON per entry (name, size, time changed, folder or not), sent in parts as the folder is read, so a folder of thousands of files never stands in memory. At most 5000, then `more` |
-| `put` | a path, the size, a checksum, a link to the bytes | done with the new `free_mb`, or `full`, `exists`, `card`, `broken` |
-| `delete` | a path with the size and the time from the list | done, or `changed` when another file has that name now |
-| `head` | a path and a number of bytes, at most 64 KB | the first bytes of the file: the small picture most photos carry inside them |
-| `read` | a path | the file, for a person who wants to see or download one |
-| `count` | a folder, at most ten levels deep | how many files and how many bytes are in it |
+| `list` | `deep` (true: the folders below it too, at most 4 deep, names from the folder that was asked), `most` (entries) | `application/x-ndjson`, below |
+| `put` | `size` (bytes), `crc` (CRC-32 of the bytes as zlib counts it, 8 hex digits) | JSON |
+| `delete` | `size` and `time` as `list` gave them, `folder` (true: a folder with everything in it, without `size` and `time`) | JSON |
+| `head` | `most` (bytes, at most 65536) | `application/octet-stream`: the first bytes of the file |
+| `read` | `most` (bytes) | `application/octet-stream`: the file. Larger than `most` is `large` |
+| `count` | nothing | JSON with `files` and `bytes` of everything in the folder |
 
-Over HTTP and not as actions for three reasons: names stay out of the recorder, an action holds 4 KB (`MAX_MESSAGE`)
+**An answer in JSON** (`application/json`) is `{"ok": true, "free_mb": 12902, "n": 4}` with what the table adds, or
+`{"ok": false, "why": "full", "free_mb": 3, "n": 4}`. `free_mb` and `n` are the record's, as they are after the job, and
+may be left out when there is no card. Any job can answer with a failure in JSON, so the content type says which it is.
+
+**A list** is sent as the folder is read, one JSON object a line, and never stands in the screen's memory whole:
+
+```
+{"n": "IMG_2041.jpg", "s": 251904, "t": 1535406592}
+{"n": "Holiday", "d": 1, "t": 1535406590}
+{"ok": true, "more": false, "free_mb": 12902, "n": 4}
+```
+
+`n` is the name, `s` the bytes, `d` is 1 for a folder, `t` the time of change as FAT keeps it: its date times 65536 plus
+its time, one whole number. The app shows it as a date and gives it back unchanged in a `delete`. The last line is the
+JSON answer. A list without it broke off. `more` is true when there was more than `most`. Hidden files (a name that
+starts with a dot) and `/Tessera/.part` are left out.
+
+**Why a job fails:**
+
+| `why` | When |
+|---|---|
+| `gone` | no card, or it was taken out during the job |
+| `missing` | no such file or folder. A `delete` of something that is not there is `missing`, which the app takes as done |
+| `full` | a `put` that would leave less than 64 MB free |
+| `exists` | a `put` whose name is taken. A name that holds a file of the same size and the same CRC is `ok`: the app asked twice |
+| `changed` | a `delete` whose file has another size or time |
+| `broken` | the bytes of a `put` broke off, or do not match `crc` as they came |
+| `card` | the card refused a write or a read, or the read back does not match |
+| `large` | a `read` over `most`, or memory is short |
+| `unknown` | a `do` this firmware does not know |
+
+**Time.** The app takes a screen for gone after 30 seconds without a byte either way. After the last byte of a `put` it
+waits for the read back as long as the file takes at 250 KB a second, and 30 seconds more. A `count` and a `delete` of a
+folder get two minutes. Then it knocks again, with the same job.
+
+The rest is HTTP and not actions for three reasons: names stay out of the recorder, an action holds 4 KB (`MAX_MESSAGE`)
 while a folder's list is far larger, and a photo is larger still.
 
 ### A put, step by step
 
-1. The app names a free path first. The screen never overwrites: a name that is taken is `exists`.
+1. The app names a free path from the folder's list. The screen never overwrites: a name that is taken is `exists`.
 2. The screen refuses when less than the file plus a reserve of 64 MB would stay free.
-3. It writes to `/Tessera/.part/<job>`, in pieces of 64 KB straight from the socket. The file is never whole in memory,
+3. It writes to `/Tessera/.part/<id>`, in pieces of 64 KB straight from the socket. The file is never whole in memory,
    so its size does not matter. Between two pieces the task answers whatever else waits: a photo for the glass goes
    before a transfer.
 4. It closes the file, opens it again, reads it back and compares the checksum. A card that lies about what it wrote,
@@ -167,8 +226,13 @@ boards are not touched.
 - **The state** of each screen from its hello and pings, in the inventory as `storage`, and on the event stream as it
   changes. The last known state stays while a screen is offline, marked as such.
 - **The queue.** Jobs go one by one: first what a person waits for (a list, a small picture), then deletes, then puts. A
-  job is `waiting`, `sending` (with the bytes the screen took), `checking`, `done` or `failed` with one reason. Progress
-  is counted where the bytes are served, so the screen reports nothing in between.
+  file on its way is `receiving` (from the browser), `making` (a photo), `waiting`, `sending` (with the bytes the screen
+  took), `checking`, `done` or `failed` with one reason. Progress is counted where the bytes are served, so the screen
+  reports nothing in between.
+- **Names for the browser.** A list gives each file a key, and the page asks for a picture or a delete by that key, so
+  no
+  file name stands in an address. A key belongs to the path, the size and the time: of a file that changed it is no key
+  any more, and the page reads the list again.
 - **What can go wrong has one name each**, and every name has one sentence and one next step in the editor:
 
 | Reason | When | What the person can do |
@@ -183,12 +247,14 @@ boards are not touched.
 - **The bytes.** The editor sends a file in pieces of 1 MB, because Home Assistant's Supervisor holds each request of an
   app's page in memory and refuses one over 16 MB. The browser sends the next file only when the one before is on the
   card, with one ready behind it. So the app holds at most two files per screen, in memory, at most 50 MB each, and
-  forgets a file the moment the screen says `done`. A closed tab ends what was not sent yet, and the tab says so.
-- **The links** are the service's own, beside the picture links on port 8098: random, for one screen, two minutes after
-  the last use. The store of `screen_files.py` is not used: its names are no secret and it keeps what it gets.
+  forgets a file the moment the screen says `ok`, or when its page has been away for two minutes. A closed tab ends what
+  was not sent yet, and the tab says so.
+- **The links** are the service's own, beside the picture links on port 8098 (The wire). The store of `screen_files.py`
+  is not used: its names are no secret and it keeps what it gets.
 - **The log** counts: "3 files, 812 KB, to one screen". Never a name.
 
-The wire to the screen is plain HTTP on the LAN, as the camera pictures are. Someone who can read the network between the
+The wire to the screen is plain HTTP on the LAN, as the camera pictures are. Someone who can read the network between
+the
 app and the screen can read a photo on its way, and only then.
 
 | File | What changes |
@@ -200,7 +266,8 @@ app and the screen can read a photo on its way, and only then.
 | `screen_manager/app/photo_album.py` (new) | The first consumer, below |
 
 Risks: memory on a small Raspberry Pi (a HEIC of 50 megapixels is 150 MB while it is decoded, so one photo at a time for
-the whole app, not per screen), and two people with the same tab open (the queue is the app's, so both see one).
+the whole app, not per screen), and two people with the same tab open (each page shows what it sends itself, and the
+app puts the files in one line).
 
 ## Editor
 
@@ -208,11 +275,11 @@ A fourth tab of a screen, **Storage**, after Plugins, on every board with the fe
 empty. A board without a slot and a preview screen do not have it. On a phone it is a row in the **···** menu, where
 Screen settings and Plugins are, and opens as they do.
 
-Three directions are in the sketch:
+It is direction A of three that were drawn:
 
 | Direction | The heart of the page | For | Against |
 |---|---|---|---|
-| **A. By what it is for** (advised) | The room on the card, then a row per consumer: Photos, the plugins that keep something, and Other files. A row opens its own page: photos as pictures, files as a list | The editor's own pattern (docs/PAGES.md, "Pages of parts"), so it works on a phone as it is. Grows by a row. What is Tessera's and what is yours is clear before anyone deletes | Two taps to a photo |
+| **A. By what it is for** (chosen) | The room on the card, then a row per consumer: Photos, the plugins that keep something, and Other files. A row opens its own page: photos as pictures, files as a list | The editor's own pattern (docs/PAGES.md, "Pages of parts"), so it works on a phone as it is. Grows by a row. What is Tessera's and what is yours is clear before anyone deletes | Two taps to a photo |
 | **B. The photos are the page** | The pictures at once, the room as a line above them, the files behind a key | Fastest for the one thing that exists today | The album is the storage again. A second consumer has no natural place |
 | **C. A file manager** | Folders on the left, a list on the right, as on a computer | Everything in one place, quick for who knows files | Busy, folders called `Tessera/photos` mean nothing to most people, and on a phone it is a different page |
 
@@ -235,8 +302,9 @@ What every direction shares:
   no pictures then, because the app has none: they are on the card.
 
 Small pictures come from the photo itself: a camera, a phone and the app's own conversion put a small one in the first
-kilobytes of a JPEG (EXIF). The app asks the screen for the head of the files that are in view, 16 KB each for our own
-and up to 64 KB for others, and hands the picture to the browser without keeping it. A photo without one shows an icon.
+kilobytes of a JPEG (EXIF). The app asks the screen for the head of the files that are in view, 32 KB each for our own
+and up to 64 KB for others. It keeps these small pictures in memory for ten minutes, so going back and forth asks the
+screen nothing, and writes none of them anywhere. A photo without one shows an icon.
 
 | File | What changes |
 |---|---|
@@ -278,9 +346,9 @@ This goes in an API version of its own, after the core's own writing has proven 
 
 1. A person drops photos on the tab, or chooses them on a phone.
 2. The app makes each one ready, once: it opens it (HEIC through `pillow-heif`, which the app already ships for the
-   screensaver, PNG, WebP, JPEG), turns it the right way up, scales it so that it fills the screen's glass either way it
-   hangs and no larger, and writes a **baseline** JPEG with a small picture inside. Nothing is cropped: how a photo meets
-   its place stays the choice of who shows it. The place and the camera the photo names are left out.
+   screensaver, PNG, WebP, JPEG), turns it the right way up, scales it so that it fills the glass when the screen hangs
+   the way the photo was taken, and no larger, and writes a **baseline** JPEG with a small picture inside. Nothing is
+   cropped: how a photo meets its place stays the choice of who shows it. Where it was taken and with what is left out.
 3. The service puts it in `/Tessera/photos/`, and the app forgets it.
 4. The screen shows it from the card, with or without a network.
 
@@ -293,8 +361,8 @@ files; it does not move or convert them.
 
 ### Core or plugin?
 
-**Advice: the album is core, and the plugin `sd_photos` stays as the tile that shows it.** Two questions hide in this
-one, and they have different answers.
+**The album is core, and the plugin `sd_photos` stays as the tile that shows it.** Two questions hide in this one, and
+they have different answers.
 
 *Who makes and keeps the photos?* The core. Making a photo ready needs the app (HEIC, the size of the glass, the queue,
 the tab), and a plugin has no code in the app. If the plugin owned the folder, the tab would be empty until someone
@@ -306,7 +374,7 @@ from in that step: one question, "Where are the photos?", instead of two photo s
 It also works when the network is gone, which that step cannot do now. For a tile, the plugin: a tile of photos is a
 taste, costs flash on every screen that does not use it, and works today.
 
-| | Album all core | Album core, tile plugin (advised) | All in `sd_photos` |
+| | Album all core | Album core, tile plugin (chosen) | All in `sd_photos` |
 |---|---|---|---|
 | Photos on the screen without a build | yes | yes, as the screensaver | no |
 | Ways to show photos in standby | one | one | two |
