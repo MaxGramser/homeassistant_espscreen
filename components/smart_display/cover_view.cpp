@@ -320,7 +320,7 @@ static void draw_event(lv_event_t *e) {
 
 // ---- what changed ----
 // The glass is sent only what is another picture than before: a large window is 650,000 pixels, and what a frame waits
-// for is the memory. The cloth and its edge (cover_window::changed), and the handles with the line they stand on.
+// for is the memory. The cloth and its edge, and the handles with the line they stand on.
 static void redraw(View &v) {
 #ifdef SD_MOD_COVER_WINDOW
   lv_area_t a;
