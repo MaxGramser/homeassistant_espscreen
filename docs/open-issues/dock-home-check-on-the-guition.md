@@ -40,3 +40,18 @@ whether it is time or a part that stays.
 
 - `tools/render/run.py`, `dock()`: the round and its checks.
 - `components/smart_display/module_dock.h`: the Dock, its way home over a second swipe up.
+
+## 2026-12-12: it is the edge of the analog clock, one step of colour
+
+Both pictures were kept, on dev 8c4fbf65 and on the same tree with the change of the page dots' key (75175c1e), each a
+full round of `tools/render/run.py guition`. They differ the same way on both: 212 pixels, all within 23,63 to 225,166,
+the room of the analog clock on page 1, and no channel by more than 1 of 255. To the eye the pictures are the same. So the
+Dock leaves nothing behind, the page bar is back, and nothing is still moving across the page: the first two candidates
+are out.
+
+What is left is why the clock's antialiased hands or marks come out one step different after the way home. The candidate
+is a clock drawn in another order or in other parts of the draw buffer, which rounds its edges the other way; that was not
+looked into. Two things decide: the same comparison with the clock tile taken out of the demo's page 1 (it should pass),
+and one whole redraw of page 1 (`lv_obj_invalidate` of the screen) before each of the two pictures (the same picture then
+means it is the order of drawing). If it is, the check may allow a difference of 1 in a channel, here and in the Dock
+round's other comparisons, and nothing in the firmware has to change.
