@@ -10,6 +10,7 @@
 - **Layoutbot can be turned off.** Layoutbot's button stood over the corner of every screen's pages, with no way to remove it. Settings now has a Layoutbot part that turns it off in every browser that opens the app, and its chat links there. Updating the app is enough. GitHub #561.
 - **Touch that did not start is started again.** On some screens, the Waveshare 7-inch 7B above all, the touch chip now and then did not answer while the screen started. Touch then stayed dead until a restart, while the rest of the screen worked, and a screensaver could not be tapped away. The screen now starts the touch chip again by itself, up to ten times. Needs a firmware update. GitHub #257.
 - **Plugins can use the SD card.** A plugin can now read the microSD card in a screen: list its folders, read a file, and show its JPEG photos on a tile, a card or the screensaver, without the app or the network. Photos can stay as a phone, a camera or a website made them: the screen scales them, turns them the right way up and crops them. The card is only read, never written or formatted, and a card as you buy it will do (FAT32 or exFAT). For the Guition ESP32-P4 screens (4.3, 7 and 10.1 inch) and the reTerminal D1001. Tried on the 4.3-inch; tell us how it works on the others. Needs a firmware update and a plugin that uses it.
+- **A plugin's tile in a low card.** The editor wrote a plugin tile's example line under the card when the card was only one low cell. It now shows as many words as fit. Updating the app is enough.
 
 ## 0.4.123 (firmware 0.77.0)
 
