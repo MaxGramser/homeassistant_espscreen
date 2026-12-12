@@ -32,12 +32,14 @@ import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useSessionStore } from "../stores/session";
 import { useInventoryStore } from "../stores/inventory";
+import { useLayoutbotStore } from "../stores/layoutbot";
 import { removeTile } from "../editor/tiles";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, selectPage } from "../editor/clipboard";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 
 const ui = useUiStore();
+const bot = useLayoutbotStore();
 // The library stands in a pane of its own under the page: LayoutView.vue moves it into this view's dock.
 provide("libraryDock", true);
 // A part of the Settings tab is in the address (`?settings=<part>`): an address with one opens the tab, and leaving the
@@ -274,7 +276,7 @@ useEventListener(document, "keydown", onKey);
   <!-- The phone's one button (app 0.4.40): add a tile, and once something changed, send it to the screen. Layoutbot's key
        stands before it (docs/LAYOUTBOT.md). -->
   <div v-if="ui.phone && ui.tab === 'layout' && doc.layout" class="phone-dock">
-    <LayoutBotKey v-if="!ui.previewOpen" docked />
+    <LayoutBotKey v-if="bot.shown && !ui.previewOpen" docked />
     <button type="button" id="phone-add" class="btn" :class="doc.dirty ? 'soft square' : 'primary'" :disabled="full"
       :aria-label="t('editor.phone.add_tile')" :title="full ? t('editor.library.full', doc.tileLimit) : ''" @click="phoneAdd">
       <Icon name="plus" /><span v-if="!doc.dirty">{{ t("editor.phone.add_tile") }}</span>

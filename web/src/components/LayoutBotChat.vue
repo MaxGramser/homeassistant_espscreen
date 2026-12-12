@@ -7,6 +7,7 @@ import { useStickToBottom } from "../composables/useStickToBottom";
 import { editorLanguage, t } from "../i18n";
 import { useInventoryStore } from "../stores/inventory";
 import { useLayoutbotStore, type Elsewhere } from "../stores/layoutbot";
+import { useUiStore } from "../stores/ui";
 import { useScreenStore } from "../stores/screen";
 import Icon from "./ui/Icon.vue";
 import UiSelect from "./ui/UiSelect.vue";
@@ -16,6 +17,7 @@ import Segmented from "./Segmented.vue";
 // focusing it never zooms the page.
 const props = defineProps<{ phone?: boolean }>();
 const bot = useLayoutbotStore();
+const ui = useUiStore();
 const scr = useScreenStore();
 const inv = useInventoryStore();
 
@@ -116,6 +118,7 @@ const agentChoices = computed(() => bot.agents.map((agent) => [agent.id, agent.n
       </div>
       <p class="fine">{{ t("editor.layoutbot.connect.after") }}</p>
       <button type="button" class="chip again" :disabled="checking" @click="recheck"><Icon name="refresh" />{{ t("editor.layoutbot.connect.again") }}</button>
+      <p class="fine"><button type="button" class="off-link" @click="ui.openSettings('layoutbot')">{{ t("editor.layoutbot.turn_off") }}</button></p>
     </div>
     <div v-else ref="list" class="bot-list">
       <div class="msg bot">
@@ -123,6 +126,7 @@ const agentChoices = computed(() => bot.agents.map((agent) => [agent.id, agent.n
         <p class="fine">{{ t("editor.layoutbot.privacy", { agent: bot.agentName }) }}</p>
         <!-- The model is the AI Task's setting in Home Assistant, never the question's: the advice where to choose it. -->
         <p class="fine model-hint">{{ t("editor.layoutbot.model_hint") }} <a href="/_my_redirect/integrations" target="_top">{{ t("editor.layoutbot.model_link") }}</a></p>
+        <p class="fine"><button type="button" class="off-link" @click="ui.openSettings('layoutbot')">{{ t("editor.layoutbot.turn_off") }}</button></p>
       </div>
       <div v-if="!bot.messages.length" class="bot-suggest">
         <button v-for="text in suggestions" :key="text" type="button" :disabled="bot.busy" @click="submit(text)">{{ text }}</button>
@@ -264,6 +268,8 @@ const agentChoices = computed(() => bot.agents.map((agent) => [agent.id, agent.n
 .provider:hover { border-color: var(--bot-b); background: color-mix(in srgb, var(--bot-b) 6%, var(--surface)); transform: translateY(-1px); }
 .provider strong { font-size: 13.5px; }
 .provider small { color: var(--muted); font-size: 12px; }
+.off-link { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.off-link:hover { color: var(--ink); }
 .bot-connect > .fine { margin: 2px 2px 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .again { align-self: flex-start; }
 @keyframes bot-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }

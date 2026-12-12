@@ -256,5 +256,28 @@ class Restructuring(unittest.TestCase):
         self.assertTrue(text.endswith("<request>\nBlinds first\n</request>"))
 
 
+class TurnedOff(unittest.IsolatedAsyncioTestCase):
+    """Settings -> Layoutbot (GitHub #561): on until the person turns it off, kept by the app for every browser."""
+
+    async def test_the_choice_is_kept_and_the_live_inventory_says_it(self):
+        try:
+            from aiohttp.test_utils import TestClient, TestServer
+        except ImportError:
+            self.skipTest('Run using .venv-portal/bin/python for server tests')
+        import tempfile
+        sys.path.insert(0, str(ROOT / 'tests'))
+        import test_scaling
+        from server import Manager, create_app
+        with tempfile.TemporaryDirectory() as tmp:
+            manager = Manager(test_scaling.fake_ha(), Path(tmp) / 'screens.json')
+            async with TestClient(TestServer(create_app(manager, True))) as client:
+                light = await (await client.get('/api/inventory?light=1')).json()
+                self.assertIs(light['layoutbot_on'], True)
+                answer = await client.put('/api/layoutbot', json={'on': False}, headers={'X-Screen-CSRF': light['csrf']})
+                self.assertEqual((answer.status, await answer.json()), (200, {'layoutbot_on': False}))
+                self.assertIs((await (await client.get('/api/inventory?light=1')).json())['layoutbot_on'], False)
+            self.assertIs(layoutbot.Choice(Path(tmp) / 'layoutbot.json').on, False)
+
+
 if __name__ == '__main__':
     unittest.main()

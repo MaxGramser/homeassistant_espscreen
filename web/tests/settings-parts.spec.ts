@@ -12,6 +12,7 @@ import { useInventoryStore } from "../src/stores/inventory";
 import { useScreenStore } from "../src/stores/screen";
 import { useSettingsStore } from "../src/stores/settings";
 import { useUiStore } from "../src/stores/ui";
+import { fakeApi } from "./helpers/fake-api";
 
 // One screen, Living room, open in the editor.
 beforeEach(() => {
@@ -31,7 +32,7 @@ describe("the app's Settings in parts", () => {
   it("opens on the list of parts, each with one line of what is set now", () => {
     const view = mount(AppSettingsView);
     const rows = view.findAll("#settings-parts .set-link");
-    expect(rows.map((row) => row.find("b").text())).toEqual(["Updates", "Builds", "Home Assistant"]);
+    expect(rows.map((row) => row.find("b").text())).toEqual(["Updates", "Builds", "Layoutbot", "Home Assistant"]);
     expect(rows[0].find("small").text()).toBe("All screens have firmware 0.62.0. · Updated every day");
     expect(view.find("#updates").exists()).toBe(false);
   });
@@ -73,6 +74,22 @@ describe("the app's Settings in parts", () => {
     useInventoryStore().inventory.build_server = { ...paired, last: { file: "kitchen.yaml", where: "here", server: "Workstation", reason: "offline", at: 3 } } as any;
     expect(builds().find("small").text()).toBe("On build server Workstation");
     expect(builds().find(".chip.update").exists()).toBe(false);
+  });
+
+  it("turns Layoutbot off and on, and keeps the stored choice when the app refuses", async () => {
+    let refuse = false;
+    fakeApi({ "PUT layoutbot": (request: any) => { if (refuse) throw new Error("no"); return { layoutbot_on: request.body.on }; } });
+    await router.push("/settings/layoutbot");
+    const view = mount(AppSettingsView);
+    const box = view.find<HTMLInputElement>("#layoutbot-on");
+    expect(box.element.checked).toBe(true);
+    await box.setValue(false);
+    await flushPromises();
+    expect(useInventoryStore().inventory.layoutbot_on).toBe(false);
+    refuse = true;
+    await box.setValue(true);
+    await flushPromises();
+    expect([useInventoryStore().inventory.layoutbot_on, box.element.checked]).toEqual([false, false]);
   });
 
   it("shows the list for a part this app does not have", async () => {

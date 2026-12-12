@@ -17,6 +17,7 @@ import { useUiStore } from "../stores/ui";
 import { useRegionStore } from "../stores/region";
 import { useBuildsStore } from "../stores/builds";
 import { useInventoryStore } from "../stores/inventory";
+import { useLayoutbotStore } from "../stores/layoutbot";
 import { usePluginsStore } from "../stores/plugins";
 import { useSessionStore } from "../stores/session";
 import { text } from "../model/plugins";
@@ -25,6 +26,7 @@ const ui = useUiStore();
 const region = useRegionStore();
 const builds = useBuildsStore();
 const inv = useInventoryStore();
+const bot = useLayoutbotStore();
 const plugins = usePluginsStore();
 const session = useSessionStore();
 // What this app shares about plugins (plugin_likes.py): counting the plugins it runs, and the stars card's asking.
@@ -135,6 +137,12 @@ async function choose(field: "setting" | "clock" | "numbers", event: Event) {
   // A refused change shows the stored choice again.
   if (!saved) select.value = String(lang.value?.[field] ?? "auto");
 }
+// Settings, Layoutbot: a refused change shows the stored choice again.
+async function showBot(event: Event) {
+  const box = event.target as HTMLInputElement;
+  await whileSaving(() => bot.setOn(box.checked));
+  box.checked = bot.on;
+}
 const useProfile = () => whileSaving(() => region.saveLanguage(different.value));
 
 // ---- The list of parts: each with its icon, its title and one line of what is set now ----
@@ -182,6 +190,7 @@ const parts = computed<Part[]>(() => [
     badge: serverUpdate.value ? t("editor.settings.build_server.status.update") : undefined },
   ...(lang.value ? [{ id: "language" as const, title: t("editor.settings.language.title"), summary: languageLine.value }] : []),
   ...(inv.pluginsEnabled && sharing.value?.usable ? [{ id: "plugins" as const, title: t("editor.settings.parts.plugins.title"), summary: pluginsLine.value }] : []),
+  { id: "layoutbot", title: t("editor.layoutbot.name"), summary: t(bot.on ? "editor.settings.parts.layoutbot.on" : "editor.settings.parts.layoutbot.off") },
   { id: "home-assistant", title: t("editor.settings.parts.home_assistant.title"), summary: haLine.value },
 ]);
 // The rows of the list (model/parts.ts): each part with its icon's colour and card.
@@ -303,6 +312,17 @@ const part = computed(() => parts.value.find((p) => p.id === ui.settingsPart) ||
           <span>{{ t("editor.plugins.sharing.asking") }}<small>{{ t("editor.plugins.sharing.asking_hint") }}</small></span>
         </label>
         <a class="btn quiet mini" href="https://tessera-maxgramser.on-forge.com/privacy" target="_blank" rel="noopener">{{ t("editor.feedback.privacy") }}</a>
+      </section>
+      </template>
+
+      <template v-else-if="part.id === 'layoutbot'">
+      <!-- Whether the editor has its bot at all (docs/LAYOUTBOT.md, "Turning it off"). -->
+      <section class="card" id="layoutbot-settings">
+        <p>{{ t("editor.settings.layoutbot.text") }}</p>
+        <label class="check" for="layoutbot-on">
+          <input type="checkbox" id="layoutbot-on" :checked="bot.on" :disabled="saving" @change="showBot" />
+          <span>{{ t("editor.settings.layoutbot.label") }}<small>{{ t("editor.settings.layoutbot.hint") }}</small></span>
+        </label>
       </section>
       </template>
 

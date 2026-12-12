@@ -1343,6 +1343,8 @@ class Manager:
         # Settings -> Language & region (app 0.2.90): the language, clock and numbers of every screen.
         self.region = Region(self.path.parent / 'language.json', ha_language=lambda: getattr(self.ha, 'ha_language', None))
         self.ha.language_of = self.region.language
+        # Settings -> Layoutbot: whether the editor shows its bot (docs/LAYOUTBOT.md, "Turning it off").
+        self.layoutbot = layoutbot.Choice(self.path.parent / 'layoutbot.json')
         self.firmware.language = self.region.language
         # The chip revision a build of a profile is made for, when no cable says it (docs/CHIP_REVISIONS.md).
         self.firmware.chip_of = self.chip_of_profile
@@ -5849,6 +5851,8 @@ def create_app(manager, development=False):
                 # The live streams of every screen together against the most the app serves (live_stream.py): the
                 # camera card says them, so whoever adds a ninth knows why it shows its stills.
                 'live_streams': manager.live.usage(),
+                # Whether the editor shows Layoutbot (Settings -> Layoutbot): live, so every open editor follows.
+                'layoutbot_on': manager.layoutbot.on,
                 'language': manager.region.view()}
     async def seen_pending(payload):
         """Marks each screen that waits for pairing that Home Assistant has found on the network (`seen`); the rest is
@@ -6190,6 +6194,10 @@ def create_app(manager, development=False):
         if before != (manager.region.language(), manager.region.clock_24h(), manager.region.number_style()):
             manager.language_changed()
         return web.json_response({'language': manager.region.view()})
+    async def change_layoutbot(request):
+        """Settings -> Layoutbot: show the bot in the editor or not (layoutbot.Choice)."""
+        manager.layoutbot.set((await request.json()).get('on'))
+        return web.json_response({'layoutbot_on': manager.layoutbot.on})
     async def change_settings(request):
         """Screen settings apply one change at a time, like the settings page on the screen (app 0.2.57)."""
         data = await request.json()
@@ -7048,6 +7056,7 @@ def create_app(manager, development=False):
     app.router.add_post('/api/updates/run', update_all)
     app.router.add_put('/api/updates', update_settings)
     app.router.add_put('/api/language', change_language)
+    app.router.add_put('/api/layoutbot', change_layoutbot)
     app.router.add_get('/api/firmware', firmware_status)
     app.router.add_post('/api/firmware/jobs', firmware_start)
     app.router.add_get('/api/firmware/builds/{build}/log', firmware_build_log)

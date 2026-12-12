@@ -9,8 +9,10 @@ edits and the first layout (Auto layout) place tiles, as one step of undo. The p
 nothing it says can switch a device, and nothing is saved here. tests/test_layoutbot.py.
 """
 import json
+from pathlib import Path
 import time
 
+import atomic
 import tile_icons
 from page_layout import LayoutError, sections_of, section_of, tiles_in
 
@@ -19,6 +21,19 @@ from page_layout import LayoutError, sections_of, section_of, tiles_in
 PROMPT_CHARS = 500
 WAIT_SECONDS = 120
 GENERATE_DATA = 1  # AITaskEntityFeature.GENERATE_DATA (homeassistant/components/ai_task/const.py)
+
+
+class Choice:
+    """Settings -> Layoutbot, kept in /data/layoutbot.json: whether the editor shows the bot at all. On until the person
+    turns it off; the app's, so it holds in every browser and in the Companion app (GitHub #561)."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.on = (atomic.read_json(self.path, 1) or {}).get("on") is not False
+
+    def set(self, on):
+        self.on = bool(on)
+        atomic.write_json(self.path, {"version": 1, "on": self.on})
 
 
 def agents(states):

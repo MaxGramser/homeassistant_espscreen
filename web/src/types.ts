@@ -561,6 +561,8 @@ export type Inventory = {
   claude_skill?: { path: string; installed: boolean; current: boolean; restart?: boolean; home_assistant?: boolean };
   // Layoutbot (docs/LAYOUTBOT.md): the AI Tasks of Home Assistant that can make data; none, no bot.
   layoutbot?: { id: string; name: string }[];
+  // Whether the editor shows Layoutbot at all (Settings, Layoutbot).
+  layoutbot_on?: boolean;
   // Video in Home Assistant (Settings, screen_video.py): the tessera_video integration in Home Assistant's folder, the
   // version Home Assistant runs (null until it restarted with it), and the screens with Screen camera's part Video.
   video?: VideoIntegration;

@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **Layoutbot can be turned off.** Layoutbot's button stood over the corner of every screen's pages, with no way to remove it. Settings now has a Layoutbot part that turns it off in every browser that opens the app, and its chat links there. Updating the app is enough. GitHub #561.
 - **Touch that did not start is started again.** On some screens, the Waveshare 7-inch 7B above all, the touch chip now and then did not answer while the screen started. Touch then stayed dead until a restart, while the rest of the screen worked, and a screensaver could not be tapped away. The screen now starts the touch chip again by itself, up to ten times. Needs a firmware update. GitHub #257.
 
 ## 0.4.122 (firmware 0.76.0)
