@@ -99,5 +99,7 @@ on an IO expander (several Waveshare boards), and one behind a second chip (the 
 
 On the JC4880P443 (a rev3 chip, 20 MHz SPI), with two progressive photos of Unsplash on a 16 GB exFAT card: 24 megapixels
 (4.8 MB) read in 3.5 s and decoded in 1.2 s at an eighth, 3.7 s at a quarter; 36 megapixels (3.1 MB) in 2.3 s, and 1.7 s
-or 5.2 s. At least 17 MB of PSRAM stayed free. A card comes up in 70 to 170 ms. An old 2 GB card on FAT16 reads too: its
+or 5.2 s. Two photos of an iPhone (baseline, 24 megapixels, 5 MB, held upright) stood the right way up: read in 3.4 to
+3.8 s, decoded in 3.3 to 3.5 s. At least 17 MB of PSRAM stayed free. A card taken out was noticed, another one put in was
+read without a restart, and with the slot empty the screen started and ran as it always does. A card comes up in 70 to 170 ms. An old 2 GB card on FAT16 reads too: its
 OCR claims the addressing of a large card and its CSD that of a small one, and the CSD is right (`card_up_`).
