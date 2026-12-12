@@ -1,4 +1,4 @@
-## Unreleased
+## 0.4.123 (firmware 0.77.0)
 
 - **A wide clock no longer restarts the screen.** The clock tile's digital face is drawn in dots since firmware 0.74.0. On a tile five or six cells wide that asked for more of the chip's own memory in one piece than a screen may have free: the screen restarted as its tiles loaded, and an update went back to the firmware before it. What a clock face draws is now kept in the large memory, for every face, on a tile and on the screensaver. Needs a firmware update.
 
