@@ -43,6 +43,9 @@ describe("the face of a card", () => {
     expect(face("screen.clock", [2, 2], { display: "flip" }, { bigKeys: false }).kind).toBe("flip");
     expect(face("screen.clock", [2, 1], { display: "flip" }).kind).toBe("flip");
     expect(face("screen.clock", [2, 1], { display: "digital" }).kind).toBe("digital");
+    // Without a face chosen the screen draws the digital clock, at every size: never a plain card with an icon and "Clock".
+    for (const size of [[1, 1], [2, 1], [1, 2], [2, 2], "full"] as const)
+      for (const options of [{}, { display: "standard" }]) expect(face("screen.clock", size as any, options).kind, `${size}`).toBe("digital");
     // A settings card is a plain card whatever it carries (GitHub #47).
     expect(displayOf("screen.settings", { display: "dial" })).toBe("standard");
     expect(face("screen.settings", [1, 1], { display: "dial" }).kind).toBe("standard");
@@ -71,8 +74,9 @@ describe("the face of a card", () => {
     expect(face("light.a").kind).toBe("standard");
   });
 
-  it("opens the settings or a page with a tall card that is one centred stack", () => {
+  it("opens the settings, a call or a page with a tall card that is one centred stack", () => {
     expect(face("screen.settings", [1, 2]).tallAction).toBe(true);
+    expect([face("screen.call", [1, 2]).tallAction, face("screen.call", [2, 2]).tallAction, face("screen.call", [2, 1]).tallAction]).toEqual([true, true, false]);
     expect(face("screen.page_2", [1, 2]).tallAction).toBe(true);
     expect(face("switch.s", [1, 2], { controls: "toggle" }).tallStack).toBe(true);
   });

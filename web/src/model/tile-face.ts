@@ -62,7 +62,7 @@ export type Face = {
   coverRow: boolean;
   /** The primary control a cover card lays out beside its slats ('position', 'buttons' or ''). */
   coverPrimary: string;
-  /** A tall card that only opens something: the settings, or a page. */
+  /** A tall card that only opens something: the settings, a call, or a page (runtime_tiles render_tall). */
   tallAction: boolean;
   /** A tall card that only switches: one centred stack. */
   tallStack: boolean;
@@ -94,8 +94,13 @@ const CLOCK_FACES = ["dial", "flip", "digital"];
 // mockup shows the nearest of the old faces, the ones with hands as the dial and the rest as the digital clock.
 const LIBRARY_HANDS = ["fan", "onedot", "pride"], LIBRARY_DIGITS = ["stack", "corner", "ring", "sun", "words", "lcd", "wander"];
 
-/** The display a card shows: a settings card stays a plain card, as the screen draws it. */
-export const displayOf = (entity: string, options?: TileOptions) => (entity === "screen.settings" ? "standard" : String(options?.display || "standard"));
+/** The display a card shows: a settings card stays a plain card, and a clock without a face chosen is the digital one
+ * (clock_tile_lvgl.h render_clock), as the screen draws them. */
+export const displayOf = (entity: string, options?: TileOptions) => {
+  if (entity === "screen.settings") return "standard";
+  const chosen = String(options?.display || "standard");
+  return entity === "screen.clock" && chosen === "standard" ? "digital" : chosen;
+};
 
 /** The control set the screen draws for this entity on this card (catalogue drawable): an older screen gets a thermostat
  * with only a range without its -/+, one without a temperature to set never has them; a card one row high draws the
@@ -132,7 +137,7 @@ export function tileFace(input: FaceInput): Face {
     && controls === "presets" && availableControl(domain, "presets", state, a, true, Array.isArray(options?.presets) && options!.presets.length > 0) === "presets";
   const tall = (shape.rows > 1 && (!full || coverExtended || climateModes) && ["standard", "cover"].includes(display)) || presetCell;
   const goesTo = pageTarget(entity);
-  const tallAction = tall && (entity === "screen.settings" || Boolean(goesTo));
+  const tallAction = tall && (["screen.settings", "screen.call"].includes(entity) || Boolean(goesTo));
   const tallControls = availableControl(domain, options?.inline === "slider" ? inlineControlKind(domain) : controls, state, a, input.rangeReady,
     Array.isArray(options?.presets) && options!.presets.length > 0);
   const tallStack = tall && tallControls === "toggle";
