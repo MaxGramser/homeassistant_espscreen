@@ -1,9 +1,10 @@
 # Storage: the SD card as a part of Tessera
 
-**Status: being built.** What screens have today is reading: a plugin lists a folder, reads a file and shows a photo of
-the card (docs/SD_CARD.md). This page is the design of the rest: the screen tells the app what is in its slot, and a
-person manages it in the editor. The app and the firmware are built side by side, and "The wire" below is the contract
-between them: it changes here first, for both at once.
+**Status.** The app and the editor are built and tested against a screen that speaks the wire in a test. The firmware's
+side is being built, and nothing here has been tried with a real card. The editor shows the tab only for a screen that
+says it can (`storage` in its hello), and offers the update only once `storage.MIN_FIRMWARE` names the firmware that
+brings it, so nobody meets it before then. What screens have today is reading by plugins (docs/SD_CARD.md). "The wire"
+below is the contract between the two halves: it changes here first, for both at once.
 
 Decided (2026-12-12): the tab is arranged by what a thing is for (direction A), the photo album is a part of the core
 with `sd_photos` as the tile that shows it, and the card gets a copy of a photo made for the screen, not the original.
@@ -259,11 +260,11 @@ app and the screen can read a photo on its way, and only then.
 
 | File | What changes |
 |---|---|
-| `screen_manager/app/storage.py` (new) | The service, the queue, the links. Test `tests/test_storage.py` with a screen that is slow, full, gone and wrong |
+| `screen_manager/app/storage.py` | The service, the queue, the links. Test: `tests/test_storage.py`, with `tests/storage_screen.py` as a screen that is full, gone, away, silent and wrong |
 | `screen_manager/app/picture_links.py` | The routes `/storage/...` on the port's app; its limit of 1 KB a request does not hold for them |
 | `screen_manager/app/page_delivery.py` | `storage_of(answer)` beside `steps_of`, read at every ping |
-| `screen_manager/app/server.py` | `GET /api/screens/{id}/storage`, `.../storage/files?path=`, `POST .../storage/files`, `DELETE .../storage/files`, the event `esphome.screen_storage` |
-| `screen_manager/app/photo_album.py` (new) | The first consumer, below |
+| `screen_manager/app/server.py` | Under `/api/screens/{id}/storage`: the overview, `photos`, `files`, `count`, `small/<key>` and `large/<key>`, `delete`, `look` (the tab is open) and `uploads`. A list and a delete are a POST, so no name stands in an address. The event `esphome.screen_storage`, and the record in the inventory |
+| `screen_manager/app/photo_album.py` | The first consumer, below |
 
 Risks: memory on a small Raspberry Pi (a HEIC of 50 megapixels is 150 MB while it is decoded, so one photo at a time for
 the whole app, not per screen), and two people with the same tab open (each page shows what it sends itself, and the
@@ -308,8 +309,8 @@ screen nothing, and writes none of them anywhere. A photo without one shows an i
 
 | File | What changes |
 |---|---|
-| `web/src/components/StorageTab.vue` (new), `web/src/components/storage/` (new) | The tab: `StorageRoom`, `StoragePhotos`, `StorageFiles`, `StorageSending`, `StorageEmpty`. On `PartList` and `PartHead` |
-| `web/src/stores/storage.ts` (new), `web/src/model/storage.ts` (new) | The state, the uploads; the sizes, the bar and the words, with a test |
+| `web/src/components/StorageTab.vue`, `web/src/components/storage/` | The tab: `StorageRoom`, `StoragePhotos`, `StorageFiles`, `StorageSending`, `StorageInvite` (a card that cannot be shown, and what to do), `StorageLook` (one photo, large). On `PartLink` and `PartHead` |
+| `web/src/stores/storage.ts`, `web/src/model/storage.ts` | The state, the uploads; the sizes, the bar and the words, with a test |
 | `web/src/stores/ui.ts`, `web/src/components/ScreenView.vue` | `tab` gets `"storage"`, `?storage=<part>` as `?settings=<part>`, the tab, the phone's menu row |
 | `web/src/model/settings-parts.ts`, `ui-icons.json` | The icons and colours of the rows |
 | `screen_manager/translations/*.json` | `editor.storage.*` in every language |
@@ -385,6 +386,13 @@ taste, costs flash on every screen that does not use it, and works today.
 The plugin's screensaver keeps working for who has it. It is no longer offered once the core's step can read the card.
 The address `sd:/...` of a picture, which only plugins have today (`plugin_host.cpp`), moves to the shared picture
 loader for this, so the core's step and a plugin's place read the card in one way.
+
+## Looking at it without a screen
+
+`diagnostics/storage_demo.py` runs the app and the editor with four made-up screens: one with a card full of photos and
+files, one without a card, one with an empty card and one with older firmware. They speak the wire, so everything in the
+tab works, and a request to the port beside it pulls a card, fills it, makes it unreadable or takes a screen away (its
+head lists them).
 
 ## The order to build it in
 

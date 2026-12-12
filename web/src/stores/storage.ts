@@ -138,7 +138,7 @@ export const useStorageStore = defineStore("storage", () => {
 
   // ---- Deleting ----
   const deleting = ref(false);
-  async function remove(keys: string[], question: string, detail: string) {
+  async function remove(keys: string[], question: string, detail: string, ofPhotos = false) {
     if (!keys.length || !(await askConfirm(question, { confirm: t("editor.storage.delete.yes"), danger: true, detail }))) return false;
     deleting.value = true;
     try {
@@ -148,7 +148,7 @@ export const useStorageStore = defineStore("storage", () => {
         if (photos.value) photos.value = photos.value.filter((one) => !gone.has(one.key));
         if (folder.value) folder.value = { ...folder.value, entries: folder.value.entries.filter((one) => !gone.has(one.key)) };
       }
-      ui.toast(done.failed.length ? done.failed[0].error : t("editor.storage.delete.done", { n: done.deleted }, done.deleted));
+      ui.toast(done.failed.length ? done.failed[0].error : ofPhotos ? t("editor.storage.delete.photos_done", { n: done.deleted }, done.deleted) : t("editor.storage.delete.done"));
       await refresh();
       return true;
     } catch (problem) {
@@ -210,7 +210,7 @@ export const useStorageStore = defineStore("storage", () => {
       send.number = view.id;
       for (let at = 0; at < file.size; at += PIECE) {
         if (!of(which)) { void cancelThere(send); return; }
-        const answer = await api(urlOf(send, `/${view.id}?at=${at}`), { method: "PUT", body: await file.slice(at, at + PIECE).arrayBuffer(), headers: { "Content-Type": "application/octet-stream" } });
+        const answer = await api(urlOf(send, `/${view.id}?at=${at}`), { method: "PUT", body: file.slice(at, at + PIECE), headers: { "Content-Type": "application/octet-stream" } });
         follow(send, await answer.json());
       }
       send.file = null;  // the add-on has all of it
@@ -258,8 +258,9 @@ export const useStorageStore = defineStore("storage", () => {
   }
   /** Everything that is not on the card yet; what is stays. */
   function stop() {
-    const left = here.value.filter((one) => !ended(one));
-    for (const send of here.value.slice()) cancel(send);
+    const all = here.value.slice(), left = all.filter((one) => !ended(one));
+    for (const send of all) letGo(send);  // all of them first, so none of them is started in the place of another
+    for (const send of left) if (send.number) void cancelThere(send);
     if (left.length) ui.toast(t("editor.storage.send.stopped"));
   }
   useEventListener(window, "beforeunload", (event) => { if (going.value) event.preventDefault(); });

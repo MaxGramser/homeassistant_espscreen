@@ -70,13 +70,6 @@ ELSEWHERE = {
     # docs/STORAGE.md is a design: the names it has for what is to be made. A file that is there leaves this list.
     'components/smart_display/storage_link.h': 'a design, not built (docs/STORAGE.md)',
     'tests/test_storage_link.cpp': 'a design, not built (docs/STORAGE.md)',
-    'screen_manager/app/storage.py': 'a design, not built (docs/STORAGE.md)',
-    'tests/test_storage.py': 'a design, not built (docs/STORAGE.md)',
-    'screen_manager/app/photo_album.py': 'a design, not built (docs/STORAGE.md)',
-    'web/src/components/StorageTab.vue': 'a design, not built (docs/STORAGE.md)',
-    'web/src/components/storage/': 'a design, not built (docs/STORAGE.md)',
-    'web/src/stores/storage.ts': 'a design, not built (docs/STORAGE.md)',
-    'web/src/model/storage.ts': 'a design, not built (docs/STORAGE.md)',
     # docs/PLATFORM_PLAN.md tells a design and its steps: the names it had for what a step was to make.
     'test_boards.py': "the platform plan's name for a test a step may add",
 }

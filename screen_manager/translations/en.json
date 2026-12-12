@@ -5967,9 +5967,10 @@
       },
       "delete": {
         "yes": "Delete",
-        "done": "1 file deleted | {n} files deleted",
+        "done": "Deleted",
         "photos": "Delete this photo from the SD card? | Delete {n} photos from the SD card?",
-        "photos_detail": "These are copies for the screen. Your originals stay where they are.",
+        "photos_detail": "This is a copy for the screen. Your original stays where it is. | These are copies for the screen. Your originals stay where they are.",
+        "photos_done": "1 photo deleted | {n} photos deleted",
         "file": "Delete {name}?",
         "file_detail": "This file isn't from Tessera. It may be the only copy, and it can't be brought back.",
         "folder": "Delete the folder {name} with 1 file? | Delete the folder {name} with {n} files?",

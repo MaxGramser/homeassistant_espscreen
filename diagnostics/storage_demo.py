@@ -1,6 +1,8 @@
 """The editor with made-up screens that have an SD card: no Home Assistant, no screen, no network but this computer's.
 
-    .venv-portal/bin/python diagnostics/storage_demo.py [port]     the app and the editor, on port 8361
+    .venv-portal/bin/python diagnostics/storage_demo.py [port] [folder]
+                                                                   the app and the editor, on port 8361, with the JPEGs of
+                                                                   a folder as the photos on the card instead of drawn ones
     curl -X POST localhost:<port + 1>/<screen>/<what>              a screen's card: pull, insert, unreadable, offline,
                                                                    online, full, spoil, slow, fast, old
 
@@ -25,6 +27,7 @@ from test_page_delivery import Screen as Glass  # noqa: E402
 from test_scaling import fake_ha  # noqa: E402
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8361
+PHOTOS = sorted(Path(sys.argv[2]).glob('*.jpg')) if len(sys.argv) > 2 else []
 SCREENS = {'kitchen': ('Kitchen', 'jc4880p443', '800x480 3x3'), 'living': ('Living room', 'jc8012p4a1v2', '1280x800 5x5'),
            'bedroom': ('Bedroom', 'jc1060p470', '1024x600 4x4'), 'hall': ('Hall', 'jc4880p443', '800x480 3x3')}
 
@@ -55,8 +58,8 @@ def photo(number, size=(1500, 1000)):
 def full_card():
     import photo_album
     card = Card(extra_mb=1700)
-    for number in range(14):
-        data, _ = photo_album.ready(photo(number), (800, 480))
+    for number in range(len(PHOTOS) or 14):
+        data, _ = photo_album.ready(PHOTOS[number].read_bytes() if PHOTOS else photo(number), (800, 480))
         card.files[f'/Tessera/photos/IMG_{2041 + number * 3}.jpg'] = (data, card.stamp() + (number << 11))
     for number in range(3):
         card.files[f'/DCIM/100APPLE/IMG_00{12 + number}.JPG'] = (photo(number + 7), card.stamp())

@@ -795,6 +795,17 @@ class Storage:
                 upload.job.future.cancel()
         upload.let_go()
 
+    def _view(self, desk, upload):
+        """How far a file is; one that waits says for what: the screen, or a card."""
+        view = upload.view()
+        if upload.state == 'waiting' and not self.online(desk.inbox):
+            view['why'] = 'offline'
+        elif upload.state == 'waiting' and desk.card and desk.card['state'] != 'ready':
+            view['why'] = 'gone'
+        elif upload.state == 'waiting':
+            view['why'] = ''
+        return view
+
     def cancel(self, inbox, number):
         desk = self.desk(inbox)
         upload = desk.uploads.get(number)
@@ -810,7 +821,7 @@ class Storage:
                 out.append({'id': number, 'state': 'failed', 'percent': 0, 'why': 'lost', 'name': ''})
                 continue
             upload.seen = self.clock()
-            out.append(upload.view())
+            out.append(self._view(desk, upload))
             if upload.state in ('done', 'failed'):
                 desk.uploads.pop(number)
         return out

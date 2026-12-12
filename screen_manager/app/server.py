@@ -6728,7 +6728,13 @@ def create_app(manager, development=False):
     def storage_upload_view(view):
         return {**view, 'error': storage_words(view['why']) if view['why'] else ''}
     async def storage_upload(request):
-        inbox, data = await storage_body(request)
+        # Also while the screen is away: its file waits here for it, and the page for the files after it.
+        data = await request.json()
+        inbox = manager.aliases.get(request.match_info['inbox'], request.match_info['inbox'])
+        if manager.screen(inbox) is None or not (manager.storage_view(manager.screen(inbox)) or {}).get('ready'):
+            raise ValueError(t('addon.errors.not_paired'))
+        if not isinstance(data, dict):
+            raise ValueError(t('addon.errors.invalid_input'))
         view = manager.storage.start(inbox, data.get('name'), data.get('size'), data.get('album') is not False, str(data.get('key') or ''))
         return web.json_response(storage_upload_view(view))
     async def storage_piece(request):

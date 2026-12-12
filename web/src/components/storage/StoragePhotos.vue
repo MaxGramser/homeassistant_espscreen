@@ -32,9 +32,10 @@ function pick(key: string) {
 }
 watch(photos, (now) => { if (chosen.value) chosen.value = new Set([...chosen.value].filter((key) => now.some((one) => one.key === key))); });
 const question = (n: number) => t("editor.storage.delete.photos", { n }, n);
+const detail = (n: number) => t("editor.storage.delete.photos_detail", { n }, n);
 async function removeChosen() {
   const keys = [...(chosen.value ?? [])];
-  if (await storage.remove(keys, question(keys.length), t("editor.storage.delete.photos_detail"))) chosen.value = null;
+  if (await storage.remove(keys, question(keys.length), detail(keys.length), true)) chosen.value = null;
 }
 
 // One, large.
@@ -45,7 +46,7 @@ function step(by: number) {
   if (at >= 0) looking.value = photos.value[(at + by + photos.value.length) % photos.value.length].key;
 }
 async function removeShown() {
-  if (looking.value && await storage.remove([looking.value], question(1), t("editor.storage.delete.photos_detail"))) looking.value = null;
+  if (looking.value && await storage.remove([looking.value], question(1), detail(1), true)) looking.value = null;
 }
 
 const zone = ref<HTMLElement | null>(null);

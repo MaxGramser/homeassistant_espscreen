@@ -83,8 +83,9 @@ const nothing = computed(() => Boolean(storage.overview && !storage.overview.pho
           </div>
         </template>
       </div>
-      <StorageSending />
     </template>
+    <!-- Also under the invitation: files that wait for a card that was taken out say so there. -->
+    <StorageSending />
   </div>
 </template>
 

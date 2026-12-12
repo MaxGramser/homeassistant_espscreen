@@ -305,12 +305,17 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         await self.until(number, 'sending', 'checking')
         self.online = False
         self.now += storage.SILENT_SECONDS + 1
-        self.assertEqual((await self.until(number, 'waiting'))['why'], 'offline')
+        await self.until(number, 'waiting')
+        self.assertEqual(self.storage.watch('s', [number])[0]['why'], 'offline')
+        another = self.put('b.txt', b'y', album=False)
+        await asyncio.sleep(0.05)
+        self.assertEqual(self.storage.watch('s', [another])[0], {'id': another, 'state': 'waiting', 'percent': 0, 'why': 'offline', 'name': 'b.txt'})
         with self.assertRaises(Fault) as away:
             await self.storage.files('s')
         self.assertEqual(away.exception.why, 'offline')
         self.online, self.screen.silent = True, False
         await self.until(number, 'done')
+        await self.until(another, 'done')
         self.assertEqual(self.screen.card.files['/a.txt'][0], b'x' * 100)
 
     async def test_a_screen_that_never_ends_a_file_does_not_hold_the_line(self):

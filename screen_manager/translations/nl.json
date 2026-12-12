@@ -5967,9 +5967,10 @@
       },
       "delete": {
         "yes": "Verwijderen",
-        "done": "1 bestand verwijderd | {n} bestanden verwijderd",
+        "done": "Verwijderd",
         "photos": "Deze foto van de SD-kaart verwijderen? | {n} foto's van de SD-kaart verwijderen?",
-        "photos_detail": "Dit zijn kopieën voor het scherm. Je originelen blijven waar ze zijn.",
+        "photos_detail": "Dit is een kopie voor het scherm. Je origineel blijft waar het is. | Dit zijn kopieën voor het scherm. Je originelen blijven waar ze zijn.",
+        "photos_done": "1 foto verwijderd | {n} foto's verwijderd",
         "file": "{name} verwijderen?",
         "file_detail": "Dit bestand is niet van Tessera. Misschien is het het enige exemplaar, en terughalen kan niet.",
         "folder": "De map {name} met 1 bestand verwijderen? | De map {name} met {n} bestanden verwijderen?",

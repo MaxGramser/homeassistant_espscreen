@@ -1150,7 +1150,23 @@
       "steps": {
         "request": "Questo passaggio non esiste su questo schermo."
       },
-      "button_image": "Non è un'immagine che l'app sa leggere. Prova un JPEG, PNG o HEIC."
+      "button_image": "Non è un'immagine che l'app sa leggere. Prova un JPEG, PNG o HEIC.",
+      "storage": {
+        "offline": "Lo schermo non risponde in questo momento.",
+        "layout": "Dai prima una disposizione a questo schermo, poi potrai gestire la sua scheda SD.",
+        "gone": "La scheda SD è stata tolta dallo schermo.",
+        "missing": "Non è più sulla scheda SD.",
+        "full": "Non c'è più spazio sulla scheda SD.",
+        "exists": "Sulla scheda SD c'è già un file con questo nome.",
+        "changed": "Il file è cambiato nel frattempo. Non è stato eliminato nulla.",
+        "broken": "Il file non è arrivato intero. Riprova.",
+        "card": "La scheda SD lo rifiuta. Potrebbe essere usurata, bloccata o falsa.",
+        "large": "Questo file è troppo grande. Al massimo 50 MB per file.",
+        "unreadable": "Questa non è una foto che Tessera può leggere.",
+        "busy": "Due file sono già in viaggio. Riprova tra un momento.",
+        "lost": "Questo file è andato perso perché l'app si è riavviata. Aggiungilo di nuovo.",
+        "unknown": "Il firmware di questo schermo non sa ancora farlo."
+      }
     },
     "status": {
       "first_tiles": "Scegli i tuoi primi riquadri",
@@ -2091,7 +2107,8 @@
       "tabs": {
         "plugins": "Plugin",
         "layout": "Disposizione",
-        "settings": "Impostazioni schermo"
+        "settings": "Impostazioni schermo",
+        "storage": "Archiviazione"
       },
       "sent": "Salvato · inviato allo schermo",
       "all_saved": "Tutto salvato",
@@ -5900,6 +5917,117 @@
           "title": "Schede fatte dalla community",
           "text": "I plugin portano schede tutte loro: gli aerei sopra casa con la loro rotta, la nuova musica dei tuoi artisti, cosa danno al cinema, una sveglia, le tue stazioni radio.",
           "needs": "Li trovi sotto Plugin."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Scegli file",
+      "add": "Aggiungi",
+      "again": "Riprova",
+      "reading": "Lettura della scheda…",
+      "room": {
+        "label": "Spazio sulla scheda SD",
+        "free": "{size} liberi",
+        "of": "su {size} della scheda SD",
+        "bar": "{free} liberi su {all}",
+        "full": "Non ci stanno altre foto. Elimina qualcosa o usa una scheda più grande."
+      },
+      "photos": {
+        "title": "Foto",
+        "add": "Aggiungi foto",
+        "summary": "1 foto · {size} | {n} foto · {size}",
+        "none": "Ancora nessuna foto",
+        "select": "Seleziona",
+        "chosen": "{n} selezionata | {n} selezionate",
+        "empty_title": "Metti le tue prime foto",
+        "empty_text": "Trascina qui le foto o sceglile. Tessera le prepara per questo schermo, anche i file HEIC di un iPhone. Gli originali restano dove sono.",
+        "empty_phone": "Scegli foto dal telefono. Tessera le prepara per questo schermo, anche i file HEIC di un iPhone. Gli originali restano dove sono.",
+        "no_picture": "Questa foto non può essere mostrata qui.",
+        "before": "Foto precedente",
+        "after": "Foto successiva"
+      },
+      "plugin": {
+        "summary": "Plugin · {size}",
+        "summary_gone": "Lasciato da un plugin · {size}",
+        "intro": "Questo plugin tiene qui i suoi file.",
+        "intro_gone": "Il plugin che teneva questi file non è più su questo schermo."
+      },
+      "files": {
+        "title": "Altri file",
+        "summary": "Non di Tessera · {size}",
+        "none": "Qui non c'è nulla",
+        "intro": "Questi file li hai messi tu sulla scheda.",
+        "add": "Aggiungi un file",
+        "root": "Scheda SD",
+        "where": "Cartella",
+        "count": "1 file | {n} file",
+        "empty": "Questa cartella è vuota.",
+        "more": "Vengono mostrati solo i primi {n}.",
+        "delete": "Elimina {name}"
+      },
+      "delete": {
+        "yes": "Elimina",
+        "done": "Eliminato",
+        "photos": "Eliminare questa foto dalla scheda SD? | Eliminare {n} foto dalla scheda SD?",
+        "photos_detail": "È una copia per lo schermo. L'originale resta dov'è. | Sono copie per lo schermo. Gli originali restano dove sono.",
+        "photos_done": "1 foto eliminata | {n} foto eliminate",
+        "file": "Eliminare {name}?",
+        "file_detail": "Questo file non è di Tessera. Potrebbe essere l'unica copia e non si può recuperare.",
+        "folder": "Eliminare la cartella {name} con 1 file? | Eliminare la cartella {name} con {n} file?",
+        "folder_detail": "Questa cartella non è di Tessera. Potrebbero essere le uniche copie e non si possono recuperare.",
+        "plugin_detail": "Un plugin tiene qui i suoi dati. Non si possono recuperare."
+      },
+      "send": {
+        "label": "File in viaggio",
+        "title": "{done} di {all} sulla scheda",
+        "failed": "1 non inviato | {n} non inviati",
+        "keep_open": "Tieni aperta questa pagina",
+        "stop": "Ferma",
+        "stopped": "Fermato. Ciò che è sulla scheda resta.",
+        "cancel": "Non inviare {name}",
+        "queued": "In attesa",
+        "receiving": "Caricamento",
+        "making": "Preparazione per questo schermo",
+        "waiting": "In attesa",
+        "sending": "Invio, {percent}%",
+        "checking": "Verifica",
+        "done": "Sulla scheda",
+        "too_large": "Troppo grande: al massimo 50 MB",
+        "photos_done": "1 foto sulla scheda | {n} foto sulla scheda",
+        "files_done": "1 file sulla scheda | {n} file sulla scheda"
+      },
+      "offline": {
+        "title": "{screen} è offline",
+        "text": "Questo è l'ultimo stato noto. Potrai di nuovo aggiungere ed eliminare quando lo schermo sarà tornato.",
+        "photos": "Rivedrai le tue foto quando lo schermo sarà tornato. Sono sulla scheda nello schermo; Tessera non le conserva.",
+        "files": "Rivedrai i file quando lo schermo sarà tornato."
+      },
+      "invite": {
+        "empty": {
+          "title": "Inserisci una scheda SD in {screen}",
+          "text": "Così le tue foto restano nello schermo stesso e i plugin possono tenerci qualcosa. Una scheda microSD appena comprata funziona subito.",
+          "wait": "Vedrai la scheda qui non appena sarà inserita"
+        },
+        "starting": {
+          "title": "Lettura della scheda in {screen}",
+          "text": "Ci vuole un momento.",
+          "wait": "Lettura della scheda…"
+        },
+        "unreadable": {
+          "title": "Questa scheda non è leggibile",
+          "text": "C'è una scheda in {screen}, ma non è formattata in FAT32 o exFAT. Formattala in exFAT su un computer. Così si cancella tutto il contenuto. Tessera non formatta mai una scheda."
+        },
+        "update": {
+          "title": "Aggiorna {screen} per l'archiviazione",
+          "text": "Questo schermo ha uno slot per una scheda SD. Con il firmware {version} gestisci qui ciò che contiene."
+        },
+        "layout": {
+          "title": "Dai a {screen} una prima disposizione",
+          "text": "Quando lo schermo avrà i suoi riquadri, gestirai qui la sua scheda SD."
+        },
+        "offline": {
+          "title": "{screen} è offline",
+          "text": "Vedrai cosa c'è sulla sua scheda SD quando lo schermo sarà tornato."
         }
       }
     }

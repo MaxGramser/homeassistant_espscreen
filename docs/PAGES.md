@@ -10,11 +10,11 @@ The toolbar above the pages holds **Add**, Undo, Redo and **Preview**, and on th
 
 A screen's page says what matters in one look, in two rows with one job each (`ScreenView.vue`, `LayoutView.vue`):
 
-- **The head** says where you are and whether it is well: the screen's name, the tabs **Layout**, **Screen settings**
-  and **Plugins**, one pill for the screen's state, and **Save & send**, the only filled key on the page, which is there
+- **The head** says where you are and whether it is well: the screen's name, the tabs **Layout**, **Screen settings**,
+  **Plugins** and, on a screen with a slot for an SD card, **Storage**, one pill for the screen's state, and **Save & send**, the only filled key on the page, which is there
   only while something is unsaved. Its three parts never lie over each other (`.main-head` in `web/src/styles/app.css`):
   the pill and Save & send take what their words need, the tabs stand in the middle while both sides have room, and the
-  name gives way first. Where the head is under 900 px on a wide page, which is so on a laptop while the inspector is
+  name gives way first. Where the head is under 960 px on a wide page, which is so on a laptop while the inspector is
   open, the tabs are their icons, each with its word as its name and its tip. They are that whether or not something is
   unsaved, so the tabs do not change shape as you type.
 - **The pill** says one thing, the worst that is going on (`headStatus` in `web/src/model/screen-status.ts`): the screen
@@ -261,6 +261,7 @@ It is one design system, in `web/src/model/parts.ts` and `web/src/components/par
 |---|---|---|
 | Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Layoutbot, Home Assistant | `#/settings/<part>` |
 | A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Navigation, This board, Help | `?settings=<part>` on the screen's address |
+| A screen's Storage tab (`StorageTab.vue`, docs/STORAGE.md) | Photos, one per plugin that keeps something, Other files | `?storage=<part>` on the screen's address |
 | Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Alarm and Calls (followed by the screens) | `#/events/<part>` |
 
 A part that has nothing on this app or this screen (Language on an add-on without languages, This board on a preview
