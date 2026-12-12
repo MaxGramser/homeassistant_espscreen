@@ -16,6 +16,7 @@ import type { Capability, PageTile, Tile, TileOptions } from "../types";
 import { BUILTIN_CARDS, type BuiltinName } from "../types";
 import { PLUGIN_TILE, PLUGIN_TILE_OPTIONS } from "./plugins";
 import { canonicalMeter } from "./meter";
+import { COVER_OPTIONS } from "./cover-look";
 import { climateParts, climatePartsChoice } from "./tile-text";
 
 const APPEARANCE = { display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub", labelScroll: "name_scroll", subtitleScroll: "sub_scroll", fit: "fit", overlay: "overlay",
@@ -27,7 +28,8 @@ const APPEARANCE = { display: "display", icon: "icon", background: "background",
   calendarStartView: "start_view", calendarWeekStart: "week_start", calendarHours: "hours", calendarWeekNumbers: "week_numbers",
   calendarBookOn: "book_on", calendarBookPlace: "book_place", calendarBookTitle: "book_title",
   todoOrder: "todo_order", todoCompleted: "todo_completed", todoDue: "todo_due", todoAdd: "todo_add", todoSuggest: "todo_suggest", todoClear: "todo_clear",
-  meterStyle: "meter", meterMin: "min", meterMax: "max", meterSegments: "segments", meterColors: "colors", meterThresholds: "thresholds" } as const;
+  meterStyle: "meter", meterMin: "min", meterMax: "max", meterSegments: "segments", meterColors: "colors", meterThresholds: "thresholds",
+  coverKind: "cover_kind", coverCloses: "closes", coverLook: "cover_look", coverFabric: "fabric" } as const;
 const INTERACTION = ["tap", "inline", "controls", "action", "play", "speaker", "shuffle", "repeat", "presets", "preset_levels"] as const;
 const PICTURE_OWN = ["refresh", ...Object.keys(rules.picture)];
 // A map card's own choices (app 0.4.33); its name on the picture is the live picture's `overlay`.
@@ -58,6 +60,8 @@ export const DEFAULTS: Record<string, unknown> = { sub: "auto", fit: rules.pictu
   ...TODO_DEFAULTS,
   // A sensor's meter (firmware 0.56.0, meter.validate): the ring and one segment are what nothing means.
   meter: rules.meter.styles[0], segments: rules.meter.segments[0], tilt_open: "100",
+  // How a cover is drawn (docs/COVERS.md): by itself, each.
+  cover_kind: "auto", closes: "auto", cover_look: "auto", fabric: "auto",
   // A lock with no guard asks before it unlocks: its first guard, Ask first, is never stored.
   guard: ofType("lock")?.guards?.[0] };
 
@@ -90,6 +94,8 @@ export function canonicalOptions(entity: string, options: TileOptions = {}, key 
   if (out.sub === "auto") delete out.sub;
   // Where a cover's slats stand open: Home Assistant's 100 is never stored, and no other tile has the choice.
   if (out.tilt_open !== undefined && (!entity.startsWith("cover.") || String(out.tilt_open) === "100")) delete out.tilt_open;
+  // How a cover is drawn: what it does by itself is never stored, and no other tile has the choices.
+  for (const key of COVER_OPTIONS) if (out[key] !== undefined && (!entity.startsWith("cover.") || out[key] === "auto")) delete out[key];
   // A lock asks before it unlocks when no guard is stored: the first of its guards (Ask first) is never stored, as
   // core.validate_layout drops it, so choosing it again after Lock only saves.
   if (out.guard !== undefined && out.guard === ofType(entity.split(".")[0])?.guards?.[0]) delete out.guard;

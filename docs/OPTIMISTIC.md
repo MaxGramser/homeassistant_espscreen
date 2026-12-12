@@ -229,12 +229,13 @@ comes, a slider let go at 60 % jumps back to 20 % and only reaches 60 % when the
 slider, its open and close keys, its slats) starts a **travel** (`components/smart_display/cover_travel.h`, tests in
 `tests/test_cover_travel.cpp`) on every tile and the card of the cover:
 
-- From the moment of the tap the tile shows the target and says "Opening" or "Closing". The slider's fill stands faint
-  at the target, its handle is gone, and a thin stripe glides over it from where Home Assistant last had the cover towards
-  the target, about once a second, so the cover is seen to move, and which way, also where the cover itself is out of
-  sight.
-- Nothing is disabled and no busy sheet shows: a finger can send the cover elsewhere on its way. A press on the slider
-  brings the handle back, and its release starts a new travel; stop, open and close work as always. Stop ends the
+- From the moment of the tap the tile says "Opening" or "Closing" and the cover's handle stands at the target, with a
+  line at it. The cover itself stays where Home Assistant last had it and glides to each place it reports, and two
+  chevrons drift the way it goes, so the cover is seen to move, and which way, also where it is out of sight
+  (docs/COVERS.md, "How it moves"). The slats' own bar shows its target in its fill, faint, with a thin stripe that
+  glides over it.
+- Nothing is disabled and no busy sheet shows: a finger can send the cover elsewhere on its way. A press takes
+  the handle where it stands, and its release starts a new travel; stop, open and close work as always. Stop ends the
   travel, and Home Assistant's next report says where the cover stood still.
 - The travel ends when Home Assistant reports the cover at the target (within 2 %), reports it standing still after it
   said it was moving (stopped short: a remote, an obstacle), reports it unavailable or refuses the action. A cover

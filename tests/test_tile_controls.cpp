@@ -59,7 +59,13 @@ int main() {
   assert(cover_keys(garage, keys) == 3 && keys[2].disabled && !keys[0].disabled);
   // An awning that only assumes its state (a Somfy RTS motor): open and close both stay, as in Home Assistant.
   Tile awning = make("cover.awning", "closed", 11); awning.device_class = "awning"; awning.edit_extra().assumed = true;
-  assert(cover_keys(awning, keys) == 3 && !keys[0].disabled && !keys[2].disabled && !strcmp(keys[0].icon, glyph::EXPAND));
+  assert(cover_keys(awning, keys) == 3 && !keys[0].disabled && !keys[2].disabled);
+  // It opens by coming down (docs/COVERS.md), a door keeps Home Assistant's pair, a curtain of one half points its way.
+  assert(!strcmp(keys[0].icon, glyph::DOWN) && !strcmp(keys[2].icon, glyph::UP));
+  Tile door = make("cover.door", "open", 11); door.device_class = "door";
+  assert(cover_keys(door, keys) == 3 && !strcmp(keys[0].icon, glyph::EXPAND) && !strcmp(keys[2].icon, glyph::COLLAPSE));
+  Tile half = curtain; half.cover_choice = cover_look::choice_of("", "left", "");
+  assert(cover_keys(half, keys) >= 2 && !strcmp(keys[0].icon, glyph::ARROW_LEFT));
   awning.state = "unknown";
   awning.controls = "buttons";
   assert(awning.available() && panel_available(awning));

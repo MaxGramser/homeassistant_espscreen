@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Öffnen, Stopp, Schließen",
-          "position": "Positionsregler",
+          "position": "Position",
           "tilt": "",
           "buttons_tilt": "",
           "position_tilt": ""
@@ -3030,6 +3030,45 @@
         "50": "50 %",
         "100_hint": "Wie in Home Assistant: 0 % ist geschlossen, 100 % ganz offen.",
         "50_hint": "Für Lamellen, die bei 50 % offen und bei 0 % und 100 % in die eine und die andere Richtung geschlossen sind, wie der SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Abdeckung",
+        "auto": "Automatisch ({what})",
+        "kind": "Art",
+        "kind_hint": "Aus Home Assistant gelesen. Wähle eine andere, wenn dort etwas anderes hängt.",
+        "kind_unknown": "Home Assistant sagt nicht, was das ist. Wähle es hier.",
+        "kinds": {
+          "curtain": "Vorhang",
+          "shade": "Rollo",
+          "blind": "Jalousie mit Lamellen",
+          "shutter": "Rollladen",
+          "awning": "Markise",
+          "garage": "Garagentor",
+          "gate": "Tor",
+          "panel": "Glatte Fläche"
+        },
+        "closes": "Schließt von",
+        "sides": {
+          "sides": "Beiden Seiten",
+          "left": "Links",
+          "right": "Rechts",
+          "top": "Oben",
+          "bottom": "Unten"
+        },
+        "look": "Stil",
+        "looks": {
+          "flat": "Flach",
+          "window": "Fenster",
+          "real": "Fast echt"
+        },
+        "look_hints": {
+          "flat": "Einfache Farbflächen: ruhig und klar.",
+          "window": "Die Abdeckung vor einem Fenster, draußen das Licht von Tag oder Nacht.",
+          "real": "Gewebter Stoff, eine Wand und draußen ein Garten. Der Raum wird dunkler, wenn sie schließt."
+        },
+        "fabric": "Farbe des Stoffs",
+        "fabric_auto": "Vom Stil selbst",
+        "fabric_aria": "Stoff: {name}"
       },
       "sub": {
         "label": "Zweite Zeile",

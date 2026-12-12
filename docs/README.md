@@ -20,6 +20,7 @@
   keyboard on the larger boards and shown only on the 4 MB ones.
 - [ALARM_PANEL.md](ALARM_PANEL.md): the alarm panel's card and keypad, what the screens do when the alarm goes off,
   and the Alarm tab of Events: which screens open the keypad and a code that sends itself after its last digit.
+- [COVERS.md](COVERS.md): how a curtain, a blind, a shutter or a gate is drawn, which side it closes from, how it moves, and how to add a kind.
 - [CLOCK_FACES.md](CLOCK_FACES.md): the library of clock faces the clock tile and the screensaver share, and how to add a face.
 - [SCREENSAVER.md](SCREENSAVER.md): what a screen shows in standby instead of its dimmed tiles: a cover, a camera or the clock.
 - [BATTERY.md](BATTERY.md): a screen's battery in its top bar, and how a board or your own YAML measures it (also a

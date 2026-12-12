@@ -14,14 +14,15 @@ export function controlKeys(domain: string, kind: string, state: string, a: Attr
     if (f & bits('media_player', 'PAUSE', 'PLAY')) add(state === 'playing' ? 'pause' : 'play', !media(state === 'playing' ? 'PAUSE' : 'PLAY'), true);
     if (media('NEXT_TRACK')) add('skip-next');
   } else if (kind === 'buttons' && domain === 'cover') {
-    const sideways = ['curtain', 'awning', 'door', 'gate'].includes(a.device_class);
+    // The arrows as the screen has them by itself (cover_keys, docs/COVERS.md): an awning opens by coming down.
+    const sideways = ['curtain', 'door', 'gate'].includes(a.device_class), awning = a.device_class === 'awning';
     // A cover that only assumes its state keeps open and close, as Home Assistant does (frontend data/cover.ts).
     const assumed = a.assumed_state === true;
     const open = !assumed && (typeof a.current_position === 'number' ? a.current_position >= 99.5 : state === 'open');
     const closed = !assumed && (typeof a.current_position === 'number' ? a.current_position <= .5 : state === 'closed');
-    if (f & bits('cover', 'OPEN')) add(sideways ? 'arrow-expand-horizontal' : 'arrow-up', open && state !== 'closing');
+    if (f & bits('cover', 'OPEN')) add(sideways ? 'arrow-expand-horizontal' : awning ? 'arrow-down' : 'arrow-up', open && state !== 'closing');
     if (f & bits('cover', 'STOP')) add('stop');
-    if (f & bits('cover', 'CLOSE')) add(sideways ? 'arrow-collapse-horizontal' : 'arrow-down', closed && state !== 'opening');
+    if (f & bits('cover', 'CLOSE')) add(sideways ? 'arrow-collapse-horizontal' : awning ? 'arrow-up' : 'arrow-down', closed && state !== 'opening');
   } else if (kind === 'buttons' && domain === 'vacuum') {
     const vacuum = (...names: string[]) => f & bits('vacuum', ...names);
     if (state === 'cleaning' && (vacuum('PAUSE') || vacuum('TURN_OFF') && !vacuum('START'))) add('pause');

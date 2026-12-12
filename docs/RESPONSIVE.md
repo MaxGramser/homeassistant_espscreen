@@ -496,6 +496,11 @@ richest tier that fits, measured in the look's finger (`ui::touch_min`, 7 mm) an
 | `ROWS` | each group lying in a row of its own: bars, as Home Assistant stacks its tile features | a low card two rows high |
 | `SWAP` | one row and a key that turns it from the primary control to the slats and back | a card one row high |
 
+A position is a window where the card has room for one at least 9 mm high (`cover_tile::window_layout`, the tier
+`WINDOW`): the cover drawn as large as fits, the slats in a narrower window beside it, the keys in a row under it
+(docs/COVERS.md). Keys a tile chose are never left out for a window: without room for both the card keeps the tiers
+above. A glass of ink draws no windows and keeps those tiers too.
+
 A bar or a key may be drawn at 85 % of a finger (`cover_tile::bar_height`, the size of the tile's own bars) where a
 whole finger does not fit; its touch area keeps the finger's size. A card one row high lays its controls only (two thin
 standing sliders beside a name read worse than two bars). A card at least twice as wide as high puts its heading at the

@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Abrir, detener, cerrar",
-          "position": "Control deslizante de posición",
+          "position": "Posición",
           "tilt": "",
           "buttons_tilt": "",
           "position_tilt": ""
@@ -3030,6 +3030,45 @@
         "50": "50 %",
         "100_hint": "Como en Home Assistant: 0 % es cerrado, 100 % totalmente abierto.",
         "50_hint": "Para persianas abiertas al 50 % y cerradas al 0 % y al 100 %, hacia un lado y hacia el otro, como el SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Cubierta",
+        "auto": "Automático ({what})",
+        "kind": "Tipo",
+        "kind_hint": "Se lee de Home Assistant. Elige otro si no es lo que hay instalado.",
+        "kind_unknown": "Home Assistant no dice qué es. Elígelo aquí.",
+        "kinds": {
+          "curtain": "Cortina",
+          "shade": "Estor enrollable",
+          "blind": "Persiana de lamas",
+          "shutter": "Persiana enrollable",
+          "awning": "Toldo",
+          "garage": "Puerta de garaje",
+          "gate": "Portón",
+          "panel": "Panel liso"
+        },
+        "closes": "Se cierra desde",
+        "sides": {
+          "sides": "Ambos lados",
+          "left": "La izquierda",
+          "right": "La derecha",
+          "top": "Arriba",
+          "bottom": "Abajo"
+        },
+        "look": "Estilo",
+        "looks": {
+          "flat": "Plano",
+          "window": "Ventana",
+          "real": "Casi real"
+        },
+        "look_hints": {
+          "flat": "Superficies de color lisas: tranquilo y claro.",
+          "window": "Delante de una ventana, con la luz de fuera de día o de noche.",
+          "real": "Tela tejida, una pared y un jardín fuera. La habitación se oscurece al cerrarse."
+        },
+        "fabric": "Color de la tela",
+        "fabric_auto": "El del estilo",
+        "fabric_aria": "Tela: {name}"
       },
       "sub": {
         "label": "Segunda línea",

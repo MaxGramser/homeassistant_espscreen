@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Open, stop, close",
-          "position": "Position slider",
+          "position": "Position",
           "tilt": "Slat tilt",
           "buttons_tilt": "Open, stop, close and slat tilt",
           "position_tilt": "Position and slat tilt"
@@ -2537,6 +2537,45 @@
         "50": "50 %",
         "100_hint": "Home Assistant's rule: 0 % is closed, 100 % is fully open.",
         "50_hint": "For blinds that are open at 50 % and closed at 0 % and 100 %, one way and the other, such as the SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Cover",
+        "auto": "Automatic ({what})",
+        "kind": "What it is",
+        "kind_hint": "Read from Home Assistant. Choose another where that is not what hangs there.",
+        "kind_unknown": "Home Assistant doesn't say what this cover is. Choose it here.",
+        "kinds": {
+          "curtain": "Curtain",
+          "shade": "Roller shade",
+          "blind": "Blind with slats",
+          "shutter": "Shutter",
+          "awning": "Awning",
+          "garage": "Garage door",
+          "gate": "Gate",
+          "panel": "Plain panel"
+        },
+        "closes": "Closes from",
+        "sides": {
+          "sides": "Both sides",
+          "left": "The left",
+          "right": "The right",
+          "top": "The top",
+          "bottom": "The bottom"
+        },
+        "look": "Style",
+        "looks": {
+          "flat": "Flat",
+          "window": "Window",
+          "real": "Almost real"
+        },
+        "look_hints": {
+          "flat": "Plain areas of colour: calm and clear.",
+          "window": "The cover before a window, with the light outside by day and by night.",
+          "real": "Woven cloth, a wall and a garden outside. The room darkens as it closes."
+        },
+        "fabric": "Colour of the cloth",
+        "fabric_auto": "The style's own",
+        "fabric_aria": "Cloth: {name}"
       },
       "sub": {
         "label": "Second line",

@@ -967,6 +967,11 @@ api:
                     // new face, and the sun's times with the sun face.
                     features.add("clock_library");
                     #endif
+                    // cover_window (module cover_window, docs/COVERS.md): a cover tile may be drawn as a window, so ESP Screens
+                    // sends it the style a tile chose and today's sunrise and sunset for the light behind it.
+                    #ifdef SD_MOD_COVER_WINDOW
+                    features.add("cover_window");
+                    #endif
                     // saver_menu (module saver_menu, tier full): the settings page has a card for the screensaver under
                     // Standby & night, so ESP Screens sends its rows (the op "saver_menu") and hears a tap on them
                     // (esphome.screen_saver_choice).

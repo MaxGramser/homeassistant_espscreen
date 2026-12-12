@@ -1061,6 +1061,10 @@ std::string receive(const std::string &payload) {
     tile.guard = string(options["guard"], 16); if (tile.guard.empty()) tile.guard="confirm";
     // Where a cover's slats stand open: "50" for a blind closed at 0 and at 100, else Home Assistant's 100.
     tile.tilt_middle = string(options["tilt_open"], 4) == "50";
+    // How a cover is drawn (docs/COVERS.md): its kind where Home Assistant's device class is not it, the side it closes
+    // from, its style and its cloth. A word this firmware does not know is as if the tile chose nothing.
+    tile.cover_choice = cover_look::choice_of(string(options["cover_kind"], 8), string(options["closes"], 8), string(options["cover_look"], 8));
+    tile.cover_choice.fabric = theme::fabric(string(options["fabric"], 8));
     // An alarm's choices from the Events page (the app's alarm_screens): its code sends itself after this many digits (4
     // to 8; missing, "off" or anything else keeps OK), and "off" for alarm_wake keeps this screen quiet when it goes off.
     tile.send_after = (uint8_t) alarm_panel::send_after((unsigned) std::atoi(string(options["send_after"], 4).c_str()));

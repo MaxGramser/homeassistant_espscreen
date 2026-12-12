@@ -42,10 +42,10 @@ it('lists what the room offers, richest first, previews a choice and keeps a cli
   expect(resizeTile(tile(), 'tall', 'rows')).toBe(true);
   await nextTick();
   await rest();
-  expect(sets().map((set) => set.querySelector('.grow-name')!.textContent)).toEqual(['L:position_tilt', 'L:buttons_tilt', 'L:buttons', 'L:position', 'L:tilt', 'No controls']);
+  expect(sets().map((set) => set.querySelector('.grow-name')!.textContent)).toEqual(['L:position_tilt', 'L:position', 'L:buttons_tilt', 'L:buttons', 'L:tilt', 'No controls']);
   expect(sets()[0].getAttribute('aria-checked')).toBe('true');
   sets()[1].dispatchEvent(new Event('pointerenter'));
-  expect(useInspectorStore().optionPreview).toEqual({ tileId: tile().id, key: 'controls', value: 'buttons_tilt' });
+  expect(useInspectorStore().optionPreview).toEqual({ tileId: tile().id, key: 'controls', value: 'position' });
   (sets()[5] as HTMLElement).click();
   await nextTick(); await nextTick();
   expect(tile().options?.controls).toBe('none');

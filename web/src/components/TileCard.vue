@@ -11,6 +11,7 @@ import TileResize from "./TileResize.vue";
 import TileBedside from "./tile/TileBedside.vue";
 import TileButton from "./tile/TileButton.vue";
 import TileClockFace from "./tile/TileClockFace.vue";
+import TileCover from "./tile/TileCover.vue";
 import TileEnergy from "./tile/TileEnergy.vue";
 import TileLine from "./tile/TileLine.vue";
 import TileMeter from "./tile/TileMeter.vue";
@@ -38,6 +39,7 @@ const props = defineProps<TileCardProps>();
 const emit = defineEmits<{ navigate: [tileId: string] }>();
 const card = useTileCard(props);
 const kind = computed(() => card.face.kind);
+const domain = computed(() => props.tile.entity.split(".")[0]);
 const CLOCKS = ["analog", "dial", "flip-wide", "flip", "digital"];
 
 // ⌘, Ctrl or Shift with a click takes the card into the tiles chosen together, or out of them (Keynote, the Finder).
@@ -127,6 +129,7 @@ async function onKey(e: KeyboardEvent) {
     <TilePicture v-else-if="kind === 'favorite' || kind === 'camera'" :card="card" />
     <TileWatch v-else-if="kind === 'watch'" :card="card" />
     <TileVacuum v-else-if="kind === 'vacuum'" :card="card" />
+    <TileCover v-else-if="domain === 'cover'" :card="card"><TileTall v-if="kind === 'tall' || kind === 'big-key'" :card="card" /><TileLine v-else :card="card" /></TileCover>
     <TileTall v-else-if="kind === 'tall' || kind === 'big-key'" :card="card" />
     <TileLine v-else :card="card" />
     <TileResize v-if="card.live && !preview && !placeholder" :tile="tile" />

@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Apri, ferma, chiudi",
-          "position": "Cursore della posizione",
+          "position": "Posizione",
           "tilt": "",
           "buttons_tilt": "",
           "position_tilt": ""
@@ -3030,6 +3030,45 @@
         "50": "50 %",
         "100_hint": "Come in Home Assistant: 0 % è chiuso, 100 % del tutto aperto.",
         "50_hint": "Per tende aperte al 50 % e chiuse allo 0 % e al 100 %, da un lato e dall'altro, come lo SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Copertura",
+        "auto": "Automatico ({what})",
+        "kind": "Tipo",
+        "kind_hint": "Letto da Home Assistant. Scegline un altro se non è ciò che è installato.",
+        "kind_unknown": "Home Assistant non dice di cosa si tratta. Sceglilo qui.",
+        "kinds": {
+          "curtain": "Tenda",
+          "shade": "Tenda a rullo",
+          "blind": "Veneziana",
+          "shutter": "Tapparella",
+          "awning": "Tenda da sole",
+          "garage": "Porta del garage",
+          "gate": "Cancello",
+          "panel": "Pannello liscio"
+        },
+        "closes": "Si chiude da",
+        "sides": {
+          "sides": "Entrambi i lati",
+          "left": "Sinistra",
+          "right": "Destra",
+          "top": "In alto",
+          "bottom": "In basso"
+        },
+        "look": "Stile",
+        "looks": {
+          "flat": "Piatto",
+          "window": "Finestra",
+          "real": "Quasi reale"
+        },
+        "look_hints": {
+          "flat": "Semplici campiture di colore: calmo e chiaro.",
+          "window": "Davanti a una finestra, con fuori la luce del giorno o della notte.",
+          "real": "Tessuto, una parete e un giardino fuori. La stanza si scurisce quando si chiude."
+        },
+        "fabric": "Colore del tessuto",
+        "fabric_auto": "Quello dello stile",
+        "fabric_aria": "Tessuto: {name}"
       },
       "sub": {
         "label": "Seconda riga",

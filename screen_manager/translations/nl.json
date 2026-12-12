@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Open, stop, dicht",
-          "position": "Positieslider",
+          "position": "Positie",
           "tilt": "Lamellen",
           "buttons_tilt": "Open, stop, dicht en lamellen",
           "position_tilt": "Positie en lamellen"
@@ -2537,6 +2537,45 @@
         "50": "50 %",
         "100_hint": "Zoals Home Assistant het doet: 0 % is dicht, 100 % helemaal open.",
         "50_hint": "Voor lamellen die open zijn bij 50 % en dicht bij 0 % en 100 %, de ene en de andere kant op, zoals de SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Raambekleding",
+        "auto": "Automatisch ({what})",
+        "kind": "Soort",
+        "kind_hint": "Gelezen uit Home Assistant. Kies een andere als er iets anders hangt.",
+        "kind_unknown": "Home Assistant zegt niet wat dit is. Kies het hier.",
+        "kinds": {
+          "curtain": "Gordijn",
+          "shade": "Rolgordijn",
+          "blind": "Jaloezie met lamellen",
+          "shutter": "Rolluik",
+          "awning": "Zonwering",
+          "garage": "Garagedeur",
+          "gate": "Poort",
+          "panel": "Effen paneel"
+        },
+        "closes": "Sluit vanaf",
+        "sides": {
+          "sides": "Beide kanten",
+          "left": "Links",
+          "right": "Rechts",
+          "top": "Boven",
+          "bottom": "Onder"
+        },
+        "look": "Stijl",
+        "looks": {
+          "flat": "Vlak",
+          "window": "Raam",
+          "real": "Bijna echt"
+        },
+        "look_hints": {
+          "flat": "Effen kleurvlakken: rustig en duidelijk.",
+          "window": "De raambekleding voor een raam, met buiten het licht van dag of nacht.",
+          "real": "Geweven stof, een muur en een tuin buiten. De kamer wordt donkerder als hij sluit."
+        },
+        "fabric": "Kleur van de stof",
+        "fabric_auto": "Van de stijl zelf",
+        "fabric_aria": "Stof: {name}"
       },
       "sub": {
         "label": "Tweede regel",

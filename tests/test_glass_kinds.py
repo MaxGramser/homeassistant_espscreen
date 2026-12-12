@@ -39,6 +39,7 @@ CONSEQUENCES = {
 # theme::shades() is for leaving something out, or putting it elsewhere, where the glass shows no shade. It is no way
 # to choose a colour or a ground: those come from a part. Each asker and what it leaves out or moves.
 SHADES = {
+    'cover_view_lvgl.h': 'a cover as a window: ink keeps the sliders, which are its levels',
     'climate_card_lvgl.h': 'a humidity ring at half strength round the number',
     'runtime_tiles.h': 'a favourite as a card on its picture',
     'media_large_lvgl.h': 'a large cover tile\'s words at the corners of the cover (ink keeps the tall card)',
@@ -51,6 +52,7 @@ SHADES = {
 # screen_motion::still() is for what draws again by itself (docs/GLASS_KINDS.md, "What moves"). Each asker and what
 # stands still there, so a new one is a decision someone made.
 MOVES = {
+    'cover_view_lvgl.h': 'a cover that glides to where it is, and its chevrons (a still glass has no views at all)',
     'runtime_tiles.h': 'what counts each second (a time left, a picture\'s pace, the second hand, a start\'s wait, the '
                        'network told again), a name and a second line that roll, the swipe\'s glow, and a clock '
                        'face\'s minute hand where the app does not say (it asks for a drawing every minute)',

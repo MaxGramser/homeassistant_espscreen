@@ -1,0 +1,853 @@
+#pragma once
+// A cover drawn as a window: the styles Window and Real (docs/COVERS.md, "The drawn styles").
+//
+// What is behind the cover (the wall, the frame, the view through the glass) is worked out once into a picture, `back`.
+// Every frame copies it and lays the cloth, the slats, the boards or the gate over it from small tables: a fold's light
+// is one table of 256 steps that each column reads at its own place, a colour is a ramp from dark to light. So a frame
+// costs a few table reads a pixel and no arithmetic in fractions, and can follow a finger.
+//
+// What it knows: sizes in pixels, millimetres as pixels, a palette, the light outside and how a cover moves. What it
+// does not know: LVGL, an entity, the theme. Pure, so tests/test_cover_scene.cpp runs it on a PC, and
+// tools/render/run.py --only cover shows its pictures.
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+#include "cover_look.h"
+#include "roomy.h"
+
+namespace cover_scene {
+using cover_look::Kind;
+using cover_look::Light;
+using cover_look::Track;
+using cover_look::Way;
+
+
+struct Rgb { uint8_t r = 0, g = 0, b = 0; };
+inline Rgb rgb(uint32_t c) { return {uint8_t(c >> 16), uint8_t(c >> 8), uint8_t(c)}; }
+inline Rgb mix(Rgb a, Rgb b, float k) {
+  k = std::clamp(k, 0.0f, 1.0f);
+  auto m = [&](uint8_t p, uint8_t q) { return uint8_t(p + (q - p) * k + 0.5f); };
+  return {m(a.r, b.r), m(a.g, b.g), m(a.b, b.b)};
+}
+inline float clamp01(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+inline float smooth(float a, float b, float v) { const float t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); }
+constexpr float PI = 3.14159265f;
+
+// ---- pixels of 5-6-5 bits
+constexpr uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+// A colour with the glass's missing bits spread over four by four pixels, so a slow run of tones shows no bands.
+inline uint16_t pack(Rgb c, int x, int y) {
+  const int d = BAYER[y & 3][x & 3] * 2 + 1;  // of 32: how much of a step is a step here
+  auto step = [&](int v, int most) { return (v * most * 32 / 255 + d) >> 5; };
+  return uint16_t(step(c.r, 31) << 11 | step(c.g, 63) << 5 | step(c.b, 31));
+}
+constexpr uint32_t SPREAD = 0x07E0F81Fu;
+inline uint32_t spread(uint16_t p) { return (p | uint32_t(p) << 16) & SPREAD; }
+inline uint16_t join(uint32_t e) { e &= SPREAD; return uint16_t(e | e >> 16); }
+constexpr uint32_t HALF = 16u | 16u << 11 | 16u << 21;  // rounds each colour: cut off, a grey wall dims to green
+inline uint16_t dim(uint16_t p, uint32_t k) { return join((spread(p) * k + HALF) >> 5); }  // k of 32
+// The same in 64 steps: every other pixel takes the step above, so a soft shade has no stripes.
+// And each pixel of two by two rounds at a place of its own: green has a bit more than red and blue, so rounded alike a
+// grey wall turned to green or to pink from one step to the next.
+constexpr uint32_t ROUND[4] = {HALF / 4, HALF * 5 / 4, HALF * 7 / 4, HALF * 3 / 4};
+inline uint16_t dim(uint16_t p, uint32_t k64, int x, int y) {
+  return join((spread(p) * ((k64 + ((x ^ y) & 1)) >> 1) + ROUND[(y & 1) * 2 + (x & 1)]) >> 5);
+}
+inline uint16_t over(uint16_t top, uint16_t under, uint32_t k) { return join((spread(top) * k + spread(under) * (32 - k) + HALF) >> 5); }
+
+// ---- what is asked for
+struct Palette {
+  uint32_t high = 0, low = 0, far = 0, near = 0, orb = 0, cloud = 0;  // the sky from top to horizon, hills, sun or moon
+  uint32_t wall = 0, frame = 0, frame_low = 0;                        // around the glass
+  uint32_t cloth_dark = 0, cloth = 0, cloth_light = 0;                // what covers it, in shade and in light
+  uint32_t second = 0;                                                // an awning's other stripe
+  uint32_t road = 0, lamp = 0;                                        // a drive up to a gate or a garage; a window far away
+  uint32_t metal_dark = 0, metal = 0, metal_light = 0;                // its rod, cassette and bottom bar
+};
+struct Spec {
+  int w = 0, h = 0, radius = 0;
+  float mm = 6.5f;       // pixels of a millimetre
+  Kind kind = cover_look::CURTAIN;
+  Way way = cover_look::SIDES;
+  Light light = cover_look::DAY;
+  bool real = false;     // a wall of plaster, woven cloth and a room that darkens; else a flat drawing on the card
+  bool slats = false;    // a blind's slats alone, shut and seen from near by: the window of their tilt
+  uint32_t ground = 0;   // the card's colour, which shows around it and at its corners
+  Palette colors;
+  bool operator==(const Spec &o) const {
+    return w == o.w && h == o.h && radius == o.radius && mm == o.mm && kind == o.kind && way == o.way && light == o.light &&
+           real == o.real && slats == o.slats && ground == o.ground && !std::memcmp(&colors, &o.colors, sizeof colors);
+  }
+};
+// One moment of it. `lag` and `swing` in two hundredths of its height, as Home Assistant's drawing counts.
+struct Moment { float covered = 0, tilt = 40, velocity = 0, phase = 0; };
+
+struct Box { float x = 0, y = 0, w = 0, h = 0; float right() const { return x + w; } float bottom() const { return y + h; } };
+
+// ---- where everything stands
+struct Geometry {
+  Box frame, glass, rail;       // the window's frame, its panes, and the rod or the cassette
+  float sash = 0, sill = 0;     // how thick the frame is, and the board under it (0 for none)
+  int panes = 1;
+  // From the side: the room between the rod's ends, the top of the cloth and its hem.
+  float left = 0, width = 0, top = 0, hem = 0, gathered = 0;
+  int folds = 0;                // of one half
+  // From above or below: the strip it runs in, and its bottom bar.
+  Box run; float bar = 0;
+  Track track;                  // the moving edge, where its handle stands
+  float middle = 0;             // the handle's place across the way it moves
+  float gauge = 0;              // of slats alone: the width of the rail their handle runs along
+};
+inline Geometry layout(const Spec &s) {
+  using namespace cover_look;
+  Geometry g;
+  const float m = s.mm, W = s.w, H = s.h;
+  if (s.slats) {
+    // The frame and the slats in it; nothing hangs from anything, and the handle runs along a rail at the right.
+    const float edge = s.real ? std::clamp(H * 0.03f, 2.0f, m) : 0;
+    g.sash = std::clamp(H / (s.real ? 26 : 28), 2.0f, std::max(2.0f, m * (s.real ? 2.2f : 1.5f)));
+    g.frame = {edge, edge, W - 2 * edge, H - 2 * edge};
+    g.glass = {g.frame.x + g.sash, g.frame.y + g.sash, g.frame.w - 2 * g.sash, g.frame.h - 2 * g.sash};
+    g.run = g.glass;
+    g.gauge = std::clamp(g.glass.w * 0.16f, m * 1.4f, std::max(m * 1.4f, m * 2.6f));
+    const float keep = std::max(m * 2.4f, g.gauge);
+    g.track = {g.glass.y + keep, g.glass.bottom() - keep, H};
+    g.middle = g.glass.right() - g.gauge / 2 - std::max(2.0f, m * 0.8f);
+    return g;
+  }
+  const bool side = across(s.way), gate = s.kind == GATE, garage = s.kind == GARAGE, up = s.way == UP;
+  const float e = s.real ? std::clamp(H * 0.075f, 4.0f, m * 4) : 0;  // the wall around the window
+  const float rail = side ? std::clamp(H / (s.real ? 34 : 24), 3.0f, std::max(3.0f, m * 1.6f)) : std::clamp(H / 11, 6.0f, std::max(6.0f, m * 3.6f));
+  const float end = s.real ? e * 0.9f : side ? rail * 0.9f : 0;  // the wall beside the rod's ends
+  const float ry = up ? H - e - rail : s.real ? e * (side ? 0.8f : 0.7f) : 0;
+  g.rail = {end, ry, W - 2 * end, rail};
+  g.sash = gate && s.real ? 0 : std::clamp(H / (s.real ? 26 : 28), 2.0f, std::max(2.0f, m * (s.real ? 2.2f : 1.5f)));
+  const float wing = gate ? 0 : side ? std::max(m * 2, W * 0.07f) : m * 1.1f;
+  if (gate) {
+    g.frame = {0, 0, W, H};
+  } else {
+    const float top = side ? ry + rail + std::max(3.0f, m * 2) : up ? e * 0.8f : ry + rail * 0.5f;
+    const float low = up ? ry + rail * 0.5f : H - (s.real ? e * 1.35f : std::max(3.0f, side ? m * 1.6f : m * 0.6f));
+    g.frame = {g.rail.x + wing, top, g.rail.w - 2 * wing, low - top};
+    g.sill = up ? 0 : std::max(3.0f, g.sash * 0.8f);
+  }
+  g.glass = {g.frame.x + g.sash, g.frame.y + g.sash, g.frame.w - 2 * g.sash, g.frame.h - 2 * g.sash};
+  g.panes = gate || garage ? 1 : std::clamp(int(std::lround(g.glass.w / std::max(1.0f, g.glass.h * 0.82f))), 1, 4);
+  const float fold = std::max(9.0f, m * (s.real ? 7.0f : 6.0f));
+  if (side) {
+    g.left = gate ? g.glass.x : g.rail.x + rail * 0.6f;
+    g.width = W - 2 * g.left;
+    g.top = gate ? g.glass.y + g.glass.h * 0.26f : ry + rail * 0.6f;
+    g.hem = gate ? g.glass.bottom() : s.real ? H - e * 0.62f : H;
+    const float half = s.way == SIDES ? g.width / 2 : g.width;
+    g.folds = s.way == SIDES ? std::clamp(int(std::lround(half / fold)), 3, 9) : std::clamp(int(std::lround(half / fold)), 5, 17);
+    g.gathered = std::min(half * 0.6f, gate ? std::max(m * 2, half * 0.10f) : std::max(wing + g.sash * 0.6f, half * (s.way == SIDES ? 0.17f : 0.11f)));
+    g.track.length = W;
+    if (s.way == RIGHT) g.track.open = g.left + g.width - g.gathered, g.track.shut = g.left;
+    else g.track.open = g.left + g.gathered, g.track.shut = g.left + half;
+    g.middle = gate ? (g.top + g.hem) / 2 : g.rail.bottom() + (g.hem - g.rail.bottom()) * 0.5f;
+  } else {
+    g.bar = std::clamp(H / 24, 3.0f, std::max(3.0f, m * 2));
+    const float top = up ? g.frame.y + g.sash * 0.5f : ry + rail * 0.75f, low = up ? ry + rail * 0.25f : g.frame.bottom() - g.sash * 0.35f;
+    g.run = {g.frame.x + g.sash * 0.4f, top, g.frame.w - g.sash * 0.8f, low - top};
+    g.track.length = H;
+    const float least = g.bar + (up ? rail * 0.25f : rail * 0.25f);
+    if (up) g.track.open = low - least + g.bar / 2, g.track.shut = top + g.bar / 2;
+    else g.track.open = top + least - g.bar / 2, g.track.shut = low - g.bar / 2;
+    g.middle = W / 2;
+  }
+  return g;
+}
+
+// ---- what does not change from frame to frame: noise and a woven cloth
+inline uint32_t scatter(int x, int y) {
+  uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u;
+  h = (h ^ (h >> 13)) * 1274126177u;
+  return h ^ (h >> 16);
+}
+inline float noise(float x, float y) {
+  const int ix = int(std::floor(x)), iy = int(std::floor(y));
+  float fx = x - ix, fy = y - iy;
+  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  auto at = [](int a, int b) { return (scatter(a, b) & 0xFFFF) / 65535.0f; };
+  return (at(ix, iy) * (1 - fx) + at(ix + 1, iy) * fx) * (1 - fy) + (at(ix, iy + 1) * (1 - fx) + at(ix + 1, iy + 1) * fx) * fy;
+}
+inline float clouds(float x, float y) { return noise(x, y) * 0.58f + noise(x * 2.1f, y * 2.1f) * 0.28f + noise(x * 4.3f, y * 4.3f) * 0.14f; }
+
+// ---- the light of a room, in amounts of light and not of colour, for the style Real
+struct Lux { float r = 0, g = 0, b = 0; };
+inline Lux operator+(Lux a, Lux b) { return {a.r + b.r, a.g + b.g, a.b + b.b}; }
+inline Lux operator*(Lux a, float k) { return {a.r * k, a.g * k, a.b * k}; }
+inline Lux operator*(Lux a, Lux b) { return {a.r * b.r, a.g * b.g, a.b * b.b}; }
+inline Lux blend(Lux a, Lux b, float k) { return a * (1 - k) + b * k; }
+inline Lux lux(uint32_t c) {
+  auto f = [](uint32_t v) { const float x = (v & 255) / 255.0f; return x * x * (0.7f * x + 0.3f) * 1.0f; };  // near x^2.2, without pow
+  return {f(c >> 16), f(c >> 8), f(c)};
+}
+inline Rgb seen(Lux l) {
+  auto f = [](float v) { v = v / (1 + 0.10f * v); return uint8_t(std::pow(clamp01(v), 1 / 2.3f) * 255 + 0.5f); };
+  return {f(l.r), f(l.g), f(l.b)};
+}
+
+// A colour from shade to light in 256 steps, ready for the glass.
+using Ramp = std::array<uint16_t, 256>;
+inline uint16_t bare(Rgb c) { return uint16_t((c.r * 31 + 127) / 255 << 11 | (c.g * 63 + 127) / 255 << 5 | (c.b * 31 + 127) / 255); }
+inline Ramp ramp_of(uint32_t dark, uint32_t mid, uint32_t light) {
+  Ramp r;
+  for (int i = 0; i < 256; ++i) r[i] = bare(i < 128 ? mix(rgb(dark), rgb(mid), i / 128.0f) : mix(rgb(mid), rgb(light), (i - 128) / 127.0f));
+  return r;
+}
+// The same of a stuff under a light: step 160 is the stuff fully lit.
+constexpr int LIT = 160;
+inline Ramp ramp_lit(uint32_t stuff, Lux light) {
+  Ramp r;
+  const Lux s = lux(stuff) * light;
+  for (int i = 0; i < 256; ++i) r[i] = bare(seen(s * (float(i) / LIT)));
+  return r;
+}
+
+class Scene {
+ public:
+  Spec spec;
+  Geometry at;
+  // Works out what stands still. False when there is no memory for it.
+  bool build(const Spec &s) {
+    spec = s;
+    at = layout(s);
+    const size_t pixels = size_t(s.w) * s.h;
+    if (at.glass.w < 4 || at.glass.h < 4 || s.w < 5 * s.mm || s.h < 5 * s.mm) return false;  // no room for a window
+    if (room_ < pixels) {
+      release();
+      back_ = static_cast<uint16_t *>(roomy::allocate(pixels * 2));
+      room_ = back_ ? pixels : 0;
+      if (!back_) return false;
+    }
+    tables();
+    paint_back();
+    return true;
+  }
+  // The card under it changed its colour (a finger on the card): the pixels that are the card follow, without building
+  // the view again.
+  void reground(uint32_t color) {
+    const uint16_t from = bare(rgb(spec.ground)), to = bare(rgb(color));
+    spec.ground = color;
+    if (!spec.real && from != to) for (size_t i = 0, n = size_t(spec.w) * spec.h; i < n; ++i) if (back_[i] == from) back_[i] = to;
+  }
+  void release() { if (back_) roomy::release(back_); back_ = nullptr; room_ = 0; }
+  size_t bytes() const { return room_ * 2; }
+  const uint16_t *back() const { return back_; }
+  Scene() = default;
+  ~Scene() { release(); }
+  Scene(const Scene &) = delete;
+  Scene &operator=(const Scene &) = delete;
+
+  // The whole picture at a moment, into `out` (w x h). Nothing under the cloth is copied for nothing.
+  void paint(uint16_t *out, const Moment &now) {
+    const float covered = clamp01(now.covered);
+    under(out, covered, now);
+    if (cover_look::across(spec.way)) {
+      const float reach = at.gathered + (std::fabs(at.track.shut - at.track.open)) * covered;
+      sway(now);
+      if (spec.kind == cover_look::GATE) {
+        if (spec.way != cover_look::RIGHT) leaf(out, reach, false);
+        if (spec.way != cover_look::LEFT) leaf(out, reach, true);
+      } else {
+        folds(reach, covered);
+        if (spec.way != cover_look::RIGHT) cast(out, reach, false);
+        if (spec.way != cover_look::LEFT) cast(out, reach, true);
+        // Two halves meet in the middle pixel: the second one keeps it.
+        if (spec.way != cover_look::RIGHT) cloth(out, reach, false);
+        if (spec.way != cover_look::LEFT) cloth(out, reach, true);
+      }
+    } else {
+      falls(out, covered, now.tilt);
+    }
+    corners(out);
+  }
+  // Where the rings of a curtain on its rod stand.
+  int rings(float covered, float *x, int most) const {
+    if (!cover_look::across(spec.way) || spec.kind == cover_look::GATE) return 0;
+    const float reach = at.gathered + std::fabs(at.track.shut - at.track.open) * clamp01(covered), step = reach / at.folds;
+    if (step < at.rail.h * 1.5f) return 0;
+    int n = 0;
+    for (int i = 0; i < at.folds; ++i) {
+      const float along = step * (i + 0.5f);
+      if (spec.way != cover_look::RIGHT && n < most) x[n++] = at.left + along;
+      if (spec.way != cover_look::LEFT && n < most) x[n++] = at.left + at.width - along;
+    }
+    return n;
+  }
+
+ private:
+  uint16_t *back_ = nullptr;
+  size_t room_ = 0;
+  Ramp cloth_, second_, metal_, wall_, wood_;
+  Lux room_light_, sun_;
+  float day_ = 1;                       // how much light comes in: 1 by day, a tenth at night
+  std::array<uint8_t, 256> fold_{};     // a fold's light by its phase, for this moment
+  std::array<int16_t, 256> wave_{};     // how far the hem hangs by its phase, in sixteenths of a pixel
+  std::array<int8_t, 256> weave_{};     // 16 by 16 threads
+  roomy::List<uint16_t> phase_;       // the phase of every column of one half
+  roomy::List<uint8_t> glow_x_, glow_y_, shade_y_, side_;
+  roomy::List<int16_t> lean_, wander_;  // per row: how far the free edge swings (sixteenths), and how the folds drift
+  roomy::List<uint8_t> slat_, light_;   // per row of a blind: how much of it a slat covers (of 32), and its light
+  bool swinging_ = false;
+
+  int W() const { return spec.w; }
+  int H() const { return spec.h; }
+  static int dither(int x, int y) { return (BAYER[y & 3][x & 3] >> 1) - 3; }
+
+  void tables() {
+    using namespace cover_look;
+    const Palette &c = spec.colors;
+    day_ = spec.light == NIGHT ? 0.10f : spec.light == DUSK ? 0.55f : 1.0f;
+    if (spec.real) {
+      sun_ = lux(c.orb);
+      // By day the room takes its light from the window; in the evening a lamp is on.
+      room_light_ = spec.light == NIGHT ? Lux{0.46f, 0.38f, 0.30f} : blend(Lux{0.76f, 0.80f, 0.88f}, Lux{1.0f, 0.92f, 0.78f}, 0.55f) * 1.12f * (0.44f + 0.62f * day_);
+      cloth_ = ramp_lit(c.cloth, room_light_);
+      second_ = ramp_lit(c.second, room_light_);
+      metal_ = ramp_lit(c.metal, room_light_);
+      wall_ = ramp_lit(c.wall, room_light_);
+      wood_ = ramp_lit(c.frame, room_light_);
+    } else {
+      cloth_ = ramp_of(c.cloth_dark, c.cloth, c.cloth_light);
+      second_ = ramp_of(c.frame_low, c.second, c.second);
+      metal_ = ramp_of(c.metal_dark, c.metal, c.metal_light);
+      wood_ = ramp_of(c.frame_low, c.frame, c.frame);
+      wall_ = wood_;
+    }
+    for (int y = 0; y < 16; ++y) for (int x = 0; x < 16; ++x)
+      weave_[y * 16 + x] = spec.real ? int8_t(int(scatter(x, y) % 9) - 4 + ((x ^ y) & 1 ? 3 : -3)) : int8_t(0);
+    const bool side = across(spec.way);
+    lean_.assign(H(), 0);
+    wander_.assign(H(), 0);
+    glow_x_.assign(W(), 0);
+    glow_y_.assign(H(), 0);
+    shade_y_.assign(H(), 255);
+    side_.assign(W(), 0);
+    const Box &g = at.glass;
+    const float soft = spec.mm * (side ? 10 : 4);
+    for (int x = 0; x < W(); ++x) glow_x_[x] = uint8_t(255 * smooth(0, soft, std::min(x - g.x, g.right() - x)));
+    for (int y = 0; y < H(); ++y) glow_y_[y] = uint8_t(255 * smooth(0, soft, std::min(y - g.y, g.bottom() - y)));
+    if (side) {
+      const float deep = std::max(6.0f, (at.hem - at.top) / (spec.real ? 5 : 6));
+      for (int y = 0; y < H(); ++y) {
+        const float t = clamp01((y - at.top) / deep);
+        shade_y_[y] = uint8_t(255 * ((spec.real ? 0.70f : 0.66f) + (spec.real ? 0.30f : 0.34f) * smooth(0, 1, t)));
+        const float down = clamp01((y - at.top) / std::max(1.0f, at.hem - at.top));
+        if (spec.real) wander_[y] = int16_t(65536 * 0.045f * std::sin(down * 3.1f + 0.7f) * down);
+      }
+    } else {
+      const float edge = std::max(3.0f, spec.mm * 1.5f);
+      for (int x = 0; x < W(); ++x) side_[x] = uint8_t((spec.real ? 20 : 30) * std::exp(-std::max(0.0f, std::min(x - at.run.x, at.run.right() - x)) / edge));
+    }
+  }
+
+  // ---- the picture behind it ----
+  Rgb sky_drawn(float x, float y, const roomy::List<float> &far, const roomy::List<float> &mid, const roomy::List<float> &near, int col) const {
+    const Palette &c = spec.colors;
+    const Box &g = at.glass;
+    const float v = (y - g.y) / g.h;
+    Rgb p = mix(rgb(c.high), rgb(c.low), v);
+    const bool night = spec.light == cover_look::NIGHT;
+    const float r = std::max(3.0f, g.h * 0.085f), ox = g.x + g.w * 0.64f, oy = g.y + g.h * (night ? 0.26f : 0.30f);
+    const float d = std::sqrt((x - ox) * (x - ox) + (y - oy) * (y - oy));
+    if (d < r * 3.4f) {
+      if (night) {
+        p = mix(p, rgb(c.orb), 0.10f * clamp01(r * 1.9f - d + 0.5f));
+        const float bite = std::sqrt((x - ox - r * 0.45f) * (x - ox - r * 0.45f) + (y - oy + r * 0.25f) * (y - oy + r * 0.25f));
+        p = mix(p, rgb(c.orb), clamp01(r - d + 0.5f) * clamp01(bite - r * 0.86f + 0.5f));
+      } else {
+        for (int i = 4; i > 0; --i) p = mix(p, rgb(c.orb), 0.15f * clamp01(r * (1 + i * 0.55f) - d + 0.5f));
+        p = mix(p, rgb(c.orb), clamp01(r - d + 0.5f));
+      }
+    }
+    if (night) {
+      static constexpr float star[][2] = {{.08f, .18f}, {.2f, .42f}, {.31f, .14f}, {.43f, .34f}, {.52f, .12f}, {.8f, .4f}, {.9f, .16f}, {.12f, .55f}, {.74f, .12f}};
+      const float s = std::max(0.9f, g.h / 130);
+      for (const auto &q : star) {
+        const float sx = x - g.x - g.w * q[0], sy = y - g.y - g.h * q[1];
+        if (std::fabs(sx) < s + 1 && std::fabs(sy) < s + 1) p = mix(p, rgb(c.cloud), 0.8f * clamp01(s - std::sqrt(sx * sx + sy * sy) + 0.5f));
+      }
+    } else {
+      auto cloud = [&](float cx, float cy, float k) {
+        const float a = x - g.x - g.w * cx, b = y - g.y - g.h * cy;
+        if (std::fabs(a) > 2 * k || std::fabs(b) > 1.6f * k) return;
+        auto disc = [&](float dx, float dy, float q) { return clamp01(q - std::sqrt((a - dx) * (a - dx) + (b - dy) * (b - dy)) + 0.5f); };
+        const float pill = clamp01(0.33f * k - std::sqrt(std::pow(std::max(0.0f, std::fabs(a) - 1.2f * k), 2.0f) + (b - 0.08f * k) * (b - 0.08f * k)) + 0.5f);
+        p = mix(p, rgb(c.cloud), std::max({disc(-0.8f * k, -0.2f * k, 0.55f * k), disc(0, -0.45f * k, 0.8f * k), disc(0.85f * k, -0.15f * k, 0.6f * k), pill}));
+      };
+      cloud(0.36f, 0.30f, g.h * 0.07f);
+      cloud(0.80f, 0.46f, g.h * 0.05f);
+    }
+    p = mix(p, rgb(c.far), clamp01(y - far[col] + 0.5f));
+    p = mix(p, mix(rgb(c.near), rgb(c.far), 0.5f), clamp01(y - mid[col] + 0.5f));
+    p = mix(p, rgb(c.near), clamp01(y - near[col] + 0.5f));
+    if (road()) {
+      const float along = (y - g.y - g.h * 0.80f) / (g.h * 0.20f);
+      if (along > 0) p = mix(p, rgb(c.road), clamp01(g.w * (0.03f + 0.17f * along) - std::fabs(x - g.x - g.w / 2) + 0.5f));
+    }
+    return p;
+  }
+  bool road() const { return spec.kind == cover_look::GATE || spec.kind == cover_look::GARAGE; }
+  // The garden, out of focus: u, v run 0 to 1 over the glass, `a` is its width by its height.
+  Lux garden(float u, float v, float a) const {
+    const Palette &c = spec.colors;
+    const bool night = spec.light == cover_look::NIGHT, dusk = spec.light == cover_look::DUSK;
+    const float x = u * a;
+    const Lux low = lux(c.low), orb = lux(c.orb);
+    Lux p = blend(lux(c.high), low, std::pow(clamp01(v / 0.68f), night ? 1.3f : 0.85f));
+    const float sx = a * 0.62f, sy = night ? 0.22f : dusk ? 0.46f : 0.20f, d = std::sqrt((x - sx) * (x - sx) + (v - sy) * (v - sy));
+    if (night) {
+      p = p + orb * (0.06f * std::exp(-d * 9));
+    } else {
+      p = p + orb * (0.95f * std::exp(-d * d * 60)) + orb * (0.28f * std::exp(-d * 4.5f));
+      if (v < 0.62f) p = blend(p, lux(c.cloud), 0.72f * smooth(0.47f, 0.74f, clouds(x * 2.3f + 3.1f, v * 6.2f + 1.7f)) * smooth(0.62f, 0.2f, v));
+    }
+    auto layer = [&](float line, Lux tone, float haze, float blur) { p = blend(p, blend(tone, low, haze), smooth(line - blur, line + blur, v)); };
+    const Lux leaf = lux(c.far), lawn = lux(c.near);
+    if (v > 0.5f) {
+      layer(0.64f + 0.05f * std::sin(x * 2.1f + 0.6f) + 0.02f * std::sin(x * 5.3f), leaf, night ? 0.16f : 0.62f, 0.012f);
+      layer(0.70f + 0.035f * std::sin(x * 2.9f + 2.2f), leaf * 1.1f, night ? 0.07f : 0.36f, 0.014f);
+      const float l = (x - a * 0.16f) / 0.13f, r = (x - a * 0.9f) / 0.12f;
+      layer(0.74f - 0.085f * clouds(x * 5.5f, 2.0f) - 0.12f * std::exp(-l * l) - 0.07f * std::exp(-r * r), leaf * (0.62f + 0.75f * clouds(x * 14, v * 16)), night ? 0 : 0.06f, 0.012f);
+      layer(0.845f + 0.012f * std::sin(x * 3), lawn * ((0.86f + 0.3f * clouds(x * 9, v * 30)) * (night ? 1 : 1.25f - 0.25f * v)), night ? 0 : 0.06f, 0.010f);
+      if (road() && v > 0.78f) {
+        const float half = 0.05f + (v - 0.78f) * 1.5f;
+        p = blend(p, lux(c.road), 1 - smooth(half - 0.02f, half + 0.02f, std::fabs(x - a / 2)));
+      }
+    }
+    return p;
+  }
+  void put(int x, int y, Rgb c) { back_[size_t(y) * W() + x] = pack(c, x, y); }
+  void paint_back() {
+    using namespace cover_look;
+    const int w = W(), h = H();
+    const Box &f = at.frame, &g = at.glass;
+    const float m = spec.mm;
+    const Rgb ground = rgb(spec.ground);
+    // The wall, or the card.
+    for (int y = 0; y < h; ++y) {
+      uint16_t *row = back_ + size_t(y) * w;
+      if (!spec.real) { for (int x = 0; x < w; ++x) row[x] = bare(ground); continue; }
+      const int base = int(LIT * (0.99f - 0.13f * y / h));
+      for (int x = 0; x < w; ++x) {
+        const float out = std::max({f.x - x, x - f.right(), f.y - y, y - f.bottom()});
+        const int near = out > 0 && out < m * 5 ? int(40 * std::exp(-out / (m * 1.2f))) : 0;
+        row[x] = wall_[std::clamp(base - near + int(scatter(x, y) % 7) - 3 + dither(x, y), 0, 255)];
+      }
+    }
+    if (!spec.real && spec.kind != GATE) {
+      // The window stands a little off the card: a soft shade around it.
+      const float soft = std::max(2.0f, m * 0.9f);
+      for (int y = std::max(0, int(f.y - 3 * soft)); y < std::min<int>(h, f.bottom() + 3 * soft); ++y)
+        for (int x = std::max(0, int(f.x - 3 * soft)); x < std::min<int>(w, f.right() + 3 * soft); ++x) {
+          const float dx = std::max({f.x - x, x - f.right(), 0.0f}), dy = std::max({f.y - y, y - 1 - f.bottom(), 0.0f}), d = std::sqrt(dx * dx + dy * dy);
+          if (d > 0) put(x, y, mix(ground, rgb(spec.colors.frame_low), 0.55f * std::exp(-d / soft)));
+        }
+    }
+    // The frame: lit at the top and the left, in its own shade where it faces the room.
+    const int fx0 = std::max(0, int(std::lround(f.x))), fx1 = std::min(w, int(std::lround(f.right()))), fy0 = std::max(0, int(std::lround(f.y))), fy1 = std::min(h, int(std::lround(f.bottom())));
+    for (int y = fy0; y < fy1 && at.sash > 0; ++y) for (int x = fx0; x < fx1; ++x) {
+      const float edge = std::min({x + 0.5f - f.x, f.right() - x - 0.5f, y + 0.5f - f.y, f.bottom() - y - 0.5f});
+      int l = spec.real ? int(LIT * (edge < 1.2f ? 1.06f : 0.96f)) : 128;
+      if (edge > at.sash * 0.45f) {  // the reveal, facing the light
+        const bool below = f.bottom() - y <= at.sash, left = x - f.x <= at.sash;
+        l = spec.real ? int(LIT * (0.80f + day_ * (below ? 0.40f : left ? 0.24f : 0.12f))) : below ? 128 : 96;
+      }
+      back_[size_t(y) * w + x] = wood_[std::clamp(l + dither(x, y), 0, 255)];
+    }
+    // The view.
+    const int gx0 = std::max(0, int(std::lround(g.x))), gx1 = std::min(w, int(std::lround(g.right()))), gy0 = std::max(0, int(std::lround(g.y))), gy1 = std::min(h, int(std::lround(g.bottom())));
+    const int gw = gx1 - gx0, gh = gy1 - gy0;
+    if (gw > 1 && gh > 1) {
+      if (spec.real) {
+        // Out of focus, so worked out on a coarse net and drawn between its knots.
+        const int step = std::max(3, gh / 56), nx = gw / step + 2, ny = gh / step + 2;
+        roomy::List<Rgb> net(size_t(nx) * ny);
+        for (int j = 0; j < ny; ++j) for (int i = 0; i < nx; ++i) net[size_t(j) * nx + i] = seen(garden(float(i * step) / gw, float(j * step) / gh, float(gw) / gh));
+        for (int y = 0; y < gh; ++y) for (int x = 0; x < gw; ++x) {
+          const int i = x / step, j = y / step;
+          const int fx = (x - i * step) * 256 / step, fy = (y - j * step) * 256 / step;
+          const Rgb *a = &net[size_t(j) * nx + i], *b = a + nx;
+          auto lerp = [&](uint8_t Rgb::*c) { const int t = a[0].*c * (256 - fx) + a[1].*c * fx, u = b[0].*c * (256 - fx) + b[1].*c * fx; return uint8_t((t * (256 - fy) + u * fy) >> 16); };
+          put(gx0 + x, gy0 + y, {lerp(&Rgb::r), lerp(&Rgb::g), lerp(&Rgb::b)});
+        }
+        // The moon, windows far away and the stars are sharp: a net this coarse would lose them.
+        if (spec.light == NIGHT) {
+          const float a = float(gw) / gh;
+          auto spot = [&](float cx, float cy, float r, Rgb c, float soft, float strength) {
+            for (int y = std::max(0, int((cy - r) * gh) - 2); y < std::min(gh, int((cy + r) * gh) + 3); ++y)
+              for (int x = std::max(0, int((cx - r) * gh) - 2); x < std::min(gw, int((cx + r) * gh) + 3); ++x) {
+                const float dx = x + 0.5f - cx * gh, dy = y + 0.5f - cy * gh, on = strength * clamp01((r * gh - std::sqrt(dx * dx + dy * dy)) / soft + 0.5f);
+                if (on > 0) { auto &p = back_[size_t(gy0 + y) * w + gx0 + x]; p = over(bare(c), p, uint32_t(on * 32)); }
+              }
+          };
+          spot(a * 0.62f, 0.22f, 0.055f, rgb(spec.colors.orb), 1, 1);
+          for (int i = 0; i < 9; ++i) {
+            auto part = [&](int k) { return (scatter(i, k) & 0xFFFF) / 65535.0f; };
+            spot(a * (0.06f + 0.9f * part(7)), 0.72f + 0.09f * part(9), 0.008f + 0.008f * part(3), rgb(spec.colors.lamp), std::max(1.0f, gh * 0.006f), 0.9f);
+          }
+        }
+        if (spec.light == NIGHT) for (int i = 0; i < 34; ++i) {
+          auto part = [&](int k) { return (scatter(i, k) & 0xFFFF) / 65535.0f; };
+          const int sx = gx0 + int(gw * part(21)), sy = gy0 + int(gh * 0.5f * std::pow(part(22), 1.3f));
+          if (sx < gx1 && sy < gy1) back_[size_t(sy) * w + sx] = over(0xFFFF, back_[size_t(sy) * w + sx], 10 + int(20 * part(24)));
+        }
+      } else {
+        roomy::List<float> far(gw), mid(gw), near(gw);
+        const float R = g.w * 0.95f;
+        auto hill = [&](float cx, float top, float r, float x) { const float dx = x - g.x - g.w * cx; return g.y + g.h * top + r - std::sqrt(std::max(0.0f, r * r - dx * dx)); };
+        for (int x = 0; x < gw; ++x) {
+          const float at_x = gx0 + x + 0.5f;
+          far[x] = hill(0.22f, 0.66f, R, at_x); mid[x] = hill(0.86f, 0.70f, R * 0.8f, at_x); near[x] = hill(0.45f, 0.82f, R * 1.5f, at_x);
+        }
+        for (int y = 0; y < gh; ++y) for (int x = 0; x < gw; ++x) put(gx0 + x, gy0 + y, sky_drawn(gx0 + x + 0.5f, gy0 + y + 0.5f, far, mid, near, x));
+      }
+      // The bars between the panes, and the glass's own shade at its top and left.
+      const int bar = std::max(2, int(std::lround(at.sash * (spec.real ? 1.05f : 0.9f))));
+      for (int i = 1; i < at.panes; ++i) {
+        const int bx = gx0 + gw * i / at.panes - bar / 2;
+        for (int y = gy0; y < gy1; ++y) for (int x = std::max(bx, gx0); x < std::min(bx + bar, gx1); ++x)
+          back_[size_t(y) * w + x] = wood_[std::clamp((spec.real ? int(LIT * (x - bx < bar / 2 ? 0.86f : 0.86f + 0.24f * day_)) : x - bx < bar - 1 ? 128 : 40) + dither(x, y), 0, 255)];
+      }
+      const int deep = std::max(1, int(m * (spec.real ? 0.8f : 0.3f)));
+      for (int k = 0; k < deep; ++k) {
+        const uint32_t keep = 64 - uint32_t(16 * (deep - k) / deep);
+        if (gy0 + k < gy1) for (int x = gx0; x < gx1; ++x) { auto &p = back_[size_t(gy0 + k) * w + x]; p = dim(p, keep, x, k); }
+        if (gx0 + k < gx1) for (int y = gy0; y < gy1; ++y) { auto &p = back_[size_t(y) * w + gx0 + k]; p = dim(p, keep, k, y); }
+      }
+    }
+    if (spec.slats) return;
+    // The sill.
+    if (at.sill > 0) {
+      const int sy = int(std::lround(f.bottom() - at.sill * 0.4f)), x0 = std::max(0, int(f.x - m * 0.9f)), x1 = std::min(w, int(f.right() + m * 0.9f));
+      for (int y = sy; y < std::min<int>(h, sy + int(at.sill)); ++y) for (int x = x0; x < x1; ++x) {
+        const bool top = y - sy < at.sill * 0.5f;
+        back_[size_t(y) * w + x] = wood_[std::clamp((spec.real ? int(LIT * (top ? 0.98f + 0.26f * day_ : 0.74f)) : top ? 128 : 50) + dither(x, y), 0, 255)];
+      }
+    }
+    // The rod with its two ends, or the cassette.
+    if (spec.kind != GATE) {
+      const Box &r = at.rail;
+      const bool rod = across(spec.way);
+      const float ball = rod ? r.h * (spec.real ? 1.0f : 0.85f) : 0;
+      for (int y = std::max(0, int(r.y - ball)); y < std::min<int>(h, r.bottom() + ball + 1); ++y) for (int x = 0; x < w; ++x) {
+        const float py = y + 0.5f, px = x + 0.5f, round = r.h / 2;
+        const float ex = std::max({r.x + round - px, px - r.right() + round, 0.0f}), ey = py - r.y - r.h / 2;
+        const float on = rod ? clamp01(std::min(px - r.x, r.right() - px) + 0.5f) * clamp01(r.h / 2 - std::fabs(ey) + 0.5f) : clamp01(round - std::sqrt(ex * ex + ey * ey) + 0.5f);
+        if (on > 0) tube(x, y, (py - r.y) / r.h, on);
+        for (int s = 0; s < 2 && rod; ++s) {
+          const float dx = px - (s ? r.right() : r.x), d = std::sqrt(dx * dx + ey * ey);
+          if (d < ball + 1) tube(x, y, clamp01((ey + ball) / (2 * ball)), clamp01(ball - d + 0.5f));
+        }
+      }
+    }
+  }
+  // A round bar's light at `t` from its top to its bottom, laid over the back with strength `on`.
+  static int tube_light(float t, bool real) {
+    if (real) return int(LIT * (0.42f + 0.62f * std::sin(clamp01(t * 0.9f + 0.12f) * PI) + 0.34f * std::exp(-std::pow((t - 0.30f) / 0.12f, 2.0f))));
+    return int(255 * clamp01(1.05f - 1.15f * std::fabs(t - 0.28f)));
+  }
+  void tube(int x, int y, float t, float on) {
+    auto &p = back_[size_t(y) * W() + x];
+    const bool cloth_bar = !cover_look::across(spec.way) && !spec.real;
+    p = over((cloth_bar ? cloth_ : metal_)[std::clamp(tube_light(t, spec.real) + dither(x, y), 0, 255)], p, uint32_t(on * 32 + 0.5f));
+  }
+  // The corners of the picture take the card's colour, so it needs no mask when it is drawn.
+  void corners(uint16_t *out) const {
+    const int r = std::min({spec.radius, W() / 2, H() / 2});
+    if (!spec.real || r < 2) return;
+    const uint16_t ground = bare(rgb(spec.ground));
+    for (int y = 0; y < r; ++y) {
+      const float dy = r - y - 0.5f, reach = r - std::sqrt(std::max(0.0f, float(r) * r - dy * dy));
+      const int whole = int(reach);
+      const uint32_t part = uint32_t((reach - whole) * 32);
+      for (int s = 0; s < 2; ++s) {
+        uint16_t *row = out + size_t(s ? H() - 1 - y : y) * W();
+        for (int x = 0; x < whole; ++x) row[x] = row[W() - 1 - x] = ground;
+        row[whole] = over(ground, row[whole], part);
+        row[W() - 1 - whole] = over(ground, row[W() - 1 - whole], part);
+      }
+    }
+  }
+
+  // ---- a moment ----
+  float gloom_ = 1;  // how bright the room still is, of what it is with the window open
+  void under(uint16_t *out, float covered, const Moment &now) {
+    const size_t line = size_t(W()) * 2;
+    gloom_ = 1;
+    if (spec.real && spec.kind != cover_look::GATE && spec.light != cover_look::NIGHT) {
+      const float open = 1 - covered, slit = spec.kind == cover_look::BLIND ? now.tilt / 100 * 0.6f * covered : 0;
+      gloom_ = (0.44f + 0.62f * day_ * (0.36f + 0.64f * clamp01(open + slit))) / (0.44f + 0.62f * day_);
+    }
+    const uint32_t keep = uint32_t(std::lround(64 * std::pow(gloom_, 1 / 2.2f)));
+    if (keep >= 64) { std::memcpy(out, back_, line * H()); return; }
+    const int gx0 = std::max(0, int(std::lround(at.glass.x))), gx1 = std::min(W(), int(std::lround(at.glass.right())));
+    const int gy0 = std::max(0, int(std::lround(at.glass.y))), gy1 = std::min(H(), int(std::lround(at.glass.bottom())));
+    for (int y = 0; y < H(); ++y) {
+      const uint16_t *from = back_ + size_t(y) * W();
+      uint16_t *to = out + size_t(y) * W();
+      const bool pane = y >= gy0 && y < gy1 && gx1 > gx0;
+      const int a = pane ? gx0 : W(), b = pane ? gx1 : W();
+      for (int x = 0; x < a; ++x) to[x] = dim(from[x], keep, x, y);
+      if (pane) std::memcpy(to + a, from + a, size_t(b - a) * 2);
+      for (int x = b; x < W(); ++x) to[x] = dim(from[x], keep, x, y);
+    }
+  }
+  // How far the free edge of a curtain swings at every row (ha: shapes/curtain.ts): its hem drags behind a moving
+  // cloth and swings out after it. A gate is stiff.
+  void sway(const Moment &now) {
+    const bool moves = std::fabs(now.velocity) > 0.02f && spec.kind != cover_look::GATE;
+    if (!moves && !swinging_) return;
+    swinging_ = moves;
+    const float unit = (at.hem - at.top) / 180, v = std::clamp(now.velocity, -1.5f, 1.5f);
+    const float swing = std::min(4.8f, std::fabs(v) * 2.6f);
+    for (int y = 0; y < H(); ++y) {
+      const float t = clamp01((y - at.top) / std::max(1.0f, at.hem - at.top));
+      const float off = moves ? v * 4.6f * t * std::sqrt(t) + swing * std::sin(t * PI * 1.2f + now.phase) * t * 1.4f * std::sqrt(std::sqrt(t)) : 0;
+      lean_[y] = int16_t(std::lround(off * unit * 16));
+    }
+  }
+  // The folds of one half at this width: where each column stands in its fold, and how a fold is lit. Gathered, they
+  // are deeper.
+  void folds(float reach, float covered) {
+    const int n = int(std::ceil(reach)) + 1, f = at.folds;
+    phase_.resize(size_t(std::max(1, n)));
+    for (int x = 0; x < n; ++x) {
+      const float s = (x + 0.5f) / reach;
+      phase_[x] = uint16_t(int64_t((s * f + 0.15f * std::sin(s * 2 * PI * 1.5f)) * 65536));
+    }
+    const float tight = clamp01(1.25f - covered * 0.55f), deep = spec.real ? 0.22f + 0.14f * tight : 0.42f + 0.06f * tight;
+    const float hang = (spec.real ? 0.42f : 0.40f) * spec.mm * std::min(1.0f, reach / f / (spec.mm * 4));
+    for (int i = 0; i < 256; ++i) {
+      const float p = 2 * PI * i / 256, wave = std::cos(p - 2.4f), half = std::cos(2 * p + 1.1f);
+      float l;
+      if (spec.real) {
+        l = 1 - deep + deep * (wave * 0.86f + half * 0.20f) + 0.04f;
+        const float valley = std::max(0.0f, -wave);
+        l = LIT * l * (1 - 0.13f * valley * valley);
+      } else {
+        l = 128 + 127 * deep * 2 * wave;
+      }
+      fold_[i] = uint8_t(std::clamp(int(l), 0, 255));
+      wave_[i] = int16_t(16 * hang * (wave - 1));  // the bottom of a fold hangs to the hem, its valley higher
+    }
+  }
+  // Where a half hangs from, and how wide its cloth is in a row, in sixteenths of a pixel.
+  int hangs_from(bool mirror) const { return int(std::lround(mirror ? at.left + at.width : at.left)); }
+  int wide16(float reach, int y) const { return std::max(16, int(reach * 16) + lean_[y]); }
+  // The shade a half throws on what is beside it, from the very column its cloth ends in.
+  void cast(uint16_t *out, float reach, bool mirror) {
+    const int from = hangs_from(mirror);
+    const int far = std::max(3, int(spec.mm * (spec.real ? 5 : 3)));
+    const int y0 = std::max(0, int(at.rail.bottom())), y1 = std::min(H(), int(at.hem)), fade = std::max(2, int(spec.mm * 4));
+    for (int k = 0; k < far; ++k) {
+      const float deep = (spec.real ? 22 : 20) * float(far - k) * (far - k) / (far * far);
+      for (int y = y0; y < y1; ++y) {
+        const int past = (wide16(reach, y) >> 4) + k, x = mirror ? from - 1 - past : from + past;
+        if (x < 0 || x >= W()) continue;
+        if (!spec.real && (x < at.frame.x || x >= at.frame.right() || y < at.frame.y || y >= at.frame.bottom())) continue;
+        const int near = std::min(y1 - y, y - y0 + 1);
+        const uint32_t keep = 64 - uint32_t(near < fade ? deep * near / fade : deep);
+        auto &p = out[size_t(y) * W() + x];
+        p = dim(p, keep, x, y);
+      }
+    }
+  }
+  void cloth(uint16_t *out, float reach, bool mirror) {
+    const int y0 = std::max(0, int(at.top)), y1 = std::min(H(), int(std::ceil(at.hem)));
+    const int gleam = int(spec.real ? day_ * 46 : 0), lip = std::max(1, int(spec.mm * 0.4f)), room = int(256 * gloom_);
+    const int band = spec.real ? std::max(3, int(spec.mm * 5)) : std::max(2, int(spec.mm * 2)), hem_row = int(at.hem) - band;
+    const int from = hangs_from(mirror), last = int(phase_.size()) - 1;
+    const int lowest = int(std::floor(at.hem - 1 - spec.mm * 2));
+    for (int y = y0; y < y1; ++y) {
+      uint16_t *row = out + size_t(y) * W();
+      const int wide = wide16(reach, y), whole = wide >> 4;
+      const uint32_t part = uint32_t(wide & 15) * 2;
+      const uint32_t pull = uint32_t(reach * 16 * 65536 / wide);  // the cloth swings with its edge: columns stretch
+      const uint8_t *threads = reinterpret_cast<const uint8_t *>(&weave_[(y & 15) * 16]);
+      const int shade = shade_y_[y] * room >> 8, drift = wander_[y], glow = glow_y_[y] * gleam >> 8;
+      const int line = y == hem_row ? (spec.real ? -14 : -26) : y > hem_row ? (spec.real ? -4 : 0) : 0;
+      const bool hemmed = y >= lowest;
+      const int below = int(at.hem * 16) - y * 16;
+      for (int c = 0; c <= whole; ++c) {
+        const int x = mirror ? from - 1 - c : from + c;
+        if (x < 0 || x >= W()) continue;
+        const int col = std::min(last, int(uint32_t(c) * uint64_t(pull) >> 16));
+        const uint8_t ph = uint8_t((phase_[col] + drift) >> 8);
+        int l = (fold_[ph] * shade >> 8) + (glow_x_[x] * glow >> 8) + line + int8_t(threads[x & 15]) + dither(x, y);
+        if (whole - c <= lip) l += spec.real ? 12 : 60;
+        const uint16_t color = cloth_[std::clamp(l, 0, 255)];
+        uint32_t on = c == whole ? part : 32;
+        if (hemmed) {
+          const int left = below + wave_[ph];  // sixteenths of a pixel of cloth under the top of this row
+          if (left <= 0) continue;
+          if (left < 16) on = on * uint32_t(left) >> 4;
+        }
+        if (on >= 32) row[x] = color; else if (on) row[x] = over(color, row[x], on);
+      }
+    }
+  }
+  // A gate's half: boards with a pointed or a round top on two rails, and a post at its free end. It does not fold:
+  // what slides out of sight is out of sight.
+  void leaf(uint16_t *out, float reach, bool mirror) {
+    const float half = spec.way == cover_look::SIDES ? at.width / 2 : at.width, pitch = std::max(5.0f, spec.mm * (spec.real ? 4.2f : 3.6f)), board = pitch * (spec.real ? 0.68f : 0.5f);
+    const float high = at.hem - at.top;
+    const int y0 = std::max(0, int(at.top - spec.mm * 2)), y1 = std::min(H(), int(at.hem));
+    const float rail = std::max(3.0f, spec.mm * 1.8f), r1 = at.top + high * 0.16f, r2 = at.top + high * 0.76f, post = std::max(3.0f, spec.mm * 1.7f);
+    for (int c = 0; c < int(reach); ++c) {
+      const int x = mirror ? int(at.left + at.width) - 1 - c : int(at.left) + c;
+      if (x < 0 || x >= W()) continue;
+      const float along = half - reach + c + 0.5f, k = std::fmod(along, pitch), off = std::fabs(k - board / 2);
+      const bool end = reach - c <= post;
+      const float tip = end ? at.top - spec.mm * 1.6f : at.top + (spec.real ? off * 0.6f : board / 2 - std::sqrt(std::max(0.0f, board * board / 4 - off * off)));
+      const int grain = spec.real ? int(24 * (clouds(along * 0.5f, 3.7f) - 0.5f)) : 0;
+      for (int y = y0; y < y1; ++y) {
+        const bool on_rail = !end && ((y >= r1 && y < r1 + rail) || (y >= r2 && y < r2 + rail));
+        const float on = end ? clamp01(y + 0.5f - tip + 0.5f) : k < board ? clamp01(board / 2 - off + 0.5f) * clamp01(y + 0.5f - tip + 0.5f) : 0;
+        if (on <= 0 && !on_rail) continue;
+        int l = end ? 84 + int(60 * std::sin(PI * clamp01((reach - c) / post))) : on > 0 ? (spec.real ? 128 : 150) - int(60 * clamp01((k - board * 0.55f) / board)) : 88;
+        if (end && spec.real) l -= 20;
+        l += grain + (spec.real ? int(scatter(x, y >> 3) % 9) - 4 : 0) + dither(x, y);
+        auto &p = out[size_t(y) * W() + x];
+        p = over(cloth_[std::clamp(l, 0, 255)], p, on_rail && on < 1 ? 32 : uint32_t(on * 32));
+      }
+    }
+  }
+  // What comes from above (or from below): a shade, slats, boards, a garage door or an awning, and its bottom bar.
+  void falls(uint16_t *out, float covered, float tilt) {
+    using namespace cover_look;
+    const Box &r = at.run;
+    const bool up = spec.way == UP;
+    const float edge = at.track.edge(covered);  // the middle of the bar
+    const float ph = spec.slats ? r.h : up ? r.bottom() - edge + at.bar / 2 : edge + at.bar / 2 - r.y;
+    const int rows = int(std::ceil(ph)), bar = spec.slats ? 0 : std::max(2, int(std::lround(at.bar)));
+    const int x0 = std::max(0, int(std::lround(r.x))), x1 = std::min(W(), int(std::lround(r.right()))), w = x1 - x0;
+    const int room = int(256 * gloom_), glow_all = int(spec.real ? day_ * 62 : 0);
+    auto row_of = [&](int from_top) { return up ? int(std::lround(r.bottom())) - 1 - from_top : int(std::lround(r.y)) + from_top; };
+    // The shade under the edge.
+    if (spec.kind != AWNING && !spec.slats) {
+      const int far = std::max(3, int(spec.mm * (spec.real ? 5 : 3)));
+      for (int k = 0; k < far; ++k) {
+        const int y = row_of(rows + k);
+        if (y < 0 || y >= H() || (!spec.real && (y < at.frame.y || y >= at.frame.bottom()))) continue;
+        const uint32_t keep = 64 - uint32_t((spec.real ? 22 : 18) * (far - k) * (far - k) / (far * far));
+        uint16_t *row = out + size_t(y) * W();
+        for (int x = x0; x < x1; ++x) row[x] = dim(row[x], keep, x, y);
+      }
+    }
+    const int body = std::max(0, rows - (spec.kind == AWNING ? 0 : bar));
+    const float top_shade = std::max(4.0f, r.h / 10);
+    auto shaded = [&](int k) { return (spec.real ? 0.74f : 0.70f) + (spec.real ? 0.26f : 0.30f) * smooth(0, top_shade, float(k)); };
+    if (spec.kind == BLIND) {
+      slats(body, tilt);
+      const int c1 = x0 + w * 17 / 100, c2 = x0 + w * 83 / 100, cord = std::max(1, int(spec.mm * (spec.real ? 0.6f : 0.25f)));
+      for (int k = 0; k < body; ++k) {
+        const int y = row_of(k);
+        if (y < 0 || y >= H()) continue;
+        uint16_t *row = out + size_t(y) * W();
+        const uint32_t on = slat_[k];
+        const int base = int(light_[k] * shaded(k)) * room >> 8, glow = glow_y_[y] * (glow_all * 2 / 5) >> 8;
+        if (on) for (int x = x0; x < x1; ++x) {
+          const uint16_t color = cloth_[std::clamp(base - side_[x] / 2 + (glow_x_[x] * glow >> 8) + (spec.real ? int8_t(weave_[(x >> 3 & 15) * 16 + 5]) >> 1 : 0) + dither(x, y), 0, 255)];
+          row[x] = on >= 32 ? color : over(color, row[x], on);
+        }
+        for (const int c : {c1, c2}) for (int x = c; x < c + cord; ++x) row[x] = over(cloth_[spec.real ? 96 : 20], row[x], spec.real ? 30 : 20);
+      }
+    } else {
+      const int n = std::clamp(int(w / std::max(6.0f, spec.mm * (spec.real ? 8 : 6))) | 1, 7, 15);  // an awning's stripes
+      const float pitch = spec.kind == GARAGE ? r.h / 5 : std::max(5.0f, spec.mm * (spec.real ? 4 : 3.2f));
+      const float stripe = float(w) / n, quarter = w / 4.0f;
+      for (int k = 0; k < body; ++k) {
+        const int y = row_of(k);
+        if (y < 0 || y >= H()) continue;
+        uint16_t *row = out + size_t(y) * W();
+        const float from = ph - bar - k - 0.5f;  // from the free edge, so the pattern travels along
+        const uint8_t *threads = reinterpret_cast<const uint8_t *>(&weave_[(y & 15) * 16]);
+        const int glow = glow_y_[y] * glow_all >> 8;
+        if (spec.kind == AWNING) {
+          const int base = int((spec.real ? LIT * 0.98f : 128) * shaded(k) * (1 - 0.10f * k / std::max(1, rows))) * room >> 8;
+          const float left = ph - k - 0.5f;
+          const bool valance = left < stripe * 0.95f;
+          for (int x = x0; x < x1; ++x) {
+            const float s = (x - x0 + 0.5f) / stripe, in = s - std::floor(s), q = in * 2 - 1;
+            uint32_t on = 32;
+            if (left < stripe / 2 + 1) {
+              const float low = stripe / 2 * (1 - std::sqrt(std::max(0.0f, 1 - q * q)));
+              on = uint32_t(32 * clamp01(left - low + 0.5f));
+              if (!on) continue;
+            }
+            const int l = base - (valance ? 12 : 0) - (std::fabs(left - stripe * 0.95f) < 0.6f ? 22 : 0) + (glow_x_[x] * glow >> 9) + int8_t(threads[x & 15]) / 2 + dither(x, y);
+            const uint16_t color = (int(s) & 1 ? second_ : cloth_)[std::clamp(l, 0, 255)];
+            row[x] = on >= 32 ? color : over(color, row[x], on);
+          }
+          continue;
+        }
+        float p = std::fmod(from, pitch) / pitch;
+        if (p < 0) p += 1;
+        int base = spec.real ? int(LIT * 0.90f) : 132;
+        bool solid = true;
+        if (spec.kind == SHUTTER) {
+          solid = false;
+          base = spec.real ? int(LIT * ((p < 0.10f ? 0.55f : 1) * (0.62f + 0.46f * std::sin(p * PI) + 0.10f * p))) : p < 0.12f ? 30 : 100 + int(100 * p);
+        } else if (spec.kind == GARAGE) {
+          solid = false;
+          base = std::min(p, 1 - p) * pitch < 0.9f ? (spec.real ? 60 : 20) : spec.real ? int(LIT * 0.93f) : 128;
+        }
+        base = int(base * shaded(k)) * room >> 8;
+        const float py = std::min(p, 1 - p) * pitch, inset = std::max(2.0f, pitch * 0.16f), bevel = std::max(1.2f, spec.mm * 0.4f);
+        for (int x = x0; x < x1; ++x) {
+          int l = base - side_[x] + dither(x, y);
+          if (solid) l += (glow_x_[x] * glow >> 8) + int8_t(threads[x & 15]) + (spec.real ? 0 : 0);
+          else if (spec.kind == GARAGE && py > inset) {
+            const float q = std::fmod(x - x0 + 0.5f, quarter), px = std::min(q, quarter - q), in = std::min(px, py) - inset;
+            if (in > 0 && in < bevel) l += py - inset < px - inset ? (p > 0.5f ? -44 : 26) : q < quarter / 2 ? -30 : 14;
+          }
+          row[x] = cloth_[std::clamp(l, 0, 255)];
+        }
+      }
+    }
+    if (spec.kind == AWNING) return;
+    for (int k = body; k < rows; ++k) {
+      const int y = row_of(k);
+      if (y < 0 || y >= H()) continue;
+      uint16_t *row = out + size_t(y) * W();
+      float t = (k - body + 0.5f) / std::max(1, rows - body);
+      if (up) t = 1 - t;
+      const int l = tube_light(t, spec.real) * (spec.real ? int(room * 0.86f) : 256) >> 8;
+      const int more = spec.real ? 0 : 1;
+      for (int x = std::max(0, x0 - more); x < std::min(W(), x1 + more); ++x) row[x] = cloth_[std::clamp(l + dither(x, y), 0, 255)];
+    }
+  }
+  // A blind's slats in `rows` of it: they hang at their own places from the top, and the bottom bar gathers the lowest
+  // ones as it rises (ha: shapes/venetian.ts). Open, a slat is seen on its edge and the view comes through.
+  void slats(int rows, float tilt) {
+    slat_.assign(size_t(std::max(1, rows)), 0);
+    light_.assign(size_t(std::max(1, rows)), 0);
+    if (rows < 1) return;
+    const float pitch0 = std::max(5.0f, spec.mm * (spec.real ? 4 : 3) * (spec.slats ? 1.35f : 1));
+    const int n = std::max(3, int(std::lround(at.run.h / pitch0)));
+    const float pitch = (at.run.h - at.bar) / n, stack = std::max(0.8f, pitch * 0.10f), open = clamp01(tilt / 100);
+    const float full = std::max(1.5f, pitch * (0.24f + 0.80f * (1 - open)));
+    for (int i = 0; i < n; ++i) {
+      const float hang = pitch * (i + 0.5f), pushed = rows - (n - i - 0.5f) * stack;
+      const float c = std::max(std::min(hang, pushed), (i + 0.5f) * stack * 0.5f);
+      const float next = std::min(pitch * (i + 1.5f), rows - (n - i - 1.5f) * stack), gap = clamp01((next - c - stack) / std::max(0.1f, pitch - stack));
+      const float thick = std::max(stack, stack + (full - stack) * gap);
+      for (int y = std::max(0, int(c - thick / 2) - 1); y < std::min(rows, int(c + thick / 2) + 2); ++y) {
+        const float on = clamp01(thick / 2 - std::fabs(y + 0.5f - c) + 0.5f);
+        if (on <= 0) continue;
+        const float q = clamp01((y + 0.5f - c) / thick + 0.5f);
+        const float l = spec.real ? LIT * (0.62f + 0.46f * std::sin(q * PI) + 0.14f * q) : 255 * (0.98f - 0.80f * q);
+        if (on * 32 >= slat_[y]) { slat_[y] = uint8_t(std::min(32.0f, on * 32)); light_[y] = uint8_t(std::clamp(l, 0.0f, 255.0f)); }
+      }
+    }
+  }
+};
+
+}  // namespace cover_scene

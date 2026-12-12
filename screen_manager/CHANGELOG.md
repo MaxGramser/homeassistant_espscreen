@@ -1,3 +1,9 @@
+## Unreleased
+
+- **Covers look like what they are.** A curtain is now drawn as a curtain, of two halves or one, a blind with its slats, and a shutter, an awning, a garage door and a gate each as themselves, where every cover used to be a roller shade from the top. Home Assistant's device class decides what is drawn. In the tile's new Cover section you can choose another kind, the side it closes from (a curtain from both sides, the left or the right), the colour of its cloth, and one of three styles: Flat, Window or Almost real. A screen with 4 MB of flash always draws Flat, a screen of 8 inches and more starts with Almost real, the rest with Window. A screen update brings it.
+- **Covers move like the real one.** The handle goes to where you sent the cover and waits there, and the cover itself follows as Home Assistant reports it. You can take it over at any moment while it moves, tap a place to send it there, or pull a cover that only opens and closes. The slats of a blind have a window of their own that turns with your finger.
+- **An awning's bar fills the right way.** An awning that is out is open, and its bar now fills as it comes out.
+
 ## 0.4.122 (firmware 0.76.0)
 
 - **An Apple TV on the screensaver, only while one app plays.** "Only while it plays on" lists an Apple TV's apps, but the screensaver compared them with a source the Apple TV never reports, so a chosen app never counted. It now goes by the app that plays, as Home Assistant reports it. Updating the app is enough. GitHub #554.

@@ -39,7 +39,9 @@ const CASES = [
   ['media: between two tracks', media, { state: 'idle', x: { sh: 0, rp: 'off' } }],
   ['light: dimmer', light, { a: { ...light.a, brightness: 40 } }],
   ['light: off', light, { state: 'off', a: { supported_color_modes: ['brightness'] } }],
-  ['cover: moving', cover, { state: 'closing', a: { ...cover.a, current_position: 35 } }],
+  // A cover glides to where it is (docs/COVERS.md): pixel for pixel once it is there. On its way its chevrons drift with
+  // the clock, which test_cover_window.mjs looks at.
+  ['cover: moved', cover, { a: { ...cover.a, current_position: 35 }, rest: 60 }],
   ['select: another option', select, { state: 'Fast' }],
   ['remote: another activity', remote, { a: { ...remote.a, current_activity: 'Music' }, x: { ...remote.x, act: 'Music' } }],
   ['remote: off', remote, { state: 'off' }],
@@ -79,7 +81,7 @@ for (const shape of SHAPES) {
     tick();
     const builds = m._preview_card_builds();
     receive({ op: 'state', i: 0, entity: tile.entity, name: tile.name, state: change.state ?? tile.state, a: change.a ?? tile.a, x: change.x ?? tile.x });
-    tick();
+    tick(change.rest ?? 8);
     assert.equal(m._preview_card_builds(), builds, `${shape.key} ${name}: the new state was painted, not built`);
     const painted = frame();
     m._preview_card(0);

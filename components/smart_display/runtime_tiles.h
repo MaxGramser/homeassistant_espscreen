@@ -494,6 +494,7 @@ inline uint32_t entity_shape(const Tile &t) { Fingerprint f; f.add(t.entity); re
 inline void card_shaped(const Tile &t, uint32_t (*shape)(const Tile &)) { card_shape_of = shape; card_shape = shape ? shape(t) : 0; }
 // The open card painted for the tile as it is now; false when it must be built again (defined with the card below).
 inline bool card_repaint(const Tile &t);
+inline void card_follows(const std::string &entity);  // optimistic_lvgl.h
 inline const char *weather_icon(const std::string &condition);
 inline const char *weather_text(const std::string &condition);
 inline std::string timer_text(const Tile &t);
@@ -1103,6 +1104,7 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
         t.unanswered = true;
         refresh_tile(i, redraw_log::TileWhy::answer);
       }
+      if (silent) card_follows(entity);
       silent = wish_unanswered(entity) || silent;
       if (silent) ESP_LOGW("runtime_action", "Home Assistant neither answered nor acted on %s: may this screen perform actions?", entity.c_str());
       if (silent && !unanswered_told && hint_alert) {
@@ -1133,6 +1135,7 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
       model.tiles[i].unanswered = false;
       refresh_tile(i, redraw_log::TileWhy::answer);
     }
+    card_follows(entity);  // its handle and its keys go back with it
   });
   return true;
 }
@@ -1512,6 +1515,7 @@ inline bool card_repaint(const Tile &t) {
 }  // namespace runtime_tiles
 #include "optimistic_lvgl.h"
 #include "travel_stripe_lvgl.h"
+#include "cover_view_lvgl.h"
 #include "detail_lvgl.h"
 #include "card_parts_lvgl.h"
 #include "weather_card_lvgl.h"
@@ -1715,7 +1719,8 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
   bool beside=false;
   // Only where the whole name fits the left half: a name cut short is worse than a poorer layout under it.
   const int side_circle=std::min(w.base_circle,width/6);
-  if(!w.full&&width>=2*height&&text_width(lv_label_get_text(w.title),w.title_font)<=width/2-side_circle-gap){
+  // (A window one row high stands there whatever the name: the name rolls, and there is no place under it.)
+  if(!w.full&&width>=2*height&&((t.row_span()==1&&cover_windowed(t))||text_width(lv_label_get_text(w.title),w.title_font)<=width/2-side_circle-gap)){
     const auto side=cover_tile_layout(t,{width/2+gap,0,width-width/2-gap,height},touch,gap,m.state_h);
     if(side.fits&&(!cover.fits||side.tier>cover.tier)){cover=side;beside=true;}
   }
@@ -2420,7 +2425,7 @@ inline void render_slot(size_t slot) {
   }else if(media_large_card(w,t)){
     render_media_large(w,t,content_w,content_h);
     lap(swipe_profile::GEOMETRY);
-  }else if((taller||(w.full&&(tile_controls::cover_tilt_selected(t)||tile_controls::climate_modes_selected(t)))||
+  }else if((taller||(w.full&&(tile_controls::cover_tilt_selected(t)||cover_windowed(t)||tile_controls::climate_modes_selected(t)))||
             (!calm_look&&!w.full&&t.row_span()==1&&t.inline_control!="slider"&&(cover_row_card(t)||preset_cell(w,t))))&&!custom&&!watch&&!graph&&
      render_tall(w,t,with_panel,content_w,content_h)){
     lap(swipe_profile::GEOMETRY);
@@ -4490,7 +4495,7 @@ inline void tick() {
     // A held slider whose light never got there shows what Home Assistant last reported again.
     if(std::isfinite(t.slider_sent) && !t.slider_holding(esphome::millis())){t.release_slider();card(i);}
     // A cover that gave no sign of getting where it was sent shows where Home Assistant last said it is.
-    if(t.travelling() && !cover_travel::holding(t.travel,esphome::millis())){t.release_travel();card(i);}
+    if(t.travelling() && !cover_travel::holding(t.travel,esphome::millis())){t.release_travel();card(i);card_follows(t.entity);}
     if(!t.pending || t.waiting(esphome::millis()))continue;
     end_wait(i);card(i);
   }

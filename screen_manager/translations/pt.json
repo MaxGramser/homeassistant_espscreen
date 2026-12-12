@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Abrir, parar, fechar",
-          "position": "Controlo deslizante de posição",
+          "position": "Posição",
           "tilt": "",
           "buttons_tilt": "",
           "position_tilt": ""
@@ -3030,6 +3030,45 @@
         "50": "50 %",
         "100_hint": "Como no Home Assistant: 0 % é fechado, 100 % totalmente aberto.",
         "50_hint": "Para estores abertos a 50 % e fechados a 0 % e a 100 %, para um lado e para o outro, como o SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Cobertura",
+        "auto": "Automático ({what})",
+        "kind": "Tipo",
+        "kind_hint": "Lido do Home Assistant. Escolha outro se não for o que está instalado.",
+        "kind_unknown": "O Home Assistant não diz o que é. Escolha aqui.",
+        "kinds": {
+          "curtain": "Cortina",
+          "shade": "Estore de rolo",
+          "blind": "Estore de lâminas",
+          "shutter": "Persiana",
+          "awning": "Toldo",
+          "garage": "Porta da garagem",
+          "gate": "Portão",
+          "panel": "Painel liso"
+        },
+        "closes": "Fecha a partir de",
+        "sides": {
+          "sides": "Ambos os lados",
+          "left": "Esquerda",
+          "right": "Direita",
+          "top": "Cima",
+          "bottom": "Baixo"
+        },
+        "look": "Estilo",
+        "looks": {
+          "flat": "Plano",
+          "window": "Janela",
+          "real": "Quase real"
+        },
+        "look_hints": {
+          "flat": "Áreas de cor simples: calmo e claro.",
+          "window": "À frente de uma janela, com a luz de fora de dia ou de noite.",
+          "real": "Tecido, uma parede e um jardim lá fora. A divisão escurece ao fechar."
+        },
+        "fabric": "Cor do tecido",
+        "fabric_auto": "A do estilo",
+        "fabric_aria": "Tecido: {name}"
       },
       "sub": {
         "label": "Segunda linha",

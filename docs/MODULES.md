@@ -101,6 +101,10 @@ the add-on and the editor offer a module's options only on boards that have it.
   or beside the power key on its light card when the group only dims or switches, GitHub #458) (docs/RESPONSIVE.md,
   "A cover's controls by its room"). Its screens say `group_covers` in their hello and ESP Screens sends them the
   group's covers (`covers`, `cover_groups.py`); lite keeps the cover card alone.
+- **cover_window** (full): a cover drawn as a window, in the styles Window and Almost real (docs/COVERS.md,
+  `module_cover_window.cpp` with its header, which keeps the picture `cover_scene.h` draws). Its screens say
+  `cover_window` in their hello, and the editor offers the styles only there. Lite draws every cover flat, with the same
+  sides and the same movement.
 - **clock_faces** (full): the clock library the clock tile and the screensaver share (docs/CLOCK_FACES.md), and the
   screensaver's Glass, Classic and Bauhaus beside the digital clock (docs/SCREENSAVER.md, "Clock faces",
   `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`). Its screens say `clock_faces` and
