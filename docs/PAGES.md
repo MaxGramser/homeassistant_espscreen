@@ -259,7 +259,7 @@ It is one design system, in `web/src/model/parts.ts` and `web/src/components/par
 
 | Page | Parts | Address |
 |---|---|---|
-| Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Home Assistant | `#/settings/<part>` |
+| Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Layoutbot, Home Assistant | `#/settings/<part>` |
 | A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Navigation, This board, Help | `?settings=<part>` on the screen's address |
 | Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Alarm and Calls (followed by the screens) | `#/events/<part>` |
 

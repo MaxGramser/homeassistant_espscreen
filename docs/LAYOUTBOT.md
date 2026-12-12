@@ -28,6 +28,15 @@ Without one the bot sleeps (its eyes closed, a small "z"), and its chat says how
 questions: a button per integration starts that integration's setup in Home Assistant (a my link,
 `/_my_redirect/config_flow_start?domain=...`), and Look again reads the inventory again once one is added.
 
+## Turning it off
+
+Settings, Layoutbot (`#/settings/layoutbot`) turns the bot off. Its key, its chat and the shine are then nowhere in the
+editor, on a phone as well, and a question on its way is dropped. The chat itself links there, since that is where
+someone who wants it gone looks first. The app keeps the choice (`layoutbot.Choice`, `/data/layoutbot.json`, `PUT
+api/layoutbot`) and not the browser, so it holds on every computer and phone, and the live inventory carries it as
+`layoutbot_on`, so every open editor follows. It is on until someone turns it off. Everything that shows the bot asks
+the store's `shown`.
+
 ## Where the chat stands
 
 Whether the chat is open is in the editor's address, as everything that is open is (docs/PAGES.md, "The address"):

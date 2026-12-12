@@ -91,7 +91,7 @@ import plugins
 from aiohttp import ClientError, ClientSession, ClientTimeout, WSMsgType, web
 from core import alarm_extras, lock_extras, ALERT_EVENT, board_of, BROADCAST_DISMISS, BROADCAST_EVENTS, BROADCAST_SHOW, BUILTIN, CAMERA_DOMAINS, entity_id, SETTINGS_BESIDE_BLOCK, TILE_EVENTS, TILE_RESULT_EVENT, layout_snapshot, match_screen, HEADER_MIN_FIRMWARE, NAME_TILE_SETTINGS, TRANSPORT_MIN_FIRMWARE, alert_action, alert_camera, alert_choice, alert_data, choice_service, ALERT_CHOICE_ACTION, ALERT_CHOICE_MIN_FIRMWARE, parse_firmware, alert_reference, alert_screen_choice, alert_screen_names, alert_service, alert_targets, backgrounds, builtin_name, controls_catalogue, device_prefixes, discover, discover_screens, encode, entity_slug, extras, media_cover, media_extras, forecast_kinds, header_items, inbox_prefix, message_action, min_firmware, name_clash, packets, revision, screen_items, state_message, validate_header, validate_layout, validate_settings
 from core import SECTIONS_FEATURE, ENERGY_TILE, MAP_TILE_MIN_FIRMWARE, WEATHER_WEEK, calibrate_entity, can_standby, dimmable, is_paper, PAPER_KEYS, SETTING_ENTITIES, SETTING_RULES, STANDBY_KEYS, setting_action, setting_entities, setting_from_state, state_word
-from core import BAR_CARDS_FEATURE, BOARD_KEYS, has_battery, has_module, is_key, drawn_controls, FAVORITE_KINDS, SCREENSAVER_MIN_FIRMWARE, short, plugin_tile
+from core import BAR_CARDS_FEATURE, COVER_WINDOW, BOARD_KEYS, has_battery, has_module, is_key, drawn_controls, FAVORITE_KINDS, SCREENSAVER_MIN_FIRMWARE, short, plugin_tile
 from core import (FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, Grid, page_target, PAGE_TILE_REPEAT_MIN_FIRMWARE, ENTITY_REPEAT_MIN_FIRMWARE, ROTATION_MIN_FIRMWARE, SHAPES, firmware_features, grid_of, orientation_at,
                   packed_slots, event_page_ids, run_tile_event, screen_firmware, shape_of, turns_of, update_in_tessera, version_text)
 import header_bar
@@ -1343,6 +1343,8 @@ class Manager:
         # Settings -> Language & region (app 0.2.90): the language, clock and numbers of every screen.
         self.region = Region(self.path.parent / 'language.json', ha_language=lambda: getattr(self.ha, 'ha_language', None))
         self.ha.language_of = self.region.language
+        # Settings -> Layoutbot: whether the editor shows its bot (docs/LAYOUTBOT.md, "Turning it off").
+        self.layoutbot = layoutbot.Choice(self.path.parent / 'layoutbot.json')
         self.firmware.language = self.region.language
         # The chip revision a build of a profile is made for, when no cable says it (docs/CHIP_REVISIONS.md).
         self.firmware.chip_of = self.chip_of_profile
@@ -5791,6 +5793,8 @@ def create_app(manager, development=False):
             screen['light_presets'] = has_module(screen, 'light_presets')
             # The clock library (docs/CLOCK_FACES.md): the editor shows such a board's clock tile as the firmware draws it.
             screen['clock_library'] = has_module(screen, screen_saver.MODULE)
+            # A cover drawn as a window (docs/COVERS.md): a board with the module, on a glass that has shades to mix.
+            screen['cover_window'] = has_module(screen, COVER_WINDOW) and not SHAPES.get(board_of(screen), {}).get('inks')
             # Whether the board draws pictures (camera tiles, an alert's snapshot, an album cover): the boards with
             # memory for them say so with their camera sizes (boards.json); the firmware that draws them is a
             # separate question the editor asks by version, so an older screen still learns what an update brings.
@@ -5849,6 +5853,8 @@ def create_app(manager, development=False):
                 # The live streams of every screen together against the most the app serves (live_stream.py): the
                 # camera card says them, so whoever adds a ninth knows why it shows its stills.
                 'live_streams': manager.live.usage(),
+                # Whether the editor shows Layoutbot (Settings -> Layoutbot): live, so every open editor follows.
+                'layoutbot_on': manager.layoutbot.on,
                 'language': manager.region.view()}
     async def seen_pending(payload):
         """Marks each screen that waits for pairing that Home Assistant has found on the network (`seen`); the rest is
@@ -6190,6 +6196,10 @@ def create_app(manager, development=False):
         if before != (manager.region.language(), manager.region.clock_24h(), manager.region.number_style()):
             manager.language_changed()
         return web.json_response({'language': manager.region.view()})
+    async def change_layoutbot(request):
+        """Settings -> Layoutbot: show the bot in the editor or not (layoutbot.Choice)."""
+        manager.layoutbot.set((await request.json()).get('on'))
+        return web.json_response({'layoutbot_on': manager.layoutbot.on})
     async def change_settings(request):
         """Screen settings apply one change at a time, like the settings page on the screen (app 0.2.57)."""
         data = await request.json()
@@ -7048,6 +7058,7 @@ def create_app(manager, development=False):
     app.router.add_post('/api/updates/run', update_all)
     app.router.add_put('/api/updates', update_settings)
     app.router.add_put('/api/language', change_language)
+    app.router.add_put('/api/layoutbot', change_layoutbot)
     app.router.add_get('/api/firmware', firmware_status)
     app.router.add_post('/api/firmware/jobs', firmware_start)
     app.router.add_get('/api/firmware/builds/{build}/log', firmware_build_log)

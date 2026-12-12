@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Otwórz, stop, zamknij",
-          "position": "Suwak pozycji",
+          "position": "Pozycja",
           "tilt": "",
           "buttons_tilt": "",
           "position_tilt": ""
@@ -2580,7 +2580,8 @@
         "media_player": "odtwarzacz multimediów",
         "camera": "obraz kamery w Home Assistant",
         "camera_sensor": "czujnik kamery",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "gniazdo karty SD"
       },
       "fitting_only": "Tylko to, co pasuje do moich ekranów",
       "made_by": {
@@ -3030,6 +3031,45 @@
         "50": "50 %",
         "100_hint": "Jak w Home Assistant: 0 % to zamknięte, 100 % całkiem otwarte.",
         "50_hint": "Dla żaluzji otwartych przy 50 % i zamkniętych przy 0 % i 100 %, w jedną i w drugą stronę, jak SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Osłona",
+        "auto": "Automatycznie ({what})",
+        "kind": "Rodzaj",
+        "kind_hint": "Odczytane z Home Assistant. Wybierz inny, jeśli wisi tam coś innego.",
+        "kind_unknown": "Home Assistant nie podaje, co to jest. Wybierz tutaj.",
+        "kinds": {
+          "curtain": "Zasłona",
+          "shade": "Roleta",
+          "blind": "Żaluzja z lamelami",
+          "shutter": "Roleta zewnętrzna",
+          "awning": "Markiza",
+          "garage": "Brama garażowa",
+          "gate": "Brama",
+          "panel": "Gładki panel"
+        },
+        "closes": "Zamyka się od",
+        "sides": {
+          "sides": "Obu stron",
+          "left": "Lewej",
+          "right": "Prawej",
+          "top": "Góry",
+          "bottom": "Dołu"
+        },
+        "look": "Styl",
+        "looks": {
+          "flat": "Płaski",
+          "window": "Okno",
+          "real": "Prawie prawdziwy"
+        },
+        "look_hints": {
+          "flat": "Proste plamy koloru: spokojnie i czytelnie.",
+          "window": "Osłona przed oknem, a za nim światło dnia lub nocy.",
+          "real": "Tkanina, ściana i ogród za oknem. Pokój ciemnieje, gdy się zamyka."
+        },
+        "fabric": "Kolor tkaniny",
+        "fabric_auto": "Taki jak w stylu",
+        "fabric_aria": "Tkanina: {name}"
       },
       "sub": {
         "label": "Druga linia",
@@ -4043,6 +4083,10 @@
           "asking_on": "Prosi o gwiazdki",
           "asking_off": "Nigdy nie prosi o gwiazdki"
         },
+        "layoutbot": {
+          "on": "Widoczny w edytorze",
+          "off": "Wyłączony"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Wideo: {state}",
@@ -4053,6 +4097,13 @@
           "update": "aktualizacja gotowa",
           "restart": "wymaga restartu"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot to czat w rogu edytora ekranu. Układa strony za pomocą AI połączonej z Home Assistant.",
+        "label": "Pokaż Layoutbota",
+        "hint": "Po wyłączeniu jego przycisk i czat znikają w każdej przeglądarce, która otwiera tę aplikację. Twoje strony pozostają bez zmian.",
+        "on": "Layoutbot wrócił do edytora.",
+        "off": "Layoutbot jest wyłączony."
       }
     },
     "firmware": {
@@ -5511,6 +5562,7 @@
       "privacy": "Korzystam z {agent} z Home Assistant. Trafiają tam Twoje pytanie, strony Twoich ekranów oraz identyfikatory, nazwy i obszary Twoich encji.",
       "model_hint": "Pracuję znacznie lepiej z większym modelem niż z najtańszym. W Home Assistant dodaj dla mnie AI Task do swojej integracji AI, wyłącz „Zalecane ustawienia modelu”, wybierz większy model, a następnie wskaż go u góry tego czatu.",
       "model_link": "Otwórz integracje",
+      "turn_off": "Wolisz beze mnie? Wyłącz mnie w ustawieniach",
       "placeholder": "Zrób stronę z…",
       "ask": "Zapytaj",
       "send": {

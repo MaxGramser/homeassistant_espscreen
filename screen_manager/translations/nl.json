@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Open, stop, dicht",
-          "position": "Positieslider",
+          "position": "Positie",
           "tilt": "Lamellen",
           "buttons_tilt": "Open, stop, dicht en lamellen",
           "position_tilt": "Positie en lamellen"
@@ -2538,6 +2538,45 @@
         "100_hint": "Zoals Home Assistant het doet: 0 % is dicht, 100 % helemaal open.",
         "50_hint": "Voor lamellen die open zijn bij 50 % en dicht bij 0 % en 100 %, de ene en de andere kant op, zoals de SwitchBot Blind Tilt."
       },
+      "cover": {
+        "title": "Raambekleding",
+        "auto": "Automatisch ({what})",
+        "kind": "Soort",
+        "kind_hint": "Gelezen uit Home Assistant. Kies een andere als er iets anders hangt.",
+        "kind_unknown": "Home Assistant zegt niet wat dit is. Kies het hier.",
+        "kinds": {
+          "curtain": "Gordijn",
+          "shade": "Rolgordijn",
+          "blind": "Jaloezie met lamellen",
+          "shutter": "Rolluik",
+          "awning": "Zonwering",
+          "garage": "Garagedeur",
+          "gate": "Poort",
+          "panel": "Effen paneel"
+        },
+        "closes": "Sluit vanaf",
+        "sides": {
+          "sides": "Beide kanten",
+          "left": "Links",
+          "right": "Rechts",
+          "top": "Boven",
+          "bottom": "Onder"
+        },
+        "look": "Stijl",
+        "looks": {
+          "flat": "Vlak",
+          "window": "Raam",
+          "real": "Bijna echt"
+        },
+        "look_hints": {
+          "flat": "Effen kleurvlakken: rustig en duidelijk.",
+          "window": "De raambekleding voor een raam, met buiten het licht van dag of nacht.",
+          "real": "Geweven stof, een muur en een tuin buiten. De kamer wordt donkerder als hij sluit."
+        },
+        "fabric": "Kleur van de stof",
+        "fabric_auto": "Van de stijl zelf",
+        "fabric_aria": "Stof: {name}"
+      },
       "sub": {
         "label": "Tweede regel",
         "auto": "Automatisch",
@@ -3550,6 +3589,10 @@
           "asking_on": "Vraagt om sterren",
           "asking_off": "Vraagt nooit om sterren"
         },
+        "layoutbot": {
+          "on": "Zichtbaar in de editor",
+          "off": "Uit"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -3560,6 +3603,13 @@
           "update": "update klaar",
           "restart": "herstart nodig"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot is de chat in de hoek van de editor van een scherm. Hij deelt pagina's in met de AI die je aan Home Assistant hebt gekoppeld.",
+        "label": "Layoutbot tonen",
+        "hint": "Uit: de knop en de chat zijn weg in elke browser die deze app opent. Je pagina's blijven zoals ze zijn.",
+        "on": "Layoutbot staat weer in de editor.",
+        "off": "Layoutbot staat uit."
       }
     },
     "firmware": {
@@ -4853,7 +4903,8 @@
         "media_player": "mediaspeler",
         "camera": "camerabeeld in Home Assistant",
         "camera_sensor": "camerasensor",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "SD-kaartslot"
       },
       "fitting_only": "Alleen wat op mijn schermen past",
       "made_by": {
@@ -5511,6 +5562,7 @@
       "privacy": "Ik gebruik {agent} uit Home Assistant. Je vraag, de pagina's van je schermen en de id's, namen en ruimtes van je entiteiten gaan daarheen.",
       "model_hint": "Ik werk veel beter met een groter model dan met het goedkoopste. Voeg in Home Assistant een AI Task voor mij toe aan je AI-integratie, zet 'Aanbevolen modelinstellingen' uit, kies een groter model en kies het dan bovenaan deze chat.",
       "model_link": "Integraties openen",
+      "turn_off": "Liever zonder mij? Zet me uit in Instellingen",
       "placeholder": "Maak een pagina met…",
       "ask": "Vragen",
       "send": {

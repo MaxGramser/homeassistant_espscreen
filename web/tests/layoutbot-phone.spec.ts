@@ -100,6 +100,12 @@ describe("Layoutbot on a phone", () => {
     expect(top + 22).toBeGreaterThan(12 + 50);
   });
 
+  it("leaves the dock once it is turned off", async () => {
+    useInventoryStore().inventory.layoutbot_on = false;
+    await phone();
+    expect([...document.querySelector(".phone-dock")!.children].map((child) => child.id)).toEqual(["phone-add"]);
+  });
+
   it("opens as a sheet the address names, and Back closes it", async () => {
     await phone();
     document.querySelector<HTMLButtonElement>(".phone-dock .bot-fab")!.click();

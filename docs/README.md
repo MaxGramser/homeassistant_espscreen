@@ -20,6 +20,7 @@
   keyboard on the larger boards and shown only on the 4 MB ones.
 - [ALARM_PANEL.md](ALARM_PANEL.md): the alarm panel's card and keypad, what the screens do when the alarm goes off,
   and the Alarm tab of Events: which screens open the keypad and a code that sends itself after its last digit.
+- [COVERS.md](COVERS.md): how a curtain, a blind, a shutter or a gate is drawn, which side it closes from, how it moves, and how to add a kind.
 - [CLOCK_FACES.md](CLOCK_FACES.md): the library of clock faces the clock tile and the screensaver share, and how to add a face.
 - [SCREENSAVER.md](SCREENSAVER.md): what a screen shows in standby instead of its dimmed tiles: a cover, a camera or the clock.
 - [BATTERY.md](BATTERY.md): a screen's battery in its top bar, and how a board or your own YAML measures it (also a
@@ -108,6 +109,7 @@
 - [CARD_PARTS.md](CARD_PARTS.md): a card built once and painted in place when a value changes, instead of built again.
 - [KEYBOARD.md](KEYBOARD.md): the screens' own keyboard: what a caller asks of it, how it tells the caller what was
   typed, and adding a layout (a recipe).
+- [SD_CARD.md](SD_CARD.md): the microSD slot for plugins: what they may read, photos on a place, and the recipe for a board.
 - [PLUGINS.md](PLUGINS.md): plugins on the core's side: the plugin API, a plugin tile end to end, the plugins file, fetch.
 - [REPORTS.md](REPORTS.md): the troubleshooting report of a screen: what it holds, what never leaves, where it goes, how a crash is read.
 - [BUILDS.md](BUILDS.md): the one line every build waits in (updates, plugins, New screen, Firmware & USB), and how a

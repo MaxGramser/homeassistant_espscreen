@@ -19,6 +19,7 @@ import { coverPrimary, coverTiltKind, hasCoverTilt, isDegrees, withCoverTilt } f
 import ChoiceField from "./ChoiceField.vue";
 import ButtonSection from "./inspector/ButtonSection.vue";
 import CalendarSection from "./inspector/CalendarSection.vue";
+import CoverSection from "./inspector/CoverSection.vue";
 import FavoriteSection from "./inspector/FavoriteSection.vue";
 import MapSection from "./inspector/MapSection.vue";
 import MeterSection from "./inspector/MeterSection.vue";
@@ -371,6 +372,9 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[props.tile.opt
 
     <!-- A map (app 0.4.33, the map tile and these choices 0.4.36): whom it follows, how it frames them, how it looks. -->
     <MapSection v-if="lookShown && mapCard" :tile="tile" />
+
+    <!-- A cover (docs/COVERS.md): what it is, where it closes from and how it is drawn. -->
+    <CoverSection v-if="domain === 'cover' && !goesTo && !key" :tile="tile" />
 
     <!-- A tile's size is set on the tile itself, with its handles (app 0.4.32): the settings keep what it does. -->
     <Section v-if="controlsShown || goesTo" :title="t('editor.tile.sections.controls')">

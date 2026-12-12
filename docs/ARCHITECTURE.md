@@ -329,6 +329,15 @@ Assistant without the logbook integration writes an error in its own log for the
 app has no part in it, so the line is there while the app is stopped, and an older app needs nothing new. Requests the
 screen makes of the app (events such as `esphome.screen_history`) are no actions and leave no line.
 
+### 16. A touch panel that did not start
+
+ESPHome asks a touch chip once, while the screen starts, and gives up on it until the next restart. `touch_retry.h`
+gives a GT911 that failed more starts after the boot: ten, each pause longer than the one before. The first three reset
+the chip, the rest leave it running. It drives ESPHome's own driver through its public functions
+(`reset_to_construction_state()`, `set_i2c_address()`, `setup()`), never a copy of it, and a screen whose touch started
+adds nothing to its loop. `packages/features/capacitive-touch.yaml` hands it the panel at the end of the boot. Seen on
+the Waveshare 7B (GitHub #257); test: `tests/test_touch_retry.cpp`.
+
 ## The hard rules, and the measurement behind each
 
 - **Nothing in the shared code reads a board, a chip or a pin.** The engine table, the modules table and `hw::caps` are

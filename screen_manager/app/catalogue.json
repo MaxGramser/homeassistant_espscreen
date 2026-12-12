@@ -702,6 +702,7 @@
    },
    "grow": [
     "position_tilt",
+    "position",
     "buttons_tilt"
    ],
    "attributes": [
@@ -719,6 +720,82 @@
     "100",
     "50"
    ],
+   "drawn": {
+    "cover_kind": [
+     "auto",
+     "curtain",
+     "shade",
+     "blind",
+     "shutter",
+     "awning",
+     "garage",
+     "gate",
+     "panel"
+    ],
+    "closes": [
+     "auto",
+     "sides",
+     "left",
+     "right",
+     "top",
+     "bottom"
+    ],
+    "cover_look": [
+     "auto",
+     "flat",
+     "window",
+     "real"
+    ],
+    "fabric": [
+     "auto",
+     "red",
+     "orange",
+     "yellow",
+     "green",
+     "mint",
+     "blue",
+     "purple",
+     "pink",
+     "gray"
+    ],
+    "sides": {
+     "curtain": [
+      "sides",
+      "left",
+      "right"
+     ],
+     "shade": [
+      "top",
+      "bottom"
+     ],
+     "blind": [
+      "top",
+      "bottom"
+     ],
+     "shutter": [
+      "top",
+      "bottom"
+     ],
+     "awning": [
+      "top"
+     ],
+     "garage": [
+      "top"
+     ],
+     "gate": [
+      "left",
+      "right",
+      "sides"
+     ],
+     "panel": [
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "sides"
+     ]
+    }
+   },
    "picture": null,
    "map": null,
    "keypad": null

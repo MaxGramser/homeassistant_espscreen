@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Ouvrir, arrêter, fermer",
-          "position": "Curseur de position",
+          "position": "Position",
           "tilt": "",
           "buttons_tilt": "",
           "position_tilt": ""
@@ -2580,7 +2580,8 @@
         "media_player": "lecteur multimédia",
         "camera": "flux caméra pour Home Assistant",
         "camera_sensor": "capteur de caméra",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "lecteur de carte SD"
       },
       "fitting_only": "Seulement ce qui convient à mes écrans",
       "made_by": {
@@ -3030,6 +3031,45 @@
         "50": "50 %",
         "100_hint": "Comme dans Home Assistant : 0 % est fermé, 100 % entièrement ouvert.",
         "50_hint": "Pour les stores ouverts à 50 % et fermés à 0 % et à 100 %, dans un sens et dans l'autre, comme le SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Volet ou rideau",
+        "auto": "Automatique ({what})",
+        "kind": "Type",
+        "kind_hint": "Lu dans Home Assistant. Choisissez-en un autre si ce n’est pas ce qui est installé.",
+        "kind_unknown": "Home Assistant ne dit pas de quoi il s’agit. Choisissez-le ici.",
+        "kinds": {
+          "curtain": "Rideau",
+          "shade": "Store enrouleur",
+          "blind": "Store à lames",
+          "shutter": "Volet roulant",
+          "awning": "Auvent",
+          "garage": "Porte de garage",
+          "gate": "Portail",
+          "panel": "Panneau uni"
+        },
+        "closes": "Se ferme depuis",
+        "sides": {
+          "sides": "Les deux côtés",
+          "left": "La gauche",
+          "right": "La droite",
+          "top": "Le haut",
+          "bottom": "Le bas"
+        },
+        "look": "Style",
+        "looks": {
+          "flat": "Plat",
+          "window": "Fenêtre",
+          "real": "Presque réel"
+        },
+        "look_hints": {
+          "flat": "De simples aplats de couleur : calme et clair.",
+          "window": "Devant une fenêtre, avec dehors la lumière du jour ou de la nuit.",
+          "real": "Une étoffe tissée, un mur et un jardin dehors. La pièce s’assombrit à la fermeture."
+        },
+        "fabric": "Couleur du tissu",
+        "fabric_auto": "Celle du style",
+        "fabric_aria": "Tissu : {name}"
       },
       "sub": {
         "label": "Deuxième ligne",
@@ -4043,6 +4083,10 @@
           "asking_on": "Demande des étoiles",
           "asking_off": "Ne demande jamais d’étoiles"
         },
+        "layoutbot": {
+          "on": "Visible dans l'éditeur",
+          "off": "Désactivé"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Vidéo {state}",
@@ -4053,6 +4097,13 @@
           "update": "mise à jour prête",
           "restart": "redémarrage requis"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot est le chat dans le coin de l'éditeur d'un écran. Il organise les pages avec l'IA que vous avez connectée à Home Assistant.",
+        "label": "Afficher Layoutbot",
+        "hint": "Désactivé, son bouton et son chat disparaissent dans tous les navigateurs qui ouvrent cette application. Vos pages restent telles quelles.",
+        "on": "Layoutbot est de retour dans l'éditeur.",
+        "off": "Layoutbot est désactivé."
       }
     },
     "firmware": {
@@ -5511,6 +5562,7 @@
       "privacy": "J'utilise {agent} de Home Assistant. Votre question, les pages de vos écrans et les identifiants, noms et pièces de vos entités lui sont envoyés.",
       "model_hint": "Je travaille bien mieux avec un modèle plus grand qu'avec le moins cher. Dans Home Assistant, ajoutez un AI Task pour moi à votre intégration d'IA, désactivez « Paramètres de modèle recommandés », choisissez un modèle plus grand, puis sélectionnez-le en haut de ce chat.",
       "model_link": "Ouvrir les intégrations",
+      "turn_off": "Plutôt sans moi ? Désactivez-moi dans les paramètres",
       "placeholder": "Crée une page avec…",
       "ask": "Demander",
       "send": {

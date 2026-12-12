@@ -479,9 +479,18 @@ inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&t
 // The cover cards the cover layout draws (firmware 0.57.0, hello feature cover_rows): any card with its slats chosen,
 // and a card of one cell with a control chosen at all (on large glass a 1x1 holds a bar or a row of keys). The add-on
 // sends a one-row card its slats and a 1x1 its control only to a screen that says cover_rows.
+// A cover's card with the room for it shows the cover itself (cover_tile::window_layout): one of two columns or of two
+// rows, with its position or its keys chosen. A glass of ink has no window.
+inline bool cover_windowed(const Tile &t){
+  if(t.domain()!="cover"||!cover_view::able()||(t.row_span()==1&&t.column_span()==1&&!t.full))return false;
+  const auto kind=tile_controls::panel_kind(t);
+  if(t.row_span()==1&&!t.full)return kind=="position"&&tile_controls::cover_card(t).position;
+  // One that only opens and closes is pulled (cover_motion::Finger).
+  return kind=="buttons"||(kind=="position"&&tile_controls::cover_card(t).position);
+}
 inline bool cover_row_card(const Tile &t){
   if(t.domain()!="cover")return false;
-  if(tile_controls::cover_tilt_selected(t))return true;
+  if(tile_controls::cover_tilt_selected(t)||cover_windowed(t))return true;
   const auto kind=tile_controls::panel_kind(t);
   return t.column_span()==1&&t.row_span()==1&&!t.full&&(kind=="position"||kind=="buttons");
 }
@@ -495,6 +504,17 @@ inline cover_tile::Layout cover_tile_layout(const Tile &t,tall_tile::Rect body,i
   // Slats chosen on a cover that reports none (a motor swapped, a group that lost its venetian blind): a card larger than
   // one cell keeps the card it has without them, as before firmware 0.57.0; a 1x1 still lays out its primary control.
   const bool one_cell=t.column_span()==1&&t.row_span()==1&&!t.full;
+  if(cover_windowed(t)){
+    const bool one_row=t.row_span()==1&&!t.full;
+    // One row high the window stands beside the name, never under it (render_tall asks for both places).
+    if(one_row&&!body.x&&!tilt)return {};
+    const auto window=one_row&&!body.x?cover_tile::Layout{}:cover_tile::window_layout(body,touch,gap,ui::mm(9),card.tilt&&(tilt||!one_row),card.keys?tile_controls::cover_keys(t,keys):0,kind=="buttons",one_row,
+      cover_look::style(t.cover_choice,cover_view::glass())>=cover_look::WINDOW?3:100);
+    // Slats a tile chose are never left out for a window: without room beside it the card keeps its bars.
+    const bool slats=tilt&&(card.tilt||card.tilt_keys);
+    if(window.fits&&(!slats||!window.groups[1].control.empty()))return window;
+    if(!tilt)return {};
+  }
   if(tilt&&!card.tilt&&!card.tilt_keys&&!one_cell)return {};
   // A blind worked by its position gets its open, stop and close as well where the card has room for them too.
   return cover_tile::layout(body,touch,gap,caption,2*touch,
@@ -527,6 +547,25 @@ inline void cover_tile_key_event(lv_event_t *e){
   if(part%3>=count||keys[part%3].disabled)return;
   if(!screen_input::touch_guard.accept(esphome::millis(),600+tag))return;
   cover_key(model.tiles[w.index],keys[part%3].command);
+}
+inline void cover_tile_said(cover_view::View &v,cover_motion::Finger::Result r){
+  const unsigned i=v.tag;
+  if(i>=model.count||!enabled||!fresh())return;
+  auto &t=model.tiles[i];
+  if(t.domain()!="cover"||!t.available()||!screen_input::touch_guard.accept_slider(esphome::millis(),200+i))return;
+  cover_said(t,v,r);
+}
+// While a finger holds it, the tile's second line says the place under the finger.
+inline void cover_tile_held(cover_view::View &v,float position){
+  each_card([&](Widgets &w){
+    if(w.parts[2]!=v.obj&&w.parts[3]!=v.obj)return;
+    if(std::isfinite(position))label(w.value,screen_text::percent((int)std::lround(position)));
+    else refresh_tile(w.index,redraw_log::TileWhy::finger);
+  });
+}
+// A finger that lies still on a tile's window holds the tile: its card opens, as it would beside the window.
+inline void cover_tile_rests(cover_view::View &v){
+  for(auto &w:widgets)if(w.parts[2]==v.obj||w.parts[3]==v.obj){lv_obj_send_event(w.tile,LV_EVENT_LONG_PRESSED,nullptr);return;}
 }
 inline void render_cover_tile(Widgets &w,const Tile &t,const cover_tile::Layout &l,int width,int height){
   hide_panel(w);
@@ -563,7 +602,11 @@ inline void render_cover_tile(Widgets &w,const Tile &t,const cover_tile::Layout 
       auto *label=part_label(w,i,w.value_font,g.caption.x,g.caption.y,g.caption.w,LV_TEXT_ALIGN_CENTER,caption);
       set_color(label,LV_STYLE_TEXT_COLOR,theme::color(theme::MUTED));
     }
-    if(g.slider){
+    if(g.slider&&l.tier==cover_tile::WINDOW){
+      auto *&part=w.parts[2+i];
+      if(!part){auto *v=cover_view::make(w.extra,g.control.x,g.control.y,g.control.w,g.control.h,i==1);v->said=cover_tile_said;v->held=cover_tile_held;v->rests=cover_tile_rests;part=v->obj;}
+      if(auto *v=cover_view::of(part)){v->tag=(int)w.index;cover_view::feed(*v,t);}
+    }else if(g.slider){
       auto *&slider=w.parts[2+i];
       if(!slider)slider=g.lying?cover_bar(w.extra,g.control.x,g.control.y,g.control.w,g.control.h,value,i,slider_event,nullptr,t.tilt_middle)
                                :cover_slider(w.extra,g.control.x,g.control.y,g.control.w,g.control.h,value,i,slider_event,nullptr,t.tilt_middle);

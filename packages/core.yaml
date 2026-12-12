@@ -16,7 +16,7 @@
 # fonts/materialdesignicons-webfont.ttf (Apache 2.0, github.com/Templarian/MaterialDesign-Webfont).
 ############################################################
 substitutions:
-  SCREEN_FIRMWARE_VERSION: "0.75.0"
+  SCREEN_FIRMWARE_VERSION: "0.77.0"
   DASHBOARD_INBOX_INTERNAL: "false"
   CALIBRATION_ON_BOOT: "false"                     # a bench build: start on the touch test page
   ROOM_NAME: ""                                    # top left until ESP Screens sends the screen name
@@ -164,6 +164,7 @@ esphome:
       - -DSCREEN_MAX_BAR_ITEMS=${SCREEN_MAX_BAR_ITEMS}
   includes:
     - <esphome/components/smart_display/screen_input.h>
+    - <esphome/components/smart_display/touch_retry.h>
     - <esphome/components/smart_display/light_controls.h>
     - <esphome/components/smart_display/alert_overlay.h>
     - <esphome/components/smart_display/screen_motion.h>
@@ -966,6 +967,11 @@ api:
                     // library (docs/CLOCK_FACES.md), so ESP Screens sends a tile's new display and the screensaver's
                     // new face, and the sun's times with the sun face.
                     features.add("clock_library");
+                    #endif
+                    // cover_window (module cover_window, docs/COVERS.md): a cover tile may be drawn as a window, so ESP Screens
+                    // sends it the style a tile chose and today's sunrise and sunset for the light behind it.
+                    #ifdef SD_MOD_COVER_WINDOW
+                    features.add("cover_window");
                     #endif
                     // saver_menu (module saver_menu, tier full): the settings page has a card for the screensaver under
                     // Standby & night, so ESP Screens sends its rows (the op "saver_menu") and hears a tap on them

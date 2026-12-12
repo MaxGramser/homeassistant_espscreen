@@ -192,6 +192,10 @@ inline bool wish_card_open(const std::string &entity) {
   return detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN) && detail_index < model.count &&
          model.tiles[detail_index].entity == entity;
 }
+// The entity's open card, if it is the one on the glass, painted as its tile is now.
+inline void card_follows(const std::string &entity) {
+  if (wish_card_open(entity)) card_repaint(model.tiles[detail_index]);
+}
 // Every tile of the entity drawn again, and its open card with `card` (its status line follows by itself, in tick()).
 inline void wish_refresh(const std::string &entity, bool card) {
   bool told = false;
@@ -365,6 +369,9 @@ inline void cover_go(Tile &t, const tile_controls::Action &a, float to, int dir,
     o.refused_at = 0;
     refresh_tile(i, redraw_log::TileWhy::finger);
   }
+  // The open card too, at once: its handle goes where the cover was sent and its key lights, before Home Assistant says
+  // anything (a card painted in place: the finger may still be on one of its parts).
+  card_follows(entity);
   action(a.service, entity, a.key, a.value, true, "", "", false);
 }
 // A cover's key: open and close travel to their end, the stops end a travel.

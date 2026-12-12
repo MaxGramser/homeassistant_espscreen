@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Nyitás, állj, zárás",
-          "position": "Pozíció-csúszka",
+          "position": "Pozíció",
           "tilt": "Lamella dőlése",
           "buttons_tilt": "Nyitás, állj, zárás és lamelladőlés",
           "position_tilt": "Pozíció és lamelladőlés"
@@ -2580,7 +2580,8 @@
         "media_player": "médialejátszó",
         "camera": "kamerakép a Home Assistantban",
         "camera_sensor": "kameraszenzor",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "SD-kártyahely"
       },
       "fitting_only": "Csak ami a kijelzőimre jó",
       "made_by": {
@@ -3030,6 +3031,45 @@
         "50": "50 %",
         "100_hint": "Ahogy a Home Assistant: 0 % zárva, 100 % teljesen nyitva.",
         "50_hint": "Olyan redőnyökhöz, amelyek 50 %-nál nyitva, 0 %-nál és 100 %-nál az egyik és a másik irányba zárva vannak, mint a SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Árnyékoló",
+        "auto": "Automatikus ({what})",
+        "kind": "Fajta",
+        "kind_hint": "A Home Assistantból olvasva. Válassz másikat, ha nem ez van felszerelve.",
+        "kind_unknown": "A Home Assistant nem mondja meg, mi ez. Itt választhatod ki.",
+        "kinds": {
+          "curtain": "Függöny",
+          "shade": "Roló",
+          "blind": "Lamellás reluxa",
+          "shutter": "Redőny",
+          "awning": "Napellenző",
+          "garage": "Garázskapu",
+          "gate": "Kapu",
+          "panel": "Sima felület"
+        },
+        "closes": "Innen záródik",
+        "sides": {
+          "sides": "Mindkét oldalról",
+          "left": "Balról",
+          "right": "Jobbról",
+          "top": "Felülről",
+          "bottom": "Alulról"
+        },
+        "look": "Stílus",
+        "looks": {
+          "flat": "Lapos",
+          "window": "Ablak",
+          "real": "Majdnem valódi"
+        },
+        "look_hints": {
+          "flat": "Egyszerű színfelületek: nyugodt és világos.",
+          "window": "Egy ablak előtt, kint a nappal vagy az éjszaka fényével.",
+          "real": "Szőtt anyag, fal és kert odakint. A szoba elsötétül, ahogy záródik."
+        },
+        "fabric": "Az anyag színe",
+        "fabric_auto": "A stílusé",
+        "fabric_aria": "Anyag: {name}"
       },
       "sub": {
         "label": "Második sor",
@@ -4043,6 +4083,10 @@
           "asking_on": "Csillagokat kér",
           "asking_off": "Soha nem kér csillagot"
         },
+        "layoutbot": {
+          "on": "Látható a szerkesztőben",
+          "off": "Kikapcsolva"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Videó: {state}",
@@ -4053,6 +4097,13 @@
           "update": "frissítés kész",
           "restart": "újraindítás kell"
         }
+      },
+      "layoutbot": {
+        "text": "A Layoutbot a csevegés a kijelző szerkesztőjének sarkában. A Home Assistanthoz csatlakoztatott MI-vel rendezi el az oldalakat.",
+        "label": "Layoutbot megjelenítése",
+        "hint": "Kikapcsolva a gombja és a csevegése eltűnik minden böngészőben, amely megnyitja ezt az alkalmazást. Az oldalaid változatlanok maradnak.",
+        "on": "A Layoutbot újra a szerkesztőben van.",
+        "off": "A Layoutbot ki van kapcsolva."
       }
     },
     "firmware": {
@@ -5511,6 +5562,7 @@
       "privacy": "A Home Assistant {agent} szolgáltatását használom. A kérdésed, a kijelzőid oldalai és az entitásaid azonosítói, nevei és területei oda kerülnek.",
       "model_hint": "Sokkal jobban dolgozom egy nagyobb modellel, mint a legolcsóbbal. A Home Assistantben add hozzá nekem az AI-integrációdhoz egy AI Taskot, kapcsold ki az „Ajánlott modellbeállítások” opciót, válassz egy nagyobb modellt, majd jelöld ki a chat tetején.",
       "model_link": "Integrációk megnyitása",
+      "turn_off": "Inkább nélkülem? Kapcsolj ki a beállításokban",
       "placeholder": "Készíts egy oldalt, amelyen…",
       "ask": "Kérdezés",
       "send": {

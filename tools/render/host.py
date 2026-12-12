@@ -755,6 +755,26 @@ PROBES = '''    - action: render_finger
               out += runtime_tiles::model.tiles[w.index].entity + "@" + std::to_string((a.x1 + a.x2) / 2) + "," + std::to_string((a.y1 + a.y2) / 2) + ";";
             }
             ESP_LOGI("render", "slots %s", out.c_str());
+    # Every cover's view on the glass (cover_view_lvgl.h) as it is this moment: where it stands, what it is drawn at,
+    # where its handle is, what Home Assistant said and what is asked, and the run of its edge in pixels.
+    - action: render_covers
+      then:
+        - lambda: |-
+            std::string out;
+            for (auto *v : runtime_tiles::cover_view::views) {
+              if (!lv_obj_is_visible(v->obj)) continue;
+              lv_area_t a; lv_obj_get_coords(v->obj, &a);
+              const auto at = runtime_tiles::cover_view::lane(*v);
+              const auto &t = at.track;
+              const float middle = at.middle;
+              char line[320];
+              snprintf(line, sizeof(line), "%d:%d:%d:%d,%d,%d,%d:%d:%d:%.1f,%.1f,%.1f,%.1f:%.1f,%.1f,%.1f,%.1f,%.1f:%d:%d:%.1f;", v->tag, (int) v->bar, (int) v->turns,
+                       (int) a.x1, (int) a.y1, (int) lv_area_get_width(&a), (int) lv_area_get_height(&a), (int) at.way, (int) v->style,
+                       t.open, t.shut, t.length, middle, v->motion.drawn, v->motion.handle.value, v->motion.real, v->motion.asked, v->motion.finger,
+                       (int) v->moving, (int) v->ready, v->tilt.value);
+              out += line;
+            }
+            ESP_LOGI("render", "covers clock=%d %s", runtime_tiles::cover_view::clock != nullptr, out.c_str());
     # What each card on the glass says and how it is coloured, read back from its labels (a moment, not a picture):
     # entity|second line|icon codepoint|icon colour|circle colour|the card's box.
     - action: render_cards

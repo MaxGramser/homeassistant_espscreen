@@ -31,6 +31,8 @@ const CALENDAR_MORE = ['calendarWeekStart', 'calendarHours', 'calendarWeekNumber
 // A to-do card's choices (todo_feed.validate), as the page document names them.
 const TODO_FIELDS = ['todoOrder', 'todoCompleted', 'todoDue', 'todoAdd', 'todoSuggest', 'todoClear'] as const;
 // A sensor's meter (firmware 0.56.0, meter.validate), as the page document names it.
+// How a cover is drawn (docs/COVERS.md): each key of the tile's appearance and the catalogue's choices for it.
+const COVER_FIELDS = { coverKind: 'cover_kind', coverCloses: 'closes', coverLook: 'cover_look', coverFabric: 'fabric' } as const;
 const METER_FIELDS = ['meterStyle', 'meterMin', 'meterMax', 'meterSegments', 'meterColors', 'meterThresholds'] as const;
 /** The screen's own cards without a second line, whose `sub` and `sub_scroll` core.validate_layout drops: the map tile,
  * the energy card, the template tile, Used today and Solar today. */
@@ -120,7 +122,7 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
       fields(tile.placement, ['row', 'column', 'columns', 'rows']);
       fields(tile.appearance, ['label', 'presentation', 'display', 'icon', 'background', 'historyHours', 'refresh', 'subtitle', 'labelScroll', 'subtitleScroll', 'fit', 'overlay',
         'mapEntities', 'mapFraming', 'mapDistance', 'mapFollow', 'mapMarkers', 'mapNames', 'mapZones', 'mapStreets', 'mapLook', 'energyFlow', 'textTemplate',
-        ...CALENDAR_FIELDS, ...CALENDAR_MORE, ...TODO_FIELDS, ...METER_FIELDS], ['label']);
+        ...CALENDAR_FIELDS, ...CALENDAR_MORE, ...TODO_FIELDS, ...METER_FIELDS, ...Object.keys(COVER_FIELDS)], ['label']);
       fields(tile.interaction, ['tap', 'inline', 'controls', 'action', 'guard', 'play', 'speaker', 'shuffle', 'repeat', 'tilt_open', 'presets', 'preset_levels', 'button'], []);
       // A button's presses, colour and alignment (the add-on's button.validate); its pages are pages of this layout.
       if (tile.interaction.button !== undefined) {
@@ -269,6 +271,13 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
     if (a.todoOrder !== undefined && (!rules.todo.orders.includes(a.todoOrder) || a.todoOrder === rules.todo.orders[0])) fail('normalization');
     for (const value of [a.todoCompleted, a.todoDue, a.todoAdd, a.todoSuggest, a.todoClear])
       if (value !== undefined && value !== false) fail('normalization');
+  }
+  // How a cover is drawn (core.validate_layout): its own choices, and what it does by itself never stored.
+  for (const [key, option] of Object.entries(COVER_FIELDS) as [keyof typeof COVER_FIELDS, 'cover_kind' | 'closes' | 'cover_look' | 'fabric'][]) {
+    if (a[key] === undefined) continue;
+    const choices = ofType(domain)?.drawn?.[option];
+    if (!choices?.includes(a[key]!)) fail();
+    if (a[key] === choices![0]) fail('normalization');
   }
   // A sensor's meter (firmware 0.56.0), as meter.validate checks it: with the meter alone, a default never stored.
   if (METER_FIELDS.some((key) => a[key] !== undefined)) {

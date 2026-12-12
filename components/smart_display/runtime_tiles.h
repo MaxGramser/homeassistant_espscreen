@@ -494,6 +494,7 @@ inline uint32_t entity_shape(const Tile &t) { Fingerprint f; f.add(t.entity); re
 inline void card_shaped(const Tile &t, uint32_t (*shape)(const Tile &)) { card_shape_of = shape; card_shape = shape ? shape(t) : 0; }
 // The open card painted for the tile as it is now; false when it must be built again (defined with the card below).
 inline bool card_repaint(const Tile &t);
+inline void card_follows(const std::string &entity);  // optimistic_lvgl.h
 inline const char *weather_icon(const std::string &condition);
 inline const char *weather_text(const std::string &condition);
 inline std::string timer_text(const Tile &t);
@@ -1103,6 +1104,7 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
         t.unanswered = true;
         refresh_tile(i, redraw_log::TileWhy::answer);
       }
+      if (silent) card_follows(entity);
       silent = wish_unanswered(entity) || silent;
       if (silent) ESP_LOGW("runtime_action", "Home Assistant neither answered nor acted on %s: may this screen perform actions?", entity.c_str());
       if (silent && !unanswered_told && hint_alert) {
@@ -1133,6 +1135,7 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
       model.tiles[i].unanswered = false;
       refresh_tile(i, redraw_log::TileWhy::answer);
     }
+    card_follows(entity);  // its handle and its keys go back with it
   });
   return true;
 }
@@ -1512,6 +1515,7 @@ inline bool card_repaint(const Tile &t) {
 }  // namespace runtime_tiles
 #include "optimistic_lvgl.h"
 #include "travel_stripe_lvgl.h"
+#include "cover_view_lvgl.h"
 #include "detail_lvgl.h"
 #include "card_parts_lvgl.h"
 #include "weather_card_lvgl.h"
@@ -1715,7 +1719,8 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
   bool beside=false;
   // Only where the whole name fits the left half: a name cut short is worse than a poorer layout under it.
   const int side_circle=std::min(w.base_circle,width/6);
-  if(!w.full&&width>=2*height&&text_width(lv_label_get_text(w.title),w.title_font)<=width/2-side_circle-gap){
+  // (A window one row high stands there whatever the name: the name rolls, and there is no place under it.)
+  if(!w.full&&width>=2*height&&((t.row_span()==1&&cover_windowed(t))||text_width(lv_label_get_text(w.title),w.title_font)<=width/2-side_circle-gap)){
     const auto side=cover_tile_layout(t,{width/2+gap,0,width-width/2-gap,height},touch,gap,m.state_h);
     if(side.fits&&(!cover.fits||side.tier>cover.tier)){cover=side;beside=true;}
   }
@@ -2420,7 +2425,7 @@ inline void render_slot(size_t slot) {
   }else if(media_large_card(w,t)){
     render_media_large(w,t,content_w,content_h);
     lap(swipe_profile::GEOMETRY);
-  }else if((taller||(w.full&&(tile_controls::cover_tilt_selected(t)||tile_controls::climate_modes_selected(t)))||
+  }else if((taller||(w.full&&(tile_controls::cover_tilt_selected(t)||cover_windowed(t)||tile_controls::climate_modes_selected(t)))||
             (!calm_look&&!w.full&&t.row_span()==1&&t.inline_control!="slider"&&(cover_row_card(t)||preset_cell(w,t))))&&!custom&&!watch&&!graph&&
      render_tall(w,t,with_panel,content_w,content_h)){
     lap(swipe_profile::GEOMETRY);
@@ -3792,6 +3797,7 @@ inline void show_page_keys(int page, bool detail) {
   page_bar::enable(nav_prev,previous!=page);
   page_bar::enable(nav_next,model.page_data.step(page,1,loop)!=page);
 }
+inline void page_dots_fit(lv_obj_t *number, int shown);
 inline int place_page(int page, bool kept = false) {
   swipe_profile::Lap lap;
   std::array<Placement,TILES_MAX> placement;
@@ -3859,7 +3865,7 @@ inline int place_page(int page, bool kept = false) {
   // here would leave the arrows disabled when the same document recovers.
   show_page_keys(page,detail);
   // The dots between the two chevrons (firmware 0.2.69+): the page on screen in ink.
-  if(sequential && nav_number)page_bar::dots(nav_number,model.page_data.ordinal(page),sequential_count);
+  if(sequential && nav_number)page_dots_fit(nav_number,page_bar::dots(nav_number,model.page_data.ordinal(page),sequential_count));
 #ifdef SD_MOD_SECTIONS
   ::sections::show(page);
 #endif
@@ -4490,7 +4496,7 @@ inline void tick() {
     // A held slider whose light never got there shows what Home Assistant last reported again.
     if(std::isfinite(t.slider_sent) && !t.slider_holding(esphome::millis())){t.release_slider();card(i);}
     // A cover that gave no sign of getting where it was sent shows where Home Assistant last said it is.
-    if(t.travelling() && !cover_travel::holding(t.travel,esphome::millis())){t.release_travel();card(i);}
+    if(t.travelling() && !cover_travel::holding(t.travel,esphome::millis())){t.release_travel();card(i);card_follows(t.entity);}
     if(!t.pending || t.waiting(esphome::millis()))continue;
     end_wait(i);card(i);
   }
@@ -4728,6 +4734,18 @@ inline bool starts_on_control(int x, int y) {
     if (lv_obj_check_type(o, &lv_slider_class) || lv_obj_check_type(o, &lv_arc_class)) return true;
   return false;
 }
+// Whether the press under way is a drag of a slider or a dial, so LVGL's gesture (a quick flick) leaves it alone: the
+// core's captured slider, or any lv_slider or lv_arc that has the press, a plugin's too. Without it a quick drag on a
+// plugin's dial was taken for a flick over the tiles and cut off, and only a slow one moved it. What lies in a dial
+// without passing its events on (a key in its middle) is its own: a flick over that is still no tap.
+inline bool dragging_control() {
+  if (captured_slider) return true;
+  for (auto *o = lv_indev_get_active_obj(); o; o = lv_obj_get_parent(o)) {
+    if (lv_obj_check_type(o, &lv_slider_class) || lv_obj_check_type(o, &lv_arc_class)) return true;
+    if (!lv_obj_has_flag(o, LV_OBJ_FLAG_EVENT_BUBBLE)) return false;
+  }
+  return false;
+}
 
 }  // namespace touch_input
 }  // namespace runtime_tiles
@@ -4747,6 +4765,15 @@ inline void page_dots_open(lv_obj_t *number) {
   dock::dots_open(number);
 #else
   (void) number;
+#endif
+}
+// That key as wide as the dots it shows, so the rest of the bar stays the chevrons'.
+inline void page_dots_fit(lv_obj_t *number, int shown) {
+#ifdef SD_MOD_DOCK
+  dock::dots_fit(number, shown);
+#else
+  (void) number;
+  (void) shown;
 #endif
 }
 namespace touch_input {

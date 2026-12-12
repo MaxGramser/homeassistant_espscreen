@@ -1243,7 +1243,7 @@
         },
         "cover": {
           "buttons": "Abrir, detener, cerrar",
-          "position": "Control deslizante de posición",
+          "position": "Posición",
           "tilt": "",
           "buttons_tilt": "",
           "position_tilt": ""
@@ -2580,7 +2580,8 @@
         "media_player": "reproductor multimedia",
         "camera": "flujo de cámara para Home Assistant",
         "camera_sensor": "sensor de cámara",
-        "bluetooth": "Bluetooth"
+        "bluetooth": "Bluetooth",
+        "sd_card": "ranura para tarjeta SD"
       },
       "fitting_only": "Solo lo que cabe en mis pantallas",
       "made_by": {
@@ -3030,6 +3031,45 @@
         "50": "50 %",
         "100_hint": "Como en Home Assistant: 0 % es cerrado, 100 % totalmente abierto.",
         "50_hint": "Para persianas abiertas al 50 % y cerradas al 0 % y al 100 %, hacia un lado y hacia el otro, como el SwitchBot Blind Tilt."
+      },
+      "cover": {
+        "title": "Cubierta",
+        "auto": "Automático ({what})",
+        "kind": "Tipo",
+        "kind_hint": "Se lee de Home Assistant. Elige otro si no es lo que hay instalado.",
+        "kind_unknown": "Home Assistant no dice qué es. Elígelo aquí.",
+        "kinds": {
+          "curtain": "Cortina",
+          "shade": "Estor enrollable",
+          "blind": "Persiana de lamas",
+          "shutter": "Persiana enrollable",
+          "awning": "Toldo",
+          "garage": "Puerta de garaje",
+          "gate": "Portón",
+          "panel": "Panel liso"
+        },
+        "closes": "Se cierra desde",
+        "sides": {
+          "sides": "Ambos lados",
+          "left": "La izquierda",
+          "right": "La derecha",
+          "top": "Arriba",
+          "bottom": "Abajo"
+        },
+        "look": "Estilo",
+        "looks": {
+          "flat": "Plano",
+          "window": "Ventana",
+          "real": "Casi real"
+        },
+        "look_hints": {
+          "flat": "Superficies de color lisas: tranquilo y claro.",
+          "window": "Delante de una ventana, con la luz de fuera de día o de noche.",
+          "real": "Tela tejida, una pared y un jardín fuera. La habitación se oscurece al cerrarse."
+        },
+        "fabric": "Color de la tela",
+        "fabric_auto": "El del estilo",
+        "fabric_aria": "Tela: {name}"
       },
       "sub": {
         "label": "Segunda línea",
@@ -4043,6 +4083,10 @@
           "asking_on": "Pide estrellas",
           "asking_off": "Nunca pide estrellas"
         },
+        "layoutbot": {
+          "on": "Visible en el editor",
+          "off": "Desactivado"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Vídeo {state}",
@@ -4053,6 +4097,13 @@
           "update": "actualización lista",
           "restart": "reinicio necesario"
         }
+      },
+      "layoutbot": {
+        "text": "Layoutbot es el chat en la esquina del editor de una pantalla. Organiza las páginas con la IA que conectaste a Home Assistant.",
+        "label": "Mostrar Layoutbot",
+        "hint": "Si está desactivado, su botón y su chat desaparecen en todos los navegadores que abren esta aplicación. Tus páginas se quedan como están.",
+        "on": "Layoutbot vuelve a estar en el editor.",
+        "off": "Layoutbot está desactivado."
       }
     },
     "firmware": {
@@ -5511,6 +5562,7 @@
       "privacy": "Uso {agent} de Home Assistant. Tu pregunta, las páginas de tus pantallas y los ids, nombres y áreas de tus entidades van allí.",
       "model_hint": "Trabajo mucho mejor con un modelo más grande que con el más barato. En Home Assistant, añade un AI Task para mí a tu integración de IA, desactiva «Configuración recomendada del modelo», elige un modelo más grande y selecciónalo en la parte superior de este chat.",
       "model_link": "Abrir integraciones",
+      "turn_off": "¿Prefieres estar sin mí? Desactívame en Configuración",
       "placeholder": "Haz una página con…",
       "ask": "Preguntar",
       "send": {

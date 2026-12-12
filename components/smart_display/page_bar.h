@@ -138,9 +138,10 @@ inline void enable(lv_obj_t *key, bool on) {
 
 // The page dots, centred in `row`: the page on screen in ink and the others a quiet grey, or on a glass that shows
 // no grey a pill of ink among dots of ink (theme::pager_dot, theme::pager_span). The dots are made once and
-// reused; `row` takes no touches. More pages than eight dots hold: "3 / 12" in their place.
-inline void dots(lv_obj_t *row, int current, int total) {
-  if (!row) return;
+// reused; `row` takes no touches. More pages than eight dots hold: "3 / 12" in their place. Returns how wide what it
+// shows is, for a row that is a key of its own (the Dock's).
+inline int dots(lv_obj_t *row, int current, int total) {
+  if (!row) return 0;
   const bool large = ui::large();
   const int dot = ui::px(large ? 8 : 6), gap = ui::px(large ? 10 : 7);
   total = std::max(total, 0);
@@ -194,6 +195,9 @@ inline void dots(lv_obj_t *row, int current, int total) {
     left += w + gap;
     theme::wear(d, theme::pager_dot(at == current, theme::SUBTLE, LV_OPA_40));
   }
+  if (!words || !label) return width;
+  lv_obj_update_layout(label);
+  return (int) lv_obj_get_width(label);
 }
 
 // ---- A bar of one's own, the tile pages' bar for another page ----

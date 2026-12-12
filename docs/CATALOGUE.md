@@ -127,6 +127,8 @@ toggle: {actions: [lock.lock]}   # what On / off as a tap needs; without this ke
 taps: [run]                   # taps of this type beyond every tile's
 guards: [confirm, lock_only]  # a lock's guard choices
 tilt_open: ['100', '50']      # where a cover's slats stand open, the first the default (Home Assistant's rule)
+drawn: {cover_kind: [...], closes: [...], cover_look: [...], fabric: [...], sides: {curtain: [sides, left, right], ...}}
+                              # how a cover is drawn, the first of each the default and never stored; the sides each kind has (docs/COVERS.md)
 send_after: ['off', '4', ...]  # the code lengths an alarm may send itself after, the first the default (Events, Alarm; docs/ALARM_PANEL.md)
 picture: {fit: [...], overlay: [...], refresh: [...]}   # how a live picture sits on its tile
 map: {framing: [...], distance: [...], ...}             # a map card's choices, the first of each the default; needs the map display (docs/MAP.md)

@@ -166,7 +166,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   firmware = setup_firmware_ui(lv_screen_active(), display_dpi);
   if (!firmware.room) return 0;
   runtime_tiles::grid = {size_t(columns), size_t(rows)};
-  ui::configure(display_dpi, firmware.look);
+  ui::configure(display_dpi, firmware.look, width, height);
   firmware.bind();
   preview_images::bind();
   firmware.cells();
@@ -452,6 +452,13 @@ const char *preview_layout() {
         o["fill"] = lv_color_to_u32(lv_obj_get_style_bg_color(object, LV_PART_INDICATOR)) & 0xFFFFFF;
       o["type"] = lv_obj_check_type(object, &lv_image_class) ? "image" : lv_obj_check_type(object, &lv_slider_class) ? "slider"
                 : lv_obj_check_type(object, &lv_arc_class) ? "arc" : lv_obj_check_type(object, &lv_button_class) ? "button" : "object";
+      // A cover's window or bar (docs/COVERS.md): where the cover is drawn and where its handle stands, how it is drawn.
+      if (const auto *v = runtime_tiles::cover_view::of(object)) {
+        auto cover = o["cover"].to<JsonObject>();
+        cover["drawn"] = v->motion.drawn; cover["handle"] = v->motion.handle.value; cover["tilt"] = v->tilt.value;
+        cover["turns"] = v->turns; cover["bar"] = v->bar; cover["moving"] = v->moving;
+        cover["kind"] = static_cast<int>(v->kind); cover["way"] = static_cast<int>(v->way); cover["style"] = static_cast<int>(v->style);
+      }
     }
     for (uint32_t i = 0; i < lv_obj_get_child_count(object); ++i) walk(lv_obj_get_child(object, i), id, card);
   };

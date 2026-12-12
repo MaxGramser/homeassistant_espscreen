@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 # The plugin API this core offers (components/smart_display/plugin_api.h, PLUGIN_API_MAJOR/MINOR; a test keeps them
 # equal). A plugin names the API it was written for; it builds on every core with the same major and at least its minor.
 # Something new raises the minor; a plugin builds on the same major from its own minor up. Only a break raises the major.
-PLUGIN_API = (0, 32)
+PLUGIN_API = (0, 33)
 # Major 0 is the time before that promise: a minor may still change a name or a signature, or take a form away (a plugin
 # that uses it then fails in the compiler, 0.24). A minor after which an older plugin would still build but work wrongly
 # is listed here (and in __init__.py's PLUGIN_API_BREAKS; a test keeps them equal), so such a plugin is told so in one
@@ -69,9 +69,12 @@ MAX_TOPICS = 2
 # substitution or a top-level component): an ESP32-C6 beside the chip that does Wi-Fi and Bluetooth, which ESPHome uses
 # for Bluetooth by itself when that block is there. That is every ESP32-P4, by its hardware, never by a list. No ESP32-S3
 # with an RGB panel: its internal memory is spoken for, and Bluetooth left it 4.8 KB (tests/test_board_extras.py).
+# `sd_card` (0.33), a board's own: a slot Tessera drives (components/sd_card, docs/SD_CARD.md), by the component
+# `sd_card` in the board's files. A plugin reads it through tessera::sd, never through an id of its own.
 FEATURES = {'speaker': ('speaker', 'ts_speaker'), 'microphone': ('microphone', 'ts_microphone'),
             'media_player': ('media_player', 'ts_media_player'), 'camera': ('esp_video_camera', 'ts_camera'),
-            'camera_sensor': (None, 'CAMERA_I2C'), 'bluetooth': (None, 'esp32_hosted')}
+            'camera_sensor': (None, 'CAMERA_I2C'), 'bluetooth': (None, 'esp32_hosted'),
+            'sd_card': (None, 'sd_card')}
 BOARD_ONLY = tuple(name for name, (domain, _) in FEATURES.items() if domain is None)
 INPUT_KINDS = ('secret', 'text', 'gpio', 'entity')
 OPTION_KINDS = ('text', 'choice', 'number', 'toggle', 'entity')
@@ -79,6 +82,7 @@ OPTION_KINDS = ('text', 'choice', 'number', 'toggle', 'entity')
 # `url` (0.28): a web address, whole up to URL_BYTES (a picture's, for ui::set_picture), where a text stops at 48 bytes.
 FIELD_KINDS = ('text', 'number', 'epoch', 'numbers', 'url')
 URL_API = (0, 28)
+SD_API = (0, 33)
 UNITS = {'s': 1, 'm': 60, 'h': 3600, 'd': 86400}
 # Licences that go with AGPL-3.0, the licence the firmware a plugin is built into carries.
 LICENSES = ('MIT', 'Apache-2.0', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', 'MPL-2.0', 'LGPL-2.1-or-later',
@@ -316,8 +320,12 @@ def check_savers(value, out, keys, fetch_ids, choice_lists, searched, options_of
             if item['data'] not in fetch_ids:
                 raise ManifestError(f'{where}.data', 'must name a fetch of this plugin')
             saver['data'] = item['data']
+        # 0.33: a step of what the screen has itself (the photos of its SD card), which says so with `when: always`.
         if own and 'data' not in saver and not domains:
-            raise ManifestError(where, 'a step of its own draws from a fetch ("data") or an entity ("domains")')
+            if item.get('when') != 'always':
+                raise ManifestError(where, 'a step of its own draws from a fetch ("data") or an entity ("domains"), or with '
+                                           '"when: always" from what the screen has itself, such as its SD card')
+            needs_api('a step without "data" or "domains"', where, out['api'], SD_API)
         when = item.get('when', 'always' if own else None)
         if own:
             if isinstance(when, dict):

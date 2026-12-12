@@ -112,6 +112,8 @@ void saver_hide();
 void saver_picture_want();
 void saver_picture_answer(const std::string &key, const std::string &url, uint32_t number);
 bool saver_question(uint32_t number);
+// The photos of the SD card every plugin place on the glass names (plugin API 0.33, docs/SD_CARD.md): this round's.
+void photo_picture_want();
 
 // The moments of every plugin.
 void ready();
