@@ -304,7 +304,7 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         number = self.put('a.txt', b'x' * 100, album=False)
         await self.until(number, 'sending', 'checking')
         self.online = False
-        self.now += storage.SILENT_SECONDS + 1
+        self.now += storage.PUT_SECONDS + 1
         await self.until(number, 'waiting')
         self.assertEqual(self.storage.watch('s', [number])[0]['why'], 'offline')
         another = self.put('b.txt', b'y', album=False)
@@ -324,7 +324,7 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         number = self.put('a.txt', b'x', album=False)
         for _ in range(storage.MAX_SILENT):
             await self.until(number, 'sending', 'checking')
-            self.now += storage.SILENT_SECONDS + 1
+            self.now += storage.PUT_SECONDS + 1
             self.storage.upload('s', number)  # its page is still there
             await asyncio.sleep(0.6)
         self.assertEqual((await self.until(number, 'failed'))['why'], 'broken')

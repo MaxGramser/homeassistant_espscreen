@@ -36,6 +36,7 @@ CORE_FOLDERS = ('photos',)
 LINK_SECONDS = 120          # a link is dead this long after its last use
 KNOCK_SECONDS = 10          # how long a knock may stay unanswered before the next
 SILENT_SECONDS = 30         # no byte either way: the screen is taken for gone
+PUT_SECONDS = 60            # the same during a file: the glass goes first, and an ESP32-S3 takes 11 s for one large photo
 LONG_SECONDS = 120          # a job that walks a folder
 READ_BACK_RATE = 250_000    # bytes a second at which a screen reads back what it wrote, at the least
 ASK_SECONDS = 45            # how long a person waits for a list or a picture
@@ -152,6 +153,8 @@ class Job:
         return {'id': self.id, 'do': self.do, 'path': self.path, **self.more}
 
     def patience(self):
+        if self.do == 'put':
+            return PUT_SECONDS
         return LONG_SECONDS if self.do == 'count' or (self.do == 'delete' and self.more.get('folder')) else SILENT_SECONDS
 
 
@@ -390,7 +393,7 @@ class Storage:
         """`count` bytes of a file went to the screen."""
         desk = self._found(token)
         job.served = min(len(job.data or b''), job.served + count)
-        job.deadline = self.clock() + SILENT_SECONDS
+        job.deadline = self.clock() + job.patience()
         if desk and job.data is not None and job.served >= len(job.data):
             job.deadline += len(job.data) / READ_BACK_RATE
             if job.upload:

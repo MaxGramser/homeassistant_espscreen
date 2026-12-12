@@ -108,7 +108,9 @@ with jobs changes `u` for the next question and nothing else. The message is ack
 
 **The rest is plain HTTP** between the screen and the app, on the port it already uses for pictures, files and a voice:
 HTTP/1.1, one request a connection, `Connection: close`. The app always sends `Content-Length`. The screen may send
-`Content-Length` or chunks. The token is random, belongs to one screen and is dead two minutes after its last use.
+`Content-Length` or chunks. How large the pieces are is the side's own business, and no part of the wire: the screen
+reads and writes as much at a time as its memory allows (Memory, below), and the app takes any piece as a sign of life.
+The token is random, belongs to one screen and is dead two minutes after its last use.
 
 | Request | Answer |
 |---|---|
@@ -126,8 +128,8 @@ rules of `sd_files::path_ok`.
 | `list` | `deep` (true: the folders below it too, at most 4 deep, names from the folder that was asked), `most` (entries) | `application/x-ndjson`, below |
 | `put` | `size` (bytes), `crc` (CRC-32 of the bytes as zlib counts it, 8 hex digits) | JSON with `time`, the time of the new file as a list gives it |
 | `delete` | `size` and `time` as `list` gave them, `folder` (true: a folder with everything in it, without `size` and `time`) | JSON |
-| `head` | `most` (bytes, at most 65536) | `application/octet-stream`: the first bytes of the file |
-| `read` | `most` (bytes) | `application/octet-stream`: the file. Larger than `most` is `large` |
+| `head` | `most` (bytes, at most 65536) | `application/octet-stream`: the first bytes of the file, sent as they are read |
+| `read` | `most` (bytes) | `application/octet-stream`: the file, sent as it is read. Larger than `most` is `large` |
 | `count` | nothing | JSON with `files` and `bytes` of everything in the folder |
 
 **An answer in JSON** (`application/json`) is `{"ok": true, "free_mb": 12902, "n": 4}` with what the table adds, or
@@ -158,11 +160,12 @@ starts with a dot) and `/Tessera/.part` are left out.
 | `changed` | a `delete` whose file has another size or time |
 | `broken` | the bytes of a `put` broke off, or do not match `crc` as they came |
 | `card` | the card refused a write or a read, or the read back does not match |
-| `large` | a `read` over `most`, or memory is short |
+| `large` | a `read` over `most`. Never for want of memory: no job needs a whole file in it |
 | `unknown` | a `do` this firmware does not know |
 
-**Time.** The app takes a screen for gone after 30 seconds without a byte either way. After the last byte of a `put` it
-waits for the read back as long as the file takes at 250 KB a second, and 30 seconds more. A `count` and a `delete` of a
+**Time.** The app takes a screen for gone after 30 seconds without a byte either way, and after 60 during a `put`: there
+the glass goes first, and an ESP32-S3 may need 11 seconds for one large photo. After the last byte of a `put` it waits
+for the read back as long as the file takes at 250 KB a second, and those 60 seconds more. A `count` and a `delete` of a
 folder get two minutes. Then it knocks again, with the same job.
 
 The rest is HTTP and not actions for three reasons: names stay out of the recorder, an action holds 4 KB (`MAX_MESSAGE`)
@@ -172,7 +175,7 @@ while a folder's list is far larger, and a photo is larger still.
 
 1. The app names a free path from the folder's list. The screen never overwrites: a name that is taken is `exists`.
 2. The screen refuses when less than the file plus a reserve of 64 MB would stay free.
-3. It writes to `/Tessera/.part/<id>`, in pieces of 64 KB straight from the socket. The file is never whole in memory,
+3. It writes to `/Tessera/.part/<id>`, a piece at a time straight from the socket. The file is never whole in memory,
    so its size does not matter. Between two pieces the task answers whatever else waits: a photo for the glass goes
    before a transfer.
 4. It closes the file, opens it again, reads it back and compares the checksum. A card that lies about what it wrote,
@@ -184,6 +187,25 @@ while a folder's list is far larger, and a photo is larger still.
 A card pulled out or a power cut in the middle leaves at most a piece in `.part`. FAT keeps no journal, so a cut in the
 very moment of a rename can still damage the folder that is being written, which is ours. That is why this has to be
 proven on a real card before anyone's photos are near it (below).
+
+### Memory
+
+The smallest screen with a slot decides how a job is done, not the largest. A Guition 4848S040 (an ESP32-S3) was
+measured on 2026-12-12 while it read photos from a card: PSRAM went down to 2.2 MB free, and the memory inside the chip
+was mostly 66 to 88 KB free and 43 KB at its lowest. An ESP32-P4 kept at least 17 MB of PSRAM (docs/SD_CARD.md). So:
+
+- **No job holds a whole file or a whole list**, on any board. What comes from the card goes to the socket piece by
+  piece, and the other way round, and a checksum is counted along.
+- **One buffer for the job at hand, taken once.** The card is read and written through memory inside the chip (its SPI
+  works by DMA), and that is what an S3 has little of. The slot has such a buffer already, 8 KB (`STRIDE` in
+  `sd_card.cpp`), and an S3 uses it for storage as well. No second one is taken beside it.
+- **The size of a piece belongs to the board**, as the pins of its slot do: 8 KB by default, and larger only on a board
+  where a measurement says that it is faster and the memory is there. It is written nowhere in the app.
+- **A job that finds no memory waits and tries again**, as a photo does. It is not a failure of the file.
+
+This is also why the album keeps a copy made for the screen. On that S3 a photo of 24 megapixels takes 7 to 11 s, and a
+progressive one of 36 megapixels does not fit at all. The copy for its 480 x 480 glass is
+baseline and was 27 to 129 KB in a trial with 18 photos.
 
 ### Deleting
 
@@ -207,16 +229,18 @@ Every step is additive. The hello's record and feature are new keys that an olde
 | `components/smart_display/page_receiver.cpp`, `packages/core.yaml` | The op `storage`, the hello's and the ping's record |
 | `docs/SD_CARD.md`, `docs/ARCHITECTURE.md` | "Read only" becomes the rules above; storage becomes a layer on the map |
 
-A board without a slot compiles none of it. Every board with a slot today is an ESP32-P4 with 16 MB of flash; the 4 MB
-boards are not touched.
+A board without a slot compiles none of it. The boards with a slot are ESP32-P4 and, with the Guition 4848S040,
+ESP32-S3, all with 16 MB of flash. What is written here holds for both, and nothing in this layer asks which chip it
+is on. The 4 MB boards are not touched.
 
 ### Risks
 
 | Risk | What is done about it |
 |---|---|
 | A write damages a person's card | Own folder only, write then rename, read back, no overwriting, no formatting |
-| The glass stutters while a transfer runs | The slot's task runs under the main loop and away from LVGL's core, pieces of 64 KB, the glass first. To be measured |
-| Wi-Fi of an ESP32-P4 is slow or drops | The card has a bus of its own; a broken transfer starts over for that one file, the app tries twice |
+| The glass stutters while a transfer runs | The slot's task runs under the main loop, in small pieces, the glass first. To be measured on both chips: an S3 draws its glass from the same PSRAM the rest of the screen works in |
+| An ESP32-S3 runs out of memory, its Wi-Fi first | One buffer, no whole file, and a job that waits (Memory). To be measured: the least free memory inside the chip during 100 photos |
+| Wi-Fi is slow or drops | The card has a controller of its own, on a P4 and on an S3; a broken transfer starts over for that one file, the app tries twice |
 | Looking for a card that is not there fills the log | The pace above |
 | A worn or fake card | The read back, with a message that names the card and not the app |
 
@@ -411,10 +435,11 @@ A build and a test on a PC prove none of these.
 
 | What | How | Good when |
 |---|---|---|
-| Writing is safe | A copy of a real card. 500 puts with the power cut at random moments, then a check of the card on a computer, FAT32 and exFAT | Every file that was there before is bit for bit the same, and only `.part` holds leftovers |
+| Writing is safe | A copy of a real card. 500 puts with the power cut at random moments, then a check of the card on a computer, FAT32 and exFAT, on a P4 and on an S3 | Every file that was there before is bit for bit the same, and only `.part` holds leftovers |
 | Pulling the card | During a put, a rename and a delete, 20 times each | The screen goes on, the app says `gone`, the next card works |
 | The glass during a transfer | 100 photos while a live camera is on the page, then while one turns pages, filmed | No stutter that is not there without the transfer, no lost frames in the panel's count |
-| Wi-Fi during a transfer | A P4 board and its Wi-Fi chip, 100 photos | Values keep coming, no reconnect |
+| Wi-Fi during a transfer | A P4 board with its Wi-Fi chip and an S3 board, 100 photos each | Values keep coming, no reconnect |
+| Memory during a transfer | The S3 board: 100 photos with the screensaver's photos on, its free memory logged | It never goes below what it was with the photos alone, and nothing creeps down |
 | The speed | A 250 KB and a 5 MB file, each way | Written here. A guess until then: 2 photos a second |
 | The free room | FAT32 of 32 GB without its note, exFAT of 64 GB | The main loop's longest pause does not change; the number matches a computer's |
 | An empty slot without a detect pin | A night with nothing in it | The log stays quiet, no reset |
