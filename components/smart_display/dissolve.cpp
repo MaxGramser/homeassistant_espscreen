@@ -91,6 +91,35 @@ static uint32_t laid_over(lv_obj_t *part) {
   if (root != lv_layer_sys()) all(lv_layer_sys(), 0);
   return sum;
 }
+// Whether `o`, or anything in it, paints within `area`. An object without a ground, a rim or words paints nothing itself.
+static bool paints(lv_obj_t *o, const lv_area_t &area) {
+  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) || lv_obj_get_style_opa(o, LV_PART_MAIN) <= LV_OPA_MIN) return false;
+  lv_area_t a;
+  lv_obj_get_coords(o, &a);
+  const bool over = a.x1 <= area.x2 && a.x2 >= area.x1 && a.y1 <= area.y2 && a.y2 >= area.y1;
+  if (over && (!lv_obj_check_type(o, &lv_obj_class) || lv_obj_get_style_bg_opa(o, LV_PART_MAIN) > LV_OPA_MIN ||
+               (lv_obj_get_style_border_width(o, LV_PART_MAIN) > 0 && lv_obj_get_style_border_opa(o, LV_PART_MAIN) > LV_OPA_MIN)))
+    return true;
+  if (!over && !lv_obj_has_flag(o, LV_OBJ_FLAG_OVERFLOW_VISIBLE)) return false;
+  for (uint32_t i = 0; i < lv_obj_get_child_count(o); ++i)
+    if (paints(lv_obj_get_child(o, static_cast<int32_t>(i)), area)) return true;
+  return false;
+}
+// Whether something lies over the part that `within` does not hold: a screensaver, a card, an alert. The mix goes past
+// LVGL straight onto the glass, so a photo on the page under a screensaver came through it (2026-12-12).
+static bool covered(lv_obj_t *within, const lv_area_t &area) {
+  const auto over = [&area](lv_obj_t *parent, uint32_t from) {
+    for (uint32_t i = from; i < lv_obj_get_child_count(parent); ++i)
+      if (paints(lv_obj_get_child(parent, static_cast<int32_t>(i)), area)) return true;
+    return false;
+  };
+  lv_obj_t *root = within;
+  for (lv_obj_t *parent = lv_obj_get_parent(root); parent; root = parent, parent = lv_obj_get_parent(root))
+    if (over(parent, lv_obj_get_index(root) + 1)) return true;
+  if (root == lv_layer_sys()) return false;
+  if (root != lv_layer_top() && (root != lv_screen_active() || over(lv_layer_top(), 0))) return true;
+  return over(lv_layer_sys(), 0);
+}
 // Whether the part still lies where it lay, with the same over it.
 static bool stands_still() {
   lv_area_t a;
@@ -213,8 +242,9 @@ void run(lv_obj_t *part, lv_obj_t *within, uint32_t ms, const std::function<void
   lv_refr_now(display);  // what LVGL still had to draw is on the glass, so the look read from it is whole
   lv_obj_update_layout(part);
   lv_obj_get_coords(part, &now.area);
-  // Only a part that lies on the glass whole: one half out of sight (a page on its way) changes at once.
-  if (now.area.x1 < 0 || now.area.y1 < 0 || now.area.x2 >= lv_display_get_horizontal_resolution(display) ||
+  // Only a part that lies on the glass whole, with nothing over it: one half out of sight (a page on its way) or under a
+  // screensaver changes at once, and LVGL draws what of it is to be seen.
+  if (!lv_obj_is_visible(part) || covered(within, now.area) || now.area.x1 < 0 || now.area.y1 < 0 || now.area.x2 >= lv_display_get_horizontal_resolution(display) ||
       now.area.y2 >= lv_display_get_vertical_resolution(display)) {
     change();
     return;

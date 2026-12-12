@@ -56,6 +56,9 @@ photos again for every step, 65 to 100 ms each on a 4.3-inch glass; here a step 
 It takes two pictures of PSRAM while it runs (1.5 MB on a 4.3-inch glass, 4 MB on a 10-inch) and a third for a moment, and
 leaves 2 MB free, or the change is made at once.
 
+**Only what is to be seen.** The steps go past LVGL, so a part with something over it that `within` does not hold, a page under
+a screensaver or an alert, changes at once (`covered`).
+
 **What comes between.** What LVGL wants to draw within the rectangle meanwhile, a name that rolls on the page under a
 screensaver or the clock's next minute, waits for the end and is drawn then. It ends at the next step, and LVGL draws the
 whole rectangle, when something comes over the photo, when it moves or goes, when a stream takes the glass or the screen
