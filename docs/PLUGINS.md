@@ -367,6 +367,12 @@ So a new control needs at most one line, by what it is:
 - **A key that repeats while held** (`climate_hold`, the -/+ of a tile's control panel): call
   `touch_feedback::step(direction)` where it actually steps, not on every repeat LVGL sends.
 
+A quick drag on an `lv_slider` or `lv_arc` is that control's as well, with nothing to say: the page's gesture handler, which
+takes a quick flick over the tiles for no tap (and on resistive glass turns the page), leaves a press that such a control
+has alone (`touch_input::dragging_control`, asked by `BOOT_PAGE_GESTURE` in both touch features). A control dragged by
+hand clears `LV_OBJ_FLAG_GESTURE_BUBBLE` on itself, as the player's seek bar does. `tools/render/run.py --plugin` drags
+both kinds slowly and quickly and compares where they end.
+
 `touch_feedback.h` is free of LVGL (`tests/test_touch_feedback.cpp`). `touch_feedback_lvgl.h` is included by
 `plugin_host.cpp`, which starts listening when the first plugin starts, and by `features/buzzer.yaml`, which starts it
 at boot (`touch_feedback::lvgl::listen()` in its `BOOT_AUDIO`, and its tick in `touch_feedback::pressed()`);

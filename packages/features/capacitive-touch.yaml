@@ -73,8 +73,8 @@ substitutions:
     lv_obj_add_event_cb(id(home_page)->obj, [](lv_event_t *) {
       if (!runtime_tiles::enabled || id(calibration_active) || runtime_tiles::colour_shown() || settings_screen::visible() ||
           (runtime_tiles::detail_root && !lv_obj_has_flag(runtime_tiles::detail_root, LV_OBJ_FLAG_HIDDEN))) return;
-      // A quick drag on a slider is that slider's: the press stays with it (firmware 0.2.68+).
-      if (runtime_tiles::captured_slider) return;
+      // A quick drag on a slider or a dial is that control's, a plugin's too: the press stays with it (firmware 0.2.68+).
+      if (runtime_tiles::touch_input::dragging_control()) return;
       screen_input::touch_guard.consume();
       ESP_LOGI("touch", "flick: no tap");
       if (screen_standby::the().in_standby()) return;
