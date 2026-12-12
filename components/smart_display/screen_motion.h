@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <functional>
 
+#include "dissolve.h"
 #include "glass.h"
 #include "glass_kind.h"
 #include "hw.h"
@@ -87,6 +88,7 @@ inline bool dims() { return able() && glass::veilable(); }
 // The dim of `over`'s colour at `opa` goes on the glass or comes off it, all of it but `keep`; false, with nothing
 // done, when it cannot. The caller tells LVGL (quietly).
 inline bool dim(lv_obj_t *over, lv_opa_t opa, const glass::Rect &keep, bool on) {
+  dissolve::finish();  // a picture on its way into the next stands first: its steps would paint over the dim
   if (!able() || !glass::veil(keep, lv_color_to_u16(lv_obj_get_style_bg_color(over, LV_PART_MAIN)), opa, on)) return false;
   redraw_above(over);
   return true;
@@ -96,6 +98,7 @@ inline bool dim(lv_obj_t *over, lv_opa_t opa, const glass::Rect &keep, bool on) 
 // in pieces of it.
 inline void show(lv_obj_t *over, lv_obj_t *card) {
   if (!lv_obj_has_flag(over, LV_OBJ_FLAG_HIDDEN)) return;
+  dissolve::finish();  // a picture on its way into the next stands before the card comes over it
   if (!dims()) {
     lv_obj_remove_flag(over, LV_OBJ_FLAG_HIDDEN);
     return;

@@ -38,7 +38,11 @@ constexpr uint32_t LOOK_EMPTY_MS = 10000;
 // command. Straight into PSRAM ESP-IDF reads one sector a command.
 constexpr size_t STRIDE = 8192;
 // What a photo leaves free in PSRAM for everything else of the screen.
+#if defined(USE_ESP32_VARIANT_ESP32P4)
 constexpr size_t SPARE = 2u << 20;
+#else
+constexpr size_t SPARE = 1u << 20;  // 8 MB in all, of which about 4 are free
+#endif
 // The main loop's neighbour, never before it: the decoder runs a second or more without a pause.
 constexpr UBaseType_t PRIORITY = 1;
 constexpr uint32_t STACK = 8192;
@@ -57,9 +61,38 @@ void SdCard::dump_config() {
 void SdCard::wanted_now_() {
   const uint32_t now = millis();
   asked_at_ = now ? now : 1;
+  start_();
+}
+void SdCard::start_() {
+  if (started_) return;
+  std::lock_guard<std::mutex> hold(lock_);  // the main loop and the link's task may both be the first
   if (started_) return;
   started_ = psram_task::start(task_, run, "sd_card", STACK, this, PRIORITY, CORE);
   if (!started_) ESP_LOGW(TAG, "No memory for the card's task");
+}
+void SdCard::wake_() {
+  if (started_) xTaskNotifyGive(task_.handle);
+}
+void SdCard::look() {
+  look_now_ = true;
+  start_();
+  wake_();
+}
+storage::Space SdCard::space() const {
+  std::lock_guard<std::mutex> hold(lock_);
+  return space_;
+}
+bool SdCard::with(const std::function<void(storage::Volume &)> &work) {
+  wanted_now_();
+  if (!started_) return false;
+  Errand errand{&work};
+  std::unique_lock<std::mutex> hold(lock_);
+  errands_.push_back(&errand);
+  hold.unlock();
+  wake_();
+  hold.lock();
+  errand_done_.wait(hold, [&errand] { return errand.done; });
+  return errand.ran;
 }
 State SdCard::state() {
   wanted_now_();
@@ -71,7 +104,7 @@ void SdCard::submit(std::shared_ptr<Job> job) {
     todo_.push_back(std::move(job));
   }
   wanted_now_();
-  if (started_) xTaskNotifyGive(task_.handle);
+  wake_();
 }
 void SdCard::loop() {
   if (!started_) return;
@@ -89,15 +122,20 @@ void SdCard::work_() {
   uint32_t looked = 0;
   for (;;) {
     std::shared_ptr<Job> job;
+    Errand *errand = nullptr;
     {
       std::lock_guard<std::mutex> hold(lock_);
       if (!todo_.empty()) {
         job = std::move(todo_.front());
         todo_.erase(todo_.begin());
+      } else if (!errands_.empty()) {  // after every photo the glass waits for
+        errand = errands_.front();
+        errands_.erase(errands_.begin());
       }
     }
     const uint32_t now = millis();
-    const bool wanted = job || now - asked_at_ < WANTED_MS;
+    if (look_now_.exchange(false)) looked = 0;
+    const bool wanted = !looked || job || now - asked_at_ < WANTED_MS;
     const uint32_t pause = card_ || detect_ >= 0 ? LOOK_MS : LOOK_EMPTY_MS;
     if (wanted && (!looked || now - looked >= pause)) {
       looked = now ? now : 1;
@@ -109,7 +147,27 @@ void SdCard::work_() {
       if (!inserted_()) state_ = State::EMPTY;
       else if (!card_ && (state_ != State::UNREADABLE || detect_ < 0)) mount_();
     }
+    if (errand) {
+      if (card_ && !stride_) {
+        stride_ = static_cast<uint8_t *>(heap_caps_aligned_alloc(64, STRIDE, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+        volume_.up(drive_(""), stride_, STRIDE);
+      }
+      const bool run = card_ && stride_;
+      if (run) (*errand->work)(volume_);
+      std::lock_guard<std::mutex> hold(lock_);
+      errand->ran = run;
+      errand->done = true;
+      errand_done_.notify_all();
+      continue;
+    }
     if (!job) {
+      // Read when nothing waits for it: a large card of FAT32 takes seconds to count.
+      if (card_ && !measured_) measure_();
+      if (stride_ && !volume_.busy() && now - asked_at_ > 2000) {
+        volume_.down();
+        heap_caps_free(stride_);
+        stride_ = nullptr;
+      }
       ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(500));
       continue;
     }
@@ -179,13 +237,15 @@ void SdCard::mount_() {
     for (const int pin : {cmd_, data0_, data3_}) gpio_set_pull_mode(static_cast<gpio_num_t>(pin), GPIO_PULLUP_ONLY);
     bus_ = true;
   }
-  if (state_ != State::UNREADABLE) state_ = State::STARTING;
+  // An empty slot stays one while it is asked again: it neither blinks on the glass nor fills the log.
+  const State was = state_;
+  if (was != State::UNREADABLE && was != State::EMPTY) state_ = State::STARTING;
   const uint32_t began = millis();
   const esp_err_t err = card_up_();
   if (err != ESP_OK) {
     // Without a detect pin a slot that does not answer is most often an empty one.
     const State now = detect_ >= 0 ? State::UNREADABLE : State::EMPTY;
-    if (state_ != now) ESP_LOGW(TAG, "No card that answers: %s", esp_err_to_name(err));
+    if (was != now) ESP_LOGW(TAG, "No card that answers: %s", esp_err_to_name(err));
     unmount_(now);
     return;
   }
@@ -207,7 +267,9 @@ void SdCard::mount_() {
     unmount_(State::UNREADABLE);
     return;
   }
+  measured_ = false;
   ++mounts_;
+  ++changes_;
   state_ = State::READY;
   ESP_LOGI(TAG, "Card %s of %llu MB, %s, ready in %u ms", card_->cid.name,
            static_cast<unsigned long long>(card_->csd.capacity) * card_->csd.sector_size >> 20,
@@ -264,7 +326,38 @@ void SdCard::what_is_it_() {
   }
   heap_caps_free(sector);
 }
+void SdCard::measure_() {
+  measured_ = true;
+  const uint32_t began = millis();
+  DWORD clusters = 0;
+  FATFS *fat = nullptr;
+  storage::Space space;
+  if (f_getfree(drive_("").c_str(), &clusters, &fat) == FR_OK && fat) {
+#if FF_MAX_SS != FF_MIN_SS
+    const uint64_t cluster = static_cast<uint64_t>(fat->csize) * fat->ssize;
+#else
+    const uint64_t cluster = static_cast<uint64_t>(fat->csize) * FF_MAX_SS;
+#endif
+    space.mb = static_cast<uint32_t>((fat->n_fatent - 2) * cluster >> 20);
+    space.free_mb = static_cast<uint32_t>(clusters * cluster >> 20);
+    space.exfat = fat->fs_type == FS_EXFAT;
+  }
+  {
+    std::lock_guard<std::mutex> hold(lock_);
+    space_ = space;
+  }
+  ++changes_;
+  ESP_LOGD(TAG, "%u of %u MB free, counted in %u ms", (unsigned) space.free_mb, (unsigned) space.mb, (unsigned) (millis() - began));
+}
 void SdCard::unmount_(State why) {
+  volume_.down();  // before the file system goes: it points into that
+  heap_caps_free(stride_);
+  stride_ = nullptr;
+  if (card_) {
+    std::lock_guard<std::mutex> hold(lock_);
+    space_ = {};
+    ++changes_;
+  }
   if (drive_number_ != 0xFF) {
     f_mount(nullptr, drive_("").c_str(), 0);
     ff_diskio_unregister(drive_number_);
@@ -364,13 +457,15 @@ uint8_t *SdCard::read_(Job &job, size_t most, size_t reserve, size_t *size) {
     }
     whole = data && stride && at == length;
   }
-  heap_caps_free(stride);
   f_close(file.get());
   if (!whole) {
+    const bool shortage = length <= most && (!data || !stride);
+    heap_caps_free(stride);
     heap_caps_free(data);
-    job.outcome = Outcome::FAILED;
+    job.outcome = shortage ? Outcome::SHORT : Outcome::FAILED;
     return nullptr;
   }
+  heap_caps_free(stride);
   data[length] = 0;
   *size = length;
   return data;
@@ -406,6 +501,7 @@ static Memory memory(size_t bytes, size_t spare) {
           heap_caps_free};
 }
 
+static const char *const NO_ROOM = "takes more memory than is free";
 // A photo decoded for its place: upright, at about the place's size.
 struct Decoded {
   Memory pixels{nullptr, heap_caps_free};
@@ -413,6 +509,7 @@ struct Decoded {
   int full_w = 0, full_h = 0;   // of the photo as it lies in the file
   bool contain = false;
   const char *why = nullptr;    // why there are none
+  bool shortage = false;        // and whether that is the memory now
 };
 static bool stands_whole(const sd_files::Box &box, int w, int h, bool side) {
   return box.contain || (box.by_shape && !photo_fit::about(side ? h : w, side ? w : h, box.width, box.height));
@@ -435,7 +532,7 @@ static bool baseline(uint8_t *file, size_t length, int turn, const sd_files::Box
     return true;
   }
   out.pixels = memory(bytes, spare);
-  if (!out.pixels) { out.why = "takes more memory than is free"; return true; }
+  if (!out.pixels) { out.why = NO_ROOM; out.shortage = true; return true; }
   decoder.io.outbuf = out.pixels.get();
   if (jpeg_dec_process(decoder.handle, &decoder.io) != JPEG_ERR_OK) {
     out.pixels.reset();
@@ -445,14 +542,15 @@ static bool baseline(uint8_t *file, size_t length, int turn, const sd_files::Box
   out.h = plan.h;
   return true;
 }
-// Our own for a progressive one (progressive.h), at an eighth, a quarter, a half or whole: the least that fills the place
-// (a little short is enlarged by place()), or what the memory holds.
-static bool progressive(const uint8_t *file, size_t length, int turn, const sd_files::Box &box, size_t spare, Decoded &out) {
-  using photo_fit::Progressive;
+// Our own (progressive.h), at an eighth, a quarter, a half or whole: the least that fills the place (a little short is
+// enlarged by place()), or what the memory holds. `open` gives it the file: whole from memory, where it takes a progressive
+// one alone, or in pieces from the card.
+using photo_fit::Progressive;
+template<class Open> static bool own(Open open, int turn, const sd_files::Box &box, size_t spare, Decoded &out) {
   const Memory room = memory(sizeof(Progressive), spare);  // its tables are 10 KB: not inside the chip
-  if (!room) return false;
+  if (!room) { out.why = NO_ROOM; out.shortage = true; return true; }
   auto *photo = new (room.get()) Progressive();
-  if (!photo->open(file, length)) return false;
+  if (!open(*photo)) return false;
   out.full_w = photo->width;
   out.full_h = photo->height;
   photo->breathe = [] { vTaskDelay(1); };
@@ -461,26 +559,83 @@ static bool progressive(const uint8_t *file, size_t length, int turn, const sd_f
   const double sx = static_cast<double>(box.width) / (side ? photo->height : photo->width);
   const double sy = static_cast<double>(box.height) / (side ? photo->width : photo->height);
   const double wanted = 0.95 * 8 * (out.contain ? std::min(sx, sy) : std::max(sx, sy));
+  // What fills its place is cut to it: only that is kept, with a step of eight to spare for place()'s own cut.
+  if (!out.contain) {
+    const double s = std::max(sx, sy);
+    const int across = static_cast<int>(std::ceil(box.width / s)), down = static_cast<int>(std::ceil(box.height / s));
+    photo->middle(side ? down : across, side ? across : down);
+  }
   int k = wanted <= 1 ? 1 : wanted <= 2 ? 2 : wanted <= 4 ? 4 : 8;
   Memory kept{nullptr, heap_caps_free};
   for (;; k /= 2) {
-    out.w = Progressive::side(photo->width, k);
-    out.h = Progressive::side(photo->height, k);
+    out.w = photo->wide(k);
+    out.h = photo->high(k);
     const size_t pixels = static_cast<size_t>(out.w) * out.h * 2;
     kept = memory(photo->bytes(k), spare + pixels);
     if (kept) out.pixels = memory(pixels, spare);
     if (out.pixels) break;
     kept.reset();
-    if (k == 1) { out.why = "takes more memory than is free"; return true; }
+    if (k == 1) { out.why = NO_ROOM; out.shortage = true; return true; }
   }
-  if (!photo->read(k, reinterpret_cast<int16_t *>(kept.get()))) {
+  if (!photo->read(k, reinterpret_cast<int16_t *>(kept.get()), reinterpret_cast<uint16_t *>(out.pixels.get()), turn)) {
     out.pixels.reset();
     out.why = "breaks off before its picture";
     return true;
   }
-  photo->draw(reinterpret_cast<uint16_t *>(out.pixels.get()), turn);
   if (side) std::swap(out.w, out.h);
   return true;
+}
+
+// A photo on the card, read a piece at a time while it is decoded: for one that has no room in memory as a file.
+struct Pieces {
+  FIL file{};
+  Job *job = nullptr;
+  uint8_t *stride = nullptr;
+  bool opened = false, failed = false;
+  bool open(Job &of, const std::string &path) {
+    job = &of;
+    const FRESULT result = f_open(&file, path.c_str(), FA_READ);
+    job->outcome = outcome_of(result);
+    opened = result == FR_OK;
+    if (!opened) return false;
+    stride = static_cast<uint8_t *>(heap_caps_aligned_alloc(64, STRIDE, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+    if (!stride) job->outcome = Outcome::SHORT;
+    return stride != nullptr;
+  }
+  ~Pieces() {
+    heap_caps_free(stride);
+    if (opened) f_close(&file);
+  }
+  static size_t load(void *of, size_t at, uint8_t *window, size_t room) {
+    auto &p = *static_cast<Pieces *>(of);
+    UINT got = 0;
+    if (p.failed || p.job->dropped) return 0;
+    // To the next whole sector, so every read after a jump is one command again.
+    const size_t want = std::min<size_t>(room, STRIDE - at % 512);
+    if ((f_tell(&p.file) != at && f_lseek(&p.file, at) != FR_OK) || f_read(&p.file, window, static_cast<UINT>(want), &got) != FR_OK) p.failed = true;
+    return p.failed ? 0 : got;
+  }
+  Progressive::Source source() { return {load, this, stride, STRIDE, static_cast<size_t>(f_size(&file))}; }
+  // Which way up it is, from the first pieces of the file: a camera's EXIF stands in front, of 64 KB at most.
+  int turn() {
+    const size_t head = std::min<size_t>(f_size(&file), 68u << 10);
+    const Memory room = memory(head, 0);
+    size_t at = 0;
+    while (room && at < head) {
+      const size_t got = load(this, at, stride, std::min(STRIDE, head - at));
+      if (!got) break;
+      std::memcpy(room.get() + at, stride, got);
+      at += got;
+    }
+    return room ? photo_fit::turn_of(room.get(), at) : 0;
+  }
+};
+// Whether this photo has to be read in pieces: as a file, with its pixels, it has no room in memory now.
+bool SdCard::in_pieces_(Job &job, size_t wanted, size_t *length) {
+  FILINFO info{};
+  if (f_stat(drive_(job.path).c_str(), &info) != FR_OK || info.fsize > sd_files::PHOTO_MAX) return false;  // read_ says why
+  *length = static_cast<size_t>(info.fsize);
+  return heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < *length + SPARE + wanted * 4;
 }
 
 void SdCard::photo_(Job &job) {
@@ -489,19 +644,34 @@ void SdCard::photo_(Job &job) {
   if (box.width <= 0 || box.height <= 0) return;
   const size_t wanted = static_cast<size_t>(box.width) * box.height * 2;
   size_t length = 0;
-  const Memory file(read_(job, sd_files::PHOTO_MAX, SPARE + wanted * 2, &length), heap_caps_free);
-  if (!file || job.dropped) return;
-  job.outcome = Outcome::FAILED;
-  const uint32_t read = millis();
-  const int turn = photo_fit::turn_of(file.get(), length);
   Decoded photo;
-  if (!progressive(file.get(), length, turn, box, SPARE + wanted, photo) &&
-      !baseline(file.get(), length, turn, box, SPARE + wanted, photo))
-    photo.why = "is no JPEG this reads";
+  int turn = 0;
+  uint32_t read = began;
+  if (in_pieces_(job, wanted, &length)) {
+    const auto pieces = std::make_unique<Pieces>();  // FatFs's file holds a sector: not on the task's stack
+    Pieces &card = *pieces;
+    if (!card.open(job, drive_(job.path))) return;
+    turn = card.turn();
+    if (!own([&card](Progressive &own) { return own.open(card.source()); }, turn, box, SPARE + wanted, photo)) photo.why = "is no JPEG this reads";
+    if (job.dropped) return;
+    // A card taken out while it is read looks to the decoder like a file that breaks off.
+    if (card.failed) photo.pixels.reset(), photo.why = "could not be read to its end";
+  } else {
+    const Memory file(read_(job, sd_files::PHOTO_MAX, SPARE + wanted * 2, &length), heap_caps_free);
+    if (!file || job.dropped) return;
+    job.outcome = Outcome::FAILED;
+    read = millis();
+    turn = photo_fit::turn_of(file.get(), length);
+    if (!own([&](Progressive &own) { return own.open(file.get(), length); }, turn, box, SPARE + wanted, photo) &&
+        !baseline(file.get(), length, turn, box, SPARE + wanted, photo))
+      photo.why = "is no JPEG this reads";
+  }
+  job.outcome = Outcome::FAILED;
   const uint32_t decoded = millis();
   Memory out = photo.pixels ? memory(wanted, SPARE) : Memory{nullptr, heap_caps_free};
   if (!out) {
-    ESP_LOGW(TAG, "%s (%dx%d) %s", job.path.c_str(), photo.full_w, photo.full_h, photo.why ? photo.why : "takes more memory than is free");
+    if (photo.shortage || !photo.why) job.outcome = Outcome::SHORT;
+    ESP_LOGW(TAG, "%s (%dx%d) %s", job.path.c_str(), photo.full_w, photo.full_h, photo.why ? photo.why : NO_ROOM);
     return;
   }
   auto *pixels = reinterpret_cast<uint16_t *>(out.get());

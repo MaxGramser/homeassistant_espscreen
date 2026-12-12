@@ -8,6 +8,7 @@
 #include <atomic>
 #include <memory>
 #include <mutex>
+#include <condition_variable>
 #include <vector>
 #include <driver/sdspi_host.h>
 #include <ff.h>
@@ -15,12 +16,17 @@
 #include "esphome/core/component.h"
 #include "esphome/components/smart_display/psram_task.h"
 #include "esphome/components/smart_display/sd_files.h"
+#include "fat_volume.h"
 
 namespace esphome::sd_card {
 
 class SdCard : public Component, public sd_files::Slot {
  public:
-  void setup() override { sd_files::slot = this; }
+  void setup() override {
+    volume_.gone = [this] { return !inserted_() || !answers_(); };
+    volume_.on_changed = [this] { measure_(); };
+    sd_files::slot = this;
+  }
   void loop() override;
   void dump_config() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
@@ -34,10 +40,19 @@ class SdCard : public Component, public sd_files::Slot {
   sd_files::State state() override;
   uint32_t mounts() const override { return mounts_; }
   void submit(std::shared_ptr<sd_files::Job> job) override;
+  // For storage_link (sd_files.h says what each is).
+  sd_files::State seen() const override { return state_; }
+  void look() override;
+  storage::Space space() const override;
+  uint32_t changes() const override { return changes_; }
+  bool with(const std::function<void(storage::Volume &)> &work) override;
 
  protected:
   static void run(void *self) { static_cast<SdCard *>(self)->work_(); }
   void wanted_now_();       // someone asks for the card: the task runs, and looks for a card
+  void start_();
+  void wake_();
+  void measure_();          // the room on the card, read from its file system
   [[noreturn]] void work_();
   bool power_up_();
   esp_err_t card_up_();     // the card on its bus, its answers checked
@@ -50,21 +65,30 @@ class SdCard : public Component, public sd_files::Slot {
   void list_(sd_files::Job &job, const std::string &below, int depth);
   // A file's bytes in PSRAM with a 0 after them, nullptr when it did not come (job.outcome says why).
   uint8_t *read_(sd_files::Job &job, size_t most, size_t reserve, size_t *size);
+  bool in_pieces_(sd_files::Job &job, size_t wanted, size_t *length);
   void photo_(sd_files::Job &job);
   std::string drive_(const std::string &path) const;
 
   int clk_ = -1, cmd_ = -1, data0_ = -1, data3_ = -1, detect_ = -1, power_ = -1, ldo_ = 0, host_ = 2;
   std::atomic<sd_files::State> state_{sd_files::State::STARTING};
-  std::atomic<uint32_t> mounts_{0}, asked_at_{0};
-  bool started_ = false;
+  std::atomic<uint32_t> mounts_{0}, asked_at_{0}, changes_{0};
+  std::atomic<bool> look_now_{false}, started_{false};
   psram_task::Task task_;
-  std::mutex lock_;         // over the two lists
+  mutable std::mutex lock_;  // over the lists, the room and the task's start
   std::vector<std::shared_ptr<sd_files::Job>> todo_, done_;
+  // Work for the card from another task, which waits in with() until it is done.
+  struct Errand { const std::function<void(storage::Volume &)> *work; bool done = false, ran = false; };
+  std::vector<Errand *> errands_;
+  std::condition_variable errand_done_;
+  storage::Space space_{};
   // The task's own.
   bool powered_ = false, bus_ = false;
   sdspi_dev_handle_t device_ = -1;
   sdmmc_card_t *card_ = nullptr;
   FATFS *fat_ = nullptr;
+  fat_card::FatVolume volume_;
+  uint8_t *stride_ = nullptr;  // what an errand's reads and writes go through; there while errands come
+  bool measured_ = false;
   uint8_t drive_number_ = 0xFF;
 };
 
