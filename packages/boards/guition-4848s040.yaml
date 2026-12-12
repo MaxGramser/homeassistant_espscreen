@@ -53,7 +53,6 @@ substitutions:
   SD_CLK_PIN: {number: 48, allow_other_uses: true}
   SD_CMD_PIN: {number: 47, allow_other_uses: true}
   SD_D0_PIN: "41"
-  SD_D3_PIN: "42"
   SD_LDO_CHANNEL: "0"
   SD_SPI_HOST: "3"
 
