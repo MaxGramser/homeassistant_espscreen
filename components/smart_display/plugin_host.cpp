@@ -1976,16 +1976,21 @@ struct PhotoMade {
 };
 static PhotoMade photo_made;
 // What did not come, with the card it was asked of: asked again only once a card came up anew.
-struct PhotoMissed { std::string key; uint32_t mounts; tessera::PictureState state; };
+// `until` is 0, or when it may be asked for again: a photo the memory had no room for now is not a photo that cannot be
+// read (2026-12-12: three of four stayed out of a slideshow for good after a moment without memory).
+struct PhotoMissed { std::string key; uint32_t mounts; tessera::PictureState state; uint32_t until; };
+constexpr uint32_t PHOTO_AGAIN_MS = 60000;
 static std::vector<PhotoMissed> photos_missed;
 constexpr size_t PHOTOS_MISSED_MAX = 32;
-static void photo_missed(const std::string &key, tessera::PictureState state) {
+static void photo_missed(const std::string &key, tessera::PictureState state, bool again = false) {
   if (photos_missed.size() >= PHOTOS_MISSED_MAX) photos_missed.erase(photos_missed.begin());
-  photos_missed.push_back({key, sd_files::slot ? sd_files::slot->mounts() : 0, state});
+  photos_missed.push_back({key, sd_files::slot ? sd_files::slot->mounts() : 0, state, again ? std::max<uint32_t>(1, esphome::millis() + PHOTO_AGAIN_MS) : 0});
 }
 static const PhotoMissed *photo_missing(const std::string &key) {
   for (const auto &m : photos_missed)
-    if (m.key == key && sd_files::slot && m.mounts == sd_files::slot->mounts()) return &m;
+    if (m.key == key && sd_files::slot && m.mounts == sd_files::slot->mounts() &&
+        (!m.until || static_cast<int32_t>(m.until - esphome::millis()) > 0))
+      return &m;
   return nullptr;
 }
 
@@ -1999,7 +2004,8 @@ static void photo_make(const std::string &key, const std::string &path, const sd
     photos_missed.erase(std::remove_if(photos_missed.begin(), photos_missed.end(), [&](const auto &m) { return m.key == key; }),
                         photos_missed.end());
     if (j.outcome != sd_files::Outcome::DONE || !j.data) {
-      photo_missed(key, j.outcome == sd_files::Outcome::MISSING ? tessera::PictureState::NONE : tessera::PictureState::FAILED);
+      photo_missed(key, j.outcome == sd_files::Outcome::MISSING ? tessera::PictureState::NONE : tessera::PictureState::FAILED,
+                   j.outcome == sd_files::Outcome::SHORT);
       return;
     }
 #if LV_USE_IMAGE
@@ -2016,7 +2022,7 @@ static void photo_make(const std::string &key, const std::string &path, const sd
       return;            // the next round lays it on its place
     }
 #endif
-    photo_missed(key, tessera::PictureState::FAILED);
+    photo_missed(key, tessera::PictureState::FAILED, true);  // the store had no room for it
   };
   photo_made = {job, key, true};
   sd_files::slot->submit(std::move(job));

@@ -13,7 +13,7 @@
 #include "esphome/core/defines.h"
 #endif
 #include "picture_engine.h"
-#if defined(PICTURE_ENGINE_P4) && defined(SCREEN_PICTURES) && LV_USE_SNAPSHOT
+#if (defined(PICTURE_ENGINE_P4) || defined(PICTURE_ENGINE_S3)) && defined(SCREEN_PICTURES) && LV_USE_SNAPSHOT
 #include <algorithm>
 #include <esp_heap_caps.h>
 #include <esp_timer.h>
@@ -25,7 +25,11 @@ namespace dissolve {
 
 static const char *const TAG = "dissolve";
 constexpr size_t LINE = 128;                 // a cache line of the P4's PSRAM: what the PPA writes starts and ends on one
+#if defined(PICTURE_ENGINE_P4)
 constexpr size_t SPARE = 2u << 20;           // what it leaves free in PSRAM for everything else of the screen
+#else
+constexpr size_t SPARE = 512u << 10;
+#endif
 constexpr int ALL = 255;
 
 static struct {
@@ -130,17 +134,18 @@ static bool stands_still() {
 
 // The whole picture at `by` of it, straight onto the glass.
 static bool copy(const void *in, int in_w, int in_h, const glass::Rect &block, int turn, void *out, size_t out_bytes, int out_w,
-                 int out_h, int x, int y) {
+                 int out_h, int x, int y, bool swap = false) {
   picture_engine::Block b;
   b.in = in, b.in_w = in_w, b.in_rows = in_h, b.bx = block.x, b.by = block.y, b.bw = block.w, b.bh = block.h;
   b.out = out, b.out_size = out_bytes, b.out_w = out_w, b.out_h = out_h, b.x = x, b.y = y;
   b.turn = turn;
+  b.swap = swap;
   return picture_engine::blit(copier, b) == 0;
 }
 static bool stand() {  // the next look, to the bit
   const glass::Panel p = glass::panel();
   return copy(now.to, now.place.w, now.place.h, {0, 0, now.place.w, now.place.h}, 0, glass::frame_buffer(),
-              static_cast<size_t>(p.w) * p.h * 2, p.w, p.h, now.place.x, now.place.y);
+              static_cast<size_t>(p.w) * p.h * 2, p.w, p.h, now.place.x, now.place.y, p.swapped);
 }
 static void step(void *, int32_t by) {
   if (!now.running) return;
@@ -151,7 +156,7 @@ static void step(void *, int32_t by) {
   picture_engine::Mix m;
   m.from = now.from, m.to = now.to, m.w = now.place.w, m.h = now.place.h, m.by = by;
   m.out = glass::frame_buffer(), m.out_size = static_cast<size_t>(p.w) * p.h * 2, m.out_w = p.w, m.out_h = p.h;
-  m.x = now.place.x, m.y = now.place.y;
+  m.x = now.place.x, m.y = now.place.y, m.swap = p.swapped;
   glass::hold();
   const bool done = by >= ALL ? stand() : picture_engine::mix(mixer, m) == 0;
   glass::release();
@@ -196,7 +201,7 @@ static bool take(lv_obj_t *part, lv_obj_t *within, const std::function<void()> &
   bool taken = false;
   if (now.to) {
     glass::hold();
-    taken = copy(glass::frame_buffer(), p.w, p.h, now.place, 0, now.from, now.bytes, now.place.w, now.place.h, 0, 0);
+    taken = copy(glass::frame_buffer(), p.w, p.h, now.place, 0, now.from, now.bytes, now.place.w, now.place.h, 0, 0, p.swapped);
     glass::release();
   }
   auto *display = lv_obj_get_display(part);

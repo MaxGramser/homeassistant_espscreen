@@ -85,7 +85,8 @@ inline bool ends_with(const std::string &name, const std::vector<std::string> &e
 
 // What came of a question: DONE, MISSING (no card, no such file or folder), FAILED (the card stopped, a file that is no
 // JPEG this reads, or one too large for the memory that is free).
-enum class Outcome : uint8_t { DONE, MISSING, FAILED };
+// SHORT: the memory for it was not there now, so the same question may be answered later.
+enum class Outcome : uint8_t { DONE, MISSING, FAILED, SHORT };
 enum class Kind : uint8_t { LIST, READ, PHOTO };
 // A photo's place: its size, whether it fills it or stands whole in it, the corners and the colour behind them.
 struct Box {

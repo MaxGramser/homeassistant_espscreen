@@ -368,13 +368,15 @@ uint8_t *SdCard::read_(Job &job, size_t most, size_t reserve, size_t *size) {
     }
     whole = data && stride && at == length;
   }
-  heap_caps_free(stride);
   f_close(file.get());
   if (!whole) {
+    const bool shortage = length <= most && (!data || !stride);
+    heap_caps_free(stride);
     heap_caps_free(data);
-    job.outcome = Outcome::FAILED;
+    job.outcome = shortage ? Outcome::SHORT : Outcome::FAILED;
     return nullptr;
   }
+  heap_caps_free(stride);
   data[length] = 0;
   *size = length;
   return data;
@@ -410,6 +412,7 @@ static Memory memory(size_t bytes, size_t spare) {
           heap_caps_free};
 }
 
+static const char *const NO_ROOM = "takes more memory than is free";
 // A photo decoded for its place: upright, at about the place's size.
 struct Decoded {
   Memory pixels{nullptr, heap_caps_free};
@@ -417,6 +420,7 @@ struct Decoded {
   int full_w = 0, full_h = 0;   // of the photo as it lies in the file
   bool contain = false;
   const char *why = nullptr;    // why there are none
+  bool shortage = false;        // and whether that is the memory now
 };
 static bool stands_whole(const sd_files::Box &box, int w, int h, bool side) {
   return box.contain || (box.by_shape && !photo_fit::about(side ? h : w, side ? w : h, box.width, box.height));
@@ -439,7 +443,7 @@ static bool baseline(uint8_t *file, size_t length, int turn, const sd_files::Box
     return true;
   }
   out.pixels = memory(bytes, spare);
-  if (!out.pixels) { out.why = "takes more memory than is free"; return true; }
+  if (!out.pixels) { out.why = NO_ROOM; out.shortage = true; return true; }
   decoder.io.outbuf = out.pixels.get();
   if (jpeg_dec_process(decoder.handle, &decoder.io) != JPEG_ERR_OK) {
     out.pixels.reset();
@@ -455,7 +459,7 @@ static bool baseline(uint8_t *file, size_t length, int turn, const sd_files::Box
 using photo_fit::Progressive;
 template<class Open> static bool own(Open open, int turn, const sd_files::Box &box, size_t spare, Decoded &out) {
   const Memory room = memory(sizeof(Progressive), spare);  // its tables are 10 KB: not inside the chip
-  if (!room) return false;
+  if (!room) { out.why = NO_ROOM; out.shortage = true; return true; }
   auto *photo = new (room.get()) Progressive();
   if (!open(*photo)) return false;
   out.full_w = photo->width;
@@ -476,7 +480,7 @@ template<class Open> static bool own(Open open, int turn, const sd_files::Box &b
     if (kept) out.pixels = memory(pixels, spare);
     if (out.pixels) break;
     kept.reset();
-    if (k == 1) { out.why = "takes more memory than is free"; return true; }
+    if (k == 1) { out.why = NO_ROOM; out.shortage = true; return true; }
   }
   if (!photo->read(k, reinterpret_cast<int16_t *>(kept.get()), reinterpret_cast<uint16_t *>(out.pixels.get()), turn)) {
     out.pixels.reset();
@@ -500,7 +504,7 @@ struct Pieces {
     opened = result == FR_OK;
     if (!opened) return false;
     stride = static_cast<uint8_t *>(heap_caps_aligned_alloc(64, STRIDE, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
-    if (!stride) job->outcome = Outcome::FAILED;
+    if (!stride) job->outcome = Outcome::SHORT;
     return stride != nullptr;
   }
   ~Pieces() {
@@ -571,7 +575,8 @@ void SdCard::photo_(Job &job) {
   const uint32_t decoded = millis();
   Memory out = photo.pixels ? memory(wanted, SPARE) : Memory{nullptr, heap_caps_free};
   if (!out) {
-    ESP_LOGW(TAG, "%s (%dx%d) %s", job.path.c_str(), photo.full_w, photo.full_h, photo.why ? photo.why : "takes more memory than is free");
+    if (photo.shortage || !photo.why) job.outcome = Outcome::SHORT;
+    ESP_LOGW(TAG, "%s (%dx%d) %s", job.path.c_str(), photo.full_w, photo.full_h, photo.why ? photo.why : NO_ROOM);
     return;
   }
   auto *pixels = reinterpret_cast<uint16_t *>(out.get());
