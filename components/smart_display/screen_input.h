@@ -88,6 +88,10 @@ class TouchGuard {
     remember(now, tile);
     return true;
   }
+  // Whether the last tap that counted was `tile`'s, less than `within` ms ago.
+  bool just_used(uint32_t now, int tile, uint32_t within) const {
+    return has_previous_ && previous_tile_ == tile && now - previous_ < within;
+  }
   // Only for a slider which captured this contact and did not lose the press.
   // Consume the gesture so its parent can never also turn it into a tile tap. A slider sends
   // once per contact, on release, so a second drag right after the first is no bounce.

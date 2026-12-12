@@ -147,7 +147,10 @@ the add-on and the editor offer a module's options only on boards that have it.
   they are (`screen_motion.h`, to the bit what LVGL would draw), so no tile is drawn again; elsewhere, or while a stream
   writes the glass, LVGL draws the dim once the drawer stands open.
   A tap on the page dots in the middle of the page bar opens it too: the dots are a key of their own over the inner
-  ends of the two halves, so the chevrons keep the outer parts of the bar.
+  ends of the two halves, as wide as the dots it shows (or "3 / 12") and never less than a finger needs
+  (`dock::dots_fit`), so all the rest of the bar is the chevrons'. It was a fixed third of a 4-inch glass, and someone
+  leafing quickly, whose taps land well inside the chevron, opened the Dock. For the same reason a tap on the dots
+  within `LEAFING_MS` of one on a chevron is that chevron's.
   Sideways leafs through the pages when they do not all fit, a tap goes to a page, a tap above the Dock or a drag
   down closes it, and a second swipe up goes home. Where the pages do not all fit, the row of dots under them has a
   key at each end, a third of the drawer wide, that leafs a drawer's width back or on (`leaf` in `module_dock.h`,

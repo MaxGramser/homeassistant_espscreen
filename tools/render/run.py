@@ -731,6 +731,31 @@ class Run:
         await asyncio.sleep(0.5)
         if (await self.render('_dock-dots', keep=False)).tobytes() != before.tobytes():
             self.failures.append('dock: page 1 looks different after the Dock opened from the dots closed again')
+        # Beside the dots the bar is the chevrons': a tap well inside the room the look gives the dots, and past the dots
+        # themselves, turns the page and opens nothing (dock::dots_fit).
+        scale = shapes['dpi'] / 170
+        beside = int(0.42 * 160 * scale)
+        if shapes['look'] == 'standard' and pages * 9 * scale < beside - 2:
+            start = len(self.lines)
+            await self.tap(width // 2 + beside, height - 12)
+            await self.page_done(1)
+            if any('page dots: dock' in l for l in self.lines[start:]):
+                self.failures.append('dock: a tap beside the page dots opened it')
+            await self.tap(width // 2 - beside, height - 12)
+            await self.page_done(0)
+            # And on the dots themselves right after a chevron: still leafing (module_dock.h, LEAFING_MS).
+            start = len(self.lines)
+            for x in (width - 30, width // 2):
+                await self.call('render_finger', x=x, y=height - 12, down=True)
+                await asyncio.sleep(0.1)
+                await self.call('render_finger', x=x, y=height - 12, down=False)
+                await asyncio.sleep(0.2)
+            await self.page_done(min(2, pages - 1))
+            if any('page dots: dock' in l for l in self.lines[start:]):
+                self.failures.append('dock: a tap on the page dots right after a chevron opened it')
+            await self.call('render_page', page=0)
+            await self.page_done(0)
+            self.warnings.append(f'dock: a tap {beside} px beside the middle of the page dots turns the page')
         # Up once more over the open Dock goes home: from page 2, the Dock opens and a second swipe up lands on page 1.
         await self.call('render_page', page=1)
         await self.page_done(1)
@@ -1093,6 +1118,46 @@ class Run:
         self.warnings.append('Offline swipes passed with the API client disconnected; active layout survived malformed updates')
         return await self.self_test()
 
+    async def plugin_drags(self, probe):
+        """A finger drags an lv_arc and an lv_slider of a plugin from end to end over the first tile, slowly and as a quick
+        flick (LVGL's gesture): both are the control's to the last point, and neither turns a page or is a flick over the
+        tiles (touch_input::dragging_control). The same flick over the tile without a control is one."""
+        said = lambda start, *texts: [l for l in self.lines[start:] if any(t in l for t in texts)]
+        taken = ('flick: no tap', 'page swipe: page')
+        self.client.switch_command(self.swipe_switch.key, True)
+        await asyncio.sleep(0.3)
+        box, ends = None, {}
+        for kind in ('arc', 'slider'):
+            start = len(self.lines)
+            await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': kind}})
+            line = await self.until(lambda l: probe(l, 'control at '), 10, f'the {kind}', start)
+            box = x1, y1, x2, y2 = [int(v) for v in line.rsplit(' ', 1)[1].split(',')]
+            # Along the upper half, so the angle of an arc grows all the way.
+            y, left, right = y1 + (y2 - y1) // 3, x1 + (x2 - x1) // 10, x2 - (x2 - x1) // 10
+            for pace, count, step in (('slow', 60, 0.03), ('quick', 12, 0.005)):
+                start = len(self.lines)
+                # It rests on its last point for a few reads of the panel before it lifts.
+                await self.finger([(left + (right - left) * min(i, count) // count, y) for i in range(count + 1 + int(0.15 / step))], step=step)
+                await asyncio.sleep(0.5)
+                end = said(start, 'control released', 'control lost')
+                ends[kind, pace] = end[-1].split('control ', 1)[1] if end else 'nothing'
+                if said(start, *taken) or 'released' not in ends[kind, pace]:
+                    self.failures.append(f'a {pace} drag of a plugin\'s {kind} was taken from it: {ends[kind, pace]}, {said(start, *taken)}')
+            if ends[kind, 'slow'] != ends[kind, 'quick']:
+                self.failures.append(f'a quick drag of a plugin\'s {kind} ends at {ends[kind, "quick"]}, a slow one at {ends[kind, "slow"]}')
+            await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'control_end'}})
+            await asyncio.sleep(0.3)
+        self.warnings.append(f'drags of a plugin\'s controls: {ends}')
+        # Over the bare tile, leftwards from its right side.
+        start = len(self.lines)
+        y = (box[1] + box[3]) // 2
+        await self.finger([(box[2] - 4 - (box[2] - box[0] - 8) * i // 12, y) for i in range(13)])
+        await asyncio.sleep(1)
+        if not said(start, *taken) or any(probe(l, 'tile=0 tap') for l in self.lines[start:]):
+            self.failures.append('a quick flick over a plugin tile without a control is no flick any more')
+        await self.call('show_page', page=1)
+        await self.page_done(0)
+
     async def plugin_round(self, grid):
         """The plugin host (docs/PLUGINS.md) on the real firmware, with the host probe plugin built in
         (tests/fixtures/plugins/host_probe): a layout with a plugin tile on page 1 and on page 2 and a sensor tile whose
@@ -1376,6 +1441,7 @@ class Run:
         if not self.build.inks and (before_at == 0 or abs(after_at - before_at) > 2):
             self.failures.append(f'a rolling line jumps when the style under it is refreshed: {before_at} -> {after_at} of {end_at}')
         await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'roll_end'}})
+        await self.plugin_drags(probe)
         # A tap on the plugin tile: on_press as the finger lands (plugin API 0.11), then through the touch guard to on_tap;
         # the plugin opens its card.
         start = len(self.lines)

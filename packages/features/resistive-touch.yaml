@@ -57,8 +57,8 @@ substitutions:
       auto *input=lv_indev_active();if(!input)return;
       auto direction=lv_indev_get_gesture_dir(input);
       if(direction!=LV_DIR_LEFT && direction!=LV_DIR_RIGHT && direction!=LV_DIR_TOP)return;
-      // A quick drag on a slider is that slider's, never a page swipe (firmware 0.2.68+).
-      if(runtime_tiles::captured_slider){ESP_LOGI("touch","page swipe ignored: a slider is being dragged");return;}
+      // A quick drag on a slider or a dial is that control's, a plugin's too, never a page swipe (firmware 0.2.68+).
+      if(runtime_tiles::touch_input::dragging_control()){ESP_LOGI("touch","page swipe ignored: a slider is being dragged");return;}
       screen_input::touch_guard.consume();
       lv_indev_wait_release(input);
       // Up is the way home (firmware 0.2.100+); this board has no edge band, so a flick anywhere over the tiles
