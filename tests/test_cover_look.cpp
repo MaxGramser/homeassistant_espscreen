@@ -18,11 +18,12 @@ int main() {
   assert(kind(choice_of("panel", "", ""), "curtain") == PANEL && way(choice_of("panel", "right", ""), "") == RIGHT);
   assert(choice_of("", "", "") == none && choice_of("rubbish", "rubbish", "rubbish") == none);
 
-  // The style a glass starts with: ink its steps, a board without the module flat, the rest a window, large glass real.
-  Glass ink{false, true, true}, lite{true, false, false}, four{true, true, false}, ten{true, true, true};
-  assert(usual_style(ink) == LEVEL && usual_style(lite) == FLAT && usual_style(four) == WINDOW && usual_style(ten) == REAL);
+  // The style a glass starts with: ink its steps, a board without the module flat, every other a window. Real is a choice.
+  Glass ink{false, true}, lite{true, false}, full{true, true};
+  assert(usual_style(ink) == LEVEL && usual_style(lite) == FLAT && usual_style(full) == WINDOW);
   // Any of the three by choice, where the glass has them.
-  for (const Glass &g : {four, ten}) {
+  {
+    const Glass &g = full;
     assert(style(choice_of("", "", "flat"), g) == FLAT && style(choice_of("", "", "window"), g) == WINDOW && style(choice_of("", "", "real"), g) == REAL);
   }
   assert(style(choice_of("", "", "real"), lite) == FLAT && style(choice_of("", "", "real"), ink) == LEVEL);

@@ -548,12 +548,13 @@ inline void cover_tile_key_event(lv_event_t *e){
   if(!screen_input::touch_guard.accept(esphome::millis(),600+tag))return;
   cover_key(model.tiles[w.index],keys[part%3].command);
 }
-inline void cover_tile_said(cover_view::View &v,cover_motion::Finger::Result r){
+inline bool cover_tile_said(cover_view::View &v,cover_motion::Finger::Result r){
   const unsigned i=v.tag;
-  if(i>=model.count||!enabled||!fresh())return;
+  if(i>=model.count||!enabled||!fresh())return false;
   auto &t=model.tiles[i];
-  if(t.domain()!="cover"||!t.available()||!screen_input::touch_guard.accept_slider(esphome::millis(),200+i))return;
+  if(t.domain()!="cover"||!t.available()||!screen_input::touch_guard.accept_slider(esphome::millis(),200+i))return false;
   cover_said(t,v,r);
+  return true;
 }
 // While a finger holds it, the tile's second line says the place under the finger.
 inline void cover_tile_held(cover_view::View &v,float position){

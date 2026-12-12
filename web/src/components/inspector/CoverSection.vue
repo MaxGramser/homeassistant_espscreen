@@ -7,7 +7,6 @@ import { t } from "../../i18n";
 import { COVER, coverCloses, coverKind, coverLook, coverSides, usualLook } from "../../model/cover-look";
 import { offeredChoices } from "../../model/tile-options";
 import { setTileOption, setTileOptions } from "../../editor/tiles";
-import { useDocumentStore } from "../../stores/document";
 import { useEntitiesStore } from "../../stores/entities";
 import { useInspectorStore } from "../../stores/inspector";
 import { useInventoryStore } from "../../stores/inventory";
@@ -18,7 +17,7 @@ import PropRow from "../ui/PropRow.vue";
 import Section from "../ui/Section.vue";
 
 const props = defineProps<{ tile: Tile }>();
-const doc = useDocumentStore(), entities = useEntitiesStore(), insp = useInspectorStore(), inv = useInventoryStore(), scr = useScreenStore();
+const entities = useEntitiesStore(), insp = useInspectorStore(), inv = useInventoryStore(), scr = useScreenStore();
 
 const options = computed(() => props.tile.options ?? {});
 const deviceClass = computed(() => entities.liveOf(props.tile.entity)?.a?.device_class);
@@ -48,8 +47,8 @@ const closings = computed(() => offer("closes", [["auto", byItself(sideName(cove
 // ---- How it looks ----
 const look = computed(() => options.value.cover_look ?? "auto");
 const lookName = (key: string) => t(`editor.tile.cover.looks.${key}`);
-const looks = computed(() => offer("cover_look", COVER.cover_look.map((key) => [key, key === "auto" ? byItself(lookName(usualLook(windows.value, doc.screenShape))) : lookName(key)] as [string, string]), look.value));
-const drawnLook = computed(() => coverLook(options.value, windows.value, doc.screenShape));
+const looks = computed(() => offer("cover_look", COVER.cover_look.map((key) => [key, key === "auto" ? byItself(lookName(usualLook(windows.value))) : lookName(key)] as [string, string]), look.value));
+const drawnLook = computed(() => coverLook(options.value, windows.value));
 
 // ---- Its cloth, in the colours every tile has ----
 const fabric = computed(() => options.value.fabric ?? "auto");

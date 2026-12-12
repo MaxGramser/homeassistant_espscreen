@@ -24,13 +24,13 @@ Glass glass() {
   g.pictures = ui::large();
 #endif
 #endif
-  g.large = ui::large_glass();
   return g;
 }
 
 // Every view there is. A handful: the covers on the page, on the pages kept beside it and on an open card.
 std::vector<View *> views;
 lv_timer_t *clock = nullptr;
+constexpr int QUICK_FROM = 120000;  // pixels: a window larger than a tile's
 constexpr uint32_t FRAME = 33, DRIFT = 1400;
 
 View *of(lv_obj_t *obj) {
@@ -85,6 +85,7 @@ static cover_window::Shown shown(const View &v) {
   if (v.turns) { s.slats = true; s.kind = BLIND; s.way = DOWN; s.covered = 1; s.tilt = openness(v, v.motion.drawn); return s; }
   s.velocity = v.motion.wave.velocity;  // opening, the cloth shrinks to its side and its hem stays behind
   s.phase = v.motion.wave.velocity != 0 ? v.motion.wave.phase : 0;
+  s.quick = v.quick;
   return s;
 }
 #endif
@@ -289,6 +290,17 @@ static void veil(const View &v, lv_layer_t *layer, const lv_area_t &a) {
   if (v.bar || !lv_obj_has_state(v.obj, LV_STATE_DISABLED)) return;
   box(layer, a.x1, a.y1, lv_area_get_width(&a), lv_area_get_height(&a), lv_obj_get_style_radius(v.obj, LV_PART_MAIN), ground_of(v), LV_OPA_60);
 }
+#ifdef SD_MOD_COVER_WINDOW
+// A window covers its whole place, its corners in the card's colour too: LVGL need not draw the card under it first.
+static void cover_event(lv_event_t *e) {
+  auto *v = static_cast<View *>(lv_event_get_user_data(e));
+  lv_area_t a;
+  lv_obj_get_coords(v->obj, &a);
+  if (!pictured(*v, lv_area_get_width(&a), lv_area_get_height(&a)) || !lv_area_is_in(lv_event_get_cover_area(e), &a, 0)) return;
+  lv_event_set_cover_res(e, LV_COVER_RES_COVER);
+  lv_event_stop_processing(e);  // the object itself, which has no ground, would say otherwise
+}
+#endif
 static void draw_event(lv_event_t *e) {
   auto *v = static_cast<View *>(lv_event_get_user_data(e));
   auto *layer = lv_event_get_layer(e);
@@ -306,6 +318,52 @@ static void draw_event(lv_event_t *e) {
   veil(*v, layer, a);
 }
 
+// ---- what changed ----
+// The glass is sent only what is another picture than before: a large window is 650,000 pixels, and what a frame waits
+// for is the memory. The cloth and its edge (cover_window::changed), and the handles with the line they stand on.
+static void redraw(View &v) {
+#ifdef SD_MOD_COVER_WINDOW
+  lv_area_t a;
+  lv_obj_get_coords(v.obj, &a);
+  const int w = lv_area_get_width(&a), h = lv_area_get_height(&a);
+  if (!v.turns && pictured(v, w, h)) {
+    const auto now = shown(v);
+    const auto seen = v.seen;
+    const float stood = v.seen_handle, stands = v.motion.handle.value;
+    const bool was_apart = v.seen_apart, apart = (v.motion.waiting() || v.motion.held()) && v.motion.apart();
+    v.seen = now; v.seen_handle = stands; v.seen_apart = apart;
+    lv_area_t parts[2];
+    const int n = v.seen_once ? cover_window::changed(w, h, seen, now, parts) : -1;
+    v.seen_once = true;
+    if (n >= 0) {
+      auto send = [&](lv_area_t part) { lv_area_move(&part, a.x1, a.y1); lv_area_t in; if (lv_area_intersect(&in, &part, &a)) lv_obj_invalidate_area(v.obj, &in); };
+      for (int i = 0; i < n; ++i) send(parts[i]);
+      const auto m = cover_window::marks(w, h, now);
+      const bool lying = across(v.way);
+      const int r = knob_radius(w, h), room = r + std::max(4, ui::mm(2)) + std::max(1, ui::mm(1) / 4) + 2;
+      for (const auto &[at_value, line] : {std::pair<float, bool>{stood, was_apart}, std::pair<float, bool>{stands, apart}})
+        each_edge(v.way, m.track, covered(v.kind, at_value), 2.0f * r, [&, line = line](float at, bool) {
+          at = std::clamp(at, r + 1.0f, (lying ? w : h) - r - 1.0f);
+          const int x = int(lying ? at : m.middle), y = int(lying ? m.middle : at), thick = pen() + 3;
+          send({x - room, y - room, x + room, y + room});
+          if (line) send(lying ? lv_area_t{x - thick, 0, x + thick, h - 1} : lv_area_t{0, y - thick, w - 1, y + thick});
+        });
+      return;
+    }
+  }
+#endif
+  lv_obj_invalidate(v.obj);
+}
+
+// It is drawn whole by something else: what was sent before says nothing any more.
+static void afresh(View &v) {
+#ifdef SD_MOD_COVER_WINDOW
+  v.seen_once = v.quick = false;
+#else
+  (void) v;
+#endif
+}
+
 // ---- time ----
 static bool on_glass(const View &v) { return lv_obj_is_visible(v.obj); }
 // A step of one view; whether it must be stepped again.
@@ -321,6 +379,7 @@ static bool advance(View &v) {
     v.motion.settle();
     v.tilt.jump(v.tilt_to);
     v.stepped = 0;
+    afresh(v);
     return false;
   }
   bool moved = false;
@@ -330,8 +389,20 @@ static bool advance(View &v) {
   }
   float shift, strength;
   const bool drifting = drifts(v, shift, strength);
-  if (moved) lv_obj_invalidate(v.obj);
-  else if (drifting) {
+#ifdef SD_MOD_COVER_WINDOW
+  // A large window is drawn a little coarser while it moves, and whole again once it stood still for a moment.
+  const bool large = lv_obj_get_width(v.obj) * lv_obj_get_height(v.obj) > QUICK_FROM;
+  v.still = moved ? 0 : std::min<uint32_t>(1000, v.still + since);
+  const bool sharpen = v.quick && v.still > 150;
+  if (moved && large) v.quick = true;
+  if (sharpen) v.quick = false;
+  if (moved || sharpen) redraw(v);
+  const bool more = v.quick;
+#else
+  if (moved) redraw(v);
+  const bool more = false;
+#endif
+  if (drifting) {
     // The chevrons alone: the cover under them stands still, and the rest of a large window is not sent again.
     lv_area_t a;
     lv_obj_get_coords(v.obj, &a);
@@ -343,8 +414,8 @@ static bool advance(View &v) {
       lv_obj_invalidate_area(v.obj, &part);
     });
   }
-  if (!moved && !drifting) v.stepped = 0;
-  return moved || drifting;
+  if (!moved && !drifting && !more) v.stepped = 0;
+  return moved || drifting || more;
 }
 static void tick(lv_timer_t *) {
   bool any = false;
@@ -424,7 +495,9 @@ static void finger_event(lv_event_t *e) {
     // says then (feed) takes this over, or takes it back where nothing went out.
     if (result.end != End::NOTHING) v.motion.asked = result.end == End::SET ? result.position : result.end == End::OPEN ? 100 : 0;
     let_go(v);
-    if (result.end != cover_motion::Finger::End::NOTHING && v.said) v.said(v, result);
+    // Refused before it went out (a bounce, a cover that just went away): nobody will say what came of it, so the handle
+    // goes back by itself.
+    if (result.end != End::NOTHING && !(v.said && v.said(v, result))) { v.motion.asked = NAN; wake(); }
   }
 }
 static void delete_event(lv_event_t *e) {
@@ -453,6 +526,9 @@ View *make(lv_obj_t *parent, int x, int y, int w, int h, bool turns) {
   v->turns = turns;
   views.push_back(v);
   lv_obj_add_event_cb(o, draw_event, LV_EVENT_DRAW_MAIN, v);
+#ifdef SD_MOD_COVER_WINDOW
+  lv_obj_add_event_cb(o, cover_event, (lv_event_code_t) (LV_EVENT_COVER_CHECK | LV_EVENT_PREPROCESS), v);
+#endif
   lv_obj_add_event_cb(o, finger_event, LV_EVENT_PRESSED, v);
   lv_obj_add_event_cb(o, finger_event, LV_EVENT_PRESSING, v);
   lv_obj_add_event_cb(o, finger_event, LV_EVENT_PRESS_LOST, v);
@@ -536,10 +612,11 @@ void feed(View &v, const Tile &t) {
     v.fed = true;
     if (!v.motion.held()) v.motion.settle();
     v.tilt.jump(v.tilt_to);
+    afresh(v);
     lv_obj_invalidate(v.obj);
     if (moving) wake();
   } else if (changed || other(before_real, v.motion.real) || other(before_asked, v.motion.asked) || v.tilt.value != v.tilt_to) {
-    if (changed) lv_obj_invalidate(v.obj);
+    if (changed) { afresh(v); lv_obj_invalidate(v.obj); }
     wake();
   }
 }

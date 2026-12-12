@@ -13,7 +13,7 @@ the editor (the tile's Cover section). `catalogue/cover.yaml`, `drawn`, is the o
 | --- | --- | --- |
 | What it is | `cover_kind` | Home Assistant's device class. Without one, a plain panel. |
 | Closes from | `closes` | A curtain from both sides, a gate from the left, everything else from the top. |
-| Style | `cover_look` | Flat on a board with 4 MB of flash, Window on the others, Almost real on a glass of 8 inches and more. |
+| Style | `cover_look` | Flat on a board with 4 MB of flash, Window on every other. Almost real is always a choice. |
 | Colour of the cloth | `fabric` | The style's own: the cover's colour in Window, a dyed cloth in Almost real. |
 
 Home Assistant has no word for the side a curtain closes from. Its icon and its arrows show a curtain of two halves and
@@ -35,7 +35,8 @@ The three styles:
 - **Flat**: areas of the cover's colour on its pale ground, with a handle in each edge that moves. The only style of a
   board with 4 MB of flash, and a choice on every other.
 - **Window**: the cover before a window with the light outside.
-- **Almost real**: woven cloth with folds, a wall, a sill and a garden. The room darkens as it closes.
+- **Almost real**: woven cloth with folds, a wall, a sill and a garden. The room darkens as it closes. Never by itself,
+  only where a tile chose it.
 
 Outside it is day, dusk or night, from the sunrise and sunset Home Assistant reports, else from the clock. A blind's
 slats stand at the angle the blind reports, in the window and in a narrower window beside it that a finger turns them
@@ -82,6 +83,14 @@ How long a request stands without a sign of the cover is the travel's rule, docs
 
 Only what moves is drawn: one step every 33 ms while something moves, the chevrons' own small boxes while only they do,
 and no timer at all at rest. A cover that is off the glass stands at its end at once.
+
+On a large glass the memory is what a frame waits for, not the sums. So a window is painted straight into the buffer LVGL
+draws in, what the cloth hides is not painted first, and only the parts that are another picture are sent
+(`cover_window::changed`). While a large window moves its folds are worked out once for every four rows, and exactly
+again at rest. Measured on the 10-inch Guition (ESP32-P4, 1280 by 800) on 2026-12-12, before and after: a tile of two by
+two cells 20 and 14 ms a frame, the cover's own card over the whole glass 210 and 75 ms in Window, 220 and 100 ms in
+Almost real. A window on a card starts and ends on an even pixel, and its number is no wider than its words: otherwise
+LVGL draws the card under all of it with every frame, 23 ms on that glass.
 
 ## The files
 

@@ -247,18 +247,21 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
     // Its number stands under it where there is height, beside it on a small screen; two windows have theirs in the line
     // under the name there. One without a position has no number.
     const bool below=(large||split)&&card.position;
-    const int foot=below?value_h+(card.tilt?caption_h-ui::px(4):0):0,h=box_h-2*edge-foot;
-    const int tilt_gap=card.tilt?ui::px(large?28:10):0,tilt_w=card.tilt?std::min((box_w-2*edge)/4,std::max(slider_w,h*3/5)):0;
+    // Both windows start and end on an even pixel: a panel that is sent pairs of them (draw_rounding) would otherwise be
+    // sent a line of the card with every frame, and LVGL would draw the card under all of it for that line.
+    const int foot=below?value_h+(card.tilt?caption_h-ui::px(4):0):0,h=(box_h-2*edge-foot)&~1;
+    const int tilt_gap=card.tilt?ui::px(large?28:10)&~1:0,tilt_w=card.tilt?std::min((box_w-2*edge)/4,std::max(slider_w,h*3/5))&~1:0;
     const int beside=!below&&!card.tilt&&card.position?side_label*3/4:0,room=box_w-2*edge-tilt_w-tilt_gap-beside;
-    const int w=std::min(room,h*21/10),x=pad+(box_w-w-tilt_w-tilt_gap-beside)/2,y=top+edge;
+    const int w=std::min(room,h*21/10)&~1,x=(pad+(box_w-w-tilt_w-tilt_gap-beside)/2)&~1,y=(top+edge+1)&~1;
     auto hold=[&](int at,int width,bool turns){
       auto *v=cover_view::make(detail_root,at,y,width,h,turns);
       v->on_card=true;
       v->said=[](cover_view::View &v,cover_motion::Finger::Result r){
-        if(detail_index>=model.count||!fresh())return;
+        if(detail_index>=model.count||!fresh())return false;
         auto &t=model.tiles[detail_index];
-        if(!t.available()||!screen_input::touch_guard.accept_slider(esphome::millis(),390+(v.turns?1:0)))return;
+        if(!t.available()||!screen_input::touch_guard.accept_slider(esphome::millis(),390+(v.turns?1:0)))return false;
         cover_said(t,v,r);
+        return true;
       };
       v->held=[](cover_view::View &v,float position){
         auto *value=cover_values[v.turns?1:0];
@@ -269,6 +272,9 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
       card_bind(v->obj,t,[](lv_obj_t *o,const Tile &t,const CardPart &){if(auto *v=cover_view::of(o))cover_view::feed(*v,t);});
     };
     auto number=[&](bool tilt,int at,int width,int ty,lv_text_align_t align){
+      // No wider than its words: a number as wide as the window is one area with it to LVGL, which then draws the card
+      // under both first, a sixth of a large window's frame (10-inch glass, 2026-12-12).
+      if(below){const int own=std::min(width,ui::mm(32));at+=(width-own)/2;width=own;}
       cover_values[tilt?1:0]=card_bind(detail_text(detail_root,"",at,ty,width,big,align,theme::INK),t,cover_value_paint,"",tilt);
       if(below&&card.tilt)detail_text(detail_root,tr(tilt?txt::cover_tilt:txt::cover_position),at,ty+value_h-ui::px(4),width,text,align,theme::SUBTLE);
     };

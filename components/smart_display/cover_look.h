@@ -79,12 +79,11 @@ inline Way way(const Choice &c, const std::string &device_class) {
 struct Glass {
   bool shades = true;    // it has shades to mix (theme::shades): a glass of ink has none
   bool pictures = false; // the firmware has the drawn styles (module cover_window) and the board memory for a picture
-  bool large = false;    // 8 inches and more (ui::large_glass): a window has the room its cloth asks for
 };
 inline Style usual_style(const Glass &g) {
   if (!g.shades) return LEVEL;
   if (!g.pictures) return FLAT;
-  return g.large ? REAL : WINDOW;
+  return WINDOW;  // the almost real one is only ever somebody's choice
 }
 inline Style style(const Choice &c, const Glass &g) {
   if (!g.shades) return LEVEL;

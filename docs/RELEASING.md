@@ -353,7 +353,8 @@ Sticky, 24.2 KB on the E1001, 29.3 KB on the Waveshare 4-inch and the SenseCAP, 
 its own copies of the inline helpers it calls: including only its own header (not `runtime_tiles.h`, which cost the
 CYD 5 KB) kept it at 1.5 KB. The ESP32-P4 is RISC-V and has no such limit.
 On 2026-12-12 the drawn covers (docs/COVERS.md) failed the link on the 4-inch Guition: their views went to
-`cover_view.cpp`, and the tightest margin there is `render_flip`, 27.9 KB. They cost the CYD 14.5 KB of flash.
+`cover_view.cpp`, and the tightest margin is `render_flip`, 27.9 KB there and 19.0 KB on the Sticky. They cost the CYD
+15.0 KB of flash.
 A unit of its own that includes `runtime_tiles.h` (or any header with an `SD_GLOBAL`) says
 `#define SD_GLOBALS_ELSEWHERE` before its first include: the headers' globals with a constructor are defined in
 main.cpp alone (`components/smart_display/sd_global.h`). As `inline` variables they gave every such unit its own

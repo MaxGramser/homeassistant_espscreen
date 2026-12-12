@@ -98,6 +98,44 @@ int main() {
       if (std::fabs(g / n - (r + b) / 2.0 / n) > 4) { std::printf("%.1f: %.1f %.1f %.1f\n", shut, r / n, g / n, b / n); assert(false); }
     }
   }
+  // A glass is drawn in strips, and only what changed: whatever part is asked for is, pixel for pixel, that part of the
+  // whole, and nothing beside it is written. What the cloth hides is not painted first, so a hole would show here.
+  for (const auto &c : closings) for (bool real : {false, true}) for (const auto &m : {Moment{0, 40, 0, 0}, Moment{0.37f, 70, 0.9f, 2}, Moment{0.8f, 20, -1.2f, 5}, Moment{1, 0, 0, 0}, Moment{0.6f, 40, 0.7f, 1, true}}) {
+    Painted p;
+    const auto s = spec(c.kind, c.way, 161, 97, 6.8f, real);
+    paint(p, s, m);
+    const uint16_t *whole = p.px.data() + s.w;
+    for (int strip : {7, 40, 97}) for (int column : {13, 90, 161}) {
+      std::vector<uint16_t> seen(size_t(s.w) * s.h, 0xABCD);
+      for (int y = 0; y < s.h; y += strip) for (int x = 0; x < s.w; x += column) {
+        const int x1 = std::min(s.w, x + column), y1 = std::min(s.h, y + strip), wide = x1 - x + 4;
+        std::vector<uint16_t> part(size_t(wide) * (y1 - y + 2), 0xABCD);
+        p.scene.paint(Into{part.data() + wide + 2, wide, x, y, x1, y1}, m);
+        for (int i = 0; i < int(part.size()); ++i) {
+          const int px = i % wide - 2, py = i / wide - 1;
+          if (px < 0 || py < 0 || px >= x1 - x || py >= y1 - y) { assert(part[i] == 0xABCD); continue; }
+          seen[size_t(py + y) * s.w + px + x] = part[i];
+        }
+      }
+      for (size_t i = 0; i < seen.size(); ++i) if (seen[i] != whole[i]) {
+        std::printf("kind %d way %d real %d covered %.2f strip %d by %d: pixel %zu,%zu\n", c.kind, c.way, real, m.covered, strip, column, i % s.w, i / s.w);
+        assert(false);
+      }
+    }
+  }
+  // Drawn quickly, while it moves, a curtain looks the same: no pixel far from where it is at rest.
+  for (bool real : {false, true}) {
+    Painted fine, quick;
+    const auto s = spec(CURTAIN, SIDES, 1100, 480, 5.96f, real);
+    paint(fine, s, {0.6f, 40, 0, 0});
+    paint(quick, s, {0.6f, 40, 0, 0, true});
+    long apart = 0, most = 0;
+    for (size_t i = 0; i < fine.px.size(); ++i) {
+      const long d = std::abs((fine.px[i] >> 5 & 63) - (quick.px[i] >> 5 & 63));
+      apart += d; most = std::max(most, d);
+    }
+    assert(most <= 6 && apart < long(fine.px.size()) / 4);
+  }
   // The card's colour changed under a finger: the pixels that are the card follow.
   {
     Painted p;
