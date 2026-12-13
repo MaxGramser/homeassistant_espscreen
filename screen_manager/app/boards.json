@@ -2745,7 +2745,7 @@
   "features": [
    "speaker"
   ],
-  "firmware": "0.77.0",
+  "firmware": "0.77.1",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -10408,7 +10408,7 @@
   "features": [
    "speaker"
   ],
-  "firmware": "0.77.0",
+  "firmware": "0.77.1",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -13679,7 +13679,7 @@
   "features": [
    "speaker"
   ],
-  "firmware": "0.77.0",
+  "firmware": "0.77.1",
   "fonts": {
    "headline": 27,
    "icon": 42,
