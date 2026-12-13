@@ -8,7 +8,6 @@ and posts its answer to `<link>/<id>`. docs/STORAGE.md, "The wire", is the contr
 What it knows: files, folders, keys and jobs. What it does not: what a photo is (photo_album.py makes one ready) and who
 shows it. Nothing here is written to disk, and no name of a file is logged: what a person keeps on a card is theirs."""
 import asyncio
-import ctypes
 import hashlib
 import hmac
 import json
@@ -145,15 +144,6 @@ def card_of(record):
 WAITING_FIRST, DELETES, PUTS, LATER = 0, 1, 2, 3
 
 
-def give_back():
-    """Hands the memory the photos took back to the system. Python lets a photo go, but Linux's own allocator keeps what it
-    had for it, some 80 MB after a few photos of a telephone, which a Raspberry Pi has better use for (docs/STORAGE.md)."""
-    try:
-        ctypes.CDLL(None).malloc_trim(0)
-    except (OSError, AttributeError):  # another system's allocator
-        pass
-
-
 class Job:
     __slots__ = ('id', 'do', 'path', 'more', 'rank', 'data', 'upload', 'future', 'tries', 'deadline', 'served', 'after', 'waits')
 
@@ -218,7 +208,6 @@ class Desk:
         self.driver = None
         self.wake = asyncio.Event()
         self.asked = -1e9          # when a person last wanted something of this card
-        self.sent_files = False    # files went through the app since it last gave their memory back
 
 
 class Storage:
@@ -356,9 +345,6 @@ class Storage:
                 await asyncio.wait_for(desk.wake.wait(), 0.5)
             except TimeoutError:
                 pass
-        if desk.sent_files and not any(other.uploads for other in self.desks.values()):
-            desk.sent_files = False
-            await asyncio.get_running_loop().run_in_executor(None, give_back)
 
     def _let_go(self, desk, now):
         """Apart from the loop above, which would hold the last file it looked at for as long as it waits."""
@@ -812,7 +798,6 @@ class Storage:
             folder = '/'
         upload = Upload(safe_name(name, 'photo' if album else 'file'), folder, album, size, self.clock())
         desk.uploads[upload.id] = upload
-        desk.sent_files = True
         if desk.driver is None or desk.driver.done():
             desk.driver = asyncio.ensure_future(self._drive(desk))
         return upload.view()
