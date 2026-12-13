@@ -29,11 +29,14 @@ def core_list(script):
 
 
 class FirmwareLetters(unittest.TestCase):
-    def test_the_app_and_the_firmware_name_the_same_letters(self):
-        self.assertEqual(set(core_list('cyrillic')), set(header_bar.SCRIPT_GLYPHS['cyrillic']))
-        self.assertEqual(len(core_list('cyrillic')), len(set(core_list('cyrillic'))), 'a letter twice')
-        # None of them is a Latin glyph already in the fonts, which ESPHome refuses as a duplicate.
-        self.assertFalse(set(core_list('cyrillic')) & set(header_bar.GLYPHS))
+        def test_the_app_and_the_firmware_name_the_same_letters(self):
+        for script in ('cyrillic', 'greek'):
+            with self.subTest(script=script):
+                self.assertEqual(set(core_list(script)), set(header_bar.SCRIPT_GLYPHS[script]))
+                self.assertEqual(len(core_list(script)), len(set(core_list(script))), 'a letter twice')
+                # None of them is a Latin glyph already in the fonts, which ESPHome refuses as a duplicate.
+                self.assertFalse(set(core_list(script)) & set(header_bar.GLYPHS))
+
 
     def test_every_text_font_takes_the_letters_of_its_language_last(self):
         for font in TEXT_FONTS:
