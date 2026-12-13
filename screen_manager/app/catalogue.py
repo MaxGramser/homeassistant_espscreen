@@ -235,7 +235,8 @@ def resolve_controls(tile, spans):
     default = 'none' if size in ('tall', 'full') or (span or (0,))[0] == 1 else keys[0]
     choice = options.get('controls', default)
     item = option(domain, 'controls', choice)
-    if item and item.get('one_row') and not item.get('room') and size_rows(size, spans) == 1 and size != 'full':
+    if item and item.get('one_row') and not item.get('room') and (
+            (size_rows(size, spans) == 1 and size != 'full') or (size == 'full' and (item.get('sizes') or {}).get('full') is False)):
         choice = item['one_row']
     return None if choice == 'none' else choice
 

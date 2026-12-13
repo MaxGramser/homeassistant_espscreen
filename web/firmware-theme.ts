@@ -8,6 +8,7 @@ import type { Plugin } from "vite";
 export function firmwareTheme(): Plugin {
   const id = "virtual:esp-screens-theme", path = fileURLToPath(new URL("../components/smart_display/theme.h", import.meta.url));
   const lit = fileURLToPath(new URL("../components/smart_display/theme_lit.h", import.meta.url));
+  const controls = fileURLToPath(new URL("../components/smart_display/tile_controls.h", import.meta.url));
   return {
     name: "esp-screens-firmware-theme",
     resolveId: (source) => source === id ? `\0${id}` : null,
@@ -15,6 +16,7 @@ export function firmwareTheme(): Plugin {
       if (source !== `\0${id}`) return;
       this.addWatchFile(path);
       this.addWatchFile(lit);
+      this.addWatchFile(controls);
       const text = readFileSync(path, "utf8"), block = text.split("namespace ha {")[1].split("}  // namespace ha")[0];
       const ha = Object.fromEntries([...block.matchAll(/\b([A-Z_]+) = 0x([0-9A-F]{6})/g)].map((m) => [m[1], parseInt(m[2], 16)]));
       const roles = Object.fromEntries([...text.matchAll(/\/\* (\w+) \*\/\s+\{0x([0-9A-F]{6}), 0x([0-9A-F]{6})\}/g)]
@@ -23,8 +25,10 @@ export function firmwareTheme(): Plugin {
       const keyBlock = text.split("KEY_SWATCHES[] = {")[1]?.split("};")[0] || "";
       const keys = [...keyBlock.matchAll(/\{"(\w+)", 0x([0-9A-F]{6}), 0x([0-9A-F]{6})\}/g)].map((m) => ({ name: m[1], key: parseInt(m[2], 16), text: parseInt(m[3], 16) }));
       const icon = /inline uint32_t icon\([\s\S]*?: mix\(color, 0x([0-9A-F]{6}), (\d+)\)/.exec(readFileSync(lit, "utf8"));
-      if (!ha.AMBER || !roles.CARD || !icon || !keys.length) throw new Error("The firmware theme changed; update the editor theme reader");
-      return `export default ${JSON.stringify({ ha, roles, keys, iconBase: parseInt(icon[1], 16), iconWeight: Number(icon[2]) })};`;
+      const lamp = /LAMP_WARM = 0x([0-9A-Fa-f]{6}), LAMP_COOL = 0x([0-9A-Fa-f]{6})/.exec(readFileSync(controls, "utf8"));
+      if (!ha.AMBER || !roles.CARD || !icon || !keys.length || !lamp) throw new Error("The firmware theme changed; update the editor theme reader");
+      return `export default ${JSON.stringify({ ha, roles, keys, iconBase: parseInt(icon[1], 16), iconWeight: Number(icon[2]),
+        lampWarm: parseInt(lamp[1], 16), lampCool: parseInt(lamp[2], 16) })};`;
     },
   };
 }

@@ -80,12 +80,13 @@ export function screenFeatures() {
 /** The features of the catalogue a screen draws, as drawable takes them: none on firmware without a thermostat's range;
  * every one but the larger vacuum tile on a board without the vacuum card's module, and but a light's presets on one
  * without the light_presets module; else all (null). */
-export function featuresOf(screen: { rangeless?: boolean; vacuumTile?: boolean; lightPresets?: boolean }): Set<string> | null {
+export function featuresOf(screen: { rangeless?: boolean; vacuumTile?: boolean; lightPresets?: boolean; verticalLight?: boolean }): Set<string> | null {
   if (screen.rangeless) return new Set<string>();
-  if (screen.vacuumTile !== false && screen.lightPresets !== false) return null;
+  if (screen.vacuumTile !== false && screen.lightPresets !== false && screen.verticalLight !== false) return null;
   const all = screenFeatures();
   if (screen.vacuumTile === false) all.delete("vacuum_tile");
   if (screen.lightPresets === false) all.delete("light_presets");
+  if (screen.verticalLight === false) all.delete("vertical_light");
   return all;
 }
 export function screenHolds(requirement: Screen | undefined, features: Set<string> | null = null) {
@@ -113,7 +114,7 @@ export function resolveControls(tile: { entity: string; options?: Record<string,
   const fallback = ["tall", "full"].includes(size) || span?.columns === 1 ? "none" : keys[0];
   let choice: string = o.controls ?? fallback;
   const item = controlOption(domain, choice);
-  if (item?.one_row && !item.room && sizeRows(size) === 1 && size !== "full") choice = item.one_row;
+  if (item?.one_row && !item.room && (sizeRows(size) === 1 && size !== "full" || size === "full" && item.sizes?.full === false)) choice = item.one_row;
   return choice === "none" ? null : choice;
 }
 

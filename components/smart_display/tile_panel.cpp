@@ -10,6 +10,53 @@
 
 namespace runtime_tiles {
 
+// Both tile slider directions share the same widget and event path.
+static void make_panel_slider(Widgets &w,int width,int h,int ext,bool standing=false){
+  auto *slider=lv_slider_create(w.panel);w.control_slider=slider;
+  lv_obj_remove_flag(slider,LV_OBJ_FLAG_GESTURE_BUBBLE);lv_obj_remove_flag(slider,LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_set_size(slider,width,h);
+  lv_obj_set_style_pad_all(slider,0,LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_MAIN);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_INDICATOR);
+  // The handle is a short white bar inside the fill, like Home Assistant's slider.
+  lv_obj_set_style_radius(slider,2,LV_PART_KNOB);lv_obj_add_style(slider,theme::style(theme::Paint::knob),LV_PART_KNOB);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
+  if(standing){lv_slider_set_orientation(slider,LV_SLIDER_ORIENTATION_VERTICAL);slider_handle_standing(slider,width,h);}
+  else slider_handle(slider,width,h);
+  lv_obj_set_style_border_width(slider,0,LV_PART_KNOB);lv_obj_set_style_shadow_width(slider,0,LV_PART_KNOB);
+  lv_obj_set_ext_click_area(slider,ext);
+  lv_obj_add_event_cb(slider,slider_event,LV_EVENT_ALL,(void*)(uintptr_t)w.index);
+}
+
+// A standing light uses the ordinary panel's slider and toggle key. The heading and the two touch
+// targets have already been placed by tall_tile::standing_light; no extra click area bridges their gap.
+void layout_standing_light_panel(Widgets &w,const Tile &t,const tall_tile::StandingLight &l,bool large){
+  if(!w.panel)w.panel=panel_obj(w.tile,false);
+  if(w.panel_mode!="brightness_vertical"){
+    end_panel(w);w.panel_mode="brightness_vertical";w.panel_full=false;w.panel_tall=true;w.panel_pair=0;
+    make_panel_slider(w,l.slider.w,l.slider.h,0,true);
+    auto m=panel_metrics(large);m.ext=0;
+    panel_key(w,0,w.panel,m,l.power.w,l.power.h,false);
+    panel_icon(w,0,mini_icon_font?mini_icon_font:w.icon_font);
+    label(w.key_icons[0],tile_controls::glyph::POWER);center_icon(w.key_icons[0]);
+    w.key_commands[0]=tile_controls::TOGGLE;w.panel_dirty=true;
+  }
+  auto *slider=w.control_slider;
+  lv_obj_set_size(slider,l.slider.w,l.slider.h);lv_obj_set_pos(slider,0,0);
+  slider_handle_standing(slider,l.slider.w,l.slider.h);
+  if(!lv_obj_has_state(slider,LV_STATE_PRESSED)&&!(t.pending&&!t.confirmed))
+    lv_slider_set_value(slider,slider_value(t),LV_ANIM_OFF);
+  lv_obj_set_size(w.keys[0],l.power.w,l.power.h);
+  lv_obj_set_pos(w.keys[0],l.power.x-l.slider.x,l.power.y-l.slider.y);
+  const bool on=t.state=="on";
+  if(w.key_checked[0]!=(int)on){
+    w.key_checked[0]=on;w.panel_dirty=true;
+    if(on)lv_obj_add_state(w.keys[0],LV_STATE_CHECKED);else lv_obj_remove_state(w.keys[0],LV_STATE_CHECKED);
+  }
+  if(lv_obj_has_flag(w.panel,LV_OBJ_FLAG_HIDDEN)){set_hidden(w.panel,false);w.panel_dirty=true;}
+  lv_obj_set_pos(w.panel,l.slider.x,l.slider.y);
+  lv_obj_set_size(w.panel,l.slider.w,l.power.bottom()-l.slider.y);
+  w.panel_w=l.slider.w;
+}
+
 int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h,int standing) {
   std::string mode=tile_controls::panel_kind(t);
   // A full card that draws its setpoint and mode keys as rows (render_tall) takes the taller card's control sizes.
@@ -75,19 +122,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
   const int pair_w=pair?std::max(3*key_w+2*m.gap,m.pill_w):0;
   // 1: the volume over the keys, 2: standing at the card's right, 3: no room for it, the keys alone.
   const uint8_t pair_form=!pair?0:standing>0?2:standing<0?3:1;
-  auto make_slider=[&](int width,int h){
-    auto *slider=lv_slider_create(w.panel);w.control_slider=slider;
-    lv_obj_remove_flag(slider,LV_OBJ_FLAG_GESTURE_BUBBLE);lv_obj_remove_flag(slider,LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(slider,width,h);
-    lv_obj_set_style_pad_all(slider,0,LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_MAIN);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_INDICATOR);
-    // The handle is a short white bar inside the fill, like Home Assistant's slider.
-    lv_obj_set_style_radius(slider,2,LV_PART_KNOB);lv_obj_add_style(slider,theme::style(theme::Paint::knob),LV_PART_KNOB);lv_obj_set_style_bg_opa(slider,LV_OPA_COVER,LV_PART_KNOB);
-    slider_handle(slider,width,h);
-    lv_obj_set_style_border_width(slider,0,LV_PART_KNOB);lv_obj_set_style_shadow_width(slider,0,LV_PART_KNOB);
-    lv_obj_set_ext_click_area(slider,m.ext+2);
-    lv_obj_add_event_cb(slider,slider_event,LV_EVENT_ALL,(void*)(uintptr_t)w.index);
-  };
+  auto make_slider=[&](int width,int h){make_panel_slider(w,width,h,m.ext+2);};
   if(!w.panel){w.panel=panel_obj(w.tile,false);}
   if(w.panel_mode!=mode || w.panel_full!=w.full || w.panel_tall!=taller || w.panel_pair!=pair_form){
     end_panel(w);w.panel_mode=mode;w.panel_full=w.full;w.panel_tall=taller;w.panel_pair=pair_form;w.panel_dirty=true;

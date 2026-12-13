@@ -447,6 +447,8 @@ export type Screen = {
   text_edit?: boolean;
   // Whether its board draws a light's presets (boards.json `modules` has light_presets, docs/LIGHT_PRESETS.md).
   light_presets?: boolean;
+  /** The screen's hello says it draws a standing light tile. */
+  vertical_light?: boolean;
   // Whether its board has the clock library (boards.json `modules` has clock_faces, docs/CLOCK_FACES.md): a clock tile
   // there is the card the firmware preview drew.
   clock_library?: boolean;

@@ -260,7 +260,10 @@
       "color_cyan": "Cian",
       "color_blue": "Azul",
       "color_purple": "Morado",
-      "color_pink": "Rosa"
+      "color_pink": "Rosa",
+      "hue": "Tono",
+      "saturation": "Saturación",
+      "white": "Blanco"
     },
     "effects": {
       "effect": "Efecto",
@@ -1244,6 +1247,7 @@
         "light": {
           "toggle": "Interruptor",
           "brightness": "Control deslizante de brillo",
+          "brightness_vertical": "Control de brillo vertical",
           "presets": "Ajustes",
           "brightness_presets": "Control de brillo y ajustes"
         },

@@ -92,7 +92,7 @@ export function availableControl(domain: string, kind: string | null, state: str
   // Every other control is one of the type's own (the tile catalogue, model/catalogue.ts controlKeys), drawn where the
   // entity can do it (tile_controls::panel_available, has_control).
   if (!typeControls(domain).includes(kind)) return '';
-  if (kind === 'brightness') return !a.supported_color_modes?.length || a.supported_color_modes.some((mode: string) => ['brightness', 'white', 'color_temp', 'hs', 'rgb', 'rgbw', 'rgbww', 'xy'].includes(mode)) ? kind : '';
+  if (kind === 'brightness' || kind === 'brightness_vertical') return !a.supported_color_modes?.length || a.supported_color_modes.some((mode: string) => ['brightness', 'white', 'color_temp', 'hs', 'rgb', 'rgbw', 'rgbww', 'xy'].includes(mode)) ? kind : '';
   // A light's presets (tile_controls::panel_available): the keys where the tile has any, the slider of the pair at least.
   if (kind === 'presets' || kind === 'brightness_presets')
     return availableControl(domain, 'brightness', state, a) && (kind === 'brightness_presets' || presets) ? kind : '';

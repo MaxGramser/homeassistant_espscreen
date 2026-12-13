@@ -260,7 +260,10 @@
       "color_cyan": "Голубой",
       "color_blue": "Синий",
       "color_purple": "Фиолетовый",
-      "color_pink": "Розовый"
+      "color_pink": "Розовый",
+      "hue": "Оттенок",
+      "saturation": "Насыщенность",
+      "white": "Белый"
     },
     "effects": {
       "effect": "Эффект",
@@ -1244,6 +1247,7 @@
         "light": {
           "toggle": "Переключатель вкл/выкл",
           "brightness": "Слайдер яркости",
+          "brightness_vertical": "Вертикальный ползунок яркости",
           "presets": "Пресеты",
           "brightness_presets": "Ползунок яркости и пресеты"
         },

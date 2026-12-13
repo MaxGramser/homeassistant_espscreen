@@ -1345,6 +1345,26 @@
      }
     },
     {
+     "key": "brightness_vertical",
+     "needs": {
+      "actions": [
+       {
+        "action": "light.turn_on",
+        "field": "brightness_pct"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "vertical_light",
+      "else": "brightness"
+     },
+     "sizes": {
+      "full": false
+     },
+     "rows": 2,
+     "one_row": "brightness"
+    },
+    {
      "key": "presets",
      "needs": {
       "actions": [
@@ -1391,6 +1411,13 @@
    "grow": [
     "brightness",
     "toggle"
+   ],
+   "attributes": [
+    {
+     "names": [
+      "color_mode"
+     ]
+    }
    ],
    "shelf": "wide",
    "toggle": null,

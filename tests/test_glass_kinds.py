@@ -75,6 +75,8 @@ MOVES = {
 FORMS = {
     'light_controls.h': 'named keys for a colour and a white shade in place of the two sliders a finger drags',
     'light_card_lvgl.h': 'no icon on the foot of a level, where its minus key stands',
+    'colour_card_lvgl.h': 'named colour keys keep full saturation and separate hue and Kelvin wishes; no saturation slider on a still glass',
+    'optimistic_lvgl.h': 'keep the separate Kelvin wish of the named white-shade keys; only the lit form shares its colour wish',
 }
 # lv_anim_start is screen_motion::start()'s to call, which on a still glass stands an animation at its end. What starts
 # LVGL's own animation all the same, and why.

@@ -14,6 +14,7 @@ import { t } from "../../i18n";
 import { device, devicePreset, deviceRows, fromLight, hex, hsRgb, kelvinRange, kelvinRgb, kindOf, levelShown, lightModes, lightNow, MAX, neutral,
   presetLit, presetsOf, rowsOf, rowStart, rowText, settingRows, startPreset, withEffect, withoutEffect, type ChoiceRow, type Preset, type PresetKind,
   type RowValue } from "../../model/light-presets";
+import { reportedColour } from "../../model/light-colour-value";
 import type { Tile } from "../../types";
 import { setTileOption } from "../../editor/tiles";
 import { useSortableRows } from "../../composables/useSortableRows";
@@ -105,7 +106,10 @@ function pickKind(i: number, kind: PresetKind) {
   // Its effect and settings stay: only the colour changes.
   const effect = { ...(p.fx ? { fx: p.fx } : {}), ...(p.rw ? { rw: p.rw } : {}) };
   if (kind === "white") change(i, { b, k: Math.min(hi, Math.max(lo, now.white ? now.kelvin : 2700)), ...effect });
-  else if (kind === "colour") change(i, { b, h: !now.white && now.saturation ? now.hue % 360 : 30, s: !now.white && now.saturation ? now.saturation : 80, ...effect });
+  else if (kind === "colour") {
+    const colour = reportedColour(live.value?.state, live.value?.a);
+    change(i, { b, h: colour.kind === "colour" ? colour.hue : 30, s: colour.kind === "colour" ? colour.saturation : 80, ...effect });
+  }
   else change(i, { b, ...effect });
 }
 const set = (i: number, key: "b" | "k" | "h" | "s", value: number) => change(i, { ...presets.value[i], [key]: Math.round(value) }, field(i));

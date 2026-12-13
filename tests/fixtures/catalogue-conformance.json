@@ -17949,6 +17949,17 @@
 }
 },
 {
+"expect": null,
+"kind": "resolve",
+"tile": {
+"entity": "light.case",
+"options": {
+"controls": "brightness_vertical",
+"size": "single"
+}
+}
+},
+{
 "expect": "presets",
 "kind": "resolve",
 "tile": {
@@ -18036,6 +18047,17 @@
 }
 },
 {
+"expect": "brightness",
+"kind": "resolve",
+"tile": {
+"entity": "light.case",
+"options": {
+"controls": "brightness_vertical",
+"size": "wide"
+}
+}
+},
+{
 "expect": "presets",
 "kind": "resolve",
 "tile": {
@@ -18118,6 +18140,17 @@
 "entity": "light.case",
 "options": {
 "controls": "brightness",
+"size": "tall"
+}
+}
+},
+{
+"expect": "brightness_vertical",
+"kind": "resolve",
+"tile": {
+"entity": "light.case",
+"options": {
+"controls": "brightness_vertical",
 "size": "tall"
 }
 }
@@ -18210,6 +18243,17 @@
 }
 },
 {
+"expect": "brightness_vertical",
+"kind": "resolve",
+"tile": {
+"entity": "light.case",
+"options": {
+"controls": "brightness_vertical",
+"size": "square"
+}
+}
+},
+{
 "expect": "presets",
 "kind": "resolve",
 "tile": {
@@ -18297,6 +18341,17 @@
 }
 },
 {
+"expect": "brightness",
+"kind": "resolve",
+"tile": {
+"entity": "light.case",
+"options": {
+"controls": "brightness_vertical",
+"size": "full"
+}
+}
+},
+{
 "expect": "presets",
 "kind": "resolve",
 "tile": {
@@ -18384,6 +18439,17 @@
 }
 },
 {
+"expect": null,
+"kind": "resolve",
+"tile": {
+"entity": "light.case",
+"options": {
+"controls": "brightness_vertical",
+"size": "1x1"
+}
+}
+},
+{
 "expect": "presets",
 "kind": "resolve",
 "tile": {
@@ -18466,6 +18532,17 @@
 "entity": "light.case",
 "options": {
 "controls": "brightness",
+"size": "1x3"
+}
+}
+},
+{
+"expect": "brightness_vertical",
+"kind": "resolve",
+"tile": {
+"entity": "light.case",
+"options": {
+"controls": "brightness_vertical",
 "size": "1x3"
 }
 }
@@ -18553,6 +18630,17 @@
 "entity": "light.case",
 "options": {
 "controls": "brightness",
+"size": "3x1"
+}
+}
+},
+{
+"expect": "brightness",
+"kind": "resolve",
+"tile": {
+"entity": "light.case",
+"options": {
+"controls": "brightness_vertical",
 "size": "3x1"
 }
 }
@@ -18640,6 +18728,17 @@
 "entity": "light.case",
 "options": {
 "controls": "brightness",
+"size": "2x3"
+}
+}
+},
+{
+"expect": "brightness_vertical",
+"kind": "resolve",
+"tile": {
+"entity": "light.case",
+"options": {
+"controls": "brightness_vertical",
 "size": "2x3"
 }
 }
@@ -18727,6 +18826,17 @@
 "entity": "light.case",
 "options": {
 "controls": "brightness",
+"size": "3x2"
+}
+}
+},
+{
+"expect": "brightness_vertical",
+"kind": "resolve",
+"tile": {
+"entity": "light.case",
+"options": {
+"controls": "brightness_vertical",
 "size": "3x2"
 }
 }
@@ -19747,6 +19857,576 @@
 "domain": "light",
 "expect": "brightness",
 "key": "brightness",
+"kind": "roomless",
+"size": "3x2"
+},
+{
+"attributes": {},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": null,
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "light",
+"expect": "brightness",
+"features": [],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"climate_range"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"cover_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"media_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": [
+"vertical_light"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": null,
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "light",
+"expect": "brightness",
+"features": [],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"climate_range"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"cover_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"media_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 0
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": [
+"vertical_light"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": null,
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "light",
+"expect": "brightness",
+"features": [],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"climate_range"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"cover_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"media_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8388607
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": [
+"vertical_light"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": null,
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "light",
+"expect": "brightness",
+"features": [],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"climate_range"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"cover_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"media_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 1,
+"temperature": 21
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": [
+"vertical_light"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": null,
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "light",
+"expect": "brightness",
+"features": [],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"climate_range"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"cover_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"media_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 2,
+"target_temp_high": 23,
+"target_temp_low": 19
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": [
+"vertical_light"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": null,
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "light",
+"expect": "brightness",
+"features": [],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"climate_range"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"cover_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"media_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 3,
+"target_temp_high": 23,
+"target_temp_low": 19,
+"temperature": null
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": [
+"vertical_light"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": null,
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "light",
+"expect": "brightness",
+"features": [],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"climate_range"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"cover_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "light",
+"expect": "brightness",
+"features": [
+"media_rows"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"attributes": {
+"supported_features": 8
+},
+"domain": "light",
+"expect": "brightness_vertical",
+"features": [
+"vertical_light"
+],
+"key": "brightness_vertical",
+"kind": "drawable"
+},
+{
+"domain": "light",
+"expect": "brightness_vertical",
+"key": "brightness_vertical",
+"kind": "roomless",
+"size": "single"
+},
+{
+"domain": "light",
+"expect": "brightness_vertical",
+"key": "brightness_vertical",
+"kind": "roomless",
+"size": "wide"
+},
+{
+"domain": "light",
+"expect": "brightness_vertical",
+"key": "brightness_vertical",
+"kind": "roomless",
+"size": "tall"
+},
+{
+"domain": "light",
+"expect": "brightness_vertical",
+"key": "brightness_vertical",
+"kind": "roomless",
+"size": "square"
+},
+{
+"domain": "light",
+"expect": "brightness_vertical",
+"key": "brightness_vertical",
+"kind": "roomless",
+"size": "full"
+},
+{
+"domain": "light",
+"expect": "brightness_vertical",
+"key": "brightness_vertical",
+"kind": "roomless",
+"size": "1x1"
+},
+{
+"domain": "light",
+"expect": "brightness_vertical",
+"key": "brightness_vertical",
+"kind": "roomless",
+"size": "1x3"
+},
+{
+"domain": "light",
+"expect": "brightness_vertical",
+"key": "brightness_vertical",
+"kind": "roomless",
+"size": "3x1"
+},
+{
+"domain": "light",
+"expect": "brightness_vertical",
+"key": "brightness_vertical",
+"kind": "roomless",
+"size": "2x3"
+},
+{
+"domain": "light",
+"expect": "brightness_vertical",
+"key": "brightness_vertical",
 "kind": "roomless",
 "size": "3x2"
 },

@@ -100,6 +100,7 @@ inline std::string wish_read(const Tile &t, optimistic::Field field, const std::
     case F::MUTED: return t.muted ? "1" : "0";
     case F::HUE: return std::to_string(t.saturation ? t.hue : 0);
     case F::KELVIN: return std::to_string(t.kelvin);
+    case F::COLOUR: return light_colour_value::text(t.colour_value());
     case F::NUMBER: { const float n = tile_controls::numeric_state(t); return std::isfinite(n) ? plugin_wish::number(n) : std::string(); }
     case F::TEMPERATURE: return std::isfinite(t.target) ? plugin_wish::number(t.target) : std::string();
     case F::VOLUME: return std::isfinite(t.volume) ? std::to_string((int) std::lround(t.volume * 100)) : std::string();
@@ -156,8 +157,9 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
     case F::SHUFFLE: t.edit_extra().media_shuffle = value.empty() ? -1 : value == "1" ? 1 : 0; break;
     case F::REPEAT: t.edit_extra().media_repeat = value; break;
     case F::MUTED: t.muted = value == "1"; break;
-    case F::HUE: t.hue = number; t.saturation = 100; t.has_hs_color = true; t.white = false; break;
-    case F::KELVIN: t.kelvin = number; t.saturation = 0; t.white = true; break;
+    case F::HUE: t.set_colour_value(light_colour_value::hs(number, 100)); break;
+    case F::KELVIN: t.set_colour_value(light_colour_value::white(number)); break;
+    case F::COLOUR: t.set_colour_value(light_colour_value::parse(value)); break;
     case F::NUMBER: t.state = value; break;
     case F::TEMPERATURE: t.target = std::strtof(value.c_str(), nullptr); break;
     case F::VOLUME: t.volume = number / 100.0f; break;
@@ -167,8 +169,8 @@ inline void wish_write(Tile &t, optimistic::Field field, const std::string &valu
       const auto p = light_presets::parse(value);
       if (p.level == 0) { t.state = "off"; break; }
       t.state = "on"; t.brightness = p.level * 255.0f / 100.0f;
-      if (p.kind == light_presets::Preset::WHITE) { t.kelvin = p.kelvin; t.saturation = 0; t.white = true; }
-      if (p.kind == light_presets::Preset::COLOUR) { t.hue = p.hue; t.saturation = p.saturation; t.has_hs_color = true; t.white = false; }
+      if (p.kind == light_presets::Preset::WHITE) t.set_colour_value(light_colour_value::white(p.kelvin));
+      if (p.kind == light_presets::Preset::COLOUR) t.set_colour_value(light_colour_value::hs(p.hue, p.saturation));
       // A group's lamps as Home Assistant carries the call out, lamp by lamp: each on, at the brightness if it dims, in the
       // white shade or the colour where it can show it (light/helper.py); what a lamp makes of the rest Home Assistant says.
       if (auto *x = t.extra_ptr()) for (auto &l : x->lamps) {
@@ -223,12 +225,14 @@ inline void wish_show(const std::string &entity, optimistic::Field field, const 
 // (the tile says that, and the screen once why), or said "it worked" and nothing changed (quietly, as its toggle does).
 inline void wish_revert(const optimistic::Wish &w, bool refused, bool unanswered, bool show) {
   const uint32_t now = esphome::millis();
+  if (show) for (auto &other : wishes.wishes) if (&other != &w) optimistic::rebase_colour_refusal(w, other);
+  show = show && optimistic::paints(w);
   if (refused) for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == w.entity) {
     model.tiles[i].refused_at = std::max<uint32_t>(1, now);
     model.tiles[i].unanswered = unanswered;
     if (!show) refresh_tile(i, redraw_log::TileWhy::wish);
   }
-  if (show) wish_show(w.entity, w.field, w.before, w.item);
+  if (show) wish_show(w.entity, w.field, w.comparable(w.before), w.item);
   ESP_LOGI("wish", "%s back to '%s'%s", w.entity.c_str(), w.before.c_str(), refused ? (unanswered ? " (no answer)" : " (refused)") : "");
 }
 inline void wish_watch(lv_timer_t *);
@@ -242,6 +246,7 @@ inline bool wish_entity(const std::string &entity, optimistic::Field field, cons
   auto &w = wishes.slot(entity, field, item);
   optimistic::want(w, entity, !target.empty() ? target : !item.empty() ? item : entity, field, shown, value, esphome::millis(), quiet, item);
   w.service = service; w.key = key; w.value = data; w.rendered = rendered; w.key2 = key2; w.value2 = value2;
+  for (auto &other : wishes.wishes) if (&other != &w) optimistic::supersede_colour(other, w);
   for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == entity) { model.tiles[i].refused_at = 0; model.tiles[i].unanswered = false; }
   ESP_LOGI("wish", "%s%s%s: '%s' (was '%s')", entity.c_str(), item.empty() ? "" : " ", item.c_str(), value.c_str(), w.before.c_str());
   wish_show(entity, field, value, item);
@@ -258,6 +263,14 @@ inline void wish(Tile &t, optimistic::Field field, const std::string &value, con
                  const std::string &item = "", bool rendered = false, const std::string &key2 = "", const std::string &value2 = "") {
   if (!valid_entity(t.entity)) return;
   wish_entity(t.entity, field, wish_read(t, field, item), value, service, key, data, target, item, rendered, key2, value2);
+}
+// Both colour representations of an RGB-capable light use the same Wish slot. The payload belongs to the
+// complete value, including the other HS coordinate, even when a previous colour call is still on its way.
+inline void light_colour_wish(Tile &t, light_colour_value::Value v) {
+  if (t.domain() != "light" || !t.available() || !light_colour_value::supported(v, t.modes, t.min_kelvin, t.max_kelvin)) return;
+  const auto a = light_colour_value::action(v);
+  if (!a.valid()) return;
+  wish(t, optimistic::Field::COLOUR, light_colour_value::text(v), "light.turn_on", a.key, a.data, "", "", a.rendered);
 }
 // A wish of a page over a card (the lamps of a group, a light's effects): the tile is the group or the light.
 inline void wish_part(const std::string &entity, optimistic::Field field, const std::string &item, const std::string &value,
@@ -276,6 +289,20 @@ inline void wish_reported(Tile &t) {
       if (!w.item.empty() || !plugin_host::wish_read(t, w.entity, w.field, reported)) continue;
     } else {
       if (w.entity != t.entity) continue;
+      // A capability/bounds change or a lost light ends a now-invalid colour wish, including an unsent queued value.
+      if (w.field == optimistic::Field::COLOUR &&
+          (t.state == "unavailable" || t.state == "unknown" || t.state.empty() ||
+           !light_colour_value::rgb_capable(t.modes) ||
+           !light_colour_value::supported(light_colour_value::parse(w.want), t.modes, t.min_kelvin, t.max_kelvin))) {
+        w.phase = optimistic::Phase::IDLE;
+        continue;
+      }
+      // The pure CT path is retained. If the light gains RGB while its old Kelvin request is pending,
+      // the new shared slot must not compete with it.
+      if (w.field == optimistic::Field::KELVIN && !screen_motion::still() && light_colour_value::rgb_capable(t.modes)) {
+        w.phase = optimistic::Phase::IDLE;
+        continue;
+      }
       reported = wish_read(t, w.field, w.item);
       // A step only a plugin shows (the tile was not sent that value): no report of it.
       if (reported.empty() && plugin_wish::step(w.field)) continue;
@@ -283,18 +310,18 @@ inline void wish_reported(Tile &t) {
     const auto outcome = optimistic::report(w, reported);
     if (outcome == optimistic::Outcome::KEEP) {
       if (plugin) plugin_host::wish_write(t, w.entity, w.field, w.want);
-      else wish_write(t, w.field, w.want, w.item); wish_run(w, esphome::millis()); }
+      else if (optimistic::paints(w)) wish_write(t, w.field, w.comparable(w.want), w.item);
+      wish_run(w, esphome::millis()); }
     else ESP_LOGI("wish", "%s: Home Assistant says '%s'%s", w.entity.c_str(), reported.c_str(),
                   outcome == optimistic::Outcome::DONE ? "" : " (not the wish)");
   }
 }
-inline void wish_answered(const std::string &target, bool ok) {
+inline void wish_answered(uint32_t call_id, bool ok) {
+  auto *w = wishes.find_call(call_id);
+  if (!w) return;  // already reported, superseded or evicted
   const uint32_t now = esphome::millis();
-  for (auto &w : wishes.wishes) {
-    if (w.target != target) continue;
-    if (optimistic::answer(w, ok, now) == optimistic::Outcome::REVERT) wish_revert(w, true, false);
-    else wish_run(w, now);  // a newer wish goes out now that this one is taken
-  }
+  if (optimistic::answer(*w, ok, now) == optimistic::Outcome::REVERT) wish_revert(*w, true, false);
+  else wish_run(*w, now);  // a newer wish goes out now that this one is taken
 }
 // On / off by the stand the tile shows, as Home Assistant's toggle (getToggleAction: turn_on or turn_off, never the
 // toggle action itself, so a burst sends what the last tap shows).

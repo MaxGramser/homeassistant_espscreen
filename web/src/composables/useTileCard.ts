@@ -120,6 +120,7 @@ export function useTileCard(props: TileCardProps) {
     entity: props.tile.entity, options: props.tile.options, shape: shape.value, full: isFull(props.tile), wide: isWide(props.tile),
     live: current.value, chosen: chosenControls.value, rangeReady: rangeReady.value, bigKeys: bigKeys.value, vacuumTile: scr.currentScreen?.vacuum_tile !== false, todoLists: scr.currentScreen?.todo_lists !== false,
     lightPresets: scr.currentScreen ? scr.currentScreen.light_presets === true : undefined,
+    verticalLight: scr.currentScreen ? scr.currentScreen.vertical_light === true : undefined,
     favorite: Boolean(favoritePlay.value), plugin: Boolean(pluginTile.value), pluginRow: Boolean(pluginRow.value), watch: Boolean(watchFace.value),
   });
 
@@ -312,12 +313,29 @@ export function useTileCard(props: TileCardProps) {
     const text = (t: TallText, roll = false) => ({ style: { left: glassPx(t.x), top: glassPx(t.y), width: glassPx(t.w), fontSize: glassPx(t.size), lineHeight: glassPx(t.line),
       fontWeight: String(t.weight), textAlign: t.align }, text: t.marquee || roll ? t.text : dotted(t.text, t.size, t.weight, t.w), muted: Boolean(t.muted),
       marquee: Boolean(t.marquee) });
-    const c = g.climate, p = g.panel;
+    const c = g.climate, p = g.panel, light = g.standingLight;
     const role = (name: string) => `#${theme.roles[name].light.toString(16).padStart(6, "0")}`;
     return {
       box: { left: glassPx(r.pad), top: glassPx(r.padY), width: glassPx(r.width), height: glassPx(r.height),
         "--track": role("TRACK"), "--stepper-key": role("STEPPER_KEY"), "--muted": role("MUTED"), "--camera-track": role("CAMERA_TRACK") },
       circle: g.circle && circleStyle(g.circle),
+      standingLight: light && (() => {
+        // slider_handle_standing: a short stub keeps the handle inside the fill at low levels.
+        const { w, h } = light.slider, handle = w > 20 ? 4 : 2;
+        const inset = Math.max(1, Math.trunc(w / 8)) + handle / 2;
+        const stub = Math.max(Math.trunc(w / 3), 2 * Math.max(1, Math.trunc(w / 8)) + handle);
+        const below = h > stub ? Math.trunc(1000 * stub / (h - stub)) : 0;
+        const level = Math.max(0, Math.min(100, fill.value));
+        const filled = on.value ? h * (level * 10 + below) / (1000 + below) : 0;
+        return {
+          slider: { ...box(light.slider), borderRadius: glassPx(sliderCorner(w)), background: palette.value.track },
+          fill: { height: glassPx(filled), background: palette.value.accent, borderRadius: glassPx(sliderCorner(w)) },
+          handle: { width: glassPx(w - 2 * Math.trunc(w / 4)), height: glassPx(handle),
+            bottom: glassPx(Math.max(0, filled - inset - handle / 2)), background: role("KNOB") },
+          power: { ...box(light.power), fontSize: glassPx(look.value.iconMini), borderRadius: glassPx(panelMetrics(doc.screenShape).radius),
+            background: on.value ? palette.value.accent : role("KEY"), color: on.value ? role("ON_ACCENT") : role("INK") },
+        };
+      })(),
       title: g.title && text(g.title, rollName.value), value: g.value && text(g.value, rollLine.value), body: g.body.map((b) => text(b)),
       panel: p && { kind: p.kind, box: { ...box(p), "--key-w": glassPx(p.keyW), "--key-h": glassPx(p.keyH), "--key-gap": glassPx(p.gap), "--icon-mini": glassPx(look.value.iconMini),
           "--key-r": glassPx(panelMetrics(doc.screenShape).radius), "--slider-r": glassPx(sliderCorner(p.keyH)),

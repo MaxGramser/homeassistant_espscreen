@@ -14,6 +14,7 @@
 #include "ui_scale.h"
 #include "page_protocol.h"
 #include "optimistic.h"
+#include "light_colour_value.h"
 #include "energy_card.h"
 #include "calendar_card.h"
 #include "vacuum_model.h"
@@ -559,9 +560,26 @@ struct Tile {
   int hue = 0, kelvin = 3000, min_kelvin = 0, max_kelvin = 0;
   bool received = false;
   bool has_hs_color = false;
-  // A light in a white shade: Home Assistant reports its colour temperature, which it names in no colour mode.
+  // The actual colour mode (or the current wish), independent of the card a person is looking at.
   bool white = false;
+  light_colour_value::Kind colour_kind = light_colour_value::Kind::UNKNOWN;
   int saturation = 0;
+  light_colour_value::Value colour_value() const {
+    using K = light_colour_value::Kind;
+    if (colour_kind == K::HS) return light_colour_value::hs(hue, saturation);
+    if (colour_kind == K::KELVIN) return light_colour_value::white(kelvin);
+    return {};
+  }
+  // The wish's value, not a second pending state. An unknown rollback clears the active colour; the last
+  // slider positions are still harmless starting points. HA will supply the next actual value.
+  void set_colour_value(light_colour_value::Value v) {
+    using K = light_colour_value::Kind;
+    colour_kind = v.kind;
+    white = v.kind == K::KELVIN;
+    has_hs_color = v.kind == K::HS;
+    if (v.kind == K::HS) { hue = v.hue; saturation = v.saturation; }
+    else { saturation = 0; if (white) kelvin = v.kelvin; }
+  }
   std::string tap = "auto", display = "standard", inline_control = "none", guard = "confirm";
   // What the second line says (firmware 0.2.90+), as the option was stored: "auto" is the line the screen works
   // out itself, "none" leaves it empty, "text:<words>" says those words, and "attr:<name>" says a value of this

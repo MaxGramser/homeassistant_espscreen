@@ -25,6 +25,7 @@ static bool listed(const std::string &domain, const std::string &key) {
 static Tile capable(const std::string &domain, const std::string &controls) {
   Tile t;
   t.entity = domain + ".x"; t.state = "on"; t.received = true; t.supported = 0xFFFFFFFFu; t.controls = controls; t.wide = true;
+  if (controls == "brightness_vertical") t.height = 2;
   return t;
 }
 
@@ -37,7 +38,7 @@ int main() {
     if (d == "screen") continue;  // the screen's own cards have no Home Assistant entity and no controls
     // The kinds whose panel follows from the type alone, or from the type and a flag a capable tile has. A select's
     // stepper is its pair of chevrons (a key row), so it is held by the row below.
-    for (const char *kind : {"toggle", "run", "slider", "stepper", "speed", "position", "volume", "setpoint", "brightness"}) {
+    for (const char *kind : {"toggle", "run", "slider", "stepper", "speed", "position", "volume", "setpoint", "brightness", "brightness_vertical"}) {
       if (std::string(kind) == "stepper" && (d == "select" || d == "input_select")) continue;
       const Tile t = capable(d, kind);
       if (panel_available(t) != listed(d, kind)) {
@@ -64,6 +65,13 @@ int main() {
   // Every key the catalogue lists is a key of some type; none is made up here.
   for (const char *kind : {"toggle", "run", "slider", "stepper", "speed", "position", "volume", "setpoint", "brightness"})
     assert(keys.count(kind));
+  auto light = capable("light", "brightness_vertical");
+  assert(panel_available(light));
+  light.height = 1; assert(!panel_available(light));
+  light.height = 2; light.full = true; assert(!panel_available(light));
+  light.full = false; light.modes = "onoff"; assert(!panel_available(light));
+  light.modes = "brightness"; assert(panel_available(light));
+  light.state = "unavailable"; assert(!panel_available(light));
   assert(checked > 200);
   std::printf("catalogue controls: %u checks\n", checked);
   return 0;

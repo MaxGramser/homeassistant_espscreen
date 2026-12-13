@@ -169,8 +169,12 @@ glass" and "A level", has the rules.
 A few controls ask `still()` for a form rather than to stop something. Their lit form works by moving: a finger drags
 a light's colour through a gradient and watches the light follow. Where a change is a print that cannot follow a
 finger, they take another form: named keys for a colour and a white shade in place of the two sliders
-(`light_controls.h`), and so no icon on the foot of a level, where its minus key stands (`light_card_lvgl.h`). Such
-an asker follows from the glass being still, not from its inks, and it changes what the control is, never a colour:
+(`light_controls.h`), and so no icon on the foot of a level, where its minus key stands (`light_card_lvgl.h`).
+The named colour keys keep their full-saturation hue action and separate Kelvin action; the saturation slider
+belongs only to the lit form (`colour_card_lvgl.h`). The wish reconciliation follows the same choice: a Kelvin wish
+is not retired merely because a light also has RGB on a still glass, where the named white-shade keys retain
+their separate wish (`optimistic_lvgl.h`). Such an asker follows from the glass being still, not from its inks,
+and it changes what the control is, never a colour:
 a colour is a part. `tests/test_glass_kinds.py` names every asker of `still()`, in `MOVES` with what stands still or
 in `FORMS` with the form it takes, and every caller of `lv_anim_start` in `ANIMATES`.
 

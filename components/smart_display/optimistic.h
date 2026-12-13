@@ -76,6 +76,7 @@ enum class Field : uint8_t {
   VOLUME,           // a player's volume, 0-100
   // A text's value (text, input_text: state = the text), sent from its field (module text_edit, docs/TEXT_ENTITY.md).
   TEXT,
+  COLOUR,           // one active colour: h210,80 or k3200, empty when unknown
 };
 
 // IDLE: nothing. READY: to go out at the next tick (a step waits for its quiet first). SENT: on its way, `sent` asked
@@ -108,10 +109,76 @@ struct Wish {
   uint32_t changed_at = 0, sent_at = 0, answered_at = 0;
   bool refused = false;     // REVERT because Home Assistant said no: the tile says so
   bool watched = false;     // Home Assistant was asked to answer the action on its way
+  uint32_t call_id = 0;  // the exact watched action, never just its target entity
   bool slow_shown = false;  // its tile says it is still under way (slow())
+  // A newer colour operation owns the colour. An older preset may still own its level; an older colour-only
+  // call may still answer but may no longer paint or send its queued colour.
+  bool colour_superseded = false;
+  bool has_colour_prior = false;
+  std::string colour_prior;  // alternate pre-overlap baseline, until the older call resolves
+  std::string comparable(const std::string &v) const {
+    if (field == Field::PRESET && colour_superseded) {
+      const auto bar = v.find('|');
+      return bar == std::string::npos ? v : v.substr(0, bar + 1);
+    }
+    return v;
+  }
+  bool same(const std::string &a, const std::string &b) const {
+    return field == Field::PRESET && colour_superseded ? comparable(a) == comparable(b) : a == b;
+  }
   bool live() const { return phase == Phase::READY || phase == Phase::SENT; }
-  bool queued() const { return phase == Phase::SENT && want != sent; }
+  bool queued() const { return phase == Phase::SENT && !same(want, sent); }
 };
+
+// These two fields share a colour, but a preset also changes brightness. Keep that independent part of an
+// older preset; never let its late reply, timeout, report overlay or unsent colour overwrite a newer colour.
+inline bool colour_overlap(const Wish &older, const Wish &newer) {
+  return older.entity == newer.entity && older.item.empty() && newer.item.empty() &&
+         ((older.field == Field::PRESET && newer.field == Field::COLOUR) ||
+          (older.field == Field::COLOUR && newer.field == Field::PRESET));
+}
+inline std::string colour_part(Field field, const std::string &v) {
+  if (field != Field::PRESET) return v;
+  const auto bar = v.find('|');
+  return bar == std::string::npos ? std::string() : v.substr(bar + 1);
+}
+inline std::string replace_colour(Field field, const std::string &v, const std::string &colour) {
+  if (field != Field::PRESET) return colour;
+  const auto bar = v.find('|');
+  return bar == std::string::npos ? v : v.substr(0, bar + 1) + colour;
+}
+inline void supersede_colour(Wish &older, Wish &newer) {
+  if (!older.live() || older.colour_superseded || !colour_overlap(older, newer) ||
+      (newer.field == Field::PRESET && colour_part(newer.field, newer.want).empty())) return;
+  // The new rollback baseline is the older value that was actually sent, not a queued value which will be discarded.
+  // Until that action resolves, HA may still report the earlier confirmed colour too.
+  const auto older_colour = colour_part(older.field, older.phase == Phase::SENT ? older.sent : older.want);
+  if (newer.phase == Phase::READY && !older_colour.empty()) {
+    newer.colour_prior = replace_colour(newer.field, newer.before, colour_part(older.field, older.before));
+    newer.has_colour_prior = true;
+    if (older.phase == Phase::SENT)
+      newer.before = replace_colour(newer.field, newer.before, older_colour);
+    else newer.before = newer.colour_prior;
+  }
+  older.colour_superseded = true;
+  if (older.field == Field::PRESET) {
+    older.key2.clear(); older.value2.clear();  // only an independently queued brightness may still go out
+  } else {
+    if (older.phase == Phase::READY) older.phase = Phase::IDLE;
+    else older.want = older.sent;  // no queued colour may escape after the newer preset
+  }
+}
+// On refusal/timeout of the older call, a still-pending newer operation must not roll back to its rejected colour.
+inline void rebase_colour_refusal(const Wish &older, Wish &newer) {
+  if (!older.colour_superseded || !newer.live() || newer.colour_superseded || !newer.has_colour_prior ||
+      !colour_overlap(older, newer)) return;
+  if (colour_part(newer.field, newer.colour_prior) != colour_part(older.field, older.before)) return;
+  newer.before = newer.colour_prior;
+  newer.has_colour_prior = false;
+  newer.colour_prior.clear();
+}
+// A superseded direct colour has no remaining paint. A superseded preset still paints its level, not its colour.
+inline bool paints(const Wish &w) { return !w.colour_superseded || w.field == Field::PRESET; }
 
 // A finger's new wish for a field; `shown` is what the tile shows now. A choice goes out with the next tick (the caller
 // runs it at once); a step after `quiet` ms of rest. While an action is on its way the wish only changes `want`: the
@@ -127,6 +194,7 @@ inline void want(Wish &w, const std::string &entity, const std::string &target, 
     w.phase = Phase::READY;
   }
   w.target = target;
+  w.colour_superseded = false;
   w.want = value;
   w.quiet = quiet;
   w.changed_at = now;
@@ -135,7 +203,8 @@ inline void want(Wish &w, const std::string &entity, const std::string &target, 
 
 // The action on its way is taken (Home Assistant answered or reported it): a newer wish goes out next.
 inline Outcome settle(Wish &w, const std::string &taken) {
-  if (w.want == taken) { w.phase = Phase::IDLE; return Outcome::DONE; }
+  w.has_colour_prior = false; w.colour_prior.clear();
+  if (w.same(w.want, taken)) { w.phase = Phase::IDLE; return Outcome::DONE; }
   w.before = taken;
   w.phase = Phase::READY;
   return Outcome::KEEP;
@@ -146,8 +215,8 @@ inline Outcome report(Wish &w, const std::string &reported) {
   if (!w.live()) return Outcome::DONE;
   // Nothing on its way yet: a new value is someone else's change, and the wish goes out from there.
   if (w.phase == Phase::READY) { w.before = reported; return Outcome::KEEP; }
-  if (reported == w.sent) return settle(w, reported);
-  if (reported == w.before) return Outcome::KEEP;
+  if (w.same(reported, w.sent)) return settle(w, reported);
+  if (w.same(reported, w.before) || (w.has_colour_prior && w.same(reported, w.colour_prior))) return Outcome::KEEP;
   w.phase = Phase::IDLE;
   return Outcome::CORRECTED;
 }
@@ -156,12 +225,13 @@ inline Outcome report(Wish &w, const std::string &reported) {
 inline Outcome tick(Wish &w, uint32_t now) {
   if (w.phase == Phase::READY) {
     if (w.quiet && now - w.changed_at < w.quiet) return Outcome::KEEP;
-    if (w.want == w.before) { w.phase = Phase::IDLE; return Outcome::DROP; }
+    if (w.same(w.want, w.before)) { w.phase = Phase::IDLE; return Outcome::DROP; }
     w.phase = Phase::SENT;
     w.sent = w.want;
     w.sent_at = now;
     w.answered_at = 0;
     w.watched = false;  // the sender says (sent())
+    w.call_id = 0;
     w.slow_shown = false;
     return Outcome::SEND;
   }
@@ -179,7 +249,15 @@ inline Outcome tick(Wish &w, uint32_t now) {
 }
 
 // The action went out after SEND; `watched`: Home Assistant will answer it.
-inline void sent(Wish &w, bool watched) { w.watched = watched; }
+inline void sent(Wish &w, bool watched, uint32_t call_id = 0) {
+  w.watched = watched;
+  w.call_id = watched ? call_id : 0;
+}
+
+// An answer belongs only to the action that is still awaited (or lapsed awaiting its timeout verdict).
+inline bool awaits_call(const Wish &w, uint32_t id) {
+  return id != 0 && w.call_id == id && (w.phase == Phase::SENT || w.phase == Phase::LAPSED);
+}
 
 // Home Assistant answered the action on its way: "it worked" lets a newer wish go next or starts the hold, a refusal
 // puts the old value back at once (and drops what came after it).
@@ -224,6 +302,10 @@ template <size_t N> struct Pool {
     for (auto &w : wishes) if (w.changed_at < oldest->changed_at) oldest = &w;
     oldest->phase = Phase::IDLE;
     return *oldest;
+  }
+  Wish *find_call(uint32_t id) {
+    for (auto &w : wishes) if (awaits_call(w, id)) return &w;
+    return nullptr;
   }
   bool any() const {
     for (auto &w : wishes) if (w.phase != Phase::IDLE) return true;

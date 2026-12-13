@@ -1,4 +1,5 @@
 import theme from "virtual:esp-screens-theme";
+import { reportedColour } from "./light-colour-value";
 
 type Value = { state: string; a?: Record<string, any> } | null | undefined;
 const c = theme.ha;
@@ -52,16 +53,29 @@ function hsvRgb(h: number, s: number, v: number) {
  * amber of a lamp that is on, else at least 40 %. Hue and saturation in whole degrees and percent. */
 export const lampColor = (hue: number, saturation: number) =>
   saturation < 10 ? c.AMBER : hsvRgb(((hue % 360) + 360) % 360, Math.min(100, Math.max(40, saturation)), 100);
+/** The colour card's warm-to-cool gradient (tile_controls::lamp_kelvin_color), over the lamp's own bounds.
+ * page_receiver.cpp clamps the bounds and stores them as integers; invalid bounds keep amber. */
+function lampKelvinColor(kelvin: number, a: Record<string, unknown>) {
+  const bound = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? Math.trunc(Math.min(15000, Math.max(0, v))) : 0;
+  const low = bound(a.min_color_temp_kelvin), high = bound(a.max_color_temp_kelvin);
+  if (low < 1000 || high <= low) return c.AMBER;
+  const weight = Math.trunc((Math.min(high, Math.max(low, kelvin)) - low) * 255 / (high - low));
+  return mix(theme.lampCool, theme.lampWarm, weight);
+}
 /** Home Assistant's colour for the state, as tile_controls::accent gives it (and a lamp's own colour while it is on). */
 export function accent(entity: string, value: Value) {
   const domain = entity.split(".")[0], state = value?.state || "", a = value?.a || {};
   if (domain === "binary_sensor") return alarms.has(a.device_class) ? c.RED : c.AMBER;
-  // A lamp's own colour while it is on (runtime_tiles: tile_controls::lamp_color of the hue and saturation the screen
-  // rounds them to, page_receiver.cpp).
-  if (domain === "light" && tileActive(entity, value) && Array.isArray(a.hs_color)) {
-    const [hue, saturation] = a.hs_color;
-    if (typeof hue === "number" && typeof saturation === "number" && Number.isFinite(hue) && Number.isFinite(saturation))
-      return lampColor(Math.round(Math.min(360, Math.max(0, hue))), Math.round(Math.min(100, Math.max(0, saturation))));
+  // The actual colour wins (tile_controls::lamp_accent). Keep the native fallback for reports without a usable colour.
+  if (domain === "light" && tileActive(entity, value)) {
+    const colour = reportedColour(state, a);
+    if (colour.kind === "white") return lampKelvinColor(colour.kelvin, a);
+    if (colour.kind === "colour") return lampColor(colour.hue, colour.saturation);
+    if (Array.isArray(a.hs_color)) {
+      const [hue, saturation] = a.hs_color;
+      if (typeof hue === "number" && typeof saturation === "number" && Number.isFinite(hue) && Number.isFinite(saturation))
+        return lampColor(Math.round(Math.min(360, Math.max(0, hue))), Math.round(Math.min(100, Math.max(0, saturation))));
+    }
   }
   if (["light", "switch", "input_boolean", "script", "automation", "remote", "timer", "camera"].includes(domain)) return c.AMBER;
   if (domain === "climate") return modes[state] || c.AMBER;

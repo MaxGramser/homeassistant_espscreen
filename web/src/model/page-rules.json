@@ -230,6 +230,7 @@
     "light": [
       "toggle",
       "brightness",
+      "brightness_vertical",
       "presets",
       "brightness_presets"
     ],

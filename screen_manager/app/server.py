@@ -5874,6 +5874,10 @@ def create_app(manager, development=False):
             screen['text_edit'] = has_module(screen, 'text_edit')
             # A light's presets (docs/LIGHT_PRESETS.md): only a board with the module light_presets draws them.
             screen['light_presets'] = has_module(screen, 'light_presets')
+            # A standing light tile needs the renderer advertised by the screen, including its last hello offline.
+            sender = manager.page_senders.get(screen['id'])
+            said = sender.known_features() if sender is not None and hasattr(sender, 'known_features') else getattr(sender, 'features', None)
+            screen['vertical_light'] = 'vertical_light' in (said or ())
             # The clock library (docs/CLOCK_FACES.md): the editor shows such a board's clock tile as the firmware draws it.
             screen['clock_library'] = has_module(screen, screen_saver.MODULE)
             # A cover drawn as a window (docs/COVERS.md): a board with the module, on a glass that has shades to mix.

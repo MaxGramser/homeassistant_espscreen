@@ -144,7 +144,7 @@ import {{ ACTS_ON_TAP, SWITCHES_ON_TAP }} from "{model / 'layout'}";
 import {{ coverLayout, slats }} from "{model / 'cover-tile'}";
 import {{ humidityText, readingText, stateText, temperatureText }} from "{model / 'tile-text'}";
 import {{ cardHead, cardLook, cardPanel, cardRoom, circleIcon, inkBox, panelMetrics }} from "{model / 'card-layout'}";
-import {{ climateBesideBar, climateLayout, headIcon, tallAction, tallLayout }} from "{model / 'tall-layout'}";
+import {{ climateBesideBar, climateLayout, headIcon, standingLight, tallAction, tallLayout }} from "{model / 'tall-layout'}";
 import {{ mediaLayout }} from "{model / 'media-layout'}";
 import {{ mediaLargeLayout, mediaLargeShown, mm }} from "{model / 'media-large'}";
 import {{ vacuumLayout, vacuumMetrics }} from "{model / 'vacuum-tile'}";
@@ -786,6 +786,14 @@ def palette_cases():
                           for dc in CLASSES for unit in UNITS]
             elif domain == 'light':
                 cases += [{'entity': 'light.x', 'state': state, 'a': {} if hs is None else {'hs_color': list(hs)}} for hs in HUES]
+                if state in ('on', 'off', 'unavailable'):
+                    for mode in ('', 'color_temp', 'hs', 'rgb', 'rgbw', 'rgbww', 'xy', 'brightness'):
+                        for k in (None, 999, 2200, 3317, 6500, 15001):
+                            for hs in (None, [240, 0], [240, 100]):
+                                for lo, hi in ((2200, 6500), (0, 0), (6500, 2200)):
+                                    cases.append({'entity': 'light.x', 'state': state, 'a': {
+                                        'color_mode': mode, 'color_temp_kelvin': k, 'hs_color': hs,
+                                        'min_color_temp_kelvin': lo, 'max_color_temp_kelvin': hi}})
             elif domain == 'automation':
                 cases += [{'entity': 'automation.x', 'state': state, 'a': {'current': current}, 'runs': runs}
                           for current in (0, 1) for runs in (False, True)]
@@ -796,7 +804,7 @@ def palette_cases():
 
 class Colours(unittest.TestCase):
     """A card's colour: tile-palette.ts tileActive and accent against Tile::active and tile_controls::accent, with a
-    lamp's own colour through tile_controls::lamp_color while it is on (runtime_tiles: the tile's palette). And the top
+    lamp's own colour through tile_controls::lamp_accent while it is on (runtime_tiles: the tile's palette). And the top
     bar's: header_bar.accent, the colour of an entity there, is tile_controls::accent wherever the bar shows one."""
 
     @classmethod
@@ -816,14 +824,19 @@ console.log(JSON.stringify(DATA.cases.map((c: any) => {
                 # page_receiver.cpp: std::lround of the value clamped to its range.
                 hue = math.floor(min(max(hs[0], 0), 360) + 0.5) if hs else 0
                 saturation = math.floor(min(max(hs[1], 0), 100) + 0.5) if hs else 0
+                kelvin = a.get('color_temp_kelvin')
+                k = 'NAN' if kelvin is None else str(kelvin)
+                raw_h, raw_s = (f'float({hs[0]})', f'float({hs[1]})') if hs else ('NAN', 'NAN')
                 rows.append(f'  {{{json.dumps(c["entity"])}, {json.dumps(c["state"])}, {json.dumps(a.get("device_class", ""))}, '
                             f'{json.dumps(a.get("unit_of_measurement", ""))}, {int(bool(c.get("runs")))}, {int(a.get("current", 0) > 0)}, '
-                            f'{int(bool(hs))}, {hue}, {saturation}}}')
+                            f'{int(bool(hs))}, {hue}, {saturation}, {json.dumps(a.get("color_mode", ""))}, '
+                            f'{raw_h}, {raw_s}, {k}, {a.get("min_color_temp_kelvin", 0)}, {a.get("max_color_temp_kelvin", 0)}}}')
             cls.cpp = build_and_run('''#include "screen_text_en.h"
 #define THEME_TEST
 #include "components/smart_display/tile_controls.h"
 #include <cstdio>
-struct Case { const char *entity, *state, *device_class, *unit; int runs, running, hs, hue, saturation; };
+struct Case { const char *entity, *state, *device_class, *unit; int runs, running, hs, hue, saturation;
+  const char *mode; float raw_h, raw_s, kelvin; int low, high; };
 static const Case CASES[] = {
 ''' + ',\n'.join(rows) + '''
 };
@@ -836,7 +849,15 @@ int main() {
     const bool on = t.active();
     const uint32_t plain = tile_controls::accent(t);
     uint32_t colour = plain;
-    if (t.domain() == "light" && on && t.has_hs_color) colour = tile_controls::lamp_color(t.hue, t.saturation);
+    if (t.domain() == "light" && on) {
+      // page_receiver.cpp keeps the raw HS fields as fallback, and separately reads the authoritative colour.
+      const auto reported = light_colour_value::reported(t.state == "on", c.mode, c.raw_h, c.raw_s, c.kelvin);
+      t.colour_kind = reported.kind;
+      t.min_kelvin = c.low; t.max_kelvin = c.high;
+      if (reported.kind == light_colour_value::Kind::KELVIN) t.kelvin = reported.kelvin;
+      if (reported.kind == light_colour_value::Kind::HS) { t.hue = reported.hue; t.saturation = reported.saturation; }
+      colour = tile_controls::lamp_accent(t);
+    }
     std::printf("%d %u %u\\n", on ? 1 : 0, colour, plain);
   }
 }
@@ -1220,6 +1241,8 @@ for (const look of DATA.looks) {
       const l = tallLayout({ width, height, nameH: look.name, stateH: look.state, icon: look.circle, gap, touch: Math.floor((look.dpi * 7 + 12) / 25), reach, rows });
       out.push(`tall ${l ? `${l.state ? 1 : 0} ${r(l.header)} ${r(l.body)} ${l.rows.map(r).join(" ")}` : "none"}`);
     }
+    const light = standingLight({ width, height, nameH: look.name, stateH: look.state, icon: look.circle, gap, touch: Math.floor((look.dpi * 7 + 12) / 25), reach, rows: [] });
+    out.push(`standing_light ${light ? `${r(light.title)} ${r(light.state)} ${r(light.slider)} ${r(light.power)}` : "none"}`);
     const a = tallAction(width, height, look.circle, look.circle - 10, look.name, look.state, gap, Math.min(width, 2 * touch), touch);
     out.push(`action ${a ? `${r(a.icon)} ${r(a.title)} ${r(a.state)} ${r(a.control)}` : "none"}`);
     for (const modes of DATA.modes) for (const wide of [0, 60, 200]) {
@@ -1276,6 +1299,10 @@ int main() {{
         else {{ std::printf(" %d", l.state ? 1 : 0); r(l.header); r(l.body); for (int i = 0; i < l.count; ++i) r(l.rows[i]); }}
         std::printf("\\n");
       }}
+      const auto light = tall_tile::standing_light({{width, height, look.name, look.state, look.circle, gap, ui::touch_min(), reach, {{}}, 0}});
+      std::printf("standing_light");
+      if (!light.fits) std::printf(" none"); else {{ r(light.title); r(light.state); r(light.slider); r(light.power); }}
+      std::printf("\\n");
       const auto a = tall_tile::action(width, height, look.circle, look.circle - 10, look.name, look.state, gap, std::min(width, 2 * touch), touch);
       std::printf("action");
       if (!a.fits) std::printf(" none"); else {{ r(a.icon); r(a.title); r(a.state); r(a.control); }}
@@ -1327,6 +1354,11 @@ int main() {{
     def test_a_tall_cards_heading_body_and_rows_are_tall_tiles(self):
         fw = self.compare('tall')
         self.assertTrue(any(line != 'tall none' for line in fw) and 'tall none' in fw)
+
+    def test_standing_light_geometry(self):
+        fw = self.compare('standing_light')
+        self.assertIn('standing_light none', fw)
+        self.assertTrue(any(line != 'standing_light none' for line in fw))
 
     def test_one_centred_stack_is_tall_tiles_action(self):
         self.compare('action')

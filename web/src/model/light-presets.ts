@@ -3,6 +3,7 @@
 // light_presets.py. The colours, the match with the light's state and the row the keys stand in are the firmware's
 // (module_light_presets.h), ported here number for number; tests/test_editor_parity.py compares the two.
 import { touchMin, uiScale, type Shape } from "./ui-scale";
+import { COLOUR_MODES, reportedColour } from "./light-colour-value";
 
 export const MAX = 4;
 /** The white shades a preset may name, in kelvin (light_presets.KELVIN). */
@@ -131,12 +132,12 @@ export const levelShown = (p: Preset, levels: boolean) => !neutral(p) && p.b !==
 export const hex = (c: number) => `#${c.toString(16).padStart(6, "0")}`;
 
 // ---- Which preset the light shows now ----
-/** The light as its tile holds it (runtime_tiles preset_light): `white` while Home Assistant reports a colour
- * temperature, `level` its brightness 1-100 (100 where it reports none), the effect it runs and its device's settings as
- * they stand (`now`, by entity: a select's option, a number's value). */
+/** The light as its tile holds it (preset_light): `white` when the reported colour is Kelvin, `level` its brightness
+ * 1-100 (100 where it reports none), the effect and the device's settings as they stand (`now`, by entity). */
 export type LightNow = { on: boolean; white: boolean; level: number; kelvin: number; hue: number; saturation: number;
   effect?: string; now?: Record<string, RowValue> };
-export function lightNow(live: { state?: string; a?: Record<string, any> } | null | undefined): LightNow {
+// The group member payload (light_groups.py) still carries the raw Kelvin and HS attributes. Keep its existing rules.
+function rawLightNow(live: Live): LightNow {
   const a = live?.a || {}, brightness = Number(a.brightness), kelvin = Number(a.color_temp_kelvin);
   const hs = Array.isArray(a.hs_color) ? a.hs_color.map(Number) : [];
   const white = a.color_temp_kelvin != null && Number.isFinite(kelvin);
@@ -145,6 +146,12 @@ export function lightNow(live: { state?: string; a?: Record<string, any> } | nul
     kelvin: white ? Math.round(Math.min(15000, Math.max(1000, kelvin))) : 0,
     hue: Number.isFinite(hs[0]) ? Math.round(Math.min(360, Math.max(0, hs[0]))) : 0,
     saturation: Number.isFinite(hs[0]) && Number.isFinite(hs[1]) ? Math.round(Math.min(100, Math.max(0, hs[1]))) : 0 };
+}
+export function lightNow(live: Live): LightNow {
+  const raw = rawLightNow(live), colour = reportedColour(live?.state, live?.a);
+  return { ...raw, white: colour.kind === "white",
+    ...(colour.kind === "white" ? { kelvin: colour.kelvin } : {}),
+    ...(colour.kind === "colour" ? { hue: colour.hue, saturation: colour.saturation } : {}) };
 }
 /** The effect and the device's settings a preset names, standing as it names them (light_presets::settings_show): a
  * select at the same option, a number within half a step. */
@@ -176,12 +183,11 @@ export const shown = (list: readonly Preset[], l: LightNow) => list.findIndex((p
 // colour preset on a group with a lamp that only takes white shades never matched the average. Read as Home Assistant
 // carries the call out: every lamp on at the brightness, every lamp that can show the white shade or colour showing it.
 type Live = { state?: string; a?: Record<string, any> } | null | undefined;
-const COLOUR_MODES = ["hs", "rgb", "rgbw", "rgbww", "xy"];
 export type Lamp = { on: boolean; unavailable: boolean; dims: boolean; color: boolean; temperature: boolean;
   level: number; hue: number; saturation: number; kelvin: number };
 export function lampNow(live: Live): Lamp {
   const a = live?.a || {}, modes: string[] = Array.isArray(a.supported_color_modes) ? a.supported_color_modes : [];
-  const now = lightNow(live), temperature = modes.includes("color_temp");
+  const now = rawLightNow(live), temperature = modes.includes("color_temp");
   return { on: now.on, unavailable: !live || live.state === "unavailable" || live.state === "unknown",
     dims: !modes.length || modes.some((m) => m !== "onoff"), color: modes.some((m) => COLOUR_MODES.includes(m)), temperature,
     level: now.level, hue: now.hue, saturation: now.saturation, kelvin: temperature && now.white ? now.kelvin : 0 };
@@ -255,7 +261,7 @@ export function presetPanel(shape: Shape, count: number, room: number, across: n
 /** What a light's supported_color_modes allow a preset: a white shade (color_temp) and a colour (hs, rgb, rgbw, rgbww, xy). */
 export function lightModes(a: Record<string, any> | undefined) {
   const modes: string[] = Array.isArray(a?.supported_color_modes) ? a!.supported_color_modes.map(String) : [];
-  return { white: modes.includes("color_temp"), colour: modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m)) };
+  return { white: modes.includes("color_temp"), colour: modes.some((m) => COLOUR_MODES.includes(m)) };
 }
 /** The white shades the light takes (its min and max colour temperature), within what a screen keeps. */
 export function kelvinRange(a: Record<string, any> | undefined): [number, number] {
@@ -266,10 +272,13 @@ export function kelvinRange(a: Record<string, any> | undefined): [number, number
 }
 /** A preset of what the light shows now: its brightness, and its white shade or colour where it has one to set. */
 export function fromLight(live: { state?: string; a?: Record<string, any> } | null | undefined): Preset {
-  const a = live?.a || {}, l = lightNow(live), modes = lightModes(a), b = live?.state === "on" ? l.level : 100;
-  if (live?.state === "on" && l.white && modes.white) return { b, k: Math.min(KELVIN[1], Math.max(KELVIN[0], l.kelvin)) };
-  if (live?.state === "on" && Array.isArray(a.hs_color) && modes.colour) return { b, h: l.hue % 360, s: l.saturation };
-  return startPreset(live);
+  if (live?.state !== "on") return startPreset(live);
+  const a = live.a || {}, modes = lightModes(a), b = lightNow(live).level;
+  const colour = reportedColour(live.state, a);
+  if (colour.kind === "white" && modes.white) return { b, k: colour.kelvin };
+  if (colour.kind === "colour" && modes.colour) return { b, h: colour.hue, s: colour.saturation };
+  // No usable active colour: take the reported brightness, not an inactive attribute or an invented shade.
+  return { b };
 }
 /** A sensible first preset where the light is off: full brightness, in the light's own warm white where it has whites. */
 export function startPreset(live: { state?: string; a?: Record<string, any> } | null | undefined): Preset {

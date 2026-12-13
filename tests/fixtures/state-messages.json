@@ -411,7 +411,7 @@
     ],
     "supported_features": 44
    },
-   "message": "{\"a\":{\"brightness\":180,\"effect\":\"Rainbow running with sparkles\",\"hs_color\":[30.5,70.2],\"max_color_temp_kelvin\":6500,\"min_color_temp_kelvin\":2000,\"supported_color_modes\":[\"hs\",\"color_temp\"],\"supported_features\":44},\"entity\":\"light.living_room_floor_lamp_left\",\"i\":0,\"name\":\"Living Room Floor Lamp Left Side\",\"o\":{},\"op\":\"state\",\"state\":\"on\",\"v\":1}"
+   "message": "{\"a\":{\"brightness\":180,\"color_mode\":\"hs\",\"effect\":\"Rainbow running with sparkles\",\"hs_color\":[30.5,70.2],\"max_color_temp_kelvin\":6500,\"min_color_temp_kelvin\":2000,\"supported_color_modes\":[\"hs\",\"color_temp\"],\"supported_features\":44},\"entity\":\"light.living_room_floor_lamp_left\",\"i\":0,\"name\":\"Living Room Floor Lamp Left Side\",\"o\":{},\"op\":\"state\",\"state\":\"on\",\"v\":1}"
   },
   {
    "case": "lock example 0",

@@ -755,8 +755,7 @@ int main() {
   assert(lamp_color(30, 5) == theme::ha::AMBER && lamp_color(200, 9) == theme::ha::AMBER);
   assert(lamp_color(30, 10) == lamp_color(30, 40) && lamp_color(30, 25) == lamp_color(30, 40));
   assert(lamp_color(30, 60) == hsv_rgb(30, 60, 100) && lamp_color(30, 60) != theme::ha::AMBER && lamp_color(390, 60) == lamp_color(30, 60));
-  // A lamp's controls take that colour wherever the lamp is shown: its tile's face and its colour card's brightness
-  // both ask lamp_accent. A lamp that names no colour, and a white bulb, keep the amber of a lamp that is on.
+  // Status controls retain the contrast rule. The lit colour card instead shows the actual HS saturation.
   {
     Tile lamp = make("light.a", "on");
     assert(lamp_accent(lamp) == theme::ha::AMBER);
@@ -766,7 +765,48 @@ int main() {
     assert(lamp_accent(lamp) == lamp_color(180, 40));
     lamp.saturation = 5;
     assert(lamp_accent(lamp) == theme::ha::AMBER);
-    // The pale track under its fill on a card: amber's own for an amber lamp, a tint of its colour for any other.
+    lamp.min_kelvin = 2000; lamp.max_kelvin = 6500;
+    lamp.set_colour_value(light_colour_value::white(2000));
+    // As in the local preview: an old blue HS pair can remain in a report of a white shade.
+    lamp.has_hs_color = true; lamp.hue = 205; lamp.saturation = 80;
+    assert(lamp_accent(lamp) == LAMP_WARM);
+    lamp.kelvin = 4250;
+    assert(lamp_accent(lamp) == theme::mix(LAMP_COOL, LAMP_WARM, 127));
+    lamp.kelvin = 6500;
+    assert(lamp_accent(lamp) == LAMP_COOL);
+    lamp.min_kelvin = 0;
+    assert(lamp_accent(lamp) == theme::ha::AMBER);
+    lamp.set_colour_value(light_colour_value::hs(120, 80));
+    assert(lamp_accent(lamp) == lamp_color(120, 80));
+    lamp.set_colour_value(light_colour_value::hs(120, 0));
+    assert(lamp_accent(lamp) == theme::ha::AMBER);
+    assert(detail_lamp_accent(lamp) == hsv_rgb(120, 0, 100));
+    for (int hue : {0, 120, 209, 359}) {
+      for (int sat : {0, 1, 5, 9, 10, 20, 39, 40, 100}) {
+        lamp.set_colour_value(light_colour_value::hs(hue, sat));
+        assert(detail_lamp_accent(lamp) == hsv_rgb(hue, sat, 100));
+        assert(detail_lamp_color(hue, sat) == detail_lamp_accent(lamp));
+        assert(lamp_accent(lamp) == lamp_color(hue, sat));
+      }
+    }
+    lamp.min_kelvin = 2000; lamp.max_kelvin = 6500;
+    for (int kelvin : {2000, 4250, 6500}) {
+      lamp.set_colour_value(light_colour_value::white(kelvin));
+      assert(detail_lamp_accent(lamp) == lamp_accent(lamp));
+      assert(!detail_lamp_outline(detail_lamp_accent(lamp)));
+    }
+    lamp.set_colour_value({});
+    assert(detail_lamp_accent(lamp) == theme::ha::AMBER);
+    const auto neutral = detail_lamp_color(209, 0);
+    theme::TestLook::set(false, false);
+    assert(neutral == 0xFFFFFF && detail_lamp_outline(neutral));
+    assert(detail_lamp_track(neutral) != neutral && detail_lamp_track(neutral) != theme::hex(theme::CARD));
+    assert(detail_lamp_track(LAMP_COOL) == lamp_track(LAMP_COOL));
+    theme::TestLook::set(true, true);
+    assert(!detail_lamp_outline(neutral) && detail_lamp_track(neutral) == lamp_track(neutral));
+    assert(detail_lamp_track(neutral) != neutral);
+    theme::TestLook::set(false, false);
+    // The pale track under its fill on a status card: amber's own for amber, a tint of the colour for any other.
     const uint32_t cyan = lamp_color(180, 100);
     assert(lamp_track(theme::ha::AMBER) == theme::hex(theme::AMBER_TRACK));
     assert(lamp_track(cyan) == theme::tint(cyan, 51) && lamp_track(cyan) != theme::hex(theme::AMBER_TRACK) && lamp_track(cyan) != cyan);

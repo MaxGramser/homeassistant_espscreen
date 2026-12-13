@@ -32,6 +32,7 @@ export type FaceInput = {
   vacuumTile?: boolean;
   /** The screen's board has the light_presets module: a light's presets (false: the brightness slider in their place). */
   lightPresets?: boolean;
+  verticalLight?: boolean;
   /** The screen's firmware is 0.17.0 or newer: big keys, the wide flip clock and a bedside clock's AM or PM. */
   bigKeys: boolean;
   /** A favourite with something to play (app 0.4.42). */
@@ -85,7 +86,7 @@ export type Face = {
 // A card that only switches or only runs, two rows tall, is one big key (firmware 0.17.0 big_key).
 const BIG_KEY_DOMAINS = ["light", "switch", "input_boolean", "fan", "script", "scene", "button", "input_button"];
 // Controls whose keys are not a row of keys: a toggle, a -/+, a slider, a run key.
-const NOT_KEYS = ["toggle", "setpoint", "volume", "run", "stepper", "slider", "brightness", "speed", "position", "presets", "brightness_presets"];
+const NOT_KEYS = ["toggle", "setpoint", "volume", "run", "stepper", "slider", "brightness", "brightness_vertical", "speed", "position", "presets", "brightness_presets"];
 // The screens give a control that fills its room every cell after the first (the first keeps the name), so its edges
 // stand where the cards above and below have theirs; keys, a switch and a run key keep their own size.
 const FILLS_CELL = ["brightness", "speed", "position", "slider", "volume", "setpoint", "mode"];
@@ -106,12 +107,13 @@ export const displayOf = (entity: string, options?: TileOptions) => {
  * with only a range without its -/+, one without a temperature to set never has them; a card one row high draws the
  * setpoint alone (resolve_controls), and a blind its own control without its slats. */
 export function drawnControls(domain: string, chosen: string | null, live: Live | null | undefined, rows: number, rangeReady: boolean, vacuumTile = true,
-  lightPresets?: boolean) {
-  const features = featuresOf({ rangeless: !rangeReady, vacuumTile, lightPresets });
+  lightPresets?: boolean, verticalLight?: boolean) {
+  const features = featuresOf({ rangeless: !rangeReady, vacuumTile, lightPresets, verticalLight });
   const drawn = chosen ? drawable(domain, chosen, live?.a || {}, features) : null;
   const selected = drawn === "none" ? null : drawn;
   // A light's slider and presets on a card one row high is its presets alone (tile_controls::panel_kind).
   if (selected === "brightness_presets" && rows < 2) return "presets";
+  if (selected === "brightness_vertical" && rows < 2) return "brightness";
   if (selected === "setpoint_mode" && rows < 2) return "setpoint";
   if (selected === "volume_playback" && rows < 2) return "volume";
   if (domain !== "cover") return selected;
@@ -130,7 +132,7 @@ export function tileFace(input: FaceInput): Face {
   const coverRow = domain === "cover" && !full && shape.rows === 1 && options?.inline !== "slider" && ["standard", "cover"].includes(display)
     && Boolean(chosen) && (hasCoverTilt(chosen) || (shape.columns === 1 && ["position", "buttons"].includes(chosen || "")));
   const coverPrimaryKind = domain === "cover" ? availableControl(domain, coverPrimary(chosen) === "none" ? null : coverPrimary(chosen), state, a, input.rangeReady) : "";
-  const controls = drawnControls(domain, chosen, live, shape.rows, input.rangeReady, input.vacuumTile !== false, input.lightPresets);
+  const controls = drawnControls(domain, chosen, live, shape.rows, input.rangeReady, input.vacuumTile !== false, input.lightPresets, input.verticalLight);
   // A light's card of one cell with its presets: its heading over the keys, as a taller card has its controls under its
   // name (runtime_tiles preset_cell), where the light has presets to show and can be dimmed.
   const presetCell = domain === "light" && !full && !input.wide && shape.rows === 1 && options?.inline !== "slider" && display === "standard"

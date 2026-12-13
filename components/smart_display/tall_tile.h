@@ -82,6 +82,37 @@ inline ActionLayout action(int width,int height,int icon,int glyph,int name,int 
   return {true,{(width-side)/2,y,side,side},{0,text,width,name},{0,text+name,width,state},
           control_h?Rect{(width-control_w)/2,text+name+state+2*gap,control_w,control_h}:Rect{}};
 }
+// A standing light control: title and optional state over a slider, with a separate power key below.
+// A narrow card keeps both touch targets. On a wider card the controls stay centred, not stretched into a horizontal
+// slider. The caller keeps the ordinary tile if there is not enough room. No LVGL or entity state belongs here.
+struct StandingLight { bool fits=false; Rect title,state,slider,power; };
+// Compact cards still reserve a finger and a half of vertical travel, and a full finger for power.
+inline int standing_light_min_height(int touch) { return (3*touch+1)/2; }
+inline StandingLight standing_light(const Metrics &m) {
+  StandingLight l;
+  if(m.width<m.touch||m.height<=0||m.name_h<=0||m.state_h<0||m.touch<=0||m.gap<0)return l;
+  int width=std::min(m.width,2*m.touch), gap=m.gap;
+  int minimum=std::max(2*m.touch,width+1);
+  int room=m.height-m.name_h-m.touch-2*gap;
+  const bool compact=room<minimum;
+  if(compact){
+    // Keep the normal form on roomy cards; on dense grids narrow the controls rather than lose them.
+    gap=(gap+1)/2;
+    room=m.height-m.name_h-m.touch-2*gap;
+    minimum=standing_light_min_height(m.touch);
+    if(room<minimum)return l;
+  }
+  const int state=room-m.state_h>=minimum?m.state_h:0;
+  if(compact)width=std::min(width,std::min(room-state-1,std::max(m.touch,3*(room-state)/4)));
+  if(width<m.touch)return l;
+  const int x=(m.width-width)/2;
+  l.title={0,0,m.width,m.name_h};
+  l.state={0,m.name_h,m.width,state};
+  l.slider={x,m.name_h+state+gap,width,room-state};
+  l.power={x,m.height-m.touch,width,m.touch};
+  l.fits=true;
+  return l;
+}
 // Font selection also uses measured width. A large display with a dense grid can
 // have less room than a small display with two columns.
 inline bool fits_text(Rect area,int width,int line_height) {

@@ -260,7 +260,10 @@
       "color_cyan": "Cyan",
       "color_blue": "Blau",
       "color_purple": "Lila",
-      "color_pink": "Pink"
+      "color_pink": "Pink",
+      "hue": "Farbton",
+      "saturation": "Sättigung",
+      "white": "Weiß"
     },
     "effects": {
       "effect": "Effekt",
@@ -1244,6 +1247,7 @@
         "light": {
           "toggle": "Ein/Aus-Schalter",
           "brightness": "Helligkeitsregler",
+          "brightness_vertical": "Vertikaler Helligkeitsregler",
           "presets": "Voreinstellungen",
           "brightness_presets": "Helligkeitsregler und Voreinstellungen"
         },

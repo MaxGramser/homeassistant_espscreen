@@ -92,6 +92,16 @@ describe("the controls a card draws", () => {
     expect(drawnControls("light", null, null, 1, true)).toBeNull();
   });
 
+  it("draws the standing light only where the screen and lamp support it", () => {
+    const options = { controls: "brightness_vertical" };
+    const live = { state: "on", a: { supported_color_modes: ["brightness"] } };
+    expect(face("light.a", [1, 2], options, { live, verticalLight: true })).toMatchObject({ kind: "tall", tallControls: "brightness_vertical" });
+    expect(face("light.a", [1, 2], options, { live, verticalLight: false })).toMatchObject({ kind: "tall", tallControls: "brightness" });
+    expect(face("light.a", [1, 2], options, { live: { state: "on", a: { supported_color_modes: ["onoff"] } }, verticalLight: true }).tallControls).toBe("");
+    expect(face("light.a", [2, 1], options, { live, verticalLight: true }).controls).toBe("brightness");
+    expect(face("light.a", "full", options, { live, verticalLight: true }).controls).toBe("brightness");
+  });
+
   it("gives a wide card the keys the entity supports, and a control that fills its cell the cell", () => {
     const player = face("media_player.m", [2, 1], { controls: "playback" }, { live: { state: "playing", a: { supported_features: 16384 | 1 | 32 | 16 } } });
     expect(player.panelKeys.map((key) => key.icon)).toEqual(["skip-previous", "pause", "skip-next"]);

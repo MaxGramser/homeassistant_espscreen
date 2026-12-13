@@ -235,7 +235,9 @@ LINT_KEEP = {
     'detail card open', 'camera open', 'a slider is being dragged', 'settings page open', 'alert showing', 'USB calibration ready; no tile actions',
     'GT911 touch test ready; no tile actions', 'ST7121 touch test ready; no tile actions',
     'configuration not ready',
-    'UI_TEST START: page/overlay render stress, no HA actions', 'Color', 'Color temperature', 'Brightness',
+    'UI_TEST START: page/overlay render stress, no HA actions',
+    # Slider release-jump diagnostic names (light_controls.h), never shown on the glass.
+    'Color', 'Color temperature', 'Brightness', 'Saturation',
     # A plugin's action of JSON values (plugin_action.h, plugin API 0.12): JSON's true and false as Home Assistant's Python
     # writes them, and the reasons an action is refused, which only the app's log and the plugin's maker see.
     'True', 'False', 'too many fields', "a field's name is a-z, 0-9 and _", 'entity_id is given twice', 'a field is given twice',
