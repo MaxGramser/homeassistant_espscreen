@@ -550,7 +550,7 @@ a:hover { text-decoration: underline; }
 /* The -/+ pill of a wide card at the screen's own size (model/ui-scale.ts, runtime_tiles stepper_keys): its height,
    white round keys inset in the grey, and the number in the largest face that fits between them, watch_value first. */
 .tile.wide .ctl.fill .stp { container-type: inline-size; height: var(--pill-h); padding: 0 var(--pill-in); gap: var(--pill-in); border-radius: 999px; }
-.tile.wide .ctl.fill .stp > .mdi { flex: none; display: grid; place-items: center; width: var(--pill-key); height: var(--pill-key); border-radius: 50%; background: #fff; font-size: calc(var(--pill-key) * .55); }
+.tile.wide .ctl.fill .stp > .mdi { flex: none; display: grid; place-items: center; width: var(--stp-key-w, var(--pill-key)); height: var(--stp-key, var(--pill-key)); border-radius: 999px; background: #fff; font-size: calc(var(--pill-key) * .55); }
 .tile.wide .ctl.fill .stp > b, .tile.wide .ctl.fill .stp .range-chip b { font-weight: 500; line-height: 1; white-space: nowrap;
   font-size: min(var(--face-watch), max(var(--face-text), calc((100cqw - 2 * var(--pill-key) - 4 * var(--pill-in)) / var(--pill-ems, 2.3)))); }
 .tile.wide .ctl.fill .stp .range-chip { height: var(--pill-key); margin: 0; }

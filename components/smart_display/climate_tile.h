@@ -15,7 +15,7 @@
 // number's size, and where the form itself would go, half the air over the bar before that. A segment is never narrower
 // than a finger; the caller asks for as many modes as `room` holds.
 //
-// The - and + fill the room at the number's sides (wide_key), as the mode bar fills the width under them: from the edge
+// The - and + fill the room at the number's sides (ui::wide_key), as the mode bar fills the width under them: from the edge
 // to a little air off the widest number this thermostat can show (and its "now" line), so a key is as wide as a finger
 // can use and stands still while the number changes. Both are as wide, their height is what it was, and the number gives
 // nothing for them: its face is chosen between the round keys first. Where that room makes less than a pill of a quarter
@@ -95,13 +95,6 @@ inline std::array<Rect, SEGMENTS> segments(const Metrics &m, Rect bar, int count
   return out;
 }
 
-// The width of a - or + `key` high, at the two ends of `reach` with a text of `text` wide in the middle: a pill up to the
-// text's air, or round where that is hardly wider than high.
-inline int wide_key(const Metrics &m, int reach, int key, int text) {
-  const int w = (reach - text) / 2 - m.air();
-  return w * 4 >= key * 5 ? w : key;
-}
-
 // The big form with one face: the number, with its "now" line or not, over the bar with `air` between them.
 inline int big_key(const Metrics &m, int body, int bar_room, int air) {
   return std::clamp(std::min(body - (bar_room >= 2 ? m.touch + air : 0), m.touch * 115 / 100), m.touch, m.touch * 2);
@@ -121,7 +114,7 @@ inline Layout big(const Metrics &m, int x0, int reach, int top, int bottom, int 
   // does not stand its number at the top and its bar at the bottom with a field of white between them.
   const int block = m.face_h[face] + (caption ? m.caption_h : 0), lead = std::max(block, key);
   const int group = lead + (bar_room >= 2 ? air + t : 0), first = top + std::max(0, (body - group) / 2);
-  const int wide = wide_key(m, reach, key, std::max({m.face_w[face], m.most_w[face], caption ? m.caption_w : 0}));
+  const int wide = ui::wide_key(reach, key, std::max({m.face_w[face], m.most_w[face], caption ? m.caption_w : 0}), m.air());
   l.minus = {x0, first + (lead - key) / 2, wide, key};
   l.plus = {x0 + reach - wide, l.minus.y, wide, key};
   l.number = {l.minus.right() + g, first + (lead - block) / 2, reach - 2 * wide - 2 * g, m.face_h[face]};
@@ -177,7 +170,7 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
   l.form = Form::row;
   l.face = face;
   l.stepper = {x0, y, std::max(need, step_w), t};
-  const int wide = wide_key(m, l.stepper.w - 2 * in, key_in, std::max(m.face_w[face], m.most_w[face]));
+  const int wide = ui::wide_key(l.stepper.w - 2 * in, key_in, std::max(m.face_w[face], m.most_w[face]), m.air());
   l.minus = {x0 + in, y + in, wide, key_in};
   l.plus = {l.stepper.right() - in - wide, y + in, wide, key_in};
   l.number = {l.minus.right(), y + (t - m.face_h[face]) / 2, l.plus.x - l.minus.right(), m.face_h[face]};

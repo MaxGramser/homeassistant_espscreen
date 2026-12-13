@@ -49,8 +49,10 @@ describe("a card's room as the glass works it out (app 0.4.32)", () => {
     expect(modeBar(guition, "row", 192, 1).room).toBe(0);
   });
   it("draws a wide chip's number as large as it fits alone, and its icon only where that fits too (range_chip)", () => {
-    expect(wideChip(guition, 2, 2, "88°")).toEqual({ face: 38, icon: true });
-    expect(wideChip(cyd, 2, 2, "88°")).toEqual({ face: 22, icon: false });
+    expect(wideChip(guition, 2, 2, "88°")).toEqual({ face: 38, icon: true, key: 40 });
+    expect(wideChip(cyd, 2, 2, "88°")).toMatchObject({ face: 22, icon: false });
+    // Three columns of a ten-inch leave room beside it: the keys are pills (ui::wide_key).
+    expect(wideChip({ ...guition, columns: 5, width: 1280 }, 5, 3, "88°").key).toBeGreaterThan(50);
   });
   it("shares the page between its columns as LVGL's grid does, and a wide card's controls the cell rounded down", () => {
     // 1280 wide in five columns: LVGL gives 242, 242, 241, 242 and 241 pixels.

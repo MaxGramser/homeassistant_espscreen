@@ -124,7 +124,7 @@ int main() {
     const Layout tall = layout(roomy, 476, 79, 79 + 180, 4);
     assert(tall.face == 0 && beside_bar(roomy, 476, 79, 79 + 170, 4, tall).face == 0 && layout(roomy, 476, 79, 79 + 170, 4).face == 1);
   }
-  // The - and + fill the room beside the widest number (wide_key), and the number gives nothing for them.
+  // The - and + fill the room beside the widest number (ui::wide_key), and the number gives nothing for them.
   {
     phone.most_w = {220, 130, 78}; phone.caption_w = 90;
     const Layout wide = check(phone, 416, 79, 79 + 171, 4, "1x2 wide keys");
@@ -136,8 +136,8 @@ int main() {
     Metrics worded = phone; worded.caption_w = 150;
     assert(layout(worded, 416, 79, 79 + 171, 4).minus.w == wide.minus.w - 10);
     // Hardly more than round stays round.
-    assert(wide_key(phone, 130 + 4 * phone.gap + 2 * 87, 70, 130) == 70 && wide_key(phone, 130 + 4 * phone.gap + 2 * 88, 70, 130) == 88);
-    assert(wide_key(phone, 100, 70, 130) == 70);
+    assert(ui::wide_key(130 + 2 * phone.air() + 2 * 87, 70, 130, phone.air()) == 70 && ui::wide_key(130 + 2 * phone.air() + 2 * 88, 70, 130, phone.air()) == 88);
+    assert(ui::wide_key(100, 70, 130, phone.air()) == 70);
   }
   // Shorter than that, the row as before.
   assert(check(phone, 416, 79, 79 + 140, 4, "1x2 shorter").form == Form::row);

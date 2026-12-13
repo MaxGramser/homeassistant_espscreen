@@ -64,4 +64,47 @@ const HALVES = { temperature: 9.5, min_temp: 7, max_temp: 35, target_temp_step: 
   const s = await screen({ width: 480, height: 480, dpi: 170, columns: 2, rows: 3 }, 'tall', HALVES), { minus, plus } = s.parts();
   assert.ok(width(minus) === height(minus) && width(plus) === height(plus), 'a narrow card keeps round keys');
 }
+{
+  // The same rule on a card of one row and for a number on a taller card (stepper_keys): three columns of a ten-inch have
+  // room for pills, a 4-inch's two columns have not; a number's keys clear both its ends and stand still between them.
+  const m = await createModule({ wasmBinary });
+  m._preview_init(1280, 800, 149, 5, 5);
+  let ms = 0;
+  const tick = (n) => { for (; n--;) { ms += 64; m._preview_time(ms, 1789401840, 0); m._preview_render(); } };
+  configure(connection(m), 'Home', 1, [
+    { entity: 'climate.row', name: 'Row', state: 'heat', slot: 0, o: { size: '3x1', controls: 'setpoint' }, a: { hvac_modes: ['off', 'heat'], supported_features: 385, current_temperature: 18, ...HALVES } },
+    { entity: 'number.low', name: 'Low', state: '99', slot: 5, o: { size: '3x2', controls: 'stepper' }, a: { min: 0, max: 100, step: 1, unit_of_measurement: '%' } },
+    { entity: 'climate.narrow', name: 'Narrow', state: 'heat', slot: 3, o: { size: 'wide', controls: 'setpoint' }, a: { hvac_modes: ['off', 'heat'], supported_features: 385, current_temperature: 18, ...HALVES } }]);
+  tick(20);
+  const cardOf = (entity) => JSON.parse(m.ccall('preview_layout', 'string', [], [])).cards.findIndex((c) => c.entity === entity);
+  const row = cardOf('climate.row'), low = cardOf('number.low');
+  const keys = (card) => {
+    const objects = JSON.parse(m.ccall('preview_layout', 'string', [], [])).objects.filter((o) => o.card === card);
+    return [MINUS, PLUS].map((sign) => objects.find((o) => o.id === objects.find((s) => s.text === sign).parent));
+  };
+  for (const card of [row, low]) {
+    const [minus, plus] = keys(card);
+    assert.ok(width(minus) * 4 >= height(minus) * 5 && width(minus) === width(plus), `card ${card}: pills, as wide as each other`);
+  }
+  const before = keys(low), x = before[1].x1 + 5, y = (before[1].y1 + before[1].y2) / 2;
+  m._preview_touch(x, y, 1); tick(2); m._preview_touch(x, y, 0); tick(8);
+  assert.ok(JSON.parse(m.ccall('preview_layout', 'string', [], [])).objects.some((o) => o.card === low && /^100 ?%$/.test(o.text ?? '')), 'a tap at the inner end of + is a step');
+  assert.deepEqual(keys(low).map((k) => [k.x1, k.x2]), before.map((k) => [k.x1, k.x2]), 'and 100 % moves neither key');
+  const [narrow] = keys(cardOf('climate.narrow'));
+  assert.ok(width(narrow) < height(narrow) * 5 / 4 || width(narrow) * 4 >= height(narrow) * 5, 'round or clearly a pill');
+}
+{
+  // A tap opens the thermostat's own card: its - and + reach from the ends of the mode keys under them to the number.
+  const s = await screen(UPRIGHT, 'tall', { temperature: 19, min_temp: 16, max_temp: 30, target_temp_step: 1 }, 1);
+  s.tap(240, 100);
+  const objects = () => JSON.parse(s.m.ccall('preview_layout', 'string', [], [])).objects.filter((o) => o.card === -1);
+  const key = (sign) => objects().find((o) => o.id === objects().findLast((g) => g.text === sign).parent);
+  const minus = key(MINUS), plus = key(PLUS), number = () => objects().findLast((o) => /^\d+°$/.test(o.text ?? ''));
+  assert.ok(width(minus) * 4 >= height(minus) * 5 && width(minus) === width(plus), 'the card has pills, as wide as each other');
+  s.tap(plus.x2 - 6, (plus.y1 + plus.y2) / 2);
+  assert.match(number().text, /^20°$/, 'a tap at the outer end of + is a step up');
+  s.tap(minus.x1 + 6, (minus.y1 + minus.y2) / 2);
+  assert.match(number().text, /^19°$/, 'and at the outer end of - a step down');
+  assert.equal(key(PLUS).x1, plus.x1, 'the keys stand still');
+}
 console.log("PASS a thermostat's wide - and +: mirrored, the sign in the middle, tapped at the inner end, held, swiped over and still");

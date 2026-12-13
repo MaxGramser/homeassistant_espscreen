@@ -7,7 +7,7 @@ import type { CardLook } from "./card-layout";
 import { circleIcon, type Circle } from "./card-layout";
 import { textPx } from "./text-fit";
 import { presetPanel, presetSizes } from "./light-presets";
-import { grownKey, lineOf, touchMin, uiScale, type Shape } from "./ui-scale";
+import { grownKey, lineOf, touchMin, uiScale, wideKey, type Shape } from "./ui-scale";
 import { isThermostat } from "./tall-controls";
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -56,7 +56,7 @@ export function tallAction(width: number, height: number, icon: number, glyph: n
 
 // ---- climate_tile.h ----
 export type ClimateMetrics = { large: boolean; touch: number; gap: number; faceH: number[]; faceW: number[];
-  /** The widest the number gets in each face, and its "now" line: what the - and + stay clear of (climate_tile::wide_key). */
+  /** The widest the number gets in each face, and its "now" line: what the - and + stay clear of (ui::wide_key). */
   mostW: number[]; captionW: number; captionH: number; maxWidth: number; px: (n: number) => number };
 const inset = (m: ClimateMetrics) => Math.max(2, m.px(m.large ? 4 : 3));
 export function barRoom(m: ClimateMetrics, reach: number, modes: number) {
@@ -65,11 +65,6 @@ export function barRoom(m: ClimateMetrics, reach: number, modes: number) {
 }
 const barWidth = (m: ClimateMetrics, reach: number, room: number, stretches: boolean) => room >= 2 ? (stretches ? reach : Math.min(reach, room * m.touch + 2 * inset(m))) : 0;
 export type ClimateLayout = { form: "none" | "row" | "big"; face: number; caption: boolean; stepper: Rect; minus: Rect; plus: Rect; number: Rect; captionBox: Rect; bar: Rect; room: number };
-// The width of a - or + `key` high beside a text in the middle of `reach`: a pill up to the text's air, or round.
-function wideKey(m: ClimateMetrics, reach: number, key: number, text: number) {
-  const w = div(reach - text, 2) - 2 * m.gap;
-  return w * 4 >= key * 5 ? w : key;
-}
 // The big form with one face, over the bar with `air` between them (climate_tile::big_key, big_fits, big).
 const bigKeySize = (m: ClimateMetrics, body: number, room: number, air: number) =>
   Math.min(Math.max(Math.min(body - (room >= 2 ? m.touch + air : 0), div(m.touch * 115, 100)), m.touch), m.touch * 2);
@@ -81,7 +76,7 @@ function big(m: ClimateMetrics, x0: number, reach: number, top: number, end: num
   const body = end - top, t = m.touch, g = m.gap, key = bigKeySize(m, body, room, air);
   const block = m.faceH[face] + (caption ? m.captionH : 0), lead = Math.max(block, key);
   const group = lead + (room >= 2 ? air + t : 0), first = top + Math.max(0, div(body - group, 2));
-  const wide = wideKey(m, reach, key, Math.max(m.faceW[face], m.mostW[face], caption ? m.captionW : 0));
+  const wide = wideKey(reach, key, Math.max(m.faceW[face], m.mostW[face], caption ? m.captionW : 0), 2 * m.gap);
   const minus = { x: x0, y: first + div(lead - key, 2), w: wide, h: key }, number = { x: x0 + wide + g, y: first + div(lead - block, 2), w: reach - 2 * wide - 2 * g, h: m.faceH[face] };
   return { form: "big", face, caption, stepper: EMPTY, minus, plus: { x: x0 + reach - wide, y: minus.y, w: wide, h: key }, number,
     captionBox: caption ? { x: number.x, y: bottom(number), w: number.w, h: m.captionH } : EMPTY,
@@ -117,7 +112,7 @@ export function climateLayout(m: ClimateMetrics, width: number, top: number, end
   const y = top + div(body - (twoLines ? 2 * t + between : t), 2);
   l.form = "row"; l.face = face;
   l.stepper = { x: x0, y, w: Math.max(need, stepW), h: t };
-  const wide = wideKey(m, l.stepper.w - 2 * inn, keyIn, Math.max(m.faceW[face], m.mostW[face]));
+  const wide = wideKey(l.stepper.w - 2 * inn, keyIn, Math.max(m.faceW[face], m.mostW[face]), 2 * m.gap);
   l.minus = { x: x0 + inn, y: y + inn, w: wide, h: keyIn };
   l.plus = { x: right(l.stepper) - inn - wide, y: y + inn, w: wide, h: keyIn };
   l.number = { x: right(l.minus), y: y + div(t - m.faceH[face], 2), w: l.plus.x - right(l.minus), h: m.faceH[face] };

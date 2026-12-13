@@ -64,7 +64,7 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
     <span v-if="card.tallStyle.panel" class="glass-row" :class="card.tallStyle.panel.kind" :style="card.tallStyle.panel.box">
       <span v-if="card.tallStyle.panel.kind === 'toggle'" class="tog" :class="{ off: !card.on }"></span>
       <ModeBar v-else-if="card.tallStyle.panel.kind === 'mode'" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" />
-      <span v-else-if="['setpoint', 'stepper'].includes(card.tallStyle.panel.kind) && !card.face.tallKeys.length" class="stp"><span class="mdi">{{ card.key("minus") || "−" }}</span><b>{{ card.face.thermostat ? card.texts.setpoint : card.texts.value }}</b><span class="mdi">{{ card.key("plus") || "+" }}</span></span>
+      <span v-else-if="['setpoint', 'stepper'].includes(card.tallStyle.panel.kind) && !card.face.tallKeys.length" class="stp" :class="{ keyed: card.tallPill }" :style="card.tallPill?.keys"><span class="mdi">{{ card.key("minus") || "−" }}</span><b :style="card.tallPill?.number">{{ card.face.thermostat ? card.texts.setpoint : card.texts.step }}</b><span class="mdi">{{ card.key("plus") || "+" }}</span></span>
       <span v-else-if="card.tallStyle.panel.kind === 'run'" class="run">{{ card.texts.runText }}</span>
       <!-- A light's presets (module light_presets): their round keys, under its slider where both are chosen. -->
       <template v-else-if="card.tallStyle.panel.dots">
@@ -170,6 +170,9 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
 .tile .glass-tall .glass-row .range { height: var(--key-h); flex: 1; border-radius: var(--slider-r); width: auto; }
 .tile .glass-tall .glass-row .keys + .range, .tile .glass-tall .glass-row .range[style*="left"] { position: absolute; }
 .tile .glass-tall .glass-row .stp { flex: 1; height: 100%; border-radius: 999px; }
+/* A number's keys on the pill, as wide as its ends leave room for (stepper_keys, ui::wide_key). */
+.tile .glass-tall .glass-row .stp.keyed { justify-content: space-between; padding: 0 var(--stp-in); gap: 0; }
+.tile .glass-tall .glass-row .stp.keyed .mdi { flex: none; display: grid; place-items: center; width: var(--stp-key-w); height: var(--stp-key); border-radius: 999px; background: var(--stepper-key); font-size: var(--icon-mini); line-height: 1; }
 .tile .glass-tall .glass-row .run { height: 100%; border-radius: 999px; display: grid; place-items: center; flex: 1; }
 .tile .glass-tall .vol-glass { border-radius: 10px; }
 .tile .glass-tall .glass-row .dot { position: absolute; }

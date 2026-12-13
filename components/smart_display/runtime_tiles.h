@@ -1693,7 +1693,7 @@ inline climate_tile::Metrics climate_tile_metrics(const Widgets &w,const Tile &t
   const std::string target=tile_controls::climate_range(t)?tile_controls::widest_setpoint(t)+"88"
     :std::isfinite(value)?tile_controls::format_value(value,tile_controls::edit_step(t),tile_controls::setpoint_suffix(t)):std::string("--");
   climate_tile::Metrics cm;cm.large=ui::large();cm.touch=touch;cm.gap=gap;cm.max_width=ui::control_max_width();
-  // What the - and + stay clear of (climate_tile::wide_key): the widest number of this thermostat and the widest line
+  // What the - and + stay clear of (ui::wide_key): the widest number of this thermostat and the widest line
   // under it, so a step or a tenth of a degree in the room never moves a key.
   const std::string most=tile_controls::widest_setpoint(t);
   const std::string line=screen_text::fill(txt::climate_now,"value",tile_controls::reading_text(t,tile_controls::humidifier(t)?88.0f:88.8f));

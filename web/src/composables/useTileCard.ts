@@ -11,7 +11,7 @@ import { clockSample } from "../model/clock";
 import rules from "../model/page-rules.json";
 import { energyPaints, tileActive, tilePalette } from "../model/tile-palette";
 import { displayOf, sameFace, tileFace, type Face } from "../model/tile-face";
-import { bigKeyLine, bigValue, bodyText, ownWords, favoriteLine, fillPercent, headLine, isGone, isOn, mediaSubtitle, pageLink, rangeChip, readingText,
+import { stepTexts, bigKeyLine, bigValue, bodyText, ownWords, favoriteLine, fillPercent, headLine, isGone, isOn, mediaSubtitle, pageLink, rangeChip, readingText,
   roundValue, runText, sameLive, sameWords, screenText, setpointText, stateText, subLine, tallValue, type Live, type ScreenWords } from "../model/tile-text";
 import { glyph, clockText } from "../model/topbar";
 import { resolveControls } from "../model/catalogue";
@@ -152,6 +152,7 @@ export function useTileCard(props: TileCardProps) {
     setpoint: computed(() => setpointText(domain.value, current.value, chip.value, words.value)),
     reading: computed(() => (measured.value != null ? readingText(domain.value, measured.value, words.value) : "")),
     now: computed(() => (measured.value != null ? screenText(words.value, "screen.climate.now", { value: readingText(domain.value, measured.value, words.value) }) : "")),
+    step: computed(() => stepTexts(current.value, words.value).text),
     runText: computed(() => runText(domain.value, words.value)),
     pageLink: computed(() => pageLink(goesTo.value, words.value)),
     mediaSubtitle: computed(() => mediaSubtitle(current.value)),
@@ -179,7 +180,7 @@ export function useTileCard(props: TileCardProps) {
   const glassScale = computed(() => Number(canvas.deviceStyle["--glass"]) || 1);
   // A wide card's chip as the glass works it out (ui-scale wideChip): its face and whether its icon fits.
   const wideFit = computed(() => chip.value && face.value.wide
-    ? wideChip(doc.screenShape, doc.documentGrid?.columns ?? doc.screenShape.columns, shape.value.columns, widestSetpoint(current.value?.a || {})) : null);
+    ? wideChip(doc.screenShape, doc.documentGrid?.columns ?? doc.screenShape.columns, shape.value.columns, widestSetpoint(current.value?.a || {}), panel.value?.height) : null);
   const sliderStyle = computed(() => ({ background: `linear-gradient(to right, ${palette.value.accent} ${fill.value}%, ${palette.value.track} ${fill.value}%)` }));
   const glassPx = (n: number) => `${(n * glassScale.value).toFixed(2)}px`;
   // An icon's circle (model/card-layout.ts circleIcon): the circle centres the glyph, and padding on one side moves it by
@@ -388,12 +389,22 @@ export function useTileCard(props: TileCardProps) {
         slider: { ...box(l.volume, f.top), "--fill": `${Math.round(Number(a.volume_level) * 100)}%`, "--knob": glassPx(l.volume.h + 2 * uiScale(doc.screenShape).px(uiScale(doc.screenShape).large ? 4 : 3)) } } : null,
       playing: state === "playing", prevOff: !(features & bits("media_player", "PREVIOUS_TRACK")), nextOff: !(features & bits("media_player", "NEXT_TRACK")) };
   });
-  // The number between a wide card's -/+ in the face the glass picks for it (stepper_keys); a range's chip picks its own.
+  // The number between a wide card's -/+ in the face the glass picks for it and the width of the keys at its sides
+  // (stepper_keys); a range's chip picks its own. The same for a number on a taller card.
+  const pillOf = (p: { width: number; height: number }, taller: boolean) => {
+    const a = current.value?.a || {}, thermostat = face.value.thermostat, step = stepTexts(current.value, words.value), text = thermostat ? texts.setpoint : step.text;
+    const f = pillFace(doc.screenShape, look.value, p.width, p.height, text, thermostat ? [widestTarget(domain.value, a)] : step.ends, taller);
+    return { number: { fontSize: glassPx(f.size), fontWeight: String(f.weight), lineHeight: glassPx(f.line) }, keys: { "--stp-key-w": glassPx(f.key), "--stp-key": glassPx(f.keyH), "--stp-in": glassPx(f.inset) } };
+  };
   const pill = computed(() => {
     const p = panel.value;
-    if (!p || p.kind !== "setpoint" || chip.value) return null;
-    const f = pillFace(doc.screenShape, look.value, p.width, p.height, texts.setpoint);
-    return { fontSize: glassPx(f.size), fontWeight: String(f.weight), lineHeight: glassPx(f.line) };
+    return !p || p.kind !== "setpoint" || chip.value ? null : pillOf(p, false);
+  });
+  // A range's keys follow its chip, on the pill the panel gives it.
+  const stepKeys = computed(() => (pill.value ? pill.value.keys : wideFit.value ? { "--stp-key-w": glassPx(wideFit.value.key) } : undefined));
+  const tallPill = computed(() => {
+    const p = tall.value?.panel;
+    return p?.kind === "stepper" ? pillOf({ width: p.w, height: p.h }, true) : null;
   });
   const glassStyle = computed(() => {
     const r = room.value, h = head.value, p = panel.value;
@@ -465,7 +476,7 @@ export function useTileCard(props: TileCardProps) {
 
   return proxyRefs({
     tile: computed(() => props.tile), preview: computed(() => Boolean(props.preview)), placeholder: computed(() => Boolean(props.placeholder)),
-    room, grid, foreign, domain, shape, goesTo, current, gone, face, texts, fill, lit, on, palette, background, icon, chip, wideFit, glassScale, sliderStyle, head, panel, pill, glassStyle, tall, tallStyle, largeStyle, full, fullStyle,
+    room, grid, foreign, domain, shape, goesTo, current, gone, face, texts, fill, lit, on, palette, background, icon, chip, wideFit, glassScale, sliderStyle, head, panel, pill, tallPill, stepKeys, glassStyle, tall, tallStyle, largeStyle, full, fullStyle,
     watchFace, watchStyle, clock, energy: energyPaints(), pluginTile, pluginRow, artwork, cameraPicture, livePaused, favoritePicture, favoriteIcon, loaded,
     keyPlaces, chosen, live, rollName, rollLine, presets, presetLit, features: computed(() => Number(current.value?.a?.supported_features || 0)),
     key,

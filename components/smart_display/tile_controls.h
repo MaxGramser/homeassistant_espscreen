@@ -1206,6 +1206,17 @@ inline std::string widest_setpoint(const Tile &t) {
   if (step < 1) eights += 0.8f;
   return (std::isfinite(t.minimum) && t.minimum < 0 ? "-" : "") + format_value(eights, step, setpoint_suffix(t));
 }
+// What a stepper says: its value with its unit, a thermostat's as its own number.
+inline std::string step_text(const Tile &t, float value) {
+  return format_value(value, edit_step(t), thermostat(t) ? setpoint_suffix(t) : screen_text::unit_suffix(t.unit).c_str());
+}
+// The widest a stepper's number gets between its ends, as `width` measures a text: what its - and + stay clear of.
+template <class F> inline int widest_step(const Tile &t, F &&width) {
+  int most = width(step_text(t, std::isfinite(t.edit_value) ? t.edit_value : edit_target(t)));
+  if (thermostat(t)) return std::max<int>(most, width(widest_setpoint(t)));
+  for (const float end : {t.minimum, t.maximum}) if (std::isfinite(end)) most = std::max<int>(most, width(step_text(t, end)));
+  return most;
+}
 // A value as a service call takes it: a point, and no trailing zeros ("21.5", "70").
 inline std::string format_number(float value) {
   char b[24]; snprintf(b, sizeof(b), "%.2f", value);
