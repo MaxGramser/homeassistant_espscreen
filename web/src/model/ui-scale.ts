@@ -248,7 +248,7 @@ export function wideChip(shape: Shape, across: number, columns: number, widest: 
   for (const size of pill.faces) if (line(size) <= pill.height && ems * size + pad <= chip) { face = size; break; }
   const icon = line(fonts.icon_mini ?? (uiScale(shape).large ? 26 : 18));
   const fits = icon + pad / 2 + ems * face + pad <= chip, need = (fits ? icon + pad / 2 : 0) + ems * face + pad;
-  return { face, icon: fits, key: wideKey(width - 2 * pill.inset, pill.key, Math.ceil(need), 2 * px(uiScale(shape).large ? 8 : 4)) };
+  return { face, icon: fits, height: pill.height, keyH: pill.key, key: wideKey(width - 2 * pill.inset, pill.key, Math.ceil(need), 2 * px(uiScale(shape).large ? 8 : 4)) };
 }
 
 /** The least room the energy card's diagram takes, in millimetres of the card's content (energy_card.h MIN_WIDTH_MM and

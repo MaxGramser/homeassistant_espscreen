@@ -394,14 +394,14 @@ export function useTileCard(props: TileCardProps) {
   const pillOf = (p: { width: number; height: number }, taller: boolean) => {
     const a = current.value?.a || {}, thermostat = face.value.thermostat, step = stepTexts(current.value, words.value), text = thermostat ? texts.setpoint : step.text;
     const f = pillFace(doc.screenShape, look.value, p.width, p.height, text, thermostat ? [widestTarget(domain.value, a)] : step.ends, taller);
-    return { number: { fontSize: glassPx(f.size), fontWeight: String(f.weight), lineHeight: glassPx(f.line) }, keys: { "--stp-key-w": glassPx(f.key), "--stp-key": glassPx(f.keyH), "--stp-in": glassPx(f.inset) } };
+    return { number: { fontSize: glassPx(f.size), fontWeight: String(f.weight), lineHeight: glassPx(f.line) }, keys: { "--stp-h": glassPx(p.height), "--stp-key-w": glassPx(f.key), "--stp-key": glassPx(f.keyH), "--stp-in": glassPx(f.inset) } };
   };
   const pill = computed(() => {
     const p = panel.value;
     return !p || p.kind !== "setpoint" || chip.value ? null : pillOf(p, false);
   });
   // A range's keys follow its chip, on the pill the panel gives it.
-  const stepKeys = computed(() => (pill.value ? pill.value.keys : wideFit.value ? { "--stp-key-w": glassPx(wideFit.value.key) } : undefined));
+  const stepKeys = computed(() => (pill.value ? pill.value.keys : wideFit.value ? { "--stp-h": glassPx(wideFit.value.height), "--stp-key-w": glassPx(wideFit.value.key), "--stp-key": glassPx(wideFit.value.keyH) } : undefined));
   const tallPill = computed(() => {
     const p = tall.value?.panel;
     return p?.kind === "stepper" ? pillOf({ width: p.w, height: p.h }, true) : null;
