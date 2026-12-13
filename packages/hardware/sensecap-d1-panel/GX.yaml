@@ -17,8 +17,13 @@ touchscreen:
     address: 0x48
     update_interval: 20ms
 
-# ESPHome's model for this board brings the GX panel's init sequence, its RGB pins and its porches. The chip select and
-# the reset are expander lines 4 and 5. A 16 MHz pixel clock, as the community member's board ran it.
+# ESPHome's model for this board brings the GX panel's init sequence, its RGB pins and its porches. The chip select is
+# expander line 4. A 16 MHz pixel clock, as the community member's board ran it.
+#
+# No reset_pin here, on purpose. The panel needs the software reset (command 0x01) at the head of its setup: without it
+# a cold start comes up with other colours from one time to the next, pale, with an earlier picture behind the page
+# (esphome/esphome#24013 and #11573). Since ESPHome 2026.11 the driver sends that command only when no reset pin is
+# given, so the reset line is the board file's, held high (docs/SENSECAP_INDICATOR.md "The panel's reset").
 display:
   - platform: mipi_rgb
     model: SEEED-INDICATOR-D1
@@ -27,9 +32,6 @@ display:
     cs_pin:
       pca9554: indicator_io
       number: 4
-    reset_pin:
-      pca9554: indicator_io
-      number: 5
     pclk_frequency: 16MHz
     update_interval: never
     auto_clear_enabled: false

@@ -128,6 +128,16 @@ switch:
       pca9554: indicator_io
       number: 8
       mode: OUTPUT
+  # The panel's reset (line 5), released for good, with either panel: the GX panel is reset by a command instead
+  # (hardware/sensecap-d1-panel/GX.yaml says why).
+  - platform: gpio
+    id: panel_reset_released
+    internal: true
+    restore_mode: ALWAYS_ON
+    pin:
+      pca9554: indicator_io
+      number: 5
+      mode: OUTPUT
   # The touch panel's reset (line 7), released for good.
   - platform: gpio
     id: touch_reset_released
