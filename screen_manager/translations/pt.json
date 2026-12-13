@@ -3458,6 +3458,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Tamanho do ícone",
+        "icon_size_hint": "Grande onde a tecla tem espaço.",
+        "icon_size_normal": "Normal",
+        "icon_size_large": "Grande",
         "kinds": {
           "none": "Nada",
           "page": "Ir para uma página",

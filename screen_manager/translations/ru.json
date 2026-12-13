@@ -2964,6 +2964,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Размер значка",
+        "icon_size_hint": "Крупный, если на кнопке хватает места.",
+        "icon_size_normal": "Обычный",
+        "icon_size_large": "Крупный",
         "kinds": {
           "none": "Ничего",
           "page": "Перейти на страницу",

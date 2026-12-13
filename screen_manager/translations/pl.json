@@ -3458,6 +3458,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Rozmiar ikony",
+        "icon_size_hint": "Duży tam, gdzie przycisk ma na to miejsce.",
+        "icon_size_normal": "Normalny",
+        "icon_size_large": "Duży",
         "kinds": {
           "none": "Nic",
           "page": "Przejdź do strony",

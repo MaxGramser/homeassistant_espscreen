@@ -3458,6 +3458,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Symbolgröße",
+        "icon_size_hint": "Groß, wo die Taste Platz dafür hat.",
+        "icon_size_normal": "Normal",
+        "icon_size_large": "Groß",
         "kinds": {
           "none": "Nichts",
           "page": "Zu einer Seite",

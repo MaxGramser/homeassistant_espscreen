@@ -2964,6 +2964,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Icoongrootte",
+        "icon_size_hint": "Groot waar de knop er ruimte voor heeft.",
+        "icon_size_normal": "Normaal",
+        "icon_size_large": "Groot",
         "kinds": {
           "none": "Niets",
           "page": "Naar een pagina",

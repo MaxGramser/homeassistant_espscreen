@@ -621,6 +621,7 @@ struct Tile {
     // How large its name is (firmware 0.75.0+, `ts`): 0 the screen chooses, 1 the tile name's step, 2 the headline,
     // 3 the large value, 4 the large title (the large value on a board without one).
     uint8_t size = 0;
+    bool large_icon = false;  // its icon at the big icon font's size where that fits (`is`); the tile's icon size without
     std::string key;      // the tile's own key in the app, sent back with the press
     std::string image;    // its own photo's id (the app's button_images): on a board that draws pictures, the key's face
   };

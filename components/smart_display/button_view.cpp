@@ -131,13 +131,22 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   const lv_text_align_t align=b.align==1?LV_TEXT_ALIGN_LEFT:b.align==2?LV_TEXT_ALIGN_RIGHT:LV_TEXT_ALIGN_CENTER;
   const bool beside=b.align!=0&&has_icon&&(has_name||has_line)&&content_w>=2*content_h;
   const int gap=ui::px(beside?10:4);
-  // The icon in the tile's size on every key, whatever the icon and whatever stands beside it: the big font holds only
-  // the domains' icons, so a row of keys with an icon alone had large and small ones side by side (GitHub #565).
+  // The icon in the tile's size on every key, whatever the icon and whatever stands beside it, so keys beside each other
+  // match (GitHub #565). Set to large (Button::large_icon) it takes the big font, where the face holds it with its words
+  // and the font has the glyph: the boards with more than 4 MB of flash carry every icon in it (large-icons.yaml).
   const lv_font_t *icon_font=w.icon_font;
+  // The height a large icon takes above its words: its font's less the twelfth that a Material Design icon leaves empty at
+  // either side, or a one-row key on a 4-inch glass would have no room for a large icon over a name by a few pixels.
+  int icon_h=lv_font_get_line_height(icon_font);
+  if(b.large_icon&&has_icon&&big_icon_font&&font_has(big_icon_font,icon_for(t))){
+    const int words_h=(has_name?title_height:0)+(has_line?value_height:0);
+    const int big=lv_font_get_line_height(big_icon_font),row=beside||!words_h?big:big-big/6;
+    if(row+(beside||!words_h?0:words_h+gap)<=face_h){icon_font=big_icon_font;icon_h=row;}
+  }
   const int ih=lv_font_get_line_height(icon_font);
   bool icon=has_icon,line=has_line;
   auto total=[&]{return beside?std::max(ih,(has_name?title_height:0)+(line?value_height:0))
-                              :(icon?ih:0)+(has_name?title_height:0)+(line?value_height:0)+((icon&&(has_name||line))?gap:0);};
+                              :(icon?icon_h:0)+(has_name?title_height:0)+(line?value_height:0)+((icon&&(has_name||line))?gap:0);};
   // While Ask first waits for its second tap, its line says so: the icon goes before it does.
   if(asking(w.index)&&total()>face_h)icon=false;
   if(total()>face_h)line=false;
@@ -160,8 +169,8 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
     int y=top+(face_h-total())/2;
     if(icon){
       // The icon's box as wide as its glyph, against the side the words stand on.
-      place_glyph(w,b.align==1?ih/2:b.align==2?content_w-ih/2:content_w/2,y+ih/2,ih);
-      y+=ih+((has_name||line)?gap:0);
+      place_glyph(w,b.align==1?ih/2:b.align==2?content_w-ih/2:content_w/2,y+icon_h/2,ih);
+      y+=icon_h+((has_name||line)?gap:0);
     }
     if(has_name){set_text_align(w.title,align);lv_obj_set_pos(w.title,0,y);lv_obj_set_size(w.title,content_w,title_height);y+=title_height;}
     if(line){set_text_align(w.value,align);lv_obj_set_pos(w.value,0,y);lv_obj_set_size(w.value,content_w,value_height);}

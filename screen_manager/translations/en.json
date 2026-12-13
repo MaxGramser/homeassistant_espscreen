@@ -2964,6 +2964,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Icon size",
+        "icon_size_hint": "Large where the key has room for it.",
+        "icon_size_normal": "Normal",
+        "icon_size_large": "Large",
         "kinds": {
           "none": "Nothing",
           "page": "Go to a page",

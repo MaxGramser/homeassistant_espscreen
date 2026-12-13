@@ -5,7 +5,7 @@ names: `chosen` (what the person wants), `written` (what the screen's plugins fi
 and `built` (what went onto the screen). What a screen is sent follows `built` (tile_icons.carrying); until a build is
 done a chosen icon shows as `auto`, and a build that fails puts the file back to `built`.
 
-The icons travel in the screen's plugins file (Plugins.sidecar) as an `!extend` of the three fonts of packages/core.yaml
+The icons travel in the screen's plugins file (Plugins.sidecar) as an `!extend` of the four fonts of packages/core.yaml
 whose list they join. An icon the fixed set has must never be in that list, ESPHome stops at a glyph it finds twice, so
 the file is written again before every build (`before_build`): a release can move an icon into the set.
 """
@@ -24,8 +24,9 @@ from i18n import t
 LOG = logging.getLogger('screen_manager')
 VERSION = 1
 # The fonts a screen's icons join: the ones that carry the whole fixed set (a card's icon, the small one of a small card
-# and of the top bar, the watch's). The big font keeps its own short list and a card falls back from it.
-FONTS = ('materialdesign_icons', 'materialdesign_icons_mini', 'watch_icon')
+# and of the top bar, the watch's), and the big one, which carries it on the boards that take icons of their own
+# (packages/features/large-icons.yaml): a button set to large icons, a card that fills its page.
+FONTS = ('materialdesign_icons', 'materialdesign_icons_mini', 'watch_icon', 'materialdesign_icons_big')
 SUGGESTED = 40
 
 

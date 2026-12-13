@@ -50,6 +50,7 @@ Then choose what the board includes:
   my_display`. When a second board turns out to share hardware with one that has no family file yet, move the shared
   part into one instead of copying it (`tools/check_packages.py` refuses a block two board files carry word for word);
 - one look: `looks/standard.yaml`, or `looks/compact.yaml` for glass too small for it;
+- with more than 4 MB of flash, `features/large-icons.yaml`: every icon at the large size too (docs/ICONS.md);
 - how its touch panel is read: `features/capacitive-touch.yaml` (GT911, GSL3670: pixels, no calibration) or
   `features/resistive-touch.yaml` (XPT2046: calibrated on the glass, and the board states the raw range it measured,
   `TOUCH_CAL_*`), or `features/no-touch.yaml` for a board without a touch panel (docs/PAPER.md);

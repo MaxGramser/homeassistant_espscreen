@@ -3458,6 +3458,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Ikon mérete",
+        "icon_size_hint": "Nagy, ahol a gombon elfér.",
+        "icon_size_normal": "Normál",
+        "icon_size_large": "Nagy",
         "kinds": {
           "none": "Semmi",
           "page": "Ugrás egy oldalra",

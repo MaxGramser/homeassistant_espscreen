@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A button (docs/BUTTON.md): what a tap and a hold do (a page, the screen's own, or something in Home Assistant, and after
 // an action a page to go to), whether a tap asks first, its colour, its second line, where its icon and words stand and
-// how large its name is.
+// how large its icon and its name are.
 // What is stored is button.validate's (the add-on), made by model/button.ts; a choice that still needs its entity or
 // action waits for it before anything is stored.
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
@@ -10,7 +10,7 @@ import { t } from "../../i18n";
 import { cleanPress } from "../../model/button";
 import { buttonColor, cap, hex, pureColor } from "../../model/button-cap";
 import rules from "../../model/page-rules.json";
-import type { ButtonOptions, ButtonPress, ButtonSize, Tile } from "../../types";
+import type { ButtonOptions, ButtonPress, ButtonSize, ScreenShape, Tile } from "../../types";
 import { cardLook } from "../../model/card-layout";
 import PropRow from "../ui/PropRow.vue";
 import Section from "../ui/Section.vue";
@@ -33,7 +33,7 @@ function store(next: ButtonOptions) {
   const clean: ButtonOptions = { tap: cleanPress(next.tap),
     ...(next.hold ? { hold: cleanPress(next.hold) } : {}), ...(next.ask ? { ask: true as const } : {}),
     ...(next.color ? { color: next.color } : {}), ...(next.color && next.bold && !pureColor(next.color) ? { bold: true as const } : {}), ...(next.align ? { align: next.align } : {}),
-    ...(next.size ? { size: next.size } : {}), ...(next.image ? { image: next.image } : {}) };
+    ...(next.size ? { size: next.size } : {}), ...(next.icon_size ? { icon_size: next.icon_size } : {}), ...(next.image ? { image: next.image } : {}) };
   setTileOption(props.tile, "button", clean);
 }
 
@@ -105,6 +105,11 @@ const sizes = computed(() => [{ value: "auto", label: t("editor.tile.button.size
   ...(hasLargest.value ? [{ value: "xl", label: t("editor.tile.button.size_xl") }] : [])]);
 const shownSize = computed(() => (button.value.size === "xl" && !hasLargest.value ? "l" : button.value.size ?? "auto"));
 function pickSize(value: string) { store({ ...button.value, size: value === "auto" ? undefined : value as ButtonSize }); }
+// How large its icon is: the tile's icon size, or the big icon font's, which holds every icon on a board with more than
+// 4 MB of flash (packages/features/large-icons.yaml). On any other board there is nothing to choose.
+const iconSizes = computed(() => [{ value: "normal", label: t("editor.tile.button.icon_size_normal") }, { value: "l", label: t("editor.tile.button.icon_size_large") }]);
+const offersLargeIcon = computed(() => Boolean((doc.screenShape as ScreenShape).own_icons) && Boolean(props.tile.options?.icon) && props.tile.options?.icon !== "auto");
+function pickIconSize(value: string) { store({ ...button.value, icon_size: value === "l" ? "l" : undefined }); }
 </script>
 
 <template>
@@ -156,6 +161,9 @@ function pickSize(value: string) { store({ ...button.value, size: value === "aut
       :model-value="Boolean(button.bold)" @update:model-value="(on) => store({ ...button, bold: on ? true : undefined })" />
     <PropRow :label="t('editor.tile.button.align')" icon="text-short">
       <UiSegmented class="button-align" :model-value="button.align ?? 'center'" :segments="aligns" :label="t('editor.tile.button.align')" @update:model-value="pickAlign" />
+    </PropRow>
+    <PropRow v-if="offersLargeIcon" :label="t('editor.tile.button.icon_size')" icon="resize" :hint="t('editor.tile.button.icon_size_hint')">
+      <UiSegmented class="button-icon-size" :model-value="button.icon_size ?? 'normal'" :segments="iconSizes" :label="t('editor.tile.button.icon_size')" @update:model-value="pickIconSize" />
     </PropRow>
     <PropRow :label="t('editor.tile.button.size')" icon="format-title" :hint="t('editor.tile.button.size_hint')">
       <UiSegmented class="button-size" :model-value="shownSize" :segments="sizes" :label="t('editor.tile.button.size')" @update:model-value="pickSize" />

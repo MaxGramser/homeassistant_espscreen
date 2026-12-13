@@ -7,11 +7,24 @@ chosen per screen in the editor: Screen settings, Icons, up to 500 icons in all.
 ## What it costs
 
 An icon is a bitmap in the firmware, once for each font that carries it, so it costs more on a sharper screen. The fonts
-are sized by the glass's density. One hundred extra icons, in the three fonts below, take about 95 KB on a Guition 4848S040
-and more than 250 KB on a Tab5. A board with 4 MB of flash is close to its budget (docs/RELEASING.md, step 2), so it has no room for its own icons and shows a sentence instead of the list.
+are sized by the glass's density. One hundred extra icons, in the four fonts below, take about 210 KB on a Guition 4848S040
+and more than 600 KB on a Tab5. A board with 4 MB of flash is close to its budget (docs/RELEASING.md, step 2), so it has no room for its own icons and shows a sentence instead of the list.
 
 500 is a limit of its own choice, so the flash stays free for what comes next: it fits every board with 8 MB or more. The
 fixed set counts towards it (`tile_icons.MOST_ICONS`, `tile_icons.room()`).
+
+## The large size
+
+The big icon font (`materialdesign_icons_big`, 64 px at 170 dpi) draws a large icon: on a button set to one (docs/BUTTON.md),
+on a card that fills its page, in a player without a cover. `packages/core.yaml` gives it the domains' own icons alone
+(`BIG_GLYPHS`). A board with more than 4 MB of flash includes `packages/features/large-icons.yaml` as well, written by
+`tools/generate_icons.py`, which adds the rest of the fixed set, so any icon can be large there. `tools/check_packages.py`
+fails on a board with room that lacks it and on a 4 MB board that has it. Where the font lacks an icon, the usual size
+stands in.
+
+The rest of the set costs, with the glyph tables (2026-12-13, 320 icons, worked out with ESPHome 2026.11.1's own glyphs):
+382 KB at 170 dpi (the 4-inch Guition), 237 KB at 133 dpi, 618 KB at 217 dpi, 1,132 KB on the Tab5, 55 and 178 KB on the
+paper boards, whose icons take one bit a pixel.
 
 ## An icon in the fixed set
 
@@ -176,7 +189,8 @@ button that does it. A screen shows a chosen icon that it does not have yet as i
 blank. Save, the tile and the layout do not depend on a build.
 
 The icons travel in the screen's plugins file, `<name>.plugins.yaml` (docs/PLUGINS.md), the file this app already writes
-and attaches. It gets a `font:` part that extends the three fonts carrying the whole fixed set:
+and attaches. It gets a `font:` part that extends the fonts carrying the whole fixed set, the big one as well, since a board that takes icons of its own has
+the whole set in it:
 
 ```yaml
 font:
@@ -187,10 +201,11 @@ font:
     glyphs: *own_icons
   - id: !extend watch_icon
     glyphs: *own_icons
+  - id: !extend materialdesign_icons_big
+    glyphs: *own_icons
 ```
 
-A screen without icons of its own has no such part and builds as it always did. The big font of a full-page card keeps
-its short list: a card falls back to the regular icon size there, as it does for any chosen icon.
+A screen without icons of its own has no such part and builds as it always did.
 
 Four things to keep in mind when you change this:
 
@@ -200,9 +215,9 @@ Four things to keep in mind when you change this:
 - A board's own packages can add icons to these fonts too: a board with sound brings a call's keys in
   `packages/features/audio-player.yaml`, to the card font and the small one. `tools/generate_board_shapes.py` reads
   them into `boards.json` (`added_icons`, per font), and the file leaves such an icon out of the fonts that already
-  have it and adds it to the others, so the screen can still use it everywhere. A package that extends one of the
-  three fonts needs nothing more: the generator finds it, and `tests/test_screen_icons.py` holds the two together.
-- The three font ids in `screen_icons.FONTS` are part of a file that lives on people's machines. Don't rename them.
+  have it and adds it to the others, so the screen can still use it everywhere. A package that extends one of these
+  fonts needs nothing more: the generator finds it, and `tests/test_screen_icons.py` holds the two together.
+- The four font ids in `screen_icons.FONTS` are part of a file that lives on people's machines. Don't rename them.
   `tests/test_screen_icons.py` checks they exist.
 - A build that fails puts the file back to `built`, so a later update of that screen does not fail on the same list.
 
