@@ -51,7 +51,8 @@ A glass of ink draws no window: a slider there is a level and nothing moves by i
   both windows side by side, also on a tile one row high. A card too low for a window keeps its bar, which closes from
   the same side.
 - **On the cover's own card**: the window, the slats beside it, the keys under it, with arrows that point the way the
-  cover goes.
+  cover goes. On a wide, low glass the keys stand beside the window in one stack (`cover_tile::card_keys`): a little
+  lower where three whole keys just miss, and a blind's slat keys in a second stack, never narrower than a finger.
 - **On a cover group's page**: each cover's bar.
 
 ## How it moves
