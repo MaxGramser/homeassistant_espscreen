@@ -186,6 +186,8 @@ while a folder's list is far larger, and a photo is larger still.
 5. It makes the folders and renames the file to its own name. Only now does the file exist for anyone.
 6. What stands in `/Tessera/.part/` before a transfer is from one that broke off, and is deleted before the next one
    starts. This is the one thing the screen deletes by itself.
+7. A file that is cancelled while the screen already has all of it can still make it to the card. Then the answer says
+   so, and the app deletes that one file again.
 
 A card pulled out or a power cut in the middle leaves at most a piece in `.part`. FAT keeps no journal, so a cut in the
 very moment of a rename can still damage the folder that is being written, which is ours. That is why this has to be

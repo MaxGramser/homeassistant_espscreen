@@ -233,6 +233,7 @@ class TheFirmware(test_storage.WithAScreen):
     test_a_screen_that_never_ends_a_file_does_not_hold_the_line = None
     test_an_answer_that_breaks_off_is_asked_again = None
     test_a_busy_screen_is_asked_again = None
+    test_a_file_cancelled_while_the_screen_finishes_it_goes_again = None
     test_a_hundred_photos_leave_nothing_in_the_app = None
     test_bytes_that_came_damaged_go_once_more_and_then_fail = None
 

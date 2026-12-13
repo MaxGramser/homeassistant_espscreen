@@ -206,6 +206,7 @@ class Desk:
         self.busy = False          # the screen is asking for jobs
         self.knocked = -1e9
         self.jobs, self.current = [], None
+        self.undone = {}           # id of a file that was cancelled with all its bytes at the screen: its path and size
         self.uploads = {}
         self.keys = {}             # key: (path, size, time, folder)
         self.small = {}            # key: (when, bytes of a small picture, or None: it has none)
@@ -449,13 +450,16 @@ class Storage:
         desk, job = self._job(token, number)
         if desk is None:
             return 404
-        most = 0 if job is None else MAX_LIST_BYTES if job.do == 'list' else max(4096, int(job.more.get('most') or 0))
+        most = (4096 if number in desk.undone else 0) if job is None else MAX_LIST_BYTES if job.do == 'list' else max(4096, int(job.more.get('most') or 0))
         body, over = bytearray(), False
         async for part in content:
             over = over or len(body) + len(part) > most
             if not over:
                 body += part
-                job.deadline = self.clock() + job.patience()
+                if job:
+                    job.deadline = self.clock() + job.patience()
+        if number in desk.undone:
+            self._undo(desk, *desk.undone.pop(number), kind, bytes(body))
         if job is None or desk.current is not job:
             return 204
         desk.current = None
@@ -474,6 +478,23 @@ class Storage:
             self._done(desk, job, answer, facts)
         desk.wake.set()
         return 204
+
+    def _undo(self, desk, path, size, kind, body):
+        """A file the person cancelled while the screen was already finishing it: it made it to the card after all, so
+        it goes again. The answer says so; one that failed left nothing."""
+        try:
+            facts = self._read(Job('put', path, PUTS), kind, body)
+        except Fault:
+            return
+        if facts.get('ok') is not True:
+            return
+        self._after(desk, facts)
+        desk.album = None
+        if not isinstance(facts.get('time'), int):
+            return  # a screen that does not say which file it made: the list shows it, and the person decides
+        job = Job('delete', path, PUTS, {'folder': False, 'size': size, 'time': facts['time']})
+        job.future.add_done_callback(lambda done: done.cancelled() or done.exception())
+        self._add(desk, job)
 
     @staticmethod
     def _read(job, kind, body):
@@ -881,6 +902,8 @@ class Storage:
                 desk.jobs.remove(upload.job)
             elif desk.current is upload.job:
                 desk.current = None  # the screen gets 404 for the rest of its bytes, and its answer is not waited for
+                if upload.job.data is not None and upload.job.served >= len(upload.job.data):
+                    desk.undone = dict([*desk.undone.items(), (upload.job.id, (upload.job.path, len(upload.job.data)))][-8:])
             if not upload.job.future.done():
                 upload.job.future.cancel()
         upload.let_go()
