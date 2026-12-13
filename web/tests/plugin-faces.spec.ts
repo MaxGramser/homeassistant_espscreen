@@ -778,6 +778,32 @@ describe("the firmware behind the editor", () => {
     expect(Math.min(...turns)).toBeLessThanOrEqual(1);
   });
 
+  it("stops turning between pages in motion once a card on one of them waits for a picture", async () => {
+    // Two pages of the draft in sight, on each a name that rolls by: the glass turns between them at every step. Then a
+    // cover on the second changes, and its card waits for the new picture.
+    let n = 0, waiting = false;
+    cardsAre(() => cells(40, (slot) => (slot >= 18 ? { n: ++n, moves: true, ...(waiting ? { wait: true } : {}) } : slot >= 9 ? { n: ++n, moves: true } : {})));
+    wrapper = open();
+    const faces = useFacesStore();
+    for (const ask of lights(12)) { faces.ask(ask); faces.stands("sight", faces.keyOf(ask), true); }
+    await settle(4000);
+    firmware._preview_show.mockClear();
+    await settle(1000);
+    expect(firmware._preview_show.mock.calls.length).toBeGreaterThan(5);
+    waiting = true;
+    await settle(500);
+    // The firmware starts a download only after most of a second without a page turn (camera_view.h SETTLE_MS).
+    firmware._preview_show.mockClear();
+    await settle(3000);
+    expect(firmware._preview_show.mock.calls.length).toBeLessThanOrEqual(1);
+    // The picture came: the names on both pages roll again.
+    waiting = false;
+    await settle(500);
+    firmware._preview_show.mockClear();
+    await settle(1000);
+    expect(firmware._preview_show.mock.calls.length).toBeGreaterThan(5);
+  });
+
   it("draws the page itself, its cards' places filled in, and again when its bar changes", async () => {
     wrapper = open();
     await settle(1500);

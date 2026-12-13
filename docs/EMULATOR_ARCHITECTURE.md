@@ -322,16 +322,21 @@ while a spinner turns in it (a map that has no map yet). What happens then depen
 those of other pages wait (`picture_loader.h`). So when the cards that wait are on more than one page, `GlassFaces`
 stands on one of those pages for three seconds, then the next (`STAND`, `lingers()`). Turning between them at every
 step would leave none of them the time to fetch anything, and a camera in the library would wait for ever.
-The same holds once the firmware lives in the draft. A page of the draft that waits for a picture has the glass to
-itself for up to five seconds at a time (`hung`): no turn to another page for a name that rolls by there, which would
-break the download off at every step. A picture that still has not come is tried again when the minute turns.
+The same holds once the firmware lives in the draft, and there it is stricter. The firmware starts a download only
+when no page was turned for most of a second (`camera_view.h`, `SETTLE_MS`: on a real screen a download that starts
+during a swipe is for a page on its way past). The editor shows every page in sight that has something moving, a name
+that rolls by, by turning to it at every step, forty turns a second with two such pages, so a tile that needed a
+picture never got it. A page whose card waits for a picture therefore has the glass to itself (`hang`) until the
+picture is there, six seconds at most; after that it is left alone for a minute and its cards stand as the glass has
+them. Measured on a real home: a tile put on a new page got its picture after 1.9 s, where before it never came.
 
 **Requests in the right order.** Three rules keep a slow app, or a home reached from far away, from holding the editor
 up. A request for new values never goes out over a layout that is on its way: that would throw the layout's answer away
 and start over, and in a home where some sensor always changes the layout would never arrive. The pictures the cards ask
 for (a camera, a map, a cover) wait in one line of three for all previews (`pictureLine` in `model/turns.ts`), because a
 browser keeps only a handful of connections to one host and a layout must not wait behind them. And a picture asked for
-a layout that was replaced meanwhile is not fetched.
+a layout that was replaced meanwhile is not fetched. A question or a download that is not answered within twelve seconds is given
+up, so one that hangs never holds the line, or the one download at a time, for good.
 
 It lives while something is asked for and a minute after, on the glass it was asked for: on another screen, or in another
 look or language, it goes at once.

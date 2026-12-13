@@ -240,20 +240,22 @@ let running: PageLayout | undefined;
 // ---- Its steps ----
 // The sweep draws for this long at a time, so a long library never holds up a finger on a slow tablet.
 const SWEEP = 12;
-// A page whose cards wait for a picture is stood on at most this long, and gets a few more turns after the others: a
-// camera may take its time, and a picture the add-on cannot get must not keep the rest waiting.
-const LONGEST = 5000, TRIES = 3;
+// A page whose cards wait for a picture is stood on at most this long, and is then left alone for this long: a camera
+// may take its time, and a picture the add-on cannot get must not keep the names on the other pages from rolling.
+const HANG_MOST = 6000, HANG_AGAIN = 60000;
 // The clock: as often as a name that rolls by needs to be read smoothly, quick while a page is waited on, and one step a
 // second when all is still.
 const MOVING = 50, QUICK = 100, STILL = 1000;
 const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
 const pace = ref(STILL);
-let page = 0, since = 0, lookedAt = 0, minute = 0, hung = -1;
+let page = 0, since = 0, lookedAt = 0, minute = 0, hang = -1, hangSince = 0;
+// The pages left alone after their picture did not come, each until when.
+const rested = new Map<number, number>();
 // The pages to look at for values or pictures that are new, and those whose glass may be; the cards in motion, by their
 // keys; the count each card was last copied at, by where it stands, and the number each page's glass was last.
-const due = new Set<number>(), glassDue = new Set<number>(), tries = new Map<number, number>(), moving = new Set<string>();
+const due = new Set<number>(), glassDue = new Set<number>(), moving = new Set<string>();
 const copied = new Map<string, string>(), glasses = new Map<number, number>();
-watch(here, () => { copied.clear(); due.clear(); glassDue.clear(); tries.clear(); glasses.clear(); hung = -1; });
+watch(here, () => { copied.clear(); due.clear(); glassDue.clear(); glasses.clear(); rested.clear(); hang = -1; });
 const waits = (at: number) => glassDue.has(at) || unsettled().some((item) => pageOf(item.slot) === at);
 // A page on which nothing is left to draw but cards that wait for a picture of their own. The firmware fetches the
 // pictures of the page on its glass and lets those of other pages wait, so turning between such pages every step would
@@ -340,30 +342,38 @@ function step() {
   // Another minute is another time on every clock.
   const now = Math.floor(Date.now() / 60000);
   if (now !== minute) { minute = now; everything(); }
-  // The pages that have something new, one at a time, and the one that waits for a picture until it is there. What is
-  // in sight goes first.
+  // A page whose card waits for a picture has the glass to itself (`hang`). The firmware fetches a picture for the page
+  // on its glass, and only once no page was turned for most of a second (camera_view.h SETTLE_MS): turning to another
+  // page at every step for a name that rolls by there, as below, would keep it from ever starting. Until the picture is
+  // there or this long has passed; after that the page is left alone for a minute and the cards stand as the glass has
+  // them.
+  const clock = performance.now();
+  if (hang >= 0) {
+    const over = clock - hangSince >= HANG_MOST, seen = pages.value.includes(hang) ? look(hang, true, over) : null;
+    if (!seen || !seen.waiting || over) { if (seen?.waiting) rested.set(hang, clock + HANG_AGAIN); due.delete(hang); hang = -1; }
+    pace.value = QUICK;
+    return;
+  }
+  const hangs = (at: number, seen: { waiting: boolean } | null) => {
+    if (!seen?.waiting || (rested.get(at) ?? 0) > clock) return false;
+    hang = at; hangSince = clock; pace.value = QUICK;
+    return true;
+  };
+  // The cards in motion that are in sight, as the glass shows them.
+  const lively = calm.value ? [] : pages.value.filter((at) => placed.value.some((item) => pageOf(item.slot) === at && moving.has(item.key) && faces.sight.has(item.key)));
+  const drawing = performance.now();
+  for (const at of lively) if (hangs(at, look(at, true))) return;
+  const spent = performance.now() - drawing;
+  // Then the pages that have something new, one at a time. What is in sight goes first.
   const seenOn = (at: number) => placed.value.some((item) => pageOf(item.slot) === at && faces.sight.has(item.key));
   const order = [...due].sort((a, b) => Number(seenOn(b)) - Number(seenOn(a)));
-  // A page that waits for a picture has the glass to itself (`hung`): the firmware fetches for the page on its glass,
-  // and a turn to another page for a name that rolls by there would break the download off at every step.
-  const stand = hung >= 0 && due.has(hung) ? hung : -1;
-  // The cards in motion that are in sight, as the glass shows them.
-  const lively = calm.value || stand >= 0 ? [] : pages.value.filter((at) => placed.value.some((item) => pageOf(item.slot) === at && moving.has(item.key) && faces.sight.has(item.key)));
-  const drawing = performance.now();
-  for (const at of lively) look(at, true);
-  const spent = performance.now() - drawing;
-  const at = stand >= 0 ? stand
-    : (due.has(page) && (seenOn(page) || !seenOn(order[0]!))) || !due.size ? (pages.value.includes(page) ? page : pages.value[0]!) : order[0]!;
+  const at = (due.has(page) && (seenOn(page) || !seenOn(order[0]!))) || !due.size ? (pages.value.includes(page) ? page : pages.value[0]!) : order[0]!;
   if (!lively.includes(at) || due.has(at)) {
-    const enough = at === page && performance.now() - since >= LONGEST, seen = look(at, true, enough);
-    if (seen) hung = due.has(at) && seen.waiting && !enough ? at : -1;
-    if (seen && (!seen.waiting || enough)) {
-      due.delete(at);
-      const turns = tries.get(at) ?? 0;
-      if (seen.waiting && turns < TRIES) { tries.set(at, turns + 1); due.add(at); since = performance.now(); page = order.find((other) => other !== at) ?? at; }
-    }
+    const seen = look(at, true);
+    if (hangs(at, seen)) return;
+    if (seen) due.delete(at);
   }
-  pace.value = lively.length ? paced(spent, MOVING) : due.size || hung >= 0 ? QUICK : STILL;
+  pace.value = lively.length ? paced(spent, MOVING) : due.size ? QUICK : STILL;
 }
 // A page wanted with its cards (PageGlass `cards`) is looked at once for it.
 watch(() => [...faces.wholeAsks.keys()], (ids) => { for (const id of ids) { const at = here.value?.pages.indexOf(id) ?? -1; if (at >= 0 && !faces.wholes.has(id)) due.add(at); } soon.start(); });
