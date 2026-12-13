@@ -2,10 +2,13 @@
 
 **Status.** The app, the editor and the firmware are here (firmware 0.78.0). Proven on a Guition 4848S040 with a real
 card of 16 GB (exFAT), through the app at a home: sending, showing and deleting, 400 photos with a third broken off, a
-restart in the middle of a write, a full card, and the screensaver that shows the album. Not yet on real glass: the power
+restart in the middle of a write, a full card, a card pulled out in the middle of a write, and the screensaver that
+shows
+the album. Not yet on real glass: the power
 going off during a write, and a card in the 7-inch, the 10.1-inch and the D1001 (the tables at the end say what is
 measured and what is left). The editor shows the tab for a screen that says it can (`storage` in its hello), and offers
-the update to one with a slot that can have it (`storage.MIN_FIRMWARE`). "The wire" below is the contract between the two
+the update to one with a slot that can have it (`storage.MIN_FIRMWARE`). "The wire" below is the contract between the
+two
 halves: it changes here first, for both at once.
 
 Decided (2026-12-12): the tab is arranged by what a thing is for (direction A), the photo album is a part of the core
@@ -497,6 +500,13 @@ screensaver showing the card's photos):
 | What | Free inside the chip before | Lowest during it | A quarter of an hour later |
 |---|---|---|---|
 | 100 photos in 134 s: 67 arrived, 33 broken off before, during and after the sending | 86.4 KB | 59.1 KB | 86.3 KB |
+| Files of 8 MB, one after the other (some 33 s each, 250 KB a second), and the card pulled out 14 s into the fourth | 80.9 KB | 46.1 KB | 83.3 KB (after five minutes) |
+
+After the card was pulled the screen went on without a restart, the app said at once that the card was gone and kept the
+file waiting, and the screensaver went from the photos to the clock. In another screen (a Guition 4.3, an ESP32-P4) the
+same card showed every file it had before, with the same size and time, four photos of 3 to 5 MB that read the same, and
+the three new files that were done. The file that broke off was gone, and once the trial's files were deleted the free
+room was what it had been to the MB.
 
 Until 2026-12-13 the app kept 110 to 280 MB after iPhone photos (HEIC): the decoder's buffers stayed with Linux's
 allocator. `app_memory.large_apart` takes large blocks apart from the small ones, so they go back at once.
@@ -508,7 +518,7 @@ A build and a test on a PC prove none of these.
 | What | How | Good when |
 |---|---|---|
 | Writing is safe | A copy of a real card. 500 puts with the power cut at random moments, then a check of the card on a computer, FAT32 and exFAT, on a P4 and on an S3 | Every file that was there before is bit for bit the same, and only `.part` holds leftovers |
-| Pulling the card | During a put, a rename and a delete, 20 times each | The screen goes on, the app says `gone`, the next card works |
+| Pulling the card, more often (once during a put: above) | During a put, a rename and a delete, 20 times each | The screen goes on, the app says `gone`, the next card works |
 | The glass during a transfer | 100 photos while a live camera is on the page, then while one turns pages, filmed | No stutter that is not there without the transfer, no lost frames in the panel's count |
 | Wi-Fi during a transfer | A P4 board with its Wi-Fi chip and an S3 board, 100 photos each | Values keep coming, no reconnect |
 | The speed | A 250 KB and a 5 MB file, each way | Written here. A guess until then: 2 photos a second |
