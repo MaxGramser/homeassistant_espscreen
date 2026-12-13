@@ -745,6 +745,39 @@ describe("the firmware behind the editor", () => {
     expect(firmware._preview_show.mock.calls.length).toBeLessThanOrEqual(2);
   });
 
+  it("shows a tile of the draft that waits for its picture as the glass has it, its spinner turning, until the picture is there", async () => {
+    let n = 0, waiting = true;
+    cardsAre(() => cells(40, () => (waiting ? { n: ++n, wait: true, moves: true } : { n: 100000 })));
+    wrapper = open();
+    const faces = useFacesStore(), [camera] = lights(1), key = faces.keyOf(camera!);
+    faces.ask(camera!); faces.stands("sight", key, true);
+    await settle(3000);
+    // Not one frame of a spinner that stands still: the card is taken again as it turns.
+    const turning = faces.of(key)!.stamp;
+    await settle(1000);
+    expect(faces.of(key)!.stamp - turning).toBeGreaterThanOrEqual(3);
+    // The picture came: the card is taken with it, and rests.
+    waiting = false;
+    await settle(1500);
+    const rested = faces.of(key)!.stamp;
+    await settle(2000);
+    expect(faces.of(key)!.stamp).toBe(rested);
+  });
+
+  it("leaves the glass on a page that waits for a picture, whatever moves on another page", async () => {
+    // Two pages of tiles of the draft: on the first a name rolls by, on the second a camera waits for its picture.
+    let n = 0;
+    cardsAre(() => cells(40, (slot) => (slot >= 18 ? { wait: true } : slot >= 9 ? { n: ++n, moves: true } : {})));
+    wrapper = open();
+    const faces = useFacesStore();
+    for (const ask of lights(12)) { faces.ask(ask); faces.stands("sight", faces.keyOf(ask), true); }
+    await settle(3000);
+    // The firmware fetches for the page on its glass: a turn to the other page at every step would break it off.
+    const turns: number[] = [];
+    for (let second = 0; second < 4; second += 1) { firmware._preview_show.mockClear(); await settle(1000); turns.push(firmware._preview_show.mock.calls.length); }
+    expect(Math.min(...turns)).toBeLessThanOrEqual(1);
+  });
+
   it("draws the page itself, its cards' places filled in, and again when its bar changes", async () => {
     wrapper = open();
     await settle(1500);
