@@ -17,7 +17,10 @@ static Metrics metrics(int dpi) {
   m.face_h = {line(setp), line(watch), line(control)};
   // "21.5°": four digits-ish at 0.56 em and the degree sign at 0.38.
   m.face_w = {(int) std::lround(setp * 2.35), (int) std::lround(watch * 2.35), (int) std::lround(control * 2.35)};
+  // "-88.8°", the widest number, and "Now 88.8°" under it.
+  m.most_w = {(int) std::lround(setp * 2.65), (int) std::lround(watch * 2.65), (int) std::lround(control * 2.65)};
   m.caption_h = line(ui::px(m.large ? 16 : 11));
+  m.caption_w = ui::px(m.large ? 72 : 50);
   m.max_width = ui::control_max_width();
   (void) dpi;
   return m;
@@ -34,8 +37,16 @@ static Layout check(const Metrics &m, int width, int top, int bottom, int modes,
   if (l.form == Form::none) { std::printf("  %-18s none\n", what); return l; }
   for (const Rect *r : {&l.stepper, &l.minus, &l.plus, &l.number, &l.caption_box, &l.bar}) assert(inside(*r, width, top, bottom));
   // The keys are a finger's size in the big form and fill the stepper's height less its inset in the row form.
-  if (l.form == Form::big) assert(l.minus.w >= m.touch && l.plus.w == l.minus.w);
+  if (l.form == Form::big) assert(l.minus.h >= m.touch);
   else assert(l.minus.h == m.touch - 2 * m.inset() && l.stepper.h == m.touch);
+  // - and + are each other's mirror: round, or a pill clearly wider than high that leaves the widest number its air.
+  const int left = l.form == Form::big ? l.minus.x : l.stepper.x, right = l.form == Form::big ? l.plus.right() : l.stepper.right();
+  assert(l.plus.w == l.minus.w && l.plus.h == l.minus.h && l.plus.y == l.minus.y && l.minus.x - left == right - l.plus.right());
+  if (l.minus.w != l.minus.h) {
+    assert(l.minus.w * 4 >= l.minus.h * 5);
+    const int text = std::max(m.most_w[l.face], l.caption ? m.caption_w : 0);
+    assert(l.plus.x - l.minus.right() >= text + 2 * m.air());
+  }
   assert(l.minus.right() <= l.number.x && l.number.right() <= l.plus.x);
   assert(l.number.w >= m.face_w[l.face]);
   assert(apart(l.minus, l.plus) && apart(l.number, l.bar) && apart(l.minus, l.bar) && apart(l.plus, l.bar));
@@ -112,6 +123,21 @@ int main() {
     Metrics roomy = phone; roomy.face_w = {170, 101, 60};
     const Layout tall = layout(roomy, 476, 79, 79 + 180, 4);
     assert(tall.face == 0 && beside_bar(roomy, 476, 79, 79 + 170, 4, tall).face == 0 && layout(roomy, 476, 79, 79 + 170, 4).face == 1);
+  }
+  // The - and + fill the room beside the widest number (wide_key), and the number gives nothing for them.
+  {
+    phone.most_w = {220, 130, 78}; phone.caption_w = 90;
+    const Layout wide = check(phone, 416, 79, 79 + 171, 4, "1x2 wide keys");
+    assert(wide.minus.h == 70 && wide.minus.w == (416 - 130) / 2 - 2 * phone.gap && wide.face == alone.face && wide.number.y == alone.number.y);
+    // Another number, the same keys: what is measured is the widest one.
+    Metrics longer = phone; longer.face_w = {215, 126, 76};
+    assert(layout(longer, 416, 79, 79 + 171, 4).minus.w == wide.minus.w);
+    // The line under the number counts where it is the wider of the two.
+    Metrics worded = phone; worded.caption_w = 150;
+    assert(layout(worded, 416, 79, 79 + 171, 4).minus.w == wide.minus.w - 10);
+    // Hardly more than round stays round.
+    assert(wide_key(phone, 130 + 4 * phone.gap + 2 * 87, 70, 130) == 70 && wide_key(phone, 130 + 4 * phone.gap + 2 * 88, 70, 130) == 88);
+    assert(wide_key(phone, 100, 70, 130) == 70);
   }
   // Shorter than that, the row as before.
   assert(check(phone, 416, 79, 79 + 140, 4, "1x2 shorter").form == Form::row);

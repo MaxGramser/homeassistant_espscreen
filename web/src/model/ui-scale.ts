@@ -73,6 +73,12 @@ export function widestSetpoint(a: Record<string, any>) {
   return `${minimum < 0 ? "-" : ""}${"8".repeat(String(Math.trunc(reach)).length)}${step < 1 ? ".8" : ""}°`;
 }
 
+/** The widest number between a thermostat's -/+, a humidifier's in percent. */
+export function widestTarget(domain: string, a: Record<string, any>) {
+  if (domain !== "humidifier") return widestSetpoint(a);
+  return `${"8".repeat(String(Math.trunc(Number.isFinite(Number(a.max_humidity)) ? Number(a.max_humidity) : 100)).length)}%`;
+}
+
 /** A thermostat's mode bar in a card's panel (climate_tile::bar_room and bar_width, the panel's key as a finger:
  * runtime_tiles panel_metrics, the taller card's finger, panel_metrics_full): how many modes fit in `reach` glass pixels
  * and how wide the bar is. `place`: beside the name on a card of one row, over the card on a taller one or the page. */

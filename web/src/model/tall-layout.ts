@@ -55,7 +55,9 @@ export function tallAction(width: number, height: number, icon: number, glyph: n
 }
 
 // ---- climate_tile.h ----
-export type ClimateMetrics = { large: boolean; touch: number; gap: number; faceH: number[]; faceW: number[]; captionH: number; maxWidth: number; px: (n: number) => number };
+export type ClimateMetrics = { large: boolean; touch: number; gap: number; faceH: number[]; faceW: number[];
+  /** The widest the number gets in each face, and its "now" line: what the - and + stay clear of (climate_tile::wide_key). */
+  mostW: number[]; captionW: number; captionH: number; maxWidth: number; px: (n: number) => number };
 const inset = (m: ClimateMetrics) => Math.max(2, m.px(m.large ? 4 : 3));
 export function barRoom(m: ClimateMetrics, reach: number, modes: number) {
   const room = modes >= 2 ? Math.min(modes, div(reach - 2 * inset(m), m.touch)) : 0;
@@ -63,6 +65,11 @@ export function barRoom(m: ClimateMetrics, reach: number, modes: number) {
 }
 const barWidth = (m: ClimateMetrics, reach: number, room: number, stretches: boolean) => room >= 2 ? (stretches ? reach : Math.min(reach, room * m.touch + 2 * inset(m))) : 0;
 export type ClimateLayout = { form: "none" | "row" | "big"; face: number; caption: boolean; stepper: Rect; minus: Rect; plus: Rect; number: Rect; captionBox: Rect; bar: Rect; room: number };
+// The width of a - or + `key` high beside a text in the middle of `reach`: a pill up to the text's air, or round.
+function wideKey(m: ClimateMetrics, reach: number, key: number, text: number) {
+  const w = div(reach - text, 2) - 2 * m.gap;
+  return w * 4 >= key * 5 ? w : key;
+}
 // The big form with one face, over the bar with `air` between them (climate_tile::big_key, big_fits, big).
 const bigKeySize = (m: ClimateMetrics, body: number, room: number, air: number) =>
   Math.min(Math.max(Math.min(body - (room >= 2 ? m.touch + air : 0), div(m.touch * 115, 100)), m.touch), m.touch * 2);
@@ -74,8 +81,9 @@ function big(m: ClimateMetrics, x0: number, reach: number, top: number, end: num
   const body = end - top, t = m.touch, g = m.gap, key = bigKeySize(m, body, room, air);
   const block = m.faceH[face] + (caption ? m.captionH : 0), lead = Math.max(block, key);
   const group = lead + (room >= 2 ? air + t : 0), first = top + Math.max(0, div(body - group, 2));
-  const minus = { x: x0, y: first + div(lead - key, 2), w: key, h: key }, number = { x: x0 + key + g, y: first + div(lead - block, 2), w: reach - 2 * key - 2 * g, h: m.faceH[face] };
-  return { form: "big", face, caption, stepper: EMPTY, minus, plus: { x: x0 + reach - key, y: minus.y, w: key, h: key }, number,
+  const wide = wideKey(m, reach, key, Math.max(m.faceW[face], m.mostW[face], caption ? m.captionW : 0));
+  const minus = { x: x0, y: first + div(lead - key, 2), w: wide, h: key }, number = { x: x0 + wide + g, y: first + div(lead - block, 2), w: reach - 2 * wide - 2 * g, h: m.faceH[face] };
+  return { form: "big", face, caption, stepper: EMPTY, minus, plus: { x: x0 + reach - wide, y: minus.y, w: wide, h: key }, number,
     captionBox: caption ? { x: number.x, y: bottom(number), w: number.w, h: m.captionH } : EMPTY,
     bar: room >= 2 ? { x: x0, y: Math.min(end - t, first + lead + air), w: reach, h: t } : EMPTY, room: room >= 2 ? room : 0 };
 }
@@ -109,8 +117,9 @@ export function climateLayout(m: ClimateMetrics, width: number, top: number, end
   const y = top + div(body - (twoLines ? 2 * t + between : t), 2);
   l.form = "row"; l.face = face;
   l.stepper = { x: x0, y, w: Math.max(need, stepW), h: t };
-  l.minus = { x: x0 + inn, y: y + inn, w: keyIn, h: keyIn };
-  l.plus = { x: right(l.stepper) - inn - keyIn, y: y + inn, w: keyIn, h: keyIn };
+  const wide = wideKey(m, l.stepper.w - 2 * inn, keyIn, Math.max(m.faceW[face], m.mostW[face]));
+  l.minus = { x: x0 + inn, y: y + inn, w: wide, h: keyIn };
+  l.plus = { x: right(l.stepper) - inn - wide, y: y + inn, w: wide, h: keyIn };
   l.number = { x: right(l.minus), y: y + div(t - m.faceH[face], 2), w: l.plus.x - right(l.minus), h: m.faceH[face] };
   if (room >= 2) { l.bar = twoLines ? { x: x0, y: y + t + between, w: barW, h: t } : { x: x0 + reach - barW, y, w: barW, h: t }; l.room = room; }
   return l;
@@ -156,6 +165,8 @@ export type TallInput = {
   title?: string; artist?: string; reading?: string; value?: string;
   /** The number between a thermostat's -/+, the widest it can be (a range's chip). */
   setpoint?: string; widest?: string; runWidth?: number;
+  /** The widest number its -/+ can make and the widest "Now 23°" under it, which its keys stay clear of. */
+  most?: string; mostNow?: string;
   /** "Now 23°" under a thermostat's big number. */
   now?: string;
   /** The pixels of the card's height the page bar takes (runtime_tiles page_bar_takes); none on a layout of one page. */
@@ -176,6 +187,7 @@ const climateFaces = (look: CardLook): Face[] => [{ size: look.setpoint, weight:
 function climateMetrics(shape: Shape, look: CardLook, input: TallInput, touch: number): ClimateMetrics {
   const { large, px } = uiScale(shape), faces = climateFaces(look), target = input.widest ? `${input.widest}88` : input.setpoint || "";
   return { large, touch, gap: px(large ? 8 : 4), faceH: faces.map((f) => lineOf(f.size)), faceW: faces.map((f) => Math.ceil(textPx(target, f.size, f.weight)) + 2),
+    mostW: faces.map((f) => Math.ceil(textPx(input.most || target, f.size, f.weight)) + 2), captionW: Math.ceil(textPx(input.mostNow || "", look.sublabel, 400)),
     captionH: lineOf(look.sublabel), maxWidth: px(large ? 740 : 620), px };
 }
 

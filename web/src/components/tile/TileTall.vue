@@ -147,7 +147,7 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
 /* A player's title rolls by on the glass: cut at the edge, no dots. */
 .tile .glass-tall .words.track-title { text-overflow: clip; font-size: inherit; line-height: inherit; }
 .tile .glass-tall .pill { border-radius: 999px; background: var(--track); }
-.tile .glass-tall > .key { display: grid; place-items: center; border-radius: 50%; padding: 0; min-width: 0; line-height: 1; }
+.tile .glass-tall > .key { display: grid; place-items: center; border-radius: 999px; padding: 0; min-width: 0; line-height: 1; }
 /* "form-row", never "row": that is the app's own list row (app.css), whose border and ground would show on the key. */
 .tile .glass-tall > .key.form-big { background: var(--track); }
 .tile .glass-tall > .key.form-row { background: var(--stepper-key); }

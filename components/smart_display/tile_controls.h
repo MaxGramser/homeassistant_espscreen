@@ -1204,7 +1204,7 @@ inline std::string widest_setpoint(const Tile &t) {
   for (int whole = static_cast<int>(reach); whole >= 10; whole /= 10) eights = eights * 10 + 8;
   const float step = edit_step(t);
   if (step < 1) eights += 0.8f;
-  return (std::isfinite(t.minimum) && t.minimum < 0 ? "-" : "") + format_value(eights, step, "°");
+  return (std::isfinite(t.minimum) && t.minimum < 0 ? "-" : "") + format_value(eights, step, setpoint_suffix(t));
 }
 // A value as a service call takes it: a point, and no trailing zeros ("21.5", "70").
 inline std::string format_number(float value) {

@@ -15,7 +15,7 @@ import { bigKeyLine, bigValue, bodyText, ownWords, favoriteLine, fillPercent, he
   roundValue, runText, sameLive, sameWords, screenText, setpointText, stateText, subLine, tallValue, type Live, type ScreenWords } from "../model/tile-text";
 import { glyph, clockText } from "../model/topbar";
 import { resolveControls } from "../model/catalogue";
-import { cardContent, cardHeight, frameOf, lineOf, restContent, uiScale, watchCard, watchPadding, wideChip, widestSetpoint } from "../model/ui-scale";
+import { cardContent, cardHeight, frameOf, lineOf, restContent, uiScale, watchCard, watchPadding, wideChip, widestSetpoint, widestTarget } from "../model/ui-scale";
 import { cardHead, cardLook, cardPanel, cardRoom, circleIcon, headGap, panelFits, panelMetrics, pillFace, sliderCorner, type Circle, type PanelKind } from "../model/card-layout";
 import { dotted, textPx } from "../model/text-fit";
 import { mediaLargeLayout, mediaLargeShown, mm } from "../model/media-large";
@@ -299,6 +299,7 @@ export function useTileCard(props: TileCardProps) {
       keys: f.tallKeys.length, modes: f.thermostat ? barKeys(a, state, 6, domain.value).length : 0, bigKey: f.bigKey, action: f.tallAction, full: f.full, volume,
       title: track, artist: mediaSubtitle(current.value), reading: texts.reading, now: texts.now,
       value: domain.value === "screen" || gone.value ? "" : tallValue(domain.value, current.value, texts.status, words.value), setpoint: texts.setpoint, widest: chip.value ? widestSetpoint(a) : undefined,
+      most: f.thermostat ? widestTarget(domain.value, a) : undefined, mostNow: f.thermostat ? screenText(words.value, "screen.climate.now", { value: domain.value === "humidifier" ? "88%" : "88.8°" }) : undefined,
       runWidth: Math.ceil(textPx(texts.runText, look.value.sublabelBig, 400)),
       presets: presets.value.length, presetCell: f.presetCell, barTakes: barTakes.value,
     });

@@ -239,6 +239,16 @@ character outside the set still shows as a box.
   before the form does; otherwise the stepper and the bar share one row, or on a narrow card the bar goes under the
   stepper. The bar shows heat and cool first and always the mode the
   thermostat is in; what does not fit is behind "…".
+- The - and + of that tile fill the room beside the number (`climate_tile::wide_key`), as the mode bar fills the width
+  under them: a pill from the card's edge to two gaps off the widest number, so there is more to tap. Four rules. The
+  number comes first: its face is chosen between round keys, and the keys take only what it leaves. What they leave
+  free is measured once, by the widest number this thermostat can be set to (`tile_controls::widest_setpoint`, an 8 for
+  every digit, a minus where its lowest is below zero, the icon of a range) and the widest "Now 88.8°" line, so a key
+  never moves while the number or the room's temperature changes. Both are as wide, mirrored, with their sign in the
+  middle. And a key is round or clearly a pill: where the room makes less than a quarter wider than it is high, it stays
+  round. The same holds for the white keys inside the stepper of a taller card. Not yet: a card of one row
+  (`stepper_keys`, shared with a number) keeps round keys, also where its pill is wide (three columns on a 10-inch), and
+  so does a number on a taller card.
 - A tile keeps what it has when a second page brings the page bar, which takes 5 to 30 px of a card's height. A
   thermostat is laid out twice, in the height it would have without the bar and in its own, and takes what comes nearest
   to the first (`climate_tile::beside_bar`): the air over the bar gives first, then the line under the number, then the
