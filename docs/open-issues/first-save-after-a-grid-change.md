@@ -34,3 +34,7 @@ is required"). Trying again never helps. Saving once on the grid the screen has 
 `screen_manager/app/page_service.py` (`save_pages`), `screen_manager/app/layout_store.py` (`save`),
 `screen_manager/app/server.py` (`chosen_grid`, `takes_grid`, `record_grid`, `verified_grid`),
 `web/src/stores/document.ts` (the adaptation a save sends).
+
+## Solved
+
+Since `f6e12859`, on the first save the add-on checks the editor's starting grid against the screen's own grid. A supported grid change now saves in one step.
