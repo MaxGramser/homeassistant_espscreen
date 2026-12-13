@@ -1406,6 +1406,7 @@ class Manager:
         self.links = picture_links.Links()
         # The SD cards of the screens (docs/STORAGE.md): their jobs, and the files on their way.
         self.storage = storage.Storage(self.storage_send, self.storage_base, self.storage_online, self.storage_glass, self.notify)
+        self.storage.album_changed = lambda: self.ha.changed.set()  # the screensaver may show its photos now, or no more
         self.sources = picture_sources.Sources(picture_sources.Providers.of(self), self.snapshots)
         self.pictures = picture_service.Service(self, self.sources, self.links, self.live)
         # The streets of the map cards (app 0.4.33): one tile source for every screen, through Home Assistant. And the
@@ -4352,8 +4353,14 @@ class Manager:
         photos = None
         if pictures and screen_saver.PHOTOS_FEATURE in (getattr(sender, 'features', None) or ()):
             wanted = choice.get('show') and 'photos' not in choice.get('off', ()) and choice['photos'].get('source')
-            photos = self.photos.state(screen.get('id'), choice['photos']) if wanted else {'ready': False}
-            if not wanted:
+            card = wanted and screen_saver.from_card(choice)
+            if card:
+                # The album on the card in the screen: it counts once the card is in and holds a photo.
+                count = self.storage.photos_there(screen.get('id')) if screen_saver.CARD_FEATURE in sender.features else 0
+                photos = {'ready': bool(count), 'mark': 'card', 'index': 0, 'count': count, 'album': ''}
+            else:
+                photos = self.photos.state(screen.get('id'), choice['photos']) if wanted else {'ready': False}
+            if not wanted or card:
                 self.photos.forget(screen.get('id'))
         message = screen_saver.message(choice, self.ha.states, pictures, core.words, media_extras, self.player_ground, keys,
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
@@ -5790,7 +5797,9 @@ def create_app(manager, development=False):
                                      'faces': has_module(screen, screen_saver.MODULE),
                                      # The photos step where the screen's firmware takes it (app 0.4.89); `photos` is the
                                      # choice's own folder, pace, order and fit.
-                                     'photos_step': screen_saver.PHOTOS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())}
+                                     'photos_step': screen_saver.PHOTOS_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ()),
+                                     # And the album on its SD card, where the firmware shows that too.
+                                     'card_photos': screen_saver.CARD_FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())}
             # The delivery and our own word for a screen that reports nothing, in the editor's language (app 0.2.90).
             status = manager.status.get(screen['id'])
             word = PAGE_DELIVERY_WORDS.get(status) if isinstance(status, str) else None

@@ -70,6 +70,10 @@ ELSEWHERE = {
     # docs/STORAGE.md: the firmware's half, which is on a branch until a real screen proved it. Each leaves with its file.
     'tests/test_storage_link.py': "the firmware's half of docs/STORAGE.md, not on dev yet",
     'storage_volume.h': "the firmware's half of docs/STORAGE.md, not on dev yet",
+    'card_album.h': "the firmware's half of docs/STORAGE.md, not on dev yet",
+    'tests/test_card_album.cpp': "the firmware's half of docs/STORAGE.md, not on dev yet",
+    'card_photos_lvgl.h': "the firmware's half of docs/STORAGE.md, not on dev yet",
+    'storage_hello.cpp': "the firmware's half of docs/STORAGE.md, not on dev yet",
     'components/smart_display/storage_wire.h': "the firmware's half of docs/STORAGE.md, not on dev yet",
     'tests/test_storage_wire.cpp': "the firmware's half of docs/STORAGE.md, not on dev yet",
     'components/smart_display/storage_link.h': "the firmware's half of docs/STORAGE.md, not on dev yet",

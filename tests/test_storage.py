@@ -198,6 +198,39 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('/Tessera/photos/IMG 7.jpg', self.screen.card.files)
         self.assertEqual(await self.storage.photos('s'), [])
 
+    async def test_the_screensaver_knows_how_many_photos_there_are(self):
+        """photos_there: asked of the card once, in its own time, and followed from then on."""
+        told = []
+        self.storage.album_changed = lambda: told.append(self.storage.photos_there('s'))
+        async def settle():
+            for _ in range(2000):
+                if self.storage.desk('s').counting.done():
+                    return
+                await asyncio.sleep(0.01)
+        self.assertEqual(self.storage.photos_there('s'), 0)
+        await settle()
+        asked = len(self.screen.seen)
+        for _ in range(20):
+            self.assertEqual(self.storage.photos_there('s'), 0)
+        self.assertEqual(len(self.screen.seen), asked, 'not asked again while nothing changed')
+        await self.until(self.put('a.png', photo()), 'done')
+        self.assertEqual((self.storage.photos_there('s'), told), (1, [1]))
+        # What was read of the card is forgotten once the page closed; the count stays.
+        self.storage.desk('s').uploads.clear()
+        self.now += storage.IDLE_SECONDS + 1
+        self.storage.tidy()
+        self.assertIsNone(self.storage.desk('s').album)
+        self.assertEqual(self.storage.photos_there('s'), 1)
+        # A person copied photos at a computer: the last count holds until the album is read again. A PNG is none.
+        self.screen.card.files.update({'/Tessera/photos/b.JPG': (b'b', OLD), '/Tessera/photos/c.png': (b'c', OLD)})
+        self.screen.n += 1
+        self.hear()
+        self.assertEqual(self.storage.photos_there('s'), 1)
+        await settle()
+        self.assertEqual((self.storage.photos_there('s'), told[-1]), (2, 2))
+        self.storage.heard('s', {'state': 'empty', 'n': 99})
+        self.assertEqual(self.storage.photos_there('s'), 0)
+
     async def test_a_screen_that_does_not_say_the_time_is_asked_for_the_list(self):
         self.screen.untimed = True
         await self.storage.photos('s')
