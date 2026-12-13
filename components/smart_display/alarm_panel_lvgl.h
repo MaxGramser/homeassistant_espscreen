@@ -564,7 +564,9 @@ inline void alarm_state_arrived(unsigned index,const std::string &before){
   if(index>=model.count)return;
   auto &t=model.tiles[index];
   if(alarm_attempt.active&&t.entity==alarm_attempt_entity)alarm_settled(alarm_attempt.settle(t.state,esphome::millis()),true);
-  if(!alarm_panel::calls_for_attention(t.state)||alarm_panel::calls_for_attention(before)||!t.available())return;
+  if(!alarm_panel::opens_by_itself(before,t.state)||!t.available())return;
+  // It went off while its keypad stands: that one stays, with what was typed of the code.
+  if(glass_owner::the().held(glass_owner::View::ALARM)&&detail_index<model.count&&model.tiles[detail_index].entity==t.entity)return;
   if(!enabled||!model.ready())return;
   // A screen left out on the Events page (the app's alarm_screens) stays quiet: every tile of the panel says so.
   if(t.alarm_quiet)return;

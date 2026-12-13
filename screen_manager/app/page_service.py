@@ -5,6 +5,7 @@ services. This module owns capability gates and commit-before-delivery order;
 it does not import the server or keep another copy of a page document.
 """
 import button as button_tile
+import functools
 import time
 import picture_question
 import page_delivery
@@ -262,6 +263,10 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
             with_missed(manager.header_message({'header': {'items': bar_items(page)}}, features, cards)['items'], missed, HEADER_MAX_ITEMS)
             for i, page in enumerate(record['layout']['pages'])]
     expected = record['revision']
+    # An alarm's tiles are drawn at the moment they go (page_delivery.Sender.synchronize): the rest of this round may have
+    # waited seconds for a forecast or a calendar.
+    urgent = {i: (tile, functools.partial(manager.tile_message, i, tile, lamps=lamps, features=features, inbox=inbox))
+              for i, tile in enumerate(tiles) if tile['entity'].startswith('alarm_control_panel.')}
     def current():
         saved = manager.store.get(inbox)
         return saved is not None and saved.get('revision') == expected
@@ -274,7 +279,7 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
         manager.notify()
     try:
         rev = await sender.synchronize(inbox, record, manager.page_region(inbox), values, bars, current, bar,
-                                       section_sums(manager, record['layout']) if SECTIONS_FEATURE in features else None, marks)
+                                       section_sums(manager, record['layout']) if SECTIONS_FEATURE in features else None, marks, urgent)
     except page_delivery.Superseded:
         manager.ha.changed.set()
         return True
@@ -286,7 +291,8 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
         return True
     manager.sent[inbox] = {'protocol': 2, 'rev': rev, 'saved_revision': expected}
     manager.page_values[inbox] = {'revision': expected, 'context': context, 'dependencies': dependencies, 'values': values, 'bars': bars,
-                                  'lamps': lamps, 'features': features, 'bar': bar, 'missed': missed, 'alarms': alarm_key}
+                                  'lamps': lamps, 'features': features, 'bar': bar, 'missed': missed, 'alarms': alarm_key,
+                                  'rev': rev, 'urgent': urgent}
     # The hello of this delivery told us the screen takes lamps, or anything else new: the next round sends them.
     if getattr(sender, 'group_lamps', False) != lamps or frozenset(getattr(sender, 'features', ()) or ()) != features:
         manager.ha.changed.set()

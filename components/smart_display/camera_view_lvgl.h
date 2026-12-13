@@ -140,8 +140,10 @@ inline uint32_t alert_edge_colours[2] = {};
 inline void alert_pile_paint() {
   if (!alert_pile_root) return;
   for (int i = 0; i < 2; ++i) {
-    // Further back is a little deeper in the shade of the card before it.
-    lv_obj_set_style_bg_color(alert_edges[i], lv_color_mix(theme::color(theme::SCRIM), lv_color_hex(theme::surface(alert_edge_colours[i])), i ? 72 : 38), 0);
+    // Further back is a little deeper in the shade of the card before it; on a dark look, whose cards are near black
+    // already, half as much.
+    const int shade = i ? 72 : 38;
+    lv_obj_set_style_bg_color(alert_edges[i], lv_color_mix(theme::color(theme::SCRIM), lv_color_hex(theme::surface(alert_edge_colours[i])), theme::dark ? shade / 2 : shade), 0);
     lv_obj_set_style_border_color(alert_edges[i], theme::color(theme::RAISED_LINE), 0);
   }
 }

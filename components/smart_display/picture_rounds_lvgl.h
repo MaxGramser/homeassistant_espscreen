@@ -89,7 +89,7 @@ inline void view_done(picture_loader::Outcome outcome) {
     if (doorbell::shown()) doorbell::picture_shown(camera_picture);
 #endif
     if (camera_back) lv_obj_move_foreground(camera_back);
-    lv_obj_move_foreground(camera_title);
+    if (camera_title) lv_obj_move_foreground(camera_title);  // a call's view has no name over its picture
     // A map's card (firmware 0.21.0+) may have come before its first picture: it lies over the map as the bar does.
     if (map_card_obj) lv_obj_move_foreground(map_card_obj);
     map_keys_place();
@@ -211,6 +211,7 @@ inline void camera_want() {
   if (!camera_root || !camera.open() || !pictures_awake()) return;
   if (card_photos_want()) return;  // the screensaver's photos from the SD card: nothing to ask the app
   if (camera.stream.live) return;  // its pictures stream (live_view.h); the loader has nothing to fetch
+  if (lv_obj_has_flag(camera_root, LV_OBJ_FLAG_HIDDEN)) return;  // it waits under another view (glass_owner.h): nobody sees it
   picture_loader::Want w;
   w.key = camera_key();
   w.tag = camera_tag();
