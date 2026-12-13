@@ -598,6 +598,15 @@ std::string receive(const std::string &payload) {
         next.picture = string(root["x"]["pic"], 16);
         // It moves slowly (app 0.4.89): a photo larger than the glass moves a pixel at a time (picture_motion.h).
         next.motion = root["x"]["mv"].is<int>() && root["x"]["mv"].as<int>() == 1;
+        // From the album on the SD card (hello `saver_card`, card_album.h): how long each stands, the order and the fit.
+        if (auto sd = root["x"]["sd"]; sd.is<JsonObject>()) {
+          const int every = sd["s"] | 0;
+          if (every < 10 || every > 3600) return false;
+          next.card.every = static_cast<uint16_t>(every);
+          next.card.shuffled = (sd["o"] | 1) != 0;
+          const int fit = sd["f"] | 0;
+          next.card.fit = fit == 1 ? card_album::Fit::FILL : fit == 2 ? card_album::Fit::WHOLE : card_album::Fit::AUTO;
+        }
       }
       // A plugin's face of the step, or its step of its own (plugin API 0.14): which saver, and its options and what it
       // draws from, kept as the app sent them for the plugin. One that is not readable leaves the step's own face.

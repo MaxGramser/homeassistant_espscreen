@@ -9,6 +9,7 @@ void hello(JsonObject root) {
   Record card;
   if (!record(card)) return;
   root["features"].as<JsonArray>().add("storage");
+  root["features"].as<JsonArray>().add("saver_card");  // the screensaver shows the card's album (card_album.h)
   auto out = root["storage"].to<JsonObject>();
   out["state"] = card.state;
   out["n"] = card.n;

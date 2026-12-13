@@ -3,16 +3,22 @@
 // Photos, any media source). The chosen one shows as one row; Change opens the media sources one level at a time, as
 // Home Assistant's own media browser does: the way back as a row of links, the folders to go into, and how many photos
 // stand right in the folder that is open. Choose this folder takes it.
+// A screen with an SD card has its album as the first source (docs/SCREENSAVER.md, "Photos from the SD card"): one tap takes
+// it, and the row of the chosen one leads to the Storage tab, where the photos are put on the card.
 import { computed, ref } from "vue";
 import { t } from "../i18n";
 import { glyph } from "../model/topbar";
 import Icon from "./ui/Icon.vue";
-import { useScreensaverStore, type PhotoFolder } from "../stores/screensaver";
+import { CARD_PHOTOS, useScreensaverStore, type PhotoFolder } from "../stores/screensaver";
+import { useScreenStore } from "../stores/screen";
+import { useUiStore } from "../stores/ui";
 
 const screensaver = useScreensaverStore();
+const scr = useScreenStore();
+const ui = useUiStore();
 const T = (name: string, values?: Record<string, unknown>, plural?: number) =>
   plural === undefined ? t(`editor.screen_settings.screensaver.${name}`, values || {}) : t(`editor.screen_settings.screensaver.${name}`, values || {}, plural);
-const FOLDER = "F024B";
+const FOLDER = "F024B", CARD = "F07DC";
 
 const source = computed(() => screensaver.photos.source);
 const browsing = ref(!source.value);
@@ -48,17 +54,26 @@ function choose() {
   screensaver.setPhotos({ source: folder.value.id });
   browsing.value = false;
 }
+function chooseCard() {
+  screensaver.setPhotos({ source: CARD_PHOTOS });
+  browsing.value = false;
+}
 if (browsing.value) start();
 </script>
 
 <template>
   <div class="saver-photos">
     <div v-if="!browsing && source" class="item saver-folder" id="saver-folder">
-      <span class="av mdi" aria-hidden="true">{{ glyph(FOLDER) }}</span>
-      <span class="tx"><b>{{ screensaver.folderTitle(source) }}</b></span>
+      <span class="av mdi" aria-hidden="true">{{ glyph(screensaver.fromCard ? CARD : FOLDER) }}</span>
+      <span class="tx"><b>{{ screensaver.fromCard ? T("photos_card") : screensaver.folderTitle(source) }}</b></span>
+      <button v-if="screensaver.fromCard && scr.currentScreen?.storage" type="button" class="btn quiet mini" id="saver-card-photos" @click="ui.openStorage('photos')">{{ T("photos_card_open") }}</button>
       <button type="button" class="btn quiet mini" id="saver-folder-change" @click="start">{{ T("photos_change") }}</button>
     </div>
     <template v-else>
+      <button v-if="screensaver.cardHere && trail.length < 2" type="button" class="item" id="saver-card" @click="chooseCard">
+        <span class="av mdi" aria-hidden="true">{{ glyph(CARD) }}</span>
+        <span class="tx"><b>{{ T("photos_card") }}</b><small>{{ T("photos_card_line") }}</small></span>
+      </button>
       <nav class="saver-trail" :aria-label="T('photos_folder')">
         <template v-for="(step, i) in trail" :key="step.id || 'root'">
           <Icon v-if="i" name="chevron-right" class="saver-trail-sep" />

@@ -126,6 +126,7 @@ inline void camera_close() {
   map_move = map_move_shown = MapMove{};
   map_sheet = MapSheet{};
   camera_release_due = true;
+  card_photos_end();
   // Its picture goes with it (the next collect, once nothing draws it), and a download on its way breaks off.
   loader.release(owners::VIEW);
   ESP_LOGI("camera", "closed %s", camera.entity.c_str());

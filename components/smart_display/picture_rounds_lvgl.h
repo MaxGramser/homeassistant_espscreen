@@ -15,6 +15,7 @@ inline std::string camera_key() {
   std::string key = "camera|" + camera.entity;
   if (camera_map_index >= 0) key += "|" + map_focus + (theme::dark ? "|dark" : "") + (map_move.none() ? "" : "|" + map_move.text());
   // The cover's colour only shows beside a cover on long glass (saver_view::shape): on square glass it is no new picture.
+  if (saver_camera && saver_now.card.on()) return card_photos_key();  // the card's album names its own (card_photos_lvgl.h)
   if (saver_camera) {
     key += "|saver|" + saver_now.picture + (saver_now.motion ? "|moves" : "");
     if (saver_view::shape(overlay_card::screen_width(), overlay_card::screen_height()) != saver_view::Shape::fill) key += "|" + saver_now.ground;
@@ -206,6 +207,7 @@ inline void picture_done(picture_loader::Slot slot, bool ok, bool cached) {
 // ---- What every picture wants, each round ----
 inline void camera_want() {
   if (!camera_root || !camera.open() || !pictures_awake()) return;
+  if (card_photos_want()) return;  // the screensaver's photos from the SD card: nothing to ask the app
   if (camera.stream.live) return;  // its pictures stream (live_view.h); the loader has nothing to fetch
   picture_loader::Want w;
   w.key = camera_key();

@@ -39,6 +39,8 @@ export const PHOTO_FITS = ["auto", "fill", "whole"] as const;
 // Still, or a photo that fills the glass moving a pixel at a time (picture_motion.h in the firmware).
 export const PHOTO_MOTIONS = ["still", "slow"] as const;
 // The steps a plugin's face can stand in for.
+// The photos step's other source (screen_saver.CARD): the album on the SD card in the screen, which the Storage tab fills.
+export const CARD_PHOTOS = "sd-card";
 export type FaceStep = "clock" | "media" | "photos";
 // One level of Home Assistant's media sources (api/screensaver/photos): its folders and how many photos it holds right there.
 export type PhotoFolder = { id: string; title: string; folders: { id: string; title: string; thumbnail?: boolean }[]; photos: number; failed?: boolean };
@@ -178,6 +180,10 @@ export const useScreensaverStore = defineStore("screensaver", () => {
     const chosen = saver.value?.photos;
     return chosen && typeof chosen === "object" ? { ...PHOTOS_DEFAULT, ...chosen } : PHOTOS_DEFAULT;
   });
+  // The album on the SD card in the screen as the source: offered where the firmware shows it, and kept in sight where it
+  // was chosen before.
+  const cardHere = computed(() => Boolean(saver.value?.card_photos));
+  const fromCard = computed(() => photos.value.source === CARD_PHOTOS);
   const setPhotos = (patch: Partial<SaverPhotos>) => changeSaver({ photos: { ...photos.value, ...patch } });
   // The titles of the folders seen while browsing, so the card names the chosen one; asked once for one it never saw.
   const folderTitles = reactive<Record<string, string>>({});
@@ -267,7 +273,7 @@ export const useScreensaverStore = defineStore("screensaver", () => {
     }
     if (kind === "photos") {
       if (!photos.value.source) return { text: t(key("summary.photos_none")), missing: true };
-      return { text: [faceName("photos"), folderTitle(photos.value.source)].filter(Boolean).join(", ") };
+      return { text: [faceName("photos"), fromCard.value ? t(key("photos_card")) : folderTitle(photos.value.source)].filter(Boolean).join(", ") };
     }
     if (kind === "media") {
       if (!players.value.length) return { text: t(key("summary.media_none")), missing: true };
@@ -338,7 +344,7 @@ export const useScreensaverStore = defineStore("screensaver", () => {
 
   return {
     saver, saverReady, standbyOn, savedOrder, players, cameraChoices, weatherChoices, saverItems, weatherSource, glassRatio, clockPreview,
-    facesHere, face, glassSize, faceDark, minuteHand, photosHere, photos, folderTitles, pluginSteps, addableSteps, canAddStep, clockPluginFace,
+    facesHere, face, glassSize, faceDark, minuteHand, photosHere, photos, cardHere, fromCard, folderTitles, pluginSteps, addableSteps, canAddStep, clockPluginFace,
     // What the card and the drawers read as they draw (stores/lookup.ts).
     ...lookups({ isOn, stepsShown, stepPlace, entityPlace, entitiesOf, summary, stepLabel, stepIcon, pluginHere, pluginSetting, pluginValues,
       facesFor, faceOf, faceName, folderTitle, playOnOf }),

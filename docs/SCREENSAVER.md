@@ -150,6 +150,13 @@ screens keep their photos still: the larger photo that moving needs does not fit
 words over it. The next photo is fetched and read before its turn, so it changes at once. iPhone photos (HEIC) are read too.
 Google Photos cannot be used: Google lets an app read only the photos that app uploaded itself.
 
+**Photos from the SD card** (docs/STORAGE.md). On a screen with an SD card, Folder offers **SD card in this screen**
+first: the photos you put on the card in the Storage tab. The screen walks them by itself, so they go on while Home
+Assistant, the app or the network is away, and a photo you add joins in at the next change. The pace, the order and the
+fit are those of a folder, with two differences: a photo that shows whole stands on black, and there is no slow motion;
+one photo dissolves into the next where the screen can mix two pictures. In order is by name. Without a card, or with no
+photo on it, the next step shows, as for a folder without photos.
+
 **Faces and steps of plugins** (app 0.4.89, plugin API 0.14). A plugin can bring a face for a step (another clock,
 another player, another way to show a photo), picked under Face in that step's drawer, or a step of its own, added to
 the list with **Add from plugins**. A plugin's face or step shows only on a screen that has the plugin; anywhere else
@@ -230,6 +237,14 @@ has.
   whose hello lists `saver_photos` (a board that draws pictures). The screen opens the full view under that name, asks
   with the source `photos:`, and the app answers with a still link painted by `picture_paint`: exactly the screen's box,
   not darkened, 8-bit. `photo_loop` starts a pass when a screen's next photo is due. Nothing of a photo is logged.
+- **Photos from the SD card** (`screen_saver.CARD`, the source `sd-card`): only for a screen whose hello lists
+  `saver_card` (a board whose files name its slot, `storage_hello.cpp`). The word is the photos' with how to walk the
+  album, `{"k": "photos", "e": "saver.photos", "x": {"pic": "card", "sd": {"s": 60, "o": 1, "f": 0}}}`: seconds (10 to
+  3600), shuffled, and the fit (0 auto, 1 fill, 2 whole). No photo passes the app. It asks the card once how many photos
+  the album holds, and again after the card changed (`storage.photos_there`), to know whether the step can show. On the
+  screen `card_album.h` is the walk, pure and tested (`tests/test_card_album.cpp`), and `card_photos_lvgl.h` binds it to
+  the store of pictures, the full view and the dissolve. Between two photos it asks the slot nothing, so the card may
+  rest. A plugin's face shows over it only when it has the step's picture under it (`backdrop`).
 - **Faces and steps of plugins** (plugin API 0.14): `media_face`, `photos_face` and `face` may name a plugin's saver,
   `order` may hold up to four plugin steps, and `plugins` keeps their options and entities. The message gains `pf`;
   docs/PLUGINS.md, "A screensaver", has the rest.

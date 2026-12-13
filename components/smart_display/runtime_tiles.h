@@ -94,6 +94,8 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "media_large.h"
 #include "saver_view.h"
 #include "picture_motion.h"
+#include "card_album.h"
+#include "dissolve.h"
 #include "energy_view.h"
 #include "calendar_view.h"
 #ifdef SD_MOD_TEXT_CARD
@@ -375,11 +377,13 @@ struct SaverChoice {
   roomy::Text plugin_options;
   // The photos step's photo moves slowly (app `x.mv`, picture_motion.h).
   bool motion = false;
+  // The photos come from the album on the SD card (app `x.sd`, card_album.h): the screen walks it by itself.
+  card_album::Choice card;
   bool operator==(const SaverChoice &o) const {
     return kind == o.kind && entity == o.entity && name == o.name && title == o.title && artist == o.artist &&
            album == o.album && picture == o.picture && ground == o.ground && weather == o.weather && row == o.row &&
            state == o.state && features == o.features && muted == o.muted && face == o.face && plugin == o.plugin &&
-           plugin_data == o.plugin_data && motion == o.motion;
+           plugin_data == o.plugin_data && motion == o.motion && card == o.card;
   }
 };
 SD_GLOBAL SaverChoice saver_next, saver_now;  // the app's latest word, and what the glass shows
@@ -398,6 +402,7 @@ inline void saver_keys_draw();
 // online_image never gets a second link in the middle of a download and the one that lands is the one asked for.
 inline bool saver_follow_due = false;
 inline void saver_follow_pending();
+inline void card_photos_end();  // card_photos_lvgl.h
 inline bool saver_camera = false;           // the camera's full view on the glass is the screensaver's (a camera or a cover)
 // The full view is the backdrop of a plugin's face (plugin API 0.14, `backdrop: true`): the picture alone, no words, no keys.
 inline bool saver_bare = false;
@@ -4648,6 +4653,7 @@ inline void calm(bool on) {
 #include "full_view_lvgl.h"
 #include "pressure_lvgl.h"
 #include "camera_answer_lvgl.h"
+#include "card_photos_lvgl.h"
 #include "picture_rounds_lvgl.h"
 #include "saver_state_lvgl.h"
 namespace runtime_tiles {
