@@ -191,7 +191,6 @@ PLUGIN_EVENT = 'esphome.screen_plugin'
 STORAGE_FAULTS = ('offline', 'layout', 'gone', 'missing', 'full', 'exists', 'changed', 'broken', 'card', 'large', 'unreadable', 'busy', 'enough', 'lost', 'unknown')
 CALL_EVENT = 'esphome.screen_call'
 CALL_FEATURE = 'call'
-URGENT = ('alarm_control_panel.',)  # a change of these goes to the screens without the sync loop's short wait
 CALL_ICON = 'F03F2'  # phone
 
 
@@ -305,6 +304,7 @@ class HomeAssistant:
         self.language_of = lambda: 'en'
         self.config_stale = False
         self.on_config = lambda: None
+        self.on_alarm = lambda entity: None  # an alarm panel's state changed: the manager sends it at once (alarm_now)
         # Home Assistant's time zone changed (a screen in a van that crosses one): the manager resyncs the
         # screens' clocks, which Home Assistant's ESPHome integration only tells a screen when it connects.
         self.on_time_zone = lambda: None
@@ -465,6 +465,8 @@ class HomeAssistant:
                     if self.relevant is None or eid in self.relevant:
                         self.dirty.add(eid)
                         self.changed.set()
+                        if alarm_screens.is_alarm(eid):
+                            self.on_alarm(eid)
                 elif event.get('event_type') in REGISTRY_EVENTS:
                     self.registry_changed.set()
                 elif event.get('event_type') == 'repairs_issue_registry_updated':
@@ -1366,6 +1368,7 @@ class Manager:
         # The chip revision a build of a profile is made for, when no cable says it (docs/CHIP_REVISIONS.md).
         self.firmware.chip_of = self.chip_of_profile
         self.ha.on_config = self.language_changed
+        self.ha.on_alarm = self.alarm_now
         self.ha.on_time_zone = self.time_zone_changed
         self._clock_resync = None
         self.set_screens()
@@ -4182,9 +4185,7 @@ class Manager:
             except TimeoutError:
                 pass
             self.ha.changed.clear()
-            # A moment for what changes together to come together, but not with an alarm waiting for its code.
-            if not any(entity.startswith(URGENT) for entity in getattr(self.ha, 'dirty', None) or ()):
-                await asyncio.sleep(0.25)
+            await asyncio.sleep(0.25)
             if not self.ha.online:
                 self.sent.clear()
                 for sender in self.page_senders.values(): sender.disconnected()
@@ -4221,6 +4222,29 @@ class Manager:
             await self.publish_layouts()
             if changed:
                 self.notify()
+
+    def alarm_now(self, entity):
+        """An alarm's state goes to every screen that has it the moment Home Assistant says it, beside the sync loop: that
+        one gathers what changes for a quarter of a second, and a round may wait seconds for a forecast."""
+        for inbox, held in list(self.page_values.items()):
+            mine = {i: row for i, row in (held.get('urgent') or {}).items() if row[0]['entity'] == entity}
+            if mine and inbox in self.page_senders:
+                asyncio.ensure_future(self.hurry(inbox, held['rev'], mine))
+
+    async def hurry(self, inbox, revision, urgent):
+        screen = self.screen(inbox) or {}
+        if not screen.get('online'):
+            return
+        token = i18n.SCREEN.set(i18n.screen_context(screen))
+        try:
+            with self.drawing(inbox, screen):
+                for index, (tile, value) in urgent.items():
+                    await self.page_senders[inbox].hurry(index, tile, value, revision)
+        except Exception as error:
+            # The sync loop has the same change, and what comes of a screen that does not answer is its to settle.
+            LOG.info('An alarm went to %s with the round instead (%s)', screen.get('name') or inbox, type(error).__name__)
+        finally:
+            i18n.SCREEN.reset(token)
 
     def start_pass(self, screen, dirty):
         """One screen's pass in a task of its own. While its last one still runs, what changed waits for the next: the

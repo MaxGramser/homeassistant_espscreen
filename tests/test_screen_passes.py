@@ -8,11 +8,17 @@ import sys
 import tempfile
 import time
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager' / 'app'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from core import Grid, state_message  # noqa: E402
+from layout_migrations import migrate_legacy  # noqa: E402
+from page_delivery import Sender  # noqa: E402
+from page_layout import compile_tiles  # noqa: E402
+from test_page_delivery import Screen  # noqa: E402
 try:
     from server import Manager
     from test_alert_broadcast import fake_ha
@@ -75,7 +81,7 @@ class Passes(unittest.IsolatedAsyncioTestCase):
         for n in range(3):
             since = self.change(ALARM)
             at = await self.until(HALL, ALARM)
-            self.assertLess(at - since, 0.2, 'the alarm is at the other screen at once, without the short wait either')
+            self.assertLess(at - since, 0.5, 'the other screen hears of it in the next round')
             self.got.clear()
         # What the screen that hung missed comes to it once, all of it, when it answers again.
         self.change('switch.fan')
@@ -86,6 +92,24 @@ class Passes(unittest.IsolatedAsyncioTestCase):
         mine = [dirty for who, dirty, _ in self.got if who == KITCHEN]
         self.assertEqual(mine, [frozenset({ALARM, 'switch.fan'})])
 
+    async def test_an_alarm_goes_beside_the_rounds(self):
+        # Home Assistant's event itself sends it, to each screen that has that alarm, with the loop asleep.
+        sent = []
+
+        def sender(name):
+            async def hurry(index, tile, value, revision):
+                sent.append((name, index, (await value())['state'], revision))
+            return mock.Mock(hurry=hurry, features=set())
+
+        async def value():
+            return {'state': 'pending'}
+        mine = {4: ({'entity': ALARM}, value), 5: ({'entity': 'alarm_control_panel.shed'}, value)}
+        self.m.page_senders = {HALL: sender('hall'), KITCHEN: sender('kitchen')}
+        self.m.page_values = {HALL: {'rev': 'r1', 'urgent': mine}, KITCHEN: {'rev': 'r2', 'urgent': {}}}
+        self.m.ha.on_alarm(ALARM)
+        await asyncio.sleep(0.02)
+        self.assertEqual(sent, [('hall', 4, 'pending', 'r1')])
+
     async def test_other_changes_still_come_together(self):
         self.hangs.set()
         self.change('light.hall')
@@ -93,6 +117,81 @@ class Passes(unittest.IsolatedAsyncioTestCase):
         self.change('light.stairs')
         await self.until(HALL, 'light.stairs')
         self.assertEqual([dirty for who, dirty, _ in self.got if who == HALL], [frozenset({'light.hall', 'light.stairs'})])
+
+
+class Lane(unittest.IsolatedAsyncioTestCase):
+    """An alarm's state on its own lane (Sender.hurry, Manager.alarm_now): beside a round, never behind one."""
+
+    async def asyncSetUp(self):
+        self.record = migrate_legacy({'title': 'Hall', 'tiles': [
+            {'entity': 'light.hall', 'name': 'Hall', 'slot': 0}, {'entity': ALARM, 'name': 'Alarm', 'slot': 1},
+            {'entity': 'light.stairs', 'name': 'Stairs', 'slot': 2}]}, Grid(2, 3))
+        tiles = compile_tiles(self.record['layout'], Grid(2, 3))
+        self.values = [state_message(i, tile, {tile['entity']: {'state': 'armed_away' if tile['entity'] == ALARM else 'on', 'attributes': {}}})
+                       for i, tile in enumerate(tiles)]
+        self.screen = Screen()
+        self.sender = Sender(self.screen.send)
+        # The second tile is the alarm's: what Home Assistant says of it now, whatever a round worked out earlier.
+        self.alarm, self.tile = deepcopy(self.values[1]), tiles[1]
+
+        async def now():
+            return deepcopy(self.alarm)
+        self.now = now
+        self.urgent = {1: (self.tile, now)}
+        await self.sync(urgent=self.urgent)
+        self.screen.messages.clear()
+
+    async def sync(self, urgent):
+        region = {'clock_24h': True, 'numbers': 'english', 'group_min': 1, 'percent_space': False, 'keepalive': 120}
+        return await self.sender.synchronize(HALL, self.record, region, self.values, [[]], urgent=urgent)
+
+    def sent(self):
+        return [(m['op'], m.get('i'), m.get('state')) for m in self.screen.messages]
+
+    async def test_it_goes_alone_and_once(self):
+        self.alarm['state'] = 'pending'
+        self.assertTrue(await self.sender.hurry(1, self.tile, self.now, self.sender.confirmed))
+        self.assertEqual([row[1:] for row in self.sent()], [(1, 'pending')])
+        # The round that follows has the same news and says nothing again.
+        self.values[1] = deepcopy(self.alarm)
+        await self.sync(urgent=self.urgent)
+        self.assertEqual(len(self.screen.messages), 1)
+        # Another layout on the screen: the round's business.
+        self.alarm['state'] = 'disarmed'
+        self.assertFalse(await self.sender.hurry(1, self.tile, self.now, 'another'))
+
+    async def test_a_round_that_is_behind_never_takes_it_back(self):
+        # The round worked its values out before someone came in (it waited for a forecast), and sends them after.
+        self.alarm['state'] = 'pending'
+        await self.sender.hurry(1, self.tile, self.now, self.sender.confirmed)
+        self.values[0]['state'] = 'other'
+        await self.sync(urgent=self.urgent)  # its own value for the alarm is the old one still
+        self.assertEqual([row[1:] for row in self.sent()], [(1, 'pending'), (0, 'other')])
+
+    async def test_it_goes_between_the_messages_of_a_round(self):
+        send = self.screen.send
+
+        async def meanwhile(message):
+            answer = await send(message)
+            if message.get('i') == 0:
+                self.alarm['state'] = 'pending'  # someone comes in while the round is on its way
+            return answer
+        self.sender.send = meanwhile
+        for i in (0, 2):
+            self.values[i]['state'] = 'other'
+        await self.sync(urgent=self.urgent)
+        self.assertEqual([row[1:] for row in self.sent()], [(0, 'other'), (1, 'pending'), (2, 'other')])
+
+    async def test_a_screen_that_does_not_answer_starts_anew_with_the_round(self):
+        self.alarm['state'] = 'pending'
+        self.screen.failure = 'state'
+        with self.assertRaises(TimeoutError):
+            await self.sender.hurry(1, self.tile, self.now, self.sender.confirmed)
+        self.assertIsNone(self.sender.session)
+        self.values[1] = deepcopy(self.alarm)
+        self.screen.messages.clear()
+        await self.sync(urgent=self.urgent)
+        self.assertIn((1, 'pending'), [row[1:] for row in self.sent()])
 
 
 if __name__ == '__main__':
