@@ -117,6 +117,9 @@ export const useFacesStore = defineStore("faces", () => {
   const pages = shallowReactive(new Map<string, PageGlass>());
   // The faces in sight (a card scrolled out of it need not move) and those near it, which a scroll reaches next (they are
   // drawn first): how many cards show each.
+  // The asked cards whose own picture did not come (a camera that is away): they stand with their name and wait for
+  // nothing any more.
+  const lacking = shallowReactive(new Set<string>());
   // `looks` counts every change of them, for whoever draws by them.
   const sight = new Map<string, number>(), near = new Map<string, number>(), looks = ref(0);
   function stands(place: "sight" | "near", key: string, on: boolean) {
@@ -203,7 +206,7 @@ export const useFacesStore = defineStore("faces", () => {
     if (next === glass.value) return;
     remember();
     glass.value = next;
-    faces.clear(); pages.clear(); wholes.clear(); rests.clear();
+    faces.clear(); pages.clear(); wholes.clear(); rests.clear(); lacking.clear();
     if (!next) return;
     keeping.clear();
     for (const kept of await keptFaces(next)) {
@@ -234,7 +237,7 @@ export const useFacesStore = defineStore("faces", () => {
     faces.clear(); pages.clear(); drawn.clear();
   }
 
-  return { glass, faces, asks, pages, sight, stands, near, looks, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
+  return { glass, faces, asks, pages, sight, stands, near, looks, lacking, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
 });
 
 /** The face of a tile, for as long as the calling component stands: asked for while it is wanted (`wanted` gives what,

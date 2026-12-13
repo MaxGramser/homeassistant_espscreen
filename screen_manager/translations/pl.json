@@ -4901,6 +4901,7 @@
       "invalid_shape": "Wybierz nazwę, obsługiwany profil, siatkę 1–8 kolumn/wierszy i obszar 160–2560 pikseli.",
       "canvas": "Podgląd firmware LVGL",
       "drawing": "Rysowanie ekranu…",
+      "no_picture": "Jeszcze bez obrazu",
       "packet_error": "Firmware odrzuciło pakiet podglądu: {message}",
       "stopped": "Podgląd firmware zatrzymany: {message}",
       "remove": "Podgląd i jego układ zapisany w tej przeglądarce.",

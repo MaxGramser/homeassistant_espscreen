@@ -4901,6 +4901,7 @@
       "invalid_shape": "Escolha um nome, um perfil suportado, uma grelha de 1–8 colunas/linhas e uma área de 160–2560 píxeis.",
       "canvas": "Pré-visualização do firmware LVGL",
       "drawing": "A desenhar o ecrã…",
+      "no_picture": "Ainda sem imagem",
       "packet_error": "O firmware rejeitou um pacote de pré-visualização: {message}",
       "stopped": "Pré-visualização do firmware parada: {message}",
       "remove": "A pré-visualização e a sua disposição guardada neste navegador.",

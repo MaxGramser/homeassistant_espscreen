@@ -4901,6 +4901,7 @@
       "invalid_shape": "Choisissez un nom, un profil compatible, une grille de 1–8 colonnes/lignes et une surface de 160–2560 pixels.",
       "canvas": "Aperçu du firmware LVGL",
       "drawing": "Dessin de votre écran…",
+      "no_picture": "Pas encore d'image",
       "packet_error": "Le firmware a refusé un paquet d’aperçu : {message}",
       "stopped": "Aperçu du firmware arrêté : {message}",
       "remove": "L’aperçu et sa disposition enregistrée dans ce navigateur.",
