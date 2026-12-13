@@ -50,7 +50,8 @@ Measured by `tests/test_alarm_panel.cpp` with the card's bar at the top, a key i
 While the panel is `pending` (someone came in and the entry delay counts) or `triggered`, and disarming asks for a code
 the screen can type, the card is the keypad at once, on red over the whole glass. The line under the dots says what is
 going on and how long is left ("Pending · 0:24"). Back closes the card, since there is no card behind it, and a tap on
-the tile opens the keypad again. The screen wakes with this keypad when the state arrives (`alarm_state_arrived`).
+the tile opens the keypad again. Closed while it counted, it comes back by itself as the alarm goes off; one that stands
+then stays as it is, with the digits that were typed. The screen wakes with this keypad when the state arrives (`alarm_state_arrived`).
 During the exit delay (`arming`) the card keeps its one Disarm key, as Home Assistant's dialog does.
 
 No automation is needed for this: every screen follows the alarm's state itself.

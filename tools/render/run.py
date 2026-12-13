@@ -2608,6 +2608,40 @@ class Run:
             box = (await self.state())['boxes'][part]
             await self.tap((box[0] + box[2]) // 2, (box[1] + box[3]) // 2)
 
+        async def closed_and_gone_off():
+            """The keypad closed while it counted: it is there again as the alarm goes off. One that stands stays as it is."""
+            await push('armed_away')
+            await push('pending', 30)
+            card = await pad('the keypad of the second time')
+            await asyncio.sleep(0.5)
+            await self.tap(*card['back'][:2])
+            await self.alarm_until(lambda c: not c['open'], 'Back never closed the keypad')
+            await push('triggered')
+            card = await pad('the alarm went off and its keypad stayed away')
+            await push('armed_away')
+            await push('pending', 30)
+            card = await pad('the keypad of the third time')
+            await asyncio.sleep(0.5)
+            for digit in '12':
+                await self.tap(*card['keys'][int(digit) - 1][:2])
+            start = len(self.lines)
+            await push('triggered')
+            await asyncio.sleep(0.5)
+            if any('the screen wakes with its card' in line for line in self.lines[start:]):
+                failed('going off opened the keypad anew over the code that was typed')
+            for digit in '34':
+                await self.tap(*card['keys'][int(digit) - 1][:2])
+            since = len(calls)
+            await self.tap(*card['keys'][11][:2])
+            end = time.monotonic() + 8
+            while not (sent := [c for c in calls[since:] if c.service == 'alarm_control_panel.alarm_disarm']) and time.monotonic() < end:
+                await asyncio.sleep(0.05)
+            if not sent or sent[-1].data.get('code') != '1234':
+                failed(f'the code typed across going off went out as {[c.data for c in sent]}')
+            else:
+                self.client.send_homeassistant_action_response(sent[-1].call_id, True, '', b'')
+            await push('disarmed')
+
         laundry = dict(subtitle='The laundry can be hung up.', icon='washing-machine', color='green')
         await push('armed_away')
         await self.call('render_page', page=0)
@@ -2651,6 +2685,7 @@ class Run:
         await glass(True, 'the dryer after the washing machine was ended elsewhere')
         await press('button')
         await glass(False, 'the last alert')
+        await closed_and_gone_off()
         # An alert with a picture that has to wait keeps it: there at once when it is on the card again.
         if 'camera' in json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board]:
             start = len(self.lines)
@@ -2680,8 +2715,11 @@ class Run:
         await self.send({'v': 1, 'op': 'alert', 's': 'unring', 't': ''})
         await self.call('dismiss_alert')
         await glass(False, 'dismiss_alert over all of them')
-        if 'doorbell' in json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board].get('modules', ()):
+        modules = json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board].get('modules', ())
+        if 'doorbell' in modules:
             await self.owner_ring(push, pad, disarm, glass, show, laundry, calls, failed)
+        if {'doorbell', 'call'} <= set(modules):
+            await self.owner_call(push, pad, disarm, glass, calls, failed)
         return 1
 
     async def owner_ring(self, push, pad, disarm, glass, show, laundry, calls, failed):
@@ -2711,6 +2749,59 @@ class Run:
         await self.send({'v': 1, 'op': 'doorbell', 'k': 'ring0009', 'c': 1})
         await glass(True, 'the alerts after the ring')
         await self.render('owner-8-after-ring')
+
+    async def owner_call(self, push, pad, disarm, glass, sent, failed):
+        """A call between screens over the alerts that stand, as it rings and as it goes: under a ring and the keypad, and
+        back; an alert that comes never ends it; its end leaves the glass to the alerts. With a still for its picture,
+        as a call shows one whose stream failed (until 2026-12-13 that stopped the program: a call has no name to lift)."""
+        import calls as book
+
+        async def say(state, why='', key='c1'):
+            await self.send(book.message(book.Say('living_room', key, state, 'kitchen', True, why), name='Kitchen'))
+            await asyncio.sleep(0.6)
+
+        async def owner(words, start, what):
+            await self.until(lambda l: '[glass' in l and words in l, 5, f'owner: {what}', start)
+        start = len(self.lines)
+        await say(book.RING)
+        await owner('an alert makes way for a call', start, 'the call never came over the alerts')
+        await glass(False, 'a call over the alerts')
+        await self.snapshot(self.out / 'owner-10-call.png')
+        # The doorbell over the ringing call, and the call again.
+        start = len(self.lines)
+        await self.send({'v': 1, 'op': 'doorbell', 'e': 'camera.front_door', 'n': 'Front door', 'k': 'ring0011', 'r': int(MOMENT.timestamp())})
+        await owner('a call makes way for the doorbell', start, 'the ring never came over the call')
+        await self.send({'v': 1, 'op': 'doorbell', 'k': 'ring0011', 'c': 1})
+        await owner('a call has the glass again', start, 'the call never came back after the ring')
+        await self.snapshot(self.out / 'owner-11-call-again.png')
+        # Answered: the call's view, with a still where its stream would be.
+        since, start = len(sent), len(self.lines)
+        await say(book.LIVE)
+        end = time.monotonic() + 8
+        while time.monotonic() < end and not any('camera: loaded' in l for l in self.lines[start:]):
+            for call, read in self.unanswered(sent, since):
+                body, _ = painted(read.question, [porch(*self.camera)], [{}])
+                await self.reply(read, self.pictures.url(f'{self.item.key}-call.bmp', body))
+                call.data['_answered'] = '1'
+            await asyncio.sleep(0.05)
+        await asyncio.sleep(0.8)
+        await self.snapshot(self.out / 'owner-12-call-live.png')
+        start = len(self.lines)
+        await self.call('show_alert', title='Dryer again', subtitle='', icon='tumble-dryer', color='blue', button_text='', timeout=0, flash=False)
+        await owner('an alert waits: a call has the glass', start, 'an alert that comes in a call')
+        await push('armed_away')
+        await push('pending', 30)
+        card = await pad('the keypad never opened over the call')
+        await owner('a call makes way for the alarm', start, 'the keypad over the call')
+        await disarm(card)
+        await owner('a call has the glass again', start, 'the call after the code')
+        await glass(False, 'the call after the code')
+        await self.snapshot(self.out / 'owner-13-call-after-code.png')
+        # The other end hangs up: the card that says so, and the alerts after it.
+        await say(book.END, book.HUNG_UP)
+        await glass(False, 'the card of a call that ended')
+        await glass(True, 'the alerts after the call', 6)
+        await self.render('owner-14-after-call')
 
     async def alarm_panel(self, grid):
         """The alarm panel (firmware 0.3.3+) the way it is used: a finger on the tile opens its card, a mode opens the
