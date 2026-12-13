@@ -88,7 +88,10 @@ export function startPlugins(module: FirmwarePreviewModule, language: string) {
   for (const plugin of module.plugins ?? []) module.ccall("preview_plugin", "number", ["string", "string", "string"], [plugin.path, plugin.id, language]);
 }
 
-/** The firmware this editor's preview runs, as one word: its address, which a build names after its contents. They hold
- * the fingerprint of everything both tiers and their fonts are made from. A card the firmware drew is kept by it
- * (stores/faces.ts faceKey), so a new firmware never shows a card an earlier one drew. */
-export const FIRMWARE_MARK: string = firmware.full;
+/** The firmware this editor's preview runs, as one word: the name of its file, which a build names after its contents.
+ * They hold the fingerprint of everything both tiers and their fonts are made from. A card the firmware drew is kept
+ * by it (stores/faces.ts faceKey), so a new firmware never shows a card an earlier one drew. The name alone, never the
+ * address it is fetched from: that differs between a home's own address, its address from outside and the phone app,
+ * and a card one of them drew is kept for all of them (model/shared-faces.ts). */
+export const firmwareMark = (address: string) => address.split(/[?#]/)[0]!.split("/").pop()!;
+export const FIRMWARE_MARK: string = firmwareMark(firmware.full);

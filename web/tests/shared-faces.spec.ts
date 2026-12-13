@@ -30,6 +30,16 @@ describe("a picture's name", () => {
   });
 });
 
+describe("the firmware's word in a key", () => {
+  it("is the name of its file, the same from every address the app is opened at", async () => {
+    const { firmwareMark } = await vi.importActual<typeof import("../src/wasm/load")>("../src/wasm/load");
+    const name = "firmware_preview-Brd7uOkT.bin";
+    expect(firmwareMark(`http://homeassistant.local:8123/api/hassio_ingress/abc123/assets/${name}`)).toBe(name);
+    expect(firmwareMark(`https://example.ui.nabu.casa/api/hassio_ingress/xyz789/assets/${name}?v=2`)).toBe(name);
+    expect(firmwareMark(`/assets/${name}`)).toBe(name);
+  });
+});
+
 describe("what may leave the browser", () => {
   it("is a tile's card or an overview picture, never a camera's, an image's or a draft's page", () => {
     expect(shareable(keyOf("light.lamp"))).toBe(true);
