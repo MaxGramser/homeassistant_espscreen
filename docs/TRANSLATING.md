@@ -136,7 +136,7 @@ A language's `_meta.plural` names its rule. The languages column names every lan
 
 | Rule | Languages | Forms |
 | --- | --- | --- |
-| `one_other` | English (US and UK), Dutch, German, Hungarian, Italian, Portuguese, Spanish; _the Nordic languages_ | one \| other: `1 hour ago \| {n} hours ago` |
+| `one_other` | English (US and UK), Dutch, German, Greek, Hungarian, Italian, Portuguese, Spanish; _the Nordic languages_ | one \| other: `1 hour ago \| {n} hours ago` |
 | `one_upto_1` | French; _Brazilian Portuguese_ | the first form for 0 and 1 |
 | `slavic_pl` | Polish | one \| few (2-4, 22-24, ...) \| many |
 | `east_slavic` | Russian; _Ukrainian_ | one \| few \| many |
