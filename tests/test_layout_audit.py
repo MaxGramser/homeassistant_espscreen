@@ -417,9 +417,6 @@ KNOWN = [
               'over the scale (Wandering hour) stand by their ink, inside each other\'s line boxes; the letters do not touch'},
     {'layout': r': screen-words ', 'problem': r"^texts '[A-Z]' and '[A-Z]' lie over each other$",
      'cause': 'by design: the word clock\'s grid sets its letters by their ink, closer than their line boxes'},
-    {'layout': r': screen-dial ', 'problem': r"^text '[A-Za-z]+' is 1 px from its card's edge$",
-     'cause': 'the clock library\'s Dial on one cell of the 2.8-inch: the preview lays it out, but a CYD has no clock '
-              'library (catalogue/screen.yaml, feature clock_library) and draws the older dial there'},
     {'layout': r': sun-sunpath ', 'problem': r"^text '.+' is cut without dots",
      'cause': 'the sun path\'s name is a part_label (tile_widgets_lvgl.h), which is LV_LABEL_LONG_CLIP: '
               'a long name is cut, not dotted'},

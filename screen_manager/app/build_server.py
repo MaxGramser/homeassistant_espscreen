@@ -285,9 +285,11 @@ class Link:
             async for message in self.ws:
                 if message.type != aiohttp.WSMsgType.BINARY:
                     break
+                # Frames already here follow each other without a wait, so without this the app stands still for all of
+                # them: 1.1 s over a build's lines at home (2026-12-13), with an alarm waiting.
+                await asyncio.sleep(0)
                 try:
-                    # A firmware comes in many large frames, and those already here follow each other without the loop
-                    # getting a turn: 0.8 s in all (2026-12-13). One by one in a thread, the app goes on between them.
+                    # A firmware's frames are large: decrypted in a thread.
                     frame = await asyncio.to_thread(self.noise.decrypt, message.data) if len(message.data) > LARGE_FRAME \
                         else self.noise.decrypt(message.data)
                 except Exception:  # noqa: BLE001 - a frame we cannot read ends the session, as the server does
@@ -771,6 +773,7 @@ class BuildServer:
                 kind, value = await asyncio.wait_for(job.events.get(), max(1, deadline - time.monotonic()))
             except asyncio.TimeoutError:
                 raise Fallback('lost', 'the build took longer than two hours') from None
+            await asyncio.sleep(0)   # lines already here come without a wait (Link.run): the app gets its turn
             if kind == 'output':
                 if isinstance(value, str):
                     log(ESCAPED.sub('', value))
