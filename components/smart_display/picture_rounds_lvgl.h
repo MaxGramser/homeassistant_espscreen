@@ -61,6 +61,7 @@ inline void view_done(picture_loader::Outcome outcome) {
   if (!camera_root) return;
   if (!shows(outcome)) {
     if (!camera.shown && !saver_camera) camera_note_text(tr(txt::camera_no_image));
+    if (!camera.shown && saver_camera && camera_spinner) { lv_obj_delete(camera_spinner); camera_spinner = nullptr; }  // none comes now
     if (map_waiting) lv_obj_add_flag(map_waiting, LV_OBJ_FLAG_HIDDEN);  // no picture comes: nothing to wait for
     saver_follow_pending();
     return;
@@ -72,6 +73,7 @@ inline void view_done(picture_loader::Outcome outcome) {
   const bool first = camera_picture == nullptr;
   camera_show(camera_root, camera_picture, src, outcome == picture_loader::Outcome::LOADED);
   if (camera_picture && saver_camera) saver_motion_start(src);
+  if (camera_picture && saver_camera && camera_spinner) { lv_obj_delete(camera_spinner); camera_spinner = nullptr; }
   if (first && camera_picture && saver_camera) {
     // The screensaver's picture is the whole glass; one that came smaller (the size cap, picture_store::MAX_BYTES) is
     // scaled to it, the same proportions. Its words lie over it. A photo that moves shows the glass's piece of it.

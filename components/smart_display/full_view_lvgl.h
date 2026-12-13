@@ -347,11 +347,22 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   lv_obj_set_style_text_color(camera_note, theme::color(on_page ? theme::MUTED : theme::CAMERA_NOTE), 0);
   lv_obj_center(camera_note);
   camera_note_text("");
-  // A screensaver's picture has the glass to itself: no bar, no key, no name, no spinner. They were made and taken away
+  // A screensaver's picture has the glass to itself: no bar, no key, no name. They were made and taken away
   // again by the screensaver, which did not know of the bar once it got one: an empty bar stood on the black glass until
   // the first photo came.
   if (saver_camera) {
     camera_name = name;
+    // Black glass alone looks like a screen that went off: a small ring says the first picture is on its way. It comes up
+    // softly and late, so a picture that is there at once never has one before it. Not under a plugin's own face, and a
+    // glass of ink keeps its last print.
+    if (!saver_bare && !screen_motion::still()) {
+      camera_spinner = spinner_create(camera_root, ui::px(large ? 36 : 26), ui::px(large ? 4 : 3));
+      if (camera_spinner) {
+        lv_obj_set_style_arc_color(camera_spinner, theme::color(theme::CAMERA_TRACK), LV_PART_MAIN);
+        lv_obj_center(camera_spinner);
+        lv_obj_fade_in(camera_spinner, 250, 350);
+      }
+    }
     ESP_LOGI("camera", "open %s", entity.c_str());
     pictures_round();
     return;
