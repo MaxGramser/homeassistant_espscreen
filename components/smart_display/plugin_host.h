@@ -2,6 +2,7 @@
 // The core's side of the plugin API (plugin_api.h, docs/PLUGINS.md): a plugin tile in a card, its moments, and what the
 // screen says about its plugins. plugin_host.cpp holds it, apart from main.cpp, as energy_view.cpp does.
 #include "optimistic.h"
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -10,6 +11,7 @@
 #include "tile_picture.h"
 #include "lvgl.h"
 #include "theme.h"
+#include "ui_scale.h"
 namespace esphome::camera { class Camera; }
 #include "roomy.h"
 
@@ -17,6 +19,14 @@ namespace runtime_tiles {
 struct Widgets;
 struct Tile;
 }
+
+// The dot that says the screen's own camera is in use (capture_dot.h): its place in the glass's top right corner, for a
+// live picture that comes up to the top of the glass, as a call's does: it may not lie under anything LVGL draws.
+namespace camera_dot {
+inline int size() { return std::max(6, ::ui::mm(2)); }
+inline int margin() { return std::max(3, ::ui::mm(1)); }
+inline int bottom() { return margin() + size() + 1; }
+}  // namespace camera_dot
 
 namespace plugin_host {
 struct Card;  // one plugin tile in one card: the plugin's object and what it was made for

@@ -288,6 +288,10 @@ class Doorbells:
             return []
         return [node for node in ring['nodes'] if node not in ring['gone']]
 
+    def rings_at(self, node):
+        """Whether the view of any ring may still show on `node`."""
+        return any(node in self.showing(key) for key in self.rings)
+
     def door_press(self, key, node):
         """A screen's door report: the door to open (the ring's lock or action), or None when it may not: no such ring or
         no door, a screen that did not show it or whose view closed, past the door's life, or a repeat within

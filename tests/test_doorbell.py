@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import package_yaml  # noqa: E402
 import automations  # noqa: E402
+import calls  # noqa: E402
 import doorbell  # noqa: E402
 import live_stream  # noqa: E402
 import talk_bridge  # noqa: E402
@@ -398,6 +399,7 @@ class TheManager(unittest.TestCase):
         manager.alert_cameras = {}
         manager.doorbells = doorbell.Doorbells()
         manager.sent_messages, manager.broadcasts = [], []
+        manager.calls = calls.Calls()  # no call up: a ring holds none (tests/test_call_door.py)
 
         async def send_auxiliary(inbox, message, action, request):
             manager.sent_messages.append((inbox, message))

@@ -2797,6 +2797,24 @@ class Run:
         await owner('a call has the glass again', start, 'the call after the code')
         await glass(False, 'the call after the code')
         await self.snapshot(self.out / 'owner-13-call-after-code.png')
+        # A ring in the middle of the call: it has the full view, and the call takes it again after it, with the app's word
+        # (held, then live) and, should that never come, by itself.
+        for said in (True, False):
+            start = len(self.lines)
+            if said:
+                await say(book.HELD)
+            await self.send({'v': 1, 'op': 'doorbell', 'e': 'camera.front_door', 'n': 'Front door', 'k': f'ring002{int(said)}', 'r': int(MOMENT.timestamp())})
+            await owner('a call makes way for the doorbell', start, 'the ring never came over the live call')
+            await self.send({'v': 1, 'op': 'doorbell', 'k': f'ring002{int(said)}', 'c': 1})
+            await asyncio.sleep(0.5)
+            closed = len(self.lines)
+            if said:
+                await say(book.LIVE)
+            else:
+                await self.until(lambda l: 'takes its view again after the ring' in l, 6, 'owner: the call never took its view again by itself', start)
+            await self.until(lambda l: 'asked for camera.tessera_call' in l, 5, 'owner: the call asks for its picture again', closed)
+            await glass(False, 'the call after a ring')
+        await self.snapshot(self.out / 'owner-13b-call-after-ring.png')
         # The other end hangs up: the card that says so, and the alerts after it.
         await say(book.END, book.HUNG_UP)
         await glass(False, 'the card of a call that ended')
