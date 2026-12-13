@@ -77,6 +77,7 @@ class ClockFaces(unittest.TestCase):
     so it has nothing here to be held to."""
 
     CPP = r'''#define THEME_TEST
+#include "components/smart_display/roomy.h"
 #include "components/smart_display/still_glass.h"
 #include "components/smart_display/theme.h"
 #include "components/smart_display/ui_scale.h"

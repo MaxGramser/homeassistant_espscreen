@@ -1,4 +1,13 @@
-## Unreleased
+## 0.4.124 (firmware 0.77.1 for sensecapd1)
+
+- **The SenseCAP Indicator keeps its colours.** Since app 0.4.111 a SenseCAP Indicator could start with wrong or pale colours after its power had been off, with an earlier picture behind the page, and a restart did not help. Its panel was no longer reset before it was set up; now it is. Press Update on your SenseCAP to get it: the colours come back as the screen restarts. Tested on a D1 by taking its power away before and after. GitHub #512.
+- **GX or DX, told by the touch.** New screen said to take the DX panel when a SenseCAP Indicator looks pale. That was wrong, sorry: a screen that answers your touch with GX has the GX panel. Did you choose DX, and does the screen ignore your touch or stay blank? Change `PANEL: "DX"` to `PANEL: "GX"` in the screen's own YAML and install it over Wi-Fi under Firmware & USB, or install it again over USB in New screen with GX.
+
+## 0.4.123 (firmware 0.77.0)
+
+- **A wide clock no longer restarts the screen.** The clock tile's digital face is drawn in dots since firmware 0.74.0. On a tile five or six cells wide that asked for more of the chip's own memory in one piece than a screen may have free: the screen restarted as its tiles loaded, and an update went back to the firmware before it. What a clock face draws is now kept in the large memory, for every face, on a tile and on the screensaver. Needs a firmware update. Tested with the page of a screen that had it, replayed on a computer: it stopped in this clock before and draws now. A 10.1-inch Guition took the update over Wi-Fi with its pages and settings kept and showed the dots over its full width without a restart.
+
+## 0.4.122 (firmware 0.76.0)
 
 - **Panlee ZX7D00CE01S-V13.** New screen offers this experimental 7-inch ESP32-S3 panel with an 800 × 480 display, GT911 touch, a 4 × 4 landscape grid and a 2 × 7 portrait grid.
 
@@ -10,6 +19,7 @@
 - **A quieter app log.** A camera stream with broken video wrote one warning per frame, which filled a troubleshooting report with little else. The same warning now shows once a minute with a count.
 - **The SenseCAP Indicator's DX panel.** Seeed builds the Indicator with one of two panels, GX or DX, under the same model number. New screen now asks which one yours has. With the DX panel built as GX, the screen looked pale with an earlier picture ghosting behind it. The DX choice follows Seeed's own firmware and is new: tell us how it works on yours.
 - **A weather or sun tile of one cell.** The library showed a weather tile and the sun at one cell with their forecast and day path, which need two cells, so the editor refused to place them ("Tile options need normalization"). One cell now gives the normal weather or sun tile; two cells and more keep the forecast and the day path. GitHub #506.
+- **What the screen update is for.** Firmware 0.76.0 looks and works as 0.75.0 does. It moves the weather card's full screen into a part of its own, which gives the boards with an ESP32-S3 room to grow again. Everything above comes with the app; only a SenseCAP Indicator with the DX panel needs to be installed again, with that panel chosen.
 
 ## 0.4.121 (firmware 0.75.0)
 

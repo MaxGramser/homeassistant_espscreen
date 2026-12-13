@@ -23,13 +23,16 @@ namespace clock_faces {
 
 constexpr float PI = 3.14159265f;
 
-// ---- what a face paints in one draw event: lines with round or square ends and filled circles, in their order
+// ---- what a face paints in one draw event: lines with round or square ends and filled circles, in their order. Its
+// lists are kept in PSRAM (roomy.h): the dots of a clock six cells wide are 1404 marks, which as a plain vector asked the
+// memory inside the chip for 64 KB in one piece, and a screen without such a piece aborted as its page loaded (a
+// Waveshare 7B on 0.76.0, 2026-12-12).
 struct Paint {
   struct Mark { bool dot; float x1, y1, x2, y2; int w; uint32_t c; bool round; uint8_t opa = LV_OPA_COVER; };  // a dot: its middle x1, y1 and radius x2
-  std::vector<Mark> marks;
+  roomy::List<Mark> marks;
   // Filled triangles (a field, a hand's point), drawn first, under the marks.
   struct Tri { float x[3], y[3]; uint32_t c; };
-  std::vector<Tri> tris;
+  roomy::List<Tri> tris;
   size_t moving = SIZE_MAX;  // the seconds hand's marks start here (tick moves them)
   void line(float x1, float y1, float x2, float y2, int w, uint32_t c, bool round = true) { marks.push_back({false, x1, y1, x2, y2, std::max(1, w), c, round}); }
   // A line that lets what is under it show through: a hand's shadow.
@@ -909,6 +912,7 @@ inline void face_dots(lv_obj_t *s, const Room &room, const Tones &k, const espho
   }
   auto &p = painter(s);
   const uint32_t off = theme::mix(k.ink, k.ground, k.dark ? 28 : 18);
+  p.marks.reserve(size_t(gc) * gr);  // once, not grown by doubling
   for (int y = 0; y < gr; ++y)
     for (int x = 0; x < gc; ++x) {
       const bool on = lit[y * gc + x];
