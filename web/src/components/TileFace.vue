@@ -88,7 +88,7 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
 <template>
   <span ref="here" class="face-here" aria-hidden="true"></span>
   <template v-if="face">
-    <CanvasPicture class="face-glass" :class="{ kept: face.kept || face.stale }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
+    <CanvasPicture class="face-glass" :class="{ kept: (face.kept && Boolean(tile.id)) || face.stale }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
     <span v-if="parts.icon" class="face-part ic" :style="place(parts.icon)" aria-hidden="true"></span>
     <span v-if="parts.name" class="face-part nm" :style="place(parts.name)" aria-hidden="true"></span>
     <template v-if="editable">

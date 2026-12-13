@@ -67,7 +67,7 @@ function click(e: MouseEvent) {
 /* The card is shown, not chosen or worked: no ring of the chosen tile, no hand of a drag, no slider or key that takes a
    finger. Only its icon and its name answer, as the way to them. */
 .tile-anchor :deep(.tile), .tile-anchor :deep(.tile *) { pointer-events: none; cursor: default; }
-.tile-anchor :deep(.tile.chosen) { outline: none; }
+.tile-anchor :deep(.tile.chosen)::after { content: none; }
 .tile-anchor :deep(.ic), .tile-anchor :deep(.nm) { pointer-events: auto; cursor: pointer; border-radius: 6px; }
 .tile-anchor :deep(.ic:hover), .tile-anchor :deep(.nm:hover) { background: rgba(127, 127, 127, 0.18); }
 </style>

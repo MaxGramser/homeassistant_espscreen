@@ -13,7 +13,7 @@
 import { cut, unfold, without } from "../model/pixels";
 import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref, shallowReactive, watch, type ComputedRef, type Ref } from "vue";
-import { forgetOldFaces, keepFace, keptFaces } from "../model/face-cache";
+import { forgetOldFaces, keepFace, keptFaces, type KeptFace } from "../model/face-cache";
 import type { SectionBlock, Tile } from "../types";
 
 // A card on the firmware's glass (web/wasm/firmware_preview.cpp preview_cards): the tile's index and slot in the layout
@@ -117,10 +117,12 @@ export const useFacesStore = defineStore("faces", () => {
   const pages = shallowReactive(new Map<string, PageGlass>());
   // The faces in sight (a card scrolled out of it need not move) and those near it, which a scroll reaches next (they are
   // drawn first): how many cards show each.
-  const sight = new Map<string, number>(), near = new Map<string, number>();
+  // `looks` counts every change of them, for whoever draws by them.
+  const sight = new Map<string, number>(), near = new Map<string, number>(), looks = ref(0);
   function stands(place: "sight" | "near", key: string, on: boolean) {
     const where = place === "sight" ? sight : near, now = (where.get(key) ?? 0) + (on ? 1 : -1);
     if (now > 0) where.set(key, now); else where.delete(key);
+    looks.value += 1;
   }
 
   // The face drawn last of each card at rest (restKey): what a card just put down shows until its own is drawn.
@@ -136,6 +138,7 @@ export const useFacesStore = defineStore("faces", () => {
     if (!key) return { key, release: () => {} };
     const before = asks.get(key);
     const step = ahead ? 1 : 0;
+    if (!before) void unfoldKept(key);
     asks.set(key, { ...(before ?? wanted), key, count: (before?.count ?? 0) + 1, ahead: (before?.ahead ?? 0) + step });
     let held = true;
     return { key, release: () => {
@@ -202,15 +205,28 @@ export const useFacesStore = defineStore("faces", () => {
     glass.value = next;
     faces.clear(); pages.clear(); wholes.clear(); rests.clear();
     if (!next) return;
+    keeping.clear();
     for (const kept of await keptFaces(next)) {
-      if (glass.value !== next || faces.has(kept.key)) continue;
-      const canvas = await unfold(kept);
-      if (!canvas || glass.value !== next || faces.has(kept.key)) continue;
+      if (glass.value !== next) return;
       const [, kind, id] = JSON.parse(kept.key) as [string, string, string];
-      if (kind === PAGE) { if (!pages.has(id)) pages.set(id, { canvas, width: kept.width, height: kept.height, stamp: 1, blocks: kept.blocks ?? "" }); continue; }
-      faces.set(kept.key, { canvas, width: kept.width, height: kept.height, columns: kept.columns, rows: kept.rows, stamp: 1, kept: true, parts: kept.parts ?? {} });
+      if (kind !== PAGE) { keeping.set(kept.key, kept); continue; }
+      const canvas = await unfold(kept);
+      if (canvas && glass.value === next && !pages.has(id)) pages.set(id, { canvas, width: kept.width, height: kept.height, stamp: 1, blocks: kept.blocks ?? "" });
     }
+    // What was asked for while the keeping was read.
+    for (const key of asks.keys()) void unfoldKept(key);
     void forgetOldFaces();
+  }
+
+  // The cards kept at an earlier visit, as they are stored: each becomes a picture when it is asked for, so a library of a
+  // thousand kept cards costs the memory of the ones that are shown.
+  const keeping = new Map<string, KeptFace>();
+  async function unfoldKept(key: string) {
+    const kept = keeping.get(key), of = glass.value;
+    if (!kept || faces.has(key)) return;
+    keeping.delete(key);
+    const canvas = await unfold(kept);
+    if (canvas && glass.value === of && !faces.has(key)) faces.set(key, { canvas, width: kept.width, height: kept.height, columns: kept.columns, rows: kept.rows, stamp: 1, kept: true, parts: kept.parts ?? {} });
   }
 
   // The firmware could not draw: nobody is shown a card of an earlier visit as if it were today's.
@@ -218,17 +234,18 @@ export const useFacesStore = defineStore("faces", () => {
     faces.clear(); pages.clear(); drawn.clear();
   }
 
-  return { glass, faces, asks, pages, sight, stands, near, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
+  return { glass, faces, asks, pages, sight, stands, near, looks, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
 });
 
 /** The face of a tile, for as long as the calling component stands: asked for while it is wanted (`wanted` gives what,
  * or null for nothing), given back when it no longer is. While a new question has no picture yet (an option being
  * typed, a card made larger), the last picture stays, marked `stale` when it was drawn for other cells, so the card
- * keeps the firmware's drawing between two answers instead of going blank. */
+ * keeps the firmware's drawing between two answers instead of going blank. Only of the same tile: a cell that gets
+ * another tile (one dropped where a tile stood while it was dragged) never shows the one before as if it were this. */
 export function useFace(wanted: () => FaceAsk | null): { face: ComputedRef<(Face & { stale: boolean }) | undefined>; key: Readonly<Ref<string>> } {
   const faces = useFacesStore();
   const key = ref("");
-  let held: { key: string; release: () => void } | null = null, last: Face | undefined;
+  let held: { key: string; release: () => void } | null = null, last: Face | undefined, lastOf = "";
   watch(() => { const now = wanted(); return now ? { key: faces.keyOf(now), now } : null; }, (next) => {
     if (next?.key === held?.key) return;
     const before = held;
@@ -240,6 +257,8 @@ export function useFace(wanted: () => FaceAsk | null): { face: ComputedRef<(Face
   const face = computed(() => {
     const now = wanted(), found = faces.of(key.value);
     if (!now || !key.value) return (last = undefined);
+    const tile = `${now.tile.id ?? ""}\n${now.tile.entity}`;
+    if (tile !== lastOf) { last = undefined; lastOf = tile; }
     if (found) return { ...(last = found), stale: false };
     last ??= faces.kin(now);
     return last ? { ...last, stale: last.columns !== now.columns || last.rows !== now.rows } : undefined;

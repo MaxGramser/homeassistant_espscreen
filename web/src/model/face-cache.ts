@@ -9,7 +9,7 @@ import type { FaceParts } from "../stores/faces";
 const DATABASE = "tessera-faces", STORE = "faces";
 // A face not shown for this long goes, and so does the oldest past this many.
 // Every card of a page is a face (stores/faces.ts), so a house of several screens keeps a good many.
-const KEEP_MS = 30 * 86400 * 1000, MOST = 1500;
+const KEEP_MS = 30 * 86400 * 1000, MOST = 4000;
 
 export type KeptFace = { key: string; glass: string; blob: Blob; width: number; height: number; columns: number; rows: number; at: number; parts?: FaceParts; blocks?: string };
 

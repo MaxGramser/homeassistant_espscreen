@@ -17,3 +17,16 @@ export function turns(most: number) {
     };
   };
 }
+
+/** A turn as a promise: it resolves with what gives the turn back. */
+export function turnOf(line: ReturnType<typeof turns>): Promise<() => void> {
+  return new Promise((resolve) => {
+    let give: () => void = () => {};
+    give = line(() => queueMicrotask(() => resolve(give)));
+  });
+}
+
+// The pictures every preview asks of the add-on (a camera, a map, a cover) share one short line: a browser keeps a
+// handful of connections to one host, and the layout of a tile just put on a page must never wait behind the pictures of
+// cards the library offers.
+export const pictureLine = turns(3);

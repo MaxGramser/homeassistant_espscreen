@@ -70,6 +70,10 @@ once, and each screen on the overview held a copy of it. Now:
 
 - **In sight, and near it.** One observer for every card (`composables/useSight.ts`) says which are in sight and which a
   scroll reaches next. Those are drawn first and ahead, so a library of hundreds of tiles scrolls without an empty card.
+- **The library is pictures too.** A tile the library offers is drawn once and kept in the browser
+  (`model/face-cache.ts`), under the key of its face. It shows what the tile will look like, not what the entity reads
+  now, so the picture of an earlier visit is as good as a new one and the library of a second visit asks the firmware
+  nothing. The kept pictures are unfolded one by one as a card first asks for one, never all at the start.
 - **The overview is pictures.** A screen of the overview is a picture its firmware drew once (`ScreenPicture.vue`), kept
   in the browser under a hash of what it shows: the screen, its glass and look, the language, the firmware and its home
   page as it is laid out. While that stays the same the picture stays, for months, and no firmware starts for it. A
@@ -244,7 +248,9 @@ What a tile asks is decided in one place, `faceOf()` in `web/src/model/faces.ts`
 (`firmware:` and the preview's own build for every card, or `drawnBy()` in `web/src/stores/plugin-code.ts` for a
 plugin's tile, whose plugin brings a module of its own), and the keys under a bedside clock. While the firmware has not
 drawn a card yet the card waits with its name; while the only picture there is was drawn for other cells that one stands
-in, stretched and dimmed, until the new one comes; a tile just put down shows the library's picture of it. A plugin
+in, stretched and dimmed, until the new one comes, and only a picture of the same tile: a cell that gets another tile
+(one dropped where a tile stood while it was dragged) waits with its name. A tile just put down shows the library's
+picture of it. A plugin
 without code for the preview (it brings hardware or makes entities of its own, or runs from a branch) has no card to ask
 for: its tile says with its icon, its name and its plugin's name which tile stands there, and that the card is on the
 screen, since the firmware alone would draw it as missing.
@@ -282,7 +288,36 @@ screen's own, with the library's cards on pages behind it that are in no row and
 1. `own`, the draft alone: the first thing it gets, so the pages stand before anything else is asked of the app;
 2. `quick`, the cards that have no picture yet, alone: a name typed, a size pulled, a choice pointed at. Such a layout is
    small, so it is there and back in some tens of milliseconds;
-3. `live`, the draft with the library behind it, 0.7 s after the last change, where it stays and follows its values.
+3. `live`, the draft and what shows a tile of it another way (a choice pointed at), 0.7 s after the last change, where
+   it stays and follows its values. What the library offers is never part of it.
+
+**What is drawn first.** One rule decides what the next `quick` layout holds (`wanted()`), and it is the order of what
+somebody is waiting for:
+
+1. a tile of the draft without a picture, one just put on a page above all. It goes at once, also over a layout of
+   library cards that is still on its way;
+2. what the library offers in sight;
+3. what a scroll reaches next (near), at most 24 cards at a time.
+
+What the library holds further away is not drawn until it comes near. A layout on its way that holds nothing in sight
+any more (the library was scrolled on) makes room for the cards that are, at most once in 400 ms, so a library being
+scrolled asks the app for one layout where it comes to rest.
+
+**Nothing is read from a layout on its way.** The firmware numbers its cards by their place, so a card read while the
+layout before still runs would be another tile's picture. `FirmwarePreview` gives no card until the firmware has the
+layout as it is now, and says with `synced` which layout that is; `GlassFaces` reads only from that one.
+
+**A card that waits says so.** `preview_cards` marks a card `wait` while its own picture is on its way, or while a
+spinner turns in it (a map that has no map yet). A picture of such a card would be a spinner that stands still, so the
+card shows the editor's own moving wait instead. A tile of the draft is taken as the glass has it after eight seconds;
+a tile the library offers keeps waiting and is not asked for again.
+
+**Requests in the right order.** Three rules keep a slow app, or a home reached from far away, from holding the editor
+up. A request for new values never goes out over a layout that is on its way: that would throw the layout's answer away
+and start over, and in a home where some sensor always changes the layout would never arrive. The pictures the cards ask
+for (a camera, a map, a cover) wait in one line of three for all previews (`pictureLine` in `model/turns.ts`), because a
+browser keeps only a handful of connections to one host and a layout must not wait behind them. And a picture asked for
+a layout that was replaced meanwhile is not fetched.
 
 It lives while something is asked for and a minute after, on the glass it was asked for: on another screen, or in another
 look or language, it goes at once.

@@ -229,7 +229,7 @@ describe("a preview its owner draws", () => {
     const mounted = await preview({ manual: true, layout: doc.document });
     const view = mounted.vm as unknown as View;
     // The whole layout came in: no single tile is named.
-    expect(mounted.emitted("synced")).toEqual([[null]]);
+    expect(mounted.emitted("synced")!.map(([changed]) => changed)).toEqual([null]);
     expect(view.capture(0)).not.toBeNull();
     // The layout changes: what the firmware shows is the one before, until the new one is in.
     let arrived: (value: ReturnType<typeof bundle>) => void = () => {};
@@ -245,20 +245,45 @@ describe("a preview its owner draws", () => {
     expect(mounted.emitted("synced")).toHaveLength(2);
   });
 
+  it("keeps a layout on its way when values change meanwhile: its answer is not thrown away", async () => {
+    const streams: { onmessage?: () => void }[] = [];
+    vi.stubGlobal("EventSource", class { onmessage?: () => void; onerror?: () => void; constructor() { streams.push(this); } close() {} });
+    const hall = (title: string) => ({ title, homePageId: PAGE, pages: [{ id: PAGE, navigation: { excludeFromPagination: false }, topbar: { leading: [], title: { source: "screen" }, trailing: [] }, tiles: [{ id: "t", content: { kind: "entity", entityId: "light.a" }, placement: { row: 0, column: 0, rowSpan: 1, columnSpan: 1 } }] }] }) as any;
+    const mounted = await preview({ manual: true, layout: hall("Hall") });
+    const view = mounted.vm as unknown as View;
+    expect(streams.length).toBeGreaterThan(0);
+    // A sensor changed: its value is due within five seconds.
+    streams.at(-1)!.onmessage!();
+    let arrived: (value: ReturnType<typeof bundle>) => void = () => {};
+    vi.mocked(send).mockImplementationOnce(() => new Promise((resolve) => { arrived = resolve; }));
+    await mounted.setProps({ layout: hall("Landing") });
+    vi.advanceTimersByTime(50);
+    await flushPromises();
+    const sent = vi.mocked(send).mock.calls.length;
+    // The add-on is slow with the layout: the values that came due are not asked for over its head.
+    vi.advanceTimersByTime(6000);
+    await flushPromises();
+    expect(vi.mocked(send).mock.calls.length).toBe(sent);
+    arrived(bundle());
+    await flushPromises();
+    expect(view.capture(0)).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("names the tiles whose values came in new, and none when a refresh brought nothing", async () => {
     const mounted = await preview({ manual: true, layout: doc.document });
     // The same layout again, with the first tile's state changed and a second tile as it was.
     vi.mocked(send).mockResolvedValue({ ...bundle(), values: [{ op: "state", i: 0, state: "late" }, { op: "state", i: 1, state: "ok" }] });
     vi.advanceTimersByTime(10000);
     await flushPromises();
-    expect(mounted.emitted("synced")![1]).toEqual([[0, 1]]);
+    expect(mounted.emitted("synced")![1]![0]).toEqual([0, 1]);
     vi.mocked(send).mockResolvedValue({ ...bundle(), values: [{ op: "state", i: 0, state: "later" }, { op: "state", i: 1, state: "ok" }] });
     vi.advanceTimersByTime(10000);
     await flushPromises();
-    expect(mounted.emitted("synced")![2]).toEqual([[0]]);
+    expect(mounted.emitted("synced")![2]![0]).toEqual([0]);
     vi.advanceTimersByTime(10000);
     await flushPromises();
-    expect(mounted.emitted("synced")![3]).toEqual([[]]);
+    expect(mounted.emitted("synced")![3]![0]).toEqual([]);
   });
 
   it("goes on after a refresh the add-on refused, and says so; a firmware that did not load is the end", async () => {
@@ -271,7 +296,7 @@ describe("a preview its owner draws", () => {
     // Ten seconds on it asks again by itself, and draws.
     vi.advanceTimersByTime(10000);
     await flushPromises();
-    expect(mounted.emitted("synced")).toEqual([[null]]);
+    expect(mounted.emitted("synced")!.map(([changed]) => changed)).toEqual([null]);
     expect(view.capture(0)).not.toBeNull();
     expect(mounted.emitted("failed")).toHaveLength(1);
     wrapper!.unmount(); wrapper = undefined;
@@ -391,6 +416,10 @@ describe("asking for a face", () => {
     // so a card being resized never stands empty (TileFace.vue dims it and hides its hit areas).
     await card.setProps({ wanted: ask({ columns: 1, rows: 1 }) });
     expect(card.text()).toBe("1:200:stale");
+    // Another tile in the same place (one dropped where a tile stood while it was dragged): never the picture of the
+    // tile before, which would be another tile's card stretched over this one.
+    await card.setProps({ wanted: ask({ tile: tile({ id: "z9", entity: "sensor.power" }) }) });
+    expect(card.text()).toBe("none");
     card.unmount();
   });
 
@@ -496,11 +525,13 @@ describe("the firmware behind the editor", () => {
 
   it("does not give up when the add-on refuses one refresh", async () => {
     // The app restarted under an open page: a write is refused until the page has the app's new token.
-    vi.mocked(send).mockRejectedValueOnce(new Error("Forbidden"));
+    let refused = true;
+    vi.mocked(send).mockImplementation(async () => { if (refused) throw new Error("Forbidden"); return bundle() as any; });
     wrapper = open();
     await settle(1000);
     expect(wrapper.find("i").text()).toBe("placeholder");
     // The preview asks again ten seconds on; the card comes with it.
+    refused = false;
     await settle(10000);
     await settle(1000);
     expect(wrapper.find("i").text()).toBe("drawn 200x100");
@@ -534,8 +565,8 @@ describe("the firmware behind the editor", () => {
     await flushPromises();
     const energy: FaceAsk = { tile: { entity: "screen.energy", name: "", slot: 0, options: { sub_scroll: "off" } }, columns: 1, rows: 1, example: false, by: "firmware:x" };
     for (const ask of [...lights(3), energy]) useFacesStore().ask(ask);
-    await settle(250);
-    await settle(100);
+    useFacesStore().stands("sight", useFacesStore().keyOf(energy), true);
+    await settle(600);
     const faces = useFacesStore();
     for (const ask of lights(3)) expect(faces.of(faces.keyOf(ask))?.kept).toBe(false);
     expect(faces.of(faces.keyOf(energy))).toBeUndefined();
@@ -619,6 +650,80 @@ describe("the firmware behind the editor", () => {
     expect(names(1)).toEqual(["light.l0"]);
     await settle(1500);
     expect(names(vi.mocked(send).mock.calls.length - 1)).toEqual(["light.l1"]);
+  });
+
+  it("puts a tile of the draft before the cards the library offers", async () => {
+    cardsAre(() => cells(40));
+    wrapper = open();
+    await settle(1500);
+    vi.mocked(send).mockClear();
+    const names = (call: number) => (vi.mocked(send).mock.calls[call]![2] as any).layout.pages.flatMap((page: any) => page.tiles).map((item: any) => item.content.entityId).filter(Boolean);
+    const [own] = lights(1), offered = lights(4, false).slice(1);
+    for (const ask of offered) { useFacesStore().ask(ask); useFacesStore().stands("near", useFacesStore().keyOf(ask), true); }
+    useFacesStore().ask(own!);
+    await settle(400);
+    // The tile on a page is asked for alone and first; the library's follow when it is drawn.
+    expect(names(0)).toEqual(["light.l0"]);
+    await settle(1500);
+    expect(vi.mocked(send).mock.calls.map((_call, at) => names(at)).some((list) => list.includes("light.l1"))).toBe(true);
+  });
+
+  it("leaves what the library offers out of sight alone until it comes near", async () => {
+    cardsAre(() => cells(40));
+    wrapper = open();
+    await settle(1500);
+    const faces = useFacesStore(), [far] = lights(1, false), key = faces.keyOf(far!);
+    vi.mocked(send).mockClear();
+    faces.ask(far!);
+    await settle(3000);
+    expect(faces.of(key)).toBeUndefined();
+    expect(vi.mocked(send).mock.calls.filter(([path]) => path === "firmware-preview").length).toBeLessThanOrEqual(1);
+    faces.stands("near", key, true);
+    await settle(1500);
+    expect(faces.of(key)).toBeDefined();
+  });
+
+  it("draws a card the library offers once: the picture of an earlier visit is as good", async () => {
+    cardsAre(() => cells(40));
+    wrapper = open();
+    await settle(1500);
+    const faces = useFacesStore(), [sample] = lights(1, false), key = faces.keyOf(sample!);
+    faces.faces.set(key, { canvas: document.createElement("canvas"), width: 100, height: 100, columns: 1, rows: 1, stamp: 1, kept: true, parts: {} });
+    vi.mocked(send).mockClear();
+    faces.ask(sample!);
+    await settle(3000);
+    expect(vi.mocked(send)).not.toHaveBeenCalled();
+    expect(faces.of(key)!.kept).toBe(true);
+  });
+
+  it("does not take a card that still waits for its picture: it says that it waits, until the picture came or stays away", async () => {
+    let changes: Partial<GlassCard> = { wait: true };
+    cardsAre(() => cells(40, () => changes));
+    wrapper = open();
+    await settle(1500);
+    const faces = useFacesStore(), [map] = lights(1, false), key = faces.keyOf(map!);
+    faces.ask(map!); faces.stands("sight", key, true);
+    await settle(3000);
+    expect(faces.of(key)).toBeUndefined();
+    changes = { n: 2 };
+    await settle(1000);
+    expect(faces.of(key)).toBeDefined();
+    // A picture that never comes: a tile of the draft is shown as the glass has it after a while; one the library offers
+    // keeps saying that it waits, since its picture would be a spinner that stands still, and is not asked for again.
+    changes = { wait: true };
+    const [camera] = lights(2, false).slice(1), other = faces.keyOf(camera!), [own] = lights(3).slice(2), mine = faces.keyOf(own!);
+    faces.ask(camera!); faces.stands("sight", other, true);
+    faces.ask(own!);
+    await settle(3000);
+    expect([faces.of(other), faces.of(mine)]).toEqual([undefined, undefined]);
+    const clock = performance.now.bind(performance);
+    vi.spyOn(performance, "now").mockImplementation(() => clock() + 9000);
+    await settle(1500);
+    expect(faces.of(mine)).toBeDefined();
+    expect(faces.of(other)).toBeUndefined();
+    vi.mocked(send).mockClear();
+    await settle(3000);
+    expect(vi.mocked(send).mock.calls.filter(([path]) => path === "firmware-preview").length).toBeLessThanOrEqual(1);
   });
 
   it("draws the page itself, its cards' places filled in, and again when its bar changes", async () => {

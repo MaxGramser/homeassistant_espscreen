@@ -21,6 +21,7 @@ import { usePluginCodeStore } from "../stores/plugin-code";
 import type { GlassCard, Shot } from "../stores/faces";
 import { paced } from "../model/pace";
 import { cut } from "../model/pixels";
+import { pictureLine, turnOf } from "../model/turns";
 import { allTiles } from "../model/page-tiles";
 
 const inv = useInventoryStore();
@@ -38,7 +39,7 @@ const props = withDefaults(defineProps<{
   // of what it reads now: a tile that is on no page yet has nothing of its own to show.
   examples?: number[];
 }>(), { manual: false });
-// `synced`: the firmware has the layout and its values as they are now. `changed`: the tiles (their indexes in the
+// `synced`: the firmware has the layout (the one handed along) and its values as they are now. `changed`: the tiles (their indexes in the
 // layout) whose values came in new this time, or null when the whole layout did.
 // `ready`: its first frame of the layout, with the canvas it keeps drawing on; `rested`: asked each second, no card of
 // the page waits for a picture.
@@ -46,7 +47,7 @@ const props = withDefaults(defineProps<{
 // firmware keeps what it had until its owner hands it a layout without them.
 // `failed` says with `final` whether that was the end: a refresh the add-on refused or did not answer is asked again
 // by itself ten seconds on (final false), a firmware that did not load or that threw in a frame goes no further.
-const emit = defineEmits<{ ready: [picture: HTMLCanvasElement]; rested: []; failed: [message: string, final: boolean]; synced: [changed: number[] | null];
+const emit = defineEmits<{ ready: [picture: HTMLCanvasElement]; rested: []; failed: [message: string, final: boolean]; synced: [changed: number[] | null, layout: PageLayout];
   refused: [slots: Record<number, string>] }>();
 // What it shows by itself: the glass's own pixels, scaled to its place with care (CanvasPicture.vue).
 const picture = document.createElement("canvas");
@@ -86,7 +87,9 @@ let receivedAt = -Infinity;
 // A hidden tab asks nothing: what came due meanwhile is asked for once the tab is shown again.
 const sight = useDocumentVisibility();
 let due = false;
-const whenInSight = () => { if (sight.value === "hidden") due = true; else receive(); };
+// A layout on its way brings the values of its moment along: asking for values meanwhile would throw its answer away
+// and start over, and in a home where some sensor always changes a slow add-on would never get a layout through.
+const whenInSight = () => { if (receiving) return; if (sight.value === "hidden") due = true; else receive(); };
 watch(sight, (now) => { if (now === "visible" && due) { due = false; receive(); } });
 const refreshLater = useTimeoutFn(whenInSight, 10000, { immediate: false });
 const refreshSoon = useTimeoutFn(whenInSight, () => Math.max(100, (props.manual ? MANUAL_PACE : 0) - (performance.now() - receivedAt)), { immediate: false });
@@ -129,7 +132,7 @@ async function receive() {
   refreshLater.stop();
   // New values alone are no reason to hold the picture back: the firmware shows what it has until they are in.
   const fresh = document !== handed;
-  behind = false; receiving += fresh ? 1 : 0; receivedAt = performance.now();
+  receiving += fresh ? 1 : 0; receivedAt = performance.now();
   try {
     const result = await send<{ refused?: Record<number, string>; revision: string; configuration: Record<string, unknown>[]; values: Record<string, unknown>[] }>("firmware-preview", "POST", {
       shape: { width: props.glass.width, height: props.glass.height, columns: props.glass.columns, rows: props.glass.rows, ...(props.glass.board ? { board: props.glass.board } : {}) },
@@ -159,9 +162,11 @@ async function receive() {
     }
     session!.deliver({ op: 'ping' }, result.revision);
     if (whole && props.manual) module._preview_keep_pages?.(KEPT_PAGES);
+    // The firmware has this layout now; one it did not take (refused, or the add-on away) leaves it behind.
+    if (document === layout()) behind = false;
     error.value = "";
     synced = true;
-    emit("synced", whole ? null : changed);
+    emit("synced", whole ? null : changed, document);
   } catch (e) {
     if (!disposed && revision === generation) fail(e instanceof Error ? e.message : String(e));
   } finally {
@@ -245,7 +250,11 @@ function answerActions() {
 }
 
 async function requestImage(request: Record<string, unknown>) {
+  // In line with the other pictures (pictureLine). A layout that moved on meanwhile asks for its own: the picture of
+  // the one before is not fetched for nothing.
+  const asked = lastLayout, give = await turnOf(pictureLine);
   try {
+    if (disposed || asked !== lastLayout) return;
     const packet = await send<Record<string, unknown>>('firmware-preview/image', 'POST', {
       request, shape: { width: props.glass.width, height: props.glass.height, dpi: props.glass.dpi, ...(props.glass.inks ? { inks: props.glass.inks } : {}) },
     }, { signal: downloads.signal });
@@ -255,7 +264,7 @@ async function requestImage(request: Record<string, unknown>) {
       time();
       session.deliver(packet, lastLayout);
     }
-  } catch { /* Firmware image timeouts keep the placeholder and retry. */ }
+  } catch { /* Firmware image timeouts keep the placeholder and retry. */ } finally { give(); }
 }
 
 async function fetchImages() {

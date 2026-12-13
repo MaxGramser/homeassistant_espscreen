@@ -23,7 +23,9 @@ const watchSeen = shared(() => ({}));
 const watchNear = shared(() => ({ rootMargin: NEAR, scrollMargin: NEAR }) as IntersectionObserverInit);
 
 export function useSight(element: Readonly<Ref<Element | null | undefined>>) {
-  const seen = ref(false), near = ref(false);
+  // A browser that cannot say what is in sight shows everything as if it were.
+  const blind = typeof IntersectionObserver === "undefined";
+  const seen = ref(blind), near = ref(blind);
   let stop = () => {};
   watch(element, (now) => {
     stop();

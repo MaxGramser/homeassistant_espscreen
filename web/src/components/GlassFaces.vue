@@ -4,9 +4,12 @@
 // page bar), their cards, the library's, and a choice before it is picked. Who shows something asks for it
 // (stores/faces.ts); this is who answers.
 //
-// It lives in the draft: the firmware runs the pages as they are, with the library's cards on pages behind them, so what
-// it draws is what the screen draws. What is new is asked for by itself first: a name typed, a size pulled, a choice
-// pointed at is a layout of that card alone, there and back in a moment, and the draft follows when the hand rests.
+// It lives in the draft: the firmware runs the pages as they are, so what it draws is what the screen draws. What has no
+// picture yet is asked for by itself, a handful at a time and what matters most first: a tile of the draft (one just put on
+// a page, a name typed, a size pulled, a choice pointed at) before anything of the library, then the library's cards in
+// sight, then those a scroll reaches next. Such a layout is small, so it is there and back in a moment, and the draft
+// follows when the hand rests. A tile the library offers is drawn once and kept (model/face-cache.ts): it shows what the
+// tile would be, not what it reads this minute, so a library seen before costs nothing.
 //
 // Drawing is quick (a page takes the firmware a few milliseconds) and waiting is not, so the two are apart: everything
 // that has no picture yet is drawn in one sweep over the pages, and only then is a page stood on whose cards wait for a
@@ -72,8 +75,8 @@ const glass = computed(() => (made.value ? `${made.value}${canvas.pageBarShown ?
 watch(glass, (now) => void faces.drawFor(now), { immediate: true });
 
 // ---- What the firmware runs (model/face-layout.ts) ----
-// `own`: the draft alone, the first thing it gets; `quick`: the cards that have no picture yet, alone; `live`: the draft
-// with the library's cards behind it, where it stays. `pages`: the draft's pages in it, which stand first.
+// `own`: the draft alone, the first thing it gets; `quick`: the cards that have no picture yet, alone, a handful at a
+// time; `live`: the draft again, where it stays and follows its values. `pages`: the draft's pages in it, which stand first.
 type Laid = { kind: "own" | "quick" | "live"; made: string; placed: Placed[]; layout: PageLayout; examples: number[]; pages: string[]; draft: string; asking: string };
 const laid = shallowRef<Laid | null>(null);
 const here = computed(() => (laid.value?.made === made.value ? laid.value : null));
@@ -87,19 +90,35 @@ const MISSES = 3;
 const missed = new Map<string, number>();
 // Cards that keep the picture of an earlier visit while the firmware waits for the new one.
 const held = new Set<string>();
-const drawn = (key: string) => { const face = faces.of(key); return Boolean(face && !face.kept); };
-const settled = (key: string) => drawn(key) || held.has(key) || (missed.get(key) ?? 0) >= MISSES;
+// Cards without any picture whose own picture is still on its way (a map, a camera, a cover), each since when: they show
+// that they wait, and are taken as the glass has them only when the picture came or did not come for this long.
+const pending = new Map<string, number>(), WAIT_MOST = 8000;
 const asksNow = () => { const mine = JSON.stringify([glass.value]).slice(0, -1); return [...toRaw(faces.asks).values()].filter((ask) => ask.key.startsWith(mine) && !refused.has(ask.key)); };
-// The asked cards that have no picture and are not on their way: those in sight, then those a scroll reaches next, the
-// rest of what is shown, else what may be next.
+// A tile of the draft follows its values; a tile that is only offered (the library's, with no id) is a picture of what it
+// would be, drawn once and kept: the one of an earlier visit is as good.
+const offered = (key: string) => !toRaw(faces.asks).get(key)?.tile.id;
+const drawn = (key: string) => { const face = faces.of(key); return Boolean(face && (!face.kept || offered(key))); };
+const settled = (key: string) => drawn(key) || held.has(key) || (missed.get(key) ?? 0) >= MISSES;
+const waiting = (key: string) => pending.has(key) && !settled(key);
+// The asked cards that have no picture and are not on their way, what matters most first and alone: the tiles of the
+// draft (one just put on a page never waits for the library), then what the library offers in sight, then a handful of
+// what a scroll reaches next, and last what may be next of the draft (a choice not pointed at yet). What the library holds
+// further away is not drawn until it comes near: a house has a thousand entities, and the pages go on living meanwhile.
+const BATCH = 24;
 function wanted() {
   const on = new Set(placed.value.map((item) => item.key)), open = asksNow().filter((ask) => !settled(ask.key) && !on.has(ask.key));
-  // What is looked at first, by itself: a few cards are there and back in a moment, however far a library was scrolled.
-  const shown = open.filter((ask) => !isAhead(ask)), looked = shown.filter((ask) => faces.sight.has(ask.key));
+  const shown = open.filter((ask) => !isAhead(ask)), own = shown.filter((ask) => ask.tile.id);
+  if (own.length) return own;
+  const looked = shown.filter((ask) => faces.sight.has(ask.key));
   if (looked.length) return looked;
   const next = shown.filter((ask) => faces.near.has(ask.key));
-  return next.length ? next : shown.length ? shown : open;
+  return (next.length ? next : open.filter((ask) => ask.tile.id)).slice(0, BATCH);
 }
+// The cards of the layout that runs that are still to be drawn. One that nobody shows any more (a library scrolled on)
+// is not waited for: it would hold up what is looked at now.
+const unsettled = () => placed.value.filter((item) => toRaw(faces.asks).has(item.key) && !settled(item.key));
+// A tile of the draft without a picture: it goes before whatever the firmware is busy with.
+const urgent = () => wanted().some((ask) => ask.tile.id && !isAhead(ask));
 // The preview holds what the largest board does (its own build says how much), whatever this screen takes: the cards of
 // the library stand beside the draft in it.
 const room = (): FaceRoom | null => (doc.documentGrid && made.value
@@ -116,13 +135,16 @@ function say(reasons: Map<string, string>) {
     refused.add(key);
   }
 }
-function compose(kind: Laid["kind"]) {
+// `again`: the layout that runs was not taken (a tile of it refused): what it held and still lacks is asked once more.
+function compose(kind: Laid["kind"], again = false) {
   const takes = room();
   if (!takes || !doc.document || !doc.layout) return;
   // A card wider or higher than the grid has no place in any layout (a tile of a grid being changed).
   for (const ask of asksNow()) if (ask.columns > takes.columns || ask.rows > takes.rows) refused.add(ask.key);
   if (kind === "quick") {
-    const next = faceLayout(placeFaces(wanted(), takes, settled), doc.document, takes);
+    // The cards of the layout before whose pictures are still on their way come along.
+    const carried = asksNow().filter((ask) => (again ? !settled(ask.key) : waiting(ask.key)) && placed.value.some((item) => item.key === ask.key));
+    const next = faceLayout(placeFaces([...new Set([...wanted(), ...carried])], takes, settled), doc.document, takes);
     say(next.refused);
     if (next.placed.length) put(kind, next.layout, next.placed, []);
     return;
@@ -132,42 +154,62 @@ function compose(kind: Laid["kind"]) {
     // A tile asked for otherwise than the draft has it (a template still to be written) is drawn by itself.
     return ask && ask.tile === tile ? [{ key: faces.keyOf(ask), tile, keys: ask.keys ?? [] }] : [];
   });
+  // Beside the draft only what shows a tile of it another way (a choice pointed at): it follows its values as the draft
+  // does. What the library offers is never part of it.
   const mine = new Set(own.map((item) => item.key)), left = { ...takes, pages: takes.pages - doc.document.pages.length, tiles: takes.tiles - doc.layout.tiles.length };
-  const others = kind === "live" && left.pages > 0 && left.tiles > 0 ? placeFaces(asksNow().filter((ask) => !isAhead(ask) && !mine.has(ask.key)), left, (key) => !faces.sight.has(key)) : [];
+  const beside = asksNow().filter((ask) => ask.tile.id && !isAhead(ask) && !mine.has(ask.key));
+  const others = kind === "live" && left.pages > 0 && left.tiles > 0 ? placeFaces(beside, left, (key) => !faces.sight.has(key)) : [];
   const next = draftLayout(doc.document, own, others, takes);
   say(next.refused);
   drawnAround = around.value;
   put(kind, next.layout, next.placed, next.pages);
 }
+// When the layout that runs was put.
+let putAt = 0;
+// What is looked at goes before what a scroll may reach: a layout on its way to the firmware that holds nothing in sight
+// any more (the library was scrolled on) makes room for the cards that are. Not twice in a blink: a library that is
+// being scrolled asks the add-on for one layout where it comes to rest, not for one at every row.
+const HASTE = 400;
+const first = (item: { key: string; tile: { id?: string } }) => Boolean(item.tile.id) || faces.sight.has(item.key);
+function overtaken() {
+  return here.value?.kind === "quick" && running !== toRaw(here.value.layout) && performance.now() - putAt > HASTE
+    && !unsettled().some(first) && wanted().some(first);
+}
 function put(kind: Laid["kind"], layout: PageLayout, now: Placed[], own: string[]) {
+  putAt = performance.now();
   laid.value = { kind, made: made.value, placed: now, layout, pages: own, draft: draft.value, asking: asking.value,
     examples: now.filter((item) => item.example).map((item) => item.slot) };
 }
 // What the editor shows changed: another page or bar is the draft anew, a card that has no picture is asked for at once,
 // and the firmware goes back to the draft when the hand rests.
 const REST = 700;
-const rest = useTimeoutFn(() => { if (!wanted().length && behind()) compose("live"); }, REST, { immediate: false });
-// Whether the firmware should go back to the draft: it is not there, or the draft or what is shown beside it moved on. A
-// card no longer asked for (a library scrolled on) is no reason.
+const rest = useTimeoutFn(() => { if (!wanted().length && !placed.value.some((item) => waiting(item.key)) && behind()) compose("live"); }, REST, { immediate: false });
+// Whether the firmware should go back to the draft: it is not there, or the draft or a tile of it shown beside it moved
+// on. A card no longer asked for, and what the library offers, is no reason.
 function behind() {
   const now = here.value, on = new Set(placed.value.map((item) => item.key));
   return Boolean(now) && (now!.kind !== "live" || now!.draft !== draft.value
-    || (now!.asking !== asking.value && asksNow().some((ask) => !isAhead(ask) && !on.has(ask.key))));
+    || (now!.asking !== asking.value && asksNow().some((ask) => ask.tile.id && !isAhead(ask) && !on.has(ask.key))));
 }
-// Whether everything in the layout that runs has its picture: the pages of a screen just opened are not to be held up by
-// the library beside them.
-const complete = () => placed.value.every((item) => settled(item.key)) && here.value!.pages.every((id) => faces.pages.has(id));
+// Whether everything in the layout that runs has its picture, or only waits for one of its own: the next cards are not
+// asked for while these are on their way, so a library scrolled fast never has the firmware start over and over.
+const complete = () => unsettled().every((item) => waiting(item.key)) && here.value!.pages.every((id) => faces.pages.has(id));
 watch([() => [...faces.asks.keys()].join("\n"), made, around, draft, () => Boolean(doc.documentGrid)], () => {
   if (!made.value || !around.value) return;
   if (!here.value || drawnAround !== around.value) compose("own");
-  else if (wanted().some((ask) => !isAhead(ask)) && (here.value.kind === "quick" || complete())) compose("quick");
+  // The draft's own pages come first; after them a tile of the draft interrupts what is drawn of the library.
+  else if ((here.value.kind === "quick" || complete()) && urgent()) compose("quick");
+  // The library's cards wait for the next step: by then it is known which of them are in sight (useSight).
+  else if (wanted().length) pace.value = QUICK;
   if (faces.asks.size) rest.start();
 }, { immediate: true });
+// A card came in sight or went out of it: the step that follows knows at once.
+watch(() => faces.looks, () => { if (made.value && here.value && pace.value !== QUICK && wanted().length) { pace.value = QUICK; soon.start(); } });
 // The add-on's own word on a tile, where its rules go further than the editor's.
 function refuse(slots: Record<number, string>) {
   say(new Map(placed.value.filter((item) => slots[item.slot] !== undefined).map((item) => [item.key, slots[item.slot]!])));
   const kind = here.value?.kind ?? "own";
-  if (kind !== "quick" || wanted().length) compose(kind);
+  compose(kind, true);
 }
 // ---- The firmware ----
 // It lives while a face is asked for, and a minute after the last one was given back: a library scrolled past its
@@ -183,12 +225,14 @@ const alive = computed(() => Boolean(made.value) && kept.value === made.value);
 // for this glass and this code: the cards keep the editor's own drawing. A refresh that failed does not: the add-on
 // restarting or refusing one write is asked again by the preview itself, and nothing is copied until it answers.
 const failed = ref(false);
-watch(() => `${made.value}:${loaded.value}`, () => { failed.value = false; missed.clear(); held.clear(); drawnAround = ""; });
+watch(() => `${made.value}:${loaded.value}`, () => { failed.value = false; missed.clear(); held.clear(); pending.clear(); drawnAround = ""; });
 function stopped(message: string, final: boolean) {
   console.warn(`GlassFaces: ${message}`);
   if (final) failed.value = true;
 }
 const preview = ref<{ capture(page: number): Shot | null } | null>(null);
+// The layout the firmware runs, as it last said.
+let running: PageLayout | undefined;
 
 // ---- Its steps ----
 // The sweep draws for this long at a time, so a long library never holds up a finger on a slow tablet.
@@ -207,26 +251,38 @@ let page = 0, since = 0, minute = 0;
 const due = new Set<number>(), glassDue = new Set<number>(), tries = new Map<number, number>(), moving = new Set<string>();
 const copied = new Map<string, string>(), glasses = new Map<number, number>();
 watch(here, () => { copied.clear(); due.clear(); glassDue.clear(); tries.clear(); glasses.clear(); });
-const waits = (at: number) => glassDue.has(at) || placed.value.some((item) => pageOf(item.slot) === at && !settled(item.key));
+const waits = (at: number) => glassDue.has(at) || unsettled().some((item) => pageOf(item.slot) === at);
 // One step of the firmware with a page on its glass, and what of it changed. Not `whole`: only the cards that have no
 // picture yet. A card that stands without its own picture (`wait`) keeps the one it had, until it was waited for long
 // enough (`enough`): then it stands as the glass has it.
 function look(at: number, whole: boolean, enough = false): { waiting: boolean } | null {
+  // Only what the firmware was handed is read from it: a layout on its way there is another one's cards.
+  if (running !== toRaw(here.value?.layout)) return null;
   const shot = preview.value?.capture(at);
   if (!shot) return null;
   if (page !== at) { page = at; since = performance.now(); }
-  let waiting = false, changed = false;
+  let waits = false, changed = false;
   for (const item of placed.value) {
     if (pageOf(item.slot) !== at) continue;
     // A plugin's card is its face only when the plugin's own code drew it, not the plain card of a missing plugin.
     const card = shot.cards.find((found) => found.slot === item.slot && (found.plugin || !isPluginTile(item.tile.entity)));
     if (!card || card.w <= 0 || card.h <= 0) { missed.set(item.key, (missed.get(item.key) ?? 0) + 1); continue; }
     if (card.moves) moving.add(item.key); else moving.delete(item.key);
-    if (card.wait) { waiting = true; if (!enough && faces.of(item.key)) { held.add(item.key); continue; } }
+    if (card.wait) {
+      waits = true;
+      if (!enough && faces.of(item.key)) { held.add(item.key); continue; }
+      // No picture of any kind yet: the card says that it waits (TileFace), not a spinner that stands still.
+      const since = pending.get(item.key) ?? performance.now();
+      pending.set(item.key, since);
+      if (!enough && performance.now() - since < WAIT_MOST) continue;
+      // What the library offers and never gets its picture (a map without a map yet) keeps saying that it waits: a
+      // picture of it would be a spinner that stands still. It is not asked for again.
+      if (offered(item.key)) { missed.set(item.key, MISSES); continue; }
+    }
     const had = drawn(item.key), count = `${item.slot}:${card.n}`;
     if (had && (!whole || copied.get(item.key) === count)) continue;
     faces.take(item.key, shot.frame(), card, shot.cards);
-    copied.set(item.key, count); held.delete(item.key); changed = true;
+    copied.set(item.key, count); held.delete(item.key); pending.delete(item.key); changed = true;
   }
   const id = here.value?.pages[at];
   if (id && glassDue.delete(at)) {
@@ -235,7 +291,7 @@ function look(at: number, whole: boolean, enough = false): { waiting: boolean } 
     glasses.set(at, looks);
   }
   if (id && faces.wholeAsks.has(id) && (changed || !faces.wholes.has(id))) faces.takeWhole(id, shot.frame());
-  return { waiting };
+  return { waiting: waits };
 }
 function everything() { for (const at of pages.value) { due.add(at); if (here.value?.pages[at]) glassDue.add(at); } }
 function step() {
@@ -244,12 +300,17 @@ function step() {
   const began = performance.now();
   for (const at of pages.value) {
     if (!waits(at)) continue;
-    if (!look(at, false)) { pace.value = QUICK; return; }
+    if (!look(at, false)) { if (overtaken()) compose("quick"); pace.value = QUICK; return; }
     if (performance.now() - began > SWEEP) { soon.start(); return; }
   }
-  if (pages.value.some(waits)) { pace.value = QUICK; return; }
+  // Still drawing; cards that only wait for a picture of their own hold nothing up.
+  const open = unsettled();
+  if (open.some((item) => !waiting(item.key)) || here.value!.pages.some((id, at) => glassDue.has(at) && !faces.pages.has(id))) { pace.value = QUICK; return; }
+  // The draft's own pages come before anything else: until the firmware has drawn them it keeps the draft.
+  if (here.value!.kind !== "quick" && !here.value!.pages.every((id) => faces.pages.has(id))) { pace.value = QUICK; return; }
   // Cards that were not in this layout: the next one, until each has had its turn.
   if (wanted().length) { compose("quick"); return; }
+  if (open.length) { pace.value = QUICK; return; }
   if (behind() && !rest.isPending.value) rest.start();
   if (here.value!.kind !== "live") return;
   // Another minute is another time on every clock.
@@ -282,7 +343,8 @@ watch(() => asked.value && sight.value !== "hidden", (run) => { if (run) clock.r
 const soon = useTimeoutFn(step, 1, { immediate: false });
 // The firmware has new values. The add-on numbers the tiles of a layout by their place, so the tile it names is the
 // one at that rank among the places: its page has something to draw. A whole layout is new on every page.
-function synced(changed: number[] | null) {
+function synced(changed: number[] | null, layout: PageLayout) {
+  running = toRaw(layout);
   if (!changed) everything();
   else {
     const slots = placed.value.map((item) => item.slot).sort((a, b) => a - b);

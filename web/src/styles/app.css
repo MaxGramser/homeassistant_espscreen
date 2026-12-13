@@ -494,10 +494,12 @@ a:hover { text-decoration: underline; }
 /* A card is the firmware's own drawing (components/TileFace.vue): the frame around it is the editor's, and holds nothing
    of the card's own look but its corner while it waits. */
 .tile { position: relative; border-radius: var(--card-corner, 12px); min-height: 0; cursor: pointer; isolation: isolate; touch-action: manipulation; }
-/* The card that is open in the inspector: a ring around the firmware's own corner, as thick on a page shown small as on a
-   large one, and with a halo, so it shows on a dark glass and against a dark card too. */
-.tile.chosen { z-index: 2; outline: calc(2.5px / var(--page-scale, 1)) solid var(--accent); outline-offset: calc(1.5px / var(--page-scale, 1));
-  box-shadow: 0 0 0 calc(7px / var(--page-scale, 1)) color-mix(in srgb, var(--accent) 26%, transparent); }
+/* The card that is open in the inspector: a ring that lies on the card's own edge, with the firmware's corner, drawn over
+   the picture (an outline around it left the page's ground showing between ring and card in Safari). As thick on a page
+   shown small as on a large one, with a halo so it shows on a dark glass and against a dark card too. */
+.tile.chosen { z-index: 2; }
+.tile.chosen::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit;
+  border: calc(2.5px / var(--page-scale, 1)) solid var(--accent); box-shadow: 0 0 0 calc(5px / var(--page-scale, 1)) color-mix(in srgb, var(--accent) 26%, transparent); }
 /* What can be carried (drag.ts vDrag) is held, not read: a finger held on it selects no text and opens no menu or picture
    drag of the browser's own, which on Android ended the pointer under a tile being carried. */
 [data-drag] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

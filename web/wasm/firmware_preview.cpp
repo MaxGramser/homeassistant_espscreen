@@ -377,8 +377,8 @@ void part_box(JsonObject card, const char *name, lv_obj_t *part) {
   out.add(box.x1); out.add(box.y1); out.add(box.x2 - box.x1 + 1); out.add(box.y2 - box.y1 + 1);
 }
 //
-// `wait`: the card stands without its picture and one is still on its way (a camera, a cover, a map, a plugin's), so the
-// editor keeps the picture it has of it. `moves`: something in the card is in motion (a name that rolls by, also while it
+// `wait`: the card stands without its picture and one is still on its way (a camera, a cover, a map, a plugin's), or it
+// shows a spinner, so the editor keeps the picture it has of it. `moves`: something in the card is in motion (a name that rolls by, also while it
 // stands still to be read, a spinner), so its page is worth drawing again and again, as the screen does. Both are asked of
 // what LVGL and the picture loader know, never of the kind of tile: a new card and a plugin's answer by themselves.
 bool shows_picture(lv_obj_t *picture) {
@@ -393,6 +393,17 @@ bool picture_due(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t) 
   if (shows_picture(w.picture) || shows_picture(face_picture(w)) || (cover && !w.cover_shown.empty())) return false;
   const auto owner = owners::tile(w.index);
   return !loader.has(owner) || !loader.settled_for(owner);
+}
+// A spinner that shows in the card: the card waits for something, whatever it is (a map that has none yet, a lock that
+// turns), and says so by turning. A picture of it would be a spinner that stands still.
+bool spins(lv_obj_t *part) {
+  if (lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) return false;
+#if LV_USE_SPINNER
+  if (lv_obj_check_type(part, &lv_spinner_class)) return true;
+#endif
+  for (uint32_t i = 0; i < lv_obj_get_child_count(part); ++i)
+    if (spins(lv_obj_get_child(part, i))) return true;
+  return false;
 }
 bool in_motion(lv_obj_t *part) {
   if (lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN)) return false;
@@ -418,7 +429,7 @@ const char *preview_cards() {
     part_box(card, "name", w.title);
     const auto drawn = seen.find(runtime_tiles::model.slots[w.index]);
     card["n"] = drawn == seen.end() ? 0 : drawn->second.count;
-    if (picture_due(w, t)) card["wait"] = true;
+    if (picture_due(w, t) || spins(w.tile)) card["wait"] = true;
     if (in_motion(w.tile)) card["moves"] = true;
   }
   diagnostics.clear(); serializeJson(doc, diagnostics);
