@@ -142,6 +142,17 @@ int main(int argc, char **argv) {
   CHECK(seen == 60 && card.remove("/Tessera/Album") == Did::OK && card.stat("/Tessera/Album", info) == Did::MISSING);
   the_persons_files_are_whole();
 
+  // A file that goes while it is open, full or not, gives all of its room back.
+  const auto room = [] { DWORD clusters = 0; FATFS *f = nullptr; CHECK(f_getfree("0:", &clusters, &f) == FR_OK); return clusters; };
+  card.close();
+  const DWORD was = room();
+  CHECK(card.open("/Tessera/half.part", true) == Did::OK && card.write(NEW.data(), NEW.size()) == Did::OK);
+  CHECK(card.remove("/Tessera/half.part") == Did::OK && card.stat("/Tessera/half.part", info) == Did::MISSING);
+  CHECK(card.close() == Did::OK && card.stat("/Tessera/half.part", info) == Did::MISSING && room() == was);
+  CHECK(card.open("/Tessera/half.part", true) == Did::OK && card.write(NEW.data(), NEW.size()) == Did::OK);
+  CHECK(card.rename("/Tessera/half.part", "/Tessera/whole") == Did::OK && holds("/Tessera/whole", NEW) && card.remove("/Tessera/whole") == Did::OK);
+  CHECK(room() == was);
+
   // Full: said as such, and gone with the half file.
   const auto much = made(20u << 20, 5);
   int fit = 0;
@@ -151,6 +162,7 @@ int main(int argc, char **argv) {
   card.close();
   CHECK(card.remove("/Tessera/much1.bin.part") == Did::OK && card.remove("/Tessera/much0.bin") == Did::OK);
   card.remove("/Tessera/x");
+  CHECK(room() == was);
   the_persons_files_are_whole();
 
   // The card pulled out, then the power gone, at every single write of a file that is put and one that is deleted.

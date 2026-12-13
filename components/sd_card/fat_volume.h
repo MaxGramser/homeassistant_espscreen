@@ -51,6 +51,7 @@ class FatVolume final : public storage::Volume {
     file_ = std::make_unique<FIL>();
     const FRESULT r = f_open(file_.get(), (drive_ + path).c_str(), write ? FA_WRITE | FA_CREATE_NEW : FA_READ);
     if (r != FR_OK) file_.reset();
+    open_ = path;
     return did_(r, Did::FULL);  // refused: no room for one more name, or for the folder to grow
   }
   Did read(uint8_t *to, size_t most, size_t &got) override {
@@ -124,10 +125,12 @@ class FatVolume final : public storage::Volume {
   }
   Did rename(const std::string &from, const std::string &to) override {
     if (lost_) return Did::GONE;
+    if (from == open_) shut_();
     return did_(f_rename((drive_ + from).c_str(), (drive_ + to).c_str()), Did::FULL);
   }
   Did remove(const std::string &path) override {
     if (lost_) return Did::GONE;
+    if (path == open_) shut_();  // closed after it is gone, FatFs would write its name back, and its room stays lost
     return did_(f_unlink((drive_ + path).c_str()));
   }
   void changed() override {
@@ -173,6 +176,7 @@ class FatVolume final : public storage::Volume {
   size_t room_ = 0;
   bool lost_ = true;
   std::unique_ptr<FIL> file_;
+  std::string open_;
   std::unique_ptr<FF_DIR> folder_;
   std::unique_ptr<FILINFO> info_buffer_;
 };
