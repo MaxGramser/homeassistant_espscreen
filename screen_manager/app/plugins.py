@@ -2936,7 +2936,8 @@ class Plugins:
 
     def saver_plugins(self, screen, choice, states):
         """What screen_saver.message needs of a screen's plugins: {'faces': {key: step}, 'steps': {key: what the step
-        draws from, None while it has nothing to show}}, or None for a screen without a plugin's screensaver."""
+        draws from, None while it has nothing to show}, 'backdrops': the faces with the step's own picture under them}, or
+        None for a screen without a plugin's screensaver."""
         inbox = screen.get('id')
         kinds = self.saver_kinds(inbox)
         if not kinds:
@@ -2946,7 +2947,8 @@ class Plugins:
             if key in kinds and kinds[key][1]['step'] == 'own':
                 setting = (choice.get('plugins') or {}).get(key) or {}
                 steps[key] = self.saver_step(inbox, key, *kinds[key], setting, states)
-        return {'faces': {key: kind['step'] for key, (_, kind) in kinds.items()}, 'steps': steps}
+        return {'faces': {key: kind['step'] for key, (_, kind) in kinds.items()}, 'steps': steps,
+                'backdrops': {key for key, (_, kind) in kinds.items() if kind.get('backdrop')}}
 
     def saver_values(self, inbox, key, options):
         """A plugin saver's options with its manifest's defaults, as a tile's (values_of); as they are for one this screen
