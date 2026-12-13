@@ -38,7 +38,7 @@ body:
         - M5Stack Tab5 (Tab5)
         - Waveshare (ESP32-S3-Touch-LCD-5)
         - Guition (JC8048W550C_I)
-        - Waveshare (ESP32-P4-86-Panel-ETH-2RO)
+        - Waveshare (ESP32-P4-86-Panel-ETH-2RO, ESP32-P4-WIFI6-Touch-LCD-4B)
         - reTerminal D1001 (reTerminal D1001)
         - Guition (JC4880P443)
         - CrowPanel (Advanced 10.1 ESP32-P4)

@@ -10,7 +10,8 @@
 # ESP32-P4-WIFI6-Touch-LCD-4B schematic, page 1: the 86 panel and that board share their main board, and a community
 # member ran this file on a 4B as well. The first build came from pull request #142, tried on a panel with a pre-v3
 # ESP32-P4 ("chip revision: v1.3" in the boot log); ESP Screen Manager reads the chip and builds for the revision it finds (CHIP_REVISION, docs/CHIP_REVISIONS.md). The speaker and microphone share one I2S bus. The AEC transport permits simultaneous
-# capture/playback, and the original half-duplex transport remains selectable. The two relays are HA switches.
+# capture/playback, and the original half-duplex transport remains selectable. The 86 panel's two relays are HA
+# switches; a 4B has no relay board, and RELAY_BOARD below leaves them out (New screen asks, boards.yaml `choices`).
 # RS485, Ethernet and the microSD slot are not configured here.
 #
 # A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
@@ -32,6 +33,8 @@ packages:
   audio: !include ../hardware/wavesharep4-audio.yaml
   # The LCD, by DISPLAY_MODEL below: ST7703.yaml or JD9365.yaml.
   lcd: !include ../hardware/wavesharep4-lcd/${DISPLAY_MODEL}.yaml
+  # The relay board, by RELAY_BOARD below: relays.yaml (the 86 panel) or none.yaml (the 4B).
+  relays: !include ../hardware/wavesharep4-relays/${RELAY_BOARD}.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
@@ -55,6 +58,7 @@ substitutions:
 
   # Hardware a screen's own YAML may change (docs/EASY_SETUP.md, "Hardware-specific YAML overrides")
   DISPLAY_MODEL: "ST7703"                       # the LCD: ST7703 (the first units) or JD9365 (newer ones, GitHub #437)
+  RELAY_BOARD: "relays"                         # relays (the 86 panel's bottom board) or none (the 4B)
   BACKLIGHT_FREQUENCY: "200Hz"               # the backlight's PWM: at 100 Hz grey areas flickered (GitHub #209)
 
 
@@ -98,17 +102,3 @@ output:
     max_power: 0.8
     min_power: 0.15
     zero_means_zero: true
-
-switch:
-  # Ordinary HA controls, not settings: show them as switches and let the user choose tiles/automations.
-  # Waveshare's bottom board and demo use active-high GPIO32/GPIO46. Always start de-energised.
-  - platform: gpio
-    id: board_relay_1
-    name: "Relay 1"
-    pin: GPIO32
-    restore_mode: ALWAYS_OFF
-  - platform: gpio
-    id: board_relay_2
-    name: "Relay 2"
-    pin: GPIO46
-    restore_mode: ALWAYS_OFF

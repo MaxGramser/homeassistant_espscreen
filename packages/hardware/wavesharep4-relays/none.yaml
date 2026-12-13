@@ -1,0 +1,4 @@
+# ESP Screens - no relays: the ESP32-P4-WIFI6-Touch-LCD-4B, the 86 panel's main board without its relay board. The board
+# file takes this one or relays.yaml by RELAY_BOARD, which New screen asks for (boards.yaml `choices`, docs/WAVESHAREP4.md
+# "Relays"). GPIO32 and GPIO46 stay unused.
+{}

@@ -2712,7 +2712,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Questo riquadro si vede sullo schermo stesso.",
+      "on_screen": "Sullo schermo",
       "from": "Un riquadro del plugin {plugin}",
       "details": "Dettagli del plugin",
       "options": "Opzioni",
@@ -2720,7 +2720,6 @@
       "less": "Meno",
       "more": "Più",
       "from_fetch": "Le scelte vengono dalla fonte di dati del plugin stesso, tramite Tessera.",
-      "on_screen": "Sullo schermo",
       "sizes": "Da {min} a {max}; trascina un bordo del riquadro per cambiarne le dimensioni.",
       "sizes_or_page": "Da {min} a {max}, o l'intera pagina; trascina un bordo del riquadro per cambiarne le dimensioni.",
       "sizes_only_page": "Questo riquadro occupa sempre un'intera pagina.",
@@ -4182,18 +4181,24 @@
         "DISPLAY_MODEL": "Controller del display",
         "FLASH_SIZE": "Memoria flash",
         "BOARD_VARIANT": "Scheda",
-        "PANEL": "Pannello del display"
+        "PANEL": "Pannello del display",
+        "RELAY_BOARD": "Relè"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Inizia con il primo. Scegli l'altro se lo schermo resta nero o mostra rumore o un'immagine disturbata.",
         "FLASH_SIZE": "La maggior parte di queste schede ha 16 MB. Scegli 8 MB se lo schermo resta nero dopo l'installazione e si riavvia di continuo.",
         "BOARD_VARIANT": "Scegli quella che hai. Sulla scheda gialla senza custodia, un tocco in alto a sinistra finirebbe altrimenti in basso a destra.",
-        "PANEL": "Seeed monta uno di due pannelli; l'etichetta non dice quale. Inizia con GX. Scegli DX solo se con GX lo schermo non risponde al tocco."
+        "PANEL": "Seeed monta uno di due pannelli; l'etichetta non dice quale. Inizia con GX. Scegli DX solo se con GX lo schermo non risponde al tocco.",
+        "RELAY_BOARD": "Il pannello 86 ha due relè sulla scheda posteriore. Il ESP32-P4-WIFI6-Touch-LCD-4B non ne ha: scegli Nessun relè e lo schermo non avrà interruttori dei relè."
       },
       "choice_option": {
         "BOARD_VARIANT": {
           "black": "Nera, in custodia",
           "yellow": "Gialla, senza custodia"
+        },
+        "RELAY_BOARD": {
+          "relays": "Due relè (pannello 86)",
+          "none": "Nessun relè (4B)"
         }
       },
       "choice_usual": "la maggior parte",

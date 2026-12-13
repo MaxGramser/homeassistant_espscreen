@@ -3689,18 +3689,24 @@
         "DISPLAY_MODEL": "Display controller",
         "FLASH_SIZE": "Flash memory",
         "BOARD_VARIANT": "Board",
-        "PANEL": "Display panel"
+        "PANEL": "Display panel",
+        "RELAY_BOARD": "Relays"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Start with the first. Take the other when the screen stays black or shows noise or a garbled picture.",
         "FLASH_SIZE": "Most of these boards have 16 MB. Take 8 MB when the screen stays black after the install and keeps starting again.",
         "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right.",
-        "PANEL": "Seeed fits one of two panels; the label doesn't say which. Start with GX. Take DX only when the screen does not answer your touch with GX."
+        "PANEL": "Seeed fits one of two panels; the label doesn't say which. Start with GX. Take DX only when the screen does not answer your touch with GX.",
+        "RELAY_BOARD": "The 86 panel has two relays on its back board. The ESP32-P4-WIFI6-Touch-LCD-4B has none: take No relays, and the screen gets no relay switches."
       },
       "choice_option": {
         "BOARD_VARIANT": {
           "black": "Black, in a case",
           "yellow": "Yellow, without a case"
+        },
+        "RELAY_BOARD": {
+          "relays": "Two relays (86 panel)",
+          "none": "No relays (4B)"
         }
       },
       "choice_usual": "most boards",
