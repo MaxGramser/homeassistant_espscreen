@@ -239,9 +239,9 @@ already offer, so it adds no capability of its own.
 1. **The firmware first**: how a tile and its card draw the type (`components/smart_display`), with tests. A card
    says what a thing is and never asks which glass it is on: read docs/GLASS_KINDS.md, "Rules for a card", and
    docs/PAPER.md, "The rule for whoever makes a control", before the first line of it.
-2. **The editor's mockup**: how the tile looks in the editor. Its words and whether it counts as on are
-   `web/src/model/tile-text.ts`; a face of its own, where it has one, is a kind in `web/src/model/tile-face.ts` and a
-   component under `web/src/components/tile/`, which `TileCard.vue` picks by that kind.
+2. **The editor**: nothing to draw. The editor shows the firmware's own drawing of every card, cut from its firmware
+   preview (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"), so a new type looks right there as soon
+   as the firmware draws it.
 3. **Home Assistant's facts**: make sure `catalogue/_ha.json` has the type (see below).
 4. **The file**: `catalogue/<type>.yaml` with `firmware:` set to the firmware that first draws it (the next shared
    number, which `tools/affected_boards.py` prints), its displays and controls, its `memory` (an example state in
@@ -283,8 +283,8 @@ marked *generated* is written by the tool named and never edited by hand.
   sign and colours, `ACTS_ON_TAP` and `SWITCHES_ON_TAP` for what a tap does, held to `tap_route` by
   `tests/test_editor_parity.py`), `model/tile-text.ts` (`stateText`, `isOn`), `model/tile-palette.ts` (its domain
   lists), `model/tall-controls.ts` when a control of the type needs a flag or a list (its controls themselves come
-  from the catalogue); `model/tile-face.ts` and a component under `components/tile/` when the type has a face of its
-  own, and `model/auto-layout.ts` when Auto layout should treat it as more than a plain tile.
+  from the catalogue), and `model/auto-layout.ts` when Auto layout should treat it as more than a plain tile. A card's
+  face needs nothing in the editor: the firmware preview draws it.
   `web/tests/catalogue.spec.ts` fails on a type without its sign or its place in the library. Then
   `npm test && npm run build`, and commit `screen_manager/app/static` (generated) with it.
 - **Translations**: in every full language under `screen_manager/translations/` (`tools/i18n.py check` fails on a

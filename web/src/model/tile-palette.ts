@@ -10,11 +10,6 @@ const modes: Record<string, number> = { heat: c.DEEP_ORANGE, cool: c.BLUE, heat_
 // A water heater's operation modes (tile_controls::water_heater_color).
 const waterHeater: Record<string, number> = { eco: c.GREEN, electric: c.ORANGE, gas: c.ORANGE, heat_pump: c.ORANGE, performance: c.DEEP_ORANGE, high_demand: c.DEEP_ORANGE };
 const hex = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
-/** Home Assistant's colour for a climate mode, as tile_controls::mode_color gives it. */
-export const modeColor = (mode: string) => hex(modes[mode] ?? c.GREY);
-/** The colour of the mode a thermostat is in on its mode bar: a climate mode's own, a humidifier's blue for every mode
- * (Home Assistant gives its modes no colour of their own; runtime_tiles mode_segment, firmware 0.42.0+). */
-export const thermostatModeColor = (domain: string, mode: string) => (domain === "humidifier" ? hex(c.BLUE) : domain === "water_heater" ? hex(waterHeater[mode] ?? c.AMBER) : modeColor(mode));
 const mix = (a: number, b: number, weight: number) => [16, 8, 0].reduce((out, shift) =>
   out | Math.floor((((a >> shift) & 255) * weight + ((b >> shift) & 255) * (255 - weight)) / 255) << shift, 0);
 
@@ -103,9 +98,3 @@ export function tilePalette(entity: string, value: Value, runs = false) {
     accent: hex(fill), track: hex(mix(fill, theme.roles.CARD.light, 51)),
   };
 }
-
-/** The energy card's paints (theme.h ENERGY_*, firmware 0.47.0), for its picture on the mockup. */
-export const energyPaints = () => ({
-  solar: hex(theme.roles.ENERGY_SOLAR.light), grid: hex(theme.roles.ENERGY_GRID.light), battery: hex(theme.roles.ENERGY_BATTERY_OUT.light),
-  ink: hex(theme.roles.INK.light), line: hex(theme.roles.LINE.light),
-});

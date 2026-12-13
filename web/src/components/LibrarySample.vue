@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One tile the library offers (editor/library-tiles.ts Sample): the real card the mockup draws (TileCard), at the size
+// One tile the library offers (editor/library-tiles.ts Sample): the card the screen's firmware draws (TileCard), at the size
 // it lands, on a patch of the screen's glass. It is laid out at the scale the mockup's letters are drawn for (`glass`,
 // the glass as large as in the hand) and then scaled whole (`zoom`), so inside a tile everything keeps the proportions
 // it has on the screen, whatever size the shelf shows it at (Library.vue). A click puts that very tile on the marked cell
@@ -55,7 +55,7 @@ const controls = computed(() => {
         <span class="page sample-page" :style="style">
           <span class="device" :class="{ compact: canvas.isCompact, roomy: canvas.roomyNames }">
             <span class="tiles" :style="{ '--screen-columns': sample.columns, '--screen-rows': sample.rows, width: `${box.width}px`, height: `${box.height}px` }">
-              <TileCard :tile="shown" :at="0" :grid="doc.editorLayout.grid" preview />
+              <TileCard :tile="shown" :at="0" preview />
             </span>
           </span>
         </span>

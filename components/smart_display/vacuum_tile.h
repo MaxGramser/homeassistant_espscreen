@@ -1,7 +1,7 @@
 #pragma once
 // A robot vacuum's larger tile (docs/VACUUM.md, "A larger tile"): where its parts go. Pure arithmetic, free of LVGL and
-// ESPHome, so tests/test_vacuum_tile.cpp checks it on a PC and tests/test_editor_parity.py holds the editor's port
-// (web/src/model/vacuum-tile.ts) to it; module_vacuum_tile.cpp paints what it places.
+// ESPHome, so tests/test_vacuum_tile.cpp checks it on a PC; module_vacuum_tile.cpp paints what it places, in the
+// editor too (its firmware preview).
 //
 // One line that never changes and one ground over it, as a player's tile has its cover over its line. The line stands
 // at the bottom: the robot's icon, its name with its battery, its state, and the keys at the right (a word that opens

@@ -2403,7 +2403,6 @@
         "label": "Refresh",
         "seconds": "Every {n} s",
         "live": "Live",
-        "paused": "Live paused",
         "cap": "This screen plays {n} cameras live at once; the others show a picture every 15 seconds. With two cameras, each one runs more smoothly than with four.",
         "cap_one": "This screen plays one camera live at a time; the others show a picture every 15 seconds.",
         "streams": "{used} of {most} live streams in use, across all screens. A camera beyond them shows a picture every 15 seconds."
@@ -4188,12 +4187,7 @@
       "checking_waits": "Waiting for the build that runs now, then checking…"
     },
     "mockup": {
-      "home": "Home",
-      "unknown": "Unknown",
-      "calendar_free": "Free",
-      "todo_open": "{x} open",
-      "todo_all_done": "All done",
-      "todo_more": "+{x} more"
+      "home": "Home"
     },
     "pages": {
       "repaired": "Page {page}, tile “{tile}”: took out what did not fit ({what}).",

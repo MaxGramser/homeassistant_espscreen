@@ -453,7 +453,7 @@ a:hover { text-decoration: underline; }
 /* What the editor lays over a tile to work on it (the key that removes it, the handles that size it) is no part of the
    glass: it keeps its own size whatever scale the page is shown at (stores/canvas.ts pageScale), so it is as easy to hit
    on a tablet's small tiles as on a small screen's large ones. */
-.device-fit .tile > .remove, .device-fit .round-tile > .remove { transform: scale(calc(1 / var(--page-scale, 1))); transform-origin: 100% 0; }
+.device-fit .tile > .remove { transform: scale(calc(1 / var(--page-scale, 1))); transform-origin: 100% 0; }
 .device-fit .resize-handle.columns { transform: translate(50%, -50%) scale(calc(1 / var(--page-scale, 1))); }
 .device-fit .resize-handle.rows { transform: translate(-50%, 50%) scale(calc(1 / var(--page-scale, 1))); }
 /* The page is as wide as its glass and no wider: the glass keeps its proportions from its width, and the cards' least
@@ -499,7 +499,7 @@ a:hover { text-decoration: underline; }
 /* The glass's colours are the firmware's roles (model/glass-colours.ts). */
 .device { background: var(--glass-page); border-radius: 18px; padding: 10px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; color: var(--glass-ink); aspect-ratio: var(--screen-aspect, 1 / 1); }
 .bar-wrap { cursor: pointer; border-radius: 8px; padding: 0 2px; }
-.bar-wrap:hover { background: #dedede; }
+.bar-wrap:hover { background: color-mix(in srgb, var(--glass-ink) 8%, var(--glass-page)); }
 /* Inside the bar, not around it: on a compact look the bar meets the glass's top edge, and a ring outside it stood on
    the page instead. */
 .bar-wrap.selected { outline: 2px dashed var(--kind-bar); outline-offset: -2px; }
@@ -507,94 +507,44 @@ a:hover { text-decoration: underline; }
 .tiles { display: grid; grid-template-columns: repeat(var(--screen-columns, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--screen-rows, 3), minmax(0, 1fr)); gap: 8px; min-height: 0; }
 /* manipulation, not pan-y (app 0.2.78): on a phone the row of pages scrolls sideways, also when the swipe starts on a
    tile. The hold before a drag and the blocked touchmove during one still keep the page from scrolling. */
-/* A card's letters are the screens' Roboto, laid side by side without kerning as LVGL lays them (app 0.4.90). */
-.device .tile { font-family: "Bar Roboto", var(--ui-font); font-kerning: none; }
-.tile { position: relative; background: #fff; border: 1px solid #dcdcdc; border-radius: 12px; padding: 8px 9px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 0; cursor: pointer; text-align: left; overflow: hidden; isolation: isolate; color: #1b1b1b; touch-action: manipulation; }
-.tile:hover { border-color: #b9c4d3; }
+/* A card is the firmware's own drawing (components/TileFace.vue): the frame around it is the editor's, and holds nothing
+   of the card's own look but its corner while it waits. */
+.tile { position: relative; border-radius: 12px; min-height: 0; cursor: pointer; isolation: isolate; touch-action: manipulation; }
 .tile.chosen { outline: 2px solid var(--kind-tile); outline-offset: 1px; }
 /* What can be carried (drag.ts vDrag) is held, not read: a finger held on it selects no text and opens no menu or picture
    drag of the browser's own, which on Android ended the pointer under a tile being carried. */
 [data-drag] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 [data-drag] img { -webkit-user-drag: none; }
-.tile.wide { grid-column: span var(--screen-wide-span, 2); flex-direction: row; align-items: center; gap: 8px; }
-.tile.bare { background: transparent; border-style: dashed; border-color: #c3c9d0; }
-.tile.placeholder { opacity: 0.55; border: 2px dashed var(--accent); background: var(--accent-soft); cursor: default; }
-.tile .ic { font-size: 18px; line-height: 1; color: #1b1b1b; flex: none; }
-.tile .lead { display: grid; gap: 2px; min-width: 0; flex: 1; align-content: end; }
-.tile.wide .lead { display: flex; align-items: center; gap: 8px; align-content: initial; }
-.tile .tx { display: grid; min-width: 0; gap: 1px; }
-.tile .head { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.tile .head.top { flex: none; }
-.tile .nm { font-size: 11.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile .st { font-size: 10.5px; color: #5a5f66; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.device.compact .tile { padding: 6px 7px; }
-.device.compact .tile .nm { font-size: 10.5px; }
-/* A name with room (a single column standing up, a double-width card) a little larger, as the screen draws it
-   (runtime_tiles::name_font). */
-.device.compact.roomy .tile:not(.full) .nm, .device.compact .tile.wide .nm { font-size: 12.5px; }
-.device.compact .tile .ic { font-size: 15px; }
-.device.compact .tile .head { gap: 6px; }
-/* The screen's own numbers on its short tiles: 4 px above and below, an 8 px slider. */
-.device.compact .tile:has(> .mini-slider) { padding-block: 4px; gap: 3px; }
-.device.compact .tile .mini-slider { height: 8px; }
-.tile .mini-slider { height: 10px; border-radius: 5px; background: linear-gradient(to right, #ffbf38 60%, #fff1d3 60%); flex: none; width: 100%; }
-/* A control that fills its room takes every cell after the first, as the screens draw it (runtime_tiles::rest_content_width):
-   the first cell keeps the name, and the control the rest of the card once a gap between two cards and both paddings
-   (--tile-between) are off. On a card of two cells that is half its room; --tile-cols is the card's span. */
-.tile.wide { --tile-between: 26px; --tile-fill: calc(100% - (100% - (var(--tile-cols, 2) - 1) * var(--tile-between)) / var(--tile-cols, 2) - var(--tile-between)); }
-.device.compact .tile.wide { --tile-between: 22px; }
-.tile.wide .mini-slider { width: var(--tile-fill); }
-.tile.wide .ctl.fill { width: var(--tile-fill); }
-.tile.wide .ctl.fill .range, .tile.wide .ctl.fill .stp { flex: 1; min-width: 0; }
-.tile.wide .ctl.fill .stp { justify-content: space-between; }
-/* The -/+ pill of a wide card at the screen's own size (model/ui-scale.ts, runtime_tiles stepper_keys): its height,
-   white round keys inset in the grey, and the number in the largest face that fits between them, watch_value first. */
-.tile.wide .ctl.fill .stp { container-type: inline-size; height: var(--stp-h, var(--pill-h)); padding: 0 var(--pill-in); gap: var(--pill-in); border-radius: 999px; }
-.tile.wide .ctl.fill .stp > .mdi { flex: none; display: grid; place-items: center; width: var(--stp-key-w, var(--pill-key)); height: var(--stp-key, var(--pill-key)); border-radius: 999px; background: #fff; font-size: calc(var(--pill-key) * .55); }
-.tile.wide .ctl.fill .stp > b, .tile.wide .ctl.fill .stp .range-chip b { font-weight: 500; line-height: 1; white-space: nowrap;
-  font-size: min(var(--face-watch), max(var(--face-text), calc((100cqw - 2 * var(--pill-key) - 4 * var(--pill-in)) / var(--pill-ems, 2.3)))); }
-.tile.wide .ctl.fill .stp .range-chip { height: var(--pill-key); margin: 0; }
-.tile.wide .ctl.fill .stp .range-chip { gap: calc(var(--chip-pad) / 2); padding: 0; }
-.tile.wide .ctl.fill .stp .range-chip .end-icon { font-size: var(--chip-icon); line-height: 1; }
-/* Inside the chip (its own container): the room beside its icon, as range_chip measures it. */
-.tile.wide .ctl.fill .stp .range-chip b { font-size: var(--chip-face, min(var(--face-watch), max(var(--face-text), calc((100cqw - 2 * var(--pill-in)) / var(--chip-ems, 2))))); }
-.tile .ctl { flex: none; display: flex; align-items: center; gap: 4px; color: #1b1b1b; }
-/* A cover laid out by its room (firmware 0.57.0): its controls in the right half of a wide card, under the head of a card
-   of one cell (CoverCell, CoverTilePreview measures what it is given). */
-.tile.wide .ctl.cover-row { flex: none; width: 50%; align-self: stretch; }
-.tile .tog { width: 30px; height: 17px; border-radius: 9px; background: #2196f3; position: relative; }
-.tile .tog::after { content: ""; position: absolute; top: 2px; right: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; }
-.tile .tog.off { background: #c9ccd1; }
-.tile .tog.off::after { right: auto; left: 2px; }
-.tile .ic.lit { color: #d9930f; }
-/* A live camera tile (app 0.2.91): the picture's rounded square stands in for the icon on the mockup. */
-.tile .ic.thumb { width: 28px; height: 28px; border-radius: 7px; background: #d7dbe1; display: grid; place-items: center; font-size: 15px; color: #5a5f66; }
-.tile.full .ic.thumb { width: 54px; height: 54px; border-radius: 12px; font-size: 26px; }
-.device.compact .tile .ic.thumb { width: 22px; height: 22px; font-size: 12px; }
-.tile .big { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile .big small { display: inline; font-size: 10.5px; font-weight: 500; color: #5a5f66; margin-left: 2px; }
-.device.compact .tile .big { font-size: 16px; }
-.tile .range { width: 56px; height: 14px; border-radius: 7px; background: linear-gradient(to right, #2196f3 35%, #d3e8fb 35%); }
-.tile .key { height: 20px; min-width: 22px; padding: 0 5px; border-radius: 6px; background: #eceef1; display: grid; place-items: center; font-size: 12px; }
-.tile .stp { display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 10px; background: #eceef1; font-size: 11px; font-weight: 600; }
-.tile .stp .mdi { font-size: 12px; }
-.tile .run { height: 20px; padding: 0 9px; border-radius: 10px; background: #eceef1; font-size: 11px; font-weight: 600; line-height: 20px; }
-.tile .remove, .round-tile .remove { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: #ffffffd9; color: #5a5f66; border: 1px solid #dcdcdc; font-size: 10px; line-height: 1; display: grid; place-items: center; opacity: 0; transition: opacity 0.12s; }
-/* A tile's own remove key, not those of the keys drawn on it (a bedside clock's round keys have their own). */
-.tile:hover > .remove, .tile:focus-within > .remove, .round-tile:hover > .remove, .round-tile:focus-within > .remove { opacity: 1; }
-.tile .remove:hover, .round-tile .remove:hover { color: var(--danger); border-color: #e7b4b0; background: #fff; }
-@media (hover: none) { .tile .remove, .round-tile .remove { opacity: 1; } }
-.tile .clockface { width: 46px; height: 46px; margin: auto; }
-.tile.wide .clockface { margin: 0; flex: none; }
-/* The energy card's diagram fills its card, as the screen draws it (app 0.4.77). */
-.tile .energy-diagram { width: 100%; height: 100%; min-height: 0; }
-/* A template tile Home Assistant rendered empty is bare on the screen (module text_card); the editor keeps a dashed
-   outline so it can still be found and chosen. */
-.tile:has(.text-face.empty) { background: transparent; border-color: transparent; outline: 1px dashed var(--line-strong); outline-offset: -1px; }
-.cell { min-height: 0; border: 1px dashed #cfd4da; border-radius: 12px; background: transparent; color: #a3abb5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-weight: 500; cursor: pointer; padding: 6px; }
+.tile.placeholder:not(:has(> .face-glass)) { opacity: 0.55; }
+.device .tile.placeholder { cursor: default; }
+/* The firmware's card, cut with its own corners (stores/faces.ts take). A card of an earlier visit, or one drawn for
+   other cells while the new one comes, stands dimmed. */
+.face-glass { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.face-glass.kept { opacity: 0.6; }
+.tile.placeholder > .face-glass { opacity: 0.55; }
+/* The parts the firmware says a card has: no look of their own, only a place that answers. */
+.face-part { position: absolute; }
+.face-key { border-radius: 50%; cursor: pointer; }
+.face-key:hover { background: rgba(127, 127, 127, 0.18); }
+.face-key.insert-here, .face-key-free.insert-here { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.face-key-free { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 50%; border: 1px dashed var(--glass-muted); background: transparent;
+  color: var(--glass-muted); display: grid; place-items: center; font-size: 15px; cursor: pointer; opacity: 0; transition: opacity 0.12s; }
+.tile:hover > .face-key-free, .face-key-free:focus-visible, .face-key-free.insert-here { opacity: 1; }
+/* While the firmware has not drawn the card yet: the card's place in the page's own colours, and its name. */
+.face-wait { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center; padding: 6px 12px; background: var(--glass-card);
+  border: 1px solid var(--glass-line); color: var(--glass-muted); font-size: 12px; font-weight: 500; overflow: hidden; animation: face-wait 1.6s ease-in-out infinite alternate; }
+.face-wait .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes face-wait { from { opacity: 0.55; } to { opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .face-wait { animation: none; } }
+.tile .remove { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: #ffffffd9; color: #5a5f66; border: 1px solid #dcdcdc; font-size: 10px; line-height: 1; display: grid; place-items: center; opacity: 0; transition: opacity 0.12s; z-index: 1; }
+.tile:hover > .remove, .tile:focus-within > .remove { opacity: 1; }
+.tile .remove:hover { color: var(--danger); border-color: #e7b4b0; background: #fff; }
+@media (hover: none) { .tile .remove { opacity: 1; } }
+/* An empty cell, in the page's own colours: the glass's quiet words and lines (model/glass-colours.ts). */
+.cell { min-height: 0; border: 1px dashed var(--glass-tick); border-radius: 12px; background: transparent; color: var(--glass-muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-weight: 500; cursor: pointer; padding: 6px; }
 .cell span { font-size: 18px; line-height: 1; }
 .cell small { font-size: 10.5px; color: inherit; }
-.cell:hover, .cell:focus-visible { border-color: #9eb6cf; color: #4b5563; background: #f6f7f9; }
+.cell:hover, .cell:focus-visible { border-color: var(--glass-muted); color: var(--glass-ink-soft); background: var(--glass-page-soft); }
 .cell.insert-here { border: 2px dashed var(--accent); color: var(--accent); background: var(--accent-soft); }
 /* A card carried in a copy of its glass (drag.ts carried): the glass's sizes without its frame, the card filling it. */
 .device.drag-glass { display: block; padding: 0; background: none; aspect-ratio: auto; }
@@ -1359,9 +1309,6 @@ td code { white-space: nowrap; }
 .tile.full .lead { flex: 0 0 auto; align-content: center; justify-items: center; }
 .tile.full .nm { font-size: 14px; }
 .tile.full .st { font-size: 11px; }
-.tile.full .ctl { margin-top: 6px; }
-.tile.full .mini-slider { width: 60%; }
-.tile .goto { font-size: 10.5px; color: #5a5f66; }
 .device.compact .tile.full .ic { font-size: 26px; }
 /* The API key is needed only when Home Assistant asks for it (it often fills it in by itself), so it waits behind a
    small disclosure instead of standing out. */
@@ -1711,7 +1658,7 @@ section.advanced code { font-size: 11.5px; }
 .app.phone #layout-preview { display: flex; flex-direction: column; align-items: center; gap: 0; overflow: visible; padding: 0; margin: 0; touch-action: pan-y; }
 .app.phone .page-head { display: none; }
 .app.phone #layout-preview .page { flex: none; width: var(--mockup-width); max-width: 100%; }
-.app.phone .tile.just-added, .app.phone .round-tile.just-added { outline: 2.5px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 16%, transparent);
+.app.phone .tile.just-added { outline: 2.5px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 16%, transparent);
   transition: outline-color 0.4s, box-shadow 0.4s; }
 .phone-pager { display: grid; justify-items: center; gap: 10px; margin-top: 16px; width: 100%; }
 .phone-page-name { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 14px; border-radius: 999px; background: var(--seg); color: var(--ink);
@@ -1739,8 +1686,8 @@ section.advanced code { font-size: 11.5px; }
    hits. Each of these keys is the box its room is placed in (LayoutBotKey.vue tells what happens when a key is not: its
    ring lay over the whole dock), and the room stays inside the gap to the key's neighbours. */
 @media (pointer: coarse) {
-  .tile .remove::after, .round-tile .remove::after, .ui-switch::after, .switch::before, .help-trigger:not(.help-label)::after { content: ""; position: absolute; }
-  .tile .remove::after, .round-tile .remove::after { inset: -9px; }
+  .tile .remove::after, .ui-switch::after, .switch::before, .help-trigger:not(.help-label)::after { content: ""; position: absolute; }
+  .tile .remove::after { inset: -9px; }
   .ui-switch::after, .switch::before { inset: -10px -6px; }
   .help-trigger:not(.help-label) { position: relative; }
   .help-trigger:not(.help-label)::after { inset: -8px; }
@@ -2120,42 +2067,6 @@ section.advanced code { font-size: 11.5px; }
 .pd-action > *, .pd-file { min-width: 0; }
 .pd-yaml { max-width: 100%; }
 
-/* A plugin's tile on a page (design): a placeholder in the tile's own frame, its icon, name and one example line, and
-   the plugin it comes from at the bottom. The real drawing is the plugin's own, on the glass. */
-.plugin-face { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; padding: 10px 12px;
-  container-type: size; overflow: hidden;
-  background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--accent) 5%, transparent) 8px 16px); border-radius: inherit; }
-.plugin-face-icon { font-size: 22px; color: var(--accent); line-height: 1; }
-.plugin-face-words { display: grid; gap: 2px; align-content: end; min-width: 0; }
-.plugin-face-words b { font-size: 13px; font-weight: 600; color: #1b1b1b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plugin-face-words small { font-size: 11px; color: #505155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plugin-face-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: var(--accent); }
-.plugin-face-tag .mdi { font-size: 12px; }
-.plugin-face.compact { gap: 2px; padding: 8px 10px; }
-.plugin-face.compact .plugin-face-tag { display: none; }
-/* A low card (one cell of a 4.3-inch glass) drops what does not fit, the plugin's name first and the example line after it,
-   so no words stand under the card; the lowest has its icon beside the name. Heights are those inside the padding. */
-@container (max-height: 79px) { .plugin-face-tag { display: none; } }
-@container (max-height: 55px) { .plugin-face-words small { display: none; } }
-@container (max-height: 39px) {
-  .plugin-face-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 18px; }
-  .plugin-face-words { position: absolute; inset: 0 10px 0 34px; align-content: center; }
-}
-/* A plugin's card as the firmware drew it (stores/faces.ts): the picture is the whole card, edge and corners, so the
-   editor's own card under it shows no ground and no line of its own. */
-.plugin-glass { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); display: block; pointer-events: none; }
-.tile:has(> .plugin-glass), .tile:has(> .plugin-glass):hover { background: transparent; border-color: transparent; }
-/* The card of an earlier visit, until the firmware has drawn it again (model/face-cache.ts). */
-.plugin-glass.kept { opacity: 0.6; }
-.plugin-live { position: absolute; inset: 0; display: grid; grid-template-rows: auto 1fr; padding: 10px 12px; min-width: 0; }
-.plugin-live-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.plugin-live-badge { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 8px; background: var(--accent); color: #fff;
-  font-size: 13px; font-weight: 700; text-align: center; line-height: 20px; }
-.plugin-live-title { min-width: 0; font-size: 12px; color: #505155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plugin-live-value { align-self: center; font-size: 30px; font-weight: 500; color: #1b1b1b; line-height: 1.1; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; }
-.plugin-live.compact { padding: 8px 10px; }
-.plugin-live.compact .plugin-live-value { font-size: 24px; }
 /* A plugin tile's inspector (design). */
 .plugin-tile-from { margin: 12px 16px 4px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--muted); }
 .plugin-tile-from .mdi { color: var(--accent); font-size: 14px; }

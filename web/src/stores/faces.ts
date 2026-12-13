@@ -8,8 +8,8 @@
 // A face has one key, made from the tile itself and never from where it stands: a tile moved to another cell, a copy of
 // it, and the same tile shown in the library ask the same question and share one picture, here and in the browser's
 // keeping between visits (model/face-cache.ts). This store knows a tile, a size and a glass. Which tiles take a
-// firmware-drawn face, and what drew them, is decided by whoever asks (today a plugin's tile whose plugin has code in
-// the preview: stores/plugin-code.ts drawnBy).
+// firmware-drawn face is decided in one place, faceOf() in model/faces.ts: every card of a page, the library and the
+// inspector is the firmware's own drawing.
 import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref, shallowReactive, watch, type ComputedRef } from "vue";
 import { forgetOldFaces, keepFace, keptFaces } from "../model/face-cache";
@@ -18,14 +18,26 @@ import type { Tile } from "../types";
 // A card on the firmware's glass (web/wasm/firmware_preview.cpp preview_cards): the tile's index and slot in the layout
 // the firmware runs, its box in the frame, its corner radius, whether a plugin's own code drew it, and a count that
 // goes up each time its pixels changed.
-export type GlassCard = { i: number; slot: number; x: number; y: number; w: number; h: number; r: number; plugin: boolean; n: number };
-// The picture of one card, in the firmware's own pixels, with the cells it was drawn for and a count that goes up each
-// time it was drawn again. `kept`: it is the card of an earlier visit, shown until the firmware has drawn it again.
-export type Face = { canvas: HTMLCanvasElement; width: number; height: number; columns: number; rows: number; stamp: number; kept: boolean };
+// `icon` and `name`: the boxes of its icon's circle and its name in the frame, where the card shows them; `parent` and
+// `key`: a key of a bedside clock, the index of its clock and its place under the time (docs/EMULATOR_ARCHITECTURE.md,
+// "Parts of a card").
+type Area = [number, number, number, number];
+export type GlassCard = { i: number; slot: number; x: number; y: number; w: number; h: number; r: number; plugin: boolean; n: number;
+  icon?: Area; name?: Area; parent?: number; key?: number };
+// A part of a card in the card's own pixels.
+export type Box = { x: number; y: number; w: number; h: number };
+// The parts of a card the editor answers on: its icon (the way to the icons), its name (the way to the Name field), and a
+// bedside clock's keys, each at the place the firmware gave it (a key to open, a place to drop another tile on).
+export type FaceParts = { icon?: Box; name?: Box; keys?: { place: number; box: Box }[] };
+// The picture of one card, in the firmware's own pixels, with the cells it was drawn for, its parts, and a count that
+// goes up each time it was drawn again. `kept`: it is the card of an earlier visit, shown until the firmware has drawn
+// it again.
+export type Face = { canvas: HTMLCanvasElement; width: number; height: number; columns: number; rows: number; stamp: number; kept: boolean; parts: FaceParts };
 // What is asked for: the tile as the screen would get it, the cells it covers, whether it shows its type's own example
 // instead of what it reads now (a tile that is on no page yet has nothing of its own to show), and what draws it: a
-// word that is another one when the code that draws this kind of card is another (a plugin's version).
-export type FaceAsk = { tile: Tile; columns: number; rows: number; example: boolean; by: string };
+// word that is another one when the code that draws this kind of card is another (a plugin's version). `keys`: a
+// bedside clock's keys, drawn on it.
+export type FaceAsk = { tile: Tile; columns: number; rows: number; example: boolean; by: string; keys?: Tile[] };
 export type Asked = FaceAsk & { key: string; count: number };
 
 // Keys in the order they are written, so two tiles with the same options give the same text.
@@ -37,7 +49,28 @@ const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(or
  * (GlassFaces.vue). Never the tile's id or its place: those do not change what is drawn. The key is its own full text,
  * not a short hash of it: it names a picture kept for weeks, and two keys must never meet. */
 export function faceKey(glass: string, ask: FaceAsk): string {
-  return JSON.stringify([glass, ask.by, ask.tile.entity, ask.columns, ask.rows, ask.example, ask.tile.name || "", ordered(ask.tile.options ?? {})]);
+  const keys = (ask.keys ?? []).map((key) => [key.key ?? 0, key.entity, key.name || "", ordered(key.options ?? {})]);
+  return JSON.stringify([glass, ask.by, ask.tile.entity, ask.columns, ask.rows, ask.example, ask.tile.name || "", ordered(ask.tile.options ?? {}),
+    ...(keys.length ? [keys] : [])]);
+}
+
+/** A card's parts in its own pixels, from the boxes the firmware gave in its frame. */
+export function partsOf(card: GlassCard, all: GlassCard[]): FaceParts {
+  const box = (area: Area | undefined): Box | undefined => {
+    if (!area) return undefined;
+    const x = Math.max(0, area[0] - card.x), y = Math.max(0, area[1] - card.y);
+    const w = Math.min(card.w, area[0] + area[2] - card.x) - x, h = Math.min(card.h, area[1] + area[3] - card.y) - y;
+    return w > 0 && h > 0 ? { x, y, w, h } : undefined;
+  };
+  const keys = all.filter((other) => other.parent === card.i && other.key !== undefined)
+    .map((other) => ({ place: other.key!, box: box([other.x, other.y, other.w, other.h]) }))
+    .filter((key): key is { place: number; box: Box } => Boolean(key.box)).sort((a, b) => a.place - b.place);
+  const parts: FaceParts = {};
+  const icon = box(card.icon), name = box(card.name);
+  if (icon) parts.icon = icon;
+  if (name) parts.name = name;
+  if (keys.length) parts.keys = keys;
+  return parts;
 }
 
 export const useFacesStore = defineStore("faces", () => {
@@ -70,8 +103,8 @@ export const useFacesStore = defineStore("faces", () => {
   }
 
   /** The card of an asked face, cut from the firmware's frame with its corners left clear, so the editor's own card
-   * shows around them. */
-  function take(key: string, frame: HTMLCanvasElement, card: GlassCard) {
+   * shows around them, with its parts. `all`: the cards on the glass, among them a bedside clock's keys. */
+  function take(key: string, frame: HTMLCanvasElement, card: GlassCard, all: GlassCard[] = []) {
     const asked = asks.get(key);
     if (!asked) return;
     const before = faces.get(key);
@@ -86,7 +119,8 @@ export const useFacesStore = defineStore("faces", () => {
     paint.clip();
     paint.drawImage(frame, card.x, card.y, card.w, card.h, 0, 0, card.w, card.h);
     paint.restore();
-    faces.set(key, { canvas, width: card.w, height: card.h, columns: asked.columns, rows: asked.rows, stamp: (before?.stamp ?? 0) + 1, kept: false });
+    faces.set(key, { canvas, width: card.w, height: card.h, columns: asked.columns, rows: asked.rows, stamp: (before?.stamp ?? 0) + 1, kept: false,
+      parts: partsOf(card, all) });
     drawn.add(key);
   }
 
@@ -94,7 +128,7 @@ export const useFacesStore = defineStore("faces", () => {
   function remember() {
     for (const key of drawn) {
       const face = faces.get(key);
-      if (face && !face.kept && glass.value) void keepFace(glass.value, key, face.canvas, face.columns, face.rows);
+      if (face && !face.kept && glass.value) void keepFace(glass.value, key, face.canvas, face.columns, face.rows, face.parts);
     }
     drawn.clear();
   }
@@ -116,7 +150,7 @@ export const useFacesStore = defineStore("faces", () => {
         const canvas = document.createElement("canvas");
         canvas.width = kept.width; canvas.height = kept.height;
         canvas.getContext("2d")?.drawImage(picture, 0, 0);
-        faces.set(kept.key, { canvas, width: kept.width, height: kept.height, columns: kept.columns, rows: kept.rows, stamp: 1, kept: true });
+        faces.set(kept.key, { canvas, width: kept.width, height: kept.height, columns: kept.columns, rows: kept.rows, stamp: 1, kept: true, parts: kept.parts ?? {} });
       } catch { /* A picture that no longer reads is simply not shown. */ }
     }
     void forgetOldFaces();
@@ -131,10 +165,10 @@ export const useFacesStore = defineStore("faces", () => {
 });
 
 /** The face of a tile, for as long as the calling component stands: asked for while it is wanted (`wanted` gives what,
- * or null for a card the editor draws itself), given back when it no longer is. While a new question has no picture
- * yet (an option being typed), the last picture of the same size stays, so the card does not fall back to the editor's
- * drawing between two answers. */
-export function useFace(wanted: () => FaceAsk | null): ComputedRef<Face | undefined> {
+ * or null for nothing), given back when it no longer is. While a new question has no picture yet (an option being
+ * typed, a card made larger), the last picture stays, marked `stale` when it was drawn for other cells, so the card
+ * keeps the firmware's drawing between two answers instead of going blank. */
+export function useFace(wanted: () => FaceAsk | null): ComputedRef<(Face & { stale: boolean }) | undefined> {
   const faces = useFacesStore();
   const key = ref("");
   let held: { key: string; release: () => void } | null = null, last: Face | undefined;
@@ -149,7 +183,7 @@ export function useFace(wanted: () => FaceAsk | null): ComputedRef<Face | undefi
   return computed(() => {
     const now = wanted(), found = faces.of(key.value);
     if (!now || !key.value) return (last = undefined);
-    if (found) return (last = found);
-    return last && last.columns === now.columns && last.rows === now.rows ? last : undefined;
+    if (found) return { ...(last = found), stale: false };
+    return last ? { ...last, stale: last.columns !== now.columns || last.rows !== now.rows } : undefined;
   });
 }

@@ -183,16 +183,19 @@ Known limits, each with its cause:
 
 ### The page editor's own cards
 
-The editor draws every card itself, from the firmware's numbers (docs/PAGES.md), so that a card can be chosen, dragged
-and resized. A card it cannot draw well enough that way is shown as the firmware drew it, cut from the firmware's
-frame, on the editor's own card, which stays the editor's: its outline, its handles and its menu are the same. Today
-that is a plugin's tile, on a page and in the library. The road is one, and any other card can take it later.
+The editor draws no card itself. Every card, on a page, in the library, in the inspector's head and on the overview,
+is the firmware's own drawing, cut from a firmware preview's frame. There is one drawing of a card, the firmware's C++,
+and it is the same on the glass and in the editor: a change to a card is made once, and the editor shows it with the
+next build of the preview. The editor's own card (`TileCard.vue`) is a frame only: its outline, its handles, its
+menu, its remove key and its place on the grid, so that a card can be chosen, dragged and resized.
 
 **One call.** `useFace(() => ask)` in `web/src/stores/faces.ts` gives a component the picture of a card for as long as
-it stands: it asks while it is wanted and gives the asking back when it leaves. `TilePlugin.vue` is its caller. Which
-tiles take a firmware-drawn face, and what draws them, is decided in one place outside the store,
-`drawnBy()` in `web/src/stores/plugin-code.ts`: a plugin's tile whose plugin has a module in this screen's preview.
-The store knows a tile, a size and a glass, and nothing of plugins.
+it stands: it asks while it is wanted and gives the asking back when it leaves. `TileFace.vue` is its one caller.
+What a tile asks is decided in one place, `faceOf()` in `web/src/model/faces.ts`: the tile, its cells, what draws it
+(`firmware:` and the preview's own build for every card, or `drawnBy()` in `web/src/stores/plugin-code.ts` for a
+plugin's tile, whose plugin brings a module of its own), and the keys under a bedside clock. While the firmware has not
+drawn a card yet the card waits with its name; while the only picture there is was drawn for other cells (a card just
+made larger) that one stands in, stretched and dimmed, until the new one comes.
 
 **One key.** A face is keyed by what is drawn and never by where it stands (`faceKey`). A tile moved to another cell,
 a copy of it, and the same tile shown in the library ask the same question and share one picture. The key is its own
@@ -207,6 +210,7 @@ full text, not a short hash: it names a picture kept for weeks. Its parts, and w
 | The tile type, its cells | `plugin:<plugin>.<tile>` and columns by rows. A card is drawn per size, never scaled: a plugin lays itself out differently at each. |
 | The tile's name and options | As the screen gets them, with the options in a fixed order. |
 | `example` | Whether the card shows the plugin's own example instead of what the tile reads now (below). A tile nobody set up and a library sample have the same options and must not share a card. |
+| The keys under it | A bedside clock draws the keys under it on its own card: their places, entities, names and options. Only a tile that holds keys has this part. |
 
 Widen the key when something else starts to change the picture, and only then.
 
@@ -225,7 +229,20 @@ waits for that list, so a preview that starts with the page is not started witho
 reload. A refresh the add-on refused or did not answer, as when the app restarts under an open page and a write waits
 for its new token, is asked again by the preview ten seconds on, and no card is copied meanwhile (`failed` with
 `final` false). A firmware that cannot go on (it did not load in this browser, or it threw in a frame) ends it for
-that glass and that code: every card keeps the editor's own drawing, and nothing is tried again and again.
+that glass and that code: the cards keep what was kept from the last visit, or wait with their names, and nothing is
+tried again and again.
+
+**Parts of a card.** The editor answers on parts of a card: a click on its icon opens the icons, a click on its name
+the name, a bedside clock's key opens that key's tile, and a free place under the clock takes the next tile. It knows
+where they stand because the firmware says so: `preview_cards` (`web/wasm/firmware_preview.cpp`) reports, beside each
+card's box, the box of its icon circle (`icon`) and of its name (`name`) where the card draws them, and for a key of a
+bedside clock the tile that holds it (`parent`) and its place (`key`). `partsOf()` in `stores/faces.ts` keeps them
+with the face, relative to the card, and `TileFace.vue` lays a transparent part over the picture at each, in shares of
+the card so they stand right at any zoom. No number of the firmware's layout is written a second time in the editor.
+
+**The glass's colours.** The page around the cards, its empty cells and the page bar take the firmware's own colour
+roles (`theme.h`, read at build time) in the look the screen is set to (`model/glass-colours.ts`, set by `App.vue`), so
+a screen in Dark mode has a dark page in the editor too, as its cards are.
 
 **A tile on no page shows the plugin's own example.** A tile in the library has no id, and nothing of its own to read:
 drawn as it is, it would say that it waits to be set up. The request names the slots that want the example

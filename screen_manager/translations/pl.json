@@ -2897,7 +2897,6 @@
         "label": "Odświeżanie",
         "seconds": "Co {n} s",
         "live": "Na żywo",
-        "paused": "Na żywo wstrzymane",
         "cap": "Ten ekran pokazuje na żywo {n} kamery naraz; pozostałe pokazują obraz co 15 sekund. Przy dwóch kamerach każda działa płynniej niż przy czterech.",
         "cap_one": "Ten ekran pokazuje na żywo jedną kamerę naraz; pozostałe pokazują obraz co 15 sekund.",
         "streams": "W użyciu {used} z {most} transmisji na żywo, na wszystkich ekranach. Kamera ponad ten limit pokazuje obraz co 15 sekund."
@@ -4682,12 +4681,7 @@
       "checking_waits": "Czeka na trwającą kompilację, potem sprawdza…"
     },
     "mockup": {
-      "home": "Dom",
-      "unknown": "Nieznany",
-      "calendar_free": "Wolne",
-      "todo_open": "{x} do zrobienia",
-      "todo_all_done": "Wszystko zrobione",
-      "todo_more": "+{x} więcej"
+      "home": "Dom"
     },
     "pages": {
       "repaired": "Strona {page}, kafelek „{tile}”: usunięto to, co nie pasowało ({what}).",

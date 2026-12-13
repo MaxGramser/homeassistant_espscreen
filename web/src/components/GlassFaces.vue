@@ -11,8 +11,12 @@
 // pixels changed (preview_cards' count), so a step in which nothing changed copies nothing. With more cards than one
 // page holds, the glass stays where it is until another page has something to draw: a face never drawn, or values that
 // came in new for a tile on it. A page turned to asks for its pictures again, so it is not turned to for nothing.
+//
+// Every card the editor shows is asked for here, so there can be more than the firmware's pages hold (a long library).
+// Faces still to be drawn go first; once every face that fits is drawn and some are still waiting, the next round puts
+// those in.
 import { useDocumentVisibility, useIntervalFn, useTimeoutFn } from "@vueuse/core";
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, toRaw, watch } from "vue";
 import { isPluginTile } from "../model/plugins";
 import { arrangeTiles, emptyLayout, pageLimit } from "../model/pages";
 import { previewShapeOf } from "../model/preview";
@@ -20,7 +24,7 @@ import { useDocumentStore } from "../stores/document";
 import { useFacesStore, type GlassCard } from "../stores/faces";
 import { useInventoryStore } from "../stores/inventory";
 import { usePluginCodeStore } from "../stores/plugin-code";
-import { drawsPictures, useScreenStore } from "../stores/screen";
+import { drawsPictures, inksOf, useScreenStore } from "../stores/screen";
 import type { PageLayout, Tile } from "../types";
 import FirmwarePreview from "./FirmwarePreview.vue";
 
@@ -48,34 +52,41 @@ watch(runs, async (asked) => {
 
 // ---- What a card is drawn for ----
 // The glass: the screen (which stands for what is installed on it and how it is set), its pixels and grid, its
-// density, its look and its language. Every face is keyed by it, so the cards of another glass are other cards, and the
-// cards kept at the last visit to this one stand at once (stores/faces.ts drawFor).
+// density, its look, its inks (a glass of e-paper) and its language. Every face is keyed by it, so the cards of another
+// glass are other cards, and the cards kept at the last visit to this one stand at once (stores/faces.ts drawFor). A
+// preview screen of this browser is drawn as any other: the firmware needs nothing of a screen but its shape.
 const dark = computed(() => scr.currentScreen?.settings?.values?.dark_mode === true);
-const glass = computed(() => (live.value && scr.currentScreen && !scr.currentScreen.virtual
-  ? `${scr.currentScreen.id}:${live.value.width}x${live.value.height}:${live.value.columns}x${live.value.rows}:${live.value.dpi}:${dark.value ? "dark" : "light"}:${inv.inventory.language?.effective || "en"}`
+const inks = computed(() => inksOf(scr.currentScreen ?? undefined));
+const glass = computed(() => (live.value && scr.currentScreen
+  ? `${scr.currentScreen.id}:${live.value.width}x${live.value.height}:${live.value.columns}x${live.value.rows}:${live.value.dpi}:${live.value.look}:${dark.value ? "dark" : "light"}:${inks.value ? `ink${inks.value}:` : ""}${inv.inventory.language?.effective || "en"}`
   : ""));
 watch(glass, (now) => void faces.drawFor(now), { immediate: true });
 
 // ---- The layout of what is asked for ----
-// Each asked face at a place of its own, in the order it was asked for, on as many pages as a screen takes.
-type Placed = { key: string; tile: Tile; slot: number; example: boolean };
+// Each asked face at a place of its own, on as many pages as a screen takes: the faces never drawn first, then in the
+// order they were asked for. Which were drawn is read without following it: a face coming in must not move the others.
+type Placed = { key: string; tile: Tile; slot: number; example: boolean; keys: Tile[] };
+const round = ref(0);
 const placed = computed<Placed[]>(() => {
+  void round.value;
   const columns = grid.columns, rows = grid.rows, cells = grid.slots, most = pageLimit(doc.documentGrid ?? { columns, rows });
-  const taken: boolean[][] = [], out: Placed[] = [];
+  const taken: boolean[][] = [], out: Placed[] = [], known = toRaw(faces.faces);
+  const done = (key: string) => { const face = known.get(key); return face && !face.kept ? 1 : 0; };
+  const asks = [...faces.asks.values()].sort((a, b) => done(a.key) - done(b.key));
   const free = (page: number, at: number, wide: number, high: number) => {
     const column = at % columns, row = Math.floor(at / columns);
     if (column + wide > columns || row + high > rows) return false;
     for (let y = row; y < row + high; y++) for (let x = column; x < column + wide; x++) if (taken[page]?.[y * columns + x]) return false;
     return true;
   };
-  for (const ask of faces.asks.values()) {
+  for (const ask of asks) {
     if (ask.columns > columns || ask.rows > rows) continue;
     search: for (let page = 0; page < most; page++) {
       for (let at = 0; at < cells; at++) {
         if (!free(page, at, ask.columns, ask.rows)) continue;
         taken[page] ??= [];
         for (let y = 0; y < ask.rows; y++) for (let x = 0; x < ask.columns; x++) taken[page]![at + y * columns + x] = true;
-        out.push({ key: ask.key, tile: ask.tile, slot: page * cells + at, example: ask.example });
+        out.push({ key: ask.key, tile: ask.tile, slot: page * cells + at, example: ask.example, keys: ask.keys ?? [] });
         break search;
       }
     }
@@ -88,8 +99,10 @@ const layout = shallowRef<PageLayout | null>(null);
 watch(placed, (now) => {
   if (!now.length || !doc.documentGrid) return;
   try {
+    // A bedside clock's keys go under it: a key names its clock by the clock's entity, and stands at its place.
     layout.value = arrangeTiles(emptyLayout(doc.document?.title || ""), { ...doc.documentGrid, plugins: true },
-      now.map(({ tile, slot }) => ({ tile: { ...tile, id: undefined, slot }, slot })));
+      now.flatMap(({ tile, slot, keys }) => [{ tile: { ...tile, id: undefined, slot }, slot },
+        ...keys.map((key) => ({ tile: { ...key, id: undefined, in: tile.entity }, slot }))]));
   } catch { /* A layout the add-on would refuse: the cards keep the editor's own drawing. */ }
 }, { immediate: true });
 const examples = computed(() => placed.value.filter((item) => item.example).map((item) => item.slot));
@@ -160,9 +173,11 @@ function step() {
     if (!card || card.w <= 0 || card.h <= 0) { missed.set(item.key, (missed.get(item.key) ?? 0) + 1); continue; }
     const count = `${item.slot}:${card.n}`;
     if (drawn(item.key) && copied.get(item.key) === count) continue;
-    faces.take(item.key, shot.canvas(), card);
+    faces.take(item.key, shot.canvas(), card, shot.cards);
     copied.set(item.key, count);
   }
+  // Every face that fits is drawn, or given up on, and some wait for room: the next round puts them in.
+  if (placed.value.length < faces.asks.size && placed.value.every((item) => !waits(pageOf(item.slot)))) round.value += 1;
 }
 const clock = useIntervalFn(step, 1000, { immediate: false });
 watch(() => asked.value && sight.value !== "hidden", (run) => { if (run) clock.resume(); else clock.pause(); }, { immediate: true });
@@ -188,7 +203,7 @@ onBeforeUnmount(() => { faces.remember(); void faces.drawFor(""); });
   <div v-if="alive && live && layout && loaded !== null && !failed" class="glass-faces" aria-hidden="true">
     <FirmwarePreview ref="preview" :key="`${glass}:${loaded}`"
       :width="live.width" :height="live.height" :dpi="live.dpi" :columns="live.columns" :rows="live.rows"
-      :pictures="drawsPictures(scr.currentScreen)" :dark="dark" :plugins-of="scr.currentScreen"
+      :pictures="drawsPictures(scr.currentScreen)" :inks="inks" :dark="dark" :plugins-of="scr.currentScreen"
       :layout="layout" :examples="examples" still manual @synced="synced" @failed="stopped" />
   </div>
 </template>

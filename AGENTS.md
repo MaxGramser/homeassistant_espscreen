@@ -115,9 +115,11 @@ Most of these are guarded by a test; the test names the doc to read when it fail
   validates the same keys. Every writer goes through `settings_screen::set()`, and the add-on changes a setting through
   the entities in `SETTING_ENTITIES`, never through the layout message. Never widen the eleven-key `settings` block
   older firmware insists on.
-- **One editor, the firmware's numbers.** The editor's mockup ports the firmware's sizes to TypeScript
-  (`web/src/model/`); a parity test compares them with the C++, so change both or the check fails. The WASM preview
-  (`web/wasm/`, docs/EMULATOR_ARCHITECTURE.md) is the real firmware code.
+- **One drawing of a card: the firmware's.** The editor draws no card itself: every card it shows is the firmware's
+  own, cut from the WASM preview (`web/wasm/`, docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"). Never
+  port a card's drawing to the editor; where the editor must answer on a part of a card, have the preview report it
+  (`preview_cards`). The few sizes the editor still works out itself (the grid, sections, the top bar, in
+  `web/src/model/`) are held to the C++ by tests/test_editor_parity.py, so change both or the check fails.
 - **Everything a screen builds with is pinned** (docs/RELEASING.md, "Libraries a screen builds with"). A screen keeps
   building from its release's packages for as long as it lives, and nobody updates what it builds from, so nothing
   may move by itself: what we make has to keep building and working without us. The app's ESPHome is one version

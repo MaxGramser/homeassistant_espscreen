@@ -2897,7 +2897,6 @@
         "label": "Actualizar",
         "seconds": "Cada {n} s",
         "live": "En directo",
-        "paused": "En directo en pausa",
         "cap": "Esta pantalla muestra {n} cámaras en directo a la vez; las demás muestran una imagen cada 15 segundos. Con dos cámaras, cada una va más fluida que con cuatro.",
         "cap_one": "Esta pantalla muestra una cámara en directo a la vez; las demás muestran una imagen cada 15 segundos.",
         "streams": "{used} de {most} transmisiones en directo en uso, entre todas las pantallas. Una cámara más allá muestra una imagen cada 15 segundos."
@@ -4682,12 +4681,7 @@
       "checking_waits": "Esperando a la compilación en curso, luego se comprueba…"
     },
     "mockup": {
-      "home": "Casa",
-      "unknown": "Desconocido",
-      "calendar_free": "Libre",
-      "todo_open": "{x} pendientes",
-      "todo_all_done": "Todo hecho",
-      "todo_more": "+{x} más"
+      "home": "Casa"
     },
     "pages": {
       "repaired": "Página {page}, tarjeta «{tile}»: se quitó lo que no encajaba ({what}).",

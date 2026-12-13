@@ -2897,7 +2897,6 @@
         "label": "Atualizar",
         "seconds": "A cada {n} s",
         "live": "Ao vivo",
-        "paused": "Ao vivo em pausa",
         "cap": "Este ecrã mostra {n} câmaras ao vivo de cada vez; as outras mostram uma imagem a cada 15 segundos. Com duas câmaras, cada uma fica mais fluida do que com quatro.",
         "cap_one": "Este ecrã mostra uma câmara em direto de cada vez; as outras mostram uma imagem a cada 15 segundos.",
         "streams": "{used} de {most} transmissões em direto em uso, em todos os ecrãs. Uma câmara além destas mostra uma imagem a cada 15 segundos."
@@ -4682,12 +4681,7 @@
       "checking_waits": "À espera da compilação em curso, depois verifica…"
     },
     "mockup": {
-      "home": "Casa",
-      "unknown": "Desconhecido",
-      "calendar_free": "Livre",
-      "todo_open": "{x} por fazer",
-      "todo_all_done": "Tudo feito",
-      "todo_more": "+{x} mais"
+      "home": "Casa"
     },
     "pages": {
       "repaired": "Página {page}, cartão «{tile}»: retirado o que não servia ({what}).",
