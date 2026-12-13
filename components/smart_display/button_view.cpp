@@ -90,11 +90,16 @@ void press(lv_event_t *e){
   screen_motion::start(&a);
 }
 
+// The side of the square an icon of a font of line height `ih` stands in on a key. center_icon takes the smaller keys' font
+// for a glyph whose corners reach past 78 % of its box, which is right for a disc and not for a key's face: a glyph's
+// diagonal is at most 1.5 times its font's size, so twice the size keeps every one (tests/test_icon_glyphs.py). At 1.5
+// times, four in ten icons stepped down (GitHub #565).
+inline int icon_box(int ih) { return ih * 2; }
+
 void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, int content_h, int &title_height, int value_height) {
-  // The icon's box: a square round its glyph, wide enough that center_icon keeps the glyph's own size (it takes the
-  // mini font for a glyph that reaches past 78 % of its box, which is right for a disc and not for a key's face).
+  // The icon's box: a square round its glyph, wide enough that center_icon keeps the size of every glyph (icon_box).
   auto place_glyph=[&](Widgets &w,int cx,int cy,int ih){
-    const int side=ih*3/2;lv_obj_set_size(w.circle,side,side);lv_obj_set_pos(w.circle,cx-side/2,cy-side/2);center_icon(w.icon);
+    const int side=icon_box(ih);lv_obj_set_size(w.circle,side,side);lv_obj_set_pos(w.circle,cx-side/2,cy-side/2);center_icon(w.icon);
   };
   // A button (docs/BUTTON.md): its icon, name and second line, each where it has one, on the face of its key
   // (draw), which is the card less its foot. In the middle by default, or to the left or the right: a key at
@@ -125,13 +130,10 @@ void layout(Widgets &w, const Tile &t, const std::string &value, int content_w, 
   const bool has_icon=!t.icon.empty(),has_name=!t.name.empty(),has_line=!value.empty();
   const lv_text_align_t align=b.align==1?LV_TEXT_ALIGN_LEFT:b.align==2?LV_TEXT_ALIGN_RIGHT:LV_TEXT_ALIGN_CENTER;
   const bool beside=b.align!=0&&has_icon&&(has_name||has_line)&&content_w>=2*content_h;
-  const int words_h=(has_name?title_height:0)+(has_line?value_height:0),gap=ui::px(beside?10:4);
-  // The icon in the tile's size, and in the big one on a key that is an icon alone or two rows tall, where the big
-  // font has the glyph (it holds the domains' icons) and the face holds it with what stands under or beside it.
+  const int gap=ui::px(beside?10:4);
+  // The icon in the tile's size on every key, whatever the icon and whatever stands beside it: the big font holds only
+  // the domains' icons, so a row of keys with an icon alone had large and small ones side by side (GitHub #565).
   const lv_font_t *icon_font=w.icon_font;
-  const bool big_wanted=tall_key||(!has_name&&!has_line);
-  const int room=beside?face_h-ui::px(4):face_h-words_h-(words_h?gap:0)-ui::px(6);
-  if(big_wanted&&has_icon&&big_icon_font&&font_has(big_icon_font,icon_for(t))&&lv_font_get_line_height(big_icon_font)<=room)icon_font=big_icon_font;
   const int ih=lv_font_get_line_height(icon_font);
   bool icon=has_icon,line=has_line;
   auto total=[&]{return beside?std::max(ih,(has_name?title_height:0)+(line?value_height:0))

@@ -180,6 +180,23 @@ def build_and_run_binary(source, binary):
     subprocess.run([compiler(), '-std=c++17', f'-I{ROOT}', f'-I{ROOT / "tests"}', str(source), '-o', str(binary)], check=True)
 
 
+class OneSizeOnEveryButton(unittest.TestCase):
+    """A button's icon keeps its own font, whatever the glyph (GitHub #565): the square button_view.cpp gives it is wide
+    enough that center_icon's rule never steps it down, for the fixed set and for every icon a screen can take."""
+
+    def test_no_glyph_steps_down_on_a_key(self):
+        view = (ROOT / 'components/smart_display/button_view.cpp').read_text()
+        times = int(re.search(r'inline int icon_box\(int ih\) \{ return ih \* (\d+); \}', view)[1])
+        share = int(re.search(r'const int limit=side\*(\d+)/100;', center_icon_source())[1])
+        for table in ('web/src/model/icon-glyphs.json', 'screen_manager/app/mdi_glyphs.json'):
+            boxes = json.loads((ROOT / table).read_text())
+            for name, text in boxes['faces'].items():
+                limit = int(name.split('/')[0]) * times * share // 100
+                down = [code for i, code in enumerate(boxes['codes'])
+                        if (ord(text[2 * i]) - 48) ** 2 + (ord(text[2 * i + 1]) - 48) ** 2 > limit * limit]
+                self.assertEqual(down, [], f'{table} at {name}')
+
+
 class TheAppsOwnIcons(unittest.TestCase):
     """A screen's own icons (screen_icons.py): the add-on hands the editor their boxes from mdi_glyphs.json, the same
     ESPHome made for every icon of the font, and nothing where it has none, which the editor then estimates."""
