@@ -115,7 +115,9 @@ The bare 4B assembly has no relay bottom board. New screen asks which one it is:
 `RELAY_BOARD: "none"` into the screen's own YAML, and the screen has no relay switches (the board takes
 `packages/hardware/wavesharep4-relays/none.yaml` instead of `relays.yaml`). A 4B built before this
 choice existed has the two switches on pins with nothing on them; the same line under `substitutions:`
-in its Override YAML, then an update, takes them away.
+in its Override YAML, then an update, takes them away. On the second 4B above, an update to a build with
+`RELAY_BOARD: "none"` removed both switches from Home Assistant (its ESPHome integration drops entities the firmware no
+longer reports), and the picture, touch, the media player, the settings and the clock kept working.
 
 ## Audio
 
