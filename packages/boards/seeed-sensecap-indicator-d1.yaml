@@ -41,6 +41,9 @@ packages:
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
   BOARD_ID: "sensecapd1"
+  # This board's own firmware revision (docs/BOARD_RELEASES.md), app 0.4.124 in the CHANGELOG.
+  # The next shared release takes this line out again.
+  SCREEN_FIRMWARE_VERSION: "0.77.1"
   DEVICE_NAME: "sensecapd1-new"
   DEVICE_FRIENDLY_NAME: "My SenseCAP Indicator"
   STANDBY_KEY_PIN: GPIO38                        # the standby key (features/standby-key.yaml)
@@ -127,6 +130,16 @@ switch:
     pin:
       pca9554: indicator_io
       number: 8
+      mode: OUTPUT
+  # The panel's reset (line 5), released for good, with either panel: the GX panel is reset by a command instead
+  # (hardware/sensecap-d1-panel/GX.yaml says why).
+  - platform: gpio
+    id: panel_reset_released
+    internal: true
+    restore_mode: ALWAYS_ON
+    pin:
+      pca9554: indicator_io
+      number: 5
       mode: OUTPUT
   # The touch panel's reset (line 7), released for good.
   - platform: gpio
