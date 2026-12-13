@@ -164,6 +164,15 @@ describe("one draft in both editor modes", () => {
     await vi.waitFor(() => expect(doc.document!.pages.at(-1)!.tiles.map((tile) => tile.content)).toEqual([{ kind: 'entity', entityId: 'light.overflow' }]));
     expect(doc.selectedPageId).toBe(doc.document!.pages.at(-1)!.id);
   });
+  it('puts the tile on that new page as the library showed it: its size and its look', async () => {
+    doc.selectedPageId = doc.document!.pages[1].id;
+    for (let i = 0; i < 6; i++) await addTile(`light.filling_${i}`);
+    // The library offered a camera two cells wide with its live picture; the page is full.
+    await addTile('camera.door', { entity: 'camera.door', name: '', slot: 0, options: { size: 'wide', display: 'live' } });
+    useUiStore().notice!.action!.run();
+    await vi.waitFor(() => expect(doc.layout!.tiles.find((tile) => tile.entity === 'camera.door')).toBeDefined());
+    expect(doc.layout!.tiles.find((tile) => tile.entity === 'camera.door')!.options).toMatchObject({ size: 'wide', display: 'live' });
+  });
   it('uses a page picker and named routes at phone widths without shrinking the map', async () => {
     setMedia('(max-width: 700px)', true);
     const view = mount(LayoutView);

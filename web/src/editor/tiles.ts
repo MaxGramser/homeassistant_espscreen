@@ -141,7 +141,7 @@ export async function addTile(id: string, ready?: Tile) {
   if (slot < 0) {
     const roomForPage = doc.document!.pages.length < grid.pages;
     return roomForPage
-      ? useUiStore().toast(t("editor.pages.selected_full"), { label: t("editor.pages.place_on_new_page"), run: () => { if (addPage()) void addTile(id); } })
+      ? useUiStore().toast(t("editor.pages.selected_full"), { label: t("editor.pages.place_on_new_page"), run: () => { if (addPage()) void addTile(id, ready); } })
       : toast(t("editor.pages.selected_full"));
   }
   if (slot >= 0 && placeTile(tile, slot)) {
