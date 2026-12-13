@@ -136,5 +136,24 @@ int main(){
   Metrics spacious{424,204,21,19,54,8,47,400,{47,47},2};
   assert(layout(spacious).fits);
   assert(fits_text({0,0,80,40},79,39));assert(!fits_text({0,0,80,40},81,39));
+  // The keys of a cover's own card beside its window (cover_tile::card_keys): whole keys in one stack; a little lower
+  // where three of them just miss (a 3.5-inch lying down); the slats' keys in a stack of their own; rows where those are
+  // wide enough, and where two stacks would be narrower than a finger.
+  {
+    using cover_tile::card_keys;
+    const auto whole=card_keys(140,220,62,12,46,297,3,0),low=card_keys(142,198,62,12,46,297,3,0),six=card_keys(142,198,62,12,46,297,3,3);
+    assert(whole.columns==1&&whole.h==62&&whole.w==140);
+    assert(low.columns==1&&low.h==58&&low.w==142);
+    assert(six.columns==2&&six.h==58&&six.w==65);
+    assert(card_keys(500,198,62,12,46,297,3,3).columns==0);
+    assert(card_keys(90,198,62,12,46,297,3,3).columns==0);
+    assert(card_keys(142,120,62,12,46,297,3,0).columns==0&&card_keys(142,198,62,12,46,297,0,0).columns==0);
+    for(int w=60;w<700;w+=7)for(int h=60;h<700;h+=7)for(int n:{0,2,3})for(int t:{0,2,3}){
+      const auto k=card_keys(w,h,62,12,46,297,n,t);
+      if(!k.columns)continue;
+      const int high=k.columns==2?std::max(n,t):n+t;
+      assert(k.w>0&&k.h>=46&&k.h<=62&&k.columns*k.w+(k.columns-1)*12<=w&&high*k.h+(high-1)*12<=h);
+    }
+  }
   std::printf("tall tile geometry: %u valid arrangements checked\n",checked);
 }

@@ -324,20 +324,20 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
     if(icon_font)card_bind(detail_text(ring,icon_for(t),0,(halo-lv_font_get_line_height(icon_font))/2,halo,icon_font,LV_TEXT_ALIGN_CENTER,theme::foreground(COVER_ACCENT)),t,cover_icon_paint);
   }
   // Beside the sliders the keys stand under each other, like the switch on the wall next to a blind; under
-  // them they keep their rows. A card with tilt keys as well falls back to rows when a stack would not fit.
-  const int stacked=(int)(key_count+tilt_count);
-  const bool stack_keys=split && stacked*key_h+(stacked-1)*gap<=box_h;
-  if(stack_keys){
-    const int key_w=std::min(keys_w,ui::mm(45));
-    const int x=keys_x+(keys_w-key_w)/2;
-    int y=top+(box_h-(stacked*key_h+(stacked-1)*gap))/2;
-    auto one=[&](const tile_controls::Key &key){
-      std::array<tile_controls::Key,3> single{key,{},{}};
-      cover_key_row(t,single,1,x,y,key_w,key_h,gap,key_icons);
-      y+=key_h+gap;
+  // them they keep their rows. Where a stack of whole keys does not fit they get lower, or two stacks, before they get narrow
+  // (cover_tile::card_keys; a blind's slats get a stack of their own beside the cover's there).
+  const auto stack=split?cover_tile::card_keys(keys_w,box_h,key_h,gap,ui::touch_min(),ui::mm(45),key_count,tilt_count):cover_tile::CardKeys{};
+  if(stack.columns){
+    const int x=keys_x+(keys_w-stack.columns*stack.w-(stack.columns-1)*gap)/2;
+    auto put=[&](const std::array<tile_controls::Key,3> &from,unsigned count,int column,int before,int of){
+      int y=top+(box_h-(of*stack.h+(of-1)*gap))/2+before*(stack.h+gap);
+      for(unsigned i=0;i<count;++i,y+=stack.h+gap){
+        std::array<tile_controls::Key,3> single{from[i],{},{}};
+        cover_key_row(t,single,1,x+column*(stack.w+gap),y,stack.w,stack.h,gap,key_icons);
+      }
     };
-    for(unsigned i=0;i<key_count;++i)one(keys[i]);
-    for(unsigned i=0;i<tilt_count;++i)one(tilt_keys[i]);
+    if(stack.columns==2){put(keys,key_count,0,0,key_count);put(tilt_keys,tilt_count,1,0,tilt_count);}
+    else{const int all=key_count+tilt_count;put(keys,key_count,0,0,all);put(tilt_keys,tilt_count,0,key_count,all);}
   }else{
     int y=split?top+(box_h-rows*key_h-(rows>1?gap:0))/2:keys_y;
     if(key_count){cover_key_row(t,keys,key_count,keys_x,y,keys_w,key_h,gap,key_icons);y+=key_h+gap;}
