@@ -131,13 +131,16 @@ describe("a tile with itself at the head", () => {
   it("draws the tile as its page does, and the icon pointed at shows on it before it is picked", async () => {
     const tile = lamp();
     const view = panel(tile);
-    expect(view.find(".tile-anchor .tile .nm").text()).toBe("Lamp");
+    // The firmware draws the card (TileFace.vue); until it has, the card waits with its name.
+    expect(view.find(".tile-anchor .tile .face-wait .nm").text()).toBe("Lamp");
     // The settings stand under it as before.
     expect(view.find(".insp-sec").exists()).toBe(true);
     await view.find(".style-section .choice-field").trigger("click");
     await view.findAll(".bar-part .icon-grid button")[1].trigger("pointerenter");
     expect(insp.optionPreview).toEqual({ tileId: tile.id, key: "icon", value: "lamp" });
-    expect(view.find(".tile-anchor .tile .ic").text()).toBe(String.fromCodePoint(0xF06B5));
+    // The firmware is asked for the card with that icon.
+    await nextTick();
+    expect(view.findComponent({ name: "TileFace" }).props("tile").options?.icon).toBe("lamp");
   });
 
   it("puts the icons in the place of the settings, and Done or Escape goes back", async () => {
@@ -153,8 +156,10 @@ describe("a tile with itself at the head", () => {
     await view.find("#tile-done").trigger("click");
     expect(insp.iconPickerOpen).toBe(false);
     expect(view.find(".insp-sec").exists()).toBe(true);
-    // The tile's own icon opens them too; Escape closes them and keeps the tile's settings.
-    await view.find(".tile-anchor .tile .ic").trigger("click");
+    // The tile's own icon opens them too (the part the firmware says it drew, TileAnchor.vue); Escape closes them and
+    // keeps the tile's settings.
+    view.findComponent({ name: "TileAnchor" }).vm.$emit("icon");
+    await nextTick();
     expect(insp.iconPickerOpen).toBe(true);
     insp.escape();
     expect(insp.iconPickerOpen).toBe(false);

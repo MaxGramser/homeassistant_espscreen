@@ -333,7 +333,7 @@ describe("a face's key", () => {
 describe("asking for a face", () => {
   const Card = defineComponent({
     props: { wanted: { type: Object as () => FaceAsk | null, default: null } },
-    setup(props) { const face = useFace(() => props.wanted); return () => h("i", face.value ? `${face.value.stamp}:${face.value.width}` : "none"); },
+    setup(props) { const face = useFace(() => props.wanted); return () => h("i", face.value ? `${face.value.stamp}:${face.value.width}${face.value.stale ? ":stale" : ""}` : "none"); },
   });
   const frame = () => document.createElement("canvas");
 
@@ -387,9 +387,10 @@ describe("asking for a face", () => {
     faces.take(faces.keyOf(next), frame(), CARDS[0]!);
     await nextTick();
     expect(card.text()).toBe("1:200");
-    // Another size is another card: the picture of the old size does not stand in.
+    // Another size is another card: the picture of the old size stands in, marked stale, until the new one is drawn,
+    // so a card being resized never stands empty (TileFace.vue dims it and hides its hit areas).
     await card.setProps({ wanted: ask({ columns: 1, rows: 1 }) });
-    expect(card.text()).toBe("none");
+    expect(card.text()).toBe("1:200:stale");
     card.unmount();
   });
 

@@ -1,6 +1,6 @@
 // How a cover is drawn (docs/COVERS.md): the rules of components/smart_display/cover_look.h that the editor needs to say
 // what a tile does by itself. The choices themselves are the catalogue's (catalogue/cover.yaml `drawn`). The editor
-// draws no cover of its own beyond a plain bar: a cover's card is the one the firmware draws (TileCover.vue).
+// draws no cover of its own: a cover's card is the one the firmware draws (TileFace.vue).
 import { ofType } from "./catalogue";
 
 export const COVER_OPTIONS = ["cover_kind", "closes", "cover_look", "fabric"] as const;

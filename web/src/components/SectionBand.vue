@@ -19,6 +19,7 @@ import { useDocumentStore } from "../stores/document";
 import { useDragStore } from "../stores/drag";
 import { useEntitiesStore } from "../stores/entities";
 import { useInspectorStore } from "../stores/inspector";
+import { useScreenStore } from "../stores/screen";
 import type { SectionBlock } from "../types";
 
 const props = defineProps<{ block: SectionBlock; metrics: SectionMetrics; preview?: boolean; carried?: boolean }>();
@@ -26,6 +27,7 @@ const canvas = useCanvasStore();
 const doc = useDocumentStore();
 const insp = useInspectorStore();
 const entities = useEntitiesStore();
+const scr = useScreenStore();
 const dragging = useDragStore();
 
 const glass = computed(() => Number(canvas.deviceStyle["--glass"]) || 1);
@@ -37,13 +39,14 @@ const role = (name: string, dark = false) => `#${theme.roles[name][dark ? "dark"
 // the section's first row of tiles gives it (module_sections.h header).
 const area = computed(() => ({ gridColumn: `${props.block.column + 1} / span ${props.block.columns}`, gridRow: `${props.block.row + 1} / span ${props.block.rows}` }));
 // A section in contrast takes the page's opposite and its words that panel's ink (SECTION_CONTRAST, _INK).
-// Its tiles following the contrast, the whole section is the other look: its own panel, ink and muted words there (the
-// mockup is the light look, so the dark one's).
+// Its tiles following the contrast, the whole section is the other look: its own panel, ink and muted words there. The
+// page's own look is the screen's (its Dark mode), as the firmware draws it.
 const follow = computed(() => Boolean(props.block.contrast && props.block.contrastTiles));
-const ink = computed(() => (follow.value ? role("INK", true) : role(props.block.contrast ? "SECTION_CONTRAST_INK" : "INK")));
-const muted = computed(() => (follow.value ? role("MUTED", true) : role(props.block.contrast ? "SECTION_CONTRAST_INK" : "MUTED")));
+const dark = computed(() => scr.currentScreen?.settings?.values?.dark_mode === true);
+const ink = computed(() => (follow.value ? role("INK", !dark.value) : role(props.block.contrast ? "SECTION_CONTRAST_INK" : "INK", dark.value)));
+const muted = computed(() => (follow.value ? role("MUTED", !dark.value) : role(props.block.contrast ? "SECTION_CONTRAST_INK" : "MUTED", dark.value)));
 const panelStyle = computed(() => ({ ...area.value, borderRadius: `calc(var(--glass) * ${radius.value}px)`,
-  background: follow.value ? role("SECTION", true) : role(props.block.contrast ? "SECTION_CONTRAST" : "SECTION") }));
+  background: follow.value ? role("SECTION", !dark.value) : role(props.block.contrast ? "SECTION_CONTRAST" : "SECTION", dark.value) }));
 const headStyle = computed(() => ({ ...area.value, height: `calc(var(--glass) * ${props.metrics.header - props.metrics.pad}px)` }));
 const chosen = computed(() => insp.inspector?.kind === "section" && insp.inspector.id === props.block.id);
 

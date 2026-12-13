@@ -63,17 +63,17 @@ defineExpose({ lay });
 <template>
   <svg :viewBox="viewBox" role="img" :aria-label="single ? t('editor.topbar.live.looks') : t('editor.topbar.aria', { name: lay.nameText })" :style="single ? { width: singleWidth } : undefined">
     <TesseraMark v-if="lay.key?.mark" x="0" :y="markY" :width="lay.key.size" :height="lay.key.size" />
-    <text v-else-if="lay.key" :x="backX" :y="backY" fill="#46525e" :style="{ font: lay.fonts.icon }">{{ lay.key.glyph }}</text>
-    <text v-if="!single" :x="lay.homeShift" :y="m.top" fill="#1b1b1b" :style="{ font: lay.fonts.name }">{{ name }}</text>
+    <text v-else-if="lay.key" :x="backX" :y="backY" :style="{ font: lay.fonts.icon, fill: 'var(--glass-slate)' }">{{ lay.key.glyph }}</text>
+    <text v-if="!single" :x="lay.homeShift" :y="m.top" :style="{ font: lay.fonts.name, fill: 'var(--glass-ink)' }">{{ name }}</text>
     <g>
       <template v-for="p in parts" :key="p.index">
         <template v-if="p.dial">
-          <circle :cx="p.x! + p.dial / 2" :cy="capMiddle" :r="p.dial / 2 - Math.max(1, Math.round(p.dial / 10)) / 2" fill="none" :stroke="p.view.color || '#46525e'" :stroke-width="Math.max(1, Math.round(p.dial / 10))" />
-          <line v-for="(h, i) in hands(p.dial)" :key="i" :x1="p.x! + p.dial / 2" :y1="capMiddle" :x2="p.x! + p.dial / 2 + h.x2" :y2="capMiddle + h.y2" :stroke="p.view.color || '#46525e'" :stroke-width="Math.max(1, Math.round(p.dial * 0.075))" stroke-linecap="round" />
+          <circle :cx="p.x! + p.dial / 2" :cy="capMiddle" :r="p.dial / 2 - Math.max(1, Math.round(p.dial / 10)) / 2" fill="none" :style="{ stroke: p.view.color || 'var(--glass-slate)' }" :stroke-width="Math.max(1, Math.round(p.dial / 10))" />
+          <line v-for="(h, i) in hands(p.dial)" :key="i" :x1="p.x! + p.dial / 2" :y1="capMiddle" :x2="p.x! + p.dial / 2 + h.x2" :y2="capMiddle + h.y2" :style="{ stroke: p.view.color || 'var(--glass-slate)' }" :stroke-width="Math.max(1, Math.round(p.dial * 0.075))" stroke-linecap="round" />
         </template>
         <template v-else>
-          <text v-if="p.icon" :x="iconX(p)" :y="capMiddle - (p.icon.ink.top + p.icon.ink.bottom) / 2" :fill="p.view.color || '#46525e'" :style="{ font: lay.fonts.icon }">{{ p.icon.glyph }}</text>
-          <text v-if="p.text" :x="textX(p)" :y="baseline" fill="#46525e" :style="{ font: lay.fonts.text }">{{ p.text.value }}</text>
+          <text v-if="p.icon" :x="iconX(p)" :y="capMiddle - (p.icon.ink.top + p.icon.ink.bottom) / 2" :style="{ font: lay.fonts.icon, fill: p.view.color || 'var(--glass-slate)' }">{{ p.icon.glyph }}</text>
+          <text v-if="p.text" :x="textX(p)" :y="baseline" :style="{ font: lay.fonts.text, fill: 'var(--glass-slate)' }">{{ p.text.value }}</text>
         </template>
       </template>
     </g>

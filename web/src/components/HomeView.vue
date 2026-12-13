@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // The add-on's home (app 0.4.0): every screen of the house with its home page as it stands on the glass right now, the
-// page shown when no screen is chosen and where the logo leads. A click on a screen opens it in the editor.
-import { computed, onMounted, reactive, useTemplateRef } from "vue";
+// page shown when no screen is chosen and where the logo leads. A click on a screen opens it in the editor. A screen is
+// drawn by its own firmware only (FirmwarePreview): there is no drawing of the editor's own beside it.
+import { computed, reactive, useTemplateRef } from "vue";
 import { t } from "../i18n";
-import { barMetricsFor } from "../model/topbar";
 import { boardTitle } from "../model/boards";
-import { homeView } from "../model/overview";
+import { hasHomePage } from "../model/overview";
 import { waitingText } from "../model/screen-status";
 import UiMenu from "./ui/UiMenu.vue";
 import UiMenuItem from "./ui/UiMenuItem.vue";
@@ -15,8 +15,6 @@ import type { Screen } from "../types";
 import FirmwarePreview from "./FirmwarePreview.vue";
 import DonateCard from "./DonateCard.vue";
 import FundingCard from "./FundingCard.vue";
-import TileCard from "./TileCard.vue";
-import TopbarSvg from "./TopbarSvg.vue";
 import Icon from "./ui/Icon.vue";
 import ProgressRing from "./ui/ProgressRing.vue";
 import BuildIndicator from "./BuildIndicator.vue";
@@ -24,7 +22,6 @@ import BrokenNotice from "./BrokenNotice.vue";
 import { useUiStore } from "../stores/ui";
 import { useBuildsStore } from "../stores/builds";
 import { useBrokenStore } from "../stores/broken";
-import { useEntitiesStore } from "../stores/entities";
 import { drawsPictures, inksOf, useScreenStore } from "../stores/screen";
 import { useSessionStore } from "../stores/session";
 import { useInventoryStore } from "../stores/inventory";
@@ -32,7 +29,6 @@ import { useInventoryStore } from "../stores/inventory";
 const ui = useUiStore();
 // The funding request first; the support card waits until it is put away.
 const funding = useTemplateRef<InstanceType<typeof FundingCard>>("funding");
-const entities = useEntitiesStore();
 const scr = useScreenStore();
 const session = useSessionStore();
 const inv = useInventoryStore();
@@ -42,26 +38,21 @@ const broken = useBrokenStore();
 // The glass stands in a band of one height, whatever its shape, so a row of screens reads as one row.
 const STAGE = 196;
 const views = computed(() => inv.inventory.screens.map((screen) => {
-  const view = homeView(screen), record = screen.page_document;
-  // The screen's own firmware draws its saved home page when the preview knows its board; the mockup stays until then.
+  const view = hasHomePage(screen), record = screen.page_document as Screen["page_document"];
+  // The screen's own firmware draws its saved home page, on the glass the preview knows of its board.
   const live = view && record?.format === "pages-v2" ? previewShapeOf(screen, record.sourceGrid) : null;
   return { screen, view, live, layout: record?.format === "pages-v2" ? record.layout : null };
 }));
 const drawn = reactive(new Set<string>());
-// A firmware that went no further (it did not load, or a frame threw) gives a screen its mockup back for this visit; a
-// refresh the app refused or did not answer does not, the preview asks again by itself (FirmwarePreview.vue `failed`).
+// A firmware that went no further (it did not load, or a frame threw) says so for this visit; a refresh the app refused
+// or did not answer does not, the preview asks again by itself (FirmwarePreview.vue `failed`).
 const failed = reactive(new Set<string>());
 function stopped(id: string, final: boolean) { if (final) failed.add(id); }
 const liveWidth = (shape: { width: number; height: number }) => `min(100%, ${Math.round(STAGE * shape.width / shape.height)}px)`;
 const online = computed(() => inv.inventory.screens.filter((screen) => screen.online).length);
-const scale = (style: Record<string, string>, shape: { width: number; height: number }) => {
-  const width = parseFloat(style["--mockup-width"]), height = width * shape.height / shape.width + 20;
-  return Math.min(1, STAGE / height);
-};
 // A build on its way (queued or running): its ring stands where the light is, and its step is the line under the name.
 const building = (screen: Screen) => Boolean(builds.buildOf(screen) || builds.isBuilding(screen));
 const place = (screen: Screen) => [screen.area, screen.board && screen.shape?.catalog?.name ? boardTitle(screen.shape.catalog) : ""].filter(Boolean).join(" · ");
-onMounted(entities.loadOverview);
 </script>
 
 <template>
@@ -92,20 +83,11 @@ onMounted(entities.loadOverview);
               :columns="live.columns" :rows="live.rows" :layout="layout" :pictures="drawsPictures(screen)" :inks="inksOf(screen)" :dark="screen.settings?.values?.dark_mode === true" :plugins-of="screen" still
               @ready="drawn.add(screen.id)" @failed="(_message: string, final: boolean) => stopped(screen.id, final)" />
           </span>
-          <span v-if="view && !(live && layout && drawn.has(screen.id) && !failed.has(screen.id))" class="home-glass"
-            :style="{ zoom: scale(view.style, view.shape) }" aria-hidden="true">
-            <span class="page home-page" :style="view.style">
-              <span class="device" :class="{ compact: view.compact }">
-                <TopbarSvg :items="view.items" :name-text="view.title" :home="view.home" :metrics="barMetricsFor(view.shape)" />
-                <span class="tiles">
-                  <TileCard v-for="entry in view.tiles" :key="entry.tile.id" :tile="entry.tile" :at="entry.slot" :grid="view.grid" preview
-                    :keys="view.keys.filter((key) => key.in === entry.tile.entity)" />
-                </span>
-              </span>
-            </span>
-          </span>
-          <!-- Only a screen with nothing to draw: not the mockup, and not the firmware's own preview that took its place. -->
-          <span v-if="!view && !(live && layout && !failed.has(screen.id))" class="home-empty"><Icon name="view-dashboard-outline" />{{ t("editor.home.no_layout") }}</span>
+          <!-- The glass while the firmware starts: the screen's shape in its page's colour, nothing drawn on it. -->
+          <span v-if="live && layout && !failed.has(screen.id) && !drawn.has(screen.id)" class="home-wait"
+            :class="{ dark: screen.settings?.values?.dark_mode === true }" :style="{ width: liveWidth(live), aspectRatio: `${live.width} / ${live.height}` }" aria-hidden="true"></span>
+          <span v-if="view && live && layout && failed.has(screen.id)" class="home-empty"><Icon name="alert-circle-outline" />{{ t("editor.preview.loading.failed") }}</span>
+          <span v-else-if="!view || !live" class="home-empty"><Icon name="view-dashboard-outline" />{{ t("editor.home.no_layout") }}</span>
         </span>
         <span class="home-foot">
           <ProgressRing v-if="building(screen)" class="home-ring" :size="16" :percent="builds.buildProgress(screen)?.percent ?? 0"
@@ -146,11 +128,8 @@ onMounted(entities.loadOverview);
 .home-live { display: block; z-index: 1; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 2px rgba(20, 24, 40, 0.1); }
 .home-card.away .home-live { opacity: 0.55; filter: grayscale(0.6); }
 /* The mockup at the editor's own size, drawn smaller as a whole: its type and spacing stay the screen's. */
-.home-glass { display: block; pointer-events: none; }
-.home-page { display: block; }
-.home-page .device { display: grid; width: var(--mockup-width); box-shadow: 0 1px 2px rgba(20, 24, 40, 0.1); }
-.home-page .tiles { display: grid; }
-.home-card.away .home-glass { opacity: 0.55; filter: grayscale(0.6); }
+.home-wait { display: block; max-height: 100%; border-radius: 4px; background: var(--glass-page-light); box-shadow: 0 1px 2px rgba(20, 24, 40, 0.1); }
+.home-wait.dark { background: var(--glass-page-dark); }
 .home-empty { display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
 .home-empty .ui-icon { font-size: 26px; }
 .home-foot { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-width: 0; }

@@ -72,7 +72,7 @@ A new clock tile starts with the fan. A screen without the library draws it as t
    to `draw_face`.
 3. For a tile: add its key to `displays` in `catalogue/screen.yaml` with `screen: {feature: clock_library, else: ...}`,
    run `tools/generate_catalogue.py` and `tools/generate_page_rules.py`, and add it to `DISPLAYS` in
-   `web/src/model/layout.ts` and to the mockup's mapping in `web/src/model/tile-face.ts`.
+   `web/src/model/layout.ts`. The editor shows the firmware's own drawing of the tile, so it needs nothing more.
 4. For the screensaver: add it to `LIBRARY_FACES` in `screen_manager/app/screen_saver.py` and in
    `web/src/model/clock-faces.ts`.
 5. Give it its name in every language: `editor.tile.display`, `editor.displays`, `addon.screen.saver.faces` and
