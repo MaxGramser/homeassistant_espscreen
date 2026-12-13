@@ -212,6 +212,12 @@ void free_card() {
   if (card) lv_obj_delete(card);
   card = nullptr;
 }
+// The call is over and nothing of it stands any more: the glass goes to what waits for it.
+void leave_glass() {
+  free_card();
+  glass_owner::the().release(glass_owner::View::CALL);
+  camera_come_back();
+}
 
 lv_obj_t *new_card() {
   free_card();
@@ -220,6 +226,8 @@ lv_obj_t *new_card() {
   lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
   lv_obj_set_style_bg_color(card, theme::color(theme::CAMERA_PAGE), 0);
   lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);  // nothing reaches the tiles below
+  // Under a ring or the alarm's keypad the card waits hidden; its sound and its end go on (glass_owner.h).
+  if (!glass_owner::the().claim(glass_owner::View::CALL)) lv_obj_add_flag(card, LV_OBJ_FLAG_HIDDEN);
   return card;
 }
 
@@ -455,13 +463,20 @@ void talk_up() {
   talk_uplink::set_muted(mic_off || on_hold);
 }
 
+bool view_due = false;  // the call went live under a doorbell's ring, which has the full view until it ends
 void open_live_view() {
   free_card();
   claim_audio();
   talk_up();
+#ifdef SD_MOD_DOORBELL
+  view_due = doorbell::shown();
+  if (view_due) return;
+#endif
   camera_muted = false;
-  camera_close();  // whatever else fills the glass
+  camera_set_aside();
+  camera_close();  // whatever else has the full view
   camera_open(FAKE_CAMERA, peer_name);
+  if (!camera_root) glass_owner::the().release(glass_owner::View::CALL);
 }
 
 void leave_call() {
@@ -477,8 +492,10 @@ struct Row { std::string id, name, icon, state; bool sound, video; uint32_t miss
 std::vector<Row> rows;
 
 void close_list() {
-  if (list) lv_obj_delete(list);
+  if (!list) return;
+  lv_obj_delete(list);
   list = nullptr;
+  glass_owner::the().release(glass_owner::View::LIST);
 }
 
 std::string pending_to;
@@ -589,6 +606,7 @@ void open_list() {
   lv_obj_set_style_bg_opa(list, LV_OPA_50, 0);
   lv_obj_set_style_bg_color(list, theme::color(theme::CAMERA_PAGE), 0);
   lv_obj_add_flag(list, LV_OBJ_FLAG_CLICKABLE);
+  if (!glass_owner::the().claim(glass_owner::View::LIST)) lv_obj_add_flag(list, LV_OBJ_FLAG_HIDDEN);
   const int panel_w = std::min(w - ui::px(40), ui::px(ui::large() ? 640 : 460)), panel_h = std::min(h - ui::px(40), h * 86 / 100);
   auto *panel = plain(list);
   lv_obj_set_size(panel, panel_w, panel_h);
@@ -657,7 +675,7 @@ void on_call(const std::string &state, const std::string &key, const std::string
     stage = Stage::ENDED;
     leave_call();
     close_list();
-    if (was_live) camera_close();
+    if (was_live && full_view == glass_owner::View::CALL) camera_close();  // never a ring's, which went before the call
     show_end();
     return;
   }
@@ -673,7 +691,6 @@ void on_call(const std::string &state, const std::string &key, const std::string
     show_out();
   } else if (state == "ring") {
     if (plugin_host::wake) plugin_host::wake("call", false);
-    settings_screen::close();
     close_list();
     stage = Stage::RING;
     last_ring = 0;
@@ -689,7 +706,7 @@ void on_call(const std::string &state, const std::string &key, const std::string
     show_ring();
     claim_audio();
   } else if (state == "live") {
-    const bool again = stage == Stage::LIVE && camera_root;
+    const bool again = stage == Stage::LIVE && camera_root && full_view == glass_owner::View::CALL;
     // The other's stream is another one, or the call turned between sound alone and pictures: the view is made again.
     bool changed = new_link != stream_link || (again && video != video_before);
     stream_link = new_link;
@@ -732,7 +749,27 @@ void on_call(const std::string &state, const std::string &key, const std::string
   }
 }
 
-bool shown() { return stage == Stage::LIVE; }
+bool shown() {
+#ifdef SD_MOD_DOORBELL
+  // A ring goes before the call, which is held meanwhile: the full view is the ring's then.
+  if (doorbell::shown()) return false;
+#endif
+  return stage == Stage::LIVE;
+}
+bool ended() { return stage == Stage::ENDED; }
+void turn(bool on) {
+  if (!card) {
+    full_view_turn(on);
+    return;
+  }
+  if (on) lv_obj_remove_flag(card, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(card, LV_OBJ_FLAG_HIDDEN);
+}
+void turn_list(bool on) {
+  if (!list) return;
+  if (on) lv_obj_remove_flag(list, LV_OBJ_FLAG_HIDDEN);
+  else lv_obj_add_flag(list, LV_OBJ_FLAG_HIDDEN);
+}
 bool holds() { return stage != Stage::NONE; }
 live_view::Rect area() { return room; }
 const std::string &link() { return stream_link; }
@@ -805,7 +842,7 @@ void tick(uint32_t now) {
     ESP_LOGW(TAG, "the ring was never ended");
     ring_stop();
     leave_call();
-    free_card();
+    leave_glass();
     stage = Stage::NONE;
     call_key.clear();
   }
@@ -820,13 +857,17 @@ void tick(uint32_t now) {
     on_call("end", call_key, "", "", false, "", "", true, "gone");
   }
   if (stage == Stage::ENDED && now - end_at >= END_SHOWN_MS) {
-    free_card();
+    leave_glass();
     stage = Stage::NONE;
     call_key.clear();
     release_audio();
     live_since = 0;
   }
   talk_uplink::state();  // reaps a talk that ended by itself
+  if (view_due && stage != Stage::LIVE) view_due = false;
+#ifdef SD_MOD_DOORBELL
+  if (view_due && !doorbell::shown()) open_live_view();
+#endif
   if (stage == Stage::LIVE && timer_label) {
     const std::string t = timer_text();
     if (t != timer_said) { timer_said = t; lv_label_set_text(timer_label, t.c_str()); }

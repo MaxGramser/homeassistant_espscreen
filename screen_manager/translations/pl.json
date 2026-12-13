@@ -1463,7 +1463,7 @@
         },
         "action": {
           "label": "Akcja",
-          "help": "Akcja Home Assistant, na przykład script.open_gate lub light.turn_off, wykonywana raz po naciśnięciu przycisku na dowolnym ekranie. `data` podaje jej pola (entity_id, brightness, ...). Po upływie czasu lub przy nowym alercie pozostaje niewykonana. Tylko przez zdarzenie esp_screens_show_alert."
+          "help": "Akcja Home Assistant, na przykład script.open_gate lub light.turn_off, wykonywana raz po naciśnięciu przycisku na dowolnym ekranie. `data` podaje jej pola (entity_id, brightness, ...). Po upływie czasu pozostaje niewykonana. Tylko przez zdarzenie esp_screens_show_alert."
         },
         "screen": {
           "label": "Ekran",
@@ -1491,7 +1491,7 @@
         "ok": "Naciśnięto przycisk",
         "button2": "Naciśnięto drugi przycisk",
         "timeout": "Upłynął limit czasu",
-        "replaced": "Zastąpił go nowy alert",
+        "replaced": "Ten sam alert przyszedł ponownie albo było ich więcej niż pięć",
         "remote": "dismiss_alert z Home Assistant"
       }
     },
@@ -4528,9 +4528,9 @@
         "timeout_bold": "Limit czasu.",
         "blinking": "{bold} {flash} miga podświetleniem cztery razy, gdy przychodzi alert (około sekundy), a potem zostawia ekran włączony.",
         "blinking_bold": "Miganie.",
-        "replacing": "{bold} Nowy alert zastępuje bieżący; alerty się nie kumulują. Zastąpiony alert zgłasza się jako {replaced}.",
-        "replacing_bold": "Zastępowanie.",
-        "closing": "{bold} {dismiss} usuwa kartę, na przykład gdy drzwi są już otwarte. Gdy nie ma alertu, ta akcja nic nie robi.",
+        "replacing": "{bold} Alerty układają się jeden za drugim, najnowszy z przodu, najwyżej pięć. Ten sam tytuł zajmuje miejsce wcześniejszego alertu, który zgłasza się jako {replaced}.",
+        "replacing_bold": "Kilka naraz.",
+        "closing": "{bold} {dismiss} usuwa wszystkie alerty, na przykład gdy drzwi są już otwarte. Gdy nie ma alertu, ta akcja nic nie robi.",
         "closing_bold": "Zdalne zamykanie.",
         "beside": "{bold} nic nie robi; kartę zamyka tylko przycisk. Dzięki temu dotknięcie budzące ekran nigdy przypadkiem nie zamknie alertu.",
         "beside_bold": "Dotknięcie obok karty"

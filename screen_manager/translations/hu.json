@@ -1463,7 +1463,7 @@
         },
         "action": {
           "label": "Művelet",
-          "help": "Egy Home Assistant-művelet, például script.open_gate vagy light.turn_off, amely egyszer fut le, amikor bármelyik kijelzőn megnyomják a gombot. A `data` adja meg a mezőit (entity_id, brightness, ...). Időkorlát vagy új figyelmeztetés esetén nem fut le. Csak az esp_screens_show_alert eseményen keresztül."
+          "help": "Egy Home Assistant-művelet, például script.open_gate vagy light.turn_off, amely egyszer fut le, amikor bármelyik kijelzőn megnyomják a gombot. A `data` adja meg a mezőit (entity_id, brightness, ...). Időkorlát esetén nem fut le. Csak az esp_screens_show_alert eseményen keresztül."
         },
         "screen": {
           "label": "Kijelző",
@@ -1491,7 +1491,7 @@
         "ok": "Megnyomták a gombot",
         "button2": "Megnyomták a második gombot",
         "timeout": "Lejárt az időkorlát",
-        "replaced": "Új figyelmeztetés érkezett helyette",
+        "replaced": "Ugyanaz a figyelmeztetés jött újra, vagy ötnél több volt",
         "remote": "dismiss_alert a Home Assistantból"
       }
     },
@@ -4528,9 +4528,9 @@
         "timeout_bold": "Időkorlát.",
         "blinking": "{bold} A(z) {flash} négyszer felvillantja a háttérvilágítást, amikor a figyelmeztetés megérkezik (kb. egy másodperc), utána a kijelző bekapcsolva marad.",
         "blinking_bold": "Villogás.",
-        "replacing": "{bold} Az új figyelmeztetés lecseréli az aktuálisat; nincs sorban állás. A lecserélt figyelmeztetés {replaced} állapottal jelentkezik.",
-        "replacing_bold": "Csere.",
-        "closing": "{bold} A(z) {dismiss} eltünteti a kártyát, például ha az ajtó már nyitva van. Figyelmeztetés nélkül ez a művelet semmit sem csinál.",
+        "replacing": "{bold} A figyelmeztetések egymás mögé kerülnek, a legújabb elöl, legfeljebb öt. Ugyanaz a cím újra a korábbi helyére lép, amely {replaced} állapottal jelentkezik.",
+        "replacing_bold": "Egyszerre több.",
+        "closing": "{bold} A(z) {dismiss} minden figyelmeztetést eltüntet, például ha az ajtó már nyitva van. Figyelmeztetés nélkül ez a művelet semmit sem csinál.",
         "closing_bold": "Távoli bezárás.",
         "beside": "{bold} nem csinál semmit; csak a gomb zárja be. Így egy ébresztő koppintás sosem veti el véletlenül a figyelmeztetést.",
         "beside_bold": "A kártya mellé koppintás"

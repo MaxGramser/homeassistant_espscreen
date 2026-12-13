@@ -57,8 +57,12 @@ What starts the automation is yours to pick:
 ## What happens on the screens
 
 1. The app sends every P4 screen the event names the op `doorbell` (its hello says `doorbell`), and every other screen
-   the camera's alert (`esp_screens_show_alert` with the title, the doorbell icon and the camera).
-2. A P4 screen wakes from standby or Sleep, closes the settings page, a card or another camera, plays a chime it makes
+   the camera's alert (`esp_screens_show_alert` with the title, the doorbell icon and the camera). To a screen that keeps
+   several alerts (its hello says `alert_pile`) it says first that this alert stands for a ring, so it goes before an
+   alert that stands there and before a call, and answering it elsewhere ends that alert alone.
+2. A P4 screen wakes from standby or Sleep and takes the glass from whatever is there, an alert, a card, the settings, a
+   call or another camera, which is there again after the ring. Only the keypad of an alarm that wants its code goes
+   before it: the ring chimes, and waits under it (docs/ARCHITECTURE.md, "Who has the glass"). It plays a chime it makes
    itself on its speaker, and opens the camera full screen as a doorbell: the doorbell's disc where the back key
    stands, its name and how long ago it rang beside it, the close key at the right, and the picture beside the keys
    (glass lying down) or above them (square or standing glass). The picture is live as soon as the stream starts; until

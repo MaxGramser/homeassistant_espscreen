@@ -103,7 +103,7 @@ inline void view_done(picture_loader::Outcome outcome) {
   saver_follow_pending();
 }
 // The alert's picture: its camera, for this alert.
-inline std::string alert_key() { return "alert|" + alert_camera + "|" + std::to_string(alert_shown_at); }
+inline std::string alert_key() { return alert_key(alert_camera, alert_number); }
 inline void alert_done(picture_loader::Outcome outcome) {
   if (!shows(outcome)) { ESP_LOGI("camera", "alert picture failed"); return; }
   // Only for the alert on screen: a picture that arrives after its alert was dismissed or replaced is not shown.
@@ -358,7 +358,7 @@ inline void loader_bind() {
     auto &hooks = slot_hooks(slot);
     if (hooks.release) hooks.release();
   };
-  loader.forget = [](const std::string &key) { picture_retire(key); };
+  loader.forget = [](const std::string &key) { if (!alert_keeps(key)) picture_retire(key); };
   // A picture for a page out of sight uses spare room and nothing else (GitHub #415, picture_store fits_ahead).
   loader.room_ahead = [](size_t bytes, size_t coming) { return pictures_kept() && pictures.fits_ahead(bytes, coming); };
 }

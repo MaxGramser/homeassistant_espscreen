@@ -1463,7 +1463,7 @@
         },
         "action": {
           "label": "Azione",
-          "help": "Un'azione di Home Assistant, come script.open_gate o light.turn_off, eseguita una volta quando il pulsante viene premuto su uno qualsiasi degli schermi. `data` fornisce i suoi campi (entity_id, brightness, ...). Un timeout o un nuovo avviso la lascia non eseguita. Solo tramite l'evento esp_screens_show_alert."
+          "help": "Un'azione di Home Assistant, come script.open_gate o light.turn_off, eseguita una volta quando il pulsante viene premuto su uno qualsiasi degli schermi. `data` fornisce i suoi campi (entity_id, brightness, ...). Un timeout la lascia non eseguita. Solo tramite l'evento esp_screens_show_alert."
         },
         "screen": {
           "label": "Schermo",
@@ -1491,7 +1491,7 @@
         "ok": "Il pulsante è stato premuto",
         "button2": "È stato premuto il secondo pulsante",
         "timeout": "Il timeout è scaduto",
-        "replaced": "Un nuovo avviso l'ha sostituito",
+        "replaced": "Lo stesso avviso è arrivato di nuovo, o erano più di cinque",
         "remote": "dismiss_alert da Home Assistant"
       }
     },
@@ -4528,9 +4528,9 @@
         "timeout_bold": "Timeout.",
         "blinking": "{bold} {flash} fa lampeggiare la retroilluminazione quattro volte all'arrivo dell'avviso (circa un secondo) e poi lascia lo schermo acceso.",
         "blinking_bold": "Lampeggio.",
-        "replacing": "{bold} Un nuovo avviso sostituisce quello attuale; gli avvisi non si accumulano. L'avviso sostituito si segnala come {replaced}.",
-        "replacing_bold": "Sostituzione.",
-        "closing": "{bold} {dismiss} rimuove la scheda, per esempio se la porta è già aperta. Senza un avviso, quell'azione non fa nulla.",
+        "replacing": "{bold} Gli avvisi si impilano uno dietro l'altro, il più recente davanti e al massimo cinque. Lo stesso titolo prende il posto del precedente, che si segnala come {replaced}.",
+        "replacing_bold": "Più avvisi insieme.",
+        "closing": "{bold} {dismiss} rimuove tutti gli avvisi, per esempio se la porta è già aperta. Senza un avviso, quell'azione non fa nulla.",
         "closing_bold": "Chiusura a distanza.",
         "beside": "{bold} non fa nulla; solo il pulsante la chiude. Così un tocco per riattivare lo schermo non chiude mai l'avviso per sbaglio.",
         "beside_bold": "Toccare accanto alla scheda"

@@ -1463,7 +1463,7 @@
         },
         "action": {
           "label": "Ação",
-          "help": "Uma ação do Home Assistant, como script.open_gate ou light.turn_off, executada uma vez quando o botão é premido em qualquer ecrã. `data` dá os seus campos (entity_id, brightness, ...). Um tempo esgotado ou um novo alerta deixa-a por executar. Só através do evento esp_screens_show_alert."
+          "help": "Uma ação do Home Assistant, como script.open_gate ou light.turn_off, executada uma vez quando o botão é premido em qualquer ecrã. `data` dá os seus campos (entity_id, brightness, ...). Um tempo esgotado deixa-a por executar. Só através do evento esp_screens_show_alert."
         },
         "screen": {
           "label": "Ecrã",
@@ -1491,7 +1491,7 @@
         "ok": "O botão foi premido",
         "button2": "O segundo botão foi premido",
         "timeout": "O tempo limite acabou",
-        "replaced": "Chegou um alerta novo por cima",
+        "replaced": "O mesmo alerta chegou de novo, ou havia mais de cinco",
         "remote": "dismiss_alert a partir do Home Assistant"
       }
     },
@@ -4528,9 +4528,9 @@
         "timeout_bold": "Tempo limite.",
         "blinking": "{bold} {flash} faz piscar a retroiluminação quatro vezes quando o alerta chega (cerca de um segundo) e depois deixa o ecrã ligado.",
         "blinking_bold": "Intermitência.",
-        "replacing": "{bold} Um alerta novo substitui o atual; não se acumulam. O alerta substituído é reportado como {replaced}.",
-        "replacing_bold": "Substituição.",
-        "closing": "{bold} {dismiss} remove o cartão, por exemplo se a porta já estiver aberta. Sem alerta, essa ação não faz nada.",
+        "replacing": "{bold} Os alertas empilham-se uns atrás dos outros, o mais recente à frente e cinco no máximo. O mesmo título ocupa o lugar do anterior, que é reportado como {replaced}.",
+        "replacing_bold": "Vários ao mesmo tempo.",
+        "closing": "{bold} {dismiss} remove todos os alertas, por exemplo se a porta já estiver aberta. Sem alerta, essa ação não faz nada.",
         "closing_bold": "Fecho remoto.",
         "beside": "{bold} não faz nada; só o botão o fecha. Assim, um toque para acordar o ecrã nunca descarta o alerta por acidente.",
         "beside_bold": "Tocar fora do cartão"

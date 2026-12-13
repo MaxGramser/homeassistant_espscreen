@@ -733,7 +733,9 @@ scrim, with what the plugin draws in it.
   corner stands on one line with it) and `PopupContext::corner` how far the room's first row keeps from the right.
 - **How it goes.** Its plugin closes it (`close_popup`) or shows another; it goes by itself on its close key, a tap
   beside the card,
-  when the screen goes dark, before an update and when an alert comes, and then hears `on_dismiss` first. A popup may
+  when the screen goes dark and before an update, and then hears `on_dismiss` first. Under an alert, a call, a doorbell's
+  ring and an alarm's keypad it waits (firmware 0.78.0+; before, an alert ended it): hidden and alive, with its moments
+  running on, and there again after them (docs/ARCHITECTURE.md, "Who has the glass"). A popup may
   close itself in any of its own calls; it leaves the glass at once and is deleted once that call returned, as a card.
 - **Taps.** A tap on the card reaches `on_tap` through the touch guard (`rt::allowed`, keys from `POPUP_TOUCH`), with
   `tap_point()` in the room's pixels; the scrim takes every other press, so nothing reaches what lies under it.
@@ -750,7 +752,7 @@ answer as the speaker says it.
 
 **Tested** by the host probe's popup (`{"do": "popup"}`, `popup_self`, `popup_close`) in `plugin_round`: it shows and
 wakes, ticks, takes a tap with its place, goes on a tap beside it and on its close key with `on_dismiss`, by
-`close_popup` without it, by itself inside its own `on_tap` (deleted after that call) and when an alert comes, and it
+`close_popup` without it, by itself inside its own `on_tap` (deleted after that call), waits under an alert and is there after it, and it
 lights a screen in standby.
 
 ## What is not built yet

@@ -1463,7 +1463,7 @@
         },
         "action": {
           "label": "Action",
-          "help": "A Home Assistant action, such as script.open_gate or light.turn_off, performed once when the button is pressed on any screen. `data` gives its fields (entity_id, brightness, ...). A timeout or a new alert leaves it unperformed. Only through the esp_screens_show_alert event."
+          "help": "A Home Assistant action, such as script.open_gate or light.turn_off, performed once when the button is pressed on any screen. `data` gives its fields (entity_id, brightness, ...). A timeout leaves it unperformed. Only through the esp_screens_show_alert event."
         },
         "screen": {
           "label": "Screen",
@@ -1491,7 +1491,7 @@
         "ok": "The button was pressed",
         "button2": "The second button was pressed",
         "timeout": "The timeout ran out",
-        "replaced": "A new alert came over it",
+        "replaced": "The same alert came again, or more than five stood",
         "remote": "dismiss_alert from Home Assistant"
       }
     },
@@ -4034,9 +4034,9 @@
         "timeout_bold": "Timeout.",
         "blinking": "{bold} {flash} blinks the backlight four times when the alert arrives (about a second) and leaves the screen on afterward.",
         "blinking_bold": "Blinking.",
-        "replacing": "{bold} A new alert replaces the current one; there's no stack. The replaced alert reports itself as {replaced}.",
-        "replacing_bold": "Replacing.",
-        "closing": "{bold} {dismiss} clears the card, for example if the door is already open. Without an alert, that action does nothing.",
+        "replacing": "{bold} Alerts pile up behind each other, the newest in front and five at most. The same title again takes the place of the earlier one, which reports itself as {replaced}.",
+        "replacing_bold": "Several at once.",
+        "closing": "{bold} {dismiss} clears every alert, for example if the door is already open. Without an alert, that action does nothing.",
         "closing_bold": "Closing remotely.",
         "beside": "{bold} does nothing; only the button closes it. That way a wake-up tap never accidentally dismisses the alert.",
         "beside_bold": "Tapping beside the card"

@@ -1294,7 +1294,9 @@ static void tick_card(uint32_t epoch) {
 // ---- A plugin's popup (plugin API 0.18, docs/PLUGINS.md "A popup") ----
 // The alert's card (screen_alert::plain: its size on this glass; the alert card's corners, its colours) in the middle of
 // the glass over the alert's scrim, on the top layer: over the page, every card, the settings and the screensaver, which
-// lies at the bottom of that layer, and under an alert. The scrim takes every press, so nothing reaches what is under it.
+// lies at the bottom of that layer. It claims the glass (glass_owner.h), so under an alert, a call, a ring and an
+// alarm's keypad it waits, hidden and alive, and is there again after them. The scrim takes every press, so nothing
+// reaches what is under it.
 struct OpenPopup {
   std::unique_ptr<tessera::Popup> popup;
   const tessera::Plugin *plugin = nullptr;
@@ -1383,6 +1385,7 @@ static void popup_end(bool dismissed, const char *why) {
   if (dismissed && !popup_call(open, [](tessera::Popup &p) { p.on_dismiss(); })) return;
   popup_open = nullptr;
   popup_pictures_end(*open);
+  glass_owner::the().release(glass_owner::View::POPUP);
   if (!popup_calling) return popup_destroy(open);
   screen_motion::hide(open->scrim, open->card);
   popup_retired.push_back(open);
@@ -1453,9 +1456,6 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   lv_obj_add_flag(open->scrim, LV_OBJ_FLAG_CLICKABLE);
   rt::set_number(open->scrim, LV_STYLE_BG_OPA, LV_OPA_60);  // the alert's scrim (alert_overlay: 60 %)
   lv_obj_add_event_cb(open->scrim, popup_beside, LV_EVENT_SHORT_CLICKED, nullptr);
-  // Under an alert that shows: the alert's overlay moves up one place.
-  if (rt::alert_parts.card && lv_obj_is_visible(rt::alert_parts.card))
-    lv_obj_move_to_index(open->scrim, lv_obj_get_index(lv_obj_get_parent(rt::alert_parts.card)));
   // As wide as the alert's card on this glass, or the glass less the alert's edge on each side (WIDE), and as high as
   // the room's parts: the room grows with them up to the most this glass gives a card (the glass less that edge, at
   // most a little more than the alert's own height), and the card is the room with its edge around it.
@@ -1519,13 +1519,18 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   if (!popup_state(open)) return true;
   // Where the close key stands once the card is as high as what the popup made, for the log (and the render's taps).
   lv_obj_update_layout(open->scrim);
-  screen_motion::show(open->scrim, open->card);
+  if (glass_owner::the().claim(glass_owner::View::POPUP)) screen_motion::show(open->scrim, open->card);
   lv_area_t key;
   lv_obj_get_coords(open->close, &key);
   ESP_LOGI("plugins", "Popup of %s shows, %dx%d, close key at %d,%d", plugin->plugin_id(), width, height,
            (int) (key.x1 + key.x2) / 2, (int) (key.y1 + key.y2) / 2);
   popup_call(open, [](tessera::Popup &p) { p.on_tick(rt::now_epoch()); });
   return true;
+}
+void popup_turn(bool on) {
+  if (!popup_open) return;
+  if (on) screen_motion::show(popup_open->scrim, popup_open->card);
+  else lv_obj_add_flag(popup_open->scrim, LV_OBJ_FLAG_HIDDEN);
 }
 void popup_close(const tessera::Plugin *plugin) {
   if (popup_open && popup_open->plugin == plugin) popup_end(false, "closed by its plugin");
@@ -2304,8 +2309,6 @@ static void start() {
   // away from page 1, as a camera full screen does, so Back to page 1 closes it in time.
   screen_hooks::cards_closed().push_back([]() { for (auto *p : tessera::plugins()) p->on_cards_closed(); });
   screen_hooks::alert_show().push_back([]() { for (auto *p : tessera::plugins()) p->on_alert(); });
-  // An alert takes the glass: a popup goes (0.18).
-  screen_hooks::alert_show().push_back([]() { popup_end(true, "an alert"); });
   // Feedback the moment a finger lands or a value under it steps (touch_feedback.h), heard by the plugins only.
   touch_feedback::pressed().push_back([]() { for (auto *p : tessera::plugins()) p->on_press(); });
   touch_feedback::stepped().push_back([](const touch_feedback::Step &s) {
@@ -2704,6 +2707,7 @@ void card_letgo(const void *) {}
 bool open_card(const std::string &, const std::string &, int, const std::string &) { return false; }
 void close_card() {}
 bool card_open() { return false; }
+void popup_turn(bool) {}
 bool saver_known(const std::string &) { return false; }
 bool saver_backdrop(const std::string &) { return false; }
 void saver_show(lv_obj_t *, const std::string &, const roomy::Text &, int, bool) {}

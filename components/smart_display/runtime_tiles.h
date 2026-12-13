@@ -54,6 +54,8 @@ inline Text of(const char *text) { return Text(esphome::StringRef(text)); }
 #include "cover_tile.h"
 #include "cover_paint.h"
 #include "alert_overlay.h"
+#include "glass_owner.h"
+#include "alert_life.h"
 #include "screen_motion.h"
 #include "still_glass.h"
 #include "still_glass_lvgl.h"
@@ -4994,4 +4996,5 @@ inline void cancel_layout_input(bool invalidate_widgets) {
   }
 }
 }  // namespace runtime_tiles
+#include "glass_views_lvgl.h"
 #undef RUNTIME_TILES_PARTS

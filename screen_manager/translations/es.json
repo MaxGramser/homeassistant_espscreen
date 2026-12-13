@@ -1463,7 +1463,7 @@
         },
         "action": {
           "label": "Acción",
-          "help": "Una acción de Home Assistant, como script.open_gate o light.turn_off, realizada una vez cuando se pulsa el botón en cualquier pantalla. `data` da sus campos (entity_id, brightness, ...). Un tiempo agotado o una nueva alerta la deja sin realizar. Solo mediante el evento esp_screens_show_alert."
+          "help": "Una acción de Home Assistant, como script.open_gate o light.turn_off, realizada una vez cuando se pulsa el botón en cualquier pantalla. `data` da sus campos (entity_id, brightness, ...). Un tiempo agotado la deja sin realizar. Solo mediante el evento esp_screens_show_alert."
         },
         "screen": {
           "label": "Pantalla",
@@ -1491,7 +1491,7 @@
         "ok": "Se pulsó el botón",
         "button2": "Se pulsó el segundo botón",
         "timeout": "Se agotó el tiempo de espera",
-        "replaced": "Llegó una alerta nueva encima",
+        "replaced": "La misma alerta llegó otra vez, o había más de cinco",
         "remote": "dismiss_alert desde Home Assistant"
       }
     },
@@ -4528,9 +4528,9 @@
         "timeout_bold": "Tiempo de espera.",
         "blinking": "{bold} {flash} hace parpadear la retroiluminación cuatro veces al llegar la alerta (alrededor de un segundo) y luego deja la pantalla encendida.",
         "blinking_bold": "Parpadeo.",
-        "replacing": "{bold} Una alerta nueva sustituye a la actual; no se apilan. La alerta sustituida se notifica como {replaced}.",
-        "replacing_bold": "Sustitución.",
-        "closing": "{bold} {dismiss} quita la tarjeta, por ejemplo si la puerta ya está abierta. Sin alerta, esa acción no hace nada.",
+        "replacing": "{bold} Las alertas se apilan una tras otra, la más nueva delante y cinco como máximo. El mismo título otra vez ocupa el lugar de la anterior, que se notifica como {replaced}.",
+        "replacing_bold": "Varias a la vez.",
+        "closing": "{bold} {dismiss} quita todas las alertas, por ejemplo si la puerta ya está abierta. Sin alerta, esa acción no hace nada.",
         "closing_bold": "Cierre remoto.",
         "beside": "{bold} no hace nada; solo el botón la cierra. Así, un toque para despertar la pantalla nunca descarta la alerta por accidente.",
         "beside_bold": "Tocar fuera de la tarjeta"

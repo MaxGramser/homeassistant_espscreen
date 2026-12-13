@@ -24,6 +24,7 @@ import todo_feed
 import energy_history
 import value_pace
 import alarm_screens
+import alert_pile
 import doorbell
 import durations
 import picture_legacy
@@ -308,6 +309,7 @@ class HomeAssistant:
         self.on_time_zone = lambda: None
         # (event type, data) of alert events for every screen, for Manager.alert_loop.
         self.broadcasts = asyncio.Queue()
+        self.alert_presses = alert_pile.Presses()  # which alert a dismissal is about that a press started
         # (event type, data) of tile events (app 0.2.51+), for Manager.tile_loop.
         self.tile_events = asyncio.Queue()
         # (event type, data) of the doorbell's events (esp_screens_doorbell, esp_screens_dismiss_doorbell) and of a screen's
@@ -478,6 +480,10 @@ class HomeAssistant:
                 elif event.get('event_type') in BROADCAST_EVENTS or event.get('event_type') == ALERT_EVENT:
                     # Queued, not handled here: the calls wait for results this reader has to deliver. A screen's own
                     # report of an alert's end (app 0.2.91) goes the same way: the button may have an action behind it.
+                    if event['event_type'] == ALERT_EVENT:
+                        self.alert_presses.heard(event)
+                    elif event['event_type'] == BROADCAST_DISMISS:
+                        body = self.alert_presses.meant(event)
                     self.broadcasts.put_nowait((event['event_type'], body))
                 elif event.get('event_type') in TILE_EVENTS:
                     self.tile_events.put_nowait((event['event_type'], body))
@@ -1438,8 +1444,8 @@ class Manager:
         self.preview_tiles, self.preview_layouts = [], OrderedDict()
         self.map_pictures = OrderedDict()
         self.map_hits = {}
-        # The action behind an alert's button (app 0.2.91): node -> (key, action, data) of the alert on that screen.
-        self.alert_actions = {}
+        # The actions behind the buttons of the alerts on each screen (app 0.2.91), by its node (alert_pile.py).
+        self.alert_actions = alert_pile.Actions()
         # The rings of doorbells and the last one nobody answered (doorbell.py, docs/DOORBELL.md).
         self.doorbells = doorbell.Doorbells()
         self.calls = calls.Calls()
@@ -4896,10 +4902,22 @@ class Manager:
         # measured above, so every screen shows the same moment.
         await asyncio.gather(*(send(key, group) for key, group in groups.items()))
 
-    async def broadcast(self, event_type, data, sound_kind='alert'):
+    def piles_alerts(self, screen):
+        """Whether a screen keeps several alerts and takes the op `alert` (alert_pile.py): its hello said so."""
+        sender = self.page_senders.get(screen['id'])
+        return alert_pile.FEATURE in (getattr(sender, 'features', ()) or ()) and bool(self.transport(screen['id'], screen))
+
+    async def alert_says(self, screens, message):
+        """`message` (alert_pile.message) to each of `screens`: the screens that did not take it."""
+        results = await asyncio.gather(*(self.send_auxiliary(screen['id'], message, self.transport(screen['id'], screen), self.page_scope(screen['id']))
+                                         for screen in screens), return_exceptions=True)
+        return [screen for screen, result in zip(screens, results) if result is not True]
+
+    async def broadcast(self, event_type, data, sound_kind='alert', ring=False):
         """An alert event for every screen, or for the screens its `screen` names (app 0.2.133): the matching action on each
         screen that can show it, all at once. A screen that plays sounds as files hears the sound chosen for `sound_kind`
-        with it (docs/SOUNDS.md): an alert's, a doorbell's chime for a ring shown as an alert, none for None."""
+        with it (docs/SOUNDS.md): an alert's, a doorbell's chime for a ring shown as an alert, none for None. `ring`: the
+        alert stands for a doorbell's ring, or the dismissal is about that one (alert_pile.py)."""
         action = BROADCAST_EVENTS[event_type]
         service_data, unusable = alert_data(data) if action == 'show_alert' else ({}, [])
         camera, usable = alert_camera(data) if event_type == BROADCAST_SHOW else ('', True)
@@ -4943,6 +4961,15 @@ class Manager:
             scopes = {screen['id']: self.page_scope(screen['id']) for screen in viewers}
             await asyncio.gather(*(self.send_auxiliary(screen['id'], pending, self.transport(screen['id'], screen), scopes[screen['id']]) for screen in viewers),
                                  return_exceptions=True)
+        # A screen that keeps several alerts hears which one is meant: a ring before it comes, and a title or a ring to end.
+        title = str(data.get('title') or '') if isinstance(data, dict) else ''
+        piles = [screen for screen in ready if self.piles_alerts(screen)]
+        said = []
+        if piles and event_type == BROADCAST_SHOW and ring:
+            await self.alert_says(piles, alert_pile.message('ring', service_data['title']))
+        elif piles and event_type == BROADCAST_DISMISS and (ring or title):
+            missed = await self.alert_says(piles, alert_pile.message('unring' if ring else 'end', title))
+            said = [screen for screen in piles if screen not in missed]
         # An alert with a choice goes as show_alert_choice to a screen that has it, and as show_alert, with one button, to
         # an older one, which the log names.
         choice_min = parse_firmware(ALERT_CHOICE_MIN_FIRMWARE)
@@ -4950,22 +4977,25 @@ class Manager:
         older = [screen['name'] for screen in ready if choice and screen['node'] not in chooses]
         if older:
             LOG.warning('%s: %s show one button (the second button needs firmware %s)', event_type, ', '.join(older), ALERT_CHOICE_MIN_FIRMWARE)
+        called = [screen for screen in ready if screen not in said]
         calls = [self.ha.call(alert_service(screen['node'], ALERT_CHOICE_ACTION), choice_service(service_data, choice))
-                 if screen['node'] in chooses else self.ha.call(alert_service(screen['node'], action), service_data) for screen in ready]
+                 if screen['node'] in chooses else self.ha.call(alert_service(screen['node'], action), service_data) for screen in called]
         results = await asyncio.gather(*calls, return_exceptions=True)
-        failed = [(screen, type(result).__name__) for screen, result in zip(ready, results) if isinstance(result, BaseException)]
+        failed = [(screen, type(result).__name__) for screen, result in zip(called, results) if isinstance(result, BaseException)]
         notes = [f"{screen['name']} {reason}" for screen, reason in skipped + failed]
         LOG.info('%s: %d of %d screens%s%s', event_type, len(ready) - len(failed), len(ready) + len(skipped),
                  f' for {names}' if names else '', f" (not: {'; '.join(notes)})" if notes else '')
-        shown = [screen for screen, result in zip(ready, results) if not isinstance(result, BaseException)]
-        # The button's action waits on every screen that shows this alert; a dismissal forgets it everywhere.
+        shown = [screen for screen, result in zip(called, results) if not isinstance(result, BaseException)]
+        # The button's action waits on every screen that shows this alert; a dismissal forgets it everywhere. An alert that
+        # comes leaves the others their actions on a screen that keeps them, and takes the place of the one an older one had.
+        key = secrets.token_hex(4)
         for screen in ready:
-            self.alert_actions.pop(screen['node'], None)
-        if (button or button2) and shown:
-            key = secrets.token_hex(4)
-            for screen in shown:
-                # Only a screen that draws the second button can press it.
-                self.alert_actions[screen['node']] = (key, {'ok': button, 'button2': button2 if screen['node'] in chooses else None})
+            if event_type == BROADCAST_DISMISS:
+                self.alert_actions.ends(screen['node'], title if title and screen in piles else None)
+                continue
+            # Only a screen that draws the second button can press it.
+            buttons = {'ok': button, 'button2': button2 if screen['node'] in chooses else None} if (button or button2) and screen in shown else None
+            self.alert_actions.stands(screen['node'], title, key, buttons, screen in piles)
         if viewers and any(screen in shown for screen in viewers):
             await self.alert_images(camera, [screen for screen in viewers if screen in shown])
         if event_type == BROADCAST_SHOW and sound_kind and data.get('sound') is not False:
@@ -5207,7 +5237,7 @@ class Manager:
         if others:
             alerts = await self.broadcast(BROADCAST_SHOW, {'title': name, 'icon': doorbell.ALERT_ICON, 'camera': camera,
                                                            'timeout': timeout, 'screen': [screen['node'] for screen in others]},
-                                          sound_kind='doorbell' if chime is not False else None)
+                                          sound_kind='doorbell' if chime is not False else None, ring=True)
         LOG.info('%s: %s on %d screens with its view, %d with its alert', doorbell.SHOW, camera, sent, alerts.get('sent', 0))
         asyncio.ensure_future(self.doorbell_unanswered(key, timeout))
         result = {'sent': sent, 'alerts': alerts.get('sent', 0), 'skipped': alerts.get('skipped', 0) + len(views) - sent,
@@ -5222,7 +5252,7 @@ class Manager:
         self.doorbells.gone(key, [screen.get('node') for screen in self.screens() if screen['id'] in set(views)])
         closed = await self.doorbell_send(screens, self.doorbells.message(key, close=True)) if screens else 0
         if alerts:
-            await self.broadcast(BROADCAST_DISMISS, {'screen': list(alerts)})
+            await self.broadcast(BROADCAST_DISMISS, {'screen': list(alerts)}, ring=True)
         return closed
 
     async def doorbell_dismiss(self, data):
@@ -5655,12 +5685,12 @@ class Manager:
         """A screen reports how its alert ended (esphome.screen_alert). The button performs the action the alert
         came with, once for the alert however many screens showed it; any other ending forgets it on that screen."""
         node = data.get('screen') if isinstance(data, dict) else None
-        pending = self.alert_actions.pop(node, None) if isinstance(node, str) else None
+        pending = self.alert_actions.ends(node, str(data.get('title') or '')) if isinstance(node, str) else None
         if pending is None:
             return
         key, buttons = pending
-        for other in [n for n, (k, _) in self.alert_actions.items() if k == key]:
-            del self.alert_actions[other]
+        if data.get('action') in buttons:
+            self.alert_actions.done(key)
         chosen = buttons.get(data.get('action')) if isinstance(data.get('action'), str) else None
         if not chosen:
             return

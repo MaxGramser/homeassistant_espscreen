@@ -55,6 +55,12 @@ During the exit delay (`arming`) the card keeps its one Disarm key, as Home Assi
 
 No automation is needed for this: every screen follows the alarm's state itself.
 
+**Nothing lies over this card** (firmware 0.78.0+). It claims the glass as the highest of everything that fills it by
+itself (`alarm_claim`; docs/ARCHITECTURE.md, "Who has the glass"): an alert, a doorbell's ring, a call and a plugin's
+popup that stood there wait, and so does what comes while the code is typed. They are there again when the panel is
+disarmed or the card is closed. The card holds the screen lit and its place until then: the standby time, Back to page 1
+and a page Home Assistant opens leave it alone. An alarm that asks for no code gets the same place for its Disarm key.
+
 ## The Alarm tab of Events
 
 The editor's **Events** page has an **Alarm** tab with every alarm panel Home Assistant has, and two choices for each.

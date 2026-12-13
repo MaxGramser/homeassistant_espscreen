@@ -45,6 +45,8 @@ bool open_card(const std::string &key, const std::string &entity, int tile, cons
 // The plugin card that is open closes; every way Tessera's own cards close calls it (hide_detail).
 void close_card();
 bool card_open();
+// The glass's owner gives the popup that stands the glass again, or takes it (glass_owner.h).
+void popup_turn(bool on);
 // A tile whose tap is a plugin's tap action (plugin:<plugin>.<action>): run it. False when this screen lacks it.
 bool tap_action(size_t index);
 // An answer of the app for a plugin (op "plugin"): to its on_message.

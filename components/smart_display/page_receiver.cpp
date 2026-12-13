@@ -507,6 +507,18 @@ std::string receive(const std::string &payload) {
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
     }();
+    if (op == "alert") return [&]() __attribute__((noinline)) -> bool {
+      // What ESP Screens says of an alert beside show_alert, which keeps its seven fields (alert_life.h; the hello's
+      // `alert_pile`): the alert of this title that follows stands for a doorbell's ring (`s` "ring"), the alerts of this
+      // title end (`s` "end"), or the one of a ring does (`s` "unring").
+      const std::string what = string(root["s"], 8), title = string(root["t"], 240);
+      if (what == "ring") alert_life::the().next_is_doorbell(title, esphome::millis());
+      else if (what == "end") alert_life::the().dismiss_titled(title, false, "remote");
+      else if (what == "unring") alert_life::the().dismiss_titled(title, true, "remote");
+      else return false;
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
     if (op == "camera") return [&]() __attribute__((noinline)) -> bool {
       // A link to a camera's image (app 0.2.66+): the answer to camera_request ("full"), or an alert's image ("alert",
       // announced with an empty link before show_alert and sent again with the link), or the media card's cover

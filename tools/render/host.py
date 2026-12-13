@@ -832,7 +832,7 @@ PROBES = '''    - action: render_finger
                      runtime_tiles::header_name.c_str(), room ? lv_label_get_text(room) : "", (int) name.x1, (int) name.y1,
                      (int) name.x2, (int) name.y2);
             const auto &p = runtime_tiles::alert_parts;
-            const bool on = alert_life::the().up() && p.card && !lv_obj_has_flag(lv_obj_get_parent(p.card), LV_OBJ_FLAG_HIDDEN);
+            const bool on = alert_life::the().up() && p.card && !lv_obj_has_flag(lv_obj_get_parent(runtime_tiles::alert_pile_room()), LV_OBJ_FLAG_HIDDEN);
             // The words of the card as its labels hold them (LVGL ends a DOT label's text in dots where it is cut), before
             // the boxes: the harness reads both once the boxes' line is in.
             const auto words = [](lv_obj_t *label) { return label ? lv_label_get_text(label) : ""; };

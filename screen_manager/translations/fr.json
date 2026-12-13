@@ -1463,7 +1463,7 @@
         },
         "action": {
           "label": "Action",
-          "help": "Une action Home Assistant, comme script.open_gate ou light.turn_off, exécutée une fois quand le bouton est pressé sur n'importe quel écran. `data` donne ses champs (entity_id, brightness, ...). Un délai dépassé ou une nouvelle alerte la laisse sans effet. Uniquement via l'événement esp_screens_show_alert."
+          "help": "Une action Home Assistant, comme script.open_gate ou light.turn_off, exécutée une fois quand le bouton est pressé sur n'importe quel écran. `data` donne ses champs (entity_id, brightness, ...). Un délai dépassé la laisse sans effet. Uniquement via l'événement esp_screens_show_alert."
         },
         "screen": {
           "label": "Écran",
@@ -1491,7 +1491,7 @@
         "ok": "Le bouton a été touché",
         "button2": "Le deuxième bouton a été pressé",
         "timeout": "Le délai a expiré",
-        "replaced": "Une nouvelle alerte l'a remplacée",
+        "replaced": "La même alerte est revenue, ou il y en avait plus de cinq",
         "remote": "dismiss_alert depuis Home Assistant"
       }
     },
@@ -4528,9 +4528,9 @@
         "timeout_bold": "Délai.",
         "blinking": "{bold} {flash} fait clignoter le rétroéclairage quatre fois à l'arrivée de l'alerte (environ une seconde), puis laisse l'écran allumé.",
         "blinking_bold": "Clignotement.",
-        "replacing": "{bold} Une nouvelle alerte remplace l'actuelle ; il n'y a pas de pile. L'alerte remplacée se signale comme {replaced}.",
-        "replacing_bold": "Remplacement.",
-        "closing": "{bold} {dismiss} retire la carte, par exemple si la porte est déjà ouverte. Sans alerte, cette action ne fait rien.",
+        "replacing": "{bold} Les alertes s'empilent les unes derrière les autres, la plus récente devant et cinq au plus. Le même titre prend la place de l'alerte précédente, qui se signale comme {replaced}.",
+        "replacing_bold": "Plusieurs à la fois.",
+        "closing": "{bold} {dismiss} retire toutes les alertes, par exemple si la porte est déjà ouverte. Sans alerte, cette action ne fait rien.",
         "closing_bold": "Fermeture à distance.",
         "beside": "{bold} ne fait rien ; seul le bouton la ferme. Ainsi, toucher l'écran pour le réveiller ne ferme jamais l'alerte par accident.",
         "beside_bold": "Toucher à côté de la carte"

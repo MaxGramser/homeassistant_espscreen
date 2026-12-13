@@ -1463,7 +1463,7 @@
         },
         "action": {
           "label": "Aktion",
-          "help": "Eine Home-Assistant-Aktion wie script.open_gate oder light.turn_off, einmal ausgeführt, sobald die Taste auf einem der Bildschirme gedrückt wird. `data` gibt ihre Felder an (entity_id, brightness, ...). Bei einem Timeout oder einem neuen Alarm bleibt sie aus. Nur über das Ereignis esp_screens_show_alert."
+          "help": "Eine Home-Assistant-Aktion wie script.open_gate oder light.turn_off, einmal ausgeführt, sobald die Taste auf einem der Bildschirme gedrückt wird. `data` gibt ihre Felder an (entity_id, brightness, ...). Bei einem Timeout bleibt sie aus. Nur über das Ereignis esp_screens_show_alert."
         },
         "screen": {
           "label": "Bildschirm",
@@ -1491,7 +1491,7 @@
         "ok": "Die Taste wurde gedrückt",
         "button2": "Die zweite Taste wurde gedrückt",
         "timeout": "Das Timeout ist abgelaufen",
-        "replaced": "Eine neue Meldung hat sie ersetzt",
+        "replaced": "Dieselbe Meldung kam erneut, oder es waren mehr als fünf",
         "remote": "dismiss_alert aus Home Assistant"
       }
     },
@@ -4528,9 +4528,9 @@
         "timeout_bold": "Timeout.",
         "blinking": "{bold} {flash} lässt die Hintergrundbeleuchtung beim Eintreffen der Meldung viermal blinken (etwa eine Sekunde lang) und lässt den Bildschirm danach an.",
         "blinking_bold": "Blinken.",
-        "replacing": "{bold} Eine neue Meldung ersetzt die aktuelle; es gibt keinen Stapel. Die ersetzte Meldung endet mit {replaced}.",
-        "replacing_bold": "Ersetzen.",
-        "closing": "{bold} {dismiss} entfernt die Karte, zum Beispiel wenn die Tür schon offen ist. Ohne Meldung bewirkt diese Aktion nichts.",
+        "replacing": "{bold} Meldungen stapeln sich hintereinander, die neueste vorn und höchstens fünf. Derselbe Titel noch einmal ersetzt die frühere Meldung, die mit {replaced} endet.",
+        "replacing_bold": "Mehrere zugleich.",
+        "closing": "{bold} {dismiss} entfernt alle Meldungen, zum Beispiel wenn die Tür schon offen ist. Ohne Meldung bewirkt diese Aktion nichts.",
         "closing_bold": "Aus der Ferne schließen.",
         "beside": "{bold} bewirkt nichts; nur die Taste schließt sie. So schließt ein Tippen zum Aufwecken die Meldung nie aus Versehen.",
         "beside_bold": "Tippen neben die Karte"

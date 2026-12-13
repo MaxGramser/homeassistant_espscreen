@@ -337,7 +337,7 @@ class Rules(unittest.TestCase):
         # seconds, an alert with a camera shows it in its frame, and closing the cards or dimming closes the camera. These
         # are the screen's moments the camera takes part in, as one profile wires them; nothing on a PC runs that YAML.
         for needle in ("- lambda: 'picture_fetch::tick(); file_fetch::tick(); storage_link::tick(); kept_sound::loop(); runtime_tiles::live_tick();'", 'runtime_tiles::camera_tick();',
-                       'runtime_tiles::alert_prepare();', 'runtime_tiles::alert_clear();', 'runtime_tiles::camera_close();',
+                       'runtime_tiles::alert_prepare(card);', 'runtime_tiles::alert_clear();', 'runtime_tiles::camera_close_opened();',
                        'id: alert_image_frame'):
             self.assertIn(needle, PROFILE, needle)
         # Nothing of ESPHome's online_image is left: it downloaded in the main loop, a chunk a turn, each waiting for the

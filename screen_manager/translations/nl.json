@@ -1463,7 +1463,7 @@
         },
         "action": {
           "label": "Actie",
-          "help": "Een Home Assistant-actie, zoals script.open_gate of light.turn_off, eenmaal uitgevoerd zodra de knop op een van de schermen wordt ingedrukt. `data` geeft de velden (entity_id, brightness, ...). Bij een time-out of een nieuwe alert blijft hij achterwege. Alleen via de gebeurtenis esp_screens_show_alert."
+          "help": "Een Home Assistant-actie, zoals script.open_gate of light.turn_off, eenmaal uitgevoerd zodra de knop op een van de schermen wordt ingedrukt. `data` geeft de velden (entity_id, brightness, ...). Bij een time-out blijft hij achterwege. Alleen via de gebeurtenis esp_screens_show_alert."
         },
         "screen": {
           "label": "Scherm",
@@ -1491,7 +1491,7 @@
         "ok": "De knop is ingedrukt",
         "button2": "De tweede knop is ingedrukt",
         "timeout": "De timeout is verstreken",
-        "replaced": "Een nieuwe alert kwam eroverheen",
+        "replaced": "Dezelfde alert kwam opnieuw, of er stonden er meer dan vijf",
         "remote": "dismiss_alert vanuit Home Assistant"
       }
     },
@@ -4034,9 +4034,9 @@
         "timeout_bold": "Timeout.",
         "blinking": "{bold} {flash} laat de backlight vier keer knipperen als de alert binnenkomt (ongeveer een seconde) en laat het scherm daarna aan.",
         "blinking_bold": "Knipperen.",
-        "replacing": "{bold} Een nieuwe alert vervangt de huidige; er is geen stapel. De vervangen alert meldt zich als {replaced}.",
-        "replacing_bold": "Vervangen.",
-        "closing": "{bold} {dismiss} haalt de kaart weg, bijvoorbeeld als de deur al open is. Zonder alert doet die actie niets.",
+        "replacing": "{bold} Alerts stapelen zich achter elkaar op, de nieuwste vooraan en hoogstens vijf. Dezelfde titel opnieuw neemt de plaats in van de eerdere, die zich meldt als {replaced}.",
+        "replacing_bold": "Meerdere tegelijk.",
+        "closing": "{bold} {dismiss} haalt alle alerts weg, bijvoorbeeld als de deur al open is. Zonder alert doet die actie niets.",
         "closing_bold": "Op afstand sluiten.",
         "beside": "{bold} doet niets; alleen de knop sluit hem. Zo drukt een tik om het scherm te wekken de alert nooit per ongeluk weg.",
         "beside_bold": "Tikken naast de kaart"

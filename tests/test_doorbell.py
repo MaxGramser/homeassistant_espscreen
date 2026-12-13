@@ -403,7 +403,8 @@ class TheManager(unittest.TestCase):
             manager.sent_messages.append((inbox, message))
             return True
 
-        async def broadcast(event_type, data, sound_kind='alert'):
+        async def broadcast(event_type, data, sound_kind='alert', ring=False):
+            self.assertTrue(ring, 'the app says that the alert stands for a ring (alert_pile.py)')
             manager.broadcasts.append((event_type, data))
             return {'sent': len(data.get('screen') or []), 'skipped': 0, 'failed': 0}
         manager.send_auxiliary, manager.broadcast = send_auxiliary, broadcast
