@@ -110,6 +110,10 @@ pixel apart, and the editor shows the add-on's.
 The places a change of this touches: `glyph_boxes.py`, `tools/generate_icons.py` and what it writes (above),
 `circleIcon` in `card-layout.ts`, `tests/test_icon_glyphs.py`, and the editor's build, `screen_manager/app/static`.
 
+A button's key has no circle: its icon stands in a square of twice its font's size (`icon_box` in `button_view.cpp`), in
+which no glyph steps down, so every button's icon has one size (docs/BUTTON.md). `tests/test_icon_glyphs.py` holds that
+for every icon of the font on every board.
+
 ## An icon in a text
 
 The text fonts carry letters and no pictures, so an emoji in a text (a birthdays calendar writes "🎂 Anna") was an empty

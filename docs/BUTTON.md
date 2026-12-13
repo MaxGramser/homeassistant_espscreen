@@ -80,8 +80,10 @@ headline, L the large value, XL the large title, which the boards of 7 inches an
 and the editor offers it only where the board has it). A name wider than its key rolls by, the way a tile's long name
 does, its soft ends in the key's own colour (`face_under`), and ends in dots on a glass of ink; a step taller than the key's face takes the largest step that stands on it.
 Without a choice a key says its name in a tile's name size, and a key two rows tall in the page's headline size where
-the whole name fits. A key two rows tall, or one with an icon alone, shows its icon large where the big icon font has it
-(the domains' icons). A key at least twice as wide as it is tall, set to the left or the right, puts its
+the whole name fits. Its icon has the size of a tile's icon on every key, whatever the icon, the key's
+size or the words beside it, so keys beside each other match. The big icon font holds only the domains' icons, and
+`center_icon` steps a wide glyph down to the smaller keys' font in a disc; a key uses neither (`icon_box` in
+`button_view.cpp`, `tests/test_icon_glyphs.py`). A key at least twice as wide as it is tall, set to the left or the right, puts its
 icon beside its words.
 
 ## How it is kept and sent
