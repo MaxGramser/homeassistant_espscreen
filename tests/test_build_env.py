@@ -17,7 +17,7 @@ from firmware import BUILD_ENV_NAMES, Firmware, build_environment  # noqa: E402
 
 PROFILE = {'board': 'cyd', 'name': 'kitchen', 'friendly_name': 'Kitchen', 'wifi_ssid': 'ssid', 'wifi_password': 'password'}
 KEYS = ('ESPHOME_BUILD_PATH', 'ESPHOME_DATA_DIR', 'ESPHOME_ESP_IDF_PREFIX', 'CCACHE_MAXSIZE', 'PLATFORMIO_CORE_DIR',
-        'ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT', 'CCACHE_IGNOREOPTIONS', 'CCACHE_COMPILERCHECK')
+        'ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT', 'CCACHE_IGNOREOPTIONS', 'CCACHE_COMPILERCHECK', 'ESP_IDF_CONSTRAINTS_MIRRORS')
 
 # Stands in for the ESPHome CLI: it writes the environment it got, and whether PlatformIO's old folder was still there.
 FAKE_CLI = '''#!{python}
@@ -88,18 +88,40 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
             # version rather than its file date.
             self.assertIn('-fdebug-prefix-map=*', got['CCACHE_IGNOREOPTIONS'])
             self.assertEqual(got['CCACHE_COMPILERCHECK'], '%compiler% --version')
+            # ESP-IDF's own Python packages from this repository's frozen list, not Espressif's, which moves, and as a
+            # release asset: raw.githubusercontent.com gzips it under a length ESPHome holds the unpacked file against
+            # (GitHub #543). The app's own release first when it has one, then the latest.
+            mirrors = got['ESP_IDF_CONSTRAINTS_MIRRORS'].split(';')
+            self.assertEqual(mirrors[-1], 'https://github.com/MaxGramser/homeassistant_espscreen/releases/latest/download/'
+                                          'espidf.constraints.v{VERSION}.txt')
+            self.assertTrue(all(m.endswith('/espidf.constraints.v{VERSION}.txt') for m in mirrors))
+            self.assertNotIn('espressif.com', got['ESP_IDF_CONSTRAINTS_MIRRORS'])
+            self.assertNotIn('raw.githubusercontent.com', got['ESP_IDF_CONSTRAINTS_MIRRORS'])
+            self.assertTrue((ROOT / 'screen_manager' / 'idf' / 'espidf.constraints.v5.5.txt').is_file())
+
+    def test_a_released_app_asks_its_own_release_first(self):
+        import firmware
+        with patch.object(firmware, 'ref', return_value='screens-v0.4.116'):
+            self.assertEqual(firmware.idf_constraints().split(';'), [
+                'https://github.com/MaxGramser/homeassistant_espscreen/releases/download/screens-v0.4.116/espidf.constraints.v{VERSION}.txt',
+                'https://github.com/MaxGramser/homeassistant_espscreen/releases/latest/download/espidf.constraints.v{VERSION}.txt'])
+        with patch.object(firmware, 'ref', return_value='dev'):
+            self.assertEqual(firmware.idf_constraints(),
+                             'https://github.com/MaxGramser/homeassistant_espscreen/releases/latest/download/espidf.constraints.v{VERSION}.txt')
 
     async def test_limits_of_the_owner_win(self):
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp) / 'data'
             data.mkdir()
-            with patch.dict(os.environ, {**fake_cli(tmp, data), 'CCACHE_MAXSIZE': '300M', 'ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT': '1'}):
+            with patch.dict(os.environ, {**fake_cli(tmp, data), 'CCACHE_MAXSIZE': '300M', 'ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT': '1',
+                                         'ESP_IDF_CONSTRAINTS_MIRRORS': 'https://mirror.example/c.v{VERSION}.txt'}):
                 f = Firmware(Path(tmp) / 'esphome', data)
                 f.create(PROFILE)
                 f.start({'file': 'kitchen.yaml', 'action': 'build'})
                 await f.task
             self.assertEqual(records(data)[0]['CCACHE_MAXSIZE'], '300M')
             self.assertEqual(records(data)[0]['ESPHOME_DEFAULT_COMPILE_PROCESS_LIMIT'], '1')
+            self.assertEqual(records(data)[0]['ESP_IDF_CONSTRAINTS_MIRRORS'], 'https://mirror.example/c.v{VERSION}.txt')
 
     async def test_the_apps_own_standing_with_home_assistant_stays_out_of_a_build(self):
         """ESPHome runs a plugin's Python while it builds (docs/PLUGINS.md, "Where a plugin's code runs"): the build gets

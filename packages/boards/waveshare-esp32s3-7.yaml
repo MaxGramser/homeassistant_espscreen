@@ -10,6 +10,7 @@ packages:
   # The chip, the CH422G expander, the GT911 and the backlight line this board shares with the other Waveshare.
   hardware: !include ../hardware/waveshare-ch422g.yaml
   look: !include ../looks/standard.yaml
+  large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   # Experimental: standby and night stay unavailable until physical wake tests pass. Brownouts on the 4.3-inch

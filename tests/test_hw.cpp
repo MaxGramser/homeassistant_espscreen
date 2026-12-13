@@ -44,6 +44,19 @@ int main() {
   mute.speaker = false;
   assert(!hw::resolve(mute).echo_cancel);
 
+  // A still glass (glass_kind::still, a glass of ink) has no motion whatever else the build has, and its inks pass
+  // through for the hello. Motion follows the still answer, not the inks: a fast panel that keeps its picture would be
+  // inks and not still (docs/GLASS_KINDS.md, "The one fact"), and would keep its motion.
+  hw::Facts sheet = moving;
+  sheet.direct_glass = true;
+  sheet.inks = 2;
+  sheet.still = true;
+  const hw::Caps s = hw::resolve(sheet);
+  assert(s.inks == 2 && !s.motion);
+  sheet.still = false;
+  assert(hw::resolve(sheet).motion && hw::resolve(sheet).inks == 2);
+  assert(a.inks == 0);
+
   // Nothing at all: the host, the WASM preview, a CYD.
   static_assert(!hw::resolve(nothing).live_video && hw::resolve(nothing).live_tiles == 0, "a bare board streams nothing");
 

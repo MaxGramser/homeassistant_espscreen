@@ -1,7 +1,9 @@
 #pragma once
 // Feedback a finger can hear or feel, at the moment it happens (docs/PLUGINS.md, "Touch feedback"): a finger landing on
 // something that takes it, and the steps of a value under the finger, as a detent clicks. What listens is a plugin's
-// on_press and on_step (plugin_host.cpp: Tap sound clicks, a buzzer could buzz); the core only says when.
+// on_press and on_step (plugin_host.cpp: Tap sound clicks, a buzzer could buzz), or a board's own buzzer on a pin
+// (packages/features/buzzer.yaml ticks on pressed() while its Tap sound is on, with no plugin, since a glass of e-paper
+// shows a tap a part of a second later). The shared code only says when.
 //
 // Three ways in, one each for the three kinds of control, so a control of the core or of a plugin needs at most one line:
 // - LVGL's own widgets need nothing: touch_feedback_lvgl.h hears every press of the input device, and the steps of every

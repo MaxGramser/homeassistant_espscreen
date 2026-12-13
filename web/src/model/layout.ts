@@ -9,7 +9,7 @@
 // directly from the owning document, without a watcher or mutable module-global grid.
 import { t } from "../i18n";
 import { NAMED_SIZES, isSize, isWideSize, spanOf, type Size } from "./sizes";
-import { resolveControls } from "./catalogue";
+import { DOMAINS, inlineKind, resolveControls } from "./catalogue";
 import type { Inventory, Layout, Tile, PageGrid } from "../types";
 
 // The firmware's own caps (components/smart_display/page_protocol.h): the same pages whatever the grid, and never more
@@ -296,8 +296,8 @@ export function defaultOptions(id: string, covers = false): Partial<Tile> {
   if (domain === "weather") return { options: { display: "forecast", size: "wide" } };
   if (pageTarget(id)) return {};
   // The clock is the one built-in card with a face; the settings card is a plain card, as the screen draws it (GitHub #47).
-  // A new clock starts with the calm dial (app 0.3.12): it reads well on every size of card.
-  if (id === "screen.clock") return { options: { display: "dial", size: "wide" } };
+  // A new clock starts with the fan (the clock library, app 0.4.118); a screen without the library draws it as the calm dial.
+  if (id === "screen.clock") return { options: { display: "fan", size: "wide" } };
   // The bedside clock is the whole page, always, and starts without a card: its digits on the dark page (app 0.4.12).
   if (id === "screen.nightstand") return { options: { size: "full", background: "none" } };
   // The map tile (app 0.4.36) starts double width, following everyone Home Assistant knows the place of.
@@ -307,6 +307,10 @@ export function defaultOptions(id: string, covers = false): Partial<Tile> {
   if (id === "screen.energy") return { options: { size: "square" } };
   // The template tile starts 2 x 2: room for a heading and a few lines (docs/TEXT_TILE.md).
   if (id === "screen.text") return { options: { size: "square" } };
+  // Used today and Solar today start two cells wide: the number beside today's hours.
+  if (id === "screen.energy_today" || id === "screen.solar_today") return { options: { size: "wide" } };
+  // A new button (docs/BUTTON.md) is a key with its icon that goes to page 1, until its tap is chosen.
+  if (id === "screen.button") return { options: { icon: "gesture-tap-button", button: { tap: { local: "home" } } } };
   return {};
 }
 export const newTile = (id: string, covers = false): Tile => ({ entity: id, name: "", slot: -1, ...defaultOptions(id, covers) } as Tile);
@@ -338,27 +342,30 @@ export const supportsFirmware = (firmware: string | undefined | null, major: num
 // add-on tells the editor per screen (tile_limit, app 0.2.78); this rule stays for a screen entry without it.
 
 // What a tile shows and how big it is, in a few words (editor.displays, editor.sizes); a key it doesn't know stays as it is.
-export const DISPLAYS = ["standard", "watch", "forecast", "graph", "digital", "analog", "dial", "flip", "sunpath", "live", "cover", "meter"];
+export const DISPLAYS = ["standard", "watch", "forecast", "hourly", "graph", "digital", "analog", "dial", "flip", "sunpath", "live", "cover", "meter",
+  "stack", "corner", "ring", "fan", "sun", "words", "lcd", "wander", "onedot", "pride"];
 export const displayName = (display: string) => (DISPLAYS.includes(display) ? t(`editor.displays.${display}`) : display);
 export const sizeName = (size: string | undefined) => t(`editor.sizes.${SIZES.includes(size as Size) ? size : "single"}`);
 export const TOGGLE_BEFORE = ["light", "switch", "input_boolean", "automation", "fan", "media_player", "climate"];
 // What holding a tile opens, as tile_controls::tap_route routes it: said in the editor because nothing on the screen
 // shows that a hold exists (GitHub #67). ACTS_ON_TAP are the domains whose Automatic tap does something other than
-// open the card; SWITCHES_ON_TAP those that stop switching when the tap opens the card instead.
+// open the card; SWITCHES_ON_TAP those that stop switching when the tap opens the card instead. An automation has its
+// own words (tile-options.ts). tests/test_editor_parity.py (Taps) holds both lists to tap_route for every catalogue type.
 export const ACTS_ON_TAP = ["light", "fan", "switch", "input_boolean", "timer", "scene", "script", "button", "input_button", "lock"];
 export const SWITCHES_ON_TAP = ["light", "fan", "switch", "input_boolean"];
 // A person (firmware 0.21.0+): a tap shows where they are on a map, holding the card with their history.
 const HOLD_HINTS: Record<string, string> = { light: "hold_light", fan: "hold_fan", switch: "hold_history", input_boolean: "hold_history", timer: "hold_timer", person: "hold_history" };
 export const holdHintKey = (domain: string) => `editor.tile.tap.${HOLD_HINTS[domain] ?? "hold"}`;
-const SLIDER_CONTROLS: Record<string, string> = { light: 'brightness', fan: 'speed', cover: 'position', media_player: 'volume', number: 'slider', input_number: 'slider' };
-export const SLIDER_DOMAINS = Object.keys(SLIDER_CONTROLS);
-export const inlineControlKind = (domain: string) => SLIDER_CONTROLS[domain] || '';
+// The small slider beside a tile's name is one of its type's controls, the one the catalogue names (`inline: {control}`).
+export const SLIDER_DOMAINS = [...DOMAINS].filter((domain) => inlineKind(domain));
+export const inlineControlKind = inlineKind;
 
 // Per domain its sign and colours; its name is the text editor.domains.<domain> (app 0.2.90).
 export const domains: Record<string, [string, string, string]> = {
   light: ["☀", "#ad7600", "#fff3d3"],
   climate: ["❄", "#c86620", "#ffebdc"],
   humidifier: ["≋", "#3476b1", "#e5effa"],
+  water_heater: ["♨", "#c86620", "#ffebdc"],
   vacuum: ["◉", "#008577", "#def3ed"],
   fan: ["✣", "#008aab", "#def5fa"],
   cover: ["▤", "#8053af", "#eee5f8"],

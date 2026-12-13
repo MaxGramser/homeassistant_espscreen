@@ -473,6 +473,7 @@ class RecordingSession:
         self.calls.append((url, (headers or {}).get('Authorization'), allow_redirects))
 
         class Response:
+            status, headers = 200, {}  # picture_bytes reads a redirect from these
             content_length = 7
 
             class content:
@@ -550,6 +551,76 @@ class Photos(unittest.IsolatedAsyncioTestCase):
         await ha.media_file('/api/image/serve/abc/512x512')
         self.assertEqual(session.calls[-1], ('http://supervisor/core/api/image/serve/abc/512x512', 'Bearer token', False))
         self.assertEqual(session.options[-1], {})
+
+    async def test_without_an_internal_address_a_photo_comes_from_the_supervisors_address(self):
+        # GitHub #496: a Home Assistant whose Network settings name no internal address passed over every photo of a
+        # folder under /media. Its address on the Supervisor's own network serves them, on the port and scheme the
+        # Supervisor names; a question that fails is asked again next time instead of being kept.
+        class Session(RecordingSession):
+            def __init__(self, info):
+                super().__init__()
+                self.info = info
+
+            def get(self, url, headers=None, timeout=None, allow_redirects=True, **options):
+                if url != 'http://supervisor/core/info':
+                    return super().get(url, headers, timeout, allow_redirects)
+                self.calls.append((url, (headers or {}).get('Authorization'), allow_redirects))
+                info = self.info
+
+                class Response:
+                    status, headers = 200, {}  # picture_bytes reads a redirect from these
+                    def raise_for_status(self):
+                        if isinstance(info, Exception):
+                            raise info
+
+                    async def json(self):
+                        return {'result': 'ok', 'data': info}
+
+                    async def __aenter__(self):
+                        return self
+
+                    async def __aexit__(self, *error):
+                        return False
+                return Response()
+
+        answers = []
+
+        async def network(kind, **data):
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        session = Session({'port': 8123, 'ssl': False})
+        ha = HomeAssistant(session, 'http://supervisor/core/api', 'token')
+        ha.request = network
+        answers[:] = [{'internal': None, 'external': None}, TimeoutError(), {'internal': 'http://192.168.1.10:8123/'}]
+        self.assertEqual(await ha.media_file('/media/local/a.jpg?authSig=x'), b'picture')
+        self.assertEqual(session.calls[-2:], [('http://supervisor/core/info', 'Bearer token', True),
+                                              ('http://homeassistant:8123/media/local/a.jpg?authSig=x', None, False)])
+        # The failed question is not kept: the next photo asks again (and the Supervisor's answer is kept).
+        await ha.media_file('/media/local/b.jpg?authSig=y')
+        self.assertEqual(session.calls[-1], ('http://homeassistant:8123/media/local/b.jpg?authSig=y', None, False))
+        self.assertEqual([call[0] for call in session.calls].count('http://supervisor/core/info'), 1)
+        # Once Home Assistant names its internal address, that one is used and kept.
+        await ha.media_file('/media/local/c.jpg?authSig=z')
+        self.assertEqual(session.calls[-1], ('http://192.168.1.10:8123/media/local/c.jpg?authSig=z', None, False))
+        await ha.media_file('/media/local/d.jpg?authSig=w')
+        self.assertEqual(session.calls[-1][0], 'http://192.168.1.10:8123/media/local/d.jpg?authSig=w')
+        self.assertEqual(answers, [])
+        # A Home Assistant on https on another port; and a Supervisor that does not answer, its default address.
+        ha = HomeAssistant(Session({'port': 8443, 'ssl': True}), 'http://supervisor/core/api', 'token')
+        ha.request = network
+        answers[:] = [{'internal': ''}]
+        self.assertEqual(await ha.internal_url(), 'https://homeassistant:8443')
+        ha = HomeAssistant(Session(OSError('down')), 'http://supervisor/core/api', 'token')
+        ha.request = network
+        answers[:] = [{'internal': ''}]
+        self.assertEqual(await ha.internal_url(), 'http://homeassistant:8123')
+        self.assertIsNone(getattr(ha, '_core_address', None))
+        # A photo without Home Assistant's signature says so.
+        with self.assertRaisesRegex(ValueError, 'no signature'):
+            await ha.media_file('/media/local/a.jpg')
 
 
 class Clock:
@@ -1128,7 +1199,7 @@ class App(unittest.IsolatedAsyncioTestCase):
         subscribed = []
 
         async def request(kind, **data):
-            if kind == 'get_states':
+            if kind == 'subscribe_entities':
                 raise asyncio.CancelledError  # the subscriptions are made: stop here
             if kind == 'subscribe_events':
                 subscribed.append(data['event_type'])
@@ -1323,20 +1394,19 @@ class LiveTiles(unittest.TestCase):
             self.assertTrue([name for name, code in parts.items() if rule in code], f'the firmware asks {rule}...)')
 
     def test_a_dimmed_screens_backlight_goes_by_the_level_the_tiles_are_seen_at(self):
-        # The backlight of a dimmed screen, wherever a package sets it, goes by that same level, so the tiles count as seen
-        # exactly while they are lit enough to be.
-        dimmed = []
+        # The backlight of a screen in standby goes by that same level, so the tiles count as seen exactly while they
+        # are lit enough to be: the standby asks the glass for its level (screen_standby::show), and the one place that
+        # answers is runtime_tiles::standby_level().
         for path in sorted(PACKAGES.rglob('*.yaml')):
-            text = path.read_text()
-            self.assertNotIn('dim_level(', text, f'{path.relative_to(ROOT)}: a dimmed screen\'s level is '
+            self.assertNotIn('dim_level(', path.read_text(), f'{path.relative_to(ROOT)}: a dimmed screen\'s level is '
                              'runtime_tiles::standby_level(), the one camera_view::tiles_seen is asked with')
-            # A level is what a dimmed screen takes where an awake one takes its brightness.
-            dimmed += [(path.name, level.strip()) for level in
-                       re.findall(r'id\(display_dimmed\)\s*\?\s*([^?;]+?)\s*:\s*[\w:.]*brightness\b', text)]
-        self.assertTrue(dimmed, 'a package sets the backlight of a dimmed screen')
-        for name, level in dimmed:
-            self.assertEqual(level, 'runtime_tiles::standby_level()', f'{name}: a dimmed screen\'s backlight goes by '
-                             'runtime_tiles::standby_level(), the level camera_view::tiles_seen is asked with')
+        standby = (ROOT / 'components/smart_display/screen_standby.h').read_text()
+        self.assertIn('const int level = dimmed_ ? glass.standby_level() : static_cast<int>(screen_settings::current.brightness);',
+                      standby)
+        self.assertNotIn('dim_level(', standby)
+        core = (PACKAGES / 'core.yaml').read_text()
+        self.assertIn('glass.standby_level = []() { return runtime_tiles::standby_level(); };', core)
+        self.assertEqual(core.count('glass.standby_level ='), 1)
 
     def test_a_media_tile_may_show_its_cover_in_the_icons_place(self):
         from core import COVER_TILE_MIN_FIRMWARE, resolve_controls
@@ -1693,6 +1763,7 @@ class PublishedPort(unittest.IsolatedAsyncioTestCase):
         from unittest import mock
 
         class Response:
+            status, headers = 200, {}  # picture_bytes reads a redirect from these
             async def __aenter__(self):
                 return self
             async def __aexit__(self, *exc):

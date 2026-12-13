@@ -38,6 +38,9 @@ substitutions:
   SCREEN_MAX_PAGES: "16"
   SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it (GitHub #247)
   LVGL_BUFFER_SIZE: "50%"                       # LVGL's draw buffer as a share of the screen
+  # The backlight's PWM: at ESPHome's 1 kHz the Tab5's backlight driver dims only from 100 % down to about 65 % and
+  # stays lit at 0 %; at 200 Hz it dims over the whole range, measured with the battery current (GitHub #442).
+  BACKLIGHT_FREQUENCY: "200Hz"
   # The display and touch controller, one chip: ST7121 or ST7123, ESPHome's display model M5STACK-TAB5-<this>. The touch
   # is ESPHome's st7123 platform for both.
   DISPLAY_MODEL: "ST7121"
@@ -86,7 +89,9 @@ substitutions:
 esphome:
   # M5STACK-TAB5-ST7121 and the st7123 touch driver are available from ESPHome 2026.7.0; the screen's audio
   # (features/audio.yaml: the speaker_source media player, resamplers) is built and tried on 2026.9.0.
-  min_version: 2026.9.0
+  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
+  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
+  min_version: 2026.9.1
 
 # The factory firmware identifies this variant as ST7121. ESPHome currently exposes the compatible touch protocol
 # through its st7123 platform; on this board the reset is driven by the I/O expander.

@@ -19,3 +19,8 @@ declare module "virtual:esp-screens-preview-age" {
   const age: { stale: boolean; firmware: string | null; preview: string | null };
   export default age;
 }
+declare module "virtual:firmware-preview-wasm" {
+  // The link of the firmware preview's binary: gzipped in a build, as it is in npm run dev (vite.config.ts packedFirmware).
+  const url: string;
+  export default url;
+}

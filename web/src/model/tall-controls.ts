@@ -1,7 +1,7 @@
 // Preview counterpart of tile_controls::keys_for/panel_available. These are
 // display descriptions only; the firmware owns touch and Home Assistant actions. Home Assistant's feature bits by the names
 // its source gives them (model/catalogue.ts, catalogue/_ha.json): none is counted by hand here.
-import { bits } from './catalogue';
+import { bits, controlKeys as typeControls } from './catalogue';
 type Attributes = Record<string, any>;
 // `cp`: the key's glyph by its codepoint where the icon is not one of the add-on's control glyphs (a humidifier's modes).
 export type ControlKey = { icon: string; primary?: boolean; disabled?: boolean; mode?: string; cp?: string };
@@ -42,55 +42,72 @@ const MODE_ICONS: Record<string, string> = { off: 'power', heat: 'fire', cool: '
  * of the integration's own takes Home Assistant's default, circle-medium. */
 const HUMIDIFIER_MODE_ICONS: Record<string, string> = { normal: 'F058E', eco: 'F032A', away: 'F0B53', boost: 'F14DE', comfort: 'F04B9',
   home: 'F02DC', sleep: 'F0904', auto: 'F18F2', baby: 'F068F' };
+/** A water heater's operation modes as Home Assistant draws them (water_heater/icons.json, tile_controls::water_heater_mode_icon)
+ * in the order its dialog lists them (WATER_MODE_ORDER); an integration's own come after and take circle-medium. */
+const WATER_MODE_ICONS: Record<string, string> = { electric: 'F140B', gas: 'F1807', heat_pump: 'F1A45', eco: 'F032A', performance: 'F14DE', high_demand: 'F081F' };
+/** Home Assistant's flag must go with a list, as its own cards ask (tile_controls::list_supported). */
+const waterModes = (a: Attributes) => {
+  const listed: string[] = Number(a.supported_features || 0) & bits('water_heater', 'OPERATION_MODE') && Array.isArray(a.operation_list) ? a.operation_list.slice(0, 8).map(String) : [];
+  const named = Object.keys(WATER_MODE_ICONS);
+  return [...named.filter((mode) => listed.includes(mode)), ...listed.filter((mode) => mode !== 'off' && !named.includes(mode))];
+};
+/** What is drawn with a thermostat's parts (tile_controls::thermostat), and which of them in degrees, its state its mode
+ * (tile_controls::degrees): a thermostat and a water heater (firmware 0.72.0+). */
+export const isDegrees = (domain: string) => domain === 'climate' || domain === 'water_heater';
+export const isThermostat = (domain: string) => isDegrees(domain) || domain === 'humidifier';
 export const humidifierModeIcon = (mode: string) => HUMIDIFIER_MODE_ICONS[mode] || 'F09DE';
-/** The mode a thermostat is in (tile_controls::current_mode): a climate's state, a humidifier's `mode` attribute. */
-export const thermostatMode = (domain: string, state: string, a: Attributes) => domain === 'humidifier' ? String(a.mode ?? '') : String(state).toLowerCase();
+/** The mode a thermostat is in (tile_controls::current_mode): a climate's or a water heater's state, a humidifier's `mode` attribute. */
+export const thermostatMode = (domain: string, state: string, a: Attributes) => domain === 'humidifier' ? String(a.mode ?? '') : domain === 'water_heater' ? state : String(state).toLowerCase();
 /** A thermostat's mode bar (tile_controls::climate_bar_keys), for "Mode" and under the -/+ of "Temperature and mode":
  * heat and cool before the rest, never off (the tile's circle switches it), the mode it is in always among them; "…"
  * (the card) in the last place when they do not all fit, two modes rather than one and a "…" in a bar for two. None for
  * a device with fewer than two modes, or a bar with room for fewer than two. A humidifier's (firmware 0.42.0+) are its
- * available_modes in the order its integration lists them, the one in `mode` marked. */
+ * available_modes in the order its integration lists them, the one in `mode` marked; a water heater's (firmware 0.72.0+)
+ * its operation_list in Home Assistant's order. */
 export function barKeys(a: Attributes, state: string, room = 6, domain = 'climate'): ControlKey[] {
   const humidifier = domain === 'humidifier';
   const raw: unknown[] = Array.isArray(humidifier ? a.available_modes : a.hvac_modes) ? (humidifier ? a.available_modes : a.hvac_modes).slice(0, 8) : [];
   const listed = raw.map((m) => humidifier ? String(m) : String(m).toLowerCase());
-  const modes = humidifier ? listed : ['heat', 'cool', 'heat_cool', 'auto', 'dry', 'fan_only'].filter((mode) => listed.includes(mode));
+  const modes = humidifier ? listed : domain === 'water_heater' ? waterModes(a) : ['heat', 'cool', 'heat_cool', 'auto', 'dry', 'fan_only'].filter((mode) => listed.includes(mode));
   room = Math.min(room, 6);
   if (modes.length < 2 || room < 2) return [];
   const more = modes.length > room, shown = !more ? modes.length : room === 2 ? 2 : room - 1;
   const pick = modes.slice(0, shown), current = thermostatMode(domain, state, a);
   if (modes.includes(current) && !pick.includes(current)) pick[pick.length - 1] = current;
-  const keys: ControlKey[] = pick.map((mode) => humidifier ? { icon: '', cp: humidifierModeIcon(mode), mode } : { icon: MODE_ICONS[mode] || 'fan', mode });
+  const keys: ControlKey[] = pick.map((mode) => humidifier ? { icon: '', cp: humidifierModeIcon(mode), mode } : domain === 'water_heater' ? { icon: '', cp: WATER_MODE_ICONS[mode] || 'F09DE', mode } : { icon: MODE_ICONS[mode] || 'fan', mode });
   if (more && shown < room) keys.push({ icon: 'dots-horizontal' });
   return keys;
 }
 // `range`: the screen draws a thermostat's range on its -/+ (its firmware's climate_range, 0.19.0+); an older one gets a
 // thermostat with only a range without them (core.drawn_controls), and so does its picture here.
 export function availableControl(domain: string, kind: string | null, state: string, a: Attributes, range = true, presets = true): string {
-  // A cover that cannot tell whether it is open reports "unknown" and keeps its controls (Tile::available).
-  if (!kind || ['unavailable', ''].includes(state) || (state === 'unknown' && domain !== 'cover')) return '';
+  // A cover that cannot tell whether it is open reports "unknown" and keeps its controls, and so does a select without
+  // an option yet (Tile::available, GitHub #541).
+  if (!kind || ['unavailable', ''].includes(state) || (state === 'unknown' && !['cover', 'select', 'input_select'].includes(domain))) return '';
   if (domain === 'cover') kind = coverPrimary(kind);
   const f = Number(a.supported_features || 0);
   if (['buttons', 'playback', 'mode'].includes(kind) || kind === 'stepper' && domain.endsWith('select'))
     return controlKeys(domain, kind, state, a).length ? kind : '';
-  if (kind === 'brightness') return domain === 'light' && (!a.supported_color_modes?.length || a.supported_color_modes.some((mode: string) => ['brightness', 'white', 'color_temp', 'hs', 'rgb', 'rgbw', 'rgbww', 'xy'].includes(mode))) ? kind : '';
+  // Every other control is one of the type's own (the tile catalogue, model/catalogue.ts controlKeys), drawn where the
+  // entity can do it (tile_controls::panel_available, has_control).
+  if (!typeControls(domain).includes(kind)) return '';
+  if (kind === 'brightness') return !a.supported_color_modes?.length || a.supported_color_modes.some((mode: string) => ['brightness', 'white', 'color_temp', 'hs', 'rgb', 'rgbw', 'rgbww', 'xy'].includes(mode)) ? kind : '';
   // A light's presets (tile_controls::panel_available): the keys where the tile has any, the slider of the pair at least.
   if (kind === 'presets' || kind === 'brightness_presets')
     return availableControl(domain, 'brightness', state, a) && (kind === 'brightness_presets' || presets) ? kind : '';
-  if (kind === 'speed') return domain === 'fan' && f & bits('fan', 'SET_SPEED') ? kind : '';
-  if (kind === 'position') return domain === 'cover' && f & bits('cover', 'SET_POSITION') ? kind : '';
+  if (kind === 'speed') return f & bits('fan', 'SET_SPEED') ? kind : '';
+  if (kind === 'position') return f & bits('cover', 'SET_POSITION') ? kind : '';
   // A player's volume over its playback keys (runtime_tiles media_volume_selected): where its keys stand.
-  if (kind === 'volume_playback') return domain === 'media_player' && controlKeys(domain, 'playback', state, a).length ? kind : '';
-  if (kind === 'volume') return domain === 'media_player' && f & bits('media_player', 'VOLUME_SET', 'VOLUME_MUTE') ? kind : '';
+  if (kind === 'volume_playback') return controlKeys(domain, 'playback', state, a).length ? kind : '';
+  if (kind === 'volume') return f & bits('media_player', 'VOLUME_SET', 'VOLUME_MUTE') ? kind : '';
   // A single temperature (feature 1) or a range with its chip (feature 2, firmware 0.19.0).
   // A humidifier's humidity between - and + (firmware 0.42.0+), whatever it reports.
+  if ((kind === 'setpoint' || kind === 'setpoint_mode') && domain === 'water_heater') return f & bits('water_heater', 'TARGET_TEMPERATURE') ? kind : '';
   if (kind === 'setpoint' || kind === 'setpoint_mode')
-    return domain === 'humidifier' || domain === 'climate' && (f & bits('climate', 'TARGET_TEMPERATURE') || (f & bits('climate', 'TARGET_TEMPERATURE_RANGE') && range)) ? kind : '';
-  if (kind === 'stepper' || kind === 'slider') return ['number', 'input_number'].includes(domain) || kind === 'slider' && domain === 'humidifier' ? kind : '';
-  if (kind === 'toggle') return ['light', 'switch', 'input_boolean', 'automation', 'remote', 'fan', 'humidifier'].includes(domain) ? kind : '';
-  if (kind === 'run') return ['scene', 'script', 'button', 'input_button', 'automation'].includes(domain) ? kind : '';
-  // A robot's larger tile (docs/VACUUM.md, "A larger tile"): its map, rooms or routines with its keys.
-  if (['map', 'rooms', 'routines', 'map_rooms'].includes(kind)) return domain === 'vacuum' ? kind : '';
+    return domain !== 'climate' || f & bits('climate', 'TARGET_TEMPERATURE') || (f & bits('climate', 'TARGET_TEMPERATURE_RANGE') && range) ? kind : '';
+  // A number's -/+ and slider, a humidifier's slider, a switch, a run key, and a robot's larger tile with its map, rooms
+  // or routines (docs/VACUUM.md, "A larger tile"): the type having it is enough.
+  if (['stepper', 'slider', 'toggle', 'run', 'map', 'rooms', 'routines', 'map_rooms'].includes(kind)) return kind;
   return '';
 }
 

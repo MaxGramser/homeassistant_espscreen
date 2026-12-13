@@ -67,6 +67,12 @@ inline Key second_key(const std::string &state, const Can &c) {
   if (!c.dock && c.stop && first != Key::STOP && (state == "cleaning" || state == "paused")) return Key::STOP;
   return Key::NONE;
 }
+// The second key on a robot's larger tile (vacuum_tile.h): the card's, without Dock while the robot stands in its dock,
+// where Dock has nothing to do. The card keeps Home Assistant's own pair.
+inline Key tile_second_key(const std::string &state, const Can &c) {
+  const Key k = second_key(state, c);
+  return state == "docked" && k == Key::DOCK ? Key::NONE : k;
+}
 // The action of a key, Home Assistant's.
 inline const char *service(Key k) {
   switch (k) {

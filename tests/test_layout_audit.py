@@ -112,6 +112,11 @@ KINDS = {
                    'attributes': {'device_class': 'dehumidifier', 'action': 'drying', 'current_humidity': 68.5, 'humidity': 55,
                                   'min_humidity': 30, 'max_humidity': 80, 'supported_features': 1, 'mode': 'comfort',
                                   'available_modes': ['normal', 'eco', 'away', 'boost', 'comfort', 'home', 'sleep', 'auto']}},
+    # A water heater with every operation mode and its away mode (firmware 0.72.0): a thermostat in degrees.
+    'water_heater': {'entity': 'water_heater.audit', 'state': 'heat_pump',
+                     'attributes': {'current_temperature': 118.5, 'temperature': 122, 'min_temp': 110, 'max_temp': 140,
+                                    'target_temp_step': 1, 'supported_features': 15, 'away_mode': 'off',
+                                    'operation_list': ['eco', 'electric', 'performance', 'high_demand', 'heat_pump', 'gas', 'off']}},
     'image': {'entity': 'image.audit', 'state': iso(hours=-1), 'attributes': {}},
     'input_boolean': {'entity': 'input_boolean.audit', 'state': 'on', 'attributes': {}},
     'input_button': {'entity': 'input_button.audit', 'state': iso(minutes=-20), 'attributes': {}},
@@ -376,21 +381,34 @@ MARGIN = 2  # px a text keeps from its card's edge
 KNOWN = [
     {'layout': r': (screen(-dial)? |every cell$)', 'problem': r"^texts '\d+:\d+' and '[^']+' lie over each other$",
      'cause': 'by design: the date stands under the digits\' ink, c.digits, which ends above the time\'s line box '
-              '(runtime_tiles.h:4390 place_face_text, firmware 0.3.6); the boxes overlap, the letters do not'},
+              '(clock_tile_lvgl.h place_face_text, firmware 0.3.6); the boxes overlap, the letters do not'},
     {'layout': r': screen-nightstand ', 'problem': r"^texts '\d+' and '\d+' lie over each other$",
-     'cause': 'by design: standing up, the minutes stand a digit height under the hours (runtime_tiles.h:4700 render_bedside, '
+     'cause': 'by design: standing up, the minutes stand a digit height under the hours (clock_tile_lvgl.h render_bedside, '
               'l.digit_h), inside the hours\' line box; the digits do not touch'},
     {'layout': r': [a-z_]+-watch ', 'problem': "^text '[\U000f0000-\U000fffff]' is cut by its object$",
-     'cause': 'the watch face\'s circle is half the board\'s icon disc (runtime_tiles.h:6245) while its glyph keeps '
-              'watch_icon_font\'s line (runtime_tiles.h:6275): a line box a pixel or two taller than the circle'},
-    {'layout': r': screen-analog ', 'problem': r"^text '\d+' is cut by its object$",
-     'cause': 'the dial\'s numerals stand on a ring 11 px inside it in a box a line high and wide (runtime_tiles.h:4786); '
-              'standing up on the 4.3-inch the 3 o\'clock box passes the dial\'s edge by 2 px'},
+     'cause': 'the watch face\'s circle is half the board\'s icon disc while its glyph keeps '
+              'watch_icon_font\'s line: a line box a pixel or two taller than the circle'},
+    # The clock faces of firmware 0.74.0 (module_clock_faces.cpp, docs/CLOCK_FACES.md) size and place their digits by the
+    # ink (fit, digits_h, digits_box); a digit font's line box is taller than its ink, so the boxes pass the card or one
+    # another where the digits do not. Each face was rendered by the real firmware on the 4, 4.3, 7 and 10.1-inch
+    # glass on the sizes the audit names (12-10): every one inside its card, no letters touching.
+    {'layout': r': screen-(corner|stack|ring|sun|dial|wander) ',
+     'problem': r"^text '[\d:]+' (leaves its card by \d+ px|is cut by its object|is -?\d+ px from its card's edge)$",
+     'cause': 'by design: a face\'s time is as large as its room allows, measured on the digits\' ink; the digit font\'s '
+              'line box, taller than the ink, passes the card\'s edge where the digits do not'},
+    {'layout': r': screen-(corner|stack|ring|dial|wander|analog) ', 'problem': r"^texts '[^']+' and '[^']+' lie over each other$",
+     'cause': 'by design: the hours over the minutes (Stack), the day under the time (Ring, Dial, Corner) and the hour '
+              'over the scale (Wandering hour) stand by their ink, inside each other\'s line boxes; the letters do not touch'},
+    {'layout': r': screen-words ', 'problem': r"^texts '[A-Z]' and '[A-Z]' lie over each other$",
+     'cause': 'by design: the word clock\'s grid sets its letters by their ink, closer than their line boxes'},
+    {'layout': r': screen-dial ', 'problem': r"^text '[A-Za-z]+' is 1 px from its card's edge$",
+     'cause': 'the clock library\'s Dial on one cell of the 2.8-inch: the preview lays it out, but a CYD has no clock '
+              'library (catalogue/screen.yaml, feature clock_library) and draws the older dial there'},
     {'layout': r': sun-sunpath ', 'problem': r"^text '.+' is cut without dots",
-     'cause': 'the sun path\'s name is a part_label (runtime_tiles.h:5007), which is LV_LABEL_LONG_CLIP '
-              '(runtime_tiles.h:4291): a long name is cut, not dotted'},
+     'cause': 'the sun path\'s name is a part_label (tile_widgets_lvgl.h), which is LV_LABEL_LONG_CLIP: '
+              'a long name is cut, not dotted'},
     {'layout': r'^(jc8012p4a1|waveshare101|waveshare101v3)-portrait: input_number ', 'problem': r"^text '[\d.]+ °C' is cut without dots",
-     'cause': 'the stepper falls back to text_font when no face fits its room (runtime_tiles.h:5153 stepper_keys), and the '
+     'cause': 'the stepper falls back to text_font when no face fits its room (tile_controls_lvgl.h stepper_keys), and the '
               'number is clipped: "21.5 °C" in 45 px between the keys; the Waveshare 10.1-inch is the same glass'},
 ]
 
@@ -481,25 +499,26 @@ def to_mm(pixels, dpi):
 # The types whose tile draws a control smaller than 7 mm on some board, today. `floor` is the smallest side in mm of
 # drawn glass the audit measured on any board (rounded down to a tenth); `cause` the code that sizes it, and what grows
 # its touch area where something does.
-_TOGGLE = ('the panel\'s switch, 48x26 px of the compact look and 76x40 of the standard (runtime_tiles.h:5047 panel_metrics, '
-           'toggle_h in look pixels, not ui::touch_min()); its touch area grows by m.ext only (runtime_tiles.h:5084 panel_key)')
-_KEY = ('the panel\'s keys, 34 px high in the compact look and 46 in the standard (runtime_tiles.h:5047 panel_metrics, key_h in look '
-        'pixels, not ui::touch_min()); their touch area grows by m.ext only (runtime_tiles.h:5084 panel_key)')
-_STEPPER = ('the round - and + keys inside the stepper\'s pill, its height less two insets (runtime_tiles.h:5144 stepper_keys); the '
+_TOGGLE = ('the panel\'s switch, 48x26 px of the compact look and 76x40 of the standard (tile_controls_lvgl.h panel_metrics, '
+           'toggle_h in look pixels, not ui::touch_min()); its touch area grows by m.ext only (tile_controls_lvgl.h panel_key)')
+_KEY = ('the panel\'s keys, 34 px high in the compact look and 46 in the standard (tile_controls_lvgl.h panel_metrics, key_h in look '
+        'pixels, not ui::touch_min()); their touch area grows by m.ext only (tile_controls_lvgl.h panel_key)')
+_STEPPER = ('the round - and + keys inside the stepper\'s pill, its height less two insets (tile_controls_lvgl.h stepper_keys); the '
             'click area grows by the inset only')
 TOUCH_FLOORS = {
     **{domain: {'floor': 4.6, 'cause': _TOGGLE} for domain in ('automation', 'fan', 'input_boolean', 'light', 'remote', 'switch')},
     **{domain: {'floor': 6.0, 'cause': _KEY} for domain in ('button', 'input_button', 'input_select', 'scene', 'script', 'select',
                                                              'timer', 'vacuum')},
     **{domain: {'floor': 5.3, 'cause': _STEPPER} for domain in ('input_number', 'number')},
-    'cover': {'floor': 5.3, 'cause': 'the position slider, slider_h of the look (runtime_tiles.h:5047 panel_metrics), touch area '
-                                     'grown by m.ext + 2 (runtime_tiles.h:5241); its keys are the panel\'s (panel_metrics)'},
+    'cover': {'floor': 5.3, 'cause': 'the position slider, slider_h of the look (tile_controls_lvgl.h panel_metrics), touch area '
+                                     'grown by m.ext + 2; its keys are the panel\'s (panel_metrics)'},
     'humidifier': {'floor': 4.6, 'cause': 'its on/off switch is the shared toggle (the automation, fan and light entry), its '
                                           'mode bar and -/+ keys the thermostat\'s (the climate entry)'},
+    'water_heater': {'floor': 4.9, 'cause': 'the thermostat\'s mode bar and -/+ keys (the climate entry)'},
     'climate': {'floor': 4.9, 'cause': 'the mode bar\'s segments and the -/+ keys take the panel\'s key_h as their finger '
-                                       '(runtime_tiles.h:5041 bar_metrics, cm.touch=m.key_h), not ui::touch_min()'},
+                                       '(tile_controls_lvgl.h bar_metrics, cm.touch=m.key_h), not ui::touch_min()'},
     'media_player': {'floor': 2.0, 'cause': 'the full card\'s volume slider is drawn as a 12 px track (media_card.h) and grows '
-                                            'by ui::px(8) a side (runtime_tiles.h:3501 media_slider): about 5 mm of glass to hit'},
+                                            'by ui::px(8) a side (media_card_lvgl.h media_slider): about 5 mm of glass to hit'},
 }
 
 

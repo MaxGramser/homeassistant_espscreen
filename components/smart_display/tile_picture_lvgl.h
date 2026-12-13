@@ -16,7 +16,7 @@ namespace runtime_tiles {
 // the page. A tile on the glass asks at once; a tile of a kept page has a picture that does not refresh (a cover, a
 // favourite, a map) fetched ahead while the screen is in use, after everything on the glass, as a media card's cover is
 // (card_picture_wants). Until its next picture is here, a card keeps the one it shows of the same place.
-inline tile_picture::Questions tile_questions;
+SD_GLOBAL tile_picture::Questions tile_questions;
 inline bool tile_pictures_supported() { return static_cast<bool>(camera_live.load); }
 // The detail card a tap opens (detail_root) is up.
 inline bool detail_shown() { return detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN); }
@@ -48,21 +48,29 @@ inline bool tile_ask(const Widgets &w, const Tile &t, tile_picture::Ask &a) {
 #endif
   if (!w.tile || !w.circle || !t.pictured()) return false;
   const bool art = card_art(t);
+  // Where the glass shades nothing a picture is no ground for words: dimmed and in two inks, an album's cover leaves
+  // the name on it hard to read (a favourite on a reTerminal Sticky's render, 2026-11-27). A tile that carries its
+  // words on its picture keeps its icon there.
+  if (!theme::shades() && art && (t.cover_tile() || t.favorite() || t.photo_button())) return false;
   lv_obj_t *place = art ? w.tile : w.circle;
   lv_obj_update_layout(place);
-  const int width = lv_obj_get_width(place), height = lv_obj_get_height(place);
+  // A button's photo is its key's face: the card less the edge it stands on (button_view.cpp).
+  const int width = lv_obj_get_width(place),
+            height = lv_obj_get_height(place) - (t.photo_button() ? button_view::foot_of() : 0);
   if (width <= 0 || height <= 0) return false;
   const int radius = art ? lv_obj_get_style_radius(w.tile, LV_PART_MAIN) : width / 6;
   const uint32_t ground = t.transparent || art ? card_ground(w) : card_surface(w);
   // An album cover and a favourite carry their words on the picture, dimmed whole as a cover over a card is.
-  const int shade = art && (t.cover_tile() || t.favorite()) ? tile_picture::SHADE : 0;
+  const bool large = app_paints_words && media_large_card(w, t);
+  const int shade = art && (t.cover_tile() || t.favorite()) ? large ? tile_picture::WORDS : tile_picture::SHADE : 0;
   // A picture over the cap sits in the middle of its card on the dark of a camera's page, which its corners round over.
   a.frame = tile_picture::frame(width, height, radius, shade, ground, theme::hex(theme::CAMERA_PAGE), picture_cap());
   a.index = w.index;
   a.entity = t.entity;
   // A favourite's picture is what it plays (firmware 0.24.0+), never the player's cover; a map's mark is where its
   // people are (app 0.4.33). A camera has none: its next picture is the same picture, newer.
-  a.mark = t.cover_tile() ? t.extra().media_picture : t.favorite() ? t.extra().fav_mark : t.is_map() ? t.extra().map_mark : std::string();
+  a.mark = t.cover_tile() ? t.extra().media_picture : t.favorite() ? t.extra().fav_mark : t.is_map() ? t.extra().map_mark
+         : t.photo_button() ? t.button->image : std::string();
   a.circle = lv_obj_get_style_width(w.circle, LV_PART_MAIN);
   a.dark = theme::dark;
   // A tile set to Live (pace 0) that cannot stream (another board, no room, an app without streams) refreshes its
@@ -143,11 +151,15 @@ inline void tile_picture_place(Widgets &w, const Tile &t, int size, int x, int y
     }
     lv_image_set_src(w.picture, src);
     const int left = lv_obj_get_style_space_left(w.tile, LV_PART_MAIN), top = lv_obj_get_style_space_top(w.tile, LV_PART_MAIN);
-    const int width = background ? lv_obj_get_width(w.tile) : size, height = background ? lv_obj_get_height(w.tile) : size;
+    // A button's photo is its face, the card less its edge, and goes down with it under a finger (button_view.cpp).
+    const int foot = t.photo_button() ? button_view::foot_of() : 0;
+    const int width = background ? lv_obj_get_width(w.tile) : size, height = background ? lv_obj_get_height(w.tile) - foot : size;
     const int pw = src->header.w, ph = src->header.h;
     lv_obj_set_pos(w.picture, (background ? -left : x) + (width - pw) / 2, (background ? -top : y) + (height - ph) / 2);
     lv_obj_set_size(w.picture, pw, ph);
-    if (background) {
+    lv_obj_set_style_translate_y(w.picture, t.photo_button() ? w.cap_sink : 0, 0);
+    if (background && t.photo_button()) lv_obj_move_to_index(w.picture, 0);
+    else if (background) {
       lv_obj_move_to_index(w.picture, 0);
       // The card behind a smaller picture: dark while it is smaller, the card's own colour again once it fills it.
       const bool dark = pw < width || ph < height;
@@ -225,8 +237,11 @@ inline void tile_pictures_reset() {
   });
   slot_letgo(picture_loader::Slot::LIVE);
 }
-// A download let go of its slot (a board without the store, or a picture the store had no room for, drew it): every
-// card that drew it lets go first and draws itself again.
+// A download let go of its slot (a picture the store had no place for, or a host program without the store, drew it):
+// every card that drew it lets go first and draws itself again. The words over the picture take the card's own ink in
+// the same moment (style_tall reads whether the picture is there): the card is drawn again a tenth of a second later
+// (ui_refresh), and until then a favourite stood with its white name on its own white card (the host render,
+// 2026-11-27, one run in four while its tiles took turns).
 inline void tile_pictures_letgo() {
 #if LV_USE_IMAGE
   auto *download = camera_live.source ? camera_live.source() : nullptr;
@@ -239,7 +254,9 @@ inline void tile_pictures_letgo() {
         lv_obj_add_flag(picture, LV_OBJ_FLAG_HIDDEN);
         took = true;
       }
-    if (took && w.index < model.count) refresh_tile(w.index, redraw_log::TileWhy::picture);
+    if (!took || w.index >= model.count) return;
+    { CardScope look(w); style_tall(w, model.tiles[w.index]); }
+    refresh_tile(w.index, redraw_log::TileWhy::picture);
   });
 #endif
 }

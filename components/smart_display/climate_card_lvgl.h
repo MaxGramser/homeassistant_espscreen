@@ -10,18 +10,24 @@
 namespace runtime_tiles {
 // ---- Climate card (firmware 0.2.80): one computed card on every board ----
 // Home Assistant's thermostat dialog in this look, worked out from the entity's own attributes: the state
-// under the name, a white card with the setpoint between a round - and a round + key, a key per mode, and a
-// white card with a segmented row for the fan and for the swing. Until now every board carried its own table
+// under the name, the setpoint on the glass's ground with a round - and a round + key beside it, a key per mode,
+// and a white card with a segmented row for the fan and for the swing. Until now every board carried its own table
 // of pixels for this card (six layouts in the board file) and only the Guition's table had room for the fan
 // and swing rows, which is why a CYD sent them to a second page. climate_card.h works out where the parts go;
 // this draws them, and the same card now stands on every board.
 inline lv_obj_t *climate_number=nullptr;   // the setpoint itself: a -/+ tap moves it before Home Assistant answers
 
+// The setpoint's face: the large one where the board has room for it (packages/features/large-title.yaml), else the
+// setpoint digits. A humidifier's number stands inside its ring, which the setpoint digits are measured for.
+inline const lv_font_t *climate_setpoint_face(const Tile *t=nullptr){
+  if(large_setpoint_font&&!(t&&tile_controls::humidifier(*t)))return large_setpoint_font;
+  return setpoint_font?setpoint_font:(watch_font?watch_font:detail_font);
+}
 // What the board brings to the card: its class, the fonts it writes with and where its top bar sits.
-inline climate_card::Metrics climate_metrics(bool large){
+inline climate_card::Metrics climate_metrics(bool large,const Tile *t=nullptr){
   const lv_font_t *text=large?detail_font:(control_font?control_font:detail_font);
   const lv_font_t *small=small_font?small_font:text;
-  const lv_font_t *number=setpoint_font?setpoint_font:(watch_font?watch_font:detail_font);
+  const lv_font_t *number=climate_setpoint_face(t);
   const lv_font_t *icons=tile_icon_font();
   climate_card::Metrics m;
   m.large=large;
@@ -30,6 +36,13 @@ inline climate_card::Metrics climate_metrics(bool large){
   m.number_w=text_width("-88.8°",number);
   m.small_number_h=std::min<int>(m.number_h,lv_font_get_line_height(small_number));
   m.small_number_w=text_width("-88.8°",small_number);
+  // A thermostat's own widest number, from the ends of its span: its - and + stand that far from the middle.
+  if(t&&std::isfinite(t->minimum)&&std::isfinite(t->maximum)){
+    const float step=tile_controls::edit_step(*t);const char *unit=tile_controls::setpoint_suffix(*t);
+    const std::string low=tile_controls::format_value(t->minimum,step,unit),high=tile_controls::format_value(t->maximum,step,unit);
+    m.number_w=std::max(text_width(low.c_str(),number),text_width(high.c_str(),number));
+    m.small_number_w=std::max(text_width(low.c_str(),small_number),text_width(high.c_str(),small_number));
+  }
   m.caption_h=lv_font_get_line_height(small);
   m.text_h=lv_font_get_line_height(text);
   m.status_h=m.text_h;  // the state line is written in the text font: on dense glass taller than the default 25 px
@@ -45,6 +58,7 @@ inline int climate_top(const climate_card::Metrics &m){return m.bar_y+m.bar+ui::
 inline int climate_columns(const Tile &t,bool large){
   const climate_card::Metrics m=climate_metrics(large);
   const int modes=(int)tile_controls::climate_modes(t).size(),rows=(int)tile_controls::climate_rows(t).size();
+  if(!tile_controls::climate_setpoint(t))return 1;   // no setpoint to stand beside the rest
   return overlay_card::columns(climate_top(m)+climate_card::need_height(m,modes,rows)+m.margin(),climate_card::min_column(m));
 }
 inline std::string climate_number_text(const Tile &t){
@@ -65,7 +79,7 @@ inline lv_obj_t *climate_ends[2]={nullptr,nullptr};       // the knob of each en
 inline lv_obj_t *climate_now_mark=nullptr;                // the current temperature on the band, while it is outside the range
 inline lv_obj_t *climate_keys[2]={nullptr,nullptr};       // the - and +, which take the chosen side's colour
 inline int climate_track_x=0,climate_track_w=1,climate_track_y=0,climate_knob_d=24;
-inline std::vector<std::string> climate_tick_words;inline std::vector<const char*> climate_tick_src;
+SD_GLOBAL std::vector<std::string> climate_tick_words;SD_GLOBAL std::vector<const char*> climate_tick_src;
 inline lv_style_t climate_sec_style[5];inline bool climate_sec_init=false;   // heat 50 %, cool 50 %, heat full, cool full, the bare track
 // The swatch a side of a range is drawn in: Home Assistant's heat and cool, as the tiles' own card colours.
 inline uint32_t range_tint(uint8_t end){return theme::surface(theme::swatch(end==tile_controls::RANGE_HIGH?"blue":"orange"));}
@@ -132,6 +146,9 @@ inline void climate_hold(lv_event_t *e){
 // the target in full while the device has work to do, a dot at the humidity now and a white knob at the target.
 inline void humidity_ring(const Tile &t,const climate_card::Rect &card,const climate_card::Rect &minus,const climate_card::Rect &plus,bool large){
 #if LV_USE_ARC
+  // Only on a glass that shades: the ring is a track and a part at half strength, and where those are rasters the
+  // number and the line above it say the same.
+  if(!theme::shades())return;
   const int d=std::min(plus.x-minus.right()-ui::px(large?16:8),card.h-ui::px(large?16:8));
   if(d<ui::px(70))return;
   const int cx=card.cx(),cy=card.cy(),w=std::max(ui::px(large?10:6),d/14);
@@ -180,13 +197,13 @@ inline int climate_card_mode_keys=0;  // how many mode keys the open card has
 // The power key: lit while the device runs in any mode.
 inline void climate_power_paint(lv_obj_t *key,const Tile &t,const CardPart &){
   const bool off=tile_controls::climate_off(t);
-  set_color(key,LV_STYLE_BG_COLOR,theme::color(off?theme::KEY:theme::ACCENT_TINT));
-  if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(off?theme::ICON_OFF:theme::ACCENT_ICON));
+  theme::ground(key,off?theme::KEY:theme::KEY_ON);
+  if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(off?theme::ICON_OFF:theme::KEY_ON_ICON));
 }
 // The number between - and +: the value being set, grey while the device is off.
 inline void climate_number_paint(lv_obj_t *number,const Tile &t,const CardPart &){
   label(number,climate_number_text(t));
-  set_color(number,LV_STYLE_TEXT_COLOR,theme::color(tile_controls::climate_off(t)?theme::OFF:theme::INK));
+  set_color(number,LV_STYLE_TEXT_COLOR,tile_controls::climate_off(t)?lv_color_hex(theme::absent()):theme::color(theme::INK));
 }
 // - or + (arg -1 or 1): faded at the end of the device's span.
 inline void climate_limit_paint(lv_obj_t *key,const Tile &t,const CardPart &part){
@@ -198,9 +215,9 @@ inline void climate_limit_paint(lv_obj_t *key,const Tile &t,const CardPart &part
 // A mode key (value: its mode), in Home Assistant's colour for its mode while it is the one in use.
 inline void climate_mode_paint(lv_obj_t *key,const Tile &t,const CardPart &part){
   const bool selected=!tile_controls::climate_off(t)&&part.value==tile_controls::current_mode(t);
-  const uint32_t colour=tile_controls::humidifier(t)?tile_controls::accent(t):tile_controls::mode_color(part.value);
-  set_color(key,LV_STYLE_BG_COLOR,selected?lv_color_hex(colour):theme::color(theme::CARD));
-  set_number(key,LV_STYLE_BORDER_WIDTH,selected?0:1);
+  const uint32_t colour=tile_controls::thermostat_mode_color(t,part.value);
+  set_color(key,LV_STYLE_BG_COLOR,selected?lv_color_hex(theme::chosen(colour)):theme::color(theme::CARD));
+  set_number(key,LV_STYLE_BORDER_WIDTH,selected?0:theme::hairline());
   if(auto *glyph=lv_obj_get_child(key,0))set_color(glyph,LV_STYLE_TEXT_COLOR,theme::color(selected?theme::ON_ACCENT:theme::SLATE));
 }
 // A segment of the fan or swing row (arg: the row's kind, value: its choice).
@@ -209,6 +226,61 @@ inline void climate_row_paint(lv_obj_t *segment,const Tile &t,const CardPart &pa
   static uint32_t pass=0;static std::vector<tile_controls::ClimateRow> rows;
   if(pass!=card_pass){pass=card_pass;rows=tile_controls::climate_rows(t);}
   for(const auto &row:rows)if(row.kind==(char)part.arg){segment_paint(segment,row.current==part.value);return;}
+}
+// A card of two pages (climate_card::paged_layout): the pager's chevrons turn it.
+inline void climate_pager_step(int step){
+  climate_page=std::clamp(climate_page+step,0,1);
+  redraw_detail();
+}
+// ---- A row with more choices than its segments hold (tile_controls::ClimateRow::listed) ----
+// On the card it is one key across the row's track: its name at the left, the choice it is on at the right with a
+// chevron, as a row of a lamp's effects page. A tap opens its list (climate_list): every choice in the select card's
+// rows under the top bar, which names the row; a choice or Back returns to the card.
+// The row whose list is open, or none: a list whose row is gone, or holds its choices as segments now, closes.
+inline bool climate_list_open(const Tile &t,tile_controls::ClimateRow *out=nullptr){
+  if(!climate_list)return false;
+  for(auto &row:tile_controls::climate_rows(t))
+    if(row.kind==climate_list&&row.listed()){if(out)*out=row;return true;}
+  climate_list=0;
+  return false;
+}
+// The choice on the row's key (arg: the row's kind), in the words of its list.
+inline void climate_list_value_paint(lv_obj_t *value,const Tile &t,const CardPart &part){
+  for(const auto &row:tile_controls::climate_rows(t))if(row.kind==(char)part.arg){label(value,row.current_label());return;}
+}
+// A row of the open list (arg: the row's kind, value: its choice): the select card's tint and tick on the chosen one.
+inline void climate_list_paint(lv_obj_t *row,const Tile &t,const CardPart &part){
+  static uint32_t pass=0;static std::vector<tile_controls::ClimateRow> rows;
+  if(pass!=card_pass){pass=card_pass;rows=tile_controls::climate_rows(t);}
+  for(const auto &r:rows)if(r.kind==(char)part.arg){choice_row_paint(row,r.current==part.value);return;}
+}
+inline void climate_list_key(const Tile &t,const tile_controls::ClimateRow &row,int place,const climate_card::Rect &r,const lv_font_t *font){
+  auto *key=lv_obj_create(detail_root);lv_obj_remove_style_all(key);
+  lv_obj_set_pos(key,r.x,r.y);lv_obj_set_size(key,r.w,r.h);
+  lv_obj_remove_flag(key,LV_OBJ_FLAG_SCROLLABLE);lv_obj_add_flag(key,LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_style_radius(key,r.h/2,0);lv_obj_set_style_bg_opa(key,LV_OPA_COVER,0);
+  theme::ground(key,theme::TRACK);theme::ground(key,theme::KEY_PRESSED,LV_STATE_PRESSED);
+  lv_obj_set_style_opa(key,LV_OPA_50,LV_STATE_DISABLED);
+  const lv_font_t *glyphs=mini_icon_font?mini_icon_font:font;
+  const int side=std::max(ui::px(10),r.h/3),text_y=(r.h-line_of(font))/2,chevron=line_of(glyphs);
+  // The choice comes first: it keeps the width of the row's widest choice, so no choice is cut and it never moves; the
+  // name takes what is left, and only where it fits whole (a narrow standing glass shows the icon and the choice).
+  const int value_right=r.w-side/2-chevron-ui::px(2),room=value_right-side;
+  int widest=0;
+  for(const auto &label:row.labels)widest=std::max(widest,(int)text_width(label.c_str(),font));
+  const int value_w=std::min(room,widest+ui::px(2));
+  const std::string row_name=tile_controls::climate_row_name(t,row.kind);
+  const int name_w=room-value_w-ui::px(8);
+  if(name_w>=(int)text_width(row_name.c_str(),font))detail_text(key,row_name,side,text_y,name_w,font,LV_TEXT_ALIGN_LEFT,theme::INK);
+  auto *value=detail_text(key,row.current_label(),value_right-value_w,text_y,value_w,font,LV_TEXT_ALIGN_RIGHT,theme::INK);
+  lv_label_set_long_mode(value,LV_LABEL_LONG_DOT);
+  detail_text(key,"\U000F0142",value_right,(r.h-chevron)/2,chevron,glyphs,LV_TEXT_ALIGN_RIGHT,theme::CHEVRON);
+  for(uint32_t i=0;i<lv_obj_get_child_count(key);++i)lv_obj_remove_flag(lv_obj_get_child(key,i),LV_OBJ_FLAG_CLICKABLE);
+  overlay_card::touchable(key,r.h);
+  lv_obj_add_event_cb(key,[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));},LV_EVENT_SHORT_CLICKED,
+                      (void*)(intptr_t)(CLIMATE_LIST_OPEN+place));
+  if(detail_action_count<32)detail_actions[detail_action_count++]=key;
+  card_bind(value,t,climate_list_value_paint,"",row.kind);
 }
 // The line that says what the device does (arg 1: the short words of the caption under the number).
 inline void card_status_paint(lv_obj_t *line,const Tile &t,const CardPart &part){ label(line,card_status(t,part.arg!=0)); }
@@ -220,12 +292,17 @@ inline uint32_t climate_card_shape(const Tile &t){
   auto number=[&](float v){char b[24];snprintf(b,sizeof(b),"%.2f",v);add(b);};
   add(t.entity);f.write(fresh()&&t.available());add(t.unit);add(t.device_class);
   number(t.minimum);number(t.maximum);number(t.step);add(std::to_string(t.supported));
+  // A power key that comes and goes with the state (no TURN_ON: none while off) is another card.
+  f.write(tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE);
   const auto modes=tile_controls::climate_modes(t);
   for(const auto &m:modes)add(m);
   f.write('|');for(const auto &k:climate_shown_keys(modes,climate_card_mode_keys,tile_controls::current_mode(t)))add(k);
   for(const auto &row:tile_controls::climate_rows(t)){f.write(row.kind);add(row.icon);for(const auto &v:row.values)add(v);for(const auto &w:row.labels)add(w);}
   const bool range=tile_controls::climate_range(t),wet=tile_controls::humidifier(t);
   f.write(range);f.write(wet);
+  // A row's list instead of the card, and the page of it; the card's own page.
+  f.write(climate_list);if(climate_list)add(std::to_string(select_page));
+  f.write((char)climate_page);
   if(range){number(tile_controls::range_end(t,tile_controls::RANGE_LOW));number(tile_controls::range_end(t,tile_controls::RANGE_HIGH));number(t.current);number(t.edit_value);number(t.edit_high);f.write(t.range_end);}
   if(wet){number(t.current);number(tile_controls::edit_target(t));number(t.edit_value);add(t.extra().hvac_action);f.write(tile_controls::climate_off(t));}
   return f.value;
@@ -233,13 +310,21 @@ inline uint32_t climate_card_shape(const Tile &t){
 inline void render_climate_detail(Tile &t,bool large,int width,int height,int columns){
   const lv_font_t *text=large?detail_font:(control_font?control_font:detail_font);
   const lv_font_t *small=small_font?small_font:text;
-  const lv_font_t *number_font=setpoint_font?setpoint_font:(watch_font?watch_font:detail_font);
+  const lv_font_t *number_font=climate_setpoint_face(&t);
   const lv_font_t *tile_icons=tile_icon_font();
   const lv_font_t *mini=mini_icon_font?mini_icon_font:detail_font;
   const auto modes=tile_controls::climate_modes(t);
   const auto rows=tile_controls::climate_rows(t);
-  const climate_card::Metrics m=climate_metrics(large);
+  const climate_card::Metrics m=climate_metrics(large,&t);
   const int top=climate_top(m);
+  // A row's list while one is open: the select card's rows under the top bar, which show_detail gave the row's name.
+  tile_controls::ClimateRow listed;
+  if(climate_list_open(t,&listed)){
+    render_choice_list(t,listed.values,listed.labels,listed.current,CLIMATE_LIST_FIRST,climate_list_paint,listed.kind,
+                       large,width,height,overlay_card::pad(),top);
+    card_shaped(t,climate_card_shape);
+    return;
+  }
   const bool range=tile_controls::climate_range(t);
   // A range's band takes the place of the word under the number: the knob, a hair of air, and the degrees under the
   // knobs where they stay clear of them.
@@ -248,11 +333,17 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
     const int knob=std::clamp(m.min_row()-ui::px(6),ui::px(18),ui::px(26));
     mr.caption_h=knob+ui::px(4)+m.caption_h;
   }
-  auto l=climate_card::layout(mr,width,top,height-m.margin(),(int)modes.size(),(int)rows.size(),columns,range);
-  // A humidifier's ring takes the setpoint card's height, the - and + a finger's size at its sides.
-  if(tile_controls::humidifier(t)){
-    const auto &c=l.setpoint;const int key=std::max(m.touch,ui::px(large?64:40)),in=m.key_inset();
-    l.minus={c.x+in,c.cy()-key/2,key,key};l.plus={c.right()-in-key,c.cy()-key/2,key,key};
+  // Without a temperature to set there is no setpoint: the state line, the modes and the rows (tile_controls::climate_setpoint).
+  const bool box=tile_controls::climate_setpoint(t);
+  // On glass so short that the number would get the small digits, the rows go to a second page (climate_page).
+  auto l=climate_card::paged_layout(mr,width,top,height,page_bar::height(),climate_page,(int)modes.size(),(int)rows.size(),
+                                    columns,range,box,detail_bar_state!=nullptr);
+  climate_page=l.page;
+  // A humidifier's ring takes the setpoint's height, its - and + (a mode key's size, as on every card) right beside it.
+  if(tile_controls::humidifier(t)&&!l.setpoint.empty()){
+    const auto &c=l.setpoint;const int key=l.minus.w,ring=c.h-ui::px(large?16:8);
+    const int mx=std::max(c.x+m.key_inset(),c.cx()-ring/2-m.key_gap()-key);
+    l.minus={mx,c.cy()-key/2,key,key};l.plus={2*c.cx()-mx-key,l.minus.y,key,key};
     const int block=l.number.h+(l.caption.empty()?0:l.caption.h);
     l.number.y=c.cy()-block/2;if(!l.caption.empty())l.caption.y=l.number.bottom();
   }
@@ -260,18 +351,23 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   const std::string mode=tile_controls::current_mode(t);
   detail_placed=true;   // the layout has already put every block where the glass has room for it
 
-  // The power key, across from the back key: lit while the device runs in any mode.
+  // The power key, across from the back key: lit while the device runs in any mode. It is there while it can do
+  // something (tile_controls::climate_power): a card is built again when that changes (climate_shape).
   climate_card_mode_keys=0;
-  card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,mini,off?theme::KEY:theme::ACCENT_TINT,
-                              off?theme::ICON_OFF:theme::ACCENT_ICON,CLIMATE_POWER),t,climate_power_paint);
-  if(!l.status.empty()){
+  if(tile_controls::climate_power(t)!=tile_controls::ClimatePower::NONE)card_bind(climate_round_key(bar_key(),tile_controls::glyph::POWER,mini,off?theme::KEY:theme::KEY_ON,
+                              off?theme::ICON_OFF:theme::KEY_ON_ICON,CLIMATE_POWER),t,climate_power_paint);
+  if(detail_bar_state){
+    detail_status=card_bind(detail_bar_state,t,card_status_paint);  // the state in the top bar's capsule
+  }else if(!l.status.empty()){
     detail_status=card_bind(detail_text(detail_root,"",l.status.x,l.status.y,l.status.w,text,LV_TEXT_ALIGN_CENTER,theme::MUTED),t,card_status_paint);
   }
+  if(box&&!l.setpoint.empty()){
   // The setpoint: the number between the two keys, the word under it while there is room.
-  detail_card(l.setpoint.x,l.setpoint.y,l.setpoint.w,l.setpoint.h);
+  // On the glass's ground, no card of its own: white is what a finger touches. The - and + are the mode keys' kind.
   const lv_font_t *key_icons=tile_icons&&lv_font_get_line_height(tile_icons)<=l.minus.h-ui::px(8)?tile_icons:mini;
-  auto *down=climate_round_key(l.minus,tile_controls::glyph::MINUS,key_icons,theme::TRACK,theme::INK,CLIMATE_DOWN);
-  auto *up=climate_round_key(l.plus,tile_controls::glyph::PLUS,key_icons,theme::TRACK,theme::INK,CLIMATE_UP);
+  auto *down=climate_round_key(l.minus,tile_controls::glyph::MINUS,key_icons,theme::CARD,theme::INK,CLIMATE_DOWN);
+  auto *up=climate_round_key(l.plus,tile_controls::glyph::PLUS,key_icons,theme::CARD,theme::INK,CLIMATE_UP);
+  for(lv_obj_t *key:{down,up}){lv_obj_set_style_border_width(key,theme::hairline(),0);lv_obj_set_style_border_color(key,theme::color(theme::LINE),0);}
   // A range stops at the other end in climate_step; a single setpoint fades the key at the end of the span.
   card_bind(down,t,climate_limit_paint,"",-1);card_bind(up,t,climate_limit_paint,"",1);
   (void)known;
@@ -368,6 +464,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
                               l.caption.x,l.caption.y,l.caption.w,small,LV_TEXT_ALIGN_CENTER,theme::SUBTLE);
     if(l.caption_is_status){detail_status=card_bind(caption,t,card_status_paint,"",1);detail_status_brief=true;}
   }
+  }
   // One key per mode, in Home Assistant's colour for the one in use. A device with one mode shows none: the
   // power key already turns it on and off.
   if(l.mode_count){
@@ -398,6 +495,7 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
       const auto &row=rows[i];
       const int icon_h=mini?lv_font_get_line_height(mini):m.text_h;
       detail_text(detail_root,row.icon,l.row_icons[i].x,l.row_icons[i].y+(l.row_icons[i].h-icon_h)/2,l.row_icons[i].w,mini,LV_TEXT_ALIGN_LEFT,theme::SUBTLE);
+      if(row.listed()){climate_list_key(t,row,i,l.row_tracks[i],text);continue;}
       int chosen=-1;
       for(size_t v=0;v<row.values.size();++v)if(row.values[v]==row.current)chosen=(int)v;
       const auto made=segments(l.row_tracks[i].x,l.row_tracks[i].y,l.row_tracks[i].w,l.row_tracks[i].h,row.labels,chosen,
@@ -405,6 +503,8 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
       for(size_t v=0;v<made.size()&&v<row.values.size();++v)card_bind(made[v],t,climate_row_paint,row.values[v],row.kind);
     }
   }
+  // The pager every page shares (page_bar.h), across the foot of the glass, on a card of two pages.
+  if(l.pages>1)page_bar::show(page_bar::make(detail_root,climate_pager_step),l.page,l.pages);
   // Everything that changes with a mode, a choice, the number or on and off paints itself from here on.
   card_shaped(t,climate_card_shape);
 }

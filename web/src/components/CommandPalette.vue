@@ -80,11 +80,12 @@ const actions: PaletteActions = {
     settings.spotlight = key;
   }),
   openPlugin: (id) => { plugins.focus = id; ui.go("#plugins"); },
+  openWelcome: () => ui.openWelcome(),
   addPlugin: (id) => {
     const screen = scr.currentScreen, plugin = plugins.index.find((p) => p.id === id);
     if (!screen || !plugin) return;
     plugins.setAside(screen, plugin);
-    ui.go(""); ui.tab = "plugins"; plugins.focus = id;
+    void session.openTab(screen.id, "plugins", id);
   },
 };
 

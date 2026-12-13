@@ -109,9 +109,9 @@ requirement, so the add-on asks for a firmware update before it sends such a lay
 | What the tile shows | `tile_controls.h` (`text_entity`, `text_value`, `text_shown`), `runtime_tiles.h` (the value line, `detail_state`), `runtime_model.h` (`Tile::secret`, `available()` of an empty value), `page_receiver.cpp` (the state's length, `min`, `max`, `mode`) |
 | The field | `module_text_edit.h` (the spec, what the check does, the text area: `wrap`, `plan_area`, `caret_at`), `module_text_edit.cpp` (the page), `module_text_edit_view.h` |
 | The keyboard's arguments | `keyboard.h` (`Spec::chars`, `least`, `mask`, `field`, `Entry::at`, `place`, `caret`), `keyboard_lvgl.h`, docs/KEYBOARD.md |
-| What the app sends | `core.py` (`TEXT_ATTRS`, `TEXT_STATE_BYTES`), `header_bar.py` (a password in the top bar), `tile_icons.py` (`FALLBACK_DOMAIN_ICONS`) |
+| What the app sends | `core.py` (`TEXT_STATE_BYTES`), `header_bar.py` (a password in the top bar), `tile_icons.py` (`FALLBACK_DOMAIN_ICONS`) |
 | The editor | `model/tile-text.ts` (the value and its dots), `model/library.ts`, `model/layout.ts`, `TileInspector.vue` (the hint), `types.ts` and `server.py` (`text_edit`) |
-| The catalogue | `catalogue/text.yaml`, `catalogue/input_text.yaml`, `catalogue/_ha.json` |
+| The catalogue | `catalogue/text.yaml`, `catalogue/input_text.yaml` (their `mode` in `attributes`), `catalogue/_ha.json` |
 
 ## Tests
 

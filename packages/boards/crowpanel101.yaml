@@ -6,7 +6,8 @@
 # CrowPanel Advanced P4 boards (V1.1) and from the configuration a community member ran on a V1.2 board (GitHub #116):
 # the two agree pin for pin. That member tried pages, tiles, dimming and waking on the glass; the rest is in
 # docs/CROWPANEL101.md. The loudspeaker and the PDM microphone are the screen's audio (features/audio.yaml), on two I2S
-# buses; the LoRa socket, the SD card and the UARTs are not configured here. Only boards with a pre-v3 ESP32-P4 ("chip revision: v1.3" in the boot log) boot this firmware.
+# buses; the LoRa socket, the SD card and the UARTs are not configured here. Run on a pre-v3 ESP32-P4 ("chip revision:
+# v1.3" in the boot log); ESP Screen Manager reads the chip and builds for the revision it finds (CHIP_REVISION, docs/CHIP_REVISIONS.md).
 #
 # A board file is the board's hardware, the facts the shared tree takes from it (its glass and its grid), and the
 # features it has; docs/PROFILES.md says how the files of a screen fit together, docs/ADDING_A_BOARD.md how a board
@@ -16,12 +17,15 @@ esphome:
   # The panel watch reads the DPI panel's vsync callback (glass_dsi.cpp, esp_lcd_dpi_panel_event_callbacks_t on_vsync),
   # which the ESP-IDF of ESPHome 2026.6.2 does not have: this board builds on 2026.9.0, the add-on's ESPHome, as the
   # other ESP32-P4 boards do (CI's min_version build, 2026-10-29).
-  min_version: 2026.9.0
+  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
+  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
+  min_version: 2026.9.1
 
 packages:
   # The ESP32-P4, its memory, the ESP32-C6 for Wi-Fi and the touch bus, with this board's own pins below.
   hardware: !include ../hardware/esp32p4-c6.yaml
   look: !include ../looks/standard.yaml
+  large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml
@@ -31,12 +35,15 @@ packages:
   # sound (features/audio-amplifier.yaml): its hardware below.
   audio: !include ../features/audio.yaml
   audio_amplifier: !include ../features/audio-amplifier.yaml
+  # The BOOT key, GPIO35, as the standby key: a press puts the screen in standby or wakes it.
+  standby_key: !include ../features/standby-key.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
   BOARD_ID: "crowpanel101"
   DEVICE_NAME: "crowpanel101-new"
   DEVICE_FRIENDLY_NAME: "My CrowPanel 10"
+  STANDBY_KEY_PIN: GPIO35                        # the standby key (features/standby-key.yaml)
 
   # The glass: the panel's own pixels and its density, 1187 diagonal pixels over 10.1 inches. The look scales its sizes
   # by the exact density, the firmware by the nearest whole number.

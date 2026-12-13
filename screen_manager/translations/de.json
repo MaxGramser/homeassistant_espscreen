@@ -132,7 +132,9 @@
       "update_failed": "Aktualisierung fehlgeschlagen",
       "hint_key": "Eine Verbindung von {address} wurde abgewiesen: ihr Schlüssel gehört nicht zu diesem Bildschirm. Gib den Schlüssel dieses Bildschirms in der ESPHome-Integration von Home Assistant ein.",
       "no_answer_title": "Keine Antwort von Home Assistant",
-      "no_answer_text": "Oft darf dieser Bildschirm noch keine Aktionen ausführen. Erlaube es in Home Assistant: ESPHome > dieser Bildschirm > Konfigurieren."
+      "no_answer_text": "Oft darf dieser Bildschirm noch keine Aktionen ausführen. Erlaube es in Home Assistant: ESPHome > dieser Bildschirm > Konfigurieren.",
+      "logbook_tile": "bedient auf {screen}, Seite {page}, Kachel {tile}",
+      "logbook_page": "bedient auf {screen}, Seite {page}"
     },
     "preparing": {
       "default": "Kacheln werden sortiert",
@@ -156,9 +158,20 @@
       "screen": "Bildschirm",
       "this_screen": "Dieser Bildschirm",
       "extras": "Extras",
+      "display": "Anzeige",
+      "standby_night": "Standby & Nacht",
+      "navigation": "Navigation",
+      "standby": "Standby",
+      "standby_after_time": "Standby nach {time}",
+      "no_standby": "Kein Standby",
+      "night_from_to": "Nacht {start} bis {end}",
+      "home_after_time": "Zurück zu Start nach {time}",
       "microphone": "Mikrofon",
       "media_player": "Lautstärke",
+      "volume": "Lautstärke",
       "wake_when_moved": "Bei Bewegung aufwecken",
+      "tap_sound": "Tippton",
+      "greys": "Graustufen",
       "backlight_pwm": "Hintergrundlicht-PWM",
       "dimmest_level": "Dunkelste Stufe",
       "dark_mode": "Dunkler Modus",
@@ -219,6 +232,7 @@
     },
     "tile": {
       "tap_to_open": "Zum Öffnen",
+      "tap_again": "Erneut tippen",
       "page": "Seite {n}",
       "refused": "Abgelehnt",
       "command_sent": "Befehl gesendet...",
@@ -235,7 +249,18 @@
       "color_temperature": "Farbtemperatur",
       "brightness": "Helligkeit",
       "waiting": "Warte...",
-      "presets": "Favoriten"
+      "presets": "Favoriten",
+      "shade_warm": "Warm",
+      "shade_neutral": "Neutral",
+      "shade_cool": "Kalt",
+      "color_red": "Rot",
+      "color_orange": "Orange",
+      "color_yellow": "Gelb",
+      "color_green": "Grün",
+      "color_cyan": "Cyan",
+      "color_blue": "Blau",
+      "color_purple": "Lila",
+      "color_pink": "Pink"
     },
     "effects": {
       "effect": "Effekt",
@@ -515,6 +540,12 @@
         "vertical": "Vertikal",
         "horizontal": "Horizontal"
       },
+      "climate_row": {
+        "fan_mode": "Lüftermodus",
+        "swing_mode": "Oszillationsart",
+        "mode": "Betriebsart",
+        "operation_mode": "Betriebsart"
+      },
       "alarm": {
         "disarmed": "Deaktiviert",
         "armed_home": "Aktiviert (Zuhause)",
@@ -577,6 +608,15 @@
         "idle": "Leerlauf",
         "off": "Aus"
       },
+      "water_heater": {
+        "off": "Aus",
+        "electric": "Elektrisch",
+        "gas": "Gas",
+        "heat_pump": "Wärmepumpe",
+        "eco": "Eco",
+        "performance": "Hochleistung",
+        "high_demand": "Hoher Bedarf"
+      },
       "today": "Heute",
       "weather_view": {
         "daily": "Täglich",
@@ -618,6 +658,43 @@
       "other": "Andere",
       "untracked": "Nicht erfasst",
       "no_power": "Keine Leistungssensoren in den Energie-Einstellungen von Home Assistant"
+    },
+    "energy_history": {
+      "usage": "Verbrauch",
+      "devices": "Geräte",
+      "day": "Tag",
+      "week": "Woche",
+      "month": "Monat",
+      "year": "Jahr",
+      "today": "Heute",
+      "yesterday": "Gestern",
+      "this_week": "Diese Woche",
+      "last_week": "Letzte Woche",
+      "this_month": "Dieser Monat",
+      "this_year": "Dieses Jahr",
+      "self_consumed": "Eigenverbrauch",
+      "exported": "Eingespeist",
+      "average": "Durchschnitt",
+      "highest": "Höchster",
+      "inside": "1 Gerät | {n} Geräte",
+      "empty": "Keine Daten in diesem Zeitraum",
+      "storage": "Speicher",
+      "charged": "Geladen",
+      "discharged": "Entladen",
+      "discharged_short": "entladen",
+      "charging": "lädt",
+      "discharging": "entlädt",
+      "full_at": "voll um {time}",
+      "empty_at": "leer um {time}",
+      "of": "{stored} von {capacity}",
+      "from_sun": "Von der Sonne",
+      "from_grid": "Aus dem Netz",
+      "to_home": "Ins Haus",
+      "to_grid": "Ins Netz",
+      "covered": "Deckte {percent} deines Verbrauchs",
+      "cycles": "Zyklen",
+      "efficiency": "Wirkungsgrad",
+      "batteries": "Batterien"
     },
     "plugin": {
       "missing": "Plugin fehlt"
@@ -712,6 +789,7 @@
       "not_paired": "Das ist kein gekoppelter ESP-Bildschirm. Lade die Übersicht neu.",
       "choose_icon": "Wähle ein Symbol aus der Liste.",
       "skill_not_written": "Der Skill konnte nicht nach {folder} geschrieben werden ({reason}).",
+      "skill_no_home_assistant": "Der Skill kann von hier nicht installiert werden: {folder} ist nicht der Konfigurationsordner von Home Assistant. Lade ihn stattdessen für claude.ai herunter.",
       "settings": {
         "unknown": "Unbekannte Bildschirmeinstellungen; lade die Verwaltungsseite neu.",
         "invalid_value": "Ungültiger Wert für {setting}.",
@@ -732,6 +810,7 @@
         "tile_name": "Ein Kachelname darf höchstens 80 Bytes lang sein.",
         "unknown_settings": "Unbekannte Kacheleinstellungen.",
         "navigation_size": "Eine Navigationskachel ist einfach oder doppelt breit.",
+        "button_empty": "Eine Taste zeigt ein Symbol, einen Namen oder eine zweite Zeile.",
         "background": "Wähle eine Pastell-Hintergrundfarbe aus der Palette.",
         "invalid_setting": "Ungültige Kacheleinstellung: {setting}",
         "no_toggle": "Diese Entität lässt sich nicht ein- und ausschalten.",
@@ -751,10 +830,13 @@
         "map_unsupported": "Dieser Bildschirm kann keine Karte anzeigen.",
         "map_entities": "Eine Karte zeigt höchstens {n} Personen und Tracker, jeden einmal, neben der Person der Kachel.",
         "firmware_first": "Installiere für diese Kacheln zuerst Bildschirm-Firmware {version} oder neuer.",
+        "text_not_built": "Die Firmware dieses Bildschirms hat keine Template-Kachel: Dafür braucht es einen Bildschirm mit 8 MB Flash oder mehr.",
+        "todo_not_built": "Die Firmware dieses Bildschirms hat keine To-do-Kachel: Dafür braucht es einen Bildschirm mit 8 MB Flash oder mehr.",
+        "call_not_built": "Die Firmware dieses Bildschirms hat keine Anrufen-Kachel: Dafür braucht es einen Bildschirm, der Live-Video zeigt und ein Mikrofon und einen Lautsprecher hat.",
         "entity_gone": "Eine gewählte Entität gibt es nicht mehr. Such die neue Entität heraus.",
         "ids_too_long": "Die Entitäts-IDs dieser Kacheln sind zusammen zu lang für eine Nachricht an den Bildschirm; entferne ein paar Kacheln.",
         "favorite_play": "Wähle, was dieser Favorit abspielt.",
-        "text_template": "Eine Template-Kachel braucht ein Template mit höchstens 4000 Zeichen."
+        "text_template": "Eine Template-Kachel braucht ein Template: Schreibe eines in ihr Feld, mit höchstens 4000 Zeichen."
       },
       "top_bar": {
         "invalid": "Ungültige Kopfleiste; lade die Verwaltungsseite neu.",
@@ -793,6 +875,7 @@
         "no_room": "Auf diesem Bildschirm ist kein Platz mehr.",
         "screen_full": "Dieser Bildschirm hat schon 1 Kachel; entferne zuerst eine. | Dieser Bildschirm hat schon {n} Kacheln; entferne zuerst eine.",
         "page_range": "Wähle eine Seite zwischen 1 und {last}.",
+        "page_gone": "Keine Seite mit der ID {id} auf diesem Bildschirm.",
         "spot_range": "Wähle einen Platz zwischen 0 und {last}.",
         "row_needs_page": "Nenne die Seite für diese Zeile oder Spalte.",
         "row_range": "Wähle eine Zeile zwischen 1 und {last}.",
@@ -816,6 +899,7 @@
         "no_small_slider": "{name} hat in Home Assistant nichts, was ein kleiner Schieberegler ändern kann.",
         "no_graph": "{name} hat keine Zahlen für ein Diagramm.",
         "no_forecast": "{name} hat in Home Assistant keine Tagesvorhersage.",
+        "no_hourly": "{name} hat in Home Assistant keine stündliche Vorhersage.",
         "no_meter": "{name} hat keine Zahlen für eine Messanzeige.",
         "no_control": "Home Assistant bietet diese direkte Steuerung für {name} nicht an."
       },
@@ -866,7 +950,11 @@
         "unknown_action": "Unbekannte Firmware-Aktion.",
         "host": "Gib die IP-Adresse oder den Hostnamen des gewünschten Bildschirms ein.",
         "grid": "Wähle ein Raster, das dieser Bildschirm annimmt.",
-        "build_gone": "Dieser Build ist nicht mehr bekannt. Die neuesten Builds stehen unter Firmware & USB."
+        "build_gone": "Dieser Build ist nicht mehr bekannt. Die neuesten Builds stehen unter Firmware & USB.",
+        "build_ended": "Dieser Build ist bereits beendet.",
+        "log_gone": "Dieses Build-Protokoll wird nicht mehr aufbewahrt.",
+        "friendly_name_quote": "Der Name eines Bildschirms darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
+        "chip_revision": "Die Chip-Revision muss eine ganze Zahl sein, etwa 302 für v3.2."
       },
       "updates": {
         "automatic": "Wähle für automatische Updates an oder aus.",
@@ -880,7 +968,8 @@
         "all_updated": "Alle erreichbaren Bildschirme sind schon aktuell.",
         "reinstall_dev": "Dieselbe Firmware erneut installieren geht nur im Dev-Kanal.",
         "all_on_the_way": "Jeder Bildschirm mit einem Update hat es schon auf dem Weg.",
-        "nothing_to_reinstall": "Gerade lässt sich kein Bildschirm neu installieren: Jeder ist offline, schon auf dem Weg oder hat kein Profil in dieser App."
+        "nothing_to_reinstall": "Gerade lässt sich kein Bildschirm neu installieren: Jeder ist offline, schon auf dem Weg oder hat kein Profil in dieser App.",
+        "hour": "Wähle eine Stunde von 0 bis 23."
       },
       "remove": {
         "not_allowed": "Diese App darf keine Integration aus Home Assistant entfernen. Entferne den Bildschirm in Home Assistant selbst, unter Einstellungen → Geräte & Dienste.",
@@ -923,9 +1012,10 @@
         "workspace_position": "Ungültige Position auf der Karte",
         "workspace_conflict": "Die Karte wurde in einem anderen Editor geändert",
         "layout_conflict": "Das Layout wurde in einem anderen Editor geändert; lade es neu und gleiche den Entwurf ab",
-        "adaptation": "Das Bildschirmraster hat sich geändert; eine ausdrückliche Layoutanpassung ist erforderlich",
+        "adaptation": "Diese Rasteränderung konnte nicht gespeichert werden. Speichere den Bildschirm einmal mit seinem jetzigen Raster und ändere danach das Raster. Hat jemand den Bildschirm inzwischen in einem anderen Fenster gespeichert, lade ihn zuerst neu.",
         "normalization": "Die Kacheleinstellungen müssen vor dem Speichern der Seite angepasst werden",
         "on_tile": "Seite {page}, Kachel „{tile}“: {problem}",
+        "bedside_full": "Die Nachttischuhr füllt immer ihre ganze Seite. Mach sie wieder seitenfüllend oder entferne sie.",
         "ambiguous_tile": "Der Kachelbefehl hat mehrere mögliche Quellen; gib die Seite an",
         "save_first": "Speichere zuerst das Seitenlayout und danach die Einstellungen",
         "destination_exists": "Der Zielbildschirm hat bereits ein gespeichertes Layout",
@@ -988,7 +1078,8 @@
         "rate_not_installed": "Setz das Plugin zuerst auf einen deiner Bildschirme, dann kannst du es bewerten.",
         "rate_failed": "Die Sterne wurden nicht gesendet. Versuch es gleich noch einmal.",
         "count_failed": "Das Mitzählen ließ sich nicht ausschalten: Tessera war nicht erreichbar. Versuch es gleich noch einmal.",
-        "forget_running": "Ein Bildschirm nutzt dieses Plugin noch. Nimm es zuerst vom Bildschirm."
+        "forget_running": "Ein Bildschirm nutzt dieses Plugin noch. Nimm es zuerst vom Bildschirm.",
+        "no_before": "Es gibt keine frühere Version dieses Plugins, zu der es zurück kann."
       },
       "extras": {
         "request": "Diese Änderung eines Extras ist auf diesem Bildschirm nicht möglich."
@@ -1016,7 +1107,8 @@
       },
       "video": {
         "not_written": "Tessera video konnte nicht nach {folder} geschrieben werden: {reason}.",
-        "not_installed": "Installiere zuerst Tessera video."
+        "not_installed": "Installiere zuerst Tessera video.",
+        "no_home_assistant": "Tessera-Video kann von hier nicht installiert werden: {folder} ist nicht der Konfigurationsordner von Home Assistant. Lade die Integration herunter und entpacke sie dort."
       },
       "report": {
         "depth": "Wähle den einfachen oder den vollständigen Bericht.",
@@ -1054,12 +1146,17 @@
         "none": "Dieser Bildschirm spielt dafür keinen Ton. Wähle zuerst einen.",
         "older": "Dieser Bildschirm braucht dafür ein Firmware-Update.",
         "busy": "Dieser Bildschirm ist gerade in einem Anruf."
-      }
+      },
+      "steps": {
+        "request": "Diesen Schritt gibt es auf diesem Bildschirm nicht."
+      },
+      "button_image": "Das ist kein Bild, das die App lesen kann. Versuche ein JPEG, PNG oder HEIC."
     },
     "status": {
       "first_tiles": "Wähle deine ersten Kacheln",
       "saved": "Gespeichert; warte auf Abgleich",
       "firmware_needed": "Layout gespeichert; diese Kacheln brauchen Firmware {version}+",
+      "not_built": "Layout gespeichert; die Firmware dieses Bildschirms kann einige dieser Kacheln nicht zeichnen",
       "too_large": "Layout gespeichert; zu groß für eine Nachricht an den Bildschirm, entferne ein paar Kacheln",
       "sent": "An Home Assistant gesendet",
       "offline": "Bildschirm offline; Änderungen gespeichert",
@@ -1079,16 +1176,21 @@
       "offline": "Bildschirm war offline; neuer Versuch beim nächsten Mal.",
       "unknown_target": "Profil oder IP-Adresse unbekannt; aktualisiere diesen Bildschirm von Hand.",
       "build_failed": "Erstellen oder Installieren fehlgeschlagen; siehe Protokoll unter Firmware & USB.",
-      "plugin_update_needed": "{name} lässt sich mit dieser Firmware nicht bauen. Aktualisiere das Plugin {name} auf der Seite Plugins auf {version} und aktualisiere dann den Bildschirm erneut.",
-      "plugin_failed": "{name} {version} lässt sich mit dieser Firmware nicht bauen, und es gibt noch keine neuere Version. Entferne das Plugin {name} auf der Seite Plugins, um den Bildschirm ohne es zu aktualisieren; das Protokoll steht unter Firmware & USB.",
+      "plugin_update_needed": "{name} lässt sich mit dieser Firmware nicht erstellen. Aktualisiere das Plugin {name} auf der Seite Plugins auf {version} und aktualisiere dann den Bildschirm erneut.",
+      "plugin_failed": "{name} {version} lässt sich mit dieser Firmware nicht erstellen, und es gibt noch keine neuere Version. Entferne das Plugin {name} auf der Seite Plugins, um den Bildschirm ohne es zu aktualisieren; das Protokoll steht unter Firmware & USB.",
       "build_memory": "Zu wenig Speicher, um die Firmware zu erstellen: etwa {need} müssen frei sein, frei sind {free}. Halte ein paar Add-ons vorübergehend an oder gib der Maschine mehr Speicher; siehe Firmware & USB.",
       "build_memory_limit": "Zu wenig Speicher, um die Firmware zu erstellen, auch mit einem Compiler gleichzeitig. Halte ein paar Add-ons vorübergehend an oder gib der Maschine mehr Speicher; siehe Firmware & USB.",
       "no_report": "Bildschirm hat sich nicht mit Firmware {version} zurückgemeldet; prüfe den Bildschirm.",
       "dropped_off": "Bildschirm war nach dem Update nicht mehr erreichbar; prüfe den Bildschirm.",
-      "updated": "Auf Firmware {version} aktualisiert."
+      "updated": "Auf Firmware {version} aktualisiert.",
+      "round_stopped": "Nicht aktualisiert: Ein Bildschirm davor hat seine Prüfung nicht bestanden, daher hielt die Runde an."
     },
     "notify": {
-      "update_stopped": "Automatisches Update bei {name} gestoppt: {reason} Die übrigen Bildschirme blieben unverändert."
+      "update_stopped": "Automatisches Update bei {name} gestoppt: {reason} Die übrigen Bildschirme blieben unverändert.",
+      "plugin_failed": "{names} ließ sich auf {screen} nicht erstellen: {reason} Der Bildschirm läuft weiter mit dem Bisherigen. Öffne Tessera und dann den Plugins-Tab des Bildschirms für den Grund und das Protokoll.",
+      "updates": "Für deine Bildschirme stehen Updates bereit. Öffne Tessera, um sie zu installieren.",
+      "updates_firmware": "Firmware {version}",
+      "plugin_waits": "{names} ist für {screen} erstellt, aber {screen} war nicht erreichbar. Es wird von selbst installiert, sobald der Bildschirm zurück ist."
     },
     "labels": {
       "built_into_screen": "Im Bildschirm eingebaut",
@@ -1189,6 +1291,11 @@
           "mode": "Modustasten",
           "setpoint_mode": "Luftfeuchtigkeit − / + und Modustasten",
           "toggle": "Ein/Aus-Schalter"
+        },
+        "water_heater": {
+          "setpoint": "Temperatur − / +",
+          "mode": "Modustasten",
+          "setpoint_mode": "Temperatur − / + und Modustasten"
         }
       },
       "top_bar": {
@@ -1254,6 +1361,14 @@
           "label": "Bei Bewegung aufwecken",
           "hint": "Der Bildschirm wacht aus dem Standby auf, wenn jemand ihn hochnimmt, bewegt oder anstößt. Er spürt sich selbst, nicht jemanden, der vorbeigeht."
         },
+        "tap_sound": {
+          "label": "Tippton",
+          "hint": "Ein kurzer Tick, sobald der Bildschirm eine Berührung oder Taste erkennt, noch bevor das E-Paper die Antwort gedruckt hat."
+        },
+        "greys": {
+          "label": "Graustufen",
+          "hint": "In vier Graustufen statt in Schwarzweiß drucken. Das wirkt weicher, aber jede Änderung dauert dann ein paar Sekunden und lässt das ganze Panel aufblitzen, und Werte, die sich von selbst ändern, erscheinen einmal pro Minute. Aus druckt der Bildschirm schwarzweiß und reagiert schnell."
+        },
         "backlight_pwm": {
           "label": "Hintergrundlicht-PWM",
           "hint": "Wie schnell das Hintergrundlicht zum Dimmen ein- und ausschaltet. 150 Hz dimmt jedes Gerät dieser Platine, manche pfeifen aber unter 20 kHz: wähle 20 kHz, wenn deins pfeift, 15 kHz, wenn 20 kHz nicht gleichmäßig dimmt."
@@ -1285,6 +1400,10 @@
         "echo_cancellation": {
           "label": "Echounterdrückung",
           "hint": "Verringert den eigenen Lautsprecher im Mikrofonsignal. Aus umgeht die Echounterdrückung; Mikrofon und Vollduplex bleiben aktiv. Erfordert den AEC-Audiopfad."
+        },
+        "volume": {
+          "label": "Lautstärke",
+          "hint": "Wie laut der Summer spielt: den Gong der Türklingel, die Töne von Meldungen und die Töne eines Plugins. Der Bildschirm behält sie nach einem Neustart."
         }
       }
     },
@@ -1540,7 +1659,10 @@
         "map": "Karte",
         "energy": "Energie",
         "text": "Template",
-        "call": "Anrufen"
+        "call": "Anrufen",
+        "energy_today": "Verbrauch heute",
+        "solar_today": "Solar heute",
+        "button": "Taste"
       },
       "identify": {
         "title": "Das ist {name}",
@@ -1610,6 +1732,37 @@
         "genre": "Genre",
         "directory": "Ordner",
         "music": "Musik"
+      },
+      "saver": {
+        "title": "Bildschirmschoner",
+        "show": "Im Standby anzeigen",
+        "first": "Zuerst",
+        "face": "Zifferblatt",
+        "media_face": "Musikansicht",
+        "photos_face": "Fotoansicht",
+        "standard": "Standard",
+        "kinds": {
+          "media": "Laufende Musik",
+          "photos": "Fotos",
+          "camera": "Kamera",
+          "clock": "Uhr"
+        },
+        "faces": {
+          "digital": "Digital",
+          "glass": "Glas",
+          "classic": "Klassisch",
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Fächer",
+          "sun": "Sonne",
+          "dots": "Punkte",
+          "words": "Wörter",
+          "lcd": "LCD",
+          "wander": "Wandernde Stunde",
+          "onedot": "Ein Punkt",
+          "pride": "Pride"
+        }
       }
     },
     "doorbell": {
@@ -1705,7 +1858,9 @@
       "events": "Events",
       "settings": "Einstellungen",
       "new_screen_detail": "Verbinden und installieren",
-      "manual": "Handbuch"
+      "manual": "Handbuch",
+      "overview": "Übersicht",
+      "ideas": "Ideen"
     },
     "api": {
       "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
@@ -1718,6 +1873,10 @@
       "layout_json": {
         "copied": "Layout-JSON kopiert.",
         "selected": "Layout-JSON ist markiert. Kopiere es mit Ctrl+C oder Command+C."
+      },
+      "page_id": {
+        "copied": "Seiten-ID kopiert.",
+        "selected": "Seiten-ID ist ausgewählt. Kopiere mit Strg+C oder Command+C."
       },
       "action_name": {
         "copied": "Aktionsname kopiert.",
@@ -1746,6 +1905,10 @@
       "log": {
         "copied": "Protokoll kopiert.",
         "selected": "Protokoll ist ausgewählt. Kopiere mit Strg+C oder Befehl+C."
+      },
+      "address": {
+        "copied": "Adresse kopiert.",
+        "selected": "Adresse ist markiert. Kopiere sie mit Strg+C oder Befehl+C."
       }
     },
     "sidebar": {
@@ -1811,7 +1974,11 @@
         "kept": "{name} wurde entfernt. Das Profil {file} liegt noch im ESPHome-Ordner."
       },
       "home": "Übersicht deiner Bildschirme",
-      "dev_chip": "Das ist die Dev-Version der App: Jeder Bildschirm, den sie baut, kommt vom Dev-Branch."
+      "dev_chip": "Das ist die Dev-Version der App: Jeder Bildschirm, den sie baut, kommt vom Dev-Branch.",
+      "plugins": {
+        "failed": "Ein Plugin ließ sich nicht erstellen",
+        "updates": "{n} Plugin-Update | {n} Plugin-Updates"
+      }
     },
     "palette": {
       "groups": {
@@ -1863,6 +2030,9 @@
       "off": "Aus"
     },
     "empty": {
+      "loading": {
+        "title": "Deine Konfiguration wird geladen…"
+      },
       "choose": {
         "title": "Wähle einen Bildschirm",
         "text": "Wähle links einen deiner Bildschirme, um seine Kacheln, Kopfleiste und Einstellungen zu ändern."
@@ -1943,7 +2113,12 @@
         "group_layout": "Layout",
         "group_advanced": "Erweitert"
       },
-      "sending": "Wird gesendet"
+      "sending": "Wird gesendet",
+      "status": {
+        "full": "Zu voll · {n} %",
+        "close": "Speicher {n} %",
+        "changes": "Änderungen"
+      }
     },
     "layout": {
       "removed": "{name} entfernt",
@@ -2044,7 +2219,23 @@
       "hint": "Ziehe eine Entität auf eine Seite oder tippe auf +, um sie auf den ersten freien Platz zu setzen. ⌘K durchsucht alles.",
       "resize": "Ziehen, um die Bibliothek zu vergrößern oder zu verkleinern",
       "filter_label": "Nach Art filtern",
-      "no_room": "Ohne Raum"
+      "no_room": "Ohne Raum",
+      "tiles": {
+        "view": "Wie die Bibliothek Entitäten zeigt",
+        "best": "Passend",
+        "list": "Liste",
+        "best_title": "Jede Entität als die Kachel zeigen, die am besten zu ihrer Art passt. Auf eine Kachel zeigen, um alle Größen zu sehen.",
+        "size_title": "Jede Entität in {size} zeigen, oder in der größten Größe, die sie darunter hat",
+        "list_title": "Die Entitäten als Liste zeigen",
+        "placed": "Auf diesem Bildschirm",
+        "add_size": "{name} als Kachel von {columns} × {rows} hinzufügen"
+      },
+      "extras": {
+        "title": "{n} Extra | {n} Extras",
+        "config": "Einstellungen",
+        "diagnostic": "Diagnose",
+        "hidden": "In Home Assistant ausgeblendet"
+      }
     },
     "plugins": {
       "title": "Plugins",
@@ -2074,7 +2265,8 @@
         "failed": "Erstellen fehlgeschlagen",
         "not_running": "Läuft nicht auf dem Bildschirm",
         "queued": "Wartet, bis es dran ist",
-        "runs_other": "Auf dem Bildschirm läuft Version {version}"
+        "runs_other": "Auf dem Bildschirm läuft Version {version}",
+        "update_failed": "Update {version} fehlgeschlagen"
       },
       "source": {
         "link": "Über einen Link",
@@ -2205,8 +2397,6 @@
         "here": "Auf diesem Bildschirm",
         "add": "Hinzufügen",
         "misfits": "Passt nicht auf diesen Bildschirm ({n}) | Passen nicht auf diesen Bildschirm ({n})",
-        "updates": "Ein Update für {n} Plugin | Updates für {n} Plugins",
-        "updates_note": "Ein Build für {screen}: {names}.",
         "updates_rights": "{names} verlangt andere Rechte als bisher. | {names} verlangen andere Rechte als bisher.",
         "update_all": "Alles auf diesem Bildschirm aktualisieren"
       },
@@ -2235,7 +2425,7 @@
       },
       "folder_error": "Der Ordner {folder} ist noch kein Plugin: {why}",
       "rebuild": "Neu erstellen",
-      "failed": "Die Firmware für {screen} ließ sich mit diesem Plugin nicht erstellen. Das Protokoll findest du unter Firmware & USB.",
+      "failed": "Die Firmware für {screen} ließ sich mit diesem Plugin nicht erstellen.",
       "retry": "Noch einmal versuchen",
       "privacy": "Datenschutz",
       "consent": {
@@ -2305,6 +2495,7 @@
         "too_short": "Mindestens {n} Zeichen."
       },
       "tabs": {
+        "all": "Alle",
         "tiles": "Kacheln",
         "screensavers": "Bildschirmschoner",
         "functions": "Funktionen",
@@ -2343,6 +2534,7 @@
         "used": "Am meisten genutzt"
       },
       "none_in_tab": {
+        "all": "Noch keine Plugins.",
         "tiles": "Noch keine Plugins mit Kacheln.",
         "screensavers": "Noch keine Bildschirmschoner-Plugins.",
         "functions": "Noch keine Plugins für den ganzen Bildschirm.",
@@ -2406,8 +2598,9 @@
         "none": "Der Macher hat zu diesem Update nichts notiert.",
         "history": "Alle Versionen"
       },
-      "failed_update": "Version {version} ließ sich für {screen} nicht erstellen, daher bleibt {current}, die Version, die er ausführt. Das Protokoll findest du unter Firmware & USB.",
+      "failed_update": "Version {version} ließ sich für {screen} nicht erstellen, daher ging es zurück zu {current}, der Version, die läuft.",
       "interrupted": "Die App wurde während des Erstellens neu gestartet.",
+      "cancelled": "Der Build wurde abgebrochen.",
       "stars": {
         "label": "Sterne für {name}",
         "of_five": "{n} von 5 Sternen",
@@ -2473,6 +2666,32 @@
         "building": "{name} wird für {screen} gebaut.",
         "with_update": "{name} kommt mit dem nächsten Update von {screen}.",
         "declined": "In Ordnung. {name} bleibt auf der Seite Plugins, falls du es später möchtest."
+      },
+      "download_log": "Protokoll herunterladen",
+      "failures": {
+        "update": "{name} {version} ließ sich auf {screen} nicht erstellen",
+        "added": "{name} ließ sich auf {screen} nicht erstellen",
+        "update_note": "Der Bildschirm läuft weiter mit Version {current}. Das Protokoll sagt, warum.",
+        "added_note": "Es ist nicht auf dem Bildschirm. Das Protokoll sagt, warum.",
+        "no_log": "Von diesem Build wurde kein Protokoll aufbewahrt.",
+        "details": "Details",
+        "report": "An {maker} melden",
+        "report_hint": "Melden öffnet ein Issue auf dem GitHub des Erstellers, schon ausgefüllt. Hänge das heruntergeladene Protokoll an.",
+        "why": {
+          "plugin": "Er brach im eigenen Code des Plugins ab; der Ersteller kann das beheben.",
+          "memory": "Diesem Home Assistant ging beim Erstellen der Speicher aus. Ein Build-Server auf einem anderen Computer erstellt es ohne diese Grenze.",
+          "offline": "Es wurde erstellt, aber {screen} hat es nicht angenommen, auch nicht, als er zurück war. Prüfe, ob er an ist und im WLAN.",
+          "offline_wait": "Es wurde erstellt, aber {screen} war nicht erreichbar. Es wird von selbst installiert, sobald der Bildschirm zurück ist.",
+          "network": "Ein nötiger Download kam nicht, auch nicht beim zweiten Versuch. Versuche es gleich noch einmal.",
+          "build": "Das Protokoll sagt, warum.",
+          "interrupted": "Die App startete während des Builds neu, und noch einmal beim Versuch danach.",
+          "cancelled": "Der Build wurde abgebrochen, bevor er fertig war."
+        },
+        "build_server": "Build-Server einrichten"
+      },
+      "back": {
+        "button": "Zurück zu {version}",
+        "not_running": "{screen} kam nach dem Update ohne {name} zurück. Zurück zur vorigen Version hilft meistens."
       }
     },
     "plugin_tile": {
@@ -2559,6 +2778,7 @@
       "alarm_control_panel": "Alarmanlage",
       "lock": "Schloss",
       "humidifier": "Luftbefeuchter",
+      "water_heater": "Warmwasserbereiter",
       "calendar": "Kalender",
       "todo": "To-do-Liste",
       "text": "Text",
@@ -2567,7 +2787,8 @@
     "displays": {
       "standard": "Standard",
       "watch": "großer Wert",
-      "forecast": "Wettervorhersage",
+      "forecast": "Tagesvorhersage",
+      "hourly": "stündliche Vorhersage",
       "graph": "Diagramm",
       "meter": "Messanzeige",
       "digital": "Digitaluhr",
@@ -2578,7 +2799,17 @@
       "live": "Livebild",
       "cover": "Albumcover",
       "map": "Karte",
-      "favorite": "Favorit"
+      "favorite": "Favorit",
+      "stack": "Stapel",
+      "corner": "Ecke",
+      "ring": "Ring",
+      "fan": "Fächer",
+      "sun": "Sonne",
+      "words": "Wörter",
+      "lcd": "LCD",
+      "wander": "Wandernde Stunde",
+      "onedot": "Ein Punkt",
+      "pride": "Pride"
     },
     "sizes": {
       "single": "normal",
@@ -2607,7 +2838,8 @@
         "flip": "Klappuhr",
         "standard": "Name und Status",
         "watch": "Großer Wert",
-        "forecast": "Wettervorhersage",
+        "forecast": "Tagesvorhersage",
+        "hourly": "Stündliche Vorhersage",
         "graph": "Diagramm",
         "meter": "Messanzeige",
         "sunpath": "Sonnenbahn",
@@ -2622,6 +2854,7 @@
         "map_needs_firmware": "Eine Karte braucht Firmware 0.20.0 oder neuer: Nach dem Speichern beim Bildschirm auf Aktualisieren drücken.",
         "no_graph": "Home Assistant hat für diese Entität keine Zahlen, daher bleibt das Diagramm leer. Wähle eine andere Anzeige.",
         "no_forecast": "Dieser Wetterdienst hat in Home Assistant keine Tagesvorhersage. Wähle eine andere Anzeige.",
+        "no_hourly": "Dieser Wetterdienst hat in Home Assistant keine stündliche Vorhersage. Wähle eine andere Anzeige.",
         "no_meter": "Home Assistant hat für diese Entität keine Zahlen, daher bleibt die Messanzeige leer. Wähle eine andere Anzeige.",
         "meter_needs_firmware": "Eine Messanzeige braucht Firmware 0.56.0 oder neuer: Nach dem Speichern beim Bildschirm auf Aktualisieren drücken.",
         "tall_cover_hint": "",
@@ -2629,7 +2862,17 @@
         "map_tile_needs_firmware": "Die Kartenkachel braucht Firmware 0.21.0 oder neuer: Nach dem Speichern beim Bildschirm auf Aktualisieren drücken.",
         "favorite": "Favorit",
         "favorite_hint": "Eine Playlist, ein Album oder ein Künstler dieses Players, mit einem Tippen auf seinem Lautsprecher gestartet; ein Tippen während der Wiedergabe pausiert, Halten öffnet den Player. Wo der Bildschirm Bilder zeigt, füllt das Cover die Kachel.",
-        "favorite_needs_firmware": "Ein Favorit braucht Firmware 0.24.0 oder neuer: drücke nach dem Speichern beim Bildschirm auf Aktualisieren."
+        "favorite_needs_firmware": "Ein Favorit braucht Firmware 0.24.0 oder neuer: drücke nach dem Speichern beim Bildschirm auf Aktualisieren.",
+        "stack": "Stapel",
+        "corner": "Ecke",
+        "ring": "Ring",
+        "fan": "Fächer",
+        "sun": "Sonne",
+        "words": "Wörter",
+        "lcd": "LCD",
+        "wander": "Wandernde Stunde",
+        "onedot": "Ein Punkt",
+        "pride": "Pride"
       },
       "refresh": {
         "label": "Auffrischen",
@@ -2800,7 +3043,19 @@
         "hint_auto": "Was der Bildschirm selbst ermittelt: eine Helligkeit, eine Temperatur, wann ein Skript zuletzt lief.",
         "hint_none": "Die Kachel zeigt ihren Namen und nichts darunter.",
         "hint_attr": "Ein Wert dieser Entität, benannt und geschrieben wie in Home Assistant.",
-        "hint_text": "Immer dieselben Worte, was die Entität auch tut."
+        "hint_text": "Immer dieselben Worte, was die Entität auch tut.",
+        "parts_aria": "Was die Zeile des Thermostats sagt",
+        "part_mode": "Modus",
+        "part_action": "Aktion",
+        "part_target": "Eingestellt",
+        "part_now": "Jetzt",
+        "hint_parts": "Wähle, was die Zeile sagt. Wo − und + der Kachel die eingestellte Temperatur zeigen, lässt die Zeile sie weg."
+      },
+      "scroll": {
+        "name": "Langen Namen laufen lassen",
+        "name_hint": "Ein Name, der zu breit für die Kachel ist, läuft im Kreis und steht still, wenn er passt. Aus endet er mit Punkten.",
+        "line": "Lange zweite Zeile laufen lassen",
+        "line_hint": "Eine zweite Zeile, die zu breit für die Kachel ist, läuft im Kreis und steht still, wenn sie passt. Aus endet sie mit Punkten oder einer kürzeren Fassung."
       },
       "slider": {
         "label": "Kleiner Schieberegler auf der Kachel",
@@ -3110,6 +3365,109 @@
       "text_entity": {
         "edit": "Ein Tippen öffnet den Wert in einem Feld mit der Tastatur des Bildschirms. Ein Passwort erscheint als Punkte.",
         "view_only": "Dieses Board zeigt nur den Wert: Ändern auf dem Bildschirm braucht ein Board mit 8 MB Flash oder mehr."
+      },
+      "button": {
+        "does": "Was sie tut",
+        "tap": "Tippen",
+        "hold": "Halten",
+        "tap_hint": "Was ein kurzes Tippen tut.",
+        "hold_hint": "Was kurzes Halten tut. Optional.",
+        "page_n": "Seite {n}",
+        "no_entities": "Nichts gefunden",
+        "action": "Aktion",
+        "data": "Daten",
+        "data_placeholder": "\"brightness_pct\": 30",
+        "stay": "Auf dieser Seite bleiben",
+        "ask": "Erst fragen",
+        "ask_hint": "Ein erstes Tippen fragt, ein zweites innerhalb von vier Sekunden führt aus. Für ein Garagentor oder ein Schloss.",
+        "line": "Zweite Zeile",
+        "line_hint": "Worte unter dem Namen. Optional.",
+        "color": "Farbe",
+        "color_hint": "Text und Symbol werden weiß oder dunkel, je nachdem, was lesbar ist.",
+        "neutral": "Neutral",
+        "white": "Weiß",
+        "black": "Schwarz",
+        "bold": "Kräftig",
+        "bold_hint": "Die Farbe selbst, für eine Taste, die auffällt. Aus: ein Pastell davon, wie die anderen Kacheln.",
+        "align": "Symbol und Text",
+        "align_left": "Links",
+        "align_center": "Mitte",
+        "align_right": "Rechts",
+        "size": "Textgröße",
+        "size_hint": "Zu lang für die Taste? Der Name läuft durch.",
+        "size_auto": "Auto",
+        "size_s": "S",
+        "size_m": "M",
+        "size_l": "L",
+        "size_xl": "XL",
+        "kinds": {
+          "none": "Nichts",
+          "page": "Zu einer Seite",
+          "back": "Zurück",
+          "home": "Zu Seite 1",
+          "standby": "Standby",
+          "settings": "Einstellungen öffnen",
+          "scene": "Szene aktivieren",
+          "script": "Skript ausführen",
+          "automation": "Automation ausführen",
+          "toggle": "Umschalten",
+          "turn_on": "Einschalten",
+          "turn_off": "Ausschalten",
+          "press": "Taste drücken",
+          "custom": "Aktion ausführen"
+        },
+        "photo": "Foto",
+        "photo_hint": "Ein eigenes Foto auf der Taste. Zieh eines hierher oder auf die Taste, füge es ein oder lade es hoch. Die Schrift bleibt lesbar: das Foto wird dahinter abgedunkelt.",
+        "photo_none_here": "Dieser Bildschirm zeigt keine Fotos: die Taste behält ihre Farbe.",
+        "photo_off": "Keins",
+        "photo_use": "Dieses Foto verwenden",
+        "photo_remove": "Aus den Fotos entfernen",
+        "photo_remove_ask": "Dieses Foto entfernen? Tasten, die es zeigen, behalten ihre Farbe.",
+        "photo_add": "Foto hinzufügen",
+        "photo_adding": "Wird hinzugefügt…",
+        "photo_too_large": "Dieses Foto ist größer als 16 MB.",
+        "wizard": {
+          "change": "Ändern",
+          "back": "Zurück",
+          "cancel": "Abbrechen",
+          "next": "Weiter",
+          "ask_tap": "Was macht ein Tippen?",
+          "ask_hold": "Was macht Gedrückthalten?",
+          "in_house": "Im Zuhause",
+          "on_screen": "Auf dem Bildschirm",
+          "which_page": "Welche Seite?",
+          "search": "Nach Name oder Raum suchen",
+          "no_room": "Ohne Raum",
+          "more_actions": "{n} weitere Aktionen",
+          "add_value": "Auch einen Wert setzen (optional)",
+          "and_then": "Und dann?",
+          "then_go": "Dann zu einer Seite",
+          "then_line": "Dann zu {page}",
+          "custom_hint": "Für alle, die die Aktionen von Home Assistant kennen: die Aktion als domain.aktion und ihre Daten als JSON.",
+          "custom_wrong": "Schreibe die Aktion als domain.aktion und die Daten als JSON mit Namen und Werten.",
+          "kinds": {
+            "device": "Ein Gerät steuern",
+            "scene": "Szene aktivieren",
+            "script": "Skript starten",
+            "automation": "Automatisierung starten",
+            "press": "Taste drücken",
+            "custom": "Andere Aktion (erweitert)"
+          },
+          "hints": {
+            "device": "Lichter, Schalter, Rollläden, Medien und mehr",
+            "scene": "Eine Stimmung aus Home Assistant",
+            "script": "Mehrere Schritte auf einmal",
+            "automation": "Führt sie jetzt aus, egal welcher Auslöser",
+            "press": "Eine Klingel, ein Neustart, eine Fernbedienung"
+          },
+          "which": {
+            "device": "Welches Gerät?",
+            "scene": "Welche Szene?",
+            "script": "Welches Skript?",
+            "automation": "Welche Automatisierung?",
+            "press": "Welche Taste?"
+          }
+        }
       }
     },
     "precision": {
@@ -3330,6 +3688,11 @@
         "players_title": "Player",
         "players": "Player, der erste oben",
         "players_hint": "Der erste, der spielt, erscheint mit seinem Cover.",
+        "play_on_open": "Wo {name} zählt",
+        "play_on_title": "Nur wenn er spielt auf",
+        "play_on_anywhere": "Überall",
+        "play_on_only": "Nur auf {devices}",
+        "play_on_summary": "{name} auf {devices}",
         "player_add": "Player hinzufügen",
         "remove_player": "{name} entfernen",
         "keys_hint": "Wiedergabe, Pause und Lautstärke funktionieren auf dem Bildschirmschoner. Ein Tippen woanders weckt den Bildschirm.",
@@ -3360,7 +3723,17 @@
           "digital": "Digital",
           "glass": "Glas",
           "classic": "Klassisch",
-          "bauhaus": "Bauhaus"
+          "bauhaus": "Bauhaus",
+          "stack": "Stapel",
+          "ring": "Ring",
+          "fan": "Fächer",
+          "sun": "Sonne",
+          "dots": "Punkte",
+          "words": "Wörter",
+          "lcd": "LCD",
+          "wander": "Wandernde Stunde",
+          "onedot": "Ein Punkt",
+          "pride": "Pride"
         },
         "look": "Aussehen",
         "look_dark": "Dunkel",
@@ -3369,6 +3742,8 @@
         "numerals": "Ziffern",
         "numerals_none": "Keine",
         "seconds": "Sekundenzeiger",
+        "minute_hand": "Minutenzeiger",
+        "minute_hand_hint": "Ohne ihn zeigt die Uhr nur den Stundenzeiger und ändert sich alle zehn Minuten: Das schont einen Akku und hält ein E-Paper-Display ruhig.",
         "face_alone_hint": "Dieses Zifferblatt zeigt nur die Uhrzeit. Temperatur und Entitäten stehen auf Klassisch und Digital.",
         "face_moves_hint": "Das Zifferblatt verschiebt sich jede Minute ein wenig, und Bauhaus malt alle zehn Minuten ein neues Bild, damit nichts lange auf denselben Pixeln steht.",
         "plugin_add": "Aus Plugins hinzufügen",
@@ -3458,13 +3833,18 @@
       "phases": {
         "install": "Wird erstellt und installiert…",
         "verify": "Warte, bis der Bildschirm wieder da ist…",
-        "settle": "Prüfe, ob er stabil bleibt…"
+        "settle": "Prüfe, ob er stabil bleibt…",
+        "ready": "Vorab erstellt: wird installiert, sobald die Bildschirme davor ihre Prüfung bestanden haben"
       },
-      "new_language": "Neue Sprache: {name}"
+      "new_language": "Neue Sprache: {name}",
+      "restarting": "Startet mit der neuen Firmware neu, in ein, zwei Minuten zurück",
+      "restarting_short": "Aktualisiert",
+      "editor_new": "Eine neue Version des Editors ist bereit. Sie lädt von selbst, sobald du hier fertig bist.",
+      "editor_reload": "Jetzt neu laden"
     },
     "settings": {
       "updates": {
-        "auto_on": "Die Bildschirme aktualisieren sich jetzt nachts automatisch.",
+        "auto_on": "Die Bildschirme aktualisieren sich jetzt jeden Tag automatisch, zur gewählten Stunde.",
         "auto_off": "Automatische Updates sind aus.",
         "title": "Firmware-Updates",
         "busy": "Aktualisiere auf Firmware {version}…",
@@ -3475,12 +3855,14 @@
         "current_mixed": "Alle Bildschirme sind aktuell.",
         "all": "1 Bildschirm aktualisieren | Alle {n} Bildschirme aktualisieren",
         "whats_new": "Neu in Firmware {version}",
-        "auto_label": "Jede Nacht automatisch aktualisieren",
-        "auto_hint": "Zwischen 03:00 und 06:00 Uhr, ein Bildschirm nach dem anderen. Stoppt bei einem Fehler und meldet ihn in Home Assistant.",
+        "auto_label": "Jeden Tag automatisch aktualisieren",
         "reinstall_all": "1 Bildschirm von Dev neu installieren | Alle {n} Bildschirme von Dev neu installieren",
         "reinstall_all_hint": "Baut für jeden Bildschirm den neuesten Dev-Stand, einen nach dem anderen, und installiert ihn über WLAN. Auf Dev bleibt die Versionsnummer gleich, darum wird ein neuer Dev-Stand nie als Update angeboten.",
         "reinstall_all_confirm": "1 Bildschirm vom neuesten Dev-Stand neu installieren? Er startet neu, sobald die Firmware drauf ist. | {n} Bildschirme vom neuesten Dev-Stand neu installieren? Sie werden nacheinander gebaut, und jeder startet neu, sobald seine Firmware drauf ist.",
-        "reinstall_all_go": "Neu installieren"
+        "reinstall_all_go": "Neu installieren",
+        "auto_hint_hour": "Zwischen {from} und {to}, ein Bildschirm nach dem anderen. Hält bei einem Fehler an und meldet ihn in Home Assistant.",
+        "hour_label": "Beginnen um",
+        "plugin_row": "{screen}: {names}"
       },
       "video": {
         "title": "Video in Home Assistant",
@@ -3497,7 +3879,9 @@
         "installed": "Tessera video installiert. Starte Home Assistant einmal neu, um sie zu laden.",
         "screens": "Bildschirme mit Video: {names}",
         "no_screens": "Noch kein Bildschirm hat Video: Füge Bildschirmkamera mit dem Teil Video zu einem P4-Bildschirm mit Kamera hinzu.",
-        "writes": "Schreibt den Ordner {path}; erneutes Installieren ersetzt ihn. Tessera fügt jeden Bildschirm mit Video selbst hinzu."
+        "writes": "Schreibt den Ordner {path}; erneutes Installieren ersetzt ihn. Tessera fügt jeden Bildschirm mit Video selbst hinzu.",
+        "no_home_assistant": "Diese App läuft getrennt von Home Assistant und kann die Integration daher nicht selbst ablegen. Lade sie herunter, entpacke die ZIP-Datei im Konfigurationsordner von Home Assistant (dort, wo configuration.yaml liegt) und starte Home Assistant neu.",
+        "download": "Integration herunterladen"
       },
       "claude": {
         "installed": "Skill installiert. Claude Code nutzt ihn sofort.",
@@ -3527,7 +3911,7 @@
         "unchecked": "{name} · noch nicht geprüft, Hilfe willkommen",
         "help": "{name} ist noch nicht geprüft, Hilfe ist willkommen: {guide}",
         "guide": "Anleitung zum Übersetzen",
-        "update_hint": "Nach einer Änderung braucht jeder Bildschirm ein eigenes Firmware-Update: über seine Schaltfläche „Aktualisieren“ oder mit den nächtlichen Updates.",
+        "update_hint": "Nach einer Änderung braucht jeder Bildschirm ein eigenes Firmware-Update: über seine Schaltfläche „Aktualisieren“ oder mit den täglichen automatischen Updates.",
         "time": "Uhrzeitformat",
         "time_auto": "Automatisch, folgt der Sprache ({clock})",
         "clock_24": "24 Stunden",
@@ -3543,6 +3927,11 @@
       "alerts": {
         "text": "Eine Karte über den ganzen Bildschirm, ausgelöst von einer Automation, auf einem Bildschirm oder auf allen. Der Spickzettel enthält die Aktionsnamen, Felder, Symbole und Farben und ein Formular zum Ausprobieren.",
         "detail": "Vollbild-Benachrichtigungen aus einer Automation"
+      },
+      "esphome": {
+        "title": "ESPHome-Version",
+        "text": "Tessera baut jeden Bildschirm mit ESPHome {version}: der Version, mit der er getestet ist. Ein Update von Home Assistant oder der ESPHome-App ändert daran nichts.",
+        "elsewhere": "Baust du einen Bildschirm außerhalb von Tessera, im ESPHome Device Builder oder mit deinem eigenen ESPHome? Nimm dann auch ESPHome {version} oder eine spätere {month}-Version. Andere Versionen lehnt ein Bildschirm ab, bevor er baut."
       },
       "build_server": {
         "title": "Build-Server",
@@ -3579,6 +3968,7 @@
           "busy": "Mit anderem Build beschäftigt",
           "offline": "Nicht erreichbar",
           "pending": "Wartet auf deine Annahme",
+          "update": "Braucht ein Update",
           "refused": "Nicht mehr gekoppelt",
           "mismatch": "Fingerabdruck geändert"
         },
@@ -3589,6 +3979,8 @@
         "send_hint": "Aus, oder wenn der Server nicht erreichbar ist: Builds laufen hier.",
         "version_same": "Baut mit ESPHome {version}, wie Tessera.",
         "version_other": "Baut mit ESPHome {ours}, das Tessera nutzt. Der Server installiert es einmalig neben seinem eigenen {theirs}.",
+        "update_text": "{name} konnte ESPHome {ours} nicht installieren, die Version, mit der Tessera baut. Deshalb wird jeder Bildschirm hier gebaut, was viel länger dauert. Aktualisiere ESPHome auf dem Build-Server auf {ours} oder neuer und baue dann erneut. Unten steht, was der Server gemeldet hat: Kann er dieses ESPHome gar nicht installieren, nutze einen anderen Computer als Build-Server.",
+        "update_how": "So aktualisierst du ihn",
         "building": "Baue {file} · {step}",
         "last_server": "Letzter Build: {file} auf diesem Server in {time}.",
         "last_here": "Letzter Build: {file} lief hier, {reason}.",
@@ -3630,12 +4022,13 @@
       "parts": {
         "updates": {
           "title": "Updates",
-          "nightly": "Jede Nacht aktualisiert",
+          "nightly": "Jeden Tag aktualisiert",
           "badge": "1 Update | {n} Updates"
         },
         "builds": {
           "title": "Builds",
           "server": "Auf Build-Server {name}",
+          "server_update": "Build-Server {name} muss aktualisiert werden",
           "server_pending": "Build-Server {name} wartet auf Freigabe",
           "no_server": "In dieser App gebaut"
         },
@@ -3679,19 +4072,29 @@
       "download_target": "Datei herunterladen und selbst flashen",
       "host": "IP-Adresse oder Hostname",
       "download_file": "{name} herunterladen",
+      "download_not_image": "Was Tessera geschickt hat, ist keine vollständige Firmware, daher wurde nichts gespeichert. Erstelle die Firmware erneut und lade sie herunter, wenn der Build fertig ist.",
       "download_how": "Spiele sie mit {esphome_web} in Chrome oder Edge auf den Bildschirm: „Connect“ klicken, den USB-Port des Bildschirms wählen, „Install“ klicken und diese Datei auswählen. Sie enthält dein Wi-Fi-Passwort und die Schlüssel des Bildschirms: Behalte sie für dich.",
-      "waiting": "wartet, 1 Build zuerst | wartet, {n} Builds zuerst"
+      "waiting": "wartet, 1 Build zuerst | wartet, {n} Builds zuerst",
+      "kept_title": "Build-Protokolle",
+      "kept_note": "Das Protokoll jedes Builds bleibt hier, auch nach einem Neustart der App. Die neuesten 40 werden aufbewahrt.",
+      "kept_none": "Noch kein Build gelaufen.",
+      "kept_download": "Herunterladen",
+      "kept_state": {
+        "success": "Erfolgreich",
+        "failed": "Fehlgeschlagen",
+        "interrupted": "Abgebrochen, die App startete neu",
+        "running": "Läuft",
+        "other": "Beendet",
+        "retry": "Noch einmal, am Ende der Reihe",
+        "cancelled": "Abgebrochen"
+      }
     },
     "installer": {
       "board": "Welchen Bildschirm hast du?",
       "board_title": "{name} · {inch} Zoll",
-      "status": {
-        "new": "Neu",
-        "experimental": "Experimentell"
-      },
       "status_hint": {
-        "new": "Neu: bisher nur auf wenigen Bildschirmen ausprobiert. Sag uns, wie es läuft.",
-        "experimental": "Experimentell: auf dieser Hardware noch nicht ausprobiert. Sag uns, wie es läuft."
+        "new": "Neu: läuft auf echten Bildschirmen, ist aber noch nicht gründlich getestet. Sag uns, wie es läuft.",
+        "experimental": "Experimentell: noch zu wenige Testdaten von echten Bildschirmen, um zu wissen, wie gut er läuft. Sag uns, wie es läuft."
       },
       "abilities": {
         "camera": "Kamerabilder",
@@ -3706,12 +4109,14 @@
       "choice": {
         "DISPLAY_MODEL": "Display-Controller",
         "FLASH_SIZE": "Flash-Speicher",
-        "BOARD_VARIANT": "Board"
+        "BOARD_VARIANT": "Board",
+        "PANEL": "Display-Panel"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm den anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
         "FLASH_SIZE": "Die meisten dieser Boards haben 16 MB. Nimm 8 MB, wenn der Bildschirm nach der Installation schwarz bleibt und immer wieder neu startet.",
-        "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts."
+        "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts.",
+        "PANEL": "Seeed verbaut eines von zwei Panels; das Etikett sagt nicht, welches. Beginne mit GX. Nimm DX, wenn das Bild blass ist und ein früheres Bild durchscheint."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -3723,40 +4128,20 @@
       "orientation_landscape": "Quer",
       "orientation_portrait": "Hochkant",
       "name": "Name",
-      "name_placeholder": "Bildschirm Wohnzimmer",
       "device_name": "Gerätename",
-      "name_hint": "Jeder Bildschirm bekommt ein eigenes Profil mit eigenen Schlüsseln. Vier Bildschirme? Dann das Ganze viermal, mit je einem anderen Namen.",
       "name_taken": "Ein anderer Bildschirm heißt bereits so. Home Assistant würde die Entitätsnamen dieses Bildschirms nummerieren, Automationen würden dann den falschen ansprechen.",
       "device_name_hint": "Kleinbuchstaben, Ziffern und Bindestriche. Für jeden Bildschirm ein anderer Name.",
       "node_taken": "Ein anderer Bildschirm hat diesen Gerätenamen bereits. Home Assistant kann zwei Geräte mit demselben Namen nicht unterscheiden.",
       "wifi": {
-        "title": "Wi-Fi",
         "ssid": "Wi-Fi-Name (2,4 GHz)",
         "password": "Wi-Fi-Passwort",
-        "new": "Einmal ausfüllen: Tessera speichert das in der secrets.yaml von ESPHome, weitere Bildschirme nutzen es automatisch.",
-        "missing": "In deiner secrets.yaml von ESPHome fehlen noch Wi-Fi-Angaben. Tessera ergänzt nur die fehlenden Zeilen.",
         "ready": "Die Wi-Fi-Daten kommen aus deiner secrets.yaml von ESPHome.",
         "invalid": "Die secrets.yaml im ESPHome-Ordner ist kein gültiges YAML. Korrigiere zuerst die Datei; sie wird nicht überschrieben.",
         "other": "Anderes Netzwerk",
         "other_note": "Jeder Bildschirm wird mit diesem WLAN gebaut; vorhandene Bildschirme übernehmen es beim nächsten Update."
       },
-      "install_via": "Installieren über",
-      "target": {
-        "usb": "Schließe den Bildschirm mit einem USB-Datenkabel an den Home Assistant-Rechner an; er erscheint hier von selbst. Hängt er an dem Computer, an dem du gerade sitzt? Wähle „Über diesen Computer“.",
-        "download": "Lade die Firmware herunter und spiele sie in Chrome oder Edge von deinem eigenen Computer aus auf den Bildschirm. Danach laufen Updates über Wi-Fi.",
-        "later": "Das Profil kommt in den ESPHome-Ordner. Installieren kannst du später über Firmware & USB oder im ESPHome Device Builder.",
-        "several": "Mehr als ein Board angeschlossen: Wähle den Port dieses Bildschirms.",
-        "once": "Einmal per USB; danach läuft alles drahtlos."
-      },
-      "install": "Installieren",
-      "save_profile": "Profil speichern",
       "no_cli": "In dieser Installation fehlt die ESPHome CLI; nur das Speichern des Profils ist möglich.",
       "progress": {
-        "saved": "{file} liegt im ESPHome-Ordner",
-        "writing": "Firmware wird auf {name} geschrieben…",
-        "building": "Firmware wird erstellt…",
-        "ready": "Firmware für {name} ist fertig",
-        "installed": "Firmware ist auf {name}",
         "build_failed": "Erstellen fehlgeschlagen",
         "install_failed": "Installation fehlgeschlagen",
         "waiting": "Wartet, bis er dran ist…"
@@ -3790,21 +4175,12 @@
         "key": "{bold} unten, falls Home Assistant nach einem Verschlüsselungsschlüssel fragt.",
         "key_bold": "Füge den API-Schlüssel von oben ein",
         "actions": "{bold} ESPHome-Integration → Konfigurieren → „Dem Gerät erlauben, Home Assistant-Aktionen auszuführen“. Ohne das sieht der Bildschirm alles, steuert aber nichts.",
-        "actions_bold": "HA-Aktionen erlauben:",
-        "tiles": "{bold} Zurück in Tessera erscheint der Bildschirm innerhalb von etwa dreißig Sekunden links in der Liste; bis dahin steht er dort als „noch nicht in Home Assistant“.",
-        "tiles_bold": "Wähle deine Kacheln."
+        "actions_bold": "HA-Aktionen erlauben:"
       },
       "retry": "Erneut versuchen",
-      "another": "Weiteren Bildschirm installieren",
       "start_over": "Neu beginnen",
       "done": "Fertig",
       "key_more": "API-Schlüssel anzeigen",
-      "steps": {
-        "board": "Bildschirm",
-        "setup": "Einrichten",
-        "install": "Installieren",
-        "plugins": "Plugins"
-      },
       "pick_title": "Welchen Bildschirm hast du?",
       "pick_intro": "Wähle dein Board. Suche nach Marke, Größe oder Aufdruck.",
       "search": "Nach Marke, Größe oder Modell suchen",
@@ -3816,45 +4192,15 @@
       },
       "none_found": "Kein Bildschirm passt zu „{query}“.",
       "try_virtual": "Noch kein Bildschirm? Probiere einen Vorschau-Bildschirm",
-      "setup_title": "Mach ihn zu deinem",
-      "install_title": "Wie möchtest du installieren?",
-      "next": "Weiter",
-      "advanced": "Erweitert",
-      "ways": {
-        "ha_title": "USB an Home Assistant",
-        "ha_found": "Gefunden: {port}",
-        "ha_waiting": "Schließe den Bildschirm an den Rechner an, auf dem Home Assistant läuft",
-        "browser_title": "Über diesen Computer",
-        "browser_detail": "Chrome oder Edge, mit dem Bildschirm am USB dieses Computers",
-        "download_title": "Datei herunterladen",
-        "download_detail": "Selbst mit ESPHome Web aufspielen",
-        "later_title": "Später",
-        "later_detail": "Nur die Einstellungen speichern"
-      },
-      "steps_done": {
-        "prepare": "Vorbereiten",
-        "build": "Firmware bauen",
-        "write": "Auf den Bildschirm schreiben",
-        "restart": "Starten",
-        "done": "Fertig",
-        "download": "Bereit zum Herunterladen"
-      },
       "elapsed": "seit {time}",
       "show_log": "Details zeigen",
       "hide_log": "Details ausblenden",
-      "next_title": "Wie geht es weiter",
       "model": "Welches Modell ist es?",
-      "model_hint": "Steht auf der Rückseite der Platine. Sie sehen gleich aus, brauchen aber jeweils eigene Firmware.",
-      "models": "{n} Modell | {n} Modelle",
       "arrive": {
-        "waiting": "Warte, bis {name} im WLAN erscheint...",
-        "seen": "{name} ist im WLAN. Wird eingerichtet...",
-        "paired": "{name} ist mit Home Assistant gekoppelt.",
         "missing": "{name} ist noch nicht im WLAN",
         "hotspot": "Schau auf den Bildschirm: Er nennt einen Hotspot mit Passwort. Verbinde dein Handy damit und wähle dort das richtige WLAN. Oder trage hier das richtige WLAN ein und installiere erneut.",
         "no_hotspot": "Wahrscheinlich stimmen WLAN-Name oder Passwort nicht. Trage hier das richtige WLAN ein und installiere erneut, mit dem Bildschirm noch am Kabel.",
-        "change": "WLAN ändern und neu installieren",
-        "failed": "Tessera kann {name} nicht selbst zu Home Assistant hinzufügen. Füge ihn unten selbst hinzu."
+        "change": "WLAN ändern und neu installieren"
       },
       "known": {
         "title": "Dieses Board ist in Home Assistant schon als {name} bekannt",
@@ -3876,13 +4222,134 @@
         "limit_title": "Zu wenig Speicher, um die Firmware zu erstellen",
         "limit": "Der Speicher ging aus, auch mit einem Compiler gleichzeitig. Halte ein paar Add-ons vorübergehend an oder gib der Maschine mehr Speicher, und versuche es dann erneut."
       },
-      "pair_yourself": "Selbst in Home Assistant hinzufügen",
       "grid": "Raster",
       "grid_hint": "Das vorgeschlagene Raster ist das beste für diesen Bildschirm. Du kannst es und die Ausrichtung später neben den Seiten im Editor ändern, ohne neu zu bauen.",
       "grid_best": "Zurück zum besten",
       "waits_turn": "Gerade wird ein anderer Bildschirm gebaut. Dieser wartet, bis er dran ist, und startet danach von selbst.",
-      "plugins_title": "Plugins für diesen Bildschirm",
-      "plugins_intro": "Diese passen zu dem, was dieses Board hat. Entferne den Haken bei allem, was du nicht möchtest: Es wird nicht eingebaut, und du kannst es später auf der Seite Plugins hinzufügen."
+      "name_quote": "Ein Name darf kein \" oder \\ enthalten. Schreibe 4 Zoll zum Beispiel als 4in.",
+      "flow": {
+        "back": "Zurück",
+        "step_of": "Schritt {step} von {steps}",
+        "continue": "Weiter",
+        "go_install": "Installieren",
+        "go_download": "Erstellen und herunterladen",
+        "more_options": "Mehr Optionen",
+        "fewer_options": "Weniger Optionen",
+        "later": "Kein Kabel zur Hand? Speichere es und installiere später",
+        "download_instead": "Lieber selbst machen? Lade die Datei herunter",
+        "pick_lead": "Wähle den Bildschirm, den du hast. Diese empfehlen wir: Sie können alles, und wir testen sie jeden Tag.",
+        "more_soon": "Weitere folgen bald.",
+        "square": "Quadratisch",
+        "wide": "Breitbild",
+        "versions": "{n} Version | {n} Versionen",
+        "other_screen": "Ich habe einen anderen Bildschirm",
+        "which_is_it": "Welcher Bildschirm ist es?",
+        "status": {
+          "stable": "Bewährt",
+          "new": "Neu",
+          "experimental": "Experimentell"
+        },
+        "model_title": "Welche Version hast du?",
+        "model_lead": "Den {name} gibt es in {n} Versionen. Sie sehen ähnlich aus, brauchen aber jeweils eigene Software. Auf der Rückseite der Platine steht, welche du hast.",
+        "choice_lead": "Boards unter diesem Namen unterscheiden sich in einem Bauteil. Die meisten können die Auswahl so lassen.",
+        "model_usual": "Die am häufigsten verkaufte. Unsicher? Nimm diese.",
+        "name_title": "Wie heißt dieser Bildschirm?",
+        "name_lead": "Meistens der Raum, in dem er hängen wird.",
+        "name_placeholder": "Küche",
+        "rooms": "Räume in Home Assistant",
+        "hang_title": "Wie hängt er?",
+        "hang_lead": "Das kannst du später ändern, ohne neu zu installieren.",
+        "tiles_a_page": "{n} Kachel pro Seite | {n} Kacheln pro Seite",
+        "plugins_title": "Dieser Bildschirm kann mehr",
+        "plugins_lead": "Mit diesen kann seine Hardware mehr. Schalte ein, was du nutzen möchtest.",
+        "plugins_later": "Du kannst das später auf der Seite Plugins ein- oder ausschalten.",
+        "wifi_title": "Mit welchem Wi-Fi verbindet er sich?",
+        "wifi_lead": "Der Bildschirm braucht ein 2,4-GHz-Netzwerk. Du gibst es einmal ein: Jeder weitere Bildschirm nutzt es auch.",
+        "wifi_once": "In deinen ESPHome-Einstellungen gespeichert und nirgends mehr angezeigt.",
+        "wifi_ready": "Der Bildschirm verbindet sich mit demselben Wi-Fi wie deine anderen ESPHome-Geräte.",
+        "cable_title": "Wo steckt das Kabel?",
+        "cable_lead": "Der Bildschirm bekommt seine Software einmal über ein USB-Kabel. Danach läuft alles über Wi-Fi.",
+        "cable_here": "In diesem Computer",
+        "cable_here_detail": "Der Computer, auf dem du das gerade liest. Funktioniert in Chrome und Edge.",
+        "cable_ha": "In deinem Home Assistant",
+        "cable_ha_detail": "Das Gerät, auf dem Home Assistant läuft, zum Beispiel ein Raspberry Pi oder ein Home Assistant Green.",
+        "here_title": "Stecke das Kabel in diesen Computer",
+        "here_plug": "Verbinde den Bildschirm mit einem USB-Datenkabel mit diesem Computer.",
+        "here_click": "Klicke unten auf Installieren.",
+        "here_pick": "Dein Browser fragt nach dem Gerät: Wähle den Bildschirm und klicke auf Verbinden.",
+        "file_title": "Du bekommst eine Datei zum Aufspielen",
+        "file_lead": "Tessera erstellt eine Datei, und die spielst du mit ESPHome Web in Chrome oder Edge auf den Bildschirm.",
+        "ha_title": "Stecke das Kabel in deinen Home Assistant",
+        "ha_lead": "Nicht in diesen Computer, sondern in das Gerät, auf dem Home Assistant läuft. Wir sehen automatisch, sobald es angeschlossen ist.",
+        "ha_which": "Welches ist der Bildschirm?",
+        "ha_which_lead": "An deinem Home Assistant hängt mehr als ein Gerät. Wähle den Bildschirm.",
+        "ha_waiting": "Wir warten auf den Bildschirm",
+        "ha_waiting_detail": "Stecke das Kabel an. Das aktualisiert sich von selbst.",
+        "ha_found": "Bildschirm gefunden",
+        "ha_others": "Außerdem angeschlossen: {n} anderes Gerät | Außerdem angeschlossen: {n} andere Geräte",
+        "ha_not_screen": "Wahrscheinlich kein Bildschirm, zum Beispiel ein Zigbee-Stick",
+        "saved_title": "{name} ist gespeichert",
+        "ready_title": "{name} ist fertig",
+        "ready_lead": "Er ist an, im Wi-Fi und Teil von Home Assistant. Jetzt wählst du, was darauf angezeigt wird.",
+        "ha_ask_title": "Home Assistant fragt dich etwas zu {name}",
+        "now": {
+          "build": "{name} wird vorbereitet",
+          "write": "Die Software kommt auf {name}",
+          "write_self": "Spiele die Software auf {name}",
+          "wifi": "{name} startet",
+          "ha": "{name} wird zu Home Assistant hinzugefügt"
+        },
+        "lead": {
+          "build": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Du kannst dieses Fenster schließen: Es läuft weiter.",
+          "build_browser": "Das dauert meist 5 bis 20 Minuten, beim ersten Mal am längsten. Lass diese Seite offen: Sie spielt die Software auf den Bildschirm, sobald sie fertig ist.",
+          "write": "Lass das Kabel stecken, bis das fertig ist.",
+          "write_self": "Lade die Datei herunter und spiele sie mit ESPHome Web auf den Bildschirm. Diese Seite erkennt den Bildschirm, sobald er im Wi-Fi ist.",
+          "wifi": "Er startet und verbindet sich mit deinem Wi-Fi. Das dauert meist weniger als eine Minute.",
+          "wifi_calibrate": "Er startet und verbindet sich mit deinem Wi-Fi. Zuerst bittet er dich, auf ein paar Fadenkreuze zu tippen: So lernt er, wo dein Finger ist.",
+          "ha": "Tessera fügt ihn in Home Assistant zu ESPHome hinzu und erlaubt ihm, dein Zuhause zu steuern. Du musst nichts tun."
+        },
+        "steps": {
+          "build": "Software erstellen",
+          "write": "Auf den Bildschirm spielen",
+          "write_self": "Du spielst sie auf den Bildschirm",
+          "wifi": "Starten und mit deinem Wi-Fi verbinden",
+          "ha": "Zu Home Assistant hinzufügen"
+        },
+        "may_close": "du kannst dieses Fenster schließen",
+        "keep_open_title": "Lass diese Seite offen",
+        "keep_open": "Diese Seite spielt die Software selbst auf den Bildschirm, sobald sie gebaut ist. Wenn du diesen Tab schließt, die Seite verlässt oder der Computer in den Ruhezustand geht, wird nichts geschrieben. Lass auch das USB-Kabel stecken.",
+        "show_log": "Was genau passiert",
+        "to_pages": "Seiten erstellen",
+        "another": "Noch einen Bildschirm hinzufügen",
+        "close_follow": "Schließen, es läuft weiter",
+        "recap": {
+          "wifi": "In deinem WLAN",
+          "ha": "In Home Assistant",
+          "actions": "Darf dein Zuhause steuern"
+        }
+      },
+      "no_usb": {
+        "insecure_title": "Diese Seite hat keine sichere Adresse und kommt deshalb nicht an USB",
+        "insecure": "Von diesem Computer aus installierst du mit zwei Klicks, ganz ohne Datei, aber nur in Chrome oder Edge auf einer Seite mit sicherer Adresse (https). Diese Seite wurde über einfaches http geöffnet, und dort versteckt ein Browser seine USB-Anschlüsse.",
+        "browser_title": "Dieser Browser kommt nicht an USB",
+        "browser": "Von diesem Computer aus installierst du mit zwei Klicks, ganz ohne Datei, aber nur in Chrome oder Edge auf einem Computer. Öffne Home Assistant dort und starte Neuer Bildschirm noch einmal.",
+        "fix": "Zwei Wege, wie es klappt:",
+        "https": "Öffne Home Assistant über https in Chrome oder Edge, zum Beispiel über deine Home Assistant Cloud-Adresse.",
+        "flag": "Oder sag Chrome, dass es die Adresse dieses Home Assistant als sicher behandeln soll:",
+        "flag_open": "Kopiere das in die Adressleiste von Chrome und drücke Enter. Eine Seite kann das nicht für dich öffnen.",
+        "flag_add": "Trage diese Adresse in das Feld unter \"Insecure origins treated as secure\" ein und stelle es auf Enabled.",
+        "flag_relaunch": "Klicke auf Relaunch, öffne Home Assistant wieder und starte Neuer Bildschirm.",
+        "else": "Bis dahin erstellt Tessera hier eine Datei, die du selbst auf den Bildschirm spielst."
+      },
+      "shops": {
+        "title": "Einen empfohlenen Bildschirm kaufen?",
+        "lead": "Kaufe einen davon über Tessera, und ein kleiner Teil des Verkaufs fließt in die Entwicklung von Tessera.",
+        "buy": "Kaufen",
+        "buy_discount": "Kaufen · {discount}",
+        "note": "Affiliate-Links: Du zahlst gleich viel oder weniger.",
+        "code": "Für den Rabatt bei {shop}: Melde dich dort in deinem Konto an und nutze beim Bezahlen den Code {code}.",
+        "off": "{n} % Rabatt"
+      }
     },
     "alerts": {
       "intro": "Jeder Bildschirm hat die Aktion {action}. Sie legt eine Karte über alles, weckt den Bildschirm und hält die Hintergrundbeleuchtung auf normaler Helligkeit, bis jemand auf die Taste tippt oder das Timeout abläuft. Home Assistant selbst zeigt für ESPHome-Aktionen keine Erklärungen oder Auswahllisten; alles, was du ausfüllen kannst, steht hier.",
@@ -4181,6 +4648,9 @@
       "edit_topbar": "Kopfleiste dieser Seite bearbeiten",
       "order": "Seitenreihenfolge",
       "order_hint": "Numerische Seitenbefehle folgen dieser Reihenfolge. Benannte Seitenlinks behalten ihr Ziel.",
+      "automation_id": "ID für Automatisierungen",
+      "automation_id_hint": "Verwende diese ID als Seite in einer Show-page-Aktion. Sie bleibt bei dieser Seite, wenn du Seiten umsortierst oder entfernst; eine Seitennummer nicht.",
+      "copy_id": "ID kopieren",
       "map_position": "Position auf der Karte",
       "left": "Nach links",
       "up": "Nach oben",
@@ -4321,7 +4791,6 @@
     },
     "webflash": {
       "target": "Aus diesem Browser installieren (Chrome oder Edge)",
-      "hint": "Schließe den Bildschirm mit einem USB-Datenkabel an diesen Computer an. Tessera erstellt die Firmware, dann spielt diese Seite sie auf den Bildschirm, in Chrome oder Edge. Danach laufen Updates über WLAN.",
       "firmware_hint": "Schließe den Bildschirm mit einem USB-Datenkabel an diesen Computer an. Tessera erstellt die Firmware, dann spielt diese Seite sie auf den Bildschirm, in Chrome oder Edge. Der Bildschirm behält seine Einstellungen und Touch-Kalibrierung. So rettest du auch einen Bildschirm, der ständig neu startet und nie online kommt.",
       "go": "Verbinden & installieren",
       "building": "Das Bauen kann auf einem Home-Assistant-Rechner wie einem Raspberry Pi 20 Minuten oder länger dauern, besonders beim ersten Mal. Das ist normal. Lass diesen Tab offen und den Bildschirm angeschlossen: Diese Seite installiert die Firmware, sobald sie fertig ist.",
@@ -4345,8 +4814,12 @@
         "blocked": "Der Browser erlaubt dieser Seite keine USB-Anschlüsse. Prüfe die Website-Berechtigungen im Browser oder wähle stattdessen „Download“.",
         "busy": "Der Anschluss des Bildschirms wird von einem anderen Programm oder Tab benutzt, etwa einem seriellen Monitor oder ESPHome Web. Schließe es und versuche es erneut.",
         "connect": "Das Board hat nicht geantwortet. Halte die BOOT-Taste auf dem Board gedrückt, während du den Anschluss wählst, bis die Installation beginnt, und versuche es erneut. Kabel ab- und wieder anstecken hilft auch manchmal.",
+        "silent": "An diesem Anschluss kam innerhalb von {seconds} Sekunden keine Antwort, es wurde also nichts installiert. Hat dein Browser mehr als einen Anschluss für den Bildschirm gezeigt, versuche es erneut und wähle den anderen. Halte sonst die BOOT-Taste auf dem Board gedrückt, während du den Anschluss wählst, und versuche es erneut.",
+        "other_chip": "Dieser Anschluss gehört zum zweiten Chip des Boards (einem RP2040), nicht zu dem Chip, auf dem der Bildschirm läuft. Es wurde nichts installiert. Versuche es erneut und wähle den anderen Anschluss des Boards; bei einem SenseCAP Indicator ist das der mit dem Namen USB Serial.",
         "wrong_chip": "Das Board am Kabel hat einen {found}-Chip, aber die Firmware dieses Bildschirms ist für einen {expected}. Schließe den richtigen Bildschirm an oder wähle sein Board.",
         "wrong_image": "Die Firmware von Tessera ist für einen {expected}, aber das Board am Kabel hat einen {found}. Es wurde nichts geschrieben.",
+        "not_image": "Was Tessera geschickt hat, ist keine vollständige Firmware, daher wurde nichts geschrieben und das Board ist unverändert. Starte neu, damit Tessera die Firmware neu erstellt.",
+        "wrong_revision": "Die von Tessera gebaute Firmware ist für die Chip-Revisionen {from} bis {to}, aber der Chip am Kabel ist {found}. Es wurde nichts geschrieben. Fang neu an, damit Tessera für diesen Chip baut.",
         "disconnected": "Der Bildschirm wurde getrennt. Schließe ihn wieder an und versuche es erneut.",
         "download": "Die Firmware konnte nicht von Tessera geholt werden: {error}",
         "failed": "Die Installation hat nicht geklappt: {error}"
@@ -4390,7 +4863,18 @@
       "control": "Tippen steuert Geräte",
       "control_hint": "Wenn aktiviert, können Berührungen Home-Assistant-Geräte steuern und die Einstellungen dieses Panels ändern. Sonst sind Hardware-Einstellungen schreibgeschützt und andere Änderungen bleiben in der Vorschau.",
       "skipped": "Vorschau-Bildschirm {names} ließ sich nicht laden und wurde ausgelassen.",
-      "not_kept": "Dieser Browser konnte den Vorschau-Bildschirm nicht speichern: Sein Speicher ist voll oder gesperrt."
+      "not_kept": "Dieser Browser konnte den Vorschau-Bildschirm nicht speichern: Sein Speicher ist voll oder gesperrt.",
+      "loading": {
+        "firmware": "Firmware des Bildschirms wird geladen",
+        "firmware_text": "Die Vorschau führt die eigene Firmware des Bildschirms in deinem Browser aus. Beim ersten Mal werden etwa 6 MB heruntergeladen.",
+        "slow_firmware": "Wird noch geladen. Auf einem Telefon oder bei einer langsamen Verbindung kann der erste Download bis zu einer Minute dauern.",
+        "pages": "Seiten werden gezeichnet",
+        "pages_text": "Die App sendet das Layout und die Zustände aus Home Assistant.",
+        "slow_pages": "Warte noch auf die App. Ein großes Layout mit vielen Bildern dauert länger.",
+        "no_answer": "Die App antwortet noch nicht ({message}). In zehn Sekunden fragt sie erneut.",
+        "failed": "Die Vorschau konnte nicht starten",
+        "fallback": "Die eigene Firmware des Bildschirms konnte nicht angezeigt werden ({message}), daher siehst du stattdessen die Zeichnung der Seiten aus dem Editor."
+      }
     },
     "inspector": {
       "kind": {
@@ -4544,13 +5028,33 @@
           "unavailable": "hier gibt es keinen Build-Server",
           "lost": "die Verbindung zum Build-Server ist abgebrochen",
           "refused_job": "der Build-Server hat ihn nicht angenommen",
-          "provision": "der Build-Server konnte ESPHome nicht installieren",
+          "provision": "der Build-Server konnte ESPHome nicht installieren und muss aktualisiert werden",
           "cancelled": "er wurde auf dem Build-Server gestoppt",
           "fetch": "die Firmware ist nicht zurückgekommen",
           "bundle": "das YAML konnte nicht gepackt werden"
         }
       },
-      "icons": "Baut mit seinen Symbolen"
+      "icons": "Baut mit seinen Symbolen",
+      "steps": {
+        "title": "Schritte des Builds",
+        "wait": "Wartet, bis er dran ist",
+        "build": "Erstellt",
+        "send": "Sendet an den Bildschirm",
+        "confirm": "Bildschirm bestätigt",
+        "on": "auf {name}",
+        "send_waits": "Wartet, bis es installiert wird"
+      },
+      "done": "{screen} ist fertig.",
+      "done_confirmed": "{screen} ist fertig und meldet, dass er das Erstellte ausführt.",
+      "show_why": "Grund zeigen",
+      "cancel": {
+        "button": "Build abbrechen",
+        "label": "Build von {name} abbrechen",
+        "confirm_waiting": "Den Build von {name} aus der Warteschlange nehmen? Er hat noch nicht begonnen.",
+        "confirm_running": "Den Build von {name} jetzt abbrechen? Der nächste Build in der Warteschlange beginnt.",
+        "go": "Build abbrechen",
+        "done": "Der Build von {name} wurde abgebrochen."
+      }
     },
     "grid": {
       "title": "Raster",
@@ -4584,7 +5088,11 @@
       "leave": "{name} weglassen",
       "copy": "Kopieren",
       "hint": "{copy} kopiert die Kacheln mit allen Einstellungen. Wähle eine Seite oder ein Feld, hier oder auf einem anderen Bildschirm, und drücke {paste}.",
-      "remove": "Kachel entfernen | {n} Kacheln entfernen"
+      "remove": "Kachel entfernen | {n} Kacheln entfernen",
+      "shared": {
+        "hint": "Eine Änderung hier gilt für alle {n} Kacheln.",
+        "mixed": "Verschieden"
+      }
     },
     "menu": {
       "cut": "Ausschneiden",
@@ -4738,7 +5246,14 @@
         "off": "Aus"
       },
       "alarm": "Alarm",
-      "calls": "Anrufe"
+      "calls": "Anrufe",
+      "parts": {
+        "automations": "{n} Automatisierung | {n} Automatisierungen",
+        "no_automation": "Noch keine Automatisierung",
+        "alarm_panels": "{n} Alarmzentrale | {n} Alarmzentralen",
+        "no_alarm": "Keine Alarmzentrale in Home Assistant",
+        "rings_with": "Klingelt mit {sound}"
+      }
     },
     "doorbell": {
       "intro": "Jemand klingelt, und deine Bildschirme zeigen die Tür. Eine Automatisierung sendet das Event mit der Kamera der Türklingel: ein P4-Bildschirm wacht auf, spielt einen Gong und öffnet die Kamera live mit Ton; jeder andere Bildschirm zeigt ihr Bild in einem Alert. Jede Türklingel funktioniert, egal was die Automatisierung startet.",
@@ -5153,6 +5668,187 @@
         "soft_ends": "Weiche Enden",
         "even_level": "Gleiche Lautstärke",
         "repeats": "Wiederholt"
+      }
+    },
+    "updates_card": {
+      "title": "{n} Update für {screen} | {n} Updates für {screen}",
+      "one": "Ein Build von {screen}.",
+      "one_build": "Alles in einem Build von {screen}.",
+      "firmware": "Firmware",
+      "away": "{screen} ist offline. Aktualisieren geht, sobald er zurück ist.",
+      "go_all": "Alles aktualisieren"
+    },
+    "build_room": {
+      "title": "Diesem Home Assistant fehlt womöglich Speicher für einen Build",
+      "text": "Es sind {free} GB frei, ein Build braucht etwa {need} GB. Ein Build kann scheitern oder Home Assistant verlangsamen. Ein Build-Server auf einem anderen Computer vermeidet das, ebenso das Aktualisieren aus dem ESPHome Device Builder auf einem Computer.",
+      "server": "Build-Server"
+    },
+    "history": {
+      "title": "Letzter Build dieses Bildschirms | Letzte {n} Builds dieses Bildschirms",
+      "by": {
+        "update": "Update",
+        "plugins": "Plugins",
+        "install": "Installation",
+        "icons": "Symbole",
+        "other": "Build"
+      }
+    },
+    "steps": {
+      "later": "Später",
+      "set_up": "Einrichten",
+      "update": "Aktualisieren",
+      "not_now": "Nicht jetzt",
+      "not_done": "nicht erledigt",
+      "kept": "Gut. Es wartet im Menü von {screen}.",
+      "kinds": {
+        "chip_firmware": {
+          "go": "Firmware schreiben",
+          "again": "Erneut versuchen",
+          "cable": "Steck zuerst das USB-Kabel des Bildschirms in diesen Computer.",
+          "phase": {
+            "port": "Wähle den Chip in der Liste des Browsers. Sie zeigt nur diesen.",
+            "restart": "Der Chip startet als USB-Laufwerk neu.",
+            "drive": "Der Chip ist jetzt ein USB-Laufwerk namens {drive}. Wähle es und erlaube dieser Seite, darauf zu schreiben.",
+            "write": "Firmware wird geschrieben.",
+            "wait": "Der Chip startet. Warte, bis der Bildschirm ihn findet.",
+            "wait_chip": "Auf dem Chip läuft {version}. Warte, bis der Bildschirm ihn findet."
+          },
+          "choose_drive": "Laufwerk {drive} wählen",
+          "wrong_drive": "Das ist nicht das Laufwerk {drive}. Wähle das Laufwerk selbst, oben in der Liste, nicht einen Ordner auf diesem Computer.",
+          "no_window": "Der Browser hat sein Fenster für das Laufwerk nicht geöffnet. Vielleicht ist irgendwo noch ein anderes Dateifenster offen: schließe es oder lade diese Seite neu und klicke noch einmal.",
+          "drive_there": "Das Laufwerk {drive} ist schon da",
+          "done": "Firmware {version} ist auf dem Chip, und der Bildschirm hat ihn gefunden.",
+          "try": "Ton abspielen",
+          "errors": {
+            "no_port": "Es wurde kein Port gewählt. Steckt das USB-Kabel des Bildschirms in diesem Computer, zeigt die Liste des Browsers den Chip.",
+            "port": "Der Port des Chips ließ sich nicht öffnen. Schließe jedes andere Programm, das ihn benutzt, und versuche es erneut.",
+            "file": "Die Firmware ist nicht von Tessera angekommen. Versuche es erneut.",
+            "write": "Die Datei ließ sich nicht auf das Laufwerk schreiben. Versuche es erneut.",
+            "silent": "Der Bildschirm hat den Chip nicht gefunden. Zieh das USB-Kabel ab, steck es wieder ein und versuche es erneut."
+          },
+          "hand": {
+            "insecure": "Diese Seite wurde über einfaches http geöffnet, deshalb gibt der Browser ihr keinen USB-Port. Über https in Chrome oder Edge geöffnet (deine Home Assistant Cloud-Adresse geht), sind es zwei Klicks. Es geht auch von Hand:",
+            "browser": "Dieser Browser kann keine USB-Ports erreichen. In Chrome oder Edge auf einem Computer sind es zwei Klicks. Es geht auch von Hand:",
+            "download": "{name} herunterladen",
+            "drag": "Ein Laufwerk namens {drive} erscheint. Zieh die Datei darauf. Das Laufwerk verschwindet von selbst und der Chip startet.",
+            "did": "Das habe ich gemacht"
+          }
+        }
+      },
+      "buzzer": {
+        "menu": "Summer-Firmware",
+        "title": "Gib dem Summer seinen Ton",
+        "lead": "Ein zweiter Chip in diesem Bildschirm steuert seinen Summer. Mit der Firmware von Tessera auf diesem Chip spielt der Summer den Gong der Türklingel und die Töne deiner Meldungen. Das dauert eine halbe Minute.",
+        "note": "Das ersetzt die Firmware von Seeed auf diesem Chip, die du von Seeed wiederbekommst. Die von Tessera liest die Sensoren eines D1S oder D1Pro nicht.",
+        "button": "Zieh das USB-Kabel aus dem Bildschirm. Halte mit einer Büroklammer die Taste in dem kleinen Loch des Gehäuses gedrückt und steck das Kabel wieder ein, mit dem anderen Ende in diesem Computer.",
+        "done_title": "Der Summer hat seinen Ton",
+        "done_lead": "Wähle unter Events, was er bei Meldungen und bei der Türklingel spielt.",
+        "update_title": "Eine neuere Firmware für den Summer",
+        "update_lead": "Tessera hat eine neuere Firmware für den Chip, der den Summer dieses Bildschirms steuert, als die, die darauf ist. Das dauert eine halbe Minute."
+      }
+    },
+    "welcome": {
+      "eyebrow": "Willkommen bei Tessera",
+      "title": "Deine Bildschirme können viel mehr als Schalter",
+      "text": "Hier sind {count} Ideen, gezeichnet von derselben Firmware, die auf deinen Bildschirmen läuft. Jede Karte passt in jedes Feld jeder Seite, nimm also, was dir gefällt.",
+      "show": "Zeig mir die Ideen",
+      "skip": "Überspringen",
+      "counter": "Idee {n} von {total}",
+      "back": "Zurück",
+      "next": "Weiter",
+      "steps": "Schritte der Tour",
+      "step": "Schritt {n}",
+      "drawn": "Gezeichnet von der Firmware deiner Bildschirme",
+      "menu": "Ideen für deine Bildschirme",
+      "menu_detail": "Die Willkommenstour, mit Bildschirmen, gezeichnet von ihrer eigenen Firmware",
+      "end": {
+        "title": "Mach es zu deinem",
+        "text_first": "Jede Idee beginnt als Kachel. Füge deinen Bildschirm hinzu und wähle, was darauf kommt, oder probiere den Editor zuerst mit einem Bildschirm, der in diesem Browser lebt.",
+        "text": "Jede Idee beginnt als Kachel: Öffne einen Bildschirm und füge eine aus der Bibliothek hinzu.",
+        "first": "Meinen ersten Bildschirm hinzufügen",
+        "preview": "Ohne Bildschirm ausprobieren",
+        "start": "Loslegen",
+        "again": "Du findest diese Ideen wieder unter Ideen in der Seitenleiste."
+      },
+      "ideas": {
+        "energy": {
+          "label": "Energie",
+          "title": "Sieh, wohin dein Strom fließt",
+          "text": "Solar, Netz, Batterie und deine größten Verbraucher in einem Live-Bild, direkt aus dem Energie-Dashboard von Home Assistant. Tippe auf einen Kreis für seinen Tag.",
+          "needs": "Braucht das eingerichtete Energie-Dashboard in Home Assistant."
+        },
+        "music": {
+          "label": "Musik",
+          "title": "Das Albumcover, groß",
+          "text": "Vergrößere die Kachel eines Players und sein Cover füllt sie von Rand zu Rand, mit dem Titel und den Tasten in den Ecken.",
+          "needs": "Das große Cover gibt es auf Bildschirmen ab 7 Zoll."
+        },
+        "calendar": {
+          "label": "Kalender",
+          "title": "Die Woche der Familie an der Wand",
+          "text": "Jeder Kalender, den Home Assistant kennt, als heute, die Woche oder die nächsten Stunden. Der Kalender eines Besprechungsraums zeigt belegt oder frei.",
+          "needs": "Braucht einen Kalender in Home Assistant."
+        },
+        "vacuum": {
+          "label": "Saugroboter",
+          "title": "Dein Roboter, Raum für Raum",
+          "text": "Seine Karte, die Räume, in die du ihn schickst, wie stark er saugt und wischt, und deine Routinen. Tippe auf Küche und los geht es.",
+          "needs": "Die Karte braucht einen Roboter, dessen Integration eine zeichnet, und einen Bildschirm mit 8 MB Flash."
+        },
+        "map": {
+          "label": "Karte",
+          "title": "Wer ist wo",
+          "text": "Alle, deren Ort Home Assistant kennt, auf einer Karte deiner eigenen Straßen. Tippe auf ein Gesicht, um jemandem zu folgen.",
+          "needs": "Braucht Personen oder Tracker mit einem Standort."
+        },
+        "controls": {
+          "label": "Steuerung",
+          "title": "Direkt auf der Kachel",
+          "text": "Jalousien mit ihrer Position und ihren Lamellen, Temperatur und Modus eines Thermostats, Helligkeit und Lieblingsfarben einer Lampe: ohne erst eine Karte zu öffnen.",
+          "needs": "Wähle es in den Einstellungen einer Kachel, unter Direkte Steuerung auf der Kachel."
+        },
+        "climate": {
+          "label": "Klima",
+          "title": "Ein Thermostat, das man anfassen will",
+          "text": "Tippe auf eine Klimakachel für ihre Karte: die Temperatur oder einen Bereich, in dem es bleiben soll, den Modus, den Lüfter und das Schwenken.",
+          "needs": "Sie zeigt, was dein Thermostat oder deine Klimaanlage kann."
+        },
+        "weather": {
+          "label": "Wetter",
+          "title": "Die nächsten Tage oder die nächsten Stunden",
+          "text": "Eine Wetterkachel zeigt die kommenden Tage oder die kommenden Stunden, mit dem Regen und seiner Wahrscheinlichkeit.",
+          "needs": "Geht mit jeder Wetter-Entität in Home Assistant."
+        },
+        "meters": {
+          "label": "Anzeigen",
+          "title": "Sensoren auf einen Blick",
+          "text": "Ringe, Skalen und Balken zeigen, wo ein Wert in seinem Bereich steht, mit seinem Tag dahinter.",
+          "needs": "Für jeden Sensor mit einer Zahl."
+        },
+        "albums": {
+          "label": "Musikbibliothek",
+          "title": "Deine Musik, an ihren Covern",
+          "text": "Blättere auf dem Bildschirm durch Playlists und Alben und spiele sie auf jedem Lautsprecher im Haus.",
+          "needs": "Braucht einen Player, dessen Bibliothek Home Assistant durchsuchen kann, wie Spotify oder Sonos."
+        },
+        "clocks": {
+          "label": "Bildschirmschoner",
+          "title": "Eine Uhr, wenn der Bildschirm ruht",
+          "text": "Wenn ihn niemand berührt, zeigt der Bildschirm ein Zifferblatt, Glass, Classic oder Bauhaus, deine Fotos oder das Cover dessen, was läuft.",
+          "needs": "Zifferblätter gibt es auf Bildschirmen mit 8 MB Flash."
+        },
+        "events": {
+          "label": "Events",
+          "title": "Wenn etwas passiert, sagt es der Bildschirm",
+          "text": "Eine Automation zeigt eine Meldung mit Tasten zum Antworten, eine Türklingel öffnet ihre Kamera mit einer Taste zum Sprechen, und Bildschirme rufen einander an.",
+          "needs": "Richte sie unter Events ein. Anrufe und das Live-Bild einer Türklingel mit Ton brauchen einen Bildschirm mit einem ESP32-P4."
+        },
+        "plugins": {
+          "label": "Plugins",
+          "title": "Karten aus der Community",
+          "text": "Plugins bringen eigene Karten mit: die Flugzeuge über dir mit ihrer Route, neue Musik deiner Künstler, was im Kino läuft, einen Wecker, deine Radiosender.",
+          "needs": "Du findest sie unter Plugins."
+        }
       }
     }
   }

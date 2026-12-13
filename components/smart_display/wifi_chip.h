@@ -19,6 +19,7 @@
 // Its firmware. The C6 keeps its own, which flashing the P4 never changes. firmware() asks it once, with Wi-Fi up, logs
 // it and gives it to the "Wi-Fi co-processor" sensor (hardware/esp32p4-core.yaml), which the troubleshooting report
 // reads, so the reports tell which C6 firmwares the screens out there run.
+// Its tests: tests/test_wifi_chip.cpp and tests/test_wifi_chip.py.
 #pragma once
 
 #include <string>

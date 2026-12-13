@@ -7,6 +7,7 @@
 
 namespace screen_input {
 // The n-th quoted item of a JSON list such as ["auto","low","high"]; empty when absent.
+// Its test: tests/test_screen_input.cpp.
 inline std::string list_item(const std::string &json, unsigned index) {
   size_t pos = 0; unsigned n = 0;
   while ((pos = json.find('"', pos)) != std::string::npos) {

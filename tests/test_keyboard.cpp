@@ -58,8 +58,10 @@ static const char *const AZ_SIGNS[26] = {"[", "]", "{", "}", "#", "%", "^", "*",
 static const Accents AZ_ACCENTS[] = {
     {"e", {"é", "è", "ê", "ë", nullptr, nullptr}, {"É", "È", "Ê", "Ë", nullptr, nullptr}},
     {"c", {"ç", nullptr, nullptr, nullptr, nullptr, nullptr}, {"Ç", nullptr, nullptr, nullptr, nullptr, nullptr}},
+    // As many as a strip holds, on the last key of the first row: the widest strip, against the right edge.
+    {"p", {"á", "à", "â", "ä", "ã", "å", "æ", "ā", "ă", "ą"}, {"Á", "À", "Â", "Ä", "Ã", "Å", "Æ", "Ā", "Ă", "Ą"}},
 };
-static const Layout AZERTY{"azerty", {10, 10, 6}, AZ_LOWER, AZ_UPPER, AZ_DIGITS, AZ_SIGNS, AZ_ACCENTS, 2, "123", "#+=", "abc"};
+static const Layout AZERTY{"azerty", {10, 10, 6}, AZ_LOWER, AZ_UPPER, AZ_DIGITS, AZ_SIGNS, AZ_ACCENTS, 3, "123", "#+=", "abc"};
 
 static int count(const Scene &s, calendar_card::HitKind kind) {
   int n = 0;
@@ -293,11 +295,94 @@ static void entity_field() {
   }
 }
 
+// The place under a finger as the glass finds it (calendar_paint::hit: the last one planned wins).
+static const calendar_card::Hit *under(const Scene &s, int x, int y) {
+  for (auto it = s.hits.rbegin(); it != s.hits.rend(); ++it)
+    if (x >= it->x && x < it->x + it->w && y >= it->y && y < it->y + it->h) return &*it;
+  return nullptr;
+}
+// What keyboard_lvgl.h's tap does with that place: a key presses, the sheet beside an open strip closes it.
+static void tap_at(Entry &e, const Scene &s, const calendar_card::Hit &key, const Spec &k) {
+  const auto *h = under(s, key.x + key.w / 2, key.y + key.h / 2);
+  assert(h);
+  if (h->kind == PANEL) close_accents(e);
+  else if (h->kind == KEY) press(e, h->arg, k);
+}
+
+// The accent strip (GitHub #498): A offers Æ, a tap beside the strip or on backspace closes it and types and erases
+// nothing, the strip lies over the keys (its letters painted after theirs, Scene::lift) and has a key's rim on paper,
+// and a strip of the most accents a letter has stays on the sheet of every board.
+static void accent_strip() {
+  const auto a = accents_of(qwerty(), 10, false), A = accents_of(qwerty(), 10, true);
+  assert(a.size() == 7 && A.size() == 7 && std::string(a.back()) == "æ" && std::string(A.back()) == "Æ");
+  assert(std::string(accents_of(qwerty(), 8, true).back()) == "Ø");  // Ø under O, as before
+  for (const auto &b : BOARDS) {
+    ui::configure(b.dpi, "standard");
+    const Measure m = measure(b);
+    Spec k;
+    k.suggestions = {"Apples"};
+    Entry e;
+    reset(e, "Bu");
+    Scene base;
+    plan(base, m, b.width, b.height, ui::px(120), e, k);
+    assert(base.above_boxes == SIZE_MAX && base.above_texts == SIZE_MAX);  // no strip, no layer above
+    // Held, A shows its seven accents over the first row, Æ the last.
+    assert(hold(e, 10, k) && e.accents == 10);
+    Scene s;
+    plan(s, m, b.width, b.height, ui::px(120), e, k);
+    inside(s, b.width, b.height, m, "the strip of A", b.name);
+    assert(count(s, KEY) == 31 + 7 && has_text(s, "æ"));
+    // The layer above holds the strip and its letters alone: its ground first, with a rim, then its seven letters.
+    assert(s.above_boxes < s.boxes.size() && s.boxes[s.above_boxes].paint.role == calendar_card::RAISED && s.boxes[s.above_boxes].rim);
+    assert(s.texts.size() - s.above_texts == 7 && s.texts.back().s == "æ");
+    const auto &strip = s.boxes[s.above_boxes];
+    for (size_t i = s.above_texts; i < s.texts.size(); ++i)
+      assert(s.texts[i].x >= strip.x && s.texts[i].x + s.texts[i].w <= strip.x + strip.w);
+    // The strip covers keys of the first row: a finger there takes an accent, never the key under it.
+    const auto *wk = find(base, KEY, 1);
+    const auto *over = under(s, wk->x + wk->w / 2, wk->y + wk->h / 2);
+    assert(over && over->kind == KEY && over->arg >= ACCENT);
+    // A tap on a key beside the strip (m) closes it and types nothing.
+    Entry t = e;
+    tap_at(t, s, *find(base, KEY, 25), k);
+    assert(t.text == "Bu" && t.accents == -1);
+    // Backspace closes it too, and erases nothing.
+    Entry bk = e;
+    tap_at(bk, s, *find(base, KEY, K_BACK), k);
+    assert(bk.text == "Bu" && bk.accents == -1);
+    // Closed, the keys are keys again: backspace erases.
+    Scene again;
+    plan(again, m, b.width, b.height, ui::px(120), bk, k);
+    tap_at(bk, again, *find(again, KEY, K_BACK), k);
+    assert(bk.text == "B");
+    // A tap on Æ in the strip types it.
+    Entry ae = e;
+    tap_at(ae, s, *find(s, KEY, ACCENT + 6), k);
+    assert(ae.text == "Buæ" && ae.accents == -1);
+    // The widest strip, ten accents on the last key of the first row: inside the sheet, every accent a key of its own.
+    Spec fr = k;
+    fr.layout = &AZERTY;
+    Entry f;
+    reset(f);
+    assert(hold(f, 9, fr));
+    Scene w;
+    plan(w, m, b.width, b.height, ui::px(120), f, fr);
+    inside(w, b.width, b.height, m, "the widest strip", b.name);
+    const auto *panel = find(w, PANEL);
+    assert(count(w, KEY) == 31 + MOST_ACCENTS);
+    for (int i = 0; i < MOST_ACCENTS; ++i) {
+      const auto *h = find(w, KEY, ACCENT + i);
+      assert(h && h->x >= panel->x && h->x + h->w <= panel->x + panel->w);
+    }
+  }
+}
+
 int main() {
   layouts();
   typing();
   sheets();
   entity_field();
+  accent_strip();
   printf("keyboard: ok\n");
   return 0;
 }

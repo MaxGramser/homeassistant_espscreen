@@ -1,5 +1,6 @@
 // The touch calibration wizard of a resistive board (cyd_calibration.h holds its state and says why this is a
 // compilation unit of its own). A board without the wizard never calls these, and the linker leaves them out.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include <algorithm>
 #include <cmath>
 #include "cyd_calibration.h"

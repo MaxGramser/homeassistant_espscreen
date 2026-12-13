@@ -20,7 +20,7 @@ import { useDragStore, type DragPreview, type KeyPlace } from "./stores/drag";
 import { useUiStore } from "./stores/ui";
 import { useEntitiesStore } from "./stores/entities";
 
-export type DragSource = { kind: "tile"; tile: Tile } | { kind: "entity"; id: string } | { kind: "page"; page: number }
+export type DragSource = { kind: "tile"; tile: Tile } | { kind: "entity"; id: string; tile?: Tile } | { kind: "page"; page: number }
   // A section carried whole by its band (docs/PAGES.md "Sections"): it goes as one block, its tiles with it.
   | { kind: "section"; id: string };
 type Drag = {
@@ -108,7 +108,7 @@ function beginDrag(e: PointerEvent) {
   if (source.kind === "section" && !block) { dragging.active = false; return; }
   dragging.section = block ? block.id : null;
   dragging.moving = source.kind === "page" ? null : source.kind === "tile" ? source.tile
-    : block ? sectionTile(block, blockSlot(block)) : startTile((source as { id: string }).id);
+    : block ? sectionTile(block, blockSlot(block)) : (source as { tile?: Tile }).tile ?? startTile((source as { id: string }).id);
   // A page keeps its own place until the pointer names another one; the ghost is the label you grabbed it by.
   dragging.page = source.kind === "page" ? { from: source.page, to: source.page, order: pageOrder(pages, source.page, source.page) } : null;
   dragging.preview = null;
@@ -119,6 +119,15 @@ function beginDrag(e: PointerEvent) {
   ghost.classList.add("drag-ghost");
   ghost.style.width = `${rect.width}px`;
   ghost.style.height = `${rect.height}px`;
+  // A card of a page that is shown scaled (stores/canvas.ts pageScale) is carried at the size it is shown at: its copy
+  // keeps the size it is laid out at, scaled alike, so it does not change under the pointer.
+  const shown = drag.element.offsetWidth ? rect.width / drag.element.offsetWidth : 1, copy = ghost.firstElementChild as HTMLElement | null;
+  if (copy && ghost.classList.contains("drag-glass") && Math.abs(shown - 1) > 0.01) {
+    copy.style.width = `${drag.element.offsetWidth}px`;
+    copy.style.height = `${drag.element.offsetHeight}px`;
+    copy.style.transform = `scale(${shown})`;
+    copy.style.transformOrigin = "0 0";
+  }
   drag.offset = { x: e.clientX - rect.left, y: e.clientY - rect.top };
   // Where the press was, not where the drag began a few pixels later: the cell a finger or the mouse took the tile by.
   drag.grab = source.kind === "tile" ? grabbedCell(drag.element, drag.start.x, drag.start.y) : { column: 0, row: 0 };

@@ -46,6 +46,7 @@ import time
 import aiohttp
 
 import atomic
+import build_files
 
 LOG = logging.getLogger('screen_manager')
 
@@ -123,7 +124,7 @@ FALLBACK_NOTES = {
     'unavailable': 'this app cannot talk to a build server here.',
     'lost': 'the link to the build server dropped during the build.',
     'refused_job': 'the build server did not take the build.',
-    'provision': 'the build server could not install the ESPHome this app builds with.',
+    'provision': 'the build server could not install the ESPHome this app builds with; update ESPHome on the build server.',
     'cancelled': 'the build was stopped on the build server.',
     'fetch': 'the firmware did not come back from the build server.',
     'bundle': 'the YAML could not be packed for the build server.',
@@ -204,6 +205,25 @@ async def handshake(ws, private, intent, details=None, expect=None):
 
 def _text(value, limit=NAME_MAX):
     return value.strip()[:limit] if isinstance(value, str) else ''
+
+
+# How much of what a server said of a failed build is kept, and how much of that is its start.
+SAID_MAX, SAID_HEAD = 1500, 110
+
+
+def _said(value):
+    """What a server said of a build it could not make, kept at both ends when it is long. It starts with the server's
+    own sentence ("failed to install esphome==... (exit 1):") and goes on with the end of what it ran, and a pip run
+    that failed says why in its last lines, after pages of what it collected: cut at 300 characters from its start,
+    all that was left of a real one was the packages pip had found (2026-11-28). The end kept is long enough for pip's
+    account of a conflict ("The conflict is caused by:" and what follows it). A password in an index's address
+    (`https://user:secret@host/simple`) is taken out: the text goes to the page."""
+    if not isinstance(value, str):
+        return ''
+    value = re.sub(r'://[^/\s:@]+:[^/\s@]+@', '://', value.strip())
+    if len(value) <= SAID_MAX:
+        return value
+    return value[:SAID_HEAD].rstrip() + ' ... ' + value[-(SAID_MAX - SAID_HEAD - 5):].lstrip()
 
 
 def _version(value):
@@ -366,7 +386,7 @@ class BuildServer:
         self.task = None          # the link while paired, or the wait for the person to accept
         self.building = None      # what the server builds for this app now: {'file', 'phase', 'started'}
         # Per profile the bundle the server built last, its images and when: an update builds, then installs, the same
-        # YAML, and the second asks the server nothing when nothing changed. A YAML that follows a branch (follows_branch)
+        # YAML, and the second asks the server nothing when nothing changed. A YAML whose ref may move (follows_branch)
         # is the same YAML after a push too, so its build is taken again only within the same update.
         self.built = {}
         self._private = None
@@ -635,6 +655,9 @@ class BuildServer:
         self.changed()
         number = secrets.token_hex(12)
         job = None
+        # The job the server was last sent, from its first frame on: what a cancel names, also before its ack came
+        # (GitHub #499: a person cancels while the bundle goes over or the server has not answered yet).
+        asked = None
         try:
             phase('bundle')
             bundle = await make_bundle(profile, root, env, log)
@@ -654,11 +677,13 @@ class BuildServer:
                 log(f'A plugin part changed: {name} empties its build folder for this screen first.')
                 phase('send')
                 self._phase('send')
-                job = await self._submit(link, secrets.token_hex(12), profile, bundle, stem, 'clean')
+                asked = secrets.token_hex(12)
+                job = await self._submit(link, asked, profile, bundle, stem, 'clean')
                 await self._follow(job, log, lambda step: None, name)
             log(f'Build server: sending the YAML to {name} ({max(1, round(len(bundle) / 1024))} KB).')
             phase('send')
             self._phase('send')
+            asked = number
             job = await self._submit(link, number, profile, bundle, stem, 'compile')
             phase('queued')
             self._phase('queued')
@@ -683,12 +708,18 @@ class BuildServer:
             self.save()
             return images
         except asyncio.CancelledError:
-            if job is not None:
+            # Stopped here (a person cancelled the build, the app stops): the server stops the job it was sent.
+            if asked is not None:
                 with contextlib.suppress(Exception):
-                    await link.send({'type': 'cancel_job', 'job_id': number})
+                    await link.send({'type': 'cancel_job', 'job_id': asked})
             raise
         except Fallback as fallback:
             self.last = {'file': profile.name, 'where': 'here', 'server': name, 'reason': fallback.reason, 'at': time.time()}
+            # What the server said of an ESPHome it could not install (its own sentence and the end of its pip run,
+            # _said): the card shows it under its advice to update the server, since only that says what the server
+            # lacks.
+            if fallback.reason == 'provision' and fallback.detail:
+                self.last['detail'] = fallback.detail
             self.save()
             if job is not None and fallback.reason == 'lost':
                 with contextlib.suppress(Exception):
@@ -749,7 +780,7 @@ class BuildServer:
                 elif status == 'completed':
                     return
                 elif status == 'failed':
-                    message = _text(value.get('error_message'), 300)
+                    message = _said(value.get('error_message'))
                     if value.get('failure_reason') == 'provision':
                         raise Fallback('provision', message)
                     raise Failed(f'The build failed on {name}' + (f': {message}' if message else '; see the log.'))
@@ -778,21 +809,29 @@ class BuildServer:
             return data
 
 
-# A screen's YAML whose packages come from a branch (`ref: dev` or `ref: main`, the app's channels) builds something
-# else after every push with the same text: the server fetches the branch as it builds, the bundle carries only the
-# YAML. Its build is taken again only this long after it was made, the build and the install of one update; a
-# release tag or a commit always builds the same. Seen 2026-10-29: a reinstall from dev took the build of 37 minutes
-# before and installed the firmware the screen already had.
+# A screen's YAML whose packages come from a ref that moves builds something else after every push with the same text:
+# the server fetches the ref as it builds, the bundle carries only the YAML. Its build is taken again only this long
+# after it was made, the build and the install of one update. The rule is about what a ref is, never a list of names:
+# a ref that always means the same sources is a release tag (`screens-v0.4.110`) or a full commit hash (40 hex
+# characters), and everything else may move: main, dev, release-candidate, a hotfix branch, a short hash (which may be
+# a branch's name), a substitution, a name nobody here knows. Every ref the YAML names counts: the `ref:` of a package
+# and GITHUB_REF, which the package fetches its components and fonts with; a YAML that names none says nothing of its
+# sources and counts as moving too. Seen 2026-10-29: a reinstall from dev took the build of 37 minutes before and
+# installed the firmware the screen already had. Seen 2026-12-01, when only main and dev counted as moving: two rounds
+# of installs from release-candidate, pushed anew in between, ended well with the firmware of the day before.
 REUSE_MOVING_SECONDS = 120
-MOVING_REF = re.compile(r'(?m)^[ \t]+ref:[ \t]*["\']?(?:main|dev)["\']?[ \t]*(?:#.*)?$')
+REF_LINE = re.compile(r'(?m)^[ \t]+(?:ref|GITHUB_REF):[ \t]*(.*)$')
+FIXED_REF = re.compile(r'(["\']?)(?:screens-v\d+(?:\.\d+)*|[0-9a-fA-F]{40})\1[ \t]*(?:#.*)?')
 
 
 def follows_branch(profile):
-    """True when the screen's YAML takes a package from a branch (MOVING_REF); also when it cannot be read."""
+    """True when the sources of the screen's YAML may move: a ref it names is no release tag and no full commit hash
+    (FIXED_REF), or it names none; also when it cannot be read."""
     try:
-        return bool(MOVING_REF.search(Path(profile).read_text()))
+        refs = REF_LINE.findall(Path(profile).read_text())
     except (OSError, UnicodeDecodeError):
         return True
+    return not refs or not all(FIXED_REF.fullmatch(ref) for ref in refs)
 
 
 async def make_bundle(profile, root, env, log):
@@ -904,8 +943,8 @@ def stage_artifacts(archive, target):
             if found:
                 return found[0]
         return None
-    factory = first('build/firmware.factory.bin', '.pioenvs/*/firmware.factory.bin')
-    ota = first('build/firmware.ota.bin', '.pioenvs/*/firmware.ota.bin', *([f'build/{node}.bin'] if node else []),
+    factory = first(*build_files.in_node('firmware.factory.bin'))
+    ota = first(*build_files.in_node('firmware.ota.bin'), *([f'build/{node}.bin'] if node else []),
                 '.pioenvs/*/firmware.bin')
     # With ESPHome's own ESP-IDF the image an update sends is build/<node>.bin: beside it under the name the app looks
     # for (Firmware.OTA_IMAGES), so its size and its room for plugins read as for a build made here.

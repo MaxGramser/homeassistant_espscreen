@@ -1,4 +1,5 @@
 #pragma once
+#include "sd_global.h"
 // A battery as the glass tells it (firmware 0.41.0, docs/BATTERY.md). A screen has one when it has a sensor in Home
 // Assistant's `battery` device class, in percent: a fuel gauge or power chip that knows the percentage, a voltage turned
 // into one by a formula (packages/features/battery-voltage.yaml, with battery-adc.yaml for a pin), the Tab5's curve, or a
@@ -7,6 +8,7 @@
 // top bar's battery item stays right while Home Assistant is away, and its hello says `battery`, so ESP Screens offers
 // the item only on a screen that has one. Everything here is free of LVGL and ESPHome, so tests/test_header_bar.cpp
 // covers it on a PC.
+// Also held by tests/test_battery_status.cpp.
 #include <cmath>
 #include <cstdint>
 #include <functional>
@@ -15,8 +17,8 @@ namespace battery_status {
 
 // What find_battery() sets at boot: the percentage, NAN while it has no reading yet; and whether it charges, -1 while
 // that is not known (no charging sensor, or no reading yet), else 0 or 1.
-inline std::function<float()> level;
-inline std::function<int()> charging;
+SD_GLOBAL std::function<float()> level;
+SD_GLOBAL std::function<int()> charging;
 
 struct Reading {
   bool present = false;  // the board has a battery

@@ -217,6 +217,23 @@ int main() {
   assert(climate_card_status(dry, true) == "Drying · 68%" && climate_card_status(dry) == "Drying · Now 68%");
   assert(status_text(dry) == "Drying · 68%" && humidity_text(45.5f) == "45.5%" && reading_text(dry, 68) == "68%");
 
+  // A thermostat tile's own line (firmware 0.68.0): mode, target and the room's temperature unless its second line
+  // names other parts; Off and the room's temperature while it is off; the target leaves where the -/+ shows it.
+  Tile airco = make("climate.airco", "cool", 1); airco.target = 19; airco.current = 22.5f; airco.edit_extra().hvac_action = "cooling";
+  assert(climate_parts("") == CLIMATE_PARTS_DEFAULT && climate_parts("auto") == CLIMATE_PARTS_DEFAULT && climate_parts("show:") == 0);
+  assert(climate_parts("show:now,mode") == (CLIMATE_PART_NOW | CLIMATE_PART_MODE) && climate_parts("show:later,action") == CLIMATE_PART_ACTION);
+  assert(!subtitle_by_hand("show:mode"));
+  assert(climate_tile_line(airco, CLIMATE_PARTS_DEFAULT, false) == "Cool · 19° · Now 22.5°");
+  assert(climate_tile_line(airco, CLIMATE_PARTS_DEFAULT, true) == "Cool · Now 22.5°");
+  assert(climate_tile_line(airco, CLIMATE_PARTS_DEFAULT, false, CLIMATE_PART_NOW) == "Cool · 19°");
+  assert(climate_tile_line(airco, climate_parts("show:action,now"), false) == "Cooling · Now 22.5°");
+  assert(climate_tile_line(airco, climate_parts("show:"), false).empty());
+  Tile airco_off = airco; airco_off.state = "off";
+  assert(climate_tile_line(airco_off, CLIMATE_PARTS_DEFAULT, false) == "Off · Now 22.5°");
+  assert(climate_tile_line(airco_off, climate_parts("show:target"), false) == "Off");
+  Tile ranged = make("climate.house", "heat_cool", 2); ranged.current = 21; ranged.edit_extra().target_low = 18; ranged.edit_extra().target_high = 22.5f;
+  assert(climate_tile_line(ranged, CLIMATE_PARTS_DEFAULT, false) == "Heat/Cool · 18 - 22.5° · Now 21°");
+
   // A vacuum's battery ends its own status line only; Nothing, its own text and a value stay as chosen (#293).
   Tile docked_robot = make("vacuum.robot", "docked"); docked_robot.battery = 100;
   assert(vacuum_tail(docked_robot) == " / 100%");
@@ -231,7 +248,7 @@ int main() {
   const auto humid = edit_action(dry, step_value(55, 1, 0, 100, 1));
   assert(humid.service == "humidifier.set_humidity" && humid.key == "humidity" && humid.value == "56");
   assert(edit_action(dry, 54.6f).value == "55");   // Home Assistant takes a whole percentage
-  assert(humidifier_named_modes(dry) && climate_modes(dry).size() == 2 && climate_rows(dry).empty());
+  assert(named_modes(dry) && climate_modes(dry).size() == 2 && climate_rows(dry).empty());
   assert(climate_bar_keys(dry, mode_row) == 2 && mode_row[0].arg == "normal" && mode_row[0].checked && !mode_row[1].checked);
   assert(std::strcmp(mode_row[1].icon, humidifier_mode_icon("away")) == 0);
   const auto away = key_action(dry, HVAC_MODE, "away");
@@ -250,10 +267,63 @@ int main() {
   assert(climate_card_status(plain, true) == "On" && climate_modes(plain).empty() && climate_bar_keys(plain, mode_row) == 0);
   // A mode of the integration's own has no icon: the card lists the modes as a row of words instead of round keys.
   Tile own = dry; own.edit_extra().hvac_modes = "[\"normal\",\"laundry\",\"auto\"]";
-  assert(!humidifier_named_modes(own) && climate_modes(own).empty());
+  assert(!named_modes(own) && climate_modes(own).empty());
   const auto word_rows = climate_rows(own);
   assert(word_rows.size() == 1 && word_rows[0].kind == 'm' && word_rows[0].labels[1] == "laundry" && word_rows[0].labels[2] == "Auto");
-  assert(climate_row_action('m', "laundry").service == "humidifier.set_mode");
+  assert(climate_row_action(own, 'm', "laundry").service == "humidifier.set_mode");
+
+  // A water heater (firmware 0.72.0) is a thermostat in degrees: its operation mode is its state, its flags are its own
+  // bits, its modes stand in Home Assistant's order without off, and its words, icons and colours are Home Assistant's.
+  Tile boiler = make("water_heater.boiler", "eco", 15);
+  boiler.edit_extra().hvac_modes = "[\"off\",\"eco\",\"electric\",\"heat_pump\",\"high_demand\"]"; boiler.edit_extra().away_mode = "off";
+  boiler.current = 48.5f; boiler.target = 55; boiler.minimum = 40; boiler.maximum = 65; boiler.step = 0.5f;
+  assert(thermostat(boiler) && degrees(boiler) && water_heater(boiler) && !humidifier(boiler) && !climate_off(boiler) && boiler.active());
+  assert(accent(boiler) == theme::ha::GREEN && water_heater_color("gas") == theme::ha::ORANGE &&
+         water_heater_color("performance") == theme::ha::DEEP_ORANGE && water_heater_color("auto") == theme::ha::AMBER);
+  assert(climate_tile_line(boiler, CLIMATE_PARTS_DEFAULT, false) == "Eco · 55° · Now 48.5°");
+  assert(status_text(boiler) == "Eco · 48.5°" && climate_card_status(boiler) == "Eco · Now 48.5°");
+  assert((climate_modes(boiler) == std::vector<std::string>{"electric", "heat_pump", "eco", "high_demand"}));
+  assert(climate_bar_keys(boiler, mode_row) == 4 && mode_row[2].arg == "eco" && mode_row[2].checked);
+  assert(std::strcmp(mode_row[0].icon, water_heater_mode_icon("electric")) == 0);
+  const auto gas = key_action(boiler, HVAC_MODE, "gas");
+  assert(gas.service == "water_heater.set_operation_mode" && gas.key == "operation_mode" && gas.value == "gas");
+  assert(wanted(boiler, HVAC_MODE, "gas").field == optimistic::Field::HVAC_MODE);
+  const auto warmer = edit_action(boiler, step_value(55, 0.5f, 40, 65, 1));
+  assert(warmer.service == "water_heater.set_temperature" && warmer.key == "temperature" && warmer.value == "55.5");
+  assert(!climate_range(boiler));  // its OPERATION_MODE is a thermostat's TARGET_TEMPERATURE_RANGE bit
+  boiler.edit_extra().target_low = 40; boiler.edit_extra().target_high = 60; assert(!climate_range(boiler));
+  boiler.controls = "setpoint"; assert(panel_available(boiler));
+  boiler.controls = "mode"; assert(panel_available(boiler));
+  boiler.controls = "setpoint_mode"; assert(climate_modes_selected(boiler) && panel_kind(boiler) == "setpoint");
+  boiler.controls = "slider"; assert(!panel_available(boiler));
+  assert(tap_route(boiler, false).route == TapRoute::CARD);
+  // Away mode is a row of the card, only with its flag.
+  const auto away_rows = climate_rows(boiler);
+  assert(away_rows.size() == 1 && away_rows[0].kind == 'a' && away_rows[0].current == "off" && away_rows[0].labels[1] == "On");
+  const auto leave = climate_row_action(boiler, 'a', "on");
+  assert(leave.service == "water_heater.set_away_mode" && leave.key == "away_mode" && leave.value == "true");
+  assert(climate_row_action(boiler, 'a', "off").value == "false");
+  // Off is the mode where it lists one; turn_off and turn_on share ON_OFF.
+  assert(climate_power(boiler) == ClimatePower::MODE_OFF);
+  Tile cold = boiler; cold.state = "off"; cold.edit_extra().state_word = "Off";
+  assert(climate_off(cold) && !cold.active() && climate_power(cold) == ClimatePower::TURN_ON);
+  assert(climate_tile_line(cold, CLIMATE_PARTS_DEFAULT, false) == "Off · Now 48.5°");
+  cold.supported = 3; assert(climate_power(cold) == ClimatePower::NONE && climate_rows(cold).empty());
+  // Only on and off (Midea): the line says On, the key turns it off by its action.
+  Tile simple = make("water_heater.midea", "on", 9); simple.target = 50;
+  assert(climate_power(simple) == ClimatePower::TURN_OFF && climate_modes(simple).empty() && climate_rows(simple).empty());
+  assert(climate_tile_line(simple, CLIMATE_PARTS_DEFAULT, false) == "On · 50°");
+  // Without TARGET_TEMPERATURE (Evohome: away, on and off, modes) there is no box and no -/+; its own modes are words, and
+  // the state reads as Home Assistant names it where it does.
+  Tile evo = make("water_heater.evohome", "auto", 14); evo.edit_extra().hvac_modes = "[\"auto\",\"on\",\"off\"]";
+  evo.edit_extra().away_mode = "on"; evo.controls = "setpoint";
+  assert(!climate_setpoint(evo) && !panel_available(evo) && !named_modes(evo) && climate_modes(evo).empty());
+  const auto evo_rows = climate_rows(evo);
+  assert(evo_rows.size() == 2 && evo_rows[0].kind == 'm' && evo_rows[0].current == "auto" && evo_rows[0].labels[1] == "On" && evo_rows[1].current == "on");
+  assert(climate_row_action(evo, 'm', "on").service == "water_heater.set_operation_mode");
+  assert(state_mode_text(evo) == "auto"); evo.edit_extra().state_word = "Automatic"; assert(state_mode_text(evo) == "Automatic");
+  // Its list of modes goes with OPERATION_MODE, as in Home Assistant's dialog.
+  assert(list_supported("operation_list", 2) && !list_supported("operation_list", 1 | 4 | 8));
 
   // Numbers edit their own state; selects step through their options with wrap-around.
   Tile number = make("number.target", "55"); number.minimum = 0; number.maximum = 100; number.step = 5;
@@ -485,6 +555,13 @@ int main() {
     assert(adb.available());
     adb.state = "unavailable";
     assert(!adb.available());
+    // A select without an option yet ("unknown", WLED's preset) still takes a choice; "unavailable" does not (GitHub #541).
+    for (const char *eid : {"select.wled_preset", "input_select.mode"}) {
+      Tile pick = make(eid, "unknown");
+      assert(pick.available());
+      pick.state = "unavailable";
+      assert(!pick.available());
+    }
     assert(runtime_tiles::valid_entity("remote.living_room"));
     Tap tap = tap_route(remote, false), held = tap_route(remote, true);
     assert(tap.route == TapRoute::CARD && held.route == TapRoute::CARD);
@@ -536,6 +613,107 @@ int main() {
     assert(weather_color("windy") == GREEN && weather_color("windy-variant") == GREEN && weather_color("exceptional") == RED);
     assert(weather_color("something-new") == AMBER && colour("weather.a", "pouring") == INDIGO);
   }
+  // The card's fan and swing rows, as Home Assistant's own card shows them: the flag in supported_features and a list
+  // with something in it. A ducted unit whose integration still lists swing modes while the feature is off (393: a
+  // temperature, a fan, off and on, no swing) keeps its four fan speeds and its modes, and has no swing row.
+  {
+    Tile ducted = make("climate.ducted", "cool", 393);
+    auto &x = ducted.edit_extra();
+    x.hvac_modes = "[\"off\",\"cool\",\"heat\",\"dry\",\"fan_only\"]";
+    x.fan_modes = "[\"Auto\",\"Quiet\",\"Low\",\"Medium\"]"; x.fan_mode = "Low";
+    x.swing_modes = "[\"Highest\",\"Middle\",\"Normal\",\"Lowest\",\"Swing\"]"; x.swing_mode = "Swing";
+    auto rows = climate_rows(ducted);
+    assert(rows.size() == 1 && rows[0].kind == 'f' && rows[0].values.size() == 4 && rows[0].current == "Low");
+    assert(climate_modes(ducted).size() == 4);
+    ducted.supported = 393 | feature::CLIMATE_SWING; rows = climate_rows(ducted);
+    assert(rows.size() == 2 && rows[1].kind == 's' && rows[1].values.size() == 5 && rows[1].current == "Swing");
+    ducted.supported = feature::CLIMATE_SWING; rows = climate_rows(ducted);     // the fan's flag is off: the swing alone
+    assert(rows.size() == 1 && rows[0].kind == 's');
+    ducted.supported = feature::CLIMATE_FAN | feature::CLIMATE_SWING; ducted.edit_extra().swing_modes = "[]";
+    rows = climate_rows(ducted);                                               // a flag without a list is no row either
+    assert(rows.size() == 1 && rows[0].kind == 'f');
+    ducted.supported = 0; assert(climate_rows(ducted).empty() && climate_modes(ducted).size() == 4);
+    // Four speeds are segments; their key shows Home Assistant's word for the one it is on.
+    ducted.supported = 393; rows = climate_rows(ducted);
+    assert(!rows[0].listed() && rows[0].current_label() == "Low");
+  }
+  // A fan with nine speeds keeps all nine, in its own order (Home Assistant sorts no fan modes either), and is listed:
+  // one key that opens them as a list, where segments cut it at six and left speeds 7 to 9 out of reach. Six stay
+  // segments. A row is named as Home Assistant names its attribute, and a choice of the integration's own is its own label.
+  {
+    Tile split = make("climate.split", "cool", feature::CLIMATE_FAN | feature::CLIMATE_SWING);
+    auto &x = split.edit_extra();
+    x.fan_modes = "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\",\"8\",\"9\"]"; x.fan_mode = "7";
+    x.swing_modes = "[\"auto\",\"low\",\"high\",\"middle\",\"Turbo\"]"; x.swing_mode = "middle";
+    auto rows = climate_rows(split);
+    assert(rows.size() == 2 && rows[0].kind == 'f' && rows[0].values.size() == 9 && rows[0].listed());
+    assert(rows[0].values[6] == "7" && rows[0].values[8] == "9" && rows[0].current_label() == "7");
+    assert(!rows[1].listed() && rows[1].values[2] == "high" && rows[1].values[3] == "middle");
+    assert(climate_row_name(split, 'f') == "Fan mode" && climate_row_name(split, 's') == "Swing mode");
+    x.fan_modes = "[\"auto\",\"low\",\"medium\",\"high\",\"middle\",\"Turbo\"]"; x.fan_mode = "middle";
+    rows = climate_rows(split);
+    assert(rows[0].values.size() == 6 && !rows[0].listed() && rows[0].current_label() == "Middle");
+    // A choice the entity is on that it does not list is shown as it is.
+    x.fan_modes = "[\"1\",\"2\",\"3\",\"4\",\"5\",\"6\",\"7\"]"; x.fan_mode = "boost";
+    assert(climate_rows(split)[0].listed() && climate_rows(split)[0].current_label() == "boost");
+  }
+  // Where a thermostat's line has no room, the tile tries shorter ones in turn: without the room's temperature, then
+  // without the mode too, so the temperature it is set to stays readable beside a long word for the mode.
+  {
+    Tile room = make("climate.room", "heat_cool", 1); room.target = 20; room.current = 22.5f;
+    assert(climate_tile_line(room, CLIMATE_PARTS_DEFAULT, false) == "Heat/Cool · 20° · Now 22.5°");
+    assert(climate_tile_shorter(room, CLIMATE_PARTS_DEFAULT, false) == "Heat/Cool · 20°\n20°");
+    room.current = NAN;   // nothing measured: the whole line is already without it, and one shorter line is left
+    assert(climate_tile_line(room, CLIMATE_PARTS_DEFAULT, false) == "Heat/Cool · 20°");
+    assert(climate_tile_shorter(room, CLIMATE_PARTS_DEFAULT, false) == "20°");
+    // The tile's own - and + show the target: the line has the mode alone, and nothing shorter says anything.
+    assert(climate_tile_line(room, CLIMATE_PARTS_DEFAULT, true) == "Heat/Cool" && climate_tile_shorter(room, CLIMATE_PARTS_DEFAULT, true).empty());
+    assert(climate_tile_shorter(room, CLIMATE_PART_MODE, false).empty());
+    // The temperature it is set to as Home Assistant writes it: 68° and 21.5°, never 68.0° (this was a test that read
+    // the source's line in tests/test_climate_range.py before the line became climate_tile_line).
+    room.target = 68; assert(climate_tile_line(room, CLIMATE_PART_TARGET, false) == "68°");
+    room.target = 21.5f; assert(climate_tile_line(room, CLIMATE_PART_TARGET, false) == "21.5°");
+    room.target = 20;
+    room.state = "off"; room.current = 19;
+    assert(climate_tile_line(room, CLIMATE_PARTS_DEFAULT, false) == "Off · Now 19°" && climate_tile_shorter(room, CLIMATE_PARTS_DEFAULT, false) == "Off");
+  }
+  // The thermostat's power key (the card's key and the tile's circle) exists only while it can do something, by the
+  // flags Home Assistant asks for climate.turn_off and climate.turn_on. 128 is TURN_OFF, 256 TURN_ON.
+  {
+    using P = ClimatePower;
+    Tile ac = make("climate.ac", "cool", feature::CLIMATE_OFF | feature::CLIMATE_ON | 1);
+    ac.edit_extra().hvac_modes = "[\"off\",\"cool\",\"heat\"]";
+    assert(climate_power(ac) == P::TURN_OFF);                       // it runs and has turn_off
+    ac.state = "off"; assert(climate_power(ac) == P::TURN_ON);      // it is off and has turn_on
+    ac.supported = feature::CLIMATE_ON | 1; ac.state = "cool";
+    assert(climate_power(ac) == P::MODE_OFF);                       // no turn_off: the mode "off" it lists
+    ac.edit_extra().hvac_modes = "[\"Cool\",\"OFF\"]"; assert(climate_power(ac) == P::MODE_OFF);
+    ac.edit_extra().hvac_modes = "[\"cool\",\"heat\"]"; assert(climate_power(ac) == P::NONE);   // nothing turns it off
+    ac.supported = feature::CLIMATE_OFF | 1; ac.state = "off";
+    assert(climate_power(ac) == P::NONE);                           // off without turn_on: the mode keys start it
+    ac.state = "unavailable"; assert(climate_power(ac) == P::NONE);
+    ac.supported = 1; ac.state = "heat"; ac.edit_extra().hvac_modes = "[\"heat\"]";
+    assert(climate_power(ac) == P::NONE);
+    // A humidifier's on and off have no flag: its key is always there.
+    Tile wet = make("humidifier.cellar", "on"); assert(climate_power(wet) == P::TURN_OFF);
+    wet.state = "off"; assert(climate_power(wet) == P::TURN_ON);
+    // The setpoint card with - and + only where there is a temperature to set: one, or a range.
+    assert(climate_setpoint(make("climate.a", "heat", feature::CLIMATE_TEMPERATURE)));
+    assert(climate_setpoint(make("climate.a", "heat_cool", feature::CLIMATE_RANGE | feature::CLIMATE_FAN)));
+    assert(!climate_setpoint(make("climate.fan_coil", "fan_only", feature::CLIMATE_FAN | feature::CLIMATE_OFF | feature::CLIMATE_ON)));
+    assert(!climate_setpoint(make("climate.bare", "heat")) && climate_setpoint(make("humidifier.cellar", "on")));
+    // What such a card says instead: what it does and the temperature it measures, in the line under the name.
+    Tile coil = make("climate.fan_coil", "fan_only", feature::CLIMATE_FAN); coil.current = 21.5f;
+    assert(climate_card_status(coil) == "Fan only · Now 21.5°");
+  }
+  // The lists of the other types that go with a flag, as Home Assistant's cards ask: a humidifier's modes (MODES), a
+  // vacuum's suction speeds (FAN_SPEED), a remote's activities (ACTIVITY). The screen keeps a list only with its flag;
+  // a list without a flag of its own (a select's options, a thermostat's hvac_modes) is always kept.
+  assert(list_supported("available_modes", feature::HUMIDIFIER_MODES) && !list_supported("available_modes", 0));
+  assert(list_supported("fan_speed_list", feature::VACUUM_FAN_SPEED | feature::VACUUM_START));
+  assert(!list_supported("fan_speed_list", feature::VACUUM_START | feature::VACUUM_RETURN | feature::VACUUM_LOCATE));
+  assert(list_supported("activity_list", feature::REMOTE_ACTIVITY) && !list_supported("activity_list", 3));
+  assert(list_supported("options", 0) && list_supported("hvac_modes", 0));
   // Fan and swing settings in Home Assistant's words where it names them, an integration's own as its name.
   assert(climate_setting_text('f', "low") == "Low" && climate_setting_text('s', "both") == "Both");
   assert(climate_setting_text('f', "quiet_night") == "Quiet night" && climate_setting_text('s', "low") == "Low");
@@ -571,5 +749,21 @@ int main() {
   assert(lamp_color(30, 5) == theme::ha::AMBER && lamp_color(200, 9) == theme::ha::AMBER);
   assert(lamp_color(30, 10) == lamp_color(30, 40) && lamp_color(30, 25) == lamp_color(30, 40));
   assert(lamp_color(30, 60) == hsv_rgb(30, 60, 100) && lamp_color(30, 60) != theme::ha::AMBER && lamp_color(390, 60) == lamp_color(30, 60));
+  // A lamp's controls take that colour wherever the lamp is shown: its tile's face and its colour card's brightness
+  // both ask lamp_accent. A lamp that names no colour, and a white bulb, keep the amber of a lamp that is on.
+  {
+    Tile lamp = make("light.a", "on");
+    assert(lamp_accent(lamp) == theme::ha::AMBER);
+    lamp.has_hs_color = true; lamp.hue = 180; lamp.saturation = 100;
+    assert(lamp_accent(lamp) == lamp_color(180, 100) && lamp_accent(lamp) != theme::ha::AMBER);
+    lamp.saturation = 20;
+    assert(lamp_accent(lamp) == lamp_color(180, 40));
+    lamp.saturation = 5;
+    assert(lamp_accent(lamp) == theme::ha::AMBER);
+    // The pale track under its fill on a card: amber's own for an amber lamp, a tint of its colour for any other.
+    const uint32_t cyan = lamp_color(180, 100);
+    assert(lamp_track(theme::ha::AMBER) == theme::hex(theme::AMBER_TRACK));
+    assert(lamp_track(cyan) == theme::tint(cyan, 51) && lamp_track(cyan) != theme::hex(theme::AMBER_TRACK) && lamp_track(cyan) != cyan);
+  }
   return 0;
 }

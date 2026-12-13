@@ -28,6 +28,23 @@ Each screen under **Per screen** has a **Test** key: the screen plays its sound 
 real. For a call that is a ring of six seconds at the volume a ring stands at, with "Ringtone test" as the caller and
 nobody on the other end; for a chime and an alert's sound, the sound once. A screen in a call is not rung.
 
+## Louder than the screen
+
+A call's ring, and a plugin's sound that asks for it (plugin API 0.29, `tessera::audio::raise_volume`, as an alarm
+clock does), play louder than the screen's own volume. Each of them lifts the speaker: it plays at the loudest of the
+screen's volume and every lift that is up, and when the last lift comes down the screen's volume comes back. One place
+keeps what that volume was (`volume_lift.h`), so an alarm and a ring that overlap never put back each other's level
+and never leave the speaker loud, in whatever order they stop.
+
+- A lift never makes the screen quieter: where the screen already stands louder, it stays there.
+- A plugin asks on the screen's own scale, 0 to 1 as Home Assistant shows the volume (1 is its 100 %); the ring stands
+  at the top of that scale.
+- Someone who moves the volume while a lift is up (Home Assistant, the settings page) keeps what they chose.
+- Nothing of a lift is stored. The screen's volume is the media player's, which ESPHome keeps and sets at every start,
+  so a restart or an update in the middle of a ring comes back at the screen's own volume. An update takes every lift
+  down before it starts.
+- A muted screen stays muted.
+
 ## A sound of your own
 
 Under any kind, **Add your own sound** opens the audio editor. Drop a sound file on it or choose one (WAV, MP3, M4A,
@@ -51,6 +68,13 @@ The app checks the finished WAV again (16 kHz, mono, 16 bits, a quarter of a sec
 twelve sounds of your own, in its own data, so they are still there after a restart of the app or a screen. A sound of
 your own can be chosen for every kind whose length it fits. Removing it puts whatever played it back on that kind's own
 sound.
+
+## A screen with a buzzer
+
+A SenseCAP Indicator has a buzzer for a speaker (docs/SECOND_CHIP.md). A buzzer rings at one pitch and carries little
+else, so such a screen says `buzzer` in its hello and gets each built-in sound in a version with its notes in the
+buzzer's band (`sounds.BUZZER`), and every sound 20 dB louder, up to full scale: where a kind's Volume starts, a buzzer
+plays as loud as it can. A sound of your own plays as it is.
 
 ## How a sound reaches a screen
 
@@ -78,6 +102,21 @@ The chime and the alert sound go only to a screen whose hello says `sounds` (a s
 `SCREEN_PICTURES`). An older screen plays its own ring and chime as before and nothing with an alert. The ring's `rt`
 needs no feature: the module call reads it since it came. The switch **Call ringtone** still turns a call's sound off.
 
+## Handing sound to a speaker
+
+The main loop hands sound to a speaker only while that speaker runs (`speaker_feed::play`). A stopped speaker is
+started and gets nothing that pass; a speaker that is starting or stopping gets nothing either, and the sound waits for
+the next pass, as it does when the speaker is full. Every sound goes through this: a plugin's sound, a ring, a chime and
+an alert's sound (`SoundPlayer`), and a live camera's sound (`SoundPump`).
+
+The reason is ESPHome's resampler speaker (`ts_speaker`, `ts_media_speaker`). As it starts, its own task makes a new
+ring buffer and stores it in a `weak_ptr`, while its `play()` locks that `weak_ptr` from the main loop, with no lock
+between the two. A `play()` at that moment took the mutex of freed memory, and the screen restarted on an assert in
+FreeRTOS (`xQueueSemaphoreTake`, a spinlock). A `play()` into a stopped speaker starts it itself, so the first piece of
+every sound met that moment. On a Guition 7-inch with a tap sound and a live camera with sound it came after 20 to 30
+taps. Once the speaker says it runs, its buffer is stored and `play()` is safe.
+
+
 ## In the code
 
 | Part | Where |
@@ -88,6 +127,8 @@ needs no feature: the module call reads it since it came. The switch **Call ring
 | The editor | `web/src/components/sounds/SoundPicker.vue` and `AudioEditor.vue` (the audio editor, one for every kind), `web/src/stores/sounds.ts`, `web/src/model/ringtone.ts` |
 | A file kept by its name, the sound that plays once | `components/smart_display/kept_sound.h` |
 | The ring, the chime | `module_call.cpp` (`want_tone`, `ring_tone`), `module_doorbell.cpp` (`chime`) |
+| A sound louder than the screen, and the volume put back | `components/smart_display/volume_lift.h` (`tests/test_volume_lift.cpp`), bound in `packages/features/audio-player.yaml`; `tessera::audio::raise_volume` in `plugin_host.cpp` |
+| Handing sound to a speaker | `components/smart_display/speaker_feed.h` (`tests/test_speaker_feed.cpp`), used by `SoundPlayer` (`plugin_sound.h`) and a live camera's `SoundPump` (`live_view.cpp`) |
 
 ## A new kind of sound
 

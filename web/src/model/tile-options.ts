@@ -8,16 +8,17 @@
 import { t } from "../i18n";
 import rules from "./page-rules.json";
 import { isTallSize, isWideSize } from "./sizes";
-import { validateCardOptions } from "./page-validation";
+import { NO_SECOND_LINE, validateCardOptions } from "./page-validation";
 import { controlOption, controlParts, drawable, featuresOf, fits, growOrder, oneCell, ofType, resolveControls, screenHolds } from "./catalogue";
 import { ACTS_ON_TAP, holdHintKey, SLIDER_DOMAINS, SWITCHES_ON_TAP, TOGGLE_BEFORE } from "./layout";
-import { coverPrimary, hasCoverTilt, withCoverTilt } from "./tall-controls";
+import { coverPrimary, hasCoverTilt, isDegrees, withCoverTilt } from "./tall-controls";
 import type { Capability, PageTile, Tile, TileOptions } from "../types";
 import { BUILTIN_CARDS, type BuiltinName } from "../types";
 import { PLUGIN_TILE, PLUGIN_TILE_OPTIONS } from "./plugins";
 import { canonicalMeter } from "./meter";
+import { climateParts, climatePartsChoice } from "./tile-text";
 
-const APPEARANCE = { display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub", fit: "fit", overlay: "overlay",
+const APPEARANCE = { display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub", labelScroll: "name_scroll", subtitleScroll: "sub_scroll", fit: "fit", overlay: "overlay",
   mapEntities: "map", mapFraming: "framing", mapDistance: "distance",
   mapFollow: "follow", mapMarkers: "markers", mapNames: "names", mapZones: "zones", mapStreets: "streets", mapLook: "look",
   energyFlow: "flow", textTemplate: "template", callTo: "call_to", callKind: "call_kind",
@@ -56,26 +57,42 @@ export const DEFAULTS: Record<string, unknown> = { sub: "auto", fit: rules.pictu
   ...Object.fromEntries(Object.entries(CALENDAR_DEFAULTS).filter(([key]) => !["places", "words", "hide_words", "calendars"].includes(key))),
   ...TODO_DEFAULTS,
   // A sensor's meter (firmware 0.56.0, meter.validate): the ring and one segment are what nothing means.
-  meter: rules.meter.styles[0], segments: rules.meter.segments[0], tilt_open: "100" };
+  meter: rules.meter.styles[0], segments: rules.meter.segments[0], tilt_open: "100",
+  // A lock with no guard asks before it unlocks: its first guard, Ask first, is never stored.
+  guard: ofType("lock")?.guards?.[0] };
 
 const pageTile = (entity: string) => /^screen\.page_\d+$/.test(entity);
 
 /** Mirrors core.validate_layout's normalization, so the document the editor saves is already canonical. */
 export function canonicalOptions(entity: string, options: TileOptions = {}, key = false): TileOptions {
   const out: TileOptions = { ...options };
-  if (entity === MAP_TILE) { out.display = "map"; for (const field of ["inline", "controls", "history_hours", "sub"]) delete out[field]; }
-  // The energy card draws its diagram on every size, with no face, slider, controls or second line of its own.
-  if (entity === "screen.energy") for (const field of ["display", "inline", "controls", "history_hours", "sub"]) delete out[field];
-  // The template tile is its template (docs/TEXT_TILE.md): no face, slider, controls or second line, and a tap does nothing.
-  if (entity === "screen.text") for (const field of ["display", "inline", "controls", "history_hours", "sub", "tap", "action"]) delete out[field];
+  // A tile without a second line keeps no way for one to roll either (core.validate_layout drops sub and sub_scroll).
+  if (NO_SECOND_LINE.includes(entity)) for (const field of ["sub", "sub_scroll"]) delete out[field];
+  if (entity === MAP_TILE) { out.display = "map"; for (const field of ["inline", "controls", "history_hours"]) delete out[field]; }
+  // The energy card draws its diagram on every size, with no face, slider or controls of its own.
+  if (entity === "screen.energy") for (const field of ["display", "inline", "controls", "history_hours"]) delete out[field];
+  // The template tile is its template (docs/TEXT_TILE.md): no face, slider or controls, and a tap does nothing.
+  // Only the template tile keeps a template (GitHub #550: an `else` that belonged here took every tile's template away).
+  if (entity === "screen.text") for (const field of ["display", "inline", "controls", "history_hours", "tap", "action"]) delete out[field];
   else delete out.template;
+  // A button (docs/BUTTON.md) keeps its own tap and hold: no face, slider, controls, action or guard of a tile's, as
+  // core.validate_layout drops them. So a button made taller gets no controls either (GitHub #555).
+  if (entity === "screen.button") for (const field of ["display", "inline", "controls", "history_hours", "action", "guard"]) delete out[field];
+  // Used today and Solar today draw their hours and open the energy history: no face or action of their own.
+  if (entity === "screen.energy_today" || entity === "screen.solar_today") for (const field of ["display", "inline", "controls", "history_hours", "tap", "action"]) delete out[field];
   if (typeof out.sub === "string" && out.sub.startsWith("text:")) {
     const words = out.sub.slice(5).trim();
     out.sub = words ? `text:${words}` : "none";
   }
+  // A thermostat's own line keeps its parts in one order, the ones it says by itself are Automatic, and no other type
+  // has parts.
+  if (typeof out.sub === "string" && out.sub.startsWith("show:")) out.sub = isDegrees(entity.split(".")[0]) ? climatePartsChoice(climateParts(out.sub, entity.split(".")[0])) : "auto";
   if (out.sub === "auto") delete out.sub;
   // Where a cover's slats stand open: Home Assistant's 100 is never stored, and no other tile has the choice.
   if (out.tilt_open !== undefined && (!entity.startsWith("cover.") || String(out.tilt_open) === "100")) delete out.tilt_open;
+  // A lock asks before it unlocks when no guard is stored: the first of its guards (Ask first) is never stored, as
+  // core.validate_layout drops it, so choosing it again after Lock only saves.
+  if (out.guard !== undefined && out.guard === ofType(entity.split(".")[0])?.guards?.[0]) delete out.guard;
   // An alarm's code length is the alarm's, on the Events page (AlarmView), never a tile's: one saved on dev's tile goes.
   delete out.send_after;
   // Perform action keeps its action; another tap choice leaves none behind.
@@ -219,6 +236,8 @@ export function displayChoices(tile: Tile, panel: TilePanel) {
   const c = panel.caps, display = tileDisplay(tile), size = sizeOfTile(tile);
   const keys = ((rules.displays as Record<string, string[]>)[domainOf(tile)] || ["standard", "watch"]).filter((key) => {
     if (key === "forecast") return !c || c.displays.includes("forecast") || display === "forecast";
+    // The next hours, for a weather service that has an hourly forecast (Buienradar has days alone).
+    if (key === "hourly") return !c || c.displays.includes("hourly") || display === "hourly";
     if (key === "graph") return !c || c.displays.includes("graph") || display === "graph";
     // A meter (firmware 0.56.0) for a sensor whose history is numbers, as a graph has.
     if (key === "meter") return !c || c.displays.includes("meter") || display === "meter";
@@ -238,6 +257,7 @@ export function displayHint(tile: Tile, panel: TilePanel): Hint | null {
   let text = "";
   if (c && display === "graph" && !c.displays.includes("graph")) text = t("editor.tile.display.no_graph");
   else if (c && display === "forecast" && !c.displays.includes("forecast")) text = t("editor.tile.display.no_forecast");
+  else if (c && display === "hourly" && !c.displays.includes("hourly")) text = t("editor.tile.display.no_hourly");
   else if (c && display === "meter" && !c.displays.includes("meter")) text = t("editor.tile.display.no_meter");
   // A meter (firmware 0.56.0): an older screen shows the name and status until it is updated.
   else if (display === "meter" && !supports(0, 56, 0)) text = t("editor.tile.display.meter_needs_firmware");

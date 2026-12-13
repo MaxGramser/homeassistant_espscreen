@@ -16,6 +16,8 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, time as day_time, timedelta
 
+import drawn_text
+
 # ---- The tile's own choices (validated in core.validate_layout; the inspector writes them).
 STYLES = ('events', 'busy_free', 'room')
 WEEK_STARTS = ('today', 'monday')
@@ -127,16 +129,27 @@ def moment(value, tz):
     return moment_.astimezone(tz) if tz else moment_, False
 
 
+def plain(text, limit):
+    """A text the screen sends back to Home Assistant as it got it (what a booking is called), on one line and cut."""
+    return drawn_text.cut(str(text or '').replace('\n', ' ').strip(), limit)
+
+
+def shown(text):
+    """A text of an event on one line, as the screen being written for can draw it (drawn_text.drawable): an emoji in
+    a title is its icon where the screen draws one ("🎂 Anna" on a birthdays calendar), and is left out elsewhere."""
+    return drawn_text.drawable(str(text or '').replace('\n', ' ').strip()).strip()
+
+
 def short(text, limit):
-    return str(text or '').replace('\n', ' ').strip().encode('utf-8')[:limit].decode('utf-8', errors='ignore')
+    return drawn_text.cut(shown(text), limit)
 
 
 def cut(text, limit):
     """`text` within `limit` bytes, with an ellipsis where it was cut, so the screen shows that there is more."""
-    whole = str(text or '').replace('\n', ' ').strip()
+    whole = shown(text)
     if len(whole.encode('utf-8')) <= limit:
         return whole
-    return short(whole, limit - 3).rstrip() + '…'
+    return drawn_text.cut(whole, limit - 3).rstrip() + '…'
 
 
 def keeps(features, caps):
@@ -303,7 +316,7 @@ def booking(tile, states):
     features = ((states.get(entity) or {}).get('attributes') or {}).get('supported_features') or 0
     if not isinstance(features, int) or not features & CREATE_EVENT:
         return None
-    return [entity, short(options.get('book_place'), BOOK_TEXT), short(options.get('book_title'), BOOK_TEXT)]
+    return [entity, plain(options.get('book_place'), BOOK_TEXT), plain(options.get('book_title'), BOOK_TEXT)]
 
 
 def validate(options):

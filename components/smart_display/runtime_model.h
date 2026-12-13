@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "button_press.h"
 #include "cover_travel.h"
 #include "screen_text.h"
 #include "ui_scale.h"
@@ -25,6 +26,9 @@
 #ifdef SD_MOD_TODO
 #include "module_todo.h"
 #endif
+#ifdef SD_MOD_ENERGY_HISTORY
+#include "energy_history.h"
+#endif
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -34,6 +38,7 @@
 // Extra, comes from plain malloc and new, which ESPHome's psram setup (CONFIG_SPIRAM_USE_CAPS_ALLOC) keeps in
 // the internal heap on both boards. The host tests and the host render build have neither, so they take the
 // standard allocator.
+// Its test: tests/test_runtime_model.cpp.
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"
 #endif
@@ -213,10 +218,20 @@ inline bool valid_entity(const std::string &entity) {
     // screen.text (module text_card, firmware 0.58.0+): a template Home Assistant renders, as rows the app sends.
     if (entity == "screen.text") return true;
 #endif
-#ifdef SD_MOD_CALL
-    // screen.call (module call): opens the list of the house's screens, or calls one (docs/CALLS.md).
+#if defined(SD_MOD_ENERGY_HISTORY) || defined(ESP_SCREEN_HOST)
+    // screen.energy_today and screen.solar_today (module energy_history): today's hours, and a tap opens the history.
+    // The editor's preview (ESP_SCREEN_HOST) is built without the module, as for the Call tile, and takes them all the
+    // same: drawn as any built-in tile, with their icon. Refusing them would refuse the whole layout.
+    if (entity == "screen.energy_today" || entity == "screen.solar_today") return true;
+#endif
+#if defined(SD_MOD_CALL) || defined(ESP_SCREEN_HOST)
+    // screen.call (module call): opens the list of the house's screens, or calls one (docs/CALLS.md). The editor's
+    // preview (ESP_SCREEN_HOST) is built without the module, since a browser calls nobody, and takes the tile all the
+    // same: it is drawn as any built-in tile and a tap does nothing. Refusing it would refuse the whole layout.
     if (entity == "screen.call") return true;
 #endif
+    // screen.button (firmware dev, docs/BUTTON.md): a key that does what its tap and hold say (Tile::Button).
+    if (entity == "screen.button") return true;
     return page_entity(entity) && page_number(entity) <= grid.pages();
   }
   // The types the tile catalogue has (catalogue/*.yaml, tile_catalogue.h): the same list the add-on and the editor take.
@@ -322,6 +337,9 @@ struct Extra {
   // A humidifier (firmware 0.42.0+) keeps its modes (available_modes) in hvac_modes and what it does (action) in
   // hvac_action, as a thermostat; the mode it is in is an attribute of its own, not its state.
   std::string humidifier_mode;
+  // A water heater (firmware 0.72.0+) keeps its operation modes (operation_list) in hvac_modes; whether it is in away mode
+  // ("on", "off") is an attribute of its own.
+  std::string away_mode;
   // The range a thermostat keeps the room in (target_temp_low and target_temp_high, firmware 0.19.0), where it has
   // one instead of a single temperature: heat_cool, and auto on some.
   float target_low = NAN, target_high = NAN;
@@ -357,6 +375,10 @@ struct Extra {
 #ifdef SD_MOD_TEXT_CARD
   // A template tile's rows (module text_card, firmware 0.58.0+): its own block, kept in PSRAM.
   std::shared_ptr<const text_card::Data> text;
+#endif
+#ifdef SD_MOD_ENERGY_HISTORY
+  // Used today or Solar today (module energy_history): today's hours, its own block.
+  std::shared_ptr<const energy_history::Data> today;
 #endif
 #ifdef SD_MOD_TODO
   // A to-do card's items (module todo, firmware 0.61.0+): its own block too, kept in PSRAM.
@@ -429,7 +451,7 @@ struct Extra {
   Choice *choice(char kind) { for (auto &c : choices) if (c.kind == kind) return &c; return nullptr; }
   bool empty() const {
     return hvac_modes.empty() && fan_modes.empty() && swing_modes.empty() && fan_mode.empty() && swing_mode.empty() &&
-           hvac_action.empty() && humidifier_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
+           hvac_action.empty() && humidifier_mode.empty() && away_mode.empty() && std::isnan(target_low) && std::isnan(target_high) && options.empty() && forecast.empty() && hours.empty() && std::isnan(wind) &&
            std::isnan(feels) && wind_unit.empty() && std::isnan(bearing) && std::isnan(pressure) && std::isnan(visibility) &&
            pressure_unit.empty() && visibility_unit.empty() && rain_unit.empty() && sunrise.empty() && sunset.empty() && duration.empty() &&
            remaining.empty() && !timer_end && media_title.empty() && media_artist.empty() && media_album.empty() &&
@@ -444,6 +466,9 @@ struct Extra {
            fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() && plugin_state.empty() && plugin_entity.empty()
 #ifdef SD_MOD_TEXT_CARD
            && !text  // a template tile's rows, even an empty list: "nothing to say" hides the card
+#endif
+#ifdef SD_MOD_ENERGY_HISTORY
+           && !today
 #endif
 #ifdef SD_MOD_TODO
            && !todo
@@ -542,6 +567,10 @@ struct Tile {
   // entity that Home Assistant itself names. Only the last one needs an answer from the app: the other three
   // are decided here, so they keep working while Home Assistant is away.
   std::string subtitle = "auto";
+  // A name and a second line wider than their room roll by, round and round, and stand still when they fit (dev,
+  // "name_scroll" and "sub_scroll"; "off" ends them in dots as before). LVGL's own circular scroll with a reading
+  // pause, as a player's title (marquee()).
+  bool name_scroll = true, sub_scroll = true;
   // A camera tile's live picture (firmware 0.2.77+): "display": "live" puts a small picture of the camera in the
   // icon's place, loaded again every `refresh` seconds.
   uint16_t refresh = 15;
@@ -571,6 +600,31 @@ struct Tile {
   std::shared_ptr<const light_presets::Presets> presets;
 #endif
   bool is_meter() const { return display == "meter" && domain() == "sensor"; }
+  // A button tile (screen.button, firmware dev, docs/BUTTON.md): what its tap and its hold do, and whether a tap asks
+  // first. Only a button pays for it: one pointer on every other tile.
+  struct Press {
+    bool event = false;   // tell the app (esphome.screen_button): it runs the Home Assistant action it keeps
+    uint8_t page = 0;     // then go to this page, counted from one; 0 for none
+    uint8_t local = 0;    // or something of the screen's own: button_press::Local
+    bool any() const { return event || page || local; }
+  };
+  struct Button {
+    Press tap, hold;
+    bool ask = false;     // a tap asks a second tap before it acts
+    uint32_t color = 0;   // the key's colour, 0xRRGGBB (Home Assistant's theme colours, pure white, pure black)
+    bool colored = false; // it has one; without, the screen's neutral key
+    bool bold = false;    // the colour itself as its face, not a pastel of it
+    // The colour as theme::cap takes it: -1 for the neutral key (theme::NEUTRAL).
+    int32_t paint() const { return colored ? int32_t(color) : -1; }
+    uint8_t align = 0;    // where its icon and words stand: 0 the middle, 1 left, 2 right
+    // How large its name is (firmware 0.75.0+, `ts`): 0 the screen chooses, 1 the tile name's step, 2 the headline,
+    // 3 the large value, 4 the large title (the large value on a board without one).
+    uint8_t size = 0;
+    std::string key;      // the tile's own key in the app, sent back with the press
+    std::string image;    // its own photo's id (the app's button_images): on a board that draws pictures, the key's face
+  };
+  std::shared_ptr<const Button> button;
+  bool is_button() const { return entity == "screen.button"; }
   bool live() const { const auto d = domain(); return display == "live" && (d == "camera" || d == "image"); }
   // A media player's album cover in the icon's place (firmware 0.2.78+): "display": "cover" on a single or double-width
   // tile, while the player has a picture; the tile over the whole page keeps the card's big cover.
@@ -583,11 +637,15 @@ struct Tile {
   bool is_energy() const { return entity == "screen.energy"; }
   // The template tile (module text_card, firmware 0.58.0+): rows of text the app sends, drawn by its module.
   bool is_text() const { return entity == "screen.text"; }
+  // Used today and Solar today (module energy_history): today's hours of the house's use or its solar.
+  bool is_energy_today() const { return entity == "screen.energy_today" || entity == "screen.solar_today"; }
   // A favourite (firmware 0.24.0+): a player's tile that plays one thing of its library on a tap, with that thing's
   // picture over the card where the board draws pictures. Never a whole page: the player's card is that.
   bool favorite() const { return display == "favorite" && domain() == "media_player" && !full; }
   // A tile that draws its picture out of the page's strip (runtime_tiles.h, live_*).
-  bool pictured() const { return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map(); }
+  bool pictured() const { return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map() || photo_button(); }
+  // A button with a photo of its own (docs/BUTTON.md, "A picture").
+  bool photo_button() const { return is_button() && button && !button->image.empty(); }
   // A robot's map on its larger tile (module vacuum, module_vacuum_tile.cpp): the app draws it at the map's place.
   bool vacuum_map() const {
 #ifdef SD_MOD_VACUUM_CARD
@@ -642,6 +700,8 @@ struct Tile {
   unsigned history_hours = 24;
   std::vector<float> history;
   bool has_history = false;
+  // A device of Home Assistant's Energy settings (app `eh`, module energy_history): its card is its energy history.
+  bool energy_device = false;
   // When a scene, script, automation or button last ran (unix time), pre-computed by the manager.
   uint32_t last_run = 0;
   // An automation whose actions run right now (Home Assistant's `current` above 0, firmware 0.7.0+).
@@ -688,6 +748,8 @@ struct Tile {
   }
   Choice *choice(char kind) { return extra_box.ptr ? extra_box.ptr->choice(kind) : nullptr; }
   const Choice *choice(char kind) const { for (auto &c : extra().choices) if (c.kind == kind) return &c; return nullptr; }
+  // A tile whose extras say whether it asks for a code (an alarm, a lock): they stay when memory is short.
+  bool coded() const { return domain()=="alarm_control_panel" || domain()=="lock"; }
   bool is_switch() const { return domain()=="switch" || domain()=="input_boolean" || domain()=="automation"; }
   // An automation tile set to run its actions on a tap (the tap option "run", firmware 0.7.0+): it looks like a script's
   // button, and holding it switches the automation on or off. Set to anything else, a tap switches and holding runs.
@@ -808,7 +870,11 @@ struct Tile {
     // A remote that never reports on or off (Home Assistant's Android TV integration over ADB: always "unknown") still
     // sends its keys, as in Home Assistant, whose toggle shows both keys for "unknown" and turns them off only for
     // "unavailable" (frontend components/entity/ha-entity-toggle.ts; GitHub #387).
-    return state != "unknown" || d == "scene" || d == "button" || d == "input_button" || d == "cover" || d == "remote";
+    // A select with no option yet (WLED's preset after the lamp turns on) is "unknown" and still takes a choice, as in
+    // Home Assistant, whose select rows turn off only for "unavailable" (hui-select-entity-row.ts,
+    // hui-input-select-entity-row.ts: "UNKNOWN state is allowed"; GitHub #541).
+    return state != "unknown" || d == "scene" || d == "button" || d == "input_button" || d == "cover" || d == "remote" ||
+           d == "select" || d == "input_select";
   }
   // Home Assistant's stateActive() (frontend src/common/entity/state_active.ts), the rule its cards colour by: an
   // entity it calls inactive is grey, such as an airco that is off, a closed blind, a docked robot, a player in
@@ -863,9 +929,16 @@ inline size_t (*tile_room)() = largest_tile_block;
 // takes 32-bit words only, free to the debug sensors but never to a string.
 inline size_t internal_free() { return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
 inline size_t (*heap_room)() = internal_free;
+// The least of it there has been since the screen started: the low mark ESP-IDF keeps for each heap as it allocates,
+// so reading it walks nothing and misses no dip, however short. Said in the screen's health line for a reader of its
+// log; the room for tiles is not measured from it (tile_memory.h, RESERVE, says why). Where the memory inside the chip
+// is more than one heap, each has a low of its own and they add up to a little less than the lowest the whole ever was.
+inline size_t internal_lowest() { return heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
+inline size_t (*heap_low)() = internal_lowest;
 #else
 inline size_t (*tile_room)() = nullptr;
 inline size_t (*heap_room)() = nullptr;
+inline size_t (*heap_low)() = nullptr;
 #endif
 // Every received tile has an explicit page-local placement.
 struct Model;

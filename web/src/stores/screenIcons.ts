@@ -4,7 +4,7 @@
 import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
 import { getJson, send } from "../api";
-import { knowInk } from "../model/card-layout";
+import { knowGlyphs, knowInk, type GlyphTable } from "../model/card-layout";
 import { useScreenStore } from "./screen";
 import { useUiStore } from "./ui";
 
@@ -13,6 +13,8 @@ export type IconRow = [string, number, number, number, number];
 export type ScreenIconsView = {
   room: number; most: number; fixed: number; chosen: string[]; built: string[]; waiting: string[]; leaving: string[];
   building: boolean; own_yaml: boolean; icons: Record<string, IconRow>; suggested: string[];
+  // The boxes ESPHome builds around them at the faces of this screen's board (screen_icons.py glyphs), or none.
+  glyphs?: GlyphTable | null;
 };
 export type EverywhereResult = { queued: string[]; off: string[]; own_yaml: string[]; view: ScreenIconsView };
 export type OwnYaml = { own_yaml: true; file: string; content: string; line: string };
@@ -30,6 +32,7 @@ export const useScreenIconsStore = defineStore("screenIcons", () => {
   function took(next: ScreenIconsView) {
     view.value = next;
     for (const row of Object.values(next.icons)) knowInk(row[0], row.slice(1) as number[]);
+    if (next.glyphs) knowGlyphs(next.glyphs);
   }
   async function load(id = screenId.value) {
     if (!id) { view.value = null; return; }

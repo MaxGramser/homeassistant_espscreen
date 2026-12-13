@@ -85,11 +85,14 @@ async def to_code(config):
 
     cg.add_define("USE_AUDIO_PROCESSOR")
 
-    # esp-sr 2.4.x requires esp-dsp >=1.8.0. Declare the lower bound here so
-    # other components can still resolve the newest compatible esp-dsp release.
-    add_idf_component(name="espressif/esp-dsp", ref="^1.8.0")
+    # esp-sr 2.4.x requires esp-dsp >=1.8.0. Exact, as every library a screen
+    # builds with (docs/RELEASING.md, "Libraries a screen builds with"): 1.8.2
+    # is what the AEC builds resolved and what ESPHome's runtime_image pins.
+    add_idf_component(name="espressif/esp-dsp", ref="1.8.2")
     # The initial-silence workaround was validated with this DSP version.
-    # Recheck it against the original wrapper before updating the pin.
+    # Recheck it against the original wrapper before updating the pin, and
+    # move esp-sr's row in smart_display/idf_pins.py with it: esp-sr asks for
+    # esp-dl and the rest with ranges, and that row holds them.
     add_idf_component(name="espressif/esp-sr", ref="2.5.5")
 
 

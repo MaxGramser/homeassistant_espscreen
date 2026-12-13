@@ -187,7 +187,8 @@ class Sheet {
     cc::Hit hit;
     if (!k->entry_ || !k->under_finger(hit)) return;
     if (k->on.allow && !k->on.allow(hit.kind)) return;
-    if (hit.kind == PANEL) return;
+    // Beside an open accent strip (a key under it, backspace): the strip closes, and nothing is typed or erased.
+    if (hit.kind == PANEL) { if (close_accents(*k->entry_)) k->again(); return; }
     if (hit.kind == HIDE) { if (k->on.hidden) k->on.hidden(); return; }
     if (hit.kind == SUGGESTION) {
       if (hit.arg >= 0 && size_t(hit.arg) < k->spec_.suggestions.size() && k->on.suggestion) {

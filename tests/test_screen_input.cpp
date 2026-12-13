@@ -32,6 +32,16 @@ int main() {
     t.begin(7000); assert(t.accept_repeat(7060, 9));
     t.begin(8000); assert(t.accept_slider(8100, 200));
   }
+  // The items of a to-do card (runtime_tiles::part_touch, a key for each by its place): the next item ticked within
+  // the 600 ms is taken, where a reTerminal Sticky dropped it while the card was one key (2026-12-04);
+  // the same item again within the window is a bounce.
+  {
+    screen_input::TouchGuard list;
+    const int first = 1000000 + 60 * 4096 + 201, second = 1000000 + 49 * 4096 + 265;
+    list.begin(11188); assert(list.accept(11455, first));
+    list.begin(11711); assert(list.accept(12047, second));
+    list.begin(12100); assert(!list.accept(12200, second));
+  }
   // Page buttons (0.2.72): Next, Next, Next at a finger's pace all count, so page 4 is three taps away
   // while the pages are still drawing; accept() would have dropped the second and third (600 ms).
   screen_input::TouchGuard pager;

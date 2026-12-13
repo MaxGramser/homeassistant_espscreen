@@ -19,6 +19,16 @@ const both = { entity: 'light.desk', name: 'Desk', state: 'on', slot: 0, o: {},
   a: { brightness: 128, color_mode: 'hs', hs_color: [30, 60], color_temp_kelvin: 3000, min_color_temp_kelvin: 2000,
        max_color_temp_kelvin: 6500, supported_color_modes: ['color_temp', 'hs'] } };
 const warm = { ...both, entity: 'light.hall', name: 'Hall', slot: 1, a: { ...both.a, supported_color_modes: ['color_temp'], color_mode: 'color_temp' } };
+// A lamp's colour as the firmware works it out (tile_controls::hsv_rgb, its whole-number arithmetic; lamp_color lifts a
+// pale colour to 40 % saturation and calls anything under 10 % the amber of a lamp that is on).
+function hsvRgb(h, s, v) {
+  h = Math.trunc((h * 255) / 360); s = Math.trunc((s * 255) / 100); v = Math.trunc((v * 255) / 100);
+  if (s === 0) return (v << 16) | (v << 8) | v;
+  const region = Math.trunc(h / 43), remainder = (h - region * 43) * 6;
+  const p = (v * (255 - s)) >> 8, q = (v * (255 - ((s * remainder) >> 8))) >> 8, t = (v * (255 - ((s * (255 - remainder)) >> 8))) >> 8;
+  const [r, g, b] = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][Math.min(region, 5)];
+  return ((r & 255) << 16) | ((g & 255) << 8) | (b & 255);
+}
 
 for (const shape of SHAPES) {
   const m = await createModule({ wasmBinary });
@@ -48,12 +58,32 @@ for (const shape of SHAPES) {
   const sliders = objects().filter((o) => o.type === 'slider').sort((a, b) => a.y1 - b.y1);
   assert.equal(sliders.length, 3, `${shape.key}: three sliders`);
   for (const s of sliders) assert.ok(s.x1 >= 0 && s.x2 < shape.width && s.y2 < shape.height, `${shape.key}: a slider on the glass`);
+  // The brightness takes the lamp's own colour on that colour's pale track, as the lamp's tile and a group's lamp page
+  // draw it (tile_controls::lamp_accent, lamp_track). Until dev the card's bar stayed amber whatever the lamp.
+  const bar = () => objects().filter((o) => o.type === 'slider').sort((a, b) => a.y1 - b.y1)[2];
+  assert.equal(bar().fill, hsvRgb(30, 60, 100), `${shape.key}: the brightness in the lamp's own colour`);
 
   // A new state of the light while the card is open: the sliders follow it (the card paints itself from the tile).
-  receive({ op: 'state', i: 0, entity: 'light.desk', name: 'Desk', state: 'on', a: { ...both.a, hs_color: [200, 100], color_temp_kelvin: 4500, brightness: 51 } });
+  const blue = { op: 'state', i: 0, entity: 'light.desk', name: 'Desk', state: 'on', a: { ...both.a, hs_color: [200, 100], color_temp_kelvin: 4500, brightness: 51 } };
+  receive(blue);
   tick();
   for (const word of ['200°', '4500 K', '20%'])
     assert.ok(texts().includes(word), `${shape.key}: the card follows Home Assistant, ${word} (${texts().join(' | ')})`);
+  // And its brightness follows the lamp's colour: the new one, a pale one lifted to 40 % saturation, and the amber of
+  // a lamp that is on for a white bulb and for a lamp that names no colour, each on a track of its own.
+  const coloured = bar();
+  assert.equal(coloured.fill, hsvRgb(200, 100, 100), `${shape.key}: the brightness follows the lamp's new colour`);
+  assert.ok(coloured.bg !== coloured.fill, `${shape.key}: a pale track under the fill`);
+  receive({ ...blue, a: { ...blue.a, hs_color: [200, 20] } }); tick();
+  assert.equal(bar().fill, hsvRgb(200, 40, 100), `${shape.key}: a pale colour is lifted, as on the tile`);
+  receive({ ...blue, a: { ...blue.a, hs_color: [200, 5] } }); tick();
+  const white = bar();
+  assert.ok(white.fill !== coloured.fill && white.bg !== coloured.bg, `${shape.key}: a white bulb keeps the amber of a lamp that is on, on amber's track`);
+  const { hs_color: _none, ...plain } = blue.a;
+  receive({ ...blue, a: plain }); tick();
+  assert.deepEqual([bar().fill, bar().bg], [white.fill, white.bg], `${shape.key}: as does a lamp that names no colour`);
+  receive(blue); tick();
+  assert.deepEqual([bar().fill, bar().bg], [coloured.fill, coloured.bg], `${shape.key}: and the lamp's colour again`);
 
   // Each slider sends its value on release: a colour as a list Home Assistant renders, a temperature, a brightness.
   const at = (s, part) => [Math.round(s.x1 + (s.x2 - s.x1) * part), Math.round((s.y1 + s.y2) / 2)];
@@ -94,4 +124,4 @@ for (const shape of SHAPES) {
   m._preview_dark(0); tick();
   assert.equal(ground(), light, `${shape.key}: and light again`);
 }
-console.log('PASS colour card: opened by a hold, its rows, following Home Assistant, its wishes and the tile slider\'s brightness, its back key, on cyd, guition, jc8012p4a1');
+console.log('PASS colour card: opened by a hold, its rows, following Home Assistant, its brightness in the lamp\'s colour, its wishes and the tile slider\'s brightness, its back key, on cyd, guition, jc8012p4a1');

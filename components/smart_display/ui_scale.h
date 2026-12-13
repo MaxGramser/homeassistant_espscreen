@@ -11,6 +11,7 @@
 // Sizes that come from the board file (the tile grid, TILE_ICON_SIZE, the fonts) are already scaled there; ui::px()
 // is for the sizes the C++ decides itself (paddings, key heights, strips), in the reference look's pixels.
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <initializer_list>
 #include <string>
@@ -21,10 +22,13 @@ inline Look look = Look::standard;
 inline int dpi = 170;
 inline int scale_pct = 100;
 inline int reference_dpi(Look l) { return l == Look::compact ? 143 : 170; }
-inline void configure(int display_dpi, const std::string &look_name) {
+// The glass's diagonal in tenths of an inch, from its panel's pixels and its density; 0 while unknown.
+inline int glass_tenths = 0;
+inline void configure(int display_dpi, const std::string &look_name, int panel_w = 0, int panel_h = 0) {
   look = look_name == "compact" ? Look::compact : Look::standard;
   dpi = display_dpi > 0 ? display_dpi : reference_dpi(look);
   scale_pct = (dpi * 100 + reference_dpi(look) / 2) / reference_dpi(look);
+  glass_tenths = panel_w > 0 && panel_h > 0 ? int(std::sqrt(double(panel_w) * panel_w + double(panel_h) * panel_h) * 10 / dpi + 0.5) : 0;
 }
 // A size of the reference look, in this board's pixels.
 inline int px(int n) {
@@ -42,6 +46,18 @@ inline int mm(int millimetres) { return (dpi * millimetres + 12) / 25; }
 // The smallest thing a finger must be able to hit: 7 mm of glass. A drawn track may be thinner; its touch area
 // is grown to this (overlay_card::touchable).
 inline int touch_min() { return mm(7); }
+// Large glass: 8 inches and more. A tile on a 4-inch is nearly as tall in mm as one on a 10-inch, so the tile alone cannot
+// tell them apart; the hand and the distance to the glass can (docs/RESPONSIVE.md, "Keys that grow on large glass").
+inline bool large_glass() { return glass_tenths >= 80; }
+// A tile's direct keys on large glass (firmware dev, 2026-12-04): `base` is the look's key, `room` the height the card's
+// content has, `across` the width its controls have. A card of one row gives its keys half its room, a taller card 30 %,
+// between `base` and 12 mm; never wider than a quarter of `across` on one row and a sixth on a taller card, so the number
+// between - and +, a volume's track and a thermostat's big number keep their width. Smaller glass keeps `base`.
+inline int grown_key(int base, int room, int across, bool taller) {
+  if (!large_glass()) return base;
+  const int grown = std::clamp(room * (taller ? 30 : 50) / 100, base, std::max(base, mm(12)));
+  return std::min(grown, std::max(base, across / (taller ? 6 : 4)));
+}
 // The space between two columns of a card that stands in two (overlay_card::columns).
 inline int column_gap() { return mm(6); }
 // A card is a stack of blocks that has to fit the glass it lands on. `shrink` takes `over` pixels from the

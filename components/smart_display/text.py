@@ -1,3 +1,6 @@
+"""The text entity a screen's layout arrives through (smart_display.h, DashboardInbox): ESP Screen Manager writes it
+there in chunks of base64 (chunk_transport.h, tests/test_chunk_transport.cpp), and a tap asks Home Assistant
+whether it took its action. tests/test_renamed_inbox.py holds how the app follows the entity to a new id."""
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import text

@@ -165,7 +165,7 @@ inline void camera_warm(bool on) {
 inline void live_tiles_halt();
 // The full view's link while the streams of the page under it end, and since when (live_view::ViewWait); live_tick
 // opens it once they are gone.
-inline live_view::ViewWait view_wait;
+SD_GLOBAL live_view::ViewWait view_wait;
 inline void live_begin(const std::string &link) {
   const uint32_t now = esphome::millis();
   const bool was_waiting = view_wait.waiting();

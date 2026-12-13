@@ -126,22 +126,45 @@ inline lv_obj_t *media_picture_show(lv_obj_t *parent,lv_obj_t *existing,const me
   (void)parent;(void)r;(void)src;return existing;
 #endif
 }
-// A media text that is wider than its line rolls by, round and round, and stands still when it fits (firmware 0.2.77+):
-// LVGL's own circular scroll, at its own pace, where the dots of LV_LABEL_LONG_DOT cut a long title short.
-inline void marquee(lv_obj_t *label,bool reading_pause=false,bool ready=true){
-  if(!label)return;
-  if(!ready){
-    if(lv_label_get_long_mode(label)!=LV_LABEL_LONG_DOT)lv_label_set_long_mode(label,LV_LABEL_LONG_DOT);
-    return;
-  }
-  if(lv_label_get_long_mode(label)==LV_LABEL_LONG_SCROLL_CIRCULAR)return;
-  if(reading_pause){
-    static const lv_anim_t timing=[](){lv_anim_t a;lv_anim_init(&a);lv_anim_set_delay(&a,1400);lv_anim_set_repeat_delay(&a,1800);lv_anim_set_repeat_count(&a,LV_ANIM_REPEAT_INFINITE);return a;}();
-    lv_obj_set_style_anim(label,&timing,0);
-    lv_obj_set_style_anim_duration(label,lv_anim_speed(ui::px(24)),0);
-  }
-  // LVGL cancels the old animation when long mode is assigned, even unchanged.
-  lv_label_set_long_mode(label,LV_LABEL_LONG_SCROLL_CIRCULAR);
+// The colour a part stands on: its own ground or the nearest one under it that covers (the card, pressed or not).
+inline lv_color_t ground_under(lv_obj_t *o){
+  for(;o;o=lv_obj_get_parent(o))
+    if(lv_obj_get_style_bg_opa(o,LV_PART_MAIN)>=LV_OPA_MAX)return lv_obj_get_style_bg_color(o,LV_PART_MAIN);
+  return theme::color(theme::CARD);
+}
+// Whether a line stands on a picture of its own card: an album cover, a camera, a favourite with its words on it
+// (card_art). Asked of the card, never of colours: a band in a card's colour over a picture would be a pale smear where
+// there was a clean cut, so such a line keeps its cut. A picture in the icon's place lies beside the words, not under.
+inline bool on_picture(lv_obj_t *label){
+  lv_area_t r;lv_obj_get_coords(label,&r);
+  bool on=false;
+  each_card([&](Widgets &w){
+    if(on||!w.tile||!w.picture||lv_obj_has_flag(w.picture,LV_OBJ_FLAG_HIDDEN))return;
+    bool inside=false;
+    for(lv_obj_t *o=lv_obj_get_parent(label);o&&!inside;o=lv_obj_get_parent(o))inside=o==w.tile;
+    if(!inside)return;
+    lv_area_t p;lv_obj_get_coords(w.picture,&p);
+    on=p.x1<=r.x2&&r.x1<=p.x2&&p.y1<=r.y2&&r.y1<=p.y2;
+  });
+  return on;
+}
+// The soft ends of a card's rolling line (rolling_line::edges): on the card's ground, a button's on its key's face (the
+// key draws it, under a card of no ground of its own), and a clean cut on its picture.
+inline void marquee_edges(lv_event_t *e){
+  rolling_line::edges(e,[](lv_obj_t *label,lv_color_t &ground){
+    if(on_picture(label))return false;
+    if(button_view::face_under(label,ground))return true;
+    ground=ground_under(lv_obj_get_parent(label));
+    return true;
+  });
+}
+// A card's text that is wider than its line rolls by, round and round, and stands still when it fits (firmware 0.2.77+):
+// rolling_line::roll with the card's own ends (marquee_edges). `reading_pause` false: LVGL's own pace, as a player's
+// title has; `ready` false: dots for now (a picture still on its way).
+inline void marquee(lv_obj_t *label,bool reading_pause=false,bool ready=true,lv_event_cb_t edges=marquee_edges){
+  rolling_line::Roll how;
+  if(!reading_pause)how.at_glance();
+  rolling_line::roll(label,how.when(ready).ends(edges));
 }
 // The bar's fill and the elapsed time follow the track: once a second from tick(), without a redraw.
 inline void media_progress(const Tile &t,lv_obj_t *fill,lv_obj_t *elapsed,int bar_w){
@@ -162,21 +185,25 @@ inline void media_progress(const Tile &t,lv_obj_t *fill,lv_obj_t *elapsed,int ba
 // (theme::MEDIA_GROUND). One flat colour (firmware 0.52.0): the card ran from one colour at the top to another at the
 // bottom before, and the app has sent the same colour for both ends since GitHub #135.
 inline uint32_t media_ground(const Tile &t){
+  // The card is a stage (theme::stage_ground): where the glass is ink it is the page's own tone, whatever its cover.
   const auto &x=t.extra();
-  return x.has_ground?x.ground:theme::hex(theme::MEDIA_GROUND);
+  return theme::stage_ground(x.has_ground?x.ground:theme::hex(theme::MEDIA_GROUND));
 }
-inline uint32_t media_ink(){return theme::hex(theme::CAMERA_INK);}
-// The second line, the times and what is faded: the ink, a quarter of the way into the ground.
-inline uint32_t media_soft(uint32_t ground){return theme::mix(media_ink(),ground,190);}
+inline uint32_t media_ink(){return theme::stage_ink();}
+// The second line, the times and what stands back: the ink, a quarter of the way into the ground.
+inline uint32_t media_soft(uint32_t ground){return theme::soft(media_ink(),ground,190);}
 // A key on the ground: a white key for the main one with the ground's own colour in it, a faint white circle for the
 // others, none at all for a bare one (mute, shuffle, repeat), white icons.
 inline void media_dark_key(lv_obj_t *key,bool primary,bool bare,uint32_t ground,uint32_t icon_color=0){
   if(!key)return;
-  set_color(key,LV_STYLE_BG_COLOR,theme::rgb(media_ink()));
-  set_color(key,LV_STYLE_BG_COLOR,theme::rgb(primary?theme::mix(media_ink(),ground,200):media_ink()),LV_STATE_PRESSED);
-  set_number(key,LV_STYLE_BG_OPA,primary?LV_OPA_COVER:bare?LV_OPA_TRANSP:40);
-  set_number(key,LV_STYLE_BG_OPA,primary?LV_OPA_COVER:90,LV_STATE_PRESSED);
-  if(auto *icon=lv_obj_get_child(key,0))set_color(icon,LV_STYLE_TEXT_COLOR,theme::rgb(icon_color?icon_color:primary?ground:media_ink()));
+  // The main key is whole in the stage's ink with the ground's colour in it, the others a haze of that ink
+  // (theme::haze), a bare one its glyph alone.
+  const uint32_t ink=media_ink();
+  const theme::Dress rest=primary?theme::Dress{ink,ground}:bare?theme::Dress{ink,ink,LV_OPA_TRANSP}:theme::haze(ink,40);
+  const theme::Dress held=primary?theme::Dress{theme::soft(ink,ground,200),ground}:theme::haze(ink,90);
+  theme::wear(key,rest);
+  theme::wear(key,held,LV_STATE_PRESSED);
+  if(auto *icon=lv_obj_get_child(key,0))set_color(icon,LV_STYLE_TEXT_COLOR,theme::rgb(icon_color?icon_color:primary?ground:ink));
 }
 // ---- What the card shows of its cover: the picture and the colour read from it (firmware 0.52.0, GitHub #177) ----
 // A new track changes the words and the bar at once, as Home Assistant reports them, and the cover and the card's colour
@@ -199,7 +226,7 @@ struct MediaFace {
   uint32_t recheck=0;            // when a wait runs out and the face is worked out again (tick), 0 for none
   bool drawn=false;              // the card has shown a face since it opened
 };
-inline MediaFace media_face;
+SD_GLOBAL MediaFace media_face;
 constexpr uint32_t MEDIA_FACE_WAIT_MS=8000,MEDIA_FACE_HOLD_MS=3000;
 // The volume row's keys (firmware 0.39.0, GitHub #146), on the card and on a tile over the whole page, the keys the
 // screensaver has: volume down and up step the player (Home Assistant's volume_down and volume_up), every clean tap
@@ -213,7 +240,7 @@ inline bool media_hold_muted=false; // the hold muted: its own release is no ste
 // key itself, never of a slot handed to LVGL: kept pages swap whole Widgets).
 inline Tile *media_volume_tile(lv_obj_t *key,bool card){
   if(card)return detail_index<model.count?&model.tiles[detail_index]:nullptr;
-  for(auto &w:widgets)if(w.extra_mode=="media"&&key&&(w.parts[11]==key||w.parts[13]==key))return w.index<model.count?&model.tiles[w.index]:nullptr;
+  for(auto &w:widgets)if((w.extra_mode=="media"||w.extra_mode=="media_large")&&key&&(w.parts[11]==key||w.parts[13]==key))return w.index<model.count?&model.tiles[w.index]:nullptr;
   return nullptr;
 }
 // Muted or not shows at once on the card and the tiles (docs/OPTIMISTIC.md).
@@ -252,6 +279,19 @@ inline void media_volume_paint(lv_obj_t *slider,const Tile &t,const CardPart &){
   set_color(slider,LV_STYLE_BG_COLOR,theme::rgb(t.muted?media_soft(media_face.ground):media_ink()),LV_PART_INDICATOR);
   if(!lv_obj_has_state(slider,LV_STATE_PRESSED)&&lv_slider_get_value(slider)!=slider_value(t))lv_slider_set_value(slider,slider_value(t),LV_ANIM_OFF);
 }
+// Volume down and volume up, a tile's two kept across redraws (`minus`, `plus`; null: made anew).
+inline void media_volume_keys(lv_obj_t *parent,lv_obj_t *&minus,lv_obj_t *&plus,const media_card::Rect &minus_at,const media_card::Rect &plus_at,
+                              const Tile &t,bool step,bool card,const lv_font_t *font){
+  using namespace tile_controls;
+  const intptr_t tag=card?2:0;
+  const bool fresh_minus=!minus;
+  minus=media_key(parent,minus,minus_at,t.muted?glyph::MUTED:glyph::MINUS,font,false,false,step,media_volume_event,(void*)tag,LV_EVENT_CLICKED);
+  if(fresh_minus){
+    lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSED,(void*)tag);
+    lv_obj_add_event_cb(minus,media_volume_event,LV_EVENT_PRESSING,(void*)tag);
+  }
+  plus=media_key(parent,plus,plus_at,glyph::PLUS,font,false,false,step,media_volume_event,(void*)(tag|1),LV_EVENT_CLICKED);
+}
 // Volume down, the slider and volume up. `parts` keeps a tile's three across redraws (nullptr: the card makes them
 // anew); on the card (`card`) they stand on its colour, a tile keeps the keys' own colours.
 inline void media_volume_row(lv_obj_t *parent,lv_obj_t **parts,const media_card::Rect &minus,const media_card::Rect &volume,const media_card::Rect &plus,
@@ -259,16 +299,9 @@ inline void media_volume_row(lv_obj_t *parent,lv_obj_t **parts,const media_card:
   using namespace tile_controls;
   const uint32_t f=t.supported;auto can=[&](uint32_t bit){return usable&&(!f||(f&bit));};
   const bool step=can(feature::MEDIA_VOLUME_SET|feature::MEDIA_VOLUME_STEP)||(t.muted&&can(feature::MEDIA_VOLUME_MUTE));
-  const intptr_t tag=card?2:0;
-  lv_obj_t *made[3];
-  const bool fresh_minus=!parts||!parts[0];
-  made[0]=media_key(parent,parts?parts[0]:nullptr,minus,t.muted?glyph::MUTED:glyph::MINUS,font,false,false,step,media_volume_event,(void*)tag,LV_EVENT_CLICKED);
-  if(fresh_minus){
-    lv_obj_add_event_cb(made[0],media_volume_event,LV_EVENT_PRESSED,(void*)tag);
-    lv_obj_add_event_cb(made[0],media_volume_event,LV_EVENT_PRESSING,(void*)tag);
-  }
+  lv_obj_t *made[3]={parts?parts[0]:nullptr,nullptr,parts?parts[2]:nullptr};
+  media_volume_keys(parent,made[0],made[2],minus,plus,t,step,card,font);
   made[1]=media_slider(parent,parts?parts[1]:nullptr,volume,t,large,can(feature::MEDIA_VOLUME_SET),slider_user);
-  made[2]=media_key(parent,parts?parts[2]:nullptr,plus,glyph::PLUS,font,false,false,step,media_volume_event,(void*)(tag|1),LV_EVENT_CLICKED);
   if(card){
     media_dark_key(made[0],false,false,media_face.ground);media_dark_key(made[2],false,false,media_face.ground);
     set_color(made[1],LV_STYLE_BG_COLOR,theme::rgb(media_ink()),LV_PART_KNOB);
@@ -280,11 +313,11 @@ inline void media_volume_row(lv_obj_t *parent,lv_obj_t **parts,const media_card:
 // The bar then stands there until Home Assistant reports the player near it (media_card::Seek).
 // A cover is asked for once the app has read its colour (the corners are cut over it), or after MEDIA_GROUND_WAIT_MS
 // without it (an app from before): one download per track, not one for each colour.
-inline std::string media_ground_waited;
+SD_GLOBAL std::string media_ground_waited;
 inline uint32_t media_ground_since=0;
 constexpr uint32_t MEDIA_GROUND_WAIT_MS=2500;
-inline media_card::Seek media_seek;
-inline std::string media_seek_entity;
+SD_GLOBAL media_card::Seek media_seek;
+SD_GLOBAL std::string media_seek_entity;
 inline lv_obj_t *media_knob=nullptr;
 // The card's pill and library key (firmware 0.24.0+), for the render harness.
 inline lv_obj_t *media_pill_obj=nullptr,*media_library_key=nullptr,*media_input_key=nullptr;
@@ -317,7 +350,13 @@ inline void media_seek_event(lv_event_t *e){
   auto &t=model.tiles[detail_index];
   const auto &x=t.extra();
   if(!media_card::has_track(t.state)||!x.media_duration)return;
-  lv_point_t point;lv_indev_get_point(lv_indev_active(),&point);
+  // The bar hears every event (LV_EVENT_ALL), and only a finger's have a finger to ask: a change of its size comes
+  // from LVGL's layout with no input device, and LVGL 9.6 no longer takes none for an answer (a reTerminal Sticky
+  // restarted here with the media card open, 2026-11-27, ESPHome 2026.11.0).
+  if(code!=LV_EVENT_PRESSED&&code!=LV_EVENT_PRESSING&&code!=LV_EVENT_PRESS_LOST&&code!=LV_EVENT_RELEASED)return;
+  auto *indev=lv_indev_active();
+  if(!indev)return;
+  lv_point_t point;lv_indev_get_point(indev,&point);
   lv_area_t area;lv_obj_get_coords(lv_obj_get_parent(media_progress_fill),&area);
   const int along=point.x-area.x1-media_bar_x;
   const uint32_t seconds=media_card::seek_seconds(along,media_bar_width,x.media_duration);
@@ -339,11 +378,12 @@ inline void media_seek_event(lv_event_t *e){
 // The power key follows Home Assistant's dialog (computeMediaControls): turn off for a player that is on and can be
 // turned off, and for a player whose state is only assumed both keys, whatever it reports. An off player's turn on is
 // the big key in the middle of the card.
-inline void media_top_bar(const Tile &t,lv_obj_t *back,lv_obj_t *heading){
+inline void media_top_bar(const Tile &t,lv_obj_t *capsule,lv_obj_t *back,lv_obj_t *heading){
   using namespace tile_controls;
   const auto &x=t.extra();
   // The top bar's keys are faint white circles, the same on any colour of the card.
   const uint32_t g=media_face.ground;
+  detail_bar::hazy(capsule,media_ink());
   media_dark_key(back,false,false,g);
   set_color(heading,LV_STYLE_TEXT_COLOR,theme::rgb(media_ink()));
   auto cb=[](lv_event_t *e){detail_command((intptr_t)lv_event_get_user_data(e));};
@@ -378,7 +418,8 @@ inline void media_top_bar(const Tile &t,lv_obj_t *back,lv_obj_t *heading){
   auto *pill=lv_obj_create(detail_root);lv_obj_remove_style_all(pill);
   lv_obj_set_pos(pill,px_left,bar_y+(bar-h)/2);lv_obj_set_size(pill,w,h);
   lv_obj_set_style_radius(pill,LV_RADIUS_CIRCLE,0);lv_obj_add_flag(pill,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(pill,LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_bg_color(pill,theme::rgb(media_ink()),0);lv_obj_set_style_bg_opa(pill,40,0);lv_obj_set_style_bg_opa(pill,90,LV_STATE_PRESSED);
+  // A haze of the stage's ink under the speaker's name (theme::haze).
+  theme::wear(pill,theme::haze(media_ink(),40));theme::wear(pill,theme::haze(media_ink(),90),LV_STATE_PRESSED);
   lv_obj_set_ext_click_area(pill,(bar-h)/2);
   lv_obj_add_event_cb(pill,cb,LV_EVENT_SHORT_CLICKED,(void*)(intptr_t)28);
   media_pill_obj=pill;
@@ -410,7 +451,7 @@ inline bool media_at_rest(const Tile &t){
 // stands at nought with 0:00 at its ends.
 constexpr uint32_t MEDIA_LIVE_MS=1500;
 struct MediaLiveMark { std::string entity; uint32_t since=0; };
-inline std::array<MediaLiveMark,4> media_live_marks{};  // when each player began to play without a length
+SD_GLOBAL std::array<MediaLiveMark,4> media_live_marks;  // when each player began to play without a length
 inline bool media_live(const Tile &t){
   const bool stream=media_track(t)&&!t.extra().media_duration;
   MediaLiveMark *mark=nullptr,*spare=&media_live_marks[0];
@@ -448,7 +489,7 @@ inline void media_face_follow(const Tile &t){
   // The new cover is here: it and its colour, together. The one it takes over from goes from the store once nothing
   // draws it (the loader forgets a cover its owner moved on from).
   if(src&&src->data){
-    media_face.drawn=true;media_face.key=key;media_face.src=src;media_face.ground=ground;media_face.coloured=x.has_ground;return;
+    media_face.drawn=true;media_face.key=key;media_face.src=src;media_face.ground=ground;media_face.coloured=theme::stage_coloured(x.has_ground);return;
   }
   // A cover on the card stays while the next one is on its way, or while the player shows none for a moment. The
   // square without a cover keeps its colour too while a cover is on its way (a track without one, then one with):
@@ -459,7 +500,7 @@ inline void media_face_follow(const Tile &t){
   }
   // Nothing to keep: the placeholder on the player's colour, and its cover comes over it once it is here.
   media_face.drawn=true;
-  media_face.key.clear();media_face.src=nullptr;media_face.ground=ground;media_face.coloured=x.has_ground;
+  media_face.key.clear();media_face.src=nullptr;media_face.ground=ground;media_face.coloured=theme::stage_coloured(x.has_ground);
   media_face.recheck=due;
 }
 // The card's colour behind everything, after the face for this paint is worked out.
@@ -472,13 +513,13 @@ inline void media_backdrop_paint(lv_obj_t *backdrop,const Tile &,const CardPart 
 }
 // The square under the cover: a darker one on a cover's colour, a faint white one on the plain black.
 inline void media_frame_paint(lv_obj_t *frame,const Tile &,const CardPart &){
-  set_color(frame,LV_STYLE_BG_COLOR,theme::rgb(media_face.coloured?theme::hex(theme::CAMERA_PAGE):media_ink()));
-  set_number(frame,LV_STYLE_BG_OPA,media_face.coloured?60:24);
+  // A haze under the player's icon (theme::haze): of black on a cover's colour, of the stage's ink on the plain black.
+  theme::wear(frame,theme::haze(media_face.coloured?theme::hex(theme::CAMERA_PAGE):media_ink(),media_face.coloured?60:24));
 }
 // The player's icon in the square (`value`: the library's, for a player at rest): the big icon where the square holds
 // it, the tile's icon in a small one.
 inline void media_placeholder_paint(lv_obj_t *icon,const Tile &t,const CardPart &part){
-  set_color(icon,LV_STYLE_TEXT_COLOR,theme::rgb(theme::mix(media_ink(),media_face.ground,120)));
+  set_color(icon,LV_STYLE_TEXT_COLOR,theme::rgb(theme::soft(media_ink(),media_face.ground,120)));
   const std::string glyph=part.value.empty()?std::string(icon_for(t)):part.value;
   if(glyph==lv_label_get_text(icon))return;
   set_font(icon,big_icon_font&&font_has(big_icon_font,glyph)&&lv_font_get_line_height(big_icon_font)<=media_art_rect.h?big_icon_font:tile_icon_font());
@@ -555,7 +596,10 @@ inline void media_bar_paint(lv_obj_t *,const Tile &t,const CardPart &){
   if(!media_seeking)media_bar_now(t);
 }
 inline void media_bar_track_paint(lv_obj_t *track,const Tile &,const CardPart &){
-  set_color(track,LV_STYLE_BG_COLOR,theme::rgb(theme::mix(media_ink(),media_face.ground,70)));
+  // The rail the part played runs along (theme::rail).
+  const theme::Dress rail=theme::rail(media_ink(),media_face.ground,70);
+  set_color(track,LV_STYLE_BG_COLOR,theme::rgb(rail.ground));
+  theme::rim(track,rail.rim>0);
 }
 // What decides the media card's parts: whether the player can be used, is at rest or off, the keys it has, the room the
 // times need, the speakers and inputs. The words, play or pause, the bar and its times, mute, shuffle, repeat, the

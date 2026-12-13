@@ -66,9 +66,33 @@ class CardParts(unittest.TestCase):
                   'render_weather_detail': 'picture_card_shape', 'render_history_detail': 'picture_card_shape'}
         for card in re.findall(r'^inline void (render_[a-z]+_detail)\(', TILES, re.M):
             self.assertIn(card, shapes, f'{card} is a card without a shape (docs/CARD_PARTS.md)')
+        # A card built in a unit of its own for the Xtensa literal range (docs/RELEASING.md) is read there.
+        units = {'render_weather_detail': ROOT / 'components/smart_display/weather_view.cpp'}
         for card, shape in shapes.items():
-            body = function(TILES, f'inline void {card}(')
+            body = function(units[card].read_text(), f'\nvoid {card}(') if card in units else function(TILES, f'inline void {card}(')
             self.assertIn(f'card_shaped(t,{shape});', body, f'{card} names no shape (docs/CARD_PARTS.md)')
+
+    def test_every_module_card_names_its_shape(self):
+        # The cards of the modules (a calendar's and a to-do list's full screen, a text's field, the robot's card) are
+        # built in their own files, which show_detail hands the glass to: each names its shape there as well.
+        shapes = {('calendar_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
+                  ('todo_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
+                  ('text_edit_view', 'open'): 'rt::card_shaped(t, shape);',
+                  ('energy_history_view', 'open'): 'rt::card_shaped(rt::detail_sensor, rt::entity_shape);',
+                  ('vacuum_card', 'render'): 'card_shaped(t, card_shape);'}
+        show = function(TILES, 'inline void show_detail(unsigned index){')
+        handed = set(re.findall(r'\b(\w+)::(open|render)\(', show))
+        self.assertEqual(sorted(handed), sorted(shapes), 'show_detail hands the glass to another card: name its shape here '
+                                                         '(docs/CARD_PARTS.md, "Which cards paint themselves")')
+        component = ROOT / 'components/smart_display'
+        for (space, name), shape in shapes.items():
+            home = [path for path in sorted(component.glob('*.cpp')) if f'namespace {space} {{' in path.read_text()]
+            self.assertEqual(len(home), 1, f'{space}: one source file builds this card')
+            body = function(home[0].read_text(), f'\nvoid {name}(')
+            self.assertIn(shape, body, f'{home[0].name} {space}::{name} names no shape (docs/CARD_PARTS.md)')
+        # The robot's card names it on each of its ways out: one of its views, or the card itself.
+        vacuum = function((component / 'module_vacuum_card.cpp').read_text(), '\nvoid render(')
+        self.assertEqual(vacuum.count('card_shaped(t, card_shape);'), vacuum.count('return;') + 1)
 
     def test_the_pages_over_a_card_wish(self):
         # The lamp page and the effects page change a lamp or a row as a wish and keep no hold of their own.

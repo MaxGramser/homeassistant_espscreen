@@ -20,7 +20,7 @@ namespace runtime_tiles {
 // brightness row sends what the tile's own slider sends (commit_slider). Until dev it was built once, kept the values
 // it opened with and sent its changes past the wishes.
 // `colour_entity` is the light it shows, empty while it is closed: the swipe guards and the way home read it.
-inline std::string colour_entity;
+SD_GLOBAL std::string colour_entity;
 inline lv_obj_t *colour_root = nullptr;
 inline detail_bar::Bar colour_bar;  // the back key, the name, the sparkles key and the lamps key
 inline bool colour_shown() { return !colour_entity.empty(); }
@@ -32,14 +32,16 @@ inline int colour_index() {
   for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == colour_entity) return static_cast<int>(i);
   return -1;
 }
-// What the rows show of a light: its colour modes, its hue and white shade, and its brightness where the tile's own
-// slider stands (slider_value: the value held while the light fades towards it).
+// What the rows show of a light: its colour modes, its hue and white shade, its brightness where the tile's own
+// slider stands (slider_value: the value held while the light fades towards it), and the colour that brightness takes,
+// the lamp's own as on its tile (tile_controls::lamp_accent; until dev the card's bar stayed amber whatever the lamp).
 inline light_controls::Values colour_values(const Tile &t) {
   auto has = [&](const char *mode) { return t.modes.find(mode) != std::string::npos; };
   light_controls::Values v;
   v.color = has("hs") || has("rgb") || has("xy");
   v.temperature = has("color_temp");
   v.hue = t.hue; v.kelvin = t.kelvin; v.minimum = t.min_kelvin; v.maximum = t.max_kelvin;
+  v.accent = tile_controls::lamp_accent(t);
   v.brightness = t.state == "on" ? std::clamp(static_cast<int>(std::lround(slider_value(t) / 10.0f)), 1, 100) : 0;
   return v;
 }
@@ -67,7 +69,7 @@ inline void colour_commits() {
 #ifdef SD_MOD_LIGHT_PRESETS
 // The colour card's presets (module light_presets, module_light_presets.cpp draws them): the light's tile's, kept while
 // the card is open, and their keys.
-inline std::shared_ptr<const light_presets::Presets> colour_presets;
+SD_GLOBAL std::shared_ptr<const light_presets::Presets> colour_presets;
 inline std::array<lv_obj_t *, light_presets::MAX> colour_dots{};
 #endif
 // The card drawn anew, for `title` with the values `v`: the page under it covers the glass and takes every press, so
@@ -104,7 +106,7 @@ inline void colour_draw(const std::string &title, const light_controls::Values &
 #endif
   // Every page's top bar (detail_bar): the back key, the name, and at the right the sparkles key and the lamps key,
   // where the light has effects or modes on its device (a WLED's palette, preset, speed) or is a group with lamps.
-  colour_bar = detail_bar::make(card, title, {detail_bar::BACK, colour_back}, {"\U000F0674", colour_effects}, {"\U000F1253", colour_lamps});
+  colour_bar = detail_bar::make(card, title, {detail_bar::BACK, colour_back}, {"\U000F0674", colour_effects}, {tile_controls::glyph::LAMPS, colour_lamps});
   auto shown = [](lv_obj_t *k, bool on) { if (on) lv_obj_remove_flag(k, LV_OBJ_FLAG_HIDDEN); else lv_obj_add_flag(k, LV_OBJ_FLAG_HIDDEN); };
   shown(colour_bar.right[0], effects_page::offered(colour_entity));
   shown(colour_bar.right[1], group_page::offered(colour_entity));
@@ -176,6 +178,7 @@ inline void colour_demo(bool on) {
   light_controls::Values v;
   v.color = v.temperature = true;
   v.hue = 200; v.kelvin = 3000; v.minimum = 2000; v.maximum = 6500; v.brightness = 75;
+  v.accent = theme::ha::AMBER;  // a lamp that is on and names no colour
   colour_entity = "diagnostic";
   colour_draw("Example lamp", v);
 }

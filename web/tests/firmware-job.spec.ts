@@ -12,7 +12,8 @@ describe("the firmware job, said once", () => {
     expect(i18n.global.locale.value).toBe("en");
   });
   it("names the image a build leaves", () => {
-    expect(firmwareImage("hall screen.yaml")).toEqual({ href: "api/firmware/profiles/hall%20screen.yaml/download", name: "hall screen.factory.bin" });
+    expect(firmwareImage("hall screen.yaml")).toEqual({ path: "firmware/profiles/hall%20screen.yaml/download",
+      href: "api/firmware/profiles/hall%20screen.yaml/download", name: "hall screen.factory.bin" });
   });
   it("writes the image once the build succeeded and the port waits, and lets go of it when the build failed", () => {
     expect(afterBrowserBuild("running", "waiting")).toBeNull();

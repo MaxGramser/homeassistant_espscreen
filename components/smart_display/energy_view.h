@@ -17,5 +17,7 @@ void render(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, int width, 
 void release(runtime_tiles::Widgets &w);
 // A tap at `point` (screen coordinates): a circle with a sensor behind it opens that sensor's history, as a node of Home
 // Assistant's own live view opens its more-info. True when it opened one.
+// The part under `point` that a tap would act on, where it lies on the glass; false for none (the card itself).
+bool part_at(const runtime_tiles::Widgets &w, const lv_point_t &point, lv_area_t &area);
 bool tap(runtime_tiles::Widgets &w, const runtime_tiles::Tile &t, const lv_point_t &point);
 }  // namespace energy_view

@@ -50,11 +50,24 @@ const emptyText = (option: PluginTileOption) => {
   return applies === undefined ? t("editor.plugin_tile.not_set") : withUnit(option, applies);
 };
 const filled = (option: PluginTileOption) => typeof props.values[option.id] === "number";
+// What is being typed in a text or number box, kept until the box is left (GitHub #493). The inspector is drawn again
+// whenever the states refresh, and Vue writes a bound value back into its box on every draw: without the draft that
+// put the stored value over the typing every few seconds. A box shows its draft while it has one, the stored value
+// otherwise. Once the value is saved the draft is what was saved (Enter saves and keeps the focus), and it goes when
+// the box is left, so a value the tile refused shows as what the tile has.
+const drafts = reactive<Record<string, string>>({});
+const shown = (option: PluginTileOption, stored: string) => drafts[option.id] ?? stored;
+const draft = (option: PluginTileOption, event: Event) => { drafts[option.id] = (event.target as HTMLInputElement).value; };
+const leave = (option: PluginTileOption) => { delete drafts[option.id]; };
 function typed(option: PluginTileOption, event: Event) {
   const field = event.target as HTMLInputElement;
   const value = typedNumber(option, field.value);
-  field.value = value === undefined ? "" : String(value);
+  field.value = drafts[option.id] = value === undefined ? "" : String(value);
   if (value !== (filled(option) ? props.values[option.id] : undefined)) set(option, value);
+}
+function written(option: PluginTileOption, event: Event) {
+  const value = (drafts[option.id] = (event.target as HTMLInputElement).value);
+  set(option, value);
 }
 function step(option: PluginTileOption, by: number) {
   const now = Number(props.values[option.id] ?? option.min ?? 0);
@@ -91,7 +104,8 @@ function step(option: PluginTileOption, by: number) {
         :options="choices(option)" :placeholder="t('editor.plugin_tile.choose')" @update:model-value="(value: string) => set(option, value)" />
       <span v-else-if="option.kind === 'number' && option.optional" class="plugin-number">
         <input :id="`plugin-option-${option.id}`" type="text" inputmode="decimal" autocomplete="off" :placeholder="emptyText(option)"
-          :value="filled(option) ? String(values[option.id]) : ''" @change="typed(option, $event)" />
+          :value="shown(option, filled(option) ? String(values[option.id]) : '')" @input="draft(option, $event)"
+          @change="typed(option, $event)" @blur="leave(option)" />
         <span v-if="option.unit && filled(option)" class="plugin-number-unit">{{ option.unit }}</span>
       </span>
       <span v-else-if="option.kind === 'number'" class="plugin-stepper">
@@ -99,8 +113,8 @@ function step(option: PluginTileOption, by: number) {
         <b>{{ number(Number(values[option.id] ?? option.min ?? 0)) }}{{ option.unit ? ` ${option.unit}` : "" }}</b>
         <button type="button" class="btn quiet mini" :aria-label="t('editor.plugin_tile.more')" @click="step(option, 1)"><Icon name="plus" /></button>
       </span>
-      <input v-else :id="`plugin-option-${option.id}`" type="text" :value="String(values[option.id] ?? '')" autocomplete="off"
-        @change="set(option, ($event.target as HTMLInputElement).value)" />
+      <input v-else :id="`plugin-option-${option.id}`" type="text" :value="shown(option, String(values[option.id] ?? ''))" autocomplete="off"
+        @input="draft(option, $event)" @change="written(option, $event)" @blur="leave(option)" />
       <template v-if="fromFetch(option)" #note><small class="help">{{ t("editor.plugin_tile.from_fetch") }}</small></template>
     </PropRow>
   </template>

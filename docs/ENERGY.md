@@ -42,6 +42,14 @@ sentence on the card that says where to add them, as Home Assistant hides its ow
 `components/smart_display/energy_card.h` places everything and `energy_view.cpp` paints it. The whole diagram is one
 LVGL object that draws in its draw event, so a card costs one object however many circles it has.
 
+The diagram is module `energy_flow` (`module_energy_flow.h`, docs/MODULES.md). A board with 4 MB of flash does not
+have it: there `energy_rows.h` plans the same moment as rows, the sun, the grid, the house and the battery, each with
+its icon in its colour, its word and its power, and the house's devices while there is room. The grid's row has an
+arrow left when power goes back to the grid and right when it is taken, the battery's down when it charges and up when
+it gives, as the diagram places them. A row with a sensor behind it opens that sensor's card. It is painted in one
+object as the diagram is (`tests/test_energy_rows.cpp`). With the calendar's lite card (docs/CALENDAR.md) that took
+48.7 KB off the CYD's image on 2026-12-09.
+
 - The geometry is power-flow-card-plus's: circles of the same size, the house's ring split by where its power comes
   from, lines a circle's fifth apart, and quarter turns where a line bends.
 - The colours are Home Assistant's energy colours, as `theme.h` roles (`ENERGY_*`).
@@ -113,7 +121,10 @@ the CYD standing up, two columns of the whole height on the Waveshare 4.3-inch. 
 ### A tap
 
 A tap on a circle with a sensor behind it opens that sensor's history card, as a circle of Home Assistant's live view
-opens its more-info. The house and Other have no sensor of their own, so a tap on them does nothing. A source with
+opens its more-info. A screen with the energy history (module energy_history, 8 MB of flash or more) opens that instead,
+and it is the whole card's card: a circle opens its own part (the house, the grid and the battery what the house used,
+the sun what it made, a device what it took, Other the devices), a tap anywhere else or a hold the house's use, a day, a
+week, a month or a year at a time (docs/ENERGY_HISTORY.md). The house and Other have no sensor of their own, so a tap on them does nothing. A source with
 more than one power sensor (two solar arrays, two grid connections) opens their sum, as Home Assistant's "Power
 sources" graph adds them up (power-sources-graph-data.ts): the add-on sends a key of its own for the sum
 (`energy_flow.SUMS`) and answers its history from the sensors' hourly statistics for a day or a week and from their
@@ -147,6 +158,7 @@ the other screen cards.
 - `screen_manager/app/energy_flow.py` and `tests/test_energy_flow.py` (with `tests/fixtures/energy/`) for what the card
   says.
 - `components/smart_display/energy_card.h` and `tests/test_energy_card.cpp` for where things go.
-- `energy_view.cpp` for how it is painted.
+- `energy_view.cpp` and `module_energy_flow.h` for how it is painted, `energy_rows.h` and `tests/test_energy_rows.cpp`
+  for the rows of a board with 4 MB.
 - `web/src/model/ui-scale.ts` (`ENERGY_MIN_MM`) together with `MIN_*_MM`: a parity test compares them.
 - `tools/render/energy_tiles.py` renders the card on any board with the real firmware.

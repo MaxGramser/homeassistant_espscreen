@@ -3,6 +3,7 @@
 // `screen` section of screen_manager/translations/<code>.json; screen_text_keys.h numbers the keys, and the build
 // writes that language's TABLE into main.cpp (components/smart_display/screen_text_gen.py). A lookup is an index into
 // flash: no text is copied, searched for or kept in RAM, and a screen carries no language but its own.
+// Its test: tests/test_screen_text.cpp.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>

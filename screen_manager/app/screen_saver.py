@@ -64,20 +64,35 @@ MEDIA_SOURCE = re.compile(r'^media-source://[^\s]{1,500}$')
 # entity that reports one, '' shows none, and a weather entity of your choice is that one.
 # `more` (app 0.4.54): the players the music step tries after `media`, in their order. The step shows the first of them
 # that plays with a cover: a speaker's own music first, say, and the poster of what the television under it plays next.
+# `play_on`: per player of the music step, the devices it counts on, by the names Home Assistant gives its `source` (the
+# Spotify Connect device Spotify plays on, a Sonos's TV input). A player with names counts only while its source is one
+# of them, so the living room's screen shows Spotify while it plays on the television and not on a phone. A player
+# without names counts wherever it plays.
 # `items` (app 0.4.81): entities the clock shows beside the temperature, in one centred row: the top bar's entity items,
 # each with its state or its icon alone (content `state` or `icon`, with the icon `auto`, `none` or a named one).
 # `face` (clock_faces): the clock's face, `digital` (every screen), `glass`, `classic` or `bauhaus`; `numerals` the numbers
 # on Glass (0, 4 or 12), `seconds` its seconds hand, `look` dark, light or the screen's own (`auto`).
-FACES = ('digital', 'glass', 'classic', 'bauhaus')
+# `minute_hand`: a face's minute hand, True or False as the editor set it, or None for what the screen's glass starts
+# with (minute_hand below): none on e-paper, one on every other glass. Without it the face shows its hour hand alone,
+# has no seconds hand, and the screen draws it again every ten minutes instead of every minute (firmware
+# still_glass.h). A choice saved before the option has no such key and so keeps None.
+# The faces of the clock library (firmware 0.60.0+, docs/CLOCK_FACES.md), which the clock tile shares: only to a screen
+# whose hello says clock_library; any other draws the digital clock in their place.
+LIBRARY_FEATURE = 'clock_library'
+LIBRARY_FACES = ('stack', 'ring', 'fan', 'sun', 'dots', 'words', 'lcd', 'wander', 'onedot', 'pride')
+FACES = ('digital', 'glass', 'classic', 'bauhaus', *LIBRARY_FACES)
 LOOKS = ('dark', 'light', 'auto')
 NUMERALS = (0, 4, 12)
 # `media_face`, `photos_face` (plugin API 0.14): a plugin's face for that step, '' for the screen's own; `face` takes a
 # plugin's face of the clock as well. `plugins`: per plugin face or step its options as the editor set them and the entity
 # it belongs to (a step of a plugin of an entity), {key: {'options': {...}, 'entity': ''}}.
 DEFAULT = {'show': False, 'media': '', 'camera': '', 'order': list(KINDS), 'off': [], 'weather': 'auto', 'more': [],
-           'items': [], 'face': 'digital', 'numerals': 4, 'seconds': True, 'look': 'dark', 'photos': dict(PHOTOS_DEFAULT),
-           'media_face': '', 'photos_face': '', 'plugins': {}}
+           'items': [], 'face': 'digital', 'numerals': 4, 'seconds': True, 'minute_hand': None, 'look': 'dark',
+           'photos': dict(PHOTOS_DEFAULT),
+           'media_face': '', 'photos_face': '', 'plugins': {}, 'play_on': {}}
 ITEMS_MAX = 4
+PLAY_ON_NAMES = 8
+PLAY_ON_LENGTH = 100
 MORE_PLAYERS = 3
 ENTITY = re.compile(r'[a-z0-9_]+\.[a-z0-9_]+')
 DOMAINS = {'media': ('media_player',), 'camera': ('camera', 'image')}
@@ -92,7 +107,7 @@ def validate(value):
     if not isinstance(value, dict) or set(value) - set(DEFAULT):
         raise ValueError('screensaver fields')
     result = {**DEFAULT, 'order': list(DEFAULT['order']), 'off': [], 'more': [], 'items': [],
-              'photos': dict(PHOTOS_DEFAULT), 'plugins': {}}
+              'photos': dict(PHOTOS_DEFAULT), 'plugins': {}, 'play_on': {}}
     if 'show' in value:
         if not isinstance(value['show'], bool):
             raise ValueError('screensaver show')
@@ -110,6 +125,8 @@ def validate(value):
                 or entity.split('.')[0] not in DOMAINS['media'] or entity == result['media'] for entity in more):
             raise ValueError('screensaver more')
         result['more'] = list(more)
+    if 'play_on' in value:
+        result['play_on'] = valid_play_on(value['play_on'], players(result))
     if 'weather' in value:
         weather = value['weather']
         if not isinstance(weather, str) or (weather not in ('auto', '') and (
@@ -136,6 +153,10 @@ def validate(value):
         if not isinstance(value['seconds'], bool):
             raise ValueError('screensaver seconds')
         result['seconds'] = value['seconds']
+    if 'minute_hand' in value:
+        if value['minute_hand'] is not None and not isinstance(value['minute_hand'], bool):
+            raise ValueError('screensaver minute_hand')
+        result['minute_hand'] = value['minute_hand']
     if 'order' in value:
         result['order'] = valid_order(value['order'])
     if 'off' in value:
@@ -205,6 +226,21 @@ def valid_plugins(value):
     return result
 
 
+def valid_play_on(value, chosen):
+    """The devices each player counts on: a list of source names per player of the step. A player that left the step
+    takes its names along, and a player without names is left out, as it counts anywhere."""
+    if not isinstance(value, dict):
+        raise ValueError('screensaver play_on')
+    result = {}
+    for entity, names in value.items():
+        if not isinstance(names, list) or len(names) > PLAY_ON_NAMES or len(set(names)) != len(names) or any(
+                not isinstance(name, str) or not name.strip() or len(name) > PLAY_ON_LENGTH for name in names):
+            raise ValueError('screensaver play_on')
+        if entity in chosen and names:
+            result[entity] = list(names)
+    return result
+
+
 def valid_items(items):
     """The clock's entity items, checked as the top bar checks its own (core.validate_header): entity items only, shown
     always, with their state or their icon."""
@@ -253,6 +289,19 @@ def players(choice):
     return [entity for entity in (choice.get('media'), *(choice.get('more') or ())) if entity]
 
 
+def plays_here(entity, choice, states):
+    """Whether a player plays on a device the step counts it on (`play_on`): anywhere without names, else only while its
+    `source` is one of them. A player whose source list names apps (Apple TV) says what plays in `app_name` and gives
+    no `source` at all (GitHub #554; homeassistant/components/apple_tv/media_player.py: source_list is its apps' names,
+    app_name the one that runs), so the app counts as its source."""
+    names = (choice.get('play_on') or {}).get(entity)
+    if not names:
+        return True
+    attributes = (states.get(entity) or {}).get('attributes') or {}
+    wanted = {name.strip() for name in names}
+    return any(isinstance(attributes.get(key), str) and attributes[key].strip() in wanted for key in ('source', 'app_name'))
+
+
 def _has_cover(state, words=PLAYING):
     attrs = (state or {}).get('attributes') or {}
     return (state or {}).get('state') in words and any(isinstance(attrs.get(name), str) and attrs.get(name)
@@ -274,10 +323,11 @@ def player(choice, states, keys=False, now=None, held='', broken=()):
     """The player the music step shows now, or '' for none: the first of its players that plays with a cover. On a
     screen with keys (KEYS_FEATURE) a player paused a short while ago counts after those, the first of them in the
     order, with the cover Home Assistant still has for it. `held` is the player the screen shows: paused just now, it
-    stays before every other (HELD_SECONDS). A player in `broken` has a cover that could not be fetched
+    stays before every other (HELD_SECONDS). A player that plays on a device the step does not count it on (`play_on`)
+    is passed over, paused or held alike. A player in `broken` has a cover that could not be fetched
     (picture_sources.Snapshots.cover_broken) and counts as one without a cover: the glass would stay black where it never comes."""
     now = time.time() if now is None else now
-    tried = [entity for entity in players(choice) if entity not in broken]
+    tried = [entity for entity in players(choice) if entity not in broken and plays_here(entity, choice, states)]
     if keys and held in tried and _has_cover(states.get(held), PAUSED) and _paused_lately(states.get(held), now, HELD_SECONDS):
         return held
     found = next((entity for entity in tried if _has_cover(states.get(entity))), '')
@@ -337,22 +387,42 @@ def face_of(kind, choice, plugins):
     return chosen if plugin_key(chosen) and plugins and (plugins.get('faces') or {}).get(chosen) == kind else ''
 
 
-def face(choice):
-    """The clock's face as the screen reads it (`cf`), or None for the digital clock."""
-    if choice.get('face', 'digital') not in FACES[1:]:
+def minute_hand(choice, paper):
+    """Whether the clock's face has its minute hand on a screen whose glass is e-paper (`paper`) or not: what the
+    choice says, and where it says nothing, none on e-paper (a print every minute, a battery's charge) and one on
+    every other glass."""
+    chosen = choice.get('minute_hand')
+    return chosen if isinstance(chosen, bool) else not paper
+
+
+def face(choice, paper=False, library=False, states=None, zone=None):
+    """The clock's face as the screen reads it (`cf`), or None for the digital clock. `m` is its minute hand (firmware
+    before it reads past the key), and a face without one has no seconds hand. A face of the library goes only to a
+    screen that draws it (`library`), the sun face with today's sunrise and sunset (`sr`, `ss`) from Home Assistant."""
+    chosen = choice.get('face', 'digital')
+    if chosen not in FACES[1:] or (chosen in LIBRARY_FACES and not library):
         return None
-    return {'f': choice['face'], 'n': choice.get('numerals', 4), 's': 1 if choice.get('seconds', True) else 0,
-            'l': choice.get('look', 'dark')}
+    minutes = minute_hand(choice, paper)
+    result = {'f': chosen, 'n': choice.get('numerals', 4), 's': 1 if minutes and choice.get('seconds', True) else 0,
+              'm': 1 if minutes else 0, 'l': choice.get('look', 'dark')}
+    if chosen == 'sun':
+        sun = ((states or {}).get('sun.sun') or {}).get('attributes', {})
+        rise, down = core.local_clock(sun.get('next_rising'), zone), core.local_clock(sun.get('next_setting'), zone)
+        if rise:
+            result['sr'] = rise
+        if down:
+            result['ss'] = down
+    return result
 
 
 def message(choice, states, pictures, short, media_extras, ground=None, keys=False, now=None, held='', bar=None, broken=(),
-            faces=False, photos=None, plugins=None):
+            faces=False, photos=None, plugins=None, paper=False, library=False, zone=None):
     """The screen message for what the screensaver shows now. `short(text, n)` cuts a text the way every message does,
     `media_extras(attrs)` is the media card's (core.media_extras), `ground(entity, attrs)` the cover's colours, `keys`
     whether the screen's screensaver has keys (KEYS_FEATURE), `held` the player it shows now, `bar(item)` the top bar's
     wire item for one of the clock's entity items (header_bar.entity_item), or None for a screen that takes none,
     `broken` the players whose cover could not be fetched (player), `faces` whether the screen draws the clock's faces
-    (FACES_FEATURE), `photos` the photos step of this screen ({'ready', 'mark', 'index', 'count', 'album'}, None for a
+    (FACES_FEATURE), `paper` whether its glass is e-paper (core.is_paper, for a face's minute hand), `photos` the photos step of this screen ({'ready', 'mark', 'index', 'count', 'album'}, None for a
     screen without it), `plugins` its plugins' savers ({'faces': {key: step}, 'steps': {key: data or None}}, None for a
     screen without them).
 
@@ -380,7 +450,7 @@ def message(choice, states, pictures, short, media_extras, ground=None, keys=Fal
             if row:
                 result['wi'] = row
         # The clock's face (clock_faces): only to a screen that draws them; older firmware and lite boards read past it.
-        chosen = face(choice) if faces and not own else None
+        chosen = face(choice, paper, library, states, zone) if faces and not own else None
         if chosen:
             result['cf'] = chosen
         if own:
@@ -468,13 +538,28 @@ def media_contract(entity, state, said, extras, colours):
     return out
 
 
+def codepoint(icon):
+    """An icon of a row item as a number: the top bar's wire items carry it as the hex text of tile_icons.GLYPHS
+    ('F0597'), a plugin's contract as the codepoint (984471). 0 for none or anything else."""
+    if isinstance(icon, bool):
+        return 0
+    if isinstance(icon, int):
+        return icon if icon > 0 else 0
+    if isinstance(icon, str):
+        try:
+            return int(icon, 16) if icon else 0
+        except ValueError:
+            return 0
+    return 0
+
+
 def clock_contract(degrees, row):
     """The clock step: the outside temperature as the clock shows it ('21°', '' for none) and the entities of its row,
     each with its icon (a codepoint of Tessera's set, 0 for none) and its words, or `since` (seconds since 1970) for one
     that says how long ago something was."""
     items = []
     for item in row or ():
-        entry = {'icon': item.get('i', 0) if isinstance(item.get('i'), int) else 0, 'text': item.get('t', '')}
+        entry = {'icon': codepoint(item.get('i')), 'text': item.get('t', '')}
         if item.get('k') == 'ago' and isinstance(item.get('e'), int):
             entry['since'] = item['e']
         items.append(entry)
@@ -507,7 +592,8 @@ class ScreenSavers:
                 'more': list(choice.get('more') or ()), 'items': [dict(item) for item in choice.get('items') or ()],
                 'photos': dict(choice.get('photos') or PHOTOS_DEFAULT),
                 'plugins': {key: {'options': dict(value['options']), 'entity': value['entity']}
-                            for key, value in (choice.get('plugins') or {}).items()}}
+                            for key, value in (choice.get('plugins') or {}).items()},
+                'play_on': {entity: list(names) for entity, names in (choice.get('play_on') or {}).items()}}
 
     def set(self, device, value):
         choice = validate(value)

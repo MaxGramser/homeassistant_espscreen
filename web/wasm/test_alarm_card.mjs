@@ -104,6 +104,40 @@ assert.deepEqual(typed.map((a) => [a.service, a.data]), [['alarm_control_panel.a
 m.ccall('preview_action_response', null, ['number', 'number', 'string'], [typed[0].call_id, 1, '']);
 close();
 
+// An integration that ignores a wrong code and says so (Alarmo, through the app's `af`): the keypad says it at once, and
+// a message sent again is no second wrong code. The code above was taken first, so the
+// keypad counts from nothing.
+for (const state of ['disarmed', 'armed_away']) { receive({ op: 'state', i: 0, entity: house.entity, name: house.name, state, a: house.a }); tick(8); }
+actions();
+open(0);
+press(over().key('Disarmed'));
+for (const digit of '9999') press(over().key(digit));
+const ignored = actions();
+m.ccall('preview_action_response', null, ['number', 'number', 'string'], [ignored[0].call_id, 1, '']);
+const told = (af, state = 'armed_away') => { receive({ op: 'state', i: 0, entity: house.entity, name: house.name, state, a: house.a, x: { af } }); tick(4); };
+told([71, 'code', '']);
+assert.ok(over().words.includes('Wrong code'), 'a code the panel ignored is wrong at once');
+assert.deepEqual(actions().map((a) => a.service), ['esphome.screen_alarm_code_refused'], 'and counts once');
+told([71, 'code', '']);
+assert.deepEqual(actions(), [], 'the same refusal again is not a second one');
+close();
+
+// A panel that will not arm because a door is open took the code: the keypad closes, nothing counts, the card says what.
+const free = { ...house.a, code_arm_required: true };
+receive({ op: 'state', i: 0, entity: house.entity, name: house.name, state: 'disarmed', a: free });
+tick(8);
+open(0);
+press(over().key('Away'));
+for (const digit of '1234') press(over().key(digit));
+actions();
+receive({ op: 'state', i: 0, entity: house.entity, name: house.name, state: 'disarmed', a: free, x: { af: [72, 'open', 'Front door'] } });
+tick(4);
+assert.ok(over().words.some((w) => w.includes('Open · Front door')), `the card says what is open: ${over().words}`);
+assert.deepEqual(actions(), [], 'and no wrong code is counted');
+close();
+receive({ op: 'state', i: 0, entity: house.entity, name: house.name, state: 'armed_away', a: house.a });
+tick(8);
+
 // The house goes off: its card opens by itself as the keypad, without a card with one Disarm key first, and Back closes it.
 receive({ op: 'state', i: 0, entity: house.entity, name: house.name, state: 'triggered', a: house.a });
 tick(12);

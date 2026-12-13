@@ -4,10 +4,11 @@
 // runtime_tiles render_tall makes with them (which face a body's words take, where the controls stand). Pure: the
 // words and what the card controls come in, the faces' widths are measured in the screens' Roboto (text-fit.ts).
 import type { CardLook } from "./card-layout";
-import { iconFace } from "./card-layout";
+import { circleIcon, type Circle } from "./card-layout";
 import { textPx } from "./text-fit";
 import { presetPanel, presetSizes } from "./light-presets";
-import { lineOf, touchMin, uiScale, type Shape } from "./ui-scale";
+import { grownKey, lineOf, touchMin, uiScale, type Shape } from "./ui-scale";
+import { isThermostat } from "./tall-controls";
 
 export type Rect = { x: number; y: number; w: number; h: number };
 const EMPTY: Rect = { x: 0, y: 0, w: 0, h: 0 };
@@ -137,7 +138,7 @@ export type TallInput = {
   presets?: number; presetCell?: boolean;
 };
 export type TallCard = {
-  circle: { x: number; y: number; size: number; icon: number } | null;
+  circle: Circle | null;
   title: TallText | null; value: TallText | null; body: TallText[];
   panel: { kind: string; x: number; y: number; w: number; h: number; keyW: number; keyH: number; gap: number; knob: number; slider: Rect | null; keys: Rect | null;
     standing: Rect | null; dots?: { x: number; y: number; size: number }[] } | null;
@@ -147,8 +148,10 @@ export type TallCard = {
 /** What runtime_tiles render_tall draws in a card's content `width` x `height`; null where it draws something else (a
  * cover's slats and keys, which cover-tile.ts lays out). */
 export function tallCard(shape: Shape, look: CardLook, width: number, height: number, input: TallInput): TallCard | null {
-  const { large, px } = uiScale(shape), gap = px(large ? 8 : 4), touchKey = Math.max(touchMin(shape), px(large ? 48 : 34));
-  const nameH = lineOf(look.label), stateH = lineOf(look.sublabel), label: Face = { size: look.label, weight: 700 }, small: Face = { size: look.sublabel, weight: 400 };
+  const { large, px } = uiScale(shape), gap = px(large ? 8 : 4);
+  // On large glass the keys grow with the card (render_tall, ui::grown_key).
+  const touchKey = grownKey(shape, Math.max(touchMin(shape), px(large ? 48 : 34)), height, Math.min(width, px(large ? 740 : 620)), true);
+  const nameH = lineOf(look.label), stateH = lineOf(look.sublabel), label: Face = { size: look.label, weight: look.labelWeight }, small: Face = { size: look.sublabel, weight: 400 };
   const mediaKey = input.domain === "media_player" ? Math.min(Math.max(div(height, 6), touchKey), div(touchKey * 3, 2)) : touchKey;
   const reach = px(large ? 740 : 620);
   let selected = input.panel;
@@ -178,7 +181,7 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
     ({ x, y, w, size: f.size, weight: f.weight, line: lineOf(f.size), align, text: t, muted });
   const out: TallCard = { circle: null, title: null, value: null, body: [], panel: null, climate: null };
   const stack = (a: NonNullable<ReturnType<typeof tallAction>>, name: Face) => {
-    out.circle = { x: a.icon.x, y: a.icon.y, size: a.icon.w, icon: iconFace(look, input.code, a.icon.w, a.icon.w >= look.circle ? look.icon : look.iconMini) };
+    out.circle = { x: a.icon.x, y: a.icon.y, size: a.icon.w, ...circleIcon(look, input.code, a.icon.w, a.icon.w >= look.circle ? look.icon : look.iconMini) };
     out.title = text(input.name, name, a.title.x, a.title.y, a.title.w, "center");
     out.value = a.state.h > 0 && input.line ? text(input.line, small, a.state.x, a.state.y, a.state.w, "center", true) : null;
   };
@@ -200,7 +203,7 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
   let iconSize = look.icon;
   if (circle < look.circle) { circle = Math.min(look.circle, l.header.h, div(width, 2)); iconSize = circle >= look.circle ? look.icon : look.iconMini; }
   const tx = circle + gap, tw = Math.max(1, width - tx), lines = nameH + (l.state ? stateH : 0), ty = div(l.header.h - lines, 2);
-  out.circle = { x: 0, y: div(l.header.h - circle, 2), size: circle, icon: iconFace(look, input.code, circle, iconSize) };
+  out.circle = { x: 0, y: div(l.header.h - circle, 2), size: circle, ...circleIcon(look, input.code, circle, iconSize) };
   out.title = text(input.name, label, tx, ty, tw, "left");
   out.value = l.state && input.line ? text(input.line, small, tx, ty + nameH, tw, "left", true) : null;
   const dropRepeat = (headline: string) => {
@@ -248,7 +251,7 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
     }
   }
   // A thermostat's -/+ and modes (climate_tile.h).
-  if ((input.domain === "climate" || input.domain === "humidifier") && out.panel && (kind === "setpoint" || kind === "setpoint_mode")) {
+  if (isThermostat(input.domain) && out.panel && (kind === "setpoint" || kind === "setpoint_mode")) {
     const target = input.widest ? `${input.widest}88` : input.setpoint || "";
     const faces: Face[] = [{ size: look.setpoint, weight: 400 }, { size: look.watch, weight: 500 }, { size: look.sublabelBig, weight: 400 }];
     const cm: ClimateMetrics = { large, touch: touchKey, gap, faceH: faces.map((f) => lineOf(f.size)), faceW: faces.map((f) => Math.ceil(textPx(target, f.size, f.weight)) + 2),
@@ -284,7 +287,7 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
     const fh = lineOf(font.size), ah = lineOf(sub.size), y = body.y + Math.max(0, div(body.h - fh - (secondary ? ah + div(gap, 2) : 0), 2));
     if (title && body.h >= fh) { out.body.push({ ...text(title, font, 0, y, width, "left"), marquee: true }); dropRepeat(title); }
     if (secondary) out.body.push(text(artist, sub, 0, y + fh + div(gap, 2), width, "left", true));
-  } else if ((input.domain === "climate" || input.domain === "humidifier") && input.reading) {
+  } else if (isThermostat(input.domain) && input.reading) {
     const font = lineOf(look.watch) <= body.h ? { size: look.watch, weight: 500 } : small;
     if (body.h >= lineOf(font.size)) out.body.push(text(input.reading, font, 0, body.y + Math.max(0, div(body.h - lineOf(font.size), 2)), width, "center"));
   } else if (input.value) {

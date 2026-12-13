@@ -222,6 +222,7 @@ inline void blind_card(lv_obj_t *parent, int x, int y, int w, int h, const Blind
   if (bar) {
     const int track_h = ui::px(large ? 28 : 14), foot = ui::px(large ? 12 : 5);
     c.slider = brightness_slider(c.box, inset, h - foot - track_h - 2, right - 2 * inset, track_h);
+    still_glass::counts_down(c.slider, true);
     // The lamp's slider in the cover's colours, its fill the share the cover is closed (Home Assistant's cover-position).
     lv_obj_set_style_bg_color(c.slider, lv_color_hex(cover_paint::track()), LV_PART_MAIN);
     lv_obj_set_style_bg_color(c.slider, lv_color_hex(cover_paint::ACCENT), LV_PART_INDICATOR);

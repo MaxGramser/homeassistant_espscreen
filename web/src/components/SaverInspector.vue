@@ -4,7 +4,7 @@
 // an inspector of its own with its row of entities at the head (SaverClock.vue, app 0.4.89).
 // Since app 0.4.89 also the photos (their folder, pace, order and fit) and a plugin's step of its own (its entity and
 // options, and Remove); the music and the photos can show a plugin's face instead of the screen's own.
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { t } from "../i18n";
 import { useSortableRows } from "../composables/useSortableRows";
 import { anySet, optionGroups, text, type PluginTileOption } from "../model/plugins";
@@ -18,17 +18,23 @@ import InspectorHead from "./ui/InspectorHead.vue";
 import PropRow from "./ui/PropRow.vue";
 import Section from "./ui/Section.vue";
 import SwitchRow from "./ui/SwitchRow.vue";
+import UiMenu from "./ui/UiMenu.vue";
+import UiMenuCheck from "./ui/UiMenuCheck.vue";
+import UiMenuLabel from "./ui/UiMenuLabel.vue";
+import UiMenuSeparator from "./ui/UiMenuSeparator.vue";
 import UiPicker from "./ui/UiPicker.vue";
 import UiSelect from "./ui/UiSelect.vue";
 import { useEntitiesStore } from "../stores/entities";
 import { usePluginsStore } from "../stores/plugins";
 import { MAX_PLAYERS, PHOTO_EVERY, PHOTO_FITS, PHOTO_MOTIONS, PHOTO_ORDERS, isPluginKey, useScreensaverStore, type FaceStep } from "../stores/screensaver";
 import { useInspectorStore } from "../stores/inspector";
+import { useDocumentStore } from "../stores/document";
 
 const entities = useEntitiesStore();
 const plugins = usePluginsStore();
 const screensaver = useScreensaverStore();
 const insp = useInspectorStore();
+const doc = useDocumentStore();
 
 const props = defineProps<{ step: SaverStep }>();
 const T = (name: string, values?: Record<string, unknown>) => t(`editor.screen_settings.screensaver.${name}`, values || {});
@@ -77,6 +83,24 @@ const free = computed(() => screensaver.entitiesOf("media", screensaver.players)
 const freeItems = computed(() => free.value.map((e) => ({ id: e.id, name: e.name, hint: e.area })));
 const playerSort = useSortableRows<string>({ rows: "#saver-players > .item", items: () => screensaver.players, commit: screensaver.setPlayers, skip: "button", grip: ".grip",
   enabled: () => screensaver.saverReady && screensaver.players.length > 1 });
+
+// ---- Where a player counts (GitHub #182), behind a small key in its row: the devices Home Assistant lists as its
+// sources (Spotify Connect's devices for Spotify), and those chosen before, also while they are offline. A player
+// without sources has no key, and with none chosen it counts wherever it plays, as before.
+watch(() => (props.step === "media" ? screensaver.players.join(",") : ""), (ids) => ids && entities.loadLibraryStates(ids.split(","), doc.stillSelected()), { immediate: true });
+function devicesOf(id: string) {
+  const listed = entities.liveOf(id)?.a?.source_list;
+  const names = [...(Array.isArray(listed) ? listed.filter((name): name is string => typeof name === "string" && Boolean(name.trim())) : []), ...screensaver.playOnOf(id)];
+  return [...new Set(names)];
+}
+function toggleDevice(id: string, name: string, on: boolean) {
+  const now = screensaver.playOnOf(id).filter((chosen) => chosen !== name);
+  screensaver.setPlayOn(id, on ? [...now, name] : now);
+}
+const playerLine = (id: string) => {
+  const only = screensaver.playOnOf(id);
+  return only.length ? T("play_on_only", { devices: only.join(", ") }) : screensaver.entityPlace(id);
+};
 </script>
 
 <template>
@@ -95,7 +119,17 @@ const playerSort = useSortableRows<string>({ rows: "#saver-players > .item", ite
             :class="{ 'dragging-chip': playerSort.drag.value.active && playerSort.drag.value.index === row, single: shown.length < 2 }"
             @pointerdown="playerSort.down($event, row)" @keydown="playerSort.key($event, row)">
             <span class="saver-rank">{{ row + 1 }}</span>
-            <span class="tx"><b>{{ entities.entityName(id) }}</b><small v-if="screensaver.entityPlace(id)">{{ screensaver.entityPlace(id) }}</small></span>
+            <span class="tx"><b>{{ entities.entityName(id) }}</b><small v-if="playerLine(id)" :class="{ 'saver-only': screensaver.playOnOf(id).length }">{{ playerLine(id) }}</small></span>
+            <UiMenu v-if="devicesOf(id).length" align="end" width="240px">
+              <template #trigger>
+                <button type="button" class="x saver-where" :class="{ on: screensaver.playOnOf(id).length }" :aria-label="T('play_on_open', { name: entities.entityName(id) })"><Icon name="tune-variant" /></button>
+              </template>
+              <UiMenuLabel>{{ T("play_on_title") }}</UiMenuLabel>
+              <UiMenuCheck :model-value="!screensaver.playOnOf(id).length" data-anywhere @update:model-value="() => screensaver.setPlayOn(id, [])">{{ T("play_on_anywhere") }}</UiMenuCheck>
+              <UiMenuSeparator />
+              <UiMenuCheck v-for="name in devicesOf(id)" :key="name" :data-device="name" :model-value="screensaver.playOnOf(id).includes(name)"
+                @update:model-value="(on: boolean) => toggleDevice(id, name, on)">{{ name }}</UiMenuCheck>
+            </UiMenu>
             <Icon v-if="shown.length > 1" name="drag-vertical" class="grip" />
             <button type="button" class="x" :aria-label="T('remove_player', { name: entities.entityName(id) })" @click="screensaver.removePlayer(id)"><Icon name="close" /></button>
           </div>
@@ -185,6 +219,9 @@ const playerSort = useSortableRows<string>({ rows: "#saver-players > .item", ite
 .saver-use { padding-top: 12px; }
 .saver-drawer .items { margin-bottom: 4px; }
 .saver-player { cursor: grab; }
+.saver-player .saver-only { color: var(--accent); }
+.saver-player .saver-where:hover { color: var(--ink-2); background: var(--seg); }
+.saver-player .saver-where.on { color: var(--accent); }
 .saver-player.single { cursor: default; }
 .saver-player .grip { color: var(--muted); opacity: 0.6; font-size: 16px; touch-action: none; }
 .saver-rank { width: 18px; height: 18px; border-radius: 50%; background: var(--seg); color: var(--ink-2); font-size: 11px; font-weight: 600; display: grid; place-items: center; flex: none; }

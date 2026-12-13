@@ -3,7 +3,7 @@
 >
 > I have a day job that pays the bills, and it comes first. Tessera keeps getting bigger, and I simply don't have the time it needs. To keep it alive, I need funding: so I can give it the time it deserves, or hire someone to help. Help now with a donation, or mail me an offer or an idea.
 >
-> **[Donate now](https://buymeacoffee.com/f5j9jnkmhpv)** · **[Mail an offer or idea](mailto:maxgramser@gmail.com?subject=Funding%20for%20Tessera%3A%20an%20offer%20or%20an%20idea)**
+> **[Sponsor on GitHub](https://github.com/sponsors/MaxGramser)** · **[Buy me a coffee](https://buymeacoffee.com/f5j9jnkmhpv)** · **[Mail an offer or idea](mailto:maxgramser@gmail.com?subject=Funding%20for%20Tessera%3A%20an%20offer%20or%20an%20idea)**
 >
 > Max, maker of Tessera
 
@@ -42,12 +42,13 @@ Thank you! I work on this project with a lot of love, and every bit of support h
 I lead Tessera's development and maintenance, with contributions from the community. Your support gives me more time to build, review and test improvements. A small monthly contribution or a one-time coffee is welcome.
 
 <p align="center">
-  <a href="https://discord.gg/M7x96AUzC"><img src="docs/images/discord-invite.svg" width="560" alt="Join our brand-new Discord and help build the Tessera community."></a>
+  <a href="https://discord.gg/AqvWBtKGYp"><img src="docs/images/discord-invite.svg" width="560" alt="Join our brand-new Discord and help build the Tessera community."></a>
 </p>
 
-<p align="center"><a href="https://discord.gg/M7x96AUzC"><b>Join our brand-new Discord</b></a></p>
+<p align="center"><a href="https://discord.gg/AqvWBtKGYp"><b>Join our brand-new Discord</b></a></p>
 
-<a href="https://buymeacoffee.com/f5j9jnkmhpv/membership"><img src="https://img.buymeacoffee.com/button-api/?text=Support%20monthly&emoji=&slug=f5j9jnkmhpv&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Support monthly" height="42"></a>
+<a href="https://github.com/sponsors/MaxGramser"><img src="https://img.shields.io/badge/Sponsor%20on%20GitHub-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" height="42"></a>
+&nbsp; <a href="https://buymeacoffee.com/f5j9jnkmhpv/membership"><img src="https://img.buymeacoffee.com/button-api/?text=Support%20monthly&emoji=&slug=f5j9jnkmhpv&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Support monthly" height="42"></a>
 &nbsp; or <a href="https://buymeacoffee.com/f5j9jnkmhpv">buy me a coffee once</a>
 
 <p align="center">
@@ -439,7 +440,7 @@ while it keeps your country's clock and numbers.
 | Sunton ESP32-8048S070, 7 inch (experimental) | 800 × 480, 4 × 4 tiles | RGB / capacitive GT911; dimmable backlight, hardware acceptance pending ([details](docs/SUNTON8048S070.md)) |
 | [Waveshare ESP32-S3-Touch-LCD-4B](https://tessera-maxgramser.on-forge.com/screens/waveshare4b), 4 inch (experimental) | 480 × 480, 2 × 3 tiles | ST7701S RGB / capacitive GT911; dimmable backlight, hardware acceptance pending ([details](docs/WAVESHARE4B.md)) |
 | Waveshare ESP32-S3-Touch-LCD-4 V4.0, 4 inch (experimental) | 480 × 480, 2 × 3 tiles | ST7701S RGB / capacitive GT911, CH32V003 expander, revision 4.0 only; dimmable backlight, hardware acceptance pending ([details](docs/WAVESHARE4V4.md)) |
-| Seeed SenseCAP Indicator D1, D1S, D1L or D1Pro, GX panel, 4 inch (experimental) | 480 × 480, 2 × 3 tiles | ST7701S RGB / capacitive FT6336U; dimmable backlight, no camera pictures, LoRa and sensors unused, hardware acceptance pending ([details](docs/SENSECAP_INDICATOR.md)) |
+| Seeed SenseCAP Indicator D1, D1S, D1L or D1Pro, GX panel, 4 inch | 480 × 480, 2 × 3 tiles | ST7701S RGB / capacitive FT6336U; dimmable backlight, the buzzer as its speaker, no camera pictures, LoRa and sensors unused ([details](docs/SENSECAP_INDICATOR.md)) |
 | [Waveshare ESP32-S3-Touch-LCD-3.5](https://tessera-maxgramser.on-forge.com/screens/waveshare35) (new) | 480 × 320, 2 × 2 tiles | ST7796 SPI / capacitive FT6336; dimmable backlight, no camera pictures ([details](docs/WAVESHARE35.md)) |
 | Freenove FNK0104S, 4 inch (experimental) | 480 × 320, 2 × 2 tiles | ST7796 SPI / capacitive FT6336; dimmable backlight, no camera pictures, hardware acceptance pending ([details](docs/FREENOVEFNK0104S.md)) |
 | [Hosyond ESP32-32E](https://tessera-maxgramser.on-forge.com/screens/hosyond40), 4 inch (experimental) | 480 × 320, 2 × 3 tiles | ST7796 SPI / resistive XPT2046; dimmable backlight, no camera pictures, hardware acceptance pending ([details](docs/HOSYOND40.md)) |
@@ -452,7 +453,7 @@ while it keeps your country's clock and numbers.
 | Guition JC8012P4A1 V3, 10.1 inch (experimental) | 1280 × 800, 5 × 5 tiles | MIPI-DSI JD9365 / capacitive GSL3680, rev3 ESP32-P4; speaker and microphone (experimental), hardware acceptance pending ([details](docs/JC8012P4A1.md)) |
 | [Waveshare ESP32-P4-86-Panel-ETH-2RO](docs/WAVESHAREP4.md), 4 inch (experimental) | 720 × 720, 2 × 3 tiles | MIPI-DSI ST7703 / capacitive GT911, ESP32-P4; dimmable backlight, speaker and microphones, Wi-Fi only ([details](docs/WAVESHAREP4.md)) |
 | Guition [JC1060P470](https://tessera-maxgramser.on-forge.com/screens/jc1060p470) and [JC1060P470 V2](https://tessera-maxgramser.on-forge.com/screens/jc1060p470v2), 7 inch (experimental) | 1024 × 600, 4 × 4 tiles | MIPI-DSI JD9165 / capacitive GT911, ESP32-P4; speaker and microphone (experimental), hardware acceptance pending ([details](docs/JC1060P470.md)) |
-| Guition JC4880P443, 4.3 inch (experimental) | 800 × 480, 3 × 3 tiles | MIPI-DSI ST7701 / capacitive GT911, pre-v3 ESP32-P4; dimmable backlight, speaker and microphone (experimental) ([details](docs/JC4880P443.md)) |
+| Guition JC4880P443, 4.3 inch | 800 × 480, 3 × 3 tiles | MIPI-DSI ST7701 / capacitive GT911, ESP32-P4 (pre-v3 and rev3); dimmable backlight, microphone, speaker connector ([details](docs/JC4880P443.md)) |
 | Elecrow CrowPanel Advanced 10.1 inch, ESP32-P4 (experimental) | 1024 × 600, 5 × 5 tiles | MIPI-DSI EK79007 / capacitive GT911, pre-v3 ESP32-P4, V1.1 or V1.2; dimmable backlight, speaker and microphone ([details](docs/CROWPANEL101.md)) |
 | M5Stack Tab5 (ST7121 variant, new) | 1280 × 720, 3 × 3 tiles | MIPI-DSI ST7121 / capacitive ST7121, ESP32-P4; hardware tested ([details](docs/TAB5.md)) |
 
@@ -476,9 +477,9 @@ AliExpress being AliExpress, that link may go dead at some point. If it does, se
 "ESP32-S3-4848S040" and check the listing says 480 x 480, ST7701S and a capacitive GT911
 touch panel before you order.
 
-Tessera builds with its own **ESPHome 2026.9.0**. The firmware also builds in your own ESPHome Device Builder
-with ESPHome 2026.6.2 or newer; the 10.1-inch Guition asks for 2026.8.0 or newer, because its touch panel is
-newer than that.
+Tessera builds with its own **ESPHome 2026.11.1**. The firmware also builds in your own ESPHome Device Builder
+with ESPHome 2026.11 (2026.11.1 or a later 2026.11 release). A newer ESPHome stops before it builds, with a message to
+install or update the screen from Tessera: a screen is only built with the ESPHome it was tested with.
 
 The 10.1-inch Guition is **new in this release and has not yet been through our own acceptance test**: its
 hardware was worked out and flashed on a real panel, and the screens' own software is the same on every board,

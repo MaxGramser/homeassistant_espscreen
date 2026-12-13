@@ -13,6 +13,7 @@ packages:
   # The ESP32-P4 with its ESP32-C6, on this board's own pins (the substitutions below).
   hardware: !include ../hardware/esp32p4-c6.yaml
   look: !include ../looks/standard.yaml
+  large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml
@@ -23,6 +24,10 @@ packages:
   battery_adc: !include ../features/battery-adc.yaml
   # The RGB LED beside the camera, as a light in Home Assistant (outputs below).
   rgb_led: !include ../features/rgb-led.yaml
+  # The button on top as the standby key (features/standby-key.yaml): high while pressed, no pull-up.
+  standby_key: !include ../features/standby-key.yaml
+  # The LSM6DS3TR-C motion sensor (board_motion below) wakes the screen when the board is picked up.
+  wake_when_moved: !include ../features/wake-when-moved.yaml
   # The two microphones (an ES7210 on a bus of its own) and the loudspeaker (an ES8311) as the screen's audio: parts,
   # with their wiring below (docs/PROFILES.md, "Parts").
   microphones: !include ../hardware/parts/es7210.yaml
@@ -66,6 +71,9 @@ substitutions:
   HOSTED_D3_PIN: GPIO10
   TOUCH_SDA: GPIO37
   TOUCH_SCL: GPIO38
+  STANDBY_KEY_PIN: GPIO3
+  STANDBY_KEY_INVERTED: "false"
+  STANDBY_KEY_PULLUP: "false"
 
   # The battery (docs/BATTERY.md): ADC1 channel 2 through two equal resistors, read only while the XL9535 switches
   # the divider on (pin 6, below). Seeed's BSP turns the voltage into a level with a curve of 21 points in steps of
@@ -100,19 +108,15 @@ substitutions:
   CAMERA_I2C: touch_bus
   CAMERA_XCLK_PIN: "-1"                        # the sensor has its own clock
 
-  # This board's own row on the screen's settings page, under Extras (docs/SETTINGS.md, "A board's own settings").
-  BOOT_BOARD_SETTINGS: |-
-    settings_screen::board_rows.push_back(settings_screen::toggle(screen_text::txt::settings_wake_when_moved,
-        []() -> int32_t { return id(board_wake_when_moved).state ? 1 : 0; },
-        [](int32_t on) { if (on) id(board_wake_when_moved).turn_on(); else id(board_wake_when_moved).turn_off(); }));
-
 # ============================================================
 # No need to edit below this line.
 # ============================================================
 
 esphome:
   # ESPHome knows this panel (mipi_dsi and gsl3670, model SEEED-RETERMINAL-D1001) from 2026.9.0, the add-on's ESPHome.
-  min_version: 2026.9.0
+  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
+  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
+  min_version: 2026.9.1
 
 # The log on the USB port. hardware/esp32p4-c6.yaml puts it on UART0, whose pins on the ESP32-P4 are GPIO37 and GPIO38:
 # on this board those carry the touch bus, and UART0 there crashed the first boot in uart_hal_init (interrupt watchdog).
@@ -141,16 +145,6 @@ xl9535:
     i2c_id: board_bus
 
 switch:
-  # Wake when moved: the motion sensor wakes the screen from standby when the board is picked up, moved or knocked.
-  # It feels the board itself, not someone walking past. Off at first, kept over a restart; the same switch in Home
-  # Assistant, in the app (boards.yaml `settings`) and on the screen's settings page.
-  - platform: template
-    id: board_wake_when_moved
-    name: "Wake when moved"
-    icon: "mdi:gesture-swipe"
-    entity_category: config
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_OFF
   # Pin 10 (BSP line 8) holds the board's 3.3 V on: on the battery, the board turns itself off without it.
   - platform: gpio
     id: board_power_hold
@@ -194,20 +188,6 @@ switch:
     pin: {xl9535: board_expander, number: 12}
 
 binary_sensor:
-  # The button on top (GPIO3, high while pressed): the same as Home Assistant's Wake and Sleep buttons, so a press puts
-  # the screen in standby or wakes it the way the core does it.
-  - platform: gpio
-    id: board_button
-    name: "Button"
-    pin: GPIO3
-    on_press:
-      - if:
-          condition:
-            lambda: 'return id(display_dimmed);'
-          then:
-            - button.press: wake_button
-          else:
-            - button.press: sleep_button
   # Low while the charger charges the battery (GPIO15, pulled up). While it charges the level is not known
   # (board_battery_measure: the top bar shows the charging bolt alone); when charging stops (unplugged or full), the
   # battery settles before it is measured again.
@@ -250,14 +230,16 @@ output:
     id: output_blue
     inverted: true
 
-# The LSM6DS3TR-C motion sensor, four times a second: a change of its acceleration means the board moved (Wake when
-# moved), and the temperature it measures on its own chip, averaged over a minute, is warmer than the room the board
-# stands in: it shows how warm the board runs.
+# The LSM6DS3TR-C motion sensor, ten times a second: the readings go to Wake when moved
+# (features/wake-when-moved.yaml), and the temperature it measures on its own chip, averaged over a minute, is warmer
+# than the room the board stands in: it shows how warm the board runs. The gyroscope at its finest range, 250 degrees a
+# second, which a hand picking the board up stays within.
 motion:
   - platform: lsm6ds
     id: board_motion
     i2c_id: board_bus
-    update_interval: 250ms
+    update_interval: 100ms
+    gyroscope_range: 250DPS
 
 sensor:
   - platform: lsm6ds
@@ -268,29 +250,6 @@ sensor:
     accuracy_decimals: 1
     filters:
       - throttle_average: 60s
-  # Each axis tells board_moved when it changed by more than about a tenth of gravity since the last reading; none of
-  # them is ever published.
-  - platform: motion
-    motion_id: board_motion
-    type: acceleration_x
-    id: board_acceleration_x
-    internal: true
-    filters:
-      - lambda: 'static float last = NAN; if (!std::isnan(last) && fabsf(x - last) > 1.0f) id(board_moved).execute(); last = x; return {};'
-  - platform: motion
-    motion_id: board_motion
-    type: acceleration_y
-    id: board_acceleration_y
-    internal: true
-    filters:
-      - lambda: 'static float last = NAN; if (!std::isnan(last) && fabsf(x - last) > 1.0f) id(board_moved).execute(); last = x; return {};'
-  - platform: motion
-    motion_id: board_motion
-    type: acceleration_z
-    id: board_acceleration_z
-    internal: true
-    filters:
-      - lambda: 'static float last = NAN; if (!std::isnan(last) && fabsf(x - last) > 1.0f) id(board_moved).execute(); last = x; return {};'
   # The battery's voltage and level (features/battery-adc.yaml, battery-voltage.yaml) come from board_battery_measure
   # below, not on intervals of their own.
   - id: !extend screen_battery_voltage
@@ -298,20 +257,7 @@ sensor:
   - id: !extend screen_battery_level
     update_interval: never
 
-# The board moved: wake the screen the way Home Assistant's Wake button does, when Wake when moved is on and the screen
-# is in standby; once in two seconds at most.
 script:
-  - id: board_moved
-    mode: single
-    then:
-      - if:
-          condition:
-            lambda: 'return id(board_wake_when_moved).state && id(display_dimmed);'
-          then:
-            - lambda: 'ESP_LOGI("board", "moved: waking the screen");'
-            - button.press: wake_button
-      - delay: 2s
-
   # The battery, once a minute: its voltage, then the level from it, measured only while nothing charges it. The level
   # comes from the voltage (Seeed's curve), and a charging cell reads above what it holds: 0.1 V from the current at
   # once, and more that fades over minutes. On the bench the level ran 15 % ahead after half an hour on the charger, and

@@ -20,6 +20,7 @@
 // (TR-2M2KX9, 2026-10-27) a live tile's copy never came back and the task watchdog restarted the screen 20 s later
 // instead, the watch silent, where on a Guition 10.1 the same watch caught a forced hang after 3.1 s. Its stack at the
 // next such watchdog says whether it waited for its next timer, as it should, or sat in a callback that never returned.
+// Its test: tests/test_loop_record.cpp.
 #pragma once
 #include <cstdint>
 

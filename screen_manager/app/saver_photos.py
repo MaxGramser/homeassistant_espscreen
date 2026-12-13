@@ -15,6 +15,7 @@ import asyncio
 import hashlib
 import logging
 import random
+import re
 import time
 
 LOG = logging.getLogger(__name__)
@@ -32,6 +33,23 @@ MAX_PHOTO_BYTES = 25 * 1024 * 1024
 MAX_MISSES = 5
 FAIL_SECONDS = 60
 FETCH_SECONDS = 30
+
+
+# An address in an error's message (a photo's address names it, and carries Home Assistant's signature for it).
+ADDRESS = re.compile(r"[a-z][a-z0-9+.-]*://\S+|(?<![\w])/\S+|\S*authSig=\S*", re.IGNORECASE)
+REASON_CHARS = 160
+
+
+def reason(error):
+    """Why a photo was passed over, for the log (GitHub #496): the error's kind and its message, an HTTP error's status
+    and reason, with every address taken out, so the log says what went wrong and never which photo."""
+    status = getattr(error, 'status', None)
+    if isinstance(status, int):
+        text = f'{status} {getattr(error, "message", "") or ""}'.strip()
+    else:
+        text = str(error)
+    text = ADDRESS.sub('<address>', text).strip()[:REASON_CHARS]
+    return f'{type(error).__name__}: {text}' if text else type(error).__name__
 
 
 def is_photo(child):
@@ -217,14 +235,13 @@ class Photos:
                 show.misses += 1
                 show.next = None
                 # What went wrong, never which photo (its name or address).
-                LOG.info('Screensaver photos: a photo was passed over (%s%s)', type(error).__name__,
-                         f' {error.status}' if isinstance(getattr(error, 'status', None), int) else '')
+                LOG.info('Screensaver photos: a photo was passed over (%s)', reason(error))
                 if show.misses >= MAX_MISSES:
                     show.waited_at = self.clock()
                     folder = self.folders.get(show.source)
                     if folder:
                         folder.read_at = 0.0  # read the folder again: photos may have gone
-                    LOG.info('Screensaver photos: %d photos in a row could not be had (%s)', show.misses, type(error).__name__)
+                    LOG.info('Screensaver photos: %d photos in a row could not be had (%s)', show.misses, reason(error))
             return
         if self.shows.get(inbox) is show and show.next == wanted:
             show.next_raw = raw

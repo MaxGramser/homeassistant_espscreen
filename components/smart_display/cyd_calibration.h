@@ -1,4 +1,7 @@
 #pragma once
+// The touch calibration wizard of a resistive panel, the CYD first (docs/CALIBRATING.md): its page of crosses, the
+// three taps on each and the fit it keeps in a preference. packages/features/resistive-touch.yaml binds it; the
+// sums are calibration_math.h's (tests/test_calibration_math.cpp), and its steps live in cyd_calibration.cpp.
 #include "calibration_math.h"
 #include "esphome/core/preferences.h"
 #include "esphome/core/hal.h"

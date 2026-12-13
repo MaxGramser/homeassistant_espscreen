@@ -42,7 +42,10 @@ substitutions:
   SCREEN_MAX_TILES: "128"
   SCREEN_MAX_PAGES: "24"
   SCREEN_MAX_BAR_ITEMS: "12"                   # a wider top bar where the glass has the width for it
-  LVGL_BUFFER_SIZE: "25%"                       # LVGL's draw buffer as a share of the screen
+  # LVGL's draw buffer as a share of the screen: an eighth (57.6 KB inside the chip). A quarter took 115 KB there and left
+  # a layout of nine pages 29 KB, under the 43 KB a camera stream opens with; an eighth left it 112 KB and the tile live
+  # at 5 to 6 pictures a second (docs/GUITION.md, "The draw buffer", 2026-12-04).
+  LVGL_BUFFER_SIZE: "12%"
 
   # Hardware a screen's own YAML may change (docs/EASY_SETUP.md, "Hardware-specific YAML overrides")
   BACKLIGHT_FREQUENCY: "150 Hz"                 # the backlight's PWM at boot; the Backlight PWM extra below changes it

@@ -1,4 +1,5 @@
 #pragma once
+#include "sd_global.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -192,27 +193,27 @@ inline Placed place(const Metrics &m, int rows, int numbers, int text_h) {
 namespace effects_page {
 // ---- what the board profile wires up at boot ----
 inline const lv_font_t *title_font = nullptr, *row_font = nullptr, *roller_font = nullptr, *icon_font = nullptr;
-inline std::function<const Tile *(const std::string &)> tile_of;                                            // the open card's tile, else the first of that entity
-inline std::function<void(const std::string &, const std::string &, const std::string &, const std::string &)> send;  // service, entity, key, value
+SD_GLOBAL std::function<const Tile *(const std::string &)> tile_of;                                            // the open card's tile, else the first of that entity
+SD_GLOBAL std::function<void(const std::string &, const std::string &, const std::string &, const std::string &)> send;  // service, entity, key, value
 // A row's change as a wish (docs/OPTIMISTIC.md): the light, the field, the row's entity (none for the light's effect),
 // the value it shows and the action (runtime_tiles::wish_part). The rows show what the light's tile holds, wish and all.
-inline std::function<void(const std::string &, optimistic::Field, const std::string &, const std::string &, const std::string &,
+SD_GLOBAL std::function<void(const std::string &, optimistic::Field, const std::string &, const std::string &, const std::string &,
                           const std::string &, const std::string &, bool)> wish;
-inline std::function<void(const std::string &, unsigned)> ask;                                               // options_request
-inline std::function<int()> drift;                                                                           // finger travel this touch
+SD_GLOBAL std::function<void(const std::string &, unsigned)> ask;                                               // options_request
+SD_GLOBAL std::function<int()> drift;                                                                           // finger travel this touch
 inline int tap_limit = 0;
 inline uint32_t (*now)() = nullptr;
 
 // ---- state while open ----
 inline lv_obj_t *root = nullptr, *picker = nullptr;
-inline std::string entity;   // the light
+SD_GLOBAL std::string entity;   // the light
 struct RowDrawn { lv_obj_t *card = nullptr, *value = nullptr; std::string entity; bool light = false; std::string name; };
 struct NumberDrawn { lv_obj_t *slider = nullptr, *value = nullptr; std::string entity; float low = 0, high = 100, step = 1; bool dirty = false; };
-inline std::vector<RowDrawn> rows;
-inline std::vector<NumberDrawn> numbers;
+SD_GLOBAL std::vector<RowDrawn> rows;
+SD_GLOBAL std::vector<NumberDrawn> numbers;
 // The picker's names: one entity at a time, page by page from the add-on.
 struct Options { std::string entity; std::vector<std::string> names; unsigned next = 0, pages = 0; bool complete = false; uint32_t asked_at = 0; };
-inline Options options;
+SD_GLOBAL Options options;
 inline lv_obj_t *roller = nullptr, *roller_note = nullptr;
 inline int picker_row = -1;
 
@@ -266,7 +267,7 @@ inline lv_obj_t *round_key(lv_obj_t *parent, int x, int y, int size, const char 
   auto *key = plain(parent, x, y, size, size);
   lv_obj_add_flag(key, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(key, theme::color(theme::KEY), 0);
+  theme::ground(key, theme::KEY);
   lv_obj_set_style_bg_color(key, theme::color(theme::KEY_PRESSED), LV_STATE_PRESSED);
   lv_obj_set_style_radius(key, LV_RADIUS_CIRCLE, 0);
   auto *label = text(key, glyph, icon_font ? icon_font : row_font, theme::INK);

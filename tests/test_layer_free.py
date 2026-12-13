@@ -1,4 +1,5 @@
-"""Drawing that needs no buffers of its own: styles that make LVGL 9.5 render a widget into a separate layer.
+"""Drawing that needs no buffers of its own: styles that make LVGL render a widget into a separate layer (the same
+properties in LVGL 9.5 and 9.6).
 
 Such a layer is a full-size buffer (width x height x 4 bytes) allocated on every redraw. The CYD has no PSRAM:
 a slider fill rounded less than its track cost 15-20 KB per frame there, and when LVGL cannot get that memory
@@ -23,6 +24,11 @@ C_LAYER_STYLES = re.compile(r'lv_obj_set_style_(opa_layered|transform_rotation|t
                             r'|TRANSFORM_SCALE\w*|TRANSFORM_SKEW\w*|BLEND_MODE|BITMAP_MASK_SRC|CLIP_CORNER)\b')
 
 
+# The corners clipped on purpose, each a layer of LVGL's while it draws: the clock library's Pride face fills its card to
+# the edges with its stripes and chevron, once a minute, on the boards of the module clock_faces, which all have PSRAM.
+CLIPPED = {('clock_tile_lvgl.h', 'stage,face==clock_faces::PRIDE,0')}
+
+
 class LayerFreeTests(unittest.TestCase):
     def test_board_profiles_use_no_layer_styles(self):
         for name in PROFILES:
@@ -35,6 +41,10 @@ class LayerFreeTests(unittest.TestCase):
             text = path.read_text()
             self.assertEqual(C_LAYER_STYLES.findall(text), [], path.name)
             self.assertNotRegex(text, r'lv_obj_set_style_clip_corner\([^;]*\btrue\b', path.name)
+            # A corner clipped on a condition is a decision someone made: CLIPPED names each, and why.
+            for call in re.findall(r'lv_obj_set_style_clip_corner\(([^;]*)\)', text):
+                if not re.search(r',\s*false\s*,', call + ','):
+                    self.assertIn((path.name, call), CLIPPED, f'{path.name} clips a corner: {call}')
 
     def test_slider_fill_keeps_the_track_radius_in_code(self):
         """Every fill radius in the firmware is the same expression as a track radius set beside it."""

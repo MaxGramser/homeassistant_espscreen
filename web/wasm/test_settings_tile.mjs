@@ -26,8 +26,9 @@ for (const [width, height, dpi] of [[320, 240, 143], [480, 480, 170], [1280, 800
     m._preview_touch(x, y, 1); tick(96); m._preview_touch(x, y, 0); tick(512);
   };
   const actions = () => { const out = []; for (let a; (a = m.ccall('preview_next_action', 'string', [], [])); ) out.push(JSON.parse(a)); return out; };
+  // Settings is open: its parts, Navigation among them, in the menu or beside the part on a wide glass.
   const settingsShown = () => JSON.parse(m.ccall('preview_layout', 'string', [], [])).objects
-    .some((o) => o.type === 'label' && o.text === 'Settings' && o.card === -1 && o.y1 < height / 4);
+    .some((o) => o.type === 'label' && o.text === 'Navigation' && o.card === -1);
 
   // Minutes without a word from Home Assistant: the link is no longer fresh, so the fan's tap goes nowhere.
   tick(10 * 60 * 1000);

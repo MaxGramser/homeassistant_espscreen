@@ -44,7 +44,8 @@ constexpr uint32_t LAPSED_KEEP = 12000;
 enum class Field : uint8_t {
   ON_OFF,           // state "on" / "off": lights, switches, fans, automations, remotes, humidifiers
   OPTION,           // state = the option: select, input_select
-  HVAC_MODE,        // state = the mode: climate
+  HVAC_MODE,        // state = the mode: climate, water_heater
+  AWAY_MODE,        // "on" / "off": a water heater's away mode
   HUMIDIFIER_MODE,  // the humidifier's mode attribute
   FAN_MODE,         // a thermostat's fan mode
   SWING_MODE,       // a thermostat's swing mode
@@ -69,6 +70,10 @@ enum class Field : uint8_t {
   KELVIN,
   // A light's preset (module light_presets): its brightness and white shade or colour at once, "80|k2700" (docs/LIGHT_PRESETS.md).
   PRESET,
+  // A step a plugin wishes for (plugin API 0.31, plugin_wish.h): sent once the finger rests.
+  NUMBER,           // the state of a number or input_number
+  TEMPERATURE,      // a thermostat's or water heater's target
+  VOLUME,           // a player's volume, 0-100
   // A text's value (text, input_text: state = the text), sent from its field (module text_edit, docs/TEXT_ENTITY.md).
   TEXT,
 };

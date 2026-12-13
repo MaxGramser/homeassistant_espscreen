@@ -16,11 +16,12 @@ import { bigKeyLine, bigValue, bodyText, ownWords, favoriteLine, fillPercent, he
 import { glyph, clockText } from "../model/topbar";
 import { resolveControls } from "../model/catalogue";
 import { cardContent, cardHeight, lineOf, restContent, uiScale, watchCard, watchPadding, wideChip, widestSetpoint } from "../model/ui-scale";
-import { cardHead, cardLook, cardPanel, cardRoom, iconFace, panelMetrics, pillFace, sliderCorner, type PanelKind } from "../model/card-layout";
+import { cardHead, cardLook, cardPanel, cardRoom, circleIcon, headGap, panelFits, panelMetrics, pillFace, sliderCorner, type Circle, type PanelKind } from "../model/card-layout";
 import { dotted, textPx } from "../model/text-fit";
+import { mediaLargeLayout, mediaLargeShown, mm } from "../model/media-large";
 import { tallCard, type Rect, type TallText } from "../model/tall-layout";
 import { clockText as trackTime, mediaLayout, mediaMetrics, mediaTop } from "../model/media-layout";
-import { barKeys } from "../model/tall-controls";
+import { hasCoverTilt, barKeys } from "../model/tall-controls";
 import { levelShown, presetLit as presetLit_, presetSizes, presetsOf } from "../model/light-presets";
 import { bits } from "../model/catalogue";
 import theme from "virtual:esp-screens-theme";
@@ -31,7 +32,7 @@ import { useInspectorStore } from "../stores/inspector";
 import { useInventoryStore } from "../stores/inventory";
 import { usePluginsStore } from "../stores/plugins";
 import { useRegionStore } from "../stores/region";
-import { useScreenStore } from "../stores/screen";
+import { inksOf, useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
 import { useSectionGrid } from "./useSectionGrid";
 import type { FavoritePlay, Tile } from "../types";
@@ -100,7 +101,15 @@ export function useTileCard(props: TileCardProps) {
   const rangeReady = computed(() => scr.currentScreen?.climate_range !== false);
   // The control set the add-on sends for it, and whether the screen draws big keys, the wide flip clock and a bedside
   // clock's AM or PM (firmware 0.17.0+): worked out again only when the tile or the screen changes.
-  const chosenControls = computed(() => resolveControls(props.tile));
+  const chosenControls = computed(() => {
+    const control = resolveControls(props.tile);
+    // A wide card of one row too narrow for its control beside a name is drawn without it, as the screen draws it;
+    // a board nobody knows the spacing of keeps it.
+    if (!control || foreign.value || props.round || props.at < 0 || !("spacing" in doc.screenShape && doc.screenShape.spacing) || !isWide(props.tile) || isFull(props.tile) || shape.value.rows !== 1
+      || (domain.value === "cover" && hasCoverTilt(control))) return control;
+    const g = grid.value;
+    return panelFits(doc.screenShape, g.columns, shape.value.columns, control, (props.at % g.slots) % g.columns) ? control : null;
+  });
   const bigKeys = computed(() => scr.supports(0, 17, 0));
   // The same face for as long as it draws the same: a report that changes the card's words leaves its face alone.
   const face = computed<Face>((before) => {
@@ -118,7 +127,8 @@ export function useTileCard(props: TileCardProps) {
   const name = computed(() => props.tile.name || favoritePlay.value?.title || (domain.value === "screen" && region.screenBuiltinName(props.tile.entity)) || entities.entityName(props.tile.entity));
   const note = computed(() => (face.value.display !== "standard" ? displayName(face.value.display) : ""));
   const status = computed(() => stateText(props.tile.entity, current.value, { runs: runs.value, note: note.value,
-    controlled: Boolean(face.value.controls && face.value.controls !== "none" && (face.value.wide || face.value.tall) && !face.value.full) }, words.value));
+    controlled: Boolean(face.value.controls && face.value.controls !== "none" && (face.value.wide || face.value.tall) && !face.value.full),
+    sub: typeof props.tile.options?.sub === "string" ? props.tile.options.sub : undefined, stepper: ["setpoint", "setpoint_mode"].includes(face.value.controls || "") }, words.value));
   const line = computed(() => subLine(String(props.tile.options?.sub ?? "auto"), current.value, status.value));
   const fill = computed(() => fillPercent(domain.value, current.value));
   const lit = computed(() => isOn(domain.value, current.value, runs.value));
@@ -130,6 +140,10 @@ export function useTileCard(props: TileCardProps) {
   const chip = computed(() => rangeChip(domain.value, current.value, rangeReady.value, words.value));
   // What a thermostat measures, in its own unit: degrees, or a humidifier's humidity (tile_controls::reading_text).
   const measured = computed(() => current.value?.a?.[domain.value === "humidifier" ? "current_humidity" : "current_temperature"]);
+  // A name and a second line too wide for their room roll by, as on the glass (Tile::name_scroll, sub_scroll): the whole
+  // words go to MarqueeText, which moves them only when they do not fit. Off, they end in dots as the glass cuts them.
+  const rollName = computed(() => props.tile.options?.name_scroll !== "off");
+  const rollLine = computed(() => props.tile.options?.sub_scroll !== "off");
   const texts = proxyRefs({
     name, note, status, line, value, unit,
     headLine: computed(() => headLine(body.value, line.value)),
@@ -168,6 +182,10 @@ export function useTileCard(props: TileCardProps) {
     ? wideChip(doc.screenShape, doc.documentGrid?.columns ?? doc.screenShape.columns, shape.value.columns, widestSetpoint(current.value?.a || {})) : null);
   const sliderStyle = computed(() => ({ background: `linear-gradient(to right, ${palette.value.accent} ${fill.value}%, ${palette.value.track} ${fill.value}%)` }));
   const glassPx = (n: number) => `${(n * glassScale.value).toFixed(2)}px`;
+  // An icon's circle (model/card-layout.ts circleIcon): the circle centres the glyph, and padding on one side moves it by
+  // (dx, dy), to where the glass draws its ink.
+  const circleStyle = (c: Circle) => ({ left: glassPx(c.x), top: glassPx(c.y), width: glassPx(c.size), height: glassPx(c.size), fontSize: glassPx(c.icon),
+    [c.dx < 0 ? "paddingRight" : "paddingLeft"]: glassPx(2 * Math.abs(c.dx)), [c.dy < 0 ? "paddingBottom" : "paddingTop"]: glassPx(2 * Math.abs(c.dy)) });
   const watchStyle = computed(() => {
     const w = watchFace.value;
     if (!w) return null;
@@ -222,11 +240,49 @@ export function useTileCard(props: TileCardProps) {
     const r = room.value, f = face.value;
     if (!r || !["standard", "wide"].includes(f.kind) || shape.value.rows !== 1 || !(f.display === "standard" || (f.display === "cover" && domain.value === "media_player")) || f.coverRow || f.modeBar
       || goesTo.value || props.tile.options?.inline === "slider") return null;
-    return cardHead(doc.screenShape, look.value, r, panel.value?.taken ?? 0, icon.value, Boolean(texts.line), f.wide);
+    return cardHead(doc.screenShape, look.value, r, panel.value?.taken ?? 0, icon.value, Boolean(texts.line), f.wide, true, texts.line);
   });
   // A card more than a row high as the glass lays it out (runtime_tiles render_tall, model/tall-layout.ts): its heading,
   // the body's words in the face that fits, its controls in their row, or one centred stack; a blind's slats keep the
   // cover's own drawing (CoverTilePreview), a picture its own card.
+  // A player's cover tile grown large (media_large.h): its words and keys at the corners of the cover. On a glass that
+  // shades nothing (e-paper) it stays the tall card.
+  const large = computed(() => {
+    const r = room.value, f = face.value, s = doc.screenShape, lk = look.value, a = current.value?.a || {}, state = current.value?.state || "";
+    if (!r || f.kind !== "tall" || f.full || f.display !== "cover" || domain.value !== "media_player" || shape.value.rows < 2 || inksOf(scr.currentScreen ?? undefined)
+      || !mediaLargeShown(s, r.width + 2 * r.pad, r.height + 2 * r.padY)) return null;
+    const { px } = uiScale(s), track = !gone.value && ["playing", "paused", "buffering"].includes(state) ? String(a.media_title || "") : "";
+    const title = track || texts.line, line = !track || texts.line === title || texts.line.startsWith(`${title} `) || texts.line === texts.status ? "" : texts.line;
+    const artist = track ? mediaSubtitle(current.value) : "", controls = gone.value ? "" : f.tallControls;
+    const keys = ["playback", "volume_playback"].includes(controls) ? f.tallKeys : [];
+    const m = { width: r.width, height: r.height, margin: Math.max(0, mm(s, 4) - r.pad), gap: px(14), space: mm(s, 3), key: px(66), play: px(84), bar: px(6),
+      icon: lk.iconMini, nameH: lineOf(lk.sublabelBig), lineH: line ? lineOf(lk.sublabel) : 0, titleH: 0, artistH: lineOf(lk.headline), keys: keys.length,
+      primary: keys.length === 1 ? 0 : keys.findIndex((k) => k.primary), volume: ["volume", "volume_playback"].includes(controls) && Boolean(Number(a.supported_features || 0) & bits("media_player", "VOLUME_SET", "VOLUME_STEP")) };
+    const wordsW = mediaLargeLayout(m, 1, true).wordsW, sizes = [lk.largeTitle, lk.watch, lk.headline].filter(Boolean);
+    const size = sizes.find((n) => textPx(title, n, 500) <= 1.9 * wordsW) ?? lk.headline;
+    const lines = textPx(title, size, 500) <= wordsW ? 1 : 2;
+    m.titleH = lineOf(size);
+    const duration = Number(a.media_duration) || 0;
+    return { layout: mediaLargeLayout(m, lines, Boolean(artist)), title, size, artist, line, keys, primary: m.primary, muted: Boolean(a.is_volume_muted),
+      bar: !gone.value && state !== "off" && state !== "standby", fill: track && duration ? Math.min(1, (Number(a.media_position) || 0) / duration) : 0 };
+  });
+  const largeStyle = computed(() => {
+    const r = room.value, g = large.value, lk = look.value;
+    if (!r || !g) return null;
+    const box = (b: Rect) => ({ left: glassPx(b.x), top: glassPx(b.y), width: glassPx(b.w), height: glassPx(b.h) });
+    const role = (name: string) => `#${theme.roles[name].light.toString(16).padStart(6, "0")}`;
+    const words = (b: Rect, size: number, weight: number) => ({ ...box(b), fontSize: glassPx(size), lineHeight: glassPx(lineOf(size)), fontWeight: String(weight) });
+    const l = g.layout, icon = { fontSize: glassPx(lk.icon) };
+    return { box: { left: glassPx(r.pad), top: glassPx(r.padY), width: glassPx(r.width), height: glassPx(r.height), "--track": role("TRACK"), "--key": role("KEY"), "--muted": role("MUTED") },
+      icon: { ...box(l.icon), fontSize: glassPx(lk.iconMini) },
+      name: words(l.name, lk.sublabelBig, 400), nameText: rollName.value ? texts.name : dotted(texts.name, lk.sublabelBig, 400, l.name.w),
+      line: g.line ? { style: words(l.line, lk.sublabel, 400), text: g.line } : null,
+      title: { ...words(l.title, g.size, 500), "-webkit-line-clamp": String(Math.round(l.title.h / lineOf(g.size))) }, titleText: g.title,
+      artist: g.artist ? { style: words(l.artist, lk.headline, 500), text: g.artist } : null,
+      bar: g.bar ? box(l.bar) : null, fill: `${g.fill * 100}%`,
+      keys: g.keys.map((k, i) => ({ style: { ...box(l.keys[i]), ...icon }, primary: i === g.primary, disabled: k.disabled, text: k.cp ? glyph(k.cp) : key(k.icon) })),
+      minus: l.minus.w ? { ...box(l.minus), ...icon } : null, plus: l.plus.w ? { ...box(l.plus), ...icon } : null, muted: g.muted };
+  });
   const tall = computed(() => {
     const r = room.value, f = face.value, a = current.value?.a || {}, state = current.value?.state || "";
     if (!r || !(f.kind === "tall" || f.kind === "big-key") || f.coverExtended) return null;
@@ -245,16 +301,16 @@ export function useTileCard(props: TileCardProps) {
     const r = room.value, g = tall.value;
     if (!r || !g) return null;
     const box = (b: Rect) => ({ left: glassPx(b.x), top: glassPx(b.y), width: glassPx(b.w), height: glassPx(b.h) });
-    const text = (t: TallText) => ({ style: { left: glassPx(t.x), top: glassPx(t.y), width: glassPx(t.w), fontSize: glassPx(t.size), lineHeight: glassPx(t.line),
-      fontWeight: String(t.weight), textAlign: t.align }, text: t.marquee ? t.text : dotted(t.text, t.size, t.weight, t.w), muted: Boolean(t.muted),
+    const text = (t: TallText, roll = false) => ({ style: { left: glassPx(t.x), top: glassPx(t.y), width: glassPx(t.w), fontSize: glassPx(t.size), lineHeight: glassPx(t.line),
+      fontWeight: String(t.weight), textAlign: t.align }, text: t.marquee || roll ? t.text : dotted(t.text, t.size, t.weight, t.w), muted: Boolean(t.muted),
       marquee: Boolean(t.marquee) });
     const c = g.climate, p = g.panel;
     const role = (name: string) => `#${theme.roles[name].light.toString(16).padStart(6, "0")}`;
     return {
       box: { left: glassPx(r.pad), top: glassPx(r.padY), width: glassPx(r.width), height: glassPx(r.height),
         "--track": role("TRACK"), "--stepper-key": role("STEPPER_KEY"), "--muted": role("MUTED"), "--camera-track": role("CAMERA_TRACK") },
-      circle: g.circle && { left: glassPx(g.circle.x), top: glassPx(g.circle.y), width: glassPx(g.circle.size), height: glassPx(g.circle.size), fontSize: glassPx(g.circle.icon) },
-      title: g.title && text(g.title), value: g.value && text(g.value), body: g.body.map(text),
+      circle: g.circle && circleStyle(g.circle),
+      title: g.title && text(g.title, rollName.value), value: g.value && text(g.value, rollLine.value), body: g.body.map((b) => text(b)),
       panel: p && { kind: p.kind, box: { ...box(p), "--key-w": glassPx(p.keyW), "--key-h": glassPx(p.keyH), "--key-gap": glassPx(p.gap), "--icon-mini": glassPx(look.value.iconMini),
           "--key-r": glassPx(panelMetrics(doc.screenShape).radius), "--slider-r": glassPx(sliderCorner(p.keyH)),
           "--tog-w": glassPx(p.w), "--tog-h": glassPx(p.h), "--knob": glassPx(p.knob) },
@@ -284,10 +340,12 @@ export function useTileCard(props: TileCardProps) {
     }
     if (f.controls) return null;
     const circle = px(large ? 128 : 64), gap = px(large ? 12 : 6), nameH = lineOf(lk.headline), valueH = lineOf(lk.sublabel);
-    const top = Math.max(0, Math.trunc((r.height - (circle + gap + nameH + 2 + valueH)) / 2));
+    const between = headGap(px), top = Math.max(0, Math.trunc((r.height - (circle + gap + nameH + between + valueH)) / 2));
+    // A chosen icon in the card's icon face, a domain's own in the big face of a full card (its box an estimate: the
+    // table holds the faces of a card's circle and keys).
     const chosen = props.tile.options?.icon && props.tile.options.icon !== "auto";
     return { kind: "stack" as const, circle: { x: Math.max(0, Math.trunc((r.width - circle) / 2)), y: top, size: circle,
-      icon: chosen ? iconFace(lk, icon.value, circle) : Math.max(8, px(large ? 64 : 40)) }, nameY: top + circle + gap, nameH, valueY: top + circle + gap + nameH + 2, valueH };
+      ...circleIcon(lk, icon.value, circle, chosen ? lk.icon : Math.max(8, px(large ? 64 : 40))) }, nameY: top + circle + gap, nameH, valueY: top + circle + gap + nameH + between, valueH };
   });
   const fullStyle = computed(() => {
     const r = room.value, f = full.value;
@@ -297,18 +355,19 @@ export function useTileCard(props: TileCardProps) {
     const lk = look.value, frame = { left: glassPx(r.pad), top: glassPx(r.padY), width: glassPx(r.width), height: glassPx(r.height),
       "--track": role("TRACK"), "--key": role("KEY"), "--muted": role("MUTED"), "--subtle": role("SUBTLE"), "--media-accent": role("ACCENT"), "--media-blue": hex(theme.ha.LIGHT_BLUE) };
     if (f.kind === "stack") return { kind: f.kind, box: frame,
-      circle: { ...box({ x: f.circle.x, y: f.circle.y, w: f.circle.size, h: f.circle.size }), fontSize: glassPx(f.circle.icon) },
+      circle: circleStyle(f.circle),
       title: { left: "0", width: "100%", top: glassPx(f.nameY), fontSize: glassPx(lk.headline), lineHeight: glassPx(f.nameH), fontWeight: "500", textAlign: "center" as const },
-      name: dotted(texts.name, lk.headline, 500, r.width), line: texts.line,
+      name: rollName.value ? texts.name : dotted(texts.name, lk.headline, 500, r.width), line: texts.line,
       value: { left: "0", width: "100%", top: glassPx(f.valueY), fontSize: glassPx(lk.sublabel), lineHeight: glassPx(f.valueH), textAlign: "center" as const } };
     const h = f.head, l = f.layout, a = current.value?.a || {}, state = current.value?.state || "";
     const track = ["playing", "paused", "buffering"].includes(state);
     const text = (b: Rect, size: number, weight: number) => ({ ...box(b, f.top), fontSize: glassPx(size), lineHeight: glassPx(b.h), fontWeight: String(weight) });
     const duration = Number(a.media_duration) || 0, position = Math.min(duration, Number(a.media_position) || 0), features = Number(a.supported_features || 0);
     return { kind: f.kind, box: frame,
-      circle: { left: glassPx(h.circle.x), top: glassPx(h.circle.y), width: glassPx(h.circle.size), height: glassPx(h.circle.size), fontSize: glassPx(h.circle.icon) },
+      circle: circleStyle(h.circle),
       title: { left: glassPx(h.title.x), top: glassPx(h.title.y), width: glassPx(h.title.width), fontSize: glassPx(h.title.size), lineHeight: glassPx(h.title.line), fontWeight: String(h.title.weight) },
-      name: dotted(texts.name, h.title.size, h.title.weight, h.title.width), line: h.value ? dotted(texts.line, h.value.size, 400, h.value.width) : "",
+      name: rollName.value ? texts.name : dotted(texts.name, h.title.size, h.title.weight, h.title.width),
+      line: !h.value ? "" : rollLine.value ? texts.line : dotted(texts.line, h.value.size, 400, h.value.width),
       value: h.value && { left: glassPx(h.value.x), top: glassPx(h.value.y), width: glassPx(h.value.width), fontSize: glassPx(h.value.size), lineHeight: glassPx(h.value.line) },
       cover: coverArt.value, art: l.art.w ? { ...box(l.art, f.top), borderRadius: glassPx(l.artRadius), fontSize: glassPx(Math.min(l.art.h, uiScale(doc.screenShape).px(uiScale(doc.screenShape).large ? 64 : 40))) } : null,
       track: { style: text(l.title, look.value.headline, 500), text: track && a.media_title ? String(a.media_title) : "" },
@@ -334,17 +393,18 @@ export function useTileCard(props: TileCardProps) {
     const frame = { borderRadius: glassPx(look.value.radius), ...(r ? { padding: `${glassPx(r.padY)} ${glassPx(r.pad)}` } : {}) };
     if (!r || !h) return { frame, head: null, panel: null, name: texts.name, line: texts.line };
     const text = (box: NonNullable<typeof h.value>) => ({ left: glassPx(box.x), top: glassPx(box.y), width: glassPx(box.width), fontSize: glassPx(box.size),
-      lineHeight: glassPx(box.line), fontWeight: String(box.weight), ...(box.center ? { textAlign: "center" as const } : {}) });
+      lineHeight: glassPx(box.line), fontWeight: String(box.weight), ...(box.center ? { textAlign: "center" as const } : {}),
+      ...(box.right ? { textAlign: "right" as const } : {}) });
     return { frame,
       head: { box: { left: glassPx(r.pad), top: glassPx(r.padY), width: glassPx(r.width), height: glassPx(r.height) },
-        circle: { left: glassPx(h.circle.x), top: glassPx(h.circle.y), width: glassPx(h.circle.size), height: glassPx(h.circle.size), fontSize: glassPx(h.circle.icon) },
+        circle: circleStyle(h.circle),
         title: text(h.title), value: h.value ? text(h.value) : null },
       panel: p && { left: glassPx(r.pad + p.x), top: glassPx(r.padY + p.y), width: glassPx(p.width), height: glassPx(p.height), "--key-w": glassPx(p.keyW), "--key-h": glassPx(p.keyH),
         "--key-r": glassPx(p.radius), "--key-gap": glassPx(p.gap), "--tog-w": glassPx(p.toggleW), "--tog-h": glassPx(p.toggleH), "--knob": glassPx(p.knob),
         "--slider-h": glassPx(p.sliderH), "--slider-w": glassPx(p.slider), "--icon-mini": glassPx(look.value.iconMini), "--slider-r": glassPx(sliderCorner(p.sliderH)) },
       dots: p?.presets ? presetDots(p.presets.keys) : null,
-      name: dotted(texts.name, h.title.size, h.title.weight, h.title.width),
-      line: h.value ? dotted(texts.line, h.value.size, h.value.weight, h.value.width) : "" };
+      name: rollName.value ? texts.name : dotted(texts.name, h.title.size, h.title.weight, h.title.width),
+      line: !h.value ? "" : rollLine.value ? texts.line : dotted(texts.line, h.value.size, h.value.weight, h.value.width) };
   });
   // ---- A light's presets (module light_presets): round keys in their colours, the ring round the one it shows ----
   const presets = computed(() => (domain.value === "light" ? presetsOf(props.tile.options) : []));
@@ -398,9 +458,9 @@ export function useTileCard(props: TileCardProps) {
 
   return proxyRefs({
     tile: computed(() => props.tile), preview: computed(() => Boolean(props.preview)), placeholder: computed(() => Boolean(props.placeholder)),
-    grid, foreign, domain, shape, goesTo, current, gone, face, texts, fill, lit, on, palette, background, icon, chip, wideFit, glassScale, sliderStyle, head, panel, pill, glassStyle, tall, tallStyle, full, fullStyle,
+    room, grid, foreign, domain, shape, goesTo, current, gone, face, texts, fill, lit, on, palette, background, icon, chip, wideFit, glassScale, sliderStyle, head, panel, pill, glassStyle, tall, tallStyle, largeStyle, full, fullStyle,
     watchFace, watchStyle, clock, energy: energyPaints(), pluginTile, pluginRow, artwork, cameraPicture, livePaused, favoritePicture, favoriteIcon, loaded,
-    keyPlaces, chosen, live, presets, presetLit, features: computed(() => Number(current.value?.a?.supported_features || 0)),
+    keyPlaces, chosen, live, rollName, rollLine, presets, presetLit, features: computed(() => Number(current.value?.a?.supported_features || 0)),
     key,
   });
 }

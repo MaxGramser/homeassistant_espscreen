@@ -16,6 +16,8 @@ from __future__ import annotations
 import time
 from datetime import date, datetime, timedelta
 
+import drawn_text
+
 # ---- The tile's own choices (validated in core.validate_layout; the inspector writes them). The orders are Home
 # Assistant's own (the to-do list card's display_order).
 ORDERS = ('none', 'alpha_asc', 'alpha_desc', 'duedate_asc', 'duedate_desc')
@@ -179,7 +181,8 @@ def card(tile, items, numbers, features, tz, now, most=KEEPS):
         number = numbers.get(item.get('uid'))
         if number is None:
             continue
-        row = [number, DONE if done(item) else 0, cut(item.get('summary'), SUMMARY_BYTES)]
+        # An item's name is only shown (the screen names it by its number): as the screen can draw it (drawn_text).
+        row = [number, DONE if done(item) else 0, cut(drawn_text.drawable(str(item.get('summary') or '')), SUMMARY_BYTES)]
         due = due_of(item, tz, now) if show_due and not done(item) else None
         if due:
             row[1] |= LATE if due[1] else 0

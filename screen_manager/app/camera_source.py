@@ -52,6 +52,9 @@ LINGER_SECONDS = 5        # a camera nobody watches any more stops after this (a
 SNAPSHOT_FPS = 15         # a camera without a stream is asked no more often than this
 WEBRTC_FIRST_SECONDS = 20  # a WebRTC session without a frame by then gives way to the snapshots
 WEBRTC_RETRY_SECONDS = 60  # a camera on its snapshots while watched tries WebRTC again this often
+# The first try again comes sooner: a camera that wakes slowly (a battery doorbell, about 20 s until its first frame)
+# streams by then, and a doorbell's live view, opened for the ring, may not last until WEBRTC_RETRY_SECONDS.
+WEBRTC_FIRST_RETRY_SECONDS = 5
 LAG_REPORT_SECONDS = 60   # how often a camera's WebRTC pictures say how far behind the camera they are (Lag)
 STILL_SECONDS = 2          # the camera's still, again this often, until WebRTC's first frame (the screen's
                            # live_view::QUIET_MS closes a stream silent for 6 s)
@@ -321,7 +324,8 @@ class Source:
         """Pictures while anyone watches: WebRTC for a camera with a stream, its still until the first frame and if
         WebRTC fails; snapshots for any other camera. A camera whose WebRTC gave no frame sends its snapshots and tries
         WebRTC again every WEBRTC_RETRY_SECONDS while it is watched: a camera back from its privacy mode, or a go2rtc that
-        came back, plays live again without anyone closing it."""
+        came back, plays live again without anyone closing it. The first try again comes after
+        WEBRTC_FIRST_RETRY_SECONDS, for a camera that was only slow to wake."""
         try:
             if not self.streams or not webrtc_here():
                 await self.snapshots()
@@ -331,7 +335,8 @@ class Source:
                 self.webrtc_tries += 1
                 if self.webrtc_tries == 1:
                     self.snapshots_since = time.monotonic()
-                if not await self.snapshots(until=time.monotonic() + WEBRTC_RETRY_SECONDS):
+                wait = WEBRTC_FIRST_RETRY_SECONDS if self.webrtc_tries == 1 else WEBRTC_RETRY_SECONDS
+                if not await self.snapshots(until=time.monotonic() + wait):
                     return
         except asyncio.CancelledError:
             raise
@@ -509,8 +514,9 @@ class Source:
                     if not first.is_set():
                         why = ended(listening) or f'nothing in {WEBRTC_FIRST_SECONDS} s'
                         if not quiet:
-                            LOG.info('Live %s: no WebRTC %s (%s); its snapshots meanwhile, WebRTC again every %d s',
-                                     self.entity, kind, why, WEBRTC_RETRY_SECONDS)
+                            LOG.info('Live %s: no WebRTC %s (%s); its snapshots meanwhile, WebRTC again in %d s, '
+                                     'then every %d s', self.entity, kind, why, WEBRTC_FIRST_RETRY_SECONDS,
+                                     WEBRTC_RETRY_SECONDS)
                         return False
                     while keep() and not listening.done() and all(not p.done() for p in pulls):
                         await asyncio.sleep(1)
@@ -525,8 +531,8 @@ class Source:
                     listening.cancel()
         except (ConnectionError, OSError, asyncio.TimeoutError) as error:
             if not quiet:
-                LOG.info('Live %s: no WebRTC %s (%s); its snapshots meanwhile, WebRTC again every %d s', self.entity,
-                         kind, error, WEBRTC_RETRY_SECONDS)
+                LOG.info('Live %s: no WebRTC %s (%s); its snapshots meanwhile, WebRTC again in %d s, then every %d s',
+                         self.entity, kind, error, WEBRTC_FIRST_RETRY_SECONDS, WEBRTC_RETRY_SECONDS)
             return False
         finally:
             for task in pulls:

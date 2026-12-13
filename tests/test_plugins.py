@@ -2,9 +2,9 @@
 layout, and one plugin API version in the firmware, the component and the add-on.
 
 What reads the firmware's source here is a rule over it (docs/TESTING.md, "A test reads behaviour, not lines"): one API
-version everywhere, every CardColor a swatch, a number both sides write the same (SameNumbers), a name that must stay
-gone. What the firmware does with them is the host probe's (tools/render/run.py's plugin round) and plugin_host.cpp's
-static_assert on the card colours."""
+version everywhere, every call of plugin_api.h named in docs/PLUGINS.md (TheApiOnThePage), every CardColor a swatch, a
+number both sides write the same (SameNumbers), a name that must stay gone. What the firmware does with them is the
+host probe's (tools/render/run.py's plugin round) and plugin_host.cpp's static_assert on the card colours."""
 import asyncio
 import json
 import re
@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager' / 'app'))
 
 import core  # noqa: E402
+from build_logs import BuildLogs  # noqa: E402
 from build_queue import BuildQueue  # noqa: E402
 import page_layout  # noqa: E402
 import plugin_fetch  # noqa: E402
@@ -60,6 +61,24 @@ def python_value(path, name):
         if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
             return ast.literal_eval(node.value)
     return None
+
+
+def component_plugin_api(header=None):
+    """(whether components/smart_display/__init__.py reads its PLUGIN_API, and the API it offers), worked out as the
+    component works it out when a firmware is built: its PLUGIN_API is a call of its own reader of plugin_api.h, run
+    here by itself, since the rest of that file needs ESPHome. A number written there by hand is (False, that number)."""
+    import ast
+    import os
+    path = FIRMWARE / '__init__.py'
+    tree = ast.parse(path.read_text())
+    value = next(node.value for node in tree.body if isinstance(node, ast.Assign)
+                 and any(isinstance(t, ast.Name) and t.id == 'PLUGIN_API' for t in node.targets))
+    if not (isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and not value.args):
+        return False, ast.literal_eval(value)
+    reader = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == value.func.id)
+    scope = {'os': os, '__file__': str(path)}
+    exec(compile(ast.Module([reader], []), str(path), 'exec'), scope)
+    return True, scope[reader.name](header)
 
 
 def refused(question, manifest, tile, of_entity=None):
@@ -252,16 +271,22 @@ class Manifest(unittest.TestCase):
                          'INSTRUMENT) and its line in plugin_host.cpp\'s CARD_SWATCHES, and raises the API\'s minor')
 
     def test_one_plugin_api_everywhere(self):
-        """One plugin API version: plugin_api.h, the component's __init__.py, the add-on's manifest check, the docs and
-        the host probe, which is written for the newest API and uses its newest moments."""
+        """One plugin API version, written in four places: plugin_api.h, the add-on's manifest check (which the plugins
+        repository's check runs by itself, so it cannot read the header), the docs and the host probe, which is written
+        for the newest API and uses its newest moments. The component's __init__.py reads it from plugin_api.h."""
         api = (cpp_number('plugin_api.h', 'PLUGIN_API_MAJOR'), cpp_number('plugin_api.h', 'PLUGIN_API_MINOR'))
         self.assertNotIn(None, api, 'plugin_api.h states PLUGIN_API_MAJOR and PLUGIN_API_MINOR')
         version = f'{api[0]}.{api[1]}'
         raise_all = (f'plugin_api.h says {version}: a new API raises PLUGIN_API_MINOR there, PLUGIN_API in '
-                     'components/smart_display/__init__.py and screen_manager/app/plugin_manifest.py, "the plugin API '
-                     'is X.Y now" in docs/PLUGINS.md and the host probe\'s `api`, together')
+                     'screen_manager/app/plugin_manifest.py, "the plugin API is X.Y now" in docs/PLUGINS.md and the host '
+                     'probe\'s `api`, together')
         component = FIRMWARE / '__init__.py'
-        self.assertEqual(python_value(component, 'PLUGIN_API'), api, raise_all)
+        read, offered = component_plugin_api()
+        self.assertTrue(read, 'components/smart_display/__init__.py reads PLUGIN_API from plugin_api.h (plugin_api()), '
+                              'never a number of its own')
+        self.assertEqual(offered, api, 'what components/smart_display/__init__.py reads is plugin_api.h\'s number')
+        self.assertEqual(component_plugin_api('constexpr uint8_t PLUGIN_API_MAJOR = 1, PLUGIN_API_MINOR = 2;  '
+                                              '// PLUGIN_API_MINOR = 9')[1], (1, 2), 'a comment is no number')
         self.assertEqual(pm.PLUGIN_API, api, raise_all)
         self.assertEqual(python_value(component, 'PLUGIN_API_BREAKS'), pm.PLUGIN_API_BREAKS,
                          'PLUGIN_API_BREAKS is the same in components/smart_display/__init__.py (which refuses a plugin '
@@ -487,6 +512,124 @@ class Pictures(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(atlas.convert('RGB').getpixel((30, 45)), (0x20, 0x20, 0x20))
 
 
+def api_functions(header):
+    """Every function a header declares in its namespaces and their classes, as (namespaces, class or None, name), in
+    the order they stand: a free function, a member, an inline one with its body. Constructors, destructors and
+    operators are left out; a function's body is skipped whole, so nothing called inside one counts."""
+    code = re.sub(r'//[^\n]*|/\*.*?\*/', '', header, flags=re.S)
+    code = re.sub(r'=\s*\{\s*\}', '= none', code)   # a default argument `= {}` opens no block
+    code = re.sub(r'^\s*#[^\n]*', '', code, flags=re.M)
+    code = re.sub(r'\b(public|private|protected)\s*:', '', code)
+    declared = re.compile(r'(?:^|[\s*&>])(~?[A-Za-z_]\w*)\s*\((?:[^()]|\([^()]*(?:\([^()]*\))?[^()]*\))*\)'
+                          r'\s*(?:const\s*)?(?:override\s*)?(?:=\s*(?:0|default|delete)\s*)?$')
+    # What each open brace is: ('namespace', its names), ('class', its name), or ('body', None) for a function's body,
+    # an enum's list or anything else whose inside declares nothing of the API.
+    found, scopes, at = [], [], 0
+
+    def declare(statement):
+        if not scopes or any(kind == 'body' for kind, _ in scopes):
+            return
+        statement = statement.strip()
+        if not statement or statement.startswith(('using', 'template', 'return', 'friend', 'typedef')):
+            return
+        match = declared.search(statement)
+        if not match:
+            return
+        name = match.group(1)
+        owner = next((n for kind, n in reversed(scopes) if kind == 'class'), None)
+        if name.startswith('~') or name == owner or re.search(r'\boperator\s*$', statement[:match.start(1)]):
+            return
+        found.append((tuple(n for kind, names in scopes if kind == 'namespace' for n in names), owner, name))
+
+    for mark in re.finditer(r'[{};]', code):
+        statement, at = code[at:mark.start()], mark.end()
+        if mark.group() == ';':
+            declare(statement)
+        elif mark.group() == '}':
+            if scopes:
+                scopes.pop()
+        elif opened := re.search(r'\bnamespace\s+([\w:]+)\s*$', statement):
+            scopes.append(('namespace', tuple(opened.group(1).split('::'))))
+        elif re.search(r'\benum\b[^()]*$', statement):   # before a class: `enum class Font` holds no function
+            scopes.append(('body', None))
+        elif opened := re.search(r'\b(?:class|struct|union)\s+(\w+)[^()]*$', statement):
+            scopes.append(('class', opened.group(1)))
+        else:
+            declare(statement)   # an inline function: its name before its body
+            scopes.append(('body', None))
+    return found
+
+
+def named_in(doc, namespaces, owner, name):
+    """Whether a page names a function of the API in code: `ui::label` for one of tessera::ui (and the same for any
+    namespace inside tessera), `name` or `tessera::name` for one of tessera itself, `name` or `Class::name` for a member.
+    A name another namespace qualifies (`rt::refresh`, `theme::color`), a key (`refresh: never`) or a part of an address
+    (`plugins?refresh=1`) is something else and does not count."""
+    doc = re.sub(r'^```.*?^```', '', doc, flags=re.S | re.M)
+    spans = [span for line in doc.splitlines() for span in re.findall(r'`([^`]+)`', line)]
+    inner = namespaces[1:] if namespaces[:1] == ('tessera',) else namespaces
+    alone, after = r'(?<![\w:.?&/=-])', r'(?![\w:=./-])'
+    if owner:
+        pattern = rf'(?:{alone}(?:tessera::)?{owner}::|{alone}){name}{after}'
+    elif inner:
+        pattern = rf'(?<![\w.]){"::".join(inner)}::{name}{after}'
+    else:
+        pattern = rf'(?:{alone}tessera::|{alone}){name}{after}'
+    return any(re.search(pattern, span) for span in spans)
+
+
+class TheApiOnThePage(unittest.TestCase):
+    """Every call of plugin_api.h is named in docs/PLUGINS.md, so a plugin's author who reads the page finds it, and a
+    new call cannot come in without its line there ("What a plugin can add", "The basics" for the helpers)."""
+
+    def test_the_reader_finds_the_functions(self):
+        # The reader itself, on a header made for it: a free function, one of a nested namespace with a default `= {}`,
+        # an inline one whose body calls another, a member, and what is no function a plugin calls.
+        header = '''namespace tessera {
+          struct Point { int x = -1; };
+          class Card : public InPsram {
+           public:
+            Card();
+            virtual ~Card() = default;
+            static void *operator new(size_t size) { return nullptr; }
+            virtual bool on_back() { return false; }
+            const char *id() const { return id_; }
+          };
+          void close_card();
+          namespace audio {
+          inline bool claim(Side side, std::function<void()> lost, std::function<void()> regained = {}) { return hidden(); }
+          }  // namespace audio
+          namespace ui {
+          inline int line_height(Font f) { const lv_font_t *face = font(f); return 0; }
+          SettingsPage &toggle(const char *label, std::function<bool()> read);
+          }
+        }'''
+        self.assertEqual(api_functions(header), [
+            (('tessera',), 'Card', 'on_back'), (('tessera',), 'Card', 'id'), (('tessera',), None, 'close_card'),
+            (('tessera', 'audio'), None, 'claim'), (('tessera', 'ui'), None, 'line_height'),
+            (('tessera', 'ui'), None, 'toggle')])
+        page = 'With `ui::line_height` and `audio::claim`, `close_card()`, `Card::on_back`; `rt::id` is another.'
+        self.assertFalse(named_in('`refresh: never`, `plugins?refresh=1`', ('tessera',), None, 'refresh'))
+        self.assertTrue(named_in(page, ('tessera', 'ui'), None, 'line_height'))
+        self.assertTrue(named_in(page, ('tessera',), None, 'close_card'))
+        self.assertTrue(named_in(page, ('tessera',), 'Card', 'on_back'))
+        self.assertFalse(named_in(page, ('tessera',), 'Card', 'id'), 'rt::id is not Card::id')
+        self.assertFalse(named_in('`line_height`', ('tessera', 'ui'), None, 'line_height'), 'a call of ui:: is named so')
+
+    def test_every_call_of_the_api_is_named_on_the_page(self):
+        functions = api_functions((FIRMWARE / 'plugin_api.h').read_text())
+        self.assertGreater(len(functions), 100, 'the reader finds the calls of plugin_api.h')
+        for spot in ((('tessera',), 'Card', 'on_back'), (('tessera', 'ui'), None, 'label'),
+                     (('tessera', 'audio'), None, 'claim'), (('tessera',), None, 'refresh')):
+            self.assertIn(spot, functions)
+        doc = (ROOT / 'docs/PLUGINS.md').read_text()
+        missing = sorted({f'{"::".join(ns[1:] + ((owner,) if owner else ()) + (name,))}'
+                          for ns, owner, name in functions if not named_in(doc, ns, owner, name)})
+        self.assertEqual(missing, [], 'docs/PLUGINS.md names every call of plugin_api.h in code (`ui::label`, '
+                                      '`close_card`, `Card::on_back`): give these their line, a new part in "What a '
+                                      'plugin can add" or a helper in its row "The basics"')
+
+
 class Everywhere(unittest.TestCase):
     """Plugins are on in every app since 0.4.87: the stable app (added from the repository URL), the dev app and a copy
     without a Supervisor all have the Plugins page, its routes and its loops."""
@@ -497,6 +640,47 @@ class Everywhere(unittest.TestCase):
         for channel in ('main', 'dev', None):
             core.set_channel(channel)
             self.assertTrue(core.plugins_enabled(), channel)
+
+
+class Api029(unittest.TestCase):
+    """Plugin API 0.29: the clocks' digits, a sound louder than the screen, and a tile renamed in the editor."""
+
+    def setUp(self):
+        self.host = (FIRMWARE / 'plugin_host.cpp').read_text()
+
+    def test_the_clocks_digits_are_fonts_every_build_has(self):
+        # No font of a plugin's own (docs/PLUGINS.md): the two steps the core's clocks draw with, so a 4 MB board pays nothing.
+        self.assertIn('case Font::DIGITS_LARGE: face = rt::display_font', self.host)
+        self.assertIn('case Font::DIGITS_PAGE: face = rt::bedside_digits();', self.host,
+                      'DIGITS_PAGE is the bedside clock\'s step where a board has one, else the display step, never the 8 px place holder')
+
+    def test_a_raised_volume_goes_through_the_one_set_of_lifts(self):
+        # The call's ring and a plugin's lift share volume_lift::the(), so overlapping lifts never put back each other's level.
+        self.assertIn('volume_lift::the().lift(reinterpret_cast<uintptr_t>(plugin)', self.host)
+        self.assertIn('volume_lift::the().drop(reinterpret_cast<uintptr_t>(plugin))', self.host)
+        update = re.search(r'void before_update\(\) \{(.*?)\n\}', self.host, re.S).group(1)
+        self.assertIn('volume_lift::the().drop_all();', update, 'an update takes every lift down first')
+        call = (FIRMWARE / 'module_call.cpp').read_text()
+        self.assertIn('volume_lift::the().lift(RING_LIFT, ring_top)', call)
+        self.assertIn('volume_lift::the().drop(RING_LIFT)', call)
+        self.assertNotIn('set_volume', call, 'the ring sets the speaker only through the lifts')
+
+    def test_a_card_is_made_again_when_anything_it_was_made_from_changes(self):
+        # One value, made_from(), holds everything of the tile that create() reads; render() compares only that. So a
+        # new field of TileContext cannot be forgotten in a list of compared fields, as the name was until 0.29.
+        render = re.search(r'void render\(rt::Widgets &w, const rt::Tile &t, int width, int height\) \{(.*?)\n\}', self.host, re.S).group(1)
+        made = re.search(r'static size_t made_from\([^)]*\) \{(.*?)\n\}', self.host, re.S).group(1)
+        self.assertIn('const size_t made = made_from(w, t, width, height);', render)
+        self.assertIn('if (card && card->made != made)', render, 'render() compares one value, nothing beside it')
+        context = re.search(r'tessera::TileContext context\{(.*?)\};', render, re.S).group(1)
+        read = set(re.findall(r'\b(?:t|extra)\.(\w+)', context)) | set(re.findall(r'\bw\.(index)\b', context))
+        read |= {'plugin_options'} if 'doc.as<JsonObjectConst>()' in context else set()   # the options, parsed into doc
+        read |= {'width', 'height'} & set(re.findall(r'\b(width|height)\b', context))
+        self.assertGreaterEqual(read, {'column_span', 'row_span', 'name', 'plugin_entity', 'index', 'plugin_options', 'full', 'width', 'height'})
+        for field in sorted(read):
+            self.assertRegex(made, r'\b' + field + r'\b', f'TileContext reads {field} of the tile: made_from() must hold it, '
+                             'or a change of it never reaches the plugin')
+        self.assertIn('hash(t.entity)', made, 'another tile type makes another card')
 
 
 class Boards(unittest.TestCase):
@@ -602,6 +786,7 @@ class Links(unittest.IsolatedAsyncioTestCase):
 
             def __init__(self):
                 self.build_queue = BuildQueue(self)
+                self.build_logs = BuildLogs(Path(tmp.name) / 'data')
             ha = type('HA', (), {'changed': asyncio.Event(), 'dirty': set()})()
             page_senders = {}
 
@@ -648,6 +833,7 @@ class Links(unittest.IsolatedAsyncioTestCase):
 
             def __init__(self):
                 self.build_queue = BuildQueue(self)
+                self.build_logs = BuildLogs(Path(tmp.name) / 'data')
             ha = type('HA', (), {'changed': asyncio.Event(), 'dirty': set()})()
             page_senders = {}
 
@@ -2226,6 +2412,7 @@ class Queue(unittest.IsolatedAsyncioTestCase):
 
             def __init__(self):
                 self.build_queue = BuildQueue(self)
+                self.build_logs = BuildLogs(Path(tmp.name) / 'data')
             ha = type('HA', (), {'changed': asyncio.Event(), 'dirty': set()})()
             page_senders = {}
 
@@ -2286,6 +2473,7 @@ class Queue(unittest.IsolatedAsyncioTestCase):
 
             def __init__(self):
                 self.build_queue = BuildQueue(self)
+                self.build_logs = BuildLogs(Path(tmp.name) / 'data')
             ha = type('HA', (), {'changed': asyncio.Event(), 'dirty': set()})()
             page_senders = {}
 
@@ -2363,6 +2551,7 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
 
             def __init__(self):
                 self.build_queue = BuildQueue(self)
+                self.build_logs = BuildLogs(Path(tmp.name) / 'data')
             ha = type('HA', (), {'changed': asyncio.Event(), 'dirty': set()})()
             page_senders = {}
 
@@ -2419,13 +2608,189 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
         await service.manager.build_queue.idle()
         record = service.store.get('hall', 'clock_words')
         self.assertEqual((record['state'], record['reason']), ('failed', 'compile failed'))
+        # The build's log is kept on disk, and the failure names it for the editor to offer (build_logs.py).
+        self.assertTrue(record['log'])
+        self.assertEqual(service.payload()['installed']['hall'][0]['log'], record['log'])
+        self.assertTrue(service.manager.build_logs.path(record['log']).is_file())
         self.assertNotIn('clock_words', (config / 'hall.plugins.yaml').read_text())
         # Trying again puts it back in the file and builds.
         await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
         await service.manager.build_queue.idle()
         self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'active')
         self.assertNotIn('reason', service.store.get('hall', 'clock_words'))
+        self.assertNotIn('log', service.store.get('hall', 'clock_words'))
         self.assertIn('clock_words', (config / 'hall.plugins.yaml').read_text())
+
+    async def test_a_build_the_app_restarted_during_starts_once_more_by_itself(self):
+        service, config, started = self.make(['success'])
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]}, queue=False)
+        record = service.store.get('hall', 'clock_words')
+        service.store.put('hall', dict(record, state='building'))   # the app stopped while it built
+        service.settle()
+        build = service.manager.build_queue.running or service.manager.build_queue.line[0]
+        self.assertEqual((build.by, build.plugins['add']), ('plugins', ['clock_words']))
+        self.assertTrue(service.store.get('hall', 'clock_words')['resumed'])
+        await service.manager.build_queue.idle()
+        record = service.store.get('hall', 'clock_words')
+        self.assertEqual(record['state'], 'active')
+        self.assertNotIn('resumed', record)
+
+    async def test_a_build_the_app_stops_during_waits_for_the_next_start(self):
+        service, config, started = self.make()
+        service.manager.firmware.gate = asyncio.Event()
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
+        while not service.manager.build_queue.running:
+            await asyncio.sleep(0)
+        await service.manager.build_queue.close()   # the app stops (an update of the app)
+        self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'building')
+
+    def test_a_failure_says_its_kind(self):
+        from build_failures import failure_kind
+        self.assertEqual(failure_kind(['x'], blamed=True), 'plugin')
+        self.assertEqual(failure_kind(['x'], memory={'reason': 'out'}), 'memory')
+        self.assertEqual(failure_kind(['Uploading', 'ERROR Error resolving IP address of hall.local']), 'offline')
+        self.assertEqual(failure_kind(['fatal: unable to access \'https://github.com/x/y/\': Could not resolve host']), 'network')
+        self.assertEqual(failure_kind(['main.cpp:3: error: oops']), 'build')
+        # ESPHome 2026.9's own words for an upload that found no screen (taken from a real build, 2026-11-23).
+        real = ['INFO Connecting to 10.255.255.1 port 3232...',
+                'WARNING Connecting to 10.255.255.1 port 3232 failed: [Errno 113] No route to host',
+                'ERROR Upload failed after 3 attempts: connecting to 10.255.255.1 failed: [Errno 113] No route to host',
+                "WARNING Failed to upload to ['10.255.255.1']", 'ESPHome upload failed; see the log.']
+        self.assertEqual(failure_kind(real), 'offline')
+        self.assertEqual(failure_kind(['ERROR Upload failed after 3 attempts: connecting to 192.168.1.50 failed: timed out']), 'offline')
+        # An upload the screen refused is no absence: a wrong password says something.
+        self.assertEqual(failure_kind(['Uploading', 'ERROR Authentication invalid. Is the password correct?']), 'build')
+
+    async def test_a_build_that_stopped_on_the_network_goes_once_more(self):
+        import plugins as plugin_service
+        service, config, started = self.make(['failed', 'success'])
+        kinds = iter(['network'])
+        real = plugin_service.failure_kind
+        plugin_service.failure_kind = lambda *a, **k: next(kinds, 'build')
+        self.addCleanup(setattr, plugin_service, 'failure_kind', real)
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
+        await service.manager.build_queue.idle()
+        self.assertEqual(len(started), 2)
+        self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'active')
+        self.assertTrue(service.manager.build_queue.ended[-1].retried)
+
+    async def test_a_failure_tells_home_assistant_and_a_build_takes_it_away(self):
+        service, config, started = self.make(['failed', 'success'])
+        said = []
+
+        async def request(kind, **data):
+            said.append((data['service'], data['service_data']))
+        service.manager.ha.request = request
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
+        await service.manager.build_queue.idle()
+        await asyncio.sleep(0)
+        self.assertEqual(said[-1][0], 'create')
+        self.assertIn('Hall', said[-1][1]['message'])
+        self.assertEqual(said[-1][1]['notification_id'], 'tessera_plugins_hall')
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
+        await service.manager.build_queue.idle()
+        await asyncio.sleep(0)
+        self.assertEqual(said[-1], ('dismiss', {'notification_id': 'tessera_plugins_hall'}))
+
+    async def test_a_build_that_found_no_screen_says_it_waits_in_home_assistant(self):
+        service, config, started = self.make(['failed'])
+        said = []
+
+        async def request(kind, **data):
+            said.append((data['service'], data['service_data']))
+        service.manager.ha.request = request
+        service._settle_build('hall', ['clock_words'], False, 'did not answer', kind='offline')
+        await asyncio.sleep(0)
+        self.assertEqual(said[-1][0], 'create')
+        self.assertIn('as soon as the screen is back', said[-1][1]['message'])
+
+    async def test_back_to_the_version_before(self):
+        service, config, started = self.make(['success'])
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]}, queue=False)
+        now = service.store.get('hall', 'clock_words')
+        older = dict(now, version='0.0.9')
+        service.store.put('hall', dict(now, state='active', before=older))
+        result = service.go_back('hall', 'clock_words')
+        self.assertTrue(result['built'])
+        self.assertEqual(service.store.get('hall', 'clock_words')['version'], '0.0.9')
+        await service.manager.build_queue.idle()
+        record = service.store.get('hall', 'clock_words')
+        self.assertEqual((record['version'], record['state']), ('0.0.9', 'active'))
+        # What it ran just before is what it goes back to next.
+        self.assertEqual(record['before']['version'], now['version'])
+        service.store.put('hall', {k: v for k, v in record.items() if k != 'before'})
+        with self.assertRaises(ValueError):
+            service.go_back('hall', 'clock_words')
+
+    async def test_a_screen_that_was_away_gets_its_build_once_it_is_back(self):
+        service, config, started = self.make(['success'])
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]}, queue=False)
+        record = service.store.get('hall', 'clock_words')
+        service.store.put('hall', dict(record, state='failed', reason='did not answer', kind='offline'))
+        online = {'value': False}
+        screen = service.manager.screen
+        service.manager.screen = lambda inbox: dict(screen(inbox), online=online['value'])
+        service.settle()
+        await asyncio.sleep(0)
+        self.assertEqual(started, [])
+        online['value'] = True
+        service.settle()
+        for _ in range(20):
+            await asyncio.sleep(0)
+        await service.manager.build_queue.idle()
+        self.assertEqual(len(started), 1)
+        self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'active')
+        service.settle()   # once only
+        await asyncio.sleep(0)
+        self.assertEqual(len(started), 1)
+
+    async def test_a_cancelled_plugin_build_stays_out_says_why_and_is_not_started_again(self):
+        """GitHub #499: a plugin install starts a build, and the person cancels it (to build elsewhere). The screen still
+        runs what it ran, so the plugin stays out of its file, listed as cancelled to build again; Home Assistant hears
+        nothing, and the next look at the plugins does not start the build again by itself."""
+        service, config, started = self.make()
+        service.manager.firmware.gate = asyncio.Event()
+        said = []
+
+        async def request(method, path, data=None):
+            said.append(path)
+        service.manager.ha.request = request
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]})
+        line = service.manager.build_queue
+        while not line.running or service.manager.firmware.task is None:
+            await asyncio.sleep(0)
+        build = line.running
+        line.cancel(build.id)
+        await line.idle()
+        self.assertEqual(build.state, 'cancelled')
+        record = service.store.get('hall', 'clock_words')
+        self.assertEqual((record['state'], record['reason'], record['kind']), ('failed', 'cancelled', 'cancelled'))
+        self.assertNotIn('clock_words', (config / 'hall.plugins.yaml').read_text())
+        service.settle()
+        await asyncio.sleep(0)
+        self.assertEqual(len(started), 1, 'not built again by itself')
+        self.assertEqual(said, [], 'no notification in Home Assistant')
+
+    async def test_a_build_cut_off_twice_fails_with_its_log(self):
+        service, config, started = self.make()
+        await service.apply('hall', {'add': [{'id': 'clock_words', 'source': 'folder'}]}, queue=False)
+        record = service.store.get('hall', 'clock_words')
+        service.store.put('hall', dict(record, state='building', resumed=1))
+        service.settle()
+        self.assertEqual(started, [])
+        record = service.store.get('hall', 'clock_words')
+        self.assertEqual((record['state'], record['reason']), ('failed', 'interrupted'))
+        self.assertNotIn('resumed', record)
+
+    async def test_a_cut_off_build_waits_for_its_screen_and_fails_only_long_after_the_start(self):
+        service, config, started = self.make(host=None)
+        record = {'id': 'clock_words', 'source': 'folder', 'version': '0.1.0', 'state': 'building'}
+        service.store.put('hall', record)
+        service.settle()
+        self.assertEqual((service.store.get('hall', 'clock_words')['state'], started), ('building', []))
+        service.started_at -= service.RESUME_WAIT + 1
+        service.settle()
+        self.assertEqual(service.store.get('hall', 'clock_words')['state'], 'failed')
 
     async def test_an_update_that_fails_goes_back_to_what_worked(self):
         service, config, _ = self.make(['success', 'failed'])
@@ -2438,6 +2803,7 @@ class BuildOutcome(unittest.IsolatedAsyncioTestCase):
         record = service.store.get('hall', 'clock_words')
         self.assertEqual(record['state'], 'active')
         self.assertEqual(record['failed_update']['reason'], 'compile failed')
+        self.assertEqual(record['failed_update']['log'], service.manager.build_logs.latest('hall.yaml'))
         self.assertNotIn('previous', record)
         self.assertIn('clock_words', (config / 'hall.plugins.yaml').read_text())
 

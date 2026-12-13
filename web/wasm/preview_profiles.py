@@ -13,10 +13,12 @@ def variants():
     # a second list of hardware profiles in the browser renderer.
     shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
     # The preview is built once per density and look, with the frame and fonts of one board that has them: the one
-    # tried furthest, then the first by name. A board added later with the density of one people already use (an
-    # experimental 4.3-inch at the Waveshare 4.3-inch's 217 dpi) leaves that board's preview as it was.
+    # tried furthest, then the one that came first into the catalogue (its order in boards.yaml). A board added later
+    # with the density of one people already use (the Guition 4.3-inch at the Waveshare 4.3-inch's 217 dpi) leaves
+    # that board's preview as it was, also once it is as far tried: by name the Guition came first, and the Waveshare
+    # and its C version drew a section's card three pixels off when the Guition went stable (2026-12-09).
     entries = sorted((entry for entry in shapes if entry.startswith('checkout/')),
-                     key=lambda entry: (TRIED.index(shapes[entry]['catalog']['status']), entry))
+                     key=lambda entry: (TRIED.index(shapes[entry]['catalog']['status']), shapes[entry]['catalog']['order'], entry))
     profiles = {}
     for entry in entries:
         shape = shapes[entry]
@@ -24,3 +26,16 @@ def variants():
     # A custom 720px/4-inch display can be designed before hardware support exists.
     profiles.setdefault((254, 'standard'), 'checkout/guition.yaml')
     return [(dpi, look, entry) for (dpi, look), entry in sorted(profiles.items())]
+
+
+def density(dpi, raw):
+    """The DISPLAY_DPI a profile is built with, from its board's raw substitutions: that board's own density, with the
+    decimals its file states, when it is the density the profile stands for. Every size the look works out is then the
+    one that board's firmware has: at 124.4 dpi an icon circle is 40 px, at a rounded 124 it is 39, a pixel off the
+    screen. A profile made for a density no board has (the 254 dpi design target borrows the Guition's file) takes its
+    own number. The generator and the manifest's fingerprint both ask here."""
+    own = str(raw.get('DISPLAY_DPI', '')).strip('"')
+    try:
+        return own if own and round(float(own)) == dpi else str(dpi)
+    except ValueError:
+        return str(dpi)

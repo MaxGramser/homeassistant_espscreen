@@ -24,6 +24,7 @@
 // same day) a live tile's copy of 618x307 never came back and the screen stood still until the task watchdog, 20 s,
 // the watch silent: that task never got to it there. So the watch has a task of its own now, and its words say how the
 // esp_timer task stood (loop_record.h keeps that task's stack at a task watchdog too).
+// Its test: tests/test_ppa_trace.cpp.
 #pragma once
 #include <cstdint>
 

@@ -13,7 +13,7 @@ namespace runtime_tiles {
 // online_image buffer the next download overwrites: a kept page keeps its pictures, a cover is fetched once per track,
 // and a camera shows its last picture at once when its page comes back. A board without PSRAM stores nothing and draws
 // from the download as before.
-inline picture_store::Store<lv_image_dsc_t> pictures;
+SD_GLOBAL picture_store::Store<lv_image_dsc_t> pictures;
 // The whole picture budget of this board; the streams that run take their share of it (pictures_share, docs/PICTURES.md).
 inline size_t pictures_budget_whole = 0;
 inline bool pictures_kept() {
@@ -27,8 +27,14 @@ inline bool pictures_kept() {
     pictures.budget = picture_store::budget_for(psram);
 #elif defined(KEPT_PAGES_HOST)
     // tools/render with KEPT_PAGES_HOST=1 draws as a board with PSRAM, its pictures too: the store of a 4-inch Guition.
-    // Without it the host keeps one download at a time, and a page of several pictured tiles shows only the last.
+    // Without it the host keeps one download at a time, and a page of several pictured tiles shows only the last: each
+    // loads once and then leaves the slot to the next (picture_loader.h, in_slot). No board is like that: every board
+    // that draws pictures has PSRAM and so a store.
+#ifdef PICTURES_HOST_BYTES
+    pictures.budget = PICTURES_HOST_BYTES;  // tools/render/media_large.py: the store of a P4 board
+#else
     pictures.budget = 1200u << 10;
+#endif
 #endif
     pictures_budget_whole = pictures.budget;
     pictures.release = kept_free;
@@ -144,7 +150,15 @@ inline void pictures_collect() {
            kinds.c_str(), retired);
 }
 // What one picture may be on this board (picture_store::cap_for): larger where the store has the room.
-inline picture_store::Cap picture_cap() { return picture_store::cap_for(pictures_kept() ? pictures.budget : 0); }
+inline picture_store::Cap picture_cap() {
+#ifdef __EMSCRIPTEN__
+  // The editor's preview draws every board: only a 1280x800 glass shows a picture over MAX_BYTES, and each board that has
+  // one has the store of a P4. Without it a large cover stood in a dark frame in the preview and filled its card on the glass.
+  return picture_store::cap_for(6u << 20);
+#else
+  return picture_store::cap_for(pictures_kept() ? pictures.budget : 0);
+#endif
+}
 inline bool picture_kept_here(const lv_image_dsc_t *image) { return !pictures_kept() || pictures.holder(image) != nullptr; }
 // A cover no card wants any more (a track gone by): it goes at the next collect once nothing draws it, so the covers of
 // a long evening's tracks never fill the store (firmware 0.52.0, GitHub #177).
@@ -169,8 +183,8 @@ struct MapSheet {
   std::vector<Hit> hits;
   std::vector<Row> rows;
 };
-inline MapSheet map_sheet;
-inline std::string map_focus;
+SD_GLOBAL MapSheet map_sheet;
+SD_GLOBAL std::string map_focus;
 inline bool map_pinned = false;  // opened focused on its person: the focus is the view, not a step into it
 inline lv_obj_t *map_card_obj = nullptr;
 // A map's full view moved by its own keys (dev): whole zoom steps from the view the app frames, and its middle moved by
@@ -202,7 +216,7 @@ inline void camera_map_sheet(const MapSheet &next);
 inline void camera_request(const std::string &entity, int size = 0, uint32_t background = 0);
 inline void camera_release();
 
-inline picture_loader::Loader loader;
+SD_GLOBAL picture_loader::Loader loader;
 namespace owners {
 using picture_loader::Kind;
 using picture_loader::Owner;
@@ -218,7 +232,7 @@ inline ImageHooks &slot_hooks(picture_loader::Slot slot) {
 }
 // What each download slot holds, for a board without the store (or a picture the store had no room for): the owner
 // draws the download itself until the slot loads another.
-inline std::array<std::string, 3> slot_key{};
+SD_GLOBAL std::array<std::string, 3> slot_key;
 inline std::array<uint32_t, 3> slot_at{};
 // The picture for `key`: the store's copy, or the download that holds it.
 inline lv_image_dsc_t *picture_of(const std::string &key) {

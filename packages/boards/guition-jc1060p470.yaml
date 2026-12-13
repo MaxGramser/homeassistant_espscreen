@@ -21,6 +21,7 @@ packages:
   # with the V2.
   hardware: !include ../hardware/guition-jc1060p470.yaml
   look: !include ../looks/standard.yaml
+  large_title: !include ../features/large-title.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   camera: !include ../features/camera.yaml
@@ -28,12 +29,18 @@ packages:
   snapshot: !include ../features/snapshot.yaml
   # The ES8311, its speaker and its microphone, on the pins of the module board below.
   audio: !include ../hardware/guition-p4-audio.yaml
+  # The BOOT key, GPIO35 (in a window on the back of the black case), as the standby key: a press puts the screen
+  # in standby or wakes it.
+  # GPIO35 also reaches the Ethernet chip's TXD1, which no board file drives. A screen that adds Ethernet in its own
+  # YAML gives the pin up with `binary_sensor: - id: !remove board_button` (GitHub #497, docs/JC1060P470.md, "Ethernet").
+  standby_key: !include ../features/standby-key.yaml
 
 substitutions:
   # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
   BOARD_ID: "jc1060p470"
   DEVICE_NAME: "jc1060p470-new"
   DEVICE_FRIENDLY_NAME: "My Guition 7"
+  STANDBY_KEY_PIN: GPIO35                        # the standby key (features/standby-key.yaml)
 
   # The glass: the panel's own pixels, which the display block below always drives, and its density: 1187 diagonal
   # pixels over 7 inches. The look scales its sizes by the exact density, the firmware by the nearest whole number.
@@ -75,7 +82,9 @@ esphome:
   # This board asks for more ESPHome than the packages' own min_version (packages/core.yaml): its audio (the
   # speaker_source media player, the resamplers) is built and tried on 2026.9.0, as on the other boards with a speaker.
   # A board file's min_version wins over the core's.
-  min_version: 2026.9.0
+  # 2026.9.1 and not 2026.9.0, as on every ESP32-P4 board: ESPHome's mipi_dsi before it stops a chip of revision 3
+  # while the display starts, and a board of any P4 model may carry that silicon (docs/CHIP_REVISIONS.md).
+  min_version: 2026.9.1
 
 # The panel as ESPHome's own `model: JC1060P470` describes it (the JD9165's timings and init table), written out in full
 # for the two things that model cannot say: the panel's hardware reset and a wait after it. With the model alone the

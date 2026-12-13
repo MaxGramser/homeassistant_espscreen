@@ -4,6 +4,7 @@
 // wraps on a P4). A call the engine takes whole goes straight on; one it would stall on goes in the pieces the plan
 // gives, one after the other, each as blocking as the call was. Every call is noted in the trace (ppa_trace.h) on its
 // way in and on its way back.
+// Its test: tests/test_ppa_guard.cpp.
 #include "ppa_guard.h"
 #include "ppa_trace.h"
 #include "glass.h"

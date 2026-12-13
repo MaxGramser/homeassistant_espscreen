@@ -119,7 +119,7 @@ inline void camera_close() {
   camera_sound_key = camera_warm_spinner = nullptr;  // they went with the view
   camera_sound_waiting = false;
   map_zoom_keys = map_pad = map_waiting = nullptr;
-  saver_first = saver_second = nullptr;  // they went with the view
+  saver_first = saver_second = saver_band = nullptr;  // they went with the view
   saver_keys = {};
   map_focus.clear();
   map_pinned = false;
@@ -137,7 +137,7 @@ inline void camera_close() {
 // The card over the bottom of a focused map: the effects page's card of rows (effects_page::card, its Metrics, its fonts,
 // an icon at the left, the name, the value at the right), and the one picked as the top bar's name, as a deeper card
 // names what it shows. Every word and icon comes ready from the app, from Home Assistant.
-inline std::string camera_name;  // the tile's own name, the top bar's when nobody is picked
+SD_GLOBAL std::string camera_name;  // the tile's own name, the top bar's when nobody is picked
 inline void map_keys_place();
 inline void map_sheet_draw() {
   if (map_card_obj) { lv_obj_delete(map_card_obj); map_card_obj = nullptr; }
@@ -375,6 +375,9 @@ inline void camera_open(const std::string &entity, const std::string &name, int 
   }
 #endif
   // The top bar of every page a tap opens (detail_bar), its back key dark over a map.
+  // The capsule first, under the keys: a map's is a card's, a camera's a haze of its ink over its dark page.
+  auto *capsule = detail_bar::capsule(camera_root);
+  if (map_index < 0) detail_bar::hazy(capsule, theme::hex(theme::CAMERA_INK));
   const auto home = detail_bar::back_slot(camera_root);
   const int bar = home.h, bar_y = home.y;
   camera_back = view_key(camera_root, bar, detail_bar::BACK, map_index >= 0);

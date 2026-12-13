@@ -229,6 +229,17 @@ This copy is private, belongs only to the tested board, and is not
 committed or exported. Recovery happens at address 0, with the same
 115200-baud command as the factory image, but with this recovery file.
 
+## The draw buffer
+
+LVGL draws into a buffer of an eighth of the screen (`LVGL_BUFFER_SIZE: "12%"`, 57.6 KB), which ESPHome puts in the
+memory inside the chip. Until release 0.4.113 it was a quarter, 115 KB of the about 166 KB the chip has free at boot:
+a screen with nine pages, 24 tiles and three plugins stood at 29 to 31 KB free at rest (9 KB at its lowest since boot),
+under the 43 KB a camera stream opens with (`live_view.cpp`), so a camera tile kept its stills. With an eighth the same
+screen stood at 112 KB free (74 KB at its lowest) and its camera tile ran live at 5 to 6 pictures a second, the S3's
+ceiling for a tile. LVGL flushes the areas of an ordinary frame in pieces of at most about 20,000 pixels
+(docs/SWIPE_PROFILE.md), which an eighth (28,800 pixels) still holds whole; a page that is drawn whole takes eight
+pieces instead of four.
+
 ## RGB memory settings
 
 The pixel clock is set to 16 MHz: on the test board, this removed the faint

@@ -58,7 +58,9 @@ class Claims(unittest.TestCase):
             self.assertTrue(rule in live, what)
         self.assertFalse('audio_owner::the().claim(' in live, 'live_view.cpp claims only through SoundClaim')
         self.assertFalse('audio_owner::the().release(' in live, 'live_view.cpp releases only through SoundClaim')
-        self.assertEqual(live.count('speaker->play('), 1, 'the speaker is fed in one place, speak()\'s Out for SoundPump')
+        self.assertEqual(live.count('speaker_feed::play('), 1,
+                         'the speaker is fed in one place, speak()\'s Out for SoundPump, through speaker_feed.h\'s rule')
+        self.assertEqual(live.count('speaker->play('), 0, 'never past speaker_feed::play (docs/SOUNDS.md)')
 
     def test_a_view_opened_without_a_role_is_a_cameras_sound(self):
         # Every declaration of live_view::open, the streams' and the stub of a board without them, takes the same

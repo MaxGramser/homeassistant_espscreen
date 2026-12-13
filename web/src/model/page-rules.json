@@ -32,6 +32,7 @@
     "timer",
     "todo",
     "vacuum",
+    "water_heater",
     "weather"
   ],
   "headerDomains": [
@@ -141,7 +142,17 @@
       "digital",
       "analog",
       "dial",
-      "flip"
+      "flip",
+      "stack",
+      "corner",
+      "ring",
+      "fan",
+      "sun",
+      "words",
+      "lcd",
+      "wander",
+      "onedot",
+      "pride"
     ],
     "sensor": [
       "standard",
@@ -163,11 +174,13 @@
     "weather": [
       "standard",
       "watch",
-      "forecast"
+      "forecast",
+      "hourly"
     ]
   },
   "wideOnly": [
     "forecast",
+    "hourly",
     "sunpath"
   ],
   "controls": {
@@ -253,6 +266,11 @@
       "rooms",
       "routines",
       "map_rooms"
+    ],
+    "water_heater": [
+      "setpoint",
+      "mode",
+      "setpoint_mode"
     ]
   },
   "backgrounds": [
@@ -443,13 +461,43 @@
     "window-shutter-open"
   ],
   "builtins": [
+    "button",
     "call",
     "clock",
     "energy",
+    "energy_today",
     "map",
     "nightstand",
     "settings",
+    "solar_today",
     "text"
+  ],
+  "buttonColors": [
+    "red",
+    "pink",
+    "purple",
+    "deep-purple",
+    "indigo",
+    "blue",
+    "light-blue",
+    "cyan",
+    "teal",
+    "green",
+    "light-green",
+    "lime",
+    "yellow",
+    "amber",
+    "orange",
+    "deep-orange",
+    "brown",
+    "grey",
+    "blue-grey",
+    "white",
+    "black"
+  ],
+  "buttonPure": [
+    "white",
+    "black"
   ],
   "keyHolders": {
     "screen.nightstand": 3
@@ -485,6 +533,7 @@
     "timer",
     "todo",
     "vacuum",
+    "water_heater",
     "weather"
   ],
   "favoriteShuffles": [

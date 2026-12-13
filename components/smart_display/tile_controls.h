@@ -3,6 +3,7 @@
 // own entity rows. Pure logic only: which keys a card shows, what they send, how
 // a -/+ step lands on the entity's grid, and the status line beside them. The
 // LVGL drawing lives in runtime_tiles.h; tests/test_tile_controls.cpp covers this.
+// Also held by tests/test_tile_controls.py: the editor's choices, their checks and what goes on the wire.
 #include "tile_catalogue.h"
 #include "alarm_panel.h"
 #include "lock_panel.h"
@@ -17,6 +18,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -40,6 +42,16 @@ constexpr uint32_t MEDIA_SEEK = ha::media_player::SEEK, MEDIA_SHUFFLE = ha::medi
 constexpr uint32_t VACUUM_TURN_ON = ha::vacuum::TURN_ON, VACUUM_TURN_OFF = ha::vacuum::TURN_OFF, VACUUM_PAUSE = ha::vacuum::PAUSE, VACUUM_STOP = ha::vacuum::STOP,
                    VACUUM_RETURN = ha::vacuum::RETURN_HOME, VACUUM_START = ha::vacuum::START, VACUUM_LOCATE = ha::vacuum::LOCATE;
 constexpr uint32_t CLIMATE_TEMPERATURE = ha::climate::TARGET_TEMPERATURE, CLIMATE_RANGE = ha::climate::TARGET_TEMPERATURE_RANGE;
+// What climate.turn_off and climate.turn_on ask for: Home Assistant registers each with its flag as a required
+// feature (homeassistant/components/climate/services.py), so a call without it is refused.
+constexpr uint32_t CLIMATE_OFF = ha::climate::TURN_OFF, CLIMATE_ON = ha::climate::TURN_ON;
+// The climate card's fan and swing rows: Home Assistant shows each only with its flag (more-info-climate).
+constexpr uint32_t CLIMATE_FAN = ha::climate::FAN_MODE, CLIMATE_SWING = ha::climate::SWING_MODE;
+// The lists of the other types that go with a flag: a humidifier's modes, a vacuum's suction speeds, a remote's activities.
+// A water heater's own flags: they are other bits than a thermostat's of the same name (water_heater/const.py).
+constexpr uint32_t WATER_TEMPERATURE = ha::water_heater::TARGET_TEMPERATURE, WATER_MODES = ha::water_heater::OPERATION_MODE,
+                   WATER_AWAY = ha::water_heater::AWAY_MODE, WATER_ON_OFF = ha::water_heater::ON_OFF;
+constexpr uint32_t HUMIDIFIER_MODES = ha::humidifier::MODES, VACUUM_FAN_SPEED = ha::vacuum::FAN_SPEED, REMOTE_ACTIVITY = ha::remote::ACTIVITY;
 constexpr uint32_t FAN_SPEED = ha::fan::SET_SPEED;
 }
 // Material Design Icons glyphs the icon fonts carry (tile_icons.py FIXED).
@@ -52,6 +64,8 @@ constexpr const char *SNOWFLAKE = "\U000F0717", *HEAT_COOL = "\U000F1A79", *AUTO
 constexpr const char *BLINDS_OPEN = "\U000F1011", *BLINDS = "\U000F00AC", *MORE = "\U000F01D8";
 // A cover card's swap key and a cover group's key (firmware 0.57.0): the slats (blinds-horizontal), the blind (roller-shade).
 constexpr const char *SLATS = "\U000F1A2B", *SHADE = "\U000F1A6B";
+// A light group's key (lightbulb-group), on the colour card and, for a group that only dims or switches, the light card.
+constexpr const char *LAMPS = "\U000F1253";
 }
 enum Command {
   NONE = 0, COVER_OPEN, COVER_STOP, COVER_CLOSE, VACUUM_START, VACUUM_PAUSE, VACUUM_STOP, VACUUM_DOCK,
@@ -65,9 +79,26 @@ struct Key { const char *icon = ""; int command = NONE; std::string arg; bool ch
 struct Action { std::string service, key, value; std::string key2 = {}, value2 = {}; bool valid() const { return !service.empty(); } };
 using runtime_tiles::Tile;
 // A humidifier (firmware 0.42.0+) is drawn with a thermostat's parts: the humidity it is set to between - and +, its
-// modes as the mode bar and the card's mode keys, and its circle or power key switches it. `thermostat` names both.
+// modes as the mode bar and the card's mode keys, and its circle or power key switches it.
 inline bool humidifier(const Tile &t) { return t.domain() == "humidifier"; }
-inline bool thermostat(const Tile &t) { return t.domain() == "climate" || humidifier(t); }
+// A water heater (firmware 0.72.0+) is drawn with a thermostat's parts too, in degrees: the temperature of the water, its
+// operation modes, which are its state as a thermostat's are (with its away mode as a row of the card).
+inline bool water_heater(const Tile &t) { return t.domain() == "water_heater"; }
+// A thermostat in degrees: its state is its mode and its tile says the parts it chose (climate_tile_line).
+inline bool degrees(const Tile &t) { return t.domain() == "climate" || water_heater(t); }
+// Everything drawn with a thermostat's parts.
+inline bool thermostat(const Tile &t) { return degrees(t) || humidifier(t); }
+// Whether a list of choices Home Assistant sends is one its own cards show: the flag that goes with the list must be in
+// supported_features (more-info-humidifier, more-info-vacuum, more-info-remote). An integration may keep sending a
+// list for a feature the device lacks or that is switched off; the screen then keeps none of it (page_receiver.cpp),
+// so no tile, row or card offers it. `list` is Home Assistant's name of the attribute.
+inline bool list_supported(const std::string &list, uint32_t supported) {
+  if (list == "available_modes") return supported & feature::HUMIDIFIER_MODES;
+  if (list == "operation_list") return supported & feature::WATER_MODES;
+  if (list == "fan_speed_list") return supported & feature::VACUUM_FAN_SPEED;
+  if (list == "activity_list") return supported & feature::REMOTE_ACTIVITY;
+  return true;
+}
 // A text of Home Assistant (text, input_text; docs/TEXT_ENTITY.md): its state is its value, any text up to 255
 // characters, an empty one included. The tile shows it as it is, never as a state word, and a password as a dot per
 // character, as Home Assistant's own field does. "unknown" (no value yet) and "unavailable" are state words as anywhere.
@@ -85,15 +116,19 @@ inline std::string text_shown(const Tile &t) {
 // Panel kinds: keys (a row of pill buttons), stepper (-/+ pill), slider, toggle, run.
 inline bool is_key_row(const std::string &c) { return c == "buttons" || c == "playback" || c == "chevrons"; }
 inline bool is_slider(const std::string &c) { return c == "volume" || c == "brightness" || c == "speed" || c == "position" || c == "slider"; }
+// Whether a type has this direct control (catalogue/<type>.yaml `controls`, tile_catalogue.h CONTROLS): a panel is
+// drawn only for a control of the tile's own type.
+inline bool has_control(const std::string &domain, const std::string &key) {
+  for (const auto &control : tile_catalogue::CONTROLS)
+    if (domain == control.domain && key == control.key) return true;
+  return false;
+}
 // The slider "a small slider on the tile" asks for, per domain: what a light, a fan, a blind, a player or a
-// number has to slide. A double-width card draws it as the panel's slider beside the name; a domain without
-// one (a switch) has no small slider either.
+// number has to slide, the control the catalogue names (`inline: {control}`, tile_catalogue.h INLINE). A double-width
+// card draws it as the panel's slider beside the name; a domain without one (a switch) has no small slider either.
 inline std::string inline_kind(const std::string &domain) {
-  if (domain == "light") return "brightness";
-  if (domain == "fan") return "speed";
-  if (domain == "cover") return "position";
-  if (domain == "media_player") return "volume";
-  if (domain == "number" || domain == "input_number") return "slider";
+  for (const auto &slider : tile_catalogue::INLINE)
+    if (domain == slider.domain) return slider.key;
   return {};
 }
 // The extra slat choice lives in the existing controls field. The primary group
@@ -114,7 +149,7 @@ inline bool media_volume_selected(const Tile &t) {
 inline std::string panel_kind(const Tile &t) {
   auto c = t.controls, d = t.domain();
   if(d=="cover"){if(c=="tilt")return {};if(c=="buttons_tilt")return "buttons";if(c=="position_tilt")return "position";}
-  if((d=="climate"||d=="humidifier")&&c=="setpoint_mode")return "setpoint";
+  if(thermostat(t)&&c=="setpoint_mode")return "setpoint";
   if(d=="media_player"&&c=="volume_playback")return "playback";
   // A light's presets (module light_presets): with the slider over them on a card with a second row, else the keys alone.
   if(d=="light"&&c=="brightness_presets")return t.row_span()>1?c:"presets";
@@ -134,6 +169,15 @@ inline uint32_t mode_color(const std::string &mode) {
   if (mode == "fan_only") return CYAN;
   if (mode == "dry") return ORANGE;
   return GREY;
+}
+// A water heater's operation mode (--state-water_heater-*-color); one without a colour of its own is Home Assistant's
+// --state-active-color, amber.
+inline uint32_t water_heater_color(const std::string &mode) {
+  using namespace theme::ha;
+  if (mode == "eco") return GREEN;
+  if (mode == "electric" || mode == "gas" || mode == "heat_pump") return ORANGE;
+  if (mode == "performance" || mode == "high_demand") return DEEP_ORANGE;
+  return AMBER;
 }
 // Binary sensor classes Home Assistant draws red while they are on (its --state-binary_sensor-<class>-on-color): an
 // alarm, a problem, a low battery, an unlocked lock. header_bar.ALARM_CLASSES gives the top bar the same list.
@@ -236,6 +280,13 @@ inline uint32_t lamp_color(int hue, int saturation) {
   if (saturation < 10) return theme::ha::AMBER;
   return hsv_rgb(static_cast<unsigned>(((hue % 360) + 360) % 360), static_cast<unsigned>(std::min(100, std::max(40, saturation))), 100);
 }
+// The colour a lamp's own controls take: its colour where Home Assistant names one (lamp_color), else the amber of a
+// lamp that is on. The tile's face and the colour card's brightness row both ask here, so a lamp is one colour on
+// its tile and on its card (Home Assistant's ha-state-control-light-brightness takes the light's rgb_color the same way).
+inline uint32_t lamp_accent(const Tile &t) { return t.has_hs_color ? lamp_color(t.hue, t.saturation) : theme::ha::AMBER; }
+// The pale track under a lamp's brightness fill on a card: amber's own for an amber lamp, else the tile's tint of the
+// lamp's colour. The lamp page of a group and the colour card's brightness row both ask here.
+inline uint32_t lamp_track(uint32_t color) { return color == theme::ha::AMBER ? theme::hex(theme::AMBER_TRACK) : theme::tint(color, 51); }
 // The colour of a tile while Home Assistant calls it active (Tile::active; anything inactive is grey): its
 // stateColorCss() (frontend src/common/entity/state_color.ts) for the domains it colours by state, and a colour of
 // our own per kind for those it draws in one neutral blue, such as scenes, selects, numbers and sensors (0.2.3).
@@ -249,6 +300,7 @@ inline uint32_t accent(const Tile &t) {
   // automation) is --state-active-color.
   if (d == "light" || d == "switch" || d == "input_boolean" || d == "script" || d == "automation" || d == "remote" || d == "timer" || d == "camera") return AMBER;
   if (d == "climate") { const uint32_t c = mode_color(t.state); return c == GREY ? AMBER : c; }
+  if (d == "water_heater") return water_heater_color(t.state);
   if (d == "vacuum") return t.state == "error" ? RED : TEAL;
   if (d == "fan") return CYAN;
   // A humidifier is Home Assistant's blue while it is on (--state-humidifier-on-color), drying or humidifying alike.
@@ -316,7 +368,7 @@ inline float range_end(const Tile &t, uint8_t end) {
 }
 inline float edit_step(const Tile &t) {
   float step = t.step;
-  if (!std::isfinite(step) || step <= 0) step = t.domain() == "climate" ? 0.5f : 1.0f;
+  if (!std::isfinite(step) || step <= 0) step = degrees(t) ? 0.5f : 1.0f;
   return step;
 }
 // One step up or down, snapped to the entity's grid and kept inside its range.
@@ -425,6 +477,35 @@ inline bool climate_off(const Tile &t) {
   const std::string mode = lower_case(t.state);
   return mode == "off" || mode.empty() || mode == "unknown" || mode == "unavailable";
 }
+// What the power key of a thermostat does now (the card's key in the top bar and the circle of its tile), and whether
+// there is one: a key exists only while it can do something. While the device runs it turns it off, with
+// climate.turn_off where the entity has TURN_OFF, else by the mode "off" where hvac_modes lists it (what Home
+// Assistant's own turn_off falls back to); while it is off it turns it on with climate.turn_on, which needs TURN_ON,
+// since which mode to start is Home Assistant's to know (the mode keys switch it on otherwise). A humidifier's on and
+// off have no flag. A water heater's two actions share one flag (ON_OFF), and where "off" is one of its operation modes
+// that mode is what turns it off: it is what Home Assistant's own dialog sets, and its state then says off, where an
+// integration may keep reporting the mode after water_heater.turn_off (ESPHome, MELCloud).
+enum class ClimatePower : uint8_t { NONE, TURN_OFF, MODE_OFF, TURN_ON };
+inline ClimatePower climate_power(const Tile &t) {
+  if (humidifier(t)) return climate_off(t) ? ClimatePower::TURN_ON : ClimatePower::TURN_OFF;
+  const bool water = water_heater(t);
+  if (climate_off(t)) return (t.supported & (water ? feature::WATER_ON_OFF : feature::CLIMATE_ON)) ? ClimatePower::TURN_ON : ClimatePower::NONE;
+  if (!water && (t.supported & feature::CLIMATE_OFF)) return ClimatePower::TURN_OFF;
+  for (unsigned i = 0; i < 8; ++i) {
+    const std::string mode = lower_case(screen_input::list_item(t.extra().hvac_modes, i));
+    if (mode.empty()) break;
+    if (mode == "off") return ClimatePower::MODE_OFF;
+  }
+  return water && (t.supported & feature::WATER_ON_OFF) ? ClimatePower::TURN_OFF : ClimatePower::NONE;
+}
+// Whether the card has its box with the temperature between - and +: only where there is a temperature to set, one
+// (TARGET_TEMPERATURE) or a range (TARGET_TEMPERATURE_RANGE), as Home Assistant's card draws its keys
+// (ha-state-control-climate-temperature). Without either, the line under the name says what the device does and the
+// temperature it measures, which is what Home Assistant shows in that case, and the modes and rows close up.
+inline bool climate_setpoint(const Tile &t) {
+  if (water_heater(t)) return t.supported & feature::WATER_TEMPERATURE;
+  return humidifier(t) || (t.supported & (feature::CLIMATE_TEMPERATURE | feature::CLIMATE_RANGE));
+}
 // The icon of a mode, as Home Assistant's own thermostat card draws it.
 inline const char *climate_mode_icon(const std::string &mode) {
   if (mode == "heat") return glyph::FIRE;
@@ -463,13 +544,41 @@ inline std::string humidifier_mode_text(const std::string &mode) {
   if (mode == "baby") return tr(txt::ha_humidifier_mode_baby);
   return mode;
 }
-// Whether Home Assistant names every mode the humidifier lists, so each has an icon of its own: the card shows them as
-// round keys with those icons. A mode of the integration's own has only Home Assistant's default dot, so a humidifier
-// with one shows its modes as a row of their words instead (climate_rows), as Home Assistant's mode list writes them.
-inline bool humidifier_named_modes(const Tile &t) {
-  for (const auto &mode : list_values(t.extra().hvac_modes, 8))
-    if (std::string(humidifier_mode_icon(mode)) == "\U000F09DE") return false;
-  return true;
+// A water heater's operation modes: Home Assistant's icon and word for the ones it names (water_heater/icons.json), in
+// the order its own dialog lists them (compareWaterHeaterOperationMode); an integration's own come after those, keep
+// their name and take Home Assistant's default icon.
+constexpr const char *WATER_MODE_ORDER[] = {"electric", "gas", "heat_pump", "eco", "performance", "high_demand"};
+inline const char *water_heater_mode_icon(const std::string &mode) {
+  if (mode == "electric") return "\U000F140B";      // lightning-bolt
+  if (mode == "gas") return "\U000F1807";           // fire-circle
+  if (mode == "heat_pump") return "\U000F1A45";     // heat-wave
+  if (mode == "eco") return "\U000F032A";           // leaf
+  if (mode == "performance") return "\U000F14DE";   // rocket-launch
+  if (mode == "high_demand") return "\U000F081F";   // finance
+  if (mode == "off") return glyph::POWER;
+  return "\U000F09DE";                              // circle-medium
+}
+inline std::string water_heater_mode_text(const std::string &mode) {
+  using namespace screen_text;
+  if (mode == "off") return tr(txt::ha_water_heater_off);
+  if (mode == "electric") return tr(txt::ha_water_heater_electric);
+  if (mode == "gas") return tr(txt::ha_water_heater_gas);
+  if (mode == "heat_pump") return tr(txt::ha_water_heater_heat_pump);
+  if (mode == "eco") return tr(txt::ha_water_heater_eco);
+  if (mode == "performance") return tr(txt::ha_water_heater_performance);
+  if (mode == "high_demand") return tr(txt::ha_water_heater_high_demand);
+  if (mode == "on") return tr(txt::ha_on);
+  return mode;
+}
+// Its modes without off, which is the power key's: Home Assistant's first, in its order.
+inline std::vector<std::string> water_heater_modes(const Tile &t) {
+  const auto listed = list_values(t.extra().hvac_modes, 8);
+  std::vector<std::string> modes;
+  for (const char *mode : WATER_MODE_ORDER)
+    if (std::find(listed.begin(), listed.end(), mode) != listed.end()) modes.push_back(mode);
+  for (const auto &mode : listed)
+    if (mode != "off" && std::find(modes.begin(), modes.end(), mode) == modes.end()) modes.push_back(mode);
+  return modes;
 }
 inline const char *humidifier_action_text(const std::string &action) {
   using namespace screen_text;
@@ -479,22 +588,53 @@ inline const char *humidifier_action_text(const std::string &action) {
   if (action == "off") return tr(txt::ha_humidifier_action_off);
   return "";
 }
-// The mode a thermostat is in: a climate's state, a humidifier's `mode`.
-inline std::string current_mode(const Tile &t) { return humidifier(t) ? t.extra().humidifier_mode : lower_case(t.state); }
-// The icon and the words of a mode, for either.
-inline const char *thermostat_mode_icon(const Tile &t, const std::string &mode) { return humidifier(t) ? humidifier_mode_icon(mode) : climate_mode_icon(mode); }
-inline std::string thermostat_mode_text(const Tile &t, const std::string &mode) { return humidifier(t) ? humidifier_mode_text(mode) : std::string(climate_mode_text(mode)); }
+// The mode a thermostat is in: a climate's state, a water heater's as its integration writes it, a humidifier's `mode`.
+inline std::string current_mode(const Tile &t) { return humidifier(t) ? t.extra().humidifier_mode : water_heater(t) ? t.state : lower_case(t.state); }
+// The icon, the words and the colour of a mode, for any of them. A humidifier's mode has no colour of its own in Home
+// Assistant: the one it is in takes the humidifier's.
+inline const char *thermostat_mode_icon(const Tile &t, const std::string &mode) {
+  return humidifier(t) ? humidifier_mode_icon(mode) : water_heater(t) ? water_heater_mode_icon(mode) : climate_mode_icon(mode);
+}
+inline std::string thermostat_mode_text(const Tile &t, const std::string &mode) {
+  return humidifier(t) ? humidifier_mode_text(mode) : water_heater(t) ? water_heater_mode_text(mode) : std::string(climate_mode_text(mode));
+}
+inline uint32_t thermostat_mode_color(const Tile &t, const std::string &mode) {
+  return humidifier(t) ? accent(t) : water_heater(t) ? water_heater_color(mode) : mode_color(mode);
+}
+// The action that sets a mode, for any of them.
+inline Action thermostat_mode_action(const Tile &t, const std::string &mode) {
+  if (humidifier(t)) return {"humidifier.set_mode", "mode", mode};
+  if (water_heater(t)) return {"water_heater.set_operation_mode", "operation_mode", mode};
+  return {"climate.set_hvac_mode", "hvac_mode", mode};
+}
+// Whether Home Assistant names every mode a humidifier or a water heater lists, so each has an icon of its own: the card
+// shows them as round keys with those icons. A mode of the integration's own has only Home Assistant's default dot, so a
+// device with one shows its modes as a row of their words instead (climate_rows), as Home Assistant's mode list writes
+// them. A thermostat's modes are all Home Assistant's.
+inline bool named_modes(const Tile &t) {
+  if (!humidifier(t) && !water_heater(t)) return true;
+  for (const auto &mode : list_values(t.extra().hvac_modes, 8))
+    if (std::string(thermostat_mode_icon(t, mode)) == "\U000F09DE") return false;
+  return true;
+}
+// The word for the mode a thermostat in degrees is in, on its line: of a mode of the integration's own Home Assistant's
+// word for the state where it sent one.
+inline std::string state_mode_text(const Tile &t) {
+  const std::string mode = current_mode(t), text = thermostat_mode_text(t, mode);
+  return water_heater(t) && text == mode && !t.extra().state_word.empty() ? t.extra().state_word : text;
+}
 // The modes the card offers, in Home Assistant's order, without "off": the power key already does that one.
 // A device that reports no modes at all still shows the one it is in, so the card is never empty.
 inline std::vector<std::string> climate_modes(const Tile &t) {
   std::vector<std::string> modes;
-  if (humidifier(t) && !humidifier_named_modes(t)) return modes;   // the row of words has them (climate_rows)
+  if (!named_modes(t)) return modes;   // the row of words has them (climate_rows)
   if (humidifier(t)) {
     // As the integration lists them (available_modes), and the one it is in when it lists none.
     for (const auto &mode : list_values(t.extra().hvac_modes, 8)) modes.push_back(mode);
     if (modes.empty() && !t.extra().humidifier_mode.empty()) modes.push_back(t.extra().humidifier_mode);
     return modes;
   }
+  if (water_heater(t)) return water_heater_modes(t);
   for (const auto &raw : list_values(t.extra().hvac_modes, 8)) {
     const std::string mode = lower_case(raw);
     if (mode != "off") modes.push_back(mode);
@@ -503,35 +643,72 @@ inline std::vector<std::string> climate_modes(const Tile &t) {
   return modes;
 }
 // One row of settings under the modes: the fan and the swing, each with the entity's own choices, in its own
-// order and in Home Assistant's words. 'f' and 's' are what a tap reports back.
+// order and in Home Assistant's words. 'f' and 's' are what a tap reports back. A row needs its flag in
+// supported_features and a list with something in it, as Home Assistant's own card asks: an integration may keep
+// listing swing_modes for a device without louvres, or have the feature switched off.
+// A row shows its choices as segments, up to six. A row with more (a fan with nine speeds) is listed: on the card it is
+// one key with its name and the choice it is on, which opens every choice as a list in the select card's rows, as Home
+// Assistant's own dialog puts them in a menu (more-info-climate: ha-control-select-menu). A row keeps at most
+// CLIMATE_ROW_MOST choices, which the list's commands have room for.
+constexpr unsigned CLIMATE_ROW_SEGMENTS = 6, CLIMATE_ROW_MOST = 64;
 struct ClimateRow {
   char kind = 0;
   const char *icon = "";
   std::vector<std::string> values, labels;
   std::string current;
+  bool listed() const { return values.size() > CLIMATE_ROW_SEGMENTS; }
+  // The label of the choice it is on, or the value itself when it is none of its own (Home Assistant's word for it is
+  // what the list shows, so the key shows the same).
+  std::string current_label() const {
+    for (size_t i = 0; i < values.size() && i < labels.size(); ++i)
+      if (values[i] == current) return labels[i];
+    return current;
+  }
 };
+// A row's name, as Home Assistant names the attribute it sets: what a listed row's key and its list say.
+inline std::string climate_row_name(const Tile &t, char kind) {
+  using namespace screen_text;
+  if (kind == 'f') return tr(txt::ha_climate_row_fan_mode);
+  if (kind == 's') return tr(txt::ha_climate_row_swing_mode);
+  return tr(water_heater(t) ? txt::ha_climate_row_operation_mode : txt::ha_climate_row_mode);
+}
 inline std::vector<ClimateRow> climate_rows(const Tile &t) {
   std::vector<ClimateRow> rows;
   const auto &x = t.extra();
-  if (humidifier(t)) {
-    if (humidifier_named_modes(t)) return rows;
-    auto values = list_values(x.hvac_modes, 6);
-    if (values.size() < 2) return rows;
-    ClimateRow out;
-    out.kind = 'm';
-    out.icon = "\U000F058E";   // water-percent: the row is the humidifier's, whichever mode it is in
-    out.current = x.humidifier_mode;
-    for (const auto &value : values) out.labels.push_back(humidifier_mode_text(value));
-    out.values = std::move(values);
-    rows.push_back(std::move(out));
+  if (!named_modes(t)) {
+    auto values = water_heater(t) ? water_heater_modes(t) : list_values(x.hvac_modes, CLIMATE_ROW_MOST);
+    // One mode is no choice, but it is what starts a water heater whose power key cannot.
+    if (values.size() >= (water_heater(t) ? 1u : 2u)) {
+      ClimateRow out;
+      out.kind = 'm';
+      out.icon = water_heater(t) ? "\U000F0F92" : "\U000F058E";   // water-boiler, water-percent: the device, whichever mode it is in
+      out.current = current_mode(t);
+      for (const auto &value : values) out.labels.push_back(thermostat_mode_text(t, value));
+      out.values = std::move(values);
+      rows.push_back(std::move(out));
+    }
+  }
+  if (humidifier(t)) return rows;
+  if (water_heater(t)) {
+    // Its away mode, which Home Assistant's dialog offers with the flag for it (more-info-water_heater).
+    if (t.supported & feature::WATER_AWAY) {
+      ClimateRow out;
+      out.kind = 'a';
+      out.icon = "\U000F0B53";   // account-arrow-right
+      out.current = x.away_mode;
+      out.values = {"off", "on"};
+      out.labels = {screen_text::tr(screen_text::txt::ha_off), screen_text::tr(screen_text::txt::ha_on)};
+      rows.push_back(std::move(out));
+    }
     return rows;
   }
-  const struct { char kind; const char *icon; const std::string &modes; const std::string &current; } wanted[] = {
-      {'f', glyph::FAN, x.fan_modes, x.fan_mode},
-      {'s', "\U000F1C91", x.swing_modes, x.swing_mode},
+  const struct { char kind; uint32_t flag; const char *icon; const std::string &modes; const std::string &current; } wanted[] = {
+      {'f', feature::CLIMATE_FAN, glyph::FAN, x.fan_modes, x.fan_mode},
+      {'s', feature::CLIMATE_SWING, "\U000F1C91", x.swing_modes, x.swing_mode},
   };
   for (const auto &row : wanted) {
-    auto values = list_values(row.modes, 6);
+    if (!(t.supported & row.flag)) continue;
+    auto values = list_values(row.modes, CLIMATE_ROW_MOST);
     if (values.empty()) continue;
     ClimateRow out;
     out.kind = row.kind;
@@ -544,8 +721,9 @@ inline std::vector<ClimateRow> climate_rows(const Tile &t) {
   return rows;
 }
 // What a tap on a row sends.
-inline Action climate_row_action(char kind, const std::string &value) {
-  if (kind == 'm') return {"humidifier.set_mode", "mode", value};
+inline Action climate_row_action(const Tile &t, char kind, const std::string &value) {
+  if (kind == 'm') return thermostat_mode_action(t, value);
+  if (kind == 'a') return {"water_heater.set_away_mode", "away_mode", value == "on" ? "true" : "false"};
   if (kind == 'f') return {"climate.set_fan_mode", "fan_mode", value};
   return {"climate.set_swing_mode", "swing_mode", value};
 }
@@ -566,13 +744,79 @@ inline std::string climate_card_status(const Tile &t, bool brief = false) {
   }
   std::string status = climate_off(t) ? std::string(screen_text::tr(screen_text::txt::ha_off))
                                       : std::string(climate_action_text(lower_case(t.extra().hvac_action)));
-  if (status.empty()) status = climate_mode_text(lower_case(t.state));
+  if (status.empty()) status = state_mode_text(t);
   if (std::isfinite(t.current)) {
     const std::string value = temperature_text(t.current);
     status += " · " + (brief ? value : screen_text::fill(screen_text::txt::climate_now, "value", value));
   }
   if (!brief && std::isfinite(t.humidity)) status += " · " + screen_text::percent(static_cast<int>(std::lround(t.humidity)));
   return status;
+}
+// ---- A thermostat tile's own line (firmware 0.68.0) ----
+// What a thermostat tile says under its name while its second line is Automatic: the parts the tile names
+// ("show:mode,target,now" in its second line, the inspector's switches), in this order, joined by " · ": its mode
+// (Cool), what it is doing (Home Assistant's hvac_action: Cooling), the temperature it is set to (19°, or a range) and
+// the room's ("Now 22.5°"). Without a choice it says the mode, the target and the room's temperature. An airco that is
+// off says Off and, when chosen, the room's temperature: a temperature to reach means nothing then. Where the tile's own
+// -/+ shows the target, the line leaves it out. A screen before 0.68.0 reads "show:" as Automatic: its own line.
+constexpr unsigned CLIMATE_PART_MODE = 1, CLIMATE_PART_ACTION = 2, CLIMATE_PART_TARGET = 4, CLIMATE_PART_NOW = 8;
+constexpr unsigned CLIMATE_PARTS_DEFAULT = CLIMATE_PART_MODE | CLIMATE_PART_TARGET | CLIMATE_PART_NOW;
+inline unsigned climate_parts(const std::string &choice) {
+  if (choice.compare(0, 5, "show:") != 0) return CLIMATE_PARTS_DEFAULT;
+  unsigned parts = 0;
+  size_t at = 5;
+  while (at <= choice.size()) {
+    size_t end = choice.find(',', at);
+    if (end == std::string::npos) end = choice.size();
+    const std::string part = choice.substr(at, end - at);
+    if (part == "mode") parts |= CLIMATE_PART_MODE;
+    else if (part == "action") parts |= CLIMATE_PART_ACTION;
+    else if (part == "target") parts |= CLIMATE_PART_TARGET;
+    else if (part == "now") parts |= CLIMATE_PART_NOW;
+    at = end + 1;
+  }
+  return parts;
+}
+// The temperature a thermostat is set to, as its tile line writes it: one number (19°), or a range (18 - 22°).
+inline std::string climate_target_text(const Tile &t) {
+  if (climate_range(t)) {
+    std::string low = temperature_text(range_end(t, RANGE_LOW));
+    low.resize(low.size() - std::strlen("°"));
+    return low + " - " + temperature_text(range_end(t, RANGE_HIGH));
+  }
+  return std::isfinite(t.target) ? temperature_text(t.target) : std::string();
+}
+// The line itself. `stepper`: the tile's -/+ shows the target. `drop`: parts to leave out where the whole line has no
+// room (a narrow tile: the room's temperature first, then the mode).
+inline std::string climate_tile_line(const Tile &t, unsigned parts, bool stepper, unsigned drop = 0) {
+  parts &= ~drop;
+  std::string line;
+  auto add = [&line](const std::string &part) { if (!part.empty()) line += (line.empty() ? "" : " · ") + part; };
+  if (climate_off(t)) {
+    add(thermostat_mode_text(t, "off"));
+  } else {
+    if (parts & CLIMATE_PART_MODE) add(state_mode_text(t));
+    if (parts & CLIMATE_PART_ACTION) add(climate_action_text(lower_case(t.extra().hvac_action)));
+    if ((parts & CLIMATE_PART_TARGET) && !stepper) add(climate_target_text(t));
+  }
+  if ((parts & CLIMATE_PART_NOW) && std::isfinite(t.current))
+    add(screen_text::fill(screen_text::txt::climate_now, "value", temperature_text(t.current)));
+  return line;
+}
+// What the line gives up where the whole of it has no room, each on a line of its own for the tile to try in turn
+// (fit_value): first without the room's temperature, then without the mode as well, so the temperature it is set to
+// stays readable beside a long word for the mode ("Verwarmen/koelen · 20°" on a narrow tile reads "20°"). Empty when
+// there is nothing shorter to say.
+inline std::string climate_tile_shorter(const Tile &t, unsigned parts, bool stepper) {
+  const std::string whole = climate_tile_line(t, parts, stepper);
+  std::string shorter, last = whole;
+  for (unsigned drop : {CLIMATE_PART_NOW, CLIMATE_PART_NOW | CLIMATE_PART_MODE}) {
+    const std::string line = climate_tile_line(t, parts, stepper, drop);
+    if (line.empty() || line == last) continue;
+    shorter += (shorter.empty() ? "" : "\n") + line;
+    last = line;
+  }
+  return shorter;
 }
 inline const char *cover_state_text(const std::string &state) {
   if (state == "open") return screen_text::tr(screen_text::txt::ha_cover_open);
@@ -635,9 +879,9 @@ inline const char *binary_state_text(const std::string &device_class, bool on) {
 inline std::string status_text(const Tile &t) {
   auto d = t.domain();
   if (d == "humidifier") return climate_card_status(t, true);
-  if (d == "climate") {
+  if (degrees(t)) {
     std::string text = climate_action_text(t.extra().hvac_action);
-    if (text.empty()) text = climate_mode_text(t.state);
+    if (text.empty()) text = state_mode_text(t);
     if (std::isfinite(t.current)) text += " · " + temperature_text(t.current);
     return text;
   }
@@ -724,6 +968,8 @@ template <size_t N> inline unsigned climate_bar_keys(const Tile &t, std::array<K
   const auto listed = list_values(t.extra().hvac_modes, 8);
   // A humidifier's modes stand in the order its integration lists them.
   if (humidifier(t)) modes = listed;
+  // A water heater's in Home Assistant's order, its integration's own after them.
+  else if (water_heater(t)) modes = water_heater_modes(t);
   else
   for (const char *mode : ORDER)
     for (const auto &raw : listed)
@@ -736,7 +982,7 @@ template <size_t N> inline unsigned climate_bar_keys(const Tile &t, std::array<K
   if (std::find(modes.begin(), modes.end(), current) != modes.end() && std::find(pick.begin(), pick.end(), current) == pick.end())
     pick.back() = current;
   unsigned n = 0;
-  for (const auto &mode : pick) out[n++] = Key{humidifier(t) ? humidifier_mode_icon(mode) : mode_icon(mode), HVAC_MODE, mode, mode == current, false};
+  for (const auto &mode : pick) out[n++] = Key{thermostat_mode_icon(t, mode), HVAC_MODE, mode, mode == current, false};
   if (more && shown < room) out[n++] = Key{glyph::MORE, OPEN_CARD, "", false, false};
   return n;
 }
@@ -833,7 +1079,7 @@ inline Action key_action(const Tile &t, int command, const std::string &arg = ""
     case TIMER_CANCEL: return {"timer.cancel", "", ""};
     case HVAC_MODE:
       if (arg.empty()) return {};
-      return d == "humidifier" ? Action{"humidifier.set_mode", "mode", arg} : Action{"climate.set_hvac_mode", "hvac_mode", arg};
+      return thermostat_mode_action(t, arg);
     case SELECT_PREVIOUS: case SELECT_NEXT: {
       std::string option = neighbour_option(t, command == SELECT_NEXT ? 1 : -1);
       return option.empty() ? Action{} : Action{d + ".select_option", "option", option};
@@ -846,7 +1092,8 @@ inline Action key_action(const Tile &t, int command, const std::string &arg = ""
       if (d == "automation") return {"automation.trigger", "", ""};
       return {};
     case TOGGLE:
-      if (d == "light" || d == "switch" || d == "input_boolean" || d == "fan" || d == "automation" || d == "remote" || d == "humidifier") return {d + (t.state == "on" ? ".turn_off" : ".turn_on"), "", ""};
+      // The switch of a type whose catalogue has it (`toggle` among its controls).
+      if (has_control(d, "toggle")) return {d + (t.state == "on" ? ".turn_off" : ".turn_on"), "", ""};
       return {};
     default: return {};
   }
@@ -966,7 +1213,7 @@ inline Action edit_action(const Tile &t, float value) {
     if (!std::isfinite(low) || !std::isfinite(high)) return {};
     return {"climate.set_temperature", "target_temp_low", format_number(low), "target_temp_high", format_number(high)};
   }
-  if (d == "climate") return {"climate.set_temperature", "temperature", text};
+  if (degrees(t)) return {d + ".set_temperature", "temperature", text};
   // Home Assistant takes a whole percentage (set_humidity: Coerce(int)).
   if (d == "humidifier") return {"humidifier.set_humidity", "humidity", std::to_string(static_cast<int>(std::lround(value)))};
   if (d == "number" || d == "input_number") return {d + ".set_value", "value", text};
@@ -986,7 +1233,7 @@ struct Tap { TapRoute route = TapRoute::NONE; std::string service; bool busy = f
 inline bool runtime_card_domain(const std::string &d) {
   return d == "sensor" || d == "binary_sensor" || d == "weather" || d == "number" || d == "input_number" || d == "select" ||
          d == "input_select" || d == "media_player" || d == "vacuum" || d == "cover" || d == "sun" || d == "person" ||
-         d == "timer" || d == "climate" || d == "humidifier" || d == "alarm_control_panel" ||
+         d == "timer" || d == "climate" || d == "humidifier" || d == "water_heater" || d == "alarm_control_panel" ||
          // A calendar opens its full screen: the day, the week, the month (firmware 0.56.0+).
          d == "calendar" ||
          // A remote opens its card, as Home Assistant's tile card opens its dialog: the power key and its activities
@@ -1025,20 +1272,20 @@ inline bool panel_available(const Tile &t) {
   if(is_key_row(mode)){std::array<Key,3> keys;return keys_for(t,keys)>0;}
   // A thermostat's modes are its mode bar (climate_bar_keys), the same one as under its -/+ (firmware 0.19.0).
   if(mode=="mode"){std::array<Key,6> keys;return thermostat(t)&&climate_bar_keys(t,keys)>0;}
-  if(mode=="brightness")return domain=="light"&&light_dims(t);
+  // Every other panel is one of the type's own controls (the tile catalogue), drawn where the entity can do it.
+  if(!has_control(domain,mode))return false;
+  if(mode=="brightness")return light_dims(t);
 #ifdef SD_MOD_LIGHT_PRESETS
   // A light's presets: the keys where the tile has any; with the slider over them, the slider at least.
-  if(mode=="presets")return domain=="light"&&light_dims(t)&&t.presets;
-  if(mode=="brightness_presets")return domain=="light"&&light_dims(t);
+  if(mode=="presets")return light_dims(t)&&t.presets;
+  if(mode=="brightness_presets")return light_dims(t);
 #endif
-  if(mode=="speed")return domain=="fan"&&(t.supported&feature::FAN_SPEED);
-  if(mode=="position")return domain=="cover"&&(t.supported&feature::COVER_POSITION);
-  if(mode=="volume")return domain=="media_player"&&(t.supported&(feature::MEDIA_VOLUME_SET|feature::MEDIA_VOLUME_MUTE));
-  if(mode=="setpoint")return (domain=="climate"&&(t.supported&(feature::CLIMATE_TEMPERATURE|feature::CLIMATE_RANGE)))||domain=="humidifier"; // one or a range (firmware 0.19.0)
-  if(mode=="slider"||mode=="stepper")return domain=="number"||domain=="input_number"||(mode=="slider"&&domain=="humidifier");
-  if(mode=="toggle")return domain=="light"||domain=="switch"||domain=="input_boolean"||domain=="fan"||domain=="automation"||domain=="remote"||domain=="humidifier";
-  if(mode=="run")return domain=="scene"||domain=="script"||domain=="button"||domain=="input_button"||domain=="automation";
-  return false;
+  if(mode=="speed")return t.supported&feature::FAN_SPEED;
+  if(mode=="position")return t.supported&feature::COVER_POSITION;
+  if(mode=="volume")return t.supported&(feature::MEDIA_VOLUME_SET|feature::MEDIA_VOLUME_MUTE);
+  if(mode=="setpoint")return climate_setpoint(t);  // a thermostat's one temperature or a range (firmware 0.19.0)
+  // A number's -/+ and slider, a humidifier's slider, a switch, a run key: the type having it is enough.
+  return mode=="slider"||mode=="stepper"||mode=="toggle"||mode=="run";
 }
 
 inline Tap tap_route(const Tile &t, bool hold) {

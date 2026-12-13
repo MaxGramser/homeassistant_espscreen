@@ -21,7 +21,7 @@ const inv = useInventoryStore();
 // The bug report on GitHub, the same form FeedbackPanel fills in: the reference and the board go in the text, so the
 // report can be found. Issues are written in English, whatever the editor speaks.
 const ISSUES = "https://github.com/MaxGramser/homeassistant_espscreen/issues/new";
-const DISCORD = "https://discord.gg/M7x96AUzC";
+const DISCORD = "https://discord.gg/AqvWBtKGYp";
 const POLL_MS = 1500;
 
 const id = computed(() => ui.reportScreen || "");

@@ -26,6 +26,11 @@ for existing profiles: check, build or reinstall via USB, the IP address (OTA), 
 or Download. Existing ESPHome profiles in the HA config folder are
 found automatically.
 
+**Which ESPHome.** Tessera builds every screen with its own ESPHome **2026.11.1**, the version the screens are tested
+with: updating Home Assistant or the ESPHome app doesn't change it. Building a screen outside Tessera, in the ESPHome
+Device Builder or with your own ESPHome? Use ESPHome 2026.11.1 too, or a later 2026.11 release: a screen refuses other
+versions before it builds. **Settings → Builds** says the same.
+
 **Alerts** in the sidebar is the cheatsheet, with a form to try an alert
 (an alert on one screen, or on every screen with the `esp_screens_show_alert` event). Its **One screen** part
 lists what to fill in after `screen:` for each screen, for an alert with a camera picture on one screen.
@@ -58,3 +63,6 @@ In Home Assistant every screen also has a **Wake** and a **Sleep** button (firmw
 newer). Press them from an automation with `button.press`: Wake lights the screen up and restarts the
 standby time, Sleep puts the screen in standby right away, also with Auto standby off. Wake is not a
 touch, so an open card or a later page still goes back to page 1 on time (firmware 0.2.56 or newer).
+An automation that runs on motion presses **Motion** instead (firmware 0.64.0 or newer): it wakes the
+same way, but right after someone sent the screen to standby by hand it waits until a minute passed
+without a press, so walking away does not light the screen again.

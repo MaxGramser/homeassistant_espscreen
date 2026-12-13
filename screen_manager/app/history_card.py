@@ -27,6 +27,8 @@ TEXT_SENSOR_CLASSES = frozenset(('timestamp', 'date', 'enum'))
 ACTIVE = {'binary_sensor': 'on', 'switch': 'on', 'input_boolean': 'on', 'person': 'home'}
 OFF_GREY, NO_DATA = 'CFCFCF', 'E6E6E6'
 PALETTE = ('2196F3', '009688', 'FF6F22', '8E24AA', '43A047', 'E53935')
+# The timeline's colours for on and home, the card's own (not the top bar's, which are Home Assistant's state colours).
+ON, HOME = 'FFB300', '43A047'
 # How long an answer stays good: a card reopened within this time gets it without asking Home Assistant again.
 CACHE_SECONDS = {1: 30, 24: 120, 168: 600}
 
@@ -234,9 +236,9 @@ def state_color(domain, state, others):
     if state in (None, 'unavailable', 'unknown'):
         return NO_DATA
     if domain in ('binary_sensor', 'switch', 'input_boolean'):
-        return header_bar.AMBER if state == 'on' else OFF_GREY
+        return ON if state == 'on' else OFF_GREY
     if domain == 'person' and state in ('home', 'not_home'):
-        return header_bar.GREEN if state == 'home' else OFF_GREY
+        return HOME if state == 'home' else OFF_GREY
     return PALETTE[others % len(PALETTE)]
 
 

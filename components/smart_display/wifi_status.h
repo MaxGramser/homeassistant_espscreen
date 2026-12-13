@@ -12,6 +12,7 @@
 // address, and after every scan whether the network was there and how strong (ESPHome's scan results listener). One
 // fact ESPHome only writes to its log: why the access point let the screen go. That comes from ESP-IDF's own event, the
 // one ESPHome reads too, so the glass can tell a network that is not there from a password that is not taken.
+// Its test: tests/test_wifi_status.cpp.
 #include <algorithm>
 #include <cstdint>
 #include <string>

@@ -4,17 +4,153 @@ App 0.3.1 stores each page as a complete unit: its tiles, top bar, navigation ch
 
 ## Editing
 
-The toolbar above the pages switches between two views, **Row** and **Map**, and holds Undo, Redo, **Preview**, **Add page** and a **?** with a short how-to.
+The toolbar above the pages holds **Add**, Undo, Redo and **Preview**, and on the right the two views, **Row** and **Map**, and a **?** with a short how-to.
+
+### The head and the toolbar
+
+A screen's page says what matters in one look, in two rows with one job each (`ScreenView.vue`, `LayoutView.vue`):
+
+- **The head** says where you are and whether it is well: the screen's name, the tabs **Layout**, **Screen settings**
+  and **Plugins**, one pill for the screen's state, and **Save & send**, the only filled key on the page, which is there
+  only while something is unsaved. Its three parts never lie over each other (`.main-head` in `web/src/styles/app.css`):
+  the pill and Save & send take what their words need, the tabs stand in the middle while both sides have room, and the
+  name gives way first. Where the head is under 900 px on a wide page, which is so on a laptop while the inspector is
+  open, the tabs are their icons, each with its word as its name and its tip. They are that whether or not something is
+  unsaved, so the tabs do not change shape as you type.
+- **The pill** says one thing, the worst that is going on (`headStatus` in `web/src/model/screen-status.ts`): the screen
+  away, restarting with its update, a layout larger than its memory for tiles, one that takes 80 % of it or more,
+  changes that are not sent, a layout on its way, one that just arrived. While none of that is so it is grey and says
+  the screen is online and all is saved. A click opens the rest (`ScreenStatus.vue`): the connection, the count of
+  pages and tiles, whether the changes are sent, and the memory the layout takes with the lines that explain it
+  (docs/TILE_MEMORY.md). A new fact about a screen goes behind the pill, and becomes what the pill says only when
+  someone has to act on it.
+- **The toolbar** is what you can do to the pages. **Add** is the one key with colour and holds everything that is
+  made: a tile (it opens the library with the cursor in its search), a section on a screen that draws them, a page, and
+  **Auto layout**. Undo, Redo and **Preview** stand beside it without a frame (`.btn.ghost`), the view and the **?** on
+  the right. A new thing to make goes under **Add**, a new view beside Row and Map; what is rare goes in the head's
+  **···** menu, never as one more key in the row.
+
+A phone keeps its own head and dock (app 0.4.40): the line under the screen's name says its state, and the dock holds
+Add tile and Save & send.
+
+### The mockup's scale
+
+A page in the editor is a picture of a screen that may hang in another room, so inside a tile it has to look as it does
+on that screen, and the page as a whole has to be comfortable to work on. The two are kept apart
+(`web/src/stores/canvas.ts`):
+
+- **The layout is the glass in the hand.** A page is laid out with its glass as large as it is in life (`lifeGlass`,
+  96 CSS pixels to the inch from the board's density), the scale the mockup's letters, icons and controls are drawn
+  for. So a name that fits its tile on the screen fits it in the editor, and one the screen cuts is cut here too.
+- **The page is shown scaled whole** to the width that suits the editor (`pageWidth`, `pageScale`; the `.device-fit`
+  wrapper in `DevicePage.vue`): at least 300 px on its shorter side, as large as in life where the room allows, never
+  larger than its room, times the zoom. A 2.8 inch screen is shown about twice as large as it is, a tablet a little
+  smaller, and both keep their proportions. Before, the page's boxes followed that width while its letters stayed as
+  they were, so a small screen's tiles looked roomier and a tablet's fuller than the real ones.
+- **What the editor lays over a tile** to work on it (the key that removes it, the handles that size it) is no part of
+  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at.
+- A size computed in the mockup's code is a layout size: `canvas.deviceStyle` and `--glass` are the layout's, and
+  `canvas.pageWidth` is what a part outside the glass needs (the page to add, the map's cards). A board that does not
+  say its density, and a phone, whose page is as wide as the phone, are laid out at the size they are shown at.
+
+The library's shelf follows the same rule with a width of its own ("The library").
+
+### The panes
+
+A screen's page is three panes on the app's ground, the way a window of macOS has its sidebar, its content and its
+inspector as planes of their own (`ScreenView.vue`, `.screen-shell` in `web/src/styles/app.css`):
+
+- **The page**: the head and what the tab shows, a rounded card.
+- **The library**: a card of its own under the page, with the ground between them. `LayoutView.vue` owns it and moves it
+  into the screen's dock (`#library-dock`, a deferred Teleport), so it is no part of the page's card; mounted by
+  itself, as in a test, it stays where it is written.
+- **The inspector**: a card of its own beside both, from the top of the window to its bottom, there only while
+  something is selected.
+
+The card the app gives every other page (`.main`) steps back on a screen's page, so the three stand directly on the
+ground beside the sidebar. A margin keeps them apart, never a gap of the grid: a pane that is not there leaves no room
+behind. A narrow page keeps the three flush with the lines they had, and on a phone the library and the inspector are
+sheets, so there the wrappers are no boxes at all (`display: contents`). A new pane of a screen's page goes in the
+shell's grid as a card of its own, never inside the page's card.
+
+Every pane that has a size of its own is sized by its edge, one way for all three: the sidebar's right edge
+(`.side-resize`), the inspector's left one (`.drawer-resize`) and the library's top one (`.lib-resize`). The whole edge
+is held, never a tab on it. A line in the accent lies on the edge under the pointer and while it is held, the arrow
+keys move a focused edge, and a double click gives the size the pane starts with (`useResizeHandle` in
+`web/src/composables/`). The library's edge is an element of its own before the drawer in the dock, because the drawer
+cuts off what leaves its box; on a wide page it also takes the ground between the page and the library, so nobody has to
+aim at a line. On a narrow page the library is held to the bottom of the window, and there its dock is what sticks:
+the library fills its dock, so it has no room of its own to stick in.
 
 **Row** is the default: the pages side by side, as you swipe through them on the screen. Drag entities from the library onto the page grid, or select an empty cell and add an entity. Each page has a header with its number, its title, a **Home** label on the Home page and one **···** menu: **Page settings**, **Edit top bar**, **Set as Home**, **Duplicate page**, **New empty page with this top bar** and **Remove page**. Page settings hold the page title (the screen title, which every page without its own title shows, is one click under it), **Set as Home**, **Show in page dots and swipe navigation**, **Show a Home control on this page**, the page order and the page's top bar. Every page can have different top-bar items. Copying a bar creates independent items on the chosen pages.
 
 The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.
 
+### The shell and the sidebar
+
+On a wide page the editor is one window in two parts. The sidebar lies on the app's own ground (`--shell` in
+`web/src/styles/tokens.css`) without a line of its own, and the page is a rounded card in that ground (`.main`, under
+"The page as a card" in `web/src/styles/app.css`). The card scrolls by itself, so a part that sticks to the top sticks
+to the top of the card, and a part that fills the height takes `--main-h` instead of the height of the window. Below
+961 pixels and on a phone the page runs from edge to edge as before: the sidebar is a row above it, or a sheet from the
+left.
+
+The sidebar (`web/src/components/Sidebar.vue`) reads from top to bottom: the logo with search beside it, then where the
+app goes (**Overview**, the tiles that ask for a look while there are any, **Plugins**, **Events**), then the screens,
+and at the foot the manual and the settings. A screen's row starts with its picture (`ScreenMini.vue`,
+`web/src/model/miniature.ts`): its glass in its own proportions with the tiles of its home page where they stand, and a
+dark glass while the screen is away. The picture draws places only, never states or names, so nothing in it goes stale.
+Folded to its icons, the sidebar keeps the same order and each screen is its picture. `tests/miniature.spec.ts` proves
+the picture, and the Sidebar tests in `tests/components.spec.ts` the rows.
+
+### The library
+
+The library shows what a tile can show on a shelf or in a list, switched at its top right and remembered in the browser:
+
+- **The shelf** (the default): every entity as one tile, the mockup's own card (`TileCard`), in a strip of the screen's
+  glass for each room. The strip is a wide page of the screen: its tiles stand in the screen's own cells, each on the
+  cells it takes on a page, with the glass's own gaps, at one scale, so they compare. Under every tile stands the
+  entity's name on a line of its own, since a tile's own name shares its room with a slider or a curve and the name is
+  what a thing is found by; on the shelf a name never rolls.
+- **The shelf's scale is its own**, not the page mockup's, which follows the room a page has: a tile is laid out with the
+  glass as large as in the hand (`lifeGlass` in `web/src/stores/canvas.ts`, the scale the mockup's letters are drawn
+  for), so inside it everything has the proportions it has on the screen, and is then scaled whole so one cell is
+  between 128 and 168 px wide (`CELL` in `Library.vue`). A small screen's tiles stand a little larger than life, a large
+  one's a little smaller, and the shelf reads the same on a 2.8 inch screen and on a tablet. A tile is the same size
+  whatever the drawer's height: a taller drawer shows more lines, and a low one opens at least a line high.
+- **Which tile** is the view's choice (`shelfSample` in `web/src/editor/library-tiles.ts`). **Best fit** shows each
+  entity at the size that suits its type best: the size its type names in the catalogue (`shelf`, docs/CATALOGUE.md
+  "The library's tiles": a light as a row of two with its slider, a player as a row of two with its cover), else the
+  size the tile starts at, and never higher than one row where the entity has such a size, so the shelf's lines stand
+  even. **1 x 1**, **2 x 1** and **2 x 2** (the tall size where the grid has no 2 x 2) show every entity at
+  that size, and one that does not take it at the largest it takes under it, so nothing leaves the shelf for the size
+  it is shown at. A click puts that very tile on the marked cell or the first free one, a drag where it is let go, and
+  Enter adds the result the arrows stand on as the shelf shows it.
+- **All of an entity's sizes** open in a card over its tile once the pointer has rested on it a moment, and on the
+  result the arrow keys stand on (`LibrarySizes.vue`): its name in full, where it is, and one cell, a row of two and two
+  rows of two side by side, each as rich as the screen draws it there (the face its type is shown in, catalogue
+  `showcase`, and of the control sets that fit the one with the most parts), with its cells and its controls under it. A
+  click or a drag takes one. The card follows the pointer from tile to tile while it is open, stays while the pointer is
+  on it, and goes when the pointer leaves both, the list scrolls, a tile is placed or the search changes. A finger opens
+  no card: a touch places the tile, and the view's sizes are how a touch screen gets another size.
+- A light shown with presets gets a first set that suits it (`starterPresets` in `web/src/model/light-presets.ts`). Only
+  a tile the add-on saves is shown. The strip takes the screen's own colours, the firmware's roles
+  (`web/src/model/glass-colours.ts`), as the page mockup does. A plugin's tile stands on the shelf as the plugin's own
+  code draws it (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"); a plugin without a module for the preview
+  keeps its placeholder face, as on a page. `LibraryShelf.vue` draws one entity's tile, `LibrarySample.vue` one tile.
+- **List**: the entities as rows, as the library always was. A phone keeps the list.
+
+A device's extras stand apart, the way Home Assistant's device page puts them apart from the controls: a setting
+(`entity_category: config`, such as a lamp's power-on behaviour), a reading for diagnosis (`diagnostic`) and an entity
+hidden in Home Assistant. The add-on marks them (`category`, `hidden` in the inventory, `discover` in `core.py`), and the
+library lists them after the rest of their room, folded under "N extras", in both views. A search finds them, after an
+equally good match that is not an extra.
+
 **Map** adds a spatial page map and links from navigation tiles to their destinations. Workspace positions belong to the editor, so arranging pages vertically does not change their order on the device. Reordering pages changes the device order while preserving destinations. Returning to Row removes the map connections and keeps the same pages and tiles.
 
 The navigation preview runs locally. It does not switch entities in Home Assistant. Entity values and available history come from Home Assistant; unavailable history is left empty.
 
-**Auto layout** in the toolbar makes a whole layout from the home's areas and devices, and a screen without tiles
+**Auto layout**, under **Add** in the toolbar, makes a whole layout from the home's areas and devices, and a screen without tiles
 offers it at once; it lands as one edit to undo or change (docs/AUTO_LAYOUT.md).
 
 Explicitly adding a page opens a compact setup dialog for its title, Home control,
@@ -41,6 +177,25 @@ already there, and anything past the screen's tile limit or page limit are left 
 went on. Paste, cut and removing several tiles are each one undo step. The pasted tiles stay chosen, so they can be
 moved or pasted again at once.
 
+A paste goes into a section when the marked cell is one of its cells (Paste Here in an empty cell's menu), or, with no
+cell marked, when the chosen tiles all stand in one section: the group keeps its arrangement where it fits in the
+section whole, else the tiles take the section's free cells in reading order from the marked cell (or from the
+section's first cell). Each stays wholly inside the section and a full-page tile never goes in. What the section has
+no room for is pasted as anywhere else on the page; the section does not grow for a paste, as it does for a drop
+(`pasteTiles` in `web/src/model/tile-clipboard.ts`). Marking a cell puts the cursor in the library's search: ⌘V there
+pastes the copied tiles while the search is empty and a cell is marked or tiles are chosen, and pastes text once
+something is typed in it.
+
+Under the list stand the settings the chosen tiles share (`web/src/editor/shared-settings.ts`,
+`web/src/components/inspector/SharedSettings.vue`), under the same headings as in one tile's inspector. A setting shows
+when every chosen tile offers it with the same choices: three blinds of the same kind share what a blind can be set to
+(its controls, what a tap does, the small slider), and a blind beside a lamp only what any tile has (the second line,
+the colour). A row shows the value the tiles all have, or the word Mixed where they differ, and a pick is written to
+every one of them as one step of undo. What belongs to one tile alone stays in its own inspector: its name, its entity,
+the page a link goes to, the action to perform, and what is of one entity (a favourite, a map, a calendar, a to-do
+list, a meter, a template, a light's presets). The conditions of a row are those of the tile inspector
+(`TileInspector.vue`): a row added there is added in `offersOf` too, or it is one tile's alone.
+
 Contextual help uses Floating Vue through `HelpTip.vue`: a small help icon beside a label, only where the
 words alone don't say it. Help icons work with keyboard focus, pointer hover and a tap; Escape or leaving the
 help closes it. Errors, compatibility notices and unsaved-change status remain visible.
@@ -49,9 +204,13 @@ Menus, lists to pick from and switches use Reka UI (app 0.3.19), wrapped in `web
 panel uses the same few building blocks. Build a new control from Reka's rich parts, never from a hand-made list or
 popup: `UiMenu` for a few fixed actions, `UiSelect` for one value from a short fixed list, and `UiPicker` (a Reka
 Popover with a Combobox) for anything picked from the user's own Home Assistant, such as entities, players or areas.
+`UiSegmented` (Reka's ToggleGroup, one at a time) switches between a few views or modes that all stay in sight, such
+as the library's Tiles and List; the older hand-made `.seg` rows move to it as they are touched.
 Such a list can run to dozens of items, so it needs a search field and a list that scrolls inside the window. When
 Reka has a part for what you need (Combobox, Popover, Tooltip, Dialog, Tabs, Slider, ...), wrap it in
-`web/src/components/ui/` first and use that wrapper. The inspector groups a tile's settings in five cards (Text, Look,
+`web/src/components/ui/` first and use that wrapper. Some views still have a native `<select>` or a list made by hand
+(its own search field and arrow keys): `web/tests/hand-made-controls.spec.ts` names each with how many, fails on a new
+one, and only shrinks as a view moves to the wrappers. The inspector groups a tile's settings in five cards (Text, Look,
 Size and place, Controls, Icon and color) and a page's in three (Title, Navigation, Top bar). The icons of the
 editor's own controls are Material Design Icons, listed in `web/src/model/ui-icons.json`.
 
@@ -59,12 +218,16 @@ editor's own controls are Material Design Icons, listed in `web/src/model/ui-ico
 
 What is open is in the page's address, and nowhere else: the editor has one router (vue-router with a hash history,
 `web/src/router.ts`, since the page lives in Home Assistant's ingress iframe where only the hash is the page's own).
-`#/` is the overview, `#/screens/<inbox id>` a screen, `#/settings`, `#/new-screen`, `#/firmware`, `#/alerts` and
-`#/plugins` the pages of the app, `#/settings/<part>` one part of Settings, `#/override/<profile>` a screen's Override
-YAML, `?settings=<part>` on a screen's address one part of its Settings tab (see "Settings" below), and
-`?chat=layoutbot` on a screen's address its open Layoutbot chat (docs/LAYOUTBOT.md, "Where the chat stands"). A reload opens the same again
-once the inventory has arrived (the session follows the address, `followAddress`), the browser's Back and Forward
-walk through what was open, a link to a screen can be kept, and the addresses from before the router (`#settings`)
+`#/` is the overview, `#/screens/<inbox id>` a screen, `#/screens/<inbox id>/report` its troubleshooting report
+(docs/REPORTS.md) and `#/screens/<inbox id>/icons` the icons it takes beside the fixed set (docs/ICONS.md).
+`#/settings`, `#/new-screen`, `#/firmware`, `#/events` and `#/plugins` are the pages of the app, `#/settings/<part>`
+one part of Settings, and `#/events/<kind>` one part of Events (`alerts`, `doorbell`, `alarm` or `calls`); `#/alerts`,
+the address of the Alerts page before Events, opens `#/events/alerts`. `#/override/<profile>` is a screen's Override
+YAML (`#/override` alone says the screen has no profile), and any other address opens the overview. On a screen's
+address, `?settings=<part>` opens one part of its Settings tab (see "Settings" below) and `?chat=layoutbot` its
+Layoutbot chat (docs/LAYOUTBOT.md, "Where the chat stands"). `tests/test_editor_addresses.py` holds this list to the
+routes of `web/src/router.ts`. A reload opens the same again once the inventory has arrived (the session follows
+the address, `followAddress`), the browser's Back and Forward walk through what was open, a link to a screen can be kept, and the addresses from before the router (`#settings`)
 still work. Home Assistant's sidebar shows the editor in a frame whose address nobody sees, and makes it anew on a
 reload at the bare address: the route is mirrored into the hash of Home Assistant's own address
 (`/app/<slug>#/screens/...`, which can be copied), kept in the tab as well (`sessionStorage`), and a frame that starts
@@ -74,29 +237,45 @@ or writes `location.hash`: a view is opened with `ui.go()` (the route names the 
 or the overview), a screen with `session.select()`, an override with `ui.openOverride()`; what is open is read from
 `ui.route`, `scr.selected` and `ui.overrideProfile`.
 
-### Settings
+### Pages of parts
 
-The app's Settings page and a screen's Settings tab work the same way, the way Home Assistant's own Settings do: each
-opens on a list of its parts, one row per part with its icon, its name and one line of what is set now, and a row opens
-its part as a page of its own, one column of cards, with the way back to the list above its title. The look is Home
-Assistant's too: one column of 600 px in the middle of a wide page, the rows in a few separate cards, each part's icon
-white on a round colour of its own (`PART_LOOK` in `settings-parts.ts`, the `--tone-*` tokens in `styles/tokens.css`). The parts are in
-`web/src/model/settings-parts.ts`, and so is the part each of a screen's settings is in:
+A page that holds many things is a page of parts, the way Home Assistant's own Settings are: the app's Settings, a
+screen's Settings tab and Events. Each opens on a list of its parts, one row per part with its icon, its name and one
+line of what is set now, and a row opens its part as a page of its own, with the way back to the list above its title.
+The look is Home Assistant's too: one column of 600 px in the middle of a wide page, the rows in a few separate cards,
+each part's icon white on a round colour of its own (`PART_LOOK` in `settings-parts.ts`: every part's icon, colour and
+card in one table; the `--tone-*` tokens in
+`styles/tokens.css`). A part is in the address, so a link, a reload and Back reach it.
+
+It is one design system, in `web/src/model/parts.ts` and `web/src/components/parts/`:
+
+| Piece | What it is |
+|---|---|
+| `PartRow`, `cardsOf` (`model/parts.ts`) | a part as its list shows it (icon, colour, card, title, summary, badge), and the rows in their cards |
+| `PartsPage.vue` | a whole page of parts: its title and intro over the list, or an open part with the way back; the key that leaves |
+| `PartList.vue` | the cards of rows, with a slot for one control of a row's own |
+| `PartLink.vue` | one row |
+| `PartHead.vue` | the head of an open part: the way back and its title |
 
 | Page | Parts | Address |
 |---|---|---|
-| Settings (`AppSettingsView.vue`) | Updates, Builds, Language & region, Plugins, Home Assistant | `#/settings/<part>` |
-| A screen's Settings tab (`SettingsTab.vue`) | Display, Standby & night, Navigation, This board, Help | `?settings=<part>` on the screen's address |
+| Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Home Assistant | `#/settings/<part>` |
+| A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Navigation, This board, Help | `?settings=<part>` on the screen's address |
+| Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Alarm and Calls (followed by the screens) | `#/events/<part>` |
 
 A part that has nothing on this app or this screen (Language on an add-on without languages, This board on a preview
 screen) has no row, and its address opens the list. The rows of the screen's own settings are `SettingRows.vue`, which a
 part shows by key, so the editor groups them by what a person looks for while the screen's own settings page keeps the
-groups of `settings_screen.h`. A row of the list (`SettingsLink.vue`) may carry one control for what people change most
-there, so that needs no page: dark mode, on the row of Display. A setting ⌘K finds opens its part and marks its row.
-Leaving the Settings tab takes the part out of the address again, in place, so Back does not walk through it.
+groups of `settings_screen.h`. A row may carry one control for what people change most there, so that needs no page:
+dark mode, on the row of Display. A setting ⌘K finds opens its part and marks its row. Leaving the Settings tab takes the
+part out of the address again, in place, so Back does not walk through it. Events says of each part what Home Assistant
+has: its automations of Tessera, its alarm panels, the ring a call plays, read from the stores the parts read too
+(`stores/automations.ts`, `stores/alarms.ts`, `stores/sounds.ts`), so a change in a part shows in the list at once.
 
-A new card goes in the part it belongs to, and a new part needs a good reason: its name in the list, an icon of
-`web/src/model/ui-icons.json`, a summary line made of what is set, and its texts in every language.
+A page that grows gets one more part, never a longer page; a new page that holds many things is a `PartsPage`. A new
+card goes in the part it belongs to, and a new part needs a good reason: its name in the list, an icon of
+`web/src/model/ui-icons.json` (`tools/generate_icons.py` puts a new one in the editor's font), its icon, colour and card
+in `PART_LOOK`, a summary line made of what is set, and its texts in every language.
 
 ### Menus
 
@@ -118,12 +297,63 @@ the pointer, so a page of many tiles carries one menu, not one per card.
   tile's size stays with the handles on its card.
 - The right mouse button is the mouse's alone. A finger held on a tile or a bar item drags it, so on a touch screen
   the ··· is the way to the menu.
+- Under a finger (`@media (pointer: coarse)` in `web/src/styles/app.css`) a menu's rows are 40 px tall and the menu
+  takes the room the window has before it scrolls.
+
+### What is open over the page
+
+What opens over the page stands apart from it, in the light look and the dark one:
+
+- A sheet, a dialog, a wizard and the search dim the page behind them with one colour, `--dim`
+  (`web/src/styles/tokens.css`). A new one uses that token and writes no colour of its own. A `<dialog>`'s backdrop
+  names a fallback beside it, since an older browser's backdrop does not read the page's tokens.
+- A popover (a menu, a list, a picker, a tip: `.ui-popover`) has no dim. It has a line around it, and in the dark look
+  its own greys a step lighter than what it opens over, set on `.ui-popover` so everything inside it reads them. It is
+  never wider than the window.
+- A toast shows above the phone's dock, and at the top of the window while a sheet is open, so it stays clear of the
+  sheet's keys. A sheet at its full height therefore starts 48 px from the top (`.app.phone .library`, `UiSheet`'s
+  `TOP`): the toast never lies on the sheet's head and the key that closes it. A tap on a toast's words sends it away.
+- The smallest keys (a tile's remove key, a switch, a help key) keep their look and get room around them that takes
+  the tap, under a finger. Such a key is the box its room is placed in (`position: relative` or `absolute`): the bot's
+  key in the phone's dock was not, and its ring, placed in the dock instead, took every tap meant for Add tile and
+  Save & send (docs/LAYOUTBOT.md, "On a phone").
+
+### The welcome
+
+The first time the editor opens in a browser it shows what the screens can do, so a new house sees more than a row of
+switches: the welcome tour (`components/WelcomeTour.vue`). A window over the page with a 10-inch screen on the left and
+its words on the right: a welcome, one idea per step (`model/welcome.ts`), and a last step that starts the first screen,
+or the editor in New screen's other way (`#/new-screen?try=preview`), or with screens already closes. Back, Next, the
+dots, the arrow keys and the welcome's chips walk through it; on a phone it is a sheet from the bottom.
+
+- It opens by itself once per browser, as soon as the add-on has answered (`App.vue`), for a new house and for one that
+  updated alike. It counts as seen when it opens (`esp-screens.welcome-seen`), so a reload in the middle of it does not
+  start it again. **Ideas** in the sidebar and the palette open it again (`ui.openWelcome`).
+- The pictures are the firmware's own: `tools/render/welcome.py` names the renders of the 10.1 each idea shows and writes
+  them to `web/src/assets/welcome/` as WebP (its docstring has the recipe). The entities are made up with every feature
+  Home Assistant gives their kind, and covers and camera pictures are photographs free under the Unsplash License
+  (`tools/render/covers.json`, with each photographer), never a record's own artwork. Only the cinema plugin shows real
+  films with their TMDB posters, as it does on a screen. When the firmware draws a card
+  of the tour another way, its picture is rendered and exported again.
+- An idea's words are `editor.welcome.ideas.<id>` (a label, a title, a line, and what it needs). A new idea is an entry
+  in `IDEAS`, its picture in `SHOTS`, and its words in every language.
 
 ## Home and detail pages
 
 Choose any page as Home. Home controls, automatic return and return on standby use that destination. Existing Home settings and entity identifiers stay compatible. The **Back to Home** setting (internally still named "Back to page 1") returns to the configured Home page, and so do the home button in the top bar (the Tessera logo) and a swipe up from the bottom edge; existing entity names and IDs are retained so automations keep working.
 
 Every page initially participates in the bottom paginator and sequential swipes. Turn off **Show in page dots and swipe navigation** to opt a page out. Links and the existing numeric Show page action can still open it. Numeric actions follow the current editor order; links stored in the layout follow stable page IDs.
+
+### A page's id
+
+Every page has an id of its own, sixteen hex characters made when the page is made (`PAGE_ID` in `page_layout.py`). It stays with the page however the pages are ordered and whichever others are removed, a copy of a page gets a new one, and it ends with the page. A page's number is only its place. So whatever names a page from outside the layout names it by its id:
+
+- **The screen's `show_page` action** takes the id or the number as its `page` (`page_protocol::ask`, `Pages::asked`; firmware dev). The screen already holds every page's id, from its page message. An id that is no page of the layout opens nothing and leaves a line in the log; it never opens another page. A number opens that place, as before. `page` is text so that it takes both: Home Assistant hands a number in an automation over as text.
+- **The layout sensor** (`sensor.esp_screens_<node>`) lists the pages as `page_list`, each with its `number`, `id` and `title` (`page_list` in `page_layout.py`, `layout_snapshot` in `core.py`).
+- **The tile events** take an id wherever they take a `page` or a `from_page` (`event_page_ids` in `core.py`), and refuse one that is no page of the screen.
+- **The editor** shows the id under a page's settings, with Copy id.
+
+The Claude skill tells an assistant to use the id (`claude_skill.py`, "Open a page on a screen"). `tests/test_page_protocol.cpp` proves that an id keeps naming its page when a page before it goes, and `tests/test_show_page.py` the action, the sensor and the events.
 
 An excluded page is a detail page:
 
@@ -155,6 +385,12 @@ Most kinds reuse existing designs. A tall tile (1 × 2) keeps the single-column 
 Taller standard tiles extend the existing header. Media uses the selected playback or volume controls below track information. Selecting **Album cover** uses the artwork as a dimmed background on boards that support pictures, on every size: a card of one row has it behind its name and state too, its words light and its icon in a dark circle (older firmware put it in the icon's place). While nothing plays, a player whose library has covers shows them there, darkened: two along the shorter side of a taller card, one strip as high as the card on a card of one row (`rest_mosaic.py`). A thermostat of two rows shows its temperature between − and + and a bar with one segment per mode (the active one filled; an airco shows heat and cool first, the rest behind "…"). Off is not on the bar: a tap on the tile's circle turns the thermostat on or off (firmware 0.3.3). Light brightness and other sliders reuse the existing large controls. Unavailable entities keep their unavailable state and their detail action.
 
 Controls remain an explicit choice in the tile inspector. Increasing height preserves a previously selected group and does not enable a default group on a previously unconfigured tile. There is one selected group per tile, and additional height alone does not combine playback with volume. Two choices are combined groups on purpose: climate's **Temperature − / + and mode keys** (on a tile of two rows or more) and a cover's position or buttons with **Slat tilt**. Single-row tiles and existing full-page designs keep their original renderer; only the album cover lies behind a single-row card too.
+
+A thermostat's tile says its mode, the temperature it is set to and the room's temperature under its name: "Cool · 19° · Now 22.5°" (firmware 0.68.0, `tile_controls::climate_tile_line`). While the second line is **Automatic**, chips under it choose the parts: **Mode**, **Action** (what it is doing, Home Assistant's `hvac_action`), **Set to** and **Now**. The choice is kept in the tile's second line as `show:` and the parts in that order (`show:mode,now`), and the three parts a thermostat says by itself are stored as nothing at all. A thermostat that is off says Off and, when chosen, the room's temperature. Where the tile's own − and + show the temperature it is set to, the line leaves it out, and a tile too narrow for the whole line drops the room's temperature first, then the mode (`tile_controls::climate_tile_shorter`), so the temperature it is set to stays readable beside a long word for the mode. A screen with older firmware reads `show:` as Automatic and says its own line.
+
+A tile's name and its second line roll by when they are too wide for the tile: LVGL's own circular scroll, after a short reading pause and with a pause each round, each round easing in and out (gently off, quickest midway, slowing to a stop where it began: `marquee_ease`), and they stand still when they fit (firmware dev, `Tile::name_scroll` and `Tile::sub_scroll`, the same `marquee()` a player's title uses). Two switches under Second line turn each off, **Roll a long name** and **Roll a long second line**; only the off choice is stored, as `name_scroll` and `sub_scroll` set to `off` (in the page document `labelScroll` and `subtitleScroll`). Off, the name ends in dots and the second line takes its shorter wording or dots, as before; a line that rolls keeps all its words, so it takes no shorter wording. A big number never rolls: it takes a smaller face. A rolling line ends softly instead of being cut (dev): over a band of about 3 mm at each side the words fade into the card (`marquee_edges`, a gradient in the card's colour drawn over the label), at its end while it waits and at both ends while it rolls, the leading band growing in and out with the roll so no letter pops. A line that stands on a picture of its card (an album cover, a camera, a favourite) keeps its cut, since a band in the card's colour would smear the picture (`on_picture`). A graph on a tile ends the same way: it fades in at its left and out at its right (`extra_edges`). A glass of ink shows neither. Each fade is one line of a pixel a step at its own share (`soft_edge`): a gradient from solid to clear rounds down on the 16 bits a panel takes and left a dark edge (12-09).
+
+A graph on a tile is an illustration of the trend, not the values (12-09): its averages are gentled (a Gaussian one average wide, `graph_picture::place`), a monotone curve runs through them and one even, light tone lies under it, without a fade towards the bottom, which 16 bits show as bands. A board with PSRAM draws it as a picture of its own, the curve computed between pixels and every pixel mixed by how much the line and the area cover it (`graph_picture.h`, drawn again only when its points, size or colours change); a board without (the CYD) draws the same curve with LVGL's line through rounded points a few pixels apart, and leaves the picture's code out. The open card's graph is the values themselves: a monotone curve through every average, nothing gentled. `tools/render/graph_study.py` draws the graphs before and now in RGB565, as the glass does. The editor's mockup rolls them the same way (`MarqueeText`). with the same soft ends A screen with older firmware reads neither option and ends both in dots. `tools/render/run.py <variant> --only marquee` draws a rolling line and name and the same two with their roll off on the host, frame by frame (`marquee-NN.png`, the times in `marquee.txt`), and warns when nothing moved.
 
 The layout measures the available content rectangle, active fonts and physical touch sizes. Optional text gives way before touch targets. A control group that cannot fit an unusually dense custom grid is left in the detail view instead of drawing overlapping buttons. Source artwork is cropped, dimmed and rounded by the add-on at exactly the tile's pixels, one picture per tile (docs/CAMERA.md, "A picture per tile"), and each picture is bounded by the size cap on its own; a missing or changed picture returns to the normal tile palette. The editor fetches prepared pixels through its relative Ingress API, never a Home Assistant token or source URL.
 
@@ -197,7 +433,10 @@ row come out of the section's own tiles, shared evenly by its rows, so every til
 panel's top and foot stay on the rows beside it. A tile of rows `k1` to `k2` of a section of `n` rows gets the margins
 `header - k1·d` above and `(k2 + 1)·d - header` below, `d = (header + gap) / n`, rounded half away from zero in whole
 pixels, and the grid's gap at the section's sides (`section_layout.h inside`, `tests/test_section_layout.cpp`; the
-editor's `insideMargins` in `web/src/model/sections.ts`, `web/tests/sections.spec.ts`, the same cases).
+editor's `insideMargins` in `web/src/model/sections.ts`, `web/tests/sections.spec.ts`, the same cases). A section one
+row high leaves its cards the least room: where that is too low for a card's name and state as two lines, they share
+one line, the state at the right (docs/RESPONSIVE.md, the head of a card; `tests/test_editor_parity.py` holds the
+firmware and the editor to the same boards and the same pixels).
 
 **Making and changing a section** (editor):
 
@@ -294,6 +533,42 @@ did "the feed is no longer fresh" or "every card drawn" appear, while the log ke
 minute, among them the camera tile's stream starting again about a quarter of a second after it was asked). Before the
 change, the same restart on the same board logged "no longer fresh (... transfer active/not begun ...)" and every card
 drawn twice.
+
+## An answer that does not come
+
+Every message of a session waits at most 5 seconds for the screen's answer (`ANSWER_TIMEOUT_SECONDS`). On a lossy link
+one message or one answer is lost now and then, and a layout is dozens of messages, so a lost one must not start it over:
+
+- **The same packet goes out once more**, with the same sequence number (`Sender._packet`). A screen that took the first
+  one answers `Packet::duplicate` without doing it again. A hello is never sent twice, so a screen that is gone costs no
+  second wait.
+- **When that fails too**, the session ends and the next pass opens a new one (`Sender.timed_out`). What the screen said
+  it can do stays, and so do the values it acknowledged (`held`). If the new session's begin finds the same layout active,
+  only the values without an answer go out; the bars always do. A screen that restarted holds no layout, so it gets all
+  of it. Any other failure, or a screen Home Assistant says is offline, forgets the values.
+
+`tests/test_page_delivery.py` proves both, with lost messages and lost answers.
+
+## A value alone
+
+Every message to a screen is an action in Home Assistant (`esphome.<node>_screen_message`), and Home Assistant's
+recorder keeps every action with its data for as long as it keeps its history (ten days unless set otherwise). Its
+settings can only leave out every action at once, which also takes the logbook's "triggered by action" from every other
+one. So the add-on keeps what it sends small and rare, in two ways.
+
+- **A tile drawn from sensors is paced** (`screen_manager/app/value_pace.py`), each tile and each page's top bar with a
+  beat of five seconds of its own. One that sent nothing for five seconds goes at once, so a jump shows straight away.
+  One drawn anew within its beat only because sensors changed keeps what it sent, and is drawn with their last values
+  when its beat comes. A card drawn from several sensors, such as the energy card, has one beat however many of its
+  sensors take turns. A change of anything a finger controls is never paced. `tests/test_value_pace.py` proves it.
+- **A sensor whose state alone changed goes as op `value`** to a screen whose hello names `short_values`:
+  `{"op": "value", "i": 3, "entity": "sensor.power", "state": "512"}`, with `icon` when that changed too. Its name,
+  attributes, extras and day of history stay on the screen as the last state message left them. The add-on sends it
+  only when the screen acknowledged that last state message (`page_delivery.short_value`). After an answer that did not
+  come, the whole state goes. When anything else changed (the history every five minutes, a second line), the whole
+  state goes too. A lamp, a switch or anything else a finger controls always goes whole, with what its wish waits for
+  (docs/OPTIMISTIC.md). A screen without the feature gets every value whole, as before.
+  `tests/test_page_delivery.py` proves it. The screen takes it in `page_receiver.cpp`.
 
 ## Storage and recovery
 

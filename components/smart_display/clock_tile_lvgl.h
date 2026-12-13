@@ -23,7 +23,8 @@ inline void second_hand(Widgets &w,const esphome::ESPTime &now) {
   w.points[28]={(lv_value_precise_t)(w.hand_cx-w.hand_r*0.2f*sinf(a)),(lv_value_precise_t)(w.hand_cy+w.hand_r*0.2f*cosf(a))};
   w.points[29]={(lv_value_precise_t)(w.hand_cx+w.hand_r*0.92f*sinf(a)),(lv_value_precise_t)(w.hand_cy-w.hand_r*0.92f*cosf(a))};
   auto *p=part_line(w,18,w.points+28,2,w.hand_width);
-  set_hidden(p,!(awake() && now.is_valid()));
+  // A hand that steps each second is not for a still glass: its line is made, and stays hidden.
+  set_hidden(p,!(awake() && now.is_valid() && !screen_motion::still()));
 }
 // ---- Clock faces beside the digital clock and the classic dial (firmware 0.3.6+) ----
 // "dial": a calm face, a filled disc with four strokes and eight dots and no numerals, so it reads at any size.
@@ -438,13 +439,48 @@ inline void render_bedside(Widgets &w,const Tile &t,int width,int height){
     }else if(w.parts[3+i])set_hidden(w.parts[3+i],true);
   }
 }
+#ifdef SD_MOD_CLOCK_FACES
+// A face of the clock library (module clock_faces, firmware 0.60.0+; docs/CLOCK_FACES.md), the one the screensaver
+// shares: it is drawn whole every minute into one object over the whole card, its padding and its rounded corner
+// included, in the card's own tones. Part 0 is that object; the library cleans and fills it.
+inline bool render_library(Widgets &w,const Tile &t,int width,int height){
+  const auto face=clock_faces::face_of(t.display.empty()?std::string("digital"):t.display);
+  if(face==clock_faces::NONE)return false;
+  begin_extra(w,"library",width,height);
+  const int pad=lv_obj_get_style_space_left(w.tile,LV_PART_MAIN),top=lv_obj_get_style_space_top(w.tile,LV_PART_MAIN);
+  const int border=lv_obj_get_style_border_width(w.tile,LV_PART_MAIN);
+  const int W=lv_obj_get_width(w.tile)-2*border,H=lv_obj_get_height(w.tile)-2*border;
+  auto *&stage=w.parts[0];
+  if(!stage){stage=lv_obj_create(w.extra);lv_obj_remove_style_all(stage);lv_obj_remove_flag(stage,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(stage,LV_OBJ_FLAG_SCROLLABLE);}
+  lv_obj_clean(stage);
+  const int radius=std::max(0,(int)lv_obj_get_style_radius(w.tile,LV_PART_MAIN)-border);
+  lv_obj_set_pos(stage,-pad,-top);lv_obj_set_size(stage,W,H);
+  // A face keeps to the card's rounded corners itself (Room::radius), but Pride, which fills the card to its edges with
+  // its stripes and chevron: only its corners are clipped, a layer as large as the card once a minute, and only on the
+  // boards with this module, which all have PSRAM (tests/test_layer_free.py names it).
+  lv_obj_set_style_radius(stage,radius,0);lv_obj_set_style_clip_corner(stage,face==clock_faces::PRIDE,0);
+  lv_obj_set_style_bg_opa(stage,LV_OPA_TRANSP,0);
+  const lv_color_t bg=lv_obj_get_style_bg_color(w.tile,LV_PART_MAIN);
+  const uint32_t ground=lv_obj_get_style_bg_opa(w.tile,LV_PART_MAIN)==LV_OPA_TRANSP?card_ground(w):(uint32_t)bg.red<<16|(uint32_t)bg.green<<8|bg.blue;
+  clock_faces::Tones k;
+  k.ground=ground;k.ink=theme::hex(theme::INK);k.soft=theme::hex(theme::MUTED);
+  k.tick=theme::mix(k.ink,ground,235);k.minor=theme::mix(k.ink,ground,95);k.hand=k.ink;k.edge=ground;
+  k.accent=theme::foreground(theme::ha::ORANGE);k.track=theme::hex(theme::TRACK);k.dark=theme::dark;
+  auto now=now_time?now_time():esphome::ESPTime{};
+  clock_faces::draw_face(stage,face,clock_faces::Room{W,H,std::max(pad,top),radius},k,now,clock_faces::SunTimes{t.extra().sunrise,t.extra().sunset});
+  return true;
+}
+#endif
 inline void render_clock(Widgets &w,const Tile &t,bool large,int width,int height) {
+#ifdef SD_MOD_CLOCK_FACES
+  if(render_library(w,t,width,height))return;
+#endif
   if(t.display=="dial"||t.display=="flip"){
     // A part made on this render has no colour yet: the palette pass paints it (it runs after this, on a change).
     auto made=[&w]{return std::count_if(w.parts.begin(),w.parts.end(),[](lv_obj_t *p){return p!=nullptr;});};
     const auto before=w.extra_mode==(t.display=="dial"?"calm":"flip")?made():-1;
     if(t.display=="dial")render_calm_dial(w,t,large,width,height);else render_flip(w,t,large,width,height);
-    if(made()!=before)w.cached_active=-1;
+    if(made()!=before)w.paint_again();
     return;
   }
   bool analog=t.display=="analog";
@@ -510,8 +546,8 @@ inline void render_clock(Widgets &w,const Tile &t,bool large,int width,int heigh
   for(int i=0;i<12;++i){
     float a=i*3.14159265f/6;bool cardinal=i%3==0;
     // A part kept from a dial of the other size is the other kind (a numeral is a label, a stroke a line).
-    // Its successor is made below without a colour; the palette pass paints it (cached_active, as the dial does).
-    if(cardinal && w.parts[i] && lv_obj_check_type(w.parts[i],&lv_label_class)!=numerals){lv_obj_delete(w.parts[i]);w.parts[i]=nullptr;w.cached_active=-1;}
+    // Its successor is made below without a colour; the palette pass paints it (paint_again, as the dial does).
+    if(cardinal && w.parts[i] && lv_obj_check_type(w.parts[i],&lv_label_class)!=numerals){lv_obj_delete(w.parts[i]);w.parts[i]=nullptr;w.paint_again();}
     if(cardinal && numerals){
       part_label(w,i,w.value_font,cx+std::lround(numeral_ring*sinf(a))-numeral_box/2,cy-std::lround(numeral_ring*cosf(a))-numeral_box/2,
                  numeral_box,LV_TEXT_ALIGN_CENTER,i==0?"12":std::to_string(i));

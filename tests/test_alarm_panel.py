@@ -73,6 +73,28 @@ class TheApp(unittest.TestCase):
         self.assertEqual(message['a'], {'code_format': 'number', 'code_arm_required': False, 'changed_by': 'Sam',
                                         'supported_features': 63})
 
+    def test_why_alarmo_did_nothing_reaches_the_screen(self):
+        states = {'binary_sensor.door': {'state': 'on', 'attributes': {'friendly_name': 'Front door'}}}
+        said = lambda **body: alarm_screens.refusal({'entity_id': 'alarm_control_panel.house', **body}, states, now=1000.5)
+        self.assertEqual(said(reason='invalid_code', command='disarm'),
+                         ('alarm_control_panel.house', {'af': [1000500, 'code', ''], 'until': 1015.5}))
+        self.assertEqual(said(reason='open_sensors', sensors=['binary_sensor.door', 'binary_sensor.window'])[1]['af'],
+                         [1000500, 'open', 'Front door, binary_sensor.window'])
+        self.assertLessEqual(len(said(reason='open_sensors', sensors=['binary_sensor.' + 'é' * 60])[1]['af'][2].encode()), 48)
+        self.assertIsNone(said(reason='not_allowed'))
+        self.assertIsNone(alarm_screens.refusal({'entity_id': 'light.hall', 'reason': 'invalid_code'}, states))
+
+    def test_a_panel_at_rest_does_not_say_whether_it_asks_a_code(self):
+        # Alarmo reports no code_format while it is disarmed and arming needs no code, and one once it is armed.
+        self.assertTrue(alarm_screens.asks_code({'state': 'disarmed', 'attributes': {'code_format': None}}))
+        self.assertTrue(alarm_screens.asks_code({'state': 'armed_away', 'attributes': {'code_format': 'number'}}))
+        self.assertFalse(alarm_screens.asks_code({'state': 'armed_away', 'attributes': {}}))
+
+    def test_memory_never_costs_a_screen_the_keypad(self):
+        receiver = (ROOT / 'components/smart_display/page_receiver.cpp').read_text()
+        self.assertIn('const bool lean = short_now && !tile.coded();', receiver)
+        self.assertIn('model.tiles[i].extra_ptr() && !model.tiles[i].coded()', TILES)
+
     def test_a_delay_counts_down_where_the_integration_reports_it(self):
         state = {'state': 'arming', 'attributes': {'delay': 30}, 'last_changed': '2026-09-26T10:00:00+00:00'}
         self.assertEqual(core.alarm_extras(state, None), {'ae': 1790416830, 'ad': 30})

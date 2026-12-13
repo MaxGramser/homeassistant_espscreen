@@ -13,7 +13,8 @@
 namespace cover_paint {
 // Home Assistant's purple for covers; the track and the slats are its tints.
 inline constexpr uint32_t ACCENT = theme::ha::PURPLE;
-inline uint32_t track() { return theme::tint(ACCENT, 37); }
+// The ground under a key's glyph and behind a level: its tint, and paper on a glass of ink (theme::field).
+inline uint32_t track() { return theme::field(ACCENT, 37); }
 inline uint32_t slats() { return theme::tint(ACCENT, 80); }
 
 // The slats behind a tilt slider's handle, at the angle the slider stands at: drawn by the slider itself just before its

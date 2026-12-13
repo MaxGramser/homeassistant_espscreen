@@ -138,6 +138,17 @@ class Pick(unittest.TestCase):
         self.assertEqual(drawn['pf']['x'], {'temperature': '21°', 'items': []})
         self.assertNotIn('cf', drawn)
 
+    def test_the_clock_contract_gives_the_row_icons_as_codepoints(self):
+        # The row's items come as the top bar sends them: the icon as the hex text of tile_icons.GLYPHS.
+        row = [{'k': 'text', 'i': 'F0597', 't': ''}, {'k': 'text', 'i': 'F058E', 't': '54%'},
+               {'k': 'ago', 'i': 'F0599', 't': '', 'e': 1791386619}, {'k': 'text', 't': 'no icon'}]
+        self.assertEqual(screen_saver.clock_contract('21°', row), {'temperature': '21°', 'items': [
+            {'icon': 0xF0597, 'text': ''}, {'icon': 0xF058E, 'text': '54%'},
+            {'icon': 0xF0599, 'text': '', 'since': 1791386619}, {'icon': 0, 'text': 'no icon'}]})
+        # A codepoint that is a number already stays one; what is no icon is 0.
+        for given, wanted in ((0xF0597, 0xF0597), ('', 0), (None, 0), ('xyz', 0), (True, 0), (-5, 0)):
+            self.assertEqual(screen_saver.codepoint(given), wanted)
+
     def test_a_plugin_step_shows_while_it_has_something(self):
         choice = {'show': True, 'order': [RAIN, 'media', 'photos', 'camera', 'clock'],
                   'plugins': {RAIN: {'options': {'alpha': 2}, 'entity': 'weather.home'}}}
@@ -373,6 +384,36 @@ class Photos(unittest.TestCase):
             self.assertTrue(state['ready'])
             self.assertEqual(state['mark'], saver_photos.mark('media-source://x/1.jpg'))
         asyncio.run(run())
+
+    def test_a_passed_over_photo_says_why_and_never_which(self):
+        # GitHub #496: the log said only "ValueError". It says the error's message now, with no address in it: a
+        # photo's address names the photo and carries Home Assistant's signature for it.
+        async def run():
+            listing = {'children': [{'media_content_id': 'media-source://x/holiday.jpg', 'media_class': 'image'}]}
+
+            async def request(kind, **data):
+                return listing if kind == 'media_source/browse_media' else {'url': '/media/local/holiday.jpg?authSig=secret'}
+
+            async def fetch(address):
+                raise ValueError(f'Home Assistant gave no answer for {address} at http://homeassistant:8123{address}')
+
+            photos = saver_photos.Photos(request, fetch, clock=lambda: 0.0)
+            with self.assertLogs(saver_photos.LOG, 'INFO') as logs:
+                for _ in range(3):
+                    photos.state('screen', {'source': 'media-source://x', 'order': 'in_order', 'every': 60})
+                    for _ in range(5):
+                        await asyncio.sleep(0)
+            line = next(line for line in logs.output if 'passed over' in line)
+            self.assertIn('(ValueError: Home Assistant gave no answer for <address> at <address>)', line)
+            for secret in ('holiday', 'authSig', 'secret', '/media'):
+                self.assertNotIn(secret, '\n'.join(logs.output))
+        asyncio.run(run())
+
+    def test_an_http_error_says_its_status_and_reason_alone(self):
+        error = OSError('404, message=Not Found, url=http://homeassistant:8123/media/local/a.jpg?authSig=x')
+        error.status, error.message = 404, 'Not Found'
+        self.assertEqual(saver_photos.reason(error), 'OSError: 404 Not Found')
+        self.assertEqual(saver_photos.reason(ValueError()), 'ValueError')
 
     def test_a_heic_may_have_fewer_pixels_than_a_jpeg(self):
         # A JPEG is read small (draft); a HEIC is decoded whole, so a telephone's 48 MP passes and little more.

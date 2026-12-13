@@ -1,4 +1,5 @@
 // A direct call's server and its task (call_serve.h, docs/CALLS.md "Screen to screen").
+// Its test: tests/test_call_serve.cpp.
 #include "esphome/core/defines.h"
 #include "picture_engine.h"
 #include "call_serve.h"

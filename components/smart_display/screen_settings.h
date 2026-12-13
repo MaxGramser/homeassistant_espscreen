@@ -3,6 +3,7 @@
 
 namespace screen_settings {
 // Stable preference format. Change its version/key only with a migration.
+// Its test: tests/test_screen_settings.cpp.
 struct Settings {
   uint32_t version = 1;
   int32_t standby_enabled = 1, standby_seconds = 600, brightness = 100;
