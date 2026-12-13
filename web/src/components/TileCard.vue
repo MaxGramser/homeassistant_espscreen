@@ -106,7 +106,7 @@ async function onKey(e: KeyboardEvent) {
   <div class="tile" :class="classes" :data-slot="at" :data-tile-id="tile.id" :data-columns="shape.columns" :data-rows="shape.rows" :style="style"
     :tabindex="reachable ? 0 : -1" :role="reachable ? 'button' : undefined" :aria-label="live ? label : undefined"
     v-drag="preview ? null : { kind: 'tile', tile }" @click="activate" @dblclick="renameFrom" @keydown="live && onKey($event)">
-    <TileFace :tile="tile" :columns="shape.columns" :rows="shape.rows" :name="name" :editable="live && !preview" />
+    <TileFace :tile="tile" :columns="shape.columns" :rows="shape.rows" :name="name" :editable="live && !preview" :placed="Boolean(sections)" />
     <TileResize v-if="live && !preview && !placeholder" :tile="tile" />
     <button v-if="live && !preview" type="button" class="remove" :title="removeText" :aria-label="removeLabel" @click.stop="removeTile(tile)">✕</button>
   </div>

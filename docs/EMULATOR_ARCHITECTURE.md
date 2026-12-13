@@ -193,11 +193,11 @@ menu, its remove key and its place on the grid, so that a card can be chosen, dr
 it stands: it asks while it is wanted and gives the asking back when it leaves. `TileFace.vue` is its one caller.
 What a tile asks is decided in one place, `faceOf()` in `web/src/model/faces.ts`: the tile, its cells, what draws it
 (`firmware:` and the preview's own build for every card, or `drawnBy()` in `web/src/stores/plugin-code.ts` for a
-plugin's tile, whose plugin brings a module of its own), and the keys under a bedside clock. `facesLayout()` there puts
-the asked tiles on pages of the hidden firmware's own: a button's press goes home there, since the draft's pages are not
-its pages, and a tile the pages refuse is left out alone. While the firmware has not
+plugin's tile, whose plugin brings a module of its own), and the keys under a bedside clock. While the firmware has not
 drawn a card yet the card waits with its name; while the only picture there is was drawn for other cells (a card just
-made larger) that one stands in, stretched and dimmed, until the new one comes.
+made larger) that one stands in, stretched and dimmed, until the new one comes. A plugin without code for the preview
+(it brings hardware or makes entities of its own, or runs from a branch) has no card to ask for: its tile says with its
+icon, its name and its plugin's name which tile stands there, since the firmware alone would draw it as missing.
 
 **One key.** A face is keyed by what is drawn and never by where it stands (`faceKey`). A tile moved to another cell,
 a copy of it, and the same tile shown in the library ask the same question and share one picture. The key is its own
@@ -208,21 +208,31 @@ full text, not a short hash: it names a picture kept for weeks. Its parts, and w
 | The glass: the screen's id | What is installed on that screen and how it is set: its plugins, their versions and inputs, its settings. Two screens never share a card. |
 | The glass: pixels, grid, density | The size of a cell and of everything on it. |
 | The glass: look and language | Light or dark, and the words the firmware writes. |
+| The glass: the page bar | Without one (a screen of one page, or with its page buttons off) every card is a little higher. |
 | What drew it (`by`) | The code that draws this kind of card: the plugin, its version, and the preview's own number. A card another version drew is another card, so an update never shows an old one as today's. |
 | The tile type, its cells | `plugin:<plugin>.<tile>` and columns by rows. A card is drawn per size, never scaled: a plugin lays itself out differently at each. |
 | The tile's name and options | As the screen gets them, with the options in a fixed order. |
 | `example` | Whether the card shows the plugin's own example instead of what the tile reads now (below). A tile nobody set up and a library sample have the same options and must not share a card. |
 | The keys under it | A bedside clock draws the keys under it on its own card: their places, entities, names and options. Only a tile that holds keys has this part. |
+| Its place on a page with sections | Sections make the cards of their page lower and narrower (docs/PAGES.md "Sections"). A card there is keyed by its place and the blocks of the page's sections, and by nothing on any other page. |
 
 Widen the key when something else starts to change the picture, and only then.
 
 **One firmware, fed what is asked for.** `GlassFaces.vue` keeps a single preview nobody sees (`FirmwarePreview` with
 `manual`). It does not run the draft. It runs a layout made of the asked tiles alone, each at a place of its own on
-pages of the screen's own grid. So the add-on shapes messages only for those tiles, a card is drawn in the screen's own
-look whatever section it stands in on its page (the editor's own filter for a contrast section then applies once), and
-there is no second firmware for the library. It lives while a face is asked for and a minute after, on the glass it
+pages of the screen's own grid (`model/face-layout.ts`). So the add-on shapes messages only for those tiles, a card is
+drawn in the screen's own look whatever section it stands in on its page (the editor's own filter for a contrast section
+then applies once), and there is no second firmware for the library. The cards of a page with sections stand together on
+a page with the same blocks, so each is as high as on the glass. The layout has the draft's pages, with their titles,
+for a tile that goes to one; a button is handed over with a press that goes home, since nobody presses it there. It lives while a face is asked for and a minute after, on the glass it
 was asked for: on another screen, or in another look or language, it goes at once, so a screen whose pages ask for no
 face runs no firmware behind them.
+
+**One refused tile is one card.** A layout is refused whole, by the editor's rules (`validatePages`) as by the
+add-on's, and a layout of a hundred unrelated cards must not be lost for one of them. `faceLayout()` leaves out what the
+editor's rules refuse, and the add-on, asked with `cards: true`, answers with the slots it takes in no layout
+(`refused`, `page_layout.refused_tiles`) instead of an error; the rest is asked again without them. A refused tile waits
+with its name, and the console says which it was and why. Never let a layout of cards fail in silence.
 
 **What it is loaded with, and when it stops.** What a screen runs is read from the add-on's list of installed plugins,
 by the screen's id (`nodeOf` in `model/plugins.ts`, the key every part of the editor reads that list by). `codeFor`
@@ -255,15 +265,26 @@ app's own shaping (`Plugins.tile_message`: the fetch's map, the entity's part, t
 is asked of a web service or of Home Assistant for it. The file comes from the plugin's folder, or once from GitHub at
 the plugin's commit, kept under `data/plugins/examples`. A plugin without the file shows the tile as it waits.
 
-**Asked, not polled.** The firmware is handed a new layout when what is asked for changes, and new values when the
-add-on has them: the entity stream for the entities of the asked tiles, and the preview's slow refresh behind it. Its
-clock has to run for a card that counts on it, so it takes one step a second while a face is asked for and the page
-is in sight, and stops entirely otherwise. A card is copied only when the firmware says its pixels changed:
-`preview_cards` carries a count per card that moves when that card looks different (told from the pixels of the frame,
-since the display redraws whole frames and a card redrawn the same has not changed). A step in which nothing changed
-copies nothing, not even the frame. With more cards than one page holds, the firmware stays on a page while one of its
-faces is still to come, and looks at a page out of sight when a face of it was never drawn, when new values came, and
-otherwise every ten seconds. While the layout changed and the firmware does not have it yet, nothing is taken.
+**Drawing is quick, waiting is not.** A page of cards takes the firmware about 2 ms; a camera's picture takes the house
+a second. So `GlassFaces.vue` does the two apart. As soon as the firmware has a layout, one sweep over its pages draws
+every card that has no picture yet (measured 2026-12-13 on a home's own screens: 87 to 156 cards in 0.1 to 0.2 s, where
+standing 1.5 s on every page took half a minute). Only then is each page stood on for a moment, at least 0.6 s and as
+long as a picture is on its way, at most 5 s; a page left with a picture still coming gets a few more turns. While a
+page is turned to, a card that has a picture keeps it: the page shows the place of a picture before the picture.
+
+**Rounds.** The editor can show more cards than a layout holds (the screen's pages, and its tiles, at least 64). Cards
+never drawn go in first, the pages' own before the library's; when all have had their turn the pages' own come back in
+and stay, so they follow their values.
+
+**Asked, not polled.** The firmware is handed a new layout when a card is asked for that it does not have, never because
+one is no longer asked for, and new values when the add-on has them: the entity stream for the entities of the asked
+tiles, at most every 5 s since in a home some sensor always changes, and the preview's slow refresh behind it. Its clock
+takes one step a second once all is still, for a card that counts on it, and stops entirely while no face is asked for
+or the page is out of sight. A card is copied only when the firmware says its pixels changed: `preview_cards` carries a
+count per card that moves when that card looks different (told from the pixels of the frame, since the display redraws
+whole frames and a card redrawn the same has not changed). A step in which nothing changed copies nothing, not even the
+frame. A page out of sight is looked at again when new values came for a tile on it, and otherwise once a minute. While
+the layout changed and the firmware does not have it yet, nothing is taken.
 
 **Kept between visits.** The cards are kept in the browser by the same key (`model/face-cache.ts`, IndexedDB).
 Starting the firmware takes a few seconds; at the next visit the cards of the last one stand at once, dimmed, until the
@@ -274,6 +295,7 @@ with the first preview, not with the editor.
 it into the real preview and reads back the line only that plugin's code can have written, its ticks, the card a tap
 opens, and that a card's count moves only when that card changed. `tests/test_plugin_module.py` holds what the add-on
 reads, refuses, fetches and keeps, `tests/test_plugin_examples.py` a plugin's example through the app's shaping, and
-`web/tests/plugin-faces.spec.ts` the key, the asking and the preview its owner draws.
+`web/tests/plugin-faces.spec.ts` the key, the asking, the sweep, the rounds and the preview its owner draws, and
+`web/tests/face-layout.spec.ts` the layout of the asked cards.
 
 See [the build instructions and current limitations](../web/wasm/README.md).

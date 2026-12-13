@@ -23,11 +23,19 @@ async function download(): Promise<ArrayBuffer> {
   return unpack(await response.arrayBuffer());
 }
 
+const fetched = () => download().catch((error) => { binary = undefined; throw error; });
+/** The binary on its way before a preview asks for it: the editor knows it will need one while the add-on still says
+ * which plugins' code goes with it. A download that fails is the preview's to say, not this one's. */
+export function warmFirmware() {
+  binary ??= fetched();
+  binary.catch(() => {});
+}
+
 // The firmware, with the plugins' own code loaded into it: each plugin's module is written into the preview's own
 // file system and linked from there. A module that does not link leaves a preview that cannot be trusted, so the
 // firmware is made anew without that plugin, whose tiles then show as on a screen that lacks it.
 export async function loadFirmware(plugins: PluginCode[] = []): Promise<FirmwarePreviewModule> {
-  binary ??= download().catch((error) => { binary = undefined; throw error; });
+  binary ??= fetched();
   // The preview's own script comes with the first preview, not with the editor: a main module that plugins link
   // against brings all of Emscripten's runtime, which a page without a preview never needs.
   const [wasmBinary, { default: createModule }] = await Promise.all([binary, import("./firmware_preview.js")]);

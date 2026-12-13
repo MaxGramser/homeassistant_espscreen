@@ -7,7 +7,8 @@
 //
 // Until the firmware has drawn the card (it starts in a few seconds, a card kept from the last visit stands at once,
 // dimmed) the card waits with its name, and while a card drawn for other cells is all there is (a card made larger) that
-// picture stands stretched and dimmed until the new one comes.
+// picture stands stretched and dimmed until the new one comes. A plugin that runs on a screen only (it brings hardware or
+// entities of its own) has no code in the preview, so its tile says which tile of which plugin stands here, and no more.
 import { computed, ref, watchEffect } from "vue";
 import { t } from "../i18n";
 import { faceOf, keyRoom } from "../model/faces";
@@ -15,21 +16,30 @@ import { keysOf } from "../model/layout";
 import { useFace, type Box } from "../stores/faces";
 import { useDocumentStore } from "../stores/document";
 import { useDragStore } from "../stores/drag";
+import { isPluginTile, pluginOfTile, text as pluginText } from "../model/plugins";
+import { glyph } from "../model/topbar";
+import { usePluginsStore } from "../stores/plugins";
 import { useInspectorStore } from "../stores/inspector";
 import { usePluginCodeStore } from "../stores/plugin-code";
 import { useScreenStore } from "../stores/screen";
 import type { Tile } from "../types";
 
 // `editable`: a card of the page being edited, whose keys open and take a dropped tile; `name`: its name, for the card
-// while it waits and for the words a reader hears.
-const props = defineProps<{ tile: Tile; columns: number; rows: number; name: string; editable: boolean }>();
+// while it waits and for the words a reader hears; `placed`: a card that stands on its page, not one shown by itself.
+const props = defineProps<{ tile: Tile; columns: number; rows: number; name: string; editable: boolean; placed?: boolean }>();
 const doc = useDocumentStore();
 const code = usePluginCodeStore();
 const scr = useScreenStore();
 const insp = useInspectorStore();
 const dragging = useDragStore();
+const plugins = usePluginsStore();
 
-const face = useFace(() => faceOf(props.tile, props.columns, props.rows, doc.layout, code.drawnBy(scr.currentScreen, props.tile.entity)));
+const face = useFace(() => faceOf(props.tile, props.columns, props.rows, doc.layout, code.drawnBy(scr.currentScreen, props.tile.entity), props.placed ? doc.editorLayout.grid.slots : 0));
+const unseen = computed(() => {
+  if (face.value || !isPluginTile(props.tile.entity) || code.drawnBy(scr.currentScreen, props.tile.entity)) return null;
+  const known = plugins.pluginTileOf(props.tile.entity);
+  return { icon: glyph(known?.tile.icon || known?.plugin.icon || "F0431"), plugin: known ? pluginText(known.plugin.name) : pluginOfTile(props.tile.entity) };
+});
 const glass = ref<HTMLCanvasElement | null>(null);
 watchEffect(() => {
   const found = face.value, canvas = glass.value;
@@ -84,6 +94,10 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
         @click.stop="openKey(key.place)"></span>
     </template>
   </template>
+  <span v-else-if="unseen" class="face-unseen">
+    <span class="mdi" aria-hidden="true">{{ unseen.icon }}</span>
+    <span class="words"><b>{{ name }}</b><small>{{ unseen.plugin }}</small></span>
+  </span>
   <span v-else class="face-wait" aria-hidden="true"><span class="nm">{{ name }}</span></span>
   <button v-if="free >= 0" type="button" class="face-key-free" :class="{ 'insert-here': marked(free) }" :data-key="free" :data-holder="tile.id"
     :title="t('editor.page.cell.title')" @click.stop="markKey(free)"><span>+</span></button>

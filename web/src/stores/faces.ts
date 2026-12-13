@@ -13,7 +13,7 @@
 import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref, shallowReactive, watch, type ComputedRef } from "vue";
 import { forgetOldFaces, keepFace, keptFaces } from "../model/face-cache";
-import type { Tile } from "../types";
+import type { SectionBlock, Tile } from "../types";
 
 // A card on the firmware's glass (web/wasm/firmware_preview.cpp preview_cards): the tile's index and slot in the layout
 // the firmware runs, its box in the frame, its corner radius, whether a plugin's own code drew it, and a count that
@@ -37,7 +37,10 @@ export type Face = { canvas: HTMLCanvasElement; width: number; height: number; c
 // instead of what it reads now (a tile that is on no page yet has nothing of its own to show), and what draws it: a
 // word that is another one when the code that draws this kind of card is another (a plugin's version). `keys`: a
 // bedside clock's keys, drawn on it.
-export type FaceAsk = { tile: Tile; columns: number; rows: number; example: boolean; by: string; keys?: Tile[] };
+// `within`: a card of a page with sections (docs/PAGES.md "Sections"), whose cells are lower and narrower than a plain
+// page's: the page, the card's place on it and the page's sections, so it is drawn as high as it stands on the glass.
+export type Within = { page: string; at: number; sections: SectionBlock[] };
+export type FaceAsk = { tile: Tile; columns: number; rows: number; example: boolean; by: string; keys?: Tile[]; within?: Within };
 export type Asked = FaceAsk & { key: string; count: number };
 
 // Keys in the order they are written, so two tiles with the same options give the same text.
@@ -46,12 +49,14 @@ const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(or
     : value;
 
 /** A face's key: everything the picture depends on, as text, and nothing else. `glass`: what the firmware draws for
- * (GlassFaces.vue). Never the tile's id or its place: those do not change what is drawn. The key is its own full text,
+ * (GlassFaces.vue). Never the tile's id or its place: those do not change what is drawn, but on a page with sections,
+ * where the place and the sections say how high a card is. The key is its own full text,
  * not a short hash of it: it names a picture kept for weeks, and two keys must never meet. */
 export function faceKey(glass: string, ask: FaceAsk): string {
   const keys = (ask.keys ?? []).map((key) => [key.key ?? 0, key.entity, key.name || "", ordered(key.options ?? {})]);
+  const within = ask.within && { at: ask.within.at, sections: ask.within.sections.map(({ row, column, columns, rows }) => [row, column, columns, rows]) };
   return JSON.stringify([glass, ask.by, ask.tile.entity, ask.columns, ask.rows, ask.example, ask.tile.name || "", ordered(ask.tile.options ?? {}),
-    ...(keys.length ? [keys] : [])]);
+    ...(keys.length ? [keys] : []), ...(within ? [within] : [])]);
 }
 
 /** A card's parts in its own pixels, from the boxes the firmware gave in its frame. */

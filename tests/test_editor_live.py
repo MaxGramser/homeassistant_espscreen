@@ -526,6 +526,33 @@ class Endpoints(unittest.IsolatedAsyncioTestCase):
             if status == 200:
                 self.assertEqual((await response.json())['configuration'][0]['pages'], count)
 
+    async def test_a_layout_of_cards_names_the_tiles_no_screen_takes(self):
+        """The editor's own cards are one layout of tiles that have nothing to do with each other (`cards`): the one no
+        screen takes is named by its slot, so the editor asks again for the rest. A draft is refused whole, as ever."""
+        imported = await self.client.post('/api/firmware-preview/import', json={
+            'document': {'title': 'Cards', 'pages': 2, 'tiles': [{'entity': 'light.a', 'name': 'Desk', 'slot': 0},
+                                                                 {'entity': 'light.a', 'name': 'Desk', 'slot': 8}]},
+            'sourceGrid': {'columns': 2, 'rows': 3}}, headers=self.headers)
+        layout = (await imported.json())['layout']
+        empty = layout['pages'][1]['tiles'][0]
+        empty['content'] = {'kind': 'builtin', 'name': 'text'}   # a template tile without its template
+        empty['interaction'] = {'tap': 'none'}
+        data = {'shape': {'width': 480, 'height': 480, 'columns': 2, 'rows': 3}, 'layout': layout}
+        response = await self.client.post('/api/firmware-preview', json=data, headers=self.headers)
+        self.assertEqual(response.status, 400)
+        response = await self.client.post('/api/firmware-preview', json={**data, 'cards': True}, headers=self.headers)
+        self.assertEqual(response.status, 200, await response.text())
+        answer = await response.json()
+        self.assertEqual(list(answer), ['refused'])
+        self.assertEqual(list(answer['refused']), ['8'])
+        self.assertIn('template', answer['refused']['8'])
+        layout['pages'][1]['tiles'] = []
+        response = await self.client.post('/api/firmware-preview', json={**data, 'cards': True}, headers=self.headers)
+        self.assertIn('configuration', await response.json())
+        # A layout that is wrong as a whole is still an error, whoever asks.
+        response = await self.client.post('/api/firmware-preview', json={**data, 'layout': {'title': 'x'}, 'cards': True}, headers=self.headers)
+        self.assertEqual(response.status, 400)
+
     async def test_preview_policy_allows_wasm_without_javascript_eval(self):
         response = await self.client.get('/')
         policy = response.headers['Content-Security-Policy']

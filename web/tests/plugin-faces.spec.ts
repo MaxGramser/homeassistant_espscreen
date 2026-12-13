@@ -427,7 +427,7 @@ describe("the firmware behind the editor", () => {
     doc.documentGrid = { columns: 3, rows: 3 };
     return mount({ setup: page }, { attachTo: document.body });
   }
-  const settle = async (ms: number) => { vi.advanceTimersByTime(ms); await flushPromises(); };
+  const settle = async (ms: number) => { await flushPromises(); vi.advanceTimersByTime(ms); await flushPromises(); };
 
   it("draws a plugin's tile of the open screen, found by the screen's id", async () => {
     wrapper = open();
@@ -489,6 +489,104 @@ describe("the firmware behind the editor", () => {
     await settle(10000);
     await settle(1000);
     expect(wrapper.find("i").text()).toBe("drawn 200x100");
+  });
+
+  // The cards of the firmware's page, for a layout of one tile a cell: what a page of nine cells holds.
+  const cells = (count: number, changes: (slot: number) => Partial<GlassCard> = () => ({})) => Array.from({ length: count }, (_, i): GlassCard =>
+    ({ i, slot: i, x: 10, y: 60, w: 100, h: 100, r: 16, plugin: false, n: 1, ...changes(i) })).filter((card) => Math.floor(card.slot / 9) === shown);
+  const cardsAre = (cards: () => GlassCard[]) => firmware.ccall.mockImplementation((name: string, ...rest: unknown[]) =>
+    (name === "preview_cards" ? JSON.stringify(cards()) : (response as (...all: unknown[]) => string | number)(name, ...rest)));
+  const lights = (count: number, own = true): FaceAsk[] => Array.from({ length: count }, (_, i) =>
+    ({ tile: { ...(own ? { id: `l${i}` } : {}), entity: `light.l${i}`, name: "", slot: i }, columns: 1, rows: 1, example: false, by: "firmware:x" }));
+  const shown_ = () => [...useFacesStore().faces.values()].filter((face) => !face.kept).length;
+
+  it("draws every card that has no picture in one sweep over the pages, with no wait at any of them", async () => {
+    cardsAre(() => cells(33));
+    wrapper = open();
+    await flushPromises();
+    for (const ask of lights(29)) useFacesStore().ask(ask);
+    await flushPromises();
+    // The draft is sent once the asking pauses; the answer is drawn at once, four pages of it.
+    await settle(250);
+    for (let i = 0; i < 6; i++) await settle(20);
+    expect(shown_()).toBeGreaterThanOrEqual(29);
+  });
+
+  it("draws the rest when a layout refuses one of the tiles, and says which", async () => {
+    const said = vi.spyOn(console, "warn").mockImplementation(() => {});
+    cardsAre(() => cells(9));
+    wrapper = open();
+    await flushPromises();
+    const energy: FaceAsk = { tile: { entity: "screen.energy", name: "", slot: 0, options: { sub_scroll: "off" } }, columns: 1, rows: 1, example: false, by: "firmware:x" };
+    for (const ask of [...lights(3), energy]) useFacesStore().ask(ask);
+    await settle(250);
+    await settle(100);
+    const faces = useFacesStore();
+    for (const ask of lights(3)) expect(faces.of(faces.keyOf(ask))?.kept).toBe(false);
+    expect(faces.of(faces.keyOf(energy))).toBeUndefined();
+    expect(said.mock.calls.flat().join()).toContain("screen.energy");
+    // Said once, and not tried again for every card asked for after it.
+    said.mockClear();
+    faces.ask(lights(4)[3]!);
+    await settle(250);
+    await settle(100);
+    expect(faces.of(faces.keyOf(lights(4)[3]!))?.kept).toBe(false);
+    expect(said).not.toHaveBeenCalled();
+  });
+
+  it("asks again without the tile the add-on takes in no layout", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    cardsAre(() => cells(9));
+    wrapper = open();
+    await flushPromises();
+    const tilesOf = (body: any) => body.layout.pages.flatMap((page: any) => page.tiles).map((item: any) => item.content.entityId);
+    vi.mocked(send).mockImplementation(async (_path, _method, body: any) => {
+      const at = body.layout.pages[0].tiles.find((item: any) => item.content.entityId === "light.l1");
+      return at ? { refused: { [at.placement.row * 3 + at.placement.column]: "no screen takes it" } } : bundle();
+    });
+    for (const ask of lights(3)) useFacesStore().ask(ask);
+    await settle(250);
+    await settle(250);
+    await settle(100);
+    const faces = useFacesStore(), [a, b, c] = lights(3).map((ask) => faces.of(faces.keyOf(ask)));
+    expect([a?.kept, b, c?.kept]).toEqual([false, undefined, false]);
+    expect(vi.mocked(send).mock.calls.at(-1)![2]).toMatchObject({ cards: true });
+    expect(tilesOf(vi.mocked(send).mock.calls.at(-1)![2])).not.toContain("light.l1");
+  });
+
+  it("keeps a card's picture while its page is turned to, and takes the new one when the page has had its time", async () => {
+    let now = 1000, count = 1;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const pass = async (ms: number) => { for (let at = 0; at < ms; at += 100) { now += 100; await settle(100); } };
+    cardsAre(() => cells(20, () => ({ n: count })));
+    wrapper = open();
+    await flushPromises();
+    for (const ask of lights(18)) useFacesStore().ask(ask);
+    await pass(400);
+    const faces = useFacesStore(), key = faces.keyOf(lights(1)[0]!);
+    expect(shown_()).toBeGreaterThanOrEqual(18);
+    const first = faces.of(key)!.stamp;
+    // Its picture came: the card changed, and is taken once its page stood for a moment.
+    count = 2;
+    await pass(3000);
+    expect(faces.of(key)!.stamp).toBe(first + 1);
+    // Nothing changes after that: nothing is copied.
+    await pass(5000);
+    expect(faces.of(key)!.stamp).toBe(first + 1);
+  });
+
+  it("sends no new layout when a card is asked for that it has, or is no longer asked for", async () => {
+    cardsAre(() => cells(9));
+    wrapper = open();
+    await flushPromises();
+    const faces = useFacesStore(), held = lights(4).map((ask) => faces.ask(ask));
+    await settle(250);
+    await settle(100);
+    vi.mocked(send).mockClear();
+    faces.ask(lights(1)[0]!);
+    held[3]!.release();
+    await settle(1000);
+    expect(vi.mocked(send)).not.toHaveBeenCalled();
   });
 
   it("leaves the editor's own drawing when the firmware cannot run, and does not try again and again", async () => {

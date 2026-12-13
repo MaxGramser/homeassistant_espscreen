@@ -103,7 +103,7 @@ import i18n
 from i18n import REQUEST_LANGUAGE, TRANSLATIONS, Region, english, screen_t, shown, t
 from zoneinfo import ZoneInfo
 from layout_store import LayoutStore, Conflict
-from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, compile_tiles, grid_of_record, page_list, screen_grid_of_record,
+from page_layout import (FORMAT as PAGE_FORMAT, LayoutError, compile_tiles, grid_of_record, page_list, refused_tiles, screen_grid_of_record,
                          legacy_projection, legacy_edit, validate_document, bar_items, replace_tiles, CompiledLayouts, fingerprint,
                          flattened)
 from layout_migrations import migrate_legacy
@@ -6545,8 +6545,22 @@ def create_app(manager, development=False):
         columns, rows = shape.get('columns'), shape.get('rows')
         if any(type(n) is not int or n < 1 or n > 8 for n in (columns, rows)) or columns * rows > 64:
             raise ValueError('Invalid preview grid.')
-        record = {'format': PAGE_FORMAT, 'sourceGrid': {'columns': columns, 'rows': rows},
-                  'layout': validate_document(data.get('layout'), Grid(columns, rows, *PREVIEW_CEILINGS))}
+        grid = Grid(columns, rows, *PREVIEW_CEILINGS)
+        try:
+            layout = validate_document(data.get('layout'), grid)
+        except ValueError:
+            # `cards`: the layout is the editor's own cards, each asked for by itself (web/src/components/GlassFaces.vue).
+            # The ones no screen would take are named, and the editor asks again without them.
+            if data.get('cards') is not True:
+                raise
+            try:
+                refused = refused_tiles(data['layout'], grid)
+            except (KeyError, TypeError, AttributeError):
+                refused = {}
+            if not refused:
+                raise
+            return web.json_response({'refused': refused})
+        record = {'format': PAGE_FORMAT, 'sourceGrid': {'columns': columns, 'rows': rows}, 'layout': layout}
         tiles = compile_tiles(record['layout'], grid_of_record(record))
         # The map tiles of the page on the mockup are drawn from these (preview_images), as a screen's from its saved ones.
         manager.preview_tiles = tiles

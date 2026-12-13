@@ -43,12 +43,18 @@ const props = withDefaults(defineProps<{
   // The slots of the layout whose tile is shown with its type's own example (a plugin's example of its tile) instead
   // of what it reads now: a tile that is on no page yet has nothing of its own to show.
   examples?: number[];
-}>(), { still: false, controls: true, pictures: true, dark: false, manual: false, inks: 0 });
+  // Whether the pages have the bar under them (default: as the screen's settings say). The screen shows one under more
+  // than one page; a layout made of the asked cards has more pages than the screen it stands for (GlassFaces.vue).
+  pageBar?: boolean;
+}>(), { pageBar: undefined, still: false, controls: true, pictures: true, dark: false, manual: false, inks: 0 });
 // `synced`: the firmware has the layout and its values as they are now. `changed`: the tiles (their indexes in the
 // layout) whose values came in new this time, or null when the whole layout did.
+// `refused`: the tiles of a layout of cards (`manual`) the add-on takes in no layout, by their slots, each with why: the
+// firmware keeps what it had until its owner hands it a layout without them.
 // `failed` says with `final` whether that was the end: a refresh the add-on refused or did not answer is asked again
 // by itself ten seconds on (final false), a firmware that did not load or that threw in a frame goes no further.
-const emit = defineEmits<{ ready: []; failed: [message: string, final: boolean]; synced: [changed: number[] | null] }>();
+const emit = defineEmits<{ ready: []; failed: [message: string, final: boolean]; synced: [changed: number[] | null];
+  refused: [slots: Record<number, string>] }>();
 const canvas = ref<HTMLCanvasElement | null>(null);
 const error = ref("");
 // Where the preview is on its way to the first frame, said in the canvas's place until it is drawn (not on a still
@@ -90,13 +96,17 @@ const LAYOUT_PAUSE = 200;
 const layout = () => props.layout === undefined ? doc.document : props.layout;
 // The states again every ten seconds after the last time (a fallback for the live stream), soon after the stream says
 // something changed, and once typing pauses; every wait goes with the preview.
+// The preview behind the editor holds every card it shows, the library's too, and in a home some sensor always changes:
+// it takes new values at most this often, so an editor left open is no work for the add-on on a small computer.
+const MANUAL_PACE = 5000;
+let receivedAt = -Infinity;
 // A hidden tab asks nothing: what came due meanwhile is asked for once the tab is shown again.
 const sight = useDocumentVisibility();
 let due = false;
 const whenInSight = () => { if (sight.value === "hidden") due = true; else receive(); };
 watch(sight, (now) => { if (now === "visible" && due) { due = false; receive(); } });
 const refreshLater = useTimeoutFn(whenInSight, 10000, { immediate: false });
-const refreshSoon = useTimeoutFn(whenInSight, 100, { immediate: false });
+const refreshSoon = useTimeoutFn(whenInSight, () => Math.max(100, (props.manual ? MANUAL_PACE : 0) - (performance.now() - receivedAt)), { immediate: false });
 const layoutPause = useTimeoutFn(() => receive(), LAYOUT_PAUSE, { immediate: false });
 // One frame each time the browser draws; a still screen only while it is in sight (useElementVisibility).
 const frames = useRafFn(draw, { immediate: false });
@@ -119,7 +129,7 @@ function screenSettings() {
   const screen = props.screen;
   module.ccall('preview_settings', null, ['string'], [JSON.stringify({
     name: screen?.name || layout()?.title || '', firmware: screen?.firmware || '', online: screen?.online ?? false,
-    values: screen?.settings?.values || {},
+    values: { ...screen?.settings?.values, ...(props.pageBar === undefined ? {} : { page_buttons: props.pageBar }) },
     dimmable: screen?.settings?.keys.includes('brightness'), standby: screen?.screensaver?.standby,
   })]);
 }
@@ -197,14 +207,16 @@ async function receive() {
   if (!module || disposed || !document) return;
   const revision = ++generation;
   refreshLater.stop();
-  behind = false; receiving += 1;
+  behind = false; receiving += 1; receivedAt = performance.now();
   try {
-    const result = await send<{ revision: string; configuration: Record<string, unknown>[]; values: Record<string, unknown>[] }>("firmware-preview", "POST", {
+    const result = await send<{ refused?: Record<number, string>; revision: string; configuration: Record<string, unknown>[]; values: Record<string, unknown>[] }>("firmware-preview", "POST", {
       shape: { width: props.width, height: props.height, columns: props.columns, rows: props.rows },
       layout: document,
+      ...(props.manual ? { cards: true } : {}),
       ...(props.examples?.length ? { examples: props.examples } : {}),
     });
     if (disposed || revision !== generation) return;
+    if (result.refused) { behind = true; emit("refused", result.refused); return; }
     time();
     const deliver = (packet: Record<string, unknown>) => {
       const status = module!.ccall("preview_receive", "string", ["string"], [JSON.stringify({
@@ -299,7 +311,12 @@ function capture(page: number): { cards: GlassCard[]; canvas: () => HTMLCanvasEl
     return null;
   }
 }
-defineExpose({ capture });
+// Whether a picture a card asked for is on its way, or came a moment ago: the firmware asks, is given a link, fetches it
+// and draws it in steps of their own, and between two of them nothing is under way (0.4 s from the link to the fetch).
+const PICTURE_PAUSE = 800;
+let picturesAsked = 0, pictureAt = -Infinity;
+const busy = () => picturesAsked > 0 || fetchingImage || performance.now() - pictureAt < PICTURE_PAUSE;
+defineExpose({ capture, busy });
 
 async function sendActions() {
   if (sendingActions || !module || disposed) return;
@@ -337,6 +354,7 @@ async function sendActions() {
 }
 
 async function requestImage(request: Record<string, unknown>) {
+  picturesAsked += 1;
   try {
     const packet = await send<Record<string, unknown>>('firmware-preview/image', 'POST', {
       request, shape: { width: props.width, height: props.height, ...(props.dpi ? { dpi: props.dpi } : {}), ...(props.inks ? { inks: props.inks } : {}) },
@@ -347,7 +365,8 @@ async function requestImage(request: Record<string, unknown>) {
       time();
       module.ccall('preview_receive', 'string', ['string'], [JSON.stringify({ ...packet, v: 2, seq: ++sequence })]);
     }
-  } catch { /* Firmware image timeouts keep the placeholder and retry. */ }
+  } catch { /* Firmware image timeouts keep the placeholder and retry. */
+  } finally { picturesAsked -= 1; pictureAt = performance.now(); }
 }
 
 async function fetchImages() {
@@ -363,6 +382,7 @@ async function fetchImages() {
         if (!path) throw new Error('Invalid preview image link');
         const response = await api(`firmware-preview/images/${path[1]}`, { signal: downloads.signal });
         const bytes = new Uint8Array(await response.arrayBuffer());
+        pictureAt = performance.now();
         if (disposed || !module) break;
         const buffer = module._preview_image_buffer(request.id, bytes.length);
         if (buffer) {
@@ -377,7 +397,8 @@ async function fetchImages() {
 }
 
 function refreshLiveState() {
-  refreshSoon.start();
+  // Counted from the last values, not from the last change: changes one after another must not put it off for ever.
+  if (!refreshSoon.isPending.value) refreshSoon.start();
 }
 
 function entityQuery() {
@@ -460,7 +481,7 @@ watch(layout, () => { behind = true; layoutPause.start(); }, { deep: true });
 watch(language, speak);
 watch(() => props.dark, shade);
 watch(entityQuery, listen);
-watch(() => [props.screen?.settings, props.screen?.online], screenSettings, { deep: true });
+watch(() => [props.screen?.settings, props.screen?.online, props.pageBar], screenSettings, { deep: true });
 watch(() => [props.controls, props.still, props.screen?.id], settingsControls);
 watch(() => [props.screen?.id, props.still, sight.value, language()], listenSettings);
 onBeforeUnmount(() => {

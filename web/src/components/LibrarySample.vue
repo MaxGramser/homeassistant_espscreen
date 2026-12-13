@@ -8,6 +8,7 @@
 import { computed } from "vue";
 import { vDrag } from "../drag";
 import { t } from "../i18n";
+import { canonicalOptions } from "../model/tile-options";
 import { cardContent, cardHeight, frameOf } from "../model/ui-scale";
 import type { Sample } from "../editor/library-tiles";
 import { useCanvasStore } from "../stores/canvas";
@@ -37,7 +38,8 @@ const scale = computed(() => Math.min(props.zoom, (props.maxHeight ?? Infinity) 
 const labels = computed(() => Object.fromEntries((inv.inventory.controls?.[props.sample.tile.entity.split(".")[0]]?.choices ?? []).map((choice) => [choice.key, choice.label])));
 // On the shelf a name stands still: dozens of names rolling by at once read as none, and a name cut at its front reads
 // as another. The tile that is placed keeps its own choice (the inspector's two switches).
-const shown = computed<Tile>(() => ({ ...props.sample.tile, options: { ...props.sample.tile.options, name_scroll: "off", sub_scroll: "off" } as Tile["options"] }));
+// In the form a layout takes them: a card without a second line (the energy card, the map) has none to hold still.
+const shown = computed<Tile>(() => ({ ...props.sample.tile, options: canonicalOptions(props.sample.tile.entity, { ...props.sample.tile.options, name_scroll: "off", sub_scroll: "off" }) }));
 // Under a tile: its face where it has another than the plain card, and its controls.
 const controls = computed(() => {
   const display = String(props.sample.tile.options?.display ?? "standard");

@@ -534,6 +534,14 @@ a:hover { text-decoration: underline; }
 .face-wait { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center; padding: 6px 12px; background: var(--glass-card);
   border: 1px solid var(--glass-line); color: var(--glass-muted); font-size: 12px; font-weight: 500; overflow: hidden; animation: face-wait 1.6s ease-in-out infinite alternate; }
 .face-wait .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A plugin's tile the preview has no code for: which tile stands here, in the page's own colours. */
+.face-unseen { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--glass-card);
+  border: 1px solid var(--glass-line); color: var(--glass-ink-soft); font-size: 12px; overflow: hidden; }
+.face-unseen .mdi { font-size: 20px; line-height: 1; color: var(--glass-muted); }
+.face-unseen .words { display: grid; min-width: 0; }
+.face-unseen b, .face-unseen small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.face-unseen b { font-weight: 600; }
+.face-unseen small { font-size: 11px; color: var(--glass-muted); }
 @keyframes face-wait { from { opacity: 0.55; } to { opacity: 0.9; } }
 @media (prefers-reduced-motion: reduce) { .face-wait { animation: none; } }
 .tile .remove { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: #ffffffd9; color: #5a5f66; border: 1px solid #dcdcdc; font-size: 10px; line-height: 1; display: grid; place-items: center; opacity: 0; transition: opacity 0.12s; z-index: 1; }
