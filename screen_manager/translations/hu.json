@@ -4901,6 +4901,7 @@
       "invalid_shape": "Válassz nevet, támogatott profilt, 1–8 oszlopos/soros rácsot és 160–2560 pixeles vásznat.",
       "canvas": "LVGL firmware-előnézet",
       "drawing": "A képernyő rajzolása…",
+      "no_picture": "Még nincs kép",
       "packet_error": "A firmware elutasított egy előnézeti csomagot: {message}",
       "stopped": "A firmware-előnézet leállt: {message}",
       "remove": "Az előnézet és a böngészőben mentett elrendezése.",

@@ -307,10 +307,20 @@ scrolled asks the app for one layout where it comes to rest.
 layout before still runs would be another tile's picture. `FirmwarePreview` gives no card until the firmware has the
 layout as it is now, and says with `synced` which layout that is; `GlassFaces` reads only from that one.
 
-**A card that waits says so.** `preview_cards` marks a card `wait` while its own picture is on its way, or while a
-spinner turns in it (a map that has no map yet). A picture of such a card would be a spinner that stands still, so the
-card shows the editor's own moving wait instead. A tile of the draft is taken as the glass has it after eight seconds;
-a tile the library offers keeps waiting and is not asked for again.
+**A card that waits for its picture.** `preview_cards` marks a card `wait` while its own picture is on its way, or
+while a spinner turns in it (a map that has no map yet). What happens then depends on whose card it is:
+
+- A tile of the draft is taken as the glass has it, at once. Its page lives, so the picture follows when it comes and a
+  spinner in it turns. One that has a picture of an earlier visit keeps that until the new one is there.
+- A tile the library offers is drawn once and kept, and a picture of a spinner would stand still for ever. It shows the
+  editor's own moving wait until its picture is there. When the picture has not come after the firmware stood on its
+  page for six seconds, the card stands with its name and "No picture yet" (`faces.lacking`), and is not asked for
+  again in this visit.
+
+**The glass stands on a page that waits.** The firmware fetches the pictures of the page on its glass first and lets
+those of other pages wait (`picture_loader.h`). So when the cards that wait are on more than one page, `GlassFaces`
+stands on one of those pages for three seconds, then the next (`STAND`, `lingers()`). Turning between them at every
+step would leave none of them the time to fetch anything, and a camera in the library would wait for ever.
 
 **Requests in the right order.** Three rules keep a slow app, or a home reached from far away, from holding the editor
 up. A request for new values never goes out over a layout that is on its way: that would throw the layout's answer away

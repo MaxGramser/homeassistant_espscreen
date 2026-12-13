@@ -4901,6 +4901,7 @@
       "invalid_shape": "Elige un nombre, un perfil compatible, una cuadrícula de 1–8 columnas/filas y un lienzo de 160–2560 píxeles.",
       "canvas": "Vista previa del firmware LVGL",
       "drawing": "Dibujando tu pantalla…",
+      "no_picture": "Aún sin imagen",
       "packet_error": "El firmware rechazó un paquete de vista previa: {message}",
       "stopped": "Vista previa del firmware detenida: {message}",
       "remove": "La vista previa y su diseño guardado en este navegador.",

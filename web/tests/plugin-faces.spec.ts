@@ -708,22 +708,41 @@ describe("the firmware behind the editor", () => {
     changes = { n: 2 };
     await settle(1000);
     expect(faces.of(key)).toBeDefined();
-    // A picture that never comes: a tile of the draft is shown as the glass has it after a while; one the library offers
-    // keeps saying that it waits, since its picture would be a spinner that stands still, and is not asked for again.
+    // A picture that is not there yet. A tile of the draft is shown as the glass has it at once: its page lives, so the
+    // picture follows. One the library offers says that it waits, and after a while stands with its name and is not
+    // asked for again: its picture would be a spinner that stands still.
     changes = { wait: true };
     const [camera] = lights(2, false).slice(1), other = faces.keyOf(camera!), [own] = lights(3).slice(2), mine = faces.keyOf(own!);
     faces.ask(camera!); faces.stands("sight", other, true);
     faces.ask(own!);
     await settle(3000);
-    expect([faces.of(other), faces.of(mine)]).toEqual([undefined, undefined]);
-    const clock = performance.now.bind(performance);
-    vi.spyOn(performance, "now").mockImplementation(() => clock() + 9000);
-    await settle(1500);
     expect(faces.of(mine)).toBeDefined();
     expect(faces.of(other)).toBeUndefined();
+    expect(faces.lacking.has(other)).toBe(false);
+    // The firmware stood on its page for it long enough.
+    const clock = performance.now.bind(performance);
+    let later = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => clock() + later);
+    for (let second = 0; second < 9; second += 1) { later += 1000; await settle(200); }
+    expect(faces.of(other)).toBeUndefined();
+    expect(faces.lacking.has(other)).toBe(true);
     vi.mocked(send).mockClear();
     await settle(3000);
     expect(vi.mocked(send).mock.calls.filter(([path]) => path === "firmware-preview").length).toBeLessThanOrEqual(1);
+  });
+
+  it("stands on one page at a time while cards wait for their pictures, so the firmware can fetch them", async () => {
+    cardsAre(() => cells(40, () => ({ wait: true })));
+    wrapper = open();
+    await settle(1500);
+    // More cards than one page holds, all waiting for a picture of their own: two pages of them.
+    const faces = useFacesStore();
+    for (const ask of lights(14, false)) { faces.ask(ask); faces.stands("sight", faces.keyOf(ask), true); }
+    await settle(1000);
+    firmware._preview_show.mockClear();
+    // Twenty steps: not a page turn at each of them.
+    await settle(2000);
+    expect(firmware._preview_show.mock.calls.length).toBeLessThanOrEqual(2);
   });
 
   it("draws the page itself, its cards' places filled in, and again when its bar changes", async () => {

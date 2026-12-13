@@ -526,6 +526,11 @@ a:hover { text-decoration: underline; }
 .face-wait { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--glass-card);
   border: 1px solid var(--glass-line); color: var(--glass-muted); font-size: 12px; font-weight: 500; overflow: hidden; animation: face-wait 1.6s ease-in-out infinite alternate; }
 .face-wait .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Its own picture did not come (a camera that is away): its name and why, and nothing that turns. */
+.face-wait.still { animation: none; opacity: 0.9; }
+.face-wait.still .words { display: grid; min-width: 0; }
+.face-wait.still b { font-weight: 600; color: var(--glass-ink-soft); }
+.face-wait.still small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A plugin's tile the preview has no code for: which tile stands here, in the page's own colours. */
 .face-unseen { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--glass-card);
   border: 1px solid var(--glass-line); color: var(--glass-ink-soft); font-size: 12px; overflow: hidden; }
