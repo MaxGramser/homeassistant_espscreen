@@ -29,11 +29,14 @@ def core_list(script):
 
 
 class FirmwareLetters(unittest.TestCase):
-    def test_the_app_and_the_firmware_name_the_same_letters(self):
-        self.assertEqual(set(core_list('cyrillic')), set(header_bar.SCRIPT_GLYPHS['cyrillic']))
-        self.assertEqual(len(core_list('cyrillic')), len(set(core_list('cyrillic'))), 'a letter twice')
-        # None of them is a Latin glyph already in the fonts, which ESPHome refuses as a duplicate.
-        self.assertFalse(set(core_list('cyrillic')) & set(header_bar.GLYPHS))
+        def test_the_app_and_the_firmware_name_the_same_letters(self):
+        for script in ('cyrillic', 'greek'):
+            with self.subTest(script=script):
+                self.assertEqual(set(core_list(script)), set(header_bar.SCRIPT_GLYPHS[script]))
+                self.assertEqual(len(core_list(script)), len(set(core_list(script))), 'a letter twice')
+                # None of them is a Latin glyph already in the fonts, which ESPHome refuses as a duplicate.
+                self.assertFalse(set(core_list(script)) & set(header_bar.GLYPHS))
+
 
     def test_every_text_font_takes_the_letters_of_its_language_last(self):
         for font in TEXT_FONTS:
@@ -44,15 +47,16 @@ class FirmwareLetters(unittest.TestCase):
 
     def test_the_letters_go_only_into_a_screen_built_in_such_a_language(self):
         expression = re.search(r"(?m)^  SCRIPT_GLYPHS: '(.*)'$", CORE).group(1)
-        for language, carried in (('en', ''), ('nl', ''), ('pt-BR', ''), ('ru', core_list('cyrillic'))):
-            with self.subTest(language=language):
-                values = {'LANGUAGE': language, 'SCRIPT_GLYPHS_CYRILLIC': core_list('cyrillic')}
-                self.assertEqual(profiles.resolve(expression, values), carried)
+        for language, carried in (('en', ''), ('nl', ''), ('pt-BR', ''), ('ru', core_list('cyrillic')), ('el', core_list('greek'))):
+    with self.subTest(language=language):
+        values = {'LANGUAGE': language, 'SCRIPT_GLYPHS_CYRILLIC': core_list('cyrillic'), 'SCRIPT_GLYPHS_GREEK': core_list('greek')}
+        self.assertEqual(profiles.resolve(expression, values), carried)
+
 
     def test_the_languages_it_takes_are_the_cyrillic_translation_files(self):
         named = set(re.findall(r'"([a-z]{2,3})"', re.search(r'(?m)^  SCRIPT_GLYPHS: (.*)$', CORE).group(1)))
         files = {path.stem for path in (ROOT / 'screen_manager/translations').glob('*.json')
-                 if json.loads(path.read_text(encoding='utf-8')).get('_meta', {}).get('script') == 'cyrillic'}
+         if json.loads(path.read_text(encoding='utf-8')).get('_meta', {}).get('script') in ('cyrillic', 'greek')}
         self.assertEqual(named, files)
 
 
