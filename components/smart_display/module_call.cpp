@@ -463,6 +463,10 @@ void talk_up() {
   talk_uplink::set_muted(mic_off || on_hold);
 }
 
+// When a ring took the view of a live call (0: it has it). The app brings the call back as the ring goes (`live`); should
+// it not, the call takes its view again by itself: nobody sits in a call they cannot see or end.
+uint32_t taken_at = 0;
+constexpr uint32_t BACK_MS = 1500, BACK_HELD_MS = 5000;
 bool view_due = false;  // the call went live under a doorbell's ring, which has the full view until it ends
 void open_live_view() {
   free_card();
@@ -784,7 +788,12 @@ void build(lv_obj_t *root, const std::string &name) {
   if (with_video) {
     // The other's picture in the room beside or above the keys (the doorbell's way, until the overlay of the next step).
     if (lying) room = {m.x, m.y, w - 3 * m.x - d, h - 2 * m.y};
-    else room = {m.x, m.y, w - 2 * m.x, h - 3 * m.y - d};
+    else {
+      // Below the dot of this screen's camera, which is on in a call: a picture under it would never be drawn (a standing
+      // Guition 4.3 showed none of the other screen, 2026-12-13). Lying down the dot is beside the room, over the keys.
+      const int top = std::max<int>(m.y, camera_dot::bottom());
+      room = {m.x, top, w - 2 * m.x, h - top - 2 * m.y - d};
+    }
     timer_label = lv_label_create(root);
     if (detail_font) lv_obj_set_style_text_font(timer_label, detail_font, 0);
     lv_obj_set_style_text_color(timer_label, theme::color(theme::CAMERA_NOTE), 0);
@@ -826,9 +835,15 @@ void build(lv_obj_t *root, const std::string &name) {
   tick(esphome::millis());
 }
 
+void leave() {
+  if (stage == Stage::OUT || stage == Stage::LIVE) hang_up_cb(nullptr);
+}
 void closing() {
   // A view that goes while the call stands (a doorbell's ring): the app's `held` says how; the voice stops with it.
-  if (stage == Stage::LIVE) talk_uplink::stop();
+  if (stage == Stage::LIVE) {
+    talk_uplink::stop();
+    taken_at = esphome::millis() | 1;
+  }
   forget_view_parts();
 }
 
@@ -867,6 +882,14 @@ void tick(uint32_t now) {
   if (view_due && stage != Stage::LIVE) view_due = false;
 #ifdef SD_MOD_DOORBELL
   if (view_due && !doorbell::shown()) open_live_view();
+  if (stage != Stage::LIVE || camera_root) {
+    if (stage != Stage::LIVE || full_view == glass_owner::View::CALL) taken_at = 0;
+    else taken_at = now | 1;  // the ring still has it
+  } else if (taken_at && !hung_up_at && now - taken_at >= (on_hold ? BACK_HELD_MS : BACK_MS)) {
+    ESP_LOGI(TAG, "the call takes its view again after the ring");
+    on_hold = false;
+    open_live_view();
+  }
 #endif
   if (stage == Stage::LIVE && timer_label) {
     const std::string t = timer_text();

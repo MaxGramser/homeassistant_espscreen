@@ -7,7 +7,7 @@
 // setting takes it away. Solid while anyone watches (Home Assistant, or a plugin's Capture::CAMERA); a ring of the same
 // size while the camera only senses on the screen (Capture::SENSING, plugin API 0.20: a light level, motion), so a
 // glance tells "seen" from "counted". It lies in the top bar's row, so it never lies over a live picture (live_view.h
-// stops one under anything LVGL draws). The rule is the screen's, not a plugin's: the plugin API only reports to it.
+// stops one under anything LVGL draws); a call's view has no bar and keeps its picture below the dot (camera_dot::bottom). The rule is the screen's, not a plugin's: the plugin API only reports to it.
 //
 // Included by plugin_host.cpp alone, in a build with a plugin (a camera is always a plugin's).
 #include <algorithm>
@@ -20,6 +20,7 @@
 #include "esphome/core/log.h"
 #include "lvgl.h"
 #include "plugin_api.h"
+#include "plugin_host.h"
 #include "theme.h"
 #include "ui_scale.h"
 #ifdef USE_CAMERA
@@ -65,7 +66,7 @@ inline void update(uint32_t now) {
     return;
   }
   if (!dot) {
-    const int d = std::max(6, ::ui::mm(2));
+    const int d = camera_dot::size();
     dot = lv_obj_create(lv_layer_sys());
     lv_obj_remove_style_all(dot);
     lv_obj_remove_flag(dot, LV_OBJ_FLAG_CLICKABLE);
@@ -73,7 +74,7 @@ inline void update(uint32_t now) {
     lv_obj_set_size(dot, d, d);
     lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_opa(dot, LV_OPA_COVER, 0);
-    lv_obj_align(dot, LV_ALIGN_TOP_RIGHT, -std::max(3, ::ui::mm(1)), std::max(3, ::ui::mm(1)));
+    lv_obj_align(dot, LV_ALIGN_TOP_RIGHT, -camera_dot::margin(), camera_dot::margin());
     lv_obj_set_style_border_width(dot, std::max(1, d / 5), 0);  // the ring's line, a fifth of the dot
     dot_dark = !theme::dark;          // coloured below
     dot_ring = now_state != SENSING;  // shaped below

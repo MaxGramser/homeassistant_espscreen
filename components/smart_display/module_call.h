@@ -71,6 +71,8 @@ live_view::Rect area();                             // the room of the other's p
 const std::string &link();
 void sound_changed();
 void closing();
+void leave();                                       // someone leaves the screen for good (a standby by hand, a swipe home):
+                                                    // that hangs up; a call that rings rings on
 void tick(uint32_t now);
 }  // namespace call
 }  // namespace runtime_tiles

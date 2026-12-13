@@ -195,6 +195,9 @@ inline void camera_close() {
 // Someone leaves for good (a standby by hand, a swipe home): the view ends whosever it is, and nothing opens again.
 inline void camera_leave() {
   camera_aside = {};
+#ifdef SD_MOD_CALL
+  call::leave();
+#endif
   camera_close();
 }
 // The cards close (screen_hooks::cards_closed): a camera someone opened goes with them. A ring's view and a call's end

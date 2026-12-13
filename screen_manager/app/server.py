@@ -5311,6 +5311,7 @@ class Manager:
         if any(links.values()):
             self.live.warm(camera)  # its first picture on its way before the first screen opens its link
         state = self.doorbell_lock_state(door)
+        await self.call_door([screen.get('node') for screen in views], True)
         sent = await self.doorbell_send(views, lambda screen: self.doorbells.message(key, door_state=state, link=links.get(screen['id']),
                                                                                   talk=talks.get(screen['id']), chime=chimes.get(screen['id']))) if views else 0
         if door and door.get('lock') and views:
@@ -5331,8 +5332,10 @@ class Manager:
     async def doorbell_close(self, key, views, alerts):
         """A ring ends: its view closes on `views` (inboxes), its alert on `alerts` (nodes)."""
         screens = [screen for screen in self.screens() if screen['id'] in set(views) and self.transport(screen['id'], screen)]
-        self.doorbells.gone(key, [screen.get('node') for screen in self.screens() if screen['id'] in set(views)])
+        nodes = [screen.get('node') for screen in self.screens() if screen['id'] in set(views)]
+        self.doorbells.gone(key, nodes)
         closed = await self.doorbell_send(screens, self.doorbells.message(key, close=True)) if screens else 0
+        await self.call_door(nodes, False)
         if alerts:
             await self.broadcast(BROADCAST_DISMISS, {'screen': list(alerts)}, ring=True)
         return closed
@@ -5420,6 +5423,7 @@ class Manager:
             return
         if action in ('closed', 'missed') and isinstance(key, str):
             self.doorbells.gone(key, [node])
+            await self.call_door([node], False)
         if action in doorbell.ANSWERS and isinstance(key, str):
             had_missed = self.doorbells.missed is not None
             first = not (self.doorbells.ring(key) or {'answered': True})['answered']
@@ -5583,6 +5587,13 @@ class Manager:
             if entry.get('domain') == 'esphome' and data.get('host') == screen.get('ip'):
                 return data.get('noise_psk')
         return None
+
+    async def call_door(self, nodes, rings):
+        """A doorbell's ring goes before a call (docs/CALLS.md): a screen in a call that shows one holds it, muted on both
+        ends, and the call is there again once no ring shows on that screen any more."""
+        for node in nodes:
+            if node and (rings or not self.doorbells.rings_at(node)):
+                await self.call_send(self.calls.door(node, rings))
 
     async def call_send(self, outs):
         """What calls.py said: each state to its screen with what it needs, each event into Home Assistant."""

@@ -68,7 +68,9 @@ silence to whoever listens, as a call with sound alone does.
 ## Signalling
 
 The add-on holds every call (`calls.py`, pure and tested without Home Assistant): one call a screen, busy, a ring nobody answers
-is missed after 45 s, both ends gone, a doorbell's ring goes first (the call is held and comes back). A screen says what a finger
+is missed after 45 s, both ends gone, a doorbell's ring goes first (the call is held, muted at both ends, while a screen in it shows the ring, and comes
+back as that view goes: `Manager.call_door`; a screen that hears nothing of the app takes its call's view again by itself
+after 1.5 seconds, five when the app said `held`). A screen says what a finger
 did with the event `esphome.screen_call` (`action`: list, dial, cancel, answer, decline, end, camera, mic; `to`, `video`, `key`).
 The add-on answers with the op `call` (`s`: out, ring, live, held, end) and the list with the op `contacts`, in parts of twelve
 rows so a house of thirty screens fits. Home Assistant gets one event per call: `esp_screens_call_started`, `_answered`,
