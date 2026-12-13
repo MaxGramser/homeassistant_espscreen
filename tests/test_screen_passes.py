@@ -9,6 +9,7 @@ import tempfile
 import time
 import unittest
 from copy import deepcopy
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest import mock
 
@@ -99,6 +100,7 @@ class Passes(unittest.IsolatedAsyncioTestCase):
         def sender(name):
             async def hurry(index, tile, value, revision):
                 sent.append((name, index, (await value())['state'], revision))
+                return 0, 1, 2
             return mock.Mock(hurry=hurry, features=set())
 
         async def value():
@@ -106,8 +108,10 @@ class Passes(unittest.IsolatedAsyncioTestCase):
         mine = {4: ({'entity': ALARM}, value), 5: ({'entity': 'alarm_control_panel.shed'}, value)}
         self.m.page_senders = {HALL: sender('hall'), KITCHEN: sender('kitchen')}
         self.m.page_values = {HALL: {'rev': 'r1', 'urgent': mine}, KITCHEN: {'rev': 'r2', 'urgent': {}}}
-        self.m.ha.on_alarm(ALARM)
-        await asyncio.sleep(0.02)
+        with self.assertLogs('screen_manager', 'INFO') as logs:
+            self.m.ha.on_alarm(ALARM, datetime.now(timezone.utc).isoformat())
+            await asyncio.sleep(0.02)
+        self.assertRegex(logs.output[0], r'Alarm on .*: here after \d+ ms, its turn 0, made 1, answered 2')
         self.assertEqual(sent, [('hall', 4, 'pending', 'r1')])
 
     async def test_other_changes_still_come_together(self):
@@ -150,7 +154,8 @@ class Lane(unittest.IsolatedAsyncioTestCase):
 
     async def test_it_goes_alone_and_once(self):
         self.alarm['state'] = 'pending'
-        self.assertTrue(await self.sender.hurry(1, self.tile, self.now, self.sender.confirmed))
+        went = await self.sender.hurry(1, self.tile, self.now, self.sender.confirmed)
+        self.assertEqual(len(went), 3, 'it says where its time went')
         self.assertEqual([row[1:] for row in self.sent()], [(1, 'pending')])
         # The round that follows has the same news and says nothing again.
         self.values[1] = deepcopy(self.alarm)
@@ -158,7 +163,7 @@ class Lane(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.screen.messages), 1)
         # Another layout on the screen: the round's business.
         self.alarm['state'] = 'disarmed'
-        self.assertFalse(await self.sender.hurry(1, self.tile, self.now, 'another'))
+        self.assertIsNone(await self.sender.hurry(1, self.tile, self.now, 'another'))
 
     async def test_a_round_that_is_behind_never_takes_it_back(self):
         # The round worked its values out before someone came in (it waited for a forecast), and sends them after.

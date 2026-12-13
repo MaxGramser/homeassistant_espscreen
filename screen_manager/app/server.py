@@ -304,7 +304,7 @@ class HomeAssistant:
         self.language_of = lambda: 'en'
         self.config_stale = False
         self.on_config = lambda: None
-        self.on_alarm = lambda entity: None  # an alarm panel's state changed: the manager sends it at once (alarm_now)
+        self.on_alarm = lambda entity, fired=None: None  # an alarm panel's state changed: the manager sends it at once (alarm_now)
         # Home Assistant's time zone changed (a screen in a van that crosses one): the manager resyncs the
         # screens' clocks, which Home Assistant's ESPHome integration only tells a screen when it connects.
         self.on_time_zone = lambda: None
@@ -466,7 +466,7 @@ class HomeAssistant:
                         self.dirty.add(eid)
                         self.changed.set()
                         if alarm_screens.is_alarm(eid):
-                            self.on_alarm(eid)
+                            self.on_alarm(eid, event.get('time_fired'))
                 elif event.get('event_type') in REGISTRY_EVENTS:
                     self.registry_changed.set()
                 elif event.get('event_type') == 'repairs_issue_registry_updated':
@@ -4223,15 +4223,20 @@ class Manager:
             if changed:
                 self.notify()
 
-    def alarm_now(self, entity):
+    def alarm_now(self, entity, fired=None):
         """An alarm's state goes to every screen that has it the moment Home Assistant says it, beside the sync loop: that
         one gathers what changes for a quarter of a second, and a round may wait seconds for a forecast."""
         for inbox, held in list(self.page_values.items()):
             mine = {i: row for i, row in (held.get('urgent') or {}).items() if row[0]['entity'] == entity}
             if mine and inbox in self.page_senders:
-                asyncio.ensure_future(self.hurry(inbox, held['rev'], mine))
+                asyncio.ensure_future(self.hurry(inbox, held['rev'], mine, fired))
 
-    async def hurry(self, inbox, revision, urgent):
+    async def hurry(self, inbox, revision, urgent, fired=None):
+        try:
+            # Home Assistant and this app share a clock.
+            late = round((datetime.now(timezone.utc) - datetime.fromisoformat(fired)).total_seconds() * 1000)
+        except (TypeError, ValueError):
+            late = -1
         screen = self.screen(inbox) or {}
         if not screen.get('online'):
             return
@@ -4239,7 +4244,9 @@ class Manager:
         try:
             with self.drawing(inbox, screen):
                 for index, (tile, value) in urgent.items():
-                    await self.page_senders[inbox].hurry(index, tile, value, revision)
+                    went = await self.page_senders[inbox].hurry(index, tile, value, revision)
+                    if went:
+                        LOG.info('Alarm on %s: here after %d ms, its turn %d, made %d, answered %d', screen.get('name') or inbox, late, *went)
         except Exception as error:
             # The sync loop has the same change, and what comes of a screen that does not answer is its to settle.
             LOG.info('An alarm went to %s with the round instead (%s)', screen.get('name') or inbox, type(error).__name__)

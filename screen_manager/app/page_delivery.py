@@ -9,6 +9,7 @@ from copy import deepcopy
 import json
 import logging
 import re
+import time
 
 from core import (BAR_CARDS_FEATURE, SECTIONS_FEATURE, ENTITY_REPEAT_MIN_FIRMWARE, FIRMWARE_MAX_BAR_ITEMS, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, FREE_PAGES_MIN_FIRMWARE,
                   NIGHTSTAND_MIN_FIRMWARE, STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES, STORE_MAX_TILES, is_key, repeated_entities, sizes_on)
@@ -576,11 +577,17 @@ class Sender:
     async def hurry(self, index, tile, value, revision):
         """A value that waits for no round (Manager.alarm_now), to a screen that holds this layout. `value` makes it, at
         the moment it goes. A round that runs sends it itself between two of its messages (synchronize, `urgent`)."""
+        came = time.monotonic()
         async with self.lock:
             if not self.session or self.confirmed != revision or index >= len(self.values):
-                return False
+                return None
+            mine = time.monotonic()
             try:
-                return await self._value(index, tile_message(await value(), tile, initial=False), revision)
+                message = tile_message(await value(), tile, initial=False)
+                made = time.monotonic()
+                # Where its time went, in milliseconds: its turn, making it, the screen's answer. None: it had it already.
+                return (round((mine - came) * 1000), round((made - mine) * 1000),
+                        round((time.monotonic() - made) * 1000)) if await self._value(index, message, revision) else None
             except TimeoutError:
                 self.timed_out()
                 raise
