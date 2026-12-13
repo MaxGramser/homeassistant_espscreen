@@ -11,6 +11,8 @@ from pathlib import Path
 import sys
 import tarfile
 import tempfile
+import time
+import types
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'screen_manager/app'))
@@ -299,6 +301,49 @@ class BuildServerTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn('INFO done', [line.strip() for line in logs])   # the colour codes, written out, are gone
         self.assertEqual(self.server.last['where'], 'server')
         self.assertIsNone(self.server.building)
+
+    async def test_a_flood_of_lines_leaves_the_app_its_turn(self):
+        # A server that compiled ahead of a slow network sends hundreds of lines at once. An alarm waits for none of it:
+        # at home they held the app for 1.1 s (2026-12-13). Neither a frame nor a line that is already here may be taken
+        # without the loop going round.
+        async def longest_wait(work):
+            waits, done = [0.0], asyncio.ensure_future(work)
+            while not done.done():
+                begun = time.monotonic()
+                await asyncio.sleep(0)
+                waits.append(time.monotonic() - begun)
+            await done
+            return max(waits)
+
+        class Here:   # a websocket whose frames are all in already: taking one never waits
+            def __init__(self, frames):
+                self.frames = iter(frames)
+
+            def __aiter__(self):
+                return self
+
+            async def __anext__(self):
+                for frame in self.frames:
+                    return types.SimpleNamespace(type=build_server.aiohttp.WSMsgType.BINARY, data=frame)
+                raise StopAsyncIteration
+
+            async def close(self):
+                pass
+
+        def slowly(value):
+            time.sleep(0.002)
+            return value
+        frames = [b'{}'] * 150
+        link = build_server.Link(Here(frames), types.SimpleNamespace(decrypt=lambda data: slowly({'type': 'job_output'})), {})
+        self.assertLess(await longest_wait(link.run(lambda: None)), 0.1, 'frames')
+        job = types.SimpleNamespace(events=asyncio.Queue())
+        for number in range(150):
+            job.events.put_nowait(('output', f'line {number}'))
+        job.events.put_nowait(('state', {'status': 'completed'}))
+        logs = []
+        await_lines = self.server._follow(job, lambda line: logs.append(slowly(line)), lambda step: None, 'Workshop PC')
+        self.assertLess(await longest_wait(await_lines), 0.1, 'lines')
+        self.assertEqual(logs, [f'line {number}' for number in range(150)])
 
     async def test_the_same_yaml_again_takes_the_build_just_made(self):
         # An update builds, then installs: the second asks the server nothing when the YAML did not change.
