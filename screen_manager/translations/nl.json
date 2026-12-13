@@ -1158,7 +1158,7 @@
         "missing": "Dat staat niet meer op de SD-kaart.",
         "full": "Er is geen ruimte meer op de SD-kaart.",
         "exists": "Er staat al een bestand met die naam op de SD-kaart.",
-        "changed": "Het bestand is intussen veranderd. Er is niets verwijderd.",
+        "changed": "De SD-kaart of het bestand is intussen veranderd. Kijk opnieuw voordat je verwijdert.",
         "broken": "Het bestand is niet heel aangekomen. Probeer het opnieuw.",
         "card": "De SD-kaart weigert het. Misschien is hij versleten, vergrendeld of nep.",
         "large": "Dit bestand is te groot. Per bestand kan maximaal 50 MB.",
@@ -3697,7 +3697,7 @@
         "DISPLAY_MODEL": "Begin met de eerste. Kies de andere als het scherm zwart blijft of ruis of een verminkt beeld laat zien.",
         "FLASH_SIZE": "De meeste van deze borden hebben 16 MB. Kies 8 MB als het scherm na de installatie zwart blijft en steeds opnieuw start.",
         "BOARD_VARIANT": "Kies het bord dat je hebt. Op het gele bord zonder behuizing komt een tik linksboven anders rechtsonder terecht.",
-        "PANEL": "Seeed bouwt een van twee panelen in; het label zegt niet welk. Begin met GX. Kies DX als het scherm flets is met een eerder beeld dat erachter doorschemert."
+        "PANEL": "Seeed bouwt een van twee panelen in; het label zegt niet welk. Begin met GX. Kies DX alleen als het scherm met GX niet op je aanraking reageert."
       },
       "choice_option": {
         "BOARD_VARIANT": {

@@ -1,4 +1,5 @@
 // The CPU's mix of two pictures (components/smart_display/picture_mix.h) against one that takes its pixels one by one.
+#include <initializer_list>
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>

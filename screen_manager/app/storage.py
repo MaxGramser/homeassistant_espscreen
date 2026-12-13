@@ -23,10 +23,10 @@ import photo_album
 LOG = logging.getLogger(__name__)
 
 # The hello's word for a screen that takes jobs, its event when a card came or went, and the first firmware that has
-# both: None until that firmware is released, so nobody is offered an update that brings nothing.
+# both: a screen with a slot that can update to it is offered that update in its Storage tab.
 FEATURE = 'storage'
 EVENT = 'esphome.screen_storage'
-MIN_FIRMWARE = None
+MIN_FIRMWARE = (0, 78, 0)
 
 ROOT = '/Tessera'
 PHOTOS = ROOT + '/photos'
@@ -196,6 +196,7 @@ class Desk:
         self.busy = False          # the screen is asking for jobs
         self.knocked = -1e9
         self.jobs, self.current = [], None
+        self.word = ''             # which card it is (the wire's `c`): every card that comes up has another one
         self.undone = {}           # id of a file that was cancelled with all its bytes at the screen: its path and size
         self.uploads = {}
         self.keys = {}             # key: (path, size, time, folder)
@@ -263,6 +264,11 @@ class Storage:
     def _after(self, desk, answer, ours=False):
         """The free room and the count an answer brings. `ours`: the change was made by this job, and what is known of
         the card was brought up to date with it, so it stays good under the new count."""
+        word = answer.get('c')
+        if isinstance(word, str) and word != desk.word:
+            # Another card: what was read of the one before names nothing on this one.
+            desk.word = word
+            desk.keys, desk.small, desk.counts, desk.album, desk.rest = {}, {}, {}, None, None
         if not desk.card or desk.card['state'] != 'ready':
             return
         n, free = answer.get('n'), answer.get('free_mb')
@@ -472,13 +478,13 @@ class Storage:
             facts = self._read(Job('put', path, PUTS), kind, body)
         except Fault:
             return
-        if facts.get('ok') is not True:
-            return
+        if facts.get('ok') is not True or facts.get('there'):
+            return  # `there`: the same file stood on the card already, and is no one's to take away
         self._after(desk, facts)
         desk.album = None
         if not isinstance(facts.get('time'), int):
             return  # a screen that does not say which file it made: the list shows it, and the person decides
-        job = Job('delete', path, PUTS, {'folder': False, 'size': size, 'time': facts['time']})
+        job = Job('delete', path, PUTS, {'folder': False, 'size': size, 'time': facts['time'], **self._same(desk)})
         job.future.add_done_callback(lambda done: done.cancelled() or done.exception())
         self._add(desk, job)
 
@@ -554,6 +560,12 @@ class Storage:
         desk.keys[key] = (path, size, stamp, folder)
         return key
 
+    @staticmethod
+    def _same(desk):
+        """What a job about something that was read of a card says: that card and no other. Nothing for a screen that names
+        no card."""
+        return {'c': desk.word} if desk.word else {}
+
     def _entry(self, desk, folder, one):
         size = one.get('s') if isinstance(one.get('s'), int) else 0
         stamp = one.get('t') if isinstance(one.get('t'), int) else 0
@@ -578,9 +590,9 @@ class Storage:
             if fault.why != 'missing':
                 raise
             answer = {'entries': []}
+        self._after(desk, answer)  # first which card this is: its keys belong to that one
         entries = [self._entry(desk, PHOTOS, one) for one in answer['entries'] if not one.get('d') and is_picture(one['n'])]
         entries.sort(key=lambda one: (-one['_t'], one['name']))
-        self._after(desk, answer)
         desk.album = (desk.card['n'] if desk.card else 0, entries)
         self._photos(desk)
         return entries
@@ -683,7 +695,7 @@ class Storage:
                 raise Fault('missing')
         else:
             path = '/'
-        answer = await self.ask(inbox, 'list', path, deep=False, most=MAX_ENTRIES)
+        answer = await self.ask(inbox, 'list', path, deep=False, most=MAX_ENTRIES, **(self._same(desk) if key else {}))
         self._after(desk, answer)
         entries = [self._entry(desk, path, one) for one in answer['entries'] if path != '/' or not self._system(one['n'])]
         entries.sort(key=lambda one: (not one['folder'], one['name'].casefold()))
@@ -708,10 +720,10 @@ class Storage:
         if folder or not is_picture(path):
             raise Fault('missing')
         most = HEAD_OURS if path.startswith(PHOTOS + '/') else HEAD_OTHERS
-        raw = await self.ask(inbox, 'head', path, most=most)
+        raw = await self.ask(inbox, 'head', path, most=most, **self._same(desk))
         found = await asyncio.get_running_loop().run_in_executor(None, photo_album.small_inside, raw)
         if found is None and size <= WHOLE_FOR_SMALL:
-            raw = raw if size <= len(raw) else await self.ask(inbox, 'read', path, most=WHOLE_FOR_SMALL)
+            raw = raw if size <= len(raw) else await self.ask(inbox, 'read', path, most=WHOLE_FOR_SMALL, **self._same(desk))
             found = await self._make(photo_album.small_of, raw)
         self._keep_small(desk, key, found)
         return found
@@ -738,7 +750,7 @@ class Storage:
             raise Fault('missing')
         if size > MAX_FILE:
             raise Fault('large')
-        raw = await self.ask(inbox, 'read', path, seconds=ASK_SECONDS + size / READ_BACK_RATE, most=size)
+        raw = await self.ask(inbox, 'read', path, seconds=ASK_SECONDS + size / READ_BACK_RATE, most=size, **self._same(self.desk(inbox)))
         found = await self._make(photo_album.to_look_at, raw)
         if found is None:
             raise Fault('unreadable')
@@ -748,18 +760,22 @@ class Storage:
         """Deletes what the keys name, one by one: {'deleted': how many, 'failed': [(key, why)]}. A screen that went away
         ends it: what was not asked yet stays."""
         desk, deleted, failed = self.desk(inbox), 0, []
+        word = self._same(desk)  # the card these keys were read from, for all of them
         for at, key in enumerate(keys):
             path, size, stamp, folder = desk.keys.get(key) or (None, 0, 0, False)
             if path is None or path in ('/', ROOT, PHOTOS):
                 failed.append((key, 'changed'))
                 continue
+            if folder and not word:  # a screen that names no card: a whole folder never goes on a guess
+                failed.append((key, 'changed'))
+                continue
             more = {'folder': True} if folder else {'folder': False, 'size': size, 'time': stamp}
             try:
-                await self.ask(inbox, 'delete', path, rank=DELETES, seconds=LONG_SECONDS if folder else ASK_SECONDS, **more)
+                await self.ask(inbox, 'delete', path, rank=DELETES, seconds=LONG_SECONDS if folder else ASK_SECONDS, **more, **word)
             except Fault as fault:
                 if fault.why != 'missing':  # not there is what was asked
                     failed.append((key, fault.why))
-                    if fault.why in ('offline', 'gone'):
+                    if fault.why in ('offline', 'gone') or (word and desk.word != word['c']):
                         failed += [(other, fault.why) for other in keys[at + 1:]]
                         break
                     continue

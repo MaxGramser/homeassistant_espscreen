@@ -9,11 +9,13 @@
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
+#include <cstdio>
 #include <cstring>
 #include <sys/socket.h>
 #include <unistd.h>
 #include <vector>
 #include "esphome/core/hal.h"
+#include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 #include "http_get.h"
 #include "roomy.h"
@@ -139,12 +141,13 @@ static void pause(uint32_t ms) {
 #endif
 }
 
-// ---- the card ----
-// A piece of work on the slot's task. Without a card it is GONE, as it is when the card goes during it.
-template <typename Work> Did on_card(Work &&work) {
-  Did did = Did::GONE;
-  if (!sd_files::slot->with([&](Volume &card) { did = work(card); })) return Did::GONE;
-  return did;
+// Every card that comes up gets a word of its own (the wire's `c`), another one each time, also after the screen started
+// again: what the app learned from one card is never done to the next (docs/STORAGE.md, "The same card").
+static std::string card_word(uint32_t mounts) {
+  static const uint32_t seed = esphome::random_uint32();
+  char out[9];
+  std::snprintf(out, sizeof out, "%08x", static_cast<unsigned>(seed ^ mounts * 2654435761u));
+  return out;
 }
 
 // ---- a round of jobs ----
@@ -164,7 +167,9 @@ class Round {
       Ask ask;
       if (!this->next_(ask)) return;
       this->id_ = ask.id;
-      const bool path = sd_files::path_ok(ask.path);
+      this->card_ = ask.card;
+      this->met_ = this->other_ = false;
+      const bool path = storage_wire::path_ok(ask.path);
       if (this->busy_ || !this->counted_()) this->say_("busy");
       else if (ask.what == "list") path ? this->list_(ask) : this->say_("missing");
       else if (ask.what == "put") path && !storage_wire::kept(ask.path) ? this->put_(ask) : this->say_("missing");
@@ -178,6 +183,23 @@ class Round {
   }
 
  private:
+  // ---- the card ----
+  // A piece of work on the slot's task. Without a card it is GONE, as it is when the card goes during it, and when another
+  // one came in its place: the whole job is done to the card it began with, and to the one the app means if it says which.
+  template <typename Work> Did on_card_(Work &&work) {
+    Did did = Did::GONE;
+    const bool ran = sd_files::slot->with([&](Volume &card) {
+      const uint32_t mounts = sd_files::slot->mounts();  // it only moves on this task
+      if (!this->met_) {
+        this->met_ = true;
+        this->mounts_ = mounts;
+        this->other_ = !this->card_.empty() && this->card_ != card_word(mounts);
+      }
+      if (!this->other_ && mounts == this->mounts_) did = work(card);
+    });
+    return ran ? did : Did::GONE;
+  }
+
   // The next job, or false: none, a dead link, or no app.
   bool next_(Ask &ask) {
     Reply reply;
@@ -205,9 +227,11 @@ class Round {
   // ---- answers ----
   std::string line_(const std::string &said, const std::string &more) const {
     // Work that did not run while a card is in: the slot found no memory for it.
-    const std::string why = said == "gone" && sd_files::slot->seen() == sd_files::State::READY ? "busy" : said;
-    const bool card = why != "gone" && sd_files::slot->seen() == sd_files::State::READY;
-    return storage_wire::answer(why, more, card, card ? sd_files::slot->space().free_mb : 0, sd_files::slot->changes());
+    const bool ready = sd_files::slot->seen() == sd_files::State::READY;
+    const std::string why = said == "gone" && this->other_ ? "changed" : said == "gone" && ready ? "busy" : said;
+    const bool card = why != "gone" && ready;
+    return storage_wire::answer(why, more, card, card ? sd_files::slot->space().free_mb : 0, sd_files::slot->changes(),
+                                this->met_ ? card_word(this->mounts_) : "");  // the card this answer is about, also when it just went
   }
   void say_(const std::string &why, const std::string &more = "") {
     Reply reply;
@@ -225,7 +249,7 @@ class Round {
     roomy::List<Below> folders;
     folders.push_back({roomy::Text(), 0});
     Info info;
-    Did did = on_card([&](Volume &card) { return ask.path == "/" ? Did::OK : card.stat(ask.path, info); });
+    Did did = this->on_card_([&](Volume &card) { return ask.path == "/" ? Did::OK : card.stat(ask.path, info); });
     if (did == Did::OK && ask.path != "/" && !info.folder) did = Did::MISSING;
     if (did != Did::OK) return this->say_(did);
     Reply reply;
@@ -240,7 +264,7 @@ class Round {
       bool open = false, end = false;
       while (!end && !more && did == Did::OK) {
         lines.clear();
-        did = on_card([&](Volume &card) {
+        did = this->on_card_([&](Volume &card) {
           if (!open) {
             const Did opened = card.open_folder(folder);
             if (opened != Did::OK) return opened;
@@ -273,13 +297,13 @@ class Round {
     this->lost_ = !reply.send(reinterpret_cast<const uint8_t *>(last.data()), last.size()) || !reply.end();
   }
   void close_() {
-    on_card([](Volume &card) { card.close_folder(); return card.close(); });
+    this->on_card_([](Volume &card) { card.close_folder(); return card.close(); });
   }
 
   // ---- head and read ----
   void send_(const Ask &ask, bool whole) {
     Info info;
-    Did did = on_card([&](Volume &card) {
+    Did did = this->on_card_([&](Volume &card) {
       const Did found = card.stat(ask.path, info);
       if (found != Did::OK) return found;
       return info.folder ? Did::MISSING : card.open(ask.path, false);
@@ -292,7 +316,7 @@ class Round {
     while (left) {
       size_t got = 0;
       const size_t most = static_cast<size_t>(std::min<uint64_t>(left, PIECE));
-      did = on_card([&](Volume &card) { return card.read(this->piece_, most, got); });
+      did = this->on_card_([&](Volume &card) { return card.read(this->piece_, most, got); });
       if (did != Did::OK || got < most) break;
       if (!posted) {  // only now: a file that cannot be read at all is said so in words
         posted = true;
@@ -334,7 +358,7 @@ class Round {
       const int depth = folders[at].depth;
       bool open = false, end = false;
       while (!end) {
-        const Did did = on_card([&](Volume &card) {
+        const Did did = this->on_card_([&](Volume &card) {
           if (!open) {
             const Did opened = card.open_folder(folder);
             if (opened != Did::OK) return opened;
@@ -365,7 +389,7 @@ class Round {
   void delete_(const Ask &ask) {
     Info info;
     bool changed = false;
-    Did did = on_card([&](Volume &card) {
+    Did did = this->on_card_([&](Volume &card) {
       const Did found = card.stat(ask.path, info);
       if (found != Did::OK) return found;
       // The app saw a list. Something else may have that name since, and then nothing is deleted.
@@ -386,7 +410,7 @@ class Round {
     bool open = false;
     Did did = Did::OK;
     while (!way.empty() && did == Did::OK) {
-      did = on_card([&](Volume &card) {
+      did = this->on_card_([&](Volume &card) {
         if (!open) {
           const Did opened = card.open_folder(way.back());
           if (opened != Did::OK) return opened;
@@ -401,7 +425,7 @@ class Round {
             open = false;
             one = card.remove(way.back());
             way.pop_back();
-            return one;
+            return one == Did::MISSING ? Did::FAILED : one;
           }
           if (one == Did::OK && info.folder) {
             card.close_folder();
@@ -410,31 +434,33 @@ class Round {
             return way.back().size() > sd_files::PATH_MAX_BYTES ? Did::FAILED : Did::OK;
           }
           if (one == Did::OK) one = card.remove(storage_wire::join(way.back(), name));
+          // A name FatFs lists and cannot find (longer than it writes in UTF-8): the file stays, so this is no success.
+          if (one == Did::MISSING) one = Did::FAILED;
           if (one != Did::OK) { card.close_folder(); open = false; return one; }
         }
         return Did::OK;
       });
     }
-    const Did told = on_card([](Volume &card) { card.changed(); return Did::OK; });  // also what went before one that failed
+    const Did told = this->on_card_([](Volume &card) { card.changed(); return Did::OK; });  // also what went before one that failed
     return did == Did::OK ? told : did;
   }
 
   // ---- put ----
   void put_(const Ask &ask) {
     Info there;
-    Did did = on_card([&](Volume &card) { return card.stat(ask.path, there); });
+    Did did = this->on_card_([&](Volume &card) { return card.stat(ask.path, there); });
     if (did == Did::OK) {
       // The app asked twice when the file that is there is the one it sends.
       std::string crc;
       if (!there.folder && there.size == ask.size) did = this->checksum_(ask.path, ask.size, crc);
       if (did != Did::OK) return this->say_(did);
-      return crc == ask.crc && !crc.empty() ? this->say_("", ",\"time\":" + std::to_string(there.time)) : this->say_("exists");
+      return crc == ask.crc && !crc.empty() ? this->say_("", ",\"there\":true,\"time\":" + std::to_string(there.time)) : this->say_("exists");
     }
     if (did != Did::MISSING) return this->say_(did);
     if (static_cast<uint64_t>(sd_files::slot->space().free_mb) * 1048576 < ask.size + RESERVE_MB * 1048576) return this->say_("full");
 
     const std::string part = storage_wire::join(storage_wire::PART, ask.id);
-    did = on_card([&](Volume &card) {
+    did = this->on_card_([&](Volume &card) {
       for (const char *folder : {storage_wire::ROOT, storage_wire::PART}) {
         const Did made = card.make_folder(folder);
         if (made != Did::OK) return made;
@@ -445,7 +471,7 @@ class Round {
     if (did != Did::OK) return this->say_(did);
 
     std::string failed = this->take_(ask);
-    if (failed.empty()) failed = storage_wire::why(on_card([](Volume &card) { return card.close(); }));
+    if (failed.empty()) failed = storage_wire::why(this->on_card_([](Volume &card) { return card.close(); }));
     // What is on the card is read again: a card that lies about what it wrote is caught here.
     if (failed.empty()) {
       std::string crc;
@@ -454,7 +480,7 @@ class Round {
     }
     Info made;
     if (failed.empty()) {
-      did = on_card([&](Volume &card) {
+      did = this->on_card_([&](Volume &card) {
         // The folders on its way, the outer ones first.
         for (size_t at = ask.path.find('/', 1); at != std::string::npos; at = ask.path.find('/', at + 1)) {
           const Did folder = card.make_folder(ask.path.substr(0, at));
@@ -468,7 +494,7 @@ class Round {
       failed = storage_wire::why(did);
     }
     if (!failed.empty()) {
-      on_card([&](Volume &card) { card.close(); return card.remove(part); });
+      this->on_card_([&](Volume &card) { card.close(); return card.remove(part); });
       return this->say_(failed);
     }
     this->say_("", ",\"time\":" + std::to_string(made.time));
@@ -486,7 +512,7 @@ class Round {
       if (!n) break;
       if ((have += n) > ask.size) return "broken";
       crc.add(this->piece_, n);
-      const Did did = on_card([&](Volume &card) { return card.write(this->piece_, n); });
+      const Did did = this->on_card_([&](Volume &card) { return card.write(this->piece_, n); });
       if (did != Did::OK) return storage_wire::why(did);
     }
     return have == ask.size && crc.text() == ask.crc ? "" : "broken";
@@ -494,16 +520,16 @@ class Round {
   Did checksum_(const std::string &path, uint64_t size, std::string &text) {
     storage_wire::Crc crc;
     uint64_t have = 0;
-    Did did = on_card([&](Volume &card) { return card.open(path, false); });
+    Did did = this->on_card_([&](Volume &card) { return card.open(path, false); });
     while (did == Did::OK) {
       size_t got = 0;
-      did = on_card([&](Volume &card) { return card.read(this->piece_, PIECE, got); });
+      did = this->on_card_([&](Volume &card) { return card.read(this->piece_, PIECE, got); });
       if (did != Did::OK) break;
       crc.add(this->piece_, got);
       have += got;
       if (got < PIECE) break;
     }
-    on_card([](Volume &card) { return card.close(); });
+    this->on_card_([](Volume &card) { return card.close(); });
     if (did == Did::OK && have == size) text = crc.text();
     return did;
   }
@@ -522,6 +548,10 @@ class Round {
   uint8_t *piece_;
   std::string id_;
   bool lost_ = false, busy_ = false;
+  // The card of this job: the one the app means, and the one it began with.
+  std::string card_;
+  uint32_t mounts_ = 0;
+  bool met_ = false, other_ = false;
 };
 
 // ---- the main loop's side ----

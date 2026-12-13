@@ -1158,7 +1158,7 @@
         "missing": "Tego nie ma już na karcie SD.",
         "full": "Na karcie SD nie ma już miejsca.",
         "exists": "Na karcie SD jest już plik o tej nazwie.",
-        "changed": "Plik w międzyczasie się zmienił. Nic nie usunięto.",
+        "changed": "Karta SD lub plik zmieniły się w międzyczasie. Sprawdź ponownie przed usunięciem.",
         "broken": "Plik nie dotarł w całości. Spróbuj ponownie.",
         "card": "Karta SD go odrzuca. Może być zużyta, zablokowana lub podrobiona.",
         "large": "Ten plik jest za duży. Najwyżej 50 MB na plik.",
@@ -4191,7 +4191,7 @@
         "DISPLAY_MODEL": "Zacznij od pierwszego. Wybierz drugi, gdy ekran pozostaje czarny albo pokazuje szum lub zniekształcony obraz.",
         "FLASH_SIZE": "Większość tych płytek ma 16 MB. Wybierz 8 MB, gdy ekran po instalacji pozostaje czarny i ciągle uruchamia się od nowa.",
         "BOARD_VARIANT": "Wybierz tę, którą masz. Na żółtej płytce bez obudowy dotknięcie w lewym górnym rogu trafiłoby inaczej w prawy dolny.",
-        "PANEL": "Seeed montuje jeden z dwóch paneli; etykieta nie mówi który. Zacznij od GX. Wybierz DX, gdy obraz jest blady, a za nim prześwituje wcześniejszy."
+        "PANEL": "Seeed montuje jeden z dwóch paneli; etykieta nie mówi który. Zacznij od GX. Wybierz DX tylko wtedy, gdy z GX ekran nie reaguje na dotyk."
       },
       "choice_option": {
         "BOARD_VARIANT": {

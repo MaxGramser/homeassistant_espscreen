@@ -3,7 +3,7 @@
 // the app's own service against it.
 //
 //   storage_link <folder> <mb>
-//   in:  knock <url> | pull | insert | unreadable | extra <mb> | counting <ms> | bump | worn | pull_at <bytes> | hold | go | record | memory | quit
+//   in:  knock <url> | pull | insert | unreadable | extra <mb> | counting <ms> | bump | worn | nameless | swap <folder> | swap_after <files> <folder> | pull_at <bytes> | hold | go | record | memory | quit
 //   out: event <state> <n>, and for `record` one line: record <state> <n> <fs> <mb> <free_mb>, or record none;
 //        memory <bytes in use> <open files and sockets>
 #include <atomic>
@@ -22,6 +22,7 @@
 #endif
 #include <thread>
 #include <unistd.h>
+#include <utility>
 #include "../../components/smart_display/sd_files.h"
 #include "../../components/smart_display/storage_link.h"
 
@@ -30,6 +31,7 @@ uint32_t millis() {
   using namespace std::chrono;
   return static_cast<uint32_t>(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
 }
+uint32_t random_uint32() { return 0x5EED0000u ^ static_cast<uint32_t>(::getpid()); }  // another one each time it starts
 }  // namespace esphome
 
 using storage::Did;
@@ -147,8 +149,21 @@ struct FolderCard : storage::Volume, sd_files::Slot {
   }
   Did remove(const std::string &path) override {
     if (this->pulled) return Did::GONE;
-    return std::remove(this->real(path).c_str()) == 0 ? Did::OK : why();
+    if (this->nameless && path.find("nameless") != std::string::npos) return Did::MISSING;
+    if (std::remove(this->real(path).c_str()) != 0) return why();
+    if (this->swap_after > 0 && !--this->swap_after) this->swap_due = true;
+    return Did::OK;
   }
+  // Another card in the slot, between two pieces of work, as when a person is quick: the slot never said it was empty.
+  void swap(const std::string &folder) {
+    this->close();
+    this->close_folder();
+    this->root = folder;
+    this->insert();
+  }
+  std::string other;  // the folder of the card that comes
+  int swap_after = 0;  // after so many files that were removed
+  bool swap_due = false, nameless = false;
   void changed() override {
     if (this->pulled) return;
     ++this->count;
@@ -201,6 +216,7 @@ struct FolderCard : storage::Volume, sd_files::Slot {
     std::lock_guard<std::mutex> hold(this->one);
     if (this->now != sd_files::State::READY) return false;
     work(*this);
+    if (std::exchange(this->swap_due, false)) this->swap(this->other);
     return true;
   }
 };
@@ -244,6 +260,9 @@ int main(int argc, char **argv) {
       else if (word == "bump") { ++card.count; card.measure(); }
       else if (word == "counting") { card.counting_until = esphome::millis() + static_cast<uint32_t>(std::stoul(rest)); ++card.came; ++card.count; }
       else if (word == "worn") card.worn = true;
+      else if (word == "nameless") card.nameless = true;
+      else if (word == "swap") card.swap(rest);
+      else if (word == "swap_after") { card.swap_after = std::stoi(rest); card.other = rest.substr(rest.find(' ') + 1); }
       else if (word == "pull_at") card.pull_at = std::stol(rest);
       else return 3;
     }

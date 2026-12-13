@@ -1158,7 +1158,7 @@
         "missing": "That is no longer on the SD card.",
         "full": "No more room on the SD card.",
         "exists": "A file with that name is already on the SD card.",
-        "changed": "The file changed in the meantime. Nothing was deleted.",
+        "changed": "The SD card or the file changed meanwhile. Look again before you delete.",
         "broken": "The file didn't arrive in one piece. Try again.",
         "card": "The SD card refuses it. It may be worn, locked or fake.",
         "large": "This file is too large. At most 50 MB fits in one go.",
@@ -3697,7 +3697,7 @@
         "DISPLAY_MODEL": "Start with the first. Take the other when the screen stays black or shows noise or a garbled picture.",
         "FLASH_SIZE": "Most of these boards have 16 MB. Take 8 MB when the screen stays black after the install and keeps starting again.",
         "BOARD_VARIANT": "Take the one you have. On the yellow board without a case, a tap on the top left would otherwise land on the bottom right.",
-        "PANEL": "Seeed fits one of two panels; the label doesn't say which. Start with GX. Take DX when the screen looks pale with an earlier picture ghosting behind it."
+        "PANEL": "Seeed fits one of two panels; the label doesn't say which. Start with GX. Take DX only when the screen does not answer your touch with GX."
       },
       "choice_option": {
         "BOARD_VARIANT": {

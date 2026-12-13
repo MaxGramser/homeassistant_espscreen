@@ -1158,7 +1158,7 @@
         "missing": "Non è più sulla scheda SD.",
         "full": "Non c'è più spazio sulla scheda SD.",
         "exists": "Sulla scheda SD c'è già un file con questo nome.",
-        "changed": "Il file è cambiato nel frattempo. Non è stato eliminato nulla.",
+        "changed": "La scheda SD o il file è cambiato nel frattempo. Guarda di nuovo prima di eliminare.",
         "broken": "Il file non è arrivato intero. Riprova.",
         "card": "La scheda SD lo rifiuta. Potrebbe essere usurata, bloccata o falsa.",
         "large": "Questo file è troppo grande. Al massimo 50 MB per file.",
@@ -4191,7 +4191,7 @@
         "DISPLAY_MODEL": "Inizia con il primo. Scegli l'altro se lo schermo resta nero o mostra rumore o un'immagine disturbata.",
         "FLASH_SIZE": "La maggior parte di queste schede ha 16 MB. Scegli 8 MB se lo schermo resta nero dopo l'installazione e si riavvia di continuo.",
         "BOARD_VARIANT": "Scegli quella che hai. Sulla scheda gialla senza custodia, un tocco in alto a sinistra finirebbe altrimenti in basso a destra.",
-        "PANEL": "Seeed monta uno di due pannelli; l'etichetta non dice quale. Inizia con GX. Scegli DX se lo schermo appare sbiadito con un'immagine precedente in trasparenza."
+        "PANEL": "Seeed monta uno di due pannelli; l'etichetta non dice quale. Inizia con GX. Scegli DX solo se con GX lo schermo non risponde al tocco."
       },
       "choice_option": {
         "BOARD_VARIANT": {

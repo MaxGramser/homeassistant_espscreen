@@ -1158,7 +1158,7 @@
         "missing": "Das ist nicht mehr auf der SD-Karte.",
         "full": "Auf der SD-Karte ist kein Platz mehr.",
         "exists": "Auf der SD-Karte gibt es schon eine Datei mit diesem Namen.",
-        "changed": "Die Datei hat sich inzwischen geändert. Es wurde nichts gelöscht.",
+        "changed": "Die SD-Karte oder die Datei hat sich inzwischen geändert. Sieh noch einmal nach, bevor du löschst.",
         "broken": "Die Datei kam nicht vollständig an. Versuche es noch einmal.",
         "card": "Die SD-Karte verweigert das. Vielleicht ist sie verschlissen, gesperrt oder gefälscht.",
         "large": "Diese Datei ist zu groß. Höchstens 50 MB pro Datei.",
@@ -4191,7 +4191,7 @@
         "DISPLAY_MODEL": "Nimm zuerst den ersten. Nimm den anderen, wenn der Bildschirm schwarz bleibt oder Rauschen oder ein verzerrtes Bild zeigt.",
         "FLASH_SIZE": "Die meisten dieser Boards haben 16 MB. Nimm 8 MB, wenn der Bildschirm nach der Installation schwarz bleibt und immer wieder neu startet.",
         "BOARD_VARIANT": "Nimm das Board, das du hast. Auf dem gelben Board ohne Gehäuse landet ein Tippen oben links sonst unten rechts.",
-        "PANEL": "Seeed verbaut eines von zwei Panels; das Etikett sagt nicht, welches. Beginne mit GX. Nimm DX, wenn das Bild blass ist und ein früheres Bild durchscheint."
+        "PANEL": "Seeed verbaut eines von zwei Panels; das Etikett sagt nicht, welches. Beginne mit GX. Nimm DX nur, wenn der Bildschirm mit GX nicht auf Berührung reagiert."
       },
       "choice_option": {
         "BOARD_VARIANT": {

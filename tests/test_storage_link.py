@@ -24,6 +24,7 @@ if HAS_AIOHTTP and HAS_PILLOW:
 
 CXX = shutil.which(os.environ.get('CXX', 'clang++')) or shutil.which('g++')
 STUBS = {'defines.h': '', 'hal.h': '#include <cstdint>\nnamespace esphome { uint32_t millis(); }\n',
+         'helpers.h': '#include <cstdint>\nnamespace esphome { uint32_t random_uint32(); }\n',
          'log.h': '#include <cstdio>\n#define ESP_LOGW(tag, ...) (std::fputs(tag, stderr), std::fputs(": ", stderr), std::fprintf(stderr, __VA_ARGS__), std::fprintf(stderr, "\\n"))\n#define ESP_LOGI ESP_LOGW\n'}
 
 
@@ -178,6 +179,15 @@ class LinkScreen:
     def insert(self, _):
         self.tell('insert')
 
+    def exchange(self, files, after=0):
+        """Another card in the slot, at once or after so many files were deleted; its files from now on."""
+        folder = Path(self.files.root.parent) / f'card{self.knocks}-{len(files)}'
+        folder.mkdir()
+        other = FolderFiles(folder)
+        other.update(files)
+        self.tell(f'swap_after {after} {folder}' if after else f'swap {folder}')
+        self.files = other
+
     def close(self):
         self.run.stdin.close()
         self.run.stdout.close()
@@ -238,6 +248,33 @@ class TheFirmware(test_storage.WithAScreen):
     test_bytes_that_came_damaged_go_once_more_and_then_fail = None
 
     # ----- what only the firmware's side can show -----
+    def exchange(self, files, after=0):
+        self.screen.exchange(files, after)
+
+    async def test_another_card_in_the_middle_of_a_folder_keeps_every_file(self):
+        """The person exchanges the card while a folder with many files is being deleted: not one file of the new card goes."""
+        for number in range(120):
+            self.screen.files[f'/Trip/p{number}.jpg'] = (b'old', OLD)
+        self.screen.n += 1
+        self.hear()
+        [trip] = [one for one in (await self.storage.files('s'))['entries'] if one['name'] == 'Trip']
+        new = {f'/Trip/p{number}.jpg': (b'the only copy', OLD) for number in range(120)}
+        before = self.screen.files
+        self.exchange(new, after=30)
+        done = await self.storage.delete('s', [trip['key']])
+        self.assertEqual((done['deleted'], [why for _, why in done['failed']]), (0, ['changed']))
+        self.assertEqual(sorted(self.screen.files), sorted(new))
+        self.assertLess(len(before), 120, 'the old card lost the files it was asked to lose until then')
+
+    async def test_a_file_the_card_cannot_name_is_no_success(self):
+        self.screen.files['/Trip/nameless.jpg'] = (b'x', OLD)
+        self.screen.n += 1
+        self.hear()
+        self.screen.tell('nameless')
+        [trip] = [one for one in (await self.storage.files('s'))['entries'] if one['name'] == 'Trip']
+        done = await self.storage.delete('s', [trip['key']])
+        self.assertEqual((done['deleted'], [why for _, why in done['failed']]), (0, ['card']))
+
     def part(self):
         folder = self.screen.files.root / 'Tessera' / '.part'
         return sorted(file.name for file in folder.iterdir()) if folder.is_dir() else []
@@ -282,7 +319,7 @@ class TheFirmware(test_storage.WithAScreen):
 
     async def test_our_own_folder_and_what_is_no_job_are_refused(self):
         self.screen.files['/Tessera/photos/a.jpg'] = (b'a', OLD)
-        for path in ('/', '/Tessera', '/Tessera/.part'):
+        for path in ('/', '/Tessera', '/tessera', '/TESSERA', '/Tessera/.part', '/Tessera/.PART', '/Tessera/.Part/x', '/TESSER~1', '/Tessera/PART~1'):
             with self.assertRaises(storage.Fault) as refused:
                 await self.storage.ask('s', 'delete', path, folder=True)
             self.assertEqual(refused.exception.why, 'missing')
