@@ -86,6 +86,25 @@ describe("Firmware preview transport", () => {
     expect(putImageData).toHaveBeenCalledTimes(1);
   });
 
+  it('gives up a picture whose pixels never come, so the next one gets its turn', async () => {
+    const links = ['http://firmware-preview.invalid/aaaaaaaaaaaaaaaa.bmp', 'http://firmware-preview.invalid/bbbbbbbbbbbbbbbb.bmp'];
+    let next = 0;
+    firmware.ccall.mockImplementation((name, result, types, args) => {
+      if (name === 'preview_next_image') { if (next >= links.length) return ''; next += 1; return JSON.stringify({ id: 10 + next, url: links[next - 1] }); }
+      return response(name, result, types, args);
+    });
+    // The first download hangs: the add-on never answers it.
+    vi.mocked(api).mockImplementation((path, options) => (String(path).includes('aaaa')
+      ? new Promise((_, reject) => { options!.signal!.addEventListener('abort', () => reject(new Error('aborted'))); })
+      : Promise.resolve(new Response(new Uint8Array([66, 77, 1, 2])))) as any);
+    await preview();
+    expect(firmware._preview_image_ready).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(13000);
+    await flushPromises();
+    expect(firmware._preview_image_ready).toHaveBeenCalledWith(11, 0);
+    expect(firmware._preview_image_ready).toHaveBeenCalledWith(12, 1);
+  });
+
   it('rejects arbitrary image URLs and tells the firmware that loading failed', async () => {
     let queued = true;
     firmware.ccall.mockImplementation((name, result, types, args) => {

@@ -4906,6 +4906,7 @@
       "invalid_shape": "Scegli un nome, un profilo supportato, una griglia di 1–8 colonne/righe e un’area di 160–2560 pixel.",
       "canvas": "Anteprima del firmware LVGL",
       "drawing": "Disegno dello schermo…",
+      "no_picture": "Ancora nessuna immagine",
       "packet_error": "Il firmware ha rifiutato un pacchetto di anteprima: {message}",
       "stopped": "Anteprima del firmware interrotta: {message}",
       "remove": "L’anteprima e il suo layout salvato in questo browser.",

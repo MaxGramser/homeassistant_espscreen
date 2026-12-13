@@ -88,6 +88,9 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   locally, `sh web/wasm/build.sh` with Emscripten builds it. `tests/test_preview_land.py` proves the landing. A new
   ESPHome in the app's image makes it stale too, and is built with it in the same change (docs/RELEASING.md, "ESPHome
   versions").
+- **The editor's pictures kept in the app** (`tests/test_face_store.py`): what is kept and what never is (a camera's
+  card), the two routes, the room and what goes. `web/tests/shared-faces.spec.ts` is the editor's side; both hold the
+  name of a picture to the same numbers.
 
 ### Running a test
 

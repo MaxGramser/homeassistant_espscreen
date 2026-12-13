@@ -249,22 +249,32 @@ function answerActions() {
   }
 }
 
+// A picture the add-on does not answer for, or whose pixels do not come, is given up after this long: the firmware asks
+// again by itself. Without it one answer that never comes kept its turn in the line, or the one download at a time,
+// for good, and no card after it ever got its picture.
+const PICTURE_WAIT = 12000;
+function inTime(): { signal: AbortSignal; done(): void } {
+  const stop = new AbortController(), give = () => stop.abort(), timer = setTimeout(give, PICTURE_WAIT);
+  downloads.signal.addEventListener("abort", give, { once: true });
+  if (downloads.signal.aborted) give();
+  return { signal: stop.signal, done: () => { clearTimeout(timer); downloads.signal.removeEventListener("abort", give); } };
+}
 async function requestImage(request: Record<string, unknown>) {
   // In line with the other pictures (pictureLine). A layout that moved on meanwhile asks for its own: the picture of
   // the one before is not fetched for nothing.
-  const asked = lastLayout, give = await turnOf(pictureLine);
+  const asked = lastLayout, give = await turnOf(pictureLine), wait = inTime();
   try {
     if (disposed || asked !== lastLayout) return;
     const packet = await send<Record<string, unknown>>('firmware-preview/image', 'POST', {
       request, shape: { width: props.glass.width, height: props.glass.height, dpi: props.glass.dpi, ...(props.glass.inks ? { inks: props.glass.inks } : {}) },
-    }, { signal: downloads.signal });
+    }, { signal: wait.signal });
     // The real decoder also guards the image view counter. Keep an old
     // layout/session response out of the current protocol sequence.
     if (!disposed && module && session && packet.session === session.id && packet.rev === lastLayout) {
       time();
       session.deliver(packet, lastLayout);
     }
-  } catch { /* Firmware image timeouts keep the placeholder and retry. */ } finally { give(); }
+  } catch { /* Firmware image timeouts keep the placeholder and retry. */ } finally { wait.done(); give(); }
 }
 
 async function fetchImages() {
@@ -275,10 +285,11 @@ async function fetchImages() {
       const encoded = module.ccall('preview_next_image', 'string', [], []);
       if (!encoded) break;
       const request = JSON.parse(encoded);
+      const wait = inTime();
       try {
         const path = /^http:\/\/firmware-preview\.invalid\/([A-Za-z0-9_-]{16,64}\.bmp)$/.exec(request.url);
         if (!path) throw new Error('Invalid preview image link');
-        const response = await api(`firmware-preview/images/${path[1]}`, { signal: downloads.signal });
+        const response = await api(`firmware-preview/images/${path[1]}`, { signal: wait.signal });
         const bytes = new Uint8Array(await response.arrayBuffer());
         if (disposed || !module) break;
         const buffer = module._preview_image_buffer(request.id, bytes.length);
@@ -288,7 +299,7 @@ async function fetchImages() {
         } else module._preview_image_ready(request.id, 0);
       } catch {
         if (!disposed && module) { time(); module._preview_image_ready(request.id, 0); }
-      }
+      } finally { wait.done(); }
     }
   } finally { fetchingImage = false; }
 }

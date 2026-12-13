@@ -11,6 +11,8 @@ import createModule from "../src/wasm/firmware_preview.js";
 import { api, getJson, send } from "../src/api";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useDocumentStore } from "../src/stores/document";
+import { keepFace, storeFace } from "../src/model/face-cache";
+import { faceName, forgetShared, sharedNames } from "../src/model/shared-faces";
 import { faceKey, useFace, useFacesStore, type FaceAsk, type GlassCard } from "../src/stores/faces";
 import { PREVIEW_NUMBER, usePluginCodeStore } from "../src/stores/plugin-code";
 import { usePluginsStore } from "../src/stores/plugins";
@@ -22,7 +24,7 @@ import { glassWith, serveFirmware } from "./helpers/firmware";
 vi.mock("../src/wasm/firmware_preview.js", () => ({ default: vi.fn() }));
 vi.mock("../src/api", () => ({ api: vi.fn(), getJson: vi.fn(), send: vi.fn() }));
 // The browser's keeping between visits is not this test's: nothing is kept, nothing comes back.
-vi.mock("../src/model/face-cache", () => ({ keptFaces: vi.fn(() => Promise.resolve([])), keepFace: vi.fn(() => Promise.resolve()), forgetOldFaces: vi.fn(() => Promise.resolve()) }));
+vi.mock("../src/model/face-cache", () => ({ keptFaces: vi.fn(() => Promise.resolve([])), keepFace: vi.fn(() => Promise.resolve(null)), storeFace: vi.fn(() => Promise.resolve()), forgetOldFaces: vi.fn(() => Promise.resolve()) }));
 
 const CARDS: GlassCard[] = [{ i: 0, slot: 0, x: 10, y: 60, w: 200, h: 100, r: 16, plugin: true, n: 1 }, { i: 1, slot: 2, x: 220, y: 60, w: 100, h: 100, r: 16, plugin: false, n: 1 }];
 const bundle = () => ({ revision: "1111111111111111", configuration: [{ op: "begin" }, { op: "commit" }], values: [{ op: "state", i: 0, state: "ok" }] });
@@ -53,6 +55,7 @@ beforeEach(() => {
   shown = 0;
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
   vi.clearAllMocks();
+  forgetShared();
   firmware.ccall.mockImplementation(response);
   firmware.loadDynamicLibrary.mockImplementation(() => Promise.resolve(true));
   doc = useDocumentStore();
@@ -479,7 +482,7 @@ describe("the firmware behind the editor", () => {
     // The add-on was asked for this screen's modules, and the firmware runs a layout of the asked tile alone.
     expect(vi.mocked(getJson).mock.calls[0]![0]).toBe(`plugins/modules?abi=${PREVIEW_NUMBER}&screen=text.hall`);
     await settle(1000);
-    expect(vi.mocked(send).mock.calls[0]![0]).toBe("firmware-preview");
+    expect(vi.mocked(send).mock.calls.map(([path]) => path).filter((path) => !path.startsWith("faces/"))[0]).toBe("firmware-preview");
     expect(wrapper.find("i").text()).toBe("drawn 200x100");
   });
 
@@ -708,22 +711,159 @@ describe("the firmware behind the editor", () => {
     changes = { n: 2 };
     await settle(1000);
     expect(faces.of(key)).toBeDefined();
-    // A picture that never comes: a tile of the draft is shown as the glass has it after a while; one the library offers
-    // keeps saying that it waits, since its picture would be a spinner that stands still, and is not asked for again.
+    // A picture that is not there yet. A tile of the draft is shown as the glass has it at once: its page lives, so the
+    // picture follows. One the library offers says that it waits, and after a while stands with its name and is not
+    // asked for again: its picture would be a spinner that stands still.
     changes = { wait: true };
     const [camera] = lights(2, false).slice(1), other = faces.keyOf(camera!), [own] = lights(3).slice(2), mine = faces.keyOf(own!);
     faces.ask(camera!); faces.stands("sight", other, true);
     faces.ask(own!);
     await settle(3000);
-    expect([faces.of(other), faces.of(mine)]).toEqual([undefined, undefined]);
-    const clock = performance.now.bind(performance);
-    vi.spyOn(performance, "now").mockImplementation(() => clock() + 9000);
-    await settle(1500);
     expect(faces.of(mine)).toBeDefined();
     expect(faces.of(other)).toBeUndefined();
+    expect(faces.lacking.has(other)).toBe(false);
+    // The firmware stood on its page for it long enough.
+    const clock = performance.now.bind(performance);
+    let later = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => clock() + later);
+    for (let second = 0; second < 9; second += 1) { later += 1000; await settle(200); }
+    expect(faces.of(other)).toBeUndefined();
+    expect(faces.lacking.has(other)).toBe(true);
     vi.mocked(send).mockClear();
     await settle(3000);
     expect(vi.mocked(send).mock.calls.filter(([path]) => path === "firmware-preview").length).toBeLessThanOrEqual(1);
+  });
+
+  it("stands on one page at a time while cards wait for their pictures, so the firmware can fetch them", async () => {
+    cardsAre(() => cells(40, () => ({ wait: true })));
+    wrapper = open();
+    await settle(1500);
+    // More cards than one page holds, all waiting for a picture of their own: two pages of them.
+    const faces = useFacesStore();
+    for (const ask of lights(14, false)) { faces.ask(ask); faces.stands("sight", faces.keyOf(ask), true); }
+    await settle(1000);
+    firmware._preview_show.mockClear();
+    // Twenty steps: not a page turn at each of them.
+    await settle(2000);
+    expect(firmware._preview_show.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  it("shows a tile of the draft that waits for its picture as the glass has it, its spinner turning, until the picture is there", async () => {
+    let n = 0, waiting = true;
+    cardsAre(() => cells(40, () => (waiting ? { n: ++n, wait: true, moves: true } : { n: 100000 })));
+    wrapper = open();
+    const faces = useFacesStore(), [camera] = lights(1), key = faces.keyOf(camera!);
+    faces.ask(camera!); faces.stands("sight", key, true);
+    await settle(3000);
+    // Not one frame of a spinner that stands still: the card is taken again as it turns.
+    const turning = faces.of(key)!.stamp;
+    await settle(1000);
+    expect(faces.of(key)!.stamp - turning).toBeGreaterThanOrEqual(3);
+    // The picture came: the card is taken with it, and rests.
+    waiting = false;
+    await settle(1500);
+    const rested = faces.of(key)!.stamp;
+    await settle(2000);
+    expect(faces.of(key)!.stamp).toBe(rested);
+  });
+
+  it("leaves the glass on a page that waits for a picture, whatever moves on another page", async () => {
+    // Two pages of tiles of the draft: on the first a name rolls by, on the second a camera waits for its picture.
+    let n = 0;
+    cardsAre(() => cells(40, (slot) => (slot >= 18 ? { wait: true } : slot >= 9 ? { n: ++n, moves: true } : {})));
+    wrapper = open();
+    const faces = useFacesStore();
+    for (const ask of lights(12)) { faces.ask(ask); faces.stands("sight", faces.keyOf(ask), true); }
+    await settle(3000);
+    // The firmware fetches for the page on its glass: a turn to the other page at every step would break it off.
+    const turns: number[] = [];
+    for (let second = 0; second < 4; second += 1) { firmware._preview_show.mockClear(); await settle(1000); turns.push(firmware._preview_show.mock.calls.length); }
+    expect(Math.min(...turns)).toBeLessThanOrEqual(1);
+  });
+
+  it("stops turning between pages in motion once a card on one of them waits for a picture", async () => {
+    // Two pages of the draft in sight, on each a name that rolls by: the glass turns between them at every step. Then a
+    // cover on the second changes, and its card waits for the new picture.
+    let n = 0, waiting = false;
+    cardsAre(() => cells(40, (slot) => (slot >= 18 ? { n: ++n, moves: true, ...(waiting ? { wait: true } : {}) } : slot >= 9 ? { n: ++n, moves: true } : {})));
+    wrapper = open();
+    const faces = useFacesStore();
+    for (const ask of lights(12)) { faces.ask(ask); faces.stands("sight", faces.keyOf(ask), true); }
+    await settle(4000);
+    firmware._preview_show.mockClear();
+    await settle(1000);
+    expect(firmware._preview_show.mock.calls.length).toBeGreaterThan(5);
+    waiting = true;
+    await settle(500);
+    // The firmware starts a download only after most of a second without a page turn (camera_view.h SETTLE_MS).
+    firmware._preview_show.mockClear();
+    await settle(3000);
+    expect(firmware._preview_show.mock.calls.length).toBeLessThanOrEqual(1);
+    // The picture came: the names on both pages roll again.
+    waiting = false;
+    await settle(500);
+    firmware._preview_show.mockClear();
+    await settle(1000);
+    expect(firmware._preview_show.mock.calls.length).toBeGreaterThan(5);
+  });
+
+  it("takes a card of the library from the app's keeping instead of drawing it", async () => {
+    cardsAre(() => cells(40));
+    wrapper = open();
+    await settle(1500);
+    const faces = useFacesStore(), [sample, other] = lights(2, false), key = faces.keyOf(sample!);
+    // Another browser drew this card, and the app keeps it (model/shared-faces.ts).
+    (await sharedNames(faces.glass)).add(faceName(key));
+    vi.stubGlobal("createImageBitmap", vi.fn(() => Promise.resolve({ close() {} })));
+    vi.mocked(send).mockClear();
+    vi.mocked(send).mockImplementation(async (path: string, _method: string, body: any) => (path === "faces/look"
+      ? { faces: body.keys.map((asked: string) => ({ key: asked, width: 100, height: 100, columns: 1, rows: 1, parts: {}, png: btoa("png") })) } : bundle()) as any);
+    faces.ask(sample!); faces.stands("sight", key, true);
+    faces.ask(other!); faces.stands("sight", faces.keyOf(other!), true);
+    await settle(2000);
+    // The picture is the app's: shown as one of an earlier visit, kept in this browser too, and never drawn here.
+    expect(faces.of(key)?.kept).toBe(true);
+    expect(vi.mocked(storeFace)).toHaveBeenCalledWith(expect.objectContaining({ key }));
+    const drawn = vi.mocked(send).mock.calls.filter(([path]) => path === "firmware-preview").flatMap(([, , body]) => (body as any).layout.pages.flatMap((page: any) => page.tiles.map((item: any) => item.content.entityId)));
+    expect(drawn).not.toContain("light.l0");
+    // The card the app does not have is drawn as ever.
+    expect(drawn).toContain("light.l1");
+    expect(faces.of(faces.keyOf(other!))?.kept).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it("draws nothing of the library before the app said what it keeps, and does not wait for an app that says nothing", async () => {
+    cardsAre(() => cells(40));
+    // The app does not answer the question what it keeps.
+    vi.mocked(send).mockImplementation(((path: string) => (path === "faces/look" ? new Promise(() => {}) : Promise.resolve(bundle()))) as any);
+    wrapper = open();
+    await settle(300);
+    const faces = useFacesStore(), [sample] = lights(1, false), [own] = lights(2).slice(1), key = faces.keyOf(sample!);
+    faces.ask(sample!); faces.stands("sight", key, true);
+    faces.ask(own!);
+    await settle(700);
+    // A tile of the draft waits for nothing; the library's card waits for the app's word.
+    expect(faces.of(faces.keyOf(own!))).toBeDefined();
+    expect(faces.of(key)).toBeUndefined();
+    await settle(1500);
+    expect(faces.of(key)?.kept).toBe(false);
+  });
+
+  it("hands a card of the library it drew to the app, never a camera's and never a tile of the draft", async () => {
+    cardsAre(() => cells(40));
+    vi.mocked(keepFace).mockImplementation(async (glass: string, key: string) => ({ key, glass, blob: new Blob(["png"]), width: 100, height: 100, columns: 1, rows: 1, at: 1, parts: {} }));
+    wrapper = open();
+    await settle(1500);
+    const faces = useFacesStore(), [sample] = lights(1, false), [own] = lights(2).slice(1);
+    const camera: FaceAsk = { tile: { entity: "camera.door", name: "", slot: 0 }, columns: 1, rows: 1, example: false, by: "firmware:x" };
+    for (const ask of [sample!, own!, camera]) { faces.ask(ask); faces.stands("sight", faces.keyOf(ask), true); }
+    await settle(2000);
+    expect([sample!, own!, camera].map((ask) => faces.of(faces.keyOf(ask))?.kept)).toEqual([false, false, false]);
+    faces.remember();
+    await settle(3000);
+    for (let turn = 0; turn < 60; turn += 1) await new Promise((done) => setImmediate(done));
+    const handed = vi.mocked(send).mock.calls.filter(([path]) => path === "faces/keep").flatMap(([, , body]) => (body as any).faces.map((face: any) => JSON.parse(face.key)[2]));
+    expect(handed).toEqual(["light.l0"]);
   });
 
   it("draws the page itself, its cards' places filled in, and again when its bar changes", async () => {

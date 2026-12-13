@@ -80,7 +80,8 @@ once, and each screen on the overview held a copy of it. Now:
   screen without a picture of what it is now gets its firmware once it is in sight, two at a time at most
   (`model/turns.ts`), and the firmware goes as soon as its page stands still. Eight firmwares at once left an iPhone's
   page without memory; a house of thirty screens now starts none on a second visit. What such a picture shows of the
-  moment (a temperature, the time) is of the moment it was drawn.
+  moment (a temperature, the time) is of the moment it was drawn. The app keeps these pictures for other browsers too
+  ("Kept in the app", below), so a phone shows the overview without starting a firmware.
 
 **Never one canvas drawn from another that is written again.** Safari queues the drawing and writes the pixels first, so
 a card got the pixels of the page after it (an iPhone, 2026-12-13: 894 of 900 pieces wrong, none in Chrome). The
@@ -307,17 +308,36 @@ scrolled asks the app for one layout where it comes to rest.
 layout before still runs would be another tile's picture. `FirmwarePreview` gives no card until the firmware has the
 layout as it is now, and says with `synced` which layout that is; `GlassFaces` reads only from that one.
 
-**A card that waits says so.** `preview_cards` marks a card `wait` while its own picture is on its way, or while a
-spinner turns in it (a map that has no map yet). A picture of such a card would be a spinner that stands still, so the
-card shows the editor's own moving wait instead. A tile of the draft is taken as the glass has it after eight seconds;
-a tile the library offers keeps waiting and is not asked for again.
+**A card that waits for its picture.** `preview_cards` marks a card `wait` while its own picture is on its way, or
+while a spinner turns in it (a map that has no map yet). What happens then depends on whose card it is:
+
+- A tile of the draft is taken as the glass has it, at once. Its page lives, so the picture follows when it comes and a
+  spinner in it turns: a face taken while its card waited (`spun`) is taken again at every frame the firmware draws.
+  One that has a picture of an earlier visit keeps that until the new one is there.
+- A tile the library offers is drawn once and kept, and a picture of a spinner would stand still for ever. It shows the
+  editor's own moving wait until its picture is there. When the picture has not come after the firmware stood on its
+  page for six seconds, the card stands with its name and "No picture yet" (`faces.lacking`), and is not asked for
+  again in this visit.
+
+**The glass stands on a page that waits.** The firmware fetches the pictures of the page on its glass first and lets
+those of other pages wait (`picture_loader.h`). So when the cards that wait are on more than one page, `GlassFaces`
+stands on one of those pages for three seconds, then the next (`STAND`, `lingers()`). Turning between them at every
+step would leave none of them the time to fetch anything, and a camera in the library would wait for ever.
+The same holds once the firmware lives in the draft, and there it is stricter. The firmware starts a download only
+when no page was turned for most of a second (`camera_view.h`, `SETTLE_MS`: on a real screen a download that starts
+during a swipe is for a page on its way past). The editor shows every page in sight that has something moving, a name
+that rolls by, by turning to it at every step, forty turns a second with two such pages, so a tile that needed a
+picture never got it. A page whose card waits for a picture therefore has the glass to itself (`hang`) until the
+picture is there, six seconds at most; after that it is left alone for a minute and its cards stand as the glass has
+them. Measured on a real home: a tile put on a new page got its picture after 1.9 s, where before it never came.
 
 **Requests in the right order.** Three rules keep a slow app, or a home reached from far away, from holding the editor
 up. A request for new values never goes out over a layout that is on its way: that would throw the layout's answer away
 and start over, and in a home where some sensor always changes the layout would never arrive. The pictures the cards ask
 for (a camera, a map, a cover) wait in one line of three for all previews (`pictureLine` in `model/turns.ts`), because a
 browser keeps only a handful of connections to one host and a layout must not wait behind them. And a picture asked for
-a layout that was replaced meanwhile is not fetched.
+a layout that was replaced meanwhile is not fetched. A question or a download that is not answered within twelve seconds is given
+up, so one that hangs never holds the line, or the one download at a time, for good.
 
 It lives while something is asked for and a minute after, on the glass it was asked for: on another screen, or in another
 look or language, it goes at once.
@@ -387,6 +407,32 @@ canvas it shows smaller and breaks thin letters. Shown at its own size or larger
 Starting the firmware takes a few seconds; at the next visit the cards of the last one stand at once, dimmed, until the
 firmware has drawn them again. Nothing of this runs while no face is asked for, and the preview's own script is loaded
 with the first preview, not with the editor.
+
+**Kept in the app.** A browser's own keeping is only that browser's: a phone opened for the first time drew a whole
+library again, and drawing is what a phone is slowest at. The app's host may be a Raspberry Pi, so the app draws
+nothing itself, but it can keep what a browser drew. A picture depends on the glass, the firmware and the tile, never
+on the browser, so what one drew is right for the next. The order is: this browser's keeping, then the app's
+(`model/shared-faces.ts`, `screen_manager/app/face_store.py`), then the firmware.
+
+- **What is shared.** The cards the library offers (asked for without a tile's id) and the overview's pictures. A tile
+  of a draft is drawn anew anyway, and a draft's page is that browser's own.
+- **Never a camera.** The card of a `camera.` or `image.` entity stays in the browser that showed it, out of the
+  app's data. So does any other card whose key names such an entity (a plugin's tile of a camera, a tile with one in
+  an option), and an overview picture whose page names one anywhere. The editor sends none (`shareable`,
+  `showsCamera`) and the app takes none (`face_store.shareable`).
+- **By name.** The app keeps a picture as `faces/<name of the glass>/<name of the key>` in its data: one line of JSON
+  and the PNG. A name is a hash both sides work out alike (`faceName`, `face_store.name`; each side's test holds it
+  to the same numbers). `POST api/faces/look` with a glass gives the names kept for it, asked once the first card is
+  asked for; with `keys` it gives those pictures, sixty at most. So the editor asks only for what the app has, and
+  an app that keeps nothing costs a first visit one small request.
+- **The library waits for the app's word, briefly.** No card of the library is drawn before the app said what it
+  keeps, or 1.5 s passed; a tile of the draft waits for nothing. A card on its way from the app is not drawn
+  meanwhile (`faces.looking`).
+- **Handing in.** What a browser drew of the library, and what it kept from before the app kept anything, goes to
+  `POST api/faces/keep` once the page has been at rest for a few seconds, twelve pictures at a time.
+- **Never out of date.** The key holds the firmware's build, the look, the language and the tile's options, so another
+  firmware asks under other keys. The app lets go of what nobody asked for in thirty days, and of the pictures used
+  longest ago past 64 MB.
 
 `web/wasm/test_plugin_module.mjs` builds the preview probe (`tests/fixtures/plugins/preview_probe`) into a module, loads
 it into the real preview and reads back the line only that plugin's code can have written, its ticks, the card a tap

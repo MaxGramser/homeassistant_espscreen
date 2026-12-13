@@ -4414,6 +4414,7 @@
       "invalid_shape": "Choose a name, a supported profile, a 1–8 column/row grid and a 160–2560 pixel canvas.",
       "canvas": "LVGL firmware preview",
       "drawing": "Drawing your screen…",
+      "no_picture": "No picture yet",
       "packet_error": "Firmware rejected a preview packet: {message}",
       "stopped": "Firmware preview stopped: {message}",
       "remove": "The preview and its saved layout in this browser.",

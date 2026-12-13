@@ -13,7 +13,8 @@
 import { cut, unfold, without } from "../model/pixels";
 import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref, shallowReactive, watch, type ComputedRef, type Ref } from "vue";
-import { forgetOldFaces, keepFace, keptFaces, type KeptFace } from "../model/face-cache";
+import { forgetOldFaces, keepFace, keptFaces, storeFace, type KeptFace } from "../model/face-cache";
+import { faceName, shareable, shareFace, sharedFaces, sharedNames } from "../model/shared-faces";
 import type { SectionBlock, Tile } from "../types";
 
 // A card on the firmware's glass (web/wasm/firmware_preview.cpp preview_cards): the tile's index and slot in the layout
@@ -117,6 +118,9 @@ export const useFacesStore = defineStore("faces", () => {
   const pages = shallowReactive(new Map<string, PageGlass>());
   // The faces in sight (a card scrolled out of it need not move) and those near it, which a scroll reaches next (they are
   // drawn first): how many cards show each.
+  // The asked cards whose own picture did not come (a camera that is away): they stand with their name and wait for
+  // nothing any more.
+  const lacking = shallowReactive(new Set<string>());
   // `looks` counts every change of them, for whoever draws by them.
   const sight = new Map<string, number>(), near = new Map<string, number>(), looks = ref(0);
   function stands(place: "sight" | "near", key: string, on: boolean) {
@@ -138,7 +142,10 @@ export const useFacesStore = defineStore("faces", () => {
     if (!key) return { key, release: () => {} };
     const before = asks.get(key);
     const step = ahead ? 1 : 0;
-    if (!before) void unfoldKept(key);
+    if (!wanted.tile.id) offered.add(key);
+    // The app is asked what it keeps once something is asked for: a screen that shows no card asks the app nothing.
+    if (localRead && !appAsked) askApp(glass.value);
+    if (!before) { const here = keeping.has(key) || faces.has(key); void unfoldKept(key); if (!here) fromApp(key); }
     asks.set(key, { ...(before ?? wanted), key, count: (before?.count ?? 0) + 1, ahead: (before?.ahead ?? 0) + step });
     let held = true;
     return { key, release: () => {
@@ -191,7 +198,8 @@ export const useFacesStore = defineStore("faces", () => {
       const page = kind === PAGE ? pages.get(id) : undefined;
       if (page && glass.value) void keepFace(glass.value, key, page.canvas, 0, 0, {}, page.blocks);
       const face = faces.get(key);
-      if (face && !face.kept && glass.value) void keepFace(glass.value, key, face.canvas, face.columns, face.rows, face.parts);
+      // What the library offers is the same picture in every browser: the app keeps it for the next one.
+      if (face && !face.kept && glass.value) void keepFace(glass.value, key, face.canvas, face.columns, face.rows, face.parts).then((kept) => { if (kept && offered.has(key)) void shareFace(kept); });
     }
     drawn.clear();
   }
@@ -203,7 +211,9 @@ export const useFacesStore = defineStore("faces", () => {
     if (next === glass.value) return;
     remember();
     glass.value = next;
-    faces.clear(); pages.clear(); wholes.clear(); rests.clear();
+    faces.clear(); pages.clear(); wholes.clear(); rests.clear(); lacking.clear();
+    appHas = new Set(); appKnown.value = false; appAsked = false; localRead = false;
+    looking.clear(); offered.clear(); toShare.clear(); queued.length = 0;
     if (!next) return;
     keeping.clear();
     for (const kept of await keptFaces(next)) {
@@ -215,18 +225,68 @@ export const useFacesStore = defineStore("faces", () => {
     }
     // What was asked for while the keeping was read.
     for (const key of asks.keys()) void unfoldKept(key);
+    // Then the app's keeping, for what this browser has no picture of.
+    localRead = true;
+    if (asks.size) askApp(next);
     void forgetOldFaces();
   }
 
   // The cards kept at an earlier visit, as they are stored: each becomes a picture when it is asked for, so a library of a
   // thousand kept cards costs the memory of the ones that are shown.
-  const keeping = new Map<string, KeptFace>();
+  const keeping = new Map<string, KeptFace>(), unfolding = new Set<string>();
   async function unfoldKept(key: string) {
     const kept = keeping.get(key), of = glass.value;
     if (!kept || faces.has(key)) return;
-    keeping.delete(key);
+    keeping.delete(key); unfolding.add(key);
     const canvas = await unfold(kept);
+    unfolding.delete(key);
     if (canvas && glass.value === of && !faces.has(key)) faces.set(key, { canvas, width: kept.width, height: kept.height, columns: kept.columns, rows: kept.rows, stamp: 1, kept: true, parts: kept.parts ?? {} });
+    // A card of the library this browser kept from before the app kept any: the app gets it, for the next browser.
+    if (canvas && glass.value === of && offered.has(key)) { if (appKnown.value) void shareFace(kept); else toShare.set(key, kept); }
+  }
+
+  // ---- The app's keeping (model/shared-faces.ts): what any browser drew, for the one that has not ----
+  // The names the app has for this glass. `appKnown`: its list is in, or it did not answer in time: until then no card
+  // of the library is drawn, since the app may have it. `looking`: the keys being fetched from it now.
+  let appHas = new Set<string>(), appAsked = false, localRead = false;
+  const appKnown = ref(false), looking = new Set<string>();
+  // What is asked for without a tile's id: the cards the library offers, which are the same in every browser.
+  const offered = new Set<string>();
+  const toShare = new Map<string, KeptFace>(), queued: string[] = [];
+  // An app that is slow to say what it has does not keep the library waiting longer than this.
+  const APP_WAIT = 1500, APP_PAUSE = 40;
+  let fetching: ReturnType<typeof setTimeout> | undefined;
+  function askApp(of: string) {
+    appAsked = true;
+    const known = (names: Set<string>) => {
+      if (glass.value !== of || appKnown.value) return;
+      appHas = names; appKnown.value = true;
+      for (const key of asks.keys()) fromApp(key);
+      for (const kept of toShare.values()) void shareFace(kept);
+      toShare.clear();
+      looks.value += 1;
+    };
+    void sharedNames(of).then(known);
+    setTimeout(() => known(new Set()), APP_WAIT);
+  }
+  // A card nobody here has a picture of, which the app keeps: asked for with the others of this moment.
+  function fromApp(key: string) {
+    if (!appKnown.value || faces.has(key) || keeping.has(key) || unfolding.has(key) || looking.has(key)) return;
+    if (!shareable(key) || !appHas.has(faceName(key))) return;
+    looking.add(key); queued.push(key);
+    fetching ??= setTimeout(() => void fetchQueued(), APP_PAUSE);
+  }
+  async function fetchQueued() {
+    fetching = undefined;
+    const keys = queued.splice(0), of = glass.value;
+    const found = await sharedFaces(of, keys);
+    if (glass.value === of) for (const kept of found) {
+      void storeFace(kept);
+      keeping.set(kept.key, kept);
+      await unfoldKept(kept.key);
+    }
+    if (glass.value === of) for (const key of keys) looking.delete(key);
+    looks.value += 1;
   }
 
   // The firmware could not draw: nobody is shown a card of an earlier visit as if it were today's.
@@ -234,7 +294,7 @@ export const useFacesStore = defineStore("faces", () => {
     faces.clear(); pages.clear(); drawn.clear();
   }
 
-  return { glass, faces, asks, pages, sight, stands, near, looks, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
+  return { glass, faces, asks, pages, sight, stands, near, looks, lacking, looking, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
 });
 
 /** The face of a tile, for as long as the calling component stands: asked for while it is wanted (`wanted` gives what,

@@ -4906,6 +4906,7 @@
       "invalid_shape": "Wähle einen Namen, ein unterstütztes Profil, ein Raster mit 1–8 Spalten/Zeilen und eine Zeichenfläche mit 160–2560 Pixeln.",
       "canvas": "LVGL-Firmware-Vorschau",
       "drawing": "Dein Bildschirm wird gezeichnet…",
+      "no_picture": "Noch kein Bild",
       "packet_error": "Die Firmware hat ein Vorschaupaket abgelehnt: {message}",
       "stopped": "Firmware-Vorschau angehalten: {message}",
       "remove": "Die Vorschau und ihr gespeichertes Layout in diesem Browser.",

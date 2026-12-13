@@ -4414,6 +4414,7 @@
       "invalid_shape": "Kies een naam, een ondersteund profiel, een raster van 1–8 kolommen/rijen en een canvas van 160–2560 pixels.",
       "canvas": "LVGL-firmwarevoorbeeld",
       "drawing": "Je scherm wordt getekend…",
+      "no_picture": "Nog geen beeld",
       "packet_error": "Firmware heeft een voorbeeldpakket geweigerd: {message}",
       "stopped": "Firmwarevoorbeeld gestopt: {message}",
       "remove": "Het voorbeeld en de opgeslagen indeling in deze browser.",
