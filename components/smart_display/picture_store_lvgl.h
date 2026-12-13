@@ -43,7 +43,7 @@ inline bool pictures_kept() {
     // Each picture's life, for a diagnosis (`logger: level: DEBUG`): taken, retired, freed and why.
     pictures.log = [](const char *what, const picture_store::Store<lv_image_dsc_t>::Entry &e) {
       // Without the address of a photo on the card: a person's own words, and a log may end up in a report.
-      ESP_LOGD("picture", "store %s %.*s (%ux%u, %u KB)", what, static_cast<int>(std::min(e.key.size(), e.key.find("|sd:/"))), e.key.c_str(), (unsigned) e.image.header.w,
+      ESP_LOGD("picture", "store %s %.*s (%ux%u, %u KB)", what, static_cast<int>(e.key.rfind("sd|", 0) == 0 ? std::min(e.key.size(), e.key.find('|', 3)) : e.key.size()), e.key.c_str(), (unsigned) e.image.header.w,
                (unsigned) e.image.header.h, (unsigned) (e.bytes >> 10));
     };
   }
