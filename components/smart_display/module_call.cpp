@@ -760,7 +760,7 @@ bool shown() {
 #endif
   return stage == Stage::LIVE;
 }
-bool ended() { return stage == Stage::ENDED; }
+bool keeps_glass() { return stage == Stage::ENDED || (stage == Stage::LIVE && !hung_up_at); }
 void turn(bool on) {
   if (!card) {
     full_view_turn(on);
@@ -866,7 +866,8 @@ void tick(uint32_t now) {
     ring_once();
   }
   if (hung_up_at && (stage == Stage::NONE || stage == Stage::ENDED)) hung_up_at = 0;
-  if (hung_up_at && now - hung_up_at >= HUNG_UP_WAIT_MS) {
+  // Signed, here and for `taken_at`: a moment that is never 0 may lie a millisecond after this tick's own `now`.
+  if (hung_up_at && static_cast<int32_t>(now - hung_up_at) >= static_cast<int32_t>(HUNG_UP_WAIT_MS)) {
     ESP_LOGW(TAG, "no answer to the end of the call: ended here");
     hung_up_at = 0;
     on_call("end", call_key, "", "", false, "", "", true, "gone");
@@ -882,15 +883,15 @@ void tick(uint32_t now) {
   if (view_due && stage != Stage::LIVE) view_due = false;
 #ifdef SD_MOD_DOORBELL
   if (view_due && !doorbell::shown()) open_live_view();
+#endif
   if (stage != Stage::LIVE || camera_root) {
     if (stage != Stage::LIVE || full_view == glass_owner::View::CALL) taken_at = 0;
     else taken_at = now | 1;  // the ring still has it
-  } else if (taken_at && !hung_up_at && now - taken_at >= (on_hold ? BACK_HELD_MS : BACK_MS)) {
+  } else if (taken_at && !hung_up_at && static_cast<int32_t>(now - taken_at) >= static_cast<int32_t>(on_hold ? BACK_HELD_MS : BACK_MS)) {
     ESP_LOGI(TAG, "the call takes its view again after the ring");
     on_hold = false;
     open_live_view();
   }
-#endif
   if (stage == Stage::LIVE && timer_label) {
     const std::string t = timer_text();
     if (t != timer_said) { timer_said = t; lv_label_set_text(timer_label, t.c_str()); }

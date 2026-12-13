@@ -60,6 +60,7 @@ PATH = '/remote-build/peer-link'
 PATTERN = b'Noise_XX_25519_ChaChaPoly_SHA256'
 # Raw bytes of the bundle per frame, as Device Builder sends them: under its 60 KiB frame limit once in base64 and JSON.
 CHUNK = 32 * 1024
+LARGE_FRAME = 16 * 1024   # decrypted beside the loop from here (Link.run)
 FRAME_MAX = 4 * 1024 * 1024
 STEP_SECONDS = 10           # one handshake message, as the receiver waits for it
 ACK_SECONDS = 60            # the receiver's answer to a whole bundle
@@ -285,7 +286,10 @@ class Link:
                 if message.type != aiohttp.WSMsgType.BINARY:
                     break
                 try:
-                    frame = self.noise.decrypt(message.data)
+                    # A firmware comes in many large frames, and those already here follow each other without the loop
+                    # getting a turn: 0.8 s in all (2026-12-13). One by one in a thread, the app goes on between them.
+                    frame = await asyncio.to_thread(self.noise.decrypt, message.data) if len(message.data) > LARGE_FRAME \
+                        else self.noise.decrypt(message.data)
                 except Exception:  # noqa: BLE001 - a frame we cannot read ends the session, as the server does
                     self.reason = 'malformed'
                     break

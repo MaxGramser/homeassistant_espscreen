@@ -28,6 +28,12 @@ class Watch(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(0.1)
         self.assertFalse(watch.thread.is_alive(), 'the thread ends with the loop')
 
+    def test_a_thread_that_hardly_gets_a_turn_counts_the_time_and_not_its_looks(self):
+        watch = loop_watch.LoopWatch(clock=lambda: 0.0)
+        for now in (0.05, 0.10, 0.9, 1.6):
+            watch.look(now, None)
+        self.assertEqual(watch.said(), [('outside the app', 1.5, 1.6)])
+
     def heavy(self):
         end = time.monotonic() + 0.8
         while time.monotonic() < end:
