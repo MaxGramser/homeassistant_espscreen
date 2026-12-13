@@ -239,6 +239,19 @@ character outside the set still shows as a box.
   before the form does; otherwise the stepper and the bar share one row, or on a narrow card the bar goes under the
   stepper. The bar shows heat and cool first and always the mode the
   thermostat is in; what does not fit is behind "…".
+- The - and + of that tile fill the room beside the number (`ui::wide_key`), as the mode bar fills the width
+  under them: a pill from the card's edge to two gaps off the widest number, so there is more to tap. Four rules. The
+  number comes first: its face is chosen between round keys, and the keys take only what it leaves. What they leave
+  free is measured once, by the widest number this thermostat can be set to (`tile_controls::widest_setpoint`, an 8 for
+  every digit, a minus where its lowest is below zero, the icon of a range) and the widest "Now 88.8°" line, so a key
+  never moves while the number or the room's temperature changes. Both are as wide, mirrored, with their sign in the
+  middle. And a key is round or clearly a pill: where the room makes less than a quarter wider than it is high, it stays
+  round. The same holds for every row with a number between - and +: the white keys inside a stepper, on a taller card and on
+  a card of one row, a thermostat's, a humidifier's and a number's alike (`stepper_keys`; a number's widest is the wider
+  of its two ends, `tile_controls::widest_step`), and the - and + on the card a tap opens, for a thermostat, a water
+  heater and a humidifier (`climate_card::keys_beside`): from the ends of the mode keys under them to a gap off the number
+  or the humidifier's ring. A number on a taller card keeps the controls' face, since the card
+  says its value large above it.
 - A tile keeps what it has when a second page brings the page bar, which takes 5 to 30 px of a card's height. A
   thermostat is laid out twice, in the height it would have without the bar and in its own, and takes what comes nearest
   to the first (`climate_tile::beside_bar`): the air over the bar gives first, then the line under the number, then the

@@ -73,15 +73,16 @@ inline lv_obj_t *panel_icon(Widgets &w,unsigned n,const lv_font_t *font) {
 // The chip of a thermostat's range between its - and + (firmware 0.19.0), in the room (x, y, cw, ch) the number would
 // take: the icon of the end they move, heat or cool, in that mode's colour, and its temperature in the largest of
 // `faces` whose line is no taller than `face_h` (the pill's, as the single number's) and fits beside the icon. No digit
-// to spare, as the single number keeps: every tap lays the tile out again. Without a range the chip hides.
-inline void range_chip(Widgets &w,const Tile &t,int x,int y,int cw,int ch,int face_h,std::initializer_list<const lv_font_t *> faces){
+// to spare, as the single number keeps: every tap lays the tile out again. Without a range the chip hides. Returns the
+// width its widest temperature takes with the icon it has, 0 without a range.
+inline int range_chip(Widgets &w,const Tile &t,int x,int y,int cw,int ch,int face_h,std::initializer_list<const lv_font_t *> faces){
   auto *chip=w.keys[2];
-  if(!chip||t.domain()!="climate")return;
+  if(!chip||t.domain()!="climate")return 0;
   const bool range=tile_controls::climate_range(t);
   set_hidden(chip,!range);
   if(w.pill_value)set_hidden(w.pill_value,range);
   w.key_commands[2]=range?tile_controls::RANGE_SWITCH:tile_controls::NONE;
-  if(!range)return;
+  if(!range)return 0;
   const char *end=t.range_end==tile_controls::RANGE_HIGH?"cool":"heat";
   auto *icon=w.key_icons[2],*value=lv_obj_get_child(chip,1);
   label(icon,tile_controls::climate_mode_icon(end));
@@ -112,27 +113,35 @@ inline void range_chip(Widgets &w,const Tile &t,int x,int y,int cw,int ch,int fa
   const int left=std::max(0,(cw-(with_icon?icon_w+pad/2:0)-tw)/2);
   lv_obj_set_align(icon,LV_ALIGN_TOP_LEFT);lv_obj_set_pos(icon,left,(ch-icon_w)/2);
   lv_obj_set_align(value,LV_ALIGN_TOP_LEFT);lv_obj_set_pos(value,left+(with_icon?icon_w+pad/2:0),(ch-(int)lv_font_get_line_height(face))/2);
+  return (with_icon?icon_w+pad/2:0)+text_width(widest,face)+pad;
 }
-// The - and + keys of a stepper as round keys inside its grey pill, the number or a range's chip between them.
-inline void stepper_keys(Widgets &w,int width,int height,const lv_font_t *text_font,const Tile *tile=nullptr){
-  const int in=std::max(2,ui::px(ui::large()?4:3)),d=std::max(1,height-2*in);
-  for(int n=0;n<2;++n){
-    if(!w.keys[n])continue;
-    lv_obj_set_size(w.keys[n],d,d);lv_obj_set_pos(w.keys[n],n?width-in-d:in,in);
-    lv_obj_set_style_bg_opa(w.keys[n],LV_OPA_COVER,0);lv_obj_set_ext_click_area(w.keys[n],in);center_icon(w.key_icons[n]);
-  }
-  if(tile)range_chip(w,*tile,in+d+in,in,width-2*(in+d+in),d,height,{watch_value_font,text_font,small_font});
+// The - and + keys of a stepper inside its grey pill, the number or a range's chip between them. The number takes its
+// face between round keys first; then the keys fill what its widest value leaves (ui::wide_key). `taller`: a number on a
+// card of more than one row, whose body already says the value large, so it stays in the controls' face.
+inline void stepper_keys(Widgets &w,int width,int height,const lv_font_t *text_font,const Tile &t,bool taller){
+  const int in=std::max(2,ui::px(ui::large()?4:3)),d=std::max(1,height-2*in),air=2*ui::px(ui::large()?8:4);
+  auto chip=[&](int key){return range_chip(w,t,in+key+in,in,width-2*(in+key+in),d,height,{watch_value_font,text_font,small_font});};
+  int most=chip(d);
   // Measured with a digit to spare, so the number a tap on + makes still fits the face chosen here.
   const std::string widest=std::string(lv_label_get_text(w.pill_value))+"8";
   const int room=width-2*(d+in)-ui::px(4);
   // A thermostat's range is two numbers: the small face before it gives up (never dots: LVGL writes them into the text
   // measured here, lvgl-dots-in-label-text).
   const lv_font_t *face=text_font;
-  for(const auto *candidate:{watch_value_font,text_font,small_font})
+  for(const auto *candidate:{taller?text_font:watch_value_font,text_font,small_font})
     if(candidate&&face_covers(candidate,widest)&&(int)lv_font_get_line_height(candidate)<=height&&text_width(widest,candidate)<=room){face=candidate;break;}
   set_font(w.pill_value,face);
+  const bool range=most>0;
+  if(!range)most=tile_controls::widest_step(t,[&](const std::string &text){return text_width(text,face);});
+  const int key=ui::wide_key(width-2*in,d,most,air);
+  if(range&&key!=d)chip(key);
+  for(int n=0;n<2;++n){
+    if(!w.keys[n])continue;
+    lv_obj_set_size(w.keys[n],key,d);lv_obj_set_pos(w.keys[n],n?width-in-key:in,in);
+    lv_obj_set_style_bg_opa(w.keys[n],LV_OPA_COVER,0);lv_obj_set_ext_click_area(w.keys[n],in);center_icon(w.key_icons[n]);
+  }
   const int lh=lv_font_get_line_height(face);
-  lv_obj_set_pos(w.pill_value,in+d,(height-lh)/2);lv_obj_set_size(w.pill_value,std::max(1,width-2*(in+d)),lh);
+  lv_obj_set_pos(w.pill_value,in+key,(height-lh)/2);lv_obj_set_size(w.pill_value,std::max(1,width-2*(in+key)),lh);
 }
 // Build (once per control set) and lay out the panel; returns the width it takes
 // from the text, including the gap, or 0 when the card shows no panel.

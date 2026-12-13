@@ -71,6 +71,19 @@ inline Layout window_layout(Rect body,int touch,int gap,int least,bool tilt,int 
   if(under){auto &k=l.groups[2];k.keys=keys;k.horizontal=true;k.area=k.control={body.x+(body.w-key_w)/2,body.bottom()-bar,key_w,bar};}
   l.tier=WINDOW;l.fits=true;return l;
 }
+// The keys of the cover's own card beside its window (a wide, low glass): `columns` stacks of keys `w` by `h`, 0 for
+// rows of keys. One stack of whole keys where it fits, as wide as `most` at most. Else rows, as long as a key in one is no
+// narrower than it is high; and where they would be squeezed, stacks again: the cover's keys, and its slats' in a second
+// one, each key as high as the room gives and never smaller than a finger (`touch`).
+struct CardKeys { int columns=0,w=0,h=0; };
+inline CardKeys card_keys(int width,int height,int key,int gap,int touch,int most,int keys,int tilt_keys) {
+  const int all=keys+tilt_keys,longest=std::max(keys,tilt_keys);
+  if(all<1)return {};
+  if(all*key+(all-1)*gap<=height)return {1,std::min(width,most),key};
+  if((width-(longest-1)*gap)/longest>=key)return {};
+  const int columns=keys&&tilt_keys?2:1,w=std::min((width-(columns-1)*gap)/columns,most),h=std::min(key,(height-(longest-1)*gap)/longest);
+  return w>=touch&&h>=touch?CardKeys{columns,w,h}:CardKeys{};
+}
 inline Layout layout(Rect body,int touch,int gap,int caption,int slider_min,
                      bool position,int primary_keys,bool tilt,int tilt_keys,int extra_keys=0,bool standing=true) {
   Layout out;

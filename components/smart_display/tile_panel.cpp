@@ -199,7 +199,7 @@ int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h
     const float step=tile_controls::edit_step(t);
     label(w.pill_value,tile_controls::format_value(tile_controls::climate_range(t)?tile_controls::range_end(t,t.range_end):shown,step,suffix.c_str()));
     panel_w=fill;panel_h=m.key_h+2;
-    if(!taller)stepper_keys(w,fill,panel_h,text_font,&t);
+    if(!taller||mode=="stepper")stepper_keys(w,fill,panel_h,text_font,t,taller);
   }else if(tile_controls::is_slider(mode)){
     bool has_slider=mode!="volume" || (t.supported & tile_controls::feature::MEDIA_VOLUME_SET);
     if(has_slider){
