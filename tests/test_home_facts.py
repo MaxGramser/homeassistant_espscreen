@@ -11,6 +11,7 @@ import home_facts  # noqa: E402
 REGISTRY = [
     {'entity_id': 'light.living_ceiling', 'device_id': 'd-lamp', 'platform': 'hue'},
     {'entity_id': 'light.living', 'area_id': 'living', 'platform': 'group'},
+    {'entity_id': 'light.spots', 'area_id': 'living', 'platform': 'zha'},
     {'entity_id': 'sensor.lamp_signal', 'device_id': 'd-lamp', 'entity_category': 'diagnostic', 'platform': 'hue'},
     {'entity_id': 'switch.lamp_hidden', 'device_id': 'd-lamp', 'hidden_by': 'user', 'platform': 'hue'},
     {'entity_id': 'switch.gone', 'device_id': 'd-lamp', 'disabled_by': 'user'},
@@ -20,6 +21,7 @@ REGISTRY = [
 STATES = {
     'light.living_ceiling': {'state': 'on', 'attributes': {'supported_features': 44}},
     'light.living': {'state': 'on', 'attributes': {'entity_id': ['light.living_ceiling', 'light.living_floor']}},
+    'light.spots': {'state': 'off', 'attributes': {'group_entities': ['light.spot_one', 'light.spot_two']}},
     'sensor.lamp_signal': {'state': '-60', 'attributes': {'device_class': 'signal_strength', 'unit_of_measurement': 'dBm'}},
     'sensor.outdoor': {'state': '12', 'attributes': {'device_class': 'temperature', 'state_class': 'measurement', 'unit_of_measurement': '°C'}},
 }
@@ -50,6 +52,8 @@ class HomeFacts(unittest.TestCase):
 
     def test_a_group_lists_its_members(self):
         self.assertEqual(self.by_id['light.living']['members'], ['light.living_ceiling', 'light.living_floor'])
+        # A ZHA group names its lamps only in `group_entities`.
+        self.assertEqual(self.by_id['light.spots']['members'], ['light.spot_one', 'light.spot_two'])
 
     def test_an_entity_without_registry_entry_keeps_its_state_facts(self):
         self.assertEqual(self.by_id['sensor.outdoor'], {'id': 'sensor.outdoor', 'area': '', 'device': '', 'class': 'temperature',

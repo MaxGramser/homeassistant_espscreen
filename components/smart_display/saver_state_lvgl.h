@@ -17,7 +17,7 @@ namespace runtime_tiles {
 // takes the bedside clock's digits. Nothing on it takes a tap: it lies on the top layer without one clickable object,
 // so a finger falls through to dim_wake_overlay and only wakes the screen, the way it always did in standby (and
 // wake_tap leaves the tile it lay over alone).
-inline std::function<void()> saver_changed;  // the profile's apply_screen_settings, which ends in saver_sync
+SD_GLOBAL std::function<void()> saver_changed;  // the profile's apply_screen_settings, which ends in saver_sync
 inline bool saver_lit = false;               // in standby with the backlight on (the standby or night level)
 inline uint32_t saver_ticked = 0;
 // A camera in standby loads at a live tile's default pace rather than the full view's four seconds: a screensaver can

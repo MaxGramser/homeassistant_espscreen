@@ -243,6 +243,7 @@ runtime_tiles::large_setpoint_font = large_setpoint;
 runtime_tiles::watch_icon_font = watch_icon;
 runtime_tiles::clock_font = clock_digits;
 runtime_tiles::bedside_font = bedside_digits;
+runtime_tiles::tile_font = tile_digits;
 runtime_tiles::display_font = display_digits;
 runtime_tiles::brand_font = brand_wordmark;
 runtime_tiles::brand_mark = tessera_mark;

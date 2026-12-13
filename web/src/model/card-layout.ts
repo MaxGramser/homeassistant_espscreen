@@ -117,8 +117,12 @@ export type TextBox = { x: number; y: number; width: number; size: number; line:
 export type Circle = { x: number; y: number; size: number } & ReturnType<typeof circleIcon>;
 export type Head = { circle: Circle; title: TextBox; value: TextBox | null };
 
+/** The room between a head's name and its state (tile_widgets_lvgl.h head_gap): 2 px of the reference look on every
+ * card alike. */
+export const headGap = (px: (n: number) => number) => px(2);
+
 /** Whether a head's two lines give way to one (tile_widgets_lvgl.h head_shares_line): the two lines (`lines`: the name,
- * the look's gap and the state) centred on the `room` would end past the card's padding under it (`pad`). The second
+ * headGap and the state) centred on the `room` would end past the card's padding under it (`pad`). The second
  * line may hang into the padding; past it the card's foot cuts its letters. A card in a section one row high comes
  * here, where the section's title takes its room from that one row. */
 export const headSharesLine = (room: number, pad: number, lines: number) => Math.max(0, Math.trunc((room - lines) / 2)) + lines > room + pad;
@@ -135,9 +139,9 @@ export function cardHead(shape: Shape, look: CardLook, room: { width: number; he
   // A card of one cell at least twice the look's cell high (a tall glass with few rows) stands its icon above its name
   // and its line, centred, as a full card does (runtime_tiles render).
   if (!wide && !panel && (room.outer ?? 0) >= 2 * px(large ? 108 : 52)) {
-    const circle = Math.trunc((Math.min(room.width, (room.height * (large ? 45 : 40)) / 100))), gap = px(large ? 10 : 6), between = px(large ? 2 : 1);
+    const circle = Math.trunc((Math.min(room.width, (room.height * (large ? 45 : 40)) / 100))), gap = px(large ? 10 : 6);
     const titleLine = lineOf(look.label), valueLine = lineOf(look.sublabel);
-    const top = Math.max(0, Math.trunc((room.height - (circle + gap + titleLine + between + valueLine)) / 2));
+    const between = headGap(px), top = Math.max(0, Math.trunc((room.height - (circle + gap + titleLine + between + valueLine)) / 2));
     return {
       circle: { x: Math.trunc((room.width - circle) / 2), y: top, size: circle, ...circleIcon(look, code, circle) },
       title: { x: 0, y: top + circle + gap, width: room.width, size: look.label, line: titleLine, weight: look.labelWeight, center: true },
@@ -149,9 +153,9 @@ export function cardHead(shape: Shape, look: CardLook, room: { width: number; he
   // A full card's head keeps the card's own name face (render_full sets title_font).
   const roomy = nameStep && !large && room.width - panel >= mm(30);
   const titleSize = roomy ? look.sublabelBig : look.label, titleLine = lineOf(titleSize), valueLine = lineOf(look.sublabel);
-  const gap = px(large ? 6 : 1);
   // The circle may stand in the card's padding and its border's pixel (head_row counts LVGL's space, which is both).
   const circle = Math.max(1, Math.min(look.circle, room.height + 2 * room.padY + 2 - 2 * px(large ? 6 : 3)));
+  const gap = headGap(px);  // the state 2 px under the name's line (head_row)
   const shared = withValue && line !== "" && headSharesLine(room.height, room.padY, titleLine + gap + valueLine);
   const titleY = Math.max(0, Math.trunc((room.height - (titleLine + (withValue && !shared ? gap + valueLine : 0))) / 2));
   const x = circle + px(large ? 10 : 12), width = Math.max(1, room.width - x - panel);

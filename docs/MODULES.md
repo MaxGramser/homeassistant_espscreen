@@ -18,6 +18,15 @@ The tier follows from the flash the firmware is built for, never from a board's 
 line in its file. A host build (the renders) has no `esp32` block, so `tools/render/host.py` gives a 4 MB board
 `smart_display: flash_mb: 4` and it builds lite there too. The look (`standard` or `compact`) is a separate thing: it sets sizes, not what the firmware has.
 
+## What else lite leaves out
+
+Besides the modules, a lite screen is built without WPA3 (`LITE_SDKCONFIG` in `modules.py`, set by the component's
+`_tier`): ESP-IDF's WPA3-SAE and OWE, 62.6 KB of the CYD's image on ESPHome 2026.11.1. Such a screen joins a WPA2
+network and a mixed WPA2/WPA3 network as before, over WPA2, but not a network that allows WPA3 alone. Most routers
+offer WPA2 and WPA3 together on 2.4 GHz by default, and many smart home devices need WPA2 there. A screen whose own
+YAML sets one of these options in `esp32: framework: sdkconfig_options:` keeps its own value, so an Override can put
+WPA3 back on a screen that needs it, at the cost of that room. `tests/test_modules.py` holds both.
+
 ## A module
 
 A module is listed in `components/smart_display/modules.py` with the lowest tier that has it, its define, whether
@@ -75,6 +84,14 @@ the add-on and the editor offer a module's options only on boards that have it.
 
 ## The modules
 
+- **calendar_grid** (full, nothing in the hello): the calendar card's columns and its week on a card, and the week, the
+  month and a tall day's hours on its full screen (docs/CALENDAR.md, "On a board with 4 MB of flash",
+  `module_calendar_grid.h`, included by `calendar_card.h`). Lite climbs the card's ladder up to the agenda and keeps a
+  full screen of Up next and the day's list.
+- **energy_flow** (full, nothing in the hello): the energy card's diagram, its circles, lines and running dots
+  (docs/ENERGY.md, "On the glass", `module_energy_flow.h`, included by `energy_view.cpp`). Lite draws the same moment
+  as rows (`energy_rows.h`).
+
 - **vacuum_card** (full): the vacuum card with the robot's map, cleaning per room and the robot's routines
   (docs/VACUUM.md, `module_vacuum_card.cpp` with its header). Its screens say `vacuum_card` in their hello and ESP Screens sends them the
   card's block (`vc`); lite keeps the card it had (`render_vacuum_detail`). The same module draws a robot's larger tile
@@ -84,10 +101,12 @@ the add-on and the editor offer a module's options only on boards that have it.
   or beside the power key on its light card when the group only dims or switches, GitHub #458) (docs/RESPONSIVE.md,
   "A cover's controls by its room"). Its screens say `group_covers` in their hello and ESP Screens sends them the
   group's covers (`covers`, `cover_groups.py`); lite keeps the cover card alone.
-- **clock_faces** (full): the screensaver's clock faces Glass, Classic and Bauhaus beside the digital clock
-  (docs/SCREENSAVER.md, "Clock faces", `module_clock_faces.h`, included by `saver_lvgl.h` before `saver_clock_draw`).
-  Its screens say `clock_faces` in their hello and ESP Screens sends them the face (`cf`); the editor offers faces only
-  where `boards.json` lists the module, and lite keeps the digital clock.
+- **clock_faces** (full): the clock library the clock tile and the screensaver share (docs/CLOCK_FACES.md), and the
+  screensaver's Glass, Classic and Bauhaus beside the digital clock (docs/SCREENSAVER.md, "Clock faces",
+  `module_clock_faces.h`, included by `runtime_tiles.h` before `clock_tile_lvgl.h`). Its screens say `clock_faces` and
+  `clock_library` in their hello; ESP Screens sends them the screensaver's face (`cf`) and a tile's face of the library.
+  The editor offers faces only where `boards.json` lists the module. Lite keeps the digital clock on its screensaver
+  and the four faces of `clock_tile_lvgl.h` on its tiles.
 - **text_card** (full): the template tile, `screen.text` (docs/TEXT_TILE.md, `module_text_card.cpp` with its headers).
   Its screens say `text_card` in their hello, with `text_tiles` and `text_bytes` in their caps, and ESP Screens offers
   the tile and sends its rows (`md`) to those only; the editor offers it where `boards.json` lists the module.
@@ -144,6 +163,12 @@ the add-on and the editor offer a module's options only on boards that have it.
   "Sections", `module_sections.h`, with the pure `section_layout.h` beside it). Its screens say `sections` in their
   hello and ESP Screens sends them each page's sections and their summaries (`sums`); the editor offers sections where
   `boards.json` lists the module, and lite gets the same tiles in the same cells without them.
+- **saver_menu** (full): the screensaver's card on the settings page, under Standby & night: Show in standby, the step
+  it shows first and the face of each step that has more than one (docs/SCREENSAVER.md, "On the screen itself",
+  `module_saver_menu.cpp` with its header, the pure `saver_menu.h` beside it). It adds its rows to the part through
+  `settings_screen::add_rows`. Its screens say `saver_menu` in their hello and ESP Screens sends them the card (op
+  `saver_menu`, `screen_manager/app/saver_menu.py`) and takes a tap on it (`esphome.screen_saver_choice`); lite has no
+  card, and its screensaver is chosen in the app alone. Not in the editor's preview: a tap there has nothing to tell.
 - **energy_history** (full): the energy history (docs/ENERGY_HISTORY.md, `module_energy_history.cpp` with the pure
   `energy_history.h` beside it): a day, a week, a month or a year of the house's use, its solar and its devices, behind
   the energy card's circles and a device's tile. Its screens say `energy_history` in their hello and ESP Screens answers

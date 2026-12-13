@@ -25,22 +25,70 @@ export const IMAGE_CHIP_IDS: Record<number, string> = {
   18: "ESP32-P4", 20: "ESP32-C61", 23: "ESP32-C5",
 };
 // Where the bootloader sits in a factory image, which starts at flash address 0: 0x1000 on the ESP32 and S2, 0x2000
-// on the P4 and C5, 0 on the others. What comes before it is erased flash (0xFF).
+// on the P4 and C5, 0 on the others (ESP-IDF's CONFIG_BOOTLOADER_OFFSET_IN_FLASH). What comes before it is erased flash
+// (0xFF).
 const BOOTLOADER_OFFSETS = [0x0, 0x1000, 0x2000];
+const BOOTLOADER_AT: Record<string, number> = { "ESP32": 0x1000, "ESP32-S2": 0x1000, "ESP32-P4": 0x2000, "ESP32-C5": 0x2000 };
 const IMAGE_MAGIC = 0xe9;
+// The partition table, at 0x8000 in every ESP-IDF build ESPHome makes: entries of 32 bytes that start with 0xAA 0x50,
+// at most 95 of them in its 3 KB, type 0 for an app.
+const TABLE_AT = 0x8000;
+const TABLE_ENTRIES = 95;
+// esp_app_desc_t, the first thing in an app's first segment: 24 bytes of image header and 8 of segment header before it.
+const APP_DESC_AT = 0x20;
+const APP_DESC_MAGIC = 0xabcd5432;
+
+const u32 = (data: Uint8Array, at: number) => (data[at] | (data[at + 1] << 8) | (data[at + 2] << 16) | (data[at + 3] << 24)) >>> 0;
+const chipAt = (data: Uint8Array, at: number): string | null => IMAGE_CHIP_IDS[data[at + 12] | (data[at + 13] << 8)] ?? null;
 
 /**
- * The chip a factory image was built for, from its bootloader's header (magic 0xE9, chip id at byte 12, little
- * endian), or null when the file doesn't say. The last check before anything is written: the board on the cable
- * was compared with the screen's board before the build, and this compares it with what the build really made.
+ * Where an ESP-IDF image that starts at `at` ends, or null when the file ends first: its segments as their headers count
+ * them (byte 1, each with its length at byte 4 of its own header), the checksum that rounds it up to 16 bytes, and the
+ * SHA-256 when byte 23 says one is appended (esptool's image layout, elf2image).
+ */
+function imageEnd(data: Uint8Array, at: number): number | null {
+  let pos = at + 24;
+  for (let segment = 0; segment < data[at + 1]; segment++) {
+    if (pos + 8 > data.length) return null;
+    pos += 8 + u32(data, pos + 4);
+  }
+  pos = (Math.floor(pos / 16) + 1) * 16 + (data[at + 23] === 1 ? 32 : 0);
+  return pos <= data.length ? pos : null;
+}
+
+/**
+ * The chip a factory image was built for, or null when the file is not a whole factory image: the last check before
+ * anything is written, and the check on a download before it is saved. A factory image (ESPHome's firmware.factory.bin,
+ * esptool merge_bin from address 0) has three things where the flash expects them, and this asks for all three:
+ *
+ * 1. the bootloader at its chip's own offset, erased flash (0xFF) before it, its header's magic 0xE9 and a chip id
+ *    esptool knows (byte 12, little endian), and it ends before the partition table;
+ * 2. the partition table at 0x8000, with at least one app in it;
+ * 3. the first app (the lowest offset, where a new screen starts) inside the file, whole, at the offset the table gives:
+ *    magic 0xE9, the bootloader's chip, ESP-IDF's app description (0xABCD5432) at its start.
+ *
+ * Measured on every image at hand (ESP32, S3, P4 before and from v3, ESPHome's 4 MB table and the wide one, a maker's
+ * full dump of 8 MB): each has the three, and the app ends on the last byte of each ESPHome image. An error message
+ * saved as a file, a web page, an app alone (firmware.bin, for updates over Wi-Fi), a cut download and another chip's
+ * file (the RP2040's) each lack one.
  */
 export function imageChip(data: Uint8Array): string | null {
-  for (const offset of BOOTLOADER_OFFSETS) {
-    if (data.length < offset + 16) break;
-    if (data[offset] !== IMAGE_MAGIC) continue;
-    return IMAGE_CHIP_IDS[data[offset + 12] | (data[offset + 13] << 8)] ?? null;
+  const boot = BOOTLOADER_OFFSETS.find((offset) => data.length > offset + 24 && data[offset] === IMAGE_MAGIC);
+  if (boot === undefined) return null;
+  const chip = chipAt(data, boot);
+  if (!chip || (BOOTLOADER_AT[chip] ?? 0) !== boot || data.subarray(0, boot).some((byte) => byte !== 0xff)) return null;
+  const bootEnd = imageEnd(data, boot);
+  if (bootEnd === null || bootEnd > TABLE_AT) return null;
+  const apps: number[] = [];
+  for (let entry = TABLE_AT; entry < TABLE_AT + 32 * TABLE_ENTRIES && entry + 32 <= data.length; entry += 32) {
+    if (data[entry] !== 0xaa || data[entry + 1] !== 0x50) break;
+    if (data[entry + 2] === 0) apps.push(u32(data, entry + 4));
   }
-  return null;
+  if (!apps.length) return null;
+  const app = Math.min(...apps);
+  if (app <= TABLE_AT || data.length < app + APP_DESC_AT + 4 || data[app] !== IMAGE_MAGIC || chipAt(data, app) !== chip) return null;
+  if (u32(data, app + APP_DESC_AT) !== APP_DESC_MAGIC) return null;
+  return imageEnd(data, app) === null ? null : chip;
 }
 
 /** The revisions of a chip a factory image runs on, as ESP-IDF numbers them (major x 100 + minor). */
@@ -89,7 +137,7 @@ export function writtenPercent(written: number, total: number): number | null {
 }
 
 /** What went wrong, as a key under editor.webflash.errors; the texts say what to do about it. */
-export type FlashProblem = "no_port" | "blocked" | "busy" | "connect" | "silent" | "other_chip" | "wrong_chip" | "wrong_image" | "wrong_revision"
+export type FlashProblem = "no_port" | "blocked" | "busy" | "connect" | "silent" | "other_chip" | "wrong_chip" | "wrong_image" | "not_image" | "wrong_revision"
   | "disconnected" | "download" | "failed";
 
 /**

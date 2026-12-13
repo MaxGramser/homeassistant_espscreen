@@ -172,6 +172,12 @@ def _tier(config):
     for name in modules.modules_for(tier):
         cg.add_define(modules.MODULES[name]["define"])
     _LOGGER.info("Tier %s: %s", tier, ", ".join(modules.modules_for(tier)) or "no modules")
+    if CORE.is_esp32:
+        from esphome.components.esp32 import add_idf_sdkconfig_option
+
+        own = ((CORE.config.get("esp32") or {}).get("framework") or {}).get("sdkconfig_options") or {}
+        for name, value in modules.sdkconfig_for(tier, own).items():
+            add_idf_sdkconfig_option(name, value)
 
 
 # ---- The ESP32-P4 boards' network (docs/CAMERA.md, "Live on the P4 boards") ----
@@ -337,10 +343,8 @@ async def register_plugin(var, component_file):
             raise cv.Invalid(f"Plugin {manifest.get('id')}: tile {tile.get('id')} names its memory in bytes, 64 to 16384 "
                              "(tessera-plugin.yaml, tiles[].memory)")
         cg.add(var.set_memory(str(tile["id"]), memory))
-    # A screensaver that moves itself (plugin API 0.14, `moves: true`): the host leaves it where it draws.
+    # A saver's `moves` (plugin API 0.14) is read no more: every saver stands still, edge to edge.
     for saver in manifest.get("savers") or []:
-        if saver.get("moves") is True:
-            cg.add(var.set_moves(str(saver["id"])))
         # Parts that take taps only on a saver whose manifest says so (`taps: true`), as the editor tells the person.
         if saver.get("taps") is True:
             cg.add(var.set_taps(str(saver["id"])))

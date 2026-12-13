@@ -122,6 +122,13 @@ class Choice(unittest.TestCase):
         self.assertEqual(screen_saver.player(choice, {spotify: paused('Living Room TV')}, True, now, held=spotify), spotify)
         self.assertEqual(screen_saver.player(choice, {spotify: paused('Phone')}, True, now, held=spotify), '')
         self.assertEqual(screen_saver.player(choice, {spotify: paused('Phone')}, True, now), '')
+        # GitHub #554: an Apple TV lists its apps as sources but says the one that plays in app_name, with no source.
+        music = {'state': 'playing', 'attributes': {'friendly_name': 'Apple TV', 'entity_picture': '/api/media_player_proxy/tv?cache=3',
+                                                    'source_list': ['Muziek', 'YouTube'], 'app_id': 'com.apple.TVMusic', 'app_name': 'Muziek'}}
+        apple = screen_saver.validate({**CHOICE, 'media': tv, 'play_on': {tv: ['Muziek']}})
+        self.assertEqual(screen_saver.player(apple, {tv: music}), tv)
+        youtube = {**music, 'attributes': {**music['attributes'], 'app_id': 'com.google.ios.youtube', 'app_name': 'YouTube'}}
+        self.assertEqual(screen_saver.player(apple, {tv: youtube}), '')
         # A player that leaves the step takes its names along; a player without names is not kept.
         self.assertEqual(screen_saver.validate({**CHOICE, 'play_on': {spotify: ['TV']}})['play_on'], {})
         self.assertEqual(screen_saver.validate({**CHOICE, 'play_on': {PLAYER: []}})['play_on'], {})
@@ -230,6 +237,19 @@ class Choice(unittest.TestCase):
         self.assertNotIn('cf', screen_saver.message({**clock, 'face': 'digital'}, {}, True, short, media_extras, faces=True))
         # A face is the clock's: a cover or a camera carries none.
         self.assertNotIn('cf', screen_saver.message({**CHOICE, 'face': 'glass'}, {PLAYER: PLAYING}, True, short, media_extras, faces=True))
+
+    def test_a_face_of_the_clock_library_goes_to_a_screen_that_draws_it(self):
+        """The clock library (docs/CLOCK_FACES.md): its faces only to a screen whose hello says clock_library, any other
+        keeps the digital clock; the sun face carries today's sunrise and sunset from Home Assistant's sun."""
+        self.assertEqual(screen_saver.LIBRARY_FACES, ('stack', 'ring', 'fan', 'sun', 'dots', 'words', 'lcd', 'wander', 'onedot', 'pride'))
+        for face in screen_saver.LIBRARY_FACES:
+            self.assertEqual(screen_saver.validate({'face': face})['face'], face)
+        clock = {**CHOICE, 'off': ['media', 'camera'], 'face': 'pride'}
+        self.assertEqual(screen_saver.message(clock, {}, True, short, media_extras, faces=True, library=True)['cf']['f'], 'pride')
+        self.assertNotIn('cf', screen_saver.message(clock, {}, True, short, media_extras, faces=True))
+        sun = {'sun.sun': {'state': 'above_horizon', 'attributes': {'next_rising': '2026-12-11T07:41:00+00:00', 'next_setting': '2026-12-10T15:29:00+00:00'}}}
+        drawn = screen_saver.message({**clock, 'face': 'sun'}, sun, True, short, media_extras, faces=True, library=True)
+        self.assertEqual((drawn['cf']['f'], drawn['cf']['sr'], drawn['cf']['ss']), ('sun', '07:41', '15:29'))
 
     def test_a_face_has_its_minute_hand_or_its_hour_hand_alone(self):
         """The face's minute hand (`m` in `cf`): the editor's choice, and where it made none, none on e-paper and one on

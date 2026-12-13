@@ -3,7 +3,7 @@
 #pragma once
 #include "components/smart_display/screen_text.h"
 
-static_assert(screen_text::KEYS_HASH == 0x346B4AD0u && screen_text::KEY_COUNT == 635,
+static_assert(screen_text::KEYS_HASH == 0xAA59AE90u && screen_text::KEY_COUNT == 636,
               "screen_text_keys.h does not match screen_manager/translations/en.json: run tools/i18n.py header");
 const char *const screen_text::TABLE[] = {
     ".",
@@ -203,6 +203,7 @@ const char *const screen_text::TABLE[] = {
     "Someone else is talking",
     "No connection",
     "Tap to open",
+    "Tap again",
     "Page {n}",
     "Refused",
     "Command sent...",

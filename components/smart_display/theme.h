@@ -19,6 +19,8 @@
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"  // the modules this board has (SD_MOD_SECTIONS), and USE_HOST
 #endif
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -148,6 +150,26 @@ enum Role : uint8_t {
   BAUHAUS_BLUE,
   BAUHAUS_BLACK,
   BAUHAUS_CREAM,
+  // ---- the clock library's own (module clock_faces, docs/CLOCK_FACES.md): the LCD face's grey-green glass, its digits
+  // and the segments they leave unlit, and the one gold dot of the face with one dot. The same in both looks: a
+  // watch's glass is not the screen's.
+  CLOCK_LCD,
+  CLOCK_LCD_INK,
+  CLOCK_LCD_GHOST,
+  CLOCK_GOLD,
+  // The Progress Pride flag (Daniel Quasar, 2018), for the Pride face, the same in both looks: its six stripes and the
+  // five colours of its chevron.
+  PRIDE_RED,
+  PRIDE_ORANGE,
+  PRIDE_YELLOW,
+  PRIDE_GREEN,
+  PRIDE_BLUE,
+  PRIDE_VIOLET,
+  PRIDE_BLACK,
+  PRIDE_BROWN,
+  PRIDE_LIGHT_BLUE,
+  PRIDE_PINK,
+  PRIDE_WHITE,
   // ---- a light's presets (module light_presets): the brightness on a preset's disc, dark on a pale disc and white on a
   // deep one. The disc is the light's own colour, so these stay the same in both looks.
   PRESET_INK_DARK,
@@ -282,6 +304,21 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* BAUHAUS_BLUE */             {0x2B4E9B, 0x284783},
   /* BAUHAUS_BLACK */            {0x1D1D1B, 0x0B0B0B},
   /* BAUHAUS_CREAM */            {0xF2EBDD, 0x1A1A19},
+  /* CLOCK_LCD */                {0x9FA892, 0x9FA892},
+  /* CLOCK_LCD_INK */            {0x1E2418, 0x1E2418},
+  /* CLOCK_LCD_GHOST */          {0x929B85, 0x929B85},
+  /* CLOCK_GOLD */               {0xB8913A, 0xB8913A},
+  /* PRIDE_RED */                {0xE40303, 0xE40303},
+  /* PRIDE_ORANGE */             {0xFF8C00, 0xFF8C00},
+  /* PRIDE_YELLOW */             {0xFFED00, 0xFFED00},
+  /* PRIDE_GREEN */              {0x008026, 0x008026},
+  /* PRIDE_BLUE */               {0x004DFF, 0x004DFF},
+  /* PRIDE_VIOLET */             {0x750787, 0x750787},
+  /* PRIDE_BLACK */              {0x000000, 0x000000},
+  /* PRIDE_BROWN */              {0x613915, 0x613915},
+  /* PRIDE_LIGHT_BLUE */         {0x74D7EE, 0x74D7EE},
+  /* PRIDE_PINK */               {0xFFAFC8, 0xFFAFC8},
+  /* PRIDE_WHITE */              {0xFFFFFF, 0xFFFFFF},
   /* PRESET_INK_DARK */          {0x1B1B1B, 0x1B1B1B},
   /* PRESET_INK_LIGHT */         {0xFFFFFF, 0xFFFFFF},
   /* INSTRUMENT */               {0x0E1621, 0x0B1119},
@@ -329,6 +366,24 @@ constexpr uint32_t ink_value(Ink ink, bool in_dark) {
 constexpr uint32_t lightness(uint32_t color) {
   return ((color >> 16 & 0xFF) * 299 + (color >> 8 & 0xFF) * 587 + (color & 0xFF) * 114) / 1000;
 }
+// WCAG's contrast between two colours, 1 to 21 (its relative luminance, sRGB): what a word on a coloured key needs to
+// read. 3 is its rule for large or bold words, 4.5 for small ones.
+inline float luminance(uint32_t color) {
+  float out = 0;
+  const float weights[3] = {0.2126f, 0.7152f, 0.0722f};
+  for (int i = 0; i < 3; ++i) {
+    const float c = float(color >> (16 - 8 * i) & 0xFF) / 255.0f;
+    out += weights[i] * (c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f));
+  }
+  return out;
+}
+// A button's key drawn strong (docs/BUTTON.md): bold, or pure white or pure black, which are always themselves; a
+// colour below 0 is the neutral key.
+constexpr bool cap_strong(int32_t color, bool bold) { return color >= 0 && (bold || color == 0xFFFFFF || color == 0); }
+inline float contrast(uint32_t a, uint32_t b) {
+  const float x = luminance(a), y = luminance(b);
+  return (std::max(x, y) + 0.05f) / (std::min(x, y) + 0.05f);
+}
 // The tone nearest a colour: what a role prints as when nothing below says otherwise. Near white is the paper and near
 // black the ink, so a page of #E7E7E7 is clean paper and not paper with a dot in every sixteenth place.
 constexpr uint32_t nearest_ink(uint32_t color) {
@@ -367,6 +422,8 @@ inline constexpr InkOf INKS[] = {
   // The battery's share of the house beside the sun's: both colours are nearest the light grey, so a bar of the energy
   // history and its legend could not tell them apart (the sun stays light, the grid the darker tone, the battery ink).
   {ENERGY_BATTERY_OUT, Ink::INK},
+  // The LCD face is paper with digits of ink, its unlit segments the lighter tone; the one dot is ink.
+  {CLOCK_LCD, Ink::PAPER}, {CLOCK_LCD_INK, Ink::INK}, {CLOCK_LCD_GHOST, Ink::SOFT}, {CLOCK_GOLD, Ink::INK},
 };
 
 // The grounds that are paper on paper and would be no shape there without a line around them: a key, a track, an empty
@@ -578,10 +635,11 @@ inline uint32_t temperature(float celsius) {
 }
 
 constexpr uint32_t STATE_OFF = ha::GREY;
-// The soft area under a graph line: a fifth of the line's colour in light; less over graphite, where the same share
-// turns a large brown or purple block. The same on every glass: where a glass has no shade it is a raster with
-// nothing on it.
-inline uint8_t fill_opacity() { return dark ? 38 : 51; }
+// The soft area under a graph line: an even, light tone, about an eighth of the line's colour in light and a tenth
+// over graphite, where a larger share turns a large brown or purple block. Even, without a fade: in the 16 bits a
+// panel takes, a fade this faint is a few steps of colour, and those read as bands (12-09). The same on every glass:
+// where a glass has no shade it is a raster with nothing on it.
+inline uint8_t fill_opacity() { return dark ? 25 : 34; }
 
 }  // namespace theme
 
@@ -704,6 +762,13 @@ inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_valu
     dsc.p[2] = ay < by ? lv_point_precise_t{ax, by} : lv_point_precise_t{bx, ay};
     lv_draw_triangle(layer, &dsc);
   }
+}
+// The same on a ground of one colour (a card): the share is mixed into the ground first, so the stretch is an even
+// tone. Two triangles at a share blend their soft pixels twice where they meet, a seam at every stretch, and on a dark
+// card the seams of a graph read as stripes (12-09, tools/render/graph_study.py).
+inline void area_under(lv_layer_t *layer, lv_color_t tone, lv_opa_t opa, lv_color_t ground, lv_value_precise_t ax,
+                       lv_value_precise_t ay, lv_value_precise_t bx, lv_value_precise_t by, lv_value_precise_t base) {
+  area_under(layer, opa < LV_OPA_COVER ? lv_color_mix(tone, ground, opa) : tone, LV_OPA_COVER, ax, ay, bx, by, base);
 }
 
 // A part on an object: its ground, how much of it shows, and on a glass of ink the line around it, or none. On a

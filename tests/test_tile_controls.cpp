@@ -555,6 +555,13 @@ int main() {
     assert(adb.available());
     adb.state = "unavailable";
     assert(!adb.available());
+    // A select without an option yet ("unknown", WLED's preset) still takes a choice; "unavailable" does not (GitHub #541).
+    for (const char *eid : {"select.wled_preset", "input_select.mode"}) {
+      Tile pick = make(eid, "unknown");
+      assert(pick.available());
+      pick.state = "unavailable";
+      assert(!pick.available());
+    }
     assert(runtime_tiles::valid_entity("remote.living_room"));
     Tap tap = tap_route(remote, false), held = tap_route(remote, true);
     assert(tap.route == TapRoute::CARD && held.route == TapRoute::CARD);

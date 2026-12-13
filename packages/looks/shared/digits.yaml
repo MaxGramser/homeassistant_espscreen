@@ -40,3 +40,14 @@ substitutions:
   BEDSIDE_P: ${ [[0.97 * (BEDSIDE_PW | float) / 2.49, (BEDSIDE_PG | float) / 0.731] | min, [0.97 * (BEDSIDE_PW | float) / 1.124, (BEDSIDE_PG | float) / 1.584] | min, [((BEDSIDE_PW | float) - (BEDSIDE_PCOL | float) - 28 * (LOOK_SCALE | float)) / 2.49, ((BEDSIDE_PC | float) - 2 * (TILE_PAD | int)) / 0.731] | min] | max }
   BEDSIDE_FIT: ${ [8, [BEDSIDE_L | float, BEDSIDE_P | float] | min] | max | int }
   FONT_BEDSIDE_SIZE: ${ (BEDSIDE_FIT | int) if (BEDSIDE_OWN_DIGITS | int) and (BEDSIDE_FIT | float) >= 1.2 * (FONT_DISPLAY_SIZE | float) else 8 }
+  # The clock tile's own step (module clock_tiles, firmware 0.60.0+; docs/RESPONSIVE.md "Fonts"): the digits a clock card
+  # of two cells takes, the time on one line across two cells or the hours over the minutes in one column of two rows,
+  # whichever is larger, with the card's padding left round it. Roboto's "10:08" is 2.49 of the size wide, "00" 1.124,
+  # a digit 0.731 tall; two rows of digits keep a seventh of a digit between them. Between the setpoint and the display
+  # step there was no step, and a clock of two cells took the smaller one with half its card empty. A board with 4 MB of
+  # flash keeps the 8 px place holder (BEDSIDE_OWN_DIGITS: 0), as for the bedside step.
+  TILE_CELL_W: ${ ((GRID_AREA_LONG_W | float) - ((GRID_COLS | int) - 1) * (GRID_GAP_X | int)) / (GRID_COLS | int) }
+  TILE_CELL_H: ${ ((GRID_AREA_SHORT_H | float) - ((GRID_ROWS | int) - 1) * (GRID_GAP_Y | int)) / (GRID_ROWS | int) }
+  TILE_LINE: ${ [(2 * (TILE_CELL_W | float) + (GRID_GAP_X | int) - 2 * (TILE_PAD | int) - 2) / 2.49, ((TILE_CELL_H | float) - 2 * (TILE_PAD | int) - 2) / 0.731] | min }
+  TILE_STACK: ${ [((TILE_CELL_W | float) - 2 * (TILE_PAD | int) - 2) / 1.124, (2 * (TILE_CELL_H | float) + (GRID_GAP_Y | int) - 2 * (TILE_PAD | int) - 2) / 1.566] | min }
+  FONT_TILE_SIZE: ${ ([16, 0.97 * ([TILE_LINE | float, TILE_STACK | float] | max)] | max | int) if (BEDSIDE_OWN_DIGITS | int) else 8 }

@@ -459,12 +459,6 @@ class Plugin {
   void set_identity(const char *id, const char *version) { id_ = id; version_ = version; }
   void set_text(const char *key, const char *text) { texts_.push_back({key, text}); }
   void set_memory(const char *tile, uint16_t bytes) { memory_.push_back({tile, bytes}); }
-  // A screensaver of the manifest's `moves: true` (0.14): it moves itself, and the host leaves it where it draws.
-  void set_moves(const char *saver) { moving_.push_back(saver); }
-  bool moves(const std::string &saver) const {
-    for (const char *id : moving_) if (saver == id) return true;
-    return false;
-  }
   // A screensaver of the manifest's `backdrop: true` (0.14): the screen shows the step's own picture under it.
   void set_backdrop(const char *saver) { backdrops_.push_back(saver); }
   bool backdrop(const std::string &saver) const {
@@ -485,7 +479,7 @@ class Plugin {
  private:
   std::vector<std::pair<const char *, const char *>> texts_;
   std::vector<std::pair<const char *, uint16_t>> memory_;
-  std::vector<const char *> moving_, tapping_, backdrops_;
+  std::vector<const char *> tapping_, backdrops_;
   const char *id_ = "", *version_ = "";
 };
 
@@ -547,9 +541,9 @@ struct Point {
   int x = -1, y = -1;
 };
 Point tap_point();
-// Where Tessera's slow circle against burn-in stands this minute (0.14): an offset of at most a millimetre, another every
-// minute of the day ({0, 0} without a clock). A screensaver of `moves: true` that moves only some of its parts uses it, as
-// a clock over a photo that fills the glass: the photo stays put, the clock walks the circle.
+// Always {0, 0}: a screensaver stands still, edge to edge (0.14 moved it along a slow circle of a millimetre every
+// minute; the screen no longer does, so a saver drawn against this offset stands still too). Kept so a plugin that
+// calls it still builds.
 Point drift(uint32_t epoch);
 // Ask the app something on this plugin's behalf: a Home Assistant command its manifest names under
 // permissions.ha_commands, such as {"ask": "call_service:calendar.get_events", "data": {"entity_id": "calendar.waste",

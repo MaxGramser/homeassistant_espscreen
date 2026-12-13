@@ -4,6 +4,7 @@ The manager argument supplies discovery, formatting, storage and notification
 services. This module owns capability gates and commit-before-delivery order;
 it does not import the server or keep another copy of a page document.
 """
+import button as button_tile
 import time
 import picture_question
 import page_delivery
@@ -117,6 +118,9 @@ def save_pages(manager, inbox, data):
         raise LayoutError(t('addon.errors.layout.map_unsupported'))
     needed = manager.needs_firmware(inbox, flat, screen)
     if needed: raise LayoutError(t('addon.errors.layout.firmware_first', version=needed))
+    # A tile whose module this screen's build lacks: no firmware brings it, the board does (GitHub #538).
+    missing = manager.missing_module(inbox, flat, screen)
+    if missing: raise LayoutError(t(f'addon.errors.layout.{missing}_not_built'))
     _, entities = manager.inventory()
     known = {e['id'] for e in entities} | set(BUILTIN)
     existing = {tile['entity'] for tile in manager.layouts.get(inbox, {}).get('tiles', [])}
@@ -225,6 +229,8 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
     alarms = alarm_tiles(manager, inbox, flat['tiles'] + bar, sender, features)
     bar = [choices.with_options(tile, inbox) for tile in bar] + alarms if choices else bar
     placed = [choices.with_options(tile, inbox) for tile in flat['tiles']] if choices else flat['tiles']
+    # A button to a screen that does not draw buttons is the Go to page tile it can be (button.for_screen).
+    placed = [button_tile.for_screen(tile, features) for tile in placed]
     tiles = placed + bar
     alarm_key = choices.key() if choices else None
     # What of those choices this screen's tiles carry, in the layout's fingerprint (page_delivery.configuration).

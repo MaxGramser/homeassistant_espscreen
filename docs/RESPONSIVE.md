@@ -120,9 +120,9 @@ the editor, and the screen keeps what it was given. Nothing is built for it.
 
 ## One set of fonts
 
-Every board builds the same sixteen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
-`label`, `sublabel_big`, `headline`, `watch_value`), four digit steps (`clock_digits`, `setpoint_digits`,
-`display_digits`, `bedside_digits`), six icon fonts (five sizes and the top bar's status font) and the brand
+Every board builds the same seventeen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
+`label`, `sublabel_big`, `headline`, `watch_value`), five digit steps (`clock_digits`, `setpoint_digits`,
+`display_digits`, `bedside_digits` and the clock tile's `tile_digits`, docs/CLOCK_FACES.md), six icon fonts (five sizes and the top bar's status font) and the brand
 wordmark, all in `packages/core.yaml`; `tests/test_font_set.py` holds the set. The text, digit and wordmark fonts take
 their bits from `FONT_TEXT_BPP`: 4, and 1 on a glass of ink (`packages/features/paper.yaml`), whose panel shows no
 soft edge. The icon fonts take theirs from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one,
@@ -184,8 +184,9 @@ character outside the set still shows as a box.
 - A card's head (the icon circle, the name and the state beside it) is one computed row on every board
   (`runtime_tiles::head_row`): centred on the cell the card really got, whether that is two rows or three on
   the same glass. The circle keeps `TILE_ICON_SIZE` while it leaves a few pixels to the card's border, standing a
-  little into the padding for that, and shrinks only on a cell shorter than that; the two lines keep the look's
-  spacing. A full-page card's head is one cell of the look (`ui::cell_height()`), never more than 30 % of the
+  little into the padding for that, and shrinks only on a cell shorter than that; the state stands 2 px of the reference
+  look (`head_gap()`) under the name's line, on every card alike (a card of one row, a strip card, a card of more rows, a card with
+  its icon above). A full-page card's head is one cell of the look (`ui::cell_height()`), never more than 30 % of the
   card, not one row of the board. A strip card (a slider or a graph under the head) keeps its two lines while
   the value's letters stay above the strip; when the strip would cover them, the name and the value share one
   line, the value at the right. A card without a strip does the same when its room is too low for the two lines

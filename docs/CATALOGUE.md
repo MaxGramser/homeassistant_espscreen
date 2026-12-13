@@ -59,7 +59,9 @@ never its fan or swing modes (an ESPHome device lists its fan modes in ESPHome's
 Low, High, Middle, Turbo" is what Home Assistant shows too). Up to six choices stand as segments. A row with more (a fan
 with nine speeds) is one key with the row's name and the choice it is on, and a tap opens every choice as a list in
 the select card's rows (`render_choice_list`), as Home Assistant's dialog puts them in a menu. The key and the list are
-named as Home Assistant names the attribute (Fan mode, Swing mode, Mode, Operation mode).
+named as Home Assistant names the attribute (Fan mode, Swing mode, Mode, Operation mode). The add-on sends such a list
+whole, up to the 64 choices a row reads (`CLIMATE_ROW_MOST`) and the 512 bytes a screen keeps of one list
+(`ROW_LISTS` in `core.py`, `tests/test_climate_rows.py`); any other list attribute stops at eight.
 
 Three other lists go with a flag the same way, and the screen keeps such a list only with its flag
 (`tile_controls::list_supported`, asked where the attributes arrive in `page_receiver.cpp`), so no tile, row or card

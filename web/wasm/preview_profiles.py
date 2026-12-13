@@ -13,10 +13,12 @@ def variants():
     # a second list of hardware profiles in the browser renderer.
     shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
     # The preview is built once per density and look, with the frame and fonts of one board that has them: the one
-    # tried furthest, then the first by name. A board added later with the density of one people already use (an
-    # experimental 4.3-inch at the Waveshare 4.3-inch's 217 dpi) leaves that board's preview as it was.
+    # tried furthest, then the one that came first into the catalogue (its order in boards.yaml). A board added later
+    # with the density of one people already use (the Guition 4.3-inch at the Waveshare 4.3-inch's 217 dpi) leaves
+    # that board's preview as it was, also once it is as far tried: by name the Guition came first, and the Waveshare
+    # and its C version drew a section's card three pixels off when the Guition went stable (2026-12-09).
     entries = sorted((entry for entry in shapes if entry.startswith('checkout/')),
-                     key=lambda entry: (TRIED.index(shapes[entry]['catalog']['status']), entry))
+                     key=lambda entry: (TRIED.index(shapes[entry]['catalog']['status']), shapes[entry]['catalog']['order'], entry))
     profiles = {}
     for entry in entries:
         shape = shapes[entry]

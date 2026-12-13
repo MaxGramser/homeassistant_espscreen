@@ -75,6 +75,7 @@ HEAD_ELSEWHERE = {
     'esphome.h': "ESPHome's header of a build, which includes every component's",
     'lv_obj_private.h': "LVGL's",
     'lv_obj_style_private.h': "LVGL's",
+    'lvgl_private.h': "LVGL's",
     'ppa_ll.h': "the ESP-IDF's low layer of the PPA",
     'resampler_speaker.cpp': "ESPHome's resampler speaker, read for the start it races (speaker_feed.h)",
     'services.py': "Home Assistant's text component, read for its checks",

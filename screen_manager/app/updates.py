@@ -152,7 +152,9 @@ class Updater:
             # Screens on firmware before 0.2.17 do not report their node name yet.
             matches = [f for f, p in profiles.items() if p['friendly'] == screen['device']]
             profile = matches[0] if len(matches) == 1 else None
-        return profile, screen.get('ip') or self.hosts.get(screen['id'])
+        # A screen on Ethernet has no Wi-Fi IP sensor (GitHub #551): the address Home Assistant itself reaches it at then.
+        found = getattr(self.manager, 'entry_host', None)
+        return profile, screen.get('ip') or self.hosts.get(screen['id']) or (found(screen) if found else None)
 
     def language_due(self, screen):
         """True when a screen speaks another language than Settings -> Language & region says (app 0.2.90): its
@@ -709,3 +711,14 @@ class Updater:
             return None
         LOG.info('Nightly firmware round: %d screen(s)', len(pending))
         return self.launch(pending, automatic=True)
+
+
+def entry_host(entries, entry_ids):
+    """The host of the ESPHome integration among `entry_ids` (a device's config entries) in Home Assistant's
+    .storage/core.config_entries, the address it connects to the screen at; None without one."""
+    for entry in ((entries or {}).get('data') or {}).get('entries') or ():
+        host = (entry.get('data') or {}).get('host') if isinstance(entry, dict) else None
+        if entry.get('domain') == 'esphome' and entry.get('entry_id') in entry_ids and isinstance(host, str) \
+                and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9.:-]{0,252}', host.strip()):
+            return host.strip()
+    return None

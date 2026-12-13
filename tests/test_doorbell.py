@@ -351,7 +351,24 @@ class TheAutomations(unittest.TestCase):
         listed = automations.listed(states)
         self.assertEqual([(item['entity'], item['kind']) for item in listed],
                          [('automation.tessera_doorbell', 'doorbell'), ('automation.by_hand', None)])
-        self.assertEqual([item['entity'] for item in automations.listed(states, 'doorbell')], ['automation.tessera_doorbell'])
+        # One made by hand whose config was not read stays on every kind's list (docs/DOORBELL.md, "Into Home Assistant").
+        self.assertEqual([item['entity'] for item in automations.listed(states, 'doorbell')],
+                         ['automation.tessera_doorbell', 'automation.by_hand'])
+
+    def test_one_made_by_hand_is_on_the_list_of_the_events_it_fires(self):
+        # GitHub #501: a "Tessera: ..." automation of the person's own, firing an alert, was on no list of a kind.
+        states = {'automation.tessera_alert': {'state': 'on', 'attributes': {'id': 'tessera_alert_0a1b2c3d', 'friendly_name': 'Tessera: Washer'}},
+                  'automation.by_hand': {'state': 'off', 'attributes': {'id': 'prova_segnalazione', 'friendly_name': 'Tessera: test'}}}
+        config = {'alias': 'Tessera: test', 'triggers': [{'trigger': 'state'}],
+                  'actions': [{'action': 'switch.turn_on'}, {'choose': [{'sequence': [{'event': 'esp_screens_show_alert'}]}]}]}
+        fired = {'prova_segnalazione': automations.events_of(config)}
+        self.assertEqual(fired['prova_segnalazione'], {'esp_screens_show_alert'})
+        alerts = automations.listed(states, 'alert', fired)
+        self.assertEqual([(item['entity'], item['kind']) for item in alerts],
+                         [('automation.by_hand', None), ('automation.tessera_alert', 'alert')])
+        self.assertEqual(automations.listed(states, 'doorbell', fired), [])
+        self.assertEqual(automations.events_of(None), set())
+        self.assertEqual(automations.events_of({'action': [{'event': 'esp_screens_doorbell'}]}), {'esp_screens_doorbell'})
 
 
 class Screen:

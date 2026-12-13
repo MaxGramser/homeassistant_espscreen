@@ -41,7 +41,7 @@ inline void show_detail(unsigned index){
   lv_obj_set_style_bg_color(detail_backdrop,theme::color(theme::PAGE),0);lv_obj_set_style_bg_opa(detail_backdrop,LV_OPA_COVER,0);
   lv_obj_remove_flag(detail_backdrop,LV_OBJ_FLAG_HIDDEN);lv_obj_move_foreground(detail_backdrop);
   ++card_builds;
-  detail_action_count=0;card_parts.clear();card_shape_of=nullptr;card_blocked=false;detail_status=nullptr;detail_bar_state=nullptr;detail_badge_status=nullptr;detail_switch=nullptr;climate_number=nullptr;climate_ends[0]=climate_ends[1]=nullptr;climate_now_mark=nullptr;climate_keys[0]=climate_keys[1]=nullptr;detail_placed=false;detail_status_brief=false;history_forget();
+  detail_action_count=0;card_parts.clear();card_shape_of=nullptr;card_blocked=false;detail_status=nullptr;detail_heading=nullptr;detail_bar_state=nullptr;detail_badge_status=nullptr;detail_switch=nullptr;climate_number=nullptr;climate_ends[0]=climate_ends[1]=nullptr;climate_now_mark=nullptr;climate_keys[0]=climate_keys[1]=nullptr;detail_placed=false;detail_status_brief=false;history_forget();
   alarm_forget_widgets();media_progress_fill=nullptr;media_elapsed_label=nullptr;media_total_label=nullptr;media_detail_picture=nullptr;light_value=nullptr;
 #ifdef SD_MOD_VACUUM_CARD
   vacuum_card::card_cleared();
@@ -92,6 +92,7 @@ inline void show_detail(unsigned index){
   auto top_bar=detail_bar::make(detail_root,listing?tile_controls::climate_row_name(t,listed.kind):t.name,
                                 {detail_bar::BACK,[](lv_event_t *){detail_command(-1);}});
   auto *back=top_bar.back,*heading=top_bar.title;
+  detail_heading=heading;
   const auto bm=detail_bar::metrics();
   int bar=bm.key,bar_x=bm.x,bar_y=bm.y;
   std::string state=card_status(t);

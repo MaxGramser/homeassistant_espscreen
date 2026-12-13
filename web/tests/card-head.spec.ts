@@ -23,9 +23,13 @@ describe("the head of a card of one row", () => {
     expect(head.value!.width).toBe(head.title.width);
   });
 
-  it("has them share one line in a section one row high, the state at the right", () => {
-    const loose = cardRoom(d1001, place), room = inSection();
+  it("has them share one line where the room is too low for two, the state at the right", () => {
+    // The state stands head_gap (2 px) under the name since 2026-12-09; a room lower than the two lines less the
+    // card's padding under them is what shares the line.
+    const loose = cardRoom(d1001, place), two = cardHead(d1001, cardLook(d1001), loose, 0, "F0335", true, false, true, "Off");
+    const section = inSection(), room = { ...section, height: two.title.line + two.value!.line - section.padY - 1 };
     expect(room.height).toBeLessThan(loose.height);
+    expect(headSharesLine(room.height, room.padY, two.title.line + two.value!.line)).toBe(true);
     const head = cardHead(d1001, cardLook(d1001), room, 0, "F0335", true, false, true, "Off");
     expect(head.value?.right).toBe(true);
     // Their feet level, the one line centred on the room and inside it: nothing for the card's foot to cut.

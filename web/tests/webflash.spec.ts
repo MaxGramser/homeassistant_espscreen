@@ -8,22 +8,44 @@ import FirmwareView from "../src/components/FirmwareView.vue";
 import { t } from "../src/i18n";
 import { useInventoryStore } from "../src/stores/inventory";
 import InstallerView from "../src/components/InstallerView.vue";
+import FirmwareDownload from "../src/components/FirmwareDownload.vue";
 import { chipMatches, CONNECT_SECONDS, connectProblem, flashSupport, imageChip, imageRevisions, otherChip, pickProblem, revisionFits, revisionOf, revisionText,
   writtenPercent } from "../src/flasher/logic";
 import { setFlasherLoader, useBrowserFlash } from "../src/flasher/session";
 
-// A factory image as ESPHome writes it: erased flash (0xFF) up to the bootloader, whose header starts with 0xE9 and
-// carries the chip id at byte 12 and the range of chip revisions it runs on at bytes 15 and 17 (ESP-IDF's
-// esp_image_header_t), here every revision unless a test says otherwise.
+// A factory image as ESPHome writes it (esptool merge_bin from address 0), small: erased flash (0xFF) up to the
+// bootloader, an image whose header starts with 0xE9 and carries the chip id at byte 12 and the range of chip revisions
+// it runs on at bytes 15 and 17 (ESP-IDF's esp_image_header_t), here every revision unless a test says otherwise; the
+// partition table at 0x8000 with settings and one app; and that app at 0x10000, one segment that opens with ESP-IDF's
+// app description, its checksum rounding it up to 16 bytes, where the file ends.
+const APP_AT = 0x10000;
+function espImage(data: Uint8Array, at: number, chipId: number, segment: number, revisions = { min: 0, max: 0xffff }) {
+  data.fill(0, at, at + 24 + 8 + segment);
+  data[at] = 0xe9;
+  data[at + 1] = 1;  // one segment
+  data[at + 12] = chipId & 0xff;
+  data[at + 13] = chipId >> 8;
+  data[at + 15] = revisions.min & 0xff;
+  data[at + 16] = revisions.min >> 8;
+  data[at + 17] = revisions.max & 0xff;
+  data[at + 18] = revisions.max >> 8;
+  new DataView(data.buffer).setUint32(at + 24 + 4, segment, true);
+}
 function factoryImage(chipId: number, offset: number, revisions = { min: 0, max: 0xffff }) {
-  const data = new Uint8Array(offset + 64).fill(0xff);
-  data[offset] = 0xe9;
-  data[offset + 12] = chipId & 0xff;
-  data[offset + 13] = chipId >> 8;
-  data[offset + 15] = revisions.min & 0xff;
-  data[offset + 16] = revisions.min >> 8;
-  data[offset + 17] = revisions.max & 0xff;
-  data[offset + 18] = revisions.max >> 8;
+  const data = new Uint8Array(APP_AT + 112).fill(0xff);
+  espImage(data, offset, chipId, 16, revisions);
+  const view = new DataView(data.buffer);
+  [[1, 2, 0x9000], [0, 0x10, APP_AT]].forEach(([type, subtype, at], i) => {  // nvs, then app0
+    const entry = 0x8000 + 32 * i;
+    data.fill(0, entry, entry + 32);
+    data[entry] = 0xaa;
+    data[entry + 1] = 0x50;
+    data[entry + 2] = type;
+    data[entry + 3] = subtype;
+    view.setUint32(entry + 4, at, true);
+  });
+  espImage(data, APP_AT, chipId, 64);
+  view.setUint32(APP_AT + 0x20, 0xabcd5432, true);
   return data;
 }
 // What ESP-IDF builds an ESP32-P4 for: the silicon before revision 3, or revision 3 (docs/CHIP_REVISIONS.md).
@@ -127,6 +149,35 @@ describe("reading a factory image", () => {
     expect(imageChip(new Uint8Array(0x3000).fill(0xff))).toBeNull();
     expect(imageChip(factoryImage(99, 0))).toBeNull();
   });
+  it("knows a whole factory image from anything else a download can bring", () => {
+    const text = (s: string) => new TextEncoder().encode(s);
+    // The add-on's answer when it has no image, saved as the firmware and written onto a SenseCAP Indicator.
+    expect(imageChip(text('{"error": "Build the firmware first; the download appears when the build has finished."}'))).toBeNull();
+    expect(imageChip(text("<!DOCTYPE html><html><body>502 Bad Gateway</body></html>"))).toBeNull();
+    const whole = factoryImage(9, 0);
+    expect(imageChip(whole)).toBe("ESP32-S3");
+    expect(imageChip(whole.subarray(0, whole.length - 1))).toBeNull();  // a download cut short, by one byte
+    expect(imageChip(whole.subarray(APP_AT))).toBeNull();  // the app alone, as an update over Wi-Fi takes it
+    const padded = new Uint8Array(whole.length + 0x1000).fill(0xff);  // a dump of the whole flash: the app is whole
+    padded.set(whole);
+    expect(imageChip(padded)).toBe("ESP32-S3");
+  });
+  it("asks for the bootloader where its chip keeps it, the table and the app of the same chip", () => {
+    expect(imageChip(factoryImage(9, 0x1000))).toBeNull();  // an S3 starts at 0
+    expect(imageChip(factoryImage(18, 0))).toBeNull();      // a P4 at 0x2000
+    const before = factoryImage(0, 0x1000);
+    before[0x10] = 0;  // something before the bootloader that is not erased flash
+    expect(imageChip(before)).toBeNull();
+    const noTable = factoryImage(9, 0);
+    noTable[0x8000] = 0xff;
+    expect(imageChip(noTable)).toBeNull();
+    const otherApp = factoryImage(9, 0);
+    otherApp[APP_AT + 12] = 0;  // an app for the ESP32 behind an S3's bootloader
+    expect(imageChip(otherApp)).toBeNull();
+    const noDescription = factoryImage(9, 0);
+    noDescription[APP_AT + 0x20] = 0;
+    expect(imageChip(noDescription)).toBeNull();
+  });
   it("compares chips by esptool's names and lets an unknown expectation through", () => {
     expect(chipMatches("ESP32-S3", "esp32-s3")).toBe(true);
     expect(chipMatches("ESP32", "ESP32-S3")).toBe(false);
@@ -228,6 +279,16 @@ describe("one installation from the browser", () => {
     expect(await flash.connect("ESP32-S3")).toBe(false);
     expect([flash.state.problem, flash.state.params]).toEqual(["wrong_chip", { found: "ESP32", expected: "ESP32-S3" }]);
     expect(flasher.disconnect).toHaveBeenCalled();
+  });
+
+  it("refuses what is not a whole factory image, and writes nothing", async () => {
+    const flasher = fakeFlasher("ESP32-S3");
+    addon(new TextEncoder().encode('{"error": "not built"}'));
+    const flash = useBrowserFlash();
+    await flash.connect("ESP32-S3");
+    expect(await flash.install("hall.yaml", true)).toBe(false);
+    expect(flash.state.problem).toBe("not_image");
+    expect(flasher.writeImage).not.toHaveBeenCalled();
   });
 
   it("refuses an image built for another chip than the one on the cable, and writes nothing", async () => {
@@ -583,5 +644,42 @@ describe("Firmware & USB from this browser", () => {
     expect(flasher.writeImage).toHaveBeenCalledOnce();
     expect(flasher.writeImage.mock.calls[0][2]).toBe(false);
     expect(view.find("#webflash-line").text()).toContain("Installed");
+  });
+});
+
+describe("the Download of a factory image", () => {
+  function download(answer: Response) {
+    vi.stubGlobal("fetch", vi.fn(async () => answer));
+    const made = vi.fn(() => "blob:image");
+    Object.assign(URL, { createObjectURL: made, revokeObjectURL: vi.fn() });
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const view = mount(FirmwareDownload, { props: { file: "hall.yaml", id: "dl", linkClass: "btn", errorClass: "warn" } });
+    return { view, made, saved };
+  }
+  afterEach(() => vi.restoreAllMocks());
+
+  it("saves a whole factory image under the screen's name", async () => {
+    const { view, made, saved } = download(new Response(factoryImage(9, 0) as Uint8Array<ArrayBuffer>, { status: 200 }));
+    await view.find("#dl").trigger("click");
+    await flushPromises();
+    expect(made).toHaveBeenCalledTimes(1);
+    expect(saved).toHaveBeenCalledTimes(1);
+    expect((saved.mock.contexts[0] as HTMLAnchorElement).download).toBe("hall.factory.bin");
+    expect(view.find("#dl-error").exists()).toBe(false);
+  });
+  it("shows the add-on's reason and saves nothing when it has no image", async () => {
+    const reason = "Build the firmware first; the download appears when the build has finished.";
+    const { view, made } = download(new Response(JSON.stringify({ error: reason }), { status: 400 }));
+    await view.find("#dl").trigger("click");
+    await flushPromises();
+    expect(made).not.toHaveBeenCalled();
+    expect(view.find("#dl-error").text()).toBe(reason);
+  });
+  it("saves nothing that is not a whole factory image, even when the answer says it went well", async () => {
+    const { view, made } = download(new Response("<html>a page of a proxy</html>", { status: 200 }));
+    await view.find("#dl").trigger("click");
+    await flushPromises();
+    expect(made).not.toHaveBeenCalled();
+    expect(view.find("#dl-error").text()).toBe(t("editor.firmware.download_not_image"));
   });
 });

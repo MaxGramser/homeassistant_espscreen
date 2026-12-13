@@ -32,6 +32,9 @@ const CALENDAR_MORE = ['calendarWeekStart', 'calendarHours', 'calendarWeekNumber
 const TODO_FIELDS = ['todoOrder', 'todoCompleted', 'todoDue', 'todoAdd', 'todoSuggest', 'todoClear'] as const;
 // A sensor's meter (firmware 0.56.0, meter.validate), as the page document names it.
 const METER_FIELDS = ['meterStyle', 'meterMin', 'meterMax', 'meterSegments', 'meterColors', 'meterThresholds'] as const;
+/** The screen's own cards without a second line, whose `sub` and `sub_scroll` core.validate_layout drops: the map tile,
+ * the energy card, the template tile, Used today and Solar today. */
+export const NO_SECOND_LINE = ['screen.map', 'screen.energy', 'screen.text', 'screen.energy_today', 'screen.solar_today'];
 const entity = (value: any, domains: string[]) => typeof value === 'string' && value.length <= 120 &&
   matches(/^[a-z0-9_]+\.[a-z0-9_]+$/, value) && domains.includes(value.split('.')[0]);
 // Any icon's name: which ones a screen can draw is its own (docs/ICONS.md), and the add-on checks the name.
@@ -118,7 +121,12 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
       fields(tile.appearance, ['label', 'presentation', 'display', 'icon', 'background', 'historyHours', 'refresh', 'subtitle', 'labelScroll', 'subtitleScroll', 'fit', 'overlay',
         'mapEntities', 'mapFraming', 'mapDistance', 'mapFollow', 'mapMarkers', 'mapNames', 'mapZones', 'mapStreets', 'mapLook', 'energyFlow', 'textTemplate',
         ...CALENDAR_FIELDS, ...CALENDAR_MORE, ...TODO_FIELDS, ...METER_FIELDS], ['label']);
-      fields(tile.interaction, ['tap', 'inline', 'controls', 'action', 'guard', 'play', 'speaker', 'shuffle', 'repeat', 'tilt_open', 'presets', 'preset_levels'], []);
+      fields(tile.interaction, ['tap', 'inline', 'controls', 'action', 'guard', 'play', 'speaker', 'shuffle', 'repeat', 'tilt_open', 'presets', 'preset_levels', 'button'], []);
+      // A button's presses, colour and alignment (the add-on's button.validate); its pages are pages of this layout.
+      if (tile.interaction.button !== undefined) {
+        if (tile.content.kind !== 'builtin' || tile.content.name !== 'button') fail();
+        validateButton(tile.interaction.button, new Set(layout.pages.map((p) => p.id)));
+      } else if (tile.content.kind === 'builtin' && tile.content.name === 'button') fail();
       const content = tile.content;
       fields(content, ['kind', 'entityId', 'name', 'target', 'plugin', 'tile', 'options'], ['kind']);
       if (content.kind === 'entity') {
@@ -155,6 +163,39 @@ export function validatePageShape(layout: PageLayout, plugins = false) {
   }
 }
 
+const BUTTON_LOCALS = ['back', 'home', 'standby', 'settings'];
+const ACTION_NAME = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+const TARGET_KEYS = ['entity_id', 'device_id', 'area_id', 'floor_id', 'label_id'];
+function validatePress(press: any, pages: Set<string>) {
+  if (!press || typeof press !== 'object' || Array.isArray(press) || !Object.keys(press).length) fail('button');
+  fields(press, ['action', 'target', 'data', 'local', 'page'], []);
+  if (press.action !== undefined) {
+    if (typeof press.action !== 'string' || press.action.length > 64 || !ACTION_NAME.test(press.action)) throw new Error(t('addon.errors.tap_action.choose'));
+    if (press.target !== undefined && (typeof press.target !== 'string' || press.target.length > 120 || !ACTION_NAME.test(press.target))) fail('target');
+    if (press.data !== undefined) {
+      if (!press.data || typeof press.data !== 'object' || Array.isArray(press.data) || Object.keys(press.data).length > 16)
+        throw new Error(t('addon.errors.tap_action.fields_max', { n: 16 }));
+      for (const key of Object.keys(press.data))
+        if (!/^[a-z0-9_]{1,32}$/.test(key) || TARGET_KEYS.includes(key)) throw new Error(t('addon.errors.tap_action.field_not_allowed', { field: key }));
+    }
+  } else if (press.target !== undefined || press.data !== undefined) fail('button');
+  if (press.local !== undefined && !BUTTON_LOCALS.includes(press.local)) fail('button');
+  if (press.page !== undefined && (!pages.has(press.page) || press.local !== undefined)) throw new Error(t('addon.errors.pages.page_missing'));
+  if (press.action === undefined && press.local === undefined && press.page === undefined) fail('button');
+}
+function validateButton(button: any, pages: Set<string>) {
+  if (!button || typeof button !== 'object' || Array.isArray(button)) fail('button');
+  fields(button, ['tap', 'hold', 'ask', 'color', 'bold', 'align', 'size', 'image'], ['tap']);
+  validatePress(button.tap, pages);
+  if (button.hold !== undefined) validatePress(button.hold, pages);
+  if (button.ask !== undefined && button.ask !== true) fail('normalization');
+  if (button.bold !== undefined && (button.bold !== true || button.color === undefined || (rules.buttonPure as string[]).includes(button.color))) fail('normalization');
+  if (button.color !== undefined && !(rules.buttonColors as string[]).includes(button.color)) fail('color');
+  if (button.align !== undefined && !['left', 'right'].includes(button.align)) fail('align');
+  if (button.size !== undefined && !['s', 'm', 'l', 'xl'].includes(button.size)) fail('size');
+  if (button.image !== undefined && (typeof button.image !== 'string' || !/^[0-9a-f]{16}$/.test(button.image))) fail('image');
+}
+
 export function validateCardOptions(tile: PageTile, entityId: string, size: string) {
   const a = tile.appearance, i = tile.interaction, domain = entityId.split('.')[0];
   if ('presentation' in a && typeof a.presentation !== 'string') fail('size');
@@ -173,6 +214,12 @@ export function validateCardOptions(tile: PageTile, entityId: string, size: stri
     if (value !== undefined && !choices.includes(value)) fail();
   // Where a cover's slats stand open (core.validate_layout): Home Assistant's 100, the default, is never stored.
   if (i.tilt_open !== undefined && i.tilt_open === ofType(domain)?.tilt_open?.[0]) fail('normalization');
+  // A lock's first guard (Ask first) is what no guard means: core.validate_layout drops it, so it is never stored.
+  if (i.guard !== undefined && i.guard === ofType(domain)?.guards?.[0]) fail('normalization');
+  // A card without a second line keeps none, and no way for one to roll (core.validate_layout drops both).
+  if (NO_SECOND_LINE.includes(entityId) && (a.subtitle !== undefined || a.subtitleScroll !== undefined)) fail('normalization');
+  // A button keeps its own tap and hold, none of a tile's face, slider, controls, action or guard (core.validate_layout).
+  if (entityId === 'screen.button' && [a.display, a.historyHours, i.inline, i.controls, i.action, i.guard].some((value) => value !== undefined)) fail('normalization');
   // A light's presets (light_presets.validate): at most four on a light, none stored empty; their brightness shown only when true.
   if (i.presets !== undefined && (domain !== 'light' || !Array.isArray(i.presets) || !i.presets.length || i.presets.length > PRESETS_MAX
     || i.presets.some((p) => canon(cleanPreset(p)) !== canon(p)))) fail('normalization');

@@ -41,8 +41,11 @@ MODULES = {
                     "hello": ("vacuum_card", "vacuum_tile"), "units": ("vacuum_card", "vacuum_tile")},
     # A cover group's page, a card per cover, behind a key on its card; lite keeps the cover card alone.
     "cover_groups": {"min_tier": "full", "define": "SD_MOD_COVER_GROUPS", "preview": False, "hello": ("group_covers",)},
-    # The screensaver's clock faces beside the digital clock: Glass, Classic and Bauhaus; lite keeps the digital clock.
-    "clock_faces": {"min_tier": "full", "define": "SD_MOD_CLOCK_FACES", "preview": False, "hello": ("clock_faces",)},
+    # The clock library (docs/CLOCK_FACES.md): the faces the clock tile and the screensaver share, beside the
+    # screensaver's Glass, Classic and Bauhaus; lite keeps the digital clock on its screensaver and the four faces of
+    # clock_tile_lvgl.h on its tiles. `clock_library` (firmware 0.60.0+): the tile and the screensaver draw its faces.
+    "clock_faces": {"min_tier": "full", "define": "SD_MOD_CLOCK_FACES", "preview": True,
+                    "hello": ("clock_faces", "clock_library")},
     # A doorbell's ring opens its camera live with a chime, on a screen that streams (a P4); lite shows alerts only.
     "doorbell": {"min_tier": "full", "define": "SD_MOD_DOORBELL", "preview": False, "hello": ("doorbell",)},
     # Calls between screens (docs/CALLS.md): needs a microphone, a speaker and live pictures, which only a P4 has together.
@@ -63,7 +66,35 @@ MODULES = {
     # devices, behind the energy card's circles and a device's tile; lite keeps the power graph a circle opens. It asks
     # the app for the numbers, which answers only a screen that says energy_history.
     "energy_history": {"min_tier": "full", "define": "SD_MOD_ENERGY_HISTORY", "preview": False, "hello": ("energy_history",)},
+    # The calendar card's grids (module_calendar_grid.h): the columns and the week on a card, and the week, the month
+    # and a tall day's hours on its full screen. Lite keeps the card up to its agenda, and a full screen of Up next and
+    # the day's list. The app sends both the same, so the module says nothing in its hello.
+    "calendar_grid": {"min_tier": "full", "define": "SD_MOD_CALENDAR_GRID", "preview": True, "hello": ()},
+    # The energy card's flow (module_energy_flow.h): power-flow-card-plus's circles, lines and running dots. Lite draws
+    # the same moment as rows, one source to a row with its power (energy_rows.h). Nothing in its hello either.
+    "energy_flow": {"min_tier": "full", "define": "SD_MOD_ENERGY_FLOW", "preview": True, "hello": ()},
+    # The screensaver on the settings page (docs/SCREENSAVER.md, "On the screen itself"): a card under Standby & night
+    # with Show in standby, the step it shows first and the face of each step, which the app sends as op "saver_menu"
+    # and changes on a tap (esphome.screen_saver_choice). Lite keeps the screensaver in the app alone. Not in the
+    # preview: a tap there has no Home Assistant to tell, and the editor has the same choice beside it.
+    "saver_menu": {"min_tier": "full", "define": "SD_MOD_SAVER_MENU", "preview": False, "hello": ("saver_menu",)},
 }
+
+
+# What ESP-IDF leaves out of a lite screen, besides the modules: WPA3 (docs/MODULES.md, "What else lite leaves out").
+# It is 62.6 KB of the CYD's image (measured 2026-12-09 on ESPHome 2026.11.1). Without it a screen joins a WPA2 network
+# and a mixed WPA2/WPA3 one as before, over WPA2, but not a network that allows WPA3 alone. A screen whose own YAML sets
+# one of these options keeps its own value (an Override that puts WPA3 back).
+LITE_SDKCONFIG = {
+    "CONFIG_ESP_WIFI_ENABLE_WPA3_SAE": False,
+    "CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_STA": False,
+}
+
+
+def sdkconfig_for(tier, own):
+    """The ESP-IDF options a screen of `tier` gets, less those its own `sdkconfig_options` set."""
+    options = LITE_SDKCONFIG if tier == "lite" else {}
+    return {name: value for name, value in options.items() if name not in own}
 
 
 def preview_modules():

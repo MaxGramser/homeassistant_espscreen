@@ -10,6 +10,9 @@ screen](images/text_tile.png)
 
 It is part of the module `text_card` (docs/MODULES.md): every board with 8 MB of flash or more has it. The CYD, the CYD
 ILI9342 and the Hosyond 4-inch (4 MB) do not, and their firmware does not change by a byte.
+A screen that runs a firmware with the tile but was built without the module (a board of 8 MB given 4 MB of flash in
+its own YAML builds the lite tier) is told that the tile needs 8 MB of flash, not to install a newer firmware
+(`missing_module` in `server.py`, GitHub #538). The to-do tile and the Call tile are judged the same way.
 
 ## Writing a template
 

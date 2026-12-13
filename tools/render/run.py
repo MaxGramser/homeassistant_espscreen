@@ -4021,7 +4021,10 @@ class Run:
             return {'state': 'cool', 'attributes': attributes, 'last_changed': MOMENT.isoformat()}
         # 393: a temperature, a fan, off and on. 425: the same with swing. 8: a fan coil with a fan alone, no temperature
         # to set and no turn_off or turn_on, so its card has no setpoint card and its power key sets the mode "off".
-        states = {'climate.ducted': unit('Ducted', 393), 'climate.split': unit('Split unit', 425),
+        # The split unit's name is longer than the top bar's room on most glass: it stops before the power key the card
+        # puts in the bar and rolls by (detail_bar::make_room, rolling_line.h), where it ran on under the key before (a
+        # 4.3-inch glass, 2026-12-09).
+        states = {'climate.ducted': unit('Ducted', 393), 'climate.split': unit('Split unit in the living room', 425),
                   'climate.fan_coil': unit('Fan coil', 8, swing=False)}
         states['climate.fan_coil']['attributes'].pop('temperature')
         # A thermostat that keeps a range: the longest line a tile writes ("Heat/Cool · 18 - 22° · Now 21.5°"), which a

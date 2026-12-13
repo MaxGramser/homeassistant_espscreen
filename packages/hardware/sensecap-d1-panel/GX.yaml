@@ -1,0 +1,35 @@
+# ESP Screens - the GX panel of the Seeed SenseCAP Indicator D1 series ("GuanXian" in Seeed's SDK): an ST7701S that takes
+# its setup over a three-wire SPI bus and its picture over the RGB pins. The board file takes this one with PANEL "GX",
+# its default; DX.yaml is the other panel Seeed fits (boards.yaml `choices`, docs/SENSECAP_INDICATOR.md "Which panel").
+
+# The ST7701S takes its setup over this three-wire bus; the picture goes over the RGB pins of the model.
+spi:
+  id: lcd_spi
+  clk_pin: GPIO41
+  mosi_pin: GPIO48
+
+# The FT6336U at 0x48. Its interrupt is line 6 of the expander, not a pin of the chip, so it is polled.
+touchscreen:
+  - platform: ft5x06
+    id: ts_touch
+    display: my_display
+    i2c_id: touch_bus
+    address: 0x48
+    update_interval: 20ms
+
+# ESPHome's model for this board brings the GX panel's init sequence, its RGB pins and its porches. The chip select and
+# the reset are expander lines 4 and 5. A 16 MHz pixel clock, as the community member's board ran it.
+display:
+  - platform: mipi_rgb
+    model: SEEED-INDICATOR-D1
+    id: my_display
+    spi_id: lcd_spi
+    cs_pin:
+      pca9554: indicator_io
+      number: 4
+    reset_pin:
+      pca9554: indicator_io
+      number: 5
+    pclk_frequency: 16MHz
+    update_interval: never
+    auto_clear_enabled: false

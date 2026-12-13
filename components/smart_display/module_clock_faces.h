@@ -1,7 +1,8 @@
 #pragma once
-// The screensaver's clock faces (module clock_faces, tier full; docs/SCREENSAVER.md, docs/MODULES.md): what
-// runtime_tiles.h reaches of them. The faces themselves are module_clock_faces.cpp, a compilation unit of its own; a lite
-// screen has neither, and keeps the digital clock.
+// The clock's faces (module clock_faces, tier full; docs/SCREENSAVER.md, docs/CLOCK_FACES.md, docs/MODULES.md): one
+// library of faces that the clock tile and the screensaver share, and what runtime_tiles.h reaches of it. The faces
+// themselves are module_clock_faces.cpp, a compilation unit of its own; a lite screen has neither, and keeps the digital
+// clock on its screensaver and the four faces of clock_tile_lvgl.h on its tiles.
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_CLOCK_FACES
 #include <string>
@@ -13,6 +14,19 @@
 namespace runtime_tiles {
 struct SaverFace;
 namespace clock_faces {
+// The faces of the library (firmware 0.60.0+), by the key a tile's display or the screensaver's face gives them. On a
+// tile three take the places of the faces they replaced: `analog` is the rim, `dial` the round dial, `digital` the
+// dots (the screensaver names that one `dots`, beside its own digital clock).
+enum Face : uint8_t { RIM, ROUND, DIGITS, STACK, CORNER, RING, FAN, SUN, WORDS, LCD, WANDER, ONEDOT, PRIDE, FACE_COUNT, NONE = 255 };
+Face face_of(const std::string &key);
+// The room a face draws in: a clock tile's whole card (its padding, its corner) or the screensaver's whole glass.
+struct Room { int W = 0, H = 0, pad = 0, radius = 0; };
+// The tones it draws in: the card's or the screensaver's look (theme::clock).
+struct Tones { uint32_t ground = 0, ink = 0, soft = 0, tick = 0, minor = 0, hand = 0, edge = 0, accent = 0, track = 0; bool dark = false; };
+// What only the sun face needs: today's sunrise and sunset ("HH:MM"), from Home Assistant's sun.
+struct SunTimes { std::string rise, set; };
+// The face, whole, into `stage` (an object the size of the room, cleaned by the caller).
+void draw_face(lv_obj_t *stage, Face face, const Room &room, const Tones &tones, const esphome::ESPTime &now, const SunTimes &day);
 // The face whole into the screensaver's root, every minute: Glass, Classic (with the clock's row of entities, the
 // temperature first, or `degrees` alone) or Bauhaus.
 void draw(lv_obj_t *root, const SaverFace &face, const esphome::ESPTime &now, const std::vector<header_bar::Item> &row,

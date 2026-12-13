@@ -53,8 +53,6 @@ inline const lv_font_t *detail_font=nullptr;
 inline lv_obj_t *detail_actions[32]{};
 inline unsigned detail_action_count=0;
 inline lv_obj_t *detail_status=nullptr;
-// The state line in the top bar's capsule (detail_bar::state_line) of the card on the glass; nullptr where it says it below.
-inline lv_obj_t *detail_bar_state=nullptr;
 inline lv_obj_t *detail_badge_status=nullptr;
 inline lv_obj_t *detail_switch=nullptr;
 inline lv_obj_t *detail_label(lv_obj_t *parent,const std::string &text,int x,int y,int width) {

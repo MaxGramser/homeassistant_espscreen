@@ -15,6 +15,7 @@
 //
 // Compiled on its own, as module_vacuum_tile.cpp is: on Xtensa the literal pool of one object file must stay within
 // reach of all of its code, and the full tier holds S3 boards too.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_DOORBELL
 #include <cmath>

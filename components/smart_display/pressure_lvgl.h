@@ -15,8 +15,8 @@ inline pressure::Governor governor;
 inline std::atomic<uint32_t> wake_word_resets{0}, loop_holds{0};
 inline uint32_t wake_word_seen = 0, loop_holds_seen = 0, glass_misses_seen = 0;
 // What the governor does, in words, for the "Pressure" sensor (core.yaml) and the log, once at every change.
-inline std::function<void(const std::string &)> pressure_told;
-inline std::string pressure_said;
+SD_GLOBAL std::function<void(const std::string &)> pressure_told;
+SD_GLOBAL std::string pressure_said;
 
 // One line of the log, on any task: micro_wake_word's "Not enough free bytes in ring buffer ... Resetting" (its
 // inference fell behind) and ESPHome's "<component> took a long time for an operation" (the main loop held up).

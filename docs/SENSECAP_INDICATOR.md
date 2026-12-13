@@ -1,4 +1,4 @@
-# Seeed SenseCAP Indicator D1 series, GX panel
+# Seeed SenseCAP Indicator D1 series
 
 The **SenseCAP Indicator** from Seeed is a 3.95-inch 480 x 480 touch screen with two chips inside: an ESP32-S3 with
 8 MB flash and 8 MB octal PSRAM that drives the display, and an RP2040 beside it. It comes as four models: the **D1**,
@@ -14,14 +14,26 @@ since tested it on Indicators of its own, buzzer included, so the board is **sta
   wired the same on all four, as ESPHome's device page for the Indicator and Seeed's own firmware describe them; what
   tells the models apart is on the RP2040 (the sensors) or unused here (the LoRa radio of the D1L and the D1Pro). The D1
   and the D1L have been tried.
-- **The GX panel only.** Seeed fits the Indicator with a GX or a DX panel, and its own firmware asks which one at build
-  time. This board file drives the GX panel, through ESPHome's `SEEED-INDICATOR-D1` model. A DX panel is not covered:
-  if the screen stays dark or shows wrong colours after a successful flash, it may have the DX panel.
+
+## Which panel
+
+Seeed fits the Indicator with one of two panels, **GX** or **DX**, and sells both under the same model numbers: the
+label on the back does not say which one is inside. New screen asks for it when the screen is built:
+
+- **GX** (the default) is an ST7701S that the screen sets up over a small SPI bus, through ESPHome's
+  `SEEED-INDICATOR-D1` model. This is the panel the project has tested.
+- **DX** sets itself up and takes only the picture. Its touch panel answers at another address (0x38 instead of 0x48).
+  Both differences come from Seeed's own firmware, which asks the same question when it is built. The DX choice has
+  not yet been run on a unit of the project's own.
+
+With the wrong choice the screen shows it at once: a DX panel built as GX looks pale and washed out, with an earlier
+picture ghosting behind the page, and its touch may not answer. Build it again with the other panel. A ghost on the
+glass fades after the screen has been off for a while.
 
 ## Install
 
-Update Tessera Screen Manager and choose **SenseCAP · 4 inch, Indicator D1, D1S, D1L, D1Pro (GX)** among the
-recommended boards in **New screen**. Follow [Easy setup](EASY_SETUP.md) to create a profile with its own name, Wi-Fi
+Update Tessera Screen Manager and choose **SenseCAP · 4 inch, Indicator D1, D1S, D1L, D1Pro** among the
+recommended boards in **New screen**, then its panel ("Which panel" above). Follow [Easy setup](EASY_SETUP.md) to create a profile with its own name, Wi-Fi
 references and unique API/OTA keys.
 
 The Indicator shows two USB serial devices through its one USB-C port: a CH340 for the ESP32-S3, and the RP2040's own,

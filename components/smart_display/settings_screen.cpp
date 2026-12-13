@@ -7,6 +7,7 @@
 // stay inline in the header, so every unit that includes it shares them. This unit includes its own header alone: with
 // runtime_tiles.h as well it cost the CYD 5 KB of flash, with its header alone 1.5 KB. Proven by tools/check.sh --firmware (the literal margin of every
 // build) and tests/test_settings_screen.cpp for the logic in the header.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST
 #include "esphome/core/defines.h"
 #endif
