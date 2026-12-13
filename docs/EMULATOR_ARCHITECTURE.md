@@ -24,8 +24,8 @@ while the preview asks again by itself ten seconds on. Only a firmware that goes
 frame threw) gives the dialog the editor's own drawing of the pages, with a line that says so and why. A still preview
 (the overview's, the editor's faces) says nothing: its owner keeps its own drawing until the firmware's is there.
 
-The binary is about 18 MB, and Home Assistant's ingress compresses no WebAssembly. So the build ships it packed: the
-editor's build (`packedFirmware` in `web/vite.config.ts`) writes `firmware_preview.wasm` gzipped, about 6 MB, as an
+The binary is about 28 MB (every icon at its large size for each density is 7 MB of it), and Home Assistant's ingress compresses no WebAssembly. So the build ships it packed: the
+editor's build (`packedFirmware` in `web/vite.config.ts`) writes `firmware_preview.wasm` gzipped, about 7.5 MB, as an
 asset of its own (`firmware_preview-<hash>.bin`), and the editor unpacks it itself with the browser's
 `DecompressionStream` before it hands the bytes to Emscripten (`web/src/wasm/load.ts`). The packing is fflate's, in
 JavaScript (`web/packed-firmware.ts`), not node's zlib, whose output differs from one machine to another: the bundle in
@@ -193,7 +193,9 @@ menu, its remove key and its place on the grid, so that a card can be chosen, dr
 it stands: it asks while it is wanted and gives the asking back when it leaves. `TileFace.vue` is its one caller.
 What a tile asks is decided in one place, `faceOf()` in `web/src/model/faces.ts`: the tile, its cells, what draws it
 (`firmware:` and the preview's own build for every card, or `drawnBy()` in `web/src/stores/plugin-code.ts` for a
-plugin's tile, whose plugin brings a module of its own), and the keys under a bedside clock. While the firmware has not
+plugin's tile, whose plugin brings a module of its own), and the keys under a bedside clock. `facesLayout()` there puts
+the asked tiles on pages of the hidden firmware's own: a button's press goes home there, since the draft's pages are not
+its pages, and a tile the pages refuse is left out alone. While the firmware has not
 drawn a card yet the card waits with its name; while the only picture there is was drawn for other cells (a card just
 made larger) that one stands in, stretched and dimmed, until the new one comes.
 

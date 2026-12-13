@@ -18,7 +18,8 @@
 import { useDocumentVisibility, useIntervalFn, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, shallowRef, toRaw, watch } from "vue";
 import { isPluginTile } from "../model/plugins";
-import { arrangeTiles, emptyLayout, pageLimit } from "../model/pages";
+import { facesLayout } from "../model/faces";
+import { pageLimit } from "../model/pages";
 import { previewShapeOf } from "../model/preview";
 import { useDocumentStore } from "../stores/document";
 import { useFacesStore, type GlassCard } from "../stores/faces";
@@ -98,12 +99,7 @@ const placed = computed<Placed[]>(() => {
 const layout = shallowRef<PageLayout | null>(null);
 watch(placed, (now) => {
   if (!now.length || !doc.documentGrid) return;
-  try {
-    // A bedside clock's keys go under it: a key names its clock by the clock's entity, and stands at its place.
-    layout.value = arrangeTiles(emptyLayout(doc.document?.title || ""), { ...doc.documentGrid, plugins: true },
-      now.flatMap(({ tile, slot, keys }) => [{ tile: { ...tile, id: undefined, slot }, slot },
-        ...keys.map((key) => ({ tile: { ...key, id: undefined, in: tile.entity }, slot }))]));
-  } catch { /* A layout the add-on would refuse: the cards keep the editor's own drawing. */ }
+  layout.value = facesLayout(doc.document?.title || "", { ...doc.documentGrid, plugins: true }, now);
 }, { immediate: true });
 const examples = computed(() => placed.value.filter((item) => item.example).map((item) => item.slot));
 const pages = computed(() => [...new Set(placed.value.map((item) => pageOf(item.slot)))].sort((a, b) => a - b));
