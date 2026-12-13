@@ -15,12 +15,13 @@ Never a camera's or an image entity's card (PRIVATE): what a camera saw stays in
 app's data and its backups. The editor does not send one and keep() takes none.
 
 Kept under the app's data as `faces/<name of the glass>/<name of the key>`: one line of JSON (the key, its sizes and
-parts) and the PNG after it. name() is a hash both sides work out the same way (web/src/model/shared-faces.ts
+parts) and the PNG after it. Not in a backup of Home Assistant (config.yaml, backup_exclude): a browser draws them again. name() is a hash both sides work out the same way (web/src/model/shared-faces.ts
 faceName), so the editor knows from the list of names what to ask for without sending a key.
 """
 import base64
 import json
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -77,6 +78,8 @@ class FaceStore:
         self.root = Path(data) / 'faces'
         self.most, self.now = most, now
         self._sizes = None   # {path: (bytes, last used)}, read once from the folder
+        # Every request is a thread of its own (server.py faces_look, faces_keep), and two browsers ask at once.
+        self._lock = threading.RLock()
 
     # ----- what is kept -----
     def _all(self):
@@ -98,7 +101,9 @@ class FaceStore:
     def names(self, glass):
         """The names of what is kept for a glass: the editor asks only for those."""
         folder = str(self.root / name(glass)) + os.sep
-        return sorted(Path(path).name for path in self._all() if path.startswith(folder))
+        with self._lock:
+            paths = list(self._all())
+        return sorted(Path(path).name for path in paths if path.startswith(folder))
 
     def look(self, glass, keys):
         """The pictures kept of these keys, each as the editor handed it in. A picture that is given counts as used."""
@@ -119,7 +124,8 @@ class FaceStore:
             if face.get('key') != key or _png_size(png) is None:
                 continue
             found.append({**face, 'png': base64.b64encode(png).decode('ascii')})
-            self._used(path)
+            with self._lock:
+                self._used(path)
         return found
 
     def _used(self, path):
@@ -164,17 +170,19 @@ class FaceStore:
                 head['blocks'] = blocks
             path = self._path(glass, key)
             data = json.dumps(head, separators=(',', ':')).encode('utf-8') + b'\n' + png
-            try:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                temporary = path.with_name(path.name + '.new')
-                temporary.write_bytes(data)
-                os.replace(temporary, path)
-            except OSError:
-                continue
-            self._all()[str(path)] = (len(data), self.now())
+            with self._lock:
+                try:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    temporary = path.with_name(path.name + '.new')
+                    temporary.write_bytes(data)
+                    os.replace(temporary, path)
+                except OSError:
+                    continue
+                self._all()[str(path)] = (len(data), self.now())
             taken += 1
         if taken:
-            self._make_room()
+            with self._lock:
+                self._make_room()
         return taken
 
     def _make_room(self):

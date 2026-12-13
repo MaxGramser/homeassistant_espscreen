@@ -7,6 +7,7 @@ import json
 import struct
 import sys
 import tempfile
+import threading
 import unittest
 import zlib
 from pathlib import Path
@@ -134,6 +135,37 @@ class FaceStoreTest(unittest.TestCase):
         self.clock[0] += (face_store.KEEP_DAYS + 1) * 86400
         self.store.keep(GLASS, [a_face('light.new')])
         self.assertEqual(self.store.names(GLASS), [face_store.name(key_of('light.new'))])
+
+    def test_two_browsers_at_once(self):
+        # Each request is a thread: one hands pictures in and has the oldest go, while another asks for the names.
+        every = sys.getswitchinterval()
+        sys.setswitchinterval(1e-6)
+        self.addCleanup(sys.setswitchinterval, every)
+        store, failed, done = face_store.FaceStore(self.folder.name, most=12_000), [], threading.Event()
+
+        def ask():
+            while not done.is_set():
+                try:
+                    store.names(GLASS)
+                    store.look(GLASS, [key_of('light.a_1')])
+                except Exception as error:  # noqa: BLE001 - whatever it is, a browser got no answer
+                    failed.append(repr(error))
+                    return
+
+        def hand(which):
+            for number in range(250):
+                store.keep(GLASS, [a_face(f'light.{which}_{number}')])
+        asking = [threading.Thread(target=ask) for _ in range(2)]
+        handing = [threading.Thread(target=hand, args=(which,)) for which in 'ab']
+        for thread in asking + handing:
+            thread.start()
+        for thread in handing:
+            thread.join()
+        done.set()
+        for thread in asking:
+            thread.join()
+        self.assertEqual(failed, [])
+        self.assertLessEqual(sum(size for size, _ in store._all().values()), 12_000)
 
     def test_a_question_reads_no_more_than_its_share_of_keys(self):
         many = [a_face(f'light.l{index}') for index in range(face_store.MOST_KEYS + 5)]
