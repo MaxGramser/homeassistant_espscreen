@@ -66,6 +66,7 @@ MOVES = {
     'rolling_line.h': 'a line that rolls: a tile\'s name, a title, a plugin\'s line, the top bar\'s name and state',
     'clock_tile_lvgl.h': 'a clock tile\'s seconds hand',
     'picture_rounds_lvgl.h': 'the screensaver\'s photos that drift',
+    'full_view_lvgl.h': 'the small ring before a screensaver\'s first picture: a glass of ink keeps its last print until then',
     'tile_controls_lvgl.h': 'the spinner, which says busy by turning',
     'tile_widgets_lvgl.h': 'the fade of a press as the finger lifts',
 }
