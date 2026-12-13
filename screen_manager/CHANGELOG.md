@@ -2,6 +2,11 @@
 
 - You can now change a screen’s grid before saving its layout for the first time (#355).
 
+## 0.4.124 (firmware 0.77.1 for sensecapd1)
+
+- **The SenseCAP Indicator keeps its colours.** Since app 0.4.111 a SenseCAP Indicator could start with wrong or pale colours after its power had been off, with an earlier picture behind the page, and a restart did not help. Its panel was no longer reset before it was set up; now it is. Press Update on your SenseCAP to get it: the colours come back as the screen restarts. Tested on a D1 by taking its power away before and after. GitHub #512.
+- **GX or DX, told by the touch.** New screen said to take the DX panel when a SenseCAP Indicator looks pale. That was wrong, sorry: a screen that answers your touch with GX has the GX panel. Did you choose DX, and does the screen ignore your touch or stay blank? Change `PANEL: "DX"` to `PANEL: "GX"` in the screen's own YAML and install it over Wi-Fi under Firmware & USB, or install it again over USB in New screen with GX.
+
 ## 0.4.123 (firmware 0.77.0)
 
 - **A wide clock no longer restarts the screen.** The clock tile's digital face is drawn in dots since firmware 0.74.0. On a tile five or six cells wide that asked for more of the chip's own memory in one piece than a screen may have free: the screen restarted as its tiles loaded, and an update went back to the firmware before it. What a clock face draws is now kept in the large memory, for every face, on a tile and on the screensaver. Needs a firmware update. Tested with the page of a screen that had it, replayed on a computer: it stopped in this clock before and draws now. A 10.1-inch Guition took the update over Wi-Fi with its pages and settings kept and showed the dots over its full width without a restart.
