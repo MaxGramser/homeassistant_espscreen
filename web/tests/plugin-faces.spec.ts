@@ -273,6 +273,30 @@ describe("a preview its owner draws", () => {
     vi.unstubAllGlobals();
   });
 
+  it("gives up a layout the app never answers, asks again, and draws once the app is back", async () => {
+    const mounted = await preview({ manual: true, layout: doc.document });
+    const view = mounted.vm as unknown as View;
+    expect(view.capture(0)).not.toBeNull();
+    // The app restarts under the open page: the request for the next layout is never answered.
+    vi.mocked(send).mockImplementation(((_path: string, _method: string, _body: unknown, extra?: RequestInit) =>
+      new Promise((_resolve, reject) => { extra?.signal?.addEventListener("abort", () => reject(new Error("aborted"))); })) as any);
+    await mounted.setProps({ layout: { title: "Landing", pages: [], homePageId: "x" } });
+    vi.advanceTimersByTime(250);
+    await flushPromises();
+    const asked = vi.mocked(send).mock.calls.length;
+    expect(view.capture(0)).toBeNull();
+    // Not for as long as the page stands: it is given up, and said.
+    vi.advanceTimersByTime(21000);
+    await flushPromises();
+    expect(mounted.emitted("failed")?.at(-1)?.[1]).toBe(false);
+    // The app is back: the preview asks again by itself and draws.
+    vi.mocked(send).mockResolvedValue(bundle());
+    vi.advanceTimersByTime(11000);
+    await flushPromises();
+    expect(vi.mocked(send).mock.calls.length).toBeGreaterThan(asked);
+    expect(view.capture(0)).not.toBeNull();
+  });
+
   it("names the tiles whose values came in new, and none when a refresh brought nothing", async () => {
     const mounted = await preview({ manual: true, layout: doc.document });
     // The same layout again, with the first tile's state changed and a second tile as it was.

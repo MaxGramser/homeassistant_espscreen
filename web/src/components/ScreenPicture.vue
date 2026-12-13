@@ -68,29 +68,32 @@ function ready(picture: HTMLCanvasElement) { take(picture, drawing); never.stop(
 function rested() { if (last.value && running.value && shows.value === drawing) { take(last.value, drawing, true); done(); } }
 const longest = useTimeoutFn(rested, LONGEST, { immediate: false });
 const never = useTimeoutFn(done, NEVER, { immediate: false });
-// Looked for in the keeping first; drawn only when there is no picture of what the screen is now, and it is in sight.
-let looked = "";
+// Looked for in the keeping first, this browser's and then the app's; drawn only when there is no picture of what the
+// screen is now, and it is in sight. The looking takes a moment (the app is asked over the network), and the screen may
+// come in sight meanwhile: nothing is drawn before the looking is done, or a phone would start a firmware for a picture
+// that is on its way.
+let looked = "", looking: Promise<void> = Promise.resolve();
+async function lookUp(wanted: string) {
+  const kept = (await keptFaces(KEPT)).find((picture) => picture.key === wanted), picture = kept ? await unfold(kept) : null;
+  if (key.value !== wanted) return;
+  if (picture) {
+    done(); last.value = picture; stamp.value += 1; shows.value = wanted; void touchFace(wanted);
+    // A picture this browser kept from before the app kept any.
+    if (open.value) void shareFace(kept!);
+    return;
+  }
+  // What another browser drew of this screen as it is now, kept by the app.
+  if (!open.value || !(await sharedNames(KEPT)).has(faceName(wanted))) return;
+  const [theirs] = await sharedFaces(KEPT, [wanted]), shared = theirs ? await unfold(theirs) : null;
+  if (key.value !== wanted || !shared) return;
+  done(); last.value = shared; stamp.value += 1; shows.value = wanted; void storeFace(theirs!);
+}
 async function show() {
   const wanted = key.value;
   if (shows.value === wanted) return;
-  if (looked !== wanted) {
-    looked = wanted;
-    const kept = (await keptFaces(KEPT)).find((picture) => picture.key === wanted), picture = kept ? await unfold(kept) : null;
-    if (key.value !== wanted) return;
-    if (picture) {
-      done(); last.value = picture; stamp.value += 1; shows.value = wanted; void touchFace(wanted);
-      // A picture this browser kept from before the app kept any.
-      if (open.value) void shareFace(kept!);
-      return;
-    }
-    // What another browser drew of this screen as it is now, kept by the app.
-    if (open.value && (await sharedNames(KEPT)).has(faceName(wanted))) {
-      const [theirs] = await sharedFaces(KEPT, [wanted]), shared = theirs ? await unfold(theirs) : null;
-      if (key.value !== wanted) return;
-      if (shared) { done(); last.value = shared; stamp.value += 1; shows.value = wanted; void storeFace(theirs!); return; }
-    }
-  }
-  if (leave || !seen.value) return;
+  if (looked !== wanted) { looked = wanted; looking = lookUp(wanted); }
+  await looking;
+  if (key.value !== wanted || shows.value === wanted || leave || !seen.value) return;
   drawing = wanted;
   leave = takeTurn(() => { running.value = true; never.start(); });
 }

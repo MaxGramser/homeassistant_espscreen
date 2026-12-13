@@ -5,6 +5,10 @@
 import { defineStore } from "pinia";
 import { effectScope, onScopeDispose, ref, watch } from "vue";
 import { send } from "../api";
+import { answered } from "../model/within";
+
+// Asked every half minute by itself: an app that went away under the page must not be waited for (model/within.ts).
+const HEADER_WAIT = 15000;
 import { t } from "../i18n";
 import { clockSample } from "../model/clock";
 import * as pages from "../model/pages";
@@ -162,7 +166,7 @@ export const useTopbarStore = defineStore("topbar", () => {
       if (!entityItems.length) return;
       try {
         for (let at = 0; at < entityItems.length; at += 6) {
-          const batch = entityItems.slice(at, at + 6), data = await send("header-preview", "POST", { header: { items: batch.map(({ id: _id, ...item }) => item) } });
+          const batch = entityItems.slice(at, at + 6), data = await answered(HEADER_WAIT, (signal) => send("header-preview", "POST", { header: { items: batch.map(({ id: _id, ...item }) => item) } }, { signal }));
           if (scr.selected !== screen) return;
           const stillUsed = new Set(used().map(itemKey));
           batch.forEach((item, i) => { if (stillUsed.has(itemKey(item))) entities.topbarPreviews[itemKey(item)] = data.items[i]; });

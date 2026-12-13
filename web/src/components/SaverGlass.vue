@@ -6,6 +6,7 @@
 // own) shows by its icon, as its tile does.
 import { computed, ref, watch } from "vue";
 import { send } from "../api";
+import { answered } from "../model/within";
 import { glyph } from "../model/topbar";
 import { saverChoice, useScreenStore } from "../stores/screen";
 import { useScreensaverStore } from "../stores/screensaver";
@@ -29,7 +30,7 @@ const minute = computed(() => Math.floor(ui.now / 60000));
 const question = computed(() => JSON.stringify(asked.value));
 watch([question, minute], async ([body]) => {
   if (!asked.value) return;
-  const packet = await send<SaverPacket>("firmware-preview/saver", "POST", asked.value).catch(() => null);
+  const packet = await answered(15000, (signal) => send<SaverPacket>("firmware-preview/saver", "POST", asked.value, { signal })).catch(() => null);
   if (packet && question.value === body) told.value = { for: body, packet };
 }, { immediate: true });
 const packet = computed(() => (told.value?.for === question.value ? told.value.packet : pluginFace.value ? null : screensaver.facePacket(screensaver.face)));

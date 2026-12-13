@@ -11,6 +11,10 @@
 // the app takes none either).
 import { send } from "../api";
 import type { KeptFace } from "./face-cache";
+import { answered } from "./within";
+
+// The app answers these at once; one that does not is taken as an app that keeps nothing, never waited for.
+const APP_WAIT = 10000;
 
 /** Sixteen hex digits for a text, as the app names what it keeps (face_store.py name): two rounds of FNV-1a over its
  * UTF-8 bytes. The app sends the names it has, so the editor knows what to ask for without sending a key. */
@@ -57,7 +61,7 @@ const lists = new Map<string, Promise<Set<string>>>();
 export function sharedNames(glass: string): Promise<Set<string>> {
   let list = lists.get(glass);
   if (!list) {
-    list = send<{ have?: string[] }>("faces/look", "POST", { glass }).then((answer) => new Set(answer?.have ?? []), () => new Set<string>());
+    list = answered(APP_WAIT, (signal) => send<{ have?: string[] }>("faces/look", "POST", { glass }, { signal })).then((answer) => new Set(answer?.have ?? []), () => new Set<string>());
     lists.set(glass, list);
   }
   return list;
@@ -69,7 +73,7 @@ const MOST_KEYS = 60;
 export async function sharedFaces(glass: string, keys: string[]): Promise<KeptFace[]> {
   const found: KeptFace[] = [];
   for (let from = 0; from < keys.length; from += MOST_KEYS) {
-    const answer = await send<{ faces?: Wire[] }>("faces/look", "POST", { glass, keys: keys.slice(from, from + MOST_KEYS) }).catch(() => null);
+    const answer = await answered(APP_WAIT, (signal) => send<{ faces?: Wire[] }>("faces/look", "POST", { glass, keys: keys.slice(from, from + MOST_KEYS) }, { signal })).catch(() => null);
     for (const face of answer?.faces ?? []) {
       try {
         const { png, ...rest } = face;
@@ -112,7 +116,7 @@ async function hand() {
         const png = await toBase64(blob);
         if (png) faces.push({ ...rest, png });
       }
-      const answer = await send<{ kept?: number }>("faces/keep", "POST", { glass: first!.glass, faces }).catch(() => null);
+      const answer = await answered(APP_WAIT * 2, (signal) => send<{ kept?: number }>("faces/keep", "POST", { glass: first!.glass, faces }, { signal })).catch(() => null);
       // An app that does not take them is not asked again in this visit.
       if (!answer) { waiting.clear(); return; }
       const names = await sharedNames(first!.glass);

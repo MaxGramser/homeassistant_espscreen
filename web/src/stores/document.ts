@@ -9,6 +9,7 @@ import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { defineStore } from "pinia";
 import { computed, effectScope, markRaw, onScopeDispose, ref, shallowRef, toRef } from "vue";
 import { getJson, send } from "../api";
+import { answered } from "../model/within";
 import { t } from "../i18n";
 import { useClock } from "../composables/useClock";
 import { askConfirm } from "../composables/useConfirm";
@@ -42,6 +43,8 @@ type DraftSnapshot = { layout: PageLayout; grid: PageGrid; upright: boolean | nu
 // opened or closed, not when the same screen's draft was replaced (a copy, an import, the saved one read again).
 export type Replaced = (opened: boolean) => void;
 
+// How long a save may take before the app is taken to be away.
+const SAVE_WAIT = 30000;
 export const useDocumentStore = defineStore("document", () => {
   const inv = useInventoryStore();
   const ui = useUiStore();
@@ -489,7 +492,9 @@ export const useDocumentStore = defineStore("document", () => {
       ? { from, to: submittedGrid, ...(turned ? { upright: submittedUpright } : {}) } : undefined;
     const request = { format: "pages-v2", revision: documentRevision.value, layout: submitted, ...(positions ? { workspace: positions } : {}), ...(adaptation ? { adaptation } : {}) };
     try {
-      const result = await send<{ saved: boolean; document: PageDocument }>(`screens/${encodeURIComponent(screen)}`, "PUT", request);
+      // The app answers a save at once (the screen gets it afterwards). One it never answers, as when the app restarts
+      // under the page, is given up: without that the button turned for as long as the page stood (model/within.ts).
+      const result = await answered(SAVE_WAIT, (signal) => send<{ saved: boolean; document: PageDocument }>(`screens/${encodeURIComponent(screen)}`, "PUT", request, { signal }));
       if (scr.selected === screen && selection === selectionEpoch) { committedUpright.value = submittedUpright; acceptSave(result.document, submitted, positions, sent); }
       else ui.toast(t("editor.screen_view.saved.other", { name: inv.inventory.screens.find((s) => s.id === screen)?.name || screen }));
       await inv.refresh(false);
@@ -505,7 +510,7 @@ export const useDocumentStore = defineStore("document", () => {
         }
         if (scr.selected === screen && selection === selectionEpoch && record?.format === "pages-v2" && record.revision !== documentRevision.value) conflict.value = true;
       } catch { /* Keep the draft and its expected revision until the server can be reached. */ }
-      ui.toast(error.message);
+      ui.toast(error?.name === "AbortError" ? t("editor.api.failed") : error.message);
     } finally {
       busy.value = false;
       if (workspaceDirty.value) scheduleWorkspaceSave();

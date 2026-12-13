@@ -308,6 +308,16 @@ scrolled asks the app for one layout where it comes to rest.
 layout before still runs would be another tile's picture. `FirmwarePreview` gives no card until the firmware has the
 layout as it is now, and says with `synced` which layout that is; `GlassFaces` reads only from that one.
 
+**An app that goes away under the page.** The app restarts for an update while an editor stands open. A request
+that was under way then may never be answered, and a browser waits for it for as long as the page stands. Whatever
+counted on the answer waited with it: the preview drew nothing more and asked nothing more, the save button turned for
+good, and over plain http, where a browser keeps six connections to one host, a few such requests left none for any
+other. So every request the editor makes by itself ends after a time of its own (`model/within.ts`): a layout after
+twenty seconds, a picture after twelve, a question to the app's keeping after ten, the top bar's values after fifteen.
+The one who asked asks again, so a preview is drawing once more within half a minute of the app's return. A save,
+which the app answers at once, is given up after thirty seconds; the draft stays and the saved revision is read
+before the next attempt.
+
 **A card that waits for its picture.** `preview_cards` marks a card `wait` while its own picture is on its way, or
 while a spinner turns in it (a map that has no map yet). What happens then depends on whose card it is:
 

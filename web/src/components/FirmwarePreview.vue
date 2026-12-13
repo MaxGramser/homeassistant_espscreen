@@ -22,6 +22,7 @@ import type { GlassCard, Shot } from "../stores/faces";
 import { paced } from "../model/pace";
 import { cut } from "../model/pixels";
 import { pictureLine, turnOf } from "../model/turns";
+import { within } from "../model/within";
 import { allTiles } from "../model/page-tiles";
 
 const inv = useInventoryStore();
@@ -74,6 +75,8 @@ let frame = CALM_FRAME, askedMoves = 0, spent = 0;
 const drawn = ref(0);
 // A draft that changes with every key typed (a tile's name, a title) goes to the add-on once the typing pauses this long.
 const LAYOUT_PAUSE = 200;
+// The app answers a layout in a fraction of a second, a few seconds when it is busy; past this it will not.
+const LAYOUT_WAIT = 20000;
 // The preview behind the editor is handed only what is new, and somebody is looking at the place it goes: next to at once.
 const MANUAL_PAUSE = 25;
 
@@ -133,13 +136,16 @@ async function receive() {
   // New values alone are no reason to hold the picture back: the firmware shows what it has until they are in.
   const fresh = document !== handed;
   receiving += fresh ? 1 : 0; receivedAt = performance.now();
+  // An app that went away under the page (a restart) may never answer: the layout is given up and asked for again,
+  // or nothing would be drawn, nor asked, for as long as the page stands (model/within.ts).
+  const wait = within(LAYOUT_WAIT, downloads.signal);
   try {
     const result = await send<{ refused?: Record<number, string>; revision: string; configuration: Record<string, unknown>[]; values: Record<string, unknown>[] }>("firmware-preview", "POST", {
       shape: { width: props.glass.width, height: props.glass.height, columns: props.glass.columns, rows: props.glass.rows, ...(props.glass.board ? { board: props.glass.board } : {}) },
       layout: document,
       ...(props.manual ? { cards: true } : {}),
       ...(props.examples?.length ? { examples: props.examples } : {}),
-    });
+    }, { signal: wait.signal });
     if (disposed || revision !== generation) return;
     handed = document;
     if (result.refused) { behind = true; emit("refused", result.refused); return; }
@@ -170,6 +176,7 @@ async function receive() {
   } catch (e) {
     if (!disposed && revision === generation) fail(e instanceof Error ? e.message : String(e));
   } finally {
+    wait.done();
     receiving -= fresh ? 1 : 0;
     if (!disposed && revision === generation) refreshLater.start();
   }
@@ -253,12 +260,7 @@ function answerActions() {
 // again by itself. Without it one answer that never comes kept its turn in the line, or the one download at a time,
 // for good, and no card after it ever got its picture.
 const PICTURE_WAIT = 12000;
-function inTime(): { signal: AbortSignal; done(): void } {
-  const stop = new AbortController(), give = () => stop.abort(), timer = setTimeout(give, PICTURE_WAIT);
-  downloads.signal.addEventListener("abort", give, { once: true });
-  if (downloads.signal.aborted) give();
-  return { signal: stop.signal, done: () => { clearTimeout(timer); downloads.signal.removeEventListener("abort", give); } };
-}
+const inTime = () => within(PICTURE_WAIT, downloads.signal);
 async function requestImage(request: Record<string, unknown>) {
   // In line with the other pictures (pictureLine). A layout that moved on meanwhile asks for its own: the picture of
   // the one before is not fetched for nothing.
