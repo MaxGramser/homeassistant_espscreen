@@ -464,15 +464,23 @@ A job that is done, stopped or broken off leaves no file, no picture, no link an
 
 | Side | What was done | Before | After |
 |---|---|---|---|
-| The app as a process, in its own Linux image (aarch64) | 210 photos of 12 megapixels (7.5 MB each), one after the other | 79 MB | 76 MB, with 203 MB at the most while a photo is made ready |
+| The app as a process, in its own Linux image (aarch64) | 210 photos of 12 megapixels, one after the other, a sixth of them HEIC | 72 MB | 89 MB, and 87 after the first 60; some 200 MB at the most while a photo is made ready |
 | The app's own memory (`test_a_hundred_photos_leave_nothing_in_the_app`) | 100 photos of 1.4 MB: a quarter goes well, a quarter is stopped, a quarter's page is closed, a quarter's screen goes away | | 10 to 20 KB more, no job, no file, no key, no small picture, no link |
 | The screen's link on a PC (`tests/test_storage_link.py`, `Memory`) | 100 rounds: photos in, shown, counted and deleted, a third with the card pulled, a third stopped, a third with the app gone and started anew | | the same bytes to the byte, and the same open files |
 | The editor (`web/tests/storage.spec.ts`) | three photos sent, then the tab closed for five minutes | | no file, no picture, no timer, and nothing asked any more |
 
 What was read of a card (lists, small pictures) the app keeps for ten minutes after the last person looked, and then
-lets
-it go. After the last file it hands the memory back to Linux (`storage.give_back`): without that the process stayed at
-162 MB, the same after 10 photos as after 210. Still to measure on the screen itself: see the next table.
+lets it go.
+
+On the screen itself (Guition 4848S040, an ESP32-S3, 2026-12-13, through the real app and Home Assistant, with the
+screensaver showing the card's photos):
+
+| What | Free inside the chip before | Lowest during it | A quarter of an hour later |
+|---|---|---|---|
+| 100 photos in 134 s: 67 arrived, 33 broken off before, during and after the sending | 86.4 KB | 59.1 KB | 86.3 KB |
+
+Until 2026-12-13 the app kept 110 to 280 MB after iPhone photos (HEIC): the decoder's buffers stayed with Linux's
+allocator. `app_memory.large_apart` takes large blocks apart from the small ones, so they go back at once.
 
 ## What has to be proven on real glass
 

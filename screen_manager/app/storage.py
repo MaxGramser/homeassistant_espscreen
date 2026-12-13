@@ -8,7 +8,6 @@ and posts its answer to `<link>/<id>`. docs/STORAGE.md, "The wire", is the contr
 What it knows: files, folders, keys and jobs. What it does not: what a photo is (photo_album.py makes one ready) and who
 shows it. Nothing here is written to disk, and no name of a file is logged: what a person keeps on a card is theirs."""
 import asyncio
-import ctypes
 import hashlib
 import hmac
 import json
@@ -145,15 +144,6 @@ def card_of(record):
 WAITING_FIRST, DELETES, PUTS, LATER = 0, 1, 2, 3
 
 
-def give_back():
-    """Hands the memory the photos took back to the system. Python lets a photo go, but Linux's own allocator keeps what it
-    had for it, some 80 MB after a few photos of a telephone, which a Raspberry Pi has better use for (docs/STORAGE.md)."""
-    try:
-        ctypes.CDLL(None).malloc_trim(0)
-    except (OSError, AttributeError):  # another system's allocator
-        pass
-
-
 class Job:
     __slots__ = ('id', 'do', 'path', 'more', 'rank', 'data', 'upload', 'future', 'tries', 'deadline', 'served', 'after', 'waits')
 
@@ -206,6 +196,7 @@ class Desk:
         self.busy = False          # the screen is asking for jobs
         self.knocked = -1e9
         self.jobs, self.current = [], None
+        self.undone = {}           # id of a file that was cancelled with all its bytes at the screen: its path and size
         self.uploads = {}
         self.keys = {}             # key: (path, size, time, folder)
         self.small = {}            # key: (when, bytes of a small picture, or None: it has none)
@@ -217,7 +208,6 @@ class Desk:
         self.driver = None
         self.wake = asyncio.Event()
         self.asked = -1e9          # when a person last wanted something of this card
-        self.sent_files = False    # files went through the app since it last gave their memory back
 
 
 class Storage:
@@ -355,9 +345,6 @@ class Storage:
                 await asyncio.wait_for(desk.wake.wait(), 0.5)
             except TimeoutError:
                 pass
-        if desk.sent_files and not any(other.uploads for other in self.desks.values()):
-            desk.sent_files = False
-            await asyncio.get_running_loop().run_in_executor(None, give_back)
 
     def _let_go(self, desk, now):
         """Apart from the loop above, which would hold the last file it looked at for as long as it waits."""
@@ -449,13 +436,16 @@ class Storage:
         desk, job = self._job(token, number)
         if desk is None:
             return 404
-        most = 0 if job is None else MAX_LIST_BYTES if job.do == 'list' else max(4096, int(job.more.get('most') or 0))
+        most = (4096 if number in desk.undone else 0) if job is None else MAX_LIST_BYTES if job.do == 'list' else max(4096, int(job.more.get('most') or 0))
         body, over = bytearray(), False
         async for part in content:
             over = over or len(body) + len(part) > most
             if not over:
                 body += part
-                job.deadline = self.clock() + job.patience()
+                if job:
+                    job.deadline = self.clock() + job.patience()
+        if number in desk.undone:
+            self._undo(desk, *desk.undone.pop(number), kind, bytes(body))
         if job is None or desk.current is not job:
             return 204
         desk.current = None
@@ -474,6 +464,23 @@ class Storage:
             self._done(desk, job, answer, facts)
         desk.wake.set()
         return 204
+
+    def _undo(self, desk, path, size, kind, body):
+        """A file the person cancelled while the screen was already finishing it: it made it to the card after all, so
+        it goes again. The answer says so; one that failed left nothing."""
+        try:
+            facts = self._read(Job('put', path, PUTS), kind, body)
+        except Fault:
+            return
+        if facts.get('ok') is not True:
+            return
+        self._after(desk, facts)
+        desk.album = None
+        if not isinstance(facts.get('time'), int):
+            return  # a screen that does not say which file it made: the list shows it, and the person decides
+        job = Job('delete', path, PUTS, {'folder': False, 'size': size, 'time': facts['time']})
+        job.future.add_done_callback(lambda done: done.cancelled() or done.exception())
+        self._add(desk, job)
 
     @staticmethod
     def _read(job, kind, body):
@@ -791,7 +798,6 @@ class Storage:
             folder = '/'
         upload = Upload(safe_name(name, 'photo' if album else 'file'), folder, album, size, self.clock())
         desk.uploads[upload.id] = upload
-        desk.sent_files = True
         if desk.driver is None or desk.driver.done():
             desk.driver = asyncio.ensure_future(self._drive(desk))
         return upload.view()
@@ -881,6 +887,8 @@ class Storage:
                 desk.jobs.remove(upload.job)
             elif desk.current is upload.job:
                 desk.current = None  # the screen gets 404 for the rest of its bytes, and its answer is not waited for
+                if upload.job.data is not None and upload.job.served >= len(upload.job.data):
+                    desk.undone = dict([*desk.undone.items(), (upload.job.id, (upload.job.path, len(upload.job.data)))][-8:])
             if not upload.job.future.done():
                 upload.job.future.cancel()
         upload.let_go()

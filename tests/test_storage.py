@@ -434,6 +434,27 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('/a.bin', [path for path in self.screen.card.files if path == '/a.bin' and self.storage.desk('s').uploads.get(first)])
         self.assertEqual(self.storage.watch('s', [first])[0]['why'], 'lost')
 
+    async def test_a_file_cancelled_while_the_screen_finishes_it_goes_again(self):
+        """Seen on a real screen (2026-12-13): all bytes were there, the person cancelled, and the photo stood on the card."""
+        real, gate, there = self.screen.do_put, asyncio.Event(), asyncio.Event()
+        async def do_put(http, job):
+            done = await real(http, job)
+            there.set()
+            await gate.wait()
+            return done
+        self.screen.do_put = do_put
+        number = self.put('a.jpg', photo())
+        await asyncio.wait_for(there.wait(), 8)
+        self.assertIn('/Tessera/photos/a.jpg', self.screen.card.files)
+        self.storage.cancel('s', number)
+        gate.set()
+        for _ in range(400):
+            if self.screen.seen and self.screen.seen[-1][0] == 'delete' and not self.storage.desk('s').current:
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual([path for path in self.screen.card.files if path.startswith('/Tessera/photos/')], [])
+        self.assertEqual((self.storage.desk('s').undone, await self.storage.photos('s')), ({}, []))
+
     async def test_a_page_that_went_away_takes_its_files_along(self):
         self.screen.hold = asyncio.Event()
         number = self.put('a.txt', b'abc', album=False)

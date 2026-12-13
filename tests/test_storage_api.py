@@ -155,6 +155,10 @@ class StorageApi(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await raw('POST', f'/storage/{token}/0a'))[0], 204, 'an answer nobody waits for')
         self.assertEqual((await raw('DELETE', f'/storage/{token}/next'))[0], 405)
 
+    def test_large_blocks_go_apart_where_the_allocator_can(self):
+        import app_memory
+        self.assertEqual(app_memory.large_apart(), sys.platform.startswith('linux'))
+
     async def test_the_log_names_no_file_and_no_folder(self):
         with self.assertLogs(level='DEBUG') as log:
             import logging

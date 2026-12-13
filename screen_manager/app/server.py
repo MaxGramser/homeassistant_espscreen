@@ -15,6 +15,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 import math
 from urllib.parse import urljoin, urlsplit
+import app_memory
 import automations
 import ha_entities
 import calendar_feed
@@ -7744,6 +7745,7 @@ async def main():
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
     quiet_logs.install()
+    app_memory.large_apart()
     # The signal arrives as GracefulExit once everything is cleaned up, as in aiohttp's own run_app: a normal stop.
     with contextlib.suppress(web.GracefulExit):
         asyncio.run(main())

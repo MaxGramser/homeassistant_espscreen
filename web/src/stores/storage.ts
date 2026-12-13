@@ -151,7 +151,7 @@ export const useStorageStore = defineStore("storage", () => {
         if (folder.value) folder.value = { ...folder.value, entries: folder.value.entries.filter((one) => !gone.has(one.key)) };
       }
       ui.toast(done.failed.length ? done.failed[0].error : ofPhotos ? t("editor.storage.delete.photos_done", { n: done.deleted }, done.deleted) : t("editor.storage.delete.done"));
-      await refresh();
+      void refresh();  // the counts follow; who asked is done
       return true;
     } catch (problem) {
       ui.toast((problem as Error).message);
