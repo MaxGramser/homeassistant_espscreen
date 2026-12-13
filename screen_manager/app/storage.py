@@ -50,6 +50,7 @@ MAX_LIST_BYTES = 2 * 1024 * 1024
 HEAD_OURS, HEAD_OTHERS = 32 * 1024, 64 * 1024
 SMALL_SECONDS = 600         # how long a small picture is kept in memory
 SMALL_MOST = 300            # at some 15 KB each
+COUNT_SECONDS = 10          # between two looks at the album for the screensaver
 IDLE_SECONDS = 600          # what was read of a card nobody looks at any more is forgotten after this long
 WHOLE_FOR_SMALL = 1536 * 1024   # a picture without a small one inside is read whole up to this size
 RESERVE_MB = 64
@@ -209,6 +210,8 @@ class Desk:
         self.keys = {}             # key: (path, size, time, folder)
         self.small = {}            # key: (when, bytes of a small picture, or None: it has none)
         self.album = None          # (n, entries) of the photos, newest first
+        self.photos = None         # (n, how many photos the screen can show), for the screensaver (photos_there)
+        self.counting, self.counted_at = None, -1e9
         self.rest = None           # (n, ([(plugin id, files, bytes)], whether the person has files on it))
         self.counts = {}           # (n, path): (files, bytes)
         self.driver = None
@@ -225,6 +228,7 @@ class Storage:
         self.send, self.base, self.online, self.glass, self.changed, self.clock = send, base, online, glass, changed, clock
         self.desks, self.tokens = {}, {}
         self.secret = secrets.token_bytes(16)
+        self.album_changed = lambda: None  # the album has photos now, or has none any more
         self.making = asyncio.Semaphore(1)  # one photo at a time for the whole app: a large HEIC takes 150 MB
 
     def desk(self, inbox):
@@ -236,8 +240,9 @@ class Storage:
             self.tokens.pop(desk.token, None)
             for upload in list(desk.uploads.values()):
                 self._drop(desk, upload)
-            if desk.driver:
-                desk.driver.cancel()
+            for task in (desk.driver, desk.counting):
+                if task:
+                    task.cancel()
 
     def tidy(self):
         """Lets go what nobody uses any more (Manager.storage_loop, every half minute): a link that died, small pictures
@@ -260,7 +265,7 @@ class Storage:
         desk = self.desk(inbox)
         before, desk.card = desk.card, card
         if card and card['state'] != 'ready':
-            desk.album = desk.rest = None
+            desk.album = desk.rest = desk.photos = None
         if before != card:
             desk.wake.set()
             self.changed()
@@ -280,6 +285,7 @@ class Storage:
                 desk.album = (n, desk.album[1]) if desk.album and desk.album[0] == before else None
                 desk.rest = (n, desk.rest[1]) if desk.rest and desk.rest[0] == before else None
                 desk.counts = {(n, path): value for (at, path), value in desk.counts.items() if at == before}
+                self._photos(desk)
 
     # ----- the link and the knock -----
     def _link(self, desk):
@@ -569,7 +575,38 @@ class Storage:
         entries.sort(key=lambda one: (-one['_t'], one['name']))
         self._after(desk, answer)
         desk.album = (desk.card['n'] if desk.card else 0, entries)
+        self._photos(desk)
         return entries
+
+    def _photos(self, desk):
+        """How many photos the screensaver finds in the album, which follows from what is known of it. A photo a person
+        copied there as another format than JPEG is none to the screen."""
+        if not desk.album:
+            return
+        before = desk.photos[1] if desk.photos else None
+        desk.photos = (desk.album[0], sum(1 for one in desk.album[1] if one['name'].lower().endswith(('.jpg', '.jpeg'))))
+        if (before or 0) != desk.photos[1]:
+            self.album_changed()
+
+    def photos_there(self, inbox):
+        """How many photos of the card the screensaver can show: 0 without a card, and until the album was read once. It
+        is read again after the card changed, in its own time; until then the last count holds."""
+        desk = self.desk(inbox)
+        if not desk.card or desk.card['state'] != 'ready':
+            return 0
+        if desk.photos and desk.photos[0] == desk.card['n']:
+            return desk.photos[1]
+        now = self.clock()
+        if (desk.counting is None or desk.counting.done()) and now - desk.counted_at >= COUNT_SECONDS and self.online(inbox):
+            desk.counted_at = now
+            desk.counting = asyncio.ensure_future(self._count_photos(inbox))
+        return desk.photos[1] if desk.photos else 0
+
+    async def _count_photos(self, inbox):
+        try:
+            await self._album(inbox)
+        except Fault:
+            pass  # the next pass after COUNT_SECONDS asks again
 
     async def _rest(self, inbox):
         """What the plugins keep, [(id, files, bytes)], and whether there is anything on the card that is not ours."""
@@ -724,6 +761,7 @@ class Storage:
             desk.small.pop(key, None)
             if desk.album:
                 desk.album = (desk.album[0], [one for one in desk.album[1] if one['key'] != key])
+                self._photos(desk)
             if not path.startswith(PHOTOS + '/'):
                 desk.rest = None
             desk.counts.clear()
@@ -830,6 +868,7 @@ class Storage:
             return
         entry = self._entry(desk, PHOTOS, {'n': job.path.rpartition('/')[2], 's': len(job.data or b''), 't': stamp})
         desk.album = (desk.album[0], [entry, *desk.album[1]])
+        self._photos(desk)
         if upload.small:
             self._keep_small(desk, entry['key'], upload.small)
 
