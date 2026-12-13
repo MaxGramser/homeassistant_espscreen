@@ -34,14 +34,17 @@ class LoopWatch:
     def __init__(self, clock=time.monotonic, late=LATE):
         self.clock, self.late = clock, late
         self.beat, self.thread, self.ended = clock(), None, threading.Event()
+        self.looked = self.beat
         self.held, self.worst = Counter(), {}
 
     def look(self, now, frame):
-        """One look of the thread: counts the time since its last one for the place, when the loop is late."""
+        """One look of the thread: counts the time since its last one for the place, when the loop is late. The time and
+        not the looks: on a busy machine the thread itself gets fewer turns."""
+        since, self.looked = now - max(self.looked, self.beat), now
         if now - self.beat < self.late:
             return
         where = place(frame)
-        self.held[where] += BEAT
+        self.held[where] += since
         self.worst[where] = max(self.worst.get(where, 0), now - self.beat)
 
     def said(self):
@@ -56,7 +59,7 @@ class LoopWatch:
         def watch():
             while not self.ended.wait(BEAT):
                 self.look(self.clock(), sys._current_frames().get(main))
-        self.beat = self.clock()
+        self.beat = self.looked = self.clock()
         self.thread = threading.Thread(target=watch, name='loop watch', daemon=True)
         self.thread.start()
         told = self.clock() - SAY + FIRST
