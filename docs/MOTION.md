@@ -60,6 +60,10 @@ leaves 2 MB free (half a MB on an ESP32-S3), or the change is made at once.
 **Only what is to be seen.** The steps go past LVGL, so a part with something over it that `within` does not hold, a page under
 a screensaver or an alert, changes at once (`covered`).
 
+**LVGL counts.** It is told of the change with its invalidation off, in pairs, and only when there is room for the two looks:
+one "on" too many stays for good, and every quiet change of the firmware after it would draw. The area LVGL asks a driver
+about while it renders (`get_max_row`) is no change and is left alone.
+
 **What comes between.** What LVGL wants to draw within the rectangle meanwhile, a name that rolls on the page under a
 screensaver or the clock's next minute, waits for the end and is drawn then. It ends at the next step, and LVGL draws the
 whole rectangle, when something comes over the photo, when it moves or goes, when a stream takes the glass or the screen
@@ -67,7 +71,8 @@ goes dark. `screen_motion::show` and `dim` finish it first. Only an object's pla
 words (`laid_over`).
 
 Measured on a Guition 4.3 (480 x 800, 2026-12-12): 44 steps in 1.2 s, 10 ms each and 10.4 at most, and the panel never ran
-dry. On a Guition 4848S040 (ESP32-S3, 480 x 480): 15 steps, 64 ms each. MEASURED
+dry. On a Guition 4848S040 (ESP32-S3, 480 x 480): about 15 steps, 64 ms each. Not yet measured on a 10-inch glass; a glass that is
+turned changes at once on an ESP32-S3, whose engine does not turn.
 
 Who uses it: the photos of the SD card on a plugin's place (`ui::dissolve`, docs/SD_CARD.md).
 
