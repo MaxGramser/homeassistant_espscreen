@@ -2712,7 +2712,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Ten kafelek zobaczysz na samym ekranie.",
+      "on_screen": "Na ekranie",
       "from": "Kafelek wtyczki {plugin}",
       "details": "Szczegóły wtyczki",
       "options": "Opcje",
@@ -2720,7 +2720,6 @@
       "less": "Mniej",
       "more": "Więcej",
       "from_fetch": "Opcje pochodzą z własnego źródła danych wtyczki, przez Tessera.",
-      "on_screen": "Na ekranie",
       "sizes": "Od {min} do {max}; przeciągnij krawędź kafelka, aby zmienić jego rozmiar.",
       "sizes_or_page": "Od {min} do {max} albo cała strona; przeciągnij krawędź kafelka, aby zmienić jego rozmiar.",
       "sizes_only_page": "Ten kafelek zawsze zajmuje całą stronę.",
@@ -4182,18 +4181,24 @@
         "DISPLAY_MODEL": "Kontroler wyświetlacza",
         "FLASH_SIZE": "Pamięć flash",
         "BOARD_VARIANT": "Płytka",
-        "PANEL": "Panel wyświetlacza"
+        "PANEL": "Panel wyświetlacza",
+        "RELAY_BOARD": "Przekaźniki"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Zacznij od pierwszego. Wybierz drugi, gdy ekran pozostaje czarny albo pokazuje szum lub zniekształcony obraz.",
         "FLASH_SIZE": "Większość tych płytek ma 16 MB. Wybierz 8 MB, gdy ekran po instalacji pozostaje czarny i ciągle uruchamia się od nowa.",
         "BOARD_VARIANT": "Wybierz tę, którą masz. Na żółtej płytce bez obudowy dotknięcie w lewym górnym rogu trafiłoby inaczej w prawy dolny.",
-        "PANEL": "Seeed montuje jeden z dwóch paneli; etykieta nie mówi który. Zacznij od GX. Wybierz DX tylko wtedy, gdy z GX ekran nie reaguje na dotyk."
+        "PANEL": "Seeed montuje jeden z dwóch paneli; etykieta nie mówi który. Zacznij od GX. Wybierz DX tylko wtedy, gdy z GX ekran nie reaguje na dotyk.",
+        "RELAY_BOARD": "Panel 86 ma dwa przekaźniki na tylnej płytce. ESP32-P4-WIFI6-Touch-LCD-4B nie ma żadnego: wybierz Bez przekaźników, a ekran nie dostanie przełączników przekaźników."
       },
       "choice_option": {
         "BOARD_VARIANT": {
           "black": "Czarna, w obudowie",
           "yellow": "Żółta, bez obudowy"
+        },
+        "RELAY_BOARD": {
+          "relays": "Dwa przekaźniki (panel 86)",
+          "none": "Bez przekaźników (4B)"
         }
       },
       "choice_usual": "większość",

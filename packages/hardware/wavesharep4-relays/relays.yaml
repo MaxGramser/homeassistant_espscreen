@@ -1,0 +1,16 @@
+# ESP Screens - the two relays of the Waveshare ESP32-P4-86-Panel-ETH-2RO, on its bottom board. The board file takes this
+# one or none.yaml (the ESP32-P4-WIFI6-Touch-LCD-4B, the same main board without the relay board) by RELAY_BOARD, which
+# New screen asks for (boards.yaml `choices`, docs/WAVESHAREP4.md "Relays").
+switch:
+  # Ordinary HA controls, not settings: show them as switches and let the user choose tiles/automations.
+  # Waveshare's bottom board and demo use active-high GPIO32/GPIO46. Always start de-energised.
+  - platform: gpio
+    id: board_relay_1
+    name: "Relay 1"
+    pin: GPIO32
+    restore_mode: ALWAYS_OFF
+  - platform: gpio
+    id: board_relay_2
+    name: "Relay 2"
+    pin: GPIO46
+    restore_mode: ALWAYS_OFF

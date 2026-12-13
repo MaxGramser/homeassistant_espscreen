@@ -81,7 +81,7 @@ STILL_HELD = {
     ),
     'switch': (
         'crowpanel101', 'reterminald1001', 'seeed-reterminal-sticky', 'seeed-sensecap-indicator-d1', 'tab5',
-        'waveshare-esp32s3-4v4', 'wavesharep4',
+        'waveshare-esp32s3-4v4',
     ),
     'text_sensor': ('guition-4848s040', 'guition-jc8012p4a1',),
     'time': ('reterminald1001',),

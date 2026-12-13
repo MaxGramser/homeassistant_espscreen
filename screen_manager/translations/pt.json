@@ -2712,7 +2712,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Este mosaico vê-se no próprio ecrã.",
+      "on_screen": "No ecrã",
       "from": "Um mosaico do plugin {plugin}",
       "details": "Detalhes do plugin",
       "options": "Opções",
@@ -2720,7 +2720,6 @@
       "less": "Menos",
       "more": "Mais",
       "from_fetch": "As opções vêm da fonte de dados do próprio plugin, através do Tessera.",
-      "on_screen": "No ecrã",
       "sizes": "De {min} a {max}; arraste uma margem do mosaico para mudar o tamanho.",
       "sizes_or_page": "De {min} a {max}, ou a página inteira; arraste uma margem do mosaico para mudar o tamanho.",
       "sizes_only_page": "Este mosaico ocupa sempre uma página inteira.",
@@ -4182,18 +4181,24 @@
         "DISPLAY_MODEL": "Controlador do ecrã",
         "FLASH_SIZE": "Memória flash",
         "BOARD_VARIANT": "Placa",
-        "PANEL": "Painel do ecrã"
+        "PANEL": "Painel do ecrã",
+        "RELAY_BOARD": "Relés"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Comece pelo primeiro. Escolha o outro se o ecrã ficar preto ou mostrar ruído ou uma imagem distorcida.",
         "FLASH_SIZE": "A maioria destas placas tem 16 MB. Escolha 8 MB se o ecrã ficar preto após a instalação e reiniciar uma e outra vez.",
         "BOARD_VARIANT": "Escolha a que tem. Na placa amarela sem caixa, um toque no canto superior esquerdo iria parar ao canto inferior direito.",
-        "PANEL": "A Seeed monta um de dois painéis; a etiqueta não diz qual. Comece com GX. Escolha DX apenas se o ecrã não responder ao toque com GX."
+        "PANEL": "A Seeed monta um de dois painéis; a etiqueta não diz qual. Comece com GX. Escolha DX apenas se o ecrã não responder ao toque com GX.",
+        "RELAY_BOARD": "O painel 86 tem dois relés na placa traseira. O ESP32-P4-WIFI6-Touch-LCD-4B não tem nenhum: escolha Sem relés e o ecrã não terá interruptores de relé."
       },
       "choice_option": {
         "BOARD_VARIANT": {
           "black": "Preta, com caixa",
           "yellow": "Amarela, sem caixa"
+        },
+        "RELAY_BOARD": {
+          "relays": "Dois relés (painel 86)",
+          "none": "Sem relés (4B)"
         }
       },
       "choice_usual": "a maioria",

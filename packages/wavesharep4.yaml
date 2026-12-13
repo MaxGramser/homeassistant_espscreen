@@ -1,4 +1,4 @@
-# ESP Screens - the package a Waveshare ESP32-P4-86-Panel-ETH-2RO builds from over GitHub. Written by tools/generate_entries.py
+# ESP Screens - the package a Waveshare ESP32-P4-86-Panel-ETH-2RO, ESP32-P4-WIFI6-Touch-LCD-4B builds from over GitHub. Written by tools/generate_entries.py
 # from boards.yaml; do not edit.
 #
 # ESP Screen Manager writes every screen's own YAML with `packages: display: {url: <this repository>, files:

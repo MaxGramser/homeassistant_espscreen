@@ -3689,18 +3689,24 @@
         "DISPLAY_MODEL": "Displaycontroller",
         "FLASH_SIZE": "Flashgeheugen",
         "BOARD_VARIANT": "Bord",
-        "PANEL": "Beeldscherm"
+        "PANEL": "Beeldscherm",
+        "RELAY_BOARD": "Relais"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Begin met de eerste. Kies de andere als het scherm zwart blijft of ruis of een verminkt beeld laat zien.",
         "FLASH_SIZE": "De meeste van deze borden hebben 16 MB. Kies 8 MB als het scherm na de installatie zwart blijft en steeds opnieuw start.",
         "BOARD_VARIANT": "Kies het bord dat je hebt. Op het gele bord zonder behuizing komt een tik linksboven anders rechtsonder terecht.",
-        "PANEL": "Seeed bouwt een van twee panelen in; het label zegt niet welk. Begin met GX. Kies DX alleen als het scherm met GX niet op je aanraking reageert."
+        "PANEL": "Seeed bouwt een van twee panelen in; het label zegt niet welk. Begin met GX. Kies DX alleen als het scherm met GX niet op je aanraking reageert.",
+        "RELAY_BOARD": "Het 86-paneel heeft twee relais op zijn achterprint. Het ESP32-P4-WIFI6-Touch-LCD-4B heeft er geen: kies Geen relais, dan krijgt het scherm geen relaisschakelaars."
       },
       "choice_option": {
         "BOARD_VARIANT": {
           "black": "Zwart, in een behuizing",
           "yellow": "Geel, zonder behuizing"
+        },
+        "RELAY_BOARD": {
+          "relays": "Twee relais (86-paneel)",
+          "none": "Geen relais (4B)"
         }
       },
       "choice_usual": "de meeste",
@@ -5005,7 +5011,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Deze tegel zie je op het scherm zelf.",
+      "on_screen": "Op het scherm",
       "from": "Een tegel van de plugin {plugin}",
       "details": "Details van de plugin",
       "options": "Opties",
@@ -5013,7 +5019,6 @@
       "less": "Minder",
       "more": "Meer",
       "from_fetch": "De keuzes komen uit de eigen gegevensbron van de plugin, via Tessera.",
-      "on_screen": "Op het scherm",
       "sizes": "Van {min} tot {max}; sleep aan een rand van de tegel om de maat te wijzigen.",
       "sizes_or_page": "Van {min} tot {max}, of de hele pagina; sleep aan een rand van de tegel om de maat te wijzigen.",
       "sizes_only_page": "Deze tegel neemt altijd een hele pagina in.",

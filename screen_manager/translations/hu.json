@@ -2712,7 +2712,7 @@
       }
     },
     "plugin_tile": {
-      "on_screen": "Ezt a csempét magán a kijelzőn látod.",
+      "on_screen": "A kijelzőn",
       "from": "A(z) {plugin} bővítmény csempéje",
       "details": "A bővítmény részletei",
       "options": "Opciók",
@@ -2720,7 +2720,6 @@
       "less": "Kevesebb",
       "more": "Több",
       "from_fetch": "A választható elemek a bővítmény saját adatforrásából érkeznek, a Tesserán keresztül.",
-      "on_screen": "A kijelzőn",
       "sizes": "{min} és {max} között; a méret módosításához húzd a csempe egyik szélét.",
       "sizes_or_page": "{min} és {max} között, vagy az egész oldal; a méret módosításához húzd a csempe egyik szélét.",
       "sizes_only_page": "Ez a csempe mindig egy egész oldalt foglal el.",
@@ -4182,18 +4181,24 @@
         "DISPLAY_MODEL": "Kijelzővezérlő",
         "FLASH_SIZE": "Flash-memória",
         "BOARD_VARIANT": "Panel",
-        "PANEL": "Kijelzőpanel"
+        "PANEL": "Kijelzőpanel",
+        "RELAY_BOARD": "Relék"
       },
       "choice_hint": {
         "DISPLAY_MODEL": "Kezdd az elsővel. Ha a kijelző fekete marad, zajos vagy torz képet mutat, válaszd a másikat.",
         "FLASH_SIZE": "A legtöbb ilyen panelen 16 MB van. Válaszd a 8 MB-ot, ha a kijelző a telepítés után fekete marad és újra meg újra elindul.",
         "BOARD_VARIANT": "Válaszd azt, amelyik nálad van. A sárga, ház nélküli panelen a bal felső koppintás különben a jobb alsó sarokba kerülne.",
-        "PANEL": "A Seeed kétféle panel egyikét szereli be; a címke nem mondja meg, melyiket. Kezdd a GX-szel. Csak akkor válaszd a DX-et, ha a képernyő GX-szel nem reagál az érintésre."
+        "PANEL": "A Seeed kétféle panel egyikét szereli be; a címke nem mondja meg, melyiket. Kezdd a GX-szel. Csak akkor válaszd a DX-et, ha a képernyő GX-szel nem reagál az érintésre.",
+        "RELAY_BOARD": "A 86-os panel hátlapján két relé van. Az ESP32-P4-WIFI6-Touch-LCD-4B egyiket sem kapta meg: válaszd a Relék nélkül lehetőséget, és a képernyő nem kap relékapcsolókat."
       },
       "choice_option": {
         "BOARD_VARIANT": {
           "black": "Fekete, házban",
           "yellow": "Sárga, ház nélkül"
+        },
+        "RELAY_BOARD": {
+          "relays": "Két relé (86-os panel)",
+          "none": "Relék nélkül (4B)"
         }
       },
       "choice_usual": "a legtöbb panel",

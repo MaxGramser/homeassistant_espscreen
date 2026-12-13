@@ -1,13 +1,16 @@
-# Waveshare ESP32-P4-86-Panel-ETH-2RO
+# Waveshare ESP32-P4-86-Panel-ETH-2RO and ESP32-P4-WIFI6-Touch-LCD-4B
 
 The `wavesharep4` board file supports the relay-equipped 4-inch, 720 × 720 Waveshare 86 panel
 (SKU 31570), with the shared screen UI in two columns and three rows. Display, capacitive
 touch, dimmable backlight, Wi-Fi, audio and the two relay outputs are configured. The board is experimental.
 
 Waveshare documents this panel alongside the ESP32-P4-WIFI6-Touch-LCD-4B (SKU 31416), which has
-the same main board in a different assembly and enclosure. The board file was first tried on the
-relay-equipped model, and a community member has run it on a 4B as well. It is a different
-board from the ESP32-S3-Touch-LCD-4B (`waveshare4b`).
+the same main board in a different assembly and enclosure, without the relay board. The same board
+file serves both: New screen lists it under both names and asks whether the relay board is there
+("Relays" below). The board file was first tried on the relay-equipped model, and a community member
+has run it on a 4B as well. A second 4B, with revision 1.3 silicon and an ST7703, ran firmware 0.77.0 with New
+screen's defaults: the picture, touch at the corners and in a drag, backlight dimming, standby and waking, rotation,
+Wi-Fi with the API, and Home Assistant's text-to-speech on its built-in speaker all worked. It is a different board from the ESP32-S3-Touch-LCD-4B (`waveshare4b`).
 See the manufacturer's [hardware comparison](https://docs.waveshare.com/ESP32-P4-WIFI6-Touch-LCD-4B#hardware-version-comparison).
 
 ## Hardware
@@ -65,8 +68,9 @@ board file includes the matching file from `packages/hardware/wavesharep4-lcd/`.
 ## Installation
 
 1. Install a release of ESP Screen Manager that lists this board and open **New screen**.
-2. Select **Waveshare ESP32-P4-86-Panel-ETH-2RO**, its display controller ("Which LCD" above: start with ST7703),
-   and enter the screen's name and Wi-Fi details.
+2. Select **Waveshare ESP32-P4-86-Panel-ETH-2RO, ESP32-P4-WIFI6-Touch-LCD-4B**, its display controller ("Which LCD"
+   above: start with ST7703), its relays (**Two relays** on the 86 panel, **No relays** on a 4B), and enter the screen's
+   name and Wi-Fi details.
 3. Connect the panel's **USB TO UART** port with a data cable and select that port for installation.
    The native USB OTG port is a different connection. The installer generates the API and OTA keys;
    keep this screen's YAML for future updates.
@@ -107,7 +111,13 @@ not physical contact feedback.
 
 GPIO32 and GPIO46 are active-high, as in Waveshare's [bottom-board schematic](https://files.waveshare.com/wiki/ESP32-P4-WIFI6-Touch-LCD-4B/86_Panel_Bottom_Board.pdf)
 and [relay implementation](https://github.com/waveshareteam/ESP32-P4-WIFI6-Touch-LCD-4B/blob/5a7a9a2823d77983c15b44a72934a7699e5d2d8b/firmware/brookesia/components/bsp_extra/src/bsp_board_peripherals.c).
-The bare 4B assembly has no relay bottom board; these outputs concern the 86-Panel-ETH-2RO.
+The bare 4B assembly has no relay bottom board. New screen asks which one it is: **No relays** writes
+`RELAY_BOARD: "none"` into the screen's own YAML, and the screen has no relay switches (the board takes
+`packages/hardware/wavesharep4-relays/none.yaml` instead of `relays.yaml`). A 4B built before this
+choice existed has the two switches on pins with nothing on them; the same line under `substitutions:`
+in its Override YAML, then an update, takes them away. On the second 4B above, an update to a build with
+`RELAY_BOARD: "none"` removed both switches from Home Assistant (its ESPHome integration drops entities the firmware no
+longer reports), and the picture, touch, the media player, the settings and the clock kept working.
 
 ## Audio
 
