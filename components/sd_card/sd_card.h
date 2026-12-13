@@ -54,8 +54,19 @@ class SdCard : public Component, public sd_files::Slot {
   void start_();
   void wake_();
   void measure_();          // the room on the card, read from its file system
+  bool stride_there_();     // the one piece of memory everything of the card goes through
+  // A card nobody uses has its file system, its bus and that memory let go, 8 KB and more inside the chip, and keeps its
+  // power: the slot goes on saying it is there. A look is then a word to it by hand, and work brings it back in 70 ms.
+  void rest_();
+  bool back_();
+  enum class Word : uint8_t { SAME, NONE, OTHER };  // the card as it was left, no card, or one that started anew
+  Word ask_by_hand_();
+  void tear_down_();
   [[noreturn]] void work_();
   bool power_up_();
+  bool bus_up_();
+  void bus_down_();
+  FRESULT open_file_system_();
   esp_err_t card_up_();     // the card on its bus, its answers checked
   void free_the_card_();    // out of a write the screen was cut off in
   void what_is_it_();       // a card without a file system this reads: what it holds, in the log
@@ -89,8 +100,10 @@ class SdCard : public Component, public sd_files::Slot {
   sdmmc_card_t *card_ = nullptr;
   FATFS *fat_ = nullptr;
   fat_card::FatVolume volume_;
-  uint8_t *stride_ = nullptr;  // what an errand's reads and writes go through; there while errands come
-  bool measured_ = false;
+  uint8_t *stride_ = nullptr;
+  bool measured_ = false, resting_ = false;
+  uint32_t used_at_ = 0, measure_at_ = 0;
+  sdmmc_cid_t cid_{};          // whose card it was when it was left
   uint8_t drive_number_ = 0xFF;
 };
 

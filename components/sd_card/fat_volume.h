@@ -30,6 +30,9 @@ class FatVolume final : public storage::Volume {
   void up(const std::string &drive, uint8_t *buffer, size_t size) {
     drive_ = drive, buffer_ = buffer, room_ = size, lost_ = false;
   }
+  void use(const std::string &drive, uint8_t *buffer, size_t size) {  // up, unless it is
+    if (lost_ || buffer != buffer_) up(drive, buffer, size);
+  }
   // The card goes, before its file system does: nothing may point into that any more.
   void down() {
     shut_();
