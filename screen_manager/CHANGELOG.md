@@ -1,7 +1,7 @@
 ## Unreleased
 
-- **The SenseCAP Indicator keeps its colours.** Since app 0.4.111 a SenseCAP Indicator could come up pale, with an earlier picture behind the page, after its power was off. The display driver no longer reset the panel before setting it up; it does again. Install the screen's update to get it. If you chose the DX panel in New screen because of this, and the screen now answers no touch or stays blank, install it again with GX: the screen is still on your Wi-Fi. GitHub #512.
-- **GX or DX, told by the touch.** New screen said to take the DX panel when a SenseCAP Indicator looks pale. That was wrong. A screen that answers your touch with GX has the GX panel.
+- **The SenseCAP Indicator keeps its colours.** Since app 0.4.111 a SenseCAP Indicator could start with wrong or pale colours after its power had been off, with an earlier picture behind the page, and a restart did not help. Its panel was no longer reset before it was set up; now it is. Press Update on your SenseCAP to get it: the colours come back as the screen restarts. Tested on a D1 by taking its power away before and after. GitHub #512.
+- **GX or DX, told by the touch.** New screen said to take the DX panel when a SenseCAP Indicator looks pale. That was wrong, sorry: a screen that answers your touch with GX has the GX panel. Did you choose DX, and does the screen ignore your touch or stay blank? Change `PANEL: "DX"` to `PANEL: "GX"` in the screen's own YAML and install it over Wi-Fi under Firmware & USB, or install it again over USB in New screen with GX.
 
 ## 0.4.123 (firmware 0.77.0)
 
