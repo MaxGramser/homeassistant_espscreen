@@ -22,6 +22,11 @@ example there is the plugin `sd_photos`.
   controller. That controller carries the Wi-Fi of every P4 screen (the ESP32-C6 beside it) and does one command at a
   time, so a card that answers slowly or breaks off would hold up the network. SPI is slower than the four data lines,
   and it is the same on every chip.
+- **A card nobody uses costs nothing.** Two seconds after its last work the slot lets go of its file system, its bus and its
+  one buffer of 8 KB, 11 KB inside the chip on a Guition 4848S040 (92 KB free against 81, 2026-12-13). The card keeps its
+  power and the slot goes on saying it is there. A look is then one question over the four wires by hand (CMD13,
+  `ask_by_hand_`): the same card answers two zeros, one that was out in between does not. Work brings it back in 0.16 s.
+- **No name of a file goes into the log.** It may end up in a report.
 - **The main loop never waits.** One task lists, reads and decodes, one question at a time; the answers are handed over
   on the loop.
 - **A question goes with its owner.** A `Folder` or a `File` is a member of a tile, a card or a saver. When that leaves
