@@ -191,6 +191,7 @@ PLUGIN_EVENT = 'esphome.screen_plugin'
 STORAGE_FAULTS = ('offline', 'layout', 'gone', 'missing', 'full', 'exists', 'changed', 'broken', 'card', 'large', 'unreadable', 'busy', 'enough', 'lost', 'unknown')
 CALL_EVENT = 'esphome.screen_call'
 CALL_FEATURE = 'call'
+URGENT = ('alarm_control_panel.',)  # a change of these goes to the screens without the sync loop's short wait
 CALL_ICON = 'F03F2'  # phone
 
 
@@ -1446,6 +1447,8 @@ class Manager:
         self.map_hits = {}
         # The actions behind the buttons of the alerts on each screen (app 0.2.91), by its node (alert_pile.py).
         self.alert_actions = alert_pile.Actions()
+        # Each screen's running pass of the sync loop, and what changed meanwhile for its next (start_pass); None: all of it.
+        self.passes, self.owed = {}, {}
         # The rings of doorbells and the last one nobody answered (doorbell.py, docs/DOORBELL.md).
         self.doorbells = doorbell.Doorbells()
         self.calls = calls.Calls()
@@ -4165,13 +4168,23 @@ class Manager:
         return not self.value_pace.go(key, set(shown) & dirty, time.monotonic())
 
     async def run(self):
+        try:
+            await self.sync_rounds()
+        finally:
+            for task in list(self.passes.values()):
+                task.cancel()
+
+    async def sync_rounds(self):
+        """The sync loop: what changed in Home Assistant goes to the screens, every screen in a pass of its own."""
         while True:
             try:
                 await asyncio.wait_for(self.ha.changed.wait(), timeout=20)
             except TimeoutError:
                 pass
             self.ha.changed.clear()
-            await asyncio.sleep(0.25)
+            # A moment for what changes together to come together, but not with an alarm waiting for its code.
+            if not any(entity.startswith(URGENT) for entity in getattr(self.ha, 'dirty', None) or ()):
+                await asyncio.sleep(0.25)
             if not self.ha.online:
                 self.sent.clear()
                 for sender in self.page_senders.values(): sender.disconnected()
@@ -4200,53 +4213,87 @@ class Manager:
             settings_key = self.settings_states_key()
             if settings_key != self._settings_key:
                 self._settings_key, changed = settings_key, True
+            # Each screen in a pass of its own, side by side: one that does not answer (unplugged, hung, at the edge of the
+            # Wi-Fi) holds up nobody but itself. In one line it held every screen for its time-out, and the keypad of an
+            # alarm came seconds late on the others (2026-12-13).
             for screen in screens:
-                inbox = screen['id']
-                before = self.status.get(inbox)
-                if not screen['online']:
-                    self.sent.pop(inbox, None)
-                    if inbox in self.page_senders: self.page_senders[inbox].disconnected()
-                    self.status[inbox] = english('addon.status.offline')
-                    changed = changed or self.status[inbox] != before
-                    continue
-                try:
-                    if inbox not in self.layouts:
-                        sender = self.page_senders.get(inbox)
-                        previous_protocol = sender.protocol if sender else None
-                        sender = await self.probe_pages(inbox, screen)
-                        changed = changed or previous_protocol != sender.protocol
-                        changed = await self.sync_pending_legacy(inbox, screen, sender, dirty) or changed
-                        continue
-                    now = time.monotonic()
-                    pings = self.supports_ping(inbox, screen)
-                    # The screen says it lost the layout (restart, mismatched ping, a state that never came).
-                    if inbox in self.sent and screen['status'] in RESEND_STATES and now - self.last.get(inbox, 0) >= RESEND_GUARD_SECONDS:
-                        self.sent.pop(inbox)
-                        if inbox in self.page_senders: self.page_senders[inbox].disconnected()
-                    # An answer said so right after a full send; its wait is over (firmware 0.2.49+).
-                    if inbox in self.retry_at and now >= self.retry_at[inbox]:
-                        del self.retry_at[inbox]
-                        self.sent.pop(inbox, None)
-                    force = now - self.last.get(inbox, 0) >= (FULL_REPEAT_SECONDS if pings else KEEPALIVE_SECONDS)
-                    if await self.sync_one(inbox, self.layouts[inbox], force, screen, dirty):
-                        changed = True
-                    await self.sync_saver(inbox, screen)
-                    if pings and inbox in self.sent and now - self.pinged.get(inbox, 0) >= KEEPALIVE_SECONDS:
-                        await self.ping(inbox, screen)
-                except Exception as error:
-                    self.sent.pop(inbox, None)
-                    if inbox in self.page_senders:
-                        # An answer that did not come says nothing of what the screen holds (docs/PAGES.md).
-                        sender = self.page_senders[inbox]
-                        if isinstance(error, TimeoutError): sender.timed_out()
-                        else: sender.disconnected()
-                    self.status[inbox] = english('addon.status.retrying')
-                    LOG.warning('Retrying screen sync (%s)', type(error).__name__)
-                    await asyncio.sleep(1)
-                changed = changed or self.status.get(inbox) != before
+                self.start_pass(screen, dirty)
             await self.publish_layouts()
             if changed:
                 self.notify()
+
+    def start_pass(self, screen, dirty):
+        """One screen's pass in a task of its own. While its last one still runs, what changed waits for the next: the
+        running one's end wakes the loop again."""
+        inbox = screen['id']
+        owed = self.owed.pop(inbox, set())
+        mine = None if dirty is None or owed is None else set(dirty) | owed
+        running = self.passes.get(inbox)
+        if running is not None and not running.done():
+            self.owed[inbox] = mine
+            return
+        task = self.passes[inbox] = asyncio.ensure_future(self.screen_pass(screen, mine))
+
+        def over(done):
+            if self.passes.get(inbox) is done:
+                del self.passes[inbox]
+            if done.cancelled():
+                return
+            if done.exception() is not None:
+                LOG.warning('A pass over a screen broke off (%s)', type(done.exception()).__name__)
+            elif done.result():
+                self.notify()
+            if inbox in self.owed:
+                self.ha.changed.set()
+        task.add_done_callback(over)
+
+    async def screen_pass(self, screen, dirty):
+        """Sends one screen what it lacks. True when the editor has something new to show of it."""
+        changed = False
+        inbox = screen['id']
+        before = self.status.get(inbox)
+        if not screen['online']:
+            self.sent.pop(inbox, None)
+            if inbox in self.page_senders: self.page_senders[inbox].disconnected()
+            self.status[inbox] = english('addon.status.offline')
+            changed = changed or self.status[inbox] != before
+            return changed
+        try:
+            if inbox not in self.layouts:
+                sender = self.page_senders.get(inbox)
+                previous_protocol = sender.protocol if sender else None
+                sender = await self.probe_pages(inbox, screen)
+                changed = changed or previous_protocol != sender.protocol
+                changed = await self.sync_pending_legacy(inbox, screen, sender, dirty) or changed
+                return changed
+            now = time.monotonic()
+            pings = self.supports_ping(inbox, screen)
+            # The screen says it lost the layout (restart, mismatched ping, a state that never came).
+            if inbox in self.sent and screen['status'] in RESEND_STATES and now - self.last.get(inbox, 0) >= RESEND_GUARD_SECONDS:
+                self.sent.pop(inbox)
+                if inbox in self.page_senders: self.page_senders[inbox].disconnected()
+            # An answer said so right after a full send; its wait is over (firmware 0.2.49+).
+            if inbox in self.retry_at and now >= self.retry_at[inbox]:
+                del self.retry_at[inbox]
+                self.sent.pop(inbox, None)
+            force = now - self.last.get(inbox, 0) >= (FULL_REPEAT_SECONDS if pings else KEEPALIVE_SECONDS)
+            if await self.sync_one(inbox, self.layouts[inbox], force, screen, dirty):
+                changed = True
+            await self.sync_saver(inbox, screen)
+            if pings and inbox in self.sent and now - self.pinged.get(inbox, 0) >= KEEPALIVE_SECONDS:
+                await self.ping(inbox, screen)
+        except Exception as error:
+            self.sent.pop(inbox, None)
+            if inbox in self.page_senders:
+                # An answer that did not come says nothing of what the screen holds (docs/PAGES.md).
+                sender = self.page_senders[inbox]
+                if isinstance(error, TimeoutError): sender.timed_out()
+                else: sender.disconnected()
+            self.status[inbox] = english('addon.status.retrying')
+            LOG.warning('Retrying screen sync (%s)', type(error).__name__)
+            await asyncio.sleep(1)
+        changed = changed or self.status.get(inbox) != before
+        return changed
 
     def history_keys(self):
         """(entity, hours) of every sensor tile on any screen."""

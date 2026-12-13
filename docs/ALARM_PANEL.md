@@ -55,6 +55,12 @@ During the exit delay (`arming`) the card keeps its one Disarm key, as Home Assi
 
 No automation is needed for this: every screen follows the alarm's state itself.
 
+**It comes at once.** The app gives every screen a pass of its own (`Manager.start_pass`), so a screen that does not answer
+holds up nobody else, and a change of an alarm skips the quarter of a second in which the app gathers what changes
+together (`URGENT`). From Home Assistant's state to the keypad on the glass took about half a second on a Guition 4.3
+(2026-12-13, with the wait still in it); in one line behind an unplugged screen it took four seconds and more.
+`tests/test_screen_passes.py` holds both.
+
 **Nothing lies over this card** (firmware 0.78.0+). It claims the glass as the highest of everything that fills it by
 itself (`alarm_claim`; docs/ARCHITECTURE.md, "Who has the glass"): an alert, a doorbell's ring, a call and a plugin's
 popup that stood there wait, and so does what comes while the code is typed. They are there again when the panel is

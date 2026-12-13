@@ -211,6 +211,7 @@ inline void camera_want() {
   if (!camera_root || !camera.open() || !pictures_awake()) return;
   if (card_photos_want()) return;  // the screensaver's photos from the SD card: nothing to ask the app
   if (camera.stream.live) return;  // its pictures stream (live_view.h); the loader has nothing to fetch
+  if (lv_obj_has_flag(camera_root, LV_OBJ_FLAG_HIDDEN)) return;  // it waits under another view (glass_owner.h): nobody sees it
   picture_loader::Want w;
   w.key = camera_key();
   w.tag = camera_tag();
