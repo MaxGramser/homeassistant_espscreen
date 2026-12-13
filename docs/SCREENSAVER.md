@@ -163,7 +163,8 @@ the list with **Add from plugins**. A plugin's face or step shows only on a scre
 the step shows its own face. How to make one is in docs/PLUGINS.md, "A screensaver", and the plugins repository.
 
 The cover and the camera are a little darker everywhere, so the words always read. A camera has nothing else on it,
-and a cover only its three keys: no bar, no spinner.
+and a cover only its three keys: no bar. While the first picture is on its way a small ring
+stands in the middle, after a third of a second and not on e-paper, so the glass does not look as if it went off.
 
 The screensaver shows at **Standby brightness**, the level standby always dimmed to, and during the night hours at
 the night brightness. Raise Standby brightness for a cover that reads from across the room. With a level of 0 the

@@ -370,7 +370,6 @@ inline void saver_show() {
       camera_open(saver_now.entity, saver_now.name, -1, "");
       if (camera_root) {
         lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_CLICKABLE);
-        for (lv_obj_t **part : {&camera_back, &camera_title, &camera_spinner}) if (*part) { lv_obj_delete(*part); *part = nullptr; }
         lv_obj_move_to_index(camera_root, 0);
         if (saver_now.kind != "camera") camera.once = true;
         else camera.every = SAVER_CAMERA_MS;
@@ -390,13 +389,12 @@ inline void saver_show() {
   }
   saver_pictures = saver_now.kind != "clock";
   if (saver_pictures) {
-    // The full view, asked for as the screensaver's picture (camera_request adds what it shows), then stripped of its
-    // keys, its name and its spinner, and laid under an alert that may come.
+    // The full view, asked for as the screensaver's picture (camera_request adds what it shows): without its bar, its name
+    // and its spinner (camera_open sees saver_camera), and laid under an alert that may come.
     saver_camera = true;
     camera_open(saver_now.entity, saver_now.name, -1, "");
     if (!camera_root) { saver_camera = false; return; }
     lv_obj_remove_flag(camera_root, LV_OBJ_FLAG_CLICKABLE);
-    for (lv_obj_t **part : {&camera_back, &camera_title, &camera_spinner}) if (*part) { lv_obj_delete(*part); *part = nullptr; }
     lv_obj_move_to_index(camera_root, 0);
     // A camera refreshes at its pace; a cover and a photo load once, and the next is a new picture (saver_sync).
     if (saver_now.kind != "camera") camera.once = true;

@@ -676,5 +676,17 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((m.saver_message(screen)['cf']['m'], m.saver_message(paper)['cf']['m']), (0, 0))
 
 
+class TheGlassToItself(unittest.TestCase):
+    """The screensaver's picture is the full view without its bar: an empty bar stood on the black glass until the first
+    photo came, once the bar was made by a part the screensaver did not know of (2026-12-13)."""
+
+    def test_the_view_makes_no_bar_for_a_screensaver(self):
+        view = (Path(__file__).resolve().parents[1] / 'components/smart_display/full_view_lvgl.h').read_text()
+        opening = view[view.index('camera_note_text("");'):]
+        ready = opening.index('if (saver_camera) {')
+        for part in ('detail_bar::capsule(', 'camera_back = ', 'camera_title = '):
+            self.assertLess(ready, opening.index(part), part)
+
+
 if __name__ == '__main__':
     unittest.main()
