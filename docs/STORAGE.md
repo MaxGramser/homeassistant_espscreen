@@ -1,11 +1,12 @@
 # Storage: the SD card as a part of Tessera
 
-**Status.** The app, the editor and the screen's link to the app are built, and the two sides of the wire are tested
-against each other on a PC. What is left is the slot's part of it on FatFs (The seam, below) and everything that only a
-real card can prove: nothing here has been tried with one. The editor shows the tab only for a screen that
-says it can (`storage` in its hello), and offers the update only once `storage.MIN_FIRMWARE` names the firmware that
-brings it, so nobody meets it before then. What screens have today is reading by plugins (docs/SD_CARD.md). "The wire"
-below is the contract between the two halves: it changes here first, for both at once.
+**Status.** The app, the editor and the firmware are here (firmware 0.78.0). Proven on a Guition 4848S040 with a real
+card of 16 GB (exFAT), through the app at a home: sending, showing and deleting, 400 photos with a third broken off, a
+restart in the middle of a write, a full card, and the screensaver that shows the album. Not yet on real glass: the power
+going off during a write, and a card in the 7-inch, the 10.1-inch and the D1001 (the tables at the end say what is
+measured and what is left). The editor shows the tab for a screen that says it can (`storage` in its hello), and offers
+the update to one with a slot that can have it (`storage.MIN_FIRMWARE`). "The wire" below is the contract between the two
+halves: it changes here first, for both at once.
 
 Decided (2026-12-12): the tab is arranged by what a thing is for (direction A), the photo album is a part of the core
 with `sd_photos` as the tile that shows it, and the card gets a copy of a photo made for the screen, not the original.

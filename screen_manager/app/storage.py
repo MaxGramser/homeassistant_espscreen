@@ -23,10 +23,10 @@ import photo_album
 LOG = logging.getLogger(__name__)
 
 # The hello's word for a screen that takes jobs, its event when a card came or went, and the first firmware that has
-# both: None until that firmware is released, so nobody is offered an update that brings nothing.
+# both: a screen with a slot that can update to it is offered that update in its Storage tab.
 FEATURE = 'storage'
 EVENT = 'esphome.screen_storage'
-MIN_FIRMWARE = None
+MIN_FIRMWARE = (0, 78, 0)
 
 ROOT = '/Tessera'
 PHOTOS = ROOT + '/photos'
