@@ -51,7 +51,7 @@ function click(e: MouseEvent) {
 <template>
   <div ref="box" class="tile-anchor" :title="t('editor.tile.anchor_hint')" @click.capture.stop="click">
     <div class="tile-anchor-glass" :style="[canvas.deviceStyle, { zoom }]">
-      <div class="device tile-anchor-device" :class="{ compact: canvas.isCompact, roomy: canvas.roomyNames }">
+      <div class="device tile-anchor-device">
         <div class="tiles" :style="grid">
           <TileCard :tile="shown === tile ? insp.previewed(tile) : shown" :at="0" preview />
         </div>

@@ -1,37 +1,20 @@
-// The firmware's sizes in the editor's mockup (app 0.4.32): ui_scale.h's px() and the -/+ pill of a card's controls
-// (runtime_tiles panel_metrics, stepper_keys), computed the same way from the board's density and look, so the mockup
-// draws them at the size the glass does instead of sizes of its own.
-export type Shape = { width?: number; height?: number; dpi?: number; look?: string;
-  fonts?: { watch_value?: number; sublabel_big?: number; sublabel?: number; icon_mini?: number; label?: number; headline?: number; watch_icon?: number; setpoint?: number; icon?: number; large_title?: number };
-  spacing?: Spacing; section?: { band: number; title_top: number }; label_weight?: number;
-  // The bits a pixel of its icon fonts (boards.json icon_bpp, FONT_ICON_BPP): ESPHome builds a glyph's box by them.
-  icon_bpp?: number };
+// The firmware's sizes the editor works out itself (app 0.4.32): ui_scale.h's px() and the room LVGL's grid gives a card,
+// from the board's density, look and grid, for the page it lays out and the library's samples. What is inside a card is the
+// firmware's own drawing.
+export type Shape = { width?: number; height?: number; dpi?: number; look?: string; spacing?: Spacing;
+  fonts?: { label?: number; sublabel?: number; icon_mini?: number } };
 // The glass's grid (boards.json "spacing"): its margin, the gaps between columns and between rows, a card's padding, where
-// the tile area starts under the top bar (SCROLL_Y), the page bar's height (PAGE_BAR_H), a card's icon circle and its
-// corner (TILE_RADIUS).
-type Spacing = { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number };
+// the tile area starts under the top bar (SCROLL_Y), the page bar's height (PAGE_BAR_H) and a card's corner
+// (TILE_RADIUS).
+type Spacing = { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; radius?: number };
 
-/** The weight of a tile's name (boards.json label_weight, the look's TILE_NAME_FONT_FILE): bold, medium on the compact
- * look; for a shape stored without it, the look's. */
-export function labelWeight(shape: Shape) {
-  return shape.label_weight ?? (shape.look === "compact" ? 500 : 700);
-}
 /** ui::configure and ui::px: a size of the reference look (170 dpi standard, 143 dpi compact) in this board's pixels. */
 export function uiScale(shape: Shape) {
   const compact = shape.look === "compact", reference = compact ? 143 : 170;
   const dpi = Math.round(shape.dpi || reference);
   const scalePct = Math.floor((dpi * 100 + Math.floor(reference / 2)) / reference);
   const px = (n: number) => (scalePct === 100 ? n : n >= 0 ? Math.floor((n * scalePct + 50) / 100) : -Math.floor((-n * scalePct + 50) / 100));
-  return { compact, large: !compact, px };
-}
-
-/** The pill of a wide card's -/+ in glass pixels: its height (panel_metrics key_h + 2), the inset of its keys and their
- * diameter (stepper_keys), and the faces its number is drawn in (watch_value first, then sublabel_big, then sublabel). */
-export function pillMetrics(shape: Shape) {
-  const { large, px } = uiScale(shape);
-  const height = px(large ? 46 : 34) + 2, inset = Math.max(2, px(large ? 4 : 3)), key = Math.max(1, height - 2 * inset);
-  const fonts = shape.fonts || {};
-  return { height, inset, key, faces: [fonts.watch_value, fonts.sublabel_big, fonts.sublabel].filter((size): size is number => Boolean(size)) };
+  return { compact, px };
 }
 
 const spacingOf = (shape: Shape) => shape.spacing ?? (uiScale(shape).compact ? { margin: 9, gap: 6, tile_pad: 8 } : { margin: 16, gap: 12, tile_pad: 12 });
@@ -41,7 +24,7 @@ const spacingOf = (shape: Shape) => shape.spacing ?? (uiScale(shape).compact ? {
 export function frameOf(shape: Shape): Required<Spacing> {
   const s = spacingOf(shape), { compact, px } = uiScale(shape), dpi = shape.dpi || (compact ? 143 : 170);
   return { ...s, gap_y: s.gap_y ?? Math.min(px(compact ? 6 : 12), compact ? 4 : 12), top: s.top ?? px(compact ? 37 : 56),
-    page_bar: s.page_bar ?? Math.min(px(compact ? 36 : 60), Math.round((dpi * 7) / 25.4)), circle: s.circle ?? px(compact ? 36 : 54),
+    page_bar: s.page_bar ?? Math.min(px(compact ? 36 : 60), Math.round((dpi * 7) / 25.4)),
     radius: s.radius ?? px(compact ? 18 : 22) };
 }
 
@@ -59,9 +42,6 @@ export function cardHeight(shape: Shape, down: number, rows: number, start = 0, 
   }
   return height + (rows - 1) * s.gap_y;
 }
-
-/** A font's line in glass pixels: Roboto's ascender and descender at that size, as LVGL measures it. */
-export const lineOf = (size: number) => Math.round(size * 1.172);
 
 /** A card's content width in glass pixels: `columns` of the page's `across` cells from column `start`, as LVGL's grid
  * shares the page between its columns (lv_grid.c, one fr each: every column the nearest whole share of what is left, so

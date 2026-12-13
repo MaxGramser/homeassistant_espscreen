@@ -4,7 +4,6 @@
 import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
 import { getJson, send } from "../api";
-import { knowGlyphs, knowInk, type GlyphTable } from "../model/card-layout";
 import { useScreenStore } from "./screen";
 import { useUiStore } from "./ui";
 
@@ -13,8 +12,6 @@ export type IconRow = [string, number, number, number, number];
 export type ScreenIconsView = {
   room: number; most: number; fixed: number; chosen: string[]; built: string[]; waiting: string[]; leaving: string[];
   building: boolean; own_yaml: boolean; icons: Record<string, IconRow>; suggested: string[];
-  // The boxes ESPHome builds around them at the faces of this screen's board (screen_icons.py glyphs), or none.
-  glyphs?: GlyphTable | null;
 };
 export type EverywhereResult = { queued: string[]; off: string[]; own_yaml: string[]; view: ScreenIconsView };
 export type OwnYaml = { own_yaml: true; file: string; content: string; line: string };
@@ -29,16 +26,12 @@ export const useScreenIconsStore = defineStore("screenIcons", () => {
   const screenId = computed(() => ui.iconsScreen || scr.selected || "");
   const path = (id: string) => `screens/${encodeURIComponent(id)}/icons`;
 
-  function took(next: ScreenIconsView) {
-    view.value = next;
-    for (const row of Object.values(next.icons)) knowInk(row[0], row.slice(1) as number[]);
-    if (next.glyphs) knowGlyphs(next.glyphs);
-  }
   async function load(id = screenId.value) {
     if (!id) { view.value = null; return; }
     try {
       const next = await getJson<ScreenIconsView>(path(id));
-      if (id === screenId.value) took(next);
+      // An answer without the icons (an app that does not know this page) is none.
+      if (id === screenId.value) view.value = next.icons ? next : null;
     } catch { if (id === screenId.value) view.value = null; }
   }
   watch(screenId, () => { view.value = null; void load(); }, { immediate: true });
@@ -55,7 +48,7 @@ export const useScreenIconsStore = defineStore("screenIcons", () => {
     : []);
 
   async function setList(names: string[]) {
-    try { took(await send<ScreenIconsView>(path(screenId.value), "PUT", { icons: names })); }
+    try { view.value = await send<ScreenIconsView>(path(screenId.value), "PUT", { icons: names }); }
     catch (error: any) { ui.toast(error.message); }
   }
   const add = (names: string[]) => setList([...(view.value?.chosen || []), ...names]);
@@ -65,14 +58,14 @@ export const useScreenIconsStore = defineStore("screenIcons", () => {
   async function build(): Promise<OwnYaml | null> {
     try {
       const outcome = await send<(OwnYaml | { queued: number }) & { view: ScreenIconsView }>(`${path(screenId.value)}/build`, "POST");
-      took(outcome.view);
+      view.value = outcome.view;
       return "own_yaml" in outcome ? outcome : null;
     } catch (error: any) { ui.toast(error.message); return null; }
   }
   async function everywhere(): Promise<EverywhereResult | null> {
     try {
       const outcome = await send<EverywhereResult>(`${path(screenId.value)}/everywhere`, "POST");
-      took(outcome.view);
+      view.value = outcome.view;
       return outcome;
     } catch (error: any) { ui.toast(error.message); return null; }
   }

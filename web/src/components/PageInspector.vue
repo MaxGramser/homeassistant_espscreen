@@ -7,8 +7,9 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { t } from "../i18n";
 import { connections, titleOf } from "../model/pages";
+import { frameOf } from "../model/ui-scale";
 import { useTextDraft } from '../composables/useTextDraft';
-import TopbarSvg from "./TopbarSvg.vue";
+import PageGlass from "./PageGlass.vue";
 import Segmented from "./Segmented.vue";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
@@ -17,8 +18,7 @@ import SwitchRow from "./ui/SwitchRow.vue";
 import HelpTip from "./HelpTip.vue";
 import DockField, { type DockMode } from "./DockField.vue";
 import { useScreenStore } from "../stores/screen";
-import { useTopbarStore } from "../stores/topbar";
-import { duplicateEditorPage, pageCopyable, pageTitleShown, movePage, pageTitle, removePage, screenTitle, setHomePage, setPageExcluded, setPageDock, setPageHomeControl, setPageTitle, setScreenTitle } from "../editor/pages";
+import { duplicateEditorPage, pageCopyable, movePage, pageTitle, removePage, screenTitle, setHomePage, setPageExcluded, setPageDock, setPageHomeControl, setPageTitle, setScreenTitle } from "../editor/pages";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 import { useEntitiesStore } from "../stores/entities";
@@ -27,7 +27,6 @@ import { glyph } from "../model/topbar";
 import { allTiles } from "../model/page-tiles";
 
 const scr = useScreenStore();
-const topbar = useTopbarStore();
 const doc = useDocumentStore();
 const insp = useInspectorStore();
 const entities = useEntitiesStore();
@@ -64,7 +63,9 @@ watch(() => insp.naming, async (asked) => {
   field?.select();
 }, { immediate: true });
 const orders = computed(() => (doc.document?.pages || []).map((_, at) => [at, String(at + 1)] as [number, string]));
-const barItems = computed(() => topbar.topbarItems(index.value));
+// The page in small, at most this high, its top bar as high on it as on the glass.
+const MINIATURE = 230;
+const miniature = computed(() => { const { width, height } = doc.screenShape; return { aspectRatio: `${width} / ${height}`, width: `${Math.round((MINIATURE * width) / height)}px`, "--bar": `${(100 * frameOf(doc.screenShape).top) / height}%` }; });
 const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
 // The Dock, on a board that has it, for a page of the swipe: a detail page is never in it.
 const hasDock = computed(() => Boolean(scr.currentScreen?.dock && page.value && !page.value.navigation.excludeFromPagination));
@@ -72,7 +73,6 @@ const part = computed(() => (hasDock.value && insp.pagePart === "dock" ? "dock" 
 // The pages the Dock shows, in their order: each its own icon, or its picture.
 const docked = computed(() => (doc.document?.pages || []).filter((item) => !item.navigation.excludeFromPagination && item.navigation.showInDock !== false)
   .map((item) => ({ id: item.id, glyph: item.icon ? entities.iconNamed(item.icon)?.cp : undefined })));
-const cells = computed(() => Math.min(12, (doc.documentGrid?.columns || 2) * (doc.documentGrid?.rows || 3)));
 </script>
 
 <template>
@@ -80,16 +80,14 @@ const cells = computed(() => Math.min(12, (doc.documentGrid?.columns || 2) * (do
     <InspectorHead kind="page" :title="t('editor.page.label', { page: index + 1 })" :icon="home ? 'home' : 'view-column-outline'"
       :crumbs="[{ text: scr.currentScreen?.name || '' }, { text: name(id) }]" />
     <div class="dr-body page-body">
-      <!-- The page in small: its parts are the way to their settings. -->
+      <!-- The page in small, as the glass shows it: its parts are the way to their settings. -->
       <div class="page-anchor">
-        <div class="mini-page" role="tablist" :aria-label="t('editor.page.label', { page: index + 1 })" :style="{ '--cols': doc.documentGrid?.columns || 2 }">
-          <button type="button" class="mini-bar" id="page-edit-topbar" :aria-label="t('editor.pages.edit_topbar')" :title="t('editor.pages.edit_topbar')" @click="insp.openBar(-1, index)">
-            <span class="bar-preview"><TopbarSvg :items="barItems" :name-text="pageTitleShown(index)" :home="topbar.homeKeyShown(index)" /></span>
-            <Icon name="chevron-right" />
-          </button>
-          <button type="button" role="tab" class="mini-tiles" id="page-part-page" :aria-selected="part === 'page' ? 'true' : 'false'" :title="t('editor.pages.part_page')" @click="insp.pagePart = 'page'">
-            <i v-for="n in cells" :key="n"></i>
-          </button>
+        <div class="mini-page" role="tablist" :aria-label="t('editor.page.label', { page: index + 1 })">
+          <div class="mini-screen" :style="miniature">
+            <PageGlass :page-id="page.id" cards />
+            <button type="button" role="tab" class="mini-tiles" id="page-part-page" :aria-selected="part === 'page' ? 'true' : 'false'" :aria-label="t('editor.pages.part_page')" :title="t('editor.pages.part_page')" @click="insp.pagePart = 'page'"></button>
+            <button type="button" class="mini-bar" id="page-edit-topbar" :aria-label="t('editor.pages.edit_topbar')" :title="t('editor.pages.edit_topbar')" @click="insp.openBar(-1, index)"><Icon name="chevron-right" /></button>
+          </div>
           <button v-if="hasDock" type="button" role="tab" class="mini-dock" id="page-part-dock" :aria-selected="part === 'dock' ? 'true' : 'false'" :title="t('editor.pages.in_dock')" @click="insp.pagePart = 'dock'">
             <span v-for="item in docked" :key="item.id" class="dock-chip" :class="{ me: item.id === id }"><span v-if="item.glyph" class="mdi">{{ glyph(item.glyph) }}</span><span v-else class="dock-pic"><i></i><i></i><i></i><i></i></span></span>
             <span v-if="!docked.length" class="dock-empty">{{ t('editor.pages.dock_mode_hidden') }}</span>
@@ -184,8 +182,6 @@ const cells = computed(() => Math.min(12, (doc.documentGrid?.columns || 2) * (do
 
 <style scoped>
 .nested { padding-left: 12px; border-left: 2px solid var(--line); }
-.bar-preview { flex: 1; min-width: 0; border-radius: 6px; padding: 1px 2px; display: block; }
-.bar-preview :deep(svg) { display: block; width: 100%; height: auto; }
 .map-move { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--seg); }
 .map-move .icon-btn { width: 28px; height: 28px; }
 .route-row { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 8px; background: var(--surface-2); text-align: left; font-size: 12.5px; color: var(--ink-2); }

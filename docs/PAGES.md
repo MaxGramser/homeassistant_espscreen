@@ -4,7 +4,7 @@ App 0.3.1 stores each page as a complete unit: its tiles, top bar, navigation ch
 
 ## Editing
 
-The toolbar above the pages holds **Add**, Undo, Redo and **Preview**, and on the right the two views, **Row** and **Map**, and a **?** with a short how-to.
+The toolbar above the pages holds **Add**, Undo and Redo, and on the right the two views, **Row** and **Map**, and a **?** with a short how-to.
 
 ### The head and the toolbar
 
@@ -26,7 +26,7 @@ A screen's page says what matters in one look, in two rows with one job each (`S
   someone has to act on it.
 - **The toolbar** is what you can do to the pages. **Add** is the one key with colour and holds everything that is
   made: a tile (it opens the library with the cursor in its search), a section on a screen that draws them, a page, and
-  **Auto layout**. Undo, Redo and **Preview** stand beside it without a frame (`.btn.ghost`), the view and the **?** on
+  **Auto layout**. Undo and Redo stand beside it without a frame (`.btn.ghost`), the view and the **?** on
   the right. A new thing to make goes under **Add**, a new view beside Row and Map; what is rare goes in the head's
   **···** menu, never as one more key in the row.
 
@@ -421,8 +421,8 @@ own cards. With **Tiles in contrast too** (beside it, off unless chosen) the who
 its panel, its words and its tiles' cards, dark on a dark panel by day and light in Dark mode. The firmware gives each
 card its look and what lies behind it where the card is placed on its own page (`sections::place`), paints the card in
 that look through `CardScope` (docs/THEME.md, "A card's look") and trades the shared paints on its objects for their
-copies in the other look when it changes look (`theme::restyle_card`); the editor, whose mockup is the light look,
-draws them close to the dark look's values (`OTHER_LOOK` in `web/src/model/sections.ts`). A picture on a card in a section (an album cover, a
+copies in the other look when it changes look (`theme::restyle_card`); the editor shows the firmware's own drawing, and
+turns only its empty cells in such a section (`OTHER_LOOK` in `web/src/model/sections.ts`). A picture on a card in a section (an album cover, a
 camera, still or live) rounds its corners over the section's panel, the dark one in contrast, never over the page
 (`runtime_tiles::card_ground`): a cover asked over the page left a light frame around its card on
 a contrast panel. The editor draws the same from `boards.json`'s `section` metrics, so a page built in the editor is the page

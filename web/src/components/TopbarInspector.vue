@@ -54,7 +54,7 @@ const items = computed(() => sort.live.value || topbar.topbarItems());
 const item = computed<HeaderItem | undefined>(() => (props.adding ? undefined : items.value[props.index]));
 const lay = computed(() => {
   void ui.fontsVersion; void ui.now; void entities.topbarPreviews;
-  return barLayout(items.value, canvas.barMetrics, pageTitleShown(page.value), topbar.topbarView);
+  return barLayout(items.value, canvas.barMetrics, pageTitleShown(page.value), topbar.topbarView, topbar.homeKeyShown(page.value));
 });
 const overflow = computed(() => lay.value.dropped);
 const needed = computed(() => inv.inventory.header?.min_firmware || "0.2.32");

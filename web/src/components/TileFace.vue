@@ -9,11 +9,14 @@
 // dimmed) the card waits with its name, and while a card drawn for other cells is all there is (a card made larger) that
 // picture stands stretched and dimmed until the new one comes. A plugin that runs on a screen only (it brings hardware or
 // entities of its own) has no code in the preview, so its tile says which tile of which plugin stands here, and no more.
-import { computed, ref, watchEffect } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import CanvasPicture from "./CanvasPicture.vue";
+import { useSight } from "../composables/useSight";
+import { useTileAsk } from "../composables/useTileAsk";
 import { t } from "../i18n";
-import { faceOf, keyRoom } from "../model/faces";
+import { keyRoom } from "../model/faces";
 import { keysOf } from "../model/layout";
-import { useFace, type Box } from "../stores/faces";
+import { useFace, useFacesStore, type Box } from "../stores/faces";
 import { useDocumentStore } from "../stores/document";
 import { useDragStore } from "../stores/drag";
 import { isPluginTile, pluginOfTile, text as pluginText } from "../model/plugins";
@@ -26,31 +29,30 @@ import type { Tile } from "../types";
 
 // `editable`: a card of the page being edited, whose keys open and take a dropped tile; `name`: its name, for the card
 // while it waits and for the words a reader hears; `placed`: a card that stands on its page, not one shown by itself.
-const props = defineProps<{ tile: Tile; columns: number; rows: number; name: string; editable: boolean; placed?: boolean }>();
+const props = defineProps<{ tile: Tile; name: string; editable: boolean; placed?: boolean }>();
 const doc = useDocumentStore();
+const faces = useFacesStore();
 const code = usePluginCodeStore();
 const scr = useScreenStore();
 const insp = useInspectorStore();
 const dragging = useDragStore();
 const plugins = usePluginsStore();
 
-const face = useFace(() => faceOf(props.tile, props.columns, props.rows, doc.layout, code.drawnBy(scr.currentScreen, props.tile.entity), props.placed ? doc.editorLayout.grid.slots : 0));
+const askOf = useTileAsk();
+const { face, key: faceKey } = useFace(() => askOf(props.tile, Boolean(props.placed)));
+// In sight, a card whose name rolls by is drawn as often as that asks, and one near it is drawn before the rest; out of
+// sight it rests (stores/faces.ts sight, near).
+const here = ref<HTMLElement | null>(null);
+const { seen, near } = useSight(here);
+for (const [on, place] of [[seen, "sight"], [near, "near"]] as const) {
+  watch(() => (on.value ? faceKey.value : ""), (now, before) => { if (before) faces.stands(place, before, false); if (now) faces.stands(place, now, true); });
+  onBeforeUnmount(() => { if (on.value && faceKey.value) faces.stands(place, faceKey.value, false); });
+}
 const unseen = computed(() => {
   if (face.value || !isPluginTile(props.tile.entity) || code.drawnBy(scr.currentScreen, props.tile.entity)) return null;
   const known = plugins.pluginTileOf(props.tile.entity);
-  return { icon: glyph(known?.tile.icon || known?.plugin.icon || "F0431"), plugin: known ? pluginText(known.plugin.name) : pluginOfTile(props.tile.entity) };
-});
-const glass = ref<HTMLCanvasElement | null>(null);
-watchEffect(() => {
-  const found = face.value, canvas = glass.value;
-  if (!found || !canvas) return;
-  // Read the count so a card drawn again is copied again.
-  void found.stamp;
-  if (canvas.width !== found.width) canvas.width = found.width;
-  if (canvas.height !== found.height) canvas.height = found.height;
-  const paint = canvas.getContext("2d");
-  paint?.clearRect(0, 0, found.width, found.height);
-  paint?.drawImage(found.canvas, 0, 0);
+  return { icon: glyph(known?.tile.icon || known?.plugin.icon || "F0431"), plugin: known ? pluginText(known.plugin.name) : pluginOfTile(props.tile.entity),
+    example: known?.tile.example ? pluginText(known.tile.example) : "" };
 });
 
 // A part's place on the card, as a share of the picture, so it stands where the firmware drew it at any zoom.
@@ -84,8 +86,9 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
 </script>
 
 <template>
+  <span ref="here" class="face-here" aria-hidden="true"></span>
   <template v-if="face">
-    <canvas ref="glass" class="face-glass" :class="{ kept: face.kept || face.stale }" :aria-label="name" role="img"></canvas>
+    <CanvasPicture class="face-glass" :class="{ kept: face.kept || face.stale }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
     <span v-if="parts.icon" class="face-part ic" :style="place(parts.icon)" aria-hidden="true"></span>
     <span v-if="parts.name" class="face-part nm" :style="place(parts.name)" aria-hidden="true"></span>
     <template v-if="editable">
@@ -94,11 +97,12 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
         @click.stop="openKey(key.place)"></span>
     </template>
   </template>
-  <span v-else-if="unseen" class="face-unseen">
+  <span v-else-if="unseen" class="face-unseen" :title="t('editor.plugin_tile.on_screen')">
     <span class="mdi" aria-hidden="true">{{ unseen.icon }}</span>
-    <span class="words"><b>{{ name }}</b><small>{{ unseen.plugin }}</small></span>
+    <span class="words"><b>{{ name }}</b><small v-if="unseen.plugin !== name">{{ unseen.plugin }}</small><small v-if="unseen.example" class="example">{{ unseen.example }}</small>
+      <small class="where">{{ t('editor.plugin_tile.on_screen') }}</small></span>
   </span>
-  <span v-else class="face-wait" aria-hidden="true"><span class="nm">{{ name }}</span></span>
+  <span v-else class="face-wait" aria-hidden="true"><span class="spin small"></span><span class="nm">{{ name }}</span></span>
   <button v-if="free >= 0" type="button" class="face-key-free" :class="{ 'insert-here': marked(free) }" :data-key="free" :data-holder="tile.id"
     :title="t('editor.page.cell.title')" @click.stop="markKey(free)"><span>+</span></button>
 </template>

@@ -3,13 +3,12 @@
 A card on a page is not among them: the editor shows the firmware's own drawing of every card (docs/EMULATOR_ARCHITECTURE.md,
 "The page editor's own cards"). What is left is what the editor needs before or beside that drawing: ui::px and the look
 (ui_scale.h) and the room LVGL's grid gives a card (for the library's samples and a section's size) in
-web/src/model/ui-scale.ts, the -/+ pill there too, the top bar (header_bar.h and the look's fonts) in topbar.ts, a
-tile's size (page_protocol.h, core.py) in sizes.ts, a card's colour (Tile::active, tile_controls::accent) in
-tile-palette.ts, a section's header (module_sections.h) in sections.ts, a light's presets in light-presets.ts, and what a
-tap does (tile_controls::tap_route) in layout.ts's ACTS_ON_TAP and SWITCHES_ON_TAP.
+web/src/model/ui-scale.ts, which items fit in the top bar (header_bar.h and the look's fonts) in topbar.ts, a tile's
+size (page_protocol.h, core.py) in sizes.ts, an entity's colour (Tile::active, tile_controls::accent) in tile-palette.ts,
+a section's header (module_sections.h) in sections.ts, a light's presets in light-presets.ts, and what a tap does
+(tile_controls::tap_route) in layout.ts's ACTS_ON_TAP and SWITCHES_ON_TAP.
 The editor does not read these numbers from the firmware; this test keeps the two the same, the way
-tests/test_alert_layout.py does for the alert: it compiles the C++ (the real headers, and the few lines of
-runtime_tiles.h that hold the panel's sizes, cut out of it as they stand), runs the real TypeScript through vite-node,
+tests/test_alert_layout.py does for the alert: it compiles the real C++ headers, runs the real TypeScript through vite-node,
 and compares every number on every board's glass, lying down and standing up. Where the firmware decides with LVGL's
 own grid (a card's width, the height of a cell), the WebAssembly build of runtime_tiles.h answers (web/wasm).
 
@@ -18,7 +17,6 @@ The firmware is the truth: a difference is fixed in the TypeScript.
 import json
 import math
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -32,13 +30,10 @@ sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import core  # noqa: E402
 import header_bar  # noqa: E402
 import profiles  # noqa: E402
-from firmware_sources import runtime_source  # noqa: E402
 
 WEB = ROOT / 'web'
 VITE_NODE = WEB / 'node_modules/.bin/vite-node'
 WASM = WEB / 'src/wasm/firmware_preview.wasm'
-# A tile's panel is compiled on its own (tile_panel.cpp): read with the header, as it was part of it.
-TILES = runtime_source() + (ROOT / 'components/smart_display/tile_panel.cpp').read_text()
 
 
 def need(found, what):
@@ -84,38 +79,6 @@ def shapes():
 
 SHAPES = shapes()
 PX = list(range(-40, 1301))
-REACHES = list(range(0, 1400, 7))
-MODES = range(0, 8)
-# A card's room and its controls' width for ui::grown_key, the keys that grow on large glass.
-ROOMS = list(range(0, 420, 11))
-ACROSS = list(range(0, 900, 31))
-PLACES = ('row', 'tall', 'full')
-
-
-def cut(pattern, text, what):
-    """A piece of runtime_tiles.h as it stands; a firmware that moved it fails here, saying what to update."""
-    found = re.search(pattern, text, re.S)
-    if not found:
-        raise AssertionError(f'runtime_tiles.h: {what} not found; update tests/test_editor_parity.py to where it went')
-    return found.group(1) if found.groups() else found.group(0)
-
-
-def panel_source():
-    """The panel's sizes from runtime_tiles.h (LVGL around them, plain arithmetic inside): PanelMetrics, panel_metrics,
-    panel_metrics_full, bar_metrics, the inset of a stepper's keys, the finger of a taller card, and render_tall's keys and
-    their gap."""
-    parts = [cut(r'struct PanelMetrics \{[^}]*\};', TILES, 'struct PanelMetrics'),
-             cut(r'inline climate_tile::Metrics bar_metrics\(.*?\n\}', TILES, 'bar_metrics'),
-             cut(r'inline PanelMetrics panel_metrics\(bool large\) \{.*?\n\}', TILES, 'panel_metrics'),
-             cut(r'inline PanelMetrics panel_metrics_full\(bool big\) \{.*?\n\}', TILES, 'panel_metrics_full')]
-    inset = cut(r'inline void stepper_keys\(.*?\)\{\s*const int in=(.*?),d=std::max', TILES, "stepper_keys' inset")
-    taller = cut(r'if\(taller\)\{\s*m\.key_h=(.*?);m\.key_w=m\.key_h;', TILES, "a taller card's key")
-    # The keys of a card two rows high or more and their gap (render_tall: a cover's keys and slats among them).
-    tall_gap = cut(r'inline bool render_tall\(.*?const int gap=(.*?);', TILES, "render_tall's gap")
-    tall_touch = cut(r'inline bool render_tall\(.*?const int touch_base=(.*?);', TILES, "render_tall's touch")
-    return ('namespace runtime_tiles {\n' + '\n'.join(parts) +
-            f'\ninline int stepper_inset() {{ return {inset}; }}\ninline int taller_key(bool large) {{ return {taller}; }}\n'
-            f'inline int tall_gap(bool large) {{ return {tall_gap}; }}\ninline int tall_touch(bool large) {{ return {tall_touch}; }}\n}}\n')
 
 
 def build_and_run(source, tmp):
@@ -133,14 +96,12 @@ def run_ts(body, data, tmp):
     (Path(tmp) / 'data.json').write_text(json.dumps(data))
     script = Path(tmp) / 'parity.ts'
     script.write_text(f'''import {{ readFileSync }} from "node:fs";
-import {{ cardContent, cardHeight, pillMetrics, uiScale }} from "{model / 'ui-scale'}";
+import {{ cardContent, uiScale }} from "{model / 'ui-scale'}";
 import {{ barGaps, barLayout, barMetricsFor }} from "{model / 'topbar'}";
 import {{ sizeColumns, sizeFor, sizeRows, sizesOn, spanOf, spanOffered }} from "{model / 'sizes'}";
 import {{ accent, tileActive }} from "{model / 'tile-palette'}";
-import {{ barKeys }} from "{model / 'tall-controls'}";
 import {{ ACTS_ON_TAP, SWITCHES_ON_TAP }} from "{model / 'layout'}";
-import {{ cardLook, circleIcon, inkBox }} from "{model / 'card-layout'}";
-import {{ hsRgb, kelvinRgb, levelShown, luminosity, row as presetRow, shows }} from "{model / 'light-presets'}";
+import {{ hsRgb, kelvinRgb, levelShown, luminosity, shows }} from "{model / 'light-presets'}";
 import {{ insideMargins, sectionMetrics }} from "{model / 'sections'}";
 const DATA = JSON.parse(readFileSync("{Path(tmp) / 'data.json'}", "utf8"));
 {body}
@@ -155,109 +116,41 @@ def cpp_strings(values):
 
 
 class Sizes(unittest.TestCase):
-    """ui::px and the look, the -/+ pill and the mode bar, on every board's glass."""
+    """ui::px and the look, on every board's glass."""
 
     @classmethod
     def setUpClass(cls):
         compiler(), node()
         with tempfile.TemporaryDirectory() as tmp:
             cls.ts = run_ts('''
-const out = DATA.shapes.map((shape: any) => {
-  const { px, large } = uiScale(shape);
-  return { px: DATA.px.map(px), large, pill: pillMetrics(shape) };
-});
-console.log(JSON.stringify(out));''', {'shapes': [s for _, _, s in SHAPES], 'px': PX, 'reaches': REACHES, 'modes': list(MODES),
-                                       'rooms': ROOMS, 'across': ACROSS}, tmp)
+console.log(JSON.stringify(DATA.shapes.map((shape: any) => {
+  const { px, compact } = uiScale(shape);
+  return { px: DATA.px.map(px), compact };
+})));''', {'shapes': [s for _, _, s in SHAPES], 'px': PX}, tmp)
             looks = ',\n'.join(f'  {{{shape["dpi"]}, "{shape["look"]}", {shape["width"]}, {shape["height"]}}}' for _, _, shape in SHAPES)
-            cls.cpp = build_and_run(f'''#include "screen_text_en.h"
-#define THEME_TEST
-#include "components/smart_display/ui_scale.h"
-#include "components/smart_display/climate_tile.h"
+            cls.cpp = build_and_run(f'''#include "components/smart_display/ui_scale.h"
 #include <cstdio>
-#include <string>
-{panel_source()}
 struct Look {{ int dpi; const char *look; int w, h; }};
 static const Look LOOKS[] = {{
 {looks}
 }};
-static const int ROOMS[] = {{{', '.join(map(str, ROOMS))}}};
-static const int ACROSS[] = {{{', '.join(map(str, ACROSS))}}};
 static const int PX[] = {{{', '.join(map(str, PX))}}};
-static const int REACHES[] = {{{', '.join(map(str, REACHES))}}};
-using namespace runtime_tiles;
 int main() {{
   for (const auto &l : LOOKS) {{
     ui::configure(l.dpi, l.look, l.w, l.h);
-    std::printf("look %d %d %d %d %d", ui::large() ? 1 : 0, ui::touch_min(), ui::control_max_width(), ui::column_gap(), ui::cell_height());
-    for (int mm = 0; mm <= 40; ++mm) std::printf(" %d", ui::mm(mm));
-    std::printf("\\npx");
+    std::printf("%d", ui::large() ? 1 : 0);
     for (int n : PX) std::printf(" %d", ui::px(n));
-    // The pill of a wide card's -/+ (layout_panel: m.key_h + 2) and its round keys (stepper_keys).
-    const int height = panel_metrics(ui::large()).key_h + 2, in = stepper_inset();
-    std::printf("\\npill %d %d %d\\n", height, in, std::max(1, height - 2 * in));
-    std::printf("tall %d %d\\n", tall_touch(ui::large()), tall_gap(ui::large()));
-    for (int taller = 0; taller < 2; ++taller) {{
-      std::printf("grow");
-      const int base = taller ? tall_touch(ui::large()) : panel_metrics(ui::large()).key_h;
-      for (int room : ROOMS) for (int across : ACROSS) std::printf(" %d", ui::grown_key(base, room, across, taller == 1));
-      std::printf("\\n");
-    }}
-    // The mode bar's finger: the panel's key on a card of one row, a taller card's key, the full card's (by its cell).
-    PanelMetrics row = panel_metrics(ui::large()), tall = row;
-    tall.key_h = taller_key(ui::large());
-    const climate_tile::Metrics fingers[] = {{bar_metrics(row, ui::large()), bar_metrics(tall, ui::large()),
-                                              bar_metrics(panel_metrics_full(false), ui::large()), bar_metrics(panel_metrics_full(true), ui::large())}};
-    const char *names[] = {{"row", "tall", "full_small", "full_big"}};
-    for (int f = 0; f < 4; ++f) {{
-      std::printf("bar %s %d %d", names[f], fingers[f].touch, fingers[f].inset());
-      for (int reach : REACHES)
-        for (int modes = 0; modes < {len(MODES)}; ++modes) {{
-          const int r = std::min(reach, ui::control_max_width());
-          const int room = climate_tile::bar_room(fingers[f], r, modes);
-          std::printf(" %d:%d", room, climate_tile::bar_width(fingers[f], r, room, f != 0));
-        }}
-      std::printf("\\n");
-    }}
+    std::printf("\\n");
   }}
 }}
 ''', tmp)
 
-    def firmware(self):
-        """{shape index: {'look': [...], 'px': [...], 'pill': [...], 'bar': {name: (finger, inset, [(room, width)])}}}."""
-        out = []
-        for line in self.cpp.splitlines():
-            tag, *rest = line.split()
-            if tag == 'look':
-                out.append({'look': [int(v) for v in rest], 'bar': {}})
-            elif tag == 'px':
-                out[-1]['px'] = [int(v) for v in rest]
-            elif tag == 'pill':
-                out[-1]['pill'] = [int(v) for v in rest]
-            elif tag == 'tall':
-                out[-1]['tall'] = [int(v) for v in rest]
-            elif tag == 'grow':
-                out[-1].setdefault('grow', []).append([int(v) for v in rest])
-            elif tag == 'bar':
-                name, finger, inset, *cells = rest
-                out[-1]['bar'][name] = (int(finger), int(inset), [tuple(int(v) for v in cell.split(':')) for cell in cells])
-        self.assertEqual(len(out), len(SHAPES))
-        return out
-
     def test_px_and_the_look_are_ui_scale(self):
-        for (key, _, shape), fw, ts in zip(SHAPES, self.firmware(), self.ts):
-            self.assertEqual(ts['px'], fw['px'], f'{key}: uiScale().px is not ui::px')
-            self.assertEqual(ts['large'], bool(fw['look'][0]), f'{key}: uiScale().large is not ui::large()')
-
-    def test_the_pill_of_a_wide_cards_stepper(self):
-        for (key, _, shape), fw, ts in zip(SHAPES, self.firmware(), self.ts):
-            pill = ts['pill']
-            self.assertEqual([pill['height'], pill['inset'], pill['key']], fw['pill'], f'{key}: pillMetrics')
-
-    def test_the_touch_minimum_is_seven_millimetres(self):
-        # modeBar's taller finger works ui::touch_min() out itself; the C++ does so with ui::mm(7).
-        for (key, _, shape), fw in zip(SHAPES, self.firmware()):
-            self.assertEqual(fw['look'][1], (shape['dpi'] * 7 + 12) // 25, key)
-            self.assertEqual(fw['look'][1], fw['look'][5 + 7], key)
+        firmware = [[int(v) for v in line.split()] for line in self.cpp.splitlines()]
+        self.assertEqual(len(firmware), len(SHAPES))
+        for (key, _, shape), (large, *px), ts in zip(SHAPES, firmware, self.ts):
+            self.assertEqual(ts['px'], px, f'{key}: uiScale().px is not ui::px')
+            self.assertEqual(ts['compact'], not large, f'{key}: uiScale().compact is not the look ui::large() says')
 
 
 class Grid(unittest.TestCase):
@@ -274,7 +167,7 @@ class Grid(unittest.TestCase):
                                    'o': core.screen_options({'entity': 'switch.parity', 'options': {'size': size}}, {}, 'on') or {}}]
             sizes = ['single', 'full'] + (['wide'] if shape['columns'] >= 2 else [])
             screens.append({'key': key, 'width': shape['width'], 'height': shape['height'], 'columns': shape['columns'],
-                            'rows': shape['rows'], 'dpi': shape['dpi'], 'layouts': [{'key': size, 'tiles': tiles(size)} for size in sizes]})
+                            'rows': shape['rows'], 'dpi': shape['dpi'], 'board': shape['board'], 'layouts': [{'key': size, 'tiles': tiles(size)} for size in sizes]})
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'screens.json'
             path.write_text(json.dumps(screens))
@@ -327,7 +220,7 @@ class Sections(unittest.TestCase):
             if shape['rows'] >= 2:
                 layouts.append({'key': 'rows2', 'tiles': tile, 'sections': [[0, 0, 2, 2, '', 'Lights', '', 0]]})
             screens.append({'key': key, 'width': shape['width'], 'height': shape['height'], 'columns': shape['columns'],
-                            'rows': shape['rows'], 'dpi': shape['dpi'], 'layouts': layouts})
+                            'rows': shape['rows'], 'dpi': shape['dpi'], 'board': shape['board'], 'layouts': layouts})
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'screens.json'
             path.write_text(json.dumps(screens))
@@ -351,12 +244,6 @@ console.log(JSON.stringify(DATA.shapes.map((shape: any) => {
         for key, board, shape in self.shapes:
             self.assertIn('section', shape, f'{key}: boards.json has no section numbers for it, so the editor would guess')
 
-    # The preview has one look per density (web/wasm/preview_profiles.py), made from the first board that has it. The
-    # 4.3-inch JC4880P443 shares 217 dpi with the Waveshare 4.3-inch, whose rows stand 13 pixels apart where
-    # its own stand 12, so the preview draws this board's rows a pixel further apart than its glass does. That is the
-    # preview's, not the editor's: the editor's numbers are the board's own. Kept here so a fix shows up.
-    KNOWN = {'jc4880p443-landscape'}
-
     def test_a_card_in_a_section_stands_where_the_firmware_puts_it(self):
         for (key, _, shape), ts in zip(self.shapes, self.ts):
             loose = self.cards[(key, 'loose')]
@@ -364,10 +251,6 @@ console.log(JSON.stringify(DATA.shapes.map((shape: any) => {
                 if (key, rows) not in self.cards:
                     continue
                 x1, y1, _, y2 = self.cards[(key, rows)]
-                if key in self.KNOWN:
-                    self.assertNotEqual((x1 - loose[0], y1 - loose[1], loose[3] - y2), (ts['left'], ts[rows]['top'], ts[rows]['bottom']),
-                                        f'{key} is fixed: take it out of Sections.KNOWN')
-                    continue
                 # The card's left edge moves in by the section's padding, its top down by the room above it (the header
                 # for the first row), and its bottom by the room below it, which is negative where a later row gives
                 # some of its own (insideMargins shares the header evenly over the section's rows).
@@ -393,8 +276,8 @@ class TopBar(unittest.TestCase):
                     items = [{'text': texts[(start + k) % len(texts)], 'icon': 'F0599' if (start + k) % 2 else None,
                               'shown': (start + k) % 5 != 4} for k in range(n)]
                     for name in ('Hall', 'The living room downstairs by the window'):
-                        for home, back in ((False, False), (True, False), (False, True)):
-                            scenarios.append({'shape': i, 'items': items, 'name': name, 'home': home, 'back': back})
+                        for home in (False, True):
+                            scenarios.append({'shape': i, 'items': items, 'name': name, 'home': home})
         with tempfile.TemporaryDirectory() as tmp:
             cls.ts = run_ts('''
 // A canvas that measures in whole pixels, so the C++ gets the same integer widths the mockup placed by.
@@ -409,9 +292,9 @@ const gaps = Array.from({ length: 121 }, (_, cap) => barGaps(cap));
 const places = DATA.scenarios.map((s: any) => {
   const views = s.items.map((item: any) => ({ text: item.text || undefined, icon: item.icon, shown: item.shown }));
   const items = s.items.map((_: any, i: number) => ({ type: "text", id: String(i) }));
-  const bar = barLayout(items, metrics[s.shape], s.name, (item: any) => views[Number(item.id)], s.home, s.back);
+  const bar = barLayout(items, metrics[s.shape], s.name, (item: any) => views[Number(item.id)], s.home);
   const shown = bar.parts.filter((p) => p.shown);
-  return { widths: shown.map((p) => p.width), cap: bar.cap, width: bar.metrics.width - bar.homeShift, natural: bar.natural,
+  return { widths: shown.map((p) => p.width), cap: bar.cap, width: metrics[s.shape].width - bar.homeShift, natural: bar.natural,
            shift: bar.homeShift, first: bar.dropped.size, xs: bar.placed.map((p) => p.x), room: bar.nameRoom };
 });
 console.log(JSON.stringify({ metrics, gaps, places }));''', {'shapes': [s for _, _, s in cls.boards], 'scenarios': scenarios}, tmp)
@@ -715,16 +598,11 @@ int main() {
         self.assertEqual(self.routes[('automation', 'auto', True)], ('ACTION', 'automation.trigger'))
 
 
-PRESETS_H = (ROOT / 'components/smart_display/module_light_presets.h').read_text()
-
-
 class LightPresets(unittest.TestCase):
     """A light's presets (module_light_presets.h, docs/LIGHT_PRESETS.md) in model/light-presets.ts: the colour of a disc
     (Home Assistant's temperature2rgb and hs2rgb) and its luminance, whether a disc writes its brightness, which preset a
-    light shows, the row the keys stand in, and their sizes on every board's glass."""
+    light shows."""
 
-    ROWS = [(length, across, count, wanted, least, gap) for length in range(0, 330, 13) for across in (0, 18, 30, 41, 60)
-            for count in range(0, 6) for wanted, least in ((41, 34), (28, 24), (36, 36)) for gap in (6, 10)]
     HUES = [(h, s) for h in range(0, 361, 7) for s in range(0, 101, 5)]
     # (level, kind: 0 a brightness alone, 1 white, 2 colour, kelvin, hue, saturation)
     PRESETS = [(80, 1, 2700, 0, 0), (60, 2, 0, 280, 41), (30, 0, 0, 0, 0), (50, 2, 0, 2, 97), (100, 1, 6500, 0, 0)]
@@ -738,7 +616,6 @@ const lum = (c: number) => Math.round(luminosity(c) * 1e6);
 const kelvins: string[] = [];
 for (let k = 1000; k <= 15000; k += 50) kelvins.push(`${kelvinRgb(k)} ${lum(kelvinRgb(k))}`);
 console.log(JSON.stringify({
-  row: DATA.rows.map((r: number[]) => { const o = presetRow(r[0], r[1], r[2], r[3], r[4], r[5]); return [o.count, o.size, o.gap, o.length].join(" "); }),
   kelvin: kelvins,
   hue: DATA.hues.map((x: number[]) => `${hsRgb(x[0], x[1])} ${lum(hsRgb(x[0], x[1]))}`),
   level: DATA.presets.map((p: number[]) => `${Number(levelShown(preset(p), false))} ${Number(levelShown(preset(p), true))}`),
@@ -747,19 +624,10 @@ console.log(JSON.stringify({
 }));'''
 
     CPP = r'''#define LIGHT_PRESETS_TEST
-#include "components/smart_display/ui_scale.h"
 #include "components/smart_display/module_light_presets.h"
 #include <cmath>
 #include <cstdio>
 using namespace light_presets;
-@SIZES@
-struct Look { int dpi; const char *look; };
-static const Look LOOKS[] = {
-@LOOKS@
-};
-static const int ROWS[][6] = {
-@ROWS@
-};
 static const int HUES[][2] = {
 @HUES@
 };
@@ -772,8 +640,6 @@ static const int LIGHTS[][6] = {
 static Preset preset(const int *p) { return make(p[0], p[2], p[3], p[4], p[1] == 1, p[1] == 2); }
 static long lum(uint32_t c) { return std::lround(luminosity(c) * 1e6); }
 int main() {
-  for (const auto &l : LOOKS) { ui::configure(l.dpi, l.look); std::printf("size %d %d %d %d %d\n", tile_key(), least(), gap(), ring_pad(), ring()); }
-  for (const auto &r : ROWS) { const auto o = row(r[0], r[1], r[2], r[3], r[4], r[5]); std::printf("row %d %d %d %d\n", o.count, o.size, o.gap, o.length()); }
   for (int k = 1000; k <= 15000; k += 50) std::printf("kelvin %u %ld\n", kelvin_rgb(k), lum(kelvin_rgb(k)));
   for (const auto &h : HUES) std::printf("hue %u %ld\n", hs_rgb(h[0], h[1]), lum(hs_rgb(h[0], h[1])));
   for (const auto &p : PRESETS) {
@@ -792,16 +658,11 @@ int main() {
     @classmethod
     def setUpClass(cls):
         compiler(), node()
-        # The keys' sizes as the module has them, cut out of it as they stand (they sit beside its LVGL drawing).
-        sizes = '\n'.join(f'static int {name}() {{ return {cut(r"inline int " + name + r"\(\) \{ return (.*?); \}", PRESETS_H, name)}; }}'
-                          for name in ('tile_key', 'least', 'gap', 'ring_pad', 'ring'))
         table = lambda rows: ',\n'.join('{' + ','.join(map(str, r)) + '}' for r in rows)
         with tempfile.TemporaryDirectory() as tmp:
-            cls.ts = run_ts(cls.TS, {'shapes': [shape for _, _, shape in SHAPES], 'rows': cls.ROWS, 'hues': cls.HUES,
-                                     'presets': cls.PRESETS, 'lights': cls.LIGHTS}, tmp)
-            looks = ',\n'.join('{%d, %s}' % (shape.get('dpi') or 0, json.dumps(shape.get('look') or 'standard')) for _, _, shape in SHAPES)
-            source = (cls.CPP.replace('@SIZES@', sizes).replace('@LOOKS@', looks).replace('@ROWS@', table(cls.ROWS))
-                      .replace('@HUES@', table(cls.HUES)).replace('@PRESETS@', table(cls.PRESETS)).replace('@LIGHTS@', table(cls.LIGHTS)))
+            cls.ts = run_ts(cls.TS, {'hues': cls.HUES, 'presets': cls.PRESETS, 'lights': cls.LIGHTS}, tmp)
+            source = (cls.CPP.replace('@HUES@', table(cls.HUES)).replace('@PRESETS@', table(cls.PRESETS))
+                      .replace('@LIGHTS@', table(cls.LIGHTS)))
             cls.cpp = build_and_run(source, tmp)
 
     def firmware(self, tag):
@@ -813,10 +674,6 @@ int main() {
         wrong = [(case, t, f) for case, t, f in zip(cases or fw, ts, fw) if t != f]
         self.assertEqual(wrong[:3], [], f'{tag}: the editor is not module_light_presets.h in {len(wrong)} of {len(fw)} cases')
         return fw
-
-    def test_the_row_is_light_presets_row(self):
-        fw = self.same('row', self.ROWS)
-        self.assertTrue(any(line.split()[0] not in ('0', '4') for line in fw))
 
     def test_the_colours_and_their_luminance_are_home_assistants(self):
         # A host compiler may fuse a multiply and an add (an FMA) that the glass and the browser round apart, so a channel

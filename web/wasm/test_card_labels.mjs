@@ -5,11 +5,9 @@
 // the place of a test that quoted the two lines of runtime_tiles.h that do it (tests/test_guition.py, docs/TESTING.md
 // "A test reads behaviour, not lines").
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPES = [
   { key: 'cyd', width: 320, height: 240, dpi: 143, columns: 2, rows: 3 },
   { key: 'guition', width: 480, height: 480, dpi: 170, columns: 2, rows: 3 },
@@ -32,7 +30,7 @@ const WAYS = [
 
 for (const shape of SHAPES) {
   for (const way of WAYS) {
-    const m = await createModule({ wasmBinary });
+    const m = await createFirmware();
     assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
     let ms = 0;
     const tick = () => { for (let t = 0; t < 256; t += 32) { ms += 32; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

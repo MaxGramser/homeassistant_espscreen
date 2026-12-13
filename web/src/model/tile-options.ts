@@ -11,13 +11,13 @@ import { isTallSize, isWideSize } from "./sizes";
 import { NO_SECOND_LINE, validateCardOptions } from "./page-validation";
 import { controlOption, controlParts, drawable, featuresOf, fits, growOrder, oneCell, ofType, resolveControls, screenHolds } from "./catalogue";
 import { ACTS_ON_TAP, holdHintKey, SLIDER_DOMAINS, SWITCHES_ON_TAP, TOGGLE_BEFORE } from "./layout";
-import { coverPrimary, hasCoverTilt, isDegrees, withCoverTilt } from "./tall-controls";
+import { coverPrimary, hasCoverTilt, withCoverTilt } from "./cover-tilt";
 import type { Capability, PageTile, Tile, TileOptions } from "../types";
 import { BUILTIN_CARDS, type BuiltinName } from "../types";
 import { PLUGIN_TILE, PLUGIN_TILE_OPTIONS } from "./plugins";
 import { canonicalMeter } from "./meter";
 import { COVER_OPTIONS } from "./cover-look";
-import { climateParts, climatePartsChoice } from "./tile-text";
+import { climateParts, climatePartsChoice, isDegrees } from "./tile-text";
 
 const APPEARANCE = { display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub", labelScroll: "name_scroll", subtitleScroll: "sub_scroll", fit: "fit", overlay: "overlay",
   mapEntities: "map", mapFraming: "framing", mapDistance: "distance",

@@ -5,10 +5,9 @@
 // tap would drop the second (TouchGuard::accept and accept_repeat: tests/test_screen_input.cpp).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const boards = JSON.parse(readFileSync(new URL('../../screen_manager/app/boards.json', import.meta.url)));
 const W = 800, H = 480, PREVIOUS = 0xf0141, NEXT = 0xf0142;
 // The 4.3-inch Waveshare's glass and grid: the margin its look states.
@@ -18,7 +17,7 @@ const TILES = [{ entity: 'switch.a', name: 'A', state: 'on', slot: 0, o: {}, a: 
   { entity: 'button.f', name: 'F', state: '2026-01-01T00:00:00+00:00', slot: 4, o: {}, a: {} }, { entity: 'light.d', name: 'D', state: 'off', slot: 6, o: {}, a: {} }];
 
 async function screen() {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware({ board: 'waveshare43' });
   assert.equal(m._preview_init(W, H, 217, 3, 2), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

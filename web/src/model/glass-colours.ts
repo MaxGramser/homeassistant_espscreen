@@ -8,7 +8,7 @@ import theme from "virtual:esp-screens-theme";
 
 const hex = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
 const ROLES = { "--glass-page": "PAGE", "--glass-page-soft": "PAGE_SOFT", "--glass-card": "CARD", "--glass-line": "LINE", "--glass-tick": "TICK",
-  "--glass-ink": "INK", "--glass-ink-soft": "INK_SOFT", "--glass-muted": "MUTED", "--glass-slate": "SLATE", "--glass-chevron": "CHEVRON" } as const;
+  "--glass-ink": "INK", "--glass-ink-soft": "INK_SOFT", "--glass-muted": "MUTED" } as const;
 
 /** The glass's colours as CSS variables, light or dark: the page behind the cards, its cells and lines, and its words,
  * strong, soft and quiet. Both pages stand beside them too, for a glass of another screen than the one chosen. */

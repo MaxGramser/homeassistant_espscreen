@@ -29,8 +29,9 @@ export type Inspector =
 // Where the next tile from the library goes: an empty cell a click marked, or a key place under a bedside clock (app
 // 0.4.12). One at a time: marking one forgets the other.
 export type InsertTarget = { kind: "cell"; slot: number } | { kind: "key"; holder: string; key: number } | null;
-// A choice the pointer rests on in the inspector, drawn on its tile before it is picked (app 0.4.32).
-export type OptionPreview = { tileId: string; key: string; value: unknown; with?: Record<string, unknown> };
+// A choice the pointer rests on, drawn on its tile before it is picked (app 0.4.32): the tile as the choice would leave
+// it. Set and taken back by composables/useTilePreview.ts, whoever offers the choice (the drawer, a tip beside a tile).
+export type OptionPreview = { tileId: string; tile: Tile };
 
 export const useInspectorStore = defineStore("inspector", () => {
   const doc = useDocumentStore();
@@ -80,11 +81,9 @@ export const useInspectorStore = defineStore("inspector", () => {
   // The tile as the mockup draws it: with the choice the pointer rests on in the inspector, when that is this tile's.
   function previewed(tile: Tile): Tile {
     const hover = optionPreview.value;
-    // Only while that tile's own settings are open and nothing is being dragged: the drawn copy never reaches an edit.
-    // A sensor's look (LookTip) is drawn on its tile while the tip is open, whatever drawer is.
-    const looking = useUiStore().lookTip?.tileId === tile.id;
-    if (!hover || !tile.id || hover.tileId !== tile.id || (doc.selectedTileId !== tile.id && !looking) || dragging.active) return tile;
-    return { ...tile, options: { ...(tile.options || {}), ...(hover.with || {}), [hover.key]: hover.value } } as Tile;
+    // Not while something is being dragged. The drawn copy never reaches an edit: it stands at the tile's own place.
+    if (!hover || !tile.id || hover.tileId !== tile.id || dragging.active) return tile;
+    return { ...tile, options: hover.tile.options };
   }
 
   // ---- What the drawer shows ----

@@ -4,13 +4,12 @@
 // keyboard is on) is drawn on the tile in the pages before it is picked, so what a setting does shows on the card
 // instead of in words. `previewKey` is the tile option it previews; `sample` turns a choice into that option's value.
 // `placeholder` stands in the field while the value is none of the choices (several tiles that differ in it).
-import { computed, onBeforeUnmount, ref } from "vue";
+import { computed, ref } from "vue";
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from "reka-ui";
 import type { Tile } from "../types";
 import Icon from "./ui/Icon.vue";
-import { useInspectorStore } from "../stores/inspector";
-
-const insp = useInspectorStore();
+import { useTilePreview } from "../composables/useTilePreview";
+import { withOption } from "../editor/tiles";
 
 const props = defineProps<{
   choices: readonly (readonly [unknown, string])[]; value: unknown; disabled?: boolean; shapes?: Record<string, [number, number]>;
@@ -26,20 +25,18 @@ const inline = computed(() => {
   return props.choices.length <= 2 ? words <= 18 : props.choices.length <= 3 && words <= 12;
 });
 const open = ref(false);
-function show(key: unknown) {
-  if (!props.tile?.id || !props.previewKey || String(key) === String(props.value)) { hide(); return; }
-  insp.optionPreview = { tileId: props.tile.id, key: props.previewKey, value: props.sample ? props.sample(key) : key };
-}
-function hide() {
-  if (insp.optionPreview && insp.optionPreview.tileId === props.tile?.id && insp.optionPreview.key === props.previewKey) insp.optionPreview = null;
-}
+const look = useTilePreview(() => props.tile);
+const chosen = (key: unknown) => withOption(props.tile!, props.previewKey!, props.sample ? props.sample(key) : key);
+function show(key: unknown) { look.show(props.previewKey && props.tile && String(key) !== String(props.value) ? chosen(key) : null); }
+const hide = () => look.show(null);
+// The choices in sight are drawn ahead: side by side from the start, a folded list once it is open.
+look.offer(() => (props.previewKey && props.tile && (inline.value || open.value) ? props.choices.map(([key]) => chosen(key)) : []));
 function pick(key: unknown) {
   hide();
   open.value = false;
   emit("pick", key);
 }
 function onOpen(value: boolean) { open.value = value; if (!value) hide(); }
-onBeforeUnmount(hide);
 const shapeStyle = (key: unknown) => {
   const shape = props.shapes?.[String(key)];
   return shape ? { width: `${4 + shape[0] * 6}px`, height: `${4 + shape[1] * 6}px` } : undefined;

@@ -137,7 +137,7 @@ describe("a tile with itself at the head", () => {
     expect(view.find(".insp-sec").exists()).toBe(true);
     await view.find(".style-section .choice-field").trigger("click");
     await view.findAll(".bar-part .icon-grid button")[1].trigger("pointerenter");
-    expect(insp.optionPreview).toEqual({ tileId: tile.id, key: "icon", value: "lamp" });
+    expect(insp.previewed(tile).options?.icon).toBe("lamp");
     // The firmware is asked for the card with that icon.
     await nextTick();
     expect(view.findComponent({ name: "TileFace" }).props("tile").options?.icon).toBe("lamp");

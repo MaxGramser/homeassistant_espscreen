@@ -2,77 +2,218 @@
   "firmware": "0.77.0",
   "profiles": [
     {
+      "key": "crowpanel101",
       "dpi": 118,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "crowpanel101"
+      ]
     },
     {
+      "key": "reterminale1001",
       "dpi": 124,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "reterminale1001"
+      ]
     },
     {
+      "key": "waveshare7",
       "dpi": 133,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "sunton8048s070",
+        "waveshare7"
+      ]
     },
     {
+      "key": "cyd",
       "dpi": 143,
-      "look": "compact"
+      "look": "compact",
+      "tier": "lite",
+      "boards": [
+        "cyd",
+        "cyd9342"
+      ]
     },
     {
+      "key": "freenovefnk0104s",
       "dpi": 144,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "freenovefnk0104s"
+      ]
     },
     {
+      "key": "hosyond40",
       "dpi": 146,
-      "look": "compact"
+      "look": "compact",
+      "tier": "lite",
+      "boards": [
+        "hosyond40"
+      ]
     },
     {
+      "key": "jc8012p4a1v3",
       "dpi": 149,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "jc8012p4a1",
+        "jc8012p4a1v2",
+        "jc8012p4a1v3",
+        "waveshare101",
+        "waveshare101v3"
+      ]
     },
     {
+      "key": "jc3248w535",
       "dpi": 165,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "jc3248w535",
+        "waveshare35",
+        "wt32sc01plus"
+      ]
     },
     {
+      "key": "guition",
       "dpi": 170,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "guition",
+        "waveshare4b",
+        "waveshare4v4"
+      ]
     },
     {
+      "key": "jc1060p470v2",
+      "dpi": 170,
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "jc1060p470",
+        "jc1060p470v2",
+        "wavesharep47b"
+      ]
+    },
+    {
+      "key": "waveshare7b",
+      "dpi": 170,
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "waveshare7b"
+      ]
+    },
+    {
+      "key": "sensecapd1",
       "dpi": 172,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "sensecapd1"
+      ]
     },
     {
+      "key": "waveshare5",
       "dpi": 187,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "jc8048w550ci",
+        "waveshare5"
+      ]
     },
     {
+      "key": "reterminald1001",
       "dpi": 189,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "reterminald1001"
+      ]
     },
     {
+      "key": "wavesharep47",
       "dpi": 210,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "wavesharep47"
+      ]
     },
     {
+      "key": "waveshare43",
       "dpi": 217,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "waveshare43"
+      ]
     },
     {
+      "key": "jc4880p443",
+      "dpi": 217,
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "jc4880p443"
+      ]
+    },
+    {
+      "key": "waveshare43c",
+      "dpi": 217,
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "waveshare43c"
+      ]
+    },
+    {
+      "key": "reterminalsticky",
       "dpi": 235,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "reterminalsticky"
+      ]
     },
     {
+      "key": "design_254",
       "dpi": 254,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": []
     },
     {
+      "key": "wavesharep4",
       "dpi": 255,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "wavesharep4"
+      ]
     },
     {
+      "key": "tab5",
       "dpi": 294,
-      "look": "standard"
+      "look": "standard",
+      "tier": "full",
+      "boards": [
+        "tab5"
+      ]
     }
   ],
-  "plugin_abi": "fa3b0de78885cdcc"
+  "plugin_abi": "fa3b0de78885cdcc",
+  "most": {
+    "pages": 24,
+    "tiles": 256
+  }
 }

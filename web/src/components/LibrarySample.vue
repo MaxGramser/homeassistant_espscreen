@@ -55,7 +55,7 @@ const controls = computed(() => {
     <span class="sample-glass" :style="{ width: `${box.width * scale}px`, height: `${box.height * scale}px` }">
       <span class="sample-zoom" :style="{ transform: `scale(${scale})` }">
         <span class="page sample-page" :style="style">
-          <span class="device" :class="{ compact: canvas.isCompact, roomy: canvas.roomyNames }">
+          <span class="device">
             <span class="tiles" :style="{ '--screen-columns': sample.columns, '--screen-rows': sample.rows, width: `${box.width}px`, height: `${box.height}px` }">
               <TileCard :tile="shown" :at="0" preview />
             </span>

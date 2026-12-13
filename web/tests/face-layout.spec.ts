@@ -11,7 +11,7 @@ import type { PageLayout, Tile } from "../src/types";
 const room: FaceRoom = { columns: 2, rows: 3, pages: 8, tiles: 64 };
 const asked = (entity: string, changes: Partial<Asked> & { id?: string; options?: Tile["options"] } = {}): Asked => {
   const { id, options, ...rest } = changes;
-  return { key: `${entity}${id ?? ""}`, count: 1, tile: { ...(id ? { id } : {}), entity, name: "", slot: 0, ...(options ? { options } : {}) }, columns: 1, rows: 1, example: false, by: "firmware:x", ...rest };
+  return { key: `${entity}${id ?? ""}`, count: 1, ahead: 0, tile: { ...(id ? { id } : {}), entity, name: "", slot: 0, ...(options ? { options } : {}) }, columns: 1, rows: 1, example: false, by: "firmware:x", ...rest };
 };
 const none = () => false;
 

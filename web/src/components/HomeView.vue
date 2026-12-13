@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The add-on's home (app 0.4.0): every screen of the house with its home page as it stands on the glass right now, the
 // page shown when no screen is chosen and where the logo leads. A click on a screen opens it in the editor. A screen is
-// drawn by its own firmware only (FirmwarePreview): there is no drawing of the editor's own beside it.
+// drawn by its own firmware only (ScreenPicture): there is no drawing of the editor's own beside it.
 import { computed, reactive, useTemplateRef } from "vue";
 import { t } from "../i18n";
 import { boardTitle } from "../model/boards";
@@ -10,9 +10,9 @@ import { waitingText } from "../model/screen-status";
 import UiMenu from "./ui/UiMenu.vue";
 import UiMenuItem from "./ui/UiMenuItem.vue";
 import UiMenuSeparator from "./ui/UiMenuSeparator.vue";
-import { previewShapeOf } from "../model/preview";
+import { glassOf } from "../composables/useScreenGlass";
 import type { Screen } from "../types";
-import FirmwarePreview from "./FirmwarePreview.vue";
+import ScreenPicture from "./ScreenPicture.vue";
 import DonateCard from "./DonateCard.vue";
 import FundingCard from "./FundingCard.vue";
 import Icon from "./ui/Icon.vue";
@@ -22,7 +22,7 @@ import BrokenNotice from "./BrokenNotice.vue";
 import { useUiStore } from "../stores/ui";
 import { useBuildsStore } from "../stores/builds";
 import { useBrokenStore } from "../stores/broken";
-import { drawsPictures, inksOf, useScreenStore } from "../stores/screen";
+import { useScreenStore } from "../stores/screen";
 import { useSessionStore } from "../stores/session";
 import { useInventoryStore } from "../stores/inventory";
 
@@ -40,10 +40,9 @@ const STAGE = 196;
 const views = computed(() => inv.inventory.screens.map((screen) => {
   const view = hasHomePage(screen), record = screen.page_document as Screen["page_document"];
   // The screen's own firmware draws its saved home page, on the glass the preview knows of its board.
-  const live = view && record?.format === "pages-v2" ? previewShapeOf(screen, record.sourceGrid) : null;
+  const live = view && record?.format === "pages-v2" ? glassOf(screen, record.sourceGrid) : null;
   return { screen, view, live, layout: record?.format === "pages-v2" ? record.layout : null };
 }));
-const drawn = reactive(new Set<string>());
 // A firmware that went no further (it did not load, or a frame threw) says so for this visit; a refresh the app refused
 // or did not answer does not, the preview asks again by itself (FirmwarePreview.vue `failed`).
 const failed = reactive(new Set<string>());
@@ -79,13 +78,9 @@ const place = (screen: Screen) => [screen.area, screen.board && screen.shape?.ca
         :aria-label="t('editor.home.open', { name: screen.name })" @click="session.select(screen.id)" @keydown.enter.prevent="session.select(screen.id)" @keydown.space.prevent="session.select(screen.id)">
         <span class="home-stage">
           <span v-if="live && layout && !failed.has(screen.id)" class="home-live" :style="{ width: liveWidth(live) }" aria-hidden="true">
-            <FirmwarePreview :key="`${screen.id}:${JSON.stringify(live)}`" :width="live.width" :height="live.height" :dpi="live.dpi"
-              :columns="live.columns" :rows="live.rows" :layout="layout" :pictures="drawsPictures(screen)" :inks="inksOf(screen)" :dark="screen.settings?.values?.dark_mode === true" :plugins-of="screen" still
-              @ready="drawn.add(screen.id)" @failed="(_message: string, final: boolean) => stopped(screen.id, final)" />
+            <ScreenPicture :key="`${screen.id}:${live.board}:${live.width}x${live.height}:${live.columns}x${live.rows}:${live.inks}`" :glass="live" :layout="layout"
+              @failed="(_message: string, final: boolean) => stopped(screen.id, final)" />
           </span>
-          <!-- The glass while the firmware starts: the screen's shape in its page's colour, nothing drawn on it. -->
-          <span v-if="live && layout && !failed.has(screen.id) && !drawn.has(screen.id)" class="home-wait"
-            :class="{ dark: screen.settings?.values?.dark_mode === true }" :style="{ width: liveWidth(live), aspectRatio: `${live.width} / ${live.height}` }" aria-hidden="true"></span>
           <span v-if="view && live && layout && failed.has(screen.id)" class="home-empty"><Icon name="alert-circle-outline" />{{ t("editor.preview.loading.failed") }}</span>
           <span v-else-if="!view || !live" class="home-empty"><Icon name="view-dashboard-outline" />{{ t("editor.home.no_layout") }}</span>
         </span>
@@ -128,8 +123,6 @@ const place = (screen: Screen) => [screen.area, screen.board && screen.shape?.ca
 .home-live { display: block; z-index: 1; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 2px rgba(20, 24, 40, 0.1); }
 .home-card.away .home-live { opacity: 0.55; filter: grayscale(0.6); }
 /* The mockup at the editor's own size, drawn smaller as a whole: its type and spacing stay the screen's. */
-.home-wait { display: block; max-height: 100%; border-radius: 4px; background: var(--glass-page-light); box-shadow: 0 1px 2px rgba(20, 24, 40, 0.1); }
-.home-wait.dark { background: var(--glass-page-dark); }
 .home-empty { display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: 12.5px; }
 .home-empty .ui-icon { font-size: 26px; }
 .home-foot { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-width: 0; }

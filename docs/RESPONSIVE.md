@@ -68,9 +68,8 @@ a wide card two columns, the 0.3.1 taller cards two rows, and a full card the wh
 by themselves when the page bar goes (the container then reaches the bottom edge, keeping the side margin).
 
 A page with sections (docs/PAGES.md "Sections") keeps the same rows: a section's title and padding come out of its own
-cards as margins (`section_layout.h inside`, `module_sections.h place`), so no tile outside it changes. The editor's
-card room takes the same margins (`inner`, `margin` in `card-layout.ts`), so its cards are as high as the glass makes
-them.
+cards as margins (`section_layout.h inside`, `module_sections.h place`), so no tile outside it changes. The editor gives
+its cards the same margins (`insideMargins` in `web/src/model/sections.ts`), so they are as high as the glass makes them.
 
 The cards themselves are made in C++ at boot (firmware 0.53.0+): `runtime_tiles::make_cells` builds one per cell of
 the grid the screen runs on, in the four card styles of `packages/core.yaml` and with the board's `TILE_ICON_SIZE`,
@@ -126,12 +125,10 @@ Every board builds the same seventeen fonts, by id (firmware 0.17.0+): four text
 wordmark, all in `packages/core.yaml`; `tests/test_font_set.py` holds the set. The text, digit and wordmark fonts take
 their bits from `FONT_TEXT_BPP`: 4, and 1 on a glass of ink (`packages/features/paper.yaml`), whose panel shows no
 soft edge. The icon fonts take theirs from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one,
-which halves their flash on the boards with 4 MB, and 1 on paper; `boards.json` carries them as `icon_bpp`, by which
-the editor measures an icon as ESPHome builds it (docs/ICONS.md, "An icon in its circle"). The tile titles (`label`) take their weight from the look too
+which halves their flash on the boards with 4 MB, and 1 on paper; `boards.json` carries them as `icon_bpp`. The tile titles (`label`) take their weight from the look too
 (`TILE_NAME_FONT_FILE`): bold in the standard look, medium in the compact one, where bold at 11 px ran its letters
 together on a small, cheap glass. Medium keeps the width and the same glyphs, so it costs no flash; a pixel of letter
-spacing was tried and cut names short. `tools/font_metrics.py` `font_file` reads such a file with the board's values,
-and `boards.json` carries the weight as `label_weight`, which the editor's mockup draws its names in (`labelWeight`).
+spacing was tried and cut names short. `tools/font_metrics.py` `font_file` reads such a file with the board's values.
 Their pixel sizes are the look's (`FONT_*_SIZE` in `packages/looks/standard.yaml` and `compact.yaml`, each a design
 size times `LOOK_SCALE`, the board's density over the look's own), and the two large digit steps are worked out from
 the glass in `packages/looks/shared/digits.yaml`. A new card takes the largest step that fits (for digits
@@ -284,8 +281,7 @@ tell the glass apart: a cell of a 4-inch is nearly as tall in millimetres as one
 - Smaller glass keeps the look's keys, pixel for pixel. A card over the whole page and the cards a tap opens are not
   part of this rule.
 
-The editor's mockup takes the same keys (`grownKey` in `web/src/model/ui-scale.ts`), and `tests/test_editor_parity.py`
-compares it with the C++ for every glass, room and width. `tools/render/control_sizes.py` draws a page of one-row and
+`tools/render/control_sizes.py` draws a page of one-row and
 taller cards with the real firmware on the host.
 
 ## Overlays: one frame for every card

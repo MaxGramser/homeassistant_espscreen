@@ -2,16 +2,16 @@
 // the asked cards alone, each at a place of its own on pages of the screen's grid. Pure, so tests/face-layout.spec.ts
 // holds it without a firmware: what goes in first, what waits for the next round, and that one tile the rules of a
 // layout refuse never takes the others with it.
-import { arrangeTiles, clone, emptyLayout, emptyPage, instanceId } from "./pages";
+import { arrangeTiles, clone, emptyLayout, emptyPage, instanceId, keepTiles, validatePages } from "./pages";
 import rules from "./page-rules.json";
 import type { Asked } from "../stores/faces";
-import type { PageGrid, PageLayout, SectionBlock, Tile } from "../types";
+import type { PageGrid, PageLayout, PageTile, SectionBlock, Tile } from "../types";
 
 // What the screen's firmware takes: its grid, and the most pages and tiles one layout of it holds.
 export type FaceRoom = PageGrid & { pages: number; tiles: number };
 export type Placed = { key: string; tile: Tile; slot: number; example: boolean; keys: Tile[]; sections?: SectionBlock[] };
 
-/** A place for each asked card: those never drawn first, and among equals the cards of the pages before the library's,
+/** A place for each asked card: those that can wait (`drawn`: they have a picture, or are out of sight) last, and among equals the cards of the pages before the library's,
  * so what the person is working on is there before what they might add. A card that finds no room waits for the next
  * round. The cards of a page with sections stand together on a page of their own, each at its place there. A tile that holds keys names them by its entity, so a layout takes one of it: another waits as well. */
 export function placeFaces(asks: Asked[], room: FaceRoom, drawn: (key: string) => boolean): Placed[] {
@@ -92,11 +92,11 @@ export function faceLayout(placed: Placed[], draft: PageLayout | null | undefine
   // A bedside clock's keys go under it: a key names its clock by the clock's entity, and stands at its place.
   const entries = (items: Placed[]) => items.flatMap(({ tile, slot, keys }) => [{ tile: { ...drawable(tile), id: undefined, slot }, slot },
     ...keys.map((key) => ({ tile: { ...key, id: undefined, in: tile.entity }, slot }))]);
-  // The sections of the pages that have them, as blocks only: no colours of a contrast section, which the editor lays over
-  // the card itself, and nothing to read in the header.
+  // The sections of the pages that have them, with their contrast, which the cards in them take on; their headers have
+  // nothing to read here.
   const cells = room.columns * room.rows;
   const blocks = (items: Placed[]) => [...new Map(items.filter((item) => item.sections).map((item) => [Math.floor(item.slot / cells), item.sections!])).entries()]
-    .flatMap(([page, sections]) => sections.map(({ title, row, column, columns, rows }): SectionBlock => ({ id: instanceId(), title, row, column, columns, rows, page })));
+    .flatMap(([page, sections]) => sections.map(({ title, contrast, contrastTiles, row, column, columns, rows }): SectionBlock => ({ id: instanceId(), title, contrast, contrastTiles, row, column, columns, rows, page })));
   const arrange = (items: Placed[]) => arrangeTiles(base, takes, entries(items), blocks(items));
   const refused = new Map<string, string>();
   try { return { layout: arrange(placed), placed, refused }; } catch { /* One of them: found below. */ }
@@ -107,3 +107,33 @@ export function faceLayout(placed: Placed[], draft: PageLayout | null | undefine
   }
   return { layout: arrange(held), placed: held, refused };
 }
+
+// A card of the draft: its key, the tile as the draft has it, and its place.
+export type Own = { key: string; tile: Tile; keys: Tile[] };
+/** The layout the firmware lives in: the draft itself, page for page, so each page's top bar, sections and page bar come
+ * out as on the glass, with the library's cards on pages of their own behind it, outside the pages one leafs through. A
+ * tile of the draft that no layout takes (an option half typed) is left out, as faceLayout does. `pages`: the ids of the
+ * draft's pages, which stand first. */
+export function draftLayout(draft: PageLayout, own: Own[], others: Placed[], room: FaceRoom): { layout: PageLayout; placed: Placed[]; refused: Map<string, string>; pages: string[] } {
+  const grid: PageGrid = { columns: room.columns, rows: room.rows, pages: Math.max(room.pages, draft.pages.length), plugins: true };
+  const refused = new Map<string, string>(), bare = { ...draft, pages: draft.pages.map((page) => ({ ...page, tiles: [] as typeof page.tiles })) };
+  const keyOf = new Map(own.map((item) => [item.tile.id, item.key]));
+  const takes = (layout: PageLayout) => { try { validatePages(layout, grid); return ""; } catch (error) { return error instanceof Error ? error.message : String(error); } };
+  let pages = draft.pages;
+  if (takes(draft)) pages = draft.pages.map((page, at) => keptOnly(clone(page), (tile) => {
+    const why = takes({ ...bare, pages: bare.pages.map((other, index) => (index === at ? { ...other, tiles: [tile] } : other)) });
+    if (why && keyOf.has(tile.id)) refused.set(keyOf.get(tile.id)!, why);
+    return !why;
+  }));
+  const behind = others.length ? faceLayout(others, draft, room) : null;
+  const more = behind ? behind.layout.pages.slice(0, 1 + Math.max(...others.map((item) => Math.floor(item.slot / (room.columns * room.rows))))) : [];
+  const first = draft.pages.length * room.columns * room.rows;
+  for (const [key, why] of behind?.refused ?? []) refused.set(key, why);
+  return {
+    layout: { ...draft, pages: [...pages, ...more.map((page) => ({ ...page, id: instanceId(), navigation: { excludeFromPagination: true } }))] },
+    placed: [...own.filter((item) => !refused.has(item.key) && item.tile.slot >= 0).map(({ key, tile, keys }) => ({ key, tile, slot: tile.slot, example: false, keys })),
+      ...(behind?.placed ?? []).map((item) => ({ ...item, slot: item.slot + first }))],
+    refused, pages: draft.pages.map((page) => page.id),
+  };
+}
+function keptOnly(page: PageLayout["pages"][number], keep: (tile: PageTile) => boolean) { keepTiles(page, keep); return page; }

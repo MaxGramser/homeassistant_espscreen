@@ -6,7 +6,7 @@
 import { computed, nextTick } from "vue";
 import { vDrag } from "../drag";
 import { t } from "../i18n";
-import { dimensions, isFull, pageTarget, sizeOf } from "../model/layout";
+import { dimensions, isFull, sizeOf } from "../model/layout";
 import TileFace from "./TileFace.vue";
 import TileResize from "./TileResize.vue";
 import { useUiStore } from "../stores/ui";
@@ -16,10 +16,8 @@ import { useEntitiesStore } from "../stores/entities";
 import { useInspectorStore } from "../stores/inspector";
 import { useRegionStore } from "../stores/region";
 import { PLAIN_GRID, useSectionGrid } from "../composables/useSectionGrid";
-import { useScreenStore } from "../stores/screen";
-import { glassMargins, OTHER_LOOK } from "../model/sections";
+import { glassMargins } from "../model/sections";
 import type { Tile } from "../types";
-import theme from "virtual:esp-screens-theme";
 
 const ui = useUiStore();
 const doc = useDocumentStore();
@@ -29,18 +27,16 @@ const region = useRegionStore();
 
 // `at`: the slot the card is drawn at; `preview`: a card that is shown, not worked (the library, the inspector's head).
 const props = defineProps<{ tile: Tile; at: number; placeholder?: boolean; preview?: boolean }>();
-const emit = defineEmits<{ navigate: [tileId: string] }>();
 const grid = computed(() => doc.editorLayout.grid);
 const shape = computed(() => dimensions(sizeOf(props.tile), grid.value));
-const goesTo = computed(() => pageTarget(props.tile.entity));
 const live = computed(() => !props.placeholder && Boolean(doc.layout?.tiles.some((tile) => tile.id === props.tile.id)));
 const chosen = computed(() => (doc.isSelected(props.tile) && insp.inspector?.kind === "tile") || insp.isPicked(props.tile));
 const name = computed(() => props.tile.name || (props.tile.entity.startsWith("screen.") && region.screenBuiltinName(props.tile.entity)) || entities.entityName(props.tile.entity));
 
 // ⌘, Ctrl or Shift with a click takes the card into the tiles chosen together, or out of them (Keynote, the Finder).
 function activate(e?: MouseEvent | KeyboardEvent) {
-  if (props.preview) { if (goesTo.value && props.tile.id) emit("navigate", props.tile.id); }
-  else if (live.value && e && (e.metaKey || e.ctrlKey || e.shiftKey) && props.tile.in === undefined) insp.toggleTile(props.tile);
+  if (props.preview) return;
+  if (live.value && e && (e.metaKey || e.ctrlKey || e.shiftKey) && props.tile.in === undefined) insp.toggleTile(props.tile);
   else if (live.value) insp.openTile(props.tile);
 }
 // A double click on the name on the card goes to its Name field, as renaming a file in the Finder starts on its name:
@@ -55,23 +51,17 @@ const label = computed(() => t("editor.tile_card.label", { name: name.value, slo
 // The remove key's words, said again only when the name changes, not each time the card is drawn.
 const removeText = computed(() => t("editor.tile_card.remove"));
 const removeLabel = computed(() => t("editor.tile_card.remove_named", { name: name.value }));
-// Focus, a tap and a drag: a card of the editor's own layout; in the preview a tile that opens a page.
-const reachable = computed(() => (props.preview ? Boolean(goesTo.value) : live.value));
-const classes = computed(() => ({ placeholder: props.placeholder || !live.value, chosen: chosen.value,
+// Focus, a tap and a drag: a card of the editor's own layout.
+const reachable = computed(() => !props.preview && live.value);
+const classes = computed(() => ({ placeholder: props.placeholder || (!props.preview && !live.value), chosen: chosen.value,
   "just-added": !props.preview && !!props.tile.id && doc.justAdded === props.tile.id }));
 // A page with sections (docs/PAGES.md "Sections"): the card's rows with the bands and edges between them, and the panel's
 // padding at a block's side, as the glass lays it out (module_sections.h place).
 const sections = useSectionGrid();
-// The other look's hairline (theme.h LINE), for a card in a contrast section: the dark one on a light screen, and the
-// light one on a screen in Dark mode.
-const scr = useScreenStore();
-const otherLine = computed(() => `#${theme.roles.LINE[scr.currentScreen?.settings?.values?.dark_mode === true ? "light" : "dark"].toString(16).padStart(6, "0")}`);
 const style = computed(() => {
   const at = props.at < 0 ? 0 : props.at, column = at % grid.value.columns, row = Math.floor(at % grid.value.slots / grid.value.columns);
   const sg = sections?.value ?? PLAIN_GRID, m = sg.margins(column, row, shape.value.columns, shape.value.rows);
-  return { gridColumn: `${column + 1} / span ${shape.value.columns}`, gridRow: `${row + 1} / span ${shape.value.rows}`, ...glassMargins(m),
-    ...(sg.otherLook(column, row, shape.value.columns, shape.value.rows) ? { filter: OTHER_LOOK } : {}),
-    ...(sg.standsOut(column, row, shape.value.columns, shape.value.rows) ? { borderColor: otherLine.value } : {}) };
+  return { gridColumn: `${column + 1} / span ${shape.value.columns}`, gridRow: `${row + 1} / span ${shape.value.rows}`, ...glassMargins(m) };
 });
 
 async function onKey(e: KeyboardEvent) {
@@ -106,7 +96,7 @@ async function onKey(e: KeyboardEvent) {
   <div class="tile" :class="classes" :data-slot="at" :data-tile-id="tile.id" :data-columns="shape.columns" :data-rows="shape.rows" :style="style"
     :tabindex="reachable ? 0 : -1" :role="reachable ? 'button' : undefined" :aria-label="live ? label : undefined"
     v-drag="preview ? null : { kind: 'tile', tile }" @click="activate" @dblclick="renameFrom" @keydown="live && onKey($event)">
-    <TileFace :tile="tile" :columns="shape.columns" :rows="shape.rows" :name="name" :editable="live && !preview" :placed="Boolean(sections)" />
+    <TileFace :tile="tile" :name="name" :editable="live && !preview" :placed="Boolean(sections)" />
     <TileResize v-if="live && !preview && !placeholder" :tile="tile" />
     <button v-if="live && !preview" type="button" class="remove" :title="removeText" :aria-label="removeLabel" @click.stop="removeTile(tile)">✕</button>
   </div>

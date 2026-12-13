@@ -14,7 +14,7 @@ describe("the glass's colours", () => {
   it("are the firmware's page and word roles, light or dark as the screen is set", () => {
     for (const dark of [false, true]) {
       expect(glassColours(dark)).toMatchObject({ "--glass-page": role("PAGE", dark), "--glass-page-soft": role("PAGE_SOFT", dark),
-        "--glass-ink": role("INK", dark), "--glass-ink-soft": role("INK_SOFT", dark), "--glass-muted": role("MUTED", dark), "--glass-slate": role("SLATE", dark) });
+        "--glass-ink": role("INK", dark), "--glass-ink-soft": role("INK_SOFT", dark), "--glass-muted": role("MUTED", dark) });
       // Both pages stand beside them, for the overview's glass of a screen set the other way.
       expect(glassColours(dark)).toMatchObject({ "--glass-page-light": role("PAGE"), "--glass-page-dark": role("PAGE", true) });
     }
@@ -31,7 +31,7 @@ describe("the glass's colours", () => {
     const page = role("PAGE"), ink = role("INK");
     expect(css.toLowerCase()).not.toContain(`background: ${page}`);
     expect(css.toLowerCase()).not.toContain(`${page};`);
-    expect(css.toLowerCase()).not.toMatch(new RegExp(`\\.(bar-strip|mini-page|live|orient-glass|strip-slot)[^{]*\\{[^}]*${ink}`));
+    expect(css.toLowerCase()).not.toMatch(new RegExp(`\\.(bar-strip|mini-page|strip-slot)[^{]*\\{[^}]*${ink}`));
   });
 });
 

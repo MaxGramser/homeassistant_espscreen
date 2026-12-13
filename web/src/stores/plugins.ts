@@ -8,7 +8,7 @@ import { computed, effectScope, onScopeDispose, reactive, ref, watch } from "vue
 import { getJson, send } from "../api";
 import { t } from "../i18n";
 import { boardTitle } from "../model/boards";
-import { attachLine, barItemView, barTypesOf, choiceKey, pluginSaverKey, saverTypesOf, compareUrl, fit, isTest, nodeOf, ownYaml, pluginDefaults, pluginTileId, testPlugin,
+import { attachLine, barItemView, barTypesOf, choiceKey, pluginSaverKey, saverTypesOf, compareUrl, fit, isTest, nodeOf, ownYaml, pluginTileId, testPlugin,
   text, tileTypesOf, type AppFit, type EntityFacts, type Installed, type Plugin, type PluginFailure, type PluginTileOption, type Texts } from "../model/plugins";
 import type { PluginSharing, Screen } from "../types";
 import { useBuildsStore } from "./builds";
@@ -22,9 +22,6 @@ export type Plan = {
   error: string | null; needed_by?: Record<string, string[]>; add?: PlanStep[]; remove?: string[];
   choose?: { feature: string; for: string; options: string[] }[]; orphans?: string[];
 };
-// A plugin tile's look in the mockup (the editor cannot run its C++): the manifest's `preview` filled in by the add-on
-// from the tile's data, its first rows; asked again once a minute while a page shows it.
-export type PreviewRow = { badge?: string; title?: string; value?: string; at?: number };
 // ---- One line of state: for one screen (its tab), or over all screens (the page) ----
 export type Status = { kind: "installed" | "update" | "building" | "test" | "misfit" | "failed" | "missing" | "elsewhere" | ""; label: string };
 // A screen's changes set aside together, one build (the tray): the plugins to add and the ones to take off.
@@ -51,8 +48,6 @@ export const usePluginsStore = defineStore("plugins", () => {
   const secrets = ref<Record<string, Record<string, boolean>>>({});
   const files = ref<Record<string, { file: string; content: string; line: string }>>({});
   const choices = ref<Record<string, { value: string; label: Texts }[]>>({});
-  // What the add-on drew of a tile's data, by plugin tile and its options (previewFor), and when it was asked.
-  const previews = ref<Record<string, { items: PreviewRow[]; at: number }>>({});
   // Entities of the domains the plugins name that the editor's own list lacks (a calendar), from the add-on.
   const entities = ref<{ id: string; name: string }[]>([]);
   // What an entity option that says which entities it is for reads of them (plugin API 0.26, model/plugins.ts
@@ -85,7 +80,7 @@ export const usePluginsStore = defineStore("plugins", () => {
   // The plugin a person chose for a feature, per screen: {inbox: {feature: plugin}}.
   const providers = ref<Record<string, Record<string, string>>>({});
   // What is asked for now (a list of choices, a tile's look, a plan) and what this page is sending a screen now.
-  const asking = new Set<string>(), drawing = new Set<string>(), planning = new Set<string>();
+  const asking = new Set<string>(), planning = new Set<string>();
   // The keys of the lists of the last searches (choicesFor): older ones are let go.
   const searched: string[] = [];
   const SEARCHES_KEPT = 12;
@@ -172,23 +167,6 @@ export const usePluginsStore = defineStore("plugins", () => {
     const others = Object.fromEntries(Object.entries(given).filter(([k, v]) => k !== option.id && v !== "" && v !== undefined));
     return !(`${shownScreen()}|${choiceKey(plugin, option, others)}|${option.search ? search.trim() : ""}` in choices.value);
   }
-  function previewFor(entity: string, options: Record<string, unknown> | undefined, bound?: string): PreviewRow[] | null {
-    const kind = pluginTileOf(entity);
-    if (!kind?.tile.preview) return null;
-    const given = { ...pluginDefaults(kind.tile), ...(options || {}) };
-    const key = `${shownScreen()}|${entity}|${JSON.stringify(given)}|${bound || ""}`;
-    const known = previews.value[key];
-    if ((!known || Date.now() - known.at > 60000) && !drawing.has(key)) {
-      drawing.add(key);
-      send<{ items: PreviewRow[] }>(`plugins/${kind.plugin.id}/preview/${kind.tile.id}`, "POST",
-        { options: given, ...(bound ? { entity: bound } : {}), ...(shownScreen() ? { screen: shownScreen() } : {}) })
-        .then((data) => { previews.value[key] = { items: data.items || [], at: Date.now() }; })
-        .catch(() => { previews.value[key] = { items: [], at: Date.now() }; })
-        .finally(() => drawing.delete(key));
-    }
-    return known ? known.items : null;
-  }
-
   // The tap actions a tile of this domain can take on this screen: those of the plugins it runs, as tap choices.
   function tapActionsFor(screen: Screen | undefined, domain: string): [string, string][] {
     if (!screen || screen.virtual) return [];
@@ -638,6 +616,9 @@ export const usePluginsStore = defineStore("plugins", () => {
     scope.run(() => {
       // The plugins load as soon as they are on, not when the Plugins page opens: a page with a plugin tile needs its type.
       watch(pluginsEnabled, (on) => { if (on) loadPlugins(); }, { immediate: true });
+      // A page that opens on a screen asks for them beside the inventory, not after it: the screen is drawn with the code
+      // of its plugins, and waits for both. Where plugins are off the add-on has nothing to say, and nothing comes of it.
+      if (ui.screenNamed) loadPlugins();
       // A plugin build of some screen that starts or ends (the builds store's, live from the add-on): a record's state and
       // version follow the build without a poll of its own.
       watch(() => Object.entries(inv.inventory.builds || {}).filter(([, build]) => build.by === "plugins" || build.plugins?.length)
@@ -688,12 +669,12 @@ export const usePluginsStore = defineStore("plugins", () => {
   }
 
   return {
-    index, installed, loaded, received, secrets, files, choices, previews, entities, entityFacts, devices, pluginEntities, folders, features, likeConsent, likeAsk, sharing, appFit,
+    index, installed, loaded, received, secrets, files, choices, entities, entityFacts, devices, pluginEntities, folders, features, likeConsent, likeAsk, sharing, appFit,
     values, parts, attached, focus, consented, plans, providers, tray, pending, pluginsEnabled, trayGroups, forgettable, forgetLink, updatesEverywhere,
-    // What the Plugins page, a screen's tab and the cards read as they draw (stores/lookup.ts); choicesFor, previewFor and
-    // planOn answer at once and ask the add-on for what they do not have yet.
+    // What the Plugins page, a screen's tab and the cards read as they draw (stores/lookup.ts); choicesFor and planOn
+    // answer at once and ask the add-on for what they do not have yet.
     ...lookups({
-      pluginTileOf, barItemOf, saverOf, saversFor, fits, choicesFor, choicesPending, previewFor, tapActionsFor, barItemsFor, entitiesIn, needsConsent, realScreens,
+      pluginTileOf, barItemOf, saverOf, saversFor, fits, choicesFor, choicesPending, tapActionsFor, barItemsFor, entitiesIn, needsConsent, realScreens,
       otherOrigin, hasUpdate, updatesOn, failuresOn, newsOn, tilesOn, partsOn, valueOf, needsAttach, pluginsFile, setupChanged, setupReady, secretSet, partsKb,
       installedOn, buildingOn, testsOn, allTests, labelOf, stageOf, statusOn, statusOverall, planOn, comesAlong, neededBy, canLike, canRate,
       isSetAside, isTakingOff, trayPlan, trayAlong, trayReady, setAsideKb, removalPlan, newsFrom, compareFor, screenLine,

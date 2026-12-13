@@ -91,7 +91,7 @@ export const useSessionStore = defineStore("session", () => {
     if (id !== scr.selected) settings.leaveScreen();
     if (id !== scr.selected && doc.dirty) drafts.forget(scr.selected);
     scr.selected = id;
-    ui.$patch({ menuOpen: false, addSheet: false, pagesSheet: false, previewOpen: false, pageWizardOpen: false });
+    ui.$patch({ menuOpen: false, addSheet: false, pagesSheet: false, pageWizardOpen: false });
     // Nothing chosen (the overview, app 0.4.0): the draft that was confirmed away is gone, so nothing is unsaved.
     const opened = doc.openDocument(inv.inventory.screens.find((item) => item.id === id));
     // Unsaved changes this browser kept of it are offered (stores/drafts.ts).

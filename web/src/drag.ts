@@ -82,12 +82,16 @@ export const vDrag: ObjectDirective<HTMLElement, DragSource | null> = {
 // 0.4.90): the glass's sizes, faces and colours are the device's (stores/canvas.ts deviceStyle and .device rules), so a
 // copy on its own in the page's body lost them and the card changed its letters and its controls the moment it moved.
 function carried(element: HTMLElement): HTMLElement {
-  const copy = element.cloneNode(true) as HTMLElement, device = element.closest<HTMLElement>(".device");
+  const copy = element.cloneNode(true) as HTMLElement;
+  // A copied canvas is empty: the card's picture goes along (TileFace.vue).
+  const drawn = element.querySelectorAll("canvas");
+  copy.querySelectorAll("canvas").forEach((canvas, at) => { canvas.getContext("2d")?.drawImage(drawn[at]!, 0, 0); });
+  const device = element.closest<HTMLElement>(".device");
   if (!device) return copy;
   const glass = document.createElement("div");
   glass.className = `${device.className} drag-glass`;
   glass.setAttribute("style", device.getAttribute("style") || "");
-  glass.style.borderRadius = getComputedStyle(element).borderRadius;
+  glass.style.setProperty("--card-corner", getComputedStyle(element).borderRadius);
   glass.append(copy);
   return glass;
 }
@@ -389,7 +393,6 @@ export function startDrag() {
   window.addEventListener("click", swallowClick, true);
   return () => window.removeEventListener("click", swallowClick, true);
 }
-export const dragSuppressed = () => Date.now() < drag.suppressUntil;
 /** A drag still under way lets go of the page, as a cancelled one does, and the pointer's bookkeeping starts again (between
  * tests, tests/setup.ts). */
 export function resetDrag() {

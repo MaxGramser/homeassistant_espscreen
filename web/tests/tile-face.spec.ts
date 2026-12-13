@@ -8,7 +8,7 @@ import type { Face } from "../src/stores/faces";
 import type { Tile } from "../src/types";
 
 const face = ref<(Face & { stale: boolean }) | undefined>(undefined);
-vi.mock("../src/stores/faces", async (actual) => ({ ...(await actual<typeof import("../src/stores/faces")>()), useFace: () => face }));
+vi.mock("../src/stores/faces", async (actual) => ({ ...(await actual<typeof import("../src/stores/faces")>()), useFace: () => ({ face, key: ref("") }) }));
 const { default: TileFace } = await import("../src/components/TileFace.vue");
 const { useDocumentStore } = await import("../src/stores/document");
 const { useInspectorStore } = await import("../src/stores/inspector");
@@ -26,14 +26,14 @@ beforeEach(() => {
 
 describe("a tile's card", () => {
   it("waits with its name until the firmware has drawn it", () => {
-    const card = mount(TileFace, { props: { tile: clock, columns: 4, rows: 3, name: "Clock", editable: true } });
+    const card = mount(TileFace, { props: { tile: clock, name: "Clock", editable: true } });
     expect(card.find(".face-wait .nm").text()).toBe("Clock");
     expect(card.find("canvas").exists()).toBe(false);
   });
 
   it("lays its icon and name where the firmware drew them, as shares of the card", async () => {
     face.value = drawn({ icon: { x: 20, y: 50, w: 100, h: 100 }, name: { x: 140, y: 80, w: 200, h: 40 } });
-    const card = mount(TileFace, { props: { tile: { entity: "light.a", name: "", slot: 0, id: "a" }, columns: 1, rows: 1, name: "A", editable: true } });
+    const card = mount(TileFace, { props: { tile: { entity: "light.a", name: "", slot: 0, id: "a" }, name: "A", editable: true } });
     expect(card.find("canvas.face-glass").attributes("aria-label")).toBe("A");
     expect(card.find(".face-part.ic").attributes("style")).toContain("left: 5%; top: 25%; width: 25%; height: 50%");
     expect(card.find(".face-part.nm").attributes("style")).toContain("left: 35%; top: 40%; width: 50%; height: 20%");
@@ -48,7 +48,7 @@ describe("a tile's card", () => {
     face.value = drawn({ keys: [{ place: 0, box: { x: 100, y: 150, w: 40, h: 40 } }] });
     const insp = useInspectorStore();
     const holder = useDocumentStore().layout!.tiles.find((tile) => tile.entity === "screen.nightstand")!;
-    const card = mount(TileFace, { props: { tile: holder, columns: 4, rows: 3, name: "Clock", editable: true } });
+    const card = mount(TileFace, { props: { tile: holder, name: "Clock", editable: true } });
     const key = card.find(".face-key");
     expect([key.attributes("data-key"), key.attributes("data-holder"), key.attributes("aria-label")]).toEqual(["0", holder.id, "Lamp"]);
     await key.trigger("click");
@@ -58,7 +58,7 @@ describe("a tile's card", () => {
     await free.trigger("click");
     expect(insp.insertKey).toEqual({ holder: holder.id, key: 1 });
     // Not on a card only shown (the library, the inspector's head).
-    const shown = mount(TileFace, { props: { tile: holder, columns: 4, rows: 3, name: "Clock", editable: false } });
+    const shown = mount(TileFace, { props: { tile: holder, name: "Clock", editable: false } });
     expect(shown.find(".face-key").exists() || shown.find(".face-key-free").exists()).toBe(false);
   });
 });

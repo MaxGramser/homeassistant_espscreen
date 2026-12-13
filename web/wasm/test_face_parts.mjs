@@ -3,14 +3,12 @@
 // card, and each key under a bedside clock the card that holds it and its place. The editor lays its hit areas there
 // (web/src/components/TileFace.vue) and never works a card's layout out itself.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 
 async function cards(tiles, width = 1280, height = 800, columns = 4, rows = 3, dpi = 149) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(width, height, dpi, columns, rows), 1);
   let ms = 0;
   const receive = connection(m);

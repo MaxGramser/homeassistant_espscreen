@@ -50,9 +50,9 @@ A new clock tile starts with the fan. A screen without the library draws it as t
   tone of ink.
 - No face of the library has a moving seconds hand: a tile and the screensaver draw it once a minute.
 - The editor draws none of these faces itself. A clock tile is the firmware preview's own card. The screensaver's
-  picker and its picture of the glass ask a preview made for the screen's glass to draw the face
-  (`preview_clock_face` in `web/wasm/firmware_preview.cpp`, `web/src/wasm/clock-faces.ts`) and show those pixels, so the
-  editor shows each face exactly as the screen does.
+  picker and its picture of the glass hand a preview made for the screen's glass the message a screen gets, let it show
+  its screensaver (`preview_saver` in `web/wasm/firmware_preview.cpp`, `web/src/wasm/saver.ts`) and show those pixels, so
+  the editor shows each face exactly as the screen does.
 
 ## On the wire
 

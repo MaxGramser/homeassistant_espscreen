@@ -1,3 +1,4 @@
+import { inSight } from "./helpers/browser";
 import { loadLayout, loadTiles, loadPages, loadTitles, appendTiles, screenFixture, current } from "./helpers/fixtures";
 // The components that draw the state: a tile with live values, the library's filters, the ⌘K search.
 import { readdirSync, readFileSync } from "node:fs";
@@ -807,32 +808,45 @@ describe("HomeView: every screen with its home page (app 0.4.0)", () => {
     doc.documentGrid = null;
   });
   // One rule for every owner of a FirmwarePreview: a refresh the app refused or did not answer is not the end (the
-  // preview says so and asks again by itself), only a final failure takes the live picture away. The dialog holds it in
-  // page-editor.spec.ts, the editor's faces in plugin-faces.spec.ts, the overview here.
-  it("keeps a screen's live picture on a refresh that failed, and says so only when the firmware stops", async () => {
+  // preview says so and asks again by itself), only a final failure takes the live picture away. The editor's faces are
+  // held to it in plugin-faces.spec.ts, the overview here.
+  it("draws a screen in sight once, keeps its picture and lets the firmware go; a refresh that failed is not the end", async () => {
     useInventoryStore().inventory.screens = [screenFixture({ ...useInventoryStore().inventory.screens[0],
       shape: { width: 480, height: 480, columns: 2, rows: 3, dpi: 124 } } as any)];
     useScreenStore().selected = null;
     loadLayout(null);
-    const home = mount(HomeView, { global: { stubs: { FirmwarePreview: { name: "FirmwarePreview", template: "<i class=\"firmware-stub\" />", emits: ["ready", "failed"] } } } });
+    inSight();
+    const stubs = { CanvasPicture: { name: "CanvasPicture", template: "<b class=\"last\" />" }, FirmwarePreview: { name: "FirmwarePreview", template: "<i class=\"firmware-stub\" />", emits: ["ready", "rested", "failed"] } };
+    const home = mount(HomeView, { global: { stubs } });
+    await vi.waitFor(() => expect(home.find(".firmware-stub").exists()).toBe(true));
     const live = home.findComponent({ name: "FirmwarePreview" });
-    expect(live.exists()).toBe(true);
-    // Until the first frame the glass stands empty in its page's colour.
-    expect(home.find(".home-wait").exists()).toBe(true);
-    live.vm.$emit("ready"); await nextTick();
-    expect(home.find(".home-wait").exists()).toBe(false);
+    // Until the first frame the glass says that it is being drawn.
+    expect(home.find(".screen-picture.waiting .screen-wait").exists()).toBe(true);
+    // A refresh the app refused or did not answer is asked again by the preview itself.
     live.vm.$emit("failed", "502 Bad Gateway", false); await nextTick();
     expect(home.find(".firmware-stub").exists()).toBe(true);
-    expect(home.find(".home-empty").exists()).toBe(false);
-    live.vm.$emit("failed", "no WebAssembly", true); await nextTick();
+    live.vm.$emit("ready", document.createElement("canvas")); await nextTick();
+    expect(home.find(".screen-picture.waiting").exists()).toBe(false);
+    expect(home.find(".last").exists()).toBe(true);
+    // The page stands still: the picture stays and the firmware goes.
+    live.vm.$emit("rested"); await nextTick();
     expect(home.find(".firmware-stub").exists()).toBe(false);
-    expect(home.find(".home-empty").text()).toContain(t("editor.preview.loading.failed"));
+    expect(home.find(".last").exists()).toBe(true);
+    expect(home.find(".home-empty").exists()).toBe(false);
+    home.unmount();
+    // A firmware that stops for good says so.
+    const broken = mount(HomeView, { global: { stubs } });
+    await vi.waitFor(() => expect(broken.find(".firmware-stub").exists()).toBe(true));
+    broken.findComponent({ name: "FirmwarePreview" }).vm.$emit("failed", "no WebAssembly", true); await nextTick();
+    expect(broken.find(".firmware-stub").exists()).toBe(false);
+    expect(broken.find(".home-empty").text()).toContain(t("editor.preview.loading.failed"));
+    broken.unmount();
     doc.documentGrid = null;
   });
   it("knows every owner of a firmware preview, each held to that rule by a test", () => {
     const owners = readdirSync("src/components").filter((name) => name.endsWith(".vue") && name !== "FirmwarePreview.vue"
       && readFileSync(`src/components/${name}`, "utf8").includes("<FirmwarePreview")).sort();
-    expect(owners).toEqual(["GlassFaces.vue", "HomeView.vue", "NavigationPreview.vue"]);
+    expect(owners).toEqual(["GlassFaces.vue", "LayoutPictures.vue", "ScreenPicture.vue"]);
   });
 });
 
@@ -1094,42 +1108,6 @@ describe("a page that moves as a whole", () => {
   });
 });
 
-// The home key in the top bar (app 0.2.122, firmware 0.2.100+), the Tessera mark since firmware 0.10.0: the mockup
-// draws what the screen draws.
-describe("the home key on the mockup", () => {
-  const mark = 'fill="#FFC107"';
-  const props = (page: number) => ({ page, pages: 3, entries: [], moving: null });
-  const bar = (page: number) => mount(DevicePage, { props: props(page) }).find(".bar-wrap").html();
-  beforeEach(() => {
-    loadLayout({ title: "Living room", pages: 3, tiles: [] });
-    (useInventoryStore().inventory.screens[0] as any).firmware = "0.2.100";
-    (useInventoryStore().inventory.screens[0] as any).firmware_known = "0.2.100";
-    (useInventoryStore().inventory.screens[0] as any).settings = { owner: "screen", keys: ["home_button"], values: { home_button: true }, unavailable: [] };
-  });
-  it("draws it on every page, as the screens do", () => {
-    expect(bar(0)).toContain(mark);
-    expect(bar(1)).toContain(mark);
-    expect(bar(2)).toContain(mark);
-  });
-  it("leaves it out when the screen's setting is off, and on firmware that has no key", () => {
-    (useInventoryStore().inventory.screens[0] as any).settings.values.home_button = false;
-    expect(bar(1)).not.toContain(mark);
-    (useInventoryStore().inventory.screens[0] as any).settings.values.home_button = true;
-    (useInventoryStore().inventory.screens[0] as any).firmware_known = "0.2.99";
-    expect(bar(1)).not.toContain(mark);
-  });
-  it("gives the name the room the key takes, with the margin of the glass between them", () => {
-    const withKey = mount(DevicePage, { props: props(1) }).findComponent({ name: "TopbarSvg" }).vm as any;
-    (useInventoryStore().inventory.screens[0] as any).settings.values.home_button = false;
-    const without = mount(DevicePage, { props: props(1) }).findComponent({ name: "TopbarSvg" }).vm as any;
-    expect(without.lay.homeShift).toBe(0);
-    // The key is the Tessera mark (firmware 0.10.0+), with the same air as between the edge of the glass and the key.
-    expect(withKey.lay.key.mark).toBe(true);
-    expect(withKey.lay.homeShift).toBe(withKey.lay.metrics.mark + withKey.lay.metrics.inset);
-    expect(withKey.lay.nameRoom).toBe(without.lay.nameRoom - withKey.lay.homeShift);
-  });
-});
-
 describe("Alerts: one screen through the event (app 0.2.133)", () => {
   function alertsInventory() {
     const inv = useInventoryStore().inventory as any;
@@ -1190,10 +1168,8 @@ describe("ChoiceField: the choice under the pointer is drawn on its tile first (
     const field = mount(ChoiceField, { props: { choices, value: "standard", tile: placed, previewKey: "display" } });
     const [, big] = field.findAll("button");
     await big.trigger("pointerenter");
-    expect(insp.optionPreview).toEqual({ tileId: placed.id, key: "display", value: "big" });
-    // The preview is drawn only while that tile's own settings are open, and never during a drag.
-    expect(insp.previewed(placed)).toBe(placed);
-    doc.selectedTileId = placed.id!;
+    // On the tile itself, chosen or not (a tip stands beside a tile nobody opened), and never during a drag.
+    doc.selectedTileId = null;
     expect(insp.previewed(placed).options?.display).toBe("big");
     useDragStore().active = true;
     expect(insp.previewed(placed)).toBe(placed);

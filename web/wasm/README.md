@@ -3,8 +3,14 @@
 The browser runs the repository's `runtime_tiles.h` in WebAssembly with LVGL 9.6.0, the LVGL the screens
 are built with: the one the ESPHome of `screen_manager/Dockerfile` pins. `LVGL_VERSION` in `toolchain.py`
 names it for the preview (`build.py` refuses another, and `tests/test_plugin_module.py` fails on it).
-Vue copies its RGBA framebuffer to one canvas and forwards pointer events. It does
+Everything the editor shows of a screen is this firmware's frame (docs/EMULATOR_ARCHITECTURE.md). The editor does
 not draw cards, icons, forecast columns, page dots or detail screens.
+
+It is built twice, once for each tier of the firmware (`TIERS` in `toolchain.py`, docs/MODULES.md), so a board with
+4 MB of flash is shown with the cards its own firmware draws: `firmware_preview` and `firmware_preview_lite`.
+What belongs to one kind of glass, its fonts and pictures, is in neither but in a file per profile
+(`web/src/wasm/fonts`, `preview_profiles.py`), which the host hands over before it starts (`preview_fonts`, then
+`preview_init`). `firmware.mjs` does both for a test.
 
 `generate_host_ui.py` takes the shared firmware's fonts, styles, home-page widgets
 and cell prototype through ESPHome's code generator. It also builds the actual
@@ -31,22 +37,20 @@ player. Track changes and discarded downloads follow the firmware's image lifeti
 Resolution and grid are runtime inputs (160–2560 pixels per axis, 1–8 columns and
 rows, at most 64 cells). The preview holds as many pages, tiles and top bar items as the
 largest board in `boards.json` (`core.PREVIEW_CEILINGS`, the `SCREEN_MAX_*` defines that `defines()` in `toolchain.py`
-makes). Font/style densities come from the shared board catalog,
-plus a 254 dpi profile for the 720 × 720 Waveshare ESP32-P4-WIFI6-Touch-LCD-4B design
-target. That target is preview-only, not new physical board support. Regenerating
-the preview includes newly added catalog densities without new card rendering code.
-`web/src/wasm/renderer.json` records the compiled firmware version and profiles.
+makes). Everything a board's own files decide (fonts, sizes, the frame of a page) is a profile, one for every way a
+board is drawn (`preview_profiles.py`), plus a 254 dpi profile for the 720 × 720 Waveshare ESP32-P4-WIFI6-Touch-LCD-4B
+design target. That target is preview-only, not new physical board support. A board added to the catalogue gets its
+profile with the next build. `web/src/wasm/renderer.json` records the compiled firmware version and the profiles, each
+with its tier and its boards.
 
-The editor shows it in two places. The home page draws every screen's saved home page
-with its own firmware, without touch, a few frames a second while it is in view. **Preview**
-in the layout editor opens the draft being edited in the firmware, to tap, hold and swipe.
-A tap reaches Home Assistant only after **Taps control devices** is switched on. A board whose
-density or look the compiled preview does not know keeps the editor's drawn mockup.
-In both places the firmware draws the screen in the language ESP Screens builds the screens in (Settings -> Language & region)
-and in its Dark mode: the preview carries every language's texts and picks one while it runs.
+The editor shows the pages of the open screen with it, drawn as often as something on them moves and never for more than
+a sixth of the computer's time (`web/src/model/pace.ts`), and on the home page a picture of every screen's saved home
+page, drawn once and kept until that page changes. Nothing of it
+takes a finger. The firmware draws the screen in the language ESP Screens builds the screens in (Settings -> Language &
+region) and in its Dark mode: the preview carries every language's texts and picks one while it runs.
 
 In **New screen → Virtual preview**, choose a name and profile, optionally override
-the resolution/grid, then add entities in the regular tile editor and open **Preview**.
+the resolution/grid, then add entities in the regular tile editor.
 Layouts are saved in this browser's local storage. Existing virtual layouts are migrated through the manager's normal
 page-document importer. Export a layout before clearing browser data or moving to another browser.
 The virtual device enables the firmware's Swipe between pages setting at startup.

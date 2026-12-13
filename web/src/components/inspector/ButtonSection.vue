@@ -11,7 +11,6 @@ import { cleanPress } from "../../model/button";
 import { buttonColor, cap, hex, pureColor } from "../../model/button-cap";
 import rules from "../../model/page-rules.json";
 import type { ButtonOptions, ButtonPress, ButtonSize, ScreenShape, Tile } from "../../types";
-import { cardLook } from "../../model/card-layout";
 import PropRow from "../ui/PropRow.vue";
 import Section from "../ui/Section.vue";
 import SwitchRow from "../ui/SwitchRow.vue";
@@ -99,7 +98,7 @@ const aligns = computed(() => [{ value: "left", label: t("editor.tile.button.ali
 function pickAlign(value: string) { store({ ...button.value, align: value === "center" ? undefined : value as "left" | "right" }); }
 // How large its name is: the text steps this screen's board has (button_view.cpp layout), XL only where it has the large
 // title; a key keeps XL on a board without it, which draws it as L.
-const hasLargest = computed(() => cardLook(doc.screenShape).largeTitle > 0);
+const hasLargest = computed(() => ((doc.screenShape as ScreenShape).fonts?.large_title ?? 0) > 0);
 const sizes = computed(() => [{ value: "auto", label: t("editor.tile.button.size_auto") }, { value: "s", label: t("editor.tile.button.size_s") },
   { value: "m", label: t("editor.tile.button.size_m") }, { value: "l", label: t("editor.tile.button.size_l") },
   ...(hasLargest.value ? [{ value: "xl", label: t("editor.tile.button.size_xl") }] : [])]);

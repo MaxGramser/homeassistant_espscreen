@@ -87,14 +87,14 @@ export function accent(entity: string, value: Value) {
   }
   return c.BLUE;
 }
+/** An entity's colours in the editor's lists: its icon and the circle behind it, and its colour itself. */
 export function tilePalette(entity: string, value: Value, runs = false) {
   const available = entity.startsWith("screen.") || Boolean(value?.state && !["unknown", "unavailable"].includes(value.state));
   // A locked lock is inactive in Home Assistant and still green (--state-lock-locked-color), as on the screen.
   const color = accent(entity, value), active = tileActive(entity, value, runs) || (entity.startsWith("lock.") && available), state = active ? color : c.GREY;
-  const fill = available && (entity.startsWith("cover.") || active) ? color : c.GREY;
   return {
     icon: hex(available ? mix(state, theme.iconBase, theme.iconWeight) : theme.roles.OFF.light),
     circle: hex(available ? mix(state, theme.roles.CARD.light, 38) : theme.roles.TRACK.light),
-    accent: hex(fill), track: hex(mix(fill, theme.roles.CARD.light, 51)),
+    accent: hex(available && (entity.startsWith("cover.") || active) ? color : c.GREY),
   };
 }

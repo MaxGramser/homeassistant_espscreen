@@ -3,11 +3,10 @@
 In a checkout the app's modules lie at screen_manager/app, three folders deep, so a module can climb to the repository
 and find the fonts, the tools or the docs. In the image `/app/<module>.py` has `/app` above it and then the root:
 `Path(__file__).parents[2]` does not exist there and raises as the module is imported, which is as the app starts. That
-happened on 2026-11-28: glyph_boxes.py named the repository's font that way at its top, every test passed (they all
-run in a checkout), and a home Home Assistant on dev had no app until it was fixed.
+happened on 2026-11-28: a module named the repository's font that way at its top, every test passed (they all run in a
+checkout), and a home Home Assistant on dev had no app until it was fixed.
 
-These tests hold the two halves: no module of the app climbs past the image's root while it is imported, and
-glyph_boxes, the one that names a file of the repository, loads with the image's own path for itself.
+These tests hold that no module of the app climbs past the image's root while it is imported.
 """
 import re
 import unittest
@@ -34,19 +33,6 @@ class TheAppInItsImage(unittest.TestCase):
                     self.assertLess(int(found[1]), 2, f'{path.relative_to(ROOT)}:{number} climbs to parents[{found[1]}] of '
                                     'its own file at import: in the image that is above the root and the app does not '
                                     'start. Climb with .parent, which stops at the root, or inside the function that needs it')
-
-    def test_glyph_boxes_loads_with_the_images_path(self):
-        """The module that names the repository's font: run as the image runs it, with /app/glyph_boxes.py for itself.
-        The path it then names does not exist, and nothing of the app asks for it."""
-        source = (APP / 'glyph_boxes.py').read_text()
-        names = {'__file__': '/app/glyph_boxes.py', '__name__': 'glyph_boxes'}
-        exec(compile(source, '/app/glyph_boxes.py', 'exec'), names)  # noqa: S102 - the app's own module, another path
-        self.assertFalse(names['TTF'].exists())
-        self.assertEqual(names['EVERY'], Path('/app/mdi_glyphs.json'), 'the table the app does read lies beside it')
-        # The part of the table a screen's icons need is cut without the font: two characters a glyph.
-        table = {'esphome': '2026.11.1', 'codes': ['F0335', 'F0425'], 'faces': {'42/4': 'BJHN'}}
-        self.assertEqual(names['part'](table, ['f0425'], {(42, 4), (31, 1)}),
-                         {'esphome': '2026.11.1', 'codes': ['F0425'], 'faces': {'42/4': 'HN'}})
 
 
 if __name__ == '__main__':

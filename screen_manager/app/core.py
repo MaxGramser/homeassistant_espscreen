@@ -774,6 +774,28 @@ def has_battery(screen, said=()):
         return True
     return bool(SHAPES.get(board_of(screen), {}).get('battery'))
 
+# What a browser has none of, whatever the board: a live stream, a battery, a speaker, a buzzer, a card of photos.
+PREVIEW_WITHOUT = frozenset(('live', 'battery', 'sounds', 'buzzer', 'saver_card'))
+
+
+class PreviewFeatures:
+    """What the editor's firmware preview of a board says for a hello: every feature of this app's own firmware, less
+    what a preview of that board is built without (boards.json `preview_lacks`) and what a browser lacks. Read as the
+    list a screen's hello gives (`feature in features`), so the preview is sent what a screen of the board is."""
+
+    def __init__(self, board):
+        self.lacks = PREVIEW_WITHOUT | frozenset(SHAPES.get(board, {}).get('preview_lacks', ()))
+
+    def __contains__(self, feature):
+        return feature not in self.lacks
+
+    def __eq__(self, other):
+        return isinstance(other, PreviewFeatures) and other.lacks == self.lacks
+
+    def __hash__(self):
+        return hash(self.lacks)
+
+
 def has_module(screen, name):
     """Whether this screen's board has the firmware module `name` (docs/MODULES.md): boards.json's `modules`, worked
     out from the board's flash as the firmware does. A board this app does not know has none."""

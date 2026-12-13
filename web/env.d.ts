@@ -19,8 +19,9 @@ declare module "virtual:esp-screens-preview-age" {
   const age: { stale: boolean; firmware: string | null; preview: string | null };
   export default age;
 }
-declare module "virtual:firmware-preview-wasm" {
-  // The link of the firmware preview's binary: gzipped in a build, as it is in npm run dev (vite.config.ts packedFirmware).
-  const url: string;
-  export default url;
+declare module "virtual:firmware-preview-files" {
+  // The links of the firmware preview's files: the binary of each tier, and every profile's font pack by its key. Gzipped
+  // in a build, as they are in npm run dev (vite.config.ts packedFirmware).
+  export const firmware: Record<"full" | "lite", string>;
+  export const fonts: Record<string, string>;
 }

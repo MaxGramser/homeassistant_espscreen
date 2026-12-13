@@ -17,6 +17,8 @@ import { usePluginsStore } from "../src/stores/plugins";
 import { useScreenStore } from "../src/stores/screen";
 import type { Screen, Tile } from "../src/types";
 
+import { glassWith, serveFirmware } from "./helpers/firmware";
+
 vi.mock("../src/wasm/firmware_preview.js", () => ({ default: vi.fn() }));
 vi.mock("../src/api", () => ({ api: vi.fn(), getJson: vi.fn(), send: vi.fn() }));
 // The browser's keeping between visits is not this test's: nothing is kept, nothing comes back.
@@ -28,15 +30,16 @@ function response(name: string, _result?: unknown, _types?: unknown, args?: unkn
   if (name === "preview_next_action" || name === "preview_next_image" || name === "preview_next_setting") return "";
   if (name === "preview_receive" && JSON.parse(String(args?.[0])).op === "hello") return "Session:2222222222222222";
   if (name === "preview_cards") return JSON.stringify(CARDS);
-  if (name === "preview_plugin") return 1;
+  if (name === "preview_plugin" || name === "preview_fonts") return 1;
   return "Synced";
 }
 let shown = 0;
+const PAGE = "00000000000000aa";
 const firmware = {
   HEAPU8: new Uint8Array(480 * 480 * 4),
   _preview_init: vi.fn(() => 1), _preview_time: vi.fn(), _preview_render: vi.fn(), _preview_frame: vi.fn(() => 0),
   _preview_image_buffer: vi.fn(() => 128), _preview_image_ready: vi.fn(() => 1), _preview_touch: vi.fn(), _preview_cancel: vi.fn(),
-  _preview_dark: vi.fn(), _preview_page: vi.fn(() => shown), _preview_show: vi.fn((page: number) => { if (page > 3) return 0; shown = page; return 1; }),
+  _preview_dark: vi.fn(), _preview_glass: vi.fn(() => 7), _preview_keep_pages: vi.fn(), _preview_settings: vi.fn(), _preview_page: vi.fn(() => shown), _preview_show: vi.fn((page: number) => { if (page > 3) return 0; shown = page; return 1; }),
   ccall: vi.fn(response), FS: { writeFile: vi.fn() }, loadDynamicLibrary: vi.fn(() => Promise.resolve(true)),
 };
 // A screen as the add-on lists it: its id, and the name of its ESPHome node, which is another word.
@@ -53,20 +56,19 @@ beforeEach(() => {
   firmware.ccall.mockImplementation(response);
   firmware.loadDynamicLibrary.mockImplementation(() => Promise.resolve(true));
   doc = useDocumentStore();
-  doc.document = { title: "Hall", pages: [] } as any;
+  doc.document = { title: "Hall", homePageId: PAGE, pages: [{ id: PAGE, navigation: { excludeFromPagination: false }, topbar: { leading: [], title: { source: "screen" }, trailing: [] }, tiles: [] }] } as any;
   useInventoryStore().inventory = { screens: [], entities: [], features: { plugins: true } } as any;
   // The add-on's plugins are in (api/plugins answered): what is installed, by the screen's id as the add-on writes it.
   usePluginsStore().installed = { "text.hall": INSTALLED } as any;
   usePluginsStore().loaded = true;
   vi.mocked(createModule).mockImplementation(() => Promise.resolve({ ...firmware } as any));
-  // The firmware's binary as `npm run dev` serves it, not packed (src/wasm/load.ts unpack).
-  vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array([0x00, 0x61, 0x73, 0x6d]))));
+  serveFirmware();
   vi.mocked(send).mockResolvedValue(bundle());
   vi.mocked(getJson).mockResolvedValue([{ id: "bus", version: "1.0.0", url: "api/plugins/bus/module?abi=x&screen=text.hall&v=1.0.0" }]);
   vi.mocked(api).mockResolvedValue(new Response(new Uint8Array([0, 97, 115, 109])));
   vi.spyOn(window, "requestAnimationFrame").mockReturnValue(100);
   vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
-  paint = { putImageData: vi.fn(), clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), roundRect: vi.fn(), clip: vi.fn(), drawImage: vi.fn() };
+  paint = { getImageData: vi.fn(() => ({ data: [0, 0, 0, 255] })), fillRect: vi.fn(), putImageData: vi.fn(), clearRect: vi.fn(), save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), roundRect: vi.fn(), clip: vi.fn(), drawImage: vi.fn() };
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(paint as any);
   vi.stubGlobal("ImageData", class { constructor(public data: Uint8ClampedArray, public width: number, public height: number) {} });
 });
@@ -77,8 +79,8 @@ afterEach(async () => {
   vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers();
 });
 
-async function preview(extra: Record<string, unknown> = {}) {
-  wrapper = mount(FirmwarePreview, { attachTo: document.body, props: { width: 480, height: 480, columns: 3, rows: 3, ...extra } });
+async function preview(extra: Record<string, unknown> = {}, pluginsOf?: Screen) {
+  wrapper = mount(FirmwarePreview, { attachTo: document.body, props: { glass: glassWith({ pluginsOf }), ...extra } });
   await flushPromises();
   return wrapper;
 }
@@ -156,7 +158,7 @@ describe("the plugins' own code in the preview", () => {
 
   it("is written into the firmware and started before the first frame, in the screens' language", async () => {
     useInventoryStore().inventory.language = { effective: "nl" } as any;
-    await preview({ screen: hall });
+    await preview({}, hall);
     const made = await vi.mocked(createModule).mock.results[0]!.value;
     expect(made.FS.writeFile).toHaveBeenCalledWith("/plugin-bus.wasm", expect.any(Uint8Array));
     expect(firmware.loadDynamicLibrary).toHaveBeenCalledWith("/plugin-bus.wasm", { loadAsync: true, global: true, nodelete: true });
@@ -178,21 +180,21 @@ describe("the plugins' own code in the preview", () => {
     let answer: (value: Response) => void = () => {};
     vi.stubGlobal("fetch", vi.fn((url: string) => (url === "api/plugins" ? new Promise<Response>((resolve) => { answer = resolve; })
       : Promise.resolve(new Response(new ArrayBuffer(8))))));
-    await preview({ screen: hall });
+    await preview({}, hall);
     wrapper!.unmount(); wrapper = undefined;
     answer(new Response(JSON.stringify({ plugins: [], installed: { "text.hall": INSTALLED } })));
     await flushPromises();
     await flushPromises();
     expect(vi.mocked(createModule)).not.toHaveBeenCalled();
     // One that stays is made as before.
-    await preview({ screen: hall });
+    await preview({}, hall);
     await flushPromises();
     expect(vi.mocked(createModule)).toHaveBeenCalledTimes(1);
   });
 
   it("leaves a preview without the plugin when its module does not link", async () => {
     firmware.loadDynamicLibrary.mockImplementationOnce(() => Promise.reject(new Error("undefined symbol")));
-    await preview({ screen: hall });
+    await preview({}, hall);
     // A firmware a module failed to link into is not used: another one is made, without that plugin.
     expect(vi.mocked(createModule)).toHaveBeenCalledTimes(2);
     expect(firmware.ccall.mock.calls.some((call) => call[0] === "preview_plugin")).toBe(false);
@@ -201,20 +203,19 @@ describe("the plugins' own code in the preview", () => {
 });
 
 describe("a preview its owner draws", () => {
-  type View = { capture(page: number): { cards: GlassCard[]; canvas(): HTMLCanvasElement } | null };
+  type View = { capture(page: number): { cards: GlassCard[]; frame(): ImageData } | null };
   it("draws no frame by itself, takes one step when asked, and copies the frame only when its owner wants it", async () => {
-    const mounted = await preview({ manual: true, still: true, layout: doc.document });
+    const mounted = await preview({ manual: true, layout: doc.document });
     expect(firmware._preview_render).not.toHaveBeenCalled();
     const view = mounted.vm as unknown as View;
     // The page on the glass: one step, the cards, and no copy of the frame.
     const still = view.capture(0)!;
     expect(firmware._preview_render).toHaveBeenCalledTimes(1);
     expect(still.cards).toEqual(CARDS);
-    expect(paint.putImageData).not.toHaveBeenCalled();
     // Its owner wants the pixels (a card changed): the frame is copied once, however many cards it cuts from it.
-    expect(still.canvas()).toBe(mounted.find("canvas").element);
-    still.canvas();
-    expect(paint.putImageData).toHaveBeenCalledTimes(1);
+    // The glass's pixels are read where the firmware keeps them: nothing is copied but what is cut from them.
+    expect(still.frame().data.buffer).toBe(firmware.HEAPU8.buffer);
+    expect(paint.putImageData).not.toHaveBeenCalled();
     // Another page: it is turned to, made in a first step and drawn in a second.
     view.capture(2);
     expect(firmware._preview_show).toHaveBeenCalledWith(2);
@@ -225,7 +226,7 @@ describe("a preview its owner draws", () => {
   });
 
   it("gives nothing while the firmware does not have the layout as it is now, and says when it does", async () => {
-    const mounted = await preview({ manual: true, still: true, layout: doc.document });
+    const mounted = await preview({ manual: true, layout: doc.document });
     const view = mounted.vm as unknown as View;
     // The whole layout came in: no single tile is named.
     expect(mounted.emitted("synced")).toEqual([[null]]);
@@ -245,7 +246,7 @@ describe("a preview its owner draws", () => {
   });
 
   it("names the tiles whose values came in new, and none when a refresh brought nothing", async () => {
-    const mounted = await preview({ manual: true, still: true, layout: doc.document });
+    const mounted = await preview({ manual: true, layout: doc.document });
     // The same layout again, with the first tile's state changed and a second tile as it was.
     vi.mocked(send).mockResolvedValue({ ...bundle(), values: [{ op: "state", i: 0, state: "late" }, { op: "state", i: 1, state: "ok" }] });
     vi.advanceTimersByTime(10000);
@@ -263,7 +264,7 @@ describe("a preview its owner draws", () => {
   it("goes on after a refresh the add-on refused, and says so; a firmware that did not load is the end", async () => {
     // The add-on restarted (a write is refused until the page has its new token): the first refresh fails.
     vi.mocked(send).mockRejectedValueOnce(new Error("Forbidden"));
-    const mounted = await preview({ manual: true, still: true, layout: doc.document });
+    const mounted = await preview({ manual: true, layout: doc.document });
     const view = mounted.vm as unknown as View;
     expect(mounted.emitted("failed")).toEqual([["Forbidden", false]]);
     expect(view.capture(0)).toBeNull();
@@ -276,7 +277,7 @@ describe("a preview its owner draws", () => {
     wrapper!.unmount(); wrapper = undefined;
     // A browser that cannot run the firmware: nothing comes after it.
     vi.mocked(createModule).mockImplementation(() => Promise.reject(new Error("no WebAssembly")));
-    const none = await preview({ manual: true, still: true, layout: doc.document });
+    const none = await preview({ manual: true, layout: doc.document });
     expect(none.emitted("failed")).toEqual([["no WebAssembly", true]]);
     vi.advanceTimersByTime(30000);
     await flushPromises();
@@ -284,11 +285,11 @@ describe("a preview its owner draws", () => {
   });
 
   it("asks the add-on for the example of the slots that want one", async () => {
-    await preview({ manual: true, still: true, layout: doc.document, examples: [2, 5] });
+    await preview({ manual: true, layout: doc.document, examples: [2, 5] });
     expect(vi.mocked(send).mock.calls[0]![2]).toMatchObject({ examples: [2, 5] });
     wrapper!.unmount(); wrapper = undefined;
     vi.mocked(send).mockClear();
-    await preview({ manual: true, still: true, layout: doc.document });
+    await preview({ manual: true, layout: doc.document });
     expect(vi.mocked(send).mock.calls[0]![2]).not.toHaveProperty("examples");
   });
 });
@@ -333,9 +334,9 @@ describe("a face's key", () => {
 describe("asking for a face", () => {
   const Card = defineComponent({
     props: { wanted: { type: Object as () => FaceAsk | null, default: null } },
-    setup(props) { const face = useFace(() => props.wanted); return () => h("i", face.value ? `${face.value.stamp}:${face.value.width}${face.value.stale ? ":stale" : ""}` : "none"); },
+    setup(props) { const { face } = useFace(() => props.wanted); return () => h("i", face.value ? `${face.value.stamp}:${face.value.width}${face.value.stale ? ":stale" : ""}` : "none"); },
   });
-  const frame = () => document.createElement("canvas");
+  const frame = () => new ImageData(new Uint8ClampedArray(480 * 480 * 4), 480, 480);
 
   it("is asked while something shows it and given back after, however many show the same one", async () => {
     const faces = useFacesStore();
@@ -373,9 +374,8 @@ describe("asking for a face", () => {
     faces.take(faces.keyOf(ask()), frame(), CARDS[0]!);
     await nextTick();
     expect(card.text()).toBe("1:200");
-    // The frame is cut with the card's corners left clear, from where the card stands in it.
-    expect(paint.roundRect).toHaveBeenCalledWith(0, 0, 200, 100, 16);
-    expect(paint.drawImage).toHaveBeenCalledWith(expect.any(HTMLCanvasElement), 10, 60, 200, 100, 0, 0, 200, 100);
+    // The card is cut from where it stands in the frame, whole: its corners are the glass's own pixels.
+    expect(paint.putImageData).toHaveBeenCalledWith(expect.anything(), -10, -60, 10, 60, 200, 100);
     faces.take(faces.keyOf(ask()), frame(), CARDS[0]!);
     await nextTick();
     expect(card.text()).toBe("2:200");
@@ -392,6 +392,20 @@ describe("asking for a face", () => {
     await card.setProps({ wanted: ask({ columns: 1, rows: 1 }) });
     expect(card.text()).toBe("1:200:stale");
     card.unmount();
+  });
+
+  it("shows a tile put down from the library with the card the library had of it, until its own is drawn", async () => {
+    const faces = useFacesStore();
+    await faces.drawFor(GLASS);
+    const lamp = (options: Tile["options"]): FaceAsk => ({ tile: { entity: "light.a", name: "", slot: 0, options }, columns: 1, rows: 1, example: false, by: "firmware:x" });
+    const sample = faces.ask(lamp({ name_scroll: "off", sub_scroll: "off" }));
+    faces.take(sample.key, frame(), CARDS[0]!);
+    const placed = mount(Card, { props: { wanted: lamp({}) } });
+    expect(placed.text()).toBe("1:200");
+    expect(faces.of(faces.keyOf(lamp({})))).toBeUndefined();
+    // Another card is not shown for it: a tile with an option of its own waits.
+    expect(mount(Card, { props: { wanted: lamp({ background: "red" }) } }).text()).toBe("none");
+    sample.release();
   });
 
   it("takes no picture for a face nobody asks for, and lets go of the faces of another glass", async () => {
@@ -413,7 +427,7 @@ describe("the firmware behind the editor", () => {
   // A plugin's tile as its card asks (components/tile/TilePlugin.vue): a face, once the store says what draws it.
   const page = () => {
     const scr = useScreenStore(), code = usePluginCodeStore();
-    const face = useFace(() => {
+    const { face } = useFace(() => {
       const by = code.drawnBy(scr.currentScreen, "plugin:bus.next");
       return by ? { tile: tile(), columns: 2, rows: 1, example: false, by } : null;
     });
@@ -427,7 +441,8 @@ describe("the firmware behind the editor", () => {
     doc.documentGrid = { columns: 3, rows: 3 };
     return mount({ setup: page }, { attachTo: document.body });
   }
-  const settle = async (ms: number) => { await flushPromises(); vi.advanceTimersByTime(ms); await flushPromises(); };
+  // Time passes in small steps, as each answer asks for the next thing.
+  const settle = async (ms: number) => { await flushPromises(); for (let at = 0; at < ms; at += 50) { vi.advanceTimersByTime(Math.min(50, ms - at)); await flushPromises(); } };
 
   it("draws a plugin's tile of the open screen, found by the screen's id", async () => {
     wrapper = open();
@@ -514,7 +529,7 @@ describe("the firmware behind the editor", () => {
 
   it("draws the rest when a layout refuses one of the tiles, and says which", async () => {
     const said = vi.spyOn(console, "warn").mockImplementation(() => {});
-    cardsAre(() => cells(9));
+    cardsAre(() => cells(40));
     wrapper = open();
     await flushPromises();
     const energy: FaceAsk = { tile: { entity: "screen.energy", name: "", slot: 0, options: { sub_scroll: "off" } }, columns: 1, rows: 1, example: false, by: "firmware:x" };
@@ -536,52 +551,93 @@ describe("the firmware behind the editor", () => {
 
   it("asks again without the tile the add-on takes in no layout", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    cardsAre(() => cells(9));
+    cardsAre(() => cells(40));
     wrapper = open();
     await flushPromises();
     const tilesOf = (body: any) => body.layout.pages.flatMap((page: any) => page.tiles).map((item: any) => item.content.entityId);
     vi.mocked(send).mockImplementation(async (_path, _method, body: any) => {
-      const at = body.layout.pages[0].tiles.find((item: any) => item.content.entityId === "light.l1");
-      return at ? { refused: { [at.placement.row * 3 + at.placement.column]: "no screen takes it" } } : bundle();
+      for (const [page, { tiles }] of body.layout.pages.entries()) {
+        const at = tiles.find((item: any) => item.content.entityId === "light.l1");
+        if (at) return { refused: { [page * 9 + at.placement.row * 3 + at.placement.column]: "no screen takes it" } };
+      }
+      return bundle();
     });
     for (const ask of lights(3)) useFacesStore().ask(ask);
-    await settle(250);
-    await settle(250);
-    await settle(100);
+    await settle(1500);
     const faces = useFacesStore(), [a, b, c] = lights(3).map((ask) => faces.of(faces.keyOf(ask)));
     expect([a?.kept, b, c?.kept]).toEqual([false, undefined, false]);
     expect(vi.mocked(send).mock.calls.at(-1)![2]).toMatchObject({ cards: true });
     expect(tilesOf(vi.mocked(send).mock.calls.at(-1)![2])).not.toContain("light.l1");
   });
 
-  it("keeps a card's picture while its page is turned to, and takes the new one when the page has had its time", async () => {
-    let now = 1000, count = 1;
-    vi.spyOn(performance, "now").mockImplementation(() => now);
-    const pass = async (ms: number) => { for (let at = 0; at < ms; at += 100) { now += 100; await settle(100); } };
-    cardsAre(() => cells(20, () => ({ n: count })));
+  it("keeps a card's picture while the firmware waits for a new one, and takes it when it is there", async () => {
+    let changes: Partial<GlassCard> = { n: 1 };
+    cardsAre(() => cells(40, () => changes));
     wrapper = open();
-    await flushPromises();
-    for (const ask of lights(18)) useFacesStore().ask(ask);
-    await pass(400);
-    const faces = useFacesStore(), key = faces.keyOf(lights(1)[0]!);
-    expect(shown_()).toBeGreaterThanOrEqual(18);
-    const first = faces.of(key)!.stamp;
-    // Its picture came: the card changed, and is taken once its page stood for a moment.
-    count = 2;
-    await pass(3000);
+    for (const ask of lights(1)) useFacesStore().ask(ask);
+    await settle(1500);
+    const faces = useFacesStore(), key = faces.keyOf(lights(1)[0]!), first = faces.of(key)!.stamp;
+    // Its cover is on its way: the card stands with the place of one, which is not shown.
+    changes = { n: 2, wait: true };
+    await settle(2000);
+    expect(faces.of(key)!.stamp).toBe(first);
+    changes = { n: 3 };
+    await settle(1200);
     expect(faces.of(key)!.stamp).toBe(first + 1);
     // Nothing changes after that: nothing is copied.
-    await pass(5000);
+    await settle(5000);
     expect(faces.of(key)!.stamp).toBe(first + 1);
   });
 
+  it("draws a card in motion again and again while it is in sight, and rests when it is not", async () => {
+    let n = 0;
+    cardsAre(() => cells(40, () => ({ n: ++n, moves: true })));
+    wrapper = open();
+    for (const ask of lights(1)) useFacesStore().ask(ask);
+    const faces = useFacesStore(), key = faces.keyOf(lights(1)[0]!);
+    await settle(2000);
+    const count = async () => { const before = faces.of(key)!.stamp; await settle(1000); return faces.of(key)!.stamp - before; };
+    expect(await count()).toBeLessThanOrEqual(1);
+    faces.stands("sight", key, true);
+    await settle(1000);
+    expect(await count()).toBeGreaterThanOrEqual(10);
+    faces.stands("sight", key, false);
+    await settle(1000);
+    expect(await count()).toBeLessThanOrEqual(1);
+  });
+
+  it("draws what is shown before what may be next, and never keeps the latter in the layout it lives in", async () => {
+    cardsAre(() => cells(40));
+    wrapper = open();
+    await settle(1500);
+    vi.mocked(send).mockClear();
+    const [a, b] = lights(2), names = (call: number) => (vi.mocked(send).mock.calls[call]![2] as any).layout.pages.flatMap((page: any) => page.tiles).map((item: any) => item.content.entityId).filter(Boolean);
+    useFacesStore().ask(a!, true);
+    useFacesStore().ask(b!);
+    await settle(400);
+    expect(names(0)).toEqual(["light.l1"]);
+    expect(names(1)).toEqual(["light.l0"]);
+    await settle(1500);
+    expect(names(vi.mocked(send).mock.calls.length - 1)).toEqual(["light.l1"]);
+  });
+
+  it("draws the page itself, its cards' places filled in, and again when its bar changes", async () => {
+    wrapper = open();
+    await settle(1500);
+    const faces = useFacesStore(), page = faces.pages.get(PAGE)!;
+    expect(page.width).toBe(480);
+    vi.mocked(firmware._preview_glass).mockReturnValue(8);
+    doc.document = { ...doc.document!, pages: [{ ...doc.document!.pages[0]!, topbar: { leading: [], title: { source: "text", text: "Hall" }, trailing: [] } }] } as any;
+    await settle(1500);
+    expect(faces.pages.get(PAGE)!.stamp).toBeGreaterThan(page.stamp);
+  });
+
   it("sends no new layout when a card is asked for that it has, or is no longer asked for", async () => {
-    cardsAre(() => cells(9));
+    cardsAre(() => cells(40));
     wrapper = open();
     await flushPromises();
     const faces = useFacesStore(), held = lights(4).map((ask) => faces.ask(ask));
-    await settle(250);
-    await settle(100);
+    await settle(3000);
     vi.mocked(send).mockClear();
     faces.ask(lights(1)[0]!);
     held[3]!.release();

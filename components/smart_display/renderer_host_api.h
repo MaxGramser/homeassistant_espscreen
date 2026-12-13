@@ -22,7 +22,7 @@ void preview_action_response(unsigned call_id, int success, const char *error);
 void preview_time(unsigned milliseconds, unsigned unix_seconds, int offset_seconds);
 void preview_touch(int x, int y, int pressed);
 void preview_cancel(void);
-void preview_render(void);
+int preview_render(void);
 const unsigned *preview_frame(void);
 int preview_page(void);
 const char *preview_diagnostics(void);

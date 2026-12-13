@@ -9,7 +9,7 @@ import { appendTiles, current, loadLayout, screenFixture } from "./helpers/fixtu
 import TileInspector from "../src/components/TileInspector.vue";
 import { canonicalOptions, controlChoices, optionsSave, presetsOffered } from "../src/model/tile-options";
 import { tilePanel } from "../src/editor/tiles";
-import { cleanPreset, darkInk, fromLight, hsRgb, kelvinRgb, levelShown, lightNow, luminosity, pale, presetsOf, row, shown, shows, startPreset, starterPresets } from "../src/model/light-presets";
+import { cleanPreset, darkInk, fromLight, hsRgb, kelvinRgb, levelShown, lightNow, luminosity, pale, presetsOf, shown, shows, startPreset, starterPresets } from "../src/model/light-presets";
 import { useDocumentStore } from "../src/stores/document";
 import { useEntitiesStore } from "../src/stores/entities";
 import { useInventoryStore } from "../src/stores/inventory";
@@ -60,16 +60,6 @@ describe("the preset the light shows", () => {
     expect(shows({ b: 60, h: 30, s: 20 }, light({ brightness: 153, hs_color: [30, 20], color_temp_kelvin: 3000 }))).toBe(false);
     expect(shows({ b: 60 }, light({ brightness: 153 }, "off"))).toBe(false);
     expect(shown([{ b: 10 }, { b: 60 }, { b: 60, k: 2000 }], light({ brightness: 153 }))).toBe(1);
-  });
-});
-
-describe("the row the keys stand in (light_presets::row)", () => {
-  it("takes as many as fit, each as wanted where that fits, smaller down to the least, the first first", () => {
-    expect(row(200, 40, 4, 36, 30, 6)).toEqual({ count: 4, size: 36, gap: 6, length: 162 });
-    expect(row(140, 40, 4, 36, 30, 6)).toEqual({ count: 4, size: 30, gap: 6, length: 138 });
-    expect(row(100, 40, 4, 36, 30, 6)).toEqual({ count: 2, size: 36, gap: 6, length: 78 });
-    expect(row(200, 20, 3, 36, 30, 6).size).toBe(20);
-    expect(row(0, 40, 4, 36, 30, 6).count).toBe(0);
   });
 });
 

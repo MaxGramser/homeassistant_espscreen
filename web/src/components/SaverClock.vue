@@ -17,10 +17,9 @@ import BarStrip, { type StripFace } from "./BarStrip.vue";
 import EntityItemPicker from "./EntityItemPicker.vue";
 import IconChoices from "./IconChoices.vue";
 import IconPicker from "./IconPicker.vue";
-import SaverFace from "./SaverFace.vue";
+import SaverPicture from "./SaverPicture.vue";
 import SaverGlass from "./SaverGlass.vue";
 import { SAVER_FACES, isLibraryFace, twelveFits, type SaverFaceKind } from "../model/clock-faces";
-import { useUiStore } from "../stores/ui";
 import Segmented from "./Segmented.vue";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
@@ -81,8 +80,6 @@ const taken = (it: HeaderItem) => screensaver.saverItems.some((other) => other.e
 
 // ---- The clock's faces (module clock_faces): the face, its look, Glass's numerals, the minute hand and the seconds
 // hand, which a face without its minute hand does not have.
-const ui = useUiStore();
-const at = computed(() => new Date(ui.now));
 const faceKind = computed(() => screensaver.face);
 // A plugin's face of the clock, when one is chosen: the screen's own face settings step aside for its options.
 const pluginFace = computed(() => screensaver.clockPluginFace);
@@ -173,16 +170,14 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
             <button v-for="c in faceChoices" :key="c.kind" type="button" role="radio" class="face-pick" :data-face="c.kind"
               :aria-checked="!pluginFace && faceKind === c.kind ? 'true' : 'false'" @click="pickFace(c.kind)">
               <span class="face-thumb" :style="{ aspectRatio: screensaver.glassRatio }">
-                <span v-if="c.kind === 'digital'" class="face-digital">{{ screensaver.clockPreview.time }}</span>
-                <SaverFace v-else :kind="c.kind" :dark="screensaver.faceDark" :numerals="numerals" :seconds="false" :minute-hand="screensaver.minuteHand"
-                  :width="screensaver.glassSize.width" :height="screensaver.glassSize.height" :at="at" />
+                <SaverPicture :packet="screensaver.facePacket(c.kind, false)" />
               </span>
               <span class="face-name">{{ c.label }}</span>
             </button>
-            <!-- A plugin's face: no picture of it here (it is the plugin's own drawing), so its icon and name. -->
+            <!-- A plugin's face, drawn by the plugin's own code. -->
             <button v-for="p in pluginFaces" :key="p.key" type="button" role="radio" class="face-pick" :data-face="p.key"
               :aria-checked="pluginFace === p.key ? 'true' : 'false'" :title="text(p.plugin.name)" @click="pickPluginFace(p.key)">
-              <span class="face-thumb face-plugin" :style="{ aspectRatio: screensaver.glassRatio }"><span class="mdi">{{ glyph(p.saver.icon || p.plugin.icon) }}</span></span>
+              <span class="face-thumb"><SaverGlass :face="p.key" /></span>
               <span class="face-name">{{ text(p.saver.name) }}</span>
             </button>
           </div>
@@ -240,7 +235,5 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
 .face-pick[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--ink); }
 .face-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .face-thumb { display: grid; place-items: center; width: 100%; max-height: 72px; border-radius: 4px; overflow: hidden; background: #000; }
-.face-plugin { color: #fff; font-size: 20px; }
-.face-digital { color: #fff; font-size: 13px; font-weight: 300; font-variant-numeric: tabular-nums; }
 .face-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 </style>

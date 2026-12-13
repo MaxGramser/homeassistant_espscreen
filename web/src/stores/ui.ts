@@ -101,7 +101,6 @@ export const useUiStore = defineStore("ui", () => {
   const palette = ref(false);
   const addSheet = ref(false);
   const pagesSheet = ref(false);
-  const previewOpen = ref(false);
   const pageWizardOpen = ref(false);
   // The first layout's dialog (components/AutoLayoutDialog.vue, docs/AUTO_LAYOUT.md).
   const autoLayoutOpen = ref(false);
@@ -135,6 +134,8 @@ export const useUiStore = defineStore("ui", () => {
     const name = current.value.name;
     return !name || name === "home" || name === "screen" ? "" : (`#${String(name)}` as Route);
   });
+  /** The screen the address names, also before the session has opened it. */
+  const screenNamed = computed(() => (current.value.name === "screen" ? String(current.value.params.id || "") : ""));
   // The main view is the open screen when there is one, else the overview: the session says which (setMainView), so
   // this store needs no screen store (which needs this one).
   let mainView: () => RouteLocationRaw = () => "/";
@@ -262,9 +263,9 @@ export const useUiStore = defineStore("ui", () => {
 
   return {
     notice, toast, dismissToast, copyText, openIntegrations,
-    tab, menuOpen, palette, addSheet, pagesSheet, previewOpen, pageWizardOpen, autoLayoutOpen, welcomeOpen, welcomeSeen, openWelcome,
+    tab, menuOpen, palette, addSheet, pagesSheet, pageWizardOpen, autoLayoutOpen, welcomeOpen, welcomeSeen, openWelcome,
     narrowPhone, fullEditor, phone, setFullEditor, sideOpen,
-    route, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, storagePart, openStorage, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
+    route, screenNamed, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, storagePart, openStorage, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
     libraryOpen, libraryView, filter, search, room, hidePlaced, growTip, growTips, lookTip, lookTips,
     now, fontsVersion, start,
   };
