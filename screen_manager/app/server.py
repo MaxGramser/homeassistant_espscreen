@@ -25,6 +25,7 @@ import energy_history
 import value_pace
 import alarm_screens
 import alert_pile
+import loop_watch
 import doorbell
 import durations
 import picture_legacy
@@ -7860,7 +7861,7 @@ async def main():
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(), manager.storage_loop(),
+                                 loop_watch.LoopWatch().run(), manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(), manager.storage_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:
