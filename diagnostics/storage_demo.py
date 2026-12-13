@@ -84,7 +84,7 @@ class Demo(StorageScreen):
         if message['op'] == 'storage':
             await self.take(message)
         if message['op'] in ('hello', 'ping') and not self.older:
-            answer = {**answer, 'features': ['storage', 'sections'], 'storage': self.record()}
+            answer = {**answer, 'features': ['storage', 'sections', 'screensaver', 'saver_photos', 'saver_card'], 'storage': self.record()}
         return answer
 
 
