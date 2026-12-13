@@ -2897,7 +2897,6 @@
         "label": "Auffrischen",
         "seconds": "Alle {n} s",
         "live": "Live",
-        "paused": "Live pausiert",
         "cap": "Dieser Bildschirm zeigt {n} Kameras gleichzeitig live; die anderen zeigen alle 15 Sekunden ein Bild. Mit zwei Kameras läuft jede flüssiger als mit vier.",
         "cap_one": "Dieser Bildschirm zeigt eine Kamera gleichzeitig live; die anderen zeigen alle 15 Sekunden ein Bild.",
         "streams": "{used} von {most} Live-Streams in Gebrauch, über alle Bildschirme. Eine Kamera darüber hinaus zeigt alle 15 Sekunden ein Bild."
@@ -3458,6 +3457,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Symbolgröße",
+        "icon_size_hint": "Groß, wo die Taste Platz dafür hat.",
+        "icon_size_normal": "Normal",
+        "icon_size_large": "Groß",
         "kinds": {
           "none": "Nichts",
           "page": "Zu einer Seite",
@@ -4682,12 +4685,7 @@
       "checking_waits": "Wartet auf den laufenden Build, dann wird geprüft…"
     },
     "mockup": {
-      "home": "Zuhause",
-      "unknown": "Unbekannt",
-      "calendar_free": "Frei",
-      "todo_open": "{x} offen",
-      "todo_all_done": "Alles erledigt",
-      "todo_more": "+{x} weitere"
+      "home": "Zuhause"
     },
     "pages": {
       "repaired": "Seite {page}, Kachel „{tile}“: Unpassendes entfernt ({what}).",

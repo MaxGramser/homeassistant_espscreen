@@ -1173,6 +1173,7 @@ std::string receive(const std::string &payload) {
       b->align = align == "left" ? 1 : align == "right" ? 2 : 0;
       const std::string size = string(options["ts"], 4);
       b->size = size == "s" ? 1 : size == "m" ? 2 : size == "l" ? 3 : size == "xl" ? 4 : 0;
+      b->large_icon = string(options["is"], 4) == "l";
       tile.button = b;
     }
     // A sensor's meter (firmware 0.56.0, meter_card.h): a ring, a tape or a bar, its own range, one to three colours.

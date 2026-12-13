@@ -454,17 +454,9 @@ against its page as on the screen (`cardHeight` in `web/src/model/ui-scale.ts`).
 The page is never wider than the editor's room for it on a narrow page (`cap` in `stores/canvas.ts`, the full editor on
 a phone): a wider page made an iPhone's Home Assistant app draw the whole editor smaller.
 
-Inside a card the mockup draws in the glass's own pixels too, scaled by the page's zoom: the board's corner
-(`TILE_RADIUS`), padding, icon circle and fonts from `boards.json` (`fonts.icon` is the card's icon face,
-`spacing.radius` its corner), written in the screens' Roboto at the firmware's weights (a name is 700, a line 400),
-and every part where the firmware puts it. `web/src/model/card-layout.ts` ports a card of one row (`head_row`,
-`name_font`, `center_icon`, which steps an icon down to the keys' face where its ink does not fit its circle and
-centres it on that ink, by the box ESPHome built at the board's face and bits a pixel (docs/ICONS.md, "An icon in its
-circle"), and the control at a wide card's right, `layout_panel`); `tall-layout.ts` a card more than a row high
-(`tall_tile.h`, `climate_tile.h` and `render_tall`); `media-layout.ts` a player over a whole page (`media_card.h`). A name too long
-for its room is cut with the three dots LVGL writes, measured in Roboto. `tests/test_editor_parity.py` holds the
-heads to the WebAssembly build on every board (`CardHead`) and the tall, thermostat and media layouts to the C++ on a
-sweep of rooms (`TallGeometry`). A card carried in a drag keeps all of it: it is carried in a copy of its glass.
+Inside a card the editor draws nothing of its own: every card is the firmware's own drawing, cut from the editor's
+firmware preview at the glass's own pixels and scaled by the page's zoom (docs/EMULATOR_ARCHITECTURE.md, "The page
+editor's own cards"). A card carried in a drag keeps all of it: it is carried in a copy of its glass.
 
 ## What is still open, and the way it becomes durable
 
@@ -537,8 +529,8 @@ only where the room holds them too. A tile that grows by its edge gets the slats
 The slats of a tilt slider are drawn at the angle the blind stands at (`cover_tile::slats`, `cover_paint::slats_draw`):
 flat when open, nearly upright and overlapping when closed, in a pale tint behind the slider's accent handle. The
 slider draws them itself, so they turn with every value without objects of their own; the tile, the cover's card and a
-cover group's page share the one drawing (`cover_paint.h`). The editor lays the card out with `model/cover-tile.ts`, a
-port that `tests/test_editor_parity.py` compares with the C++ on a sweep of rooms.
+cover group's page share the one drawing (`cover_paint.h`). The editor shows that same drawing, from its firmware
+preview.
 
 The tile and the card share `cover_slider`, `cover_bar`, `cover_tilt_keys` and `cover_position_action`. A standing
 position slider fills the closed part of the blind, and so does a lying one, from the left, as Home Assistant's

@@ -2897,7 +2897,6 @@
         "label": "Frissítés",
         "seconds": "{n} mp-enként",
         "live": "Élő",
-        "paused": "Élő szünetel",
         "cap": "Ez a képernyő egyszerre {n} kamerát mutat élőben; a többi 15 másodpercenként mutat egy képet. Két kamerával mindegyik gördülékenyebben fut, mint néggyel.",
         "cap_one": "Ez a képernyő egyszerre egy kamerát mutat élőben; a többi 15 másodpercenként mutat egy képet.",
         "streams": "{most} élő közvetítésből {used} használatban, az összes képernyőn. Az ezen felüli kamera 15 másodpercenként mutat egy képet."
@@ -3458,6 +3457,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Ikon mérete",
+        "icon_size_hint": "Nagy, ahol a gombon elfér.",
+        "icon_size_normal": "Normál",
+        "icon_size_large": "Nagy",
         "kinds": {
           "none": "Semmi",
           "page": "Ugrás egy oldalra",
@@ -4682,12 +4685,7 @@
       "checking_waits": "Várakozás a most futó fordításra, utána ellenőrzés…"
     },
     "mockup": {
-      "home": "Kezdőlap",
-      "unknown": "Ismeretlen",
-      "calendar_free": "Szabad",
-      "todo_open": "{x} nyitott",
-      "todo_all_done": "Minden kész",
-      "todo_more": "+{x} további"
+      "home": "Kezdőlap"
     },
     "pages": {
       "repaired": "{page}. oldal, „{tile}” csempe: ami nem illett, eltávolítva ({what}).",

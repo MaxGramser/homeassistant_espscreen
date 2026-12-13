@@ -1,0 +1,90 @@
+<script setup lang="ts">
+// A tile's card as the screen draws it: the card the firmware drew, cut from the editor's firmware preview
+// (stores/faces.ts useFace, components/GlassFaces.vue, model/faces.ts faceOf). The editor draws no card of its own: the
+// one drawing of every card is the firmware's, on the glass and here (docs/EMULATOR_ARCHITECTURE.md, "The page
+// editor's own cards"). Over the picture lie the parts the firmware says the card has (`parts`): its icon and its name,
+// which the editor answers on, and a bedside clock's keys, each a key to open and a place to drop a tile on.
+//
+// Until the firmware has drawn the card (it starts in a few seconds, a card kept from the last visit stands at once,
+// dimmed) the card waits with its name, and while a card drawn for other cells is all there is (a card made larger) that
+// picture stands stretched and dimmed until the new one comes.
+import { computed, ref, watchEffect } from "vue";
+import { t } from "../i18n";
+import { faceOf, keyRoom } from "../model/faces";
+import { keysOf } from "../model/layout";
+import { useFace, type Box } from "../stores/faces";
+import { useDocumentStore } from "../stores/document";
+import { useDragStore } from "../stores/drag";
+import { useInspectorStore } from "../stores/inspector";
+import { usePluginCodeStore } from "../stores/plugin-code";
+import { useScreenStore } from "../stores/screen";
+import type { Tile } from "../types";
+
+// `editable`: a card of the page being edited, whose keys open and take a dropped tile; `name`: its name, for the card
+// while it waits and for the words a reader hears.
+const props = defineProps<{ tile: Tile; columns: number; rows: number; name: string; editable: boolean }>();
+const doc = useDocumentStore();
+const code = usePluginCodeStore();
+const scr = useScreenStore();
+const insp = useInspectorStore();
+const dragging = useDragStore();
+
+const face = useFace(() => faceOf(props.tile, props.columns, props.rows, doc.layout, code.drawnBy(scr.currentScreen, props.tile.entity)));
+const glass = ref<HTMLCanvasElement | null>(null);
+watchEffect(() => {
+  const found = face.value, canvas = glass.value;
+  if (!found || !canvas) return;
+  // Read the count so a card drawn again is copied again.
+  void found.stamp;
+  if (canvas.width !== found.width) canvas.width = found.width;
+  if (canvas.height !== found.height) canvas.height = found.height;
+  const paint = canvas.getContext("2d");
+  paint?.clearRect(0, 0, found.width, found.height);
+  paint?.drawImage(found.canvas, 0, 0);
+});
+
+// A part's place on the card, as a share of the picture, so it stands where the firmware drew it at any zoom.
+const place = (box: Box) => {
+  const found = face.value!;
+  return { left: `${(100 * box.x) / found.width}%`, top: `${(100 * box.y) / found.height}%`,
+    width: `${(100 * box.w) / found.width}%`, height: `${(100 * box.h) / found.height}%` };
+};
+const parts = computed(() => (face.value && !face.value.stale ? face.value.parts : {}));
+// A bedside clock's keys on the page: each opens its key, and a free place takes the next tile (the library's, or one
+// dropped on it: drag.ts reads `data-key` and `data-holder`).
+const keys = computed(() => (props.editable && props.tile.id ? keysOf(doc.layout, props.tile) : []));
+const free = computed(() => {
+  if (!props.editable || !props.tile.id) return -1;
+  const room = keyRoom(props.tile.entity), taken = new Set(keys.value.map((key) => key.key ?? 0));
+  for (let place = 0; place < room; place++) if (!taken.has(place)) return place;
+  return -1;
+});
+const keyAt = (place: number) => keys.value.find((key) => (key.key ?? 0) === place);
+function openKey(place: number) {
+  const key = keyAt(place);
+  if (key) insp.openTile(key);
+}
+function markKey(place: number) {
+  const holder = props.tile.id!, marked = insp.insertKey?.holder === holder && insp.insertKey?.key === place;
+  insp.insert = marked ? null : { kind: "key", holder, key: place };
+  if (insp.insertKey) document.querySelector<HTMLInputElement>("#search")?.focus();
+}
+const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && insp.insertKey?.key === place)
+  || (dragging.key?.holder === props.tile.id && dragging.key?.key === place);
+</script>
+
+<template>
+  <template v-if="face">
+    <canvas ref="glass" class="face-glass" :class="{ kept: face.kept || face.stale }" :aria-label="name" role="img"></canvas>
+    <span v-if="parts.icon" class="face-part ic" :style="place(parts.icon)" aria-hidden="true"></span>
+    <span v-if="parts.name" class="face-part nm" :style="place(parts.name)" aria-hidden="true"></span>
+    <template v-if="editable">
+      <span v-for="key in parts.keys ?? []" :key="key.place" class="face-part face-key" :class="{ 'insert-here': marked(key.place) }"
+        :style="place(key.box)" :data-key="key.place" :data-holder="tile.id" role="button" :aria-label="keyAt(key.place)?.name || keyAt(key.place)?.entity"
+        @click.stop="openKey(key.place)"></span>
+    </template>
+  </template>
+  <span v-else class="face-wait" aria-hidden="true"><span class="nm">{{ name }}</span></span>
+  <button v-if="free >= 0" type="button" class="face-key-free" :class="{ 'insert-here': marked(free) }" :data-key="free" :data-holder="tile.id"
+    :title="t('editor.page.cell.title')" @click.stop="markKey(free)"><span>+</span></button>
+</template>

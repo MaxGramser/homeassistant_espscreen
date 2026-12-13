@@ -2403,7 +2403,6 @@
         "label": "Verversen",
         "seconds": "Elke {n} s",
         "live": "Live",
-        "paused": "Live gepauzeerd",
         "cap": "Dit scherm speelt {n} camera's tegelijk live; de andere tonen elke 15 seconden een plaatje. Met twee camera's loopt elke camera vloeiender dan met vier.",
         "cap_one": "Dit scherm speelt één camera tegelijk live; de andere tonen elke 15 seconden een plaatje.",
         "streams": "{used} van {most} live streams in gebruik, over alle schermen. Een camera daarboven toont elke 15 seconden een plaatje."
@@ -2964,6 +2963,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Icoongrootte",
+        "icon_size_hint": "Groot waar de knop er ruimte voor heeft.",
+        "icon_size_normal": "Normaal",
+        "icon_size_large": "Groot",
         "kinds": {
           "none": "Niets",
           "page": "Naar een pagina",
@@ -4188,12 +4191,7 @@
       "checking_waits": "Wacht op de build die nu loopt, daarna controleren…"
     },
     "mockup": {
-      "home": "Thuis",
-      "unknown": "Onbekend",
-      "calendar_free": "Vrij",
-      "todo_open": "{x} open",
-      "todo_all_done": "Alles gedaan",
-      "todo_more": "+{x} meer"
+      "home": "Thuis"
     },
     "pages": {
       "repaired": "Pagina {page}, tegel “{tile}”: weggehaald wat niet klopte ({what}).",

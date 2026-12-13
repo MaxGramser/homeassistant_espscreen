@@ -12,7 +12,7 @@ export type ButtonPress = { action?: string; target?: string; data?: Record<stri
 // `color`: one of Home Assistant's theme colours by name (meter.COLORS), none for the screen's neutral key; `bold`: the
 // colour itself as its face, else a pastel of it.
 // `image`: a photo of its own (api/button-images), on the key's face on a board that draws pictures.
-export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; size?: ButtonSize; image?: string };
+export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; size?: ButtonSize; icon_size?: "l"; image?: string };
 /** How large a button's name is (button.SIZES): the tile name's step, the headline, the large value, the large title. */
 export type ButtonSize = "s" | "m" | "l" | "xl";
 /** Used today and Solar today (module energy_history, docs/ENERGY_HISTORY.md): today's hours, a tap opens the history. */
@@ -407,6 +407,8 @@ export type Screen = {
   // What the screen looks like (app 0.2.94): the glass it draws on, the cells of one page, its density and its look,
   // from the screen itself (firmware 0.2.80) or from the board it was built for (core.shape_of); the editor draws it.
   shape?: { width: number; height: number; columns: number; rows: number; dpi?: number; look?: string; catalog?: BoardCatalog;
+    // Whether its board has the flash for icons of its own and for every icon at the large size (docs/ICONS.md).
+    own_icons?: boolean;
     fonts?: { watch_value?: number; sublabel_big?: number; sublabel?: number; icon_mini?: number; label?: number; headline?: number; icon_home?: number;
       watch_icon?: number; setpoint?: number; icon?: number };
     // The grid in glass pixels (boards.json); its heights (gap_y, top, page_bar) and a card's circle from app 0.4.74, a

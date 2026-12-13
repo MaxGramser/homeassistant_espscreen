@@ -55,7 +55,6 @@ const waterModes = (a: Attributes) => {
 /** What is drawn with a thermostat's parts (tile_controls::thermostat), and which of them in degrees, its state its mode
  * (tile_controls::degrees): a thermostat and a water heater (firmware 0.72.0+). */
 export const isDegrees = (domain: string) => domain === 'climate' || domain === 'water_heater';
-export const isThermostat = (domain: string) => isDegrees(domain) || domain === 'humidifier';
 export const humidifierModeIcon = (mode: string) => HUMIDIFIER_MODE_ICONS[mode] || 'F09DE';
 /** The mode a thermostat is in (tile_controls::current_mode): a climate's or a water heater's state, a humidifier's `mode` attribute. */
 export const thermostatMode = (domain: string, state: string, a: Attributes) => domain === 'humidifier' ? String(a.mode ?? '') : domain === 'water_heater' ? state : String(state).toLowerCase();
@@ -120,15 +119,4 @@ export function coverTiltKind(state: string, a: Attributes): '' | 'position' | '
   if (['unavailable', ''].includes(state)) return '';
   const f = Number(a.supported_features || 0);
   return f & bits('cover', 'SET_TILT_POSITION') ? 'position' : f & bits('cover', 'OPEN_TILT', 'CLOSE_TILT', 'STOP_TILT') ? 'buttons' : '';
-}
-/** The slats' keys (tile_controls::cover_tilt_keys); `atHalf`: open at 50, closed at both ends (tilt_open). */
-export function coverTiltKeys(a: Attributes, atHalf = false): ControlKey[] {
-  const f = Number(a.supported_features || 0), value = a.current_tilt_position, known = typeof value === 'number';
-  const open = known && (atHalf ? Math.abs(value - 50) <= .5 : value >= 99.5);
-  const closed = known && (value <= .5 || (atHalf && value >= 99.5));
-  return [
-    ...(f & bits('cover', 'OPEN_TILT') ? [{ icon: 'blinds-open', disabled: open }] : []),
-    ...(f & bits('cover', 'STOP_TILT') ? [{ icon: 'stop' }] : []),
-    ...(f & bits('cover', 'CLOSE_TILT') ? [{ icon: 'blinds', disabled: closed }] : []),
-  ];
 }

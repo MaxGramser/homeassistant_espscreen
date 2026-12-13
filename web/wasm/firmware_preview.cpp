@@ -368,6 +368,18 @@ const uint32_t *preview_frame() { return framebuffer.data(); }
 // cell of the layout it is (its slot, page * cells + cell), whether a plugin's own code drew it, and how many times
 // its pixels changed (`n`, above). The editor shows such a card as the firmware drew it, cut from the frame, since it
 // cannot draw what a plugin draws, and cuts it again only when that count moved.
+//
+// The parts the editor answers on a card it shows as a picture (docs/EMULATOR_ARCHITECTURE.md, "Parts of a card"):
+// `icon`, the circle of its icon, and `name`, the label of its name, each [x, y, w, h] in the frame, where the card
+// shows them. A key of a bedside clock is a card of its own: `parent` names its clock's index in the layout and `key`
+// its place under the time, so the editor knows where each key of a clock stands without laying the clock out itself.
+void part_box(JsonObject card, const char *name, lv_obj_t *part) {
+  if (!part || lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN) || !lv_obj_is_visible(part)) return;
+  lv_area_t box; lv_obj_get_coords(part, &box);
+  if (box.x2 < box.x1 || box.y2 < box.y1) return;
+  auto out = card[name].to<JsonArray>();
+  out.add(box.x1); out.add(box.y1); out.add(box.x2 - box.x1 + 1); out.add(box.y2 - box.y1 + 1);
+}
 const char *preview_cards() {
   JsonDocument doc;
   auto cards = doc.to<JsonArray>();
@@ -380,6 +392,9 @@ const char *preview_cards() {
     card["x"] = box.x1; card["y"] = box.y1; card["w"] = box.x2 - box.x1 + 1; card["h"] = box.y2 - box.y1 + 1;
     card["r"] = lv_obj_get_style_radius(w.tile, LV_PART_MAIN);
     card["plugin"] = t.is_plugin() && plugin_host::known(t);
+    if (t.is_key()) { card["parent"] = t.parent; card["key"] = t.key; }
+    part_box(card, "icon", w.circle);
+    part_box(card, "name", w.title);
     const auto drawn = seen.find(runtime_tiles::model.slots[w.index]);
     card["n"] = drawn == seen.end() ? 0 : drawn->second.count;
   }

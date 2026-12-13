@@ -2,7 +2,7 @@
 // each a brightness with a white shade or a colour, kept in the tile's options as `presets` and checked by the add-on's
 // light_presets.py. The colours, the match with the light's state and the row the keys stand in are the firmware's
 // (module_light_presets.h), ported here number for number; tests/test_editor_parity.py compares the two.
-import { touchMin, uiScale, type Shape } from "./ui-scale";
+import { type Shape } from "./ui-scale";
 
 export const MAX = 4;
 /** The white shades a preset may name, in kelvin (light_presets.KELVIN). */
@@ -237,19 +237,6 @@ export function row(length: number, across: number, count: number, wanted: numbe
 }
 /** ui::mm on this glass. */
 export const mm = (shape: Shape, n: number) => Math.floor(((shape.dpi || (shape.look === "compact" ? 143 : 170)) * n + 12) / 25);
-/** The keys' sizes on this glass (module_light_presets.h): Home Assistant's 40 px disc is 6 mm, never below 5 mm, a card's a
- * finger wide; the ring stands its pad outside the disc and is `ringWidth` wide, `ring` the room it takes round a key. */
-export function presetSizes(shape: Shape) {
-  const { large, px } = uiScale(shape), ringPad = Math.max(2, px(3)), ringWidth = Math.max(2, px(2));
-  return { tileKey: mm(shape, 6), cardKey: touchMin(shape), least: mm(shape, 5), gap: px(large ? 10 : 6), ringPad, ringWidth, ring: ringPad + ringWidth };
-}
-/** The keys a light's panel lays out in `room` x `across` (runtime_tiles layout_panel, presets): the row inside the ring's
- * room, its width and height with that room round it, and each key's place in it. */
-export function presetPanel(shape: Shape, count: number, room: number, across: number) {
-  const z = presetSizes(shape), r = row(room - 2 * z.ring, across, count, z.tileKey, z.least, z.gap), ring = r.count ? z.ring : 0;
-  return { row: r, ring, width: r.length + 2 * ring, height: r.count ? r.size + 2 * ring : 0,
-    keys: Array.from({ length: r.count }, (_, n) => ({ x: ring + n * (r.size + r.gap), y: ring, size: r.size })) };
-}
 
 // ---- What the light can be set to ----
 /** What a light's supported_color_modes allow a preset: a white shade (color_temp) and a colour (hs, rgb, rgbw, rgbww, xy). */

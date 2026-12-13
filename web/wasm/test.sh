@@ -18,6 +18,7 @@ node web/wasm/test_profiles.mjs
 node web/wasm/test_text_icons.mjs
 node web/wasm/test_runtime.mjs
 node web/wasm/test_card_parts.mjs
+node web/wasm/test_face_parts.mjs
 node web/wasm/test_card_paint.mjs
 node web/wasm/test_card_labels.mjs
 node web/wasm/test_page_keys.mjs

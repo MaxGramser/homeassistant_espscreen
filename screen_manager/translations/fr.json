@@ -2897,7 +2897,6 @@
         "label": "Rafraîchir",
         "seconds": "Toutes les {n} s",
         "live": "En direct",
-        "paused": "Direct en pause",
         "cap": "Cet écran diffuse {n} caméras en direct à la fois ; les autres affichent une image toutes les 15 secondes. Avec deux caméras, chacune est plus fluide qu'avec quatre.",
         "cap_one": "Cet écran diffuse une seule caméra en direct à la fois ; les autres affichent une image toutes les 15 secondes.",
         "streams": "{used} flux en direct sur {most} utilisés, tous écrans confondus. Une caméra au-delà affiche une image toutes les 15 secondes."
@@ -3458,6 +3457,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Taille de l'icône",
+        "icon_size_hint": "Grande là où la touche a la place.",
+        "icon_size_normal": "Normale",
+        "icon_size_large": "Grande",
         "kinds": {
           "none": "Rien",
           "page": "Aller à une page",
@@ -4682,12 +4685,7 @@
       "checking_waits": "En attente de la compilation en cours, puis vérification…"
     },
     "mockup": {
-      "home": "Accueil",
-      "unknown": "Inconnu",
-      "calendar_free": "Libre",
-      "todo_open": "{x} à faire",
-      "todo_all_done": "Tout est fait",
-      "todo_more": "+{x} de plus"
+      "home": "Accueil"
     },
     "pages": {
       "repaired": "Page {page}, tuile « {tile} » : ce qui ne convenait pas a été retiré ({what}).",

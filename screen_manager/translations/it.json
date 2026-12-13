@@ -2897,7 +2897,6 @@
         "label": "Aggiorna",
         "seconds": "Ogni {n} s",
         "live": "Dal vivo",
-        "paused": "Live in pausa",
         "cap": "Questo schermo mostra {n} telecamere dal vivo alla volta; le altre mostrano un'immagine ogni 15 secondi. Con due telecamere, ognuna è più fluida che con quattro.",
         "cap_one": "Questo schermo mostra una telecamera dal vivo alla volta; le altre mostrano un'immagine ogni 15 secondi.",
         "streams": "{used} di {most} flussi dal vivo in uso, su tutti gli schermi. Una telecamera oltre questi mostra un'immagine ogni 15 secondi."
@@ -3458,6 +3457,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Dimensione dell'icona",
+        "icon_size_hint": "Grande dove il tasto ha spazio.",
+        "icon_size_normal": "Normale",
+        "icon_size_large": "Grande",
         "kinds": {
           "none": "Niente",
           "page": "Vai a una pagina",
@@ -4682,12 +4685,7 @@
       "checking_waits": "In attesa della compilazione in corso, poi controllo…"
     },
     "mockup": {
-      "home": "Casa",
-      "unknown": "Sconosciuto",
-      "calendar_free": "Libero",
-      "todo_open": "{x} da fare",
-      "todo_all_done": "Tutto fatto",
-      "todo_more": "+{x} altri"
+      "home": "Casa"
     },
     "pages": {
       "repaired": "Pagina {page}, tessera «{tile}»: tolto ciò che non andava ({what}).",

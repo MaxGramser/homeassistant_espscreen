@@ -52,3 +52,7 @@ export async function loadFirmware(plugins: PluginCode[] = []): Promise<Firmware
 export function startPlugins(module: FirmwarePreviewModule, language: string) {
   for (const plugin of module.plugins ?? []) module.ccall("preview_plugin", "number", ["string", "string", "string"], [plugin.path, plugin.id, language]);
 }
+
+/** The binary this editor's preview runs, as one word: its address, which a build names after its contents. A card the
+ * firmware drew is kept by it (stores/faces.ts faceKey), so a new firmware never shows a card an earlier one drew. */
+export const FIRMWARE_MARK: string = wasmUrl;

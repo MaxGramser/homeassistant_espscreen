@@ -107,9 +107,9 @@ LVGL draws the card under all of it with every frame, 23 ms on that glass.
 The colours are roles of `theme.h`: the interface's own for the flat style and the handle, `theme::scene` for the wall,
 the window and the light outside, `theme::fabric` for a cloth.
 
-The editor draws none of it itself. A cover's card in the mockup is the one its firmware preview draws
-(`TileCover.vue`, docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"); until that is there, and in a browser
-that cannot run the preview, a plain bar stands in. `web/src/model/cover-look.ts` has only the rules the inspector needs
+The editor draws none of it itself. A cover's card in the editor is the one its firmware preview draws, like every
+card (`TileFace.vue`, docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"); until that is there the card waits
+with its name. `web/src/model/cover-look.ts` has only the rules the inspector needs
 to say what Automatic comes to.
 
 ## Adding a kind, a side or a style
