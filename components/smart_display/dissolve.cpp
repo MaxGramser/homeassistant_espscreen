@@ -13,7 +13,7 @@
 #include "esphome/core/defines.h"
 #endif
 #include "picture_engine.h"
-#if (defined(PICTURE_ENGINE_P4) || defined(PICTURE_ENGINE_S3)) && defined(SCREEN_PICTURES) && LV_USE_SNAPSHOT
+#if (defined(PICTURE_ENGINE_P4) || defined(PICTURE_ENGINE_S3)) && defined(SCREEN_PICTURES) && defined(USE_SD_CARD) && LV_USE_SNAPSHOT
 #include <algorithm>
 #include <esp_heap_caps.h>
 #include <esp_timer.h>
@@ -45,7 +45,7 @@ static struct {
   bool missed = false;                       // LVGL had something to draw in the rectangle
 } now;
 static picture_engine::Client copier = nullptr, mixer = nullptr;
-static bool watching = false;
+static bool watching = false, rendering = false;
 
 static uint8_t *memory(size_t bytes) {
   return static_cast<uint8_t *>(heap_caps_aligned_alloc(LINE, bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
@@ -174,7 +174,9 @@ void finish() {
 // LVGL wants to draw in the rectangle. Wholly within it, that waits: LVGL draws one corner pixel instead, which the next
 // step paints over. Across its edge something moves or comes over it: the dissolve ends and LVGL draws all of it.
 static void drawn_over(lv_event_t *e) {
-  if (!now.running) return;
+  // While it renders LVGL sends this event too, for an area of no place: it asks how many rows a driver takes at a time
+  // (get_max_row). An answer of ours would cut its drawing into slivers.
+  if (!now.running || rendering) return;
   auto *area = static_cast<lv_area_t *>(lv_event_get_param(e));
   const lv_area_t &mine = now.area;
   if (!area || area->x1 > mine.x2 || area->x2 < mine.x1 || area->y1 > mine.y2 || area->y2 < mine.y1) return;
@@ -205,11 +207,13 @@ static bool take(lv_obj_t *part, lv_obj_t *within, const std::function<void()> &
     glass::release();
   }
   auto *display = lv_obj_get_display(part);
-  lv_display_enable_invalidation(display, !taken);
+  // LVGL counts these: an "on" without its "off" would stay for good, and every quiet change of the firmware after it
+  // (a turned page, another theme) would draw. Only in pairs, then.
+  if (taken) lv_display_enable_invalidation(display, false);
   change();
   lv_obj_update_layout(part);
   lv_draw_buf_t *next = taken ? lv_snapshot_take(within, LV_COLOR_FORMAT_RGB565) : nullptr;
-  lv_display_enable_invalidation(display, true);
+  if (taken) lv_display_enable_invalidation(display, true);
   bool ready = false;
   if (next) {
     // A snapshot holds the object and what it draws around itself, as far on every side.
@@ -235,6 +239,9 @@ static bool take(lv_obj_t *part, lv_obj_t *within, const std::function<void()> &
 
 void run(lv_obj_t *part, lv_obj_t *within, uint32_t ms, const std::function<void()> &change) {
   finish();
+#if defined(PICTURE_ENGINE_S3)
+  if (glass::turn()) ms = 0;  // this engine copies and mixes, it does not turn
+#endif
   if (!ms || !screen_motion::able() || !glass::veilable()) {
     change();
     return;
@@ -242,6 +249,8 @@ void run(lv_obj_t *part, lv_obj_t *within, uint32_t ms, const std::function<void
   auto *display = lv_obj_get_display(part);
   if (!watching) {
     lv_display_add_event_cb(display, drawn_over, LV_EVENT_INVALIDATE_AREA, nullptr);
+    lv_display_add_event_cb(display, [](lv_event_t *) { rendering = true; }, LV_EVENT_RENDER_START, nullptr);
+    lv_display_add_event_cb(display, [](lv_event_t *) { rendering = false; }, LV_EVENT_RENDER_READY, nullptr);
     watching = true;
   }
   lv_refr_now(display);  // what LVGL still had to draw is on the glass, so the look read from it is whole
