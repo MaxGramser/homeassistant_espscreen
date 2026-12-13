@@ -13,6 +13,7 @@
 // the chip, as the library does, they took the internal RAM a Guition 4848S040 has least of down to 33 KB at a camera's
 // full-screen stills, against 42 KB with BMP (2026-10-28).
 #include "picture_engine.h"
+#include "picture_mix.h"
 #if defined(PICTURE_ENGINE_S3) && defined(SCREEN_PICTURES)
 #include "esphome/core/log.h"
 
@@ -157,21 +158,11 @@ int mix(Client client, const Mix &m) {
       m.y + m.h > m.out_h || static_cast<size_t>(m.out_w) * m.out_h * 2 > m.out_size)
     return ESP_ERR_INVALID_ARG;
   auto *a = static_cast<uint16_t *>(client), *b = a + MIX_W, *c = b + MIX_W;
-  const uint32_t t = static_cast<uint32_t>(m.by * 32 + 127) / 255, u = 32 - t;
   const size_t row = static_cast<size_t>(m.w) * 2;
   for (int y = 0; y < m.h; ++y) {
     memcpy(a, static_cast<const uint16_t *>(m.from) + static_cast<size_t>(y) * m.w, row);
     memcpy(b, static_cast<const uint16_t *>(m.to) + static_cast<size_t>(y) * m.w, row);
-    const auto *wa = reinterpret_cast<const uint32_t *>(a), *wb = reinterpret_cast<const uint32_t *>(b);
-    auto *wc = reinterpret_cast<uint32_t *>(c);
-    for (int i = 0; i < (m.w + 1) / 2; ++i) {
-      // Two pixels a turn: the upper one's green with the lower one's red and blue, then the other three.
-      const uint32_t p = wa[i], q = wb[i];
-      const uint32_t one = ((p & 0x07E0F81Fu) * u + (q & 0x07E0F81Fu) * t) >> 5 & 0x07E0F81Fu;
-      const uint32_t two = ((p >> 5 & 0x07C0F83Fu) * u + (q >> 5 & 0x07C0F83Fu) * t) & 0xF81F07E0u;
-      const uint32_t v = one | two;
-      wc[i] = m.swap ? (v & 0x00FF00FFu) << 8 | (v >> 8 & 0x00FF00FFu) : v;
-    }
+    picture_mix::row(a, b, c, m.w, m.by, m.swap);
     memcpy(static_cast<uint16_t *>(m.out) + static_cast<size_t>(m.y + y) * m.out_w + m.x, c, row);
   }
   return ESP_OK;

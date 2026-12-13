@@ -45,7 +45,7 @@ class FatVolume(unittest.TestCase):
             objects.append(str(own / name) + '.o')
             subprocess.run(['clang', *flags, '-w', '-c', str(own / name), '-o', objects[-1]], check=True)
         cls.program = own / 'volume'
-        subprocess.run(['clang++', '-std=c++20', *flags, '-Wall', '-Wextra', '-Werror', str(ROOT / 'tests/fat_volume_host.cpp'), *objects,
+        subprocess.run(['clang++', '-std=c++20', *flags, '-Wall', '-Wextra', '-Werror', str(ROOT / 'tests/fixtures/fat_volume/host.cpp'), *objects,
                         '-o', str(cls.program)], check=True)
 
     def whole(self, kind):

@@ -141,6 +141,34 @@ class Slot {
 };
 inline Slot *slot = nullptr;
 
+// The photos that did not come, so that a place does not ask for one again every second: until another card comes up, or,
+// when only the memory was short, until a minute later (2026-12-12: three of four photos stayed out of a slideshow for good
+// after a moment without memory).
+template<typename Word> class Missed {
+ public:
+  static constexpr size_t MOST = 32;
+  static constexpr uint32_t AGAIN_MS = 60000;
+  void add(const std::string &key, uint32_t mounts, Word word, bool again, uint32_t now) {
+    this->forget(key);
+    if (this->all_.size() >= MOST) this->all_.erase(this->all_.begin());
+    this->all_.push_back({key, mounts, word, again, now + AGAIN_MS});
+  }
+  void forget(const std::string &key) {
+    for (size_t i = 0; i < this->all_.size(); ++i)
+      if (this->all_[i].key == key) { this->all_.erase(this->all_.begin() + static_cast<long>(i)); return; }
+  }
+  const Word *find(const std::string &key, uint32_t mounts, uint32_t now) const {
+    for (const auto &m : this->all_)
+      if (m.key == key && m.mounts == mounts && (!m.again || static_cast<int32_t>(m.until - now) > 0)) return &m.word;
+    return nullptr;
+  }
+  size_t size() const { return this->all_.size(); }
+
+ private:
+  struct One { std::string key; uint32_t mounts; Word word; bool again; uint32_t until; };
+  std::vector<One> all_;
+};
+
 inline State state() { return slot ? slot->state() : State::NO_SLOT; }
 
 // A question that goes with its owner: a member of a tile, a card or a saver.
