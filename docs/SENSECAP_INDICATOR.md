@@ -41,6 +41,19 @@ before its setup. The panel wants the software reset (command 0x01) first. ESPHo
 file therefore gives the display no `reset_pin` and holds the panel's reset line (expander line 5) high. Do not give it
 back in an Override YAML. `tests/test_st7701s_reset.py` guards it for every board with this panel driver.
 
+Measured on 2026-12-13 on a D1 of the project with the GX panel, firmware 0.77.0, six coloured tiles and the dark look:
+
+| Build | What was done | Colours |
+|---|---|---|
+| with `reset_pin` (0.4.123 as released) | restarted, power never off | right |
+| with `reset_pin` | two cold starts, 38 s and some 20 s without power | wrong both times: bright green and yellow tiles, small text hard to read |
+| with `reset_pin` | restarted after that | still wrong |
+| without `reset_pin` | installed over the wrong state, power never off, done twice | right again |
+| without `reset_pin` | two cold starts, 28 s and 61 s without power | right |
+| the DX choice on this GX panel | installed, power never off | right, and no touch: "touchscreen is marked FAILED" |
+
+The DX choice was not tried with the power off in between.
+
 ## Install
 
 Update Tessera Screen Manager and choose **SenseCAP · 4 inch, Indicator D1, D1S, D1L, D1Pro** among the
