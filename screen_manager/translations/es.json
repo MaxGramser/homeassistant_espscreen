@@ -1158,7 +1158,7 @@
         "missing": "Eso ya no está en la tarjeta SD.",
         "full": "No queda espacio en la tarjeta SD.",
         "exists": "Ya hay un archivo con ese nombre en la tarjeta SD.",
-        "changed": "El archivo ha cambiado mientras tanto. No se ha eliminado nada.",
+        "changed": "La tarjeta SD o el archivo ha cambiado entretanto. Vuelve a mirar antes de eliminar.",
         "broken": "El archivo no ha llegado entero. Vuelve a intentarlo.",
         "card": "La tarjeta SD lo rechaza. Puede estar gastada, bloqueada o ser falsa.",
         "large": "Este archivo es demasiado grande. Máximo 50 MB por archivo.",

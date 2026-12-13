@@ -1158,7 +1158,7 @@
         "missing": "Ez már nincs az SD-kártyán.",
         "full": "Nincs több hely az SD-kártyán.",
         "exists": "Már van ilyen nevű fájl az SD-kártyán.",
-        "changed": "A fájl időközben megváltozott. Semmi sem lett törölve.",
+        "changed": "Az SD-kártya vagy a fájl időközben megváltozott. Nézd meg újra, mielőtt törölsz.",
         "broken": "A fájl nem érkezett meg hiánytalanul. Próbáld újra.",
         "card": "Az SD-kártya nem fogadja el. Lehet, hogy elhasználódott, zárolt vagy hamis.",
         "large": "Ez a fájl túl nagy. Fájlonként legfeljebb 50 MB.",

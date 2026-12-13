@@ -32,8 +32,8 @@ int main() {
   }
 
   // Answers.
-  assert(answer("", ",\"time\":7", true, 12902, 4) == "{\"ok\":true,\"time\":7,\"free_mb\":12902,\"n\":4}");
-  assert(answer("gone", "", false, 1, 2) == "{\"ok\":false,\"why\":\"gone\"}");
+  assert(answer("", ",\"time\":7", true, 12902, 4, "0a1b2c3d") == "{\"ok\":true,\"time\":7,\"free_mb\":12902,\"n\":4,\"c\":\"0a1b2c3d\"}");
+  assert(answer("gone", "", false, 1, 2, "") == "{\"ok\":false,\"why\":\"gone\"}");
   storage::Info file;
   file.size = 251904;
   file.time = 1535406592;
@@ -53,7 +53,10 @@ int main() {
   assert(parts.text() == "cbf43926");
 
   // What no job may write or delete.
-  for (const char *path : {"/", "/Tessera", "/Tessera/.part", "/Tessera/.part/x"}) assert(kept(path));
+  for (const char *path : {"/", "/Tessera", "/tessera", "/TESSERA", "/TESSER~1", "/tesser~2/photos", "/Tessera/.part", "/Tessera/.part/x", "/tessera/.PART", "/Tessera/PART~1"}) assert(kept(path));
+  // One folder has one name: what FatFs would read past is no path here.
+  for (const char *path : {"/", "/Tessera", "/Tessera/.part/ab", "/a b.jpg", "/a.b/c", "/été/día.jpg", "/ a"}) assert(storage_wire::path_ok(path));
+  for (const char *path : {"", "/Tessera/", "/Tessera.", "/Tessera ", "/Tessera./photos", "/a /b", "/a../b", "/a/b. ", "//", "/../a"}) assert(!storage_wire::path_ok(path));
   for (const char *path : {"/Tessera/photos", "/Tessera/photos/a.jpg", "/Tessera/.partial", "/Tessera2", "/DCIM"}) assert(!kept(path));
   assert(join("/", "a") == "/a" && join("/a", "b") == "/a/b" && parent("/a/b") == "/a" && parent("/a") == "/");
 

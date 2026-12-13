@@ -423,6 +423,53 @@ class WithAScreen(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(done, {'deleted': 0, 'failed': [(key, 'changed'), ('f' * 20, 'changed')]})
         self.assertIn('/recipes.pdf', self.screen.card.files)
 
+    # ----- another card in the slot, so quick that nobody saw it empty -----
+    def exchange(self, files):
+        self.screen.insert(Card(files=files))
+
+    async def test_nothing_is_deleted_from_another_card_than_the_one_that_was_looked_at(self):
+        root = {one['name']: one for one in (await self.storage.files('s'))['entries']}
+        same = {'/DCIM/mine.jpg': (b'the only copy', OLD), '/recipes.pdf': (b'p' * 500, OLD)}  # the same name, size and time
+        self.exchange(same)
+        for name in ('DCIM', 'recipes.pdf'):
+            done = await self.storage.delete('s', [root[name]['key']])
+            self.assertEqual((done['deleted'], [why for _, why in done['failed']]), (0, ['changed']), name)
+        self.assertLessEqual(set(same), set(self.screen.card.files))
+        # What is read of the new card can be deleted from it, and what was read of the old one is forgotten.
+        root = {one['name']: one for one in (await self.storage.files('s'))['entries']}
+        self.assertEqual((await self.storage.delete('s', [root['DCIM']['key']]))['deleted'], 1)
+        self.assertNotIn('/DCIM/mine.jpg', self.screen.card.files)
+
+    async def test_several_at_once_stop_when_the_card_is_another(self):
+        keys = [one['key'] for one in (await self.storage.files('s'))['entries']]
+        self.exchange({'/DCIM/mine.jpg': (b'the only copy', OLD), '/recipes.pdf': (b'p' * 500, OLD)})
+        done = await self.storage.delete('s', keys)
+        self.assertEqual((done['deleted'], {why for _, why in done['failed']}, len(done['failed'])), (0, {'changed'}, len(keys)))
+        self.assertIn('/recipes.pdf', self.screen.card.files)
+
+    async def test_no_picture_of_the_card_before_is_shown_for_the_one_after(self):
+        self.screen.card.files['/a.jpg'] = (photo(), OLD)
+        self.screen.n += 1
+        self.hear()
+        [one] = [one for one in (await self.storage.files('s'))['entries'] if one['name'] == 'a.jpg']
+        self.exchange({'/a.jpg': (photo(colour=(250, 10, 10)), OLD)})
+        with self.assertRaises(Fault) as refused:
+            await self.storage.large('s', one['key'])
+        self.assertEqual(refused.exception.why, 'changed')
+
+    async def test_a_folder_stays_with_a_screen_that_names_no_card(self):
+        [folder] = [one for one in (await self.storage.files('s'))['entries'] if one['folder']]
+        self.storage.desk('s').word = ''
+        self.assertEqual((await self.storage.delete('s', [folder['key']]))['failed'], [(folder['key'], 'changed')])
+
+    async def test_a_file_that_stood_there_already_is_not_taken_away_with_a_cancelled_one(self):
+        raw = b'b' * 5000
+        self.screen.card.files['/same.bin'] = (raw, OLD)
+        desk = self.storage.desk('s')
+        desk.undone['gone'] = ('/same.bin', len(raw))
+        self.storage._undo(desk, '/same.bin', len(raw), 'application/json', b'{"ok": true, "there": true, "time": 5, "n": 1}')
+        self.assertEqual((desk.jobs, self.screen.card.files['/same.bin'][0]), ([], raw))
+
     async def test_a_cancelled_file_is_let_go_and_the_rest_goes_on(self):
         self.screen.hold = asyncio.Event()
         first, second = self.put('a.bin', b'a' * 3_000_000, album=False), self.put('b.bin', b'b' * 10, album=False)

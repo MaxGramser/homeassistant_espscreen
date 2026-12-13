@@ -1158,7 +1158,7 @@
         "missing": "Tego nie ma już na karcie SD.",
         "full": "Na karcie SD nie ma już miejsca.",
         "exists": "Na karcie SD jest już plik o tej nazwie.",
-        "changed": "Plik w międzyczasie się zmienił. Nic nie usunięto.",
+        "changed": "Karta SD lub plik zmieniły się w międzyczasie. Sprawdź ponownie przed usunięciem.",
         "broken": "Plik nie dotarł w całości. Spróbuj ponownie.",
         "card": "Karta SD go odrzuca. Może być zużyta, zablokowana lub podrobiona.",
         "large": "Ten plik jest za duży. Najwyżej 50 MB na plik.",

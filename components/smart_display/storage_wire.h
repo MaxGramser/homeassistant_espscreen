@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include "sd_files.h"
 #include "storage_volume.h"
@@ -18,6 +19,7 @@ struct Ask {
   uint64_t size = 0, most = 0;
   uint32_t time = 0;
   bool deep = false, folder = false;
+  std::string card;  // which card it is meant for (the wire's `c`); empty for whichever is in
 };
 
 // One flat JSON object, which is all the app ever sends here: texts, whole numbers, true and false. Not ArduinoJson, so
@@ -127,6 +129,7 @@ inline bool parse(const std::string &text, Ask &ask) {
     else if (key == "do") ask.what = value;
     else if (key == "path") ask.path = value;
     else if (key == "crc") ask.crc = value;
+    else if (key == "c") ask.card = value;
     else if (key == "deep") ask.deep = value == "true";
     else if (key == "folder") ask.folder = value == "true";
     else if (key == "size") good = number(value, UINT64_MAX, ask.size) && good;
@@ -167,10 +170,12 @@ inline std::string entry(const std::string &name, const storage::Info &info) {
 
 // The JSON answer, also the last line of a list: `more` is what the job adds (",\"time\":5"), `why` empty for a good one.
 // The room and the count are the card's as they are after the job; without a card there are none.
-inline std::string answer(const std::string &why, const std::string &more, bool card, uint32_t free_mb, uint32_t n) {
+// `word`: which card it is (storage_link.cpp, card_word).
+inline std::string answer(const std::string &why, const std::string &more, bool card, uint32_t free_mb, uint32_t n,
+                          const std::string &word) {
   std::string out = why.empty() ? "{\"ok\":true" : "{\"ok\":false,\"why\":" + quoted(why);
   out += more;
-  if (card) out += ",\"free_mb\":" + std::to_string(free_mb) + ",\"n\":" + std::to_string(n);
+  if (card) out += ",\"free_mb\":" + std::to_string(free_mb) + ",\"n\":" + std::to_string(n) + (word.empty() ? "" : ",\"c\":" + quoted(word));
   return out + "}";
 }
 
@@ -211,9 +216,26 @@ class Crc {
 // ---- our own folder ----
 constexpr char ROOT[] = "/Tessera";
 constexpr char PART[] = "/Tessera/.part";
-// What no job may write, replace or delete: the card itself, our folder whole, and what is on its way.
+// A path a job may name: as the card keeps it, so that one folder has one name here. FatFs drops dots and spaces from the end
+// of a name and reads past a slash at the end, so "/Tessera." is our own folder to it.
+inline bool path_ok(const std::string &path) {
+  if (!sd_files::path_ok(path)) return false;
+  if (path == "/") return true;
+  for (size_t at = 1; at <= path.size(); ++at)
+    if ((at == path.size() || path[at] == '/') && (path[at - 1] == '/' || path[at - 1] == '.' || path[at - 1] == ' ')) return false;
+  return true;
+}
+// What no job may write, replace or delete: the card itself, our folder whole, and what is on its way. A card knows no
+// capitals, and FAT32 gives a name with a small letter a short one beside it (TESSER~1).
 inline bool kept(const std::string &path) {
-  return path == "/" || path == ROOT || path == PART || path.compare(0, sizeof(PART), std::string(PART) + "/") == 0;
+  std::string low = path;
+  for (char &c : low) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 32);
+  const size_t next = low.find('/', 1);
+  const std::string first = low.substr(0, next), second = next == std::string::npos ? "" : low.substr(next, low.find('/', next + 1) - next);
+  const auto is = [](const std::string &name, const char *whole, const char *cut) { return name == whole || name.compare(0, std::strlen(cut), cut) == 0; };
+  if (low == "/") return true;
+  if (first.compare(0, 8, "/tesser~") == 0) return true;
+  return first == "/tessera" && (second.empty() || is(second, "/.part", "/part~"));
 }
 inline std::string join(const std::string &folder, const std::string &name) { return (folder == "/" ? "" : folder) + "/" + name; }
 inline std::string parent(const std::string &path) {

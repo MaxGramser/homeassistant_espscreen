@@ -31,6 +31,7 @@ class Card:
 class StorageScreen:
     def __init__(self, card=None):
         self.card, self.n = card, 1
+        self.mounts = 1
         self.task = self.link = None
         self.wanted = False
         self.knocks, self.seen, self.part = 0, [], {}
@@ -50,6 +51,7 @@ class StorageScreen:
 
     def insert(self, card):
         self.card, self.n = card, self.n + 1
+        self.mounts += 1
         self.part = {}
 
     def pull(self):
@@ -88,6 +90,8 @@ class StorageScreen:
         if self.busy:
             self.busy -= 1
             done = self.no('busy')
+        elif self.card and job.get('c', self.word()) != self.word():
+            done = self.no('changed')
         else:
             done = await getattr(self, 'do_' + job['do'], self.do_unknown)(http, job)
         if isinstance(done, dict):
@@ -109,7 +113,10 @@ class StorageScreen:
             assert answer.status in (204, 404), answer.status
 
     def facts(self, done):
-        return {**done, **({'free_mb': self.card.free_mb(), 'n': self.n} if self.card else {})}
+        return {**done, **({'free_mb': self.card.free_mb(), 'n': self.n, 'c': self.word()} if self.card else {})}
+
+    def word(self):
+        return f'card{self.mounts}'
 
     @staticmethod
     def no(why):
@@ -184,7 +191,7 @@ class StorageScreen:
         there = self.card.files.get(job['path'])
         if there:
             same = len(there[0]) == job['size'] and f'{zlib.crc32(there[0]):08x}' == job['crc']
-            return {'ok': True, 'time': there[1]} if same else self.no('exists')
+            return {'ok': True, 'there': True, 'time': there[1]} if same else self.no('exists')
         if self.card.free_mb() - job['size'] / 1048576 < RESERVE_MB:
             return self.no('full')
         part = self.part[job['id']] = bytearray()

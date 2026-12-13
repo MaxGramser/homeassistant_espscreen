@@ -1158,7 +1158,7 @@
         "missing": "That is no longer on the SD card.",
         "full": "No more room on the SD card.",
         "exists": "A file with that name is already on the SD card.",
-        "changed": "The file changed in the meantime. Nothing was deleted.",
+        "changed": "The SD card or the file changed meanwhile. Look again before you delete.",
         "broken": "The file didn't arrive in one piece. Try again.",
         "card": "The SD card refuses it. It may be worn, locked or fake.",
         "large": "This file is too large. At most 50 MB fits in one go.",

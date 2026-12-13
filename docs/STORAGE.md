@@ -123,18 +123,28 @@ The token is random, belongs to one screen and is dead two minutes after its las
 One job at a time. The same job may come again when the app heard nothing: each is safe to do twice, as said below.
 
 **A job** has `id` (a short text without a slash), `do`, and a `path` that is absolute on the card, in UTF-8, by the
-rules of `sd_files::path_ok`.
+rules of `storage_wire::path_ok`: no slash, dot or space at the end of a name, because FatFs reads past those and one
+folder would have several names. What is ours (`/Tessera` itself, `.part`) is refused whatever its capitals.
 
 | `do` | Also has | A good answer |
 |---|---|---|
 | `list` | `deep` (true: the folders below it too, at most 4 deep, names from the folder that was asked), `most` (entries) | `application/x-ndjson`, below |
-| `put` | `size` (bytes), `crc` (CRC-32 of the bytes as zlib counts it, 8 hex digits) | JSON with `time`, the time of the new file as a list gives it |
-| `delete` | `size` and `time` as `list` gave them, `folder` (true: a folder with everything in it, without `size` and `time`) | JSON |
+| `put` | `size` (bytes), `crc` (CRC-32 of the bytes as zlib counts it, 8 hex digits) | JSON with `time`, the time of the new file as a list gives it, and `there` true when the same file stood there already |
+| `delete` | `c`, `size` and `time` as `list` gave them, `folder` (true: a folder with everything in it, without `size` and `time`) | JSON |
 | `head` | `most` (bytes, at most 65536) | `application/octet-stream`: the first bytes of the file, sent as they are read |
 | `read` | `most` (bytes) | `application/octet-stream`: the file, sent as it is read. Larger than `most` is `large` |
 | `count` | nothing | JSON with `files` and `bytes` of everything in the folder |
 
-**An answer in JSON** (`application/json`) is `{"ok": true, "free_mb": 12902, "n": 4}` with what the table adds, or
+**The same card.** Every card that comes up gets a word of its own, another one each time, also after the screen started
+again. Every answer names it (`c`), and a job about something that was read of a card gives it back: a `delete`, a
+`head`,
+a `read` and the `list` of a folder a person opened. The screen does such a job only to that card, and looks again at
+every piece of it. So a card that is exchanged while a page still shows the one before, or in the middle of a folder,
+loses nothing: the job ends as `changed`, the app forgets what it read, and the person sees the new card. A folder is
+never deleted for an app or a screen that names no card.
+
+**An answer in JSON** (`application/json`) is `{"ok": true, "free_mb": 12902, "n": 4, "c": "5eed9c1b"}` with what the
+table adds, or
 `{"ok": false, "why": "full", "free_mb": 3, "n": 4}`. `free_mb` and `n` are the record's, as they are after the job, and
 may be left out when there is no card. Any job can answer with a failure in JSON, so the content type says which it is.
 
@@ -156,10 +166,10 @@ starts with a dot) and `/Tessera/.part` are left out.
 | `why` | When |
 |---|---|
 | `gone` | no card, or it was taken out during the job |
-| `missing` | no such file or folder. A `delete` of something that is not there is `missing`, which the app takes as done |
+| `missing` | no such file or folder. A `delete` of something that is not there is `missing`, which the app takes as done. A file inside a folder that FatFs lists and cannot find (a name of more than 255 bytes) is `card`: the folder stays |
 | `full` | a `put` that would leave less than 64 MB free |
 | `exists` | a `put` whose name is taken. A name that holds a file of the same size and the same CRC is `ok`: the app asked twice |
-| `changed` | a `delete` whose file has another size or time |
+| `changed` | a `delete` whose file has another size or time, and any job whose `c` is another card than the one that is in |
 | `broken` | the bytes of a `put` broke off, or do not match `crc` as they came |
 | `card` | the card refused a write or a read, or the read back does not match |
 | `large` | a `read` over `most`. Never for want of memory: no job needs a whole file in it |
@@ -170,6 +180,12 @@ starts with a dot) and `/Tessera/.part` are left out.
 the glass goes first, and an ESP32-S3 may need 11 seconds for one large photo. After the last byte of a `put` it waits
 for the read back as long as the file takes at 250 KB a second, and those 60 seconds more. A `count` and a `delete` of a
 folder get two minutes. Then it knocks again, with the same job.
+
+**Who can read and change it.** The link is plain HTTP on the home's own network, as the pictures and the voice are.
+The token keeps out who does not know it. Someone who can read the network's traffic can see the files that go over it,
+and someone who can change it can make up a job, a `delete` too. Neither gets further than this card: no job leaves it,
+and
+none formats or overwrites.
 
 The rest is HTTP and not actions for three reasons: names stay out of the recorder, an action holds 4 KB (`MAX_MESSAGE`)
 while a folder's list is far larger, and a photo is larger still.

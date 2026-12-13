@@ -1158,7 +1158,7 @@
         "missing": "Non è più sulla scheda SD.",
         "full": "Non c'è più spazio sulla scheda SD.",
         "exists": "Sulla scheda SD c'è già un file con questo nome.",
-        "changed": "Il file è cambiato nel frattempo. Non è stato eliminato nulla.",
+        "changed": "La scheda SD o il file è cambiato nel frattempo. Guarda di nuovo prima di eliminare.",
         "broken": "Il file non è arrivato intero. Riprova.",
         "card": "La scheda SD lo rifiuta. Potrebbe essere usurata, bloccata o falsa.",
         "large": "Questo file è troppo grande. Al massimo 50 MB per file.",
