@@ -48,7 +48,10 @@ const view = computed(() => {
   if (ui.route === "#plugins" && plugins.pluginsEnabled) return PluginsView;
   // Nothing chosen is the overview of every screen (app 0.4.0); a house without screens starts with the first.
   if (scr.currentScreen && doc.layout) return ScreenView;
-  return scr.selected || !inv.inventory.screens.length ? EmptyState : HomeView;
+  // A screen the address names is about to open: the overview, which starts a firmware for every screen, is not shown for
+  // the moment until it has.
+  const opening = scr.selected || inv.inventory.screens.some((screen) => screen.id === ui.screenNamed);
+  return opening || !inv.inventory.screens.length ? EmptyState : HomeView;
 });
 // The sidebar of a phone closes once something in it is chosen: a screen, the overview or another page.
 watch(() => [ui.route, scr.selected, ui.phone], () => { ui.sideOpen = false; });

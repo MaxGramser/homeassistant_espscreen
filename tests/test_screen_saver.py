@@ -676,6 +676,18 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((m.saver_message(screen)['cf']['m'], m.saver_message(paper)['cf']['m']), (0, 0))
 
 
+    async def test_the_editor_previews_a_choice_that_is_not_saved(self):
+        """Manager.saver_message of a choice (api/firmware-preview/saver): every feature of this app's own firmware, for a
+        screen that is away too, and nothing of what the screen itself shows changes with it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            m = Manager(with_screen_grid(self.ha()), Path(tmp) / 'screens.json')
+            screen = m.screen('text.d1_tiles')
+            m.savers.set('d1', {'show': True, 'face': 'digital', 'off': ['media', 'photos', 'camera']})
+            chosen = screen_saver.validate({'show': True, 'face': 'stack', 'off': ['media', 'photos', 'camera']})
+            self.assertEqual(m.saver_message(screen, chosen)['cf']['f'], 'stack')
+            self.assertNotIn('cf', m.saver_message(screen), 'the screen keeps its own')
+
+
 class TheGlassToItself(unittest.TestCase):
     """The screensaver's picture is the full view without its bar: an empty bar stood on the black glass until the first
     photo came, once the bar was made by a part the screensaver did not know of (2026-12-13)."""

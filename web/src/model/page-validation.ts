@@ -9,8 +9,7 @@ import rules from './page-rules.json';
 import { cleanPreset, MAX as PRESETS_MAX } from './light-presets';
 import type { PageLayout, PageTile } from '../types';
 import { allTiles } from './page-tiles';
-import { climateParts, climatePartsChoice } from './tile-text';
-import { isDegrees } from './tall-controls';
+import { climateParts, climatePartsChoice, isDegrees } from './tile-text';
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const matches = (pattern: RegExp, value: string) => value.match(pattern)?.[0] === value;

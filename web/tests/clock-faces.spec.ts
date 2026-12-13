@@ -1,16 +1,24 @@
 // The screensaver clock's faces (module clock_faces): offered only where the board has them, a face picked from small
 // pictures of the glass, and its look, numerals and seconds hand. Glass takes twelve numerals only on glass about as
 // wide as it is tall, and the faces that show the time alone leave the temperature out.
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import SaverClock from "../src/components/SaverClock.vue";
-import { LIBRARY_FACES, bauhaus, minuteHandOf, mix32, ringEdge, stood, twelveFits } from "../src/model/clock-faces";
+import { LIBRARY_FACES, minuteHandOf, twelveFits } from "../src/model/clock-faces";
 import type { Inventory, ScreensaverView } from "../src/types";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useScreenStore } from "../src/stores/screen";
 import { useScreensaverStore } from "../src/stores/screensaver";
 import { useUiStore } from "../src/stores/ui";
+import { inSight } from "./helpers/browser";
+import type { SaverPacket } from "../src/wasm/saver";
+
+// What the firmware is told to draw (wasm/saver.ts): the last message of the large picture, and of each face's small one.
+const { drawSaver } = vi.hoisted(() => ({ drawSaver: vi.fn(async (_room: unknown, _packet: SaverPacket) => true) }));
+vi.mock("../src/wasm/saver", () => ({ drawSaver }));
+const drawnFace = (face: string, seconds: number) => drawSaver.mock.calls.map(([, packet]) => packet.cf as Record<string, unknown> | undefined)
+  .filter((cf) => cf?.f === face && cf.s === seconds).at(-1);
 
 const saver = (patch: Partial<ScreensaverView> = {}): ScreensaverView => ({
   show: true, media: "", more: [], camera: "", order: ["media", "camera", "clock"], off: [], weather: "auto", items: [],
@@ -18,7 +26,7 @@ const saver = (patch: Partial<ScreensaverView> = {}): ScreensaverView => ({
 });
 function screen(width: number, height: number, patch: Partial<ScreensaverView> = {}, inks = 0) {
   useInventoryStore().inventory = {
-    screens: [{ id: "hall", name: "Hall", virtual: true, shape: { width, height, ...(inks ? { inks } : {}) }, screensaver: saver(patch) }],
+    screens: [{ id: "hall", name: "Hall", virtual: true, shape: { width, height, columns: 2, rows: 3, dpi: 170, look: "standard", ...(inks ? { inks } : {}) }, screensaver: saver(patch) }],
     entities: [{ id: "weather.home", name: "Home" }], builtin: [], header: { max_items: 6, builtin: [] },
   } as unknown as Inventory;
   useScreenStore().selected = "hall";
@@ -26,16 +34,19 @@ function screen(width: number, height: number, patch: Partial<ScreensaverView> =
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new Error("offline"))));
   useUiStore().tab = "settings";
+  drawSaver.mockClear();
+  inSight();
 });
 
 describe("the clock's faces", () => {
-  it("are offered only on a board with their module", () => {
+  it("are offered only on a board with their module", async () => {
     screen(480, 480, { faces: false, face: "glass" });
     const wrapper = mount(SaverClock, { props: { index: -1 } });
     expect(wrapper.find("#saver-faces").exists()).toBe(false);
     // A face saved for it still shows the digital clock there, as the screen does.
     expect(useScreensaverStore().face).toBe("digital");
-    expect(wrapper.find(".saver-glass-time").exists()).toBe(true);
+    await flushPromises();
+    expect(drawSaver.mock.calls.map(([, packet]) => packet)).toEqual([{ op: "saver", k: "clock" }]);
   });
 
   it("picks a face from its picture and shows its options", async () => {
@@ -44,9 +55,11 @@ describe("the clock's faces", () => {
     expect(wrapper.findAll(".face-pick").map((b) => b.attributes("data-face"))).toEqual(["digital", "glass", "classic", "bauhaus", ...LIBRARY_FACES]);
     expect(wrapper.find("#saver-weather").exists()).toBe(true);
     await wrapper.find('.face-pick[data-face="glass"]').trigger("click");
-    await nextTick();
+    await flushPromises();
     expect(useScreenStore().currentScreen!.screensaver!.face).toBe("glass");
-    expect(wrapper.find(".saver-glass.face svg").exists()).toBe(true);
+    // The firmware draws it as it is set up, and every face to choose from by the time alone.
+    expect(drawnFace("glass", 1)).toEqual({ f: "glass", n: 4, s: 1, m: 1, l: "dark" });
+    for (const face of LIBRARY_FACES) expect(drawnFace(face, 0)).toMatchObject({ f: face, m: 1 });
     // Glass shows the time alone: no temperature to choose, its numerals and the seconds hand instead.
     expect(wrapper.find("#saver-weather").exists()).toBe(false);
     expect(wrapper.text()).toContain("Numbers");
@@ -56,25 +69,19 @@ describe("the clock's faces", () => {
   it("has its minute hand, or its hour hand alone as a screen of e-paper starts with", async () => {
     // What is chosen holds; where nothing is, none on e-paper and one on every other glass.
     expect([minuteHandOf(undefined, false), minuteHandOf(null, true), minuteHandOf(true, true), minuteHandOf(false, false)]).toEqual([true, false, true, false]);
-    // Without it a face is drawn for the ten minutes it stands for (the firmware's still_glass.h).
-    const at = new Date(2026, 9, 16, 10, 38, 20);
-    expect(stood(at, true)).toBe(at);
-    expect(stood(at, false)).toEqual(new Date(2026, 9, 16, 10, 30));
-    expect(stood(new Date(2026, 9, 16, 23, 59, 59), false)).toEqual(new Date(2026, 9, 16, 23, 50));
-
     screen(480, 480, { face: "bauhaus" });
     const wrapper = mount(SaverClock, { props: { index: -1 } });
-    const hands = () => wrapper.findAll(".saver-glass.face svg > line").length;
     const key = (id: string) => wrapper.find(`#${id} [role="switch"]`);
     expect(wrapper.text()).toContain("Minute hand");
     expect(useScreensaverStore().minuteHand).toBe(true);
     expect([key("saver-minute-hand").attributes("aria-checked"), key("saver-seconds").attributes("aria-checked")]).toEqual(["true", "true"]);
-    expect(hands()).toBe(3);
+    await flushPromises();
+    expect(drawnFace("bauhaus", 1)).toMatchObject({ m: 1 });
     await key("saver-minute-hand").trigger("click");
-    await nextTick();
+    await flushPromises();
     expect(useScreenStore().currentScreen!.screensaver!.minute_hand).toBe(false);
     // The hour hand alone: no seconds hand either, and its switch waits for the minute hand.
-    expect(hands()).toBe(1);
+    expect(drawnFace("bauhaus", 0)).toMatchObject({ m: 0 });
     expect(key("saver-seconds").attributes("aria-checked")).toBe("false");
     expect(key("saver-seconds").attributes("disabled")).toBeDefined();
     expect(useScreenStore().currentScreen!.screensaver!.seconds ?? true).toBe(true);
@@ -83,11 +90,11 @@ describe("the clock's faces", () => {
     screen(800, 480, { face: "bauhaus" }, 2);
     const paper = mount(SaverClock, { props: { index: -1 } });
     expect(useScreensaverStore().minuteHand).toBe(false);
-    expect(paper.findAll(".saver-glass.face svg > line").length).toBe(1);
     await paper.find('#saver-minute-hand [role="switch"]').trigger("click");
     await nextTick();
     expect(useScreenStore().currentScreen!.screensaver!.minute_hand).toBe(true);
-    expect(paper.findAll(".saver-glass.face svg > line").length).toBe(3);
+    await flushPromises();
+    expect(drawnFace("bauhaus", 1)).toMatchObject({ m: 1 });
   });
 
   it("offers twelve numerals only on glass about as wide as it is tall", () => {
@@ -100,20 +107,5 @@ describe("the clock's faces", () => {
     const numbers = wrapper.findAll(".seg button").map((b) => b.text());
     expect(numbers).toContain("4");
     expect(numbers).not.toContain("12");
-  });
-
-  it("follows the glass's rectangle and the firmware's Bauhaus", () => {
-    // A ray straight up leaves at the top, one at three o'clock at the side, one into a corner at the corner.
-    expect(ringEdge(0, 400, 240)).toBeCloseTo(240);
-    expect(ringEdge(Math.PI / 2, 400, 240)).toBeCloseTo(400);
-    // The same hash as clock_faces::mix32, so the editor's composition is the screen's.
-    expect(mix32(0)).toBe(0);
-    expect(mix32(1)).toBe(mix32(1));
-    const at = new Date(2026, 9, 16, 10, 9);
-    const a = bauhaus(800, 480, at, false), b = bauhaus(800, 480, new Date(2026, 9, 16, 10, 10), false);
-    expect(a.squares.length).toBe(15);
-    // A new ten minutes is a new composition, around a clock that stays in the middle.
-    expect(a.squares.map((q) => q.ground).join()).not.toBe(b.squares.map((q) => q.ground).join());
-    expect([a.cx, a.cy, b.cx, b.cy]).toEqual([400, 240, 400, 240]);
   });
 });

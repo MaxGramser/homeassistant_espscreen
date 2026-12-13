@@ -15,7 +15,7 @@ import ActionPicker from "./ActionPicker.vue";
 import IconChoices from "./IconChoices.vue";
 import IconPicker from "./IconPicker.vue";
 import TileAnchor from "./TileAnchor.vue";
-import { coverPrimary, coverTiltKind, hasCoverTilt, isDegrees, withCoverTilt } from "../model/tall-controls";
+import { coverPrimary, coverTiltKind, hasCoverTilt, withCoverTilt } from "../model/cover-tilt";
 import ChoiceField from "./ChoiceField.vue";
 import ButtonSection from "./inspector/ButtonSection.vue";
 import CalendarSection from "./inspector/CalendarSection.vue";
@@ -39,7 +39,7 @@ import UiChips from "./ui/UiChips.vue";
 import UiMenu from "./ui/UiMenu.vue";
 import UiMenuItem from "./ui/UiMenuItem.vue";
 import rules from "../model/page-rules.json";
-import { lineParts as linePartsOf, climateParts, climatePartsChoice } from "../model/tile-text";
+import { lineParts as linePartsOf, climateParts, climatePartsChoice, isDegrees } from "../model/tile-text";
 import { precisionOffered } from "../model/display-precision";
 import { controlChoices, controlHint, displayChoices, displayHint, goesToChoices, goesToHint, offeredChoices, presetsOffered, roomHere, sliderOffered, subChoices,
   tapChoices, tapHint, tileControls, tileDisplay, tiltOffered, type TilePanel } from "../model/tile-options";
@@ -49,7 +49,8 @@ import { useEntitiesStore } from "../stores/entities";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
 import { useInventoryStore } from "../stores/inventory";
-import { moveTileAndFollow, otherPages, removeTile, retargetPageTile, setTileOption, tilePanel } from "../editor/tiles";
+import { moveTileAndFollow, otherPages, removeTile, retargetPageTile, setTileOption, tilePanel, withOption } from "../editor/tiles";
+import { useTilePreview } from "../composables/useTilePreview";
 import TileMenuItems from "./TileMenuItems.vue";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
@@ -237,16 +238,15 @@ const controlsShown = computed(() => (domain.value !== "screen" && !goesTo.value
 // What the pointer rests on is drawn on the tile before it is picked (ChoiceField does the same for its lists).
 const subSample = (kind: string) => kind === "attr" ? `attr:${subAttribute.value || "state"}` : kind === "text" ? `text:${subText.value || t("editor.tile.sub.text_placeholder")}` : kind;
 const controlSample = (key: string) => domain.value === "cover" ? withCoverTilt(key, tiltSelected.value) : key;
-function previewBackground(key: string | null) {
-  if (key && props.tile.id && key !== (props.tile.options?.background || "auto")) insp.optionPreview = { tileId: props.tile.id, key: "background", value: key };
-  else if (insp.optionPreview?.key === "background") insp.optionPreview = null;
-}
+const look = useTilePreview(() => props.tile);
+const previewBackground = (key: string | null) => look.show(key && key !== (props.tile.options?.background || "auto") ? withOption(props.tile, "background", key) : null);
+look.offer(() => (key.value || buttonTile.value ? [] : backgrounds.value.map(([name]) => withOption(props.tile, "background", name))));
 // What takes the place under the tile instead of its settings: its icons, the actions to perform, or another entity.
 const place = computed(() => (insp.entityPickerOpen && domain.value !== "screen" ? "entity"
   : insp.actionPickerOpen && tap.value === "action" && domain.value !== "screen" && !goesTo.value ? "action"
   : insp.iconPickerOpen && showIcon.value ? "icon" : ""));
 const placeTitle = computed(() => ({ entity: t("editor.broken.fix.choose"), action: t("editor.action.label"), icon: t("editor.icon.label") } as Record<string, string>)[place.value] || "");
-function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; insp.entityPickerOpen = false; insp.optionPreview = null; }
+function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; insp.entityPickerOpen = false; look.show(null); }
 const backgroundName = computed(() => inv.inventory.backgrounds?.[props.tile.options?.background || "auto"]?.label || "");
 </script>
 

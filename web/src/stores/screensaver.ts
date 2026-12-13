@@ -20,6 +20,7 @@ import { usePluginsStore } from "./plugins";
 import { lookups } from "./lookup";
 import { useRegionStore } from "./region";
 import { inksOf, useScreenStore } from "./screen";
+import type { SaverPacket } from "../wasm/saver";
 import { useSettingsStore } from "./settings";
 import { itemList, useTopbarStore } from "./topbar";
 import { useUiStore } from "./ui";
@@ -325,13 +326,10 @@ export const useScreensaverStore = defineStore("screensaver", () => {
   });
   // A face's minute hand: as chosen, and where nothing is chosen, none on a screen of e-paper and one on every other.
   const minuteHand = computed(() => minuteHandOf(saver.value?.minute_hand, inksOf(scr.currentScreen ?? undefined) > 0));
-  // The face's own look: dark, light, or the screen's Dark mode.
-  const faceDark = computed(() => {
-    const look = saver.value?.look || "dark";
-    if (look !== "auto") return look === "dark";
-    const dark = settings.settingValues().dark_mode;
-    return dark === true || dark === 1;
-  });
+  /** The message a screen gets for one of its own faces as it is set up now (screen_saver.face): what the small pictures
+   * of the faces are drawn from, which show the time alone. */
+  const facePacket = (kind: SaverFaceKind, seconds = saver.value?.seconds ?? true): SaverPacket => ({ op: "saver", k: "clock",
+    ...(kind === "digital" ? {} : { cf: { f: kind, n: saver.value?.numerals ?? 4, s: minuteHand.value && seconds ? 1 : 0, m: minuteHand.value ? 1 : 0, l: saver.value?.look || "dark" } }) });
   const clockPreview = computed(() => {
     const clock = clockSample(ui.now, region.clock24, region.screenLanguage);
     const degrees = weatherSource.value ? entities.liveOf(weatherSource.value)?.a?.temperature : undefined;
@@ -344,7 +342,7 @@ export const useScreensaverStore = defineStore("screensaver", () => {
 
   return {
     saver, saverReady, standbyOn, savedOrder, players, cameraChoices, weatherChoices, saverItems, weatherSource, glassRatio, clockPreview,
-    facesHere, face, glassSize, faceDark, minuteHand, photosHere, photos, cardHere, fromCard, folderTitles, pluginSteps, addableSteps, canAddStep, clockPluginFace,
+    facesHere, face, glassSize, facePacket, minuteHand, photosHere, photos, cardHere, fromCard, folderTitles, pluginSteps, addableSteps, canAddStep, clockPluginFace,
     // What the card and the drawers read as they draw (stores/lookup.ts).
     ...lookups({ isOn, stepsShown, stepPlace, entityPlace, entitiesOf, summary, stepLabel, stepIcon, pluginHere, pluginSetting, pluginValues,
       facesFor, faceOf, faceName, folderTitle, playOnOf }),

@@ -3,7 +3,7 @@ Assistant's dialog does, and its keys are tiles that perform remote.send_command
 remote/icons.json, remote/services.yaml, state_color.ts, more-info-remote.ts). Here: the add-on's side. The firmware is
 read from its real cards in web/wasm/test_remote_card.mjs (the tile's icon and activity, the dialog's activities and
 power key, the keypad's commands, every clean tap) and checked in tests/test_tile_controls.cpp (routes, keys, amber
-while on); the editor in web/tests (layout.spec.ts: colours; tile-text.spec.ts: the activity; library.spec.ts: the
+while on); the editor in web/tests (layout.spec.ts: colours; library.spec.ts: the
 filter; tile-options.spec.ts: the commands offered for Send command).
 """
 from firmware_sources import firmware_domains

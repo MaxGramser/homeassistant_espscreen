@@ -4,10 +4,9 @@
 // sun's above and below the horizon, and the fallback of a domain without one.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const ICONS = JSON.parse(readFileSync(new URL('../../tests/fixtures/tile-icons.json', import.meta.url), 'utf8'));
 // Each tile in a state that shows its domain's own icon (a light that is on: an off one is crossed out).
 const STATE = { light: 'on', humidifier: 'on', automation: 'on', remote: 'on', person: 'home', timer: 'idle', vacuum: 'docked' };
@@ -26,7 +25,7 @@ const below = [{ entity: 'sun.sun', state: 'below_horizon' }, ICONS.sun.below_ho
 
 async function glyphs(list) {
   assert.ok(list.length <= 64, 'one page of 8 x 8');
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(1280, 800, 149, 8, 8), 1);
   configure(connection(m), 'Icons', 8, list.map(([tile], slot) => ({ ...tile, name: '', a: {}, slot, o: {} })));
   let ms = 0;

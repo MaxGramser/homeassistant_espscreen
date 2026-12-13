@@ -84,6 +84,8 @@ MEDIA_SOURCE = re.compile(r'^media-source://[^\s]{1,500}$')
 # The faces of the clock library (firmware 0.60.0+, docs/CLOCK_FACES.md), which the clock tile shares: only to a screen
 # whose hello says clock_library; any other draws the digital clock in their place.
 LIBRARY_FEATURE = 'clock_library'
+# What the app's own firmware takes: the editor's preview of a choice (Manager.saver_message).
+FEATURES = frozenset((KEYS_FEATURE, ITEMS_FEATURE, FACES_FEATURE, PHOTOS_FEATURE, CARD_FEATURE, LIBRARY_FEATURE))
 LIBRARY_FACES = ('stack', 'ring', 'fan', 'sun', 'dots', 'words', 'lcd', 'wander', 'onedot', 'pride')
 FACES = ('digital', 'glass', 'classic', 'bauhaus', *LIBRARY_FACES)
 LOOKS = ('dark', 'light', 'auto')

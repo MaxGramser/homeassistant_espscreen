@@ -46,7 +46,7 @@ sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 import catalogue  # noqa: E402
 import calendar_feed  # noqa: E402
 import todo_feed  # noqa: E402
-from core import BUILTIN, Grid, drawn_controls, extras, span_of, span_offered, state_message  # noqa: E402
+from core import BUILTIN, Grid, PreviewFeatures, drawn_controls, extras, span_of, span_offered, state_message  # noqa: E402
 
 WASM = ROOT / 'web/src/wasm/firmware_preview.wasm'
 MANIFEST = ROOT / 'web/wasm/generated/firmware_renderer_manifest.h'
@@ -231,11 +231,14 @@ def uncovered(kinds=None, excluded=None):
 
 
 def boards():
-    """The glass and grids of every board as the editor's preview has them, one per distinct shape and density: each
+    """The glass and grids of every board as the editor's preview has them, one per distinct shape and preview profile
+    (web/src/wasm/renderer.json: boards of one density may have fonts and a frame of their own): each
     way's own grid, and the finest the editor offers that way (firmware 0.53.0+, looks/shared/grid.yaml). The finest is
     `finest`: its cells are the smallest a screen can be given, on purpose wider than what reads well (docs/RESPONSIVE.md,
     "The grid a screen is given"), so there it is held to what must never happen (FINEST), not to how well it reads."""
     shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text())
+    profiles = {board: profile['key'] for profile in json.loads((ROOT / 'web/src/wasm/renderer.json').read_text())['profiles']
+                for board in profile['boards']}
     wanted = [key for key in os.environ.get('LAYOUT_AUDIT_BOARDS', '').split(',') if key]
     seen, found = {}, []
     for key, shape in shapes.items():
@@ -250,7 +253,7 @@ def boards():
                 # A board without pictures draws its cards without a cover's place (firmware 0.46.0), so it is a shape of
                 # its own even on the glass of a board with them.
                 pictures = bool(shape.get('camera'))
-                shape_key = (o['width'], o['height'], columns, rows, shape['dpi'], pictures)
+                shape_key = (o['width'], o['height'], columns, rows, profiles[shape['board']], pictures)
                 finest = (columns, rows) != (o['columns'], o['rows'])
                 if shape_key in seen:
                     # Another board's own grid is held to every rule.
@@ -259,7 +262,7 @@ def boards():
                 name = (f'{key}-{side}' if not finest else
                         f'{key}-{side}-{rows}rows' if columns == o['columns'] else f'{key}-{side}-{columns}x{rows}')
                 seen[shape_key] = {'key': name, 'width': o['width'], 'height': o['height'], 'columns': columns,
-                                   'rows': rows, 'dpi': shape['dpi'], 'pictures': pictures, 'finest': finest}
+                                   'rows': rows, 'dpi': shape['dpi'], 'board': shape['board'], 'pictures': pictures, 'finest': finest}
                 found.append(seen[shape_key])
     return found
 
@@ -288,9 +291,15 @@ def variants(domain):
     return [('display', item['key'], item) for item in displays[1:]] + [('controls', item['key'], item) for item in controls[1:]]
 
 
-def message(kind, size, name, display=None, controls=None):
+# The tiles only a screen of the full tier is given (docs/MODULES.md), by the feature its hello names for them: a board
+# with 4 MB of flash is laid out by the lite firmware, which refuses them as its screens never get them.
+NEEDS = {'todo': todo_feed.FEATURE}
+
+
+def message(kind, size, name, display=None, controls=None, features=None):
     """The tile as the app sends it to a screen (server.tile_message, page_delivery.tile_message): its state message
-    with the extras and history the app adds, the controls cut to what the entity can draw."""
+    with the extras and history the app adds, the controls cut to what the entity can draw and the screen draws
+    (`features`: what the preview of its board draws, core.PreviewFeatures)."""
     case = KINDS[kind]
     options = {'size': size, **case.get('options', {})}
     if display:
@@ -309,7 +318,7 @@ def message(kind, size, name, display=None, controls=None):
     if case.get('todo'):
         numbers = todo_feed.Numbers().update(case['entity'], case['todo'])
         extra = {**(extra or {}), 'todo': todo_feed.card(tile, case['todo'], numbers, 127, timezone.utc, NOW)}
-    out = drawn_controls(state_message(0, tile, states, extra), None)
+    out = drawn_controls(state_message(0, tile, states, extra), features)
     if case.get('history') and case['entity'].startswith('sensor.'):
         out['history'] = case['history']
     out.pop('v', None)
@@ -336,8 +345,12 @@ def cases():
 
 def layouts(screen):
     grid = Grid(screen['columns'], screen['rows'])
+    features = PreviewFeatures(screen['board'])
+    given = [kind for kind in KINDS if NEEDS.get(type_of(kind), '') in features or type_of(kind) not in NEEDS]
     out, seen = [], set()
     for kind, display, controls, names in cases():
+        if kind not in given:
+            continue
         item = catalogue.option(type_of(kind), 'displays', display) if display else None
         for size in KINDS[kind].get('sizes') or sizes(grid):
             if item and item.get('wide') and not two_columns(size, grid):
@@ -345,7 +358,7 @@ def layouts(screen):
             if item and (item.get('sizes') or {}).get(size) is False:
                 continue
             for name in names:
-                tile = message(kind, size, name, display, controls)
+                tile = message(kind, size, name, display, controls, features)
                 # A control set a card of this size has no room for is the card without one: laid out once is enough.
                 fingerprint = json.dumps(tile, sort_keys=True)
                 if fingerprint in seen:
@@ -355,11 +368,11 @@ def layouts(screen):
                 out.append({'key': f'{label} {size} {"long" if name == LONG else "short"}', 'tiles': [tile],
                             'pages': KINDS[kind].get('pages', 1)})
     # Full pages: a card in every cell, and one wide card a row, the kinds taking turns, every name the long one.
-    kinds = [kind for kind in KINDS if not KINDS[kind].get('sizes') and not KINDS[kind].get('pages')]
+    kinds = [kind for kind in given if not KINDS[kind].get('sizes') and not KINDS[kind].get('pages')]
     cells = grid.columns * grid.rows
-    out.append({'key': 'every cell', 'tiles': [{**message(kinds[i % len(kinds)], 'single', LONG), 'slot': i} for i in range(cells)]})
+    out.append({'key': 'every cell', 'tiles': [{**message(kinds[i % len(kinds)], 'single', LONG, features=features), 'slot': i} for i in range(cells)]})
     if grid.columns >= 2:
-        out.append({'key': 'wide rows', 'tiles': [{**message(kinds[i % len(kinds)], 'wide', LONG), 'slot': i * grid.columns}
+        out.append({'key': 'wide rows', 'tiles': [{**message(kinds[i % len(kinds)], 'wide', LONG, features=features), 'slot': i * grid.columns}
                                                   for i in range(grid.rows)]})
     return out
 

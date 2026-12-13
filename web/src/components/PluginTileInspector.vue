@@ -20,6 +20,7 @@ import Section from "./ui/Section.vue";
 import UiPicker from "./ui/UiPicker.vue";
 import UiSelect from "./ui/UiSelect.vue";
 import { usePluginsStore } from "../stores/plugins";
+import { usePluginCodeStore } from "../stores/plugin-code";
 import { removeTile, setTileOption, tileSizeChoices } from "../editor/tiles";
 import SwitchRow from "./ui/SwitchRow.vue";
 import { useUiStore } from "../stores/ui";
@@ -29,6 +30,7 @@ import { useScreenStore } from "../stores/screen";
 import { useSessionStore } from "../stores/session";
 
 const plugins = usePluginsStore();
+const code = usePluginCodeStore();
 const ui = useUiStore();
 const insp = useInspectorStore();
 const scr = useScreenStore();
@@ -36,6 +38,8 @@ const session = useSessionStore();
 
 const props = defineProps<{ tile: Tile }>();
 const kind = computed(() => plugins.pluginTileOf(props.tile.entity)!);
+// Whether the plugin's own code draws the tile here, as on its card (TileFace.vue).
+const drawnHere = computed(() => Boolean(code.drawnBy(scr.currentScreen, props.tile.entity)));
 const values = computed<Record<string, PluginValue>>(() => ({ ...pluginDefaults(kind.value.tile), ...(props.tile.options?.plugin || {}) }));
 // `undefined` takes the option off the tile: a number that may stay empty is kept as no key at all.
 function set(option: PluginTileOption, value: PluginValue | undefined) {
@@ -114,7 +118,7 @@ const openPlugin = () => void (scr.selected && session.openTab(scr.selected, "pl
       <SwitchRow v-if="sizes.includes('full') && sizes.length > 1" :label="t('editor.plugin_tile.whole_page')"
         :model-value="isPage" @update:model-value="setPage" />
       <p class="hint">{{ sizesHint }}</p>
-      <p class="hint">{{ t(kind.tile.preview ? "editor.plugin_tile.live" : "editor.plugin_tile.placeholder") }}</p>
+      <p class="hint">{{ t(drawnHere ? "editor.plugin_tile.live" : "editor.plugin_tile.placeholder") }}</p>
     </Section>
   </div>
   <div class="dr-foot">

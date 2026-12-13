@@ -33,10 +33,8 @@ export type PluginTile = {
   domains?: string[]; options?: PluginTileOption[]; example?: Texts;
   // Its entity options can be filled from one Home Assistant device (plugin API 0.26, `from_device`: deviceFills).
   from_device?: boolean;
-  // The add-on draws a preview of it from its data (api/plugins/<id>/preview/<tile>): the manifest names one.
-  preview?: boolean;
   // Places for pictures on the tile (plugin API 0.10, the manifest's `pictures`), shown where the screen has the
-  // memory for them; the mockup draws none (it cannot run the plugin's C++).
+  // memory for them.
   pictures?: number;
   // The entities that have every attribute the tile needs (the manifest's `has_attributes`), from the add-on; absent
   // when the tile takes any entity of its domains.
@@ -168,8 +166,6 @@ export const PLUGIN_TYPES: PluginType[] = ["tiles", "screensavers", "functions",
 // What a plugin is about, in its maker's word (plugin_manifest.TOPICS): the chips under the tabs.
 export const PLUGIN_TOPICS = ["time", "weather", "calendar", "home", "energy", "travel", "money", "sports", "news", "media",
   "photos", "fun", "voice", "tech"] as const;
-// What a screen can have that a plugin needs (plugin_manifest.FEATURES): each a promise about one ESPHome id.
-export const PLUGIN_FEATURES = ["speaker", "microphone", "media_player", "camera", "camera_sensor", "bluetooth", "sd_card"] as const;
 export type PluginStage = "stable" | "beta" | "example";
 export type Plugin = {
   id: string;

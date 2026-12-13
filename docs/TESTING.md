@@ -47,18 +47,21 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   floor. A new catalogue type fails it until it has a case; what the firmware does today that it would flag is listed
   in its `KNOWN` and `TOUCH_FLOORS` with the code behind it. Without Node or the preview it is skipped on a laptop and
   fails in CI, and a preview older than the firmware sources fails everywhere.
-- **The editor draws the firmware's numbers** (`tests/test_editor_parity.py`): the editor's mockup ports the firmware's
-  sizes to TypeScript (`web/src/model/`), and this test compiles the real C++ headers, runs the real TypeScript and,
-  where LVGL's grid decides, asks the firmware preview, on every board shape: the scale, the pill and mode bar, card
-  widths and heights, the top bar, a Big number card (its head, faces and places, with and without the page bar),
-  tile sizes and spans, and the colours of a tile. Change one side and it fails until the other follows.
-  `tests/test_editor_parity_faces.py` does the same for a sensor's meter (meter_card.h's plan, on a sweep of rooms) and
-  the screensaver's clock faces (module_clock_faces.cpp's Bauhaus and Glass ring), and `tests/test_language_region.py`
-  for the editor's plural rules. `tests/test_icon_glyphs.py` holds every icon of the fixed set in its circle on every
-  board: the face and the place runtime_tiles' own `center_icon` gives it, compiled against a font that answers with the
-  glyph ESPHome's `glyph_to_glyphinfo` builds, against the editor's `circleIcon` (docs/ICONS.md, "An icon in its
-  circle"); it needs the add-on's ESPHome. `tools/check.sh` runs all four with `EDITOR_PARITY=1` after its `npm ci`. `tests/test_setting_ranges.py` does the same for the range of every screen setting, in all five places it
-  is written.
+- **The editor shows the firmware's pixels where they belong** (`web/tests/firmware-geometry.spec.ts`): the editor draws
+  no card, but it lays the pages out, so for every board in `boards.json`, lying down and standing up, with and without
+  the page bar, the real preview is asked where each card stands and the editor must put it on the same pixels. A board
+  whose sizes or fonts differ has a preview profile of its own (docs/EMULATOR_ARCHITECTURE.md, "Every glass its own
+  profile").
+- **The editor keeps the firmware's numbers** (`tests/test_editor_parity.py`): the few sizes and rules the editor works
+  out itself are ported to TypeScript (`web/src/model/`), and this test compiles the real C++ headers, runs the real TypeScript and,
+  where LVGL's grid decides, asks the firmware preview, on every board shape: the scale, the room of a card and of a
+  section, the top bar, tile sizes and spans, the colours of a tile, a light's presets and what a tap does. Change one
+  side and it fails until the other follows. `tests/test_language_region.py` does the same for the editor's plural
+  rules. `tools/check.sh` runs them with `EDITOR_PARITY=1` after its `npm ci`. `tests/test_setting_ranges.py` does the
+  same for the range of every screen setting, in all five places it is written.
+- **A button's icon keeps one size** (`tests/test_icon_glyphs.py`): no glyph steps down on a key, by the ink ESPHome's
+  own `glyph_to_glyphinfo` builds at every board's icon fonts (docs/ICONS.md, "An icon in its circle"), so it needs the
+  add-on's ESPHome (`screen_manager/Dockerfile`), which `tools/check.sh` asks for with the other Python packages.
 - **No feature bit counted by hand** (`tests/test_feature_bits.py`): the firmware, the add-on and the editor test Home
   Assistant's `supported_features` only through the constants generated from the catalogue (docs/CATALOGUE.md).
 - **C++ tests**: every `tests/*.cpp`, compiled with `clang++ -std=c++17 -Wall -Wextra -Werror -I.` and run. They test
@@ -66,8 +69,6 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
 - **Generated files are current**: `tools/check_packages.py` (the boards define every name the core uses, and no board
   file repeats what it would get anyway), and the `--check` of `tools/generate_board_shapes.py`,
   `generate_entries.py`, `generate_issue_templates.py`, `generate_icons.py` and `generate_catalogue.py`.
-  `generate_icons.py` asks ESPHome for the box of every icon (docs/ICONS.md, "An icon in its circle"), so it needs the
-  add-on's ESPHome (`screen_manager/Dockerfile`), which `tools/check.sh` asks for with the other Python packages.
 - **Firmware numbers** (`tools/affected_boards.py --verify`): a change that reaches a board raises that board's
   number (docs/BOARD_RELEASES.md).
 - **Home Assistant's facts**: `catalogue/_ha.json` and `catalogue/_remote_commands.json` are snapshots read from Home

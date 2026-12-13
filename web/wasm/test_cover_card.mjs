@@ -4,11 +4,9 @@
 // set_cover_position once on release; a key does its action; a key at its end stop is faded; and a blind whose slats
 // stand open at 50 (`tilt_open`) has its open-slats key at the end stop there, where another blind does not.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const BACK = 0xf004d, OPEN = 0xf005d, CLOSE = 0xf0045, OPEN_SLATS = 0xf1011, FADED = 127;
 const TILES = [
   { entity: 'cover.blind', name: 'Blind', state: 'open', o: {}, a: { supported_features: 255, current_position: 60, current_tilt_position: 40, device_class: 'blind' } },
@@ -17,7 +15,7 @@ const TILES = [
   { entity: 'cover.plain', name: 'Plain', state: 'open', o: {}, a: { supported_features: 51, current_tilt_position: 50 } },
 ].map((t, slot) => ({ ...t, slot }));
 
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
 assert.equal(m._preview_init(1280, 800, 149, 4, 3), 1);
 let ms = 0;
 const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

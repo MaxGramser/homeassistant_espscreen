@@ -12,12 +12,11 @@ import { tilePalette } from "../../model/tile-palette";
 import type { Tile } from "../../types";
 import PropRow from "../ui/PropRow.vue";
 import Section from "../ui/Section.vue";
-import { setTileOption, setTileOptions } from "../../editor/tiles";
+import { setTileOption, setTileOptions, withOption } from "../../editor/tiles";
+import { useTilePreview } from "../../composables/useTilePreview";
 import { useEntitiesStore } from "../../stores/entities";
-import { useInspectorStore } from "../../stores/inspector";
 
 const entities = useEntitiesStore();
-const insp = useInspectorStore();
 const props = defineProps<{ tile: Tile }>();
 const options = computed(() => props.tile.options);
 const set = (changes: Record<string, unknown>) => setTileOptions(props.tile, changes);
@@ -30,10 +29,9 @@ const shown = (n: number) => `${editorNumber(String(n))}${unitSuffix(unit.value)
 
 // ---- The look: drawn on the tile while the pointer rests on one, as the other choices of a tile are ----
 const style = computed(() => meterStyle(options.value));
-function preview(key: MeterStyle | null) {
-  if (key && props.tile.id && key !== style.value) insp.optionPreview = { tileId: props.tile.id, key: "meter", value: key };
-  else if (insp.optionPreview?.key === "meter") insp.optionPreview = null;
-}
+const look = useTilePreview(() => props.tile);
+const preview = (key: MeterStyle | null) => look.show(key && key !== style.value ? withOption(props.tile, "meter", key) : null);
+look.offer(() => (METER.styles as MeterStyle[]).map((key) => withOption(props.tile, "meter", key)));
 function pickStyle(key: MeterStyle) { preview(null); setTileOption(props.tile, "meter", key); }
 
 // ---- The range: Home Assistant's (0 to 100, as its gauge card has it) or the tile's own ----

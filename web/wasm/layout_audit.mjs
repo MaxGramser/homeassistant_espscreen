@@ -1,18 +1,17 @@
 // The layout geometry of the real firmware, without drawing a picture (app 0.4.32). Reads a list of screens from the
-// file named on the command line, each with its glass, grid, density and a list of layouts (its tiles, and how many
+// file named on the command line, each with its board, glass, grid, density and a list of layouts (its tiles, and how many
 // pages it has where a card goes to another), runs every layout through
 // the WebAssembly build of runtime_tiles.h, and writes what preview_layout() reports for each to stdout as one JSON
 // array. tests/test_layout_audit.py writes the list and checks the answer; see there for what is checked and why.
 import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
 const screens = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const out = [];
 for (const screen of screens) {
   // One module per glass and grid: preview_init sets them once, and every layout after it replaces the one before.
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware({ board: screen.board });
   if (m._preview_init(screen.width, screen.height, screen.dpi, screen.columns, screen.rows) !== 1) {
     out.push({ screen: screen.key, error: 'preview_init refused the glass or grid' });
     continue;

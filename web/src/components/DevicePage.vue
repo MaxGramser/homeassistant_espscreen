@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
-// One page of the screen as the mockup draws it: the top bar and the screen's own grid of cells.
+// One page of the screen: the page as the firmware draws it (PageGlass: its top bar, its sections and its page bar) with
+// its cards (TileCard) and its empty cells laid over it, in the screen's own grid.
 import { useEventListener } from "@vueuse/core";
 import { computed, nextTick, provide, ref, shallowRef } from "vue";
 import { useGesture } from "../composables/useGesture";
@@ -15,8 +16,7 @@ import SectionMenuItems from "./SectionMenuItems.vue";
 import { addSection, canMakeSection, sectionsOffered } from "../editor/sections";
 import { glassMargins, insideMargins, OTHER_LOOK, sectionMetrics } from "../model/sections";
 import { NO_MARGINS, PLAIN_GRID, SECTION_GRID, type SectionGrid } from "../composables/useSectionGrid";
-import TopbarSvg from "./TopbarSvg.vue";
-import PageNavigation from './PageNavigation.vue';
+import PageGlass from "./PageGlass.vue";
 import PageMenu from './PageMenu.vue';
 import PageMenuItems from './PageMenuItems.vue';
 import UiContextMenu from './ui/UiContextMenu.vue';
@@ -24,12 +24,9 @@ import UiMenuItem from './ui/UiMenuItem.vue';
 import UiMenuSeparator from './ui/UiMenuSeparator.vue';
 import TileMenuItems from './TileMenuItems.vue';
 import Icon from './ui/Icon.vue';
-import type { NavigationIntent } from '../model/pages';
 import { useUiStore } from "../stores/ui";
-import { useRegionStore } from "../stores/region";
-import { useSettingsStore } from "../stores/settings";
+import { useFacesStore } from "../stores/faces";
 import { useScreenStore } from "../stores/screen";
-import { useTopbarStore } from "../stores/topbar";
 import { useDragStore } from "../stores/drag";
 import { useCanvasStore } from "../stores/canvas";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, shortcut } from "../editor/clipboard";
@@ -38,10 +35,8 @@ import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 
 const ui = useUiStore();
-const region = useRegionStore();
-const settings = useSettingsStore();
+const faces = useFacesStore();
 const scr = useScreenStore();
-const topbar = useTopbarStore();
 const dragging = useDragStore();
 const canvas = useCanvasStore();
 // The glass's sizes for its layout, and the width and the scale it is shown at (stores/canvas.ts pageScale).
@@ -50,19 +45,19 @@ const doc = useDocumentStore();
 const insp = useInspectorStore();
 const { cellsOf, grid, pageOf, spanOf } = doc.editorLayout;
 
-const props = defineProps<{ page: number; entries: { tile: Tile; slot: number }[]; pages: number; moving: Tile | null; map?: boolean; preview?: boolean; canGoBack?: boolean }>();
-const emit = defineEmits<{ navigate: [intent: NavigationIntent] }>();
+const props = defineProps<{ page: number; entries: { tile: Tile; slot: number }[]; pages: number; moving: Tile | null; map?: boolean }>();
 const owned = computed(() => doc.pageAt(props.page));
 // A click on the page itself opens its settings: its head ("Page 3"), the room around the tiles and its dots. A tile, an
 // empty cell, the screen's top bar and the menus keep their own click (app 0.4.32).
 function pageClick(event: MouseEvent) {
-  if (props.preview || !owned.value) return;
+  if (!owned.value) return;
   const target = event.target as HTMLElement;
   if (target.closest(".tile, .cell, .bar-wrap, .home-chip, .section-panel, .section-head, .section-maker, a, input, [role='menu'], [role='menuitem'], button:not(.grab)")) return;
   insp.openPage(owned.value.id);
 }
 const isHome = computed(() => owned.value?.id === doc.document?.homePageId);
-const backInHeader = computed(() => !settings.navigationSettings().pageButtons && Boolean(owned.value?.navigation.excludeFromPagination));
+// Until the firmware has drawn the page its bar says so.
+const drawn = computed(() => Boolean(owned.value && faces.pages.has(owned.value.id)));
 const bySlot = computed(() => new Map(props.entries.map((e) => [e.slot, e])));
 const covered = computed(() => new Set(props.entries.flatMap((e) => cellsOf(e.slot, sizeOf(e.tile)).slice(1))));
 const cells = computed(() => Array.from({ length: grid.slots }, (_, cell) => props.page * grid.slots + cell).filter((slot) => !covered.value.has(slot)));
@@ -80,7 +75,6 @@ const sectionGrid = computed<SectionGrid>(() => {
     list.find((b) => column >= b.column && column + columns <= b.column + b.columns && row >= b.row && row + n <= b.row + b.rows);
   return {
     otherLook: (column, row, columns, n) => Boolean(at(column, row, columns, n)?.contrastTiles),
-    standsOut: (column, row, columns, n) => { const b = at(column, row, columns, n); return Boolean(b?.contrast && !b.contrastTiles); },
     margins: (column, row, columns, n) => {
       const b = at(column, row, columns, n);
       if (!b) return NO_MARGINS;
@@ -145,7 +139,7 @@ const inSection = (slot: number) => {
 };
 // A whole page moves by its label (app 0.2.121) and leaves by the button beside its cell count (app 0.2.123). One
 // page has nowhere to go and cannot leave either, and the page a tile can start behind the last one isn't a page yet.
-const movable = computed(() => !props.preview && !props.map && props.pages > 1 && props.page < props.pages);
+const movable = computed(() => !props.map && props.pages > 1 && props.page < props.pages);
 // The home mark carried to another page: where the pointer is let go names the new home page.
 const homeDrag = useGesture();
 function dragHome(event: PointerEvent) {
@@ -177,9 +171,9 @@ async function onKey(e: KeyboardEvent) {
 </script>
 
 <template>
-  <UiContextMenu v-model:open="menuOpen" width="248px" :disabled="preview || !owned" @update:open="menuOpened">
-  <div class="page" :class="{ carried, refused: dragging.refused === page, chosen: !preview && !!owned && doc.selectedPageId === owned.id && insp.inspector?.kind === 'page' }" :style="pageStyle" :data-page-id="owned?.id" @click="pageClick" @contextmenu="aim">
-    <div v-if="!preview" class="page-head" :class="{ selected: doc.selectedPageId === owned?.id && insp.inspector?.kind === 'page' }">
+  <UiContextMenu v-model:open="menuOpen" width="248px" :disabled="!owned" @update:open="menuOpened">
+  <div class="page" :class="{ carried, refused: dragging.refused === page, chosen: !!owned && doc.selectedPageId === owned.id && insp.inspector?.kind === 'page' }" :style="pageStyle" :data-page-id="owned?.id" @click="pageClick" @contextmenu="aim">
+    <div class="page-head" :class="{ selected: doc.selectedPageId === owned?.id && insp.inspector?.kind === 'page' }">
       <button v-if="movable" type="button" class="grab" :data-page="page" v-drag="{ kind: 'page', page }"
         :title="t('editor.page.move_title')" :aria-label="t('editor.page.move_aria', { page: page + 1 })" @keydown="onKey">
         <Icon name="drag-vertical" class="grip" />{{ t("editor.page.label", { page: page + 1 }) }}
@@ -197,27 +191,25 @@ async function onKey(e: KeyboardEvent) {
     </div>
     <!-- The glass, laid out at the scale its letters are drawn for and shown scaled whole (stores/canvas.ts pageScale). -->
     <div class="device-fit">
-    <div class="device" :class="{ compact: canvas.isCompact, roomy: canvas.roomyNames }">
-      <div class="bar-wrap" :class="{ selected: !preview && barSelected }" :title="preview ? undefined : t('editor.page.edit_bar')" :role="preview ? undefined : 'button'" :tabindex="preview ? undefined : 0"
-        @click="!preview && insp.openBar(0, page)" @keydown.enter.prevent="!preview && insp.openBar(0, page)">
-        <TopbarSvg :items="topbar.topbarItems(page)" :name-text="pageTitleShown(page)" :home="topbar.homeKeyShown(page)" :back="backInHeader" />
-        <button v-if="preview && (backInHeader || topbar.homeKeyShown(page))" type="button" class="preview-home" :aria-label="backInHeader ? region.screenText('screen.navigation.back') : t('editor.pages.go_home')" @click.stop="emit('navigate', { kind: backInHeader ? 'back' : 'home' })"></button>
+    <div class="device" :class="{ paged: canvas.pageBarShown }">
+      <PageGlass v-if="owned" :page-id="owned.id" class="glass" />
+      <div class="bar-wrap" :class="{ selected: barSelected }" :title="t('editor.page.edit_bar')" role="button" tabindex="0" :aria-label="t('editor.topbar.aria', { name: pageTitleShown(page) })"
+        @click="insp.openBar(0, page)" @keydown.enter.prevent="insp.openBar(0, page)">
+        <span v-if="!drawn" class="bar-wait" role="status"><span class="spin small" aria-hidden="true"></span><b>{{ pageTitleShown(page) }}</b><small>{{ t("editor.preview.drawing") }}</small></span>
       </div>
       <div class="tiles">
-        <SectionBand v-for="block in blocks" :key="block.id" :block="block" :metrics="metrics" :preview="preview"
+        <SectionBand v-for="block in blocks" :key="block.id" :block="block" :metrics="metrics" :page-id="owned?.id" :blocks="blocks"
           :carried="dragging.section === block.id" />
         <template v-for="slot in cells" :key="slot">
-          <TileCard v-if="bySlot.get(slot)" :tile="preview ? bySlot.get(slot)!.tile : insp.previewed(bySlot.get(slot)!.tile)" :at="slot" :placeholder="bySlot.get(slot)!.tile === moving" :preview="preview" @navigate="emit('navigate', { kind: 'tile', tileId: $event })" />
-          <span v-else-if="preview" class="cell preview-empty" :style="cellStyle(slot)"></span>
+          <TileCard v-if="bySlot.get(slot)" :tile="insp.previewed(bySlot.get(slot)!.tile)" :at="slot" :placeholder="bySlot.get(slot)!.tile === moving" />
           <button v-else type="button" class="cell" :style="cellStyle(slot)" :class="{ 'insert-here': insp.insertAt === slot || menuCell === slot }" :data-slot="slot"
             :title="t('editor.page.cell.title')"
             :aria-label="t('editor.page.cell.aria', { slot: (slot % grid.slots) + 1, page: page + 1 })" @click="pickCell(slot)">
             <span>+</span><small>{{ insp.insertAt === slot ? t("editor.page.cell.next") : t("editor.page.cell.empty") }}</small>
           </button>
         </template>
-        <SectionMaker v-if="!preview" :page="page" />
+        <SectionMaker :page="page" />
       </div>
-      <PageNavigation v-if="owned" :page-id="owned.id" :interactive="preview" :can-go-back="canGoBack" @navigate="emit('navigate', { kind: $event })" />
     </div>
     </div>
   </div>
@@ -249,10 +241,12 @@ async function onKey(e: KeyboardEvent) {
 /* The page in the glass's proportions (stores/canvas.ts deviceStyle, app 0.4.74): the top bar from the top edge of the glass down
    to where the tiles start, the grid's margins and gaps, and the page bar at its own height, so every card is as high
    against its page as the screen draws it. */
-.device { padding: 0 var(--frame-side, 10px) var(--frame-bottom, 10px); gap: 0; grid-template-rows: var(--frame-top, 48px) minmax(0, 1fr); }
-.device:has(.page-navigation) { grid-template-rows: var(--frame-top, 48px) minmax(0, 1fr) var(--frame-bar, 32px); }
+.device { position: relative; padding: 0 var(--frame-side, 10px) var(--frame-bottom, 10px); gap: 0; grid-template-rows: var(--frame-top, 48px) minmax(0, 1fr); }
+.device.paged { grid-template-rows: var(--frame-top, 48px) minmax(0, 1fr) var(--frame-bar, 32px); }
 .tiles { gap: var(--frame-gap-y, 8px) var(--frame-gap-x, 8px); }
+.glass { position: absolute; inset: 0; border-radius: inherit; }
 .bar-wrap { position: relative; min-height: 0; }
-.preview-home { position: absolute; inset: 0 auto 0 0; width: 30px; border: 0; background: transparent; }
-.preview-empty { visibility: hidden; }
+.bar-wait { position: absolute; left: 8px; bottom: 20%; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--glass-ink-soft); white-space: nowrap; }
+.bar-wait small { font-size: 12px; opacity: 0.8; }
+.tiles { position: relative; }
 </style>

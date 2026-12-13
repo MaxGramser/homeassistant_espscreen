@@ -8,10 +8,9 @@
 // card moving.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const FIXTURE = JSON.parse(readFileSync(new URL('../../tests/fixtures/history-card.json', import.meta.url), 'utf8'));
 const BACK = 0xf004d, ASK = 'esphome.screen_history', KEYS = ['entity', 'hours', 'inbox', 'rev', 'session', 'view'];
 const tile = (entity, state, a = {}, o = { tap: 'detail' }) => ({ entity, name: entity.split('.')[1], state, o, a });
@@ -20,7 +19,7 @@ const WITH_HISTORY = [tile('sensor.t', '20.0', { unit_of_measurement: '°C' }), 
   tile('number.target', '5', { min: 0, max: 10, step: 1 }), tile('input_number.volume', '3', { min: 0, max: 10, step: 1 })];
 const TILES = [...WITH_HISTORY, tile('light.lamp', 'on'), tile('switch.fan', 'on', {}, {})].map((t, slot) => ({ ...t, slot }));
 
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
 assert.equal(m._preview_init(1280, 800, 149, 4, 3), 1);
 let ms = 0;
 const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, FIXTURE.line.end, 7200); m._preview_render(); } };

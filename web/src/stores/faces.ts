@@ -10,8 +10,9 @@
 // keeping between visits (model/face-cache.ts). This store knows a tile, a size and a glass. Which tiles take a
 // firmware-drawn face is decided in one place, faceOf() in model/faces.ts: every card of a page, the library and the
 // inspector is the firmware's own drawing.
+import { cut, unfold, without } from "../model/pixels";
 import { defineStore } from "pinia";
-import { computed, onScopeDispose, ref, shallowReactive, watch, type ComputedRef } from "vue";
+import { computed, onScopeDispose, ref, shallowReactive, watch, type ComputedRef, type Ref } from "vue";
 import { forgetOldFaces, keepFace, keptFaces } from "../model/face-cache";
 import type { SectionBlock, Tile } from "../types";
 
@@ -20,16 +21,20 @@ import type { SectionBlock, Tile } from "../types";
 // goes up each time its pixels changed.
 // `icon` and `name`: the boxes of its icon's circle and its name in the frame, where the card shows them; `parent` and
 // `key`: a key of a bedside clock, the index of its clock and its place under the time (docs/EMULATOR_ARCHITECTURE.md,
-// "Parts of a card").
+// "Parts of a card"). `wait`: it stands without its picture, which is on its way; `moves`: something in it is in motion.
 type Area = [number, number, number, number];
 export type GlassCard = { i: number; slot: number; x: number; y: number; w: number; h: number; r: number; plugin: boolean; n: number;
-  icon?: Area; name?: Area; parent?: number; key?: number };
+  icon?: Area; name?: Area; parent?: number; key?: number; wait?: boolean; moves?: boolean };
 // A part of a card in the card's own pixels.
 export type Box = { x: number; y: number; w: number; h: number };
 // The parts of a card the editor answers on: its icon (the way to the icons), its name (the way to the Name field), and a
 // bedside clock's keys, each at the place the firmware gave it (a key to open, a place to drop another tile on).
 export type FaceParts = { icon?: Box; name?: Box; keys?: { place: number; box: Box }[] };
-// The picture of one card, in the firmware's own pixels, with the cells it was drawn for, its parts, and a count that
+// One step of a preview with a page on its glass (components/FirmwarePreview.vue capture): its cards, the number the page
+// around them looks like, and the glass's pixels (model/pixels.ts), read where the firmware keeps them: good until its
+// next step.
+export type Shot = { cards: GlassCard[]; glass: () => number; frame: () => ImageData };
+// The picture of one card, in the firmware's own pixels, the cells it was drawn for, its parts, and a count that
 // goes up each time it was drawn again. `kept`: it is the card of an earlier visit, shown until the firmware has drawn
 // it again.
 export type Face = { canvas: HTMLCanvasElement; width: number; height: number; columns: number; rows: number; stamp: number; kept: boolean; parts: FaceParts };
@@ -41,8 +46,21 @@ export type Face = { canvas: HTMLCanvasElement; width: number; height: number; c
 // page's: the page, the card's place on it and the page's sections, so it is drawn as high as it stands on the glass.
 export type Within = { page: string; at: number; sections: SectionBlock[] };
 export type FaceAsk = { tile: Tile; columns: number; rows: number; example: boolean; by: string; keys?: Tile[]; within?: Within };
-export type Asked = FaceAsk & { key: string; count: number };
+// `count`: how many show it; `ahead`: how many of those only may (a choice in sight, a size a tile can be pulled to),
+// drawn when nothing that is shown waits and never followed after.
+export type Asked = FaceAsk & { key: string; count: number; ahead: number };
+export const isAhead = (ask: Asked) => ask.ahead === ask.count;
+// A page as the firmware drew it, around its cards: the top bar, the sections and the page bar, with the places of its
+// cards filled in their ground so a card laid over it, or moved, leaves nothing behind. `blocks`: the sections it was
+// drawn with, so the editor sees when a section being moved has left its place in the picture.
+export type PageGlass = { canvas: HTMLCanvasElement; width: number; height: number; stamp: number; blocks: string };
+/** A page with its cards on it. */
+export type WholePage = { canvas: HTMLCanvasElement; width: number; height: number; stamp: number };
+export const blocksOf = (sections: readonly Pick<SectionBlock, "row" | "column" | "columns" | "rows">[]) =>
+  sections.map(({ row, column, columns, rows }) => [row, column, columns, rows].join()).sort().join(";");
 
+// What a page's glass is kept under, where a face has what draws it.
+const PAGE = "page";
 // Keys in the order they are written, so two tiles with the same options give the same text.
 const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(ordered)
   : value && typeof value === "object" ? Object.fromEntries(Object.keys(value as object).sort().map((key) => [key, ordered((value as Record<string, unknown>)[key])]))
@@ -54,9 +72,16 @@ const ordered = (value: unknown): unknown => Array.isArray(value) ? value.map(or
  * not a short hash of it: it names a picture kept for weeks, and two keys must never meet. */
 export function faceKey(glass: string, ask: FaceAsk): string {
   const keys = (ask.keys ?? []).map((key) => [key.key ?? 0, key.entity, key.name || "", ordered(key.options ?? {})]);
-  const within = ask.within && { at: ask.within.at, sections: ask.within.sections.map(({ row, column, columns, rows }) => [row, column, columns, rows]) };
+  const within = ask.within && { at: ask.within.at, sections: ask.within.sections.map(({ row, column, columns, rows, contrast, contrastTiles }) => [row, column, columns, rows, contrast ? 1 : 0, contrastTiles ? 1 : 0]) };
   return JSON.stringify([glass, ask.by, ask.tile.entity, ask.columns, ask.rows, ask.example, ask.tile.name || "", ordered(ask.tile.options ?? {}),
     ...(keys.length ? [keys] : []), ...(within ? [within] : [])]);
+}
+
+/** What a face looks like at rest, as text: its key but for whether its words roll by. The library holds them still, so
+ * the tile put on a page from it has another key and the same card. */
+function restKey(glass: string, ask: FaceAsk): string {
+  const { name_scroll: _name, sub_scroll: _sub, ...options } = ask.tile.options ?? {};
+  return faceKey(glass, { ...ask, tile: { ...ask.tile, options } });
 }
 
 /** A card's parts in its own pixels, from the boxes the firmware gave in its frame. */
@@ -78,6 +103,8 @@ export function partsOf(card: GlassCard, all: GlassCard[]): FaceParts {
   return parts;
 }
 
+const whole = (frame: ImageData) => ({ x: 0, y: 0, w: frame.width, h: frame.height });
+
 export const useFacesStore = defineStore("faces", () => {
   // What the firmware behind the editor draws for now: "" while there is none (a glass the preview cannot draw).
   const glass = ref("");
@@ -86,52 +113,80 @@ export const useFacesStore = defineStore("faces", () => {
   const asks = shallowReactive(new Map<string, Asked>());
   // The faces the firmware drew since they were last put in the browser's keeping.
   const drawn = new Set<string>();
+  // The draft's pages as the firmware drew them, by the page's id.
+  const pages = shallowReactive(new Map<string, PageGlass>());
+  // The faces in sight (a card scrolled out of it need not move) and those near it, which a scroll reaches next (they are
+  // drawn first): how many cards show each.
+  const sight = new Map<string, number>(), near = new Map<string, number>();
+  function stands(place: "sight" | "near", key: string, on: boolean) {
+    const where = place === "sight" ? sight : near, now = (where.get(key) ?? 0) + (on ? 1 : -1);
+    if (now > 0) where.set(key, now); else where.delete(key);
+  }
 
+  // The face drawn last of each card at rest (restKey): what a card just put down shows until its own is drawn.
+  const rests = new Map<string, string>();
+  const kin = (ask: FaceAsk) => (glass.value ? faces.get(rests.get(restKey(glass.value, ask)) ?? "") : undefined);
   const keyOf = (ask: FaceAsk) => (glass.value ? faceKey(glass.value, ask) : "");
   const of = (key: string) => (key ? faces.get(key) : undefined);
 
   /** Ask for a face for as long as something shows it; the answer gives the asking back. Nothing is asked while there
-   * is no glass to draw for. */
-  function ask(wanted: FaceAsk): { key: string; release: () => void } {
+   * is no glass to draw for. `ahead`: nothing shows it yet, but it may be next. */
+  function ask(wanted: FaceAsk, ahead = false): { key: string; release: () => void } {
     const key = keyOf(wanted);
     if (!key) return { key, release: () => {} };
     const before = asks.get(key);
-    asks.set(key, { ...(before ?? wanted), key, count: (before?.count ?? 0) + 1 });
+    const step = ahead ? 1 : 0;
+    asks.set(key, { ...(before ?? wanted), key, count: (before?.count ?? 0) + 1, ahead: (before?.ahead ?? 0) + step });
     let held = true;
     return { key, release: () => {
       if (!held) return;
       held = false;
       const now = asks.get(key);
       if (!now) return;
-      if (now.count <= 1) asks.delete(key); else asks.set(key, { ...now, count: now.count - 1 });
+      if (now.count <= 1) asks.delete(key); else asks.set(key, { ...now, count: now.count - 1, ahead: now.ahead - step });
     } };
   }
 
-  /** The card of an asked face, cut from the firmware's frame with its corners left clear, so the editor's own card
-   * shows around them, with its parts. `all`: the cards on the glass, among them a bedside clock's keys. */
-  function take(key: string, frame: HTMLCanvasElement, card: GlassCard, all: GlassCard[] = []) {
+  /** The card of an asked face, cut from the firmware's frame as it stands there, its round corners on the ground of its
+   * page, so on the page it is the glass pixel for pixel, with its parts. `all`: the cards on the glass, among them a bedside clock's keys. */
+  function take(key: string, frame: ImageData, card: GlassCard, all: GlassCard[] = []) {
     const asked = asks.get(key);
     if (!asked) return;
-    const before = faces.get(key);
-    const canvas = before && before.width === card.w && before.height === card.h ? before.canvas : document.createElement("canvas");
-    canvas.width = card.w; canvas.height = card.h;
-    const paint = canvas.getContext("2d");
-    if (!paint) return;
-    paint.clearRect(0, 0, card.w, card.h);
-    paint.save();
-    paint.beginPath();
-    paint.roundRect(0, 0, card.w, card.h, Math.min(card.r, card.w / 2, card.h / 2));
-    paint.clip();
-    paint.drawImage(frame, card.x, card.y, card.w, card.h, 0, 0, card.w, card.h);
-    paint.restore();
+    const before = faces.get(key), canvas = cut(frame, card, before?.canvas ?? document.createElement("canvas"));
     faces.set(key, { canvas, width: card.w, height: card.h, columns: asked.columns, rows: asked.rows, stamp: (before?.stamp ?? 0) + 1, kept: false,
       parts: partsOf(card, all) });
+    rests.set(restKey(glass.value, asked), key);
     drawn.add(key);
+  }
+
+  const pageKey = (id: string) => JSON.stringify([glass.value, PAGE, id]);
+  /** A page's glass from the firmware's frame, the places of its cards filled with the colour beside each. */
+  function takePage(id: string, frame: ImageData, cards: GlassCard[], blocks: string) {
+    const before = pages.get(id), canvas = cut(without(frame, cards.filter((card) => card.parent === undefined)), whole(frame), before?.canvas ?? document.createElement("canvas"));
+    pages.set(id, { canvas, width: frame.width, height: frame.height, stamp: (before?.stamp ?? 0) + 1, blocks });
+    drawn.add(pageKey(id));
+  }
+
+  // The pages that are wanted with their cards on them, as the glass shows them (a page in small), and their pictures.
+  const wholeAsks = shallowReactive(new Map<string, number>());
+  const wholes = shallowReactive(new Map<string, WholePage>());
+  /** Ask for a page with its cards for as long as something shows it; the answer gives the asking back. */
+  function askWhole(id: string): () => void {
+    wholeAsks.set(id, (wholeAsks.get(id) ?? 0) + 1);
+    return () => { const left = (wholeAsks.get(id) ?? 1) - 1; if (left > 0) wholeAsks.set(id, left); else { wholeAsks.delete(id); wholes.delete(id); } };
+  }
+  /** A page as it stands on the firmware's glass now. */
+  function takeWhole(id: string, frame: ImageData) {
+    const before = wholes.get(id), canvas = cut(frame, whole(frame), before?.canvas ?? document.createElement("canvas"));
+    wholes.set(id, { canvas, width: frame.width, height: frame.height, stamp: (before?.stamp ?? 0) + 1 });
   }
 
   // What the firmware drew since the last time goes into the browser's keeping, for the next visit.
   function remember() {
     for (const key of drawn) {
+      const [, kind, id] = JSON.parse(key) as [string, string, string];
+      const page = kind === PAGE ? pages.get(id) : undefined;
+      if (page && glass.value) void keepFace(glass.value, key, page.canvas, 0, 0, {}, page.blocks);
       const face = faces.get(key);
       if (face && !face.kept && glass.value) void keepFace(glass.value, key, face.canvas, face.columns, face.rows, face.parts);
     }
@@ -145,35 +200,32 @@ export const useFacesStore = defineStore("faces", () => {
     if (next === glass.value) return;
     remember();
     glass.value = next;
-    faces.clear();
+    faces.clear(); pages.clear(); wholes.clear(); rests.clear();
     if (!next) return;
     for (const kept of await keptFaces(next)) {
       if (glass.value !== next || faces.has(kept.key)) continue;
-      try {
-        const picture = await createImageBitmap(kept.blob);
-        if (glass.value !== next || faces.has(kept.key)) continue;
-        const canvas = document.createElement("canvas");
-        canvas.width = kept.width; canvas.height = kept.height;
-        canvas.getContext("2d")?.drawImage(picture, 0, 0);
-        faces.set(kept.key, { canvas, width: kept.width, height: kept.height, columns: kept.columns, rows: kept.rows, stamp: 1, kept: true, parts: kept.parts ?? {} });
-      } catch { /* A picture that no longer reads is simply not shown. */ }
+      const canvas = await unfold(kept);
+      if (!canvas || glass.value !== next || faces.has(kept.key)) continue;
+      const [, kind, id] = JSON.parse(kept.key) as [string, string, string];
+      if (kind === PAGE) { if (!pages.has(id)) pages.set(id, { canvas, width: kept.width, height: kept.height, stamp: 1, blocks: kept.blocks ?? "" }); continue; }
+      faces.set(kept.key, { canvas, width: kept.width, height: kept.height, columns: kept.columns, rows: kept.rows, stamp: 1, kept: true, parts: kept.parts ?? {} });
     }
     void forgetOldFaces();
   }
 
   // The firmware could not draw: nobody is shown a card of an earlier visit as if it were today's.
   function forget() {
-    faces.clear(); drawn.clear();
+    faces.clear(); pages.clear(); drawn.clear();
   }
 
-  return { glass, faces, asks, keyOf, of, ask, take, remember, drawFor, forget };
+  return { glass, faces, asks, pages, sight, stands, near, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
 });
 
 /** The face of a tile, for as long as the calling component stands: asked for while it is wanted (`wanted` gives what,
  * or null for nothing), given back when it no longer is. While a new question has no picture yet (an option being
  * typed, a card made larger), the last picture stays, marked `stale` when it was drawn for other cells, so the card
  * keeps the firmware's drawing between two answers instead of going blank. */
-export function useFace(wanted: () => FaceAsk | null): ComputedRef<(Face & { stale: boolean }) | undefined> {
+export function useFace(wanted: () => FaceAsk | null): { face: ComputedRef<(Face & { stale: boolean }) | undefined>; key: Readonly<Ref<string>> } {
   const faces = useFacesStore();
   const key = ref("");
   let held: { key: string; release: () => void } | null = null, last: Face | undefined;
@@ -185,10 +237,12 @@ export function useFace(wanted: () => FaceAsk | null): ComputedRef<(Face & { sta
     key.value = held?.key ?? "";
   }, { immediate: true });
   onScopeDispose(() => { held?.release(); held = null; });
-  return computed(() => {
+  const face = computed(() => {
     const now = wanted(), found = faces.of(key.value);
     if (!now || !key.value) return (last = undefined);
     if (found) return { ...(last = found), stale: false };
+    last ??= faces.kin(now);
     return last ? { ...last, stale: last.columns !== now.columns || last.rows !== now.rows } : undefined;
   });
+  return { face, key };
 }

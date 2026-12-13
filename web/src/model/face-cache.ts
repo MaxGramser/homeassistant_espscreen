@@ -11,7 +11,7 @@ const DATABASE = "tessera-faces", STORE = "faces";
 // Every card of a page is a face (stores/faces.ts), so a house of several screens keeps a good many.
 const KEEP_MS = 30 * 86400 * 1000, MOST = 1500;
 
-export type KeptFace = { key: string; glass: string; blob: Blob; width: number; height: number; columns: number; rows: number; at: number; parts?: FaceParts };
+export type KeptFace = { key: string; glass: string; blob: Blob; width: number; height: number; columns: number; rows: number; at: number; parts?: FaceParts; blocks?: string };
 
 let opened: Promise<IDBDatabase | null> | undefined;
 function open(): Promise<IDBDatabase | null> {
@@ -45,14 +45,14 @@ export async function keptFaces(glass: string): Promise<KeptFace[]> {
 }
 
 // Keep a face as it is drawn now.
-export async function keepFace(glass: string, key: string, canvas: HTMLCanvasElement, columns: number, rows: number, parts: FaceParts = {}): Promise<void> {
+export async function keepFace(glass: string, key: string, canvas: HTMLCanvasElement, columns: number, rows: number, parts: FaceParts = {}, blocks?: string): Promise<void> {
   const database = await open();
   if (!database) return;
   const blob = await new Promise<Blob | null>((resolve) => { try { canvas.toBlob(resolve, "image/png"); } catch { resolve(null); } });
   if (!blob) return;
   try {
     await done(database.transaction(STORE, "readwrite").objectStore(STORE).put(
-      { key, glass, blob, width: canvas.width, height: canvas.height, columns, rows, at: Date.now(), parts } satisfies KeptFace));
+      { key, glass, blob, width: canvas.width, height: canvas.height, columns, rows, at: Date.now(), parts, ...(blocks === undefined ? {} : { blocks }) } satisfies KeptFace));
   } catch { /* A full database keeps what it has. */ }
 }
 

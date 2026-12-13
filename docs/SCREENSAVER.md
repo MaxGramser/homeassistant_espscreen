@@ -208,12 +208,14 @@ has.
   `web/src/model/clock-faces.ts`). The app always sends `m`, and `s` as 0 with it; firmware from before the option
   reads past `m`, and firmware that hears no `m` from an older app takes the same default from its own glass
   (`saver_minute_hand_default`). A face without its minute hand is drawn for the step of ten minutes it stands for
-  (`still_glass.h`, `CLOCK_STEP_MINUTES` and `clock_minute`; `clock_faces::stood`, `stood` in the editor), and the
+  (`still_glass.h`, `CLOCK_STEP_MINUTES` and `clock_minute`; `clock_faces::stood`), and the
   screensaver draws it again only when that step changes (`SaverFace::drawn_for`, `saver_minute_now`). The firmware
   draws the faces in
   `components/smart_display/module_clock_faces.h` with the colours of `theme.h` (`CLOCK_HAND` and `BAUHAUS_*`, read by
-  the face's own look), and the editor's picture of them is `SaverFace.vue` with the same rules in
-  `web/src/model/clock-faces.ts`, Bauhaus's composition from the same hash. The clock is drawn whole again once for
+  the face's own look), and the editor
+  shows that drawing: its preview gets the very message a screen would (`POST api/firmware-preview/saver`, which is
+  `Manager.saver_message` of the choice as it stands) and puts the screensaver on its glass (`web/src/wasm/saver.ts`,
+  `preview_saver` in `web/wasm/firmware_preview.cpp`), a plugin's face included. The clock is drawn whole again once for
   each minute, which moves the hands and Bauhaus's squares. `apply_screen_settings` asks for it
   on the minute and once more whenever Home Assistant's time arrives; `saver_sync` keeps the minute the clock on the
   glass was drawn for (`saver_minute`) and leaves a clock that already shows it, since a second drawing in the same

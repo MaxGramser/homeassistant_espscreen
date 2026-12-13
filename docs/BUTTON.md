@@ -40,7 +40,7 @@ buttons too (`tests/test_tile_events.py`, `tests/test_claude_skill.py`).
 
 A button is neutral (the stepper's key: white by day, graphite at night, its icon in the screen's blue), pure white,
 pure black, or one of Home Assistant's theme colours. The screen works out its words itself (`theme_lit.h`, `cap`), and
-the editor's mockup the same way (`web/src/model/button-cap.ts`):
+the swatches in the editor's inspector the same way (`web/src/model/button-cap.ts`):
 
 - **A colour, soft** (the default): a pastel of the colour, as a card's disc has it, with the words in ink and the icon
   in the colour. The pastel is as strong as the words still read on at 4.5:1, and the icon is made deeper where it would

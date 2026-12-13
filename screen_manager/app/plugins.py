@@ -1126,7 +1126,7 @@ class Plugins:
                        'options': [option(o) for o in tile['options']],
                        # Its entity options can be filled from one device (0.26): the inspector offers the devices.
                        **({'from_device': True} if tile.get('from_device') else {}),
-                       'example': words(tile.get('example')), 'preview': bool(tile.get('preview')),
+                       'example': words(tile.get('example')),
                        # Places for pictures on the tile (0.10), shown only where the screen has the memory for them.
                        'pictures': tile['pictures']}
                       for tile in manifest['tiles']],
@@ -2728,34 +2728,6 @@ class Plugins:
         if cached['data'] is None:
             return {'choices': [], 'wait': 'failed', 'error': cached['error']}
         return {'choices': plugin_fetch.apply_choices(fetch['map'], cached['data'], clean)}
-
-    async def preview(self, plugin, tile_id, options, inbox=None, entity=None):
-        """What the editor draws for a plugin tile (it cannot run the plugin's C++): the manifest's `preview` filled in
-        from the tile's data, for its first items: [{badge, title, value, at}], `at` a moment the editor counts down to."""
-        entry = self.known(plugin, inbox)
-        kind = entry.tile(tile_id) if entry else None
-        if not kind or not kind.get('preview'):
-            raise ValueError(t('addon.errors.plugins.request'))
-        chosen = self.values_of(entry, kind, options if isinstance(options, dict) else {})
-        if kind.get('data'):
-            data = await self.tile_data(entry, kind, chosen, inbox=inbox)
-        else:
-            _, part = self.entity_part(kind, {'options': {'plugin_entity': entity}})
-            data = {'items': [{**part['attributes'], 'state': part['state'], 'name': part['name']}]} \
-                if part and 'wait' not in part else (part or {'wait': 'no_entity'})
-        if not data or 'wait' in data:
-            return {'items': [], 'wait': (data or {}).get('wait', 'asking')}
-        rows = data.get('items') if isinstance(data.get('items'), list) else [data]
-        spec, out = kind['preview'], []
-        # A list (a day of prices) is the plugin's to draw: a template leaves it out.
-        word = lambda value: '' if value is None or isinstance(value, (list, dict)) else str(value)
-        fill = lambda text, row: pm.PLACEHOLDER.sub(lambda m: word(row.get(m.group(1))), text).strip()
-        for row in rows[:6]:
-            item = {key: fill(spec[key], row) for key in ('badge', 'title', 'value') if key in spec}
-            if 'countdown' in spec:
-                item['at'] = row.get(spec['countdown'])
-            out.append(item)
-        return {'items': out, **({'stale': True} if data.get('stale') else {})}
 
     # ---- A plugin's settings, in its details on the screen's Plugins tab ----
 

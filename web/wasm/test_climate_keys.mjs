@@ -2,15 +2,13 @@
 // on both sides as wide as each other, its sign in the middle, a tap at its inner end counts, a held key keeps stepping,
 // a swipe that starts on one turns the page and sets nothing, and neither key moves while the number changes.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const MINUS = '\u{f0374}', PLUS = '\u{f0415}';
 const width = (o) => o.x2 - o.x1 + 1, height = (o) => o.y2 - o.y1 + 1;
 async function screen(shape, size, attributes, pages = 2) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   if (shape.inks) m._preview_inks(shape.inks);
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   let ms = 0;
@@ -67,7 +65,7 @@ const HALVES = { temperature: 9.5, min_temp: 7, max_temp: 35, target_temp_step: 
 {
   // The same rule on a card of one row and for a number on a taller card (stepper_keys): three columns of a ten-inch have
   // room for pills, a 4-inch's two columns have not; a number's keys clear both its ends and stand still between them.
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   m._preview_init(1280, 800, 149, 5, 5);
   let ms = 0;
   const tick = (n) => { for (; n--;) { ms += 64; m._preview_time(ms, 1789401840, 0); m._preview_render(); } };

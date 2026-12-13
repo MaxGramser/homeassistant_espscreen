@@ -91,7 +91,7 @@ class Startup(unittest.TestCase):
         # for a screen stays for a chosen screen whose layout is still on its way.
         app = editor_sources.source('App.vue')
         self.assertIn('if (scr.currentScreen && doc.layout) return ScreenView;', app)
-        self.assertIn('return scr.selected || !inv.inventory.screens.length ? EmptyState : HomeView;', app)
+        self.assertIn('return opening || !inv.inventory.screens.length ? EmptyState : HomeView;', app)
 
     def test_a_light_poll_keeps_the_catalogue_and_names_follow_the_inventory(self):
         inventory = editor_sources.source('stores/inventory.ts')

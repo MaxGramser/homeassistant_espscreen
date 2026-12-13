@@ -2,14 +2,11 @@
 // each a brightness with a white shade or a colour, kept in the tile's options as `presets` and checked by the add-on's
 // light_presets.py. The colours, the match with the light's state and the row the keys stand in are the firmware's
 // (module_light_presets.h), ported here number for number; tests/test_editor_parity.py compares the two.
-import { type Shape } from "./ui-scale";
 
 export const MAX = 4;
 /** The white shades a preset may name, in kelvin (light_presets.KELVIN). */
 export const KELVIN = [1000, 15000] as const;
 export const OPTION = "presets";
-/** Whether each disc shows its brightness (light_presets.LEVELS): stored only when it does. */
-export const LEVELS = "preset_levels";
 
 /** A setting of the light's device (a row of its effects page): a select's option, or a number's value. */
 export type RowValue = string | number;
@@ -220,23 +217,6 @@ export function presetLit(list: readonly Preset[], live: Live, liveOf: (entity: 
   const lamps = lives.map((l) => lampNow(l));
   return list.findIndex((p) => (device(p) ? settingsShow(p, light) : groupShows(p, lamps) && settingsShow(p, light)));
 }
-
-// ---- Where the keys go ----
-export type Row = { count: number; size: number; gap: number; length: number };
-/** A row of `count` round keys in `length` x `across` (light_presets::row): each `wanted` where that fits, smaller down to
- * `least`, `gap` apart; as many as fit, the first first. */
-export function row(length: number, across: number, count: number, wanted: number, least: number, gap: number): Row {
-  const none = { count: 0, size: 0, gap: 0, length: 0 };
-  if (count <= 0 || length <= 0 || across <= 0) return none;
-  const size = Math.min(wanted, across);
-  for (let n = Math.min(count, MAX); n > 0; --n) {
-    const fit = Math.min(size, Math.trunc((length - (n - 1) * gap) / n));
-    if (fit >= Math.min(least, size)) return { count: n, size: fit, gap, length: n * fit + (n - 1) * gap };
-  }
-  return none;
-}
-/** ui::mm on this glass. */
-export const mm = (shape: Shape, n: number) => Math.floor(((shape.dpi || (shape.look === "compact" ? 143 : 170)) * n + 12) / 25);
 
 // ---- What the light can be set to ----
 /** What a light's supported_color_modes allow a preset: a white shade (color_temp) and a colour (hs, rgb, rgbw, rgbww, xy). */

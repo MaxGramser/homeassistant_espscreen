@@ -99,7 +99,7 @@ export function sequentialTarget(layout: PageLayout, current: string, direction:
 export type NavigationSettings = { pageButtons: boolean; swipe: boolean; homeButton: boolean; loop?: boolean };
 export type NavigationIntent = { kind: "home" | "back" } | { kind: "tile"; tileId: string }
   | { kind: "previous" | "next" | "swipe-previous" | "swipe-next" };
-/** Shared by the preview and reachability checks. Explicit links are independent
+/** What the reachability check follows. Explicit links are independent
  * of the filtered sequence; excluded pages never acquire a sequential neighbour.
  */
 export function navigationTarget(layout: PageLayout, current: string, intent: NavigationIntent, settings: NavigationSettings) {
@@ -113,22 +113,6 @@ export function navigationTarget(layout: PageLayout, current: string, intent: Na
   }
   const allowed = intent.kind.startsWith("swipe-") ? settings.swipe : settings.pageButtons;
   return allowed ? sequentialTarget(layout, current, intent.kind.endsWith("previous") ? -1 : 1, settings.loop) : current;
-}
-/** Same eight-ID route as firmware. Back never pushes another return entry. */
-export function navigationStep(layout: PageLayout, current: string, history: string[], intent: NavigationIntent, settings: NavigationSettings) {
-  const next = history.slice(-8);
-  if (intent.kind === 'back') {
-    if (!layout.pages.find((page) => page.id === current)?.navigation.excludeFromPagination) return { current, history: next };
-    while (next.length) {
-      const target = next.pop()!;
-      if (target !== current && layout.pages.some((page) => page.id === target)) return { current: target, history: next };
-    }
-    return { current: layout.homePageId, history: next };
-  }
-  const target = navigationTarget(layout, current, intent, settings);
-  if (intent.kind === 'home' && target === layout.homePageId) next.length = 0;
-  if (intent.kind === 'tile' && target !== current) { next.push(current); if (next.length > 8) next.shift(); }
-  return { current: target, history: next };
 }
 export const navigationFooter = (layout: PageLayout, settings: NavigationSettings) => layout.pages.length > 1 && settings.pageButtons;
 export function reachability(layout: PageLayout, settings: NavigationSettings) {

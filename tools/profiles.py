@@ -144,6 +144,16 @@ def modules(board):
     return _modules().modules_for(tier(board))
 
 
+def preview_lacks(board):
+    """What the editor's firmware preview of this board does not draw, as the features a screen says in its hello
+    (modules.py `hello`): those of the modules the preview of its tier is built without (web/wasm/toolchain.py
+    preview_modules). The app shapes what it sends such a preview by them, as it does for a screen by its hello
+    (core.PreviewFeatures), so a board with 4 MB of flash is shown what its own screens are sent."""
+    table, has = _modules(), set(modules(board))
+    return sorted(feature for name, module in table.MODULES.items() if not (module['preview'] and name in has)
+                  for feature in module['hello'])
+
+
 def wide_slots(board):
     """Whether a board's flash takes the wide table (firmware 0.33.1+ of those boards): its files include packages/hardware/flash-4mb.yaml,
     as every board with 4 MB of flash does. Its update slots are then 2,031,616 bytes in place of ESPHome's 1,835,008,

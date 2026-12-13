@@ -2982,14 +2982,6 @@ class Manager:
         if steps or follow is not None:
             LOG.info('%s of %s from %s: %s', op, request.get('speaker'), entity, screen['name'])
 
-    async def preview_picture(self, source, box=(512, 512)):
-        """(etag, BMP) of a camera's or a player's picture for the editor's mockup, at its own proportions within `box`:
-        prepared pixels only, never a Home Assistant token or address. None when there is none."""
-        question = picture_question.Question(picture_question.Owner('view'), (source,), box,
-                                             (picture_question.Place(0, 0, *box, fit='shrink'),), formats=('bmp24',))
-        found = await self.pictures.picture('', None, question)
-        return (found.etag, found.body) if found is not None and found.state == 'ok' else None
-
     async def energy_loop(self):
         """Answer what a screen's energy history card asks for (docs/ENERGY_HISTORY.md), a few at a time."""
         limit = asyncio.Semaphore(3)
@@ -3761,12 +3753,11 @@ class Manager:
             block = text_tile.block('')
         return state_message(index, tile, self.ha.states, {'md': block} if block else None)
 
-    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None, vacuum_card_drawn=False):
+    async def tile_message(self, index, tile, lamps=False, features=None, inbox=None):
         """The state message of one tile: state, options, extras, and the history the background task holds. `lamps`:
         the screen takes a light group's lamps (its hello said `group_lamps`, firmware 0.3.9+). `features`: the other
         flags its hello said (page_delivery), None where the screen's hello is not known. `inbox`: the screen it goes to.
-        `vacuum_card_drawn`: the editor's firmware preview, which is built with the vacuum card's module
-        (components/smart_display/modules.py) and so draws a vacuum's larger tile and card without saying a hello."""
+        The editor's firmware preview says none: it is asked as core.PreviewFeatures of its board."""
         # A plugin's tile (docs/PLUGINS.md): no entity behind it; its options and the data of its fetch, from the plugin of
         # that id this screen runs.
         if plugin_tile(tile['entity']):
@@ -3822,7 +3813,7 @@ class Manager:
             ha_catalogue.chip_words(extra,tile['entity'],self.ha.states,device,getattr(self.ha,'state_words',None))
             # The card of the module (vacuum_card.py): its map, its rooms, its routines and why it stopped, to a screen
             # that draws them (its hello says vacuum_card).
-            if vacuum_card_drawn or (features is not None and vacuum_card.FEATURE in features):
+            if features is not None and vacuum_card.FEATURE in features:
                 card=self.vacuum_block(tile['entity'],device)
                 if card:
                     extra={**(extra or {}),'vc':card}
@@ -4343,37 +4334,42 @@ class Manager:
         device = (self.screen(inbox) or {}).get('device_id')
         return screen_saver.entities(self.savers.get(device), self.ha.states) if device else set()
 
-    def saver_message(self, screen):
-        """What this screen's screensaver shows now (screen_saver.message), for a board that draws pictures or not."""
-        choice = self.savers.get(screen.get('device_id')) if screen.get('device_id') else dict(screen_saver.DEFAULT)
+    def saver_message(self, screen, choice=None):
+        """What this screen's screensaver shows now (screen_saver.message), for a board that draws pictures or not. With a
+        `choice`, what it would show of that one: the editor's preview, whose firmware is this app's own and takes every
+        feature, also while the screen is away."""
+        previewed = choice is not None
+        if not previewed:
+            choice = self.savers.get(screen.get('device_id')) if screen.get('device_id') else dict(screen_saver.DEFAULT)
         pictures = bool(picture_question.box(screen, 'full'))
         # A screen whose screensaver has keys (firmware 0.33.0+) also shows a player paused a short while ago.
         sender = self.page_senders.get(screen.get('id'))
-        keys = screen_saver.KEYS_FEATURE in (getattr(sender, 'features', None) or ())
+        features = screen_saver.FEATURES if previewed else getattr(sender, 'features', None) or ()
+        keys = screen_saver.KEYS_FEATURE in features
         # The player it shows keeps the glass for a while after a pause (screen_saver.HELD_SECONDS).
-        row = screen_saver.ITEMS_FEATURE in (getattr(sender, 'features', None) or ())
+        row = screen_saver.ITEMS_FEATURE in features
         # A player whose cover could not be fetched gives way to the next step (GitHub #229).
         broken = {entity for entity in screen_saver.players(choice) if self.snapshots.cover_broken(entity)}
         # A face other than the digital clock, for a screen whose hello says it draws them (module clock_faces).
-        faces = screen_saver.FACES_FEATURE in (getattr(sender, 'features', None) or ())
+        faces = screen_saver.FACES_FEATURE in features
         # The photos step (app 0.4.89): only for a screen whose hello names it, and only while it may show.
         photos = None
-        if pictures and screen_saver.PHOTOS_FEATURE in (getattr(sender, 'features', None) or ()):
+        if pictures and screen_saver.PHOTOS_FEATURE in features:
             wanted = choice.get('show') and 'photos' not in choice.get('off', ()) and choice['photos'].get('source')
             card = wanted and screen_saver.from_card(choice)
             if card:
                 # The album on the card in the screen: it counts once the card is in and holds a photo.
-                count = self.storage.photos_there(screen.get('id')) if screen_saver.CARD_FEATURE in sender.features else 0
+                count = self.storage.photos_there(screen.get('id')) if screen_saver.CARD_FEATURE in features else 0
                 photos = {'ready': bool(count), 'mark': 'card', 'index': 0, 'count': count, 'album': ''}
             else:
                 photos = self.photos.state(screen.get('id'), choice['photos']) if wanted else {'ready': False}
-            if not wanted or card:
+            if not previewed and (not wanted or card):
                 self.photos.forget(screen.get('id'))
         message = screen_saver.message(choice, self.ha.states, pictures, core.words, media_extras, self.player_ground, keys,
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
                                        broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice),
                                        paper=is_paper(screen),
-                                       library=screen_saver.LIBRARY_FEATURE in (getattr(sender, 'features', None) or ()),
+                                       library=screen_saver.LIBRARY_FEATURE in features,
                                        zone=getattr(self.ha, 'time_zone', None))
         # A plugin's face or step gets its options with the manifest's defaults, as a plugin tile does (plugin API 0.14).
         if 'pf' in message and core.plugins_enabled():
@@ -6375,20 +6371,6 @@ def create_app(manager, development=False):
         async with preview_history_slots:
             return web.json_response({'history': await manager.card_history(entity, hours, 'line')})
 
-    async def media_art_preview(request):
-        # The browser receives only prepared pixels, never HA tokens or source URLs.
-        entity = request.query.get('entity', '')
-        if not picture_question.valid_entity(entity, picture_question.COVER_DOMAINS) or entity not in manager.ha.states:
-            raise web.HTTPNotFound()
-        result = await manager.preview_picture(picture_question.Source('cover', entity))
-        if result is None:
-            raise web.HTTPNotFound()
-        tag, body = result
-        headers = {'ETag': tag, 'Cache-Control': 'private, max-age=30'}
-        if request.headers.get('If-None-Match') == tag:
-            return web.Response(status=304, headers=headers)
-        return web.Response(body=body, content_type='image/bmp', headers=headers)
-
     async def media_browse(request):
         """A folder of a player's library for the editor's favourite (app 0.4.42): the top (no folder) or a folder by the
         number it was given; each item with what a favourite stores of it and a link to its prepared picture."""
@@ -6472,20 +6454,6 @@ def create_app(manager, development=False):
             raise web.HTTPNotFound() from None
         return web.Response(body=body, content_type='image/jpeg', headers={'Cache-Control': 'private, max-age=3600'})
 
-    async def camera_preview(request):
-        # A camera that fills a taller card on the mockup (app 0.3.8): prepared pixels only, as for a cover.
-        entity = request.query.get('entity', '')
-        if not picture_question.valid_entity(entity, picture_question.CAMERA_DOMAINS) or entity not in manager.ha.states:
-            raise web.HTTPNotFound()
-        result = await manager.preview_picture(picture_question.Source('camera', entity))
-        if result is None:
-            raise web.HTTPNotFound()
-        tag, body = result
-        headers = {'ETag': tag, 'Cache-Control': 'private, max-age=30'}
-        if request.headers.get('If-None-Match') == tag:
-            return web.Response(status=304, headers=headers)
-        return web.Response(body=body, content_type='image/bmp', headers=headers)
-
     async def states(request):
         """Live values for the editor's mockup (app 0.2.73): the state, Home Assistant's word and the attributes a
         card shows, for the tiles on the page, saved or not. At most sixty entities per request."""
@@ -6567,10 +6535,13 @@ def create_app(manager, development=False):
         # A template tile of the preview is rendered now, not at the sync loop's next pass.
         if any(tile.get('entity') == text_tile.TEXT_TILE for tile in tiles):
             await manager.sync_templates()
-        # The preview is built with the vacuum card's module (modules.py `preview`): a vacuum's tile gets its card's block.
-        # The preview is this app's own firmware: it draws an icon that stands in a text (drawn_text.py).
+        # The preview is this app's own firmware, built as the board's own tier is (web/wasm/toolchain.py TIERS): it is
+        # sent what a screen of that board is sent, by the features such a preview draws (core.PreviewFeatures). It
+        # draws an icon that stands in a text (drawn_text.py).
+        board = shape.get('board') if isinstance(shape.get('board'), str) else ''
+        features = core.PreviewFeatures(board)
         with drawn_text.drawing({}, True):
-            values = [await manager.tile_message(index, tile, lamps=True, vacuum_card_drawn=True) for index, tile in enumerate(tiles)]
+            values = [await manager.tile_message(index, tile, lamps=True, features=features) for index, tile in enumerate(tiles)]
         # `examples`: the slots whose tile is shown with its plugin's own example, where it has one, instead of what it
         # reads now. A tile that is on no page yet (the library's tiles of a plugin at each size) would only say that
         # it waits to be set up (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards").
@@ -6582,12 +6553,12 @@ def create_app(manager, development=False):
                 if tile.get('slot') in wanted and core.plugin_tile(tile.get('entity')):
                     span = 'x'.join(str(n) for n in grid.dimensions(core.tile_size(tile)))
                     values[index] = await manager.plugins.example_message(index, tile, span) or values[index]
-        bars = [manager.header_message({'header': {'items': bar_items(page)}})['items']
+        bars = [manager.header_message({'header': {'items': bar_items(page)}}, features)['items']
                 for page in record['layout']['pages']]
         region = manager.page_region()
-        # The preview is this app's own firmware, of the full tier: it draws sections (docs/PAGES.md "Sections").
-        begin, initial_tiles, initial_bars, states = page_delivery.prepare('', record, region, values, bars, (), True,
-                                                                           page_service.section_sums(manager, record['layout']))
+        sections = core.SECTIONS_FEATURE in features
+        begin, initial_tiles, initial_bars, states = page_delivery.prepare('', record, region, values, bars, (), sections,
+                                                                           page_service.section_sums(manager, record['layout']) if sections else None)
         revision = page_delivery.configuration(record, region)
         manager.preview_layouts[revision] = tiles
         manager.preview_layouts.move_to_end(revision)
@@ -6597,6 +6568,14 @@ def create_app(manager, development=False):
             'configuration': [begin, *initial_bars, *initial_tiles, {'op': 'commit'}],
             'values': [*states, *[page_delivery.page_message(page, index, items, initial=False)
                 for index, (page, items) in enumerate(zip(record['layout']['pages'], bars))]]})
+
+    async def firmware_preview_saver(request):
+        """The screensaver message of a choice that is being made (web/src/wasm/saver.ts): what the screen would be told."""
+        data = await request.json()
+        screen = manager.screen(str(data.get('screen', ''))) if isinstance(data, dict) else None
+        if screen is None:
+            raise ValueError(t('addon.errors.unknown_screen'))
+        return web.json_response(manager.saver_message(screen, screen_saver.validate(data.get('screensaver'))))
 
     async def firmware_preview_image(request):
         return web.json_response(await preview_images.answer(manager, await request.json()))
@@ -6608,32 +6587,6 @@ def create_app(manager, development=False):
         status, body, tag, kind = await manager.links.serve(request.match_info['token'])
         return web.Response(status=status, body=body, content_type=kind or 'image/bmp',
                             headers={'Cache-Control': 'no-store', **({'ETag': tag} if tag else {})})
-
-    async def firmware_preview_action(request):
-        """Relay the firmware's ESPHome service request through this manager's HA connection."""
-        data = await request.json()
-        if not isinstance(data, dict):
-            raise ValueError('A firmware command is required.')
-        service, fields = data.get('service'), data.get('data')
-        if not isinstance(service, str) or len(service) > 120 or not re.fullmatch(r'[a-z0-9_]+\.[a-z0-9_]+', service):
-            raise ValueError('Invalid Home Assistant action.')
-        if data.get('event') or data.get('templates'):
-            raise ValueError('Preview event requests and templated actions are not supported yet.')
-        if not isinstance(fields, dict) or len(fields) > 32 or any(
-                not isinstance(k, str) or not re.fullmatch(r'[a-z0-9_]{1,64}', k) or
-                not isinstance(v, str) or len(v) > 4096 for k, v in fields.items()):
-            raise ValueError('Invalid Home Assistant action data.')
-        target = fields.get('entity_id')
-        if not entity_id(target) or target not in manager.ha.states:
-            raise ValueError('The command must target an existing Home Assistant entity.')
-        # Keep this endpoint scoped to entity controls, not arbitrary HA administration.
-        actions = await manager.ha.entity_actions(target)
-        if actions is None:
-            raise ConnectionError('Home Assistant actions are not available yet.')
-        if service not in actions:
-            raise ValueError('Home Assistant does not offer this action for that entity.')
-        await asyncio.wait_for(manager.ha.call(service, fields), timeout=5)
-        return web.json_response({'success': True})
 
     def one_alert_target(inbox):
         screen = manager.screen(inbox)
@@ -7411,13 +7364,6 @@ def create_app(manager, development=False):
         app.on_startup.append(plugins_counting_start)
         app.on_cleanup.append(plugins_counting_stop)
 
-        async def plugins_preview(request):
-            options, screen, data = await plugin_body(request)
-            entity = data.get('entity') if isinstance(data.get('entity'), str) else None
-            return web.json_response(await manager.plugins.preview(request.match_info['plugin'], request.match_info['tile'], options,
-                                                                   screen, entity))
-        app.router.add_post('/api/plugins/{plugin}/preview/{tile}', plugins_preview)
-
         async def plugins_image(request):
             # A plugin's picture for the Plugins page (store.png), served by the app: the editor shows no picture of
             # another address (its img-src is 'self').
@@ -7521,31 +7467,6 @@ def create_app(manager, development=False):
         return web.json_response({'cal': card, 'places': [place for place, _ in places.most_common(24)], 'bookable': sorted(bookable)})
     app.router.add_post('/api/calendar/preview', calendar_preview)
 
-    async def todo_preview(request):
-        """A to-do card as the screen would get it, for the editor's mockup (docs/TODO.md): the list's items in the
-        tile's order. A list no screen shows yet is asked of Home Assistant once (todo/item/list)."""
-        data = await request.json()
-        tile = data.get('tile') if isinstance(data, dict) else None
-        if not isinstance(tile, dict) or not str(tile.get('entity', '')).startswith('todo.'):
-            raise ValueError(t('addon.errors.invalid_input'))
-        try:
-            options = todo_feed.validate({k: v for k, v in (tile.get('options') or {}).items() if k in todo_feed.KEYS})
-        except ValueError:
-            options = {}
-        entity = tile['entity']
-        items = manager.todos.of(entity)
-        if items is None:
-            try:
-                answer = await manager.ha.request('todo/item/list', entity_id=entity)
-                items = [item for item in (answer or {}).get('items') or [] if isinstance(item, dict)]
-            except (ConnectionError, TimeoutError):
-                items = None
-        tz = getattr(manager.ha, 'time_zone', None) or timezone.utc
-        features = ((manager.ha.states.get(entity) or {}).get('attributes') or {}).get('supported_features') or 0
-        numbers = manager.todos.numbers.of(entity) or todo_feed.Numbers().update(entity, items or [])
-        return web.json_response({'todo': todo_feed.card({'entity': entity, 'options': options}, items, numbers, features, tz, datetime.now(tz))})
-    app.router.add_post('/api/todo/preview', todo_preview)
-
     async def text_preview(request):
         """A template tile as a screen would get it, for the editor's inspector (docs/TEXT_TILE.md): Home Assistant's
         rendering of the template once, its rows by the same text_tile.block the screens get, and the bytes they take
@@ -7577,49 +7498,6 @@ def create_app(manager, development=False):
         return web.json_response(text_tile.entity_facts(manager.ha.states[entity]))
     app.router.add_get('/api/text/entity', text_entity)
 
-    def vacuum_of(request):
-        entity = request.query.get('entity', '')
-        if not entity.startswith('vacuum.') or entity not in manager.ha.states:
-            raise ValueError(t('addon.errors.invalid_input'))
-        return entity, manager.vacuum_block(entity) or {}
-
-    async def vacuum_preview(request):
-        """A vacuum's tile as a screen with the card's module gets it, for the editor's mockup: whether it has a map, its
-        rooms (name and icon, in Home Assistant's order) and its routines."""
-        entity, card = vacuum_of(request)
-        rooms = [[row[1], str(row[2] or '')] for row in card.get('rooms') or ()]
-        # The cleaning mode's kinds, one letter per option (core.vacuum_extras 'r'), and the one in use.
-        extras = core.vacuum_extras({'entity': entity}, manager.ha.states, manager.device_entries(entity)) or {}
-        mode = extras.get('mode') or {}
-        current = mode.get('o', []).index(mode['s']) if mode.get('s') in mode.get('o', []) else -1
-        return web.json_response({'modes': mode.get('r', ''), 'mode': current, 'map': isinstance(card.get('map'), dict), 'mark': (card.get('map') or {}).get('m', ''),
-                                  'rooms': rooms, 'routines': [row[1] for row in card.get('rt') or ()], 'unmapped': bool(card.get('unmapped'))})
-
-    async def vacuum_map_picture(request):
-        """The robot's map as the screen draws it (vacuum_map.py), at the size and on the colour the mockup asks for."""
-        import vacuum_map
-        _, card = vacuum_of(request)
-        found = card.get('map') if isinstance(card.get('map'), dict) else None
-        drawing = await manager.snapshots.vacuum(found['e'], found['m']) if found else None
-        if drawing is None:
-            raise web.HTTPNotFound()
-        try:
-            size = (max(16, min(1600, int(request.query.get('w', 0)))), max(16, min(1600, int(request.query.get('h', 0)))))
-            ground = int(request.query.get('ground', 'FFFFFF'), 16) & 0xFFFFFF
-        except ValueError:
-            raise ValueError(t('addon.errors.invalid_input')) from None
-        dark = request.query.get('dark') == '1'
-
-        def draw():
-            from PIL import Image
-            with Image.open(io.BytesIO(vacuum_map.render(drawing[0], size, ground, dark))) as image:
-                out = io.BytesIO()
-                image.save(out, 'PNG')
-                return out.getvalue()
-        body = await asyncio.get_running_loop().run_in_executor(None, draw)
-        return web.Response(body=body, content_type='image/png', headers={'Cache-Control': 'max-age=60'})
-    app.router.add_get('/api/vacuum/preview', vacuum_preview)
-    app.router.add_get('/api/vacuum/map', vacuum_map_picture)
     # The icons a screen takes on top of the fixed set (screen_icons.py, docs/ICONS.md).
     async def icons_all(request):
         return web.json_response({'icons': tile_icons.mdi()})
@@ -7655,14 +7533,12 @@ def create_app(manager, development=False):
     app.router.add_get('/api/home-facts', home_facts_view)
     app.router.add_get('/api/states', states)
     app.router.add_get('/api/history-preview', preview_history)
-    app.router.add_get('/api/media-art', media_art_preview)
-    app.router.add_get('/api/camera-preview', camera_preview)
     app.router.add_get('/api/media/browse', media_browse)
     app.router.add_get('/api/media/picture', media_picture)
     app.router.add_get('/api/media/link', media_link)
     app.router.add_post('/api/firmware-preview', firmware_preview)
     app.router.add_post('/api/firmware-preview/import', import_document)
-    app.router.add_post('/api/firmware-preview/action', firmware_preview_action)
+    app.router.add_post('/api/firmware-preview/saver', firmware_preview_saver)
     app.router.add_post('/api/firmware-preview/image', firmware_preview_image)
     app.router.add_get('/api/firmware-preview/events', firmware_preview_events)
     app.router.add_get(r'/api/firmware-preview/images/{token:[A-Za-z0-9_-]{16,64}}.bmp', firmware_preview_pixels)

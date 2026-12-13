@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// A section on the mockup (docs/PAGES.md "Sections"), drawn as the glass draws it (module_sections.h): the soft panel
-// behind exactly its cells, its corner the card's plus the padding, and in its top the icon, the title and the summary,
+// A section on its page (docs/PAGES.md "Sections"): where it is taken, named and sized. The firmware draws it with the page
+// (PageGlass); this draws it only while it stands where the firmware has not drawn it yet (a section being carried or
+// pulled), from the glass's own numbers (module_sections.h): the soft panel behind exactly its cells, its corner the card's plus the padding, and in its top the icon, the title and the summary,
 // their capitals as far from the panel's top as from its side (in contrast: the page's opposite). The title row is
 // what a section is taken by: a click opens its drawer, a click on its title names it there and then, a drag carries
 // it whole, and the grips at its right and bottom edges make it wider, narrower, taller or lower.
@@ -18,18 +19,22 @@ import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
 import { useDragStore } from "../stores/drag";
 import { useEntitiesStore } from "../stores/entities";
+import { blocksOf, useFacesStore } from "../stores/faces";
 import { useInspectorStore } from "../stores/inspector";
 import { useScreenStore } from "../stores/screen";
 import type { SectionBlock } from "../types";
 
-const props = defineProps<{ block: SectionBlock; metrics: SectionMetrics; preview?: boolean; carried?: boolean }>();
+const props = defineProps<{ block: SectionBlock; metrics: SectionMetrics; pageId?: string; blocks: readonly SectionBlock[]; carried?: boolean }>();
 const canvas = useCanvasStore();
 const doc = useDocumentStore();
 const insp = useInspectorStore();
 const entities = useEntitiesStore();
 const scr = useScreenStore();
 const dragging = useDragStore();
+const faces = useFacesStore();
 
+// Whether the page the firmware drew has its sections where they stand now.
+const drawn = computed(() => Boolean(props.pageId && faces.pages.get(props.pageId)?.blocks === blocksOf(props.blocks)));
 const glass = computed(() => Number(canvas.deviceStyle["--glass"]) || 1);
 const shape = computed(() => doc.screenShape as typeof doc.screenShape & import("../model/ui-scale").Shape);
 const gap = computed(() => shape.value.spacing?.gap_y ?? shape.value.spacing?.gap ?? 12);
@@ -46,7 +51,7 @@ const dark = computed(() => scr.currentScreen?.settings?.values?.dark_mode === t
 const ink = computed(() => (follow.value ? role("INK", !dark.value) : role(props.block.contrast ? "SECTION_CONTRAST_INK" : "INK", dark.value)));
 const muted = computed(() => (follow.value ? role("MUTED", !dark.value) : role(props.block.contrast ? "SECTION_CONTRAST_INK" : "MUTED", dark.value)));
 const panelStyle = computed(() => ({ ...area.value, borderRadius: `calc(var(--glass) * ${radius.value}px)`,
-  background: follow.value ? role("SECTION", !dark.value) : role(props.block.contrast ? "SECTION_CONTRAST" : "SECTION", dark.value) }));
+  background: drawn.value ? "transparent" : follow.value ? role("SECTION", !dark.value) : role(props.block.contrast ? "SECTION_CONTRAST" : "SECTION", dark.value) }));
 const headStyle = computed(() => ({ ...area.value, height: `calc(var(--glass) * ${props.metrics.header - props.metrics.pad}px)` }));
 const chosen = computed(() => insp.inspector?.kind === "section" && insp.inspector.id === props.block.id);
 
@@ -90,7 +95,7 @@ const editing = ref(false);
 const draft = ref("");
 const field = ref<HTMLInputElement | null>(null);
 async function rename(event: MouseEvent) {
-  if (props.preview || dragging.active) return;
+  if (dragging.active) return;
   event.stopPropagation();
   insp.openSection(props.block.id);
   draft.value = props.block.title;
@@ -106,7 +111,6 @@ function done(keep: boolean) {
   if (keep && title && title !== props.block.title) setSectionFields(props.block.id, { title });
 }
 function open(event: MouseEvent) {
-  if (props.preview) return;
   event.stopPropagation();
   insp.openSection(props.block.id);
 }
@@ -116,7 +120,7 @@ type Axis = "columns" | "rows";
 const following = useGesture();
 const gesture = ref<{ axis: Axis; pointer: number; start: number; pitch: number; original: number; value: number; size: { columns: number; rows: number } } | null>(null);
 function grip(event: PointerEvent, axis: Axis) {
-  if (event.button !== 0 || gesture.value || props.preview) return;
+  if (event.button !== 0 || gesture.value) return;
   const panel = (event.currentTarget as HTMLElement).closest<HTMLElement>(".section-panel");
   const tiles = panel?.parentElement;
   if (!panel || !tiles) return;
@@ -180,25 +184,23 @@ function keyboard(event: KeyboardEvent, axis: Axis) {
 </script>
 
 <template>
-  <div class="section-panel" :class="{ chosen, carried, preview }" :style="panelStyle" :data-section-id="block.id" @click="open">
-    <template v-if="!preview">
+  <div class="section-panel" :class="{ chosen, carried }" :style="panelStyle" :data-section-id="block.id" @click="open">
       <button v-for="axis in (['columns', 'rows'] as const)" :key="axis" type="button" class="resize-handle section-grip" :class="axis"
         :aria-label="t(`editor.sections.resize_${axis}`)" :title="t(`editor.sections.resize_${axis}`)"
         @pointerdown.stop="grip($event, axis)" @click.stop @keydown.stop="keyboard($event, axis)">
         <span aria-hidden="true"><svg viewBox="0 -64 512 512" focusable="false"><path d="M64 128V171H107V128ZM64 213V256H107V213ZM149 128V171H192V128ZM149 213V256H192V213ZM235 128V171H277V128ZM235 213V256H277V213ZM320 128V171H363V128ZM320 213V256H363V213ZM405 128V171H448V128ZM405 213V256H448V213Z" /></svg></span>
       </button>
-    </template>
   </div>
-  <div ref="head" class="section-head" :class="{ chosen, preview }" :style="headStyle" :data-section-id="block.id"
-    v-drag="preview ? null : { kind: 'section', id: block.id }" :title="preview ? undefined : t('editor.sections.head_title')"
-    role="button" :tabindex="preview ? undefined : 0" :aria-label="t('editor.sections.aria', { title: block.title })"
+  <div ref="head" class="section-head" :class="{ chosen }" :style="headStyle" :data-section-id="block.id"
+    v-drag="{ kind: 'section', id: block.id }" :title="t('editor.sections.head_title')"
+    role="button" tabindex="0" :aria-label="t('editor.sections.aria', { title: block.title })"
     @click="open" @keydown.enter.prevent="insp.openSection(block.id)">
-    <svg class="section-words" aria-hidden="true">
+    <svg v-if="!drawn" class="section-words" aria-hidden="true">
       <text v-if="iconGlyph" :x="iconX" :y="iconY" :fill="ink" :style="{ font: fonts.icon }">{{ iconGlyph }}</text>
       <text v-if="!editing" class="section-title" :x="titleX" :y="baseline" :fill="ink" :style="{ font: fonts.title }">{{ titleShown }}</text>
       <text v-if="summaryText" x="100%" :dx="-px(metrics.inset)" :y="baseline" text-anchor="end" :fill="muted" :style="{ font: fonts.summary }">{{ summaryText }}</text>
     </svg>
-    <button v-if="!preview && !editing" type="button" class="section-title-hit" :style="{ left: `${titleX}px`, top: `${baseline + cap.top - px(2)}px`, height: `${-cap.top + px(6)}px`, font: fonts.title }"
+    <button v-if="!editing" type="button" class="section-title-hit" :style="{ left: `${titleX}px`, top: `${baseline + cap.top - px(2)}px`, height: `${-cap.top + px(6)}px`, font: fonts.title }"
       :aria-label="t('editor.sections.rename')" @click="rename">{{ titleShown }}</button>
     <input v-if="editing" ref="field" v-model="draft" class="section-title-field" maxlength="48" :aria-label="t('editor.sections.title')"
       :style="{ left: `${titleX - 3}px`, top: `${baseline + cap.top - px(4)}px`, font: fonts.title }"
@@ -214,11 +216,10 @@ function keyboard(event: KeyboardEvent, axis: Axis) {
 .section-panel.carried { opacity: .55; }
 /* The grips take the pointer even before they show, so a press on a section's edge always takes them. */
 .section-grip { pointer-events: auto; transition: opacity .12s ease; }
-.section-panel:not(.preview):hover > .section-grip, .section-panel.chosen > .section-grip, .section-grip:focus-visible, .section-grip:hover { opacity: 1; }
+.section-panel:hover > .section-grip, .section-panel.chosen > .section-grip, .section-grip:focus-visible, .section-grip:hover { opacity: 1; }
 .section-grip.columns { right: 0; top: 50%; width: 24px; height: 40px; transform: translate(50%, -50%); cursor: ew-resize; }
 .section-grip.rows { bottom: 0; left: 50%; width: 40px; height: 24px; transform: translate(-50%, 50%); cursor: ns-resize; }
 .section-head { position: relative; align-self: start; min-width: 0; min-height: 0; z-index: 1; cursor: grab; touch-action: none; user-select: none; }
-.section-head.preview { cursor: default; }
 .section-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
 .section-words { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .section-title-hit { position: absolute; padding: 0; border: 0; background: transparent; color: transparent; white-space: nowrap; cursor: text; max-width: calc(100% - 40px); overflow: hidden; }

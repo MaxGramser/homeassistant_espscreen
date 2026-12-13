@@ -9,7 +9,7 @@ import { t } from "../i18n";
 import { inlineControlKind, pageTarget } from "../model/layout";
 import rules from "../model/page-rules.json";
 import { COVER, usualLook } from "../model/cover-look";
-import { coverPrimary, coverTiltKind, hasCoverTilt, withCoverTilt } from "../model/tall-controls";
+import { coverPrimary, coverTiltKind, hasCoverTilt, withCoverTilt } from "../model/cover-tilt";
 import { controlChoices, displayChoices, offeredChoices, roomHere, sliderOffered, subChoices, tapChoices, tileControls, tileDisplay, tiltOffered } from "../model/tile-options";
 import type { IconName } from "../model/ui-icons";
 import { useDocumentStore } from "../stores/document";

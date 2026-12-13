@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
-import { readFileSync } from "node:fs";
 import { mount } from "@vue/test-utils";
 import PageWizard from "../src/components/PageWizard.vue";
 import LayoutView from "../src/components/LayoutView.vue";
-import NavigationPreview from '../src/components/NavigationPreview.vue';
 import PageInspector from '../src/components/PageInspector.vue';
 import { documentFixture, screenFixture } from "./helpers/fixtures";
 import { answerDialogs } from "./helpers/dialogs";
@@ -220,68 +218,6 @@ describe("one draft in both editor modes", () => {
     expect(JSON.stringify(doc.document)).toBe(original);
     expect(doc.dirty).toBe(false);
     doc.redo(); expect(doc.documentGrid).toEqual({ columns: 1, rows: 4 });
-  });
-  it('previews navigation locally without modifying the draft, selection, or calling HA', async () => {
-    vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(() => {});
-    const document = JSON.stringify(doc.document), selected = doc.selectedTileId;
-    const view = mount(NavigationPreview);
-    await nextTick();
-    vi.mocked(fetch).mockClear();
-    expect(view.findAll('.remove')).toHaveLength(0);
-    expect(view.find('.page-navigation span').text()).toBe('1 / 2');
-    await view.find('.tile').trigger('click');
-    expect(view.find('.page-navigation span').text()).toBe('2 / 2');
-    await view.find('.preview-home').trigger('click');
-    expect(view.find('.page-navigation span').text()).toBe('1 / 2');
-    expect(doc.selectedTileId).toBe(selected);
-    expect(JSON.stringify(doc.document)).toBe(document);
-    expect(doc.dirty).toBe(false);
-    expect(fetch).not.toHaveBeenCalled();
-  });
-  it('keeps the screen\'s firmware on a refresh that failed, and says why when it shows the drawing instead', async () => {
-    vi.spyOn(HTMLDialogElement.prototype, 'showModal').mockImplementation(() => {});
-    useInventoryStore().inventory.screens[0].shape = { columns: 2, rows: 3, width: 480, height: 480, dpi: 124 } as any;
-    const view = mount(NavigationPreview, { global: { stubs: { FirmwarePreview: { name: 'FirmwarePreview', template: '<div class="firmware-stub" />', emits: ['failed'] } } } });
-    await nextTick();
-    const live = view.findComponent({ name: 'FirmwarePreview' });
-    expect(live.exists()).toBe(true);
-    live.vm.$emit('failed', '502 Bad Gateway', false); await nextTick();
-    expect(view.find('.firmware-stub').exists()).toBe(true);
-    expect(view.find('.preview-fallback').exists()).toBe(false);
-    live.vm.$emit('failed', 'out of memory', true); await nextTick();
-    expect(view.find('.firmware-stub').exists()).toBe(false);
-    expect(view.find('.preview-fallback').text()).toContain('out of memory');
-    expect(view.find('.preview-fallback').attributes('role')).toBe('alert');
-  });
-  it('gives the Preview dialog no class the app styles globally', () => {
-    // app.css styles `.live` as a grid card; on the dialog it stretched the Preview to the window's height (0.4.20).
-    const source = readFileSync('src/components/NavigationPreview.vue', 'utf8');
-    const global = new Set([...readFileSync('src/styles/app.css', 'utf8').matchAll(/^\.([\w-]+)\s*[{,]/gm)].map((m) => m[1]));
-    const classes = [...source.matchAll(/<dialog[^>]*?:class="\{([^}]*)\}"/g)].flatMap((m) => [...m[1].matchAll(/([\w-]+)\s*:/g)].map((c) => c[1]));
-    expect(classes.length).toBeGreaterThan(0);
-    expect(classes.filter((name) => global.has(name))).toEqual([]);
-  });
-  it('keeps the footer on detail pages and returns without needing a tile', async () => {
-    doc.document!.pages[1].navigation.excludeFromPagination = true;
-    const view = mount(NavigationPreview);
-    expect(view.find('.page-navigation').exists()).toBe(true);
-    await view.find('.tile').trigger('click');
-    expect(view.find('.page-back').exists()).toBe(true);
-    expect(view.find('.page-navigation').text()).not.toContain('/');
-    await view.find('.page-back').trigger('click');
-    expect(view.find('.page').attributes('data-page-id')).toBe(doc.document!.homePageId);
-  });
-  it('replaces Home with Back when the footer is hidden, even if Home was disabled', async () => {
-    doc.document!.pages[1].navigation.excludeFromPagination = true;
-    useInventoryStore().inventory.screens[0].settings = { values: { page_buttons: false, home_button: false } } as any;
-    const view = mount(NavigationPreview);
-    expect(view.find('.page-navigation').exists()).toBe(false);
-    expect(view.find('.preview-home').exists()).toBe(false);
-    await view.find('.tile').trigger('click');
-    expect(view.find('.page-navigation').exists()).toBe(false);
-    expect(view.find('.preview-home').attributes('aria-label')).toMatch(/Back|Terug/);
-    await view.find('.preview-home').trigger('click');
-    expect(view.find('.page').attributes('data-page-id')).toBe(doc.document!.homePageId);
   });
   it("changes only editor state when switching modes and retains the same undo history", () => {
     const home = doc.document!.homePageId;

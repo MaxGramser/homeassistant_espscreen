@@ -70,13 +70,6 @@ def section_metrics(values):
             'line': font_metrics.line_height(font, size)}
 
 
-def label_weight(values):
-    """The weight of a tile's name on this board (Roboto-700 bold, Roboto-500 medium on the compact look), read from the
-    file its font is built from, so the editor's mockup draws the name as the glass does."""
-    core = profiles.CORE.read_text()
-    return int(re.fullmatch(r'fonts/Roboto-(\d+)\.ttf', font_metrics.font_file(core, 'label', values))[1])
-
-
 def alert_lines(values):
     """The line heights of the alert card's two fonts on this board, which its layout needs (title and subtitle)."""
     core = profiles.CORE.read_text()
@@ -235,36 +228,29 @@ def shapes():
                  # panel's top as from its side, so the band is that inset less the font's room above its capitals,
                  # plus the font's line. The mockup's rows and titles take these, so a card is as high as on the glass.
                  'section': section_metrics(values),
-                 # The weight of a tile's name (TILE_NAME_FONT_FILE of the look): the mockup draws its names in it.
-                 'label_weight': label_weight(values),
-                 # The sizes of the faces a card's controls draw their numbers in (app 0.4.32): the editor's mockup picks
-                 # among them as runtime_tiles::stepper_keys does, the largest that fits, instead of sizes of its own;
-                 # and the icons of a card's keys, which a thermostat's mode bar measures its words beside.
+                 # The sizes of the board's faces: the editor's top bar, a section's head and the steps of a button's
+                 # name take theirs (topbar.ts barMetricsFor, SectionBand.vue, ButtonSection.vue).
                  'fonts': {name: int(values[key]) for name, key in (('watch_value', 'FONT_WATCH_VALUE_SIZE'),
                                                                    ('sublabel_big', 'FONT_SUBLABEL_BIG_SIZE'),
                                                                    ('sublabel', 'FONT_SUBLABEL_SIZE'),
                                                                    ('icon_mini', 'FONT_ICON_MINI_SIZE'),
-                                                                   # A tile's name: the map card draws it (app 0.4.33).
+                                                                   # A tile's name, and a section's title.
                                                                    ('label', 'FONT_LABEL_SIZE'),
-                                                                   # The top bar's page title and home key, which the
-                                                                   # mockup's bar takes as the board has them (topbar.ts).
+                                                                   # The top bar's page title and home key.
                                                                    ('headline', 'FONT_HEADLINE_SIZE'),
                                                                    ('icon_home', 'FONT_ICON_HOME_SIZE'),
                                                                    # A Big number card: its icon, and the digits a
                                                                    # tall cell gives its number (app 0.4.74).
                                                                    ('watch_icon', 'FONT_WATCH_ICON_SIZE'),
                                                                    ('setpoint', 'FONT_SETPOINT_SIZE'),
-                                                                   # A card's icon in its circle, and the name a
-                                                                   # compact card with room takes (runtime_tiles
-                                                                   # name_font): the mockup draws a card's head with
-                                                                   # them as the glass does (app 0.4.90).
+                                                                   # A card's icon in its circle.
                                                                    ('icon', 'FONT_ICON_SIZE'),
                                                                    # The title of a large cover tile, on the boards
                                                                    # that have it (features/large-title.yaml).
                                                                    ('large_title', 'FONT_LARGE_TITLE_SIZE')) if key in values},
                  # The bits a pixel of its icon fonts (FONT_ICON_BPP: the look's, 1 on paper): ESPHome builds a glyph's
-                 # box from them, which the screen sizes and centres an icon in its circle by, and so does the editor
-                 # (docs/ICONS.md, "An icon in its circle").
+                 # box from them, which the screen sizes and centres an icon in its circle by (docs/ICONS.md, "An icon
+                 # in its circle").
                  'icon_bpp': int(str(values['FONT_ICON_BPP']).strip('"')),
                  # The glass's grid in its own pixels (the look's GRID_MARGIN, GRID_GAP_X and TILE_PAD): the editor's
                  # mockup works out a card's width from them as runtime_tiles::rest_content_width does (app 0.4.32).
@@ -293,6 +279,8 @@ def shapes():
                  # offer a screen of this board beyond what every board has.
                  'tier': profiles.tier(board),
                  'modules': profiles.modules(board),
+                 # What the editor's preview of it leaves undrawn, as hello features (profiles.preview_lacks).
+                 'preview_lacks': profiles.preview_lacks(board),
                  # Whether it has a battery (firmware 0.41.0, profiles.battery): the editor offers the top bar's battery
                  # item on a screen of this board before it ever connected; a screen's hello says `battery` itself.
                  'battery': profiles.battery(board),

@@ -4,15 +4,13 @@
 // blocks side by side and one line under them, the day at the left and AM or PM at the right; the bedside clock puts
 // AM or PM under its time; and a key under the bedside clock whose name is hidden keeps its place.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const WIDTH = 1280, HEIGHT = 800;
 
 async function screen(tiles, clock24 = false) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(WIDTH, HEIGHT, 149, 4, 3), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

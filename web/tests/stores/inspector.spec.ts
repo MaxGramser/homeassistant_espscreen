@@ -29,7 +29,7 @@ describe("a tile's drawer", () => {
   it("closes when its tile is taken off, its page goes, or undo takes it back, and stays open while it changes", () => {
     const { doc, insp } = open(screen("hall", [{ entity: "light.a", name: "Lamp", slot: 0 }, { entity: "light.b", name: "", slot: 6 }], 2));
     insp.openTile(tileOf("light.a"));
-    insp.optionPreview = { tileId: tileOf("light.a").id!, key: "icon", value: "lamp" };
+    insp.optionPreview = { tileId: tileOf("light.a").id!, tile: { ...tileOf("light.a"), options: { icon: "lamp" } } };
     setTileName(tileOf("light.a"), "Reading lamp");
     expect([insp.inspector, doc.currentTile?.name]).toEqual([{ kind: "tile" }, "Reading lamp"]);
     removeTile(tileOf("light.a"));
