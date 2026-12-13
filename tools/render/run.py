@@ -2813,6 +2813,10 @@ class Run:
             else:
                 await self.until(lambda l: 'takes its view again after the ring' in l, 6, 'owner: the call never took its view again by itself', start)
             await self.until(lambda l: 'asked for camera.tessera_call' in l, 5, 'owner: the call asks for its picture again', closed)
+            if any('an alert has the glass again' in l for l in self.lines[start:]):
+                failed('an alert flashed by between a ring and the call it interrupted')
+            if said and any('takes its view again after the ring' in l for l in self.lines[start:]):
+                failed('the call did not wait for the app to bring it back')
             await glass(False, 'the call after a ring')
         await self.snapshot(self.out / 'owner-13b-call-after-ring.png')
         # The other end hangs up: the card that says so, and the alerts after it.

@@ -186,8 +186,9 @@ inline void camera_close() {
   camera = ViewPicture{};
   if (screensaver) return;
 #ifdef SD_MOD_CALL
-  // A call that ended keeps the glass for the card that says so (module_call.cpp, leave_glass).
-  if (view == glass_owner::View::CALL && call::ended()) return;
+  // A call that ended keeps the glass for the card that says so (module_call.cpp, leave_glass), and one a ring took the
+  // view of keeps its place, so nothing of a lower rank flashes by between the ring and the call.
+  if (view == glass_owner::View::CALL && call::keeps_glass()) return;
 #endif
   glass_owner::the().release(view);
   if (view != glass_owner::View::CAMERA) camera_come_back();

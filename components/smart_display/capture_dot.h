@@ -53,7 +53,8 @@ inline State state(uint32_t now) {
     if (!user.sensing) return WATCHED;
     sensing = true;
   }
-  if (picture_at && now - picture_at < (streaming ? STREAM_QUIET_MS : PICTURE_IN_USE_MS)) return WATCHED;
+  // Signed: a picture may come after the caller took its `now`, and the dot must not blink for that.
+  if (picture_at && static_cast<int32_t>(now - picture_at) < static_cast<int32_t>(streaming ? STREAM_QUIET_MS : PICTURE_IN_USE_MS)) return WATCHED;
   return sensing ? SENSING : OFF;
 }
 inline bool in_use(uint32_t now) { return state(now) != OFF; }
