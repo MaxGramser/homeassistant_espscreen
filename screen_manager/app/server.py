@@ -43,6 +43,7 @@ import shops
 import sounds
 import storage
 import button_images
+import face_store
 import board_steps
 import screen_files
 import screen_source
@@ -1332,6 +1333,8 @@ class Manager:
         self.icons = screen_icons.ScreenIcons(self, self.path.parent)
         # The buttons' own photos (docs/BUTTON.md, "A picture"), kept in the app's data for good.
         self.button_images = button_images.ButtonImages(self.path.parent)
+        # What the editor's firmware drew in one browser, for the next one (face_store.py).
+        self.faces = face_store.FaceStore(self.path.parent)
         # What the screens do when an alarm goes off (Events, Alarm; docs/ALARM_PANEL.md): set once per alarm.
         self.alarm_screens = alarm_screens.AlarmScreens(self.path.parent)
         # The files screens download from the camera port (docs/SCREEN_FILES.md), and the sounds among them (docs/SOUNDS.md).
@@ -6673,6 +6676,31 @@ def create_app(manager, development=False):
     async def firmware_preview_image(request):
         return web.json_response(await preview_images.answer(manager, await request.json()))
 
+    async def faces_look(request):
+        """What the app keeps of the editor's pictures (face_store.py): the names kept for a glass, or with `keys` those
+        pictures themselves. Reading files, so off the loop."""
+        data = await request.json()
+        glass, keys = data.get('glass'), data.get('keys')
+        if not isinstance(glass, str) or not 0 < len(glass) <= 512:
+            raise ValueError('glass')
+        if keys is None:
+            return web.json_response({'have': await asyncio.to_thread(manager.faces.names, glass)})
+        if not isinstance(keys, list):
+            raise ValueError('keys')
+        return web.json_response({'faces': await asyncio.to_thread(manager.faces.look, glass, keys)})
+
+    async def faces_keep(request):
+        """Pictures a browser drew, read in parts past the app's limit for a request (128 KB)."""
+        data = bytearray()
+        async for part in request.content.iter_chunked(64 * 1024):
+            data += part
+            if len(data) > face_store.MOST_REQUEST:
+                raise web.HTTPRequestEntityTooLarge(max_size=face_store.MOST_REQUEST, actual_size=len(data))
+        body = json.loads(data)
+        if not isinstance(body, dict):
+            raise ValueError('faces')
+        return web.json_response({'kept': await asyncio.to_thread(manager.faces.keep, body.get('glass'), body.get('faces'))})
+
     async def firmware_preview_events(request):
         return await preview_events.stream(manager.ha.state_events, request)
 
@@ -7634,6 +7662,8 @@ def create_app(manager, development=False):
     app.router.add_post('/api/firmware-preview/saver', firmware_preview_saver)
     app.router.add_post('/api/firmware-preview/image', firmware_preview_image)
     app.router.add_get('/api/firmware-preview/events', firmware_preview_events)
+    app.router.add_post('/api/faces/look', faces_look)
+    app.router.add_post('/api/faces/keep', faces_keep)
     app.router.add_get(r'/api/firmware-preview/images/{token:[A-Za-z0-9_-]{16,64}}.bmp', firmware_preview_pixels)
     app.router.add_post('/api/screens/{inbox}/identify', identify)
     app.router.add_post('/api/screens/{inbox}/calibrate', calibrate)

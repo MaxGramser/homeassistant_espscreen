@@ -109,7 +109,10 @@ const waiting = (key: string) => pending.has(key) && !settled(key);
 // further away is not drawn until it comes near: a house has a thousand entities, and the pages go on living meanwhile.
 const BATCH = 24;
 function wanted() {
-  const on = new Set(placed.value.map((item) => item.key)), open = asksNow().filter((ask) => !settled(ask.key) && !on.has(ask.key));
+  // What the library offers may be kept by the app (stores/faces.ts): it is not drawn before the app said what it has,
+  // nor while its picture is on its way from there. A tile of the draft waits for nothing.
+  const fromApp = (ask: { key: string; tile: { id?: string } }) => !ask.tile.id && (!faces.appKnown || faces.looking.has(ask.key));
+  const on = new Set(placed.value.map((item) => item.key)), open = asksNow().filter((ask) => !settled(ask.key) && !on.has(ask.key) && !fromApp(ask));
   const shown = open.filter((ask) => !isAhead(ask)), own = shown.filter((ask) => ask.tile.id);
   if (own.length) return own;
   const looked = shown.filter((ask) => faces.sight.has(ask.key));

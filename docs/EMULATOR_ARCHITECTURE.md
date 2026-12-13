@@ -80,7 +80,8 @@ once, and each screen on the overview held a copy of it. Now:
   screen without a picture of what it is now gets its firmware once it is in sight, two at a time at most
   (`model/turns.ts`), and the firmware goes as soon as its page stands still. Eight firmwares at once left an iPhone's
   page without memory; a house of thirty screens now starts none on a second visit. What such a picture shows of the
-  moment (a temperature, the time) is of the moment it was drawn.
+  moment (a temperature, the time) is of the moment it was drawn. The app keeps these pictures for other browsers too
+  ("Kept in the app", below), so a phone shows the overview without starting a firmware.
 
 **Never one canvas drawn from another that is written again.** Safari queues the drawing and writes the pixels first, so
 a card got the pixels of the page after it (an iPhone, 2026-12-13: 894 of 900 pieces wrong, none in Chrome). The
@@ -406,6 +407,31 @@ canvas it shows smaller and breaks thin letters. Shown at its own size or larger
 Starting the firmware takes a few seconds; at the next visit the cards of the last one stand at once, dimmed, until the
 firmware has drawn them again. Nothing of this runs while no face is asked for, and the preview's own script is loaded
 with the first preview, not with the editor.
+
+**Kept in the app.** A browser's own keeping is only that browser's: a phone opened for the first time drew a whole
+library again, and drawing is what a phone is slowest at. The app's host may be a Raspberry Pi, so the app draws
+nothing itself, but it can keep what a browser drew. A picture depends on the glass, the firmware and the tile, never
+on the browser, so what one drew is right for the next. The order is: this browser's keeping, then the app's
+(`model/shared-faces.ts`, `screen_manager/app/face_store.py`), then the firmware.
+
+- **What is shared.** The cards the library offers (asked for without a tile's id) and the overview's pictures. A tile
+  of a draft is drawn anew anyway, and a draft's page is that browser's own.
+- **Never a camera.** The card of a `camera.` or `image.` entity, and an overview picture whose page shows one, stays
+  in the browser that showed it, out of the app's data and its backups. The editor sends none (`shareable`,
+  `privateEntity`) and the app takes none (`face_store.shareable`).
+- **By name.** The app keeps a picture as `faces/<name of the glass>/<name of the key>` in its data: one line of JSON
+  and the PNG. A name is a hash both sides work out alike (`faceName`, `face_store.name`; each side's test holds it
+  to the same numbers). `POST api/faces/look` with a glass gives the names kept for it, asked once the first card is
+  asked for; with `keys` it gives those pictures, sixty at most. So the editor asks only for what the app has, and
+  an app that keeps nothing costs a first visit one small request.
+- **The library waits for the app's word, briefly.** No card of the library is drawn before the app said what it
+  keeps, or 1.5 s passed; a tile of the draft waits for nothing. A card on its way from the app is not drawn
+  meanwhile (`faces.looking`).
+- **Handing in.** What a browser drew of the library, and what it kept from before the app kept anything, goes to
+  `POST api/faces/keep` once the page has been at rest for a few seconds, twelve pictures at a time.
+- **Never out of date.** The key holds the firmware's build, the look, the language and the tile's options, so another
+  firmware asks under other keys. The app lets go of what nobody asked for in thirty days, and of the pictures used
+  longest ago past 64 MB.
 
 `web/wasm/test_plugin_module.mjs` builds the preview probe (`tests/fixtures/plugins/preview_probe`) into a module, loads
 it into the real preview and reads back the line only that plugin's code can have written, its ticks, the card a tap

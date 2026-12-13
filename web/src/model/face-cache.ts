@@ -44,15 +44,21 @@ export async function keptFaces(glass: string): Promise<KeptFace[]> {
   } catch { return []; }
 }
 
-// Keep a face as it is drawn now.
-export async function keepFace(glass: string, key: string, canvas: HTMLCanvasElement, columns: number, rows: number, parts: FaceParts = {}, blocks?: string): Promise<void> {
+// Keep a face as it is drawn now. The answer is what was kept, for whoever hands it on (shared-faces.ts).
+export async function keepFace(glass: string, key: string, canvas: HTMLCanvasElement, columns: number, rows: number, parts: FaceParts = {}, blocks?: string): Promise<KeptFace | null> {
+  const blob = await new Promise<Blob | null>((resolve) => { try { canvas.toBlob(resolve, "image/png"); } catch { resolve(null); } });
+  if (!blob) return null;
+  const face: KeptFace = { key, glass, blob, width: canvas.width, height: canvas.height, columns, rows, at: Date.now(), parts, ...(blocks === undefined ? {} : { blocks }) };
+  await storeFace(face);
+  return face;
+}
+
+// Keep a face as it came: one this browser made into a picture, or one the app kept of another browser's.
+export async function storeFace(face: KeptFace): Promise<void> {
   const database = await open();
   if (!database) return;
-  const blob = await new Promise<Blob | null>((resolve) => { try { canvas.toBlob(resolve, "image/png"); } catch { resolve(null); } });
-  if (!blob) return;
   try {
-    await done(database.transaction(STORE, "readwrite").objectStore(STORE).put(
-      { key, glass, blob, width: canvas.width, height: canvas.height, columns, rows, at: Date.now(), parts, ...(blocks === undefined ? {} : { blocks }) } satisfies KeptFace));
+    await done(database.transaction(STORE, "readwrite").objectStore(STORE).put(face));
   } catch { /* A full database keeps what it has. */ }
 }
 
