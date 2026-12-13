@@ -44,6 +44,13 @@ export function grownKey(shape: Shape, base: number, room: number, across: numbe
   return Math.min(grown, Math.max(base, Math.trunc(across / (taller ? 6 : 4))));
 }
 
+/** The width of the - and + beside a number (ui::wide_key): a pill up to `air` off the number at most `text` wide in the
+ * middle of `reach`, or round (`key`) where that is less than a quarter wider than it is high. */
+export function wideKey(reach: number, key: number, text: number, air: number) {
+  const w = Math.trunc((reach - text) / 2) - air;
+  return w * 4 >= key * 5 ? w : key;
+}
+
 /** The keys of a card two rows high or more and the gap between them (runtime_tiles render_tall, a cover's keys and
  * slats among them): a finger's 7 mm or the look's key, whichever is larger, in glass pixels. */
 export function tallKeys(shape: Shape, card?: { width: number; height: number }) {
@@ -71,6 +78,12 @@ export function widestSetpoint(a: Record<string, any>) {
   const minimum = Number.isFinite(Number(a.min_temp)) ? Number(a.min_temp) : 7, maximum = Number.isFinite(Number(a.max_temp)) ? Number(a.max_temp) : 35;
   const reach = Math.max(Math.abs(minimum), Math.abs(maximum)), step = Number(a.target_temp_step) > 0 ? Number(a.target_temp_step) : 0.5;
   return `${minimum < 0 ? "-" : ""}${"8".repeat(String(Math.trunc(reach)).length)}${step < 1 ? ".8" : ""}°`;
+}
+
+/** The widest number between a thermostat's -/+, a humidifier's in percent. */
+export function widestTarget(domain: string, a: Record<string, any>) {
+  if (domain !== "humidifier") return widestSetpoint(a);
+  return `${"8".repeat(String(Math.trunc(Number.isFinite(Number(a.max_humidity)) ? Number(a.max_humidity) : 100)).length)}%`;
 }
 
 /** A thermostat's mode bar in a card's panel (climate_tile::bar_room and bar_width, the panel's key as a finger:
@@ -223,15 +236,19 @@ export function cardContent(shape: Shape, across: number, columns: number, start
 
 /** A range's chip on a wide card's -/+ pill (runtime_tiles stepper_keys and range_chip), in glass pixels: the face its
  * number is drawn in, the largest whose line fits the pill and whose widest temperature fits the chip on its own, and
- * whether its heat or cool icon fits beside that number (else the number stands alone in its end's colour). */
-export function wideChip(shape: Shape, across: number, columns: number, widest: string) {
-  const { px } = uiScale(shape), pill = pillMetrics(shape), fonts = shape.fonts || {};
+ * whether its heat or cool icon fits beside that number (else the number stands alone in its end's colour), and the width
+ * of the keys beside it (ui::wide_key). */
+export function wideChip(shape: Shape, across: number, columns: number, widest: string, height?: number) {
+  const { px } = uiScale(shape), look = pillMetrics(shape), fonts = shape.fonts || {};
+  // On large glass the pill grows with its card (layout_panel): `height` is the one it has.
+  const pill = height ? { ...look, height, key: Math.max(1, height - 2 * look.inset) } : look;
   const width = restContent(shape, across, columns), chip = width - 2 * (pill.inset + pill.key + pill.inset), pad = px(6);
   const line = (size: number) => Math.round(size * 1.172), ems = textEms(widest);
   let face = pill.faces[pill.faces.length - 1] ?? 14;
   for (const size of pill.faces) if (line(size) <= pill.height && ems * size + pad <= chip) { face = size; break; }
   const icon = line(fonts.icon_mini ?? (uiScale(shape).large ? 26 : 18));
-  return { face, icon: icon + pad / 2 + ems * face + pad <= chip };
+  const fits = icon + pad / 2 + ems * face + pad <= chip, need = (fits ? icon + pad / 2 : 0) + ems * face + pad;
+  return { face, icon: fits, height: pill.height, keyH: pill.key, key: wideKey(width - 2 * pill.inset, pill.key, Math.ceil(need), 2 * px(uiScale(shape).large ? 8 : 4)) };
 }
 
 /** The least room the energy card's diagram takes, in millimetres of the card's content (energy_card.h MIN_WIDTH_MM and

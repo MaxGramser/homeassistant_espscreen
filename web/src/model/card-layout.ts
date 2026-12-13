@@ -16,7 +16,7 @@ import glyphs from "./icon-glyphs.json";
 import ink from "./icon-ink.json";
 import { textPx } from "./text-fit";
 import { presetPanel, presetSizes } from "./light-presets";
-import { cardContent, cardHeight, frameOf, grownKey, labelWeight, lineOf, touchMin, uiScale, type Shape, restContent } from "./ui-scale";
+import { cardContent, cardHeight, frameOf, grownKey, labelWeight, lineOf, touchMin, uiScale, wideKey, type Shape, restContent } from "./ui-scale";
 
 /** The look's faces and a card's frame on this glass: the board's own sizes, or for a shape stored without them (a
  * preview screen of an older app) the look's, scaled to its density. */
@@ -226,11 +226,13 @@ export function cardPanel(shape: Shape, kind: PanelKind, fill: number, room: { w
 
 /** The face of the number between a wide card's -/+ (stepper_keys): the largest of the look's number faces (watch_value,
  * the controls' sublabel_big, sublabel) whose line fits the pill and whose text with a digit to spare fits between
- * its keys, as the glass measures it, so a tap on + never makes it smaller. */
-export function pillFace(shape: Shape, look: CardLook, width: number, height: number, text: string) {
+ * its keys, as the glass measures it, so a tap on + never makes it smaller; and the width of its keys, which fill what
+ * the widest of `most` leaves (ui::wide_key). `taller`: a number on a card of more than one row, in the controls' face. */
+export function pillFace(shape: Shape, look: CardLook, width: number, height: number, text: string, most: string[] = [], taller = false) {
   const { large, px } = uiScale(shape), inset = Math.max(2, px(large ? 4 : 3)), key = Math.max(1, height - 2 * inset);
   const room = width - 2 * (key + inset) - px(4), widest = `${text}8`;
-  const faces = [{ size: look.watch, weight: 500 }, { size: look.sublabelBig, weight: 400 }, { size: look.sublabel, weight: 400 }];
+  const faces = [taller ? { size: look.sublabelBig, weight: 400 } : { size: look.watch, weight: 500 }, { size: look.sublabelBig, weight: 400 }, { size: look.sublabel, weight: 400 }];
   const face = faces.find((f) => lineOf(f.size) <= height && textPx(widest, f.size, f.weight) <= room) ?? faces[1];
-  return { ...face, line: lineOf(face.size) };
+  const widestPx = Math.max(...[text, ...most].map((t) => Math.ceil(textPx(t, face.size, face.weight))));
+  return { ...face, line: lineOf(face.size), inset, keyH: key, key: wideKey(width - 2 * inset, key, widestPx, 2 * px(large ? 8 : 4)) };
 }

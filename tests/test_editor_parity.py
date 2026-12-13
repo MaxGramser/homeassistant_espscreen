@@ -1223,7 +1223,7 @@ for (const look of DATA.looks) {
     const a = tallAction(width, height, look.circle, look.circle - 10, look.name, look.state, gap, Math.min(width, 2 * touch), touch);
     out.push(`action ${a ? `${r(a.icon)} ${r(a.title)} ${r(a.state)} ${r(a.control)}` : "none"}`);
     for (const modes of DATA.modes) for (const wide of [0, 60, 200]) {
-      const cm = { large, touch, gap, faceH: look.faces, faceW: [wide * 2, wide, Math.floor(wide / 2)], captionH: look.state, maxWidth: reach, px };
+      const cm = { large, touch, gap, faceH: look.faces, faceW: [wide * 2, wide, Math.floor(wide / 2)], mostW: [wide * 2 + 30, wide + 18, 0], captionW: wide + 9, captionH: look.state, maxWidth: reach, px };
       const alone = climateLayout(cm, width, Math.floor(height / 4), height, modes), less = height - px(24), lines = look.name + look.state;
       const icon = headIcon(cm, width, less, modes, alone, look.circle, lines, (size) => size + gap);
       // As one page has it, and beside a page bar that takes 24 px of the height.
@@ -1283,7 +1283,7 @@ int main() {{
       for (int modes : MODES) for (int wide : {{0, 60, 200}}) {{
         climate_tile::Metrics cm;cm.large = large;cm.touch = touch;cm.gap = gap;cm.max_width = reach;cm.caption_h = look.state;
         for (int f = 0; f < 3; ++f) cm.face_h[f] = look.faces[f];
-        cm.face_w = {{wide * 2, wide, wide / 2}};
+        cm.face_w = {{wide * 2, wide, wide / 2}};cm.most_w = {{wide * 2 + 30, wide + 18, 0}};cm.caption_w = wide + 9;
         const auto alone = climate_tile::layout(cm, width, height / 4, height, modes);
         const int less = height - ui::px(24);
         const int icon = climate_tile::head_icon(cm, width, less, modes, alone, look.circle, look.name + look.state, [&](int size) {{ return size + gap; }});

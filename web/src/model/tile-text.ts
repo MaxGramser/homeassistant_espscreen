@@ -234,6 +234,14 @@ export function bigValue(domain: string, live: Live | null | undefined, words: S
   if (ownWords(domain, live)) return ownWords(domain, live);
   return live.a?.unit_of_measurement || NUMERIC.includes(domain) ? numberOf(live.state, words) : live.state;
 }
+/** What a number's -/+ pill says, with the unit, and the same at its two ends, which its keys stay clear of
+ * (tile_controls::step_text, widest_step). */
+export function stepTexts(live: Live | null | undefined, words: ScreenWords) {
+  const a = live?.a || {}, digits = Number(a.step) > 0 && Number(a.step) < 1 ? 1 : 0;
+  const text = (value: unknown) => (value == null || value === "" || !Number.isFinite(Number(value)) ? "--"
+    : `${numberOf(Number(value).toFixed(digits), words)}${unitSuffix(a.unit_of_measurement, words.percentSpace)}`);
+  return { text: text(live?.state), ends: [a.min, a.max].map(text) };
+}
 /** What a bedside clock's key shows in its circle: its value where that is what it is for (a temperature), else nothing
  * (its icon). */
 export function roundValue(domain: string, live: Live | null | undefined, words: ScreenWords) {
