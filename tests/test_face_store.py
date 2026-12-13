@@ -83,6 +83,10 @@ class FaceStoreTest(unittest.TestCase):
         self.assertFalse(face_store.shareable(key_of('camera.door')))
         self.assertFalse(face_store.shareable(key_of('image.s8')))
         self.assertTrue(face_store.shareable(key_of('media_player.tv')))
+        # Nor a card that shows a camera another way: a plugin's tile of one, an option that names one.
+        self.assertFalse(face_store.shareable(json.dumps([GLASS, 'frame@1.0.0#abc', 'plugin:frame.photo', 2, 2, False, '', {'plugin': {'entity': 'camera.door'}}])))
+        self.assertFalse(face_store.shareable(json.dumps([GLASS, 'firmware:abc', 'screen.button', 1, 1, False, '', {'button': {'picture': 'image.garden'}}])))
+        self.assertTrue(face_store.shareable(json.dumps([GLASS, 'firmware:abc', 'light.camera_lamp', 1, 1, False, 'camera.', {}])))
         self.assertTrue(face_store.shareable(json.dumps(['overview', 'text.hall', 'guition', 480, 480, 2, 3, None, False, 'abcd1234'])))
 
     def test_takes_only_what_is_a_picture_of_a_key(self):

@@ -416,9 +416,10 @@ on the browser, so what one drew is right for the next. The order is: this brows
 
 - **What is shared.** The cards the library offers (asked for without a tile's id) and the overview's pictures. A tile
   of a draft is drawn anew anyway, and a draft's page is that browser's own.
-- **Never a camera.** The card of a `camera.` or `image.` entity, and an overview picture whose page shows one, stays
-  in the browser that showed it, out of the app's data and its backups. The editor sends none (`shareable`,
-  `privateEntity`) and the app takes none (`face_store.shareable`).
+- **Never a camera.** The card of a `camera.` or `image.` entity stays in the browser that showed it, out of the
+  app's data. So does any other card whose key names such an entity (a plugin's tile of a camera, a tile with one in
+  an option), and an overview picture whose page names one anywhere. The editor sends none (`shareable`,
+  `showsCamera`) and the app takes none (`face_store.shareable`).
 - **By name.** The app keeps a picture as `faces/<name of the glass>/<name of the key>` in its data: one line of JSON
   and the PNG. A name is a hash both sides work out alike (`faceName`, `face_store.name`; each side's test holds it
   to the same numbers). `POST api/faces/look` with a glass gives the names kept for it, asked once the first card is

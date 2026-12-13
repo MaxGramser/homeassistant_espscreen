@@ -6,7 +6,7 @@ vi.mock("../src/api", () => ({ send: vi.fn() }));
 
 import { send } from "../src/api";
 import type { KeptFace } from "../src/model/face-cache";
-import { faceName, forgetShared, privateEntity, shareable, shareFace, sharedFaces, sharedNames } from "../src/model/shared-faces";
+import { faceName, forgetShared, shareable, shareFace, sharedFaces, sharedNames, showsCamera } from "../src/model/shared-faces";
 
 const GLASS = "text.hall:480x480:2x3:170:light:en";
 const keyOf = (entity: string) => JSON.stringify([GLASS, "firmware:abc", entity, 1, 1, false, "", {}]);
@@ -39,7 +39,14 @@ describe("what may leave the browser", () => {
     expect(shareable(keyOf("image.map"))).toBe(false);
     expect(shareable(JSON.stringify([GLASS, "page", "p1"]))).toBe(false);
     expect(shareable("no json")).toBe(false);
-    expect([privateEntity("camera.door"), privateEntity("image.s8"), privateEntity("light.cameralamp")]).toEqual([true, true, false]);
+    // Nor a card that shows a camera another way: a plugin's tile of one, an option that names one.
+    expect(shareable(JSON.stringify([GLASS, "frame@1.0.0#abc", "plugin:frame.photo", 2, 2, false, "", { plugin: { entity: "camera.door" } }]))).toBe(false);
+    expect(shareable(JSON.stringify([GLASS, "firmware:abc", "screen.button", 1, 1, false, "", { button: { picture: "image.garden" } }]))).toBe(false);
+    expect(shareable(JSON.stringify([GLASS, "firmware:abc", "light.camera_lamp", 1, 1, false, "camera.", {}]))).toBe(true);
+    // A page of the overview: any tile on it that names one.
+    const page = (entityId: string) => ({ id: "p", tiles: [{ id: "t", content: { kind: "entity", entityId }, options: {} }] });
+    expect([showsCamera(page("camera.door")), showsCamera(page("image.s8")), showsCamera(page("light.cameralamp"))]).toEqual([true, true, false]);
+    expect(showsCamera({ id: "p", tiles: [{ id: "t", content: { kind: "plugin", pluginId: "frame", entityId: "camera.door" } }] })).toBe(true);
   });
 });
 

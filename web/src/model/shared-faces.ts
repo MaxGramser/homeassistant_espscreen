@@ -6,7 +6,8 @@
 // The order is: this browser's own keeping, then the app's, then the firmware. Nothing here is needed: an app that
 // does not answer, or one from before this, leaves the editor drawing as it did.
 //
-// Never a camera's or an image entity's card: what a camera saw stays in the browser that showed it (`shareable`, and
+// Never a picture a camera made: the card of a camera or an image entity, and any other card whose key names one (a
+// plugin's tile of a camera, a tile with one in its options). It stays in the browser that showed it (`shareable`, and
 // the app takes none either).
 import { send } from "../api";
 import type { KeptFace } from "./face-cache";
@@ -23,16 +24,17 @@ export function faceName(text: string): string {
   return first.toString(16).padStart(8, "0") + second.toString(16).padStart(8, "0");
 }
 
-// The entities whose card is a picture of somebody's home.
-const PRIVATE = /^(camera|image)\./;
-export const privateEntity = (entity: string) => PRIVATE.test(entity);
+// The entities whose picture is one of somebody's home, wherever a text names one: as a tile's own entity, as a plugin
+// tile's, or in an option (face_store.py PRIVATE).
+const PRIVATE = /"(?:camera|image)\.[a-z0-9_]/;
+/** Whether something (a tile, a page) names a camera or an image entity anywhere in it. */
+export const showsCamera = (thing: unknown) => PRIVATE.test(JSON.stringify(thing) ?? "");
 /** Whether the picture of this key may leave the browser: a tile's card or an overview picture, of no camera, and no
  * page of a draft (which is this browser's own). */
 export function shareable(key: string): boolean {
   try {
     const parts = JSON.parse(key) as unknown[];
-    return Array.isArray(parts) && parts.length >= 3 && typeof parts[0] === "string" && parts[1] !== "page"
-      && !(typeof parts[2] === "string" && PRIVATE.test(parts[2]));
+    return Array.isArray(parts) && parts.length >= 3 && typeof parts[0] === "string" && parts[1] !== "page" && !PRIVATE.test(key);
   } catch { return false; }
 }
 

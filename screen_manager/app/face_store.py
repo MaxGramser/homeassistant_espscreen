@@ -11,8 +11,9 @@ that drew it, the tile and its options; or an overview picture's key). Another f
 another key, so nothing here is ever out of date: a picture nobody asks for any more goes after KEEP_DAYS, and the
 oldest go when the room is full.
 
-Never a camera's or an image entity's card (PRIVATE): what a camera saw stays in the browser that showed it, out of the
-app's data and its backups. The editor does not send one and keep() takes none.
+Never a picture a camera made (PRIVATE): the card of a camera or an image entity, and any other card whose key names
+one (a plugin's tile of a camera, a tile with one in its options). What a camera saw stays in the browser that showed
+it, out of the app's data. The editor does not send one and keep() takes none.
 
 Kept under the app's data as `faces/<name of the glass>/<name of the key>`: one line of JSON (the key, its sizes and
 parts) and the PNG after it. Not in a backup of Home Assistant (config.yaml, backup_exclude): a browser draws them again. name() is a hash both sides work out the same way (web/src/model/shared-faces.ts
@@ -21,6 +22,7 @@ faceName), so the editor knows from the list of names what to ask for without se
 import base64
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -32,8 +34,9 @@ MOST_KEY = 4096
 MOST_KEYS = 80                # the keys of one question
 KEEP_DAYS = 30
 PNG = b'\x89PNG\r\n\x1a\n'
-# The entities whose card is a picture of somebody's home.
-PRIVATE = ('camera.', 'image.')
+# The entities whose picture is one of somebody's home, wherever a key names one: as the tile's own entity, as a
+# plugin tile's, or in an option.
+PRIVATE = re.compile(r'"(?:camera|image)\.[a-z0-9_]')
 # A page of a draft (faces.ts PAGE): it is that browser's draft, not a picture of a tile.
 PAGE = 'page'
 
@@ -60,9 +63,7 @@ def shareable(key):
         return False
     if not isinstance(parts, list) or len(parts) < 3 or not isinstance(parts[0], str):
         return False
-    if parts[1] == PAGE:
-        return False
-    return not (isinstance(parts[2], str) and parts[2].startswith(PRIVATE))
+    return parts[1] != PAGE and not PRIVATE.search(key)
 
 
 def _png_size(data):

@@ -10,8 +10,7 @@ import { useElementVisibility, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { t } from "../i18n";
 import { keepFace, keptFaces, storeFace, touchFace } from "../model/face-cache";
-import { allTiles } from "../model/page-tiles";
-import { faceName, privateEntity, shareFace, sharedFaces, sharedNames } from "../model/shared-faces";
+import { faceName, shareFace, sharedFaces, sharedNames, showsCamera } from "../model/shared-faces";
 import { unfold } from "../model/pixels";
 import { turns } from "../model/turns";
 import type { Glass } from "../composables/useScreenGlass";
@@ -35,11 +34,11 @@ const key = computed(() => {
   const shown = [home, layout.title, layout.pages.length > 1, props.glass.values.page_buttons, inv.inventory.language?.effective ?? "en", FIRMWARE_MARK];
   return JSON.stringify([KEPT, pluginsOf.id, board, width, height, columns, rows, inks, dark, hash(JSON.stringify(shown))]);
 });
-// Whether the picture may be kept by the app for other browsers (model/shared-faces.ts): not one whose page shows a
-// camera or an image entity.
+// Whether the picture may be kept by the app for other browsers (model/shared-faces.ts): not one whose page names a
+// camera or an image entity anywhere, as a tile, in a plugin's tile, in a bar or in an option.
 const open = computed(() => {
   const { layout } = props, home = layout.pages.find((page) => page.id === layout.homePageId) ?? layout.pages[0];
-  return Boolean(home) && !allTiles(home!).some((tile) => "entityId" in tile.content && privateEntity(tile.content.entityId ?? ""));
+  return Boolean(home) && !showsCamera(home);
 });
 // A firmware that drew its page stays this long at most for a picture that is slow to come (a camera), and one that draws
 // nothing is let go of.
