@@ -21,7 +21,7 @@ from page_delivery import Sender  # noqa: E402
 from page_layout import compile_tiles  # noqa: E402
 from test_page_delivery import Screen  # noqa: E402
 try:
-    from server import Manager
+    from server import HomeAssistant, Manager
     from test_alert_broadcast import fake_ha
     HAS_AIOHTTP = True
 except ImportError:
@@ -108,9 +108,22 @@ class Passes(unittest.IsolatedAsyncioTestCase):
         mine = {4: ({'entity': ALARM}, value), 5: ({'entity': 'alarm_control_panel.shed'}, value)}
         self.m.page_senders = {HALL: sender('hall'), KITCHEN: sender('kitchen')}
         self.m.page_values = {HALL: {'rev': 'r1', 'urgent': mine}, KITCHEN: {'rev': 'r2', 'urgent': {}}}
+        # The way Home Assistant says it (its entities subscription), through the app's own reader: a test that called
+        # alarm_now itself passed while nothing ever did (2026-12-13).
+        now = datetime.now(timezone.utc).timestamp()
+        reader = HomeAssistant.__new__(HomeAssistant)
+        reader.entities_ready = asyncio.get_running_loop().create_future()
+        reader.states, reader.relevant, reader.dirty, reader.changed = {}, {ALARM}, set(), asyncio.Event()
+        reader.state_events, reader.on_alarm = mock.Mock(), self.m.ha.on_alarm
+        reader.take_entities({'a': {ALARM: {'s': 'armed_away', 'a': {}, 'lc': now}}})
+        await asyncio.sleep(0.02)
+        self.assertEqual(sent, [], 'the first message is the whole list, which the next round brings')
+        self.m.ha.states.update(reader.states)
+        reader.states = self.m.ha.states
         with self.assertLogs('screen_manager', 'INFO') as logs:
-            self.m.ha.on_alarm(ALARM, datetime.now(timezone.utc).isoformat())
+            reader.take_entities({'c': {ALARM: {'+': {'s': 'pending', 'lc': now}}}})
             await asyncio.sleep(0.02)
+        self.assertEqual(reader.dirty, {ALARM})
         self.assertRegex(logs.output[0], r'Alarm on .*: here after \d+ ms, its turn 0, made 1, answered 2')
         self.assertEqual(sent, [('hall', 4, 'pending', 'r1')])
 
