@@ -1,46 +1,95 @@
 <script setup lang="ts">
-// A screen's home page as its own firmware draws it, for the overview: a screen in small. The firmware runs only while
-// the picture is in sight, since each is a memory of its own and a phone gives a page little (the overview of eight
-// screens stood empty on an iPhone while all eight ran); scrolled away, it goes and its last picture stays. The picture
-// of the last visit stands at once, from this browser's own keeping (model/face-cache.ts); with none, it says it is drawn.
-import { refDebounced, useElementVisibility } from "@vueuse/core";
-import { computed, onMounted, ref, shallowRef } from "vue";
+// A screen's home page as its own firmware drew it, for the overview: a picture, not a running screen. The picture is
+// kept in this browser (model/face-cache.ts) under what it shows: the screen, its glass and look, the language, the
+// firmware that drew it and the home page as it is laid out. While all of that stays as it is the picture stays, for
+// months if need be, and no firmware is started for it. Only a screen without a picture of what it is now has its
+// firmware started, once it is in sight, and let go of as soon as the page stands still: each firmware is a memory of its
+// own, and eight at once left an iPhone's page without any. No more than two draw at a time, however many screens a house
+// has. What a picture shows of the moment (a temperature, the time) is of the moment it was drawn.
+import { useElementVisibility, useTimeoutFn } from "@vueuse/core";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { t } from "../i18n";
-import { keepFace, keptFaces } from "../model/face-cache";
+import { keepFace, keptFaces, touchFace } from "../model/face-cache";
 import { unfold } from "../model/pixels";
+import { turns } from "../model/turns";
 import type { Glass } from "../composables/useScreenGlass";
+import { useInventoryStore } from "../stores/inventory";
 import type { PageLayout } from "../types";
+import { FIRMWARE_MARK } from "../wasm/load";
 import CanvasPicture from "./CanvasPicture.vue";
 import FirmwarePreview from "./FirmwarePreview.vue";
 
 const props = defineProps<{ glass: Glass; layout: PageLayout }>();
 const emit = defineEmits<{ failed: [message: string, final: boolean] }>();
-// What is kept, under a word of its own beside the editor's cards; another glass or look is another picture.
+const inv = useInventoryStore();
+// What is kept, under a word of its own beside the editor's cards.
 const KEPT = "overview";
-const key = computed(() => { const { pluginsOf, board, width, height, columns, rows, inks, dark } = props.glass; return JSON.stringify([KEPT, pluginsOf.id, board, width, height, columns, rows, inks, dark]); });
-const last = shallowRef<HTMLCanvasElement | null>(null);
-// Gone from sight for a moment (a quick scroll) is not gone: the firmware waits that long before it goes.
-const LEAVES_AFTER = 2000;
-const root = ref<HTMLElement | null>(null);
-const seen = useElementVisibility(root), lingering = refDebounced(seen, LEAVES_AFTER);
-const runs = computed(() => seen.value || lingering.value);
-const running = ref(false);
-function ready(picture: HTMLCanvasElement) {
-  last.value = picture; running.value = true;
-  void keepFace(KEPT, key.value, picture, 0, 0);
-}
-onMounted(async () => {
-  const kept = (await keptFaces(KEPT)).find((picture) => picture.key === key.value);
-  const picture = kept && !last.value ? await unfold(kept) : null;
-  last.value ??= picture;
+// FNV-1a, as eight hex digits: a key names a picture, it does not have to be read.
+const hash = (text: string) => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(16).padStart(8, "0"); };
+// What the picture shows: another home page, glass, look, language or firmware is another picture.
+const key = computed(() => {
+  const { pluginsOf, board, width, height, columns, rows, inks, dark } = props.glass, { layout } = props;
+  const home = layout.pages.find((page) => page.id === layout.homePageId) ?? layout.pages[0];
+  const shown = [home, layout.title, layout.pages.length > 1, props.glass.values.page_buttons, inv.inventory.language?.effective ?? "en", FIRMWARE_MARK];
+  return JSON.stringify([KEPT, pluginsOf.id, board, width, height, columns, rows, inks, dark, hash(JSON.stringify(shown))]);
 });
+// A firmware that drew its page stays this long at most for a picture that is slow to come (a camera), and one that draws
+// nothing is let go of.
+const LONGEST = 8000, NEVER = 20000;
+// The picture shown, and what it is a picture of: one of an earlier layout stays until the new one is drawn.
+const last = shallowRef<HTMLCanvasElement | null>(null);
+const stamp = ref(0), shows = ref("");
+const root = ref<HTMLElement | null>(null);
+const seen = useElementVisibility(root);
+const running = ref(false);
+let leave: (() => void) | null = null;
+
+function done() {
+  leave?.(); leave = null;
+  running.value = false;
+  longest.stop(); never.stop();
+}
+// The firmware's own picture is taken as it stands: it is kept, and shown from then on.
+function take(picture: HTMLCanvasElement, of: string) {
+  last.value = picture; stamp.value += 1; shows.value = of;
+  void keepFace(KEPT, of, picture, 0, 0);
+}
+let drawing = "";
+function ready(picture: HTMLCanvasElement) { take(picture, drawing); never.stop(); longest.start(); }
+function rested() { if (last.value && running.value && shows.value === drawing) { take(last.value, drawing); done(); } }
+const longest = useTimeoutFn(rested, LONGEST, { immediate: false });
+const never = useTimeoutFn(done, NEVER, { immediate: false });
+// Looked for in the keeping first; drawn only when there is no picture of what the screen is now, and it is in sight.
+let looked = "";
+async function show() {
+  const wanted = key.value;
+  if (shows.value === wanted) return;
+  if (looked !== wanted) {
+    looked = wanted;
+    const kept = (await keptFaces(KEPT)).find((picture) => picture.key === wanted), picture = kept ? await unfold(kept) : null;
+    if (key.value !== wanted) return;
+    if (picture) { done(); last.value = picture; stamp.value += 1; shows.value = wanted; void touchFace(wanted); return; }
+  }
+  if (leave || !seen.value) return;
+  drawing = wanted;
+  leave = takeTurn(() => { running.value = true; never.start(); });
+}
+watch([key, seen], ([now], [before]) => { if (now !== before || !seen.value) done(); void show(); }, { immediate: true });
+onBeforeUnmount(done);
+</script>
+
+<script lang="ts">
+// The firmwares of the overview that draw at one time.
+const takeTurn = turns(2);
 </script>
 
 <template>
   <span ref="root" class="screen-picture" :class="{ dark: glass.dark, waiting: !last }" :style="{ aspectRatio: `${glass.width} / ${glass.height}` }">
-    <CanvasPicture v-if="last && !(runs && running)" :source="last" :stamp="1" :width="glass.width" :height="glass.height" />
-    <span v-if="!last" class="screen-wait" role="status"><span class="spin" aria-hidden="true"></span><small>{{ t("editor.preview.drawing") }}</small></span>
-    <FirmwarePreview v-if="runs" :glass="glass" :layout="layout" @ready="ready" @failed="(message: string, final: boolean) => emit('failed', message, final)" @vue:unmounted="running = false" />
+    <CanvasPicture v-if="last" :source="last" :stamp="stamp" :width="glass.width" :height="glass.height" />
+    <span v-else class="screen-wait" role="status"><span class="spin" aria-hidden="true"></span><small>{{ t("editor.preview.drawing") }}</small></span>
+    <!-- Never seen itself: it draws the picture above. -->
+    <FirmwarePreview v-if="running" :key="drawing" class="screen-firmware" :glass="glass" :layout="layout" @ready="ready" @rested="rested"
+      @failed="(message: string, final: boolean) => { if (final) done(); emit('failed', message, final); }" />
   </span>
 </template>
 
@@ -51,4 +100,5 @@ onMounted(async () => {
 .screen-picture > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .screen-picture > .screen-wait { display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--glass-ink-soft); font-size: 12px; text-align: center; padding: 8px; }
 .screen-picture.dark > .screen-wait { color: rgba(255, 255, 255, 0.7); }
+.screen-picture > .screen-firmware { visibility: hidden; }
 </style>

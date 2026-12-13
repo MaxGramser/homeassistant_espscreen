@@ -43,8 +43,9 @@ design target. That target is preview-only, not new physical board support. A bo
 profile with the next build. `web/src/wasm/renderer.json` records the compiled firmware version and the profiles, each
 with its tier and its boards.
 
-The editor shows the pages of the open screen with it, and the home page every screen's saved home page, drawn as often
-as something on it moves and never for more than a sixth of the computer's time (`web/src/model/pace.ts`). Nothing of it
+The editor shows the pages of the open screen with it, drawn as often as something on them moves and never for more than
+a sixth of the computer's time (`web/src/model/pace.ts`), and on the home page a picture of every screen's saved home
+page, drawn once and kept until that page changes. Nothing of it
 takes a finger. The firmware draws the screen in the language ESP Screens builds the screens in (Settings -> Language &
 region) and in its Dark mode: the preview carries every language's texts and picks one while it runs.
 

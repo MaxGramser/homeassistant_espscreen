@@ -70,8 +70,13 @@ once, and each screen on the overview held a copy of it. Now:
 
 - **In sight, and near it.** One observer for every card (`composables/useSight.ts`) says which are in sight and which a
   scroll reaches next. Those are drawn first and ahead, so a library of hundreds of tiles scrolls without an empty card.
-  A screen of the overview runs its firmware only while it is in sight (`ScreenPicture.vue`) and shows the picture of
-  the last visit until then: eight firmwares at once left an iPhone's page without memory.
+- **The overview is pictures.** A screen of the overview is a picture its firmware drew once (`ScreenPicture.vue`), kept
+  in the browser under a hash of what it shows: the screen, its glass and look, the language, the firmware and its home
+  page as it is laid out. While that stays the same the picture stays, for months, and no firmware starts for it. A
+  screen without a picture of what it is now gets its firmware once it is in sight, two at a time at most
+  (`model/turns.ts`), and the firmware goes as soon as its page stands still. Eight firmwares at once left an iPhone's
+  page without memory; a house of thirty screens now starts none on a second visit. What such a picture shows of the
+  moment (a temperature, the time) is of the moment it was drawn.
 
 **Never one canvas drawn from another that is written again.** Safari queues the drawing and writes the pixels first, so
 a card got the pixels of the page after it (an iPhone, 2026-12-13: 894 of 900 pieces wrong, none in Chrome). The

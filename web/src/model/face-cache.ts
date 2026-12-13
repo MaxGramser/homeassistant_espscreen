@@ -56,6 +56,16 @@ export async function keepFace(glass: string, key: string, canvas: HTMLCanvasEle
   } catch { /* A full database keeps what it has. */ }
 }
 
+// A kept face that was shown again counts as new: it stays for as long as it is looked at now and then.
+export async function touchFace(key: string): Promise<void> {
+  const database = await open();
+  if (!database) return;
+  try {
+    const store = database.transaction(STORE, "readwrite").objectStore(STORE), kept = await done(store.get(key) as IDBRequest<KeptFace | undefined>);
+    if (kept) store.put({ ...kept, at: Date.now() });
+  } catch { /* It is drawn again when it has gone. */ }
+}
+
 // Old faces go: the ones not kept again for a month, and the oldest past the most this keeps.
 export async function forgetOldFaces(): Promise<void> {
   const database = await open();

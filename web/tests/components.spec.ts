@@ -810,37 +810,38 @@ describe("HomeView: every screen with its home page (app 0.4.0)", () => {
   // One rule for every owner of a FirmwarePreview: a refresh the app refused or did not answer is not the end (the
   // preview says so and asks again by itself), only a final failure takes the live picture away. The editor's faces are
   // held to it in plugin-faces.spec.ts, the overview here.
-  it("keeps a screen's live picture on a refresh that failed, and says so only when the firmware stops", async () => {
+  it("draws a screen in sight once, keeps its picture and lets the firmware go; a refresh that failed is not the end", async () => {
     useInventoryStore().inventory.screens = [screenFixture({ ...useInventoryStore().inventory.screens[0],
       shape: { width: 480, height: 480, columns: 2, rows: 3, dpi: 124 } } as any)];
     useScreenStore().selected = null;
     loadLayout(null);
-    const { see } = inSight();
-    const home = mount(HomeView, { global: { stubs: { CanvasPicture: true, FirmwarePreview: { name: "FirmwarePreview", template: "<i class=\"firmware-stub\" />", emits: ["ready", "failed"] } } } });
-    await nextTick();
+    inSight();
+    const stubs = { CanvasPicture: { name: "CanvasPicture", template: "<b class=\"last\" />" }, FirmwarePreview: { name: "FirmwarePreview", template: "<i class=\"firmware-stub\" />", emits: ["ready", "rested", "failed"] } };
+    const home = mount(HomeView, { global: { stubs } });
+    await vi.waitFor(() => expect(home.find(".firmware-stub").exists()).toBe(true));
     const live = home.findComponent({ name: "FirmwarePreview" });
-    expect(live.exists()).toBe(true);
-    // Until the first frame the glass stands empty in its page's colour.
-    expect(home.find(".screen-picture.waiting").exists()).toBe(true);
-    live.vm.$emit("ready", document.createElement("canvas")); await nextTick();
-    expect(home.find(".screen-picture.waiting").exists()).toBe(false);
+    // Until the first frame the glass says that it is being drawn.
+    expect(home.find(".screen-picture.waiting .screen-wait").exists()).toBe(true);
+    // A refresh the app refused or did not answer is asked again by the preview itself.
     live.vm.$emit("failed", "502 Bad Gateway", false); await nextTick();
     expect(home.find(".firmware-stub").exists()).toBe(true);
-    expect(home.find(".home-empty").exists()).toBe(false);
-    live.vm.$emit("failed", "no WebAssembly", true); await nextTick();
+    live.vm.$emit("ready", document.createElement("canvas")); await nextTick();
+    expect(home.find(".screen-picture.waiting").exists()).toBe(false);
+    expect(home.find(".last").exists()).toBe(true);
+    // The page stands still: the picture stays and the firmware goes.
+    live.vm.$emit("rested"); await nextTick();
     expect(home.find(".firmware-stub").exists()).toBe(false);
-    expect(home.find(".home-empty").text()).toContain(t("editor.preview.loading.failed"));
+    expect(home.find(".last").exists()).toBe(true);
+    expect(home.find(".home-empty").exists()).toBe(false);
+    home.unmount();
+    // A firmware that stops for good says so.
+    const broken = mount(HomeView, { global: { stubs } });
+    await vi.waitFor(() => expect(broken.find(".firmware-stub").exists()).toBe(true));
+    broken.findComponent({ name: "FirmwarePreview" }).vm.$emit("failed", "no WebAssembly", true); await nextTick();
+    expect(broken.find(".firmware-stub").exists()).toBe(false);
+    expect(broken.find(".home-empty").text()).toContain(t("editor.preview.loading.failed"));
+    broken.unmount();
     doc.documentGrid = null;
-    // Out of sight the firmware goes after a moment, and its last picture stays.
-    home.unmount(); see(true);
-    const again = mount(HomeView, { global: { stubs: { CanvasPicture: { name: "CanvasPicture", template: "<b class=\"last\" />" }, FirmwarePreview: { name: "FirmwarePreview", template: "<i class=\"firmware-stub\" />", emits: ["ready", "failed"] } } } });
-    await nextTick();
-    again.findComponent({ name: "FirmwarePreview" }).vm.$emit("ready", document.createElement("canvas")); await nextTick();
-    expect(again.find(".last").exists()).toBe(false);
-    see(false);
-    await vi.waitFor(() => expect(again.find(".firmware-stub").exists()).toBe(false), { timeout: 4000 });
-    expect(again.find(".last").exists()).toBe(true);
-    again.unmount();
   });
   it("knows every owner of a firmware preview, each held to that rule by a test", () => {
     const owners = readdirSync("src/components").filter((name) => name.endsWith(".vue") && name !== "FirmwarePreview.vue"

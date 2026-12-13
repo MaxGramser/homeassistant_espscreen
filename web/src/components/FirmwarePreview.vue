@@ -40,11 +40,13 @@ const props = withDefaults(defineProps<{
 }>(), { manual: false });
 // `synced`: the firmware has the layout and its values as they are now. `changed`: the tiles (their indexes in the
 // layout) whose values came in new this time, or null when the whole layout did.
+// `ready`: its first frame of the layout, with the canvas it keeps drawing on; `rested`: asked each second, no card of
+// the page waits for a picture.
 // `refused`: the tiles of a layout of cards (`manual`) the add-on takes in no layout, by their slots, each with why: the
 // firmware keeps what it had until its owner hands it a layout without them.
 // `failed` says with `final` whether that was the end: a refresh the add-on refused or did not answer is asked again
 // by itself ten seconds on (final false), a firmware that did not load or that threw in a frame goes no further.
-const emit = defineEmits<{ ready: [picture: HTMLCanvasElement]; failed: [message: string, final: boolean]; synced: [changed: number[] | null];
+const emit = defineEmits<{ ready: [picture: HTMLCanvasElement]; rested: []; failed: [message: string, final: boolean]; synced: [changed: number[] | null];
   refused: [slots: Record<number, string>] }>();
 // What it shows by itself: the glass's own pixels, scaled to its place with care (CanvasPicture.vue).
 const picture = document.createElement("canvas");
@@ -199,7 +201,10 @@ function draw() {
     spent = performance.now() - now;
     if (now - askedMoves >= ASK_MOVES) {
       askedMoves = now;
-      frame = !calm.value && (JSON.parse(module.ccall("preview_cards", "string", [], [])) as GlassCard[]).some((card) => card.moves) ? MOVING_FRAME : CALM_FRAME;
+      const cards = JSON.parse(module.ccall("preview_cards", "string", [], [])) as GlassCard[];
+      frame = !calm.value && cards.some((card) => card.moves) ? MOVING_FRAME : CALM_FRAME;
+      // The page stands as it will: no card waits for a picture any more. An owner that wants one picture takes it now.
+      if (ready && !cards.some((card) => card.wait)) emit("rested");
     }
   } catch (e) {
     frames.pause();
