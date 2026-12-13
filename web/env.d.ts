@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 declare module "virtual:esp-screens-theme" {
   const theme: { ha: Record<string, number>; roles: Record<string, { light: number; dark: number }>;
-    keys: { name: string; key: number; text: number }[]; iconBase: number; iconWeight: number };
+    keys: { name: string; key: number; text: number }[]; iconBase: number; iconWeight: number; lampWarm: number; lampCool: number };
   export default theme;
 }
 declare module "*.vue" {

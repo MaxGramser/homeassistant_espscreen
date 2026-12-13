@@ -438,7 +438,7 @@ inline void refresh_detail(unsigned index);
 // watch_call; defined with the wishes below.
 SD_GLOBAL optimistic::Pool<6> wishes;
 inline lv_timer_t *wish_timer{};
-inline void wish_answered(const std::string &target, bool ok);
+inline void wish_answered(uint32_t call_id, bool ok);
 // A wish of the entity went out a while ago and Home Assistant has not squared it: its tile says "Updating..."
 // (docs/OPTIMISTIC.md), the one sign of a wait a wish shows.
 // A wish of the entity is still under way (ready to go out, or sent and not yet squared).
@@ -450,7 +450,7 @@ inline bool wish_slow(const std::string &entity, uint32_t now) {
   for (const auto &w : wishes.wishes) if (w.entity == entity && optimistic::slow(w, now)) return true;
   return false;
 }
-inline bool wish_unanswered(const std::string &target);
+inline bool wish_unanswered(uint32_t call_id);
 inline void wish_revert(const optimistic::Wish &w, bool refused, bool unanswered, bool show = true);
 inline void wish_run(optimistic::Wish &w, uint32_t now);
 inline void wish_refresh(const std::string &entity, bool card = true);
@@ -1087,15 +1087,18 @@ inline bool unanswered_told = false;
 inline std::array<WatchedCall, 4> watched_calls{};
 inline const char *const NO_ANSWER = "no answer";
 // Returns whether Home Assistant will answer this one (a free place among the four).
-inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const std::string &entity) {
+inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const std::string &entity,
+                       optimistic::Wish *wish_call = nullptr) {
   static uint32_t last_id = 0x5C000000u;  // apart from ESPHome's own counter for YAML actions, which starts at 1
   auto slot = std::find_if(watched_calls.begin(), watched_calls.end(), [](const WatchedCall &c) { return c.id == 0; });
   if (slot == watched_calls.end()) return false;
   const uint32_t id = ++last_id;
   *slot = {id, esphome::millis()};
   request.call_id = id;
+  const bool for_wish = wish_call != nullptr;
+  if (wish_call) optimistic::sent(*wish_call, true, id);
   const uint64_t session = transfer.lease, revision = transfer.revision;
-  esphome::api::global_api_server->register_action_response_callback(id, [id, entity, session, revision](const esphome::api::ActionResponse &answer) {
+  esphome::api::global_api_server->register_action_response_callback(id, [id, entity, session, revision, for_wish](const esphome::api::ActionResponse &answer) {
     for (auto &c : watched_calls) if (c.id == id) c = {};
     if (!transfer.active || transfer.lease != session || transfer.revision != revision) return;
     // No answer and no new state in eight seconds (firmware 0.38.0): Home Assistant took the action and did nothing, which
@@ -1104,7 +1107,8 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
     if (answer.get_error_message().c_str() == NO_ANSWER) {
       bool silent = false;
       const uint32_t now = esphome::millis();
-      for (size_t i = 0; i < model.tiles.size(); ++i) {
+      if (for_wish) silent = wish_unanswered(id);
+      else for (size_t i = 0; i < model.tiles.size(); ++i) {
         auto &t = model.tiles[i];
         // The tile's own wait ended after BUSY_CAP and it went back already; what counts is that no state changed since
         // the tap and no "it worked" came.
@@ -1118,8 +1122,7 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
         t.unanswered = true;
         refresh_tile(i, redraw_log::TileWhy::answer);
       }
-      if (silent) card_follows(entity);
-      silent = wish_unanswered(entity) || silent;
+      if (!for_wish && silent) card_follows(entity);
       if (silent) ESP_LOGW("runtime_action", "Home Assistant neither answered nor acted on %s: may this screen perform actions?", entity.c_str());
       if (silent && !unanswered_told && hint_alert) {
         unanswered_told = true;
@@ -1127,8 +1130,15 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
       }
       return;
     }
+    // A Wish reply must not settle another wish or a slider/busy wait for the same entity.
+    if (for_wish) {
+      if (!answer.is_success() && wishes.find_call(id))
+        ESP_LOGW("runtime_action", "Home Assistant refused the wish for %s: %.*s", entity.c_str(),
+                 (int) answer.get_error_message().size(), answer.get_error_message().c_str());
+      wish_answered(id, answer.is_success());
+      return;
+    }
     if (answer.is_success()) {
-      wish_answered(entity, true);
       // "It worked" without a new state (a stop on a cover that already stands still) ends the wait in a moment
       // instead of running to the cap.
       if (answer.is_success())
@@ -1140,7 +1150,6 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
     ESP_LOGW("runtime_action", "Home Assistant refused the action for %s: %.*s", entity.c_str(),
              (int) answer.get_error_message().size(), answer.get_error_message().c_str());
     alarm_refused(entity);
-    wish_answered(entity, false);
     for (size_t i = 0; i < model.tiles.size(); ++i) if (model.tiles[i].entity == entity) {
       model.tiles[i].pending = false;
       model.tiles[i].release_slider();
@@ -1197,14 +1206,17 @@ inline void log_action(const std::string &entity) {
 // `busy`: the tiles of the entity wait for the answer (the busy sheet, greyed keys); a wish (docs/OPTIMISTIC.md) shows
 // its value instead and waits for nothing.
 // Returns whether Home Assistant will answer it (watch_call).
-inline bool send_action(esphome::api::HomeassistantActionRequest &request, const std::string &entity, bool watch, bool busy = true) {
+inline bool send_action(esphome::api::HomeassistantActionRequest &request, const std::string &entity, bool watch, bool busy = true,
+                        optimistic::Wish *wish_call = nullptr) {
   if (busy) {
     for(size_t i=0;i<model.tiles.size();++i) if(model.tiles[i].entity==entity){model.tiles[i].begin(esphome::millis());model.tiles[i].refused_at=0;refresh_tile(i,redraw_log::TileWhy::wait);}
     watch_busy();
   }
   bool watched = false;
 #ifdef USE_API_HOMEASSISTANT_ACTION_RESPONSES
-  if (watch) watched = watch_call(request, entity);
+  if (watch) watched = watch_call(request, entity, wish_call);
+#else
+  (void) wish_call;
 #endif
   esphome::api::global_api_server->send_homeassistant_action(request);
   log_action(entity);
@@ -1216,7 +1228,7 @@ inline bool send_action(esphome::api::HomeassistantActionRequest &request, const
 inline const std::string &media_entity(const Tile &t){return t.extra().media_target.empty()?t.entity:t.extra().media_target;}
 // Returns whether Home Assistant will answer it.
 inline bool action(const std::string &service, const std::string &entity, const std::string &key="", const std::string &value="", bool watch=true,
-                   const std::string &key2="", const std::string &value2="", bool busy=true) {
+                   const std::string &key2="", const std::string &value2="", bool busy=true, optimistic::Wish *wish_call=nullptr) {
   // Of any domain: a tile's entity was checked when it came, and a plugin may act on one Tessera draws no tile for.
   if (!fresh() || !entity_id(entity)) return false;
   esphome::api::HomeassistantActionRequest request;
@@ -1228,19 +1240,21 @@ inline bool action(const std::string &service, const std::string &entity, const 
   request.data.push_back(entry);
   if(!key.empty()) {esphome::api::HomeassistantServiceMap param;param.key=api_text::of(key);param.value=api_text::of(value);request.data.push_back(param);}
   if(!key2.empty()) {esphome::api::HomeassistantServiceMap param;param.key=api_text::of(key2);param.value=api_text::of(value2);request.data.push_back(param);}
-  const bool watched = send_action(request, entity, watch, busy);
+  const bool watched = send_action(request, entity, watch, busy, wish_call);
   ESP_LOGI("runtime_action","Sent service=%s entity=%s",service.c_str(),entity.c_str());
   return watched;
 }
 inline bool action_template(const std::string &service, const std::string &entity, const std::string &key, const std::string &value,
-                            bool busy = true, const std::string &key2 = "", const std::string &value2 = "");
+                            bool busy = true, const std::string &key2 = "", const std::string &value2 = "",
+                            optimistic::Wish *wish_call = nullptr);
 // One wish's turn (docs/OPTIMISTIC.md): it goes out when it is ready, its old value comes back when Home Assistant
 // leaves it as it was, and a slow one says so. Run at a tap, at an answer, at a report and by the clock.
 inline void wish_run(optimistic::Wish &w, uint32_t now) {
   switch (optimistic::tick(w, now)) {
     case optimistic::Outcome::SEND:
-      optimistic::sent(w, w.rendered ? action_template(w.service, w.target, w.key, w.value, false, w.key2, w.value2)
-                                     : action(w.service, w.target, w.key, w.value, true, w.key2, w.value2, false));
+      // watch_call binds the ID before sending; without a watched slot tick() already left watched false.
+      if (w.rendered) action_template(w.service, w.target, w.key, w.value, false, w.key2, w.value2, &w);
+      else action(w.service, w.target, w.key, w.value, true, w.key2, w.value2, false, &w);
       break;
     case optimistic::Outcome::REVERT: wish_revert(w, false, false); break;
     default:
@@ -1275,7 +1289,7 @@ inline void remote_key(const std::string &entity, const std::string &command) { 
 // travel as text (firmware 0.3.9+, the lamp page of a light group).
 // Returns whether Home Assistant will answer it; `busy` as for action().
 inline bool action_template(const std::string &service, const std::string &entity, const std::string &key, const std::string &value,
-                            bool busy, const std::string &key2, const std::string &value2) {
+                            bool busy, const std::string &key2, const std::string &value2, optimistic::Wish *wish_call) {
   if (!fresh() || !valid_entity(entity)) return false;
   esphome::api::HomeassistantActionRequest request;
   request.service = api_text::of(service);
@@ -1295,7 +1309,7 @@ inline bool action_template(const std::string &service, const std::string &entit
     second.value = api_text::of(value2);
     request.data_template.push_back(second);
   }
-  const bool watched = send_action(request, entity, true, busy);
+  const bool watched = send_action(request, entity, true, busy, wish_call);
   ESP_LOGI("runtime_action", "Sent service=%s entity=%s %s", service.c_str(), entity.c_str(), key.c_str());
   return watched;
 }
@@ -1721,6 +1735,23 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
   const int touch=ui::grown_key(touch_base,height,std::min(width,ui::control_max_width()),true);
   tall_tile::Metrics m{width,height,(int)lv_font_get_line_height(w.title_font),
     (int)lv_font_get_line_height(w.value_font),w.base_circle,gap,ui::touch_min(),ui::control_max_width(),{touch+2,0},selected?1:0};
+  if(selected&&tile_controls::panel_kind(t)=="brightness_vertical"){
+    // Leave the ordinary heading and its tap/hold when the card cannot fit two separate touch targets.
+    if(!lv_label_get_text(w.value)[0])m.state_h=0;
+    const auto l=tall_tile::standing_light(m);
+    if(l.fits){
+      end_extra(w);
+      for(auto *o:{w.slider,w.unit,w.circle})set_hidden(o,true);
+      set_font(w.title,w.title_font);set_text_align(w.title,LV_TEXT_ALIGN_CENTER);
+      lv_obj_set_pos(w.title,l.title.x,l.title.y);lv_obj_set_size(w.title,l.title.w,l.title.h);
+      set_font(w.value,w.value_font);set_text_align(w.value,LV_TEXT_ALIGN_CENTER);
+      lv_obj_set_pos(w.value,l.state.x,l.state.y);lv_obj_set_size(w.value,l.state.w,std::max(1,l.state.h));
+      set_hidden(w.value,l.state.empty());
+      layout_standing_light_panel(w,t,l,large);
+      return true;
+    }
+    selected=false;m.row_count=0;m.state_h=lv_font_get_line_height(w.value_font);
+  }
   const int media_key=t.domain()=="media_player"?media_tall_key(touch,height):touch;
   if(media_key!=touch)m.row_heights={media_key+2,0};
   // A player's volume beside its keys: on a card wider than high it stands at the right, the whole height of the card,
@@ -2706,7 +2737,7 @@ inline void render_slot(size_t slot) {
   uint32_t accent=lock_tile?lock_accent(t):tile_controls::accent(t);
   // A lamp's own colour goes through Home Assistant's contrast rule before it reaches the glass
   // (tile_controls::lamp_accent, which the colour card's brightness row asks too, and lamp_color under it, shared with
-  // the lamp page of a group): a white bulb keeps the amber of a lamp that is on.
+  // the lamp page of a group). An active Kelvin shade uses the colour card's warm-to-cool gradient.
   if(d=="light" && on)
     accent=tile_controls::lamp_accent(t);
   // A button is painted from its key's colour (docs/BUTTON.md).
@@ -3591,7 +3622,18 @@ inline bool check_tile_geometry() {
     // card: a clock hides the name, which keeps the alignment of whatever the card showed before (firmware 0.3.2).
     const bool centered_action=!custom && w.index<model.count && model.tiles[w.index].row_span()>1 && !w.full &&
       lv_obj_get_style_text_align(w.title,LV_PART_MAIN)==LV_TEXT_ALIGN_CENTER;
-    if(centered_action){
+    const bool standing_light=w.panel&&w.panel_mode=="brightness_vertical"&&!lv_obj_has_flag(w.panel,LV_OBJ_FLAG_HIDDEN);
+    if(standing_light){
+      const bool state=!lv_obj_has_flag(w.value,LV_OBJ_FLAG_HIDDEN);
+      lv_area_t slider,key,panel;lv_obj_get_coords(w.control_slider,&slider);lv_obj_get_coords(w.keys[0],&key);lv_obj_get_coords(w.panel,&panel);
+      fits=fits&&title.x1>=content.x1&&title.x2<=content.x2&&title.y1>=content.y1&&title.y2<panel.y1;
+      if(state)fits=fits&&value.x1>=content.x1&&value.x2<=content.x2&&title.y2<value.y1&&value.y2<panel.y1;
+      fits=fits&&slider.y2<key.y1&&slider.x1==key.x1&&slider.x2==key.x2&&
+        lv_obj_get_width(w.control_slider)>=ui::touch_min()&&
+        lv_obj_get_height(w.control_slider)>=tall_tile::standing_light_min_height(ui::touch_min())&&
+        lv_obj_get_height(w.control_slider)>lv_obj_get_width(w.control_slider)&&
+        lv_obj_get_width(w.keys[0])>=ui::touch_min()&&lv_obj_get_height(w.keys[0])>=ui::touch_min();
+    }else if(centered_action){
       lv_area_t circle;lv_obj_get_coords(w.circle,&circle);
       const bool state=!lv_obj_has_flag(w.value,LV_OBJ_FLAG_HIDDEN);
       int bottom=state?value.y2:title.y2;
@@ -3687,7 +3729,7 @@ inline bool check_tile_geometry() {
     if(w.panel && !lv_obj_has_flag(w.panel,LV_OBJ_FLAG_HIDDEN)){
       // Direct controls stay inside the card, right of the name and status, and inside their panel.
       lv_area_t panel;lv_obj_get_coords(w.panel,&panel);
-      bool inside=panel.x1>=content.x1 && panel.x2<=content.x2 && panel.y1>=content.y1 && panel.y2<=content.y2 && (custom || ((w.full||extended) ? value.y2<panel.y1 : title.x2<panel.x1 && value.x2<panel.x1));
+      bool inside=panel.x1>=content.x1 && panel.x2<=content.x2 && panel.y1>=content.y1 && panel.y2<=content.y2 && (custom || standing_light || ((w.full||extended) ? value.y2<panel.y1 : title.x2<panel.x1 && value.x2<panel.x1));
       for(uint32_t i=0;i<lv_obj_get_child_count(w.panel);++i){
         auto *child=lv_obj_get_child(w.panel,i);if(lv_obj_has_flag(child,LV_OBJ_FLAG_HIDDEN))continue;
         lv_area_t part;lv_obj_get_coords(child,&part);

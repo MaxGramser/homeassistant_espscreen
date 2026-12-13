@@ -260,7 +260,10 @@
       "color_cyan": "Cián",
       "color_blue": "Kék",
       "color_purple": "Lila",
-      "color_pink": "Rózsaszín"
+      "color_pink": "Rózsaszín",
+      "hue": "Árnyalat",
+      "saturation": "Telítettség",
+      "white": "Fehér"
     },
     "effects": {
       "effect": "Effekt",
@@ -1244,6 +1247,7 @@
         "light": {
           "toggle": "Be/ki kapcsoló",
           "brightness": "Fényerő-csúszka",
+          "brightness_vertical": "Függőleges fényerő-csúszka",
           "presets": "Előbeállítások",
           "brightness_presets": "Fényerő-csúszka és előbeállítások"
         },

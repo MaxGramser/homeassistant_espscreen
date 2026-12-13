@@ -469,6 +469,18 @@ describe("what the panel offers, as functions of the tile, Home Assistant and th
     expect(tileControls(tile("light.a", { size: "tall", inline: "slider" }), panel({ catalogue: lights }), "brightness")).toBe("brightness");
   });
 
+  it("offers the standing brightness control only on a capable screen and a tall card", () => {
+    const catalogue = { ...lights, choices: [...lights.choices, { key: "brightness_vertical", label: "Vertical brightness" }] };
+    const caps = { toggle: true, inline: true, controls: ["toggle", "brightness", "brightness_vertical"], displays: ["standard"] };
+    const choices = (size: string, verticalLight: boolean, capabilities = caps) => keys(controlChoices(
+      tile("light.a", { size }), panel({ catalogue, caps: capabilities, verticalLight }), "none"));
+    expect(choices("tall", true)).toContain("brightness_vertical");
+    expect(choices("tall", false)).not.toContain("brightness_vertical");
+    expect(choices("wide", true)).not.toContain("brightness_vertical");
+    expect(choices("full", true)).not.toContain("brightness_vertical");
+    expect(choices("tall", true, { ...caps, controls: ["toggle"] })).not.toContain("brightness_vertical");
+  });
+
   it("offers a tap that switches only where Home Assistant can, an action except on a favourite, and a plugin's own", () => {
     expect(keys(tapChoices(tile("automation.a"), panel(), "auto", []))).toEqual(["auto", "run", "none", "action"]);
     expect(keys(tapChoices(tile("light.a"), panel({ caps: { toggle: false, inline: true, controls: [], displays: [] } }), "auto", []))).not.toContain("toggle");

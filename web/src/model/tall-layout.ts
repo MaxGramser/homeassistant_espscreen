@@ -54,6 +54,28 @@ export function tallAction(width: number, height: number, icon: number, glyph: n
     control: controlH ? { x: div(width - controlW, 2), y: text + name + state + 2 * gap, w: controlW, h: controlH } : EMPTY };
 }
 
+/** The standing light control (tall_tile::standing_light). Null keeps the ordinary tile where the two touch targets
+ * cannot fit. */
+export function standingLight(m: TallMetrics) {
+  if (m.width < m.touch || m.height <= 0 || m.nameH <= 0 || m.stateH < 0 || m.touch <= 0 || m.gap < 0) return null;
+  let width = Math.min(m.width, 2 * m.touch), gap = m.gap;
+  let minimum = Math.max(2 * m.touch, width + 1);
+  let room = m.height - m.nameH - m.touch - 2 * gap;
+  const compact = room < minimum;
+  if (compact) {
+    gap = div(gap + 1, 2);
+    room = m.height - m.nameH - m.touch - 2 * gap;
+    minimum = div(3 * m.touch + 1, 2);
+    if (room < minimum) return null;
+  }
+  const state = room - m.stateH >= minimum ? m.stateH : 0;
+  if (compact) width = Math.min(width, room - state - 1, Math.max(m.touch, div(3 * (room - state), 4)));
+  if (width < m.touch) return null;
+  const x = div(m.width - width, 2);
+  return { title: { x: 0, y: 0, w: m.width, h: m.nameH }, state: { x: 0, y: m.nameH, w: m.width, h: state },
+    slider: { x, y: m.nameH + state + gap, w: width, h: room - state }, power: { x, y: m.height - m.touch, w: width, h: m.touch } };
+}
+
 // ---- climate_tile.h ----
 export type ClimateMetrics = { large: boolean; touch: number; gap: number; faceH: number[]; faceW: number[];
   /** The widest the number gets in each face, and its "now" line: what the - and + stay clear of (ui::wide_key). */
@@ -171,6 +193,7 @@ export type TallInput = {
 };
 export type TallCard = {
   circle: Circle | null;
+  standingLight?: { slider: Rect; power: Rect };
   title: TallText | null; value: TallText | null; body: TallText[];
   panel: { kind: string; x: number; y: number; w: number; h: number; keyW: number; keyH: number; gap: number; knob: number; slider: Rect | null; keys: Rect | null;
     standing: Rect | null; dots?: { x: number; y: number; size: number }[] } | null;
@@ -197,6 +220,17 @@ export function tallCard(shape: Shape, look: CardLook, width: number, height: nu
   const reach = px(large ? 740 : 620);
   let selected = input.panel;
   let m: TallMetrics = { width, height, nameH, stateH, icon: look.circle, gap, touch: touchMin(shape), reach, rows: selected ? [mediaKey + 2] : [] };
+  // The standing light uses the same geometry as render_tall, before the ordinary heading and panel.
+  if (selected && !input.full && input.domain === "light" && input.controls === "brightness_vertical") {
+    const l = standingLight({ ...m, stateH: input.line ? stateH : 0 });
+    const word = (box: Rect, face: Face, text: string, muted = false): TallText => ({ x: box.x, y: box.y,
+      w: box.w, line: box.h, size: face.size, weight: face.weight, align: "center", text, muted });
+    if (l) return { circle: null, title: word(l.title, label, input.name),
+      value: l.state.h ? word(l.state, small, input.line, true) : null,
+      body: [], panel: null, climate: null, standingLight: { slider: l.slider, power: l.power } };
+    // Keep the ordinary heading without controls when there is not enough room.
+    selected = false; m = { ...m, rows: [] };
+  }
   const wholeW = width;
   let standing = 0;
   if (selected && !input.full && input.volume) {

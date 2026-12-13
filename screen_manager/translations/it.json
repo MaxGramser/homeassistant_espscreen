@@ -260,7 +260,10 @@
       "color_cyan": "Ciano",
       "color_blue": "Blu",
       "color_purple": "Viola",
-      "color_pink": "Rosa"
+      "color_pink": "Rosa",
+      "hue": "Tonalità",
+      "saturation": "Saturazione",
+      "white": "Bianco"
     },
     "effects": {
       "effect": "Effetto",
@@ -1244,6 +1247,7 @@
         "light": {
           "toggle": "Interruttore acceso/spento",
           "brightness": "Cursore della luminosità",
+          "brightness_vertical": "Cursore luminosità verticale",
           "presets": "Preimpostazioni",
           "brightness_presets": "Cursore luminosità e preimpostazioni"
         },

@@ -215,6 +215,17 @@ character outside the set still shows as a box.
   writing them as a rule changes nothing there, and why a board whose grid divides its glass differently needs it:
   on the Waveshare's three columns that number was a slider of 251 px on a card of 478, leaving the name 28 % of
   the card where a Guition leaves it 36 %.
+- The standing light control's geometry (`tall_tile::standing_light`, mirrored in `model/tall-layout.ts`) reserves the
+  name, a slider at least two touch sizes high and taller than it is wide, and a separate power key at least one touch
+  size high in the normal form. The slider and key share a centred width of at most two touch sizes. If the normal
+  form cannot fit even without a state line, the compact form halves the gaps (rounded up), narrows both controls and
+  permits a slider at least one and a half touch sizes high, still taller than wide. Both controls keep the full
+  touch-width floor, and the power key keeps its full touch height. The state line is kept when it fits the chosen
+  form. If even the compact form cannot fit, the layout reports that it cannot fit. The standing form in `render_tall` uses the ordinary tile panel
+  (`layout_standing_light_panel`), slider event, slider colours and toggle key, with no extended click area between
+  the controls. It keeps the ordinary heading if the geometry does not fit. The editor mockup uses the same layout
+  (`tallCard` and `TileTall.vue`) with a bottom-up fill and a separate power key. The catalogue offers this control explicitly on taller tiles. `tests/test_tall_tile.cpp` and `TallGeometry` in `tests/test_editor_parity.py` hold the geometry and its editor
+  counterpart; `check_tile_geometry` also checks the actual widget bounds when the standing control is drawn.
 - What does not fit is left out: the forecast shows as many day columns as the width holds (seven at
   most, none below two), a single clock card drops its date when it has no room beside the dial, a
   wide card gets a control panel only when the panel, the icon and some name fit.
@@ -478,8 +489,41 @@ sweep of rooms (`TallGeometry`). A card carried in a drag keeps all of it: it is
   laid out on the glass (`screen_alert::layout`, firmware 0.2.103+), and the touch test takes its few sizes from the
   look (`TOUCH_TEST_*` in `packages/looks/`) and places its crosses from the corners of the canvas, so neither reads
   a pixel from the board file.
-- A card with two groups (the colour card: brightness and colour; climate: setpoint, modes, fan) could stand in
-  two columns on wide glass instead of one capped column. Same components, another flex flow.
+- A white-only light's colour card can stand its white shade and brightness side by side (`light_controls::standing_white`):
+  each translated heading must fit and each track keeps at least one finger across and two along. The Kelvin spectrum runs
+  from cool at the top to warm at the bottom, and the brightness rises from the bottom. Short or narrow glass keeps the
+  horizontal rows; ink keeps its named shade keys. Pure RGB lights can use three columns with hue, saturation and
+  brightness (`light_controls::standing_columns`): the spectrum counts up from the bottom, saturation fades to white
+  at the bottom, and its upper colour follows hue. The same HS wish carries both values. If three finger-sized columns
+  or their translated headings do not fit, try compact horizontal rows with heading and value beside each pill, including
+  saturation. Each row keeps a finger of height and its track at least two fingers of length, with translated text measured
+  before choosing the layout. The existing horizontal hue and brightness controls are the last fallback; ink keeps its
+  named colour keys. Combined RGB/CT lights reserve a finger-high White/Color selector when both views fit in either
+  standing or compact form after reserving that space. Opening chooses the reported active HS/white mode (white if unknown); the chosen view
+  remains local while the card is open, including external state updates and theme changes. A selector tap never sends
+  an action; only a control release does. Paper or insufficient room for both compact views keep the existing combined rows. A preset row below reserves its title, a
+  finger-sized key and the row gap before both standing views are measured; the same reservation is used when
+  drawing them.
+  The standing cards give their tracks smaller insets and up to three finger widths, limited to three fifths of
+  their length, with room for both translated lines above. All four tracks share a pill outline. The hue spectrum
+  uses two red round ends and six gradient stripes between their centres, as in the older horizontal picker,
+  without clipping children or allocating a masked child layer. Both standing and compact hue tracks use this
+  drawing; the native slider's full touch range is unchanged. Redraw time and memory still need checking on real
+  glass. The standing gradient controls use a non-clickable circular
+  position ring (58% of the track width) rather than a line. At the ends the entire ring and outline stay in the pill.
+  Brightness uses its fill alone, without a visible knob or ring. Its accent follows the active HS or Kelvin
+  value (including the current wish), not the selected view or a stale HS equivalent of a white shade.
+  Both the tile and the detail card share the same warm-to-cool colour function over the lamp's Kelvin range.
+  On lit colour cards HS uses the actual saturation from 0 (neutral white) to 100, both during a drag and after
+  a wish or report. Tiles, group status controls, the editor mockup and ink keep the existing status contrast rule.
+  Near-white fills keep their colour; in the light look their unfilled track darkens progressively and a thin
+  outline keeps the pill visible even at full brightness.
+  The editor's mockup mirrors `lamp_accent`, reads the endpoints from the firmware at build time, and uses the same
+  active-colour inference (including missing-mode fallback). `tests/test_editor_parity.py` compares the actual native
+  accent with the editor, including retained attributes, Kelvin bounds and non-colour modes.
+  A drag previews that colour without sending an action. The native slider still owns the
+  whole touch range and its release callbacks. Presets keep their room. All arrangements use the same
+  release callbacks and state painting.
 - Which way a screen hangs when it starts is chosen when it is set up (firmware 0.2.92+). Tessera writes one
   substitution into the profile, `LVGL_ROTATION`, the way it writes the language: `ROTATION_LANDSCAPE` for a screen
   lying down and a quarter further for one standing up. Since firmware 0.53.0 the editor stands a screen whose glass

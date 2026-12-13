@@ -220,6 +220,8 @@ export type TilePanel = {
   vacuumTile?: boolean;
   /** The screen's board has the light_presets module (docs/LIGHT_PRESETS.md): a light's presets on its tile. */
   lightPresets?: boolean;
+  /** The screen has advertised the standing light tile. */
+  verticalLight?: boolean;
 };
 export type Hint = { text: string; warn: boolean };
 const option = (tile: Tile, key: string, fallback: unknown) => tile.options?.[key] ?? fallback;
@@ -288,7 +290,7 @@ export function tileControls(tile: Tile, panel: TilePanel, inlineKind: string) {
   const chosen = option(tile, "controls", ["tall", "full", "single"].includes(size) ? "none" : panel.catalogue?.default) as string;
   // A light's slider and presets on a card one row high is its presets alone (catalogue one_row): shown as what it draws.
   const item = domainOf(tile) === "light" ? controlOption("light", chosen) : undefined;
-  return item?.one_row && !item.room && !isTallSize(size) && size !== "full" ? item.one_row : chosen;
+  return item?.one_row && !item.room && (!isTallSize(size) && size !== "full" || size === "full" && item.sizes?.full === false) ? item.one_row : chosen;
 }
 /** The features of the catalogue the screen draws, as drawable takes them: none on firmware without a thermostat's range,
  * every one but the larger vacuum tile on a board without the vacuum card's module, else all (null). */

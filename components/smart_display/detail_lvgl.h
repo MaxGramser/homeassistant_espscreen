@@ -43,16 +43,13 @@ inline void key_press(Tile &t, int command, const std::string &arg = "") {
   if (w.field == optimistic::Field::HVAC_MODE) { climate_mode_wish(t, w.value); return; }
   wish(t, w.field, w.value, a.service, a.key, a.value, w.field == optimistic::Field::PLAYING ? media_entity(t) : std::string());
 }
-inline bool wish_unanswered(const std::string &target) {
-  bool any = false;
-  for (auto &w : wishes.wishes) {
-    if (w.target != target) continue;
-    const auto outcome = optimistic::unanswered(w);
-    if (outcome == optimistic::Outcome::DONE) continue;
-    any = true;
-    wish_revert(w, true, true, outcome == optimistic::Outcome::REVERT);
-  }
-  return any;
+inline bool wish_unanswered(uint32_t call_id) {
+  auto *w = wishes.find_call(call_id);
+  if (!w) return false;
+  const auto outcome = optimistic::unanswered(*w);
+  if (outcome == optimistic::Outcome::DONE) return false;
+  wish_revert(*w, true, true, outcome == optimistic::Outcome::REVERT);
+  return true;
 }
 inline const lv_font_t *detail_font=nullptr;
 inline lv_obj_t *detail_actions[32]{};

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { bits, controlKeys, DOMAINS, drawable, ofType, resolveControls, roomless } from "../src/model/catalogue";
+import { bits, controlKeys, DOMAINS, drawable, featuresOf, fits, controlOption, ofType, resolveControls, roomless } from "../src/model/catalogue";
 import { domains, inlineControlKind, SLIDER_DOMAINS } from "../src/model/layout";
 import { availableControl } from "../src/model/tall-controls";
 import { ALIAS, FILTERS } from "../src/model/library";
@@ -43,7 +43,7 @@ describe("the tile catalogue in the editor", () => {
     // fails here as soon as the two differ. Every type against every control any type has, on an entity that can do all.
     const capable = { supported_features: 0xffffffff };
     const kinds = ["toggle", "run", "slider", "stepper", "speed", "position", "volume", "setpoint", "setpoint_mode", "brightness",
-      "volume_playback", "map", "rooms", "routines", "map_rooms"];
+      "brightness_vertical", "volume_playback", "map", "rooms", "routines", "map_rooms"];
     const wrong: string[] = [];
     for (const domain of DOMAINS) {
       if (domain === "screen") continue;
@@ -58,6 +58,19 @@ describe("the tile catalogue in the editor", () => {
     }
     expect(wrong).toEqual([]);
     expect(SLIDER_DOMAINS.length).toBeGreaterThan(3);
+  });
+  it("offers standing brightness on tall dimmable lights and falls back on an older screen", () => {
+    const kind = "brightness_vertical", option = controlOption("light", kind);
+    expect(fits(option, "tall")).toBe(true);
+    expect(fits(option, "wide")).toBe(false);
+    expect(fits(option, "full")).toBe(false);
+    expect(drawable("light", kind, {}, featuresOf({ verticalLight: false }))).toBe("brightness");
+    expect(drawable("light", kind, {}, featuresOf({ verticalLight: true }))).toBe(kind);
+    expect(availableControl("light", kind, "on", { supported_color_modes: ["onoff"] })).toBe("");
+    expect(availableControl("light", kind, "on", { supported_color_modes: ["brightness"] })).toBe(kind);
+    for (const size of ["wide", "3x1", "full"])
+      expect(resolveControls({ entity: "light.a", options: { size, controls: kind } })).toBe("brightness");
+    expect(resolveControls({ entity: "light.a", options: { size: "tall", controls: kind } })).toBe(kind);
   });
   it("names Home Assistant's feature bits as its source does", () => {
     expect(bits("climate", "TARGET_TEMPERATURE", "TARGET_TEMPERATURE_RANGE")).toBe(3);

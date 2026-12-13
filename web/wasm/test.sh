@@ -42,6 +42,15 @@ node web/wasm/test_cover_card.mjs
 node web/wasm/test_page_frame.mjs
 node web/wasm/test_look.mjs
 node web/wasm/test_colour_card.mjs
+node web/wasm/test_colour_wish.mjs
+node web/wasm/test_colour_modes.mjs
+node web/wasm/test_colour_accent.mjs
+node web/wasm/test_colour_presets.mjs
+node web/wasm/test_colour_preset_overlap.mjs
+node web/wasm/test_colour_compact.mjs
+node web/wasm/test_standing_white.mjs
+node web/wasm/test_standing_rgb.mjs
+node web/wasm/test_wish_call_id.mjs
 node web/wasm/test_light_group_key.mjs
 node web/wasm/test_kept_colour.mjs
 node web/wasm/test_cover_keys.mjs

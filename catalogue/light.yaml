@@ -4,6 +4,8 @@
 domain: light
 shelf: wide                 # the size the library shows it at
 memory: {bytes: 160, extras: true}
+# The actual mode, not the list of supported modes or the HS equivalent of a white shade.
+attributes: [color_mode]
 displays:
   standard: {}
   watch: {}
@@ -14,6 +16,13 @@ controls:
     needs: {actions: [light.toggle]}
   brightness:
     needs: {actions: [{action: light.turn_on, field: brightness_pct}]}
+  # A separate power key and a standing brightness slider on taller cards; an older screen draws brightness.
+  brightness_vertical:
+    needs: {actions: [{action: light.turn_on, field: brightness_pct}]}
+    rows: 2
+    sizes: {full: false}
+    screen: {feature: vertical_light, else: brightness}
+    one_row: brightness
   # The tile's own presets (module light_presets, docs/LIGHT_PRESETS.md): round keys that each set the light to a colour
   # or white shade and a brightness chosen in the editor, as Home Assistant's favourite colours in its more-info dialog.
   # Laid out by the card's room, a card of one cell included, by a screen that says light_presets; any other screen

@@ -194,6 +194,14 @@ Every action and every feature a file names must be one Home Assistant has for t
 control needs its words in the translations (`addon.labels.controls.<type>.<key>`), and every option another one names
 must exist. `tools/generate_catalogue.py` stops on anything else.
 
+## A standing light tile
+
+The light control `brightness_vertical` is an explicit choice on a tile at least two rows high, not a full-page card.
+It uses the same brightness action as `brightness`, with its own power key. A screen whose hello lacks `vertical_light`
+receives `brightness` instead, without changing the saved choice. A tile reduced to one row (or made full-page) draws
+its horizontal brightness control, except a single cell, which keeps its normal face. The editor uses the screen's
+last hello for this choice; unknown screen capabilities do not imply support on a real screen.
+
 ## A tile that grows
 
 When someone drags a tile's edge to make it larger, the editor gives it the controls its new room has space for, and a

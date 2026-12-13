@@ -1457,6 +1457,13 @@ std::string receive(const std::string &payload) {
     float kelvin = number(a["color_temp_kelvin"]);
     tile.white = std::isfinite(kelvin);
     if (std::isfinite(kelvin)) tile.kelvin = std::lround(std::clamp(kelvin, 1000.0f, 15000.0f));
+    if (tile.domain() == "light") {
+      const auto colour = light_colour_value::reported(tile.state == "on", string(a["color_mode"], 24), hue, saturation, kelvin);
+      tile.colour_kind = colour.kind;
+      tile.white = colour.kind == light_colour_value::Kind::KELVIN;
+      // A white shade may carry an HS equivalent. Keep the reported attributes, but colour_kind decides its accent.
+      if (colour.kind == light_colour_value::Kind::HS) { tile.hue = colour.hue; tile.saturation = colour.saturation; }
+    }
     tile.min_kelvin = std::clamp(number(a["min_color_temp_kelvin"], 0), 0.0f, 15000.0f);
     tile.max_kelvin = std::clamp(number(a["max_color_temp_kelvin"], 0), 0.0f, 15000.0f);
     next.fan_speed = string(a["fan_speed"], 48);

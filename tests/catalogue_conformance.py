@@ -43,7 +43,7 @@ def cases():
                 yield {'kind': 'resolve', 'tile': tile, 'expect': catalogue.resolve_controls(tile, span_of)}
         for key in keys:
             for attributes in ENTITIES:
-                for features in FEATURES:
+                for features in FEATURES + ([["vertical_light"]] if key == "brightness_vertical" else []):
                     got = catalogue.drawable(domain, key, attributes, None if features is None else frozenset(features))
                     yield {'kind': 'drawable', 'domain': domain, 'key': key, 'attributes': attributes, 'features': features, 'expect': got}
             for size in SIZES:

@@ -61,6 +61,13 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
       <span v-if="card.tallStyle.climate.bar" class="bar" :style="card.tallStyle.climate.bar.box">
         <ModeBar :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" :fit="card.tallStyle.climate.bar.fit" /></span>
     </template>
+    <template v-if="card.tallStyle.standingLight">
+      <span class="standing-light" :style="card.tallStyle.standingLight.slider">
+        <span v-if="card.on" class="standing-light-fill" :style="card.tallStyle.standingLight.fill"></span>
+        <span v-if="card.on" class="standing-light-handle" :style="card.tallStyle.standingLight.handle"></span>
+      </span>
+      <span class="standing-light-power mdi" :style="card.tallStyle.standingLight.power">{{ glyph("F0425") }}</span>
+    </template>
     <span v-if="card.tallStyle.panel" class="glass-row" :class="card.tallStyle.panel.kind" :style="card.tallStyle.panel.box">
       <span v-if="card.tallStyle.panel.kind === 'toggle'" class="tog" :class="{ off: !card.on }"></span>
       <ModeBar v-else-if="card.tallStyle.panel.kind === 'mode'" :a="card.current?.a || {}" :mode="card.current?.state || ''" :domain="card.domain" place="tall" :columns="card.shape.columns" :room="card.room" />
@@ -177,6 +184,9 @@ const standStyle = computed(() => ({ background: `linear-gradient(to top, ${card
 .tile .glass-tall .glass-row .stp.keyed .mdi { flex: none; display: grid; place-items: center; width: var(--stp-key-w); height: var(--stp-key); border-radius: 999px; background: var(--stepper-key); font-size: var(--icon-mini); line-height: 1; }
 .tile .glass-tall .glass-row .run { height: 100%; border-radius: 999px; display: grid; place-items: center; flex: 1; }
 .tile .glass-tall .vol-glass { border-radius: 10px; }
+.tile .glass-tall .standing-light-fill { position: absolute; inset: auto 0 0; }
+.tile .glass-tall .standing-light-handle { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 2px; }
+.tile .glass-tall .standing-light-power { display: grid; place-items: center; line-height: 1; }
 .tile .glass-tall .glass-row .dot { position: absolute; }
 .tile.tall .ctl .dot-loose { width: 22px; height: 22px; flex: none; font-size: 9px; }
 /* Over a player's cover (style_tall): light words, a dark circle, the play key white with a dark glyph. */

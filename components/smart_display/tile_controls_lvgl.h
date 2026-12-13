@@ -150,6 +150,7 @@ inline void stepper_keys(Widgets &w,int width,int height,const lv_font_t *text_f
 // for the volume; 0 lays the volume over the keys.
 // Compiled on its own (tile_panel.cpp): on Xtensa main.cpp's literal pool is at the edge of its reach.
 int layout_panel(Widgets &w,const Tile &t,bool large,int content_w,int content_h,int standing=0);
+void layout_standing_light_panel(Widgets &w,const Tile &t,const tall_tile::StandingLight &l,bool large);
 inline theme::Face card_face(const Widgets &w) {
   const theme::Face given = plugin_host::face(w);
   if (given.kind != theme::Face::CARD || w.index >= model.count) return given;

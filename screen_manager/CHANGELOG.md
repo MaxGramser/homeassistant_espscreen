@@ -1,5 +1,12 @@
 ## Unreleased
 
+- Keep light colours and presets in the editor consistent with the active colour mode and the native firmware preview.
+- Light colour details now offer responsive vertical hue, saturation, colour temperature and brightness controls, with a compact horizontal layout, white/colour views, separate favourites and live lamp-colour feedback. Shared colour wishes and call-specific action replies keep newer choices from being overwritten by older refusals.
+
+- Vertical colour temperature and brightness controls in the detail card for tunable white lights.
+
+- **A standing brightness slider on a light tile.** On a tile two rows high or more, choose the vertical brightness control to dim with a standing slider and switch with its own power key. A screen that has not been updated draws the ordinary brightness control.
+
 - **Manage the SD card in a screen from the app.** A screen with a microSD card gets a Storage tab: how much room is left, your photos, what plugins keep on it and your own files. Drop photos on it, or pick them on your phone, and they are on the screen a few seconds later. iPhone photos (HEIC) work too. Each photo is made ready for that screen, so your originals stay where they are, and the app keeps no copy. Look at a photo, delete what you no longer want, or add any other file up to 50 MB. Tessera never formats the card and never writes over a file, and deletes your own files only after you confirm. For the 4-inch Guition ESP32-S3-4848S040, the Guition ESP32-P4 screens (4.3, 7 and 10.1 inch) and the reTerminal D1001. Tried on the 4-inch and the 4.3-inch, also with the card pulled out while a file was written: every other file stayed whole. The 7-inch, the 10.1-inch and the D1001 have not had a card in them yet, and the power going off while a file is written has not been tried on a real screen, so keep your originals. Needs a firmware update.
 - **The screensaver shows the photos on the SD card.** Under Screensaver, Photos, choose SD card in this screen. The screen shows the photos you added in Storage by itself, also while Home Assistant or the network is away, and one photo turns softly into the next. No plugin needed. Needs a firmware update.
 - **The app uses less memory after iPhone photos.** The photos of a screensaver's folder are often HEIC, the format of an iPhone. The app kept 100 to 280 MB after making a few of them ready for a screen, which a Raspberry Pi has better use for. It now lets go of that memory at once.

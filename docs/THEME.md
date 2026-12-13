@@ -173,6 +173,13 @@ What proves the card's look, without eyes:
 5. A local colour always wins over a paint: an object that takes a paint must not also get a local
    colour for the same property and part.
 
+The light picker is an exception for values rather than design colours: its Kelvin endpoints are shared in
+`tile_controls.h` (`LAMP_WARM`, `LAMP_COOL`) by the light tiles and picker, and the editor reads the same
+constants. The hue spectrum retains its fixed hues. The standing and compact saturation tracks both use
+white for zero saturation, regardless of the look. The three colour marker implementations use a translucent
+black edge over the track (legacy knob, standing ring and compact ring); their ring colour is still the theme's
+`KNOB` role. These particular uses are recorded in the source colour check, not as additional theme roles.
+
 ## Checks
 
 - `tests/test_theme.cpp`: the light design, contrast of the text roles on every surface and swatch in

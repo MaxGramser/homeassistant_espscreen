@@ -19,8 +19,7 @@ const both = { entity: 'light.desk', name: 'Desk', state: 'on', slot: 0, o: {},
   a: { brightness: 128, color_mode: 'hs', hs_color: [30, 60], color_temp_kelvin: 3000, min_color_temp_kelvin: 2000,
        max_color_temp_kelvin: 6500, supported_color_modes: ['color_temp', 'hs'] } };
 const warm = { ...both, entity: 'light.hall', name: 'Hall', slot: 1, a: { ...both.a, supported_color_modes: ['color_temp'], color_mode: 'color_temp' } };
-// A lamp's colour as the firmware works it out (tile_controls::hsv_rgb, its whole-number arithmetic; lamp_color lifts a
-// pale colour to 40 % saturation and calls anything under 10 % the amber of a lamp that is on).
+// Exact HS colour as the firmware works it out (tile_controls::hsv_rgb, its whole-number arithmetic).
 function hsvRgb(h, s, v) {
   h = Math.trunc((h * 255) / 360); s = Math.trunc((s * 255) / 100); v = Math.trunc((v * 255) / 100);
   if (s === 0) return (v << 16) | (v << 8) | v;
@@ -46,7 +45,9 @@ for (const shape of SHAPES) {
 
   // A hold of half a second, as a finger holds it.
   touch(tile.x + tile.width / 2, tile.y + tile.height / 2, 20);
-  for (const word of ['Desk', 'Color', 'Color temperature', 'Brightness'])
+  const tabs = texts().includes('White');
+  if (shape.key === 'guition') assert.ok(tabs, 'Guition shows the selector');
+  for (const word of ['Desk', 'Color', tabs ? 'Hue' : 'Color temperature', 'Brightness'])
     assert.ok(texts().includes(word), `${shape.key}: ${word} on the colour card (${texts().join(' | ')})`);
   assert.deepEqual(actions(), [], `${shape.key}: a hold sends nothing`);
 
@@ -55,52 +56,66 @@ for (const shape of SHAPES) {
   const arrows = all.filter((o) => o.type === 'label' && o.text === '\u{F004D}').map((o) => all.find((p) => p.id === o.parent));
   const back = arrows[arrows.length - 1];  // the topmost: the card's, drawn last
   assert.ok(back && back.x1 < shape.width / 4 && back.y1 < shape.height / 4, `${shape.key}: the back key at the top left`);
-  const sliders = objects().filter((o) => o.type === 'slider').sort((a, b) => a.y1 - b.y1);
-  assert.equal(sliders.length, 3, `${shape.key}: three sliders`);
-  for (const s of sliders) assert.ok(s.x1 >= 0 && s.x2 < shape.width && s.y2 < shape.height, `${shape.key}: a slider on the glass`);
-  // The brightness takes the lamp's own colour on that colour's pale track, as the lamp's tile and a group's lamp page
-  // draw it (tile_controls::lamp_accent, lamp_track). Until dev the card's bar stayed amber whatever the lamp.
-  const bar = () => objects().filter((o) => o.type === 'slider').sort((a, b) => a.y1 - b.y1)[2];
+  const vertical = s => s.y2 - s.y1 > s.x2 - s.x1;
+  const sliders = () => objects().filter(o => o.type === 'slider' && o.card === -1)
+    .sort((a, b) => vertical(a) && vertical(b) ? a.x1 - b.x1 : a.y1 - b.y1);
+  const select = word => {
+    const key = objects().find(o => o.type === 'label' && o.text === word);
+    assert.ok(key, word);
+    touch((key.x1 + key.x2) / 2, (key.y1 + key.y2) / 2, 2);
+    assert.deepEqual(actions(), [], 'view selection sends nothing');
+  };
+  assert.equal(sliders().length, 3, `${shape.key}: three sliders`);
+  for (const s of sliders()) assert.ok(s.x1 >= 0 && s.x2 < shape.width && s.y2 < shape.height, `${shape.key}: a slider on the glass`);
+  // A lit colour card shows exact HS saturation instead of the status tile's contrast rule.
+  const bar = () => sliders().at(-1);
   assert.equal(bar().fill, hsvRgb(30, 60, 100), `${shape.key}: the brightness in the lamp's own colour`);
 
   // A new state of the light while the card is open: the sliders follow it (the card paints itself from the tile).
   const blue = { op: 'state', i: 0, entity: 'light.desk', name: 'Desk', state: 'on', a: { ...both.a, hs_color: [200, 100], color_temp_kelvin: 4500, brightness: 51 } };
   receive(blue);
   tick();
-  for (const word of ['200°', '4500 K', '20%'])
+  for (const word of ['200°', tabs ? '100%' : '4500 K', '20%'])
     assert.ok(texts().includes(word), `${shape.key}: the card follows Home Assistant, ${word} (${texts().join(' | ')})`);
-  // And its brightness follows the lamp's colour: the new one, a pale one lifted to 40 % saturation, and the amber of
-  // a lamp that is on for a white bulb and for a lamp that names no colour, each on a track of its own.
+  // The brightness follows the exact active HS colour even below the status tile's saturation thresholds.
   const coloured = bar();
   assert.equal(coloured.fill, hsvRgb(200, 100, 100), `${shape.key}: the brightness follows the lamp's new colour`);
   assert.ok(coloured.bg !== coloured.fill, `${shape.key}: a pale track under the fill`);
   receive({ ...blue, a: { ...blue.a, hs_color: [200, 20] } }); tick();
-  assert.equal(bar().fill, hsvRgb(200, 40, 100), `${shape.key}: a pale colour is lifted, as on the tile`);
+  assert.equal(bar().fill, hsvRgb(200, 20, 100), `${shape.key}: actual pale colour, not lifted`);
   receive({ ...blue, a: { ...blue.a, hs_color: [200, 5] } }); tick();
-  const white = bar();
-  assert.ok(white.fill !== coloured.fill && white.bg !== coloured.bg, `${shape.key}: a white bulb keeps the amber of a lamp that is on, on amber's track`);
+  assert.equal(bar().fill, hsvRgb(200, 5, 100), `${shape.key}: no amber fallback at low saturation`);
+  receive({ ...blue, a: { ...blue.a, hs_color: [200, 0] } }); tick();
+  assert.equal(bar().fill, 0xffffff, `${shape.key}: neutral white at zero saturation`);
+  assert.notEqual(bar().bg, bar().fill, `${shape.key}: neutral fill is distinct from its track`);
   const { hs_color: _none, ...plain } = blue.a;
   receive({ ...blue, a: plain }); tick();
-  assert.deepEqual([bar().fill, bar().bg], [white.fill, white.bg], `${shape.key}: as does a lamp that names no colour`);
+  assert.equal(bar().fill, 0xffc107, `${shape.key}: a lamp that names no colour retains amber`);
   receive(blue); tick();
   assert.deepEqual([bar().fill, bar().bg], [coloured.fill, coloured.bg], `${shape.key}: and the lamp's colour again`);
 
   // Each slider sends its value on release: a colour as a list Home Assistant renders, a temperature, a brightness.
-  const at = (s, part) => [Math.round(s.x1 + (s.x2 - s.x1) * part), Math.round((s.y1 + s.y2) / 2)];
-  touch(...at(sliders[0], 0.5), 2);
+  const at = (s, part) => vertical(s) ? [Math.round((s.x1 + s.x2) / 2), Math.round(s.y2 - (s.y2 - s.y1) * part)] : [Math.round(s.x1 + (s.x2 - s.x1) * part), Math.round((s.y1 + s.y2) / 2)];
+  touch(...at(sliders()[0], 0.5), 2);
   let sent = actions();
   assert.equal(sent.length, 1, `${shape.key}: one colour sent`);
   assert.equal(sent[0].service, 'light.turn_on');
   assert.deepEqual(sent[0].data, { entity_id: 'light.desk' });
   assert.match(sent[0].templates.hs_color, /^\[\d+, 100\]$/);
-  touch(...at(sliders[1], 0.5), 2);
+  const hueCall = sent[0];
+  if (tabs) select('White');
+  touch(...at(sliders()[tabs ? 0 : 1], 0.5), 2);
+  assert.deepEqual(actions(), [], `${shape.key}: Kelvin waits for the earlier colour call`);
+  assert.ok(hueCall.call_id > 0);
+  m.ccall('preview_action_response', null, ['number', 'number', 'string'], [hueCall.call_id, 1, '']);
+  tick();
   sent = actions();
   assert.equal(sent.length, 1);
   assert.ok(+sent[0].data.color_temp_kelvin >= 2000 && +sent[0].data.color_temp_kelvin <= 6500, JSON.stringify(sent[0]));
   // The colour and the white shade are wishes: the tile shows them at once, before Home Assistant answers.
-  assert.ok(!texts().includes('200°'), `${shape.key}: the colour card keeps the value let go, not the old state`);
+  assert.ok(tabs ? texts().includes(`${sent[0].data.color_temp_kelvin} K`) : !texts().includes('200°'), `${shape.key}: the colour card keeps the value let go, not the old state`);
   // The brightness is what the tile's own slider sends (commit_slider): Home Assistant's 0-255.
-  touch(...at(sliders[2], 0.75), 2);
+  touch(...at(sliders().at(-1), 0.75), 2);
   sent = actions();
   assert.equal(sent.length, 1);
   assert.ok(+sent[0].data.brightness > 128 && +sent[0].data.brightness <= 255, JSON.stringify(sent[0]));

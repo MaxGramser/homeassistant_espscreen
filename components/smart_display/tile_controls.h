@@ -281,13 +281,43 @@ inline uint32_t lamp_color(int hue, int saturation) {
   if (saturation < 10) return theme::ha::AMBER;
   return hsv_rgb(static_cast<unsigned>(((hue % 360) + 360) % 360), static_cast<unsigned>(std::min(100, std::max(40, saturation))), 100);
 }
-// The colour a lamp's own controls take: its colour where Home Assistant names one (lamp_color), else the amber of a
-// lamp that is on. The tile's face and the colour card's brightness row both ask here, so a lamp is one colour on
-// its tile and on its card (Home Assistant's ha-state-control-light-brightness takes the light's rgb_color the same way).
-inline uint32_t lamp_accent(const Tile &t) { return t.has_hs_color ? lamp_color(t.hue, t.saturation) : theme::ha::AMBER; }
+// The same warm-to-cool gradient as the colour card. Use the lamp's own range, not a stale HS equivalent.
+inline constexpr uint32_t LAMP_WARM = 0xFF9C32, LAMP_COOL = 0xC6E6FF;
+inline uint32_t lamp_kelvin_color(int kelvin, int low, int high) {
+  if (low < 1000 || high > 15000 || high <= low || kelvin < 1000 || kelvin > 15000) return theme::ha::AMBER;
+  const int mix = (std::clamp(kelvin, low, high) - low) * 255 / (high - low);
+  return theme::mix(LAMP_COOL, LAMP_WARM, static_cast<uint8_t>(mix));
+}
+// The tile's face and status controls ask here. An active Kelvin value, including a wish, wins
+// over any HS equivalent still present in the report. The existing HS contrast rule stays intact.
+inline uint32_t lamp_accent(const Tile &t) {
+  const auto colour = t.colour_value();
+  if (colour.kind == light_colour_value::Kind::KELVIN) return lamp_kelvin_color(colour.kelvin, t.min_kelvin, t.max_kelvin);
+  if (colour.kind == light_colour_value::Kind::HS) return lamp_color(colour.hue, colour.saturation);
+  return t.has_hs_color ? lamp_color(t.hue, t.saturation) : theme::ha::AMBER;
+}
 // The pale track under a lamp's brightness fill on a card: amber's own for an amber lamp, else the tile's tint of the
 // lamp's colour. The lamp page of a group and the colour card's brightness row both ask here.
 inline uint32_t lamp_track(uint32_t color) { return color == theme::ha::AMBER ? theme::hex(theme::AMBER_TRACK) : theme::tint(color, 51); }
+// A lit colour card is a colour picker, not a status icon. Do not lift low saturation or replace white with amber.
+inline uint32_t detail_lamp_color(int hue, int saturation) {
+  return hsv_rgb(static_cast<unsigned>(((hue % 360) + 360) % 360), static_cast<unsigned>(std::clamp(saturation, 0, 100)), 100);
+}
+inline uint32_t detail_lamp_accent(const Tile &t) {
+  const auto colour = t.colour_value();
+  return colour.kind == light_colour_value::Kind::HS ? detail_lamp_color(colour.hue, colour.saturation) : lamp_accent(t);
+}
+// Near-white fills would vanish into the white card and white-tinted track. Keep their actual colour,
+// darken the unfilled track progressively and give the pill an outline in the light look only.
+inline unsigned detail_pale_channel(uint32_t colour) {
+  return std::min({(colour >> 16) & 255u, (colour >> 8) & 255u, colour & 255u});
+}
+inline bool detail_lamp_outline(uint32_t colour) { return !theme::dark && detail_pale_channel(colour) > 200; }
+inline uint32_t detail_lamp_track(uint32_t colour) {
+  const auto track = lamp_track(colour);
+  if (!detail_lamp_outline(colour)) return track;
+  return theme::mix(theme::hex(theme::MUTED), track, static_cast<uint8_t>((detail_pale_channel(colour) - 200) * 128 / 55));
+}
 // The colour of a tile while Home Assistant calls it active (Tile::active; anything inactive is grey): its
 // stateColorCss() (frontend src/common/entity/state_color.ts) for the domains it colours by state, and a colour of
 // our own per kind for those it draws in one neutral blue, such as scenes, selects, numbers and sensors (0.2.3).
@@ -1298,6 +1328,7 @@ inline bool panel_available(const Tile &t) {
   // Every other panel is one of the type's own controls (the tile catalogue), drawn where the entity can do it.
   if(!has_control(domain,mode))return false;
   if(mode=="brightness")return light_dims(t);
+  if(mode=="brightness_vertical")return domain=="light"&&!t.full&&t.row_span()>1&&light_dims(t);
 #ifdef SD_MOD_LIGHT_PRESETS
   // A light's presets: the keys where the tile has any; with the slider over them, the slider at least.
   if(mode=="presets")return light_dims(t)&&t.presets;

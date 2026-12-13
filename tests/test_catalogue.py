@@ -137,7 +137,8 @@ class Attributes(unittest.TestCase):
         self.assertGreater(len(self.FIXTURE['messages']), 100)
 
     def test_a_types_own_attributes_go_with_it_alone(self):
-        self.assertEqual(catalogue.attributes('light'), catalogue.TILE_ATTRIBUTES)
+        self.assertEqual(catalogue.attributes('light'), (*catalogue.TILE_ATTRIBUTES, 'color_mode'))
+        self.assertNotIn('color_mode', catalogue.attributes('switch'))
         self.assertIn('mode', catalogue.attributes('humidifier'))
         self.assertNotIn('mode', catalogue.attributes('automation'))
         self.assertNotIn('assumed_state', catalogue.attributes('switch'))
@@ -196,6 +197,19 @@ class Cards(unittest.TestCase):
         self.assertEqual(self.resolve('climate.a', '3x1', controls='setpoint_mode'), 'setpoint')
         self.assertEqual(self.resolve('cover.a', 'square', controls='buttons_tilt'), 'buttons_tilt')
         self.assertEqual(self.resolve('cover.a', 'full', controls='buttons_tilt'), 'buttons_tilt')
+
+    def test_vertical_light_resolves_and_falls_back_without_changing_the_choice(self):
+        for size in ('tall', 'square', '1x3', '2x3'):
+            self.assertEqual(self.resolve('light.a', size, controls='brightness_vertical'), 'brightness_vertical')
+        for size in ('wide', '3x1', 'full'):
+            self.assertEqual(self.resolve('light.a', size, controls='brightness_vertical'), 'brightness')
+        self.assertIsNone(self.resolve('light.a', 'single', controls='brightness_vertical'))
+        for features, expected in (({'vertical_light'}, 'brightness_vertical'), (set(), 'brightness'),
+                                   ({'cover_rows'}, 'brightness'), (None, 'brightness_vertical')):
+            message = {'entity': 'light.a', 'o': {'size': 'tall', 'controls': 'brightness_vertical'}, 'a': {}}
+            self.assertEqual(catalogue.drawn_controls(message, features, span_of)['o']['controls'], expected)
+        self.assertEqual(self.resolve('light.a', 'wide'), 'toggle')
+        self.assertIsNone(self.resolve('light.a', 'tall'))
 
     def test_a_cover_lays_out_its_controls_by_its_room(self):
         # A cover's controls stay whole on a card of one row and of one cell (firmware 0.57.0, `room`): a screen that

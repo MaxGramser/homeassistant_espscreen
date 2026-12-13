@@ -41,7 +41,7 @@ colour to tell it by.
 | A tile one row high, two cells wide | The keys at the right, where the slider stands otherwise. |
 | A tile of one cell | Its name with the keys under it. |
 | A tile two rows high | **Brightness slider and presets**: the slider with the keys under it. |
-| The light's card (a hold on the tile) | A row **Presets** under the colour, the white shade and the brightness, or on glass much wider than high a column at their right, the keys one under the other. A light that only dims shows them under its percentage. |
+| The light's card (a hold on the tile) | A row **Presets** under the light controls (including the White/Color selector and standing controls when they fit), or on glass much wider than high a column at their right, the keys one under the other. A light that only dims shows them under its percentage. |
 
 The key of the preset the light shows now has a ring round it, as Home Assistant marks a favourite colour: its
 brightness within a percent, its white shade within 50 K, or its colour within a few degrees. A light group is read lamp
@@ -85,8 +85,14 @@ four-inch screen.
   `runtime_tiles.h` draws the keys as a panel of the tile (`layout_panel`, `preset_keys`, `preset_cell` for a card of
   one cell, `render_tall` for the second row), in the colour card (`colour_presets_draw`) and in the card of a light that
   only dims (`render_light_detail`, `light_card.h`). `page_receiver.cpp` reads the options into `Tile::presets`; a light's
-  white shade (`Tile::white`) is read from whether Home Assistant reports a colour temperature.
+  white shade (`Tile::white`) is read from the active `color_mode` and valid reported value (`light_colour_value::reported`),
+  with Kelvin-first inference for a missing mode. The add-on sends `color_mode` to screens whose hello includes
+  `vertical_light` and to the editor preview; earlier screens keep their previous wire attributes (`core.drawn_controls`).
+  The group member payload keeps its existing separate attribute rules.
 - **Editor**: the inspector's presets, the mockup's keys and the model's port of the firmware's rules (`web/src`).
+  `light-colour-value.ts` mirrors the active colour contract for a single light. Its current-colour preset captures
+  the valid active HS pair (including zero saturation) or Kelvin, otherwise only brightness while on; the off-light
+  starter remains unchanged. Group member matching retains the separate payload rules.
 
 A change to the presets touches: `catalogue/light.yaml` (then `tools/generate_catalogue.py`),
 `screen_manager/app/light_presets.py`, `light_effects.py` (`choices`), `server.py` (`light-choices`), `core.py` (`TILE_EVENT_OPTIONS`, `tile_options`, `screen_options`), `page_layout.py`

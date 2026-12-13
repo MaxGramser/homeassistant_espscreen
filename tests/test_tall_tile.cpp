@@ -54,6 +54,36 @@ int main(){
     assert(std::abs(a.icon.y-(height-a.control.bottom()))<=1);
   }
   assert(action(300,400,54,28,16,14,8).control.empty());
+  // A standing light has two independent, full-size touch targets and never clips its title.
+  unsigned lights=0,compact_lights=0;
+  for(int touch:{28,39,47,60,84})for(int width=20;width<700;width+=13)
+  for(int height=20;height<650;height+=11){
+    Metrics m{width,height,21,19,54,8,touch,400,{},0};
+    const auto l=standing_light(m);
+    if(!l.fits)continue;
+    assert(inside(l.title,width,height)&&inside(l.state,width,height));
+    assert(inside(l.slider,width,height)&&inside(l.power,width,height));
+    assert(l.slider.w>=touch&&l.slider.h>=(3*touch+1)/2&&l.slider.h>l.slider.w);
+    assert(l.power.w>=touch&&l.power.h>=touch);
+    assert(l.slider.y>=l.state.bottom()+(m.gap+1)/2&&l.power.y>=l.slider.bottom()+(m.gap+1)/2);
+    assert(l.slider.x==l.power.x&&l.slider.w==l.power.w);
+    assert(std::abs(2*l.slider.x+l.slider.w-width)<=1);
+    if(l.state.empty())++compact_lights;
+    ++lights;
+  }
+  assert(lights>1000&&compact_lights>0);
+  // Regression: measured Guition 3x4 content and the two less dense grids. The roomy form is unchanged.
+  const auto dense=standing_light({115,172,21,19,54,8,48,400,{},0});
+  assert(dense.fits&&dense.state.h==19&&dense.slider.w==57&&dense.slider.h==76&&dense.power.h==48);
+  const auto roomy=standing_light({115,242,21,19,54,8,48,400,{},0});
+  assert(roomy.fits&&roomy.state.h==19&&roomy.slider.w==96&&roomy.slider.h==138&&roomy.power.h==48);
+  const auto tall=standing_light({115,382,21,19,54,8,48,400,{},0});
+  assert(tall.fits&&tall.slider.w==96&&tall.slider.h==278);
+  // Representative content sizes, not fixed board coordinates.
+  assert(standing_light({130,200,21,19,54,8,47,400,{},0}).fits);
+  assert(!standing_light({130,90,21,19,54,8,47,400,{},0}).fits);
+  assert(!standing_light({40,300,21,19,54,8,47,400,{},0}).fits);
+  std::printf("standing light geometry: %u valid arrangements (%u without separate state line)\n",lights,compact_lights);
   // Extended covers never overlap groups, leave the card or squeeze a control below what its kind needs: a standing
   // slider its slider height, a bar or a key 85 % of a finger (cover_tile::bar_height). Sweep independent dimensions,
   // densities and partial capability sets, with and without open/stop/close beside a positional blind.

@@ -10,6 +10,20 @@ static void seed(runtime_tiles::Model &m, std::initializer_list<const char *> en
 }
 int main() {
   using namespace runtime_tiles;
+  // The actual/optimistically shown colour is one value, not two fields that can conflict.
+  {
+    namespace colour = light_colour_value;
+    Tile t;
+    assert(colour::text(t.colour_value()).empty());
+    t.set_colour_value(colour::hs(210, 0));
+    assert(t.has_hs_color && !t.white && t.saturation == 0 && colour::text(t.colour_value()) == "h210,0");
+    t.set_colour_value(colour::white(3200));
+    assert(!t.has_hs_color && t.white && colour::text(t.colour_value()) == "k3200");
+    t.set_colour_value(colour::hs(120, 40));
+    assert(t.has_hs_color && !t.white && colour::text(t.colour_value()) == "h120,40");
+    t.set_colour_value({});
+    assert(!t.has_hs_color && !t.white && colour::text(t.colour_value()).empty());
+  }
   Model m;
   assert(!m.ready());
   assert(!valid_entity("light.a;script.bad") && !valid_entity("light.") && !valid_entity("zone.home") && valid_entity("lock.frontdoor"));

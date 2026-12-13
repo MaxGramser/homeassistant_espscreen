@@ -260,7 +260,10 @@
       "color_cyan": "Ciano",
       "color_blue": "Azul",
       "color_purple": "Roxo",
-      "color_pink": "Rosa"
+      "color_pink": "Rosa",
+      "hue": "Matiz",
+      "saturation": "Saturação",
+      "white": "Branco"
     },
     "effects": {
       "effect": "Efeito",
@@ -1244,6 +1247,7 @@
         "light": {
           "toggle": "Interruptor",
           "brightness": "Controlo deslizante de brilho",
+          "brightness_vertical": "Controlo de brilho vertical",
           "presets": "Predefinições",
           "brightness_presets": "Controlo de brilho e predefinições"
         },

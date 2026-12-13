@@ -29,8 +29,9 @@ HEX = re.compile(r'0x[0-9A-Fa-f]{6}\b')
 # What may still carry a number that looks like a colour: the light's colour picker shows the colours a light can take,
 # a mask and a codepoint check are no colours, and the value card's colour key is a wheel of fixed hues.
 ALLOWED_IN_FIRMWARE = {
-    'light_controls.h': ('constexpr uint32_t WARM = 0xFF9C32, COOL = 0xC6E6FF;',
-                         'inline constexpr uint32_t RAINBOW[] = {0xFF0000, 0xFFFF00, 0x00FF00, 0x00FFFF, 0x0000FF, 0xFF00FF, 0xFF0000};'),
+    # The Kelvin scale is shared by the picker, light tiles and editor; its endpoints are light values, not roles.
+    'tile_controls.h': ('inline constexpr uint32_t LAMP_WARM = 0xFF9C32, LAMP_COOL = 0xC6E6FF;',),
+    'light_controls.h': ('inline constexpr uint32_t RAINBOW[] = {0xFF0000, 0xFFFF00, 0x00FF00, 0x00FFFF, 0x0000FF, 0xFF00FF, 0xFF0000};',),
     'tile_icon.h': ('if (cp < 0x10000 || cp > 0x10FFFF) return {};',),
     'runtime_tiles.h': ('accent=lv_color_to_u32(lv_color_hsv_to_rgb(t.hue%360,t.saturation<40?40:t.saturation,100))&0xFFFFFF;',),
     'picture_question.h': ('snprintf(out, sizeof(out), "%06X", (unsigned) (colour & 0xFFFFFF));',),
@@ -51,7 +52,8 @@ WHITE_OR_BLACK = re.compile(r'\blv_color_(?:white|black)\s*\(')
 LVGL_WHITE_AND_BLACK = {
     'keyboard_lvgl.h': (1, 'the key under a finger: black at a tenth (a third in dark) over the key, darker by the same share on any key'),
     'group_page.h': (1, 'the faint edge of a colour slider\'s knob: black at a fifth, which lifts its white ring off a pale end of the track'),
-    'light_controls.h': (1, 'the same faint edge of the knob, on the light card\'s colour sliders'),
+    'light_controls.h': (5, 'three translucent black edges of the colour markers (legacy, standing and compact), '
+                            'and two white zero-saturation endpoints (standing and compact); neither depends on the look'),
     'module_light_presets.h': (1, 'a preset under a finger: its own colour an eighth of the way to black, as a tile is'),
     'live_spots_lvgl.h': (2, 'the chip on a live picture left out: black at 60 % over the picture with a white glyph, as on the camera\'s own dark page'),
     'runtime_tiles.h': (2, 'the swipe\'s glow: the light the glass makes, white in both looks, and never drawn on a still glass'),

@@ -143,12 +143,50 @@ A wish writes its value into the tile and paints every tile and the open card of
 | `ROW_NUMBER` | the number | a number of the light's device (`item`: the number) |
 | `VACUUM_ROW` | the choice | a vacuum's mode, suction or water row (`item`: `m`, `s` or `w`) |
 | `HUE` | 0-360 | a light's own colour at full saturation (its colour card) |
-| `KELVIN` | kelvin | a light's own white shade (its colour card) |
+| `KELVIN` | kelvin | a white-only light or the paper card's white shade |
+| `COLOUR` | `h210,80`, `k3200`, empty | a lit RGB-capable light's active HS pair or Kelvin value, one slot for both |
 | `PRESET` | `80\|k2700`, `60\|h280,41`, `30\|`; `0\|` for off | a light's brightness and white shade or colour at once (its presets, docs/LIGHT_PRESETS.md), sent as one `light.turn_on` with two values |
 | `NUMBER` | the number | the state of a number or input_number (a plugin's step) |
 | `TEMPERATURE` | degrees | a thermostat's or water heater's target (a plugin's step) |
 | `VOLUME` | 0-100 | a player's volume (a plugin's step) |
 | `TEXT` | the text | the state: text, input_text (their field, docs/TEXT_ENTITY.md) |
+
+### Advanced colour value contract (development groundwork)
+
+The light catalogue sends HA's `color_mode` with its state. `light_colour_value::reported` interprets the active
+mode, not `supported_color_modes` and not the mere presence of HS (HA can report an HS equivalent of white).
+An absent mode permits the old Kelvin-first inference; an explicit mode without its required valid value, a
+non-colour mode or a light that is not on yields UNKNOWN. A zero saturation is a valid HS value. The chosen
+control page is independent of the reported mode. The firmware state reader records this active kind, independently of the equivalent HS colour used for the lamp accent.
+
+`light_colour_value.h` defines a pure value for the advanced colour card: `h210,80` (one hue/saturation pair),
+`k3200` (one white shade), or an empty unknown value. Changing hue must preserve saturation and vice versa,
+including 0 % saturation; 360 degrees is canonicalized to 0. `action()` describes either the rendered `hs_color`
+list or `color_temp_kelvin`, never both. Entering colour from an unknown or white state requires an explicit initial
+pair from the caller; a value helper does not invent one. The adapter must check current entity capability,
+availability and the lamp's own Kelvin bounds before sending. The value carries no UI state or pending queue.
+
+The lit RGB-capable colour card uses `COLOUR` for both HS and Kelvin; pure CT and paper retain their existing fields.
+The hue slider keeps the active saturation (including zero); entering colour from white/unknown by choosing a hue
+starts at 100 %, the previous picker's behaviour. A queued colour wish carries its complete latest value and action.
+An unavailable light, lost RGB capability or invalid requested Kelvin range ends that pending slot on a state report.
+The paper colour keys still choose full saturation. This step does not introduce new sliders or a view selector.
+The same generic state-report rules still apply: call IDs do not order HA state reports. Presets and group-member
+control remain separate fields. When `PRESET` and `COLOUR` overlap on the same light, the newer colour input owns
+colour. The older preset can still square or roll back its independent brightness; its unsent colour is discarded.
+An older colour-only wish no longer paints or sends a queued value. A refusal of the older call rebases the
+still-pending newer wish to the colour before that call. Known pre-overlap reports are kept behind the newer
+wish. This does not order the physical device's actions or arbitrary later state reports; HA remains authoritative.
+
+### Watched action replies
+
+`watch_call` binds the ESPHome call ID to the Wish before sending the action. Its reply or timeout verdict
+finds that exact SENT/LAPSED wish, not every wish of the target entity. A report that completed a wish, a new
+send or a reused pool slot makes an old reply irrelevant. A watched plain action never settles a Wish,
+and a Wish reply never releases an unrelated busy/slider wait. The same four watched-call slots, timeouts,
+state-report rules and unwatched fallback remain; no new queue or timeout is added. Call IDs identify action
+replies only, not Home Assistant state reports. Host tests exercise lookup and stale-ID rejection; runtime
+and hardware validation are separate.
 
 ### Adding a field
 
@@ -166,7 +204,7 @@ slider that switches an off lamp or fan on, the options of a select (card rows a
 a humidifier's modes (card and the tile's mode bar), a water heater's modes and its away mode, a thermostat's fan and swing rows, a remote's activities, a
 player's play, pause, mute, shuffle and repeat (card, tile over the whole page, key row and favourite), a vacuum's chips,
 every lamp of a light group's lamp page (on and off, brightness, colour, white shade), a light's colour and white shade
-on its colour card (`HUE`, `KELVIN`; its brightness row is the tile's slider) and every row of a light's effects page
+on its colour card (`COLOUR`, `HUE`, `KELVIN`; its brightness row is the tile's slider) and every row of a light's effects page
 (the effect, the device's selects and numbers), and a text's value sent from its field (docs/TEXT_ENTITY.md).
 
 Not a wish, and why:
