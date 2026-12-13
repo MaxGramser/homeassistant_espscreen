@@ -6,8 +6,8 @@
 // name its slot), and the rules for a path and a file's name. What it does not: pins, FAT, JPEG, tasks, LVGL. A build
 // without a slot has no Slot, and every question is refused at once, so a plugin asks the same way on every board.
 //
-// Read only, on purpose: the card is the person's, with photos that may be the only copy. Nothing here writes, deletes
-// or formats, and the slot never does either.
+// A plugin only reads, on purpose: the card is the person's, with photos that may be the only copy. Writing is for the link
+// to the app alone (Slot::with, storage_volume.h, docs/STORAGE.md), and nothing ever formats.
 //
 // Everything here runs on the screen's main loop. A Folder or a File that goes (its tile left the glass) takes its
 // question along: its `done` is never called after that.

@@ -45,7 +45,8 @@ and does it at a pace a print keeps up with (`still_glass.h`) or not at all.
 ## A dissolve
 
 `dissolve.h` lets an opaque part of the glass, a photo in its place, go over into its next look. LVGL would draw both
-photos again for every step, 65 to 100 ms each on a 4.3-inch glass; here a step is one mix by the ESP32-P4's PPA.
+photos again for every step, 65 to 100 ms each on a 4.3-inch glass; here a step is one mix, by the ESP32-P4's PPA
+or by an ESP32-S3's CPU (`picture_mix.h`).
 
 1. The look on the glass is read from the frame buffer. The change is made with LVGL told quietly, and the next look is
    drawn beside the glass (a snapshot of the object that holds the part, so a clock over the photo goes along) and turned
@@ -54,7 +55,7 @@ photos again for every step, 65 to 100 ms each on a 4.3-inch glass; here a step 
 3. The last step is the next look to the bit, so the glass holds what LVGL thinks it holds.
 
 It takes two pictures of PSRAM while it runs (1.5 MB on a 4.3-inch glass, 4 MB on a 10-inch) and a third for a moment, and
-leaves 2 MB free, or the change is made at once.
+leaves 2 MB free (half a MB on an ESP32-S3), or the change is made at once.
 
 **Only what is to be seen.** The steps go past LVGL, so a part with something over it that `within` does not hold, a page under
 a screensaver or an alert, changes at once (`covered`).
@@ -66,7 +67,7 @@ goes dark. `screen_motion::show` and `dim` finish it first. Only an object's pla
 words (`laid_over`).
 
 Measured on a Guition 4.3 (480 x 800, 2026-12-12): 44 steps in 1.2 s, 10 ms each and 10.4 at most, and the panel never ran
-dry.
+dry. On a Guition 4848S040 (ESP32-S3, 480 x 480): 15 steps, 64 ms each. MEASURED
 
 Who uses it: the photos of the SD card on a plugin's place (`ui::dissolve`, docs/SD_CARD.md).
 

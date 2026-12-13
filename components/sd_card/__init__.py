@@ -1,4 +1,4 @@
-"""A board's SD slot for the plugins of a screen (docs/SD_CARD.md): folders, files and photos of a FAT32 or exFAT card, read only.
+"""A board's SD slot for the plugins of a screen (docs/SD_CARD.md): folders, files and photos of a FAT32 or exFAT card, and what the app puts on it.
 
     sd_card:
       id: ts_sd_card

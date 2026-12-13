@@ -54,7 +54,7 @@ constexpr BaseType_t CORE = 0;
 #endif
 
 void SdCard::dump_config() {
-  ESP_LOGCONFIG(TAG, "SD card:\n  CLK GPIO%d, CMD GPIO%d, D0 GPIO%d, D3 GPIO%d on SPI%d\n  Read only, started when a plugin asks",
+  ESP_LOGCONFIG(TAG, "SD card:\n  CLK GPIO%d, CMD GPIO%d, D0 GPIO%d, D3 GPIO%d on SPI%d\n  Started when someone asks",
                 clk_, cmd_, data0_, data3_, host_);
 }
 

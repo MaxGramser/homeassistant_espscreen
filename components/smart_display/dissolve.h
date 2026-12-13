@@ -3,7 +3,7 @@
 // what it is about to show, on the glass itself, where LVGL would draw both pictures again for every step.
 //
 // What it knows: LVGL's objects, the glass and the picture engine's mix. What it does not: photos, plugins, boards. On a
-// screen whose engine cannot mix (every chip but the ESP32-P4), or that cannot now, the change is made at once.
+// screen whose engine cannot mix (neither an ESP32-P4 nor an ESP32-S3 with pictures), or that cannot now, the change is made at once.
 #include <cstdint>
 #include <functional>
 #include "lvgl.h"
