@@ -163,7 +163,7 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
     </div>
 
     <div class="bar-part">
-      <CopyPageBar v-if="copying && doc.document" :page-id="doc.document.pages[page].id" :foldable="false" />
+      <CopyPageBar v-if="copying && doc.document" :page-id="doc.document.pages[page].id" @done="copying = false" />
       <TopbarAdd v-else-if="adding" />
       <!-- An item's icons in the place of its settings, the bar above showing each one picked. -->
       <IconChoices v-else-if="iconChoosing && item" :selected="item.icon || 'auto'" :automatic="entities.topbarPreviews[itemKey(item)]?.auto_icon || entities.automaticIcon(item.entity!)"

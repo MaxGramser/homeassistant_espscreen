@@ -504,11 +504,12 @@ a:hover { text-decoration: underline; }
 .device { background: var(--glass-page); border-radius: 18px; padding: 10px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; color: var(--glass-ink); aspect-ratio: var(--screen-aspect, 1 / 1); }
 .bar-wrap, .foot-wrap { cursor: pointer; border-radius: 8px; padding: 0 2px; }
 /* A wash over the bar the firmware drew, never a ground of its own: the bar stays readable under the pointer. */
-.bar-wrap:hover::after, .foot-wrap:hover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--glass-ink) 10%, transparent); pointer-events: none; }
+.bar-wrap:hover::after, .foot-wrap:hover::after { content: ""; position: absolute; inset: 1px -6px; border-radius: 12px; background: color-mix(in srgb, var(--glass-ink) 10%, transparent); pointer-events: none; }
 /* Inside the bar, not around it: on a compact look the bar meets the glass's top edge, and a ring outside it stood on
    the page instead. */
-/* In the ink of the glass it lies on, so it shows on a dark one too. */
-.bar-wrap.selected, .foot-wrap.selected { outline: 2px dashed var(--glass-ink); outline-offset: -2px; }
+/* In the ink of the glass it lies on, so it shows on a dark one too, and a little into the margin beside the bar: its
+   first mark and its last digits stand at the bar's very edges, and a ring there ran through them. */
+.bar-wrap.selected::before, .foot-wrap.selected::before { content: ""; position: absolute; inset: 1px -6px; border: 2px dashed var(--glass-ink); border-radius: 12px; pointer-events: none; }
 .tiles { display: grid; grid-template-columns: repeat(var(--screen-columns, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--screen-rows, 3), minmax(0, 1fr)); gap: 8px; min-height: 0; }
 /* manipulation, not pan-y (app 0.2.78): on a phone the row of pages scrolls sideways, also when the swipe starts on a
    tile. The hold before a drag and the blocked touchmove during one still keep the page from scrolling. */
@@ -1007,7 +1008,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .set-link-tx { display: grid; gap: 2px; min-width: 0; }
 .set-link-tx b { font-weight: 500; font-size: 14px; color: var(--ink); }
 .set-link-tx small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.set-link-control { display: inline-flex; align-items: center; cursor: default; }
+.set-link-control { display: inline-flex; align-items: center; gap: 8px; cursor: default; }
 .set-link-arrow { color: var(--muted); font-size: 20px; }
 .set-head { display: grid; gap: 4px; justify-items: start; }
 .set-head h1, .set-head h2 { font-size: 20px; }

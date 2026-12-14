@@ -4751,6 +4751,7 @@
       "copy_items": "Tylko elementy, zachowaj tytuły i przyciski strony głównej",
       "copy_whole": "Cały pasek, wraz z tytułem i przyciskiem strony głównej",
       "copy_apply": "Kopiuj do wybranych stron",
+      "bar_copied": "Skopiowano górny pasek na {n} stronę | Skopiowano górny pasek na {n} strony | Skopiowano górny pasek na {n} stron",
       "grid_changed": "Siatka ekranu się zmieniła. Sprawdź pozycje kafelków przed zapisem lub wysłaniem.",
       "grid_review": "Sprawdź dostosowanie siatki",
       "grid_review_hint": "Porównaj zapisane pozycje po lewej z proponowanymi po prawej. Kafelki, które się nie mieszczą, przechodzą na nową stronę zaraz za swoją. Nic nie zostanie wysłane przed zapisem.",

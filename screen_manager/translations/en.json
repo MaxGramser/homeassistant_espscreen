@@ -4258,6 +4258,7 @@
       "copy_items": "Items only, keep titles and Home controls",
       "copy_whole": "Whole bar, including title and Home control",
       "copy_apply": "Copy to selected pages",
+      "bar_copied": "Top bar copied to {n} page | Top bar copied to {n} pages",
       "grid_changed": "The screen grid has changed. Review tile positions before saving or sending.",
       "grid_review": "Review grid adaptation",
       "grid_review_hint": "Compare the saved positions on the left with the proposed positions on the right. Tiles that no longer fit move on to a new page right after their own. Nothing is sent until you save.",

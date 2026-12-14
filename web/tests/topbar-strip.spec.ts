@@ -8,6 +8,9 @@ import TopbarInspector from "../src/components/TopbarInspector.vue";
 import PageInspector from "../src/components/PageInspector.vue";
 import type { Inventory } from "../src/types";
 import { loadLayout } from "./helpers/fixtures";
+import { useTopbarStore } from "../src/stores/topbar";
+import { useUiStore } from "../src/stores/ui";
+import { addPage } from "../src/editor/pages";
 import { useScreenStore } from "../src/stores/screen";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useDocumentStore } from "../src/stores/document";
@@ -121,5 +124,25 @@ describe("the way back from a top bar to its page", () => {
     await nextTick();
     insp.escape();
     expect(insp.inspector).toBeNull();
+  });
+});
+
+describe("copying a bar onto other pages", () => {
+  it("takes every page at once, says what it did with the way back, and closes", async () => {
+    useInventoryStore().inventory.screens[0].page_capability = "ready";
+    addPage();
+    useTopbarStore().setTopbarItems([{ type: "date" }], 0);
+    insp.openBar(-1, 0);
+    const view = drawer();
+    await view.find("#topbar-copy").trigger("click");
+    // Named once, by the line under the bar.
+    expect(view.findAll("b").filter((b) => b.text() === "Copy a top bar")).toHaveLength(1);
+    await view.find("#copy-every").trigger("click");
+    expect(view.findAll(".copy-target").map((row) => row.attributes("aria-checked"))).toEqual(["true", "true"]);
+    await view.find(".copy-bar .btn.primary").trigger("click");
+    const kinds = (at: number) => doc.document!.pages[at].topbar.trailing.map((item) => item.type);
+    expect([kinds(1), kinds(2)]).toEqual([["date"], ["date"]]);
+    expect(useUiStore().notice?.message).toBe("Top bar copied to 2 pages");
+    expect(view.find(".copy-bar").exists()).toBe(false);
   });
 });

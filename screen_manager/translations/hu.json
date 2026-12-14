@@ -4751,6 +4751,7 @@
       "copy_items": "Csak az elemek, a címek és a Kezdőlap gombok maradnak",
       "copy_whole": "Teljes sáv, a címmel és a Kezdőlap gombbal együtt",
       "copy_apply": "Másolás a kijelölt oldalakra",
+      "bar_copied": "A felső sáv átmásolva {n} oldalra | A felső sáv átmásolva {n} oldalra",
       "grid_changed": "A kijelző rácsa megváltozott. Mentés vagy küldés előtt nézd át a csempék pozícióit.",
       "grid_review": "Rácsigazítás áttekintése",
       "grid_review_hint": "Hasonlítsd össze a bal oldali mentett pozíciókat a jobb oldali javasolt pozíciókkal. A már nem férő csempék egy új oldalra kerülnek közvetlenül a saját oldaluk után. Mentésig semmi sem lesz elküldve.",

@@ -4751,6 +4751,7 @@
       "copy_items": "Solo elementos, mantener títulos y botones de inicio",
       "copy_whole": "Barra completa, incluidos título y botón de inicio",
       "copy_apply": "Copiar a las páginas seleccionadas",
+      "bar_copied": "Barra superior copiada en {n} página | Barra superior copiada en {n} páginas",
       "grid_changed": "La cuadrícula ha cambiado. Revisa las posiciones antes de guardar o enviar.",
       "grid_review": "Revisar adaptación de la cuadrícula",
       "grid_review_hint": "Compara las posiciones guardadas a la izquierda con las propuestas a la derecha. Las tarjetas que ya no caben pasan a una página nueva justo después de la suya. No se envía nada hasta guardar.",

@@ -4751,6 +4751,7 @@
       "copy_items": "Nur Elemente, Titel und Startseiten-Schaltflächen behalten",
       "copy_whole": "Ganze Leiste, einschließlich Titel und Startseiten-Schaltfläche",
       "copy_apply": "Auf ausgewählte Seiten kopieren",
+      "bar_copied": "Kopfleiste auf {n} Seite kopiert | Kopfleiste auf {n} Seiten kopiert",
       "grid_changed": "Das Bildschirmraster hat sich geändert. Kachelpositionen vor dem Speichern oder Senden prüfen.",
       "grid_review": "Rasteranpassung prüfen",
       "grid_review_hint": "Gespeicherte Positionen links mit dem Vorschlag rechts vergleichen. Kacheln, die nicht mehr passen, rücken auf eine neue Seite direkt hinter ihrer eigenen. Gesendet wird erst nach dem Speichern.",

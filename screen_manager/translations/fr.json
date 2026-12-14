@@ -4751,6 +4751,7 @@
       "copy_items": "Éléments seuls, conserver titres et boutons d’accueil",
       "copy_whole": "Barre entière, avec titre et bouton d’accueil",
       "copy_apply": "Copier vers les pages sélectionnées",
+      "bar_copied": "Barre supérieure copiée sur {n} page | Barre supérieure copiée sur {n} pages",
       "grid_changed": "La grille de l’écran a changé. Vérifiez les positions avant d’enregistrer ou d’envoyer.",
       "grid_review": "Vérifier l’adaptation de la grille",
       "grid_review_hint": "Comparez les positions enregistrées à gauche aux propositions à droite. Les tuiles qui ne tiennent plus passent sur une nouvelle page juste après la leur. Rien n’est envoyé avant l’enregistrement.",

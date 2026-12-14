@@ -4258,6 +4258,7 @@
       "copy_items": "Alleen items, behoud titels en thuisknoppen",
       "copy_whole": "Hele balk, inclusief titel en thuisknop",
       "copy_apply": "Kopieer naar geselecteerde pagina’s",
+      "bar_copied": "Bovenbalk gekopieerd naar {n} pagina | Bovenbalk gekopieerd naar {n} pagina's",
       "grid_changed": "Het raster van het scherm is gewijzigd. Bekijk de tegelposities voor je opslaat of verstuurt.",
       "grid_review": "Rasteraanpassing bekijken",
       "grid_review_hint": "Vergelijk de opgeslagen posities links met het voorstel rechts. Tegels die niet meer passen, schuiven door naar een nieuwe pagina direct na hun eigen pagina. Pas na opslaan wordt de indeling verstuurd.",

@@ -4751,6 +4751,7 @@
       "copy_items": "Solo elementi, mantieni titoli e pulsanti Home",
       "copy_whole": "Barra intera, inclusi titolo e pulsante Home",
       "copy_apply": "Copia alle pagine selezionate",
+      "bar_copied": "Barra superiore copiata su {n} pagina | Barra superiore copiata su {n} pagine",
       "grid_changed": "La griglia dello schermo è cambiata. Controlla le posizioni prima di salvare o inviare.",
       "grid_review": "Controlla adattamento della griglia",
       "grid_review_hint": "Confronta le posizioni salvate a sinistra con quelle proposte a destra. Le tessere che non stanno più passano a una nuova pagina subito dopo la propria. Nulla viene inviato finché non salvi.",

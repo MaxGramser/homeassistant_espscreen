@@ -290,8 +290,8 @@ export const useScreensaverStore = defineStore("screensaver", () => {
     const first = weather === "auto" ? t(key("summary.temperature")) : weather ? entities.entityName(weather) : t(key("summary.time_date"));
     // A plugin's face gets the temperature and the entities as the digital clock has them.
     if (clockPluginFace.value) return { text: [faceName("clock"), first, ...saverItems.value.map((item) => topbar.topbarLabel(item))].join(", ") };
-    // Glass and Bauhaus show the face alone; Classic and the digital clock the temperature and the entities too.
-    if (face.value === "glass" || face.value === "bauhaus") return { text: t(key(`faces.${face.value}`)) };
+    // Classic and the digital clock show the temperature and the entities; every other face is the face alone.
+    if (face.value !== "classic" && face.value !== "digital") return { text: t(key(`faces.${face.value}`)) };
     const named = face.value === "classic" ? [t(key("faces.classic"))] : [];
     return { text: [...named, first, ...saverItems.value.map((item) => topbar.topbarLabel(item))].join(", ") };
   }

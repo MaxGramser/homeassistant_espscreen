@@ -4751,6 +4751,7 @@
       "copy_items": "Só elementos, manter títulos e botões de início",
       "copy_whole": "Barra completa, incluindo título e botão de início",
       "copy_apply": "Copiar para as páginas selecionadas",
+      "bar_copied": "Barra superior copiada para {n} página | Barra superior copiada para {n} páginas",
       "grid_changed": "A grelha do ecrã mudou. Reveja as posições antes de guardar ou enviar.",
       "grid_review": "Rever adaptação da grelha",
       "grid_review_hint": "Compare as posições guardadas à esquerda com as propostas à direita. Os cartões que já não cabem passam para uma página nova logo a seguir à sua. Nada é enviado até guardar.",
