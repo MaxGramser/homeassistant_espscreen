@@ -311,6 +311,13 @@ uv run --no-project --python 3.14 python tools/read_ha_source.py /tmp/ha-core
 git diff catalogue/_ha.json
 ```
 
+Until 2026.11 Home Assistant names its actions by constants (`SERVICE_TURN_ON`), from 2026.12 by enum members
+(`WaterHeaterService.TURN_ON`). The reader takes both, and stops at an action whose name it cannot resolve instead of
+leaving it out (`tests/test_read_ha_source.py`). People run older releases too: read the previous one with
+`--check --release` as well, and where it lacks something (`newer:` lines), no keypad may need it, and no option without
+its `needs`: the app holds an option's `needs` against the actions and flags of the Home Assistant it runs in. Measured on
+2026-12-03: 2026.10.0 and 2026.12.0 give the same flags and actions for every type.
+
 A remote's commands are read the same way, from Home Assistant and the exact library versions its integrations pin
 (fetched from PyPI into `.esphome/remote-libs/`):
 
