@@ -337,7 +337,8 @@ inline void climate_mode_wish(Tile &t, const std::string &mode) {
   wish(t, humid ? optimistic::Field::HUMIDIFIER_MODE : optimistic::Field::HVAC_MODE, mode, a.service, a.key, a.value);
 }
 // A thermostat's or humidifier's power key: off shows at once; on restores the mode Home Assistant remembers, which the
-// screen cannot know, so that one waits for it.
+// screen cannot know, so that one waits for it. A device with one mode besides off is turned on by that mode, which
+// shows at once.
 // What the key does follows what the entity supports (tile_controls::climate_power): without TURN_OFF it sets the mode
 // "off", and a key that can do nothing does nothing.
 inline void climate_power(Tile &t) {
@@ -347,6 +348,8 @@ inline void climate_power(Tile &t) {
     wish(t, tile_controls::humidifier(t) ? optimistic::Field::ON_OFF : optimistic::Field::HVAC_MODE, "off", t.domain() + ".turn_off");
   } else if (does == P::MODE_OFF) {
     climate_mode_wish(t, "off");
+  } else if (does == P::MODE_ON) {
+    climate_mode_wish(t, tile_controls::only_mode(t));
   } else if (does == P::TURN_ON) {
     t.begin(esphome::millis());
     action(t.domain() + ".turn_on", t.entity);
