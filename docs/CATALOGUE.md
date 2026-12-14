@@ -72,19 +72,23 @@ flag of its own, such as a select's `options`, is always kept.
 The thermostat's card follows the flags for its two other parts as well. Its power key (in the card's top bar, and the
 circle of its tile) exists only while it can do something, decided once in `tile_controls::climate_power`: while the
 device runs it calls `climate.turn_off` with `TURN_OFF`, else sets the mode `off` where `hvac_modes` lists it; while it
-is off it calls `climate.turn_on`, which needs `TURN_ON`. Home Assistant refuses both actions without their flag (its
-service registration names them as required features). The card's box with the temperature between - and + is there
-only with `TARGET_TEMPERATURE` or `TARGET_TEMPERATURE_RANGE` (`tile_controls::climate_setpoint`); without either the
-line under the name says what the device does and the temperature it measures, and the modes and rows close up
-(`climate_card::layout` without its box). A humidifier's on and off and its humidity have no flag.
+is off it calls `climate.turn_on`, which needs `TURN_ON`, else sets its mode where `hvac_modes` lists `off` and one mode
+(`tile_controls::only_mode`: a single mode has no key on the tile or the card, so nothing else would start it). Home
+Assistant refuses both actions without their flag (its service registration names them as required features). The card's
+box with the temperature between - and + is there only with `TARGET_TEMPERATURE` or `TARGET_TEMPERATURE_RANGE`
+(`tile_controls::climate_setpoint`); without either the line under the name says what the device does and the
+temperature it measures, and the modes and rows close up (`climate_card::layout` without its box). A humidifier's on and
+off and its humidity have no flag.
 
 A water heater is a thermostat in degrees (`tile_controls::degrees`): its operation mode is its state, and its tile says
 the parts its tile chose. Its flags are its own bits, not a thermostat's of the same name. Its power key sets the mode
 `off` where `operation_list` has it, as Home Assistant's dialog does, else calls `water_heater.turn_off` with `ON_OFF`;
-while it is off it calls `water_heater.turn_on`, which needs `ON_OFF`. Its modes stand in the order of Home Assistant's
-dialog, its `away_mode` is a row with `AWAY_MODE`, and an integration's own modes are a row of words, as a humidifier's
-(`tile_controls::named_modes`). What asks for anything with a thermostat's parts asks `tile_controls::thermostat`, and in
-the editor `isDegrees` (`model/tile-text.ts`), never a list of types of its own.
+while it is off it sets the one mode beside `off` where there is one, whatever its flags (ESPHome reports no `ON_OFF`
+for a heater without `is_on`, and its `turn_on` leaves the mode at `off`), else it calls `water_heater.turn_on`, which
+needs `ON_OFF`. Its modes stand in the order of Home Assistant's dialog, its `away_mode` is a row with `AWAY_MODE`, and
+an integration's own modes are a row of words, as a humidifier's (`tile_controls::named_modes`). What asks for anything
+with a thermostat's parts asks `tile_controls::thermostat`, and in the editor `isDegrees` (`model/tile-text.ts`), never
+a list of types of its own.
 
 ## The files are the list of types
 

@@ -4218,7 +4218,8 @@ class Run:
 
     def thermostat_round(self, grid, states, heading):
         """What the rounds of a thermostat's kinds share: show(name, tiles) lays tiles of these states out, first fit, and
-        renders every page; card(name, entity) opens the card of a tile on the glass with a finger and renders it."""
+        renders every page, show.report() sends their states again, as Home Assistant reports a change; card(name, entity)
+        opens the card of a tile on the glass with a finger and renders it."""
         from core import extras, state_message
         region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
         async def show(name, tiles_in, title=heading):
@@ -4248,8 +4249,12 @@ class Run:
             record = send_layout.migrate_legacy(dict(title=title, tiles=tiles_in), grid)
             tiles = send_layout.compile_tiles(record['layout'], grid)
             bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
-            values = [state_message(index, tile, states, extras(tile, states)) for index, tile in enumerate(tiles)]
-            await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
+
+            async def report():
+                values = [state_message(index, tile, states, extras(tile, states)) for index, tile in enumerate(tiles)]
+                await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
+            show.report = report
+            await report()
             pages = len(record['layout']['pages'])
             for page in range(pages):
                 await self.call('render_page', page=page)
@@ -4283,7 +4288,9 @@ class Run:
     async def water_heater_panel(self, grid):
         """Water heaters (firmware 0.72.0+, wishlist 194) as tiles of every size and as their card: every operation mode
         Home Assistant names with the away mode, one with two modes, one that only switches, one off, modes of an
-        integration's own without a temperature to set, Fahrenheit, unavailable."""
+        integration's own without a temperature to set, Fahrenheit, unavailable. And one with a single mode besides off and
+        no on and off of its own (an ESPHome heater with an element): the power key of its tile and of its card turns it on
+        and off again."""
         def unit(state, name, features, modes=None, current=None, target=None, away=None, low=40, high=65, step=0.5):
             attributes = {'friendly_name': name, 'min_temp': low, 'max_temp': high, 'target_temp_step': step, 'supported_features': features}
             if modes:
@@ -4299,10 +4306,13 @@ class Run:
                   'water_heater.bath': unit('off', 'Bathroom', 11, ['off', 'eco', 'performance'], 31, 55),
                   'water_heater.garage': unit('high_demand', 'Garage', 15, every, 118, 122, 'on', 110, 140, 1),
                   'water_heater.attic': unit('unavailable', 'Attic', 0),
-                  'water_heater.evo': unit('auto', 'Stored hot water', 14, ['auto', 'on', 'off'], 54, None, 'off')}
+                  'water_heater.evo': unit('auto', 'Stored hot water', 14, ['auto', 'on', 'off'], 54, None, 'off'),
+                  'water_heater.caravan': unit('off', 'Caravan', 3, ['off', 'electric'], 24, 54)}
+        calls = []
+        self.client.subscribe_service_calls(calls.append)
         show, card = self.thermostat_round(grid, states, 'Hot water')
         e = lambda entity, **options: dict(entity='water_heater.' + entity, options=options)
-        await show('water-tiles', [e(x.split('.')[1]) for x in states if x != 'water_heater.evo'])
+        await show('water-tiles', [e(x.split('.')[1]) for x in states if x not in ('water_heater.evo', 'water_heater.caravan')])
         self.client.switch_command(self.dark_switch.key, True)
         await asyncio.sleep(1.5)
         await self.render('water-tiles-dark')
@@ -4312,6 +4322,37 @@ class Run:
             await card(f'water-card-{name}', f'water_heater.{name}', dark=name == 'utility')
         await show('water-own-modes', [e('evo')])
         await card('water-card-evo', 'water_heater.evo')
+        await show('water-one-mode', [e('caravan', size='wide', controls='setpoint')])
+
+        async def power(x, y, wanted, where):
+            """A tap on a power key: the mode it sets, answered and then reported as Home Assistant does."""
+            since = len(calls)
+            await self.tap(x, y)
+            sent = [c for c in calls[since:] if c.service.startswith('water_heater.')]
+            if [(c.service, dict(c.data).get('operation_mode')) for c in sent] != [('water_heater.set_operation_mode', wanted)]:
+                self.failures.append(f'one mode: the power key {where} should set {wanted}, sent {[(c.service, dict(c.data)) for c in sent]}')
+                return
+            self.client.send_homeassistant_action_response(sent[-1].call_id, True, '', b'')
+            state = states['water_heater.caravan']
+            state['state'] = state['attributes']['operation_mode'] = wanted
+            await show.report()
+            await asyncio.sleep(1)
+        middle = (await self.slots())['water_heater.caravan']
+        if grid.columns > 1:
+            # The circle of a tile with its -/+ stands at the tile's left edge; one column has no such tile.
+            for wanted in ('electric', 'off'):
+                await power(self.canvas[0] * 23 // 200, middle[1], wanted, 'on the tile')
+                await self.render(f'water-tile-one-mode-{wanted}')
+        await self.hold(*middle)
+        opened = await self.alarm_until(lambda c: c['open'], 'holding the caravan never opened its card')
+        await asyncio.sleep(0.8)
+        back = opened['back'][:2]
+        for wanted in ('electric', 'off'):
+            # The power key stands across from the back key.
+            await power(self.canvas[0] - back[0], back[1], wanted, 'on the card')
+            await self.render(f'water-card-one-mode-{wanted}')
+        await self.tap(*back)
+        await self.alarm_until(lambda c: not c['open'], 'Back never closed the card')
         await show('water-wide', [e('camper', size='wide', controls='setpoint'), e('utility', size='wide', controls='mode'),
                                   e('garage', size='wide', controls='setpoint'), e('bath', size='wide', controls='setpoint')])
         await show('water-square', [e('utility', size='square', controls='setpoint_mode'), e('camper'), e('bath')])

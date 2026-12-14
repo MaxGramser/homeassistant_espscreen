@@ -122,7 +122,7 @@ A wish writes its value into the tile and paints every tile and the open card of
 |---|---|---|
 | `ON_OFF` | `on`, `off` | the state: lights, switches, input booleans, fans, automations, remotes, humidifiers |
 | `OPTION` | the option | the state: select, input_select |
-| `HVAC_MODE` | the mode | the state: climate, water_heater (also `off` from the power key) |
+| `HVAC_MODE` | the mode | the state: climate, water_heater (also from the power key: `off`, and the one mode of a device that has one) |
 | `AWAY_MODE` | `on`, `off` | a water heater's `away_mode` attribute |
 | `HUMIDIFIER_MODE` | the mode | the humidifier's `mode` attribute |
 | `FAN_MODE` | the fan mode | a thermostat's `fan_mode` |

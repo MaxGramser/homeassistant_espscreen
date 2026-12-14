@@ -486,19 +486,37 @@ inline bool climate_off(const Tile &t) {
   const std::string mode = lower_case(t.state);
   return mode == "off" || mode.empty() || mode == "unknown" || mode == "unavailable";
 }
+// The one mode a device has besides off ("off" and "electric"), as its integration writes it; empty where it lists no off,
+// or more modes than one. Its mode bar and its card show no key for a single mode, so the power key is all it has.
+inline std::string only_mode(const Tile &t) {
+  std::string only;
+  bool off = false;
+  for (const auto &mode : list_values(t.extra().hvac_modes, 8)) {
+    if (lower_case(mode) == "off") off = true;
+    else if (only.empty()) only = water_heater(t) ? mode : lower_case(mode);
+    else return "";
+  }
+  return off ? only : "";
+}
 // What the power key of a thermostat does now (the card's key in the top bar and the circle of its tile), and whether
 // there is one: a key exists only while it can do something. While the device runs it turns it off, with
 // climate.turn_off where the entity has TURN_OFF, else by the mode "off" where hvac_modes lists it (what Home
 // Assistant's own turn_off falls back to); while it is off it turns it on with climate.turn_on, which needs TURN_ON,
-// since which mode to start is Home Assistant's to know (the mode keys switch it on otherwise). A humidifier's on and
-// off have no flag. A water heater's two actions share one flag (ON_OFF), and where "off" is one of its operation modes
-// that mode is what turns it off: it is what Home Assistant's own dialog sets, and its state then says off, where an
-// integration may keep reporting the mode after water_heater.turn_off (ESPHome, MELCloud).
-enum class ClimatePower : uint8_t { NONE, TURN_OFF, MODE_OFF, TURN_ON };
+// since which mode to start is Home Assistant's to know. Without TURN_ON a device with one mode besides off starts in
+// that mode (only_mode), and one with more is started by its mode keys. A humidifier's on and off have no flag.
+// A water heater's two actions share one flag (ON_OFF), and where "off" is one of its operation modes that mode is what
+// turns it off: it is what Home Assistant's own dialog sets, and its state then says off, where an integration may keep
+// reporting the mode after water_heater.turn_off (ESPHome, MELCloud). For the same reason its one mode is what turns it
+// on again, whatever its flags: ESPHome's turn_on leaves the mode at off.
+enum class ClimatePower : uint8_t { NONE, TURN_OFF, MODE_OFF, TURN_ON, MODE_ON };
 inline ClimatePower climate_power(const Tile &t) {
   if (humidifier(t)) return climate_off(t) ? ClimatePower::TURN_ON : ClimatePower::TURN_OFF;
   const bool water = water_heater(t);
-  if (climate_off(t)) return (t.supported & (water ? feature::WATER_ON_OFF : feature::CLIMATE_ON)) ? ClimatePower::TURN_ON : ClimatePower::NONE;
+  if (climate_off(t)) {
+    const bool turn_on = t.supported & (water ? feature::WATER_ON_OFF : feature::CLIMATE_ON);
+    if ((water || !turn_on) && t.available() && !only_mode(t).empty()) return ClimatePower::MODE_ON;
+    return turn_on ? ClimatePower::TURN_ON : ClimatePower::NONE;
+  }
   if (!water && (t.supported & feature::CLIMATE_OFF)) return ClimatePower::TURN_OFF;
   for (unsigned i = 0; i < 8; ++i) {
     const std::string mode = lower_case(screen_input::list_item(t.extra().hvac_modes, i));

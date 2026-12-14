@@ -315,6 +315,21 @@ int main() {
   assert(climate_off(cold) && !cold.active() && climate_power(cold) == ClimatePower::TURN_ON);
   assert(climate_tile_line(cold, CLIMATE_PARTS_DEFAULT, false) == "Off · Now 48.5°");
   cold.supported = 3; assert(climate_power(cold) == ClimatePower::NONE && climate_rows(cold).empty());
+  // Off and one mode (an ESPHome heater with an element and no is_on): neither the tile nor the card has a key for a
+  // single mode, so the power key starts it in that mode, with ON_OFF as well (ESPHome's turn_on leaves the mode at off).
+  Tile whale = cold; whale.edit_extra().hvac_modes = "[\"off\",\"electric\"]";
+  assert(climate_bar_keys(whale, mode_row) == 0);
+  for (uint32_t flags : {3u, 11u}) {
+    whale.supported = flags; whale.state = "off";
+    assert(climate_power(whale) == ClimatePower::MODE_ON && only_mode(whale) == "electric");
+    whale.state = "unavailable"; assert(climate_power(whale) != ClimatePower::MODE_ON);
+    whale.state = "electric"; assert(climate_power(whale) == ClimatePower::MODE_OFF);
+  }
+  // A list without off is no such heater, and one with more modes is started by its mode keys.
+  whale.supported = 3; whale.state = "off"; whale.edit_extra().hvac_modes = "[\"electric\"]";
+  assert(only_mode(whale).empty() && climate_power(whale) == ClimatePower::NONE);
+  whale.edit_extra().hvac_modes = "[\"off\",\"electric\",\"eco\"]";
+  assert(only_mode(whale).empty() && climate_power(whale) == ClimatePower::NONE && climate_bar_keys(whale, mode_row) == 2);
   // Only on and off (Midea): the line says On, the key turns it off by its action.
   Tile simple = make("water_heater.midea", "on", 9); simple.target = 50;
   assert(climate_power(simple) == ClimatePower::TURN_OFF && climate_modes(simple).empty() && climate_rows(simple).empty());
@@ -700,6 +715,10 @@ int main() {
     ac.state = "unavailable"; assert(climate_power(ac) == P::NONE);
     ac.supported = 1; ac.state = "heat"; ac.edit_extra().hvac_modes = "[\"heat\"]";
     assert(climate_power(ac) == P::NONE);
+    // Off and one mode without TURN_ON: that mode, which has no key of its own. With TURN_ON Home Assistant's action.
+    ac.state = "off"; ac.edit_extra().hvac_modes = "[\"off\",\"heat\"]";
+    assert(climate_power(ac) == P::MODE_ON && only_mode(ac) == "heat");
+    ac.supported = feature::CLIMATE_ON | 1; assert(climate_power(ac) == P::TURN_ON);
     // A humidifier's on and off have no flag: its key is always there.
     Tile wet = make("humidifier.cellar", "on"); assert(climate_power(wet) == P::TURN_OFF);
     wet.state = "off"; assert(climate_power(wet) == P::TURN_ON);
