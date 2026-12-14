@@ -1,0 +1,131 @@
+# Covers
+
+A curtain, a roller shade, a blind, a shutter, an awning, a garage door and a gate each look like what they are, close
+from the side they close from, and move as the real one moves. This document says what is drawn, who decides it, how it
+moves under a finger and from Home Assistant, and what to change where.
+
+## What a cover looks like
+
+Four things decide it. Each is right by itself where Home Assistant knows enough, and each can be chosen per tile in
+the editor (the tile's Cover section). `catalogue/cover.yaml`, `drawn`, is the one list of the choices.
+
+| Choice | Option | By itself |
+| --- | --- | --- |
+| What it is | `cover_kind` | Home Assistant's device class. Without one, a plain panel. |
+| Closes from | `closes` | A curtain from both sides, a gate from the left, everything else from the top. |
+| Style | `cover_look` | Flat on a board with 4 MB of flash, Window on every other. Almost real is always a choice. |
+| Colour of the cloth | `fabric` | The style's own: the cover's colour in Window, a dyed cloth in Almost real. |
+
+Home Assistant has no word for the side a curtain closes from. Its icon and its arrows show a curtain of two halves and
+its dialog draws one, so the screen starts with two and the tile can say left or right.
+
+| Kind | Device classes | Sides it can close from |
+| --- | --- | --- |
+| Curtain | `curtain` | both, left, right |
+| Roller shade | `shade` | top, bottom |
+| Blind with slats | `blind` | top, bottom |
+| Shutter | `shutter` | top, bottom |
+| Awning | `awning` | top (open is out, so its arrows and its fill run the other way) |
+| Garage door | `garage` | top |
+| Gate | `gate` | left, right, both |
+| Plain panel | `door`, `window`, `damper` and no class | any |
+
+The three styles:
+
+- **Flat**: areas of the cover's colour on its pale ground, with a handle in each edge that moves. The only style of a
+  board with 4 MB of flash, and a choice on every other.
+- **Window**: the cover before a window with the light outside.
+- **Almost real**: woven cloth with folds, a wall, a sill and a garden. The room darkens as it closes. Never by itself,
+  only where a tile chose it.
+
+Outside it is day, dusk or night, from the sunrise and sunset Home Assistant reports, else from the clock. A blind's
+slats stand at the angle the blind reports, in the window and in a narrower window beside it that a finger turns them
+with, drawn in the same style.
+
+A glass of ink draws no window: a slider there is a level and nothing moves by itself (docs/PAPER.md).
+
+## Where it is drawn
+
+- **On a tile** with its position as a control, or with its keys on a tile of two rows, as large as the card has room (`cover_tile::window_layout`,
+  docs/RESPONSIVE.md, "A cover's controls by its room"). A blind with its slats chosen gets
+  both windows side by side, also on a tile one row high. A card too low for a window keeps its bar, which closes from
+  the same side.
+- **On the cover's own card**: the window, the slats beside it, the keys under it, with arrows that point the way the
+  cover goes. On a wide, low glass the keys stand beside the window in one stack (`cover_tile::card_keys`): a little
+  lower where three whole keys just miss, and a blind's slat keys in a second stack, never narrower than a finger.
+- **On a cover group's page**: each cover's bar.
+
+## How it moves
+
+After Home Assistant's own dialog (`src/state-control/cover` of its frontend), with the second half it does not have.
+
+The cover and its handle are two things, and they may stand apart. **The cover stands where Home Assistant last said it
+is, and the handle where it was sent.** A line stands at the handle for as long as the cover is on its way to it.
+
+| What happens | What the glass does |
+| --- | --- |
+| A finger drags the handle | Both follow the finger, one to one, from where the handle stood. Nothing jumps under it. |
+| It lets go | The handle stays. The cover glides back to where it really is and waits. The action goes out once. |
+| A finger taps the window | The handle goes to that place and the action goes out. |
+| Open or close is pressed | The handle goes to that end at once. |
+| Home Assistant reports a position | The cover glides there. Between reports it does not guess. |
+| It says `opening` or `closing` | Two chevrons drift the way it goes, also where the cover reports no positions. |
+| A finger takes the handle on the way | It drags from where the handle stands, and sends the cover elsewhere. Nothing waits and nothing is disabled. |
+| Stop is pressed | The handle lets go of its goal and comes back to the cover. |
+| The cover stops short, or the action is refused | The same: the handle comes back to the cover. |
+| Something else takes the finger (a page turn) | Nothing goes out, and the handle goes back. |
+| A cover that only opens and closes | It is pulled: it gives way with resistance, and past the middle it opens or closes on release. |
+| A finger rests on a tile's window | The cover's card opens, as on every tile. |
+
+A curtain's hem trails behind it and swings out when it stops. A cover with two halves takes the half the finger is on,
+and shut, where they meet, the one the finger pulls away.
+
+How long a request stands without a sign of the cover is the travel's rule, docs/OPTIMISTIC.md, "A cover on its way".
+
+Only what moves is drawn: one step every 33 ms while something moves, the chevrons' own small boxes while only they do,
+and no timer at all at rest. A cover that is off the glass stands at its end at once.
+
+On a large glass the memory is what a frame waits for, not the sums. So a window is painted straight into the buffer LVGL
+draws in, what the cloth hides is not painted first, and only the parts that are another picture are sent
+(`cover_window::changed`). While a large window moves its folds are worked out once for every four rows, and exactly
+again at rest. Measured on the 10-inch Guition (ESP32-P4, 1280 by 800) on 2026-12-12, before and after: a tile of two by
+two cells 20 and 14 ms a frame, the cover's own card over the whole glass 210 and 75 ms in Window, 220 and 100 ms in
+Almost real. A window on a card starts and ends on an even pixel, and its number is no wider than its words: otherwise
+LVGL draws the card under all of it with every frame, 23 ms on that glass.
+
+## The files
+
+| File | What it is |
+| --- | --- |
+| `cover_look.h` | The kinds, sides and styles, and what each does by itself. Pure. |
+| `cover_motion.h` | The springs, the hem and the finger. Pure. |
+| `cover_scene.h` | The picture of a window, pixel by pixel. Pure. |
+| `module_cover_window.h`, `.cpp` | The module that keeps that picture and gives it to LVGL (docs/MODULES.md). |
+| `cover_view_lvgl.h`, `cover_view.cpp` | One cover on the glass: draws it flat or as a window, its handles, and takes the finger. The cover's own card is drawn there too. A unit of its own for the Xtensa literal range (docs/RELEASING.md). |
+| `cover_travel.h` | What a command shows until Home Assistant agrees (docs/OPTIMISTIC.md). |
+
+The colours are roles of `theme.h`: the interface's own for the flat style and the handle, `theme::scene` for the wall,
+the window and the light outside, `theme::fabric` for a cloth.
+
+The editor draws none of it itself. A cover's card in the editor is the one its firmware preview draws, like every
+card (`TileFace.vue`, docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"); until that is there the card waits
+with its name. `web/src/model/cover-look.ts` has only the rules the inspector needs
+to say what Automatic comes to.
+
+## Adding a kind, a side or a style
+
+1. `catalogue/cover.yaml`, `drawn`: the word, and for a kind its sides with its usual one first. Run
+   `tools/generate_catalogue.py`.
+2. `cover_look.h`: the same word and its rule. `tests/test_cover_window.py` compares the two.
+3. `cover_scene.h`: how it is drawn. The host render shows every kind in every style:
+   `tools/render/run.py guition --only cover`.
+4. The texts: `editor.tile.cover` in `screen_manager/translations`.
+
+## What proves it
+
+- `tests/test_cover_look.cpp`, `tests/test_cover_motion.cpp`, `tests/test_cover_scene.cpp`: the rules, the movement and
+  the picture, without a screen.
+- `tests/test_cover_window.py`: the choices against the firmware, what a layout keeps, and which boards have the module.
+- `web/wasm/test_cover_window.mjs`: a finger on a cover in the editor's own firmware.
+- `tools/render/run.py <board> --only cover`: the pictures of every kind, card and bar, and a finger of software that
+  drags, taps, lets go, is taken away and takes the cover over on its way, with what the screen sent each time.

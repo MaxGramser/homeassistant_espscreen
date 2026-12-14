@@ -5,18 +5,16 @@
 // Events page (docs/ALARM_PANEL.md): a code that sends itself after its length with Delete where OK was, the keypad that
 // opens on its own when the alarm goes off and that Back closes, and a screen left out that stays quiet.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const BACK = 0xf004d, OK = 0xf012c;
 const MODES = [['Home', 0xf068a], ['Away', 0xf099d], ['Night', 0xf1828], ['Vacation', 0xf06bb], ['Custom', 0xf0483], ['Disarmed', 0xf099e]];
 const panel = (entity, state, a) => ({ entity, name: entity.split('.')[1], state, o: {}, a });
 const TILES = [panel('alarm_control_panel.house', 'armed_away', { code_format: 'number', code_arm_required: false, supported_features: 63 }),
   panel('alarm_control_panel.shed', 'disarmed', { supported_features: 2 })].map((t, slot) => ({ ...t, slot }));
 
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
 assert.equal(m._preview_init(1280, 800, 149, 4, 3), 1);
 let ms = 0;
 const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

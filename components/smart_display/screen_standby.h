@@ -9,10 +9,11 @@
 //   with Auto standby off too, and it closes an alert that is up. Not while the touch calibration runs.
 //
 // The ways out, every one through wake():
-// - a finger on the glass, and what puts something on the glass for someone to look at (an alert, a page or a camera
-//   Home Assistant opens, an update coming in): wake() itself, which also closes the cards of a lit screen;
+// - a finger on the glass, and what puts something on the glass for someone to look at (a page or a camera Home
+//   Assistant opens, an update coming in): wake() itself, which also closes the cards of a lit screen, but never the
+//   keypad of an alarm that is going off;
 // - a wake that is no finger and shows nothing of its own goes through wake_from() as one of the kinds of `Wake`: the
-//   board's key, Home Assistant's Wake, an event (a plugin's popup, a call, a doorbell) and a sensed wake (a plugin's
+//   board's key, Home Assistant's Wake, an event (an alert, a plugin's popup, a call, a doorbell) and a sensed wake (a plugin's
 //   tessera::wake, Home Assistant's Motion, a board that moved). Each lights a screen in standby and only starts the
 //   standby time of a lit one again.
 // One line of policy, waits_for_quiet(), says which kind waits after a standby by hand: the sensed one. The person is
@@ -54,7 +55,7 @@ constexpr int FADE_OUT_MS = 1500, FADE_IN_MS = 200;
 enum class Wake : uint8_t {
   KEY,     // the board's own key: a person pressed it
   REMOTE,  // Home Assistant's Wake: a person, or an automation that means it
-  EVENT,   // something to see or hear: a plugin's popup, a call, a doorbell
+  EVENT,   // something to see or hear: an alert, a plugin's popup, a call, a doorbell
   SENSED,  // someone was sensed: a plugin's tessera::wake, Home Assistant's Motion, a board that moved
 };
 // The policy, in one line: which wake waits for the quiet after a standby by hand.
@@ -69,7 +70,7 @@ constexpr Wake kind_of(Asker who, bool sensed) {
 }
 
 // What holds the glass lit and keeps a standby away (Glass::owned).
-enum Owner : uint8_t { CALIBRATION = 1, ALERT = 2, RING = 4 };
+enum Owner : uint8_t { CALIBRATION = 1, ALERT = 2, RING = 4, ALARM = 8 };
 
 // What only the firmware around this can answer or do. Plain function pointers (a std::function costs flash of its
 // own), each with an answer of its own until packages/core.yaml binds it, so nothing here asks whether one is there.
@@ -90,7 +91,8 @@ struct Glass {
   void (*close_settings)() = []() {};                 // the settings page closes
   void (*close_cards)() = []() {};                    // every card closes
   void (*page_1)() = []() {};                         // page 1 of the tiles comes
-  void (*alert_close)() = []() {};                    // an alert that is up closes, as closed from Home Assistant
+  void (*alert_close)() = []() {};                    // what came by itself ends, as closed from Home Assistant: the
+                                                      // alerts that stand, a doorbell's ring
   void (*apply)() = []() {};                          // the glass follows the settings and this state; it calls show()
   void (*later)(uint32_t) = [](uint32_t) {};          // due() after so many ms; a new ask replaces the last
   void (*say)(const char *) = [](const char *) {};    // one line for the log
@@ -177,7 +179,9 @@ class Standby {
     const bool from_saver = glass.saver_wake();
     glass.light(static_cast<int>(screen_settings::current.brightness), from_saver ? 0 : FADE_IN_MS);
     glass.overlay(false);
-    glass.close_cards();
+    // Not the alarm's card: whatever else comes, a page Home Assistant opens or an alert, never takes the keypad away
+    // from someone typing the code (glass_owner.h).
+    if (!(glass.owned() & ALARM)) glass.close_cards();
   }
 
   // A wake that is no finger, of one of the kinds of `Wake`; `source` goes into the log. A screen in standby lights
@@ -212,7 +216,7 @@ class Standby {
   }
 
   // Back to page 1 by itself: a card, the settings page or another page left open, and nobody touched the glass for
-  // the time of the setting. Not under a finger, a calibration, an alert or a doorbell's ring, and not in standby: a
+  // the time of the setting. Not under a finger, a calibration, an alert, a doorbell's ring or an alarm's keypad, and not in standby: a
   // wake asks again, so a page whose time ran out during standby lights up on page 1.
   void page_1_when_due(uint32_t now) {
     const uint32_t after = glass.home_after();
@@ -253,8 +257,8 @@ class Standby {
   }
 
   // ---- time ----
-  // Every second: the standby time ran out (Auto standby on, and no finger, calibration, alert or doorbell's ring
-  // holds the screen lit), and Back to page 1.
+  // Every second: the standby time ran out (Auto standby on, and no finger, calibration, alert, doorbell's ring
+  // or alarm's keypad holds the screen lit), and Back to page 1.
   void tick(uint32_t now) {
     const auto &settings = screen_settings::current;
     if (settings.standby_enabled && !dimmed_ && !finger_ && !glass.owned() &&

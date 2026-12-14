@@ -5,17 +5,16 @@
 // (tests/test_settings_page.py, docs/TESTING.md "A test reads behaviour, not lines").
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const boards = JSON.parse(readFileSync(new URL('../../screen_manager/app/boards.json', import.meta.url)));
 const LIGHT = { entity: 'light.desk', name: 'Desk', state: 'on', a: { brightness: 128, supported_color_modes: ['brightness'], color_mode: 'brightness' } };
 
 for (const key of ['cyd', 'guition', 'jc8012p4a1']) {
   const { width, height, dpi, spacing } = boards[key];
   const start = async () => {
-    const m = await createModule({ wasmBinary });
+    const m = await createFirmware({ board: key });
     assert.equal(m._preview_init(width, height, dpi, 2, 3), 1);
     let ms = 0;
     const tick = (duration = 256) => { for (let t = 0; t < duration; t += 16) { ms += 16; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

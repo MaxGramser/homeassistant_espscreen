@@ -13,6 +13,7 @@
 packages:
   build: !include ../hardware/esp-idf.yaml
   look: !include ../looks/standard.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   # The glass is paper: no backlight, a printer between LVGL and the panel (features/paper.yaml).
   paper: !include ../features/paper.yaml

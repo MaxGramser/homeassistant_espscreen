@@ -68,9 +68,8 @@ a wide card two columns, the 0.3.1 taller cards two rows, and a full card the wh
 by themselves when the page bar goes (the container then reaches the bottom edge, keeping the side margin).
 
 A page with sections (docs/PAGES.md "Sections") keeps the same rows: a section's title and padding come out of its own
-cards as margins (`section_layout.h inside`, `module_sections.h place`), so no tile outside it changes. The editor's
-card room takes the same margins (`inner`, `margin` in `card-layout.ts`), so its cards are as high as the glass makes
-them.
+cards as margins (`section_layout.h inside`, `module_sections.h place`), so no tile outside it changes. The editor gives
+its cards the same margins (`insideMargins` in `web/src/model/sections.ts`), so they are as high as the glass makes them.
 
 The cards themselves are made in C++ at boot (firmware 0.53.0+): `runtime_tiles::make_cells` builds one per cell of
 the grid the screen runs on, in the four card styles of `packages/core.yaml` and with the board's `TILE_ICON_SIZE`,
@@ -126,12 +125,10 @@ Every board builds the same seventeen fonts, by id (firmware 0.17.0+): four text
 wordmark, all in `packages/core.yaml`; `tests/test_font_set.py` holds the set. The text, digit and wordmark fonts take
 their bits from `FONT_TEXT_BPP`: 4, and 1 on a glass of ink (`packages/features/paper.yaml`), whose panel shows no
 soft edge. The icon fonts take theirs from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one,
-which halves their flash on the boards with 4 MB, and 1 on paper; `boards.json` carries them as `icon_bpp`, by which
-the editor measures an icon as ESPHome builds it (docs/ICONS.md, "An icon in its circle"). The tile titles (`label`) take their weight from the look too
+which halves their flash on the boards with 4 MB, and 1 on paper; `boards.json` carries them as `icon_bpp`. The tile titles (`label`) take their weight from the look too
 (`TILE_NAME_FONT_FILE`): bold in the standard look, medium in the compact one, where bold at 11 px ran its letters
 together on a small, cheap glass. Medium keeps the width and the same glyphs, so it costs no flash; a pixel of letter
-spacing was tried and cut names short. `tools/font_metrics.py` `font_file` reads such a file with the board's values,
-and `boards.json` carries the weight as `label_weight`, which the editor's mockup draws its names in (`labelWeight`).
+spacing was tried and cut names short. `tools/font_metrics.py` `font_file` reads such a file with the board's values.
 Their pixel sizes are the look's (`FONT_*_SIZE` in `packages/looks/standard.yaml` and `compact.yaml`, each a design
 size times `LOOK_SCALE`, the board's density over the look's own), and the two large digit steps are worked out from
 the glass in `packages/looks/shared/digits.yaml`. A new card takes the largest step that fits (for digits
@@ -235,9 +232,34 @@ character outside the set still shows as a box.
   the forms of `forecast_tile.h` with the same columns and no pill. The card a tap opens starts on Hourly.
 - A thermostat tile of more than one row (`climate_tile.h`) has two groups: the number between - and +, and a
   bar with one segment per mode. Off is not on the bar; the tile's circle switches the thermostat on and off.
-  With room the number stands large with the bar under it; otherwise the stepper and the bar share one row, or
-  on a narrow card the bar goes under the stepper. The bar shows heat and cool first and always the mode the
+  With room the number stands large with the bar under it; where that form just misses, half the air over the bar gives
+  before the form does; otherwise the stepper and the bar share one row, or on a narrow card the bar goes under the
+  stepper. The bar shows heat and cool first and always the mode the
   thermostat is in; what does not fit is behind "…".
+- The - and + of that tile fill the room beside the number (`ui::wide_key`), as the mode bar fills the width
+  under them: a pill from the card's edge to two gaps off the widest number, so there is more to tap. Four rules. The
+  number comes first: its face is chosen between round keys, and the keys take only what it leaves. What they leave
+  free is measured once, by the widest number this thermostat can be set to (`tile_controls::widest_setpoint`, an 8 for
+  every digit, a minus where its lowest is below zero, the icon of a range) and the widest "Now 88.8°" line, so a key
+  never moves while the number or the room's temperature changes. Both are as wide, mirrored, with their sign in the
+  middle. And a key is round or clearly a pill: where the room makes less than a quarter wider than it is high, it stays
+  round. The same holds for every row with a number between - and +: the white keys inside a stepper, on a taller card and on
+  a card of one row, a thermostat's, a humidifier's and a number's alike (`stepper_keys`; a number's widest is the wider
+  of its two ends, `tile_controls::widest_step`), and the - and + on the card a tap opens, for a thermostat, a water
+  heater and a humidifier (`climate_card::keys_beside`): from the ends of the mode keys under them to a gap off the number
+  or the humidifier's ring. A number on a taller card keeps the controls' face, since the card
+  says its value large above it.
+- A tile keeps what it has when a second page brings the page bar, which takes 5 to 30 px of a card's height. A
+  thermostat is laid out twice, in the height it would have without the bar and in its own, and takes what comes nearest
+  to the first (`climate_tile::beside_bar`): the air over the bar gives first, then the line under the number, then the
+  number's size, and the circle beside the name gives the few pixels that are still missing, down to its two lines of
+  text (`head_icon`). A cover does the same with its keys and slats (`render_tall`), and a cover one row high with slats
+  has them beside its name where there is no room under it, with or without a page bar. Measured on 2026-12-12 with every
+  kind, size and control on every board's grids, one page against two (224,452 tiles): of one page only 122 changed, wide
+  covers with a long name that showed no slats before and now have them beside it. Of the thermostats on the boards' own
+  grids none loses its large number or its modes beside a page bar; a 4.3-inch lying down still loses the line under the
+  number. A cover of one cell (1x1) still loses its slider on a few boards, such as a Tab5 lying down: the slider would
+  be lower than a finger.
 - The icon circle's size is `TILE_ICON_SIZE`, the only size of the head a board states; the forecast's
   weather now uses that circle as every other card does.
 
@@ -259,8 +281,7 @@ tell the glass apart: a cell of a 4-inch is nearly as tall in millimetres as one
 - Smaller glass keeps the look's keys, pixel for pixel. A card over the whole page and the cards a tap opens are not
   part of this rule.
 
-The editor's mockup takes the same keys (`grownKey` in `web/src/model/ui-scale.ts`), and `tests/test_editor_parity.py`
-compares it with the C++ for every glass, room and width. `tools/render/control_sizes.py` draws a page of one-row and
+`tools/render/control_sizes.py` draws a page of one-row and
 taller cards with the real firmware on the host.
 
 ## Overlays: one frame for every card
@@ -429,17 +450,9 @@ against its page as on the screen (`cardHeight` in `web/src/model/ui-scale.ts`).
 The page is never wider than the editor's room for it on a narrow page (`cap` in `stores/canvas.ts`, the full editor on
 a phone): a wider page made an iPhone's Home Assistant app draw the whole editor smaller.
 
-Inside a card the mockup draws in the glass's own pixels too, scaled by the page's zoom: the board's corner
-(`TILE_RADIUS`), padding, icon circle and fonts from `boards.json` (`fonts.icon` is the card's icon face,
-`spacing.radius` its corner), written in the screens' Roboto at the firmware's weights (a name is 700, a line 400),
-and every part where the firmware puts it. `web/src/model/card-layout.ts` ports a card of one row (`head_row`,
-`name_font`, `center_icon`, which steps an icon down to the keys' face where its ink does not fit its circle and
-centres it on that ink, by the box ESPHome built at the board's face and bits a pixel (docs/ICONS.md, "An icon in its
-circle"), and the control at a wide card's right, `layout_panel`); `tall-layout.ts` a card more than a row high
-(`tall_tile.h`, `climate_tile.h` and `render_tall`); `media-layout.ts` a player over a whole page (`media_card.h`). A name too long
-for its room is cut with the three dots LVGL writes, measured in Roboto. `tests/test_editor_parity.py` holds the
-heads to the WebAssembly build on every board (`CardHead`) and the tall, thermostat and media layouts to the C++ on a
-sweep of rooms (`TallGeometry`). A card carried in a drag keeps all of it: it is carried in a copy of its glass.
+Inside a card the editor draws nothing of its own: every card is the firmware's own drawing, cut from the editor's
+firmware preview at the glass's own pixels and scaled by the page's zoom (docs/EMULATOR_ARCHITECTURE.md, "The page
+editor's own cards"). A card carried in a drag keeps all of it: it is carried in a copy of its glass.
 
 ## What is still open, and the way it becomes durable
 
@@ -496,6 +509,11 @@ richest tier that fits, measured in the look's finger (`ui::touch_min`, 7 mm) an
 | `ROWS` | each group lying in a row of its own: bars, as Home Assistant stacks its tile features | a low card two rows high |
 | `SWAP` | one row and a key that turns it from the primary control to the slats and back | a card one row high |
 
+A position is a window where the card has room for one at least 9 mm high (`cover_tile::window_layout`, the tier
+`WINDOW`): the cover drawn as large as fits, the slats in a narrower window beside it, the keys in a row under it
+(docs/COVERS.md). Keys a tile chose are never left out for a window: without room for both the card keeps the tiers
+above. A glass of ink draws no windows and keeps those tiers too.
+
 A bar or a key may be drawn at 85 % of a finger (`cover_tile::bar_height`, the size of the tile's own bars) where a
 whole finger does not fit; its touch area keeps the finger's size. A card one row high lays its controls only (two thin
 standing sliders beside a name read worse than two bars). A card at least twice as wide as high puts its heading at the
@@ -507,8 +525,8 @@ only where the room holds them too. A tile that grows by its edge gets the slats
 The slats of a tilt slider are drawn at the angle the blind stands at (`cover_tile::slats`, `cover_paint::slats_draw`):
 flat when open, nearly upright and overlapping when closed, in a pale tint behind the slider's accent handle. The
 slider draws them itself, so they turn with every value without objects of their own; the tile, the cover's card and a
-cover group's page share the one drawing (`cover_paint.h`). The editor lays the card out with `model/cover-tile.ts`, a
-port that `tests/test_editor_parity.py` compares with the C++ on a sweep of rooms.
+cover group's page share the one drawing (`cover_paint.h`). The editor shows that same drawing, from its firmware
+preview.
 
 The tile and the card share `cover_slider`, `cover_bar`, `cover_tilt_keys` and `cover_position_action`. A standing
 position slider fills the closed part of the blind, and so does a lying one, from the left, as Home Assistant's

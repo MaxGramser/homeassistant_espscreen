@@ -70,6 +70,38 @@ def example_of(spec, tile_id, span=None):
     return next((item for item in examples if span and span in (item.get('sizes') or [span])), examples[0])
 
 
+def zone_of(spec):
+    """The zone the example's moments are written in, and the zone its app reads them back in: the example's own
+    (`time_zone`), else ZONE; a name that is no zone is ZONE too. It stands for Home Assistant's zone in the app, and is
+    kept as the app keeps that one, a zone and not its name."""
+    return spec.get('time_zone') if plugin_fetch.zone_of(spec.get('time_zone')) else ZONE
+
+
+def this_minute():
+    """Moments are written from the start of this minute: asked again within it, an example is the same message, so the
+    editor's firmware is told of a change once a minute and not at every refresh, while a countdown still never runs
+    out. The screen's own clock counts the seconds in between."""
+    return time.time() // 60 * 60
+
+
+def states_of(spec, now=None):
+    """{entity: state} of the example, as Home Assistant has them."""
+    now = this_minute() if now is None else now
+    return {entity: {'entity_id': entity, 'state': str(state.get('state', '')), 'attributes': dict(state.get('attributes') or {}),
+                     'last_updated': datetime.fromtimestamp(now - 60, ZoneInfo('UTC')).isoformat()}
+            for entity, state in (moments(spec.get('states') or {}, zone_of(spec), now)).items() if isinstance(state, dict)}
+
+
+def command(spec, ask, data, known, now=None):
+    """The example's answer (`commands`) to a question about an entity of the example that this home has not (`known`:
+    the entities it has), else None: such a question has no other answer, and any other is Home Assistant's."""
+    commands = spec.get('commands') if isinstance(spec.get('commands'), dict) else {}
+    named = [word for value in data.values() for word in (value if isinstance(value, list) else [value]) if isinstance(word, str)]
+    if ask not in commands or not any(word in (spec.get('states') or {}) and word not in known for word in named):
+        return None
+    return moments(commands[ask], zone_of(spec), this_minute() if now is None else now)
+
+
 class SampleFetcher:
     """Stands in for plugin_fetch.Fetcher: the answer of a fetch is the one preview.yaml gives for its id."""
 
@@ -126,17 +158,9 @@ async def message(entry, spec, index, tile, span=None, now=None):
     example = example_of(spec, tile_id, span)
     if example is None or entry.tile(tile_id) is None:
         return None
-    # The zone the example's moments are written in, and the zone its app reads them back in: the example's own
-    # (`time_zone`), else ZONE; a name that is no zone is ZONE too. It stands for Home Assistant's zone in the app, and
-    # is kept as the app keeps that one, a zone and not its name.
-    zone = spec.get('time_zone') if plugin_fetch.zone_of(spec.get('time_zone')) else ZONE
-    # Moments are written from the start of this minute: asked again within it, an example is the same message, so the
-    # editor's firmware is told of a change once a minute and not at every refresh, while a countdown still never runs
-    # out. The screen's own clock counts the seconds in between.
-    now = time.time() // 60 * 60 if now is None else now
-    states = {entity: {'entity_id': entity, 'state': str(state.get('state', '')), 'attributes': dict(state.get('attributes') or {}),
-                       'last_updated': datetime.fromtimestamp(now - 60, ZoneInfo('UTC')).isoformat()}
-              for entity, state in (moments(spec.get('states') or {}, zone, now)).items() if isinstance(state, dict)}
+    zone = zone_of(spec)
+    now = this_minute() if now is None else now
+    states = states_of(spec, now)
     answers = moments({**(spec.get('answers') or {}), **(example.get('answers') or {})}, zone, now)
     options = {**(tile.get('options') or {}), 'plugin': dict(example.get('options') or {})}
     if isinstance(example.get('entity'), str):

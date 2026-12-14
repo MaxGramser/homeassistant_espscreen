@@ -38,6 +38,8 @@ inline bool drawn_over(lv_obj_t *owner, int x, int y, int w, int h) {
   lv_obj_t *sys = lv_layer_sys(), *top = lv_layer_top();
   lv_obj_t *at = owner;
   while (lv_obj_t *parent = lv_obj_get_parent(at)) {
+    // A view that made way for a higher one (glass_owner.h) is not on the glass at all.
+    if (lv_obj_has_flag(at, LV_OBJ_FLAG_HIDDEN)) { drawn_over_by = "a view that came before it"; return true; }
     const uint32_t count = lv_obj_get_child_count(parent);
     for (uint32_t i = static_cast<uint32_t>(lv_obj_get_index(at)) + 1; i < count; ++i)
       if (drawn_over_covers(lv_obj_get_child(parent, i), x, y, w, h)) {

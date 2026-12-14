@@ -1,19 +1,29 @@
 <script setup lang="ts">
 import { useEventListener } from '@vueuse/core';
+// The grips at a tile's right and bottom edge. While one is held the tile is shown as it would be at each size it passes,
+// drawn by the firmware (TileFace), with the controls its room brings (editor/tiles.ts sizedTile); its sizes are drawn
+// ahead as soon as the pointer comes near a grip, so nothing is waited for.
 import { computed, ref, watch } from 'vue';
 import { useGesture } from '../composables/useGesture';
 import { t } from '../i18n';
 import { dimensions, sizeOf, type Size } from '../model/layout';
+import { frameOf } from '../model/ui-scale';
 import type { Tile } from '../types';
+import { useCanvasStore } from "../stores/canvas";
 import { useScreenStore } from "../stores/screen";
-import { resizeChoices, resizeTile } from "../editor/tiles";
+import { resizeChoices, resizeTile, sizedTile } from "../editor/tiles";
+import { useTilePreview } from "../composables/useTilePreview";
+import TileFace from "./TileFace.vue";
+import { useEntitiesStore } from "../stores/entities";
 import { useDocumentStore } from "../stores/document";
 
 const scr = useScreenStore();
 const doc = useDocumentStore();
+const canvas = useCanvasStore();
 const { grid } = doc.editorLayout;
 
 const props = defineProps<{ tile: Tile }>();
+const entities = useEntitiesStore();
 type Axis = 'columns' | 'rows';
 const axes: Axis[] = ['columns', 'rows'];
 const following = useGesture();
@@ -25,8 +35,17 @@ const outline = computed(() => {
   if (!g) return {};
   const length = dimensions(g.size, grid)[g.axis] * g.pitch - g.gap;
   return { left: `${g.left}px`, top: `${g.top}px`, width: `${g.axis === 'columns' ? length : g.width}px`,
-    height: `${g.axis === 'rows' ? length : g.height}px` };
+    height: `${g.axis === 'rows' ? length : g.height}px`,
+    // At the size the page is shown at, its card too: its corner is the card's own.
+    "--card-corner": `${frameOf(doc.screenShape).radius * canvas.pageWidth / doc.screenShape.width}px` };
 });
+const near = ref<Axis | null>(null);
+useTilePreview(() => props.tile).offer(() => {
+  const axis = gesture.value?.axis ?? near.value;
+  return axis ? (gesture.value?.choices ?? resizeChoices(props.tile, axis)).map((size) => sizedTile(props.tile, size).tile) : [];
+});
+const shown = computed(() => (gesture.value ? sizedTile(props.tile, gesture.value.size).tile : null));
+const name = computed(() => props.tile.name || entities.entityName(props.tile.entity));
 function start(event: PointerEvent, axis: Axis) {
   if (event.button !== 0 || gesture.value) return;
   const element = (event.currentTarget as HTMLElement).closest<HTMLElement>('.tile');
@@ -93,7 +112,7 @@ watch(() => scr.selected, cancel);
 <template>
   <button v-for="axis in available" :key="axis" type="button" class="resize-handle" :class="axis"
     :aria-label="t(`editor.tile.resize.${axis}`)" :title="t(`editor.tile.resize.${axis}`)"
-    @pointerdown.stop="start($event, axis)" @click.stop @keydown.stop="keyboard($event, axis)">
+    @pointerenter="near = axis" @pointerleave="near = null" @pointerdown.stop="start($event, axis)" @click.stop @keydown.stop="keyboard($event, axis)">
     <span aria-hidden="true">
       <!-- MDI drag-horizontal from the bundled font, centred on its ink bounds.
            SVG avoids the font baseline shifting the dots inside the grip. -->
@@ -103,8 +122,9 @@ watch(() => scr.selected, cancel);
     </span>
   </button>
   <Teleport to="body">
-    <div v-if="gesture" class="tile-resize-preview" :style="outline" aria-hidden="true">
-      <span>{{ dimensions(gesture.size, grid).columns }} × {{ dimensions(gesture.size, grid).rows }}</span>
+    <div v-if="gesture && shown" class="tile-resize-preview" :style="outline" aria-hidden="true">
+      <TileFace :tile="shown" :name="name" :editable="false" placed />
+      <span class="resize-size">{{ dimensions(gesture.size, grid).columns }} × {{ dimensions(gesture.size, grid).rows }}</span>
     </div>
   </Teleport>
 </template>
@@ -122,7 +142,9 @@ watch(() => scr.selected, cancel);
 .resize-handle.columns svg { transform: translate(-50%, -50%) rotate(90deg); }
 .tile:hover .resize-handle, .tile:focus-within .resize-handle, .resize-handle:focus-visible { opacity: 1; pointer-events: auto; }
 .resize-handle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.tile-resize-preview { position: fixed; z-index: 10000; box-sizing: border-box; pointer-events: none; border: 2px solid var(--accent); border-radius: 12px; background: var(--accent-soft); opacity: .85; }
-.tile-resize-preview > span { position: absolute; right: 6px; bottom: 6px; padding: 3px 6px; border-radius: 5px; background: var(--surface); color: var(--ink); font-size: 12px; }
+.tile-resize-preview { position: fixed; z-index: 10000; box-sizing: border-box; pointer-events: none; border: 2px solid var(--accent); border-radius: var(--card-corner); background: var(--glass-page, var(--accent-soft)); overflow: hidden; box-shadow: 0 8px 24px rgb(0 0 0 / .18);
+  transition: width .12s ease-out, height .12s ease-out; }
+.resize-size { position: absolute; right: 6px; bottom: 6px; padding: 3px 6px; border-radius: 5px; background: var(--surface); color: var(--ink); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .tile-resize-preview { transition: none; } }
 @media (hover: none) { .tile.chosen .resize-handle { opacity: 1; pointer-events: auto; } }
 </style>

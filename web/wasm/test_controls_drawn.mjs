@@ -7,10 +7,9 @@
 // absent in the editor too without them (climate_tile::bar_room, ui-scale.ts modeBar).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware, { profileOf } from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const boards = JSON.parse(readFileSync(new URL('../../screen_manager/app/boards.json', import.meta.url)));
 const NUMBER = { min: 0, max: 10, step: 1, mode: 'slider' };
 const TYPES = {
@@ -32,14 +31,14 @@ for (const [key, board] of Object.entries(boards)) {
     const most = own.max ?? [own.columns ?? board.columns, rows];
     for (let columns = 1; columns <= most[0]; columns++)
       for (const r of new Set([rows, most[1]]))
-        grids.set([width, height, board.dpi, board.look, columns, r].join(), { name: `${key.slice(9, -5)} ${way}`, width, height, dpi: board.dpi, columns, rows: r });
+        grids.set([width, height, profileOf(board.board), columns, r].join(), { name: `${key.slice(9, -5)} ${way}`, width, height, dpi: board.dpi, board: board.board, columns, rows: r });
   }
 }
 const NARROW = new Set(['hosyond40 landscape 5', 'hosyond40 portrait 3']);
 let drawn = 0;
 const missing = [];
 for (const g of grids.values()) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware({ board: g.board });
   assert.equal(m._preview_init(g.width, g.height, g.dpi, g.columns, g.rows), 1);
   let ms = 0, n = 0;
   // What a finger works on the tile: its sliders and keys.

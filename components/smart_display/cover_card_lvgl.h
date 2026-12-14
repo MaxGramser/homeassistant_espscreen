@@ -190,6 +190,7 @@ inline uint32_t cover_card_shape(const Tile &t){
   Fingerprint f;auto add=[&](const std::string &text){f.add(text);f.write('|');};
   const auto card=tile_controls::cover_card(t);
   add(t.entity);add(std::to_string(t.supported));add(t.device_class);
+  f.write(t.cover_choice.kind);f.write(t.cover_choice.way);f.write(t.cover_choice.style);add(std::to_string(t.cover_choice.fabric));
   f.write(card.position);f.write(card.tilt);f.write(card.keys);f.write(card.tilt_keys);
   add(std::isfinite(t.battery)?std::to_string((int)std::lround(t.battery)):"");
   return f.value;
@@ -232,7 +233,60 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
   const int side_label=ui::px(n==2?76:96);
   const bool beside_fits=n*(slider_w+ui::px(8)+side_label)+(n-1)*slider_gap+2*ui::px(6)<=inner;
   const bool under=large||split||!beside_fits;
-  if(card.position||card.tilt){
+  // On a lit glass the card shows the cover itself, as large as it has room, and its slats in a window beside it. A cover
+  // that only opens and closes is drawn at the end its state names, and takes a pull from one end to the other.
+  const bool window=cover_view::able()&&(card.position||((t.supported&tile_controls::feature::COVER_OPEN)&&(t.supported&tile_controls::feature::COVER_CLOSE)));
+  if(window){
+    const int value_h=lv_font_get_line_height(big),caption_h=lv_font_get_line_height(text);
+    if(split){
+      // The keys keep a hand's width at the right, the window takes the rest.
+      const int side=std::clamp(inner/4,ui::mm(22),ui::mm(45));
+      box_w=inner-side-ui::column_gap();keys_w=side;keys_x=pad+box_w+ui::column_gap();
+    }else if(large){const auto r=overlay_card::reach(width,inner);keys_x=r.x;keys_w=r.w;}
+    detail_card(pad,top,box_w,box_h);
+    // Its number stands under it where there is height, beside it on a small screen; two windows have theirs in the line
+    // under the name there. One without a position has no number.
+    const bool below=(large||split)&&card.position;
+    // Both windows start and end on an even pixel: a panel that is sent pairs of them (draw_rounding) would otherwise be
+    // sent a line of the card with every frame, and LVGL would draw the card under all of it for that line.
+    const int foot=below?value_h+(card.tilt?caption_h-ui::px(4):0):0,h=(box_h-2*edge-foot)&~1;
+    const int tilt_gap=card.tilt?ui::px(large?28:10)&~1:0,tilt_w=card.tilt?std::min((box_w-2*edge)/4,std::max(slider_w,h*3/5))&~1:0;
+    const int beside=!below&&!card.tilt&&card.position?side_label*3/4:0,room=box_w-2*edge-tilt_w-tilt_gap-beside;
+    const int w=std::min(room,h*21/10)&~1,x=(pad+(box_w-w-tilt_w-tilt_gap-beside)/2)&~1,y=(top+edge+1)&~1;
+    auto hold=[&](int at,int width,bool turns){
+      auto *v=cover_view::make(detail_root,at,y,width,h,turns);
+      v->on_card=true;
+      v->said=[](cover_view::View &v,cover_motion::Finger::Result r){
+        if(detail_index>=model.count||!fresh())return false;
+        auto &t=model.tiles[detail_index];
+        if(!t.available()||!screen_input::touch_guard.accept_slider(esphome::millis(),390+(v.turns?1:0)))return false;
+        cover_said(t,v,r);
+        return true;
+      };
+      v->held=[](cover_view::View &v,float position){
+        auto *value=cover_values[v.turns?1:0];
+        if(!value||detail_index>=model.count)return;
+        const float shown=std::isfinite(position)?position:cover_value(model.tiles[detail_index],v.turns);
+        label(value,std::isfinite(shown)?screen_text::percent((int)std::lround(std::clamp(shown,0.0f,100.0f))):std::string("--"));
+      };
+      card_bind(v->obj,t,[](lv_obj_t *o,const Tile &t,const CardPart &){if(auto *v=cover_view::of(o))cover_view::feed(*v,t);});
+    };
+    auto number=[&](bool tilt,int at,int width,int ty,lv_text_align_t align){
+      // No wider than its words: a number as wide as the window is one area with it to LVGL, which then draws the card
+      // under both first, a sixth of a large window's frame (10-inch glass, 2026-12-12).
+      if(below){const int own=std::min(width,ui::mm(32));at+=(width-own)/2;width=own;}
+      cover_values[tilt?1:0]=card_bind(detail_text(detail_root,"",at,ty,width,big,align,theme::INK),t,cover_value_paint,"",tilt);
+      if(below&&card.tilt)detail_text(detail_root,tr(tilt?txt::cover_tilt:txt::cover_position),at,ty+value_h-ui::px(4),width,text,align,theme::SUBTLE);
+    };
+    hold(x,w,false);
+    if(below)number(false,x,w,y+h+2,LV_TEXT_ALIGN_CENTER);
+    else if(beside)number(false,x+w+ui::px(8),beside-ui::px(8),top+(box_h-value_h)/2,LV_TEXT_ALIGN_LEFT);
+    if(card.tilt){
+      const int tx=x+w+tilt_gap;
+      hold(tx,tilt_w,true);
+      if(below)number(true,tx-tilt_gap/2,tilt_w+tilt_gap,y+h+2,LV_TEXT_ALIGN_CENTER);
+    }
+  }else if(card.position||card.tilt){
     detail_card(pad,top,box_w,box_h);
     struct Part{bool tilt;float value;const char *caption;};
     Part parts[2];int count=0;
@@ -270,20 +324,20 @@ inline void render_cover_detail(Tile &t,bool large,int width,int height,int pad,
     if(icon_font)card_bind(detail_text(ring,icon_for(t),0,(halo-lv_font_get_line_height(icon_font))/2,halo,icon_font,LV_TEXT_ALIGN_CENTER,theme::foreground(COVER_ACCENT)),t,cover_icon_paint);
   }
   // Beside the sliders the keys stand under each other, like the switch on the wall next to a blind; under
-  // them they keep their rows. A card with tilt keys as well falls back to rows when a stack would not fit.
-  const int stacked=(int)(key_count+tilt_count);
-  const bool stack_keys=split && stacked*key_h+(stacked-1)*gap<=box_h;
-  if(stack_keys){
-    const int key_w=std::min(keys_w,ui::mm(45));
-    const int x=keys_x+(keys_w-key_w)/2;
-    int y=top+(box_h-(stacked*key_h+(stacked-1)*gap))/2;
-    auto one=[&](const tile_controls::Key &key){
-      std::array<tile_controls::Key,3> single{key,{},{}};
-      cover_key_row(t,single,1,x,y,key_w,key_h,gap,key_icons);
-      y+=key_h+gap;
+  // them they keep their rows. Where a stack of whole keys does not fit they get lower, or two stacks, before they get narrow
+  // (cover_tile::card_keys; a blind's slats get a stack of their own beside the cover's there).
+  const auto stack=split?cover_tile::card_keys(keys_w,box_h,key_h,gap,ui::touch_min(),ui::mm(45),key_count,tilt_count):cover_tile::CardKeys{};
+  if(stack.columns){
+    const int x=keys_x+(keys_w-stack.columns*stack.w-(stack.columns-1)*gap)/2;
+    auto put=[&](const std::array<tile_controls::Key,3> &from,unsigned count,int column,int before,int of){
+      int y=top+(box_h-(of*stack.h+(of-1)*gap))/2+before*(stack.h+gap);
+      for(unsigned i=0;i<count;++i,y+=stack.h+gap){
+        std::array<tile_controls::Key,3> single{from[i],{},{}};
+        cover_key_row(t,single,1,x+column*(stack.w+gap),y,stack.w,stack.h,gap,key_icons);
+      }
     };
-    for(unsigned i=0;i<key_count;++i)one(keys[i]);
-    for(unsigned i=0;i<tilt_count;++i)one(tilt_keys[i]);
+    if(stack.columns==2){put(keys,key_count,0,0,key_count);put(tilt_keys,tilt_count,1,0,tilt_count);}
+    else{const int all=key_count+tilt_count;put(keys,key_count,0,0,all);put(tilt_keys,tilt_count,0,key_count,all);}
   }else{
     int y=split?top+(box_h-rows*key_h-(rows>1?gap:0))/2:keys_y;
     if(key_count){cover_key_row(t,keys,key_count,keys_x,y,keys_w,key_h,gap,key_icons);y+=key_h+gap;}

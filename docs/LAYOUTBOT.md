@@ -17,8 +17,10 @@ Home Assistant, and it only ever changes the draft in the editor: it never contr
 
 ## When it shows
 
-The bot floats in the lower right corner of the editor wherever a screen is open, and on a phone it stands in the dock
-at the bottom, before Add tile (see "On a phone" below). It works when Home Assistant has an
+The bot floats in the lower right corner of the pages and the library wherever a screen is open, and on a phone it
+stands in the dock at the bottom, before Add tile (see "On a phone" below). It never stands on the inspector: while
+the inspector is open the bot and its chat stand to its left (`--bot-right`, `LayoutBot.vue`), and on a narrow window,
+where the inspector covers the page, the bot waits behind it. It works when Home Assistant has an
 AI Task entity that can generate data (`ai_task.*` with `AITaskEntityFeature.GENERATE_DATA`, and not unavailable); the
 inventory lists them under `layoutbot`. Every AI integration of Home Assistant that has AI Tasks gives one: OpenAI,
 Anthropic, Google Gemini, Ollama and others. When there are several, the chat header picks one; it starts with the one
@@ -27,6 +29,15 @@ chosen in Home Assistant for "generate data" (`ai_task/preferences/get`), else t
 Without one the bot sleeps (its eyes closed, a small "z"), and its chat says how to connect an AI instead of taking
 questions: a button per integration starts that integration's setup in Home Assistant (a my link,
 `/_my_redirect/config_flow_start?domain=...`), and Look again reads the inventory again once one is added.
+
+## Turning it off
+
+Settings, Layoutbot (`#/settings/layoutbot`) turns the bot off. Its key, its chat and the shine are then nowhere in the
+editor, on a phone as well, and a question on its way is dropped. The chat itself links there, since that is where
+someone who wants it gone looks first. The app keeps the choice (`layoutbot.Choice`, `/data/layoutbot.json`, `PUT
+api/layoutbot`) and not the browser, so it holds on every computer and phone, and the live inventory carries it as
+`layoutbot_on`, so every open editor follows. It is on until someone turns it off. Everything that shows the bot asks
+the store's `shown`.
 
 ## Where the chat stands
 

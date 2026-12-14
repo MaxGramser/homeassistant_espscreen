@@ -32,6 +32,14 @@ export const drawsPictures = (screen?: Screen) =>
 export const inksOf = (screen?: Screen): number =>
   Number(screen?.shape?.inks ?? (screen?.shape?.catalog as Partial<BoardChoice> | undefined)?.inks ?? 0) || 0;
 
+/** A screensaver's choice as the add-on keeps it (screen_saver.validate), without what its screen says about itself. */
+export function saverChoice({ show, media, camera, order, off, weather = "auto", more = [], items = [], face = "digital", numerals = 4, seconds = true, minute_hand = null,
+  look = "dark", media_face = "", photos_face = "", plugins = {}, play_on = {}, photos }: ScreensaverChoice) {
+  return { show, media, camera, order, off, weather, more, items: items.map(({ id: _id, ...item }) => item), face, numerals, seconds, minute_hand, look,
+    // The photos step's choice (app 0.4.89); a screen listed by an older app has only its flag there.
+    photos: photos && typeof photos === "object" ? photos : { source: "", every: 60, order: "shuffle", fit: "auto" }, media_face, photos_face, plugins, play_on };
+}
+
 export const useScreenStore = defineStore("screen", () => {
   const inv = useInventoryStore();
   const ui = useUiStore();
@@ -41,6 +49,11 @@ export const useScreenStore = defineStore("screen", () => {
   // ---- Which screen is open, and what its firmware says it takes ----
   const selected = ref<string | null>(null);
   const currentScreen = computed<Screen | undefined>(() => inv.inventory.screens.find((s) => s.id === selected.value));
+  // A glass of e-paper has no colours and rolls nothing (docs/PAPER.md), so its tiles are not asked for either. What a tile
+  // has of them stays with it: the same page on a lit screen has its colours.
+  const paper = computed(() => inksOf(currentScreen.value) > 0);
+  /** The cards a tile can have there: on paper the plain one or none. */
+  const backgrounds = computed(() => Object.entries(inv.inventory.backgrounds || {}).filter(([key]) => !paper.value || key === "auto" || key === "none"));
   const firmwareOf = computed(() => status.firmwareVersion(currentScreen.value));
   const supports = (major: number, minor: number, patch: number) => supportsFirmware(firmwareOf.value, major, minor, patch);
   /** Whether the open screen's firmware is this version or newer, the version as the add-on names one ("0.38.0"). */
@@ -138,13 +151,7 @@ export const useScreenStore = defineStore("screen", () => {
     if (screen.virtual) return;
     const edit = ++saverEdits;
     try {
-      const { show, media, camera, order, off, weather = "auto", more = [], items = [], face = "digital", numerals = 4, seconds = true, minute_hand = null, look = "dark",
-        media_face = "", photos_face = "", plugins = {}, play_on = {} } = next;
-      // The photos step's choice (app 0.4.89); a screen listed by an older app has only its flag there.
-      const photos = next.photos && typeof next.photos === "object" ? next.photos : { source: "", every: 60, order: "shuffle", fit: "auto" };
-      const result = await send<{ screensaver: ScreensaverChoice }>(`screens/${encodeURIComponent(screen.id)}/screensaver`, "PUT",
-        { screensaver: { show, media, camera, order, off, weather, more, items: items.map(({ id: _id, ...item }) => item), face, numerals, seconds, minute_hand, look,
-          photos, media_face, photos_face, plugins, play_on } });
+      const result = await send<{ screensaver: ScreensaverChoice }>(`screens/${encodeURIComponent(screen.id)}/screensaver`, "PUT", { screensaver: saverChoice(next) });
       if (result?.screensaver && edit === saverEdits) screen.screensaver = { ...next, ...result.screensaver };
     } catch (e: any) {
       if (edit === saverEdits) screen.screensaver = { ...before };
@@ -218,7 +225,7 @@ export const useScreenStore = defineStore("screen", () => {
   const needsAttention = (screen: Screen) => status.needsAttention(screen, facts(screen));
 
   return {
-    selected, currentScreen, firmwareOf, pictures, coversByDefault, screenMemory, memoryMeasuring, fullPage, pageTilesRepeat,
+    selected, currentScreen, paper, backgrounds, firmwareOf, pictures, coversByDefault, screenMemory, memoryMeasuring, fullPage, pageTilesRepeat,
     entityTilesRepeat, noTitle, pageReady, topbarMax, newLanguageText, removing, allowing,
     // What the editor's parts read as they draw (stores/lookup.ts).
     ...lookups({ supports, supportsVersion, repeatable, canAlert, updateState, screenLight, screenSubline, needsAttention }),

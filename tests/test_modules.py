@@ -159,7 +159,7 @@ class Preview(unittest.TestCase):
             text = (root / script).read_text()
             self.assertNotRegex(text, r"SD_MOD_[A-Z]", f'{script} names a module: it reads modules.py\'s preview column')
             self.assertNotRegex(text, r'module_[a-z_]+\.cpp"', f'{script} names a module\'s source file by hand')
-            self.assertIn('preview_modules()', text)
+            self.assertIn('preview_modules(', text)
 
     def test_every_source_file_of_a_module_is_one_of_its_units(self):
         # The preview compiles a module by its units (modules.units_of): a module of two files (the vacuum card and its
@@ -174,7 +174,7 @@ class Preview(unittest.TestCase):
     def test_what_the_app_says_the_preview_draws_it_is_built_with(self):
         # The add-on tells the editor that its preview draws sections (server.py, the preview's pages carry them).
         self.assertIn('sections', modules.preview_modules())
-        # And that it draws a vacuum's larger tile and its card (server.py firmware_preview, vacuum_card_drawn).
+        # And that it draws a vacuum's larger tile and its card (server.py firmware_preview, core.PreviewFeatures).
         self.assertIn('vacuum_card', modules.preview_modules())
         self.assertEqual(modules.preview_modules(), [name for name, module in modules.MODULES.items() if module['preview']])
 

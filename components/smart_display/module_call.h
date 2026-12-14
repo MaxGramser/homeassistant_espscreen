@@ -61,13 +61,19 @@ void bench_answer();
 void bench_end();
 
 // The camera view as a call (runtime_tiles.h calls these from the camera's own functions).
-bool shown();
+bool shown();                                       // the call has the full view; not while a ring does
+bool keeps_glass();                                 // its view closed and the glass stays its own: its last card comes,
+                                                    // or a ring has the view and the call takes it again
+void turn(bool on);                                 // the glass's owner gives it the glass, or takes it (glass_owner.h)
+void turn_list(bool on);                            // the same for the list of screens to call
 bool holds();                                       // keeps the screen from standby
 void build(lv_obj_t *root, const std::string &name);
 live_view::Rect area();                             // the room of the other's picture
 const std::string &link();
 void sound_changed();
 void closing();
+void leave();                                       // someone leaves the screen for good (a standby by hand, a swipe home):
+                                                    // that hangs up; a call that rings rings on
 void tick(uint32_t now);
 }  // namespace call
 }  // namespace runtime_tiles

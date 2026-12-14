@@ -139,6 +139,9 @@ colour card to it, `tests/test_tile_controls.cpp` the rule.
 - **A text's field** (module text_edit, `module_text_edit.cpp`): it binds nothing. Its shape is the entity, whether
   Home Assistant has it and the field's limits, so a new value keeps the page and what is typed, as Home Assistant's
   own field does.
+- **What is run** (a script, a scene, a button, an automation, `run_card_lvgl.h`): the large key's colour and icon, the
+  word under it, when an automation last ran, and its power key. A script that runs is stopped by the same key, which
+  does what it said when the finger came down on it.
 - **Timer and sun:** their words.
 - **Every card's status line** under the name.
 

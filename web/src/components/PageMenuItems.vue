@@ -29,7 +29,7 @@ const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
 <template>
   <template v-if="page">
     <UiMenuItem icon="cog-outline" @select="insp.openPage(id)">{{ t("editor.pages.page_settings") }}</UiMenuItem>
-    <UiMenuItem class="page-rename" icon="pencil-outline" @select="insp.renamePage(id)">{{ t("editor.naming.rename") }}</UiMenuItem>
+    <UiMenuItem class="page-rename" icon="pencil-outline" @select="insp.renamePage(id)">{{ t("editor.pages.rename") }}</UiMenuItem>
     <UiMenuItem icon="page-layout-header" @select="insp.openBar(0, index)">{{ t("editor.page.edit_bar") }}</UiMenuItem>
     <UiMenuItem v-if="sectionsOffered()" class="page-add-section" icon="view-grid-outline" @select="addSection(index)">{{ t("editor.sections.add") }}</UiMenuItem>
     <UiMenuSeparator />

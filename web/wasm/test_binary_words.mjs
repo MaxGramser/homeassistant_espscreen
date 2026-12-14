@@ -5,10 +5,9 @@
 // On and Off. A card that waits for its own history says its own words, never those of the card opened before it.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const WORDS = JSON.parse(readFileSync(new URL('../../tests/fixtures/binary-words.json', import.meta.url), 'utf8'));
 const classes = Object.keys(WORDS);
 const sensor = (entity, state, kind, slot) => ({ entity, name: kind ?? 'Plain', state, a: kind ? { device_class: kind } : {}, slot, o: {} });
@@ -17,7 +16,7 @@ const tiles = classes.flatMap((kind) => [sensor(`binary_sensor.${kind}_on`, 'on'
 
 // A screen of two by four cards on large glass, where every word fits whole on its card.
 async function screen(batch) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(1280, 800, 149, 2, 4), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

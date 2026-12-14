@@ -5,12 +5,10 @@
 import { useScreenIconsStore } from "./screenIcons";
 import { defineStore } from "pinia";
 import { computed, ref, toRaw } from "vue";
-import { getJson, send } from "../api";
+import { getJson } from "../api";
 import type { HistoryPreview } from "../model/history-preview";
 import type { LightChoices } from "../model/light-presets";
-import { homeView, type HomeView } from "../model/overview";
 import { text as pluginText } from "../model/plugins";
-import { itemKey } from "../model/topbar";
 import type { Capability, EntityAction, Tile } from "../types";
 import { useInventoryStore } from "./inventory";
 import { lookups } from "./lookup";
@@ -170,35 +168,6 @@ export const useEntitiesStore = defineStore("entities", () => {
   // ---- The top bar's entity items as the screen will show them (header-preview), by item (model/topbar.ts itemKey) ----
   const topbarPreviews = ref<Record<string, any>>({});
 
-  // ---- The overview (app 0.4.0): every screen of the home with its home page, as its mockup draws it (model/overview.ts) ----
-  // What the overview draws with: the states of every home page's tiles and the values in their top bars.
-  let overviewFlight = false;
-  async function loadOverview() {
-    if (overviewFlight) return;
-    overviewFlight = true;
-    try {
-      const views = inv.inventory.screens.map(homeView).filter((view): view is HomeView => Boolean(view));
-      const entities = own(views.flatMap((view) => [...view.tiles.map(({ tile }) => tile.entity), ...view.keys.map((tile) => tile.entity)]));
-      for (let i = 0; i < entities.length; i += 60) {
-        const values = await getJson(`states?${query(entities.slice(i, i + 60))}`);
-        Object.assign(liveStates.value, values.states || {});
-      }
-      // One bar at a time: each home page's bar is one the add-on already accepted, which a mix of several bars is not
-      // (the same entity twice with another content is refused as a double).
-      const asked = new Set<string>();
-      for (const view of views) {
-        const batch = view.items.filter((item) => item.type === "entity" && !asked.has(itemKey(item)));
-        if (!batch.length) continue;
-        batch.forEach((item) => asked.add(itemKey(item)));
-        const data = await send("header-preview", "POST", { header: { items: batch.map(({ id: _id, ...item }) => item) } });
-        batch.forEach((item, i) => { topbarPreviews.value[itemKey(item)] = data.items[i]; });
-      }
-    } catch {
-      // The overview keeps what it has; the next visit asks again.
-    } finally {
-      overviewFlight = false;
-    }
-  }
 
   // ---- A sensor's history (the graph card, the map, a focused page and the navigation preview) ----
   // Asked once a minute at most per entity and span, 64 of them kept; a request that failed is asked again next time.
@@ -216,6 +185,6 @@ export const useEntitiesStore = defineStore("entities", () => {
   return {
     ...lookups({ entityName, iconNamed, automaticIcon, tileIconCp, liveOf }),
     capabilities, entityActions, subtitleValues, loadCapabilities, loadSubtitleValues, loadEntityActions, lightChoices, loadLightChoices,
-    liveStates, loadStates, loadLibraryStates, reloadState, topbarPreviews, loadOverview, loadHistory,
+    liveStates, loadStates, loadLibraryStates, reloadState, topbarPreviews, loadHistory,
   };
 });

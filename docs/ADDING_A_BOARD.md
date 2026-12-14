@@ -50,6 +50,7 @@ Then choose what the board includes:
   my_display`. When a second board turns out to share hardware with one that has no family file yet, move the shared
   part into one instead of copying it (`tools/check_packages.py` refuses a block two board files carry word for word);
 - one look: `looks/standard.yaml`, or `looks/compact.yaml` for glass too small for it;
+- with more than 4 MB of flash, `features/large-icons.yaml`: every icon at the large size too (docs/ICONS.md);
 - how its touch panel is read: `features/capacitive-touch.yaml` (GT911, GSL3670: pixels, no calibration) or
   `features/resistive-touch.yaml` (XPT2046: calibrated on the glass, and the board states the raw range it measured,
   `TOUCH_CAL_*`), or `features/no-touch.yaml` for a board without a touch panel (docs/PAPER.md);
@@ -215,10 +216,11 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
 - `screen_manager/app/claude_skill.py` `DESCRIPTION` names the boards from the catalog, and must stay at 200
   characters or fewer (`tests/test_show_page.py`). A new manufacturer's name can push it over, and
   `tests/test_show_page.py`, which quotes that list, then needs the new name.
-- The firmware preview builds one renderer per density and look in `boards.json` (`web/wasm/preview_profiles.py`), from
-  the first checkout entry of each pair. A board that brings a new pair, or sorts first for an existing one, changes
-  the preview: `web/wasm/generate_renderer_manifest.py --check` fails until it is rebuilt (`sh web/wasm/build.sh`, or
-  `.github/workflows/preview.yml` on the branch).
+- The editor's firmware preview has a profile for every way a board is drawn (`web/wasm/preview_profiles.py`). A board
+  that resolves to the fonts and sizes of one that is there shares its profile; any other gets its own by itself. Either
+  way the preview changes: `web/wasm/generate_renderer_manifest.py --check` fails until it is rebuilt (`sh
+  web/wasm/build.sh`, or `.github/workflows/preview.yml` on the branch), and `web/tests/firmware-geometry.spec.ts` then
+  holds the editor to the new board's pixels.
 - `tools/render/host.py` `HARDWARE_BLOCKS`, when the board brings a hardware block the host build must take out (the
   Waveshare 7B's `waveshare_io_ch32v003`).
 - A glass of e-paper: `features/paper.yaml` in place of the backlight, the panel as `paper_panel` with the driver's
@@ -250,6 +252,8 @@ What else a new board touches (the Sunton 8048S070, the Waveshare 7B and the JC8
   settings and in Home Assistant, all three the same entity (docs/SETTINGS.md, "A board's own settings").
 - A camera on the MIPI-CSI port: the board powers the sensor at start and names its I2C bus in `CAMERA_I2C` (the
   feature `camera_sensor`); the Screen camera plugin drives it.
+- A microSD slot for plugins (the feature `sd_card`): the part `hardware/parts/sd-card.yaml` with its pins (docs/SD_CARD.md, "A board with a
+  slot").
 - Bluetooth for plugins (the feature `bluetooth`, for a Bluetooth proxy) comes by itself with an `esp32_hosted:` block
   in the board's files, an ESP32-C6 beside the chip for Wi-Fi and Bluetooth: every ESP32-P4 board has it, nothing to
   state. An ESP32-S3 with an RGB panel never has it: Bluetooth takes the internal memory the panel and Wi-Fi need.

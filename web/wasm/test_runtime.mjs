@@ -1,14 +1,13 @@
 // Runs the actual WebAssembly renderer, without Vue or a second tile renderer.
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
 const width = Number(process.env.PREVIEW_WIDTH || 480), height = Number(process.env.PREVIEW_HEIGHT || 480);
 const columns = Number(process.env.PREVIEW_COLUMNS || 2), rows = Number(process.env.PREVIEW_ROWS || 3);
 const dpi = Number(process.env.PREVIEW_DPI || 170);
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
-const m = await createModule({ wasmBinary });
+const m = await createFirmware();
 assert.equal(m._preview_init(width, height, dpi, columns, rows), 1);
 let ms = 0;
 function tick(delta = 32) { ms += delta; m._preview_time(ms, 1789401840, 7200); m._preview_render(); }

@@ -29,6 +29,7 @@ the rule from its hardware, with no line in its board file.
 | `screen_motion::show(over, card)`, `screen_motion::hide(over, card)` | LVGL finishes what it still had to draw, the card is drawn first and whole, then the page dims around it on the glass itself; the way back in the same order | LVGL shows or hides `over` |
 | `screen_motion::dim(over, opa, keep, on)` | The dim alone, all of the glass but `keep`, for an overlay that moves its own part; the caller tells LVGL inside `screen_motion::quietly` | Returns false; the caller sets the style |
 | `screen_motion::settle(obj, set, from, to, speed, full, shortest, longest)` | What a finger let go travels on at the finger's speed and comes to rest | The same: it is plain LVGL |
+| `dissolve::run(part, within, ms, change)` | One picture mixes into the next on the glass itself (below, "A dissolve"); on the ESP32-P4 alone | `change` is made at once |
 | `screen_motion::start(anim)` | LVGL's own `lv_anim_start` | The same, except on a still glass (below) |
 
 ## A still glass
@@ -40,6 +41,40 @@ is left standing as it was made, one that would end stands at its end at once wi
 goes there and back rests where it began. An animation that keeps time for something, such as a key held long enough,
 is not motion and keeps LVGL's own call. Whoever draws again by itself, once a frame or once a second, asks `still()`
 and does it at a pace a print keeps up with (`still_glass.h`) or not at all.
+
+## A dissolve
+
+`dissolve.h` lets an opaque part of the glass, a photo in its place, go over into its next look. LVGL would draw both
+photos again for every step, 65 to 100 ms each on a 4.3-inch glass; here a step is one mix, by the ESP32-P4's PPA
+or by an ESP32-S3's CPU (`picture_mix.h`).
+
+1. The look on the glass is read from the frame buffer. The change is made with LVGL told quietly, and the next look is
+   drawn beside the glass (a snapshot of the object that holds the part, so a clock over the photo goes along) and turned
+   as the panel is: 44 ms on a Guition 4.3, once.
+2. Every step mixes the two straight into the frame buffer (`picture_engine::mix`), under the glass's lock.
+3. The last step is the next look to the bit, so the glass holds what LVGL thinks it holds.
+
+It takes two pictures of PSRAM while it runs (1.5 MB on a 4.3-inch glass, 4 MB on a 10-inch) and a third for a moment, and
+leaves 2 MB free (half a MB on an ESP32-S3), or the change is made at once.
+
+**Only what is to be seen.** The steps go past LVGL, so a part with something over it that `within` does not hold, a page under
+a screensaver or an alert, changes at once (`covered`).
+
+**LVGL counts.** It is told of the change with its invalidation off, in pairs, and only when there is room for the two looks:
+one "on" too many stays for good, and every quiet change of the firmware after it would draw. The area LVGL asks a driver
+about while it renders (`get_max_row`) is no change and is left alone.
+
+**What comes between.** What LVGL wants to draw within the rectangle meanwhile, a name that rolls on the page under a
+screensaver or the clock's next minute, waits for the end and is drawn then. It ends at the next step, and LVGL draws the
+whole rectangle, when something comes over the photo, when it moves or goes, when a stream takes the glass or the screen
+goes dark. `screen_motion::show` and `dim` finish it first. Only an object's place counts as coming over it, never its
+words (`laid_over`).
+
+Measured on a Guition 4.3 (480 x 800, 2026-12-12): 44 steps in 1.2 s, 10 ms each and 10.4 at most, and the panel never ran
+dry. On a Guition 4848S040 (ESP32-S3, 480 x 480): about 15 steps, 64 ms each. Not yet measured on a 10-inch glass; a glass that is
+turned changes at once on an ESP32-S3, whose engine does not turn.
+
+Who uses it: the photos of the SD card on a plugin's place (`ui::dissolve`, docs/SD_CARD.md).
 
 ## A line that rolls
 
@@ -93,5 +128,5 @@ fact goes into `hw::Caps`, never into the caller. Measure on real glass before i
 
 ## Places a change touches
 
-`screen_motion.h`, `glass.h` and `glass_core.cpp` (the veil), `sheet_motion.h`, `rolling_line.h` (a line that rolls), `hw.h` and `hw.cpp` (the rule),
+`screen_motion.h`, `dissolve.h` and `dissolve.cpp`, `picture_engine.h` (`mix`), `glass.h` and `glass_core.cpp` (the veil), `sheet_motion.h`, `rolling_line.h` (a line that rolls), `hw.h` and `hw.cpp` (the rule),
 `tests/test_sheet_motion.cpp`, `tests/test_hw.cpp`, this document, and docs/ARCHITECTURE.md when a rule changes.

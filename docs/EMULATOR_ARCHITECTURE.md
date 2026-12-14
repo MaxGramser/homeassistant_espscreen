@@ -1,47 +1,117 @@
 # Firmware preview architecture
 
-The tile editor remains Vue. Its optional device preview is a single canvas backed
-by LVGL and the actual `components/smart_display/runtime_tiles.h` renderer.
+There is one drawing of everything a screen shows: the firmware's C++. The editor runs that firmware in the browser,
+compiled to WebAssembly, and shows its pixels: a page, a card, the library, a proposed layout, the screensaver. The
+editor itself (Vue) draws its own controls only: a card's outline and handles, menus, fields.
 
 ```text
 Shared firmware YAML ── ESPHome codegen ── styles, widgets, fonts
 Shared runtime_tiles.h + ESPHome font.cpp + LVGL ── Emscripten ── WASM
 Manager's normal layout/header/state packets ── WASM receive()
-Browser pointer events ── firmware touch guard + LVGL pointer input
-Firmware ESPHome action requests ── browser transport ── Manager ── Home Assistant
-Home Assistant action responses + state packets ── firmware confirmation handling
+Firmware image requests ── browser transport ── Manager ── Home Assistant
 WASM display flush ── RGBA framebuffer ── canvas
 ```
 
-The host owns transport, time and input. Firmware owns tile placement, sizing,
-colours, glyph selection, detail rendering and page transitions. No browser tile
-renderer is a fallback. There are no HTML page dots over the framebuffer.
+The host owns transport and time. Firmware owns tile placement, sizing, colours, glyph selection, detail rendering and
+page transitions. No browser tile renderer is a fallback.
 
-Until its first frame the Preview says in the canvas's place what it is doing (`FirmwarePreview.vue`, `phase`): loading
-the firmware, then drawing the pages while it waits for the app's first answer. A step that takes longer
-than six seconds says it is still busy and why that can be, and an app that does not answer is named with its error
-while the preview asks again by itself ten seconds on. Only a firmware that goes no further (it did not load, or a
-frame threw) gives the dialog the editor's own drawing of the pages, with a line that says so and why. A still preview
-(the overview's, the editor's faces) says nothing: its owner keeps its own drawing until the firmware's is there.
+**The browser's own time.** The host's firmware has no time zone: its local time is UTC (`host_shims.h`
+`from_epoch_local`), so a test and a render give the same picture wherever they run. The preview hands it the browser's
+distance from UTC with every tick (`preview_time`, `host_utc_offset`), and every time of day the firmware writes reads
+as the clock beside it does: the top bar's clock, when a script last ran, a plugin's own clock. Before, only the clock
+was shifted, and a script that ran at 05:36 said 04:36 in the editor. `web/wasm/test_last_run.mjs` holds it.
 
-The binary is about 18 MB, and Home Assistant's ingress compresses no WebAssembly. So the build ships it packed: the
-editor's build (`packedFirmware` in `web/vite.config.ts`) writes `firmware_preview.wasm` gzipped, about 6 MB, as an
-asset of its own (`firmware_preview-<hash>.bin`), and the editor unpacks it itself with the browser's
-`DecompressionStream` before it hands the bytes to Emscripten (`web/src/wasm/load.ts`). The packing is fflate's, in
-JavaScript (`web/packed-firmware.ts`), not node's zlib, whose output differs from one machine to another: the bundle in
-Git has to be the very bytes CI builds, and `web/tests/packed-firmware.spec.ts` holds the hash of a fixed packing. It is named `.bin` and is
-served without a Content-Encoding, so no server or proxy on the way unpacks it first. The build drops Emscripten's own
-reference to the unpacked file, so the bundle in Git and in the image carries the packed binary alone. `npm run dev`
-and the tests take the file as it is, and the loader tells the two apart by their first bytes. The firmware's
-plugins are unaffected: their modules come from the add-on and are linked from memory.
+The layers, each knowing only the one below it:
 
-Taps control the Home Assistant instance connected to Screen Manager, including
-real devices if that instance has them. The host copies the firmware's existing
-ESPHome service requests into a queue, relays them through a CSRF-protected endpoint,
-and supplies Home Assistant's success/refusal to the firmware's normal callbacks.
-Live entity changes and a post-command refresh use the manager's device state packets.
-There is no browser switch simulation or duplicate thermostat action logic. Commands
-must target an existing entity and an action Home Assistant offers for that entity.
+| Layer | Where | What it answers |
+|---|---|---|
+| The files | `web/src/wasm/load.ts` | The binary (compiled once for every preview on the page), the fonts of one kind of glass, a plugin's module |
+| The protocol | `web/src/wasm/session.ts` | The hello and the numbered messages a screen gets |
+| A screen's glass | `web/src/composables/useScreenGlass.ts` | What a screen is drawn with: its board, pixels, grid, look, inks, plugins and settings |
+| One preview | `web/src/components/FirmwarePreview.vue` | A layout on a glass, kept up to date with Home Assistant, its pages on demand |
+| Who shows it | `GlassFaces.vue` (the editor's pages and cards), `LayoutPictures.vue` (a layout that is only proposed), `ScreenPicture.vue` (a screen of the overview), `SaverPicture.vue` with `wasm/saver.ts` (the screensaver) | |
+| The pixels | `web/src/model/pixels.ts` | A card cut from the firmware's frame, a page without its cards |
+| A picture | `web/src/components/CanvasPicture.vue`, `model/paint-queue.ts` | The glass's pixels at the size they are seen at, all pictures of a frame measured and then painted together |
+
+A new card, a new clock face or a plugin's tile needs nothing in any of these.
+
+Nothing in the editor is touched through the firmware: no finger lands on a preview, and the editor sends Home Assistant
+nothing for one. The full view that did ("Preview") is gone: the pages are the preview.
+
+### Every glass its own profile
+
+The firmware works its sizes out while it is built (docs/RESPONSIVE.md): the glass's millimetres give the scale of every
+font, circle, margin and gap, and a board may differ in one of them (a larger title on a 7-inch, a bar three pixels
+lower). So the preview is built with a profile for every way a board is drawn: `web/wasm/preview_profiles.py` resolves
+each board's own files and compares what reaches a pixel (its fonts, its pictures, its frame, its boot bindings). Boards
+that come out the same share a profile (the five 10.1-inch panels do), a board that differs in one number has its own, and
+the next board added gets one by itself. The glass's pixels and the grid are no part of a profile: they are handed over
+when a preview starts (`preview_init`).
+
+The editor asks for its board's profile (`profileOf` in `web/src/model/preview.ts`, from `web/src/wasm/renderer.json`). A
+glass without a board of its own (a preview screen sized by hand) takes the board that stands for its density.
+
+The editor lays a page out (where a card lies, what a finger drags) with the same numbers, and
+`web/tests/firmware-geometry.spec.ts` asks the real preview for every board, lying down and standing up, with and without
+the page bar, where each card stands: the two must agree to the pixel.
+
+### What a browser carries
+
+Measured on 2026-12-13. A preview was one file of 28 MB (7.3 MB packed), of which 23 MB were the glyphs of every board at
+once, and each screen on the overview held a copy of it. Now:
+
+- **The binary** holds no glyphs: 6.8 MB, 2.4 MB packed. It is compiled once for the page, and every preview is only a
+  memory of its own. There is one per tier of the firmware (docs/MODULES.md): a board with 4 MB of flash runs the lite
+  one, whose energy card is rows and whose covers are flat, and the editor shows it with that very build.
+- **The fonts** are a file per profile (`web/src/wasm/fonts/<profile>.bin`, written by `generate_host_ui.py`): 0.2 to
+  3.2 MB, 0.07 to 0.5 MB packed, of which a screen loads its own alone. A glyph's table in the binary says where its pixels
+  start in that file, and `take_fonts()` turns the places into addresses when the file is handed over (`preview_fonts`,
+  before `preview_init`).
+
+- **A step** draws what changed. The preview keeps its picture as a board with a frame buffer does
+  (`LV_DISPLAY_RENDER_MODE_DIRECT`), so a name that rolls by costs its own strip, and only that card's pixels are copied.
+- **The pace** follows the computer (`web/src/model/pace.ts`): what moves by itself is drawn up to 20 times a second and
+  never for more than a sixth of the time, so a small laptop draws the same picture less often and stays quick under the
+  hand. A page out of sight, a hidden tab and a screen at rest cost nothing.
+
+- **In sight, and near it.** One observer for every card (`composables/useSight.ts`) says which are in sight and which a
+  scroll reaches next. Those are drawn first and ahead, so a library of hundreds of tiles scrolls without an empty card.
+- **The library is pictures too.** A tile the library offers is drawn once and kept in the browser
+  (`model/face-cache.ts`), under the key of its face. It shows what the tile will look like, not what the entity reads
+  now, so the picture of an earlier visit is as good as a new one and the library of a second visit asks the firmware
+  nothing. The kept pictures are unfolded one by one as a card first asks for one, never all at the start.
+- **The overview is pictures.** A screen of the overview is a picture its firmware drew (`ScreenPicture.vue`), kept in
+  the browser under a hash of what it shows: the screen, its glass and look, the language, the firmware and its home
+  page as it is laid out. The kept picture stands at once, and the app keeps these pictures for other browsers too
+  ("Kept in the app", below), so a phone shows the overview before any firmware has started. But what a kept picture
+  shows of the moment (a lamp that is on, a temperature, the time) is of the moment it was drawn, days ago perhaps and
+  in another browser. So a screen in sight is drawn again in its turn, two at a time at most (`model/turns.ts`), and
+  its kept picture stays until the new one stands still with its own pictures in it: no cover is seen to go and come
+  back. A firmware goes as soon as its page stands still, and none starts for a screen out of sight, or for one drawn
+  less than a minute ago (`FRESH`: an overview left for a tile and come back to is not drawn over and over). Eight
+  firmwares at once left an iPhone's page without memory. Measured 2026-12-14 with eight screens in sight: every
+  picture stood after 2.4 s (six after 0.8 s, from the app), and all eight were of that moment 7.8 s after the
+  overview opened.
+
+**Never one canvas drawn from another that is written again.** Safari queues the drawing and writes the pixels first, so
+a card got the pixels of the page after it (an iPhone, 2026-12-13: 894 of 900 pieces wrong, none in Chrome). The
+firmware's frame is read where the firmware keeps it and a piece is written straight onto the canvas that keeps it
+(`model/pixels.ts`, canvases with `willReadFrequently`). `web/tests/pixels.spec.ts` holds the one way.
+
+### What the app sends a preview
+
+The app shapes its messages for a screen by the features the screen's hello says. A preview says none, so the app asks
+what a preview of that board draws: `core.PreviewFeatures`, every feature of its own firmware less the modules that
+board's tier of the preview is built without (`preview_lacks` in `boards.json`, from `modules.py`) and less what a
+browser lacks. A CYD's preview is so sent what a CYD is sent.
+
+Home Assistant's ingress compresses no WebAssembly, so the build ships these files packed: `packedFirmware` in
+`web/vite.config.ts` writes each gzipped as an asset of its own, and the editor unpacks it itself with the browser's
+`DecompressionStream`. The packing is fflate's, in JavaScript (`web/packed-firmware.ts`), not node's zlib, whose output
+differs from one machine to another: the bundle in Git has to be the very bytes CI builds, and
+`web/tests/packed-firmware.spec.ts` holds the hash of a fixed packing. They are named `.bin` and served without a
+Content-Encoding, so no server or proxy on the way unpacks them first. `npm run dev` and the tests take the files as they
+are, and the loader tells the two apart by their first bytes.
 
 The modules of the full tier that draw from what the add-on sends are built in (`preview` in
 `components/smart_display/modules.py`, every source file of each by its `units`), so the preview draws a robot's larger
@@ -51,15 +121,9 @@ it, and a tap on it does nothing (`runtime_model.h`, `valid_entity`). A tile the
 layout undrawn. An emoji in a text is drawn as its icon through the shared core's own `text_icons::bind` line, which
 `generate_host_ui.py` reads. `web/wasm/test_text_icons.mjs` proves both.
 
-A board of e-paper is previewed on paper (docs/PAPER.md, "In the editor's Preview"): the browser gives the
+A board of e-paper is drawn on paper (docs/PAPER.md, "In the editor's Preview"): the browser gives the
 preview the board's inks before it starts (`preview_inks`), the firmware takes the glass of ink from there, and the
 flush runs the paper glass's own ink step (`paper_ink.h`) over every frame.
-
-Holding the title bar opens `settings_screen.h`, using the same boot geometry, fonts and navigation as
-the panel. `settings_transport.h` binds its rows to the selected panel's settings and board Extras.
-Extras arrive through the existing per-device SSE stream; the browser supplies values, never widgets.
-Writes use the existing validated settings endpoints and require **Taps control devices**. Virtual
-screens have no hardware Extras, and the host does not bind restart or calibration actions.
 
 `renderer_host_api.h` declares the browser adapter's C interface. A source fingerprint
 covers the shared renderer's local dependencies, generated UI/font assets, UI-related
@@ -127,17 +191,15 @@ The add-on's normal state packets for the plugin tile (its options, its data) �
 - **A module is the plugin's component and its start.** `build_plugin.py` compiles every `.cpp` of the component and
   generates what the screen's build generates for it (`smart_display.register_plugin`): its object, its id and version,
   its tiles' memory, its texts in every language (one is chosen when the preview starts it) and a call of its
-  `setup()`. Its last section, `tessera`, says what it is: `{id, version, api, abi}`.
+  `setup()`. Its last section, `tessera`, says what it is: `{id, version, api, abi, reads}`.
 - **The number that says whether a module fits** (`toolchain.plugin_abi`, the preview's `preview_plugin_abi()`,
   `plugin_abi` in `renderer.json`): the pinned Emscripten, LVGL and ArduinoJson, the defines, LVGL's configuration and
   every header of the core a plugin can reach through the plugin API, as they are written. A module calls straight into
   the preview's memory, so one built against other headers would be wrong without any error; the number makes it unfit
   instead. A change to `theme.h` or `plugin_api.h` is a new number, and every module is built again for it.
-- **What a module may include** is `web/wasm/host_include`: the plugin API and the few headers of ESPHome a tile needs
-  (`Component`, `millis`, the log macros). A plugin that needs or brings hardware (a speaker, a camera) has nothing a
-  browser can run and is not built, with one sentence saying so. A plugin whose `plugin.yaml` makes ESPHome entities
-  for its component to read (a switch, a sensor of Home Assistant) is not built yet either: that needs ESPHome's own
-  code generation for the plugin, which the preview does not run.
+- **What a module may include** is `web/wasm/host_include`: the plugin API, the few headers of ESPHome a tile needs
+  (`Component`, `millis`, the log macros) and the kinds of entity a plugin can be handed (below). A plugin that needs or
+  brings hardware (a speaker, a camera) has nothing a browser can run and is not built, with one sentence saying so.
 - **Where a module comes from.** The plugins repository builds one for every release its index lists, for the preview
   of main and of dev, and publishes them on its branch `modules` (`modules/<number>/index.json`,
   `modules/<number>/<id>-<version>.wasm`). The add-on reads the list with the index, fetches a module once, when an
@@ -164,7 +226,62 @@ The add-on's normal state packets for the plugin tile (its options, its data) �
   index, at most every ten minutes; and a module's address names its version and the preview's number, so a browser
   keeps it for a day.
 - **A plugin without a module is no error.** The preview draws its tile as a screen without that plugin does (a plain
-  card that says the plugin is missing), and the page editor keeps its own drawing of it.
+  card that says the plugin is missing), and the page editor says which tile it is.
+- **A top bar item** of such a plugin would be missing without a word, since an item says by itself when it shows. So
+  on the editor's pages its manifest's `example` stands in its place: the editor names the items (`bar_examples` of
+  `POST api/firmware-preview`, `stoodIn` in `web/src/stores/topbar.ts`), the add-on puts the example in the bar in the
+  language of the screens (`Plugins.bar_examples`, `header_bar.plugin_example`), and the firmware draws it as any item,
+  with the room it takes. The page lays nothing over it: a layer that dimmed it stood where the editor worked the bar out
+  by itself, and half over the words whenever a value beside it was newer on the page than in the editor (2026-12-14).
+  With the plugin's module in the preview the plugin draws its item itself. The overview shows no example: its picture is the
+  screen as it is. The bar at the head of the inspector shows the example always, and the item's settings say
+  that it is one; an item whose plugin is not on the screen is hidden there, with that as the reason.
+
+### What a plugin is wired to
+
+On a screen a plugin gets more than its tiles' messages. Its `plugin.yaml` makes entities of ESPHome (a sensor that
+follows Home Assistant, a switch a person sets), its `to_code` hands them to its code, and its code asks the app for a
+fetch or for a calendar's events. The preview gives a plugin all of it, by one road for every plugin:
+
+```
+plugin.yaml + to_code ── read by web/wasm/plugin_wiring.py ── the module's start: stand-ins made, setters called
+the module's `reads`  ── screen_manager/app/plugin_reads.py ── this screen's values ── op `plugin` to `<id>:in` ── the stand-ins
+tessera::send()       ── POST api/firmware-preview/ask ── Plugins.reply, as a screen's question ── op `plugin` to `<id>`
+```
+
+- **`to_code` is read, never run.** A plugin is someone else's code, and the place that builds modules holds keys. The
+  reader knows the part of Python such a function is written in (the config's keys, constants, `if`, `for`, f-strings)
+  and the calls that hand something over (`cg.new_Pvariable`, `cg.get_variable`, `cg.add(var.set_x(...))`,
+  `cg.add_define`). Anything else ends the build with its line as the reason. Nothing is guessed: a setter that was not
+  called is a null pointer in the page of whoever opens the editor.
+- **The kinds of entity** are one table (`plugin_wiring.KINDS`) and a class each in `host_include/host_entities.h`, with
+  ESPHome's names, fields and calls: `sensor`, `text_sensor`, `binary_sensor`, `switch`, `number`, `select`, `button`,
+  of the platforms `homeassistant` and `template`. Another kind is a line and a class. They are no part of the number a
+  module and a preview share, as only a module includes them (`host_plugin.h` stands before each of its files).
+- **Where a value comes from** is said by the module itself (`reads`), so the app needs no knowledge of any plugin: an
+  entity of Home Assistant, with the person's input filled in and else the plugin's default, its state or one
+  attribute, as the text the ESPHome integration would send; or the screen's own entity of that name, so a switch in
+  the plugin's settings stands as it stands on that screen. A sensor only the plugin fills has no source, and the app
+  leaves it alone. The editor follows those entities as it follows its tiles' (`follows` in the answer).
+- **A question only reads.** In a preview nobody touched a screen, so the app answers a fetch of the plugin's own and
+  the commands its manifest names that read (`plugin_reads.READS`), and refuses any other. It is the same code that
+  answers the screen, counted apart from it.
+- **Its pictures follow the same rules as on the screen.** A preview's question for a picture is looked up in the layout
+  that preview compiled, with the plugins of the screen it shows (`Manager.plugin_home`), so a map or a poster is there
+  where that screen may show it.
+- **An example brings its own home.** Where a tile shows the plugin's example, `states` and `commands` of its
+  `preview.yaml` stand in for the entities this home does not have, and only for those.
+- **A card is kept when it has its answer.** A plugin reads its entities in `on_tick`, once a second, and many ask in
+  `on_interval`. The editor looks at a page for a few milliseconds, so the preview gives the plugins those moments with
+  the page and after every message (`moments_owed` in `firmware_preview.cpp`), and while a question is out the plugins'
+  cards say `wait`, as one whose picture is on its way. The overview's picture of a screen waits for it too, and where an item
+  in the home page's bar says what the plugin's tile on another page read, the preview goes by that page first, unseen
+  (`FirmwarePreview.vue` `visitsOf`).
+
+A maker sees whether a plugin has a preview by building its module (`web/wasm/build_plugin.py <folder>`): exit 2 with
+one sentence says what has no stand-in. Measured 2026-12-14 with the plugins repository's own build: 50 of the 56
+plugins of the index have a module. Four of the six others need hardware and one draws nothing. `wifi_qr` keeps its placeholder: its `plugin.yaml` adds a widget of LVGL's to the screen's build,
+and its card is a Wi-Fi password.
 
 Known limits, each with its cause:
 
@@ -175,24 +292,42 @@ Known limits, each with its cause:
   poster and, for the bench, a file to show in its place (`pictures`). The add-on asks the address itself, as for a
   tile on a screen, and does not read those files; an address that is a stand-in gives no picture. A tile on a page
   shows its real pictures.
-- **No module** for a plugin that needs or brings hardware, one whose `plugin.yaml` makes ESPHome entities of its own,
-  and one added with a link or from a branch. Each keeps the editor's own drawing. The second kind is eleven plugins
-  of the index today, and what building them takes is in docs/open-issues/plugin-modules-with-esphome-entities.md.
-- **A card on a page out of sight of the hidden firmware** (more asked faces than one page holds) follows the clock
-  once a minute, not each second: a countdown on it steps by the minute until its page has the glass.
+- **No module** for a plugin that needs or brings hardware, one whose wiring has something without a stand-in (below),
+  and one added with a link or from a branch. The editor names each where it stands.
+- **What a plugin keeps in flash starts empty** (`global_preferences`): a pomodoro that counts on a screen stands at
+  its beginning in the preview.
+- **A plugin's clock face is drawn without its entities' values** (`web/src/wasm/saver.ts`): they hold what they start
+  with. No plugin of the index has a face that reads one.
+- **A card on a page out of sight** follows the clock once a minute, not each second: a countdown on it steps by the
+  minute until its page is looked at.
 
 ### The page editor's own cards
 
-The editor draws every card itself, from the firmware's numbers (docs/PAGES.md), so that a card can be chosen, dragged
-and resized. A card it cannot draw well enough that way is shown as the firmware drew it, cut from the firmware's
-frame, on the editor's own card, which stays the editor's: its outline, its handles and its menu are the same. Today
-that is a plugin's tile, on a page and in the library. The road is one, and any other card can take it later.
+The editor draws no card itself. Every card, on a page, in the library, in the inspector's head, beside a choice that is
+pointed at and under a drag, is the firmware's own drawing, cut from a firmware preview's frame, and so is the page around
+the cards: its top bar, the panels and titles of its sections and its page bar (`PageGlass.vue`). A change to a card is
+made once, in C++, and the editor shows it with the next build of the preview. The editor's own card (`TileCard.vue`) is a
+frame only: its ring, its handles, its menu, its remove key and its place on the grid.
 
 **One call.** `useFace(() => ask)` in `web/src/stores/faces.ts` gives a component the picture of a card for as long as
-it stands: it asks while it is wanted and gives the asking back when it leaves. `TilePlugin.vue` is its caller. Which
-tiles take a firmware-drawn face, and what draws them, is decided in one place outside the store,
-`drawnBy()` in `web/src/stores/plugin-code.ts`: a plugin's tile whose plugin has a module in this screen's preview.
-The store knows a tile, a size and a glass, and nothing of plugins.
+it stands: it asks while it is wanted and gives the asking back when it leaves. `TileFace.vue` is its one caller.
+What a tile asks is decided in one place, `faceOf()` in `web/src/model/faces.ts`: the tile, its cells, what draws it
+(`firmware:` and the preview's own build for every card, or `drawnBy()` in `web/src/stores/plugin-code.ts` for a
+plugin's tile, whose plugin brings a module of its own), and the keys under a bedside clock. While the firmware has not
+drawn a card yet the card waits with its name; while the only picture there is was drawn for other cells that one stands
+in, dimmed, until the new one comes (stretched over its new place where the card grew, cut to it from the top left
+where it was made smaller, so its words are never pressed together), and only a picture of the same tile: a cell that gets another tile
+(one dropped where a tile stood while it was dragged) waits with its name. A tile just put down shows the library's
+picture of it. A plugin
+without code for the preview (it brings hardware or makes entities of its own, or runs from a branch) has no card to ask
+for: its tile says with its icon, its name and its plugin's name which tile stands there, and that the card is on the
+screen, since the firmware alone would draw it as missing.
+
+**A choice before it is made.** `useTilePreview()` shows a tile as a choice would leave it: `show(tile)` while the pointer
+is on it, and `offer(() => tiles)` for the ones that may be next, which are drawn ahead so nothing is waited for. What the
+tile would be comes from the very function the click uses (`withOption`, `sizedTile` in `web/src/editor/tiles.ts`), so a
+choice never looks different from what it becomes. Every list of choices uses it (`ChoiceField.vue` with `preview-key`, the
+icons, the backgrounds, the sizes in a tile's tip, the grips while they are pulled), also for a tile that is not selected.
 
 **One key.** A face is keyed by what is drawn and never by where it stands (`faceKey`). A tile moved to another cell,
 a copy of it, and the same tile shown in the library ask the same question and share one picture. The key is its own
@@ -203,20 +338,92 @@ full text, not a short hash: it names a picture kept for weeks. Its parts, and w
 | The glass: the screen's id | What is installed on that screen and how it is set: its plugins, their versions and inputs, its settings. Two screens never share a card. |
 | The glass: pixels, grid, density | The size of a cell and of everything on it. |
 | The glass: look and language | Light or dark, and the words the firmware writes. |
+| The glass: the page bar | Without one (a screen of one page, or with its page buttons off) every card is a little higher. |
 | What drew it (`by`) | The code that draws this kind of card: the plugin, its version, and the preview's own number. A card another version drew is another card, so an update never shows an old one as today's. |
 | The tile type, its cells | `plugin:<plugin>.<tile>` and columns by rows. A card is drawn per size, never scaled: a plugin lays itself out differently at each. |
 | The tile's name and options | As the screen gets them, with the options in a fixed order. |
 | `example` | Whether the card shows the plugin's own example instead of what the tile reads now (below). A tile nobody set up and a library sample have the same options and must not share a card. |
+| The keys under it | A bedside clock draws the keys under it on its own card: their places, entities, names and options. Only a tile that holds keys has this part. |
+| Its place on a page with sections | Sections make the cards of their page lower and narrower (docs/PAGES.md "Sections"). A card there is keyed by its place and the blocks of the page's sections, and by nothing on any other page. |
 
 Widen the key when something else starts to change the picture, and only then.
 
-**One firmware, fed what is asked for.** `GlassFaces.vue` keeps a single preview nobody sees (`FirmwarePreview` with
-`manual`). It does not run the draft. It runs a layout made of the asked tiles alone, each at a place of its own on
-pages of the screen's own grid. So the add-on shapes messages only for those tiles, a card is drawn in the screen's own
-look whatever section it stands in on its page (the editor's own filter for a contrast section then applies once), and
-there is no second firmware for the library. It lives while a face is asked for and a minute after, on the glass it
-was asked for: on another screen, or in another look or language, it goes at once, so a screen whose pages ask for no
-face runs no firmware behind them.
+**One firmware, living in the draft.** `GlassFaces.vue` keeps a single preview nobody sees (`FirmwarePreview` with
+`manual`). It runs the draft as it stands, page for page, so its top bars, its sections and every card on them are the
+screen's own, with the library's cards on pages behind it that are in no row and no Dock (`model/face-layout.ts`,
+`draftLayout`). Three layouts follow each other:
+
+1. `own`, the draft alone: the first thing it gets, so the pages stand before anything else is asked of the app;
+2. `quick`, the cards that have no picture yet, alone: a name typed, a size pulled, a choice pointed at. Such a layout is
+   small, so it is there and back in some tens of milliseconds;
+3. `live`, the draft and what shows a tile of it another way (a choice pointed at), 0.7 s after the last change, where
+   it stays and follows its values. What the library offers is never part of it.
+
+**What is drawn first.** One rule decides what the next `quick` layout holds (`wanted()`), and it is the order of what
+somebody is waiting for:
+
+1. a tile of the draft without a picture, one just put on a page above all. It goes at once, also over a layout of
+   library cards that is still on its way;
+2. what the library offers in sight;
+3. what a scroll reaches next (near), at most 24 cards at a time.
+
+What the library holds further away is not drawn until it comes near. A layout on its way that holds nothing in sight
+any more (the library was scrolled on) makes room for the cards that are, at most once in 400 ms, so a library being
+scrolled asks the app for one layout where it comes to rest.
+
+**Nothing is read from a layout on its way.** The firmware numbers its cards by their place, so a card read while the
+layout before still runs would be another tile's picture. `FirmwarePreview` gives no card until the firmware has the
+layout as it is now, and says with `synced` which layout that is; `GlassFaces` reads only from that one.
+
+**An app that goes away under the page.** The app restarts for an update while an editor stands open. A request
+that was under way then may never be answered, and a browser waits for it for as long as the page stands. Whatever
+counted on the answer waited with it: the preview drew nothing more and asked nothing more, the save button turned for
+good, and over plain http, where a browser keeps six connections to one host, a few such requests left none for any
+other. So every request the editor makes by itself ends after a time of its own (`model/within.ts`): a layout after
+twenty seconds, a picture after twelve, a question to the app's keeping after ten, the top bar's values after fifteen.
+The one who asked asks again, so a preview is drawing once more within half a minute of the app's return. A save,
+which the app answers at once, is given up after thirty seconds; the draft stays and the saved revision is read
+before the next attempt.
+
+**A card that waits for its picture.** `preview_cards` marks a card `wait` while its own picture is on its way, or
+while a spinner turns in it (a map that has no map yet). What happens then depends on whose card it is:
+
+- A tile of the draft is taken as the glass has it, at once. Its page lives, so the picture follows when it comes and a
+  spinner in it turns: a face taken while its card waited (`spun`) is taken again at every frame the firmware draws.
+  One that has a picture of an earlier visit keeps that until the new one is there.
+- A tile the library offers is drawn once and kept, and a picture of a spinner would stand still for ever. It shows the
+  editor's own moving wait until its picture is there. When the picture has not come after the firmware stood on its
+  page for six seconds, the card stands with its name and "No picture yet" (`faces.lacking`), and is not asked for
+  again in this visit.
+
+**The glass stands on a page that waits.** The firmware fetches the pictures of the page on its glass first and lets
+those of other pages wait (`picture_loader.h`). So when the cards that wait are on more than one page, `GlassFaces`
+stands on one of those pages for three seconds, then the next (`STAND`, `lingers()`). Turning between them at every
+step would leave none of them the time to fetch anything, and a camera in the library would wait for ever.
+The same holds once the firmware lives in the draft, and there it is stricter. The firmware starts a download only
+when no page was turned for most of a second (`camera_view.h`, `SETTLE_MS`: on a real screen a download that starts
+during a swipe is for a page on its way past). The editor shows every page in sight that has something moving, a name
+that rolls by, by turning to it at every step, forty turns a second with two such pages, so a tile that needed a
+picture never got it. A page whose card waits for a picture therefore has the glass to itself (`hang`) until the
+picture is there, six seconds at most; after that it is left alone for a minute and its cards stand as the glass has
+them. Measured on a real home: a tile put on a new page got its picture after 1.9 s, where before it never came.
+
+**Requests in the right order.** Three rules keep a slow app, or a home reached from far away, from holding the editor
+up. A request for new values never goes out over a layout that is on its way: that would throw the layout's answer away
+and start over, and in a home where some sensor always changes the layout would never arrive. The pictures the cards ask
+for (a camera, a map, a cover) wait in one line of three for all previews (`pictureLine` in `model/turns.ts`), because a
+browser keeps only a handful of connections to one host and a layout must not wait behind them. And a picture asked for
+a layout that was replaced meanwhile is not fetched. A question or a download that is not answered within twelve seconds is given
+up, so one that hangs never holds the line, or the one download at a time, for good.
+
+It lives while something is asked for and a minute after, on the glass it was asked for: on another screen, or in another
+look or language, it goes at once.
+
+**One refused tile is one card.** A layout is refused whole, by the editor's rules (`validatePages`) as by the
+add-on's, and a layout of a hundred unrelated cards must not be lost for one of them. `faceLayout()` leaves out what the
+editor's rules refuse, and the add-on, asked with `cards: true`, answers with the slots it takes in no layout
+(`refused`, `page_layout.refused_tiles`) instead of an error; the rest is asked again without them. A refused tile waits
+with its name, and the console says which it was and why. Never let a layout of cards fail in silence.
 
 **What it is loaded with, and when it stops.** What a screen runs is read from the add-on's list of installed plugins,
 by the screen's id (`nodeOf` in `model/plugins.ts`, the key every part of the editor reads that list by). `codeFor`
@@ -225,7 +432,20 @@ waits for that list, so a preview that starts with the page is not started witho
 reload. A refresh the add-on refused or did not answer, as when the app restarts under an open page and a write waits
 for its new token, is asked again by the preview ten seconds on, and no card is copied meanwhile (`failed` with
 `final` false). A firmware that cannot go on (it did not load in this browser, or it threw in a frame) ends it for
-that glass and that code: every card keeps the editor's own drawing, and nothing is tried again and again.
+that glass and that code: the cards keep what was kept from the last visit, or wait with their names, and nothing is
+tried again and again.
+
+**Parts of a card.** The editor answers on parts of a card: a click on its icon opens the icons, a click on its name
+the name, a bedside clock's key opens that key's tile, and a free place under the clock takes the next tile. It knows
+where they stand because the firmware says so: `preview_cards` (`web/wasm/firmware_preview.cpp`) reports, beside each
+card's box, the box of its icon circle (`icon`) and of its name (`name`) where the card draws them, and for a key of a
+bedside clock the tile that holds it (`parent`) and its place (`key`). `partsOf()` in `stores/faces.ts` keeps them
+with the face, relative to the card, and `TileFace.vue` lays a transparent part over the picture at each, in shares of
+the card so they stand right at any zoom. No number of the firmware's layout is written a second time in the editor.
+
+**The glass's colours.** The page around the cards, its empty cells and the page bar take the firmware's own colour
+roles (`theme.h`, read at build time) in the look the screen is set to (`model/glass-colours.ts`, set by `App.vue`), so
+a screen in Dark mode has a dark page in the editor too, as its cards are.
 
 **A tile on no page shows the plugin's own example.** A tile in the library has no id, and nothing of its own to read:
 drawn as it is, it would say that it waits to be set up. The request names the slots that want the example
@@ -236,25 +456,119 @@ app's own shaping (`Plugins.tile_message`: the fetch's map, the entity's part, t
 is asked of a web service or of Home Assistant for it. The file comes from the plugin's folder, or once from GitHub at
 the plugin's commit, kept under `data/plugins/examples`. A plugin without the file shows the tile as it waits.
 
-**Asked, not polled.** The firmware is handed a new layout when what is asked for changes, and new values when the
-add-on has them: the entity stream for the entities of the asked tiles, and the preview's slow refresh behind it. Its
-clock has to run for a card that counts on it, so it takes one step a second while a face is asked for and the page
-is in sight, and stops entirely otherwise. A card is copied only when the firmware says its pixels changed:
-`preview_cards` carries a count per card that moves when that card looks different (told from the pixels of the frame,
-since the display redraws whole frames and a card redrawn the same has not changed). A step in which nothing changed
-copies nothing, not even the frame. With more cards than one page holds, the firmware stays on a page while one of its
-faces is still to come, and looks at a page out of sight when a face of it was never drawn, when new values came, and
-otherwise every ten seconds. While the layout changed and the firmware does not have it yet, nothing is taken.
+**Drawing is quick, waiting is not.** A page of cards takes the firmware about 2 ms; a camera's picture takes the house
+a second. So `GlassFaces.vue` does the two apart. As soon as the firmware has a layout, one sweep over its pages draws
+every page and every card that has no picture yet, those in sight first (measured 2026-12-13 on a home's own screens: the
+whole draft, 54 tiles, in 0.75 s from the first request). Only then is a page stood on whose cards wait, at most 5 s, three
+times. A card that has a picture keeps it meanwhile.
 
-**Kept between visits.** The cards are kept in the browser by the same key (`model/face-cache.ts`, IndexedDB).
+**The firmware says what a card is doing.** `preview_cards` reports with each card `wait`, a picture it still waits for (a
+camera, a cover, a map, a plugin's own), and `moves`, whether anything in it is in motion (a name that rolls by, a
+spinner), both asked of LVGL and of the picture loader and never of a list of tile types. So a new card or a plugin waits
+and moves right by itself: a page with a card that moves in sight is drawn 20 times a second, any other once a second, and
+a card that waits for its picture turns its spinner over the tile's name.
+
+**A card never shows what it was on another screen.** While a new picture is on its way the last one stands, but only of
+the same screen (`useFace`): the library of the next screen holds the same tiles, and they stood for seconds in the look
+of the screen before, pressed into this one's cells. And what the editor draws itself around them, the strip the library
+stands on and an empty cell, has the colours of the glass it is for: the firmware's roles, and for a screen of e-paper
+its ink table in the greys a panel shows (`web/firmware-theme.ts` `inkedRoles`, read from `theme.h` and `paper_ink.h`).
+
+**Asked, not polled, and nothing copied twice.** The firmware is handed a new layout when the draft changed or a card is
+asked for that it does not have, and new values when the add-on has them: the entity stream for the entities of the asked
+tiles, at most every 5 s since in a home some sensor always changes, and a slow refresh behind it. A card is copied only
+when the firmware says its pixels changed: `preview_cards` carries a count per card that moves when that card looks
+different, and `preview_glass` one number for the page around them. A step in which nothing changed copies nothing, not
+even the frame. The clock stops while nothing is asked for or the page is out of sight. While the layout changed and the
+firmware does not have it yet, nothing is taken.
+
+**A hidden tab holds no connection.** A browser keeps at most six connections to one host over HTTP/1.1, which is what
+Home Assistant speaks, and shares them among all its tabs. An open stream holds one for as long as it is open, and an
+editor has two: the app's news (`stores/inventory.ts`) and the values of the asked tiles (`FirmwarePreview.vue`). Three
+tabs of the editor therefore held all six, also the two nobody looked at, and from then on nothing was answered in any
+of them: tiles stayed dimmed or at their spinner without an error (measured 2026-12-14; the fifth tab opened after one
+another did not load at all). A tab that is hidden now closes its streams and reads everything again when it is shown,
+and eight tabs each stand in half a second. Every new stream does the same: open it only while the page is visible.
+
+**The glass's own pixels.** A card and a page are kept at the glass's size, and shown through `CanvasPicture.vue`: scaled
+once, with care, to the very pixels the place has on this monitor, instead of by the browser, which skips pixels of a
+canvas it shows smaller and breaks thin letters. Shown at its own size or larger, a picture keeps every pixel.
+
+**Kept between visits.** The cards are kept in the browser by the same key (`model/face-cache.ts`, IndexedDB). Nothing
+waits for that keeping: an answer that takes longer than 1.5 s is no answer, a glass is asked for its keys alone, a
+picture is read when its card comes near, and what was drawn is written once and again when the page is left. With 3214
+pictures in it a single question took 21 s in Chrome, behind the editor's own reading and writing there, and the library
+stood still for 54 s; since 2026-12-14, with 3200 pictures kept and a thousand entities, what was drawn before stands
+0.3 s after a jump through the library and what is new in 1 to 2 s, in Chrome and in WebKit, over 24 changes of screen
+and 120 jumps. A firmware that ended (a bad frame, a browser short of memory) starts again after 2 s, longer each time.
+
+**What is shown is what is held.** A card of the library is asked for while it is near (`TileFace.vue` `far`), and the
+pictures of cards nobody shows any more stay up to 48 MB (`stores/faces.ts` `trim`): a home has a thousand entities, and
+Safari gives a page's canvases a few hundred MB in all and draws in none of them after that. A card whose own picture
+did not come (a camera that is away) says so for five minutes, on the next visit to its screen too, and is tried again
+after that (`lacking`). A card that shows no picture on this glass waits for none (`keeps_icon`, `tile_picture_lvgl.h`).
+
+**The first time is said once.** A browser that has none of the preview's files fetches some three megabytes before
+anything is drawn: one or two seconds at home, 10 on a line of 2 Mbit. While nothing of the page or the overview has a
+picture yet, drawn or kept, one message says so with how far it is (`stores/first-drawing.ts`, `FirstDrawing.vue`), and no
+card turns a spinner of its own. It comes after 0.6 s, so most visits never see it, and also after an update that draws the
+screens anew, since every picture kept is then one of the version before. How far is counted in bytes as they come in
+(`model/arrival.ts`) against the size each file had when the editor was built, so a proxy that leaves out the length does
+not matter. A download that fails is said as well, and is asked again by itself. Until the editor's own script is there
+(800 KB as Home Assistant packs it) the page shows the Tessera mark (`web/index.html`).
+
+**A canvas is emptied, not forgotten.** Safari keeps a canvas nobody refers to any more for as long as it likes and counts
+it all the same (WebKit bug 195325). So who makes one lets go of it (`letGo`, `web/src/model/canvas-room.ts`), who shows
+another's holds it (`hold`), and a canvas nobody holds and that left the page is made nothing wide. Without it one round
+along four screens left 362 MB behind with 0.7 MB in sight; with it the most that stands at one time is 80 to 145 MB,
+round after round, in Chrome and in WebKit (2026-12-14). `tests/test_editor_endurance.py` holds the editor to that and to
+how long a jump through the library takes; `web/tests/canvas-owners.spec.ts` fails for a file that makes a canvas and never
+lets go of it.
+
 Starting the firmware takes a few seconds; at the next visit the cards of the last one stand at once, dimmed, until the
 firmware has drawn them again. Nothing of this runs while no face is asked for, and the preview's own script is loaded
 with the first preview, not with the editor.
+
+**Kept in the app.** A browser's own keeping is only that browser's: a phone opened for the first time drew a whole
+library again, and drawing is what a phone is slowest at. The app's host may be a Raspberry Pi, so the app draws
+nothing itself, but it can keep what a browser drew. A picture depends on the glass, the firmware and the tile, never
+on the browser, so what one drew is right for the next. The order is: this browser's keeping, then the app's
+(`model/shared-faces.ts`, `screen_manager/app/face_store.py`), then the firmware.
+
+- **What is shared.** The cards the library offers (asked for without a tile's id) and the overview's pictures. A tile
+  of a draft is drawn anew anyway, and a draft's page is that browser's own.
+- **Who gains.** A second computer or a tablet gets the library and the overview; a phone gets the overview, since its
+  library is a list of names without cards (`Library.vue` `tilesView`).
+- **Never a camera.** The card of a `camera.` or `image.` entity stays in the browser that showed it, out of the
+  app's data. So does any other card whose key names such an entity (a plugin's tile of a camera, a tile with one in
+  an option), and an overview picture whose page names one anywhere. The editor sends none (`shareable`,
+  `showsCamera`) and the app takes none (`face_store.shareable`).
+- **By name.** The app keeps a picture as `faces/<name of the glass>/<name of the key>` in its data: one line of JSON
+  and the PNG. A name is a hash both sides work out alike (`faceName`, `face_store.name`; each side's test holds it
+  to the same numbers). `POST api/faces/look` with a glass gives the names kept for it, asked once the first card is
+  asked for; with `keys` it gives those pictures, sixty at most. So the editor asks only for what the app has, and
+  an app that keeps nothing costs a first visit one small request.
+- **The library waits for the app's word, briefly.** No card of the library is drawn before the app said what it
+  keeps, or 1.5 s passed; a tile of the draft waits for nothing. A card on its way from the app is not drawn
+  meanwhile (`faces.looking`).
+- **Handing in.** What a browser drew of the library, and what it kept from before the app kept anything, goes to
+  `POST api/faces/keep` once the page has been at rest for a few seconds, twelve pictures at a time.
+- **Never out of date.** The key holds the firmware's build, the look, the language and the tile's options, so another
+  firmware asks under other keys. The app lets go of what nobody asked for in thirty days, and of the pictures used
+  longest ago past 64 MB.
+- **A key follows the house where the card does.** A screen in its dark look is another glass than the same screen in
+  its light look, so a library drawn by day is drawn once more the first evening, and both are kept from then on. And
+  the tile the library offers of an entity can change with what the entity reads: a meter's range is a round one around
+  its value (`model/sensor-look.ts`), a lamp's controls follow what it can do now. Such a tile is another card under
+  another key, drawn by the browser that meets it. Measured 2026-12-14 on a house of 656 library tiles, a night after
+  another browser filled the app: 622 of the 647 that may be shared came from the app, and the other 25 were sensors,
+  lamps and numbers whose offered tile had changed.
 
 `web/wasm/test_plugin_module.mjs` builds the preview probe (`tests/fixtures/plugins/preview_probe`) into a module, loads
 it into the real preview and reads back the line only that plugin's code can have written, its ticks, the card a tap
 opens, and that a card's count moves only when that card changed. `tests/test_plugin_module.py` holds what the add-on
 reads, refuses, fetches and keeps, `tests/test_plugin_examples.py` a plugin's example through the app's shaping, and
-`web/tests/plugin-faces.spec.ts` the key, the asking and the preview its owner draws.
+`web/tests/plugin-faces.spec.ts` the key, the asking, the sweep and the preview its owner draws,
+`web/tests/face-layout.spec.ts` the layouts, and `web/wasm/test_face_parts.mjs` what the firmware says of a card.
 
 See [the build instructions and current limitations](../web/wasm/README.md).

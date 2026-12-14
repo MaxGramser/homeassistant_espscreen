@@ -19,7 +19,7 @@ import { setTileOption } from "../../editor/tiles";
 import { useSortableRows } from "../../composables/useSortableRows";
 import { useDocumentStore } from "../../stores/document";
 import { useEntitiesStore } from "../../stores/entities";
-import PresetDisc from "../tile/PresetDisc.vue";
+import PresetDisc from "./PresetDisc.vue";
 import Segmented from "../Segmented.vue";
 import Icon from "../ui/Icon.vue";
 import SwitchRow from "../ui/SwitchRow.vue";

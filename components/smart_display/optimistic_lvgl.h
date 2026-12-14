@@ -192,6 +192,10 @@ inline bool wish_card_open(const std::string &entity) {
   return detail_root && !lv_obj_has_flag(detail_root, LV_OBJ_FLAG_HIDDEN) && detail_index < model.count &&
          model.tiles[detail_index].entity == entity;
 }
+// The entity's open card, if it is the one on the glass, painted as its tile is now.
+inline void card_follows(const std::string &entity) {
+  if (wish_card_open(entity)) card_repaint(model.tiles[detail_index]);
+}
 // Every tile of the entity drawn again, and its open card with `card` (its status line follows by itself, in tick()).
 inline void wish_refresh(const std::string &entity, bool card) {
   bool told = false;
@@ -333,7 +337,8 @@ inline void climate_mode_wish(Tile &t, const std::string &mode) {
   wish(t, humid ? optimistic::Field::HUMIDIFIER_MODE : optimistic::Field::HVAC_MODE, mode, a.service, a.key, a.value);
 }
 // A thermostat's or humidifier's power key: off shows at once; on restores the mode Home Assistant remembers, which the
-// screen cannot know, so that one waits for it.
+// screen cannot know, so that one waits for it. A device with one mode besides off is turned on by that mode, which
+// shows at once.
 // What the key does follows what the entity supports (tile_controls::climate_power): without TURN_OFF it sets the mode
 // "off", and a key that can do nothing does nothing.
 inline void climate_power(Tile &t) {
@@ -343,6 +348,8 @@ inline void climate_power(Tile &t) {
     wish(t, tile_controls::humidifier(t) ? optimistic::Field::ON_OFF : optimistic::Field::HVAC_MODE, "off", t.domain() + ".turn_off");
   } else if (does == P::MODE_OFF) {
     climate_mode_wish(t, "off");
+  } else if (does == P::MODE_ON) {
+    climate_mode_wish(t, tile_controls::only_mode(t));
   } else if (does == P::TURN_ON) {
     t.begin(esphome::millis());
     action(t.domain() + ".turn_on", t.entity);
@@ -365,6 +372,9 @@ inline void cover_go(Tile &t, const tile_controls::Action &a, float to, int dir,
     o.refused_at = 0;
     refresh_tile(i, redraw_log::TileWhy::finger);
   }
+  // The open card too, at once: its handle goes where the cover was sent and its key lights, before Home Assistant says
+  // anything (a card painted in place: the finger may still be on one of its parts).
+  card_follows(entity);
   action(a.service, entity, a.key, a.value, true, "", "", false);
 }
 // A cover's key: open and close travel to their end, the stops end a travel.

@@ -68,7 +68,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
@@ -86,7 +86,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -106,6 +105,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -161,6 +161,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 27,
@@ -332,7 +340,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -349,7 +357,6 @@
   "hotspot": false,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -388,6 +395,24 @@
    }
   },
   "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_tile"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -435,7 +460,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -452,7 +477,6 @@
   "hotspot": false,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -491,6 +515,24 @@
    }
   },
   "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_tile"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -538,7 +580,7 @@
   "dpi": 144,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -555,7 +597,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -575,6 +616,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -610,6 +652,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 35,
@@ -669,8 +719,10 @@
   "dimmable": true,
   "dpi": 170,
   "esphome": "2026.11.1",
-  "features": [],
-  "firmware": "0.75.0",
+  "features": [
+   "sd_card"
+  ],
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -687,7 +739,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -707,6 +758,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -762,6 +814,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -809,7 +869,7 @@
   "dpi": 146,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -826,7 +886,6 @@
   "hotspot": false,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -865,6 +924,24 @@
    }
   },
   "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_tile"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -959,9 +1036,10 @@
    "speaker",
    "microphone",
    "media_player",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -979,7 +1057,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -999,6 +1076,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -1054,6 +1132,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -1144,9 +1230,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -1164,7 +1251,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -1184,6 +1270,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -1239,6 +1326,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -1296,7 +1391,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -1313,7 +1408,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -1333,6 +1427,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -1388,6 +1483,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 40,
@@ -1478,9 +1581,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -1497,7 +1601,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -1517,6 +1620,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -1572,6 +1676,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 49,
@@ -1662,9 +1774,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -1682,7 +1795,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -1702,6 +1814,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -1757,6 +1870,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -1847,9 +1968,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -1867,7 +1989,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -1887,6 +2008,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -1942,6 +2064,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -2032,9 +2162,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -2052,7 +2183,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -2072,6 +2202,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -2127,6 +2258,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -2184,7 +2323,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -2201,7 +2340,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -2221,6 +2359,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -2276,6 +2415,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 43,
@@ -2367,9 +2514,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
@@ -2387,7 +2535,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -2407,6 +2554,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -2462,6 +2610,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 43,
@@ -2522,7 +2678,7 @@
   "dpi": 124,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 20,
    "icon": 31,
@@ -2540,7 +2696,6 @@
   "hotspot": true,
   "icon_bpp": 1,
   "inks": 2,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -2560,6 +2715,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -2615,6 +2771,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 29,
@@ -2676,7 +2840,7 @@
   "dpi": 235,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 37,
    "icon": 58,
@@ -2695,7 +2859,6 @@
   "hotspot": true,
   "icon_bpp": 1,
   "inks": 2,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -2715,6 +2878,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -2770,6 +2934,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 52,
@@ -2843,7 +3015,7 @@
   "features": [
    "speaker"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.1",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -2860,7 +3032,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -2880,6 +3051,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -2935,6 +3107,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -2992,7 +3172,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -3010,7 +3190,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -3030,6 +3209,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -3085,6 +3265,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 31,
@@ -3182,7 +3370,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -3199,7 +3387,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -3219,6 +3406,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -3274,6 +3462,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 62,
@@ -3367,7 +3563,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -3385,7 +3581,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -3405,6 +3600,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -3460,6 +3656,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -3553,7 +3757,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -3571,7 +3775,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -3591,6 +3794,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -3646,6 +3850,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -3693,7 +3905,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -3710,7 +3922,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -3730,6 +3941,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -3765,6 +3977,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 40,
@@ -3827,7 +4047,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -3844,7 +4064,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -3864,6 +4083,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -3919,6 +4139,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 50,
@@ -3976,7 +4204,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -3993,7 +4221,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -4013,6 +4240,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -4068,6 +4296,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 50,
@@ -4125,7 +4361,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -4142,7 +4378,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -4162,6 +4397,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -4217,6 +4453,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -4274,7 +4518,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -4291,7 +4535,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -4311,6 +4554,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -4366,6 +4610,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -4423,7 +4675,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -4440,7 +4692,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -4460,6 +4711,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -4515,6 +4767,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 43,
@@ -4572,7 +4832,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -4590,7 +4850,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -4610,6 +4869,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -4665,6 +4925,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 31,
@@ -4722,7 +4990,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -4740,7 +5008,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -4760,6 +5027,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -4815,6 +5083,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -4913,7 +5189,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -4930,7 +5206,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -4950,6 +5225,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -5005,6 +5281,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 55,
@@ -5098,7 +5382,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
@@ -5116,7 +5400,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -5136,6 +5419,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -5191,6 +5475,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 48,
@@ -5284,7 +5576,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -5302,7 +5594,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -5322,6 +5613,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -5377,6 +5669,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -5434,7 +5734,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -5451,7 +5751,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -5471,6 +5770,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -5526,6 +5826,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 40,
@@ -5616,7 +5924,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
@@ -5634,7 +5942,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -5654,6 +5961,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -5709,6 +6017,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 27,
@@ -5880,7 +6196,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -5897,7 +6213,6 @@
   "hotspot": false,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -5936,6 +6251,24 @@
    }
   },
   "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_tile"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -5983,7 +6316,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -6000,7 +6333,6 @@
   "hotspot": false,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -6039,6 +6371,24 @@
    }
   },
   "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_tile"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -6086,7 +6436,7 @@
   "dpi": 144,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -6103,7 +6453,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -6123,6 +6472,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -6158,6 +6508,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 35,
@@ -6217,8 +6575,10 @@
   "dimmable": true,
   "dpi": 170,
   "esphome": "2026.11.1",
-  "features": [],
-  "firmware": "0.75.0",
+  "features": [
+   "sd_card"
+  ],
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -6235,7 +6595,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -6255,6 +6614,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -6310,6 +6670,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -6357,7 +6725,7 @@
   "dpi": 146,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -6374,7 +6742,6 @@
   "hotspot": false,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -6413,6 +6780,24 @@
    }
   },
   "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_tile"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -6507,9 +6892,10 @@
    "speaker",
    "microphone",
    "media_player",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -6527,7 +6913,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -6547,6 +6932,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -6602,6 +6988,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -6692,9 +7086,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -6712,7 +7107,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -6732,6 +7126,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -6787,6 +7182,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -6844,7 +7247,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -6861,7 +7264,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -6881,6 +7283,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -6936,6 +7339,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 40,
@@ -7026,9 +7437,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -7045,7 +7457,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -7065,6 +7476,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -7120,6 +7532,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 49,
@@ -7210,9 +7630,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -7230,7 +7651,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -7250,6 +7670,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -7305,6 +7726,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -7395,9 +7824,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -7415,7 +7845,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -7435,6 +7864,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -7490,6 +7920,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -7580,9 +8018,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -7600,7 +8039,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -7620,6 +8058,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -7675,6 +8114,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -7732,7 +8179,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -7749,7 +8196,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -7769,6 +8215,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -7824,6 +8271,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 43,
@@ -7914,7 +8369,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 19,
    "icon": 29,
@@ -7932,7 +8387,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -7952,6 +8406,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -8007,6 +8462,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 27,
@@ -8178,7 +8641,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -8195,7 +8658,6 @@
   "hotspot": false,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -8234,6 +8696,24 @@
    }
   },
   "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_tile"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -8281,7 +8761,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -8298,7 +8778,6 @@
   "hotspot": false,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -8337,6 +8816,24 @@
    }
   },
   "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_tile"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -8384,7 +8881,7 @@
   "dpi": 144,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 23,
    "icon": 36,
@@ -8401,7 +8898,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -8421,6 +8917,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -8456,6 +8953,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 35,
@@ -8515,8 +9020,10 @@
   "dimmable": true,
   "dpi": 170,
   "esphome": "2026.11.1",
-  "features": [],
-  "firmware": "0.75.0",
+  "features": [
+   "sd_card"
+  ],
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -8533,7 +9040,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -8553,6 +9059,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -8608,6 +9115,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -8655,7 +9170,7 @@
   "dpi": 146,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 29,
@@ -8672,7 +9187,6 @@
   "hotspot": false,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 8,
@@ -8711,6 +9225,24 @@
    }
   },
   "own_icons": false,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "clock_faces",
+   "clock_library",
+   "cover_window",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "light_presets",
+   "saver_menu",
+   "sections",
+   "text_card",
+   "text_edit",
+   "todo_card",
+   "vacuum_card",
+   "vacuum_tile"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -8805,9 +9337,10 @@
    "speaker",
    "microphone",
    "media_player",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -8825,7 +9358,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -8845,6 +9377,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -8900,6 +9433,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -8990,9 +9531,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -9010,7 +9552,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -9030,6 +9571,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -9085,6 +9627,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -9142,7 +9692,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -9159,7 +9709,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -9179,6 +9728,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -9234,6 +9784,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 40,
@@ -9324,9 +9882,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -9343,7 +9902,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -9363,6 +9921,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -9418,6 +9977,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 49,
@@ -9508,9 +10075,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -9528,7 +10096,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -9548,6 +10115,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -9603,6 +10171,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -9693,9 +10269,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -9713,7 +10290,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -9733,6 +10309,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -9788,6 +10365,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -9878,9 +10463,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -9898,7 +10484,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -9918,6 +10503,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -9973,6 +10559,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -10030,7 +10624,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -10047,7 +10641,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10067,6 +10660,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -10122,6 +10716,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 43,
@@ -10213,9 +10815,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
@@ -10233,7 +10836,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -10253,6 +10855,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -10308,6 +10911,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 43,
@@ -10368,7 +10979,7 @@
   "dpi": 124,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 20,
    "icon": 31,
@@ -10386,7 +10997,6 @@
   "hotspot": true,
   "icon_bpp": 1,
   "inks": 2,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10406,6 +11016,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -10461,6 +11072,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 29,
@@ -10522,7 +11141,7 @@
   "dpi": 235,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 37,
    "icon": 58,
@@ -10541,7 +11160,6 @@
   "hotspot": true,
   "icon_bpp": 1,
   "inks": 2,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10561,6 +11179,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -10616,6 +11235,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 52,
@@ -10689,7 +11316,7 @@
   "features": [
    "speaker"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.1",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -10706,7 +11333,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10726,6 +11352,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -10781,6 +11408,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -10838,7 +11473,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -10856,7 +11491,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -10876,6 +11510,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -10931,6 +11566,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 31,
@@ -11028,7 +11671,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -11045,7 +11688,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -11065,6 +11707,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -11120,6 +11763,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 62,
@@ -11213,7 +11864,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -11231,7 +11882,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -11251,6 +11901,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -11306,6 +11957,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -11399,7 +12058,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -11417,7 +12076,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -11437,6 +12095,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -11492,6 +12151,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -11539,7 +12206,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -11556,7 +12223,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -11576,6 +12242,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -11611,6 +12278,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 40,
@@ -11673,7 +12348,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -11690,7 +12365,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -11710,6 +12384,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -11765,6 +12440,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 50,
@@ -11822,7 +12505,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -11839,7 +12522,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -11859,6 +12541,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -11914,6 +12597,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 50,
@@ -11971,7 +12662,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -11988,7 +12679,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -12008,6 +12698,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -12063,6 +12754,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -12120,7 +12819,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -12137,7 +12836,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -12157,6 +12855,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -12212,6 +12911,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -12269,7 +12976,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -12286,7 +12993,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -12306,6 +13012,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -12361,6 +13068,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 43,
@@ -12418,7 +13133,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -12436,7 +13151,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -12456,6 +13170,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -12511,6 +13226,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 31,
@@ -12568,7 +13291,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -12586,7 +13309,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -12606,6 +13328,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -12661,6 +13384,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -12759,7 +13490,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -12776,7 +13507,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -12796,6 +13526,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -12851,6 +13582,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 55,
@@ -12944,7 +13683,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
@@ -12962,7 +13701,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -12982,6 +13720,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -13037,6 +13776,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 48,
@@ -13130,7 +13877,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -13148,7 +13895,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -13168,6 +13914,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -13223,6 +13970,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -13280,7 +14035,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -13297,7 +14052,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -13317,6 +14071,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -13372,6 +14127,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 40,
@@ -13463,9 +14226,10 @@
    "microphone",
    "media_player",
    "camera_sensor",
-   "bluetooth"
+   "bluetooth",
+   "sd_card"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 30,
    "icon": 47,
@@ -13483,7 +14247,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -13503,6 +14266,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -13558,6 +14322,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 43,
@@ -13618,7 +14390,7 @@
   "dpi": 124,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 20,
    "icon": 31,
@@ -13636,7 +14408,6 @@
   "hotspot": true,
   "icon_bpp": 1,
   "inks": 2,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -13656,6 +14427,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -13711,6 +14483,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 29,
@@ -13772,7 +14552,7 @@
   "dpi": 235,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 37,
    "icon": 58,
@@ -13791,7 +14571,6 @@
   "hotspot": true,
   "icon_bpp": 1,
   "inks": 2,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -13811,6 +14590,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -13866,6 +14646,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 52,
@@ -13939,7 +14727,7 @@
   "features": [
    "speaker"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.1",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -13956,7 +14744,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -13976,6 +14763,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -14031,6 +14819,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -14088,7 +14884,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -14106,7 +14902,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -14126,6 +14921,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -14181,6 +14977,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 31,
@@ -14278,7 +15082,7 @@
    "camera_sensor",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 47,
    "icon": 73,
@@ -14295,7 +15099,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -14315,6 +15118,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -14370,6 +15174,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 62,
@@ -14463,7 +15275,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -14481,7 +15293,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -14501,6 +15312,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -14556,6 +15368,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -14649,7 +15469,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 24,
    "icon": 37,
@@ -14667,7 +15487,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -14687,6 +15506,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -14742,6 +15562,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 5,
   "section": {
    "band": 38,
@@ -14789,7 +15617,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -14806,7 +15634,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -14826,6 +15653,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -14861,6 +15689,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 40,
@@ -14923,7 +15759,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -14940,7 +15776,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -14960,6 +15795,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -15015,6 +15851,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 50,
@@ -15072,7 +15916,7 @@
   "dpi": 217,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 34,
    "icon": 54,
@@ -15089,7 +15933,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -15109,6 +15952,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -15164,6 +16008,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 50,
@@ -15221,7 +16073,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -15238,7 +16090,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -15258,6 +16109,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -15313,6 +16165,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -15370,7 +16230,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -15387,7 +16247,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -15407,6 +16266,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -15462,6 +16322,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 41,
@@ -15519,7 +16387,7 @@
   "dpi": 187,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 30,
    "icon": 46,
@@ -15536,7 +16404,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -15556,6 +16423,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -15611,6 +16479,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 43,
@@ -15668,7 +16544,7 @@
   "dpi": 133,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 21,
    "icon": 33,
@@ -15686,7 +16562,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -15706,6 +16581,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -15761,6 +16637,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 31,
@@ -15818,7 +16702,7 @@
   "dpi": 170,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -15836,7 +16720,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -15856,6 +16739,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -15911,6 +16795,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -16009,7 +16901,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 40,
    "icon": 63,
@@ -16026,7 +16918,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -16046,6 +16937,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -16101,6 +16993,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 55,
@@ -16194,7 +17094,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 33,
    "icon": 52,
@@ -16212,7 +17112,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -16232,6 +17131,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -16287,6 +17187,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 48,
@@ -16380,7 +17288,7 @@
    "media_player",
    "bluetooth"
   ],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 27,
    "icon": 42,
@@ -16398,7 +17306,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 16,
@@ -16418,6 +17325,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -16473,6 +17381,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 4,
   "section": {
    "band": 41,
@@ -16530,7 +17446,7 @@
   "dpi": 165,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 26,
    "icon": 41,
@@ -16547,7 +17463,6 @@
   "hotspot": true,
   "icon_bpp": 4,
   "inks": 0,
-  "label_weight": 700,
   "look": "standard",
   "max_bar_items": 12,
   "max_pages": 24,
@@ -16567,6 +17482,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -16622,6 +17538,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 2,
   "section": {
    "band": 40,

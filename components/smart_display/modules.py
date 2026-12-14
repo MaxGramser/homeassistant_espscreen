@@ -73,6 +73,9 @@ MODULES = {
     # The energy card's flow (module_energy_flow.h): power-flow-card-plus's circles, lines and running dots. Lite draws
     # the same moment as rows, one source to a row with its power (energy_rows.h). Nothing in its hello either.
     "energy_flow": {"min_tier": "full", "define": "SD_MOD_ENERGY_FLOW", "preview": True, "hello": ()},
+    # A cover drawn as a window, in the styles Window and Real (docs/COVERS.md, module_cover_window.cpp); lite draws its
+    # covers flat. The app offers the two styles where boards.json lists the module and the glass has shades to mix.
+    "cover_window": {"min_tier": "full", "define": "SD_MOD_COVER_WINDOW", "preview": True, "hello": ("cover_window",)},
     # The screensaver on the settings page (docs/SCREENSAVER.md, "On the screen itself"): a card under Standby & night
     # with Show in standby, the step it shows first and the face of each step, which the app sends as op "saver_menu"
     # and changes on a tap (esphome.screen_saver_choice). Lite keeps the screensaver in the app alone. Not in the

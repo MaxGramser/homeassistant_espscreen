@@ -25,6 +25,7 @@ files = [root / "components/smart_display/runtime_tiles.h", root / "components/s
          root / "components/smart_display/meter_view.cpp",
          root / "components/smart_display/button_view.cpp",
          root / "components/smart_display/weather_view.cpp",
+         root / "components/smart_display/cover_view.cpp",
          root / "components/smart_display/settings_screen.cpp",
          *module_sources(root),
          root / "components/smart_display/plugin_host.cpp",
@@ -50,6 +51,7 @@ files += sorted((root / 'web/wasm/generated/image').glob('*.cpp'))
 files += [root / 'web/wasm/image_buffer.h', root / 'web/wasm/image_transport.h', root / 'web/wasm/settings_transport.h', root / 'web/wasm/generate_image_decoder.py']
 files += [root / 'web/wasm/generated/font.cpp', root / 'web/wasm/generate_host_ui.py', root / 'web/wasm/preview_profiles.py', root / 'web/wasm/build.py', root / 'web/wasm/toolchain.py', root / 'web/wasm/firmware_preview.cpp', root / 'web/wasm/lv_conf.h']
 files += sorted((root / 'fonts').glob('*.ttf')) + sorted((root / 'fonts').glob('*.png'))
+files += sorted((root / 'web/src/wasm/fonts').glob('*.bin'))
 files = sorted({p for p in files if p.name != 'firmware_renderer_manifest.h'})
 digest = sha256()
 for path in files:
@@ -57,23 +59,14 @@ for path in files:
         raise SystemExit(f"missing firmware renderer source: {path}")
     digest.update(str(path.relative_to(root)).encode())
     digest.update(path.read_bytes())
-# Hash the resolved UI portions, so changing a board's pins does not invalidate
-# the renderer but changing its look, glyph set or boot bindings does.
+# What each profile's board resolves to (preview_profiles.Drawn), so changing a board's pins does not invalidate the
+# renderer but changing its look, glyph set or boot bindings does.
 sys.path.insert(0, str(root / 'tools'))
 import profiles
-from preview_profiles import density, variants
-for dpi, look, profile in variants():
-    raw = profiles.raw_substitutions(root / profile)
-    raw['DISPLAY_DPI'] = density(dpi, raw)
-    values = profiles.evaluate(raw)
-    resolved = profiles.resolve(profiles.CORE.read_text(), values)
-    for section in ('esphome', 'font', 'image', 'lvgl'):
-        digest.update(re.search(r'^' + section + r':\n.*?(?=^[a-z_]+:|\Z)', resolved, re.M | re.S)[0].encode())
-    for path in profiles.files(profile):
-        text = profiles.resolve(path.read_text(), values)
-        fonts = re.search(r'^font:\n.*?(?=^[a-z_]+:|\Z)', text, re.M | re.S)
-        if fonts:
-            digest.update(fonts[0].encode())
+from preview_profiles import variants
+made = variants()
+for profile in made:
+    digest.update(json.dumps([profile.key, profile.dpi, profile.look, profile.tier, profile.boards]).encode() + profile.drawn.picture().encode())
 # The preview carries every language's screen texts (screen_text_gen.host_definitions).
 for path in sorted((root / 'screen_manager/translations').glob('*.json')):
     language = json.loads(path.read_text())
@@ -92,8 +85,11 @@ content = ("// Generated. Do not edit; regenerate with web/wasm/build.sh.\n" + f
 metadata = root / 'web/src/wasm/renderer.json'
 metadata_content = json.dumps({
     'firmware': profiles.board_values('guition')['SCREEN_FIRMWARE_VERSION'].strip('"'),
-    'profiles': [{'dpi': dpi, 'look': look} for dpi, look, _ in variants()],
+    # Every profile in the order it is picked in (web/src/model/preview.ts profileOf): its board's, else its density's.
+    'profiles': [{'key': profile.key, 'dpi': profile.dpi, 'look': profile.look, 'tier': profile.tier, 'boards': profile.boards} for profile in made],
     'plugin_abi': plugin_abi,
+    # What one layout of the preview holds (GlassFaces.vue puts the library's cards beside the draft).
+    'most': {key: max(shape.get(f'max_{key}', 0) for shape in shapes) for key in ('pages', 'tiles')},
 }, indent=2) + '\n'
 if '--check' in sys.argv:
     if not out.exists() or out.read_text() != content or not metadata.exists() or metadata.read_text() != metadata_content:

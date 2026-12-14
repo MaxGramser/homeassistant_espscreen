@@ -4,6 +4,7 @@ import { computed, useTemplateRef, watch } from "vue";
 import { t } from "./i18n";
 import Icon from "./components/ui/Icon.vue";
 import Sidebar from "./components/Sidebar.vue";
+import FirstDrawing from "./components/FirstDrawing.vue";
 import Toast from "./components/Toast.vue";
 import CommandPalette from "./components/CommandPalette.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
@@ -24,7 +25,8 @@ import { question } from "./composables/useConfirm";
 import { useSidebarStore } from "./stores/sidebar";
 import { useUiStore } from "./stores/ui";
 import { usePluginsStore } from "./stores/plugins";
-import { useScreenStore } from "./stores/screen";
+import { inksOf, useScreenStore } from "./stores/screen";
+import { applyGlassColours } from "./model/glass-colours";
 import { useInventoryStore } from "./stores/inventory";
 import { useDragStore } from "./stores/drag";
 import { useDocumentStore } from "./stores/document";
@@ -47,10 +49,17 @@ const view = computed(() => {
   if (ui.route === "#plugins" && plugins.pluginsEnabled) return PluginsView;
   // Nothing chosen is the overview of every screen (app 0.4.0); a house without screens starts with the first.
   if (scr.currentScreen && doc.layout) return ScreenView;
-  return scr.selected || !inv.inventory.screens.length ? EmptyState : HomeView;
+  // A screen the address names is about to open: the overview, which starts a firmware for every screen, is not shown for
+  // the moment until it has.
+  const opening = scr.selected || inv.inventory.screens.some((screen) => screen.id === ui.screenNamed);
+  return opening || !inv.inventory.screens.length ? EmptyState : HomeView;
 });
 // The sidebar of a phone closes once something in it is chosen: a screen, the overview or another page.
 watch(() => [ui.route, scr.selected, ui.phone], () => { ui.sideOpen = false; });
+// The editor's glass in the look of the screen it shows: dark where the screen's Dark mode is on and in ink where it is a
+// screen of e-paper, as the firmware's cards on it are (model/glass-colours.ts).
+watch([() => scr.currentScreen?.settings?.values?.dark_mode === true, () => inksOf(scr.currentScreen ?? undefined)],
+  ([dark, inks]) => applyGlassColours(document.documentElement, dark, inks), { immediate: true });
 // On a wide page the page is a card that scrolls by itself (styles/app.css "The page as a card"), so another page or
 // another screen starts at its top, as the window does for the router (router.ts).
 const main = useTemplateRef<HTMLElement>("main");
@@ -79,6 +88,7 @@ onKeyStroke((e) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !q
       </header>
       <component :is="view" />
     </main>
+    <FirstDrawing />
     <Toast />
     <CommandPalette />
     <ConfirmDialog />

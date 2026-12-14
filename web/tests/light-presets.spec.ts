@@ -6,14 +6,10 @@ import { defineComponent, h, nextTick } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { appendTiles, current, loadLayout, screenFixture } from "./helpers/fixtures";
-import TileCard from "../src/components/TileCard.vue";
 import TileInspector from "../src/components/TileInspector.vue";
 import { canonicalOptions, controlChoices, optionsSave, presetsOffered } from "../src/model/tile-options";
 import { tilePanel } from "../src/editor/tiles";
-import { cleanPreset, darkInk, fromLight, hsRgb, kelvinRgb, levelShown, lightNow, luminosity, pale, presetPanel, presetSizes, presetsOf, row, shown,
-  shows, startPreset, starterPresets } from "../src/model/light-presets";
-import { tileFace } from "../src/model/tile-face";
-import { resolveControls } from "../src/model/catalogue";
+import { cleanPreset, darkInk, fromLight, hsRgb, kelvinRgb, levelShown, lightNow, luminosity, pale, presetsOf, shown, shows, startPreset, starterPresets } from "../src/model/light-presets";
 import { useDocumentStore } from "../src/stores/document";
 import { useEntitiesStore } from "../src/stores/entities";
 import { useInventoryStore } from "../src/stores/inventory";
@@ -64,22 +60,6 @@ describe("the preset the light shows", () => {
     expect(shows({ b: 60, h: 30, s: 20 }, light({ brightness: 153, hs_color: [30, 20], color_temp_kelvin: 3000 }))).toBe(false);
     expect(shows({ b: 60 }, light({ brightness: 153 }, "off"))).toBe(false);
     expect(shown([{ b: 10 }, { b: 60 }, { b: 60, k: 2000 }], light({ brightness: 153 }))).toBe(1);
-  });
-});
-
-describe("the row the keys stand in (light_presets::row)", () => {
-  it("takes as many as fit, each as wanted where that fits, smaller down to the least, the first first", () => {
-    expect(row(200, 40, 4, 36, 30, 6)).toEqual({ count: 4, size: 36, gap: 6, length: 162 });
-    expect(row(140, 40, 4, 36, 30, 6)).toEqual({ count: 4, size: 30, gap: 6, length: 138 });
-    expect(row(100, 40, 4, 36, 30, 6)).toEqual({ count: 2, size: 36, gap: 6, length: 78 });
-    expect(row(200, 20, 3, 36, 30, 6).size).toBe(20);
-    expect(row(0, 40, 4, 36, 30, 6).count).toBe(0);
-  });
-  it("keeps the ring's room round the keys inside the panel", () => {
-    const shape = { dpi: 170, look: "standard" }, z = presetSizes(shape), p = presetPanel(shape, 3, 400, z.tileKey);
-    expect(z).toMatchObject({ tileKey: 41, least: 34, gap: 10, ringPad: 3, ringWidth: 2, ring: 5 });
-    expect(p.width).toBe(3 * 41 + 2 * 10 + 2 * 5);
-    expect(p.keys[0]).toEqual({ x: 5, y: 5, size: 41 });
   });
 });
 
@@ -145,42 +125,6 @@ describe("a board with the light_presets module", () => {
     expect(keys({ size: "square" })).not.toContain("presets");
     expect(keys({ size: "square" })).not.toContain("brightness_presets");
     expect(presetsOffered(tileOf({ size: "wide", controls: "presets" }), tilePanel(tileOf({})), "presets")).toBe(false);
-  });
-  it("lays a light of one cell with its presets out as a heading over its keys", () => {
-    const options = { controls: "presets", presets: [{ b: 30 }] };
-    const face = (lightPresets: boolean) => tileFace({ entity: "light.a", options, shape: { columns: 1, rows: 1 }, full: false, wide: false,
-      live: { state: "on", a: LAMP }, chosen: resolveControls({ entity: "light.a", options }), rangeReady: true, bigKeys: true, lightPresets,
-      favorite: false, plugin: false, pluginRow: false, watch: false });
-    expect(face(true)).toMatchObject({ kind: "tall", presetCell: true, tallControls: "presets" });
-    expect(face(false).presetCell).toBe(false);
-  });
-});
-
-describe("the keys on the mockup", () => {
-  beforeEach(() => open(true));
-  it("draws them at the right of a wide card, the ring round the one the light shows", () => {
-    const tile = tileOf({ size: "wide", controls: "presets", presets: [{ b: 30, h: 30, s: 80 }, { b: 80, k: 2700 }, { b: 100, k: 6500 }] });
-    appendTiles(tile);
-    const card = mount(TileCard, { props: { tile: current(tile), at: 0 } });
-    const discs = card.findAll(".ctl .preset-disc");
-    expect(discs).toHaveLength(3);
-    expect(discs.map((d) => d.classes("lit"))).toEqual([false, true, false]);
-    // Without preset_levels a colour's disc writes no number.
-    expect(discs[0].find(".preset-level").exists()).toBe(false);
-  });
-  it("draws the slider with the keys under it on a card two rows high", () => {
-    const tile = tileOf({ size: "square", controls: "brightness_presets", presets: [{ b: 10 }, { b: 80, k: 2700 }], preset_levels: true });
-    appendTiles(tile);
-    const card = mount(TileCard, { props: { tile: current(tile), at: 0 } });
-    expect(card.find(".glass-row .range").exists()).toBe(true);
-    expect(card.findAll(".glass-row .preset-disc")).toHaveLength(2);
-    expect(card.findAll(".glass-row .preset-level").map((n) => n.text())).toEqual(["10", "80"]);
-  });
-  it("draws them under the name on a card of one cell", () => {
-    const tile = tileOf({ controls: "presets", presets: [{ b: 30 }] });
-    appendTiles(tile);
-    const card = mount(TileCard, { props: { tile: current(tile), at: 0 } });
-    expect(card.findAll(".glass-row .preset-disc")).toHaveLength(1);
   });
 });
 
@@ -380,13 +324,6 @@ describe("the inspector's presets on a WLED", () => {
     await flushPromises();
     expect(current(tile).options?.presets).toEqual([{ b: 80, k: 2700 }]);
     panel.unmount();
-  });
-  it("draws a plain key on the mockup with its initials and no number", () => {
-    const tile = tileOf({ size: "wide", controls: "presets", preset_levels: true, presets: [{ b: 90, fx: "Rainbow" }, { b: 80, k: 2700 }] });
-    appendTiles(tile);
-    const card = mount(TileCard, { props: { tile: current(tile), at: 0 } });
-    expect(card.findAll(".ctl .preset-level").map((n) => n.text())).toEqual(["Ra", "80"]);
-    expect(card.findAll(".ctl .preset-disc")[0].classes()).toContain("plain");
   });
 });
 

@@ -20,8 +20,7 @@ import type { Inventory, Layout, Tile, PageGrid } from "../types";
 export const FIRMWARE_MAX_PAGES = 8;
 export const FIRMWARE_MAX_TILES = 64;
 export const STORE_MAX_PAGES = 32;
-// The items one page's top bar takes: six, or what the screen says (firmware 0.34.0+); the most any board states.
-export const FIRMWARE_MAX_BAR_ITEMS = 6;
+// The items one page's top bar takes: what the screen says (firmware 0.34.0+); the most any board states.
 export const STORE_MAX_BAR_ITEMS = 16;
 export const DEFAULT_GRID = { columns: 2, rows: 3 };
 /** The pages firmware before 0.18.0 takes on a grid: as many as 64 tiles fill, eight at most. */

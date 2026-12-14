@@ -78,6 +78,11 @@ inline bool armed(const std::string &state) { return state.compare(0, 6, "armed_
 inline bool urgent(const std::string &state) { return state == "arming" || state == "pending" || state == "triggered"; }
 // What wakes a screen and opens its card by itself: someone came in (the entry delay) or the alarm goes off.
 inline bool calls_for_attention(const std::string &state) { return state == "pending" || state == "triggered"; }
+// Whether this change of state opens the keypad by itself: someone comes in, or it goes off. Also when it goes off after
+// it counted someone in: whoever closed the keypad meanwhile needs it now more than before.
+inline bool opens_by_itself(const std::string &before, const std::string &now) {
+  return calls_for_attention(now) && (!calls_for_attention(before) || (before == "pending" && now == "triggered"));
+}
 
 // Home Assistant's colour for the state (--state-alarm_control_panel-*-color): armed green, the three moments in
 // between orange, going off red. Disarmed is inactive, grey (Tile::active).

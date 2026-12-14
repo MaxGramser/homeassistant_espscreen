@@ -352,6 +352,24 @@ SUBTITLE_NAME = re.compile(r'component\.([a-z_]+)\.entity_component\._\.state_at
 SUBTITLE_SKIP = frozenset(('friendly_name', 'icon', 'entity_picture', 'supported_features', 'device_class'))
 
 
+_subtitle_names = (None, 0, {})
+
+
+def subtitle_names(words):
+    """{domain: {attribute: name}} of `words`, worked out once for each set Home Assistant gave: it holds thousands, and
+    the editor asks for every tile of a page at once (held the app for up to 2 s on a Yellow, 2026-12-13)."""
+    global _subtitle_names
+    known, size, names = _subtitle_names
+    if known is not words or size != len(words):
+        names = {}
+        for key, name in words.items():
+            match = SUBTITLE_NAME.fullmatch(key) if isinstance(key, str) else None
+            if match and match[2] not in SUBTITLE_SKIP:
+                names.setdefault(match[1], {})[match[2]] = str(name)
+        _subtitle_names = (words, len(words), names)
+    return names
+
+
 def subtitle_attributes(entity_id, state, words):
     """[{'key', 'name'}] of the values of this entity a tile's second line may say: the attributes Home Assistant
     names, that this entity really has, and that are not already the tile's name or icon. Sorted by name, in the
@@ -361,18 +379,14 @@ def subtitle_attributes(entity_id, state, words):
     domain = entity_id.split('.', 1)[0]
     attributes = (state or {}).get('attributes') or {}
     found = {}
-    for key, name in words.items():
-        match = SUBTITLE_NAME.fullmatch(key)
-        if not match or match[1] != domain:
-            continue
-        attribute = match[2]
-        if attribute in SUBTITLE_SKIP or attribute not in attributes:
+    for attribute, name in subtitle_names(words).get(domain, {}).items():
+        if attribute not in attributes:
             continue
         value = attributes[attribute]
         # A list or a mapping is not a line on a tile; a value nobody can read is not worth offering.
         if isinstance(value, (list, tuple, dict)) or value is None:
             continue
-        found[attribute] = str(name)
+        found[attribute] = name
     return [{'key': key, 'name': found[key]} for key in sorted(found, key=lambda k: found[k].casefold())]
 
 

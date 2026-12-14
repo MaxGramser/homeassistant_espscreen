@@ -64,8 +64,8 @@ what plays, with the title, the artist and the album, a progress bar and the key
   or on a media tile over the whole page (firmware 0.46.0): the title, the bar and the keys stand together in the
   middle and take the room, with shuffle and repeat where they fit. Before, an empty square with the player's icon
   stood where a cover never came.
-- One picture loads at a time, the most urgent first (see "One route for every picture" below). An alert closes an
-  open card and its cover. Under a media tile of size *Full page* the alert's picture goes first: a cover already on
+- One picture loads at a time, the most urgent first (see "One route for every picture" below). An open card and
+  its cover stay under an alert (firmware 0.78.0+; before, the alert closed them). Under a media tile of size *Full page* the alert's picture goes first: a cover already on
   its way finishes, and the tile's cover follows the alert's picture.
 - A new track keeps the card's cover and colour until the next cover is here, then changes both at once. A media tile
   over a whole page on a kept page has its next cover fetched ahead while the screen is in use, after everything on
@@ -237,6 +237,9 @@ four seconds old; a fetch on its own clock next to the screen's made the picture
 the next.) A slow camera makes the images older, never the screen slower, and nothing queues up. Nobody loading means
 nothing fetched, beyond the one fetch the last load set. A link that nobody loads for two minutes stops working; an
 alert's picture stays for half an hour.
+The screen keeps that picture in its PSRAM for as long as its alert stands, also while the alert waits behind another
+one (firmware 0.78.0+), and lets it go when the alert ends. With several waiting they use the store's spare room alone:
+when it runs short the one seen longest ago goes first, and its link brings it back within that half hour.
 
 **Why BMP.** ESPHome decodes a BMP piece by piece while it downloads (16 KB per round of its main
 loop since firmware 0.2.73, 4 KB before). A JPEG of the full screen took 0.6 s in one piece on the
@@ -610,7 +613,7 @@ sees a frame jump sideways on an S3 while a camera plays, please say so through 
 
 - Full screen: 480×270 RGB565 is 259 KB of PSRAM; the alert picture 172 KB (at most 392 x 300 = 235 KB decoded
   since firmware 0.2.103, never more than the screen's own full-screen picture). Both are freed when
-  the camera or the alert closes. A new alert closes an open camera first.
+  the camera or the alert closes. An open camera waits hidden under an alert, its last picture with it.
 - The internal heap stays level while a camera refreshes: 77.2 KB free after 91 images in six minutes,
   and PSRAM unchanged.
 - Standby, **Back to page 1** and a new layout close the camera. In standby only the screensaver's picture loads, or

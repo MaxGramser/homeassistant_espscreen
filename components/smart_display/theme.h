@@ -174,6 +174,13 @@ enum Role : uint8_t {
   // deep one. The disc is the light's own colour, so these stay the same in both looks.
   PRESET_INK_DARK,
   PRESET_INK_LIGHT,
+  // ---- what lies over a cover drawn as a window (cover_view_lvgl.h): its round handle and the line where it goes, the
+  // chevrons in the handle, the soft shade under them, and a curtain's rings. Home Assistant's own handle.
+  COVER_KNOB,
+  COVER_MARK,
+  COVER_SHADE,
+  COVER_RING,
+  COVER_RING_DRAWN,
   // ---- an instrument (plugin API 0.27): a face that stays dark in both looks, as a radar scope, a night sky or a
   // gauge's dial does, so what is lit on it reads the same by day and by night. Its ground, the lines on it (rings,
   // a grid), its words, its quieter words and the one thing it lights (a sweep, the chosen mark).
@@ -321,6 +328,11 @@ inline constexpr Pair ROLES[ROLE_COUNT] = {
   /* PRIDE_WHITE */              {0xFFFFFF, 0xFFFFFF},
   /* PRESET_INK_DARK */          {0x1B1B1B, 0x1B1B1B},
   /* PRESET_INK_LIGHT */         {0xFFFFFF, 0xFFFFFF},
+  /* COVER_KNOB */               {0xFFFFFF, 0xF2F4F6},
+  /* COVER_MARK */               {0x5F6A74, 0x3A4149},
+  /* COVER_SHADE */              {0x000000, 0x000000},
+  /* COVER_RING */               {0x77828C, 0x6A747D},
+  /* COVER_RING_DRAWN */         {0xA9B2BA, 0x97A1AA},
   /* INSTRUMENT */               {0x0E1621, 0x0B1119},
   /* INSTRUMENT_LINE */          {0x2A3A4C, 0x243243},
   /* INSTRUMENT_INK */           {0xEEF3F8, 0xDADFE5},
@@ -615,6 +627,30 @@ constexpr uint32_t PARTLY_CLOUDY = 0x7E9BB5, CLOUDY = 0x78909C, NIGHT_SKY = 0x5C
 // Warnings and good news drawn on a card: a low battery, the analog clock's second hand; charging.
 constexpr uint32_t ALARM = 0xE53935, CHARGING = 0x43A047;
 }  // namespace ha
+// ---- The view behind a cover and what hangs before it (module cover_window, docs/COVERS.md): a picture's colours, the
+// same in both looks; a dark look only dims the day (palette() in module_cover_window.cpp). The sky, the grass, the
+// metal and the plain cloth keep to the tones of Home Assistant's own cover drawing (its frontend's
+// cover-drawing-styles.ts); the cloth of the drawn style is the purple of every cover here. By day, at dusk, at night.
+namespace scene {
+struct View { uint32_t high, low, far, near, orb, cloud, road; };
+constexpr View DRAWN[] = {{0x7CC0F2, 0xDDF1FD, 0xC3E2BA, 0xA3CF96, 0xFFF3C4, 0xFFFFFF, 0xDDDBD6},
+                          {0x6573B8, 0xFBC796, 0x86799F, 0x645F86, 0xFFE3B0, 0xFBE3D4, 0xB79AA6},
+                          {0x1A2140, 0x2C5490, 0x24375C, 0x1B2A48, 0xF2F4F6, 0xFFFFFF, 0x3A4460}};
+constexpr View SEEN[] = {{0x5CA8E8, 0xE4F1F8, 0x5C8F55, 0x8FBF6A, 0xFFF8E2, 0xFFFFFF, 0xCFCBC4},
+                         {0x5E6CA8, 0xFFB877, 0x4B4468, 0x5A5568, 0xFFDCA0, 0xFFDCC4, 0x9A8C93},
+                         {0x0B1430, 0x2C5490, 0x10182A, 0x141E30, 0xF2F4F6, 0xFFFFFF, 0x2A3040}};
+constexpr uint32_t FRAME = 0xF8F7FA, FRAME_LOW = 0xCACBD2, FRAME_DARK = 0x4A4B54, FRAME_DARK_LOW = 0x34353D;
+constexpr uint32_t ROD = 0x6F7A84, ROD_LIGHT = 0xA9B2BA, ROD_DARK = 0x4A535B;   // its metal
+constexpr uint32_t PLASTER = 0xE4E3E1, PAINT = 0xFAFAF9, STEEL = 0x9AA5B0, CLOTH = 0xE4E0D8, CANVAS = 0xF5F5F5;
+constexpr uint32_t GATE = 0x7B858E, ALUMINIUM = 0xB9BEC3, DOOR = 0xEFEFED;
+constexpr uint32_t LAMP = 0xFFC978;  // a lit window far away at night
+constexpr uint32_t UNLIT = 0x000000, BRIGHT = 0xFFFFFF;  // what a colour is mixed with in shade and in light
+}  // namespace scene
+// The cloth of a cover in one of the named colours: the button's full colour, a little quieter, as a dyed cloth is.
+inline uint32_t fabric(const std::string &name) {
+  for (const auto &s : KEY_SWATCHES) if (name == s.name) return mix(name == "purple" ? ha::PURPLE : s.key, 0x8A8A8A, 214);
+  return 0;
+}
 
 // ---- Home Assistant's colours on their way to the glass: state(), foreground(), tint() and icon() are parts
 // (theme_parts.h), since a glass of ink has none of them as a colour.

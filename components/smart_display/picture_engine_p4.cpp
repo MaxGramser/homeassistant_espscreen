@@ -195,5 +195,37 @@ int blit(Client client, const Block &b) {
   return ppa_do_scale_rotate_mirror(static_cast<ppa_client_handle_t>(client), &srm);
 }
 
+Client mixer() {
+  ppa_client_config_t config{};
+  config.oper_type = PPA_OPERATION_BLEND;
+  config.max_pending_trans_num = 1;
+  config.data_burst_length = PPA_DATA_BURST_LENGTH_64;
+  ppa_client_handle_t handle = nullptr;
+  return ppa_register_client(&config, &handle) == ESP_OK ? handle : nullptr;
+}
+int mix(Client client, const Mix &m) {
+  if (!client) return ESP_ERR_INVALID_STATE;
+  ppa_blend_oper_config_t blend{};
+  for (auto *in : {&blend.in_bg, &blend.in_fg}) {
+    in->buffer = in == &blend.in_bg ? m.from : m.to;
+    in->pic_w = in->block_w = m.w;
+    in->pic_h = in->block_h = m.h;
+    in->blend_cm = PPA_BLEND_COLOR_MODE_RGB565;
+  }
+  blend.out.buffer = m.out;
+  blend.out.buffer_size = m.out_size;
+  blend.out.pic_w = m.out_w;
+  blend.out.pic_h = m.out_h;
+  blend.out.block_offset_x = m.x;
+  blend.out.block_offset_y = m.y;
+  blend.out.blend_cm = PPA_BLEND_COLOR_MODE_RGB565;
+  blend.bg_alpha_update_mode = PPA_ALPHA_FIX_VALUE;
+  blend.bg_alpha_fix_val = 255;
+  blend.fg_alpha_update_mode = PPA_ALPHA_FIX_VALUE;
+  blend.fg_alpha_fix_val = static_cast<uint32_t>(m.by);
+  blend.mode = PPA_TRANS_MODE_BLOCKING;
+  return ppa_do_blend(static_cast<ppa_client_handle_t>(client), &blend);
+}
+
 }  // namespace picture_engine
 #endif

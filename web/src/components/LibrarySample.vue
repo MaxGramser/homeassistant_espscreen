@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One tile the library offers (editor/library-tiles.ts Sample): the real card the mockup draws (TileCard), at the size
+// One tile the library offers (editor/library-tiles.ts Sample): the card the screen's firmware draws (TileCard), at the size
 // it lands, on a patch of the screen's glass. It is laid out at the scale the mockup's letters are drawn for (`glass`,
 // the glass as large as in the hand) and then scaled whole (`zoom`), so inside a tile everything keeps the proportions
 // it has on the screen, whatever size the shelf shows it at (Library.vue). A click puts that very tile on the marked cell
@@ -8,6 +8,7 @@
 import { computed } from "vue";
 import { vDrag } from "../drag";
 import { t } from "../i18n";
+import { canonicalOptions } from "../model/tile-options";
 import { cardContent, cardHeight, frameOf } from "../model/ui-scale";
 import type { Sample } from "../editor/library-tiles";
 import { useCanvasStore } from "../stores/canvas";
@@ -37,7 +38,8 @@ const scale = computed(() => Math.min(props.zoom, (props.maxHeight ?? Infinity) 
 const labels = computed(() => Object.fromEntries((inv.inventory.controls?.[props.sample.tile.entity.split(".")[0]]?.choices ?? []).map((choice) => [choice.key, choice.label])));
 // On the shelf a name stands still: dozens of names rolling by at once read as none, and a name cut at its front reads
 // as another. The tile that is placed keeps its own choice (the inspector's two switches).
-const shown = computed<Tile>(() => ({ ...props.sample.tile, options: { ...props.sample.tile.options, name_scroll: "off", sub_scroll: "off" } as Tile["options"] }));
+// In the form a layout takes them: a card without a second line (the energy card, the map) has none to hold still.
+const shown = computed<Tile>(() => ({ ...props.sample.tile, options: canonicalOptions(props.sample.tile.entity, { ...props.sample.tile.options, name_scroll: "off", sub_scroll: "off" }) }));
 // Under a tile: its face where it has another than the plain card, and its controls.
 const controls = computed(() => {
   const display = String(props.sample.tile.options?.display ?? "standard");
@@ -53,9 +55,9 @@ const controls = computed(() => {
     <span class="sample-glass" :style="{ width: `${box.width * scale}px`, height: `${box.height * scale}px` }">
       <span class="sample-zoom" :style="{ transform: `scale(${scale})` }">
         <span class="page sample-page" :style="style">
-          <span class="device" :class="{ compact: canvas.isCompact, roomy: canvas.roomyNames }">
+          <span class="device">
             <span class="tiles" :style="{ '--screen-columns': sample.columns, '--screen-rows': sample.rows, width: `${box.width}px`, height: `${box.height}px` }">
-              <TileCard :tile="shown" :at="0" :grid="doc.editorLayout.grid" preview />
+              <TileCard :tile="shown" :at="0" preview />
             </span>
           </span>
         </span>

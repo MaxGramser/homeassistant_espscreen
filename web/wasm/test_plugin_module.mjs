@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
 if (spawnSync('em++', ['--version']).status !== 0) {
@@ -27,13 +27,12 @@ const built = JSON.parse(execFileSync(process.env.PYTHON || 'python3',
 const code = readFileSync(file);
 rmSync(work, { recursive: true });
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPE = { width: 480, height: 480, dpi: 170, columns: 3, rows: 3 };
 const TILE = { entity: 'plugin:preview_probe.note', name: 'Note', state: 'ok', a: {}, slot: 0,
   o: { size: 'wide', plugin: { word: 'Proef' } }, x: { value: '42' } };
 
 async function screen(withCode, language) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   if (withCode) {
     m.FS.writeFile('/plugin-preview_probe.wasm', code);
     await m.loadDynamicLibrary('/plugin-preview_probe.wasm', { loadAsync: true, global: true, nodelete: true });
@@ -57,7 +56,7 @@ async function screen(withCode, language) {
 
 // The number the module carries is the preview's own: the two were built from the same headers.
 {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m.ccall('preview_plugin_abi', 'string', [], []), built.abi, 'the module was built for this preview');
   const renderer = JSON.parse(readFileSync(new URL('../src/wasm/renderer.json', import.meta.url)));
   assert.equal(renderer.plugin_abi, built.abi, 'renderer.json names the same number');
@@ -94,7 +93,7 @@ async function screen(withCode, language) {
 // The frame says which cards look different (preview_cards' `n`), so the editor copies a card only when it changed:
 // a card the plugin ticks counts on, a card whose state came in counts once, and the cards beside them stay as they were.
 {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   m.FS.writeFile('/plugin-preview_probe.wasm', code);
   await m.loadDynamicLibrary('/plugin-preview_probe.wasm', { loadAsync: true, global: true, nodelete: true });
   assert.equal(m._preview_init(SHAPE.width, SHAPE.height, SHAPE.dpi, SHAPE.columns, SHAPE.rows), 1);
@@ -123,7 +122,7 @@ async function screen(withCode, language) {
 }
 // A glass on which nothing happens says so: no card's count moves, whatever number of frames go by.
 {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(SHAPE.width, SHAPE.height, SHAPE.dpi, SHAPE.columns, SHAPE.rows), 1);
   let ms = 0;
   const tick = (span = 512) => { for (let t = 0; t < span; t += 64) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
@@ -134,6 +133,62 @@ async function screen(withCode, language) {
   const before = read();
   tick(4096);
   assert.equal(read(), before, 'nothing changed, so nothing is to be copied');
+}
+
+// What the plugin is wired to (plugin_wiring.py, host_include/host_entities.h): its to_code handed it an entity of each
+// kind, which start as on a screen, take the values the app sends in the order the module names them, and keep what the
+// plugin set itself. Its question goes out and the answer comes in as on a screen.
+{
+  const s = await screen(true, 'en');
+  const receive = connection(s.m, '3333333333333333', '4444444444444444');
+  configure(receive, 'Wired', 1, [{ entity: 'plugin:preview_probe.wired', name: 'Wired', state: 'ok', a: {}, slot: 0, o: { size: 'wide' } }]);
+  s.tick();
+  const line = () => s.labels().filter((text) => /^(message|days|door|bar|ahead|color|said|answer) /.test(text)).map((text) => text.split(' ').slice(1).join(' ')).join('|');
+  assert.ok(s.labels().includes('calendar calendar.not_chosen'), 'a plain value of plugin.yaml too, by its default');
+  assert.equal(line(), 'none|none|none|yes|2|Green|set up|unasked', 'every entity starts as on a screen');
+  assert.deepEqual(built.reads, [
+    { kind: 'text_sensor', entity: '${CALENDAR}', default: 'calendar.not_chosen', attribute: 'message' },
+    { kind: 'sensor', entity: 'sensor.days', default: 'sensor.days' },
+    { kind: 'binary_sensor', entity: 'binary_sensor.door', default: 'binary_sensor.door' },
+    { kind: 'text_sensor' },
+    { kind: 'switch', own: 'probe_in_bar' }, { kind: 'number', own: 'probe_days_ahead' }, { kind: 'select', own: 'probe_color' },
+  ], 'and the module says where the value of each comes from');
+  const say = (...v) => { receive({ op: 'plugin', p: 'preview_probe:in', m: { v } }); s.tick(64); };
+  say('Paper', '4', 'on', null, 'off', '5', 'Blue');
+  assert.equal(line(), 'Paper|4|open|no|5|Blue|set up|unasked', 'the values of the screen');
+  // A text a kind cannot read changes nothing; no value any more is how the entity began.
+  say('Glass', '4', 'ajar', null, null, 'many', 'Purple');
+  assert.equal(line(), 'Glass|4|open|yes|5|Blue|set up|unasked');
+  say(null, null, null, null, null, null, null);
+  assert.equal(line(), 'none|none|none|yes|2|Green|set up|unasked');
+  let asked = null;
+  for (let next; (next = s.m.ccall('preview_next_action', 'string', [], []));) {
+    const request = JSON.parse(next);
+    if (request.service === 'esphome.screen_plugin') asked = request.data;
+  }
+  assert.equal(asked?.plugin, 'preview_probe', 'its question went out');
+  const body = JSON.parse(asked.body);
+  assert.deepEqual([body.ask, body.data.entity_id], ['call_service:calendar.get_events', 'calendar.not_chosen']);
+  receive({ op: 'plugin', p: 'preview_probe', m: { re: body.re, ok: true, result: { first: 'Friday' } } });
+  s.tick(64);
+  assert.ok(line().endsWith('|Friday'), `and the answer came in: ${line()}`);
+}
+// The editor looks at a page for a moment and keeps what it sees: a plugin's card has had its tick by then, on a page
+// that just came and after a message for the plugin, without a second going by.
+{
+  const s = await screen(true, 'en');
+  const receive = connection(s.m, '5555555555555555', '6666666666666666');
+  const wired = { entity: 'plugin:preview_probe.wired', name: 'Wired', state: 'ok', a: {}, o: { size: 'wide' } };
+  configure(receive, 'Pages', 2, [{ ...wired, slot: 0 }, { ...wired, slot: 9 }]);
+  s.tick(64);
+  receive({ op: 'plugin', p: 'preview_probe:in', m: { v: ['Paper'] } });
+  const passes = () => { s.m._preview_render(); s.m._preview_render(); };
+  passes();
+  assert.ok(s.labels().includes('message Paper'), 'the card on the glass');
+  assert.equal(s.m._preview_show(1), 1); passes();
+  receive({ op: 'plugin', p: 'preview_probe:in', m: { v: ['Glass'] } }); passes();
+  assert.equal(s.m._preview_show(0), 1); passes();
+  assert.ok(s.labels().includes('message Glass'), `the card of a page that comes back: ${s.labels().join(' | ')}`);
 }
 
 // In a language the plugin has no translation for, it speaks English, as a screen built in that language.

@@ -17,26 +17,35 @@ export function previewProfiles(boards: Record<string, BoardChoice>): PreviewPro
     .map(([orientation, shape]) => ({
       key: `${board.key}-${orientation}`, board: board.key, name: `${board.name} ${board.model}`,
       orientation: orientation as Orientation,
-      shape: { ...shape!, dpi: board.dpi, look: board.look || "standard", ...(board.fonts ? { fonts: board.fonts } : {}),
-        ...(board.spacing?.margin !== undefined ? { spacing: board.spacing } : {}), ...(board.icon_bpp ? { icon_bpp: board.icon_bpp } : {}),
-        ...(board.inks ? { inks: board.inks } : {}), catalog: board },
+      shape: { ...shape!, board: board.key, dpi: board.dpi, look: board.look || "standard", ...(board.fonts ? { fonts: board.fonts } : {}),
+        ...(board.spacing?.margin !== undefined ? { spacing: board.spacing } : {}), ...(board.inks ? { inks: board.inks } : {}), catalog: board },
     }))), customPreview];
 }
+
+/** What the preview draws a glass with (web/wasm/preview_profiles.py): the profile of its board, or of the board that
+ * stands for its density and look where it has none of its own. Undefined for a glass this build does not know. */
+export type GlassKind = Pick<ScreenShape, "board" | "dpi" | "look">;
+export const profileOf = ({ board, dpi, look }: GlassKind) => {
+  const fitting = renderer.profiles.filter((profile) => profile.dpi === dpi && profile.look === (look || "standard"));
+  return fitting.find((profile) => (profile.boards as string[]).includes(board ?? "")) ?? fitting[0];
+};
 
 export function validPreviewShape(shape: ScreenShape): boolean {
   return [shape.width, shape.height].every(n => Number.isInteger(n) && n >= 160 && n <= 2560)
     && [shape.columns, shape.rows].every(n => Number.isInteger(n) && n >= 1 && n <= 8)
     && shape.columns * shape.rows <= 64
-    && renderer.profiles.some(profile => profile.dpi === shape.dpi && profile.look === shape.look);
+    && !!profileOf(shape);
 }
 
 // A screen the renderer can draw: its canvas and density, on the grid its layout was made for. Null for a board whose
-// density or look the compiled preview does not know yet; the page then keeps its drawn mockup.
+// density or look the compiled preview does not know yet.
 export function previewShapeOf(screen: Pick<Screen, "shape">, grid?: PageGrid | null): ScreenShape | null {
   const shape = screen.shape;
   if (!shape?.dpi) return null;
   const found: ScreenShape = { width: shape.width, height: shape.height, columns: grid?.columns ?? shape.columns,
-    rows: grid?.rows ?? shape.rows, dpi: shape.dpi, look: shape.look || "standard" };
+    rows: grid?.rows ?? shape.rows, dpi: shape.dpi, look: shape.look || "standard",
+    // A preview screen made before shapes named their board has it in its catalogue entry.
+    board: shape.board ?? (shape.catalog as { key?: string } | undefined)?.key };
   return validPreviewShape(found) ? found : null;
 }
 

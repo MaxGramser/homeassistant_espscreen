@@ -2,11 +2,9 @@
 // the real firmware, sends it a new state that keeps its shape, and wants: the card not built again, and the glass
 // pixel for pixel the same as the card built from scratch with that state.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPES = [
   { key: 'cyd', width: 320, height: 240, dpi: 143, columns: 3, rows: 2 },
   { key: 'guition', width: 480, height: 480, dpi: 170, columns: 3, rows: 3 },
@@ -28,6 +26,8 @@ const timer = { entity: 'timer.tea', name: 'Tea', state: 'active', a: { duration
 const vacuum = { entity: 'vacuum.robot', name: 'Robot', state: 'docked', a: { battery_level: 80, fan_speed: 'balanced', fan_speed_list: ['quiet', 'balanced', 'turbo'], supported_features: 14204 } };
 const lock = { entity: 'lock.front', name: 'Front', state: 'locked', a: { changed_by: 'Keypad', supported_features: 1 } };
 const alarm = { entity: 'alarm_control_panel.home', name: 'Home', state: 'disarmed', a: { code_format: 'number', changed_by: 'Keypad', code_arm_required: true, supported_features: 63 } };
+const script = { entity: 'script.bed', name: 'Bed', state: 'off', a: {}, x: { last: 1789394640 } };
+const automation = { entity: 'automation.sunset', name: 'Sunset', state: 'on', a: {}, o: { tap: 'detail' }, x: { last: 1789394640 } };
 const CASES = [
   ['climate: another mode', climate, { state: 'cool', a: { ...climate.a, hvac_action: 'cooling' } }],
   ['climate: fan, swing and setpoint', climate, { a: { ...climate.a, fan_mode: 'high', swing_mode: 'on', temperature: 22.5 } }],
@@ -39,19 +39,29 @@ const CASES = [
   ['media: between two tracks', media, { state: 'idle', x: { sh: 0, rp: 'off' } }],
   ['light: dimmer', light, { a: { ...light.a, brightness: 40 } }],
   ['light: off', light, { state: 'off', a: { supported_color_modes: ['brightness'] } }],
-  ['cover: moving', cover, { state: 'closing', a: { ...cover.a, current_position: 35 } }],
+  // A cover glides to where it is (docs/COVERS.md): pixel for pixel once it is there. On its way its chevrons drift with
+  // the clock, which test_cover_window.mjs looks at.
+  ['cover: moved', cover, { a: { ...cover.a, current_position: 35 }, rest: 60 }],
+  // Only the parts of a window that changed are sent to the glass: here every kind, both styles and both ways, each by
+  // the same pixels as one drawn whole.
+  ...['curtain', 'shade', 'blind', 'shutter', 'awning', 'garage', 'gate', 'door'].flatMap((device_class) => [['window', 20], ['real', 95], ['window', 100]].map(([cover_look, to]) =>
+    [`cover: a ${device_class} in ${cover_look} moved to ${to}`, { ...cover, o: { cover_look }, a: { ...cover.a, device_class, current_position: 60 } },
+      { a: { ...cover.a, device_class, current_position: to }, rest: 60 }])),
   ['select: another option', select, { state: 'Fast' }],
   ['remote: another activity', remote, { a: { ...remote.a, current_activity: 'Music' }, x: { ...remote.x, act: 'Music' } }],
   ['remote: off', remote, { state: 'off' }],
   ['fan: slower', fan, { a: { ...fan.a, percentage: 33 } }],
   ['timer: paused', timer, { state: 'paused' }],
+  ['script: it runs', script, { state: 'on' }],
+  ['script: gone', script, { state: 'unavailable' }],
+  ['automation: off, and it ran again', automation, { state: 'off', x: { last: 1789401000 } }],
   ['vacuum: suction', vacuum, { a: { ...vacuum.a, fan_speed: 'turbo' } }],
   ['lock: locked by someone else', lock, { a: { ...lock.a, changed_by: 'App' } }],
   ['alarm: disarmed by someone else', alarm, { a: { ...alarm.a, changed_by: 'App' } }],
 ];
 
 async function screen(shape) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
@@ -73,13 +83,13 @@ for (const shape of SHAPES) {
   for (const [name, tile, change] of CASES) {
     const { m, tick, frame } = await screen(shape);
     const receive = connection(m);
-    configure(receive, 'Cards', 1, [{ ...tile, slot: 0, o: {} }]);
+    configure(receive, 'Cards', 1, [{ ...tile, slot: 0, o: tile.o ?? {} }]);
     tick();
     assert.equal(m._preview_card(0), 1, `${shape.key} ${name}: the card paints itself`);
     tick();
     const builds = m._preview_card_builds();
     receive({ op: 'state', i: 0, entity: tile.entity, name: tile.name, state: change.state ?? tile.state, a: change.a ?? tile.a, x: change.x ?? tile.x });
-    tick();
+    tick(change.rest ?? 8);
     assert.equal(m._preview_card_builds(), builds, `${shape.key} ${name}: the new state was painted, not built`);
     const painted = frame();
     m._preview_card(0);

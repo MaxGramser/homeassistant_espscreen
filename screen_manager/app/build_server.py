@@ -60,6 +60,7 @@ PATH = '/remote-build/peer-link'
 PATTERN = b'Noise_XX_25519_ChaChaPoly_SHA256'
 # Raw bytes of the bundle per frame, as Device Builder sends them: under its 60 KiB frame limit once in base64 and JSON.
 CHUNK = 32 * 1024
+LARGE_FRAME = 16 * 1024   # decrypted beside the loop from here (Link.run)
 FRAME_MAX = 4 * 1024 * 1024
 STEP_SECONDS = 10           # one handshake message, as the receiver waits for it
 ACK_SECONDS = 60            # the receiver's answer to a whole bundle
@@ -284,8 +285,13 @@ class Link:
             async for message in self.ws:
                 if message.type != aiohttp.WSMsgType.BINARY:
                     break
+                # Frames already here follow each other without a wait, so without this the app stands still for all of
+                # them: 1.1 s over a build's lines at home (2026-12-13), with an alarm waiting.
+                await asyncio.sleep(0)
                 try:
-                    frame = self.noise.decrypt(message.data)
+                    # A firmware's frames are large: decrypted in a thread.
+                    frame = await asyncio.to_thread(self.noise.decrypt, message.data) if len(message.data) > LARGE_FRAME \
+                        else self.noise.decrypt(message.data)
                 except Exception:  # noqa: BLE001 - a frame we cannot read ends the session, as the server does
                     self.reason = 'malformed'
                     break
@@ -767,6 +773,7 @@ class BuildServer:
                 kind, value = await asyncio.wait_for(job.events.get(), max(1, deadline - time.monotonic()))
             except asyncio.TimeoutError:
                 raise Fallback('lost', 'the build took longer than two hours') from None
+            await asyncio.sleep(0)   # lines already here come without a wait (Link.run): the app gets its turn
             if kind == 'output':
                 if isinstance(value, str):
                     log(ESCAPED.sub('', value))

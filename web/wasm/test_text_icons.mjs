@@ -3,11 +3,9 @@
 // boot line (web/wasm/generate_host_ui.py). And the Call tile: the preview is built without the module call and takes
 // the tile, so a layout with one is drawn as any other.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPES = [
   { key: 'cyd', width: 320, height: 240, dpi: 143, columns: 2, rows: 3 },
   { key: 'jc8012p4a1', width: 1280, height: 800, dpi: 149, columns: 5, rows: 5 },
@@ -16,7 +14,7 @@ const CAKE = '\u{F00EB}', MISSING = '\u{FFFFE}';
 const lamp = (name) => ({ entity: 'light.desk', name, state: 'on', a: {}, o: {}, slot: 0 });
 
 async function drawn(shape, tiles) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   const raw = connection(m);
   configure(raw, 'Kitchen', 1, tiles);

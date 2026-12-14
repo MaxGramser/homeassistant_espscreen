@@ -1,6 +1,6 @@
 {
  "version": 1,
- "ha": "home-assistant/core 2026.10.0 (6a811d33 2026-10-07)",
+ "ha": "home-assistant/core 2026.12.0 (75741423 2026-12-02)",
  "tile": {
   "taps": [
    "auto",
@@ -702,6 +702,7 @@
    },
    "grow": [
     "position_tilt",
+    "position",
     "buttons_tilt"
    ],
    "attributes": [
@@ -719,6 +720,82 @@
     "100",
     "50"
    ],
+   "drawn": {
+    "cover_kind": [
+     "auto",
+     "curtain",
+     "shade",
+     "blind",
+     "shutter",
+     "awning",
+     "garage",
+     "gate",
+     "panel"
+    ],
+    "closes": [
+     "auto",
+     "sides",
+     "left",
+     "right",
+     "top",
+     "bottom"
+    ],
+    "cover_look": [
+     "auto",
+     "flat",
+     "window",
+     "real"
+    ],
+    "fabric": [
+     "auto",
+     "red",
+     "orange",
+     "yellow",
+     "green",
+     "mint",
+     "blue",
+     "purple",
+     "pink",
+     "gray"
+    ],
+    "sides": {
+     "curtain": [
+      "sides",
+      "left",
+      "right"
+     ],
+     "shade": [
+      "top",
+      "bottom"
+     ],
+     "blind": [
+      "top",
+      "bottom"
+     ],
+     "shutter": [
+      "top",
+      "bottom"
+     ],
+     "awning": [
+      "top"
+     ],
+     "garage": [
+      "top"
+     ],
+     "gate": [
+      "left",
+      "right",
+      "sides"
+     ],
+     "panel": [
+      "top",
+      "bottom",
+      "left",
+      "right",
+      "sides"
+     ]
+    }
+   },
    "picture": null,
    "map": null,
    "keypad": null
@@ -2477,7 +2554,29 @@
     "SET_DUE_DATE_ON_ITEM": 16,
     "UPDATE_TODO_ITEM": 4
    },
-   "actions": {},
+   "actions": {
+    "add_item": [
+     [
+      "CREATE_TODO_ITEM"
+     ]
+    ],
+    "get_items": [],
+    "remove_completed_items": [
+     [
+      "DELETE_TODO_ITEM"
+     ]
+    ],
+    "remove_item": [
+     [
+      "DELETE_TODO_ITEM"
+     ]
+    ],
+    "update_item": [
+     [
+      "UPDATE_TODO_ITEM"
+     ]
+    ]
+   },
    "displays": [
     {
      "key": "standard"
