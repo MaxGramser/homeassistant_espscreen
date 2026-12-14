@@ -20,6 +20,7 @@ import { useDocumentStore } from "../stores/document";
 import { PREVIEW_NUMBER, usePluginCodeStore } from "../stores/plugin-code";
 import type { GlassCard, Shot } from "../stores/faces";
 import { paced } from "../model/pace";
+import { letGo } from "../model/canvas-room";
 import { cut } from "../model/pixels";
 import { pictureLine, turnOf } from "../model/turns";
 import { within } from "../model/within";
@@ -450,6 +451,7 @@ onBeforeUnmount(() => {
   downloads.abort();
   frames.pause();
   module = null;
+  letGo(picture);
 });
 </script>
 

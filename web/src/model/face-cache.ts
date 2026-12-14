@@ -12,6 +12,7 @@
 // its card comes near, many go in with one transaction, old ones are found by their date without being read, once a
 // visit, and every answer that is late is no answer (ANSWER).
 import type { FaceParts } from "../stores/faces";
+import { hold } from "./canvas-room";
 
 const DATABASE = "tessera-faces", STORE = "faces";
 // A face not shown for this long goes, and so does the oldest past this many.
@@ -74,8 +75,10 @@ export async function keptFaces(keys: string[]): Promise<KeptFace[]> {
 
 /** A picture as it is kept: what a canvas shows now, or null when the browser cannot make one of it. */
 export async function faceOfCanvas(glass: string, key: string, canvas: HTMLCanvasElement, columns: number, rows: number, parts: FaceParts = {}, blocks?: string): Promise<KeptFace | null> {
+  const { width, height } = canvas, done = hold(canvas);
   const blob = await new Promise<Blob | null>((resolve) => { try { canvas.toBlob(resolve, "image/png"); } catch { resolve(null); } });
-  return blob && { key, glass, blob, width: canvas.width, height: canvas.height, columns, rows, at: Date.now(), parts, ...(blocks === undefined ? {} : { blocks }) };
+  done();
+  return blob && { key, glass, blob, width, height, columns, rows, at: Date.now(), parts, ...(blocks === undefined ? {} : { blocks }) };
 }
 
 /** Keep faces as they came, in one go: ones this browser made into a picture, or ones the app kept of another browser's. */

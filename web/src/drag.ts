@@ -6,6 +6,7 @@
 // mockup draws of a drag is the drag store's (stores/drag.ts); the pointer's own bookkeeping
 // (the hold, the ghost, the scrolling near an edge) stays here, outside any store.
 import type { ObjectDirective } from "vue";
+import { letGo } from "./model/canvas-room";
 import { entriesOf, pageOrder, sectionTile, sizeOf } from "./model/layout";
 import { blockOf, insertIntoSection, movedSection } from "./model/sections";
 import type { SectionBlock } from "./types";
@@ -343,6 +344,7 @@ function endDrag(drop: boolean) {
   document.removeEventListener("pointercancel", finishDrag);
   document.removeEventListener("touchmove", blockScroll);
   try { document.documentElement.releasePointerCapture(drag.pointerId!); } catch { /* no longer captured */ }
+  drag.ghost?.querySelectorAll("canvas").forEach((canvas) => letGo(canvas));
   drag.ghost?.remove();
   drag.lastSlot = drag.target;
   Object.assign(drag, { ghost: null, suppressUntil: Date.now() + CLICK_AFTER_DRAG_MS, last: null, start: null, target: null, element: null, source: null, grab: { column: 0, row: 0 } });

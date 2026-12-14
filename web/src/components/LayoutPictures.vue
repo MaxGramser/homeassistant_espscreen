@@ -3,8 +3,9 @@
 // (AutoLayoutDialog.vue). One firmware draws them all, page after page, and again while their pictures come in; each page
 // is handed to its place in the slot as a canvas, with a count that moves when it looks different.
 import { useIntervalFn } from "@vueuse/core";
-import { computed, ref, shallowReactive, watch } from "vue";
+import { computed, onBeforeUnmount, ref, shallowReactive, watch } from "vue";
 import { useScreenGlass } from "../composables/useScreenGlass";
+import { letGo } from "../model/canvas-room";
 import { cut } from "../model/pixels";
 import type { Shot } from "../stores/faces";
 import type { PageLayout } from "../types";
@@ -39,7 +40,9 @@ function drawn() {
   for (let page = 0; page < props.layout.pages.length; page++) { open.add(page); take(page); }
   clock.resume();
 }
-watch(() => props.layout, () => { pictures.clear(); open.clear(); });
+function clear() { for (const { source } of pictures.values()) letGo(source); pictures.clear(); }
+watch(() => props.layout, () => { clear(); open.clear(); });
+onBeforeUnmount(clear);
 </script>
 
 <template>

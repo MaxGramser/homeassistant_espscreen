@@ -10,6 +10,7 @@
 // keeping between visits (model/face-cache.ts). This store knows a tile, a size and a glass. Which tiles take a
 // firmware-drawn face is decided in one place, faceOf() in model/faces.ts: every card of a page, the library and the
 // inspector is the firmware's own drawing.
+import { hold, letGo } from "../model/canvas-room";
 import { cut, unfold, without } from "../model/pixels";
 import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref, shallowReactive, watch, type ComputedRef, type Ref } from "vue";
@@ -181,10 +182,13 @@ export const useFacesStore = defineStore("faces", () => {
   // The pages that are wanted with their cards on them, as the glass shows them (a page in small), and their pictures.
   const wholeAsks = shallowReactive(new Map<string, number>());
   const wholes = shallowReactive(new Map<string, WholePage>());
+  /** One of these pictures goes, or all of them: its canvas is let go of with it. */
+  function drop(pictures: Map<string, { canvas: HTMLCanvasElement }>, key: string) { letGo(pictures.get(key)?.canvas); pictures.delete(key); }
+  function dropAll(pictures: Map<string, { canvas: HTMLCanvasElement }>) { for (const { canvas } of pictures.values()) letGo(canvas); pictures.clear(); }
   /** Ask for a page with its cards for as long as something shows it; the answer gives the asking back. */
   function askWhole(id: string): () => void {
     wholeAsks.set(id, (wholeAsks.get(id) ?? 0) + 1);
-    return () => { const left = (wholeAsks.get(id) ?? 1) - 1; if (left > 0) wholeAsks.set(id, left); else { wholeAsks.delete(id); wholes.delete(id); } };
+    return () => { const left = (wholeAsks.get(id) ?? 1) - 1; if (left > 0) wholeAsks.set(id, left); else { wholeAsks.delete(id); drop(wholes, id); } };
   }
   /** A page as it stands on the firmware's glass now. */
   function takeWhole(id: string, frame: ImageData) {
@@ -197,19 +201,20 @@ export const useFacesStore = defineStore("faces", () => {
   // writes nothing that nobody will read. A few at a time: a picture is made of each first.
   const stored = new Set<string>(), AT_ONCE = 24;
   async function remember(all = false) {
-    const of = glass.value, keep: { key: string; canvas: HTMLCanvasElement; face?: Face; blocks?: string; share: boolean }[] = [];
+    const of = glass.value, keep: { key: string; canvas: HTMLCanvasElement; face?: Face; blocks?: string; share: boolean; done: () => void }[] = [];
     for (const key of drawn) {
       if (!of || (!all && stored.has(key))) continue;
       const [, kind, id] = JSON.parse(key) as [string, string, string];
       const page = kind === PAGE ? pages.get(id) : undefined, face = faces.get(key);
-      if (page) keep.push({ key, canvas: page.canvas, blocks: page.blocks, share: false });
+      if (page) keep.push({ key, canvas: page.canvas, blocks: page.blocks, share: false, done: hold(page.canvas) });
       // What the library offers is the same picture in every browser: the app keeps it for the next one.
-      else if (face && !face.kept) keep.push({ key, canvas: face.canvas, face, share: offered.has(key) });
+      else if (face && !face.kept) keep.push({ key, canvas: face.canvas, face, share: offered.has(key), done: hold(face.canvas) });
       stored.add(key); drawn.delete(key);
     }
     for (let from = 0; from < keep.length; from += AT_ONCE) {
       const made = await Promise.all(keep.slice(from, from + AT_ONCE).map(async (one) => ({ ...one,
         kept: await faceOfCanvas(of, one.key, one.canvas, one.face?.columns ?? 0, one.face?.rows ?? 0, one.face?.parts, one.blocks) })));
+      for (const one of made) one.done();
       await storeFaces(made.flatMap(({ kept }) => kept ?? []));
       for (const { kept, share } of made) if (kept && share) void shareFace(kept);
     }
@@ -226,7 +231,7 @@ export const useFacesStore = defineStore("faces", () => {
     void remember();
     for (const [key, size] of idle) {
       if (spare <= SPARE / 2) break;
-      faces.delete(key); spare -= size;
+      drop(faces, key); spare -= size;
       if (stored.has(key)) keeping.add(key);
     }
   }
@@ -238,7 +243,7 @@ export const useFacesStore = defineStore("faces", () => {
     if (next === glass.value) return;
     void remember(true);
     glass.value = next;
-    faces.clear(); pages.clear(); wholes.clear(); rests.clear();
+    dropAll(faces); dropAll(pages); dropAll(wholes); rests.clear();
     for (const [key, at] of lacking) if (Date.now() - at > LACKS) lacking.delete(key);
     appHas = new Set(); appKnown.value = false; appAsked = false; localRead = false;
     looking.clear(); offered.clear(); toShare.clear(); queued.length = 0;
@@ -254,7 +259,8 @@ export const useFacesStore = defineStore("faces", () => {
     if (asks.size) askApp(next);
     for (const kept of await keptFaces(own)) {
       const id = (JSON.parse(kept.key) as [string, string, string])[2], canvas = await unfold(kept);
-      if (canvas && glass.value === next && !pages.has(id)) pages.set(id, { canvas, width: kept.width, height: kept.height, stamp: 1, blocks: kept.blocks ?? "" });
+      if (glass.value !== next || pages.has(id)) letGo(canvas);
+      else if (canvas) pages.set(id, { canvas, width: kept.width, height: kept.height, stamp: 1, blocks: kept.blocks ?? "" });
     }
     void forgetOldFaces();
   }
@@ -280,8 +286,9 @@ export const useFacesStore = defineStore("faces", () => {
   }
   async function showKept(kept: KeptFace, of: string) {
     const canvas = await unfold(kept), { key } = kept;
-    if (!canvas || glass.value !== of) return;
-    if (!faces.has(key)) faces.set(key, { canvas, width: kept.width, height: kept.height, columns: kept.columns, rows: kept.rows, stamp: 1, kept: true, parts: kept.parts ?? {} });
+    if (!canvas || glass.value !== of) { letGo(canvas); return; }
+    if (faces.has(key)) letGo(canvas);
+    else faces.set(key, { canvas, width: kept.width, height: kept.height, columns: kept.columns, rows: kept.rows, stamp: 1, kept: true, parts: kept.parts ?? {} });
     stored.add(key);
     // A card of the library this browser kept from before the app kept any: the app gets it, for the next browser.
     if (offered.has(key)) { if (appKnown.value) void shareFace(kept); else toShare.set(key, kept); }
@@ -330,7 +337,7 @@ export const useFacesStore = defineStore("faces", () => {
 
   // The firmware could not draw: nobody is shown a card of an earlier visit as if it were today's.
   function forget() {
-    faces.clear(); pages.clear(); drawn.clear();
+    dropAll(faces); dropAll(pages); drawn.clear();
   }
 
   return { glass, faces, asks, pages, sight, stands, near, looks, lacking, looking, reading, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };

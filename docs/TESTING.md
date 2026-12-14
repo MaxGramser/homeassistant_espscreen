@@ -50,6 +50,14 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
 - **Every card in ink** (`tests/test_ink_layouts.py`, `web/wasm/test_ink_tiles.mjs`): the same cards on a glass of two
   inks and of four, light and dark: every word and glyph is ink or paper, and no card waits for a picture it does not
   draw there (docs/PAPER.md).
+- **The editor left open** (`tests/test_editor_endurance.py`, `tests/endurance/`): the built editor in a real Chrome over the
+  app's own server and a made-up home of a thousand entities, its browser filled with 3200 pictures, from screen to
+  screen and down the library four times over. It fails when a card keeps loading, when the page throws, and when canvases
+  are let go of without being emptied, which is what Safari stops drawing for. On a Mac with Apple's tools the same runs
+  in WebKit, Safari's engine, in a window nobody sees. It goes nowhere on the internet and takes a minute for each. It
+  runs on `screen_manager/app/static`, so build the editor first. Without Chrome it is skipped on a laptop and fails in
+  CI. Faults like these never show in a fresh tab: the version of 2026-12-14's morning left 2.3 GB behind in it and took
+  30 s for a jump.
 - **The editor shows the firmware's pixels where they belong** (`web/tests/firmware-geometry.spec.ts`): the editor draws
   no card, but it lays the pages out, so for every board in `boards.json`, lying down and standing up, with and without
   the page bar, the real preview is asked where each card stands and the editor must put it on the same pixels. A board

@@ -499,6 +499,15 @@ pictures of cards nobody shows any more stay up to 48 MB (`stores/faces.ts` `tri
 Safari gives a page's canvases a few hundred MB in all and draws in none of them after that. A card whose own picture
 did not come (a camera that is away) says so for five minutes, on the next visit to its screen too, and is tried again
 after that (`lacking`). A card that shows no picture on this glass waits for none (`keeps_icon`, `tile_picture_lvgl.h`).
+
+**A canvas is emptied, not forgotten.** Safari keeps a canvas nobody refers to any more for as long as it likes and counts
+it all the same (WebKit bug 195325). So who makes one lets go of it (`letGo`, `web/src/model/canvas-room.ts`), who shows
+another's holds it (`hold`), and a canvas nobody holds and that left the page is made nothing wide. Without it one round
+along four screens left 362 MB behind with 0.7 MB in sight; with it the most that stands at one time is 80 to 145 MB,
+round after round, in Chrome and in WebKit (2026-12-14). `tests/test_editor_endurance.py` holds the editor to that and to
+how long a jump through the library takes; `web/tests/canvas-owners.spec.ts` fails for a file that makes a canvas and never
+lets go of it.
+
 Starting the firmware takes a few seconds; at the next visit the cards of the last one stand at once, dimmed, until the
 firmware has drawn them again. Nothing of this runs while no face is asked for, and the preview's own script is loaded
 with the first preview, not with the editor.

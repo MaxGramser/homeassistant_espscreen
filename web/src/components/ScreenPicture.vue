@@ -12,6 +12,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { t } from "../i18n";
 import { keepFace, keptFaces, storeFaces } from "../model/face-cache";
 import { faceName, shareFace, sharedFaces, sharedNames, showsCamera } from "../model/shared-faces";
+import { letGo } from "../model/canvas-room";
 import { unfold } from "../model/pixels";
 import { turns } from "../model/turns";
 import type { Glass } from "../composables/useScreenGlass";
@@ -47,6 +48,7 @@ const open = computed(() => {
 const LONGEST = 8000, NEVER = 20000;
 // The picture shown, and what it is a picture of: one of an earlier layout stays until the new one is drawn.
 const last = shallowRef<HTMLCanvasElement | null>(null);
+watch(last, (_, before) => letGo(before), { flush: "sync" });
 const stamp = ref(0), shows = ref("");
 const root = ref<HTMLElement | null>(null);
 const seen = useElementVisibility(root);
@@ -86,7 +88,7 @@ const never = useTimeoutFn(done, NEVER, { immediate: false });
 let looked = "", looking: Promise<void> = Promise.resolve();
 async function lookUp(wanted: string) {
   const [kept] = await keptFaces([wanted]), picture = kept ? await unfold(kept) : null;
-  if (key.value !== wanted) return;
+  if (key.value !== wanted) { letGo(picture); return; }
   if (picture) {
     done(); last.value = picture; stamp.value += 1; shows.value = wanted;
     // One that is shown again counts as new: it stays for as long as it is looked at now and then.
@@ -98,7 +100,7 @@ async function lookUp(wanted: string) {
   // What another browser drew of this screen as it is now, kept by the app.
   if (!open.value || !(await sharedNames(KEPT)).has(faceName(wanted))) return;
   const [theirs] = await sharedFaces(KEPT, [wanted]), shared = theirs ? await unfold(theirs) : null;
-  if (key.value !== wanted || !shared) return;
+  if (key.value !== wanted || !shared) { letGo(shared); return; }
   done(); last.value = shared; stamp.value += 1; shows.value = wanted; void storeFaces([theirs!]);
 }
 async function show() {
@@ -119,7 +121,7 @@ watch([key, seen], ([now], [before]) => { if (now !== before || !seen.value) don
 // A screen that left the page while its picture was looked for, or while it waited to be drawn again, takes no turn:
 // nothing would ever give it back.
 let gone = false;
-onBeforeUnmount(() => { gone = true; done(); });
+onBeforeUnmount(() => { gone = true; done(); letGo(last.value); });
 </script>
 
 <script lang="ts">
