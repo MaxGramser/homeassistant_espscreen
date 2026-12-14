@@ -1,5 +1,6 @@
 ## Unreleased
 
+- **CrowPanel Advance 2.8-inch ESP32-S3.** An experimental profile brings the ST7789V display and FT63x6 touch to Tessera. The screen and touch have been tried on one board; standing up and longer use still need testing.
 - **A page's title is typed where it stands.** Click the title above a page in the editor and type: no panel opens first. Change title in the page's menu puts the cursor there too. The title is now the name you see first, and "Page 2" beside it is only its place.
 - **Calmer page settings.** A page's settings no longer repeat a small copy of the page that already stands beside them: you get the top bar, the navigation and, on a board with the Dock, the Dock, each as one group. Click the title in the top bar's panel and you type it right there, instead of being sent to the page's settings.
 - **Several items in the top bar, one click each.** The list of things to add stays open after you add one, and "Copy this bar to other pages" is a button you can see instead of a line in a menu.
