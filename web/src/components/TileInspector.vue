@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // One tile's settings. Every change applies live, so the card on the mockup shows the result while you pick. What each
 // field offers and what it says of a choice is model/tile-options.ts, from the tile, what Home Assistant says the entity
-// can do and the screen's firmware; a map's and a favourite's own settings are sections of their own (inspector/). The
-// tile itself stands at the head (TileAnchor, app 0.4.89), and its icons, the actions to perform or another entity take
-// the place under it instead of opening inside the settings; Done or Escape goes back (stores/inspector.ts escape).
+// can do and the screen's firmware; a map's and a favourite's own settings are sections of their own (inspector/). Its
+// icons, the actions to perform or another entity take the place of the settings instead of opening inside them; Done or
+// Escape goes back (stores/inspector.ts escape).
 import { computed, ref, watch } from "vue";
 import { t } from "../i18n";
 import { domainInfo, entriesOf, inlineControlKind, pageTarget } from "../model/layout";
@@ -14,7 +14,6 @@ import type { Tile } from "../types";
 import ActionPicker from "./ActionPicker.vue";
 import IconChoices from "./IconChoices.vue";
 import IconPicker from "./IconPicker.vue";
-import TileAnchor from "./TileAnchor.vue";
 import { coverPrimary, coverTiltKind, hasCoverTilt, withCoverTilt } from "../model/cover-tilt";
 import ChoiceField from "./ChoiceField.vue";
 import ButtonSection from "./inspector/ButtonSection.vue";
@@ -266,12 +265,12 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
     </template>
   </InspectorHead>
   <div class="dr-body bar-body tile-body">
-    <!-- The tile as its page draws it stays at the head while what is under it scrolls. An icon is looked at by resting
-         the pointer on it (it shows on the tile at once) and a click on one is the choice: the settings come back by
-         themselves, so Done is only for leaving without choosing. -->
-    <div class="bar-anchor">
-      <TileAnchor :tile="tile" :icon="showIcon" @icon="insp.iconPickerOpen = true" @name="insp.renameTile(tile)" />
-      <div v-if="place" class="bar-cap" id="tile-place">
+    <!-- The tile itself is on its page, with every choice on it at once: it is not shown a second time here. What is chosen
+         in the place of the settings says so at the head. An icon is looked at by resting the pointer on it (it shows on
+         the page's tile) and a click on one is the choice: the settings come back by themselves, so Done is only for leaving
+         without choosing. -->
+    <div v-if="place" class="bar-anchor">
+      <div class="bar-cap" id="tile-place">
         <span class="bar-cap-av"><span class="mdi" aria-hidden="true">{{ glyph(entities.tileIconCp(tile)) }}</span></span>
         <span class="bar-cap-tx"><b>{{ placeTitle }}</b><small>{{ tile.name || name }}</small></span>
         <button type="button" class="btn quiet mini" id="tile-done" @click="done">{{ t('editor.common.done') }}</button>

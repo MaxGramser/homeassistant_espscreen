@@ -3307,7 +3307,6 @@
           "blue-grey": "Gris bleu"
         }
       },
-      "anchor_hint": "Cliquez sur l'icône pour en choisir une autre, ou sur le nom pour renommer la tuile",
       "grow": {
         "title": "De la place pour plus de commandes",
         "applied": "En {columns} × {rows}, plus de commandes tiennent. Choisissez ce que cette tuile affiche ; modifiable plus tard sous Commandes.",
@@ -4891,6 +4890,12 @@
       "again": "Cela n'a pas fonctionné. Tessera réessaie toute seule."
     },
     "preview": {
+      "title": "Aperçu",
+      "hint": "Le firmware de l’écran lui-même, dessiné à partir de la disposition que vous modifiez. Appuyez, maintenez et balayez comme sur l’écran. Les modifications de la disposition ne sont pas enregistrées.",
+      "control": "Les appuis commandent les appareils",
+      "control_hint": "Si cette option est activée, les appuis peuvent contrôler les appareils Home Assistant et modifier les réglages de ce panneau. Sinon, les réglages matériels sont en lecture seule et les autres modifications restent dans l’aperçu.",
+      "action_error": "Échec de la commande Home Assistant : {message}",
+      "held": "Rien n'a changé chez vous. Activez « Les appuis commandent les appareils » pour le faire vraiment.",
       "virtual": "Aperçu virtuel",
       "intro": "Créez un écran avec des entités Home Assistant sans associer de matériel. Les aperçus sont enregistrés dans ce navigateur.",
       "profile": "Carte / profil",

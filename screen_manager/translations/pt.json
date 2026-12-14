@@ -3307,7 +3307,6 @@
           "blue-grey": "Cinzento azulado"
         }
       },
-      "anchor_hint": "Clique no ícone para escolher outro, ou no nome para mudar o nome do mosaico",
       "grow": {
         "title": "Espaço para mais controlos",
         "applied": "Em {columns} × {rows} cabem mais controlos. Escolha o que este mosaico mostra; pode alterar depois em Controlos.",
@@ -4891,6 +4890,12 @@
       "again": "Não resultou. O Tessera tenta novamente sozinho."
     },
     "preview": {
+      "title": "Pré-visualizar",
+      "hint": "O próprio firmware do ecrã, desenhado a partir do layout que está a editar. Toque, mantenha premido e deslize como no ecrã. As alterações ao layout não são guardadas.",
+      "control": "Os toques controlam dispositivos",
+      "control_hint": "Quando ativado, os toques podem controlar dispositivos do Home Assistant e alterar as definições deste painel. Quando desativado, as definições de hardware são só de leitura e as restantes alterações ficam na pré-visualização.",
+      "action_error": "O comando do Home Assistant falhou: {message}",
+      "held": "Nada mudou em casa. Ative \"Os toques controlam dispositivos\" para o fazer a sério.",
       "virtual": "Pré-visualização virtual",
       "intro": "Crie um ecrã com entidades do Home Assistant sem emparelhar hardware. As pré-visualizações são guardadas neste navegador.",
       "profile": "Placa / perfil",

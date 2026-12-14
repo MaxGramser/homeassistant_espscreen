@@ -162,8 +162,11 @@ export const useInventoryStore = defineStore("inventory", () => {
 
   // ---- The live stream, and the polls that stand in for it ----
   // Live updates arrive over server-sent events; polling is the fallback while the stream is down, plus a full catalogue
-  // refresh every five minutes. Nothing is polled while the tab is hidden, and a stream given up is opened again only once
-  // the tab is shown: a hidden tab would keep the add-on busy, and it is read in full again when it is shown. A stream that
+  // refresh every five minutes. Nothing is polled while the tab is hidden, and its stream is let go of until the tab is shown,
+  // when everything is read in full again: a hidden tab would keep the add-on busy, and it would keep the browser busy. A
+  // browser has six connections to one host over HTTP/1.1, which is what Home Assistant speaks, for all its tabs together,
+  // and a stream holds one for as long as it is open: three tabs of the editor had all six, and in none of them did anything
+  // load any more (2026-12-14). A stream that
   // opens proves the add-on is there again; one that opens after it could not be reached reads what changed meanwhile at
   // once, rather than at the next full refresh. A message on a stream open all along proves nothing of the kind: the
   // add-on still speaks on it while ingress refuses every new request, as when Home Assistant's ingress session ran out
@@ -192,6 +195,8 @@ export const useInventoryStore = defineStore("inventory", () => {
       reconnectTimer = window.setTimeout(listen, RECONNECT_MS[Math.min(reconnects++, RECONNECT_MS.length - 1)]);
     };
   }
+  // The tab is hidden, or the editor stops: the connection is for who is looked at.
+  function silence() { clearTimeout(reconnectTimer); stream?.close(); stream = null; live = false; reconnects = 0; }
   // A stream that spoke and fell silent is closed, and a new one opened at once.
   function revive() {
     if (!stream || !live || !heard || Date.now() - heard < SILENT_MS) return;
@@ -228,7 +233,7 @@ export const useInventoryStore = defineStore("inventory", () => {
       listen();
       poll();
       useEventListener(document, "visibilitychange", async () => {
-        if (document.hidden) return;
+        if (document.hidden) { silence(); return; }
         lastFull = Date.now();
         listen();
         await refresh();
@@ -236,8 +241,8 @@ export const useInventoryStore = defineStore("inventory", () => {
       });
       onScopeDispose(() => {
         following = false;
-        clearTimeout(pollTimer); clearTimeout(reconnectTimer);
-        stream?.close(); stream = null; live = false; reconnects = 0;
+        clearTimeout(pollTimer);
+        silence();
       });
     });
     running = () => { running = null; scope.stop(); };

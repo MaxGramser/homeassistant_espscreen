@@ -113,6 +113,7 @@ import page_delivery
 import page_service
 import screen_icons
 import preview_images
+import preview_questions
 import preview_events
 from page_capabilities import CapabilityCache, identity as page_identity
 
@@ -1455,6 +1456,8 @@ class Manager:
         self.preview_tiles, self.preview_layouts = [], OrderedDict()
         # The screen a preview's layout is of, by its revision: whose plugins it runs (plugin_home).
         self.preview_screens = {}
+        # And its record, whose top bars open their entities' cards (preview_questions.py).
+        self.preview_records = {}
         self.map_pictures = OrderedDict()
         self.map_hits = {}
         # The actions behind the buttons of the alerts on each screen (app 0.2.91), by its node (alert_pile.py).
@@ -1759,7 +1762,18 @@ class Manager:
             self.page_capabilities.remember(inbox, screen, sender)
         return sender
 
+    def layout_of(self, inbox):
+        """The layout a screen's question is about: its own, or that of the editor's Preview while it asks."""
+        preview = preview_questions.asking(inbox)
+        return preview.layout if preview else self.layouts.get(inbox)
+
     async def send_auxiliary(self, inbox, message, action, request):
+        preview = preview_questions.asking(inbox)
+        if preview:
+            try: view = int(request.get('view') or 0)
+            except (ValueError, TypeError): return False
+            preview.said.append({**message, 'view': view})
+            return True
         sender = self.page_senders.get(inbox)
         if sender and sender.protocol == 2:
             try: view = int(request.get('view', 0))
@@ -1867,6 +1881,9 @@ class Manager:
         return chip_revision.known(screen, override)
 
     def screen(self, inbox):
+        preview = preview_questions.asking(inbox)
+        if preview:
+            return preview.screen
         screens = self.screens()
         inbox = self.aliases.get(inbox, inbox)
         return next((s for s in screens if s['id'] == inbox), None)
@@ -2263,6 +2280,8 @@ class Manager:
 
     def transport(self, inbox, screen=None):
         """The ESPHome action that takes a whole message (firmware 0.2.33+), or None for the text inbox."""
+        if preview_questions.asking(inbox):
+            return inbox   # told by its answer (send_auxiliary)
         if screen is None:
             screen = self.screen(inbox) or {}
         return message_action(screen.get('node')) if self.supports_ping(inbox, screen) else None
@@ -2500,7 +2519,7 @@ class Manager:
         if not isinstance(request, dict):
             return
         inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
-        layout, screen = self.layouts.get(inbox), self.screen(inbox) if isinstance(inbox, str) else None
+        layout, screen = self.layout_of(inbox), self.screen(inbox) if isinstance(inbox, str) else None
         if not layout or not screen or not screen.get('online'):
             return
         try:
@@ -2538,7 +2557,7 @@ class Manager:
         if not isinstance(request, dict):
             return
         inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
-        layout, screen = self.layouts.get(inbox), self.screen(inbox) if isinstance(inbox, str) else None
+        layout, screen = self.layout_of(inbox), self.screen(inbox) if isinstance(inbox, str) else None
         if not layout or not screen:
             return
         try:
@@ -2615,7 +2634,7 @@ class Manager:
             page = int(request.get('page') or 0)
         except (TypeError, ValueError):
             page = 0
-        layout, screen = self.layouts.get(inbox), self.screen(inbox) if isinstance(inbox, str) else None
+        layout, screen = self.layout_of(inbox), self.screen(inbox) if isinstance(inbox, str) else None
         if not isinstance(entity, str) or not layout or not screen or not screen.get('online'):
             return
         names = light_effects.options_for(entity, self.ha.states, [tile['entity'] for tile in layout['tiles']], self.device_entries)
@@ -2865,7 +2884,7 @@ class Manager:
             return None
         inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
         entity = request.get('entity')
-        layout, screen = self.layouts.get(inbox), self.screen(inbox) if isinstance(inbox, str) else None
+        layout, screen = self.layout_of(inbox), self.screen(inbox) if isinstance(inbox, str) else None
         if not isinstance(entity, str) or not entity.startswith('media_player.') or not layout or not screen or not screen.get('online'):
             return None
         if entity not in {tile['entity'] for tile in layout['tiles']}:
@@ -2934,7 +2953,7 @@ class Manager:
         # A favourite's tile (firmware 0.24.0) names itself by its index: what it plays and its speaker are the tile's.
         if request.get('tile') not in (None, ''):
             index = self.media_token(request.get('tile'))
-            tiles = self.layouts.get(inbox, {}).get('tiles', [])
+            tiles = (self.layout_of(inbox) or {}).get('tiles', [])
             tile = tiles[index] if index is not None and index < len(tiles) else None
             options = (tile or {}).get('options') or {}
             if not tile or tile['entity'] != entity or options.get('display') != 'favorite':
@@ -3018,7 +3037,7 @@ class Manager:
         """What a screen may ask the energy history of: a screen that has an energy card or an energy tile on its
         layout may ask for the house, its sources and every device of the Energy settings; any other screen only for
         the devices whose sensor is a tile of its own."""
-        layout = self.layouts.get(inbox) or {}
+        layout = self.layout_of(inbox) or {}
         entities = {tile.get('entity') for tile in layout.get('tiles') or []}
         house = bool(entities & ({ENERGY_TILE} | set(energy_history.TILES)))
         prefs = self.energy_prefs()
@@ -3034,7 +3053,7 @@ class Manager:
         inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
         asked = energy_history.request(request)
         screen = self.screen(inbox) if isinstance(inbox, str) else None
-        sender = self.page_senders.get(inbox)
+        sender = preview_questions.asking(inbox) or self.page_senders.get(inbox)
         if not asked or not screen or not screen.get('online'):
             return
         if energy_history.FEATURE not in (getattr(sender, 'features', None) or ()):
@@ -3163,7 +3182,7 @@ class Manager:
             hours = int(request.get('hours'))
         except (TypeError, ValueError):
             return
-        layout, screen = self.layouts.get(inbox), self.screen(inbox) if isinstance(inbox, str) else None
+        layout, screen = self.layout_of(inbox), self.screen(inbox) if isinstance(inbox, str) else None
         if hours not in history_card.RANGES or not layout or not screen or not screen.get('online'):
             return
         # A tile's own entity, or a sensor an energy card on the layout opens from its circles (app 0.4.77).
@@ -3173,7 +3192,8 @@ class Manager:
             summed = energy_flow.sums(self.energy_prefs())
             shown |= set(energy_flow.related_entities(self.energy_prefs())) | set(summed)
         # An entity in a page's top bar opens its card as its tile does (core.BAR_CARDS_FEATURE, firmware 0.56.0).
-        record = self.store.get(inbox)
+        preview = preview_questions.asking(inbox)
+        record = preview.record if preview else self.store.get(inbox)
         if record and record.get('format') == PAGE_FORMAT:
             shown |= {item['entity'] for page in record['layout']['pages'] for item in bar_items(page) if item['type'] == 'entity'}
         if entity not in shown:
@@ -4569,13 +4589,13 @@ class Manager:
         inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
         screen = self.screen(inbox) if isinstance(inbox, str) else None
         sender = self.page_senders.get(inbox)
-        if not screen or not sender or not sender.session or request.get('session') != sender.session:
+        if not preview_questions.asking(inbox) and (not screen or not sender or not sender.session or request.get('session') != sender.session):
             return
         try:
             slot = int(request.get('key'))
         except (TypeError, ValueError):
             return
-        flat = self.layouts.get(inbox) or {}
+        flat = self.layout_of(inbox) or {}
         tile = next((t for t in flat.get('tiles', ()) if t.get('slot') == slot and t.get('entity') == button_tile.ENTITY), None)
         press = ((tile or {}).get('options') or {}).get('button', {}).get(request['press'])
         call = button_tile.call(press)
@@ -6674,9 +6694,12 @@ def create_app(manager, development=False):
         # entities get that screen's values (plugin_reads.py), their pictures follow what that screen's plugin may show,
         # and the editor follows what those values come from.
         runs = data.get('plugins') if core.plugins_enabled() and isinstance(data.get('plugins'), dict) else {}
-        manager.preview_screens[revision] = str(runs.get('screen') or '')
+        manager.preview_screens[revision], manager.preview_records[revision] = str(runs.get('screen') or ''), record
         while len(manager.preview_layouts) > preview_images.LAYOUTS:
-            manager.preview_screens.pop(manager.preview_layouts.popitem(last=False)[0], None)
+            gone = manager.preview_layouts.popitem(last=False)[0]
+            manager.preview_screens.pop(gone, None)
+            manager.preview_records.pop(gone, None)
+            manager.shelves.pop(preview_images.inbox_of(gone), None)
         own, follows = await manager.plugins.preview_values(str(runs.get('screen') or ''), runs['ids'], runs.get('abi'), shown) \
             if isinstance(runs.get('ids'), list) else ([], ())
         return web.json_response({'revision': revision, 'follows': sorted(follows),
@@ -6702,6 +6725,10 @@ def create_app(manager, development=False):
         if screen is None:
             raise ValueError(t('addon.errors.unknown_screen'))
         return web.json_response(manager.saver_message(screen, screen_saver.validate(data.get('screensaver'))))
+
+    async def firmware_preview_tap(request):
+        """What a tap in the editor's Preview asks or does (preview_questions.py)."""
+        return web.json_response(await preview_questions.answer(manager, await request.json()))
 
     async def firmware_preview_image(request):
         return web.json_response(await preview_images.answer(manager, await request.json()))
@@ -7690,6 +7717,7 @@ def create_app(manager, development=False):
     app.router.add_post('/api/firmware-preview', firmware_preview)
     app.router.add_post('/api/firmware-preview/ask', firmware_preview_ask)
     app.router.add_post('/api/firmware-preview/import', import_document)
+    app.router.add_post('/api/firmware-preview/tap', firmware_preview_tap)
     app.router.add_post('/api/firmware-preview/saver', firmware_preview_saver)
     app.router.add_post('/api/firmware-preview/image', firmware_preview_image)
     app.router.add_get('/api/firmware-preview/events', firmware_preview_events)

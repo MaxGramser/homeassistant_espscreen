@@ -896,7 +896,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
    font, each part a place to tap, the chosen one raised with the accent ring. Hidden items stand dashed, items the glass
    leaves out for want of room dashed in orange. Items that don't fit beside the title go on the next line, and many items
    (more than six) stand under the title in lines of their own. The bar stays while the part under it scrolls. */
-.bar-body, .page-body, .tile-body { padding-top: 0; }
+.bar-body, .page-body, .tile-body:has(> .bar-anchor) { padding-top: 0; }
 .bar-anchor { position: sticky; top: 0; z-index: 2; background: var(--surface); padding: 12px 16px 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .bar-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; border-radius: 12px; background: var(--glass-page); color: var(--glass-ink); font-family: "Bar Roboto", var(--ui-font); min-width: 0; }
 .strip-slot { position: relative; display: inline-flex; align-items: center; gap: 3px; height: 34px; padding: 0 6px; border-radius: 8px; color: var(--glass-ink); font-size: 12.5px; white-space: nowrap; flex: none; touch-action: pan-y; }

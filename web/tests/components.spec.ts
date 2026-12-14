@@ -848,7 +848,7 @@ describe("HomeView: every screen with its home page (app 0.4.0)", () => {
   it("knows every owner of a firmware preview, each held to that rule by a test", () => {
     const owners = readdirSync("src/components").filter((name) => name.endsWith(".vue") && name !== "FirmwarePreview.vue"
       && readFileSync(`src/components/${name}`, "utf8").includes("<FirmwarePreview")).sort();
-    expect(owners).toEqual(["GlassFaces.vue", "LayoutPictures.vue", "ScreenPicture.vue"]);
+    expect(owners).toEqual(["GlassFaces.vue", "LayoutPictures.vue", "PreviewDialog.vue", "ScreenPicture.vue"]);
   });
 });
 

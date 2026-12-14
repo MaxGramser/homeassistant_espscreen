@@ -228,6 +228,7 @@ useEventListener(document, "keydown", onKey);
             <button type="button" role="menuitem" :disabled="!doc.undoCount" :title="doc.undoWhat ? t('editor.undo.undo', { what: doc.undoWhat }) : undefined" @click="doc.undo"><Icon name="undo" />{{ t("editor.common.undo") }}</button>
             <button type="button" role="menuitem" :disabled="!doc.redoCount" :title="doc.redoWhat ? t('editor.undo.redo', { what: doc.redoWhat }) : undefined" @click="doc.redo"><Icon name="redo" />{{ t("editor.pages.redo") }}</button>
           </div>
+          <UiMenuItem id="phone-preview" icon="play" @select="ui.tab = 'layout'; ui.previewOpen = true">{{ t("editor.preview.title") }}</UiMenuItem>
           <UiMenuItem icon="file-plus-outline" @select="ui.tab = 'layout'; ui.pageWizardOpen = true">{{ t("editor.layout.add_page") }}</UiMenuItem>
           <UiMenuItem icon="view-column-outline" @select="ui.tab = 'layout'; ui.pagesSheet = true">{{ t("editor.phone.pages_order") }}</UiMenuItem>
           <UiMenuItem icon="page-layout-header" @select="ui.tab = 'layout'; insp.openBar(0, doc.barPage)">{{ t("editor.page.edit_bar") }}</UiMenuItem>

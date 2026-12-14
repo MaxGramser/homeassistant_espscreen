@@ -104,6 +104,8 @@ export const useUiStore = defineStore("ui", () => {
   const pageWizardOpen = ref(false);
   // The first layout's dialog (components/AutoLayoutDialog.vue, docs/AUTO_LAYOUT.md).
   const autoLayoutOpen = ref(false);
+  // The screen to walk through (PreviewDialog.vue).
+  const previewOpen = ref(false);
 
   // ---- The phone (app 0.4.40) ----
   // A page as narrow as a phone gets the editor of everyday changes: the screen itself, one button to add a tile, a tile's
@@ -263,7 +265,7 @@ export const useUiStore = defineStore("ui", () => {
 
   return {
     notice, toast, dismissToast, copyText, openIntegrations,
-    tab, menuOpen, palette, addSheet, pagesSheet, pageWizardOpen, autoLayoutOpen, welcomeOpen, welcomeSeen, openWelcome,
+    tab, menuOpen, palette, addSheet, pagesSheet, pageWizardOpen, autoLayoutOpen, previewOpen, welcomeOpen, welcomeSeen, openWelcome,
     narrowPhone, fullEditor, phone, setFullEditor, sideOpen,
     route, screenNamed, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, storagePart, openStorage, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
     libraryOpen, libraryView, filter, search, room, hidePlaced, growTip, growTips, lookTip, lookTips,

@@ -3307,7 +3307,6 @@
           "blue-grey": "Blaugrau"
         }
       },
-      "anchor_hint": "Klicke auf das Symbol, um ein anderes zu wählen, oder auf den Namen, um die Kachel umzubenennen",
       "grow": {
         "title": "Platz für mehr Steuerung",
         "applied": "Bei {columns} × {rows} passt mehr Steuerung. Wähle, was diese Kachel zeigt; ändern kannst du es später unter Steuerung.",
@@ -4891,6 +4890,12 @@
       "again": "Das hat nicht geklappt. Tessera versucht es von selbst noch einmal."
     },
     "preview": {
+      "title": "Vorschau",
+      "hint": "Die Firmware des Bildschirms selbst, gezeichnet aus dem Layout, das du bearbeitest. Tippe, halte und wische wie auf dem Bildschirm. Änderungen am Layout werden nicht gespeichert.",
+      "control": "Tippen steuert Geräte",
+      "control_hint": "Wenn aktiviert, können Berührungen Home-Assistant-Geräte steuern und die Einstellungen dieses Panels ändern. Sonst sind Hardware-Einstellungen schreibgeschützt und andere Änderungen bleiben in der Vorschau.",
+      "action_error": "Home Assistant-Befehl fehlgeschlagen: {message}",
+      "held": "Zu Hause hat sich nichts geändert. Schalte „Tippen steuert Geräte“ ein, um es wirklich zu tun.",
       "virtual": "Virtuelle Vorschau",
       "intro": "Gestalte einen Bildschirm mit Home Assistant-Entitäten, ohne Hardware zu koppeln. Vorschauen werden in diesem Browser gespeichert.",
       "profile": "Board / Profil",

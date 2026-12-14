@@ -27,8 +27,10 @@ def entities():
 
 
 def home_assistant():
+    import preview_events
     from test_scaling import fake_ha
     ha = fake_ha(firmware='99.0.0')
+    ha.state_events = preview_events.Changes()
     ha.registry, ha.devices, ha.states = [], [], {}
     for name, board, shape in SCREENS:
         key = name.lower()

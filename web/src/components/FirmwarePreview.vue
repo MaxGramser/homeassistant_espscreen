@@ -4,15 +4,17 @@
 // thumbnails). `manual` draws nothing by itself: its owner lets the firmware take a step and asks for a page's cards and
 // the page around them as the firmware drew them (capture), which is how the editor shows everything of a screen
 // (GlassFaces.vue, LayoutPictures.vue). The plugins a screen runs draw their own tiles in it: their code is loaded into
-// the firmware (stores/plugin-code.ts). Nothing here reaches Home Assistant: no finger touches this glass.
+// the firmware (stores/plugin-code.ts). `walk`: somebody walks through it, with a finger on the glass and every window a tap
+// opens (composables/useWalk.ts, PreviewDialog.vue). Without it no finger touches this glass and nothing reaches Home Assistant.
 import { useDocumentVisibility, useMediaQuery, useRafFn, useTimeoutFn } from "@vueuse/core";
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { FirmwarePreviewModule } from "../wasm/firmware_preview.js";
 import { loadFirmware, startPlugins } from "../wasm/load";
-import { openSession, type Session } from "../wasm/session";
+import { openSession, settingsOf, type Session } from "../wasm/session";
 import { t } from "../i18n";
 import { api, send } from "../api";
 import type { Glass } from "../composables/useScreenGlass";
+import { useWalk, type Walk } from "../composables/useWalk";
 import type { PageLayout } from "../types";
 import CanvasPicture from "./CanvasPicture.vue";
 import { useInventoryStore } from "../stores/inventory";
@@ -43,7 +45,10 @@ const props = withDefaults(defineProps<{
   // The plugins' items in the top bars that are shown by their plugin's example, by their key: this preview does not
   // have the plugin's code, and without it nothing would stand there (stores/topbar.ts stoodIn).
   barExamples?: string[];
-}>(), { manual: false });
+  walk?: Walk;
+  // Something stands in front of it (the Preview over the pages): it rests as in a hidden tab.
+  quiet?: boolean;
+}>(), { manual: false, quiet: false });
 // `synced`: the firmware has the layout (the one handed along) and its values as they are now. `changed`: the tiles (their indexes in the
 // layout) whose values came in new this time, or null when the whole layout did.
 // `ready`: its first frame of the layout, with the canvas it keeps drawing on; `rested`: asked each second, no card of
@@ -52,7 +57,8 @@ const props = withDefaults(defineProps<{
 // firmware keeps what it had until its owner hands it a layout without them.
 // `failed` says with `final` whether that was the end: a refresh the add-on refused or did not answer is asked again
 // by itself ten seconds on (final false), a firmware that did not load or that threw in a frame goes no further.
-const emit = defineEmits<{ ready: [picture: HTMLCanvasElement]; rested: []; failed: [message: string, final: boolean]; synced: [changed: number[] | null, layout: PageLayout];
+// `held`: a tap that would have done something at home, and may not (Walk); `refusal`: one Home Assistant refused, and why.
+const emit = defineEmits<{ held: []; refusal: [message: string]; ready: [picture: HTMLCanvasElement]; rested: []; failed: [message: string, final: boolean]; synced: [changed: number[] | null, layout: PageLayout];
   refused: [slots: Record<number, string>] }>();
 // What it shows by itself: the glass's own pixels, scaled to its place with care (CanvasPicture.vue).
 const picture = document.createElement("canvas");
@@ -91,13 +97,19 @@ const layout = () => props.layout === undefined ? doc.document : props.layout;
 // it takes new values at most this often, so an editor left open is no work for the add-on on a small computer.
 const MANUAL_PACE = 5000;
 let receivedAt = -Infinity;
-// A hidden tab asks nothing: what came due meanwhile is asked for once the tab is shown again.
-const sight = useDocumentVisibility();
+// A hidden tab asks nothing, and lets go of its stream (stores/inventory.ts says why): its values are asked for once the
+// tab is shown again.
+const seen = useDocumentVisibility();
+const awake = computed(() => seen.value !== "hidden" && !props.quiet);
 let due = false;
 // A layout on its way brings the values of its moment along: asking for values meanwhile would throw its answer away
 // and start over, and in a home where some sensor always changes a slow add-on would never get a layout through.
-const whenInSight = () => { if (receiving) return; if (sight.value === "hidden") due = true; else receive(); };
-watch(sight, (now) => { if (now === "visible" && due) { due = false; receive(); } });
+const whenInSight = () => { if (receiving) return; if (!awake.value) due = true; else receive(); };
+watch(awake, (now) => {
+  listen();
+  if (!now) due = true;
+  else if (due) { due = false; receive(); }
+});
 const refreshLater = useTimeoutFn(whenInSight, 10000, { immediate: false });
 const refreshSoon = useTimeoutFn(whenInSight, () => Math.max(100, (props.manual ? MANUAL_PACE : 0) - (performance.now() - receivedAt)), { immediate: false });
 const layoutPause = useTimeoutFn(() => receive(), () => (props.manual ? MANUAL_PAUSE : LAYOUT_PAUSE), { immediate: false });
@@ -118,10 +130,11 @@ function shade() {
   if (module && !disposed) module._preview_dark?.(props.glass.dark ? 1 : 0);
 }
 
-// The settings the glass is drawn with.
+// The settings the glass is drawn with; a screen that is walked through has its own settings page (useWalk).
 function settings() {
+  if (props.walk) { walking.settings(); return; }
   if (!module?._preview_settings || disposed) return;
-  module.ccall("preview_settings", null, ["string"], [JSON.stringify({ name: layout()?.title || "", firmware: "", online: true, values: props.glass.values })]);
+  module.ccall("preview_settings", null, ["string"], [JSON.stringify({ name: layout()?.title || "", firmware: "", online: true, values: settingsOf(props.glass.values) })]);
 }
 
 function time() {
@@ -133,6 +146,8 @@ function fail(message: string, last = false) {
   error.value = message;
   emit("failed", message, last);
 }
+
+const shapeOf = () => ({ width: props.glass.width, height: props.glass.height, columns: props.glass.columns, rows: props.glass.rows, ...(props.glass.board ? { board: props.glass.board } : {}) });
 
 async function receive() {
   const document = layout();
@@ -147,7 +162,7 @@ async function receive() {
   const wait = within(LAYOUT_WAIT, downloads.signal);
   try {
     const result = await send<{ refused?: Record<number, string>; revision: string; follows?: string[]; configuration: Record<string, unknown>[]; values: Record<string, unknown>[] }>("firmware-preview", "POST", {
-      shape: { width: props.glass.width, height: props.glass.height, columns: props.glass.columns, rows: props.glass.rows, ...(props.glass.board ? { board: props.glass.board } : {}) },
+      shape: shapeOf(),
       layout: document,
       ...(props.manual ? { cards: true } : {}),
       ...(props.examples?.length ? { examples: props.examples } : {}),
@@ -169,7 +184,7 @@ async function receive() {
       if (props.manual) module._preview_keep_pages?.(0);
       for (const packet of result.configuration) session.deliver(packet, result.revision);
       lastLayout = result.revision; lastMessages.clear();
-      if (!props.manual) visits = visitsOf(document);
+      if (!props.manual) { visits = visitsOf(document); if (!visits.length) start(document); }
     }
     for (const packet of result.values) {
       const text = JSON.stringify(packet), key = `${packet.op}:${packet.i ?? packet.p ?? ''}:${(packet.m as { at?: number } | undefined)?.at ?? ''}`;
@@ -204,6 +219,7 @@ function step(): boolean {
   time();
   const drew = module._preview_render();
   answerActions();
+  if (props.walk) void walking.change();
   void fetchImages();
   return drew !== 0;
 }
@@ -224,6 +240,9 @@ function paint() {
 const VISIT_MOST = 5000;
 let visits: number[] = [], visitSince = 0;
 const homeOf = (document: PageLayout) => Math.max(0, document.pages.findIndex((page) => page.id === document.homePageId));
+// The page it opens on: the home page, as a screen does, or the one somebody starts walking from.
+const firstOf = (document: PageLayout) => { const at = document.pages.findIndex((page) => page.id === props.walk?.page); return at < 0 ? homeOf(document) : at; };
+function start(document: PageLayout) { if (props.walk && module?._preview_show && module._preview_page() !== firstOf(document)) module._preview_show(firstOf(document)); }
 function visitsOf(document: PageLayout): number[] {
   const home = homeOf(document), holds = (page: PageLayout["pages"][number] | undefined, plugin: string) =>
     Boolean(page) && allTiles(page!).some((tile) => tile.content.kind === "plugin" && tile.content.plugin === plugin);
@@ -239,7 +258,7 @@ function visiting(): boolean {
   step();
   if (questions && performance.now() - visitSince < VISIT_MOST) return true;
   visits.shift();
-  if (!visits.length) module._preview_show(homeOf(layout()!));
+  if (!visits.length) module._preview_show(firstOf(layout()!));
   return visits.length > 0;
 }
 
@@ -247,7 +266,8 @@ function draw() {
   if (!module || disposed) return;
   try {
     const now = performance.now();
-    if (now - lastDraw < paced(spent, frame)) return;
+    // Under a finger as often as the browser draws, else no oftener than its cards ask for.
+    if (props.walk ? now - lastDraw < spent : now - lastDraw < paced(spent, frame)) return;
     lastDraw = now;
     if (visiting()) return;
     paint();
@@ -288,8 +308,17 @@ function capture(page: number): Shot | null {
 }
 defineExpose({ capture });
 
-// What the firmware asks of Home Assistant: its pictures are fetched, anything else (nothing can be pressed here) is said
-// not to have happened.
+// The finger on the glass and what its taps ask for (useWalk).
+const walking = useWalk({
+  walk: () => props.walk, screen: () => props.glass.pluginsOf, module: () => (disposed ? null : module), size: () => props.glass, awake: () => awake.value,
+  title: () => layout()?.title || "", time, question: () => ({ shape: shapeOf(), revision: lastLayout }),
+  tell: (message, revision) => { if (session && revision === lastLayout) session.deliver(message, revision); },
+  again: (all) => { if (all) lastMessages.clear(); void receive(); },
+  held: () => emit("held"), failed: (message) => emit("refusal", message),
+});
+
+// What the firmware asks of Home Assistant: its pictures are fetched, what a tap asks for is the walk's, and anything else
+// (nothing can be pressed on a glass that is only looked at) is said not to have happened.
 function answerActions() {
   while (module && !disposed) {
     const encoded = module.ccall("preview_next_action", "string", [], []);
@@ -297,6 +326,7 @@ function answerActions() {
     const request = JSON.parse(encoded);
     if (request.event && request.service === "esphome.screen_camera") void requestImage(request);
     else if (request.event && request.service === "esphome.screen_plugin") void answerPlugin(request.data ?? {});
+    else if (props.walk) walking.tapped(request);
     else module.ccall("preview_action_response", null, ["number", "number", "string"], [request.call_id, 0, ""]);
   }
 }
@@ -404,8 +434,9 @@ function listen() {
   const query = entityQuery();
   // The overview's thumbnails take the ten-second refresh instead of a stream of their own: a browser keeps six
   // connections to one host over plain http, and an overview of six screens would hold them all. The one preview behind
-  // the editor (`manual`) is a single connection, and follows its entities as they change.
-  if (!module || disposed || !query || !props.manual || typeof EventSource === 'undefined') return;
+  // the editor (`manual`) is a single connection, and follows its entities as they change, and so is the one somebody
+  // walks through, which the one behind it makes way for (`quiet`).
+  if (!module || disposed || !query || !(props.manual || props.walk) || !awake.value || typeof EventSource === 'undefined') return;
   const stream = new EventSource(`api/firmware-preview/events?${query}`);
   events = stream;
   stream.onmessage = () => { if (events === stream) refreshLiveState(); };
@@ -431,7 +462,7 @@ onMounted(async () => {
     // A board that draws no pictures (the CYD) has no square for an album cover, as on its glass (firmware 0.46.0).
     module._preview_pictures?.(props.glass.pictures ? 1 : 0);
     speak(); shade();
-    settings();
+    if (props.walk) walking.start(); else settings();
     await receive();
     listen();
     // The first frame at once, then one each time the browser draws (a failing frame stops them).
@@ -456,7 +487,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="!manual" class="firmware-preview">
+  <div v-if="!manual" class="firmware-preview" :class="{ walk }" @pointerdown="walking.contact" @pointermove="walking.contact" @pointerup="walking.contact" @pointercancel="walking.cancel" @lostpointercapture="walking.cancel"
+    @contextmenu="(event) => { if (walk) event.preventDefault(); }">
     <CanvasPicture :source="picture" :stamp="drawn" :width="glass.width" :height="glass.height" :aria-label="t('editor.preview.canvas')" role="img" />
   </div>
 </template>
+
+<style scoped>
+/* A finger that walks through it scrolls no page and selects nothing. */
+.firmware-preview.walk { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+</style>

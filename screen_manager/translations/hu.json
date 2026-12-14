@@ -3307,7 +3307,6 @@
           "blue-grey": "Kékesszürke"
         }
       },
-      "anchor_hint": "Kattints az ikonra egy másik választásához, vagy a névre a csempe átnevezéséhez",
       "grow": {
         "title": "Hely több vezérlőnek",
         "applied": "{columns} × {rows} méretben több vezérlő fér el. Válaszd ki, mit mutasson a csempe; később a Vezérlők alatt módosíthatod.",
@@ -4891,6 +4890,12 @@
       "again": "Ez nem sikerült. A Tessera magától újra próbálja."
     },
     "preview": {
+      "title": "Előnézet",
+      "hint": "A kijelző saját firmware-e, a szerkesztett elrendezésből rajzolva. Koppints, tartsd lenyomva és húzd, mint a kijelzőn. Az elrendezés módosításai nem mentődnek.",
+      "control": "A koppintások vezérlik az eszközöket",
+      "control_hint": "Bekapcsolva az érintések vezérelhetik a Home Assistant eszközeit és módosíthatják a panel beállításait. Kikapcsolva a hardverbeállítások csak olvashatók, az egyéb módosítások pedig az előnézetben maradnak.",
+      "action_error": "A Home Assistant parancs sikertelen: {message}",
+      "held": "Otthon semmi sem változott. Kapcsold be ezt: „A koppintások vezérlik az eszközöket”, hogy tényleg megtörténjen.",
       "virtual": "Virtuális előnézet",
       "intro": "Tervezz kijelzőt Home Assistant entitásokkal, hardver párosítása nélkül. Az előnézetek ebben a böngészőben mentődnek.",
       "profile": "Kártya / profil",

@@ -3307,7 +3307,6 @@
           "blue-grey": "Niebieskoszary"
         }
       },
-      "anchor_hint": "Kliknij ikonę, aby wybrać inną, lub nazwę, aby zmienić nazwę kafelka",
       "grow": {
         "title": "Miejsce na więcej sterowania",
         "applied": "Przy {columns} × {rows} mieści się więcej sterowania. Wybierz, co pokazuje ten kafelek; zmienisz to później w Sterowaniu.",
@@ -4891,6 +4890,12 @@
       "again": "Nie udało się. Tessera sama spróbuje ponownie."
     },
     "preview": {
+      "title": "Podgląd",
+      "hint": "Własny firmware ekranu, narysowany z układu, który edytujesz. Dotykaj, przytrzymuj i przesuwaj jak na ekranie. Zmiany układu nie są zapisywane.",
+      "control": "Dotknięcia sterują urządzeniami",
+      "control_hint": "Po włączeniu dotknięcia mogą sterować urządzeniami Home Assistant i zmieniać ustawienia tego panelu. Po wyłączeniu ustawienia sprzętu są tylko do odczytu, a pozostałe zmiany pozostają w podglądzie.",
+      "action_error": "Polecenie Home Assistant nie powiodło się: {message}",
+      "held": "W domu nic się nie zmieniło. Włącz „Dotknięcia sterują urządzeniami”, aby zrobić to naprawdę.",
       "virtual": "Podgląd wirtualny",
       "intro": "Zaprojektuj ekran z encjami Home Assistant bez parowania sprzętu. Podglądy są zapisywane w tej przeglądarce.",
       "profile": "Płytka / profil",

@@ -3307,7 +3307,6 @@
           "blue-grey": "Grigio blu"
         }
       },
-      "anchor_hint": "Fai clic sull'icona per sceglierne un'altra, o sul nome per rinominare il riquadro",
       "grow": {
         "title": "Spazio per più controlli",
         "applied": "A {columns} × {rows} ci stanno più controlli. Scegli cosa mostra questo riquadro; puoi cambiarlo dopo in Controlli.",
@@ -4891,6 +4890,12 @@
       "again": "Non ha funzionato. Tessera riprova da sola."
     },
     "preview": {
+      "title": "Anteprima",
+      "hint": "Il firmware stesso dello schermo, disegnato dal layout che stai modificando. Tocca, tieni premuto e scorri come sullo schermo. Le modifiche al layout non vengono salvate.",
+      "control": "I tocchi controllano i dispositivi",
+      "control_hint": "Se attivo, i tocchi possono controllare i dispositivi Home Assistant e modificare le impostazioni di questo pannello. Se disattivo, le impostazioni hardware sono di sola lettura e le altre modifiche rimangono nell’anteprima.",
+      "action_error": "Comando Home Assistant non riuscito: {message}",
+      "held": "A casa non è cambiato nulla. Attiva \"I tocchi controllano i dispositivi\" per farlo davvero.",
       "virtual": "Anteprima virtuale",
       "intro": "Progetta uno schermo con entità di Home Assistant senza associare hardware. Le anteprime vengono salvate in questo browser.",
       "profile": "Scheda / profilo",

@@ -14,6 +14,7 @@ import { entriesOf } from "../model/layout";
 import PhonePages from "./PhonePages.vue";
 import PageWizard from "./PageWizard.vue";
 import AutoLayoutDialog from "./AutoLayoutDialog.vue";
+import PreviewDialog from "./PreviewDialog.vue";
 import DevicePage from "./DevicePage.vue";
 import Library from "./Library.vue";
 import PageMap from "./PageMap.vue";
@@ -176,6 +177,7 @@ function onCanvasClick(e: MouseEvent) {
       </UiMenu>
       <button type="button" id="undo" class="icon-btn" :disabled="!doc.undoCount" :aria-label="undoText" :title="`${undoText} · ⌘Z`" @click="doc.undo"><Icon name="undo" /></button>
       <button type="button" id="redo" class="icon-btn" :disabled="!doc.redoCount" :aria-label="redoText" :title="`${redoText} · ⇧⌘Z`" @click="doc.redo"><Icon name="redo" /></button>
+      <button type="button" id="toolbar-preview" class="btn ghost" :title="t('editor.preview.hint')" @click="ui.previewOpen = true"><Icon name="play" />{{ t('editor.preview.title') }}</button>
       <span class="spacer"></span>
       <div class="seg views" role="group" :aria-label="t('editor.pages.mode')">
         <button type="button" :aria-pressed="doc.editorMode === 'simple'" @click="doc.setEditorMode('simple')"><Icon name="view-column-outline" />{{ t('editor.pages.view_row') }}</button>
@@ -290,6 +292,7 @@ function onCanvasClick(e: MouseEvent) {
   <LookTip />
   <!-- Layoutbot (docs/LAYOUTBOT.md): on every page width; on a phone its key stands in the dock (ScreenView.vue). -->
   <LayoutBot v-if="doc.layout" />
+  <PreviewDialog v-if="ui.previewOpen && doc.document" :key="scr.selected || ''" />
   <AutoLayoutDialog v-if="ui.autoLayoutOpen && doc.document" :key="scr.selected || ''" @close="ui.autoLayoutOpen = false" />
   <PageWizard v-if="ui.pageWizardOpen" :key="scr.selected || ''" @close="ui.pageWizardOpen = false" />
   <PhonePages v-if="ui.phone && ui.pagesSheet && doc.document" @add="ui.pagesSheet = false; ui.pageWizardOpen = true" />

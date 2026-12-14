@@ -30,6 +30,7 @@ import { useInventoryStore } from "../stores/inventory";
 import { usePluginCodeStore } from "../stores/plugin-code";
 import { useTopbarStore } from "../stores/topbar";
 import { useScreenStore } from "../stores/screen";
+import { useUiStore } from "../stores/ui";
 import type { PageLayout } from "../types";
 import { profileOf } from "../model/preview";
 import { warmFirmware } from "../wasm/load";
@@ -44,6 +45,7 @@ const faces = useFacesStore();
 const code = usePluginCodeStore();
 const topbar = useTopbarStore();
 const inv = useInventoryStore();
+const ui = useUiStore();
 const sight = useDocumentVisibility();
 const { pageOf, grid } = doc.editorLayout;
 
@@ -326,7 +328,7 @@ function look(at: number, whole: boolean, enough = false): { waiting: boolean } 
 }
 function everything() { for (const at of pages.value) { due.add(at); if (here.value?.pages[at]) glassDue.add(at); } }
 function step() {
-  if (!asked.value || failed.value || sight.value === "hidden" || !preview.value || !pages.value.length) return;
+  if (!asked.value || failed.value || sight.value === "hidden" || ui.previewOpen || !preview.value || !pages.value.length) return;
   // Everything without a picture, page after page.
   const began = performance.now(), lingering: number[] = [];
   for (const at of pages.value) {
@@ -389,7 +391,8 @@ function step() {
 // A page wanted with its cards (PageGlass `cards`) is looked at once for it.
 watch(() => [...faces.wholeAsks.keys()], (ids) => { for (const id of ids) { const at = here.value?.pages.indexOf(id) ?? -1; if (at >= 0 && !faces.wholes.has(id)) due.add(at); } soon.start(); });
 const clock = useIntervalFn(step, pace, { immediate: false });
-watch(() => asked.value && sight.value !== "hidden", (run) => { if (run) clock.resume(); else clock.pause(); }, { immediate: true });
+// The Preview stands in front of the pages and runs a firmware of its own (PreviewDialog.vue): this one rests meanwhile.
+watch(() => asked.value && sight.value !== "hidden" && !ui.previewOpen, (run) => { if (run) clock.resume(); else clock.pause(); }, { immediate: true });
 const soon = useTimeoutFn(step, 1, { immediate: false });
 // The firmware has new values. The add-on numbers the tiles of a layout by their place, so the tile it names is the
 // one at that rank among the places: its page has something to draw. A whole layout is new on every page.
@@ -416,7 +419,7 @@ onBeforeUnmount(() => { faces.stopped = false; void faces.drawFor(""); });
   <div v-if="alive && live && here && loaded !== null && !failed" class="glass-faces" aria-hidden="true">
     <FirmwarePreview ref="preview" :key="`${made}:${loaded}`"
       :glass="live"
-      :layout="here.layout" :examples="here.examples" :bar-examples="barExamples" manual @synced="synced" @refused="refuse" @failed="stopped" />
+      :layout="here.layout" :examples="here.examples" :bar-examples="barExamples" manual :quiet="ui.previewOpen" @synced="synced" @refused="refuse" @failed="stopped" />
   </div>
 </template>
 

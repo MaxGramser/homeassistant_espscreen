@@ -34,6 +34,23 @@ A screen's page says what matters in one look, in two rows with one job each (`S
 A phone keeps its own head and dock (app 0.4.40): the line under the screen's name says its state, and the dock holds
 Add tile and Save & send.
 
+### Preview
+
+The pages in the editor show the screen; **Preview**, beside undo and redo (on a phone in the screen's menu), is the
+screen to walk through (`PreviewDialog.vue`). It is the same firmware with the layout as it stands in the editor, saved or not,
+and it starts on the page you are at. A tap, a hold and a swipe do what they do on the screen: the windows of the tiles
+with their history, the pages, the Dock and the settings page (down from the top edge). The finger is the firmware's own
+touch (`composables/useWalk.ts`), so a swipe starts at an edge and Swipe between pages decides about the pages, as on the
+screen.
+
+What a tap asks to show something, the app answers with the code that answers a screen (`preview_questions.py`,
+`POST api/firmware-preview/tap`): a history, an event's details, a player's folders. What would do something at home goes
+out only while **Taps control devices** is on, and that is off each time the Preview opens. Off, the window says that
+nothing changed at home and the tile goes back to its true state. A new question of a card belongs in `READS` or `DOES`
+there; `tests/test_preview_questions.py` fails on one that is in neither.
+
+While the Preview is open, the firmware that draws the pages behind it rests.
+
 ### The mockup's scale
 
 A page in the editor is a picture of a screen that may hang in another room, so inside a tile it has to look as it does
@@ -160,8 +177,6 @@ library lists them after the rest of their room, folded under "N extras", in bot
 equally good match that is not an extra.
 
 **Map** adds a spatial page map and links from navigation tiles to their destinations. Workspace positions belong to the editor, so arranging pages vertically does not change their order on the device. A map that is only looked at writes nothing: the places worked out for it are kept from the first change of the pages or of the map (`initializeWorkspace` in `stores/document.ts`). Reordering pages changes the device order while preserving destinations. Returning to Row removes the map connections and keeps the same pages and tiles.
-
-The navigation preview runs locally. It does not switch entities in Home Assistant. Entity values and available history come from Home Assistant; unavailable history is left empty.
 
 **Auto layout**, under **Add** in the toolbar, makes a whole layout from the home's areas and devices, and a screen without tiles
 offers it at once; it lands as one edit to undo or change (docs/AUTO_LAYOUT.md).

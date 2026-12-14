@@ -3307,7 +3307,6 @@
           "blue-grey": "Gris azulado"
         }
       },
-      "anchor_hint": "Haz clic en el icono para elegir otro, o en el nombre para cambiar el nombre del mosaico",
       "grow": {
         "title": "Espacio para más controles",
         "applied": "Con {columns} × {rows} caben más controles. Elige lo que muestra este mosaico; puedes cambiarlo después en Controles.",
@@ -4891,6 +4890,12 @@
       "again": "No ha funcionado. Tessera lo vuelve a intentar sola."
     },
     "preview": {
+      "title": "Vista previa",
+      "hint": "El propio firmware de la pantalla, dibujado a partir del diseño que estás editando. Toca, mantén pulsado y desliza como en la pantalla. Los cambios del diseño no se guardan.",
+      "control": "Los toques controlan dispositivos",
+      "control_hint": "Al activarlo, los toques pueden controlar dispositivos de Home Assistant y cambiar los ajustes de este panel. Si está desactivado, los ajustes del hardware son de solo lectura y los demás cambios se quedan en la vista previa.",
+      "action_error": "Falló el comando de Home Assistant: {message}",
+      "held": "En casa no ha cambiado nada. Activa «Los toques controlan dispositivos» para hacerlo de verdad.",
       "virtual": "Vista previa virtual",
       "intro": "Diseña una pantalla con entidades de Home Assistant sin vincular hardware. Las vistas previas se guardan en este navegador.",
       "profile": "Placa / perfil",

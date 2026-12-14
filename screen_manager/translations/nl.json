@@ -2814,7 +2814,6 @@
           "blue-grey": "Blauwgrijs"
         }
       },
-      "anchor_hint": "Klik op het icoon om een ander te kiezen, of op de naam om de tegel een andere naam te geven",
       "grow": {
         "title": "Ruimte voor meer bediening",
         "applied": "Op {columns} × {rows} past meer bediening. Kies wat deze tegel laat zien; later aanpassen kan bij Bediening.",
@@ -4398,6 +4397,12 @@
       "again": "Dat lukte niet. Tessera probeert het vanzelf opnieuw."
     },
     "preview": {
+      "title": "Voorvertoning",
+      "hint": "De eigen firmware van het scherm, getekend uit de indeling die je bewerkt. Tik, houd vast en veeg zoals op het scherm. Wijzigingen aan de indeling worden niet opgeslagen.",
+      "control": "Tikken bedienen apparaten",
+      "control_hint": "Als dit aan staat, kunnen tikken Home Assistant-apparaten bedienen en de instellingen van dit paneel wijzigen. Als dit uit staat, zijn hardware-instellingen alleen-lezen en blijven andere wijzigingen in de preview.",
+      "action_error": "Home Assistant-opdracht mislukt: {message}",
+      "held": "Thuis is er niets veranderd. Zet \"Tikken bedienen apparaten\" aan om het echt te doen.",
       "virtual": "Virtueel voorbeeld",
       "intro": "Ontwerp een scherm met Home Assistant-entiteiten zonder hardware te koppelen. Voorbeelden worden in deze browser opgeslagen.",
       "profile": "Bord / profiel",

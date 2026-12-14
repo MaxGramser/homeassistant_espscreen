@@ -482,6 +482,14 @@ different, and `preview_glass` one number for the page around them. A step in wh
 even the frame. The clock stops while nothing is asked for or the page is out of sight. While the layout changed and the
 firmware does not have it yet, nothing is taken.
 
+**A hidden tab holds no connection.** A browser keeps at most six connections to one host over HTTP/1.1, which is what
+Home Assistant speaks, and shares them among all its tabs. An open stream holds one for as long as it is open, and an
+editor has two: the app's news (`stores/inventory.ts`) and the values of the asked tiles (`FirmwarePreview.vue`). Three
+tabs of the editor therefore held all six, also the two nobody looked at, and from then on nothing was answered in any
+of them: tiles stayed dimmed or at their spinner without an error (measured 2026-12-14; the fifth tab opened after one
+another did not load at all). A tab that is hidden now closes its streams and reads everything again when it is shown,
+and eight tabs each stand in half a second. Every new stream does the same: open it only while the page is visible.
+
 **The glass's own pixels.** A card and a page are kept at the glass's size, and shown through `CanvasPicture.vue`: scaled
 once, with care, to the very pixels the place has on this monitor, instead of by the browser, which skips pixels of a
 canvas it shows smaller and breaks thin letters. Shown at its own size or larger, a picture keeps every pixel.

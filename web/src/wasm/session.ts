@@ -4,6 +4,9 @@ import { t } from "../i18n";
 import type { FirmwarePreviewModule } from "./firmware_preview.js";
 
 export type Packet = Record<string, unknown>;
+/** A screen's settings for its preview, without the one its layout brings along: the app writes every screen's time one way
+ * (Settings, Language & region), and says so with the pages. */
+export const settingsOf = (values: Record<string, unknown> | undefined): Record<string, unknown> => { const { clock_24h: _clock, ...own } = values ?? {}; return own; };
 const receive = (module: FirmwarePreviewModule, packet: Packet): string => module.ccall("preview_receive", "string", ["string"], [JSON.stringify({ ...packet, v: 2 })]);
 
 export function openSession(module: FirmwarePreviewModule) {
