@@ -1499,6 +1499,8 @@ inline int climate_page=0;
 inline void climate_paint_ends(const Tile &t);
 // The power key of a light or fan card (firmware 0.2.80), in the same top bar.
 inline constexpr int LIGHT_POWER=240;
+// The large key of what is run (run_card_lvgl.h): a script, a scene, a button, an automation.
+inline constexpr int RUN_KEY=710;
 // A group's key in a card's top bar: its page over the card, of covers (the cover card, firmware 0.57.0) or of lamps (the
 // light card of a group that only dims or switches, GitHub #458). Handled in detail_lvgl.h.
 inline constexpr int GROUP_PAGE=720;
@@ -1543,6 +1545,7 @@ inline bool card_repaint(const Tile &t) {
 #include "climate_card_lvgl.h"
 #include "alarm_panel_lvgl.h"
 #include "lock_panel_lvgl.h"
+#include "run_card_lvgl.h"
 #include "history_card_lvgl.h"
 #include "media_card_lvgl.h"
 #include "detail_show_lvgl.h"

@@ -31,8 +31,10 @@ node web/wasm/test_tile_icons.mjs
 node web/wasm/test_remote_card.mjs
 node web/wasm/test_media_library.mjs
 node web/wasm/test_history_card.mjs
+node web/wasm/test_history_head.mjs
 node web/wasm/test_tile_shapes.mjs
 node web/wasm/test_lock_card.mjs
+node web/wasm/test_run_card.mjs
 node web/wasm/test_alarm_card.mjs
 node web/wasm/test_media_card.mjs
 node web/wasm/test_automation_tile.mjs

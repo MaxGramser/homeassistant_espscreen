@@ -1077,6 +1077,16 @@ inline const char *run_label(const std::string &domain) {
   if (domain == "script" || domain == "automation") return screen_text::tr(screen_text::txt::ha_button_run);
   return screen_text::tr(screen_text::txt::ha_button_press);
 }
+// What is run rather than switched: a tap starts it, and it keeps the time it last ran.
+inline bool runnable(const std::string &domain) {
+  return domain == "script" || domain == "scene" || domain == "button" || domain == "input_button" || domain == "automation";
+}
+// The Home Assistant action that runs it, by a tap on its tile and by the key of its card (run_card_lvgl.h).
+inline std::string run_action(const std::string &domain) {
+  return domain + (domain == "automation" ? ".trigger" : domain == "button" || domain == "input_button" ? ".press" : ".turn_on");
+}
+// A script that is running: the key of its card stops it. Home Assistant stops nothing else it runs.
+inline bool run_stops(const Tile &t) { return t.domain() == "script" && t.state == "on"; }
 // The Home Assistant action behind a key. STEP_* are handled locally (debounced) and return nothing.
 // Play or pause by what the player shows, as Home Assistant's media player row does (hui-media-player-entity-row): the
 // action of its own where the player has it, so a pause that follows a play is a pause, whatever the player said last.
@@ -1337,7 +1347,7 @@ inline Tap tap_route(const Tile &t, bool hold) {
   if (!hold && t.tap == "toggle") return {TapRoute::ACTION, d + ".toggle"};
   // An automation (firmware 0.7.0+): a tap switches it on or off and holding runs its actions, or the other way round
   // when the tile is set to run (Tile::runs). Home Assistant's tile card toggles it too (DOMAINS_TOGGLE).
-  if (d == "automation" && t.tap != "detail") return {TapRoute::ACTION, hold != t.runs() ? "automation.trigger" : "automation.toggle"};
+  if (d == "automation" && t.tap != "detail") return {TapRoute::ACTION, hold != t.runs() ? run_action(d) : "automation.toggle"};
   // A lock opens its card when held or set to; a tap locks or asks for the second tap that unlocks.
   if (d == "lock") return hold || t.tap == "detail" ? Tap{TapRoute::CARD, "", false} : Tap{TapRoute::LOCK, "", false};
   bool open = hold || t.tap == "detail" || d == "vacuum" || d == "cover";
@@ -1349,8 +1359,7 @@ inline Tap tap_route(const Tile &t, bool hold) {
   if (open) return light_colour(t) ? Tap{TapRoute::OVERLAY, "", true}
                                    : d == "light" || d == "fan" ? Tap{TapRoute::CARD, "", true} : Tap{TapRoute::CARD, "", false};
   if (d == "light" || d == "switch" || d == "input_boolean" || d == "fan") return {TapRoute::ACTION, d + ".toggle"};
-  if (d == "scene" || d == "script") return {TapRoute::ACTION, d + ".turn_on"};
-  if (d == "button" || d == "input_button") return {TapRoute::ACTION, d + ".press"};
+  if (runnable(d)) return {TapRoute::ACTION, run_action(d)};
   return {};
 }
 }  // namespace tile_controls

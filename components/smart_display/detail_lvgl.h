@@ -300,6 +300,7 @@ inline void climate_row_choose(Tile &t,const tile_controls::ClimateRow &row,cons
 // keys of the media card. -1 is Back.
 inline void alarm_command(int cmd);
 inline void lock_command(int cmd);
+inline void run_command(const Tile &t);
 inline bool alarm_pad_open();
 inline bool alarm_keypad_first(const Tile &t);
 // The card keys whose change is a wish (docs/OPTIMISTIC.md): play or pause, mute, shuffle, repeat, an option, a mode,
@@ -413,6 +414,7 @@ inline void detail_command(int cmd){
   }
   // Cover keys: 70 + tile_controls::Command (open, stop, close and the tilt keys).
   if(cmd>=70 && cmd<130){if(t.domain()=="cover")cover_key(t,cmd-70);}
+  if(cmd==RUN_KEY){run_command(t);return;}
   if(cmd==40)action(t.state=="active"?"timer.pause":"timer.start",t.entity);
   if(cmd==41)action("timer.cancel",t.entity);
   // The climate card: a mode (200-207), a fan or swing choice (210-221) and the power key (230). The card

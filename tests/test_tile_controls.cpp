@@ -539,6 +539,12 @@ int main() {
     tap = tap_route(automation, false); held = tap_route(automation, true);
     assert(tap.route == TapRoute::ACTION && tap.service == "automation.trigger");
     assert(held.route == TapRoute::ACTION && held.service == "automation.toggle");
+    // The key of its card, and of a script's, a scene's and a button's (run_card_lvgl.h), runs what a tap runs; only a
+    // script that runs can be stopped.
+    for (const char *domain : {"script", "scene", "button", "input_button"})
+      assert(runnable(domain) && tap_route(make((std::string(domain) + ".x").c_str(), "off"), false).service == run_action(domain));
+    assert(run_action("automation") == "automation.trigger" && runnable("automation") && !runnable("switch"));
+    assert(run_stops(make("script.x", "on")) && !run_stops(make("script.x", "off")) && !run_stops(make("automation.x", "on")));
     automation.tap = "none";
     assert(tap_route(automation, false).route == TapRoute::NONE && tap_route(automation, true).route == TapRoute::NONE);
     automation.tap = "detail";

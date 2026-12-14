@@ -135,6 +135,8 @@ inline void show_detail(unsigned index){
     render_alarm_detail(t,large,width,height,heading);
   }else if(d=="lock"){
     render_lock_detail(t,large,width,height,heading);
+  }else if(tile_controls::runnable(d)){
+    render_run_detail(t,large,width,height);
   }else if(d=="timer"){
     // The words follow the timer in place (docs/CARD_PARTS.md): running, paused or stopped, and Pause or Start.
     card_bind(detail_label(detail_root,"",pad,top,width-2*pad),t,[](lv_obj_t *o,const Tile &t,const CardPart &){
