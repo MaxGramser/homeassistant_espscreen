@@ -216,7 +216,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -233,7 +233,6 @@
   "hotspot": true,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 24,
@@ -253,6 +252,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -288,6 +288,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -6072,7 +6080,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -6089,7 +6097,6 @@
   "hotspot": true,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 24,
@@ -6109,6 +6116,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -6144,6 +6152,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
@@ -8517,7 +8533,7 @@
   "dpi": 143,
   "esphome": "2026.11.1",
   "features": [],
-  "firmware": "0.75.0",
+  "firmware": "0.77.0",
   "fonts": {
    "headline": 18,
    "icon": 28,
@@ -8534,7 +8550,6 @@
   "hotspot": true,
   "icon_bpp": 2,
   "inks": 0,
-  "label_weight": 500,
   "look": "compact",
   "max_bar_items": 6,
   "max_pages": 24,
@@ -8554,6 +8569,7 @@
    "energy_history",
    "calendar_grid",
    "energy_flow",
+   "cover_window",
    "saver_menu"
   ],
   "orientations": {
@@ -8589,6 +8605,14 @@
    }
   },
   "own_icons": true,
+  "preview_lacks": [
+   "call",
+   "call_direct",
+   "doorbell",
+   "energy_history",
+   "group_covers",
+   "saver_menu"
+  ],
   "rows": 3,
   "section": {
    "band": 22,
