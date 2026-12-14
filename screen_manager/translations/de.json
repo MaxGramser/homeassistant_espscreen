@@ -3631,7 +3631,6 @@
         "none_found": "Keine Entitäten gefunden.",
         "plugins": "Aus Plugins"
       },
-      "left_hint": "Titel und Startseiten-Schaltfläche: in den Seiteneinstellungen",
       "wifi_sample": "Das Signal dieses Bildschirms",
       "link_sample": "Nur wenn Home Assistant oder Tessera fehlt",
       "battery_sample": "Der Akku dieses Bildschirms",
@@ -3646,7 +3645,6 @@
       "right_move": "Nach rechts",
       "strip": {
         "left_title": "Titel und Home-Taste",
-        "left_hint": "Linke Seite · einstellbar in {page}",
         "place": "Element {place} von {count}",
         "hint": "Tippe ein Element in der Leiste an, um es einzustellen. Ziehe es nach links oder rechts, um es zu verschieben, oder aus der Leiste, um es zu entfernen.",
         "copy": "Diese Leiste auf andere Seiten kopieren",
@@ -3718,7 +3716,7 @@
         "standby_off": "Schalte Auto-Standby ein, um ihn zu nutzen.",
         "needs_firmware": "Aktualisiere diesen Bildschirm auf Firmware {version}, um einen Bildschirmschoner zu nutzen.",
         "no_pictures": "Dieser Bildschirm hat keinen Speicher für Bilder und zeigt deshalb die Uhr.",
-        "lead": "Zeigt das erste, das verfügbar ist",
+        "lead": "Von oben nach unten: Der Bildschirm zeigt das Erste, das etwas zu zeigen hat",
         "use": "{name} verwenden",
         "kinds": {
           "media": "Laufende Musik",
@@ -4687,6 +4685,7 @@
       "mode": "Editormodus",
       "redo": "Wiederholen",
       "title": "Seitentitel",
+      "rename": "Titel ändern",
       "title_hint": "Leer lassen, um den Bildschirmtitel zu verwenden.",
       "is_home": "Startseite",
       "set_home": "Als Startseite festlegen",
@@ -4709,7 +4708,6 @@
       "dock_hint_hidden": "Die Seite bleibt beim Wischen und in den Seitenpunkten; nur das Dock lässt sie weg.",
       "wizard_home": "Home-Taste",
       "home_control": "Startseiten-Schaltfläche auf dieser Seite anzeigen",
-      "edit_topbar": "Kopfleiste dieser Seite bearbeiten",
       "order": "Seitenreihenfolge",
       "order_hint": "Numerische Seitenbefehle folgen dieser Reihenfolge. Benannte Seitenlinks behalten ihr Ziel.",
       "automation_id": "ID für Automatisierungen",
@@ -4770,7 +4768,6 @@
       "connections": "Verbindungen",
       "connections_selected": "Auswahl",
       "sections": {
-        "title": "Titel",
         "navigation": "Navigation"
       },
       "home_hint": "Die Startseiten-Schaltfläche und Wischen nach oben führen hierher.",
@@ -4778,8 +4775,6 @@
       "actions_blocked": "Home Assistant lässt diesen Bildschirm noch keine Aktionen ausführen, ein Tippen auf eine Kachel bewirkt also nichts.",
       "allow_actions": "Aktionen erlauben",
       "actions_allowed": "{name} darf deine Geräte jetzt steuern.",
-      "part_page": "Die Seite: Titel und Navigation",
-      "part_page_hint": "Titel, Startseite und wie man hierher kommt",
       "home_control_hint": "Setzt die Home-Taste links in die obere Leiste dieser Seite. Sie führt zur Startseite.",
       "place_on_new_page": "Auf eine neue Seite"
     },

@@ -266,7 +266,9 @@ has.
   (`library_event`); `Manager.answer_saver_menu` takes it only from that inbox's current session and only for an option
   `offer` gives this screen, stores it with `ScreenSavers.set` and notifies the editor. The next pass sends the next card,
   which squares what the row showed. `tests/test_saver_menu.py` covers the offer, the words, a tap and the session.
-- **The editor** (app 0.4.83): `ScreensaverCard.vue` lists the steps and `SaverInspector.vue` opens one in the drawer;
+- **The editor** (app 0.4.83): the screen's Settings tab has a part of its own for it, **Screensaver**
+  (`?settings=screensaver`, docs/PAGES.md "Pages of parts"), and Standby & night keeps a row that leads there.
+  `ScreensaverCard.vue` lists the steps and `SaverInspector.vue` opens one in the drawer;
   both read and change the choice through `web/src/stores/screensaver.ts`, and drag their lists with
   `web/src/composables/useSortableRows.ts`.
   `SaverGlass.vue` draws the clock in the glass's proportions, and drops the last entities of its line until it fits, as

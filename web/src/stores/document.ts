@@ -286,7 +286,7 @@ export const useDocumentStore = defineStore("document", () => {
     focusedPageId.value = null;
     connectingTileId.value = null;
     dragging.clear();
-    if (mode === "advanced") initializeWorkspace();
+    if (mode === "advanced") initializeWorkspace(true);
     if (scr.selected) keptMode.value = mode;
   }
 
@@ -329,7 +329,7 @@ export const useDocumentStore = defineStore("document", () => {
     gridReview.value = null;
     documentRevision.value = record?.format === "pages-v2" ? record.revision : null;
     workspace.value = record?.format === "pages-v2" && record.workspace ? pages.clone(record.workspace) : { revision: "", positions: {} };
-    workspaceDirty.value = false;
+    workspaceDirty.value = false; unkept = false;
     selectedPageId.value = document.value?.homePageId || null;
     focusedPageId.value = null;
     conflict.value = false;
@@ -351,7 +351,7 @@ export const useDocumentStore = defineStore("document", () => {
     if (!screen) { forgetDraft(); return false; }
     loadDocument(screen);
     editorMode.value = keptMode.value;
-    if (editorMode.value === "advanced") initializeWorkspace();
+    if (editorMode.value === "advanced") initializeWorkspace(true);
     saved.value = 0;
     entities.loadCapabilities(layout.value?.tiles.map((tile) => tile.entity) || []);
     loadStates();
@@ -382,10 +382,18 @@ export const useDocumentStore = defineStore("document", () => {
 
   // ---- The map of pages (the advanced editor): positions kept beside the draft, saved on their own ----
   const workspacePositions = () => completePositions(document.value, workspace.value.positions);
-  function initializeWorkspace() {
+  // Every page gets a place the first time the map is used, and keeps it when Home, a link or the order changes. A map
+  // only looked at (`looking`: the map opened, a screen loaded) writes nothing to the screen: places worked out for a map
+  // nobody arranged wait here (`unkept`) and are saved with the first change of the pages or of the map itself.
+  let unkept = false;
+  function initializeWorkspace(looking = false) {
     const positions = workspacePositions();
-    if (JSON.stringify(positions) === JSON.stringify(workspace.value.positions)) return;
+    const same = JSON.stringify(positions) === JSON.stringify(workspace.value.positions);
+    if (same && !unkept) return;
+    const empty = !Object.keys(workspace.value.positions).length;
     workspace.value.positions = positions;
+    if (looking && (empty || unkept)) { unkept = true; return; }
+    unkept = false;
     workspaceDirty.value = true;
     scheduleWorkspaceSave();
   }
@@ -400,13 +408,13 @@ export const useDocumentStore = defineStore("document", () => {
     if (positions[id]?.x === x && positions[id]?.y === y) return;
     history.remember(snapshot(), "workspace", label("map_moved", { page: document.value.pages.findIndex((page) => page.id === id) + 1 })); historyChanged();
     workspace.value.positions = { ...positions, [id]: { x, y } };
-    workspaceDirty.value = true; scheduleWorkspaceSave();
+    unkept = false; workspaceDirty.value = true; scheduleWorkspaceSave();
   }
   function arrangeFromHome() {
     if (!document.value) return;
     history.remember(snapshot(), "workspace", label("map_arranged")); historyChanged();
     workspace.value.positions = pages.initialPositions(document.value);
-    workspaceDirty.value = true; scheduleWorkspaceSave();
+    unkept = false; workspaceDirty.value = true; scheduleWorkspaceSave();
   }
   // The map goes to the add-on after a short pause, checked against the draft's revision, one request at a time; a preview
   // screen's stays in this browser. A save that comes back for a screen no longer open changes nothing here, and a map

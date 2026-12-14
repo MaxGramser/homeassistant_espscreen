@@ -13,8 +13,9 @@ A screen's page says what matters in one look, in two rows with one job each (`S
 - **The head** says where you are and whether it is well: the screen's name, the tabs **Layout**, **Screen settings**,
   **Plugins** and, on a screen with a slot for an SD card, **Storage**, one pill for the screen's state, and **Save & send**, the only filled key on the page, which is there
   only while something is unsaved. Its three parts never lie over each other (`.main-head` in `web/src/styles/app.css`):
-  the pill and Save & send take what their words need, the tabs stand in the middle while both sides have room, and the
-  name gives way first. Where the head is under 960 px on a wide page, which is so on a laptop while the inspector is
+  the pill and Save & send take what their words need, the tabs stand right after the screen's name, and the
+  name gives way first. The tabs stay where they are: in the middle of the head they moved sideways each time the pill
+  changed its words or the inspector opened. Where the head is under 960 px on a wide page, which is so on a laptop while the inspector is
   open, the tabs are their icons, each with its word as its name and its tip. They are that whether or not something is
   unsaved, so the tabs do not change shape as you type.
 - **The pill** says one thing, the worst that is going on (`headStatus` in `web/src/model/screen-status.ts`): the screen
@@ -82,7 +83,13 @@ cuts off what leaves its box; on a wide page it also takes the ground between th
 aim at a line. On a narrow page the library is held to the bottom of the window, and there its dock is what sticks:
 the library fills its dock, so it has no room of its own to stick in.
 
-**Row** is the default: the pages side by side, as you swipe through them on the screen. Drag entities from the library onto the page grid, or select an empty cell and add an entity. Each page has a header with its number, its title, a **Home** label on the Home page and one **···** menu: **Page settings**, **Edit top bar**, **Set as Home**, **Duplicate page**, **New empty page with this top bar** and **Remove page**. Page settings hold the page title (the screen title, which every page without its own title shows, is one click under it), **Set as Home**, **Show in page dots and swipe navigation**, **Show a Home control on this page**, the page order and the page's top bar. Every page can have different top-bar items. Copying a bar creates independent items on the chosen pages.
+**Row** is the default: the pages side by side, as you swipe through them on the screen. Drag entities from the library onto the page grid, or select an empty cell and add an entity. Each page has a header with its number, its title, a **Home** label on the Home page and one **···** menu: **Page settings**, **Change title**, **Edit top bar**, **Set as Home**, **Duplicate page**, **New empty page with this top bar** and **Remove page**. Every page can have different top-bar items. Copying a bar creates independent items on the chosen pages.
+
+The title in a page's header is the page's name and a field (`DevicePage.vue`, `usePageTitle` in `web/src/composables/`): one click puts the cursor in it, and **Change title** in the menu does the same. The number beside it is only the page's place in the row, so it is the quieter of the two. On a phone, where the header is not shown, **Change title** opens the page's settings with the cursor in the title.
+
+Page settings (`PageInspector.vue`) are groups of one question each and show no small copy of the page, which stands on the canvas beside them: **Top bar** (the page title, with the screen title that every page without its own shows one click under it, **Show a Home control on this page**, and a row that opens the bar's items), **Navigation** (**Set as Home**, **Show in page dots and swipe navigation**, the page order, the page's id), on a board with the Dock **In the Dock** (the Dock in small with this page marked in it, and how the page stands there), and with the map open the page's place and links on it. The head names the page by its title, with its number under it.
+
+The top bar's inspector (`TopbarInspector.vue`) keeps the bar in small at its head. The title chosen there shows the same fields as the page's settings (`PageBarLeft.vue`), so a title is typed where it was clicked and nothing leads elsewhere for it. Adding from the bar's **+** leaves the list of things to add open while the bar has room, so several items are one click each; a new item lights up in the bar, where a click opens its settings. **Copy this bar to other pages** is a button under whatever part of the bar is open.
 
 The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.
 
@@ -146,7 +153,7 @@ hidden in Home Assistant. The add-on marks them (`category`, `hidden` in the inv
 library lists them after the rest of their room, folded under "N extras", in both views. A search finds them, after an
 equally good match that is not an extra.
 
-**Map** adds a spatial page map and links from navigation tiles to their destinations. Workspace positions belong to the editor, so arranging pages vertically does not change their order on the device. Reordering pages changes the device order while preserving destinations. Returning to Row removes the map connections and keeps the same pages and tiles.
+**Map** adds a spatial page map and links from navigation tiles to their destinations. Workspace positions belong to the editor, so arranging pages vertically does not change their order on the device. A map that is only looked at writes nothing: the places worked out for it are kept from the first change of the pages or of the map (`initializeWorkspace` in `stores/document.ts`). Reordering pages changes the device order while preserving destinations. Returning to Row removes the map connections and keeps the same pages and tiles.
 
 The navigation preview runs locally. It does not switch entities in Home Assistant. Entity values and available history come from Home Assistant; unavailable history is left empty.
 
@@ -260,15 +267,18 @@ It is one design system, in `web/src/model/parts.ts` and `web/src/components/par
 | Page | Parts | Address |
 |---|---|---|
 | Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Layoutbot, Home Assistant | `#/settings/<part>` |
-| A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Navigation, This board, Help | `?settings=<part>` on the screen's address |
+| A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Screensaver, Navigation, This board, Help | `?settings=<part>` on the screen's address |
 | A screen's Storage tab (`StorageTab.vue`, docs/STORAGE.md) | Photos, one per plugin that keeps something, Other files | `?storage=<part>` on the screen's address |
 | Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Alarm and Calls (followed by the screens) | `#/events/<part>` |
 
 A part that has nothing on this app or this screen (Language on an add-on without languages, This board on a preview
 screen) has no row, and its address opens the list. The rows of the screen's own settings are `SettingRows.vue`, which a
 part shows by key, so the editor groups them by what a person looks for while the screen's own settings page keeps the
-groups of `settings_screen.h`. A row may carry one control for what people change most there, so that needs no page:
-dark mode, on the row of Display. A setting ⌘K finds opens its part and marks its row. Leaving the Settings tab takes the
+groups of `settings_screen.h`. The screensaver is a part of its own for that reason: people look for it by its name,
+and inside Standby & night nobody found it; Standby keeps a row that leads to it. Its row says which steps are on and
+have something to show, and the part opens on the clock as the glass will draw it where the clock is what the screen
+shows at rest. A row may carry one control for what people change most there, so that needs no page:
+dark mode, on the row of Display, with its name beside the switch. A setting ⌘K finds opens its part and marks its row. Leaving the Settings tab takes the
 part out of the address again, in place, so Back does not walk through it. Events says of each part what Home Assistant
 has: its automations of Tessera, its alarm panels, the ring a call plays, read from the stores the parts read too
 (`stores/automations.ts`, `stores/alarms.ts`, `stores/sounds.ts`), so a change in a part shows in the list at once.
@@ -291,6 +301,8 @@ the pointer, so a page of many tiles carries one menu, not one per card.
   (copy, cut, remove).
 - What a thing gets: a tile, the tiles chosen together, an empty cell (add a tile there, or paste there), the page
   anywhere else on it, the top bar's items in the bar at the head of its inspector, and the screensaver clock's row.
+- A menu that closes gives the focus back to its button, unless an item put it in a field (Rename, Change title) or
+  another menu took it (`components/ui/menu-focus.ts`, for `UiMenu` and `UiContextMenu` alike).
 - The order is always the same: what changes the thing (rename, its entity, its data), then where it stands (move to
   a page), then the clipboard, and Remove last in red, with a line between the groups. A key that does the same
   shows on the right (`⌘C`, `⌫`).

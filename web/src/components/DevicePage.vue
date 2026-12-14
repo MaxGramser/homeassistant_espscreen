@@ -5,6 +5,7 @@
 import { useEventListener } from "@vueuse/core";
 import { computed, nextTick, provide, ref, shallowRef } from "vue";
 import { useGesture } from "../composables/useGesture";
+import { usePageTitle } from "../composables/usePageTitle";
 import { vDrag } from "../drag";
 import { t } from "../i18n";
 import { sizeOf } from "../model/layout";
@@ -56,6 +57,9 @@ function pageClick(event: MouseEvent) {
   insp.openPage(owned.value.id);
 }
 const isHome = computed(() => owned.value?.id === doc.document?.homePageId);
+// The title on the page's own row (composables/usePageTitle.ts): the page's, or the screen's where they are one thing.
+const title = usePageTitle(() => owned.value?.id);
+const titlePlaceholder = computed(() => pageTitleShown(props.page) || t("editor.pages.title"));
 // Until the firmware has drawn the page its bar says so.
 const drawn = computed(() => Boolean(owned.value && faces.pages.has(owned.value.id)));
 const bySlot = computed(() => new Map(props.entries.map((e) => [e.slot, e])));
@@ -179,7 +183,16 @@ async function onKey(e: KeyboardEvent) {
         <Icon name="drag-vertical" class="grip" />{{ t("editor.page.label", { page: page + 1 }) }}
       </button>
       <slot v-else name="handle"><span class="page-name">{{ t("editor.page.label", { page: page + 1 }) }}</span></slot>
-      <span v-if="owned" class="page-title" :title="pageTitleShown(page)" @dblclick.stop="insp.renamePage(owned.id)">{{ pageTitleShown(page) }}</span>
+      <!-- The page's title, typed in its place: one click and the cursor is in it. Empty, it says what the page shows
+           instead (the screen's title). Enter and Escape leave the field. -->
+      <span v-if="owned" class="page-title" :data-value="title.draft.value.value.value || titlePlaceholder">
+        <input class="page-title-field" size="1" :value="title.draft.value.value.value" :placeholder="titlePlaceholder" maxlength="60"
+          :aria-label="`${t('editor.pages.title')}: ${t('editor.page.label', { page: page + 1 })}`" :title="t('editor.pages.rename')" autocomplete="off" spellcheck="false"
+          @focus="doc.beginFieldEdit(title.key.value); title.draft.value.focus()" @blur="doc.endFieldEdit(); title.draft.value.blur()"
+          @input="title.draft.value.input(($event.target as HTMLInputElement).value)"
+          @keydown.enter.prevent="($event.target as HTMLInputElement).blur()" @keydown.esc.stop.prevent="($event.target as HTMLInputElement).blur()"
+          @pointerdown.stop @click.stop @dblclick.stop />
+      </span>
       <span v-if="isHome" class="home-chip" :class="{ movable: scr.pageReady }" role="img" :aria-label="t('editor.pages.drag_home')" :title="t('editor.pages.drag_home')"
         @pointerdown.stop="dragHome"><Icon name="home" />{{ t('editor.pages.home_chip') }}</span>
       <span v-if="owned?.navigation.excludeFromPagination" class="detail-chip" :title="t('editor.pages.include_navigation_hint')"><Icon name="link-variant" />{{ t('editor.pages.detail_chip') }}</span>

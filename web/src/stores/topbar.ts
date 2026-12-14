@@ -144,7 +144,10 @@ export const useTopbarStore = defineStore("topbar", () => {
   // The new chip lights up briefly so the eye finds it.
   const topbarAdded = ref<null | { key: string; time: number }>(null);
   const topbarList = itemList({
-    items: () => topbarItems(), set: (items) => setTopbarItems(items), max: () => scr.topbarMax, open: (index) => insp.openBar(index), inspector: "bar",
+    // An item added from the bar's + leaves the list of things to add open while the bar has room, so the next one is one
+    // click; the new item lights up in the bar above, where a click opens its settings. The last one that fits opens.
+    items: () => topbarItems(), set: (items) => setTopbarItems(items), max: () => scr.topbarMax,
+    open: (index) => { if (!(insp.inspector?.kind === "bar-add" && index + 1 < scr.topbarMax)) insp.openBar(index); }, inspector: "bar",
     same: (a, b) => itemKey(a) === itemKey(b), label: topbarLabel, toast: (message, action) => ui.toast(message, action),
     full: () => t("editor.topbar.full", scr.topbarMax), already: () => t("editor.topbar.already"),
     removed: (name) => t("editor.topbar.removed", { name }),

@@ -3631,7 +3631,6 @@
         "none_found": "Nessuna entità trovata.",
         "plugins": "Dai plugin"
       },
-      "left_hint": "Titolo e pulsante Home: nelle impostazioni della pagina",
       "wifi_sample": "Il segnale di questo schermo",
       "link_sample": "Solo quando Home Assistant o Tessera manca",
       "battery_sample": "La batteria di questo schermo",
@@ -3646,7 +3645,6 @@
       "right_move": "Sposta a destra",
       "strip": {
         "left_title": "Titolo e pulsante Home",
-        "left_hint": "Lato sinistro · si imposta in {page}",
         "place": "Elemento {place} di {count}",
         "hint": "Tocca un elemento della barra per impostarlo. Trascinalo a sinistra o a destra per spostarlo, o fuori dalla barra per rimuoverlo.",
         "copy": "Copia questa barra su altre pagine",
@@ -3718,7 +3716,7 @@
         "standby_off": "Attiva Standby automatico per usarlo.",
         "needs_firmware": "Aggiorna questo schermo al firmware {version} per usare un salvaschermo.",
         "no_pictures": "Questo schermo non ha memoria per le immagini, quindi mostra l'orologio.",
-        "lead": "Mostra il primo disponibile",
+        "lead": "Dall'alto in basso: lo schermo mostra il primo che ha qualcosa da mostrare",
         "use": "Usa {name}",
         "kinds": {
           "media": "Musica in riproduzione",
@@ -4687,6 +4685,7 @@
       "mode": "Modalità editor",
       "redo": "Ripristina",
       "title": "Titolo della pagina",
+      "rename": "Cambia titolo",
       "title_hint": "Lascia vuoto per usare il titolo dello schermo.",
       "is_home": "Pagina iniziale",
       "set_home": "Imposta come pagina iniziale",
@@ -4709,7 +4708,6 @@
       "dock_hint_hidden": "La pagina resta nello scorrimento e nei punti di pagina; solo il Dock la esclude.",
       "wizard_home": "Tasto Home",
       "home_control": "Mostra un pulsante Home su questa pagina",
-      "edit_topbar": "Modifica la barra superiore di questa pagina",
       "order": "Ordine delle pagine",
       "order_hint": "I comandi numerici seguono questo ordine. I collegamenti alle pagine mantengono la destinazione.",
       "automation_id": "Id per le automazioni",
@@ -4770,7 +4768,6 @@
       "connections": "Collegamenti",
       "connections_selected": "Selezione",
       "sections": {
-        "title": "Titolo",
         "navigation": "Navigazione"
       },
       "home_hint": "Il pulsante Home e lo scorrimento verso l’alto portano qui.",
@@ -4778,8 +4775,6 @@
       "actions_blocked": "Home Assistant non permette ancora a questo schermo di eseguire azioni, quindi toccare un riquadro non fa nulla.",
       "allow_actions": "Consenti azioni",
       "actions_allowed": "{name} ora può comandare i tuoi dispositivi.",
-      "part_page": "La pagina: titolo e navigazione",
-      "part_page_hint": "Titolo, pagina iniziale e come ci si arriva",
       "home_control_hint": "Mette il pulsante Home a sinistra nella barra in alto di questa pagina. Porta alla pagina iniziale.",
       "place_on_new_page": "In una nuova pagina"
     },

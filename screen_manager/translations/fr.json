@@ -3631,7 +3631,6 @@
         "none_found": "Aucune entité trouvée.",
         "plugins": "Des plugins"
       },
-      "left_hint": "Titre et bouton d’accueil : dans les réglages de la page",
       "wifi_sample": "Le signal de cet écran",
       "link_sample": "Seulement si Home Assistant ou Tessera est absent",
       "battery_sample": "La batterie de cet écran",
@@ -3646,7 +3645,6 @@
       "right_move": "Déplacer à droite",
       "strip": {
         "left_title": "Titre et bouton Accueil",
-        "left_hint": "Côté gauche · se règle dans {page}",
         "place": "Élément {place} sur {count}",
         "hint": "Touchez un élément de la barre pour le régler. Faites-le glisser à gauche ou à droite pour le déplacer, ou hors de la barre pour le retirer.",
         "copy": "Copier cette barre vers d'autres pages",
@@ -3718,7 +3716,7 @@
         "standby_off": "Active Veille auto pour l'utiliser.",
         "needs_firmware": "Mets cet écran à jour vers le firmware {version} pour utiliser un économiseur d'écran.",
         "no_pictures": "Cet écran n'a pas de mémoire pour les images, il affiche donc l'horloge.",
-        "lead": "Affiche le premier disponible",
+        "lead": "De haut en bas : l'écran affiche le premier qui a quelque chose à montrer",
         "use": "Utiliser {name}",
         "kinds": {
           "media": "Musique en cours",
@@ -4687,6 +4685,7 @@
       "mode": "Mode de l’éditeur",
       "redo": "Rétablir",
       "title": "Titre de la page",
+      "rename": "Modifier le titre",
       "title_hint": "Laisser vide pour utiliser le titre de l’écran.",
       "is_home": "Page d’accueil",
       "set_home": "Définir comme accueil",
@@ -4709,7 +4708,6 @@
       "dock_hint_hidden": "La page reste dans le balayage et les points de pagination ; seul le Dock l'omet.",
       "wizard_home": "Touche Accueil",
       "home_control": "Afficher un bouton d’accueil sur cette page",
-      "edit_topbar": "Modifier la barre supérieure de cette page",
       "order": "Ordre des pages",
       "order_hint": "Les commandes numériques suivent cet ordre. Les liens de page nommés conservent leur destination.",
       "automation_id": "Identifiant pour les automatisations",
@@ -4770,7 +4768,6 @@
       "connections": "Connexions",
       "connections_selected": "Sélection",
       "sections": {
-        "title": "Titre",
         "navigation": "Navigation"
       },
       "home_hint": "Le bouton d’accueil et un glissement vers le haut mènent ici.",
@@ -4778,8 +4775,6 @@
       "actions_blocked": "Home Assistant ne laisse pas encore cet écran effectuer d'actions, un appui sur une tuile ne fait donc rien.",
       "allow_actions": "Autoriser les actions",
       "actions_allowed": "{name} peut maintenant commander vos appareils.",
-      "part_page": "La page : titre et navigation",
-      "part_page_hint": "Titre, page d'accueil et comment y arriver",
       "home_control_hint": "Place le bouton Accueil à gauche de la barre du haut de cette page. Il mène à la page d'accueil.",
       "place_on_new_page": "Sur une nouvelle page"
     },

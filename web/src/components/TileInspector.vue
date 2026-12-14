@@ -265,7 +265,9 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[props.tile.opt
     </template>
   </InspectorHead>
   <div class="dr-body bar-body tile-body">
-    <!-- The tile as its page draws it stays at the head while what is under it scrolls. -->
+    <!-- The tile as its page draws it stays at the head while what is under it scrolls. An icon is looked at by resting
+         the pointer on it (it shows on the tile at once) and a click on one is the choice: the settings come back by
+         themselves, so Done is only for leaving without choosing. -->
     <div class="bar-anchor">
       <TileAnchor :tile="tile" :icon="showIcon" @icon="insp.iconPickerOpen = true" @name="insp.renameTile(tile)" />
       <div v-if="place" class="bar-cap" id="tile-place">
@@ -278,7 +280,7 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[props.tile.opt
       <TileEntityFix v-if="place === 'entity'" :tile="tile" aside />
       <ActionPicker v-else-if="place === 'action'" :tile="tile" choosing />
       <IconChoices v-else :tile="tile" :selected="tile.options?.icon || 'auto'" :automatic="entities.automaticIcon(tile.entity)"
-        :auto-label="t(fromHA ? 'editor.tile.icon.auto_ha' : 'editor.tile.icon.auto_default')" @pick="(n) => setTileOption(tile, 'icon', n)" />
+        :auto-label="t(fromHA ? 'editor.tile.icon.auto_ha' : 'editor.tile.icon.auto_default')" @pick="(n) => { setTileOption(tile, 'icon', n); insp.iconPickerOpen = false; }" />
     </div>
     <template v-else>
     <!-- Its entity gone or away for a while: the picker comes first. -->

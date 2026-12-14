@@ -1026,16 +1026,18 @@ describe("the title above a page (app 0.2.105, in the page's settings since 0.3.
     loadLayout({ title: "Living room", tiles: [], page_titles: ["Hall"] });
     expect(settings(0).find("#owned-page-title").exists()).toBe(true);
   });
-  it("leaves the title out of the top bar's panel and leads to the page instead", async () => {
+  it("sets the page's title at the left of its top bar's panel, where it was clicked", async () => {
     loadLayout({ title: "Living room", tiles: [], pages: 2, page_titles: ["", "Music"] });
-    // The left side of the bar at the head of its inspector (app 0.4.89).
+    // The left side of the bar at the head of its inspector (app 0.4.89): the same fields as the page's settings.
     insp.openBar(-1, 1);
     const drawer = mount(TopbarInspector, { props: { index: -1 } });
+    const field = drawer.find("#owned-page-title");
+    expect((field.element as HTMLInputElement).value).toBe("Music");
     expect(drawer.find("#screen-title").exists()).toBe(false);
-    expect(drawer.find("#page-title").exists()).toBe(false);
-    expect(drawer.find(".nav-row").text()).toContain("Music");
-    await drawer.find(".nav-row").trigger("click");
-    expect(insp.inspector).toEqual({ kind: "page", id: doc.document!.pages[1].id });
+    expect(drawer.find(".nav-row").exists()).toBe(false);
+    await field.setValue("Studio");
+    expect(doc.document!.pages[1].topbar.title).toEqual({ source: "text", text: "Studio" });
+    expect(insp.inspector).toEqual({ kind: "bar", index: -1 });
   });
   it("shows the page's own title in that page's mockup bar, and opens that page's field", async () => {
     loadLayout({ title: "Living room", tiles: [], pages: 2, page_titles: ["", "Music"] });
@@ -1045,6 +1047,24 @@ describe("the title above a page (app 0.2.105, in the page's settings since 0.3.
     expect(mount(DevicePage, { props: { page: 0, ...props } }).find(".bar-wrap").text()).toContain("Living room");
     await second.find(".bar-wrap").trigger("click");
     expect(doc.barPage).toBe(1);
+  });
+  it("is typed on the page's own row: a field that holds the title, and the screen's as its hint on a page without one", async () => {
+    loadLayout({ title: "Living room", tiles: [], pages: 2, page_titles: ["", "Music"] });
+    const props = { entries: [], pages: 2, moving: null };
+    const second = mount(DevicePage, { props: { page: 1, ...props }, attachTo: document.body });
+    const field = second.find(".page-head .page-title-field");
+    expect((field.element as HTMLInputElement).value).toBe("Music");
+    await field.setValue("Studio");
+    expect(doc.document!.pages[1].topbar.title).toEqual({ source: "text", text: "Studio" });
+    // Typing there opens nothing: the page's settings stay as they were.
+    expect(insp.inspector).toBeNull();
+    const first = mount(DevicePage, { props: { page: 0, ...props } }).find(".page-title-field").element as HTMLInputElement;
+    expect([first.value, first.placeholder]).toEqual(["", "Living room"]);
+    // Rename in the page's menu puts the cursor in that field, and leaves the settings closed.
+    insp.renamePage(doc.document!.pages[1].id);
+    expect(document.activeElement).toBe(field.element);
+    expect(insp.inspector).toBeNull();
+    second.unmount();
   });
 });
 

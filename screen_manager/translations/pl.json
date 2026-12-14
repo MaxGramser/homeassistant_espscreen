@@ -3631,7 +3631,6 @@
         "none_found": "Nie znaleziono encji.",
         "plugins": "Z wtyczek"
       },
-      "left_hint": "Tytuł i przycisk strony głównej: w ustawieniach strony",
       "wifi_sample": "Sygnał tego ekranu",
       "link_sample": "Tylko gdy brakuje Home Assistant lub Tessera",
       "battery_sample": "Bateria tego ekranu",
@@ -3646,7 +3645,6 @@
       "right_move": "W prawo",
       "strip": {
         "left_title": "Tytuł i przycisk Home",
-        "left_hint": "Lewa strona · ustawiana w: {page}",
         "place": "Element {place} z {count}",
         "hint": "Dotknij elementu na pasku, aby go ustawić. Przeciągnij w lewo lub w prawo, aby go przenieść, albo poza pasek, aby go usunąć.",
         "copy": "Kopiuj ten pasek na inne strony",
@@ -3718,7 +3716,7 @@
         "standby_off": "Włącz Auto czuwanie, aby go używać.",
         "needs_firmware": "Zaktualizuj ten ekran do firmware {version}, aby używać wygaszacza.",
         "no_pictures": "Ten ekran nie ma pamięci na obrazy, więc pokazuje zegar.",
-        "lead": "Pokazuje pierwszy dostępny",
+        "lead": "Od góry do dołu: ekran pokazuje pierwszy, który ma co pokazać",
         "use": "Użyj: {name}",
         "kinds": {
           "media": "Odtwarzana muzyka",
@@ -4687,6 +4685,7 @@
       "mode": "Tryb edytora",
       "redo": "Ponów",
       "title": "Tytuł strony",
+      "rename": "Zmień tytuł",
       "title_hint": "Pozostaw puste, aby użyć tytułu ekranu.",
       "is_home": "Strona główna",
       "set_home": "Ustaw jako główną",
@@ -4709,7 +4708,6 @@
       "dock_hint_hidden": "Strona zostaje w przewijaniu i kropkach stron; pomija ją tylko Dock.",
       "wizard_home": "Przycisk strony głównej",
       "home_control": "Pokaż przycisk strony głównej na tej stronie",
-      "edit_topbar": "Edytuj górny pasek tej strony",
       "order": "Kolejność stron",
       "order_hint": "Polecenia z numerami stron używają tej kolejności. Nazwane linki zachowują cel.",
       "automation_id": "Identyfikator dla automatyzacji",
@@ -4770,7 +4768,6 @@
       "connections": "Połączenia",
       "connections_selected": "Zaznaczone",
       "sections": {
-        "title": "Tytuł",
         "navigation": "Nawigacja"
       },
       "home_hint": "Przycisk strony głównej i przesunięcie w górę prowadzą tutaj.",
@@ -4778,8 +4775,6 @@
       "actions_blocked": "Home Assistant jeszcze nie pozwala temu ekranowi wykonywać akcji, więc dotknięcie kafelka nic nie robi.",
       "allow_actions": "Zezwól na akcje",
       "actions_allowed": "{name} może teraz sterować twoimi urządzeniami.",
-      "part_page": "Strona: tytuł i nawigacja",
-      "part_page_hint": "Tytuł, strona główna i jak tu trafić",
       "home_control_hint": "Umieszcza przycisk Home po lewej stronie górnego paska tej strony. Prowadzi do strony głównej.",
       "place_on_new_page": "Na nowej stronie"
     },

@@ -314,6 +314,15 @@ describe("editor positions never alter firmware configuration", () => {
     addPage();
     expect(Object.fromEntries(Object.entries(doc.workspacePositions()).filter(([id]) => id in before))).toEqual(before);
   });
+  it("writes nothing for a map that is only looked at, and keeps its places from the first change", () => {
+    doc.setEditorMode("advanced");
+    expect(doc.workspaceDirty).toBe(false);
+    expect(Object.keys(doc.workspace.positions)).toHaveLength(doc.document!.pages.length);
+    doc.setEditorMode("simple"); doc.setEditorMode("advanced");
+    expect(doc.workspaceDirty).toBe(false);
+    addPage();
+    expect(doc.workspaceDirty).toBe(true);
+  });
   it("saves a map move through the workspace endpoint, with both expected revisions and no layout", async () => {
     doc.setEditorMode("advanced");
     const layout = JSON.stringify(doc.document), revision = doc.documentRevision;

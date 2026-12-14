@@ -38,15 +38,19 @@ describe("the top bar at the head of its inspector", () => {
     let view = drawer();
     expect(view.findAll(".bar-strip .strip-item")).toHaveLength(2);
     expect(view.find(".strip-left").attributes("data-state")).toBe("active");
-    expect(view.find(".bar-part .nav-row").exists()).toBe(true);
+    // The left side is set where it was clicked: the page's title and its Home button, the fields of the page's settings.
+    expect(view.find(".bar-part #owned-page-title").exists()).toBe(true);
+    expect(view.find(".bar-part .home-control").exists()).toBe(true);
+    expect(view.find(".bar-cap").exists()).toBe(false);
     // No list of items under the bar any more, and no second head.
     expect(view.find(".items").exists()).toBe(false);
     insp.openBar(1, 0);
     view = drawer();
     expect(view.find(".strip-item[data-index='1']").attributes("data-state")).toBe("active");
     expect(view.find(".bar-cap b").text()).toBe("Outside");
-    expect(view.find(".bar-part .nav-row").exists()).toBe(false);
+    expect(view.find(".bar-part #owned-page-title").exists()).toBe(false);
     expect(view.find(".dr-foot").exists()).toBe(true);
+
   });
 
   it("puts an item's icons in the place of its settings, with the bar still above, and Done or Escape ends it", async () => {
@@ -88,12 +92,13 @@ describe("the top bar at the head of its inspector", () => {
 });
 
 describe("the way back from a top bar to its page", () => {
-  it("leads to the page that opened the bar, with the part of the page it left", async () => {
+  it("leads to the page that opened the bar", async () => {
     const id = doc.document!.pages[1].id;
     insp.openPage(id);
     const page = mount(PageInspector, { props: { id } });
-    await page.find("#page-part-dock").trigger("click");
-    expect(insp.pagePart).toBe("dock");
+    // The page's settings show no small copy of the page: its top bar is a row that says how many items it holds.
+    expect(page.find(".mini-screen").exists()).toBe(false);
+    expect(page.find("#page-edit-topbar small").text()).toBe("2 of 16 items");
     await page.find("#page-edit-topbar").trigger("click");
     expect(insp.inspector).toEqual({ kind: "bar", index: -1 });
     expect(doc.barPage).toBe(1);
@@ -106,7 +111,6 @@ describe("the way back from a top bar to its page", () => {
     expect(view.find(".dr-head .crumbs").exists()).toBe(false);
     await view.find("#inspector-back").trigger("click");
     expect(insp.inspector).toEqual({ kind: "page", id });
-    expect(insp.pagePart).toBe("dock");
     // Escape goes the same way; a bar opened by itself has no way back and Escape closes it.
     insp.openBar(-1, 1);
     insp.escape();

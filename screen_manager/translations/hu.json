@@ -3631,7 +3631,6 @@
         "none_found": "Nincs találat.",
         "plugins": "Bővítményekből"
       },
-      "left_hint": "Cím és kezdőlap gomb: az oldal beállításaiban",
       "wifi_sample": "A kijelző saját jele",
       "link_sample": "Csak ha a Home Assistant vagy a Tessera nem elérhető",
       "battery_sample": "A kijelző saját akkumulátora",
@@ -3646,7 +3645,6 @@
       "right_move": "Jobbra",
       "strip": {
         "left_title": "Cím és Kezdőlap gomb",
-        "left_hint": "Bal oldal · itt állítható: {page}",
         "place": "{place}. elem / {count}",
         "hint": "Koppints egy elemre a sávban a beállításához. Húzd balra vagy jobbra az áthelyezéshez, vagy ki a sávból az eltávolításhoz.",
         "copy": "Sáv másolása más oldalakra",
@@ -3718,7 +3716,7 @@
         "standby_off": "Kapcsold be az Automatikus készenlétet a használatához.",
         "needs_firmware": "Frissítsd ezt a képernyőt a(z) {version} firmware-re a képernyővédő használatához.",
         "no_pictures": "Ennek a képernyőnek nincs memóriája képekhez, ezért az órát mutatja.",
-        "lead": "Az elsőt mutatja, amelyik elérhető",
+        "lead": "Fentről lefelé: a képernyő az elsőt mutatja, amelyiknek van mit mutatnia",
         "use": "{name} használata",
         "kinds": {
           "media": "Szóló zene",
@@ -4687,6 +4685,7 @@
       "mode": "Szerkesztő mód",
       "redo": "Újra",
       "title": "Oldal címe",
+      "rename": "Cím módosítása",
       "title_hint": "Hagyd üresen a kijelző címének használatához.",
       "is_home": "Kezdőlap",
       "set_home": "Beállítás kezdőlapnak",
@@ -4709,7 +4708,6 @@
       "dock_hint_hidden": "Az oldal megmarad a lapozásban és az oldalpontokban; csak a Dock hagyja ki.",
       "wizard_home": "Kezdőlap gomb",
       "home_control": "Kezdőlap gomb megjelenítése ezen az oldalon",
-      "edit_topbar": "Az oldal felső sávjának szerkesztése",
       "order": "Oldalsorrend",
       "order_hint": "A számozott Oldal megjelenítése parancsok ezt a sorrendet követik. A névvel megadott oldalhivatkozások megtartják a céljukat.",
       "automation_id": "Azonosító automatizálásokhoz",
@@ -4770,7 +4768,6 @@
       "connections": "Kapcsolatok",
       "connections_selected": "Kijelölt",
       "sections": {
-        "title": "Cím",
         "navigation": "Navigáció"
       },
       "home_hint": "A kezdőlap gomb és a felfelé húzás ide vezet.",
@@ -4778,8 +4775,6 @@
       "actions_blocked": "A Home Assistant még nem engedi, hogy ez a kijelző műveleteket hajtson végre, így egy csempe megérintése nem csinál semmit.",
       "allow_actions": "Műveletek engedélyezése",
       "actions_allowed": "{name} mostantól vezérelheti az eszközeidet.",
-      "part_page": "Az oldal: cím és navigáció",
-      "part_page_hint": "Cím, kezdőlap és hogyan jutsz ide",
       "home_control_hint": "A Kezdőlap gombot az oldal felső sávjának bal szélére teszi. A kezdőlapra visz.",
       "place_on_new_page": "Új oldalra"
     },

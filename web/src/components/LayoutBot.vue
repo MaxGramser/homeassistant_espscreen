@@ -5,11 +5,12 @@
 // shows what it did. Whether the chat is open is the address's (`?chat=layoutbot`, ui.openChat). While it thinks, the
 // pages shine and take no edit, and the bot's face scans; its answer lands on the pages as one step of undo, which the
 // chat can take back.
-import { useElementBounding } from "@vueuse/core";
+import { useElementBounding, useWindowSize } from "@vueuse/core";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { t } from "../i18n";
 import { useLayoutbotStore } from "../stores/layoutbot";
 import { useUiStore } from "../stores/ui";
+import { useInspectorStore } from "../stores/inspector";
 import LayoutBotChat from "./LayoutBotChat.vue";
 import LayoutBotKey from "./LayoutBotKey.vue";
 import UiSheet from "./ui/UiSheet.vue";
@@ -23,6 +24,15 @@ const canvasBox = computed(() => ({ left: `${box.left.value}px`, top: `${box.top
 // The bot stands in the window's lower right corner, as a chat does, and the chat opens above it with the window's
 // height; the shine covers the pages (#canvas) wherever they are.
 const chatWidth = computed(() => Math.min(380, window.innerWidth - 24));
+// The corner is the one of the pages and the library, never the inspector's: while the inspector is open beside them the
+// bot and its chat stand to its left, so the bot covers none of its fields, swatches or buttons. Where the inspector
+// lies over the whole page (a narrow window) the bot waits behind it (`beside`, LayoutBotKey.vue).
+const insp = useInspectorStore();
+const pane = ref<HTMLElement | null>(null);
+onMounted(() => { pane.value = document.querySelector<HTMLElement>(".screen-shell > .pane"); });
+const paneBox = useElementBounding(pane);
+const windowSize = useWindowSize();
+const corner = computed(() => ({ "--bot-right": `${Math.max(24, pane.value && paneBox.width.value ? Math.round(windowSize.width.value - paneBox.right.value) + 16 : 24)}px` }));
 // On a phone the sheet rests low while the bot thinks or sends, and while its question (send it?) waits for an answer.
 const low = computed(() => Boolean(bot.busy || bot.delivering || bot.messages.at(-1)?.send === "ask"));
 
@@ -66,11 +76,11 @@ const elapsed = computed(() => Math.max(0, Math.floor((now.value - bot.started) 
     </UiSheet>
     <template v-else>
       <Transition name="bot-chat">
-        <section v-if="bot.open" class="bot-chat" :style="{ width: `${chatWidth}px` }" role="dialog" :aria-label="t('editor.layoutbot.name')">
+        <section v-if="bot.open" class="bot-chat" :style="{ width: `${chatWidth}px`, ...corner }" role="dialog" :aria-label="t('editor.layoutbot.name')">
           <LayoutBotChat />
         </section>
       </Transition>
-      <LayoutBotKey />
+      <LayoutBotKey :style="corner" :beside="Boolean(insp.inspector)" />
     </template>
   </Teleport>
 </template>
@@ -97,7 +107,7 @@ const elapsed = computed(() => Math.max(0, Math.floor((now.value - bot.started) 
 .bot-shine-enter-from, .bot-shine-leave-to { opacity: 0; }
 
 /* ---- the chat's window on a wider page ---- */
-.bot-chat { position: fixed; z-index: 61; right: 24px; bottom: 92px; display: flex; flex-direction: column; max-height: min(600px, calc(100vh - 116px));
+.bot-chat { position: fixed; z-index: 61; right: var(--bot-right, 24px); bottom: 92px; display: flex; flex-direction: column; max-height: min(600px, calc(100vh - 116px));
   background: var(--surface); color: var(--ink); border-radius: 20px; overflow: hidden;
   box-shadow: 0 24px 64px rgba(20, 24, 40, .22), 0 2px 8px rgba(20, 24, 40, .08), 0 0 0 1px var(--line); transform-origin: 92% 100%; }
 .bot-chat-enter-active { transition: opacity .22s, transform .32s cubic-bezier(.2, 1.3, .4, 1); }

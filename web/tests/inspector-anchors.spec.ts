@@ -151,11 +151,16 @@ describe("a tile with itself at the head", () => {
     expect(view.find(".bar-part > .picker").exists()).toBe(true);
     expect(view.find(".insp-sec").exists()).toBe(false);
     expect(view.find(".tile-anchor .tile").exists()).toBe(true);
+    // A click on an icon is the choice: the settings come back by themselves, with no Done to press.
     await view.find(".bar-part .icon-grid button").trigger("click");
     expect(current(tile).options?.icon).toBe("thermometer");
-    await view.find("#tile-done").trigger("click");
     expect(insp.iconPickerOpen).toBe(false);
     expect(view.find(".insp-sec").exists()).toBe(true);
+    // Done leaves the icons without choosing one.
+    await view.find(".style-section .choice-field").trigger("click");
+    await view.find("#tile-done").trigger("click");
+    expect(insp.iconPickerOpen).toBe(false);
+    expect(current(tile).options?.icon).toBe("thermometer");
     // The tile's own icon opens them too (the part the firmware says it drew, TileAnchor.vue); Escape closes them and
     // keeps the tile's settings.
     view.findComponent({ name: "TileAnchor" }).vm.$emit("icon");

@@ -3631,7 +3631,6 @@
         "none_found": "No se han encontrado entidades.",
         "plugins": "De plugins"
       },
-      "left_hint": "Título y botón de inicio: en los ajustes de la página",
       "wifi_sample": "La señal de esta pantalla",
       "link_sample": "Solo cuando falta Home Assistant o Tessera",
       "battery_sample": "La batería de esta pantalla",
@@ -3646,7 +3645,6 @@
       "right_move": "Mover a la derecha",
       "strip": {
         "left_title": "Título y botón de inicio",
-        "left_hint": "Lado izquierdo · se ajusta en {page}",
         "place": "Elemento {place} de {count}",
         "hint": "Toca un elemento de la barra para configurarlo. Arrástralo a izquierda o derecha para moverlo, o fuera de la barra para quitarlo.",
         "copy": "Copiar esta barra a otras páginas",
@@ -3718,7 +3716,7 @@
         "standby_off": "Activa Reposo automático para usarlo.",
         "needs_firmware": "Actualiza esta pantalla al firmware {version} para usar un salvapantallas.",
         "no_pictures": "Esta pantalla no tiene memoria para imágenes, así que muestra el reloj.",
-        "lead": "Muestra el primero disponible",
+        "lead": "De arriba abajo: la pantalla muestra el primero que tiene algo que mostrar",
         "use": "Usar {name}",
         "kinds": {
           "media": "Música sonando",
@@ -4687,6 +4685,7 @@
       "mode": "Modo del editor",
       "redo": "Rehacer",
       "title": "Título de la página",
+      "rename": "Cambiar el título",
       "title_hint": "Déjalo vacío para usar el título de la pantalla.",
       "is_home": "Página de inicio",
       "set_home": "Usar como inicio",
@@ -4709,7 +4708,6 @@
       "dock_hint_hidden": "La página sigue en el deslizamiento y los puntos de página; solo el Dock la omite.",
       "wizard_home": "Botón de inicio",
       "home_control": "Mostrar un botón de inicio en esta página",
-      "edit_topbar": "Editar la barra superior de esta página",
       "order": "Orden de las páginas",
       "order_hint": "Los comandos numéricos siguen este orden. Los enlaces de página con nombre mantienen su destino.",
       "automation_id": "Id para automatizaciones",
@@ -4770,7 +4768,6 @@
       "connections": "Conexiones",
       "connections_selected": "Selección",
       "sections": {
-        "title": "Título",
         "navigation": "Navegación"
       },
       "home_hint": "El botón de inicio y deslizar hacia arriba llevan aquí.",
@@ -4778,8 +4775,6 @@
       "actions_blocked": "Home Assistant todavía no deja que esta pantalla realice acciones, así que tocar un mosaico no hace nada.",
       "allow_actions": "Permitir acciones",
       "actions_allowed": "{name} ya puede controlar tus dispositivos.",
-      "part_page": "La página: título y navegación",
-      "part_page_hint": "Título, página de inicio y cómo se llega aquí",
       "home_control_hint": "Pone el botón de inicio a la izquierda de la barra superior de esta página. Lleva a la página de inicio.",
       "place_on_new_page": "En una página nueva"
     },

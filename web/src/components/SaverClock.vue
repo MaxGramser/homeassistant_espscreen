@@ -124,14 +124,15 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
 <template>
   <InspectorHead :title="saverLabel('clock')" :code="SAVER_ICONS.clock" :crumbs="crumbs" />
   <div v-if="screensaver.saver" class="dr-body bar-body">
-    <!-- The clock's row stays at the head while what is under it scrolls. -->
-    <div class="bar-anchor">
+    <!-- The clock's row stays at the head while what is under it scrolls. A face that draws the time alone has no row:
+         it shows none here, so nothing is offered that the glass would leave out. -->
+    <div v-if="withRow || item || adding" class="bar-anchor">
       <BarStrip id="saver-strip" saver :items="items" :selected="selected" :overflow="new Set()" :title="stripTitle" :home="false"
         :full="items.length >= SAVER_ITEMS_MAX" :max="SAVER_ITEMS_MAX" :dragging="drag.active ? drag.index : -1" :leaving="drag.away" :face="face"
         :label="T('items_title')" :left-title="T('clock_part')" :add-title="T('items_add')" add-id="screensaver-add-item"
         @select="choose" @press="(e, i) => sort.down(e, i)" @remove="screensaver.removeSaverItem" />
-      <!-- What is chosen in the row, named once. -->
-      <div class="bar-cap" id="saver-live">
+      <!-- What is chosen in the row, named once; the clock itself is named by the head. -->
+      <div v-if="item || adding" class="bar-cap" id="saver-live">
         <span class="bar-cap-av">
           <Icon v-if="adding" name="plus" />
           <span v-else-if="item && face(item).glyph" class="mdi" aria-hidden="true">{{ face(item).glyph }}</span>
@@ -165,6 +166,8 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
       <!-- The clock itself: whether it is used, how it looks on the glass, and the temperature beside its entities. -->
       <template v-else>
         <SwitchRow :label="T('on')" :model-value="screensaver.isOn('clock')" @update:model-value="(on: boolean) => screensaver.toggleStep('clock', on)" />
+        <!-- The glass as it will stand, above the faces to choose from: a face picked shows there at once. -->
+        <SaverGlass :height="150" />
         <PropRow v-if="facesShown" :label="T('face')" icon="clock-outline" stack>
           <div class="face-picks" id="saver-faces" role="radiogroup" :aria-label="T('face')">
             <button v-for="c in faceChoices" :key="c.kind" type="button" role="radio" class="face-pick" :data-face="c.kind"
@@ -187,7 +190,6 @@ function move(step: number) { if (screensaver.moveSaverItem(props.index, props.i
           <PluginOptions v-if="pluginFaceKind.saver.options?.length" :plugin="pluginFaceKind.plugin" :options="pluginFaceKind.saver.options"
             :values="screensaver.pluginValues(pluginFace)" @change="setFaceOption" />
         </template>
-        <SaverGlass :height="150" />
         <PropRow v-if="library" :label="T('look')" icon="theme-light-dark" stack>
           <Segmented :choices="looks2" :value="screensaver.saver.look ?? 'dark'" @pick="(v: 'dark' | 'light' | 'auto') => screensaver.changeSaver({ look: v })" />
         </PropRow>

@@ -19,6 +19,7 @@ import IconChoices from "./IconChoices.vue";
 import Segmented from "./Segmented.vue";
 import TopbarAdd from "./TopbarAdd.vue";
 import CopyPageBar from './CopyPageBar.vue';
+import PageBarLeft from './PageBarLeft.vue';
 import Icon from './ui/Icon.vue';
 import InspectorHead from './ui/InspectorHead.vue';
 import PropRow from './ui/PropRow.vue';
@@ -130,7 +131,6 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
     <template #actions>
       <UiMenu width="240px">
         <template #trigger><button type="button" class="icon-btn" id="topbar-more" :aria-label="t('editor.screen_view.more')"><Icon name="dots-horizontal" /></button></template>
-        <UiMenuItem v-if="canCopy" id="topbar-copy" icon="content-copy" @select="copying = true; insp.iconPickerOpen = false">{{ t("editor.topbar.strip.copy") }}</UiMenuItem>
         <UiMenuItem icon="view-column-outline" :disabled="!pageId" @select="toPage">{{ t("editor.topbar.strip.page_settings", { page: pageName }) }}</UiMenuItem>
       </UiMenu>
     </template>
@@ -143,18 +143,18 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
         :home="topbar.homeKeyShown(page)" :full="items.length >= scr.topbarMax" :max="scr.topbarMax" :dragging="drag.active ? drag.index : -1" :leaving="drag.away"
         @select="choose" @press="(e, i) => sort.down(e, i)" @remove="topbar.removeTopbarItem" />
       <small v-if="overflow.size > 0 || !supported" id="topbar-hint" class="help warn">{{ supported ? t("editor.topbar.hint.overflow") : t("editor.topbar.hint.needs_firmware", { version: needed }) }}</small>
-      <!-- What is chosen in the bar, named once. -->
-      <div class="bar-cap" id="topbar-live">
+      <!-- What is chosen in the bar, named once; the left side is named by its own fields. -->
+      <div v-if="copying || adding || item" class="bar-cap" id="topbar-live">
         <span class="bar-cap-av">
           <Icon v-if="copying" name="content-copy" />
           <Icon v-else-if="adding" name="plus" />
           <span v-else-if="item && itemGlyph" class="mdi" aria-hidden="true">{{ glyph(itemGlyph) }}</span>
-          <Icon v-else name="format-title" />
+          <Icon v-else name="page-layout-header" />
         </span>
         <span class="bar-cap-tx">
-          <b>{{ copying ? t('editor.pages.copy_bar') : adding ? t('editor.topbar.add.title') : iconChoosing ? t('editor.icon.label') : item ? itemName : t('editor.topbar.strip.left_title') }}</b>
+          <b>{{ copying ? t('editor.pages.copy_bar') : adding ? t('editor.topbar.add.title') : iconChoosing ? t('editor.icon.label') : itemName }}</b>
           <small :class="{ warn: item && overflow.has(index) }">{{ copying ? t('editor.topbar.strip.copy_hint') : adding ? t('editor.topbar.add.slots', { used: items.length }, scr.topbarMax)
-            : iconChoosing ? itemName : item ? where : t('editor.topbar.strip.left_hint', { page: pageName }) }}</small>
+            : iconChoosing ? itemName : where }}</small>
         </span>
         <button v-if="iconChoosing || copying" type="button" class="btn quiet mini" id="topbar-done" @click="copying = false; insp.iconPickerOpen = false">{{ t('editor.common.done') }}</button>
       </div>
@@ -217,14 +217,16 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
         </i18n-t>
         <small v-else class="help">{{ t("editor.topbar.date_hint", { date: samples.date }) }}</small>
       </template>
-      <!-- The left side: the title and the Home button are the page's, set in its settings. -->
+      <!-- The left side: the page's title and its Home button, set here where they were clicked (PageBarLeft.vue, the
+           same fields as in the page's settings). -->
       <template v-else>
-        <button type="button" class="nav-row" :disabled="!pageId" @click="toPage">
-          <span class="tx"><b>{{ pageTitleShown(page) || region.screenText("editor.mockup.home") }}</b><small>{{ t('editor.topbar.left_hint') }}</small></span>
-          <Icon name="chevron-right" class="nav-row-chevron" />
-        </button>
+        <PageBarLeft v-if="pageId" :id="pageId" />
         <small v-if="supported && !overflow.size" class="help">{{ t("editor.topbar.strip.hint") }}</small>
       </template>
+      <!-- The whole bar onto other pages: a button under whatever part is open, not a line in a menu. -->
+      <button v-if="canCopy && !copying && !adding && !iconChoosing" type="button" class="btn quiet bar-copy" id="topbar-copy" @click="copying = true; insp.iconPickerOpen = false">
+        <Icon name="content-copy" />{{ t("editor.topbar.strip.copy") }}
+      </button>
     </div>
   </div>
   <div v-if="item && !iconChoosing && !copying" class="dr-foot">

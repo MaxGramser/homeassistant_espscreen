@@ -3138,7 +3138,6 @@
         "none_found": "No entities found.",
         "plugins": "From plugins"
       },
-      "left_hint": "Title and home button: in the page settings",
       "wifi_sample": "This screen's own signal",
       "link_sample": "Only when Home Assistant or Tessera is away",
       "battery_sample": "This screen's own battery",
@@ -3153,7 +3152,6 @@
       "right_move": "Move right",
       "strip": {
         "left_title": "Title and Home button",
-        "left_hint": "Left side · set in the settings of {page}",
         "place": "Item {place} of {count}",
         "hint": "Tap an item in the bar to set it up. Drag it left or right to move it, or off the bar to remove it.",
         "copy": "Copy this bar to other pages",
@@ -3225,7 +3223,7 @@
         "standby_off": "Turn on Auto standby to use it.",
         "needs_firmware": "Update this screen to firmware {version} to use a screensaver.",
         "no_pictures": "This screen has no memory for pictures, so it shows the clock.",
-        "lead": "Shows the first one that is available",
+        "lead": "From top to bottom: the screen shows the first one that has something to show",
         "use": "Use {name}",
         "kinds": {
           "media": "Music playing",
@@ -4194,6 +4192,7 @@
       "mode": "Editor mode",
       "redo": "Redo",
       "title": "Page title",
+      "rename": "Change title",
       "title_hint": "Leave empty to use the screen title.",
       "is_home": "Home page",
       "set_home": "Set as Home",
@@ -4216,7 +4215,6 @@
       "dock_hint_hidden": "The page stays in swipes and page dots; only the Dock leaves it out.",
       "wizard_home": "Home key",
       "home_control": "Show a Home control on this page",
-      "edit_topbar": "Edit this page’s top bar",
       "order": "Page order",
       "order_hint": "Numeric Show page commands follow this order. Named page links keep their destination.",
       "automation_id": "Id for automations",
@@ -4277,7 +4275,6 @@
       "connections": "Connections",
       "connections_selected": "Selected",
       "sections": {
-        "title": "Title",
         "navigation": "Navigation"
       },
       "home_hint": "The home button and a swipe up lead here.",
@@ -4285,8 +4282,6 @@
       "actions_blocked": "Home Assistant doesn't let this screen perform actions yet, so a tap on a tile does nothing.",
       "allow_actions": "Allow actions",
       "actions_allowed": "{name} may now control your devices.",
-      "part_page": "The page: title and navigation",
-      "part_page_hint": "Title, home page and how you get here",
       "home_control_hint": "Puts the Home button at the left of this page's top bar. It leads to the home page.",
       "place_on_new_page": "On a new page"
     },

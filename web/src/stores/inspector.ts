@@ -53,9 +53,6 @@ export const useInspectorStore = defineStore("inspector", () => {
   // Where the way back in the inspector's head leads (app 0.4.89): the page whose settings opened its top bar. Anything
   // opened another way has none.
   const back = ref<Inspector | null>(null);
-  // Which part of a page its settings show (app 0.4.89): the page itself or its place in the Dock, chosen in the small
-  // page at their head. Kept while its top bar is open, so the way back finds the part it left.
-  const pagePart = ref<"page" | "dock">("page");
   // A name asked to be changed (app 0.4.x): the drawer of that tile or page puts the focus in its name field. Counted, so
   // asking again for the same one focuses it again.
   const naming = ref<{ kind: "tile" | "page" | "section"; id: string; asked: number } | null>(null);
@@ -118,7 +115,6 @@ export const useInspectorStore = defineStore("inspector", () => {
   }
   function openPage(id: string) {
     if (!(inspector.value?.kind === "page" && inspector.value.id === id)) iconPickerOpen.value = false;
-    if (doc.selectedPageId !== id) pagePart.value = "page";
     selection.value = []; back.value = null;
     doc.selectedPageId = id; doc.selectedTileId = null;
     inspector.value = { kind: "page", id };
@@ -163,8 +159,14 @@ export const useInspectorStore = defineStore("inspector", () => {
     openTile(tile);
     naming.value = { kind: "tile", id: tile.id, asked: ++asked };
   }
-  /** Opens a page's settings with its title ready to be typed. */
+  /** A page's title ready to be typed: in its field on the page's own row where that is on the page (DevicePage.vue),
+   *  and in the page's settings where it is not (a phone, a row scrolled away by another view). */
   function renamePage(id: string) {
+    // On a phone the row is not shown (`.app.phone .page-head`), and its field takes no focus.
+    const shown = (input: HTMLElement) => { const head = input.closest(".page-head"); return Boolean(head && getComputedStyle(head).display !== "none"); };
+    const field = typeof document === "undefined" ? null
+      : [...document.querySelectorAll<HTMLInputElement>(".page .page-title-field")].find((input) => input.closest<HTMLElement>(".page")?.dataset.pageId === id && shown(input));
+    if (field) { field.focus(); field.select(); return; }
     openPage(id);
     naming.value = { kind: "page", id, asked: ++asked };
   }
@@ -234,7 +236,7 @@ export const useInspectorStore = defineStore("inspector", () => {
     inspector, selection, band, selectedTiles, chosenTiles, isPicked, selectTiles, toggleTile, iconPickerOpen, actionPickerOpen, actionSearch, entityPickerOpen, insert, insertAt, insertKey, optionPreview, naming, renameTile, renamePage, openSection, renameSection, makingSection,
     // What the mockup reads as it draws (stores/lookup.ts).
     ...lookups({ previewed }),
-    back, pagePart, goBack, escape,
+    back, goBack, escape,
     forgetCell, openTile, openPage, openBar, openBarAdd, openSaverItem, openSaverStep, openSaverAdd, closeInspector,
   };
 });
