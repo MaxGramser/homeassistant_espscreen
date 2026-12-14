@@ -386,7 +386,7 @@ describe("a face's key", () => {
 describe("asking for a face", () => {
   const Card = defineComponent({
     props: { wanted: { type: Object as () => FaceAsk | null, default: null } },
-    setup(props) { const { face } = useFace(() => props.wanted); return () => h("i", face.value ? `${face.value.stamp}:${face.value.width}${face.value.stale ? ":stale" : ""}` : "none"); },
+    setup(props) { const { face } = useFace(() => props.wanted); return () => h("i", face.value ? `${face.value.stamp}:${face.value.width}${face.value.stale ? ":stale" : ""}${face.value.smaller ? ":smaller" : ""}` : "none"); },
   });
   const frame = () => new ImageData(new Uint8ClampedArray(480 * 480 * 4), 480, 480);
 
@@ -441,7 +441,11 @@ describe("asking for a face", () => {
     expect(card.text()).toBe("1:200");
     // Another size is another card: the picture of the old size stands in, marked stale, until the new one is drawn,
     // so a card being resized never stands empty (TileFace.vue dims it and hides its hit areas).
+    // Made smaller, it is said so: the picture is cut to the card's new place, never pressed into it (TileFace.vue).
     await card.setProps({ wanted: ask({ columns: 1, rows: 1 }) });
+    expect(card.text()).toBe("1:200:stale:smaller");
+    // Made larger, it is not: the picture is stretched over the place the card will take.
+    await card.setProps({ wanted: ask({ columns: 2, rows: 2 }) });
     expect(card.text()).toBe("1:200:stale");
     // Another tile in the same place (one dropped where a tile stood while it was dragged): never the picture of the
     // tile before, which would be another tile's card stretched over this one.

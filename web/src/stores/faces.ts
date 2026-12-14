@@ -300,9 +300,11 @@ export const useFacesStore = defineStore("faces", () => {
 /** The face of a tile, for as long as the calling component stands: asked for while it is wanted (`wanted` gives what,
  * or null for nothing), given back when it no longer is. While a new question has no picture yet (an option being
  * typed, a card made larger), the last picture stays, marked `stale` when it was drawn for other cells, so the card
- * keeps the firmware's drawing between two answers instead of going blank. Only of the same tile: a cell that gets
- * another tile (one dropped where a tile stood while it was dragged) never shows the one before as if it were this. */
-export function useFace(wanted: () => FaceAsk | null): { face: ComputedRef<(Face & { stale: boolean }) | undefined>; key: Readonly<Ref<string>> } {
+ * keeps the firmware's drawing between two answers instead of going blank; `smaller` when those were more cells than the
+ * card has now, where the picture is cut to its new place instead of pressed into it. Only of the same tile: a cell
+ * that gets another tile (one dropped where a tile stood while it was dragged) never shows the one before as if it
+ * were this. */
+export function useFace(wanted: () => FaceAsk | null): { face: ComputedRef<(Face & { stale: boolean; smaller: boolean }) | undefined>; key: Readonly<Ref<string>> } {
   const faces = useFacesStore();
   const key = ref("");
   let held: { key: string; release: () => void } | null = null, last: Face | undefined, lastOf = "";
@@ -319,9 +321,9 @@ export function useFace(wanted: () => FaceAsk | null): { face: ComputedRef<(Face
     if (!now || !key.value) return (last = undefined);
     const tile = `${now.tile.id ?? ""}\n${now.tile.entity}`;
     if (tile !== lastOf) { last = undefined; lastOf = tile; }
-    if (found) return { ...(last = found), stale: false };
+    if (found) return { ...(last = found), stale: false, smaller: false };
     last ??= faces.kin(now);
-    return last ? { ...last, stale: last.columns !== now.columns || last.rows !== now.rows } : undefined;
+    return last ? { ...last, stale: last.columns !== now.columns || last.rows !== now.rows, smaller: now.columns * now.rows < last.columns * last.rows } : undefined;
   });
   return { face, key };
 }

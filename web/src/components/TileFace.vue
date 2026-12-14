@@ -6,8 +6,9 @@
 // which the editor answers on, and a bedside clock's keys, each a key to open and a place to drop a tile on.
 //
 // Until the firmware has drawn the card (it starts in a few seconds, a card kept from the last visit stands at once,
-// dimmed) the card waits with its name, and while a card drawn for other cells is all there is (a card made larger) that
-// picture stands stretched and dimmed until the new one comes. A plugin that runs on a screen only (it brings hardware or
+// dimmed) the card waits with its name, and while a card drawn for other cells is all there is, that picture stands
+// dimmed until the new one comes: stretched over its new place where the card was made larger, and cut to it from the top
+// left where it was made smaller, so its words are never pressed together. A plugin that runs on a screen only (it brings hardware or
 // entities of its own) has no code in the preview, so its tile says which tile of which plugin stands here, and no more.
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import CanvasPicture from "./CanvasPicture.vue";
@@ -88,7 +89,7 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
 <template>
   <span ref="here" class="face-here" aria-hidden="true"></span>
   <template v-if="face">
-    <CanvasPicture class="face-glass" :class="{ kept: (face.kept && Boolean(tile.id)) || face.stale }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
+    <CanvasPicture class="face-glass" :class="{ kept: (face.kept && Boolean(tile.id)) || face.stale, cut: face.stale && face.smaller }" :source="face.canvas" :stamp="face.stamp" :width="face.width" :height="face.height" :aria-label="name" role="img" />
     <span v-if="parts.icon" class="face-part ic" :style="place(parts.icon)" aria-hidden="true"></span>
     <span v-if="parts.name" class="face-part nm" :style="place(parts.name)" aria-hidden="true"></span>
     <template v-if="editable">

@@ -15,6 +15,12 @@ WASM display flush ── RGBA framebuffer ── canvas
 The host owns transport and time. Firmware owns tile placement, sizing, colours, glyph selection, detail rendering and
 page transitions. No browser tile renderer is a fallback.
 
+**The browser's own time.** The host's firmware has no time zone: its local time is UTC (`host_shims.h`
+`from_epoch_local`), so a test and a render give the same picture wherever they run. The preview hands it the browser's
+distance from UTC with every tick (`preview_time`, `host_utc_offset`), and every time of day the firmware writes reads
+as the clock beside it does: the top bar's clock, when a script last ran, a plugin's own clock. Before, only the clock
+was shifted, and a script that ran at 05:36 said 04:36 in the editor. `web/wasm/test_last_run.mjs` holds it.
+
 The layers, each knowing only the one below it:
 
 | Layer | Where | What it answers |
@@ -74,14 +80,18 @@ once, and each screen on the overview held a copy of it. Now:
   (`model/face-cache.ts`), under the key of its face. It shows what the tile will look like, not what the entity reads
   now, so the picture of an earlier visit is as good as a new one and the library of a second visit asks the firmware
   nothing. The kept pictures are unfolded one by one as a card first asks for one, never all at the start.
-- **The overview is pictures.** A screen of the overview is a picture its firmware drew once (`ScreenPicture.vue`), kept
-  in the browser under a hash of what it shows: the screen, its glass and look, the language, the firmware and its home
-  page as it is laid out. While that stays the same the picture stays, for months, and no firmware starts for it. A
-  screen without a picture of what it is now gets its firmware once it is in sight, two at a time at most
-  (`model/turns.ts`), and the firmware goes as soon as its page stands still. Eight firmwares at once left an iPhone's
-  page without memory; a house of thirty screens now starts none on a second visit. What such a picture shows of the
-  moment (a temperature, the time) is of the moment it was drawn. The app keeps these pictures for other browsers too
-  ("Kept in the app", below), so a phone shows the overview without starting a firmware.
+- **The overview is pictures.** A screen of the overview is a picture its firmware drew (`ScreenPicture.vue`), kept in
+  the browser under a hash of what it shows: the screen, its glass and look, the language, the firmware and its home
+  page as it is laid out. The kept picture stands at once, and the app keeps these pictures for other browsers too
+  ("Kept in the app", below), so a phone shows the overview before any firmware has started. But what a kept picture
+  shows of the moment (a lamp that is on, a temperature, the time) is of the moment it was drawn, days ago perhaps and
+  in another browser. So a screen in sight is drawn again in its turn, two at a time at most (`model/turns.ts`), and
+  its kept picture stays until the new one stands still with its own pictures in it: no cover is seen to go and come
+  back. A firmware goes as soon as its page stands still, and none starts for a screen out of sight, or for one drawn
+  less than a minute ago (`FRESH`: an overview left for a tile and come back to is not drawn over and over). Eight
+  firmwares at once left an iPhone's page without memory. Measured 2026-12-14 with eight screens in sight: every
+  picture stood after 2.4 s (six after 0.8 s, from the app), and all eight were of that moment 7.8 s after the
+  overview opened.
 
 **Never one canvas drawn from another that is written again.** Safari queues the drawing and writes the pixels first, so
 a card got the pixels of the page after it (an iPhone, 2026-12-13: 894 of 900 pieces wrong, none in Chrome). The
@@ -249,7 +259,8 @@ What a tile asks is decided in one place, `faceOf()` in `web/src/model/faces.ts`
 (`firmware:` and the preview's own build for every card, or `drawnBy()` in `web/src/stores/plugin-code.ts` for a
 plugin's tile, whose plugin brings a module of its own), and the keys under a bedside clock. While the firmware has not
 drawn a card yet the card waits with its name; while the only picture there is was drawn for other cells that one stands
-in, stretched and dimmed, until the new one comes, and only a picture of the same tile: a cell that gets another tile
+in, dimmed, until the new one comes (stretched over its new place where the card grew, cut to it from the top left
+where it was made smaller, so its words are never pressed together), and only a picture of the same tile: a cell that gets another tile
 (one dropped where a tile stood while it was dragged) waits with its name. A tile just put down shows the library's
 picture of it. A plugin
 without code for the preview (it brings hardware or makes entities of its own, or runs from a branch) has no card to ask
@@ -426,6 +437,8 @@ on the browser, so what one drew is right for the next. The order is: this brows
 
 - **What is shared.** The cards the library offers (asked for without a tile's id) and the overview's pictures. A tile
   of a draft is drawn anew anyway, and a draft's page is that browser's own.
+- **Who gains.** A second computer or a tablet gets the library and the overview; a phone gets the overview, since its
+  library is a list of names without cards (`Library.vue` `tilesView`).
 - **Never a camera.** The card of a `camera.` or `image.` entity stays in the browser that showed it, out of the
   app's data. So does any other card whose key names such an entity (a plugin's tile of a camera, a tile with one in
   an option), and an overview picture whose page names one anywhere. The editor sends none (`shareable`,
@@ -443,6 +456,13 @@ on the browser, so what one drew is right for the next. The order is: this brows
 - **Never out of date.** The key holds the firmware's build, the look, the language and the tile's options, so another
   firmware asks under other keys. The app lets go of what nobody asked for in thirty days, and of the pictures used
   longest ago past 64 MB.
+- **A key follows the house where the card does.** A screen in its dark look is another glass than the same screen in
+  its light look, so a library drawn by day is drawn once more the first evening, and both are kept from then on. And
+  the tile the library offers of an entity can change with what the entity reads: a meter's range is a round one around
+  its value (`model/sensor-look.ts`), a lamp's controls follow what it can do now. Such a tile is another card under
+  another key, drawn by the browser that meets it. Measured 2026-12-14 on a house of 656 library tiles, a night after
+  another browser filled the app: 622 of the 647 that may be shared came from the app, and the other 25 were sensors,
+  lamps and numbers whose offered tile had changed.
 
 `web/wasm/test_plugin_module.mjs` builds the preview probe (`tests/fixtures/plugins/preview_probe`) into a module, loads
 it into the real preview and reads back the line only that plugin's code can have written, its ticks, the card a tap

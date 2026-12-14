@@ -510,6 +510,8 @@ a:hover { text-decoration: underline; }
    other cells while the new one comes, stands dimmed. */
 .face-glass { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .face-glass.kept { opacity: 0.6; }
+/* A card made smaller, until it is drawn for its new cells: the part of its picture that fits, never pressed into it. */
+.face-glass.cut { object-fit: cover; object-position: left top; }
 /* Off its page, a card shows no ground of the page at its corners. */
 .drag-ghost .face-glass, .tile-resize-preview .face-glass { border-radius: var(--card-corner, 12px); }
 .face-here { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
