@@ -274,7 +274,9 @@ tessera::send()       ── POST api/firmware-preview/ask ── Plugins.reply,
 - **A card is kept when it has its answer.** A plugin reads its entities in `on_tick`, once a second, and many ask in
   `on_interval`. The editor looks at a page for a few milliseconds, so the preview gives the plugins those moments with
   the page and after every message (`moments_owed` in `firmware_preview.cpp`), and while a question is out the plugins'
-  cards say `wait`, as one whose picture is on its way. The overview's picture of a screen waits for it too.
+  cards say `wait`, as one whose picture is on its way. The overview's picture of a screen waits for it too, and where an item
+  in the home page's bar says what the plugin's tile on another page read, the preview goes by that page first, unseen
+  (`FirmwarePreview.vue` `visitsOf`).
 
 A maker sees whether a plugin has a preview by building its module (`web/wasm/build_plugin.py <folder>`): exit 2 with
 one sentence says what has no stand-in. Measured 2026-12-14 with the plugins repository's own build: 50 of the 56

@@ -168,6 +168,7 @@ async function receive() {
       if (props.manual) module._preview_keep_pages?.(0);
       for (const packet of result.configuration) session.deliver(packet, result.revision);
       lastLayout = result.revision; lastMessages.clear();
+      if (!props.manual) visits = visitsOf(document);
     }
     for (const packet of result.values) {
       const text = JSON.stringify(packet), key = `${packet.op}:${packet.i ?? packet.p ?? ''}:${(packet.m as { at?: number } | undefined)?.at ?? ''}`;
@@ -216,12 +217,38 @@ function paint() {
   if (synced && !ready) { ready = true; emit("ready", picture); }
 }
 
+// A plugin's item in the top bar may say what its tile on another page read: the screen had that page on its glass once. A
+// preview that stands on the home page goes by such a page first, for as long as the plugin waits for its answer, and
+// shows nothing of it.
+const VISIT_MOST = 5000;
+let visits: number[] = [], visitSince = 0;
+const homeOf = (document: PageLayout) => Math.max(0, document.pages.findIndex((page) => page.id === document.homePageId));
+function visitsOf(document: PageLayout): number[] {
+  const home = homeOf(document), holds = (page: PageLayout["pages"][number] | undefined, plugin: string) =>
+    Boolean(page) && allTiles(page!).some((tile) => tile.content.kind === "plugin" && tile.content.plugin === plugin);
+  const plugins = new Set((document.pages[home]?.topbar.trailing ?? []).flatMap((item) => (item.type === "plugin" && /^plugin:(\w+)\./.exec(item.item ?? "")?.[1]) || []));
+  return [...new Set([...plugins].filter((plugin) => !holds(document.pages[home], plugin))
+    .map((plugin) => document.pages.findIndex((page) => holds(page, plugin))).filter((at) => at >= 0))];
+}
+/** Whether a page is being gone by: nothing is shown meanwhile. */
+function visiting(): boolean {
+  if (!visits.length || !module?._preview_show) return false;
+  const at = visits[0]!;
+  if (module._preview_page() !== at) { module._preview_show(at); visitSince = performance.now(); step(); }
+  step();
+  if (questions && performance.now() - visitSince < VISIT_MOST) return true;
+  visits.shift();
+  if (!visits.length) module._preview_show(homeOf(layout()!));
+  return visits.length > 0;
+}
+
 function draw() {
   if (!module || disposed) return;
   try {
     const now = performance.now();
     if (now - lastDraw < paced(spent, frame)) return;
     lastDraw = now;
+    if (visiting()) return;
     paint();
     spent = performance.now() - now;
     if (now - askedMoves >= ASK_MOVES) {
