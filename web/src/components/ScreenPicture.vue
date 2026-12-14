@@ -102,18 +102,21 @@ async function show() {
   const wanted = key.value;
   if (shows.value !== wanted && looked !== wanted) { looked = wanted; looking = lookUp(wanted); }
   await looking;
-  if (key.value !== wanted || leave || !seen.value || (shows.value === wanted && current(wanted))) return;
+  if (gone || key.value !== wanted || leave || !seen.value || (shows.value === wanted && current(wanted))) return;
   // A screen that has its picture is drawn again only once it stays in sight: an overview scrolled through starts no
   // firmware for every screen that passes.
   if (shows.value === wanted) {
     await new Promise((turn) => setTimeout(turn, STAYS));
-    if (key.value !== wanted || leave || !seen.value || current(wanted)) return;
+    if (gone || key.value !== wanted || leave || !seen.value || current(wanted)) return;
   }
   drawing = wanted;
   leave = takeTurn(() => { running.value = true; never.start(); });
 }
 watch([key, seen], ([now], [before]) => { if (now !== before || !seen.value) done(); void show(); }, { immediate: true });
-onBeforeUnmount(done);
+// A screen that left the page while its picture was looked for, or while it waited to be drawn again, takes no turn:
+// nothing would ever give it back.
+let gone = false;
+onBeforeUnmount(() => { gone = true; done(); });
 </script>
 
 <script lang="ts">

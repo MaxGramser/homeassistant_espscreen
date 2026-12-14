@@ -78,6 +78,23 @@ describe("a screen's picture on the overview", () => {
     again.unmount();
   });
 
+  it("takes no turn once it has left the page, so the screens after it are still drawn", async () => {
+    vi.mocked(sharedNames).mockResolvedValue(everything());
+    vi.mocked(sharedFaces).mockImplementation(async (_glass, keys) => keys.map(theirs));
+    // Three screens shown and left at once, as when a screen is opened from the overview: each was waiting to be drawn
+    // again, and two firmwares draw at a time.
+    for (const entity of ["light.a", "light.b", "light.c"]) {
+      const left = picture(layoutOf(entity));
+      await vi.waitFor(() => expect(left.find(".last").exists()).toBe(true));
+      left.unmount();
+    }
+    await new Promise((turn) => setTimeout(turn, 600));
+    // The next one gets its turn.
+    const shown = picture(layoutOf("light.lamp"));
+    await vi.waitFor(() => expect(shown.find(".firmware-stub").exists()).toBe(true), { timeout: 2000 });
+    shown.unmount();
+  });
+
   it("is not drawn while it is out of sight", async () => {
     inSight().see(false);
     vi.mocked(sharedNames).mockResolvedValue(everything());
