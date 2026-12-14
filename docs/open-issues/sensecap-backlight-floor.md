@@ -17,7 +17,7 @@ wrote the PWM output (GPIO45) and its frequency directly, past the light's gamma
 | 5 kHz | 0.15 % | still too bright |
 | 1, 5, 20 and 40 kHz in turn | 0.4 % | hardly any difference, all too bright |
 
-- At 60 % and above the light follows what is asked. So the driver has a floor of its own.
+- So the driver seems to have a floor of its own. At which share it begins was not looked for.
 - Our 100 Hz comes from ESPHome's page for the board, which gives no reason for it. Seeed's firmware runs 5 kHz, a duty
   in plain percent and never less than 1 %.
 - Seeed publishes no schematic we could find, so the driver chip and the range of its dim input are not known.
