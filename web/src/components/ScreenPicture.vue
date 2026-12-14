@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // A screen's home page as its own firmware drew it, for the overview: a picture, not a running screen. The picture is
 // kept in this browser (model/face-cache.ts) under what it shows: the screen, its glass and look, the language, the
-// firmware that drew it and the home page as it is laid out. While all of that stays as it is the picture stays, for
-// months if need be, and no firmware is started for it. Only a screen without a picture of what it is now has its
-// firmware started, once it is in sight, and let go of as soon as the page stands still: each firmware is a memory of its
-// own, and eight at once left an iPhone's page without any. No more than two draw at a time, however many screens a house
-// has. What a picture shows of the moment (a temperature, the time) is of the moment it was drawn.
+// firmware that drew it and the home page as it is laid out. The kept picture stands at once, but what it shows of the
+// moment (a lamp that is on, a temperature, the time) is of the moment it was drawn, which may be days ago and in another
+// browser. So a screen in sight is drawn again, in its turn, and its kept picture stays until the new one stands still:
+// nobody reads yesterday's lamp as today's, and nobody waits for a firmware to see the overview. A firmware is let go of
+// as soon as its page stands still: each is a memory of its own, and eight at once left an iPhone's page without any.
+// No more than two draw at a time, however many screens a house has, and none for a screen out of sight.
 import { useElementVisibility, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { t } from "../i18n";
@@ -52,7 +53,7 @@ const running = ref(false);
 let leave: (() => void) | null = null;
 
 function done() {
-  leave?.(); leave = null;
+  leave?.(); leave = null; coming = null;
   running.value = false;
   longest.stop(); never.stop();
 }
@@ -63,15 +64,24 @@ function take(picture: HTMLCanvasElement, of: string, whole = false) {
   const mayShare = whole && open.value;
   void keepFace(KEPT, of, picture, 0, 0).then((kept) => { if (kept && mayShare) void shareFace(kept); });
 }
-let drawing = "";
-function ready(picture: HTMLCanvasElement) { take(picture, drawing); never.stop(); longest.start(); }
-function rested() { if (last.value && running.value && shows.value === drawing) { take(last.value, drawing, true); done(); } }
+// The firmware's own canvas, which it goes on painting. A screen that has no picture of what it is now shows it from the
+// first frame; one that is drawn again keeps its kept picture until the page stands still, so no cover or map is seen to
+// go and come back.
+let drawing = "", coming: HTMLCanvasElement | null = null;
+function ready(picture: HTMLCanvasElement) {
+  coming = picture; never.stop(); longest.start();
+  if (shows.value !== drawing) take(picture, drawing);
+}
+function rested() {
+  if (!coming || !running.value) return;
+  take(coming, drawing, true); drawnAt.set(drawing, Date.now()); done();
+}
 const longest = useTimeoutFn(rested, LONGEST, { immediate: false });
 const never = useTimeoutFn(done, NEVER, { immediate: false });
-// Looked for in the keeping first, this browser's and then the app's; drawn only when there is no picture of what the
-// screen is now, and it is in sight. The looking takes a moment (the app is asked over the network), and the screen may
-// come in sight meanwhile: nothing is drawn before the looking is done, or a phone would start a firmware for a picture
-// that is on its way.
+// Looked for in the keeping first, this browser's and then the app's, and then drawn, when the screen is in sight and
+// the firmware did not draw it a moment ago (FRESH). The looking takes a moment (the app is asked over the network), and
+// the screen may come in sight meanwhile: nothing is drawn before the looking is done, or a phone would show an empty
+// place where a picture is on its way.
 let looked = "", looking: Promise<void> = Promise.resolve();
 async function lookUp(wanted: string) {
   const kept = (await keptFaces(KEPT)).find((picture) => picture.key === wanted), picture = kept ? await unfold(kept) : null;
@@ -90,20 +100,35 @@ async function lookUp(wanted: string) {
 }
 async function show() {
   const wanted = key.value;
-  if (shows.value === wanted) return;
-  if (looked !== wanted) { looked = wanted; looking = lookUp(wanted); }
+  if (shows.value !== wanted && looked !== wanted) { looked = wanted; looking = lookUp(wanted); }
   await looking;
-  if (key.value !== wanted || shows.value === wanted || leave || !seen.value) return;
+  if (gone || key.value !== wanted || leave || !seen.value || (shows.value === wanted && current(wanted))) return;
+  // A screen that has its picture is drawn again only once it stays in sight: an overview scrolled through starts no
+  // firmware for every screen that passes.
+  if (shows.value === wanted) {
+    await new Promise((turn) => setTimeout(turn, STAYS));
+    if (gone || key.value !== wanted || leave || !seen.value || current(wanted)) return;
+  }
   drawing = wanted;
   leave = takeTurn(() => { running.value = true; never.start(); });
 }
 watch([key, seen], ([now], [before]) => { if (now !== before || !seen.value) done(); void show(); }, { immediate: true });
-onBeforeUnmount(done);
+// A screen that left the page while its picture was looked for, or while it waited to be drawn again, takes no turn:
+// nothing would ever give it back.
+let gone = false;
+onBeforeUnmount(() => { gone = true; done(); });
 </script>
 
 <script lang="ts">
 // The firmwares of the overview that draw at one time.
 const takeTurn = turns(2);
+// When the firmware last drew each picture on this page, and how long that counts as now: a screen that scrolls out of
+// sight and back, or an overview left for a tile and come back to, is not drawn over and over.
+const FRESH = 60000, STAYS = 400;
+const drawnAt = new Map<string, number>();
+const current = (key: string) => drawnAt.has(key) && Date.now() - drawnAt.get(key)! < FRESH;
+/** For tests: nothing was drawn yet. */
+export const forgetDrawn = () => drawnAt.clear();
 </script>
 
 <template>

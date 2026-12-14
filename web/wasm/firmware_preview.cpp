@@ -41,7 +41,6 @@ int width{}, height{}, page{};
 lv_point_t position{};
 bool pressed = false, dirty = true;
 uint32_t epoch = 0, epoch_at = 1000;
-int utc_offset = 0;
 std::string last_result, diagnostics, outgoing_action;
 // What each card on the glass last looked like, by its slot in the layout: a count that goes up each time the card's
 // own pixels changed in a frame (preview_cards reports it). The editor copies a card it shows only when its count
@@ -209,9 +208,7 @@ int preview_init(int w, int h, int display_dpi, int columns, int rows) {
   };
   runtime_tiles::screen_awake = [] { return true; };
   runtime_tiles::now_time = [] {
-    auto now = esphome::ESPTime::from_epoch_local(epoch + (esphome::millis() - epoch_at) / 1000 + utc_offset);
-    now.timestamp -= utc_offset;
-    return now;
+    return esphome::ESPTime::from_epoch_local(epoch + (esphome::millis() - epoch_at) / 1000);
   };
   runtime_tiles::refresh = [] { dirty = true; };
   runtime_tiles::layout_changed = show_page;
@@ -296,7 +293,8 @@ void preview_action_response(unsigned call_id, int success, const char *error) {
 }
 void preview_time(uint32_t milliseconds, uint32_t unix_seconds, int offset_seconds) {
   esphome::host_millis = milliseconds + 1000;
-  epoch = unix_seconds; epoch_at = esphome::host_millis; utc_offset = offset_seconds;
+  // The browser's own distance from UTC: every time of day the firmware writes is the wall clock's (host_shims.h).
+  epoch = unix_seconds; epoch_at = esphome::host_millis; esphome::host_utc_offset = offset_seconds;
 }
 void preview_touch(int x, int y, int down) {
   const bool was_pressed = pressed;
