@@ -664,13 +664,16 @@ inline void face_round(lv_obj_t *s, const Room &room, const Tones &k, const esph
     const std::string number = std::to_string(now.day_of_month), weekday = weekday_text(now), month = std::string(tr(txt::date_months + now.month - 1));
     const lv_font_t *big = fit(number, W - D - ui::px(12), H * 45 / 100);
     if (big && W - D - ui::px(12) >= text_width(weekday, label_font)) {
-      const int col = std::max({text_width(weekday, label_font), text_width(number, big), text_width(month, control_font)});
+      // The month is the last line and goes first: on a card of one short row the three would pass its edge.
+      const int two = line_h(label_font) + digits_h(big) + ui::px(4), three = two + ui::px(8) + line_h(control_font);
+      const bool whole = three <= room.H - 2 * ui::px(3);
+      const int col = std::max({text_width(weekday, label_font), text_width(number, big), whole ? text_width(month, control_font) : 0});
       const int gx = std::max(0, std::min(ui::px(24), (W - D - col) / 2)), left = x0 + (W - (D + gx + col)) / 2;
       cx = left + D / 2.f;
-      const int h = line_h(label_font) + digits_h(big) + ui::px(12) + line_h(control_font), y = y0 + (H - h) / 2, x = left + D + gx;
+      const int h = whole ? three : two, y = y0 + (H - h) / 2, x = left + D + gx;
       words_at(s, weekday, x, y, col + 2, label_font, k.accent);
       digits_box(s, number, x, y + line_h(label_font) + ui::px(4), col + 2, big, k.ink);
-      words_at(s, month, x, y + line_h(label_font) + digits_h(big) + ui::px(10), col + 2, control_font, k.soft);
+      if (whole) words_at(s, month, x, y + line_h(label_font) + digits_h(big) + ui::px(10), col + 2, control_font, k.soft);
     }
   } else if (now.is_valid() && under && control_font) {
     const int dh = line_h(control_font) + ui::px(12);

@@ -11,8 +11,8 @@ const KIND = { panel: 0, curtain: 1, shade: 2, blind: 3, shutter: 4, awning: 5, 
 const WAY = { top: 0, bottom: 1, sides: 2, left: 3, right: 4 }, STYLE = { flat: 1, window: 2, real: 3 };
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, wanted ${b}`);
 
-async function screen(width, height, dpi, columns, rows, inks = 0) {
-  const m = await createFirmware();
+async function screen(width, height, dpi, columns, rows, inks = 0, board = undefined) {
+  const m = await createFirmware({ board });
   if (inks) m._preview_inks(inks);
   assert.equal(m._preview_init(width, height, dpi, columns, rows), 1);
   let ms = 0;
@@ -41,14 +41,16 @@ for (const [device, options, kind, way] of [
   assert.deepEqual([view.cover.kind, view.cover.way, view.cover.style], [KIND[kind], WAY[way], STYLE.window], `${device} ${JSON.stringify(options)}`);
   near(view.cover.drawn, 40, 0.1, `${device}: it stands where Home Assistant has it`);
 }
-// The style: by itself a window, flat on a small board, and the tile's own choice on every glass that has them.
-for (const [shape, style] of [[[480, 480, 170, 2, 3], 'window'], [[1280, 800, 149, 5, 4], 'window'], [[320, 240, 143, 2, 2], 'flat']]) {
+// The style: by itself a window, flat on a lite board, and the tile's own choice on every glass that has them. The flash
+// decides and not the glass: the CYD and the Waveshare 2.8 have the same one, and only the second has the windows.
+for (const [shape, style] of [[[480, 480, 170, 2, 3], 'window'], [[1280, 800, 149, 5, 4], 'window'],
+  [[320, 240, 143, 2, 3, 0, 'cyd'], 'flat'], [[320, 240, 143, 2, 3, 0, 'waveshare28'], 'window']]) {
   for (const chosen of [undefined, 'flat', 'window', 'real']) {
     const s = await screen(...shape);
     configure(s.receive, 'One', 1, [tile('curtain', chosen ? { cover_look: chosen } : {})]);
     s.tick(20);
     const [view] = s.covers();
-    assert.equal(view?.cover.style, STYLE[style === 'flat' ? 'flat' : chosen ?? style], `${shape.slice(0, 2)}: ${chosen ?? 'by itself'}`);
+    assert.equal(view?.cover.style, STYLE[style === 'flat' ? 'flat' : chosen ?? style], `${shape[6] ?? shape.slice(0, 2)}: ${chosen ?? 'by itself'}`);
   }
 }
 // A glass of ink has no windows and nothing that moves.

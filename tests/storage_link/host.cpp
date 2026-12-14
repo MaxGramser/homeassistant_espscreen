@@ -9,6 +9,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <dirent.h>
 #include <iostream>
@@ -221,6 +222,10 @@ struct FolderCard : storage::Volume, sd_files::Slot {
   }
 };
 
+// The end of the program, with nothing taken apart: the link's task may still be at a job, as on a screen that loses its
+// power, and the card it reads would be gone under it (a return from main destroys the statics first).
+[[noreturn]] static void leave() { std::_Exit(0); }
+
 int main(int argc, char **argv) {
   if (argc != 3) return 2;
   static FolderCard card;
@@ -236,13 +241,13 @@ int main(int argc, char **argv) {
     if (::poll(&in, 1, 2) <= 0) continue;
     char part[512];
     const auto n = ::read(0, part, sizeof part);
-    if (n <= 0) return 0;
+    if (n <= 0) leave();
     typed.append(part, static_cast<size_t>(n));
     for (size_t end; (end = typed.find('\n')) != std::string::npos; typed.erase(0, end + 1)) {
       const std::string line = typed.substr(0, end);
       const size_t space = line.find(' ');
       const std::string word = line.substr(0, space), rest = space == std::string::npos ? "" : line.substr(space + 1);
-      if (word == "quit") return 0;
+      if (word == "quit") leave();
       if (word == "knock") { storage_link::knock(rest); continue; }
       if (word == "record") {
         storage_link::Record r;
