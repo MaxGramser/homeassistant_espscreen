@@ -203,6 +203,9 @@ without a screen", has the commands and what each round shows.
 
 ### The plugin host
 
+The plugin round also taps the probe's open card after it arms `tessera::open_history` (plugin API 0.35): the plugin card
+closes, Tessera's native history view opens for `sensor.hall`, and the screen asks the manager for its 24-hour history.
+
 ```sh
 ESPHOME=... python3 tools/render/run.py cyd guition --plugin tests/fixtures/plugins/host_probe
 KEPT_PAGES_HOST=1 ESPHOME=... python3 tools/render/run.py guition --plugin tests/fixtures/plugins/host_probe --work .esphome/render/kept

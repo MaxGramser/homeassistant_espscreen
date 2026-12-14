@@ -1611,13 +1611,24 @@ class Run:
             if not (0 <= cx <= x2 - x1 and 0 <= cy <= y2 - y1):
                 self.failures.append(f'the card\'s tap point {cx},{cy} is not within its room {x2 - x1}x{y2 - y1}')
         self.warnings.append(f'card taps: {[(t.group(1), t.group(2)) for t in taps]} in a room of {x2 - x1}x{y2 - y1}')
+        # Native history (plugin API 0.35): a plugin card's own tap opens Tessera's history card for its selected entity,
+        # closes the plugin card and asks the manager for history through the native route.
+        start = len(self.lines)
+        history_close_start = start
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'open_history'}})
+        await self.tap((x1 + x2) // 2, (y1 + y2) // 2)
+        await self.until(lambda l: probe(l, 'card history unsupported=0 opened=1'), 10,
+                         'the plugin opened native history and refused an unsupported entity', start)
+        await self.until(lambda l: probe(l, 'card destroy'), 10, 'the plugin card closed for native history', start)
+        await self.until(lambda l: 'asked for 24 h of sensor.hall' in l, 10, 'native history requested from the manager', start)
+        await self.render('plugin-native-history')
+        self.warnings.append('native history: the plugin card opened Tessera\'s history for sensor.hall')
         start = len(self.lines)
         await self.call('render_close_cards')
-        await self.until(lambda l: probe(l, 'card destroy'), 10, 'the card closed', start)
-        await self.until(lambda l: probe(l, 'cards_closed'), 10, 'on_cards_closed', start)
+        await self.until(lambda l: probe(l, 'cards_closed'), 10, 'native history closed and on_cards_closed', start)
         # The card's picture leaves the store with the card (plugin API 0.13).
         if kept and 'pictures=1' in card_shows:
-            gone = await self.until(lambda l: 'store:' in l and 'pcard' not in l, 10, 'the card\'s picture freed', start)
+            gone = await self.until(lambda l: 'store:' in l and 'pcard' not in l, 10, 'the card\'s picture freed', history_close_start)
             self.warnings.append(f'card closed, store: {gone.split("store:", 1)[1].strip()[:80]}')
         # The tap action on the sensor tile: a short tap runs the plugin's action with the tile's entity.
         start = len(self.lines)
