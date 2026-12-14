@@ -382,6 +382,16 @@ bool open_card(const char *plugin_id, const char *card, const std::string &entit
                                 tile, title);
 }
 
+bool open_history(const std::string &entity, const std::string &name, const std::string &state, const std::string &unit) {
+  rt::Tile target;
+  target.entity = entity;
+  if (!rt::history_card(target)) return false;
+  plugin_host::close_card();
+  if (rt::dismiss) rt::dismiss();
+  rt::open_sensor_detail(entity, name.empty() ? entity : name, state, unit);
+  return true;
+}
+
 void close_card() { plugin_host::close_card(); }
 bool show_popup(const Plugin *plugin, std::function<Popup *()> make, PopupWidth width) {
   return plugin_host::popup_show(plugin, std::move(make), width);

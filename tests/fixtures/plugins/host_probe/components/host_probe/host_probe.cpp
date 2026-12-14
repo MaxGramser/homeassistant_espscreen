@@ -231,6 +231,11 @@ class ProbeCard : public tessera::Card {
   void on_tap() override {
     const tessera::Point at = tessera::tap_point();
     ESP_LOGI(TAG, "card tap at=%d,%d", at.x, at.y);
+    if (!history_next) return;
+    history_next = false;
+    const bool unsupported = tessera::open_history("climate.room", "Room", "20", "°C");
+    const bool opened = tessera::open_history("sensor.hall", "Hall", "21", "°C");
+    ESP_LOGI(TAG, "card history unsupported=%d opened=%d", (int) unsupported, (int) opened);
   }
   void on_state(JsonObjectConst data) override {
     ESP_LOGI(TAG, "card state n=%d", data["n"] | -1);
@@ -243,6 +248,7 @@ class ProbeCard : public tessera::Card {
     tessera::show_popup(plugin, []() { return new RoomPopup(); });
   }
   static tessera::Plugin *plugin;
+  static bool history_next;
   void on_theme() override { ESP_LOGI(TAG, "card theme dark=%d", (int) theme::dark); }
   bool on_back() override { ESP_LOGI(TAG, "card back"); return false; }
 
@@ -251,6 +257,7 @@ class ProbeCard : public tessera::Card {
 };
 
 tessera::Plugin *ProbeCard::plugin = nullptr;
+bool ProbeCard::history_next = false;
 
 // A card that closes itself, or opens another card in its place, from inside one of its own calls, as the harness's
 // message says (on_message, "do"). The host must not touch it again once it closed, and must not delete it before the
@@ -576,6 +583,11 @@ void HostProbe::on_message(JsonObjectConst message) {
   if (std::string(what) == "wake") {
     ESP_LOGI(TAG, "wake");
     tessera::wake(this);
+    return;
+  }
+  // {"do": "open_history"} arms the next tap on the plugin card to open Tessera's native history.
+  if (std::string(what) == "open_history") {
+    ProbeCard::history_next = true;
     return;
   }
   // {"do": "roll"}: a line that rolls on the top layer; {"do": "roll_check"}: where it stands before and after the style of

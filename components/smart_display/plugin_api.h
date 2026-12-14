@@ -40,7 +40,7 @@ namespace tessera {
 // minor after which an older plugin would still build but work wrongly (0.4, where on_tick changed its meaning): such a
 // plugin is refused in one sentence. What each minor brought and took away: the plugins repository's
 // docs/FIRMWARE_API.md, "Versions".
-constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 34;
+constexpr uint8_t PLUGIN_API_MAJOR = 0, PLUGIN_API_MINOR = 35;
 
 // The screen's fixed fonts, largest first. A tile takes the largest that fits; a plugin brings no font of its own.
 // VALUE is the big number of a watch card, HEADLINE a card's large words, TITLE a card's name, BODY its second line,
@@ -522,6 +522,10 @@ std::string fill(const char *text, const char *name, const std::string &value);
 // top bar ("" for the tile's name). False when the plugin has no such card.
 bool open_card(const char *plugin_id, const char *card, const std::string &entity = "", int tile = -1,
                const std::string &title = "");
+// Open Tessera's native history card for a supported Home Assistant entity. `name`, `state` and `unit` are the current
+// values the card shows while its history is fetched. False when the entity is empty or has no history card. Call on the
+// screen's loop, never from a task of its own.
+bool open_history(const std::string &entity, const std::string &name, const std::string &state, const std::string &unit);
 // Close the card that is open, as Back does.
 void close_card();
 // Show a popup of this plugin over the glass (0.18), made by `make` (the core deletes it), in place of the popup shown
