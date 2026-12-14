@@ -6642,7 +6642,7 @@ def create_app(manager, development=False):
         # `examples`: the slots whose tile is shown with its plugin's own example, where it has one, instead of what it
         # reads now. A tile that is on no page yet (the library's tiles of a plugin at each size) would only say that
         # it waits to be set up (docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards").
-        examples = data.get('examples')
+        examples, shown = data.get('examples'), set()
         if isinstance(examples, list) and core.plugins_enabled():
             wanted = {slot for slot in examples if type(slot) is int}
             grid = grid_of_record(record)
@@ -6650,6 +6650,7 @@ def create_app(manager, development=False):
                 if tile.get('slot') in wanted and core.plugin_tile(tile.get('entity')):
                     span = 'x'.join(str(n) for n in grid.dimensions(core.tile_size(tile)))
                     values[index] = await manager.plugins.example_message(index, tile, span) or values[index]
+                    shown.add(core.plugin_tile(tile['entity'])[0])
         # `bar_examples`: the plugins' items in a top bar that this preview has no code for, so nothing would stand there.
         # The editor's pages show the example of the plugin in its place (web/src/stores/topbar.ts stoodIn).
         asked = data.get('bar_examples')
@@ -6665,10 +6666,26 @@ def create_app(manager, development=False):
         manager.preview_layouts.move_to_end(revision)
         while len(manager.preview_layouts) > preview_images.LAYOUTS:
             manager.preview_layouts.popitem(last=False)
-        return web.json_response({'revision': revision,
+        # `plugins`: the plugins whose own code this preview runs, and for which screen ({screen, abi, ids}). Their own
+        # entities get that screen's values (plugin_reads.py), and the editor follows what those values come from.
+        runs = data.get('plugins') if core.plugins_enabled() and isinstance(data.get('plugins'), dict) else {}
+        own, follows = await manager.plugins.preview_values(str(runs.get('screen') or ''), runs['ids'], runs.get('abi'), shown) \
+            if isinstance(runs.get('ids'), list) else ([], ())
+        return web.json_response({'revision': revision, 'follows': sorted(follows),
             'configuration': [begin, *initial_bars, *initial_tiles, {'op': 'commit'}],
-            'values': [*states, *[page_delivery.page_message(page, index, items, initial=False)
+            'values': [*own, *states, *[page_delivery.page_message(page, index, items, initial=False)
                 for index, (page, items) in enumerate(zip(record['layout']['pages'], bars))]]})
+
+    async def firmware_preview_ask(request):
+        """A question of a plugin's code in the preview (tessera::send), answered as the screen's would be, by what only
+        reads (Plugins.preview_reply)."""
+        data = await request.json()
+        body = data.get('body') if isinstance(data, dict) else None
+        reply = await manager.plugins.preview_reply(str(data.get('screen') or ''), data.get('plugin'), body, data.get('example') is True) \
+            if core.plugins_enabled() and isinstance(body, dict) else None
+        if reply is None:
+            raise ValueError(t('addon.errors.plugins.request'))
+        return web.json_response({'op': 'plugin', 'p': data['plugin'], 'm': reply})
 
     async def firmware_preview_saver(request):
         """The screensaver message of a choice that is being made (web/src/wasm/saver.ts): what the screen would be told."""
@@ -7663,6 +7680,7 @@ def create_app(manager, development=False):
     app.router.add_get('/api/media/picture', media_picture)
     app.router.add_get('/api/media/link', media_link)
     app.router.add_post('/api/firmware-preview', firmware_preview)
+    app.router.add_post('/api/firmware-preview/ask', firmware_preview_ask)
     app.router.add_post('/api/firmware-preview/import', import_document)
     app.router.add_post('/api/firmware-preview/saver', firmware_preview_saver)
     app.router.add_post('/api/firmware-preview/image', firmware_preview_image)

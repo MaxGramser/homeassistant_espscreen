@@ -42,6 +42,12 @@ lv_point_t position{};
 bool pressed = false, dirty = true;
 uint32_t epoch = 0, epoch_at = 1000;
 std::string last_result, diagnostics, outgoing_action;
+// The passes in which the plugins get their moments ahead of time: the second of their cards on the glass
+// (tessera::Tile::on_tick) and their own quarter of one after it (Plugin::on_interval), in which many ask the app what
+// their cards need. On a screen those come within a second of a card's page or of an answer, which nobody sees pass; the
+// editor looks at a page for a few milliseconds and keeps what it sees. Two, since a page that just came is drawn as its cards asked in the
+// second pass.
+int moments_owed = 0;
 // What each card on the glass last looked like, by its slot in the layout: a count that goes up each time the card's
 // own pixels changed in a frame (preview_cards reports it). The editor copies a card it shows only when its count
 // moved, so a frame in which nothing changed, or in which another card changed, costs it nothing. Told from the
@@ -230,6 +236,7 @@ const char *preview_receive(const char *message) {
   // A browser has no HA inbox entity, but firmware image events need an address.
   runtime_tiles::inbox = "preview";
   dirty = true;
+  moments_owed = 2;
   return last_result.c_str();
 }
 // The screen's Dark mode (app 0.4.86), through the same setting and theme::set_dark the screen's own switch takes.
@@ -333,6 +340,7 @@ int preview_show(int target) {
   if (target < 0 || target >= (int) runtime_tiles::model.pages) return 0;
   page = target;
   show_page();
+  moments_owed = 2;
   return 1;
 }
 // One step of the firmware. 1 when something on the glass was drawn anew, so its owner copies a frame only then.
@@ -350,6 +358,11 @@ int preview_render() {
     image_tick = esphome::millis(); runtime_tiles::camera_tick();
   }
   if (dirty) { dirty = false; runtime_tiles::render(firmware.room); }
+  if (moments_owed) {
+    --moments_owed;
+    plugin_host::tick_cards(runtime_tiles::now_epoch());
+    plugin_host::tick(esphome::millis(), false);
+  }
   lv_timer_handler();
   lv_refr_now(display);
   if (redrawn.empty()) return 0;

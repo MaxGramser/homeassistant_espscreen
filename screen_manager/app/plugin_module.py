@@ -32,6 +32,11 @@ NEVER = ('emscripten_run_script', 'emscripten_asm_const', 'emscripten_async', 'e
 SCRIPT_EXPORTS = ('__em_js__', '__start_em_asm', '__stop_em_asm', '__start_em_js', '__stop_em_js', '__start_em_lib_deps')
 
 
+# What a module may say it reads of Home Assistant (plugin_reads.py): how many entities, and of which kinds.
+MOST_READS = 128
+READ_KINDS = ('sensor', 'text_sensor', 'binary_sensor', 'switch', 'number', 'select', 'button')
+
+
 class Unfit(ValueError):
     """Why a module is not loaded, in a few words for the log."""
 
@@ -116,7 +121,7 @@ def exports(payload):
 
 
 def read(body):
-    """What a module says about itself ({id, version, api, abi}), after the checks above; Unfit with the reason."""
+    """What a module says about itself ({id, version, api, abi, reads}), after the checks above; Unfit with the reason."""
     if not body or len(body) > MAX_BYTES:
         raise Unfit('empty, or larger than a plugin\'s module is')
     about = None
@@ -143,7 +148,23 @@ def read(body):
     if not isinstance(about, dict) or not all(isinstance(about.get(key), str) and about[key]
                                               for key in ('id', 'version', 'abi')):
         raise Unfit('it does not say which plugin and which preview it is for')
-    return {key: about[key] for key in ('id', 'version', 'abi')} | {'api': str(about.get('api') or '')}
+    # What its entities read of Home Assistant (plugin_reads.py), for a plugin whose plugin.yaml makes some.
+    reads = checked(about.get('reads'))
+    return {key: about[key] for key in ('id', 'version', 'abi')} | {'api': str(about.get('api') or '')} | ({'reads': reads} if reads else {})
+
+
+def checked(reads):
+    """The `reads` of a module's description: a list of {kind, and entity, default, attribute or own}, or [] for what is
+    none. A module is someone else's file, so only what has this shape is ever looked at."""
+    if not isinstance(reads, list) or len(reads) > MOST_READS:
+        return []
+    out = []
+    for item in reads:
+        if not isinstance(item, dict) or item.get('kind') not in READ_KINDS:
+            return []
+        out.append({key: value for key, value in item.items()
+                    if key in ('kind', 'entity', 'default', 'attribute', 'own') and isinstance(value, str) and len(value) <= 255})
+    return out
 
 
 def fits(body, plugin, version, abi):

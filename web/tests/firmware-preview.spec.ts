@@ -5,6 +5,7 @@ import createModule from "../src/wasm/firmware_preview.js";
 import { api, send } from "../src/api";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useDocumentStore } from "../src/stores/document";
+import { usePluginCodeStore } from "../src/stores/plugin-code";
 import type { Glass } from "../src/composables/useScreenGlass";
 import { setHidden } from "./helpers/browser";
 import { glassWith, serveFirmware } from "./helpers/firmware";
@@ -192,6 +193,43 @@ describe("Firmware preview transport", () => {
     expect(streams[1].url).toContain('entity=media_player.other');
     wrapper!.unmount(); wrapper = undefined;
     expect(streams[1].close).toHaveBeenCalledOnce();
+  });
+
+  it("runs a plugin's code with the screen's values and lets its questions be answered, its cards waiting meanwhile", async () => {
+    vi.spyOn(usePluginCodeStore(), "codeFor").mockResolvedValue([{ id: "waste", bytes: new Uint8Array(4) }]);
+    const loaded = { ...firmware, FS: { writeFile: vi.fn() }, loadDynamicLibrary: vi.fn(async () => {}), _preview_show: vi.fn(() => 1), _preview_page: vi.fn(() => 0) };
+    vi.mocked(createModule).mockResolvedValue(loaded as any);
+    const streams: { url: string; close: ReturnType<typeof vi.fn> }[] = [];
+    vi.stubGlobal("EventSource", class { close = vi.fn(); constructor(public url: string) { streams.push(this as any); } });
+    const own = { op: "plugin", p: "waste:in", m: { at: 0, v: ["Paper"] } };
+    const question = { service: "esphome.screen_plugin", event: true, call_id: 0, data: { inbox: "preview", plugin: "waste", body: '{"ask":"call_service:calendar.get_events","re":4}' } };
+    const answer = { op: "plugin", p: "waste", m: { re: 4, ok: true, result: {} } };
+    let queued = false, give: (value: unknown) => void = () => {};
+    firmware.ccall.mockImplementation((name, result, types, args) => {
+      if (name === "preview_cards") return JSON.stringify([{ slot: 0, plugin: true }, { slot: 1, plugin: false }]);
+      if (name !== "preview_next_action" || !queued) return response(name, result, types, args);
+      queued = false; return JSON.stringify(question);
+    });
+    vi.mocked(send).mockImplementation((path) => (path === "firmware-preview/ask" ? new Promise((resolve) => { give = resolve; })
+      : Promise.resolve({ ...bundle(), follows: ["calendar.waste"], values: [own, ...bundle().values] })) as any);
+    const made = await preview(720, 720, { manual: true, examples: [0] }, { pluginsOf: { id: "hall" } } as any);
+    // The request names the code that runs and the screen it is of; the values reach the firmware, and what they come
+    // from is followed.
+    expect(vi.mocked(send).mock.calls[0]![2]).toMatchObject({ plugins: { screen: "hall", ids: ["waste"], abi: expect.stringMatching(/^[0-9a-f]{16}$/) } });
+    const told = () => firmware.ccall.mock.calls.filter(([name]) => name === "preview_receive").map(([, , , args]) => JSON.parse(String(args?.[0])));
+    expect(told()).toContainEqual(expect.objectContaining(own));
+    expect(streams.at(-1)!.url).toContain("entity=calendar.waste");
+    const waits = () => (made.vm as any).capture(0).cards.map((card: { wait?: boolean }) => Boolean(card.wait));
+    expect(waits()).toEqual([false, false]);
+    queued = true;
+    expect(waits()).toEqual([true, false]);
+    expect(send).toHaveBeenCalledWith("firmware-preview/ask", "POST", { screen: "hall", plugin: "waste", example: true,
+      body: { ask: "call_service:calendar.get_events", re: 4 } }, expect.anything());
+    give(answer);
+    await flushPromises();
+    expect(told()).toContainEqual(expect.objectContaining(answer));
+    expect(waits()).toEqual([false, false]);
+    expect(made.emitted("synced")!.at(-1)![0]).toBeNull();
   });
 
   it("asks nothing of Home Assistant but pictures: an action the firmware makes is said not to have happened", async () => {

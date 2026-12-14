@@ -191,17 +191,15 @@ The add-on's normal state packets for the plugin tile (its options, its data) �
 - **A module is the plugin's component and its start.** `build_plugin.py` compiles every `.cpp` of the component and
   generates what the screen's build generates for it (`smart_display.register_plugin`): its object, its id and version,
   its tiles' memory, its texts in every language (one is chosen when the preview starts it) and a call of its
-  `setup()`. Its last section, `tessera`, says what it is: `{id, version, api, abi}`.
+  `setup()`. Its last section, `tessera`, says what it is: `{id, version, api, abi, reads}`.
 - **The number that says whether a module fits** (`toolchain.plugin_abi`, the preview's `preview_plugin_abi()`,
   `plugin_abi` in `renderer.json`): the pinned Emscripten, LVGL and ArduinoJson, the defines, LVGL's configuration and
   every header of the core a plugin can reach through the plugin API, as they are written. A module calls straight into
   the preview's memory, so one built against other headers would be wrong without any error; the number makes it unfit
   instead. A change to `theme.h` or `plugin_api.h` is a new number, and every module is built again for it.
-- **What a module may include** is `web/wasm/host_include`: the plugin API and the few headers of ESPHome a tile needs
-  (`Component`, `millis`, the log macros). A plugin that needs or brings hardware (a speaker, a camera) has nothing a
-  browser can run and is not built, with one sentence saying so. A plugin whose `plugin.yaml` makes ESPHome entities
-  for its component to read (a switch, a sensor of Home Assistant) is not built yet either: that needs ESPHome's own
-  code generation for the plugin, which the preview does not run.
+- **What a module may include** is `web/wasm/host_include`: the plugin API, the few headers of ESPHome a tile needs
+  (`Component`, `millis`, the log macros) and the kinds of entity a plugin can be handed (below). A plugin that needs or
+  brings hardware (a speaker, a camera) has nothing a browser can run and is not built, with one sentence saying so.
 - **Where a module comes from.** The plugins repository builds one for every release its index lists, for the preview
   of main and of dev, and publishes them on its branch `modules` (`modules/<number>/index.json`,
   `modules/<number>/<id>-<version>.wasm`). The add-on reads the list with the index, fetches a module once, when an
@@ -239,6 +237,47 @@ The add-on's normal state packets for the plugin tile (its options, its data) �
   screen as it is. The bar at the head of the inspector shows the example always, and the item's settings say
   that it is one; an item whose plugin is not on the screen is hidden there, with that as the reason.
 
+### What a plugin is wired to
+
+On a screen a plugin gets more than its tiles' messages. Its `plugin.yaml` makes entities of ESPHome (a sensor that
+follows Home Assistant, a switch a person sets), its `to_code` hands them to its code, and its code asks the app for a
+fetch or for a calendar's events. The preview gives a plugin all of it, by one road for every plugin:
+
+```
+plugin.yaml + to_code ── read by web/wasm/plugin_wiring.py ── the module's start: stand-ins made, setters called
+the module's `reads`  ── screen_manager/app/plugin_reads.py ── this screen's values ── op `plugin` to `<id>:in` ── the stand-ins
+tessera::send()       ── POST api/firmware-preview/ask ── Plugins.reply, as a screen's question ── op `plugin` to `<id>`
+```
+
+- **`to_code` is read, never run.** A plugin is someone else's code, and the place that builds modules holds keys. The
+  reader knows the part of Python such a function is written in (the config's keys, constants, `if`, `for`, f-strings)
+  and the calls that hand something over (`cg.new_Pvariable`, `cg.get_variable`, `cg.add(var.set_x(...))`,
+  `cg.add_define`). Anything else ends the build with its line as the reason. Nothing is guessed: a setter that was not
+  called is a null pointer in the page of whoever opens the editor.
+- **The kinds of entity** are one table (`plugin_wiring.KINDS`) and a class each in `host_include/host_entities.h`, with
+  ESPHome's names, fields and calls: `sensor`, `text_sensor`, `binary_sensor`, `switch`, `number`, `select`, `button`,
+  of the platforms `homeassistant` and `template`. Another kind is a line and a class. They are no part of the number a
+  module and a preview share, as only a module includes them (`host_plugin.h` stands before each of its files).
+- **Where a value comes from** is said by the module itself (`reads`), so the app needs no knowledge of any plugin: an
+  entity of Home Assistant, with the person's input filled in and else the plugin's default, its state or one
+  attribute, as the text the ESPHome integration would send; or the screen's own entity of that name, so a switch in
+  the plugin's settings stands as it stands on that screen. A sensor only the plugin fills has no source, and the app
+  leaves it alone. The editor follows those entities as it follows its tiles' (`follows` in the answer).
+- **A question only reads.** In a preview nobody touched a screen, so the app answers a fetch of the plugin's own and
+  the commands its manifest names that read (`plugin_reads.READS`), and refuses any other. It is the same code that
+  answers the screen, counted apart from it.
+- **An example brings its own home.** Where a tile shows the plugin's example, `states` and `commands` of its
+  `preview.yaml` stand in for the entities this home does not have, and only for those.
+- **A card is kept when it has its answer.** A plugin reads its entities in `on_tick`, once a second, and many ask in
+  `on_interval`. The editor looks at a page for a few milliseconds, so the preview gives the plugins those moments with
+  the page and after every message (`moments_owed` in `firmware_preview.cpp`), and while a question is out the plugins'
+  cards say `wait`, as one whose picture is on its way.
+
+A maker sees whether a plugin has a preview by building its module (`web/wasm/build_plugin.py <folder>`): exit 2 with
+one sentence says what has no stand-in. Measured 2026-12-14 with the plugins repository's own build: 50 of the 56
+plugins of the index have a module. Four of the six others need hardware and one draws nothing. `wifi_qr` keeps its placeholder: its `plugin.yaml` adds a widget of LVGL's to the screen's build,
+and its card is a Wi-Fi password.
+
 Known limits, each with its cause:
 
 - **A plugin's fetched data follows with the preview's refresh, every ten seconds.** An entity a tile reads is on the
@@ -248,9 +287,12 @@ Known limits, each with its cause:
   poster and, for the bench, a file to show in its place (`pictures`). The add-on asks the address itself, as for a
   tile on a screen, and does not read those files; an address that is a stand-in gives no picture. A tile on a page
   shows its real pictures.
-- **No module** for a plugin that needs or brings hardware, one whose `plugin.yaml` makes ESPHome entities of its own,
-  and one added with a link or from a branch. The editor names each where it stands. The second kind is eleven plugins
-  of the index today, and what building them takes is in docs/open-issues/plugin-modules-with-esphome-entities.md.
+- **No module** for a plugin that needs or brings hardware, one whose wiring has something without a stand-in (below),
+  and one added with a link or from a branch. The editor names each where it stands.
+- **What a plugin keeps in flash starts empty** (`global_preferences`): a pomodoro that counts on a screen stands at
+  its beginning in the preview.
+- **A plugin's clock face is drawn without its entities' values** (`web/src/wasm/saver.ts`): they hold what they start
+  with. No plugin of the index has a face that reads one.
 - **A card on a page out of sight** follows the clock once a minute, not each second: a countdown on it steps by the
   minute until its page is looked at.
 

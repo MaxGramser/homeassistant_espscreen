@@ -17,7 +17,7 @@ import type { PageLayout } from "../types";
 import CanvasPicture from "./CanvasPicture.vue";
 import { useInventoryStore } from "../stores/inventory";
 import { useDocumentStore } from "../stores/document";
-import { usePluginCodeStore } from "../stores/plugin-code";
+import { PREVIEW_NUMBER, usePluginCodeStore } from "../stores/plugin-code";
 import type { GlassCard, Shot } from "../stores/faces";
 import { paced } from "../model/pace";
 import { cut } from "../model/pixels";
@@ -145,18 +145,22 @@ async function receive() {
   // or nothing would be drawn, nor asked, for as long as the page stands (model/within.ts).
   const wait = within(LAYOUT_WAIT, downloads.signal);
   try {
-    const result = await send<{ refused?: Record<number, string>; revision: string; configuration: Record<string, unknown>[]; values: Record<string, unknown>[] }>("firmware-preview", "POST", {
+    const result = await send<{ refused?: Record<number, string>; revision: string; follows?: string[]; configuration: Record<string, unknown>[]; values: Record<string, unknown>[] }>("firmware-preview", "POST", {
       shape: { width: props.glass.width, height: props.glass.height, columns: props.glass.columns, rows: props.glass.rows, ...(props.glass.board ? { board: props.glass.board } : {}) },
       layout: document,
       ...(props.manual ? { cards: true } : {}),
       ...(props.examples?.length ? { examples: props.examples } : {}),
       ...(props.barExamples?.length ? { bar_examples: props.barExamples } : {}),
+      // The plugins whose own code runs here: their entities hold what the screen's hold (docs/EMULATOR_ARCHITECTURE.md,
+      // "What a plugin is wired to").
+      ...(module.plugins?.length ? { plugins: { screen: props.glass.pluginsOf.id, abi: PREVIEW_NUMBER, ids: module.plugins.map((plugin) => plugin.id) } } : {}),
     }, { signal: wait.signal });
     if (disposed || revision !== generation) return;
     handed = document;
     if (result.refused) { behind = true; emit("refused", result.refused); return; }
     time();
     const whole = result.revision !== lastLayout || !session, changed: number[] = [];
+    let told = false;
     if (whole) {
       session = openSession(module);
       // Its owner turns from page to page all the time: a page out of sight keeps its cards, their pictures and where a
@@ -166,19 +170,22 @@ async function receive() {
       lastLayout = result.revision; lastMessages.clear();
     }
     for (const packet of result.values) {
-      const text = JSON.stringify(packet), key = `${packet.op}:${packet.i ?? packet.p ?? ''}`;
+      const text = JSON.stringify(packet), key = `${packet.op}:${packet.i ?? packet.p ?? ''}:${(packet.m as { at?: number } | undefined)?.at ?? ''}`;
       if (lastMessages.get(key) === text) continue;
       session!.deliver(packet, result.revision);
       lastMessages.set(key, text);
       if (typeof packet.i === 'number') changed.push(packet.i);
+      // What a plugin's own entities hold is read by its cards wherever they stand: every page is looked at again.
+      if (packet.op === 'plugin') told = true;
     }
+    follow(result.follows ?? []);
     session!.deliver({ op: 'ping' }, result.revision);
     if (whole && props.manual) module._preview_keep_pages?.(KEPT_PAGES);
     // The firmware has this layout now; one it did not take (refused, or the add-on away) leaves it behind.
     if (document === layout()) behind = false;
     error.value = "";
     synced = true;
-    emit("synced", whole ? null : changed, document);
+    emit("synced", whole || told ? null : changed, document);
   } catch (e) {
     if (!disposed && revision === generation) fail(e instanceof Error ? e.message : String(e));
   } finally {
@@ -242,7 +249,9 @@ function capture(page: number): Shot | null {
     // A page that just came is made in the first pass and drawn as its cards asked in the second.
     step();
     if (turned) step();
-    return { cards: JSON.parse(module.ccall("preview_cards", "string", [], [])), glass: () => module?._preview_glass?.() ?? 0, frame: frameNow };
+    const cards = JSON.parse(module.ccall("preview_cards", "string", [], [])) as GlassCard[];
+    if (questions) for (const card of cards) card.wait ||= card.plugin;
+    return { cards, glass: () => module?._preview_glass?.() ?? 0, frame: frameNow };
   } catch (e) {
     fail(t("editor.preview.stopped", { message: e instanceof Error ? e.message : String(e) }), true);
     return null;
@@ -258,8 +267,29 @@ function answerActions() {
     if (!encoded) return;
     const request = JSON.parse(encoded);
     if (request.event && request.service === "esphome.screen_camera") void requestImage(request);
+    else if (request.event && request.service === "esphome.screen_plugin") void answerPlugin(request.data ?? {});
     else module.ccall("preview_action_response", null, ["number", "number", "string"], [request.call_id, 0, ""]);
   }
+}
+
+// A plugin's code asks the app something (tessera::send: a fetch of its own, a calendar's events), as it does on the screen,
+// and gets the same answer, as long as the question only reads. An answer for a firmware that went, or that the app does
+// not give, is simply not there: the plugin asks again as it does on a screen that lost its app.
+// While a question is out, the plugins' cards wait for their own (capture), as one that waits for its picture does: what
+// is kept of a card is its answer, not the moment before it.
+let questions = 0;
+async function answerPlugin(data: Record<string, string>) {
+  questions += 1;
+  const wait = within(LAYOUT_WAIT, downloads.signal);
+  try {
+    const answer = await send<Record<string, unknown>>("firmware-preview/ask", "POST",
+      { screen: props.glass.pluginsOf.id, plugin: data.plugin, body: JSON.parse(data.body ?? "{}"),
+        ...(props.examples?.length ? { example: true } : {}) }, { signal: wait.signal });
+    if (disposed || !module || !session || !handed) return;
+    time();
+    session.deliver(answer, lastLayout);
+    emit("synced", null, handed);
+  } catch { /* not answered */ } finally { wait.done(); questions -= 1; }
 }
 
 // A picture the add-on does not answer for, or whose pixels do not come, is given up after this long: the firmware asks
@@ -328,7 +358,16 @@ function entityQuery() {
     for (const section of page.sections ?? []) if (section.summary) entities.add(section.summary);
     for (const item of page.topbar.trailing) if (item.entity) entities.add(item.entity);
   }
+  for (const entity of followed) entities.add(entity);
   return [...entities].sort().map(entity => `entity=${encodeURIComponent(entity)}`).join('&');
+}
+
+// What the plugins' own entities come from, as the app names them: a change of one of them is new values too.
+let followed: string[] = [];
+function follow(entities: string[]) {
+  if (entities.join() === followed.join()) return;
+  followed = entities;
+  listen();
 }
 
 function listen() {
