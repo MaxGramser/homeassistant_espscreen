@@ -140,6 +140,17 @@ class FaceStoreTest(unittest.TestCase):
         self.store.keep(GLASS, [a_face('light.new')])
         self.assertEqual(self.store.names(GLASS), [face_store.name(key_of('light.new'))])
 
+    def test_an_empty_or_cut_file_after_a_power_cut_is_no_picture(self):
+        # Kept without waiting for the disk (atomic.write_bytes, durable=False): the reader is what makes that safe.
+        self.store.keep(GLASS, [a_face()])
+        path = self.store._path(GLASS, key_of())
+        for left in (b'', path.read_bytes()[:40]):
+            path.write_bytes(left)
+            self.assertEqual(self.store.look(GLASS, [key_of()]), [])
+        self.assertEqual(self.store.keep(GLASS, [a_face()]), 1)
+        self.assertEqual(len(self.store.look(GLASS, [key_of()])), 1)
+        self.assertEqual([p.name for p in path.parent.iterdir()], [path.name], 'nothing temporary is left')
+
     def test_two_browsers_at_once(self):
         # Each request is a thread: one hands pictures in and has the oldest go, while another asks for the names.
         every = sys.getswitchinterval()

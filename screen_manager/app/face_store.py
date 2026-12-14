@@ -27,6 +27,8 @@ import threading
 import time
 from pathlib import Path
 
+import atomic
+
 MOST_BYTES = 64 << 20         # everything kept, in bytes
 MOST_FACE = 1 << 20           # one picture: an overview of the largest glass is a few hundred KB
 MOST_REQUEST = 3 << 20        # one upload of several pictures
@@ -173,10 +175,7 @@ class FaceStore:
             data = json.dumps(head, separators=(',', ':')).encode('utf-8') + b'\n' + png
             with self._lock:
                 try:
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    temporary = path.with_name(path.name + '.new')
-                    temporary.write_bytes(data)
-                    os.replace(temporary, path)
+                    atomic.write_bytes(path, data, durable=False)
                 except OSError:
                     continue
                 self._all()[str(path)] = (len(data), self.now())
