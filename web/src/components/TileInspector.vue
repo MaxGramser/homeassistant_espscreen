@@ -219,7 +219,8 @@ function writeSubText(value: string) {
 const inline = computed(() => current("inline", "none") as string);
 const showSlider = computed(() => sliderOffered(props.tile, panel.value));
 const sliderWarn = computed(() => inline.value === "slider" && caps.value && !caps.value.inline);
-const backgrounds = computed(() => Object.entries(inv.inventory.backgrounds || {}));
+const backgrounds = computed(() => scr.backgrounds);
+const background = computed(() => { const own = props.tile.options?.background || "auto"; return backgrounds.value.some(([key]) => key === own) ? own : "auto"; });
 const fromHA = computed(() => Boolean(inv.entityOf(props.tile.entity)?.icon));
 const showIcon = computed(() => Boolean(inv.inventory.icons) && (domain.value !== "screen" || goesTo.value > 0 || buttonTile.value) && !["forecast", "hourly", "sunpath"].includes(display.value));
 // The way up in the head: the page the tile stands on opens that page's settings.
@@ -247,7 +248,7 @@ const place = computed(() => (insp.entityPickerOpen && domain.value !== "screen"
   : insp.iconPickerOpen && showIcon.value ? "icon" : ""));
 const placeTitle = computed(() => ({ entity: t("editor.broken.fix.choose"), action: t("editor.action.label"), icon: t("editor.icon.label") } as Record<string, string>)[place.value] || "");
 function done() { insp.iconPickerOpen = false; insp.actionPickerOpen = false; insp.entityPickerOpen = false; look.show(null); }
-const backgroundName = computed(() => inv.inventory.backgrounds?.[props.tile.options?.background || "auto"]?.label || "");
+const backgroundName = computed(() => inv.inventory.backgrounds?.[background.value]?.label || "");
 </script>
 
 <template>
@@ -333,10 +334,10 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[props.tile.opt
       </PropRow>
       <!-- A name and a second line too wide for the tile roll by, round and round, and stand still when they fit
            (firmware dev, Tile::name_scroll and sub_scroll); off, they end in dots. On unless "off" is stored. -->
-      <SwitchRow v-if="!bedside && !key && !mapCard && !energyTile && !meterCard" class="name-scroll-choice" :label="t('editor.tile.scroll.name')"
+      <SwitchRow v-if="!scr.paper && !bedside && !key && !mapCard && !energyTile && !meterCard" class="name-scroll-choice" :label="t('editor.tile.scroll.name')"
         :description="t('editor.tile.scroll.name_hint')" :model-value="tile.options?.name_scroll !== 'off'"
         @update:model-value="(on) => setTileOption(tile, 'name_scroll', on ? undefined : 'off')" />
-      <SwitchRow v-if="!bedside && !key && !mapCard && !energyTile && !meterCard && !dayTile && subKind !== 'none'" class="sub-scroll-choice" :label="t('editor.tile.scroll.line')"
+      <SwitchRow v-if="!scr.paper && !bedside && !key && !mapCard && !energyTile && !meterCard && !dayTile && subKind !== 'none'" class="sub-scroll-choice" :label="t('editor.tile.scroll.line')"
         :description="t('editor.tile.scroll.line_hint')" :model-value="tile.options?.sub_scroll !== 'off'"
         @update:model-value="(on) => setTileOption(tile, 'sub_scroll', on ? undefined : 'off')" />
       <PrecisionRow v-if="lookShown && precisionShown" :entity="tile.entity" />
@@ -420,9 +421,9 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[props.tile.opt
       <PropRow v-if="!key && !buttonTile" :label="t('editor.tile.background.label')" icon="palette-outline" stack>
         <template #aside>{{ backgroundName }}</template>
         <div class="sw" @pointerleave="previewBackground(null)">
-          <button v-for="[background, choice] in backgrounds" :key="background" type="button" :aria-label="t('editor.tile.background.aria', { name: choice.label })" :title="choice.label"
-            :aria-pressed="(tile.options?.background || 'auto') === background ? 'true' : 'false'" @pointerenter="previewBackground(background)" @click="previewBackground(null); setTileOption(tile, 'background', background)">
-            <i :class="choice.color ? '' : background === 'none' ? 'none' : 'auto'" :style="choice.color ? { background: choice.color } : undefined"></i>
+          <button v-for="[option, choice] in backgrounds" :key="option" type="button" :aria-label="t('editor.tile.background.aria', { name: choice.label })" :title="choice.label"
+            :aria-pressed="background === option ? 'true' : 'false'" @pointerenter="previewBackground(option)" @click="previewBackground(null); setTileOption(tile, 'background', option)">
+            <i :class="choice.color ? '' : option === 'none' ? 'none' : 'auto'" :style="choice.color ? { background: choice.color } : undefined"></i>
           </button>
         </div>
       </PropRow>

@@ -47,6 +47,9 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
   floor. A new catalogue type fails it until it has a case; what the firmware does today that it would flag is listed
   in its `KNOWN` and `TOUCH_FLOORS` with the code behind it. Without Node or the preview it is skipped on a laptop and
   fails in CI, and a preview older than the firmware sources fails everywhere.
+- **Every card in ink** (`tests/test_ink_layouts.py`, `web/wasm/test_ink_tiles.mjs`): the same cards on a glass of two
+  inks and of four, light and dark: every word and glyph is ink or paper, and no card waits for a picture it does not
+  draw there (docs/PAPER.md).
 - **The editor shows the firmware's pixels where they belong** (`web/tests/firmware-geometry.spec.ts`): the editor draws
   no card, but it lays the pages out, so for every board in `boards.json`, lying down and standing up, with and without
   the page bar, the real preview is asked where each card stands and the editor must put it on the same pixels. A board

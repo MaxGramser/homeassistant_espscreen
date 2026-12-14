@@ -104,7 +104,7 @@ const asksNow = () => { const mine = JSON.stringify([glass.value]).slice(0, -1);
 // would be, drawn once and kept: the one of an earlier visit is as good.
 const offered = (key: string) => !toRaw(faces.asks).get(key)?.tile.id;
 const drawn = (key: string) => { const face = faces.of(key); return Boolean(face && (!face.kept || offered(key))); };
-const settled = (key: string) => drawn(key) || held.has(key) || (missed.get(key) ?? 0) >= MISSES;
+const settled = (key: string) => drawn(key) || held.has(key) || toRaw(faces.lacking).has(key) || (missed.get(key) ?? 0) >= MISSES;
 const waiting = (key: string) => pending.has(key) && !settled(key);
 // The asked cards that have no picture and are not on their way, what matters most first and alone: the tiles of the
 // draft (one just put on a page never waits for the library), then what the library offers in sight, then a handful of
@@ -114,7 +114,7 @@ const BATCH = 24;
 function wanted() {
   // What the library offers may be kept by the app (stores/faces.ts): it is not drawn before the app said what it has,
   // nor while its picture is on its way from there. A tile of the draft waits for nothing.
-  const fromApp = (ask: { key: string; tile: { id?: string } }) => !ask.tile.id && (!faces.appKnown || faces.looking.has(ask.key));
+  const fromApp = (ask: { key: string; tile: { id?: string } }) => !ask.tile.id && (!faces.appKnown || faces.looking.has(ask.key) || faces.reading.has(ask.key));
   const on = new Set(placed.value.map((item) => item.key)), open = asksNow().filter((ask) => !settled(ask.key) && !on.has(ask.key) && !fromApp(ask));
   const shown = open.filter((ask) => !isAhead(ask)), own = shown.filter((ask) => ask.tile.id);
   if (own.length) return own;
@@ -234,10 +234,15 @@ const alive = computed(() => Boolean(made.value) && kept.value === made.value);
 // for this glass and this code: the cards keep the editor's own drawing. A refresh that failed does not: the add-on
 // restarting or refusing one write is asked again by the preview itself, and nothing is copied until it answers.
 const failed = ref(false);
-watch(() => `${made.value}:${loaded.value}`, () => { failed.value = false; missed.clear(); held.clear(); spun.clear(); pending.clear(); faces.lacking.clear(); drawnAround = ""; });
+watch(() => `${made.value}:${loaded.value}`, () => { failed.value = false; again.stop(); ended = 0; missed.clear(); held.clear(); spun.clear(); pending.clear(); drawnAround = ""; });
+// One that ended is started again after a while, longer each time: a page left open for hours may lose its firmware to one
+// bad frame or to a browser short of memory, and every card then waited for a picture until the page was loaded again.
+let ended = 0;
+const again = useTimeoutFn(() => { failed.value = false; missed.clear(); pending.clear(); held.clear(); spun.clear(); laid.value = null; drawnAround = ""; compose("own"); }, () => Math.min(60000, 2000 * 2 ** ended), { immediate: false });
 function stopped(message: string, final: boolean) {
   console.warn(`GlassFaces: ${message}`);
-  if (final) failed.value = true;
+  if (!final) return;
+  failed.value = true; again.start(); ended += 1;
 }
 const preview = ref<{ capture(page: number): Shot | null } | null>(null);
 // The layout the firmware runs, as it last said.
@@ -300,7 +305,7 @@ function look(at: number, whole: boolean, enough = false): { waiting: boolean } 
       if (offered(item.key)) {
         const stood = (pending.get(item.key) ?? 0) + stayed;
         pending.set(item.key, stood);
-        if (enough || stood >= WAIT_MOST) { missed.set(item.key, MISSES); pending.delete(item.key); faces.lacking.add(item.key); }
+        if (enough || stood >= WAIT_MOST) { missed.set(item.key, MISSES); pending.delete(item.key); faces.lacking.set(item.key, Date.now()); }
         continue;
       }
     }
@@ -400,11 +405,11 @@ function synced(changed: number[] | null, layout: PageLayout) {
 }
 
 // What the firmware drew is kept for the next visit, every while and when the page is left.
-useIntervalFn(() => faces.remember(), 20000);
-watch(sight, (now) => { if (now === "hidden") faces.remember(); });
+useIntervalFn(() => void faces.remember(), 20000);
+watch(sight, (now) => { if (now === "hidden") void faces.remember(true); });
 // A firmware that cannot draw: nobody is shown a card of an earlier visit as if it were today's.
 watch(failed, (now) => { if (now) faces.forget(); });
-onBeforeUnmount(() => { faces.remember(); void faces.drawFor(""); });
+onBeforeUnmount(() => { void faces.drawFor(""); });
 </script>
 
 <template>

@@ -486,7 +486,19 @@ firmware does not have it yet, nothing is taken.
 once, with care, to the very pixels the place has on this monitor, instead of by the browser, which skips pixels of a
 canvas it shows smaller and breaks thin letters. Shown at its own size or larger, a picture keeps every pixel.
 
-**Kept between visits.** The cards are kept in the browser by the same key (`model/face-cache.ts`, IndexedDB).
+**Kept between visits.** The cards are kept in the browser by the same key (`model/face-cache.ts`, IndexedDB). Nothing
+waits for that keeping: an answer that takes longer than 1.5 s is no answer, a glass is asked for its keys alone, a
+picture is read when its card comes near, and what was drawn is written once and again when the page is left. With 3214
+pictures in it a single question took 21 s in Chrome, behind the editor's own reading and writing there, and the library
+stood still for 54 s; since 2026-12-14, with 3200 pictures kept and a thousand entities, what was drawn before stands
+0.3 s after a jump through the library and what is new in 1 to 2 s, in Chrome and in WebKit, over 24 changes of screen
+and 120 jumps. A firmware that ended (a bad frame, a browser short of memory) starts again after 2 s, longer each time.
+
+**What is shown is what is held.** A card of the library is asked for while it is near (`TileFace.vue` `far`), and the
+pictures of cards nobody shows any more stay up to 48 MB (`stores/faces.ts` `trim`): a home has a thousand entities, and
+Safari gives a page's canvases a few hundred MB in all and draws in none of them after that. A card whose own picture
+did not come (a camera that is away) says so for five minutes, on the next visit to its screen too, and is tried again
+after that (`lacking`). A card that shows no picture on this glass waits for none (`keeps_icon`, `tile_picture_lvgl.h`).
 Starting the firmware takes a few seconds; at the next visit the cards of the last one stand at once, dimmed, until the
 firmware has drawn them again. Nothing of this runs while no face is asked for, and the preview's own script is loaded
 with the first preview, not with the editor.

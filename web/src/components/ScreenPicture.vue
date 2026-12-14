@@ -10,7 +10,7 @@
 import { useElementVisibility, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { t } from "../i18n";
-import { keepFace, keptFaces, storeFace, touchFace } from "../model/face-cache";
+import { keepFace, keptFaces, storeFaces } from "../model/face-cache";
 import { faceName, shareFace, sharedFaces, sharedNames, showsCamera } from "../model/shared-faces";
 import { unfold } from "../model/pixels";
 import { turns } from "../model/turns";
@@ -85,10 +85,12 @@ const never = useTimeoutFn(done, NEVER, { immediate: false });
 // place where a picture is on its way.
 let looked = "", looking: Promise<void> = Promise.resolve();
 async function lookUp(wanted: string) {
-  const kept = (await keptFaces(KEPT)).find((picture) => picture.key === wanted), picture = kept ? await unfold(kept) : null;
+  const [kept] = await keptFaces([wanted]), picture = kept ? await unfold(kept) : null;
   if (key.value !== wanted) return;
   if (picture) {
-    done(); last.value = picture; stamp.value += 1; shows.value = wanted; void touchFace(wanted);
+    done(); last.value = picture; stamp.value += 1; shows.value = wanted;
+    // One that is shown again counts as new: it stays for as long as it is looked at now and then.
+    void storeFaces([{ ...kept!, at: Date.now() }]);
     // A picture this browser kept from before the app kept any.
     if (open.value) void shareFace(kept!);
     return;
@@ -97,7 +99,7 @@ async function lookUp(wanted: string) {
   if (!open.value || !(await sharedNames(KEPT)).has(faceName(wanted))) return;
   const [theirs] = await sharedFaces(KEPT, [wanted]), shared = theirs ? await unfold(theirs) : null;
   if (key.value !== wanted || !shared) return;
-  done(); last.value = shared; stamp.value += 1; shows.value = wanted; void storeFace(theirs!);
+  done(); last.value = shared; stamp.value += 1; shows.value = wanted; void storeFaces([theirs!]);
 }
 async function show() {
   const wanted = key.value;

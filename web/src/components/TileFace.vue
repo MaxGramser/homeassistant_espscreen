@@ -40,11 +40,14 @@ const dragging = useDragStore();
 const plugins = usePluginsStore();
 
 const askOf = useTileAsk();
-const { face, key: faceKey } = useFace(() => askOf(props.tile, Boolean(props.placed)));
 // In sight, a card whose name rolls by is drawn as often as that asks, and one near it is drawn before the rest; out of
-// sight it rests (stores/faces.ts sight, near).
+// sight it rests (stores/faces.ts sight, near). A card that is only offered (the library's, with no id) is asked for while
+// it is near, and lets go of its picture further away: a home has a thousand of them, and a canvas each is more than
+// Safari gives a page.
 const here = ref<HTMLElement | null>(null);
 const { seen, near } = useSight(here);
+const far = computed(() => !props.placed && !props.tile.id && !near.value);
+const { face, key: faceKey } = useFace(() => (far.value ? null : askOf(props.tile, Boolean(props.placed))));
 for (const [on, place] of [[seen, "sight"], [near, "near"]] as const) {
   watch(() => (on.value ? faceKey.value : ""), (now, before) => { if (before) faces.stands(place, before, false); if (now) faces.stands(place, now, true); });
   onBeforeUnmount(() => { if (on.value && faceKey.value) faces.stands(place, faceKey.value, false); });
@@ -104,7 +107,7 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
       <small class="where">{{ t('editor.plugin_tile.on_screen') }}</small></span>
   </span>
   <span v-else-if="faces.lacking.has(faceKey)" class="face-wait still" aria-hidden="true"><span class="words"><b class="nm">{{ name }}</b><small>{{ t('editor.preview.no_picture') }}</small></span></span>
-  <span v-else class="face-wait" aria-hidden="true"><span class="spin small"></span><span class="nm">{{ name }}</span></span>
+  <span v-else-if="!far" class="face-wait" aria-hidden="true"><span class="spin small"></span><span class="nm">{{ name }}</span></span>
   <button v-if="free >= 0" type="button" class="face-key-free" :class="{ 'insert-here': marked(free) }" :data-key="free" :data-holder="tile.id"
     :title="t('editor.page.cell.title')" @click.stop="markKey(free)"><span>+</span></button>
 </template>

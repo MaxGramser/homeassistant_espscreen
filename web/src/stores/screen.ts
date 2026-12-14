@@ -49,6 +49,11 @@ export const useScreenStore = defineStore("screen", () => {
   // ---- Which screen is open, and what its firmware says it takes ----
   const selected = ref<string | null>(null);
   const currentScreen = computed<Screen | undefined>(() => inv.inventory.screens.find((s) => s.id === selected.value));
+  // A glass of e-paper has no colours and rolls nothing (docs/PAPER.md), so its tiles are not asked for either. What a tile
+  // has of them stays with it: the same page on a lit screen has its colours.
+  const paper = computed(() => inksOf(currentScreen.value) > 0);
+  /** The cards a tile can have there: on paper the plain one or none. */
+  const backgrounds = computed(() => Object.entries(inv.inventory.backgrounds || {}).filter(([key]) => !paper.value || key === "auto" || key === "none"));
   const firmwareOf = computed(() => status.firmwareVersion(currentScreen.value));
   const supports = (major: number, minor: number, patch: number) => supportsFirmware(firmwareOf.value, major, minor, patch);
   /** Whether the open screen's firmware is this version or newer, the version as the add-on names one ("0.38.0"). */
@@ -220,7 +225,7 @@ export const useScreenStore = defineStore("screen", () => {
   const needsAttention = (screen: Screen) => status.needsAttention(screen, facts(screen));
 
   return {
-    selected, currentScreen, firmwareOf, pictures, coversByDefault, screenMemory, memoryMeasuring, fullPage, pageTilesRepeat,
+    selected, currentScreen, paper, backgrounds, firmwareOf, pictures, coversByDefault, screenMemory, memoryMeasuring, fullPage, pageTilesRepeat,
     entityTilesRepeat, noTitle, pageReady, topbarMax, newLanguageText, removing, allowing,
     // What the editor's parts read as they draw (stores/lookup.ts).
     ...lookups({ supports, supportsVersion, repeatable, canAlert, updateState, screenLight, screenSubline, needsAttention }),

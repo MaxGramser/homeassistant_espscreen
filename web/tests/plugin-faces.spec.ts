@@ -11,7 +11,7 @@ import createModule from "../src/wasm/firmware_preview.js";
 import { api, getJson, send } from "../src/api";
 import { useInventoryStore } from "../src/stores/inventory";
 import { useDocumentStore } from "../src/stores/document";
-import { keepFace, storeFace } from "../src/model/face-cache";
+import { faceOfCanvas, keptFaces, keptKeys, storeFaces } from "../src/model/face-cache";
 import { faceName, forgetShared, sharedNames } from "../src/model/shared-faces";
 import { faceKey, useFace, useFacesStore, type FaceAsk, type GlassCard } from "../src/stores/faces";
 import { PREVIEW_NUMBER, usePluginCodeStore } from "../src/stores/plugin-code";
@@ -24,7 +24,7 @@ import { glassWith, serveFirmware } from "./helpers/firmware";
 vi.mock("../src/wasm/firmware_preview.js", () => ({ default: vi.fn() }));
 vi.mock("../src/api", () => ({ api: vi.fn(), getJson: vi.fn(), send: vi.fn() }));
 // The browser's keeping between visits is not this test's: nothing is kept, nothing comes back.
-vi.mock("../src/model/face-cache", () => ({ keptFaces: vi.fn(() => Promise.resolve([])), keepFace: vi.fn(() => Promise.resolve(null)), storeFace: vi.fn(() => Promise.resolve()), forgetOldFaces: vi.fn(() => Promise.resolve()) }));
+vi.mock("../src/model/face-cache", () => ({ keptKeys: vi.fn(() => Promise.resolve([])), keptFaces: vi.fn(() => Promise.resolve([])), faceOfCanvas: vi.fn(() => Promise.resolve(null)), storeFaces: vi.fn(() => Promise.resolve()), forgetOldFaces: vi.fn(() => Promise.resolve()) }));
 
 const CARDS: GlassCard[] = [{ i: 0, slot: 0, x: 10, y: 60, w: 200, h: 100, r: 16, plugin: true, n: 1 }, { i: 1, slot: 2, x: 220, y: 60, w: 100, h: 100, r: 16, plugin: false, n: 1 }];
 const bundle = () => ({ revision: "1111111111111111", configuration: [{ op: "begin" }, { op: "commit" }], values: [{ op: "state", i: 0, state: "ok" }] });
@@ -779,6 +779,15 @@ describe("the firmware behind the editor", () => {
     vi.mocked(send).mockClear();
     await settle(3000);
     expect(vi.mocked(send).mock.calls.filter(([path]) => path === "firmware-preview").length).toBeLessThanOrEqual(1);
+    // Nor on the next visit to its screen, for a while: after that it is tried again.
+    const here = faces.glass;
+    await faces.drawFor("other");
+    await faces.drawFor(here);
+    expect(faces.lacking.has(other)).toBe(true);
+    const wall = Date.now();
+    vi.spyOn(Date, "now").mockImplementation(() => wall + 400000);
+    await faces.drawFor("other");
+    expect(faces.lacking.has(other)).toBe(false);
   });
 
   it("stands on one page at a time while cards wait for their pictures, so the firmware can fetch them", async () => {
@@ -870,7 +879,7 @@ describe("the firmware behind the editor", () => {
     await settle(2000);
     // The picture is the app's: shown as one of an earlier visit, kept in this browser too, and never drawn here.
     expect(faces.of(key)?.kept).toBe(true);
-    expect(vi.mocked(storeFace)).toHaveBeenCalledWith(expect.objectContaining({ key }));
+    expect(vi.mocked(storeFaces)).toHaveBeenCalledWith([expect.objectContaining({ key })]);
     const drawn = vi.mocked(send).mock.calls.filter(([path]) => path === "firmware-preview").flatMap(([, , body]) => (body as any).layout.pages.flatMap((page: any) => page.tiles.map((item: any) => item.content.entityId)));
     expect(drawn).not.toContain("light.l0");
     // The card the app does not have is drawn as ever.
@@ -898,7 +907,7 @@ describe("the firmware behind the editor", () => {
 
   it("hands a card of the library it drew to the app, never a camera's and never a tile of the draft", async () => {
     cardsAre(() => cells(40));
-    vi.mocked(keepFace).mockImplementation(async (glass: string, key: string) => ({ key, glass, blob: new Blob(["png"]), width: 100, height: 100, columns: 1, rows: 1, at: 1, parts: {} }));
+    vi.mocked(faceOfCanvas).mockImplementation(async (glass: string, key: string) => ({ key, glass, blob: new Blob(["png"]), width: 100, height: 100, columns: 1, rows: 1, at: 1, parts: {} }));
     wrapper = open();
     await settle(1500);
     const faces = useFacesStore(), [sample] = lights(1, false), [own] = lights(2).slice(1);
@@ -937,15 +946,61 @@ describe("the firmware behind the editor", () => {
     expect(vi.mocked(send)).not.toHaveBeenCalled();
   });
 
-  it("leaves the editor's own drawing when the firmware cannot run, and does not try again and again", async () => {
-    // A browser that cannot run the firmware.
-    vi.mocked(createModule).mockImplementation(() => Promise.reject(new Error("no WebAssembly")));
+  it("starts a firmware that ended again after a while, longer each time, so a page left open never waits for good", async () => {
+    vi.mocked(createModule).mockImplementation(() => Promise.reject(new Error("out of memory")));
     wrapper = open();
     await settle(1000);
-    const made = vi.mocked(createModule).mock.calls.length;
-    expect(made).toBeGreaterThan(0);
+    const made = () => vi.mocked(createModule).mock.calls.length;
+    expect(made()).toBeGreaterThan(0);
     await settle(30000);
     expect(wrapper.find("i").text()).toBe("placeholder");
-    expect(vi.mocked(createModule)).toHaveBeenCalledTimes(made);
+    expect(made()).toBeLessThan(8);
+    // The browser can again: the cards come without the page being loaded anew.
+    cardsAre(() => cells(40));
+    vi.mocked(createModule).mockImplementation(() => Promise.resolve({ ...firmware } as any));
+    const [own] = lights(1), faces = useFacesStore();
+    faces.ask(own!);
+    await settle(70000);
+    expect(faces.of(faces.keyOf(own!))).toBeDefined();
+  });
+
+  it("reads a kept picture when its card is asked for, the ones of a moment together, and draws what does not come", async () => {
+    cardsAre(() => cells(40));
+    vi.stubGlobal("createImageBitmap", vi.fn(() => Promise.resolve({ close() {} })));
+    const [a, b, gone] = lights(3, false), keys = [a, b, gone].map((ask) => faceKey(GLASS, ask!));
+    vi.mocked(keptKeys).mockImplementation(async (glass) => (glass === GLASS ? [...keys, faceKey(GLASS, lights(9, false)[8]!)] : []));
+    vi.mocked(keptFaces).mockImplementation(async (wanted) => wanted.filter((key) => key !== keys[2])
+      .map((key) => ({ key, glass: GLASS, blob: new Blob(["png"]), width: 100, height: 100, columns: 1, rows: 1, at: 1 })));
+    const faces = useFacesStore();
+    await faces.drawFor(GLASS);
+    vi.mocked(keptFaces).mockClear();
+    const held = [a, b, gone].map((ask) => faces.ask(ask!));
+    for (let turn = 0; turn < 20; turn += 1) await Promise.resolve();
+    await flushPromises();
+    expect(vi.mocked(keptFaces).mock.calls).toEqual([[keys]]);
+    expect(keys.map((key) => faces.of(key)?.kept)).toEqual([true, true, undefined]);
+    expect(faces.reading.size).toBe(0);
+    held.forEach((one) => one.release());
+  });
+
+  it("writes a card that lives once while the page is open, and as it is then when it is left", async () => {
+    const faces = useFacesStore();
+    await faces.drawFor(GLASS);
+    vi.mocked(faceOfCanvas).mockImplementation(async (glass: string, key: string) => ({ key, glass, blob: new Blob(["png"]), width: 100, height: 100, columns: 1, rows: 1, at: 1 }));
+    const [own] = lights(1), key = faces.ask(own!).key, frame = () => new ImageData(new Uint8ClampedArray(480 * 480 * 4), 480, 480);
+    for (let turn = 0; turn < 5; turn += 1) { faces.take(key, frame(), CARDS[0]!); await faces.remember(); }
+    expect(vi.mocked(storeFaces)).toHaveBeenCalledTimes(1);
+    await faces.remember(true);
+    expect(vi.mocked(storeFaces)).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets go of the pictures of cards nobody shows any more past what a browser can hold", async () => {
+    const faces = useFacesStore();
+    await faces.drawFor(GLASS);
+    const large = { ...CARDS[0]!, w: 1000, h: 1000 }, frame = () => new ImageData(new Uint8ClampedArray(4), 1, 1);
+    for (const ask of lights(40, false)) { const held = faces.ask(ask); faces.take(held.key, frame(), large); held.release(); }
+    // Four megabytes each: never much more than the spare room, and the ones seen last are the ones that stay.
+    expect(faces.faces.size).toBeLessThanOrEqual(12);
+    expect(faces.of(faces.keyOf(lights(40, false)[39]!))).toBeDefined();
   });
 });

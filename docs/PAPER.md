@@ -191,6 +191,13 @@ What the table says, and why:
   under a graph's line) and the pale share of a state's colour where nothing stands on it (`theme::tint`). **`FIRM`
   is for what is not there**: a tick, a field of a picture. Never a glyph or a word: a tile that cannot be reached
   shows its glyph in ink without its ring, beside the word that says so.
+- **What a fill has not reached is the lighter tone** (`theme::rail`: the rest of a gauge's arc, of a clock's ring), and
+  so is a field with nothing on it (`theme::wash`: the hour so far on a clock). What is there but not lit (`theme::unlit`:
+  the other letters of a word clock) is that tone in four greys and left out in two inks. A disc hardly larger than its
+  glyph (the small icon beside a large value) is no disc: the glyph stands alone. `tests/test_ink_layouts.py` draws every
+  card of the catalogue in two inks and in four, light and dark, and holds that its words and glyphs are ink or paper.
+- **The editor offers on paper what paper shows**: no colours for a tile, a button or a blind's cloth, and no rolling
+  names. What a tile has of them stays with it.
 - **The pale ground under a glyph or under words is paper** (`theme::field`): a module's own disc, a badge, a
   calendar's event. On a lit glass it is the tint; on paper the glyph stands alone, or in a rim where its maker
   gives the ground one. `theme::key_on`, the shade of a key on a card of any colour, is the card's own paper there

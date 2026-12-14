@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / 'screen_manager' / 'app'), str(ROOT / 'web' / 'wasm')]
+sys.path[:0] = [str(ROOT / 'screen_manager' / 'app'), str(ROOT / 'web' / 'wasm'), str(ROOT / 'tests')]
 
 import entity_settings  # noqa: E402
 import plugin_examples  # noqa: E402

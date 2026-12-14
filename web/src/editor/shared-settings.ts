@@ -98,7 +98,7 @@ function offersOf(tile: Tile): Map<string, Offer> {
       add("tilt_open", { section: "controls", kind: "choice", label: t("editor.tile.tilt_open.label"), icon: "sort-variant", value: open, write: set("tilt_open"),
         choices: offer("tilt_open", ["100", "50"].map((key) => [key, t(`editor.tile.tilt_open.${key}`)] as [string, string]), open) });
     // How a cover is drawn (docs/COVERS.md): the style and the side of several at once; what each is stays its own.
-    if (domain === "cover" && scr.currentScreen?.cover_window) {
+    if (domain === "cover" && scr.currentScreen?.cover_window && !scr.paper) {
       const look = String(option("cover_look", "auto"));
       add("cover_look", { section: "controls", kind: "choice", label: t("editor.tile.cover.look"), icon: "eye-outline", value: look, write: set("cover_look"),
         choices: offer("cover_look", COVER.cover_look.map((choice) => [choice, choice === "auto" ? t("editor.tile.cover.auto", { what: t(`editor.tile.cover.looks.${usualLook(true)}`) }) : t(`editor.tile.cover.looks.${choice}`)] as [string, string]), look) });
@@ -116,7 +116,7 @@ function offersOf(tile: Tile): Map<string, Offer> {
   // ---- Its icon and its colour ----
   if (Boolean(inv.inventory.icons) && (domain !== "screen" || goesTo > 0) && !["forecast", "hourly", "sunpath"].includes(display))
     add("icon", { section: "style", kind: "icon", label: t("editor.icon.label"), icon: "tablet-dashboard", choices: [], value: String(option("icon", "auto")), write: set("icon") });
-  const backgrounds = Object.entries(inv.inventory.backgrounds || {}).map(([key, choice]) => [key, choice.label] as [string, string]);
+  const backgrounds = scr.backgrounds.map(([key, choice]) => [key, choice.label] as [string, string]);
   if (backgrounds.length)
     add("background", { section: "style", kind: "background", label: t("editor.tile.background.label"), icon: "palette-outline", choices: backgrounds, value: String(option("background", "auto")), write: set("background") });
   return out;

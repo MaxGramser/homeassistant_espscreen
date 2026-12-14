@@ -212,7 +212,7 @@ class TwoStylesheets(unittest.TestCase):
     def test_a_stylesheet_has_no_part_the_vocabulary_lacks(self):
         forked = set(re.findall(r'THEME_ON_GLASS\((\w+)\(', self.parts))
         # What a stylesheet keeps for itself: the tones it builds its parts from.
-        own = {'theme_lit.h': {'tone', 'calendar_past'}, 'theme_ink.h': {'paper', 'ink', 'under'}}
+        own = {'theme_lit.h': {'tone', 'calendar_past'}, 'theme_ink.h': {'paper', 'ink', 'under', 'soft_on'}}
         for sheet, text in (('theme_lit.h', self.lit), ('theme_ink.h', self.ink)):
             for name in set(re.findall(r'(?m)^(?:inline|constexpr) [\w:]+ (\w+)\(', text)) - own[sheet]:
                 self.assertIn(name, forked, f'{sheet}: `{name}` is no part of theme_parts.h, so no card can ask for it')

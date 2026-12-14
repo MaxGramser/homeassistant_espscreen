@@ -140,7 +140,7 @@ function pickIconSize(value: string) { store({ ...button.value, icon_size: value
       <input class="button-line" :value="subText" maxlength="60" :placeholder="t('editor.tile.sub.text_placeholder')" :aria-label="t('editor.tile.button.line')"
         @focus="doc.beginFieldEdit(`sub:${tile.id}`)" @blur="doc.endFieldEdit()" @input="writeSub(($event.target as HTMLInputElement).value)" />
     </PropRow>
-    <PropRow :label="t('editor.tile.button.color')" icon="palette-outline" :hint="t('editor.tile.button.color_hint')">
+    <PropRow v-if="!scr.paper" :label="t('editor.tile.button.color')" icon="palette-outline" :hint="t('editor.tile.button.color_hint')">
       <PopoverRoot :open="colorOpen" @update:open="(on) => (colorOpen = on)">
         <PopoverTrigger as-child>
           <button type="button" class="button-swatch" :style="{ background: swatch(button.color) }" :title="colorName(button.color)" :aria-label="colorName(button.color)"></button>
@@ -156,7 +156,7 @@ function pickIconSize(value: string) { store({ ...button.value, icon_size: value
         </PopoverPortal>
       </PopoverRoot>
     </PropRow>
-    <SwitchRow v-if="button.color && !pureColor(button.color)" class="button-bold" :label="t('editor.tile.button.bold')" :description="t('editor.tile.button.bold_hint')"
+    <SwitchRow v-if="!scr.paper && button.color && !pureColor(button.color)" class="button-bold" :label="t('editor.tile.button.bold')" :description="t('editor.tile.button.bold_hint')"
       :model-value="Boolean(button.bold)" @update:model-value="(on) => store({ ...button, bold: on ? true : undefined })" />
     <PropRow :label="t('editor.tile.button.align')" icon="text-short">
       <UiSegmented class="button-align" :model-value="button.align ?? 'center'" :segments="aligns" :label="t('editor.tile.button.align')" @update:model-value="pickAlign" />

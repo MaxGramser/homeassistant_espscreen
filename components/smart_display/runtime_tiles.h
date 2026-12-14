@@ -2717,14 +2717,18 @@ inline void render_slot(size_t slot) {
   const bool bold_key=t.is_button()&&t.button&&theme::cap_strong(t.button->paint(),t.button->bold);
   // Everything the pass below reads, compared whole (PaintedFrom): a card whose background alone changed (firmware 0.17.0)
   // or whose colour alone changed (GitHub #349) is painted again, one whose inputs are all as they were is not.
-  const PaintedFrom from{palette_state, uint64_t(paint)|(t.is_button()?1ull<<60:0)|(bold_key?1ull<<61:0), accent, w.key, t.is_page(), letterboxed(w), slider_bar_shown(t, slider_on), w.extra_mode};
+  // A large value's small icon (render_slot's watch block) stands in a disc hardly larger than itself, or smaller, as the
+  // glyph comes from one font or the other: two thirds of the disc or more, where a tile's own disc leaves half around it.
+  const int disc_size=lv_obj_get_style_width(w.circle,LV_PART_MAIN),glyph_size=lv_font_get_line_height(lv_obj_get_style_text_font(w.icon,LV_PART_MAIN));
+  const bool tight=!w.key&&t.display=="watch"&&disc_size*2<glyph_size*3;
+  const PaintedFrom from{palette_state, uint64_t(paint)|(t.is_button()?1ull<<60:0)|(bold_key?1ull<<61:0)|(tight?1ull<<62:0), accent, w.key, t.is_page(), letterboxed(w), slider_bar_shown(t, slider_on), w.extra_mode};
   if (w.painted == from && !w.panel_dirty) { style_tall(w,t);ring_favorite(w,t);lap(swipe_profile::GEOMETRY); return; }
   w.painted = from;w.panel_dirty=false;
   uint32_t state_color=on?accent:theme::STATE_OFF;
   auto color=lv_color_hex(theme::state(state_color));
   // A tile's disc and its glyph say on and off as a pair (theme::tile_disc), a key tile's too, whose circle is the
   // tile itself and carries its words.
-  const theme::Dress disc_look=theme::tile_disc(state_color,available,w.key);
+  const theme::Dress disc_look=theme::tile_disc(state_color,available,w.key,tight);
   auto circle_color=lv_color_hex(disc_look.ground);
   // Very pale bulbs still need a visible icon: a touch darker on a light card, a touch lighter on a dark one.
   auto icon_color=lv_color_hex(disc_look.ink);

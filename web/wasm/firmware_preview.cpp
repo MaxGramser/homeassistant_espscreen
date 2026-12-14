@@ -400,7 +400,7 @@ bool picture_due(const runtime_tiles::Widgets &w, const runtime_tiles::Tile &t) 
   if (!tile_pictures_supported() || !fresh()) return false;
   // As a round of the loader asks (card_picture_wants): a tile's own picture, a plugin's places, a player's cover.
   const bool cover = w.extra_mode == "media" && !w.cover_mark.empty();
-  if (!t.pictured() && !(w.plugin && plugin_host::pictured(w)) && !cover) return false;
+  if (!(t.pictured() && !keeps_icon(t)) && !(w.plugin && plugin_host::pictured(w)) && !cover) return false;
   if (shows_picture(w.picture) || shows_picture(face_picture(w)) || (cover && !w.cover_shown.empty())) return false;
   const auto owner = owners::tile(w.index);
   return !loader.has(owner) || !loader.settled_for(owner);

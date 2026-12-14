@@ -45,6 +45,7 @@ node web/wasm/test_cover_card.mjs
 node web/wasm/test_page_frame.mjs
 node web/wasm/test_look.mjs
 node web/wasm/test_clock_corners.mjs
+node web/wasm/test_ink_tiles.mjs
 node web/wasm/test_colour_card.mjs
 node web/wasm/test_light_group_key.mjs
 node web/wasm/test_kept_colour.mjs

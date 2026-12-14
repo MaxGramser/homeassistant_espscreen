@@ -72,7 +72,7 @@ inline void paint_ring(lv_layer_t *layer, const Look &v, int ox, int oy) {
   const int cx = ox + p.cx, cy = oy + p.cy;
   const bool known = std::isfinite(v.value);
   const uint32_t raw = known ? colour_at(v, v.value) : theme::STATE_OFF, c = theme::foreground(raw);
-  arc(layer, cx, cy, p.d, p.thick, 150, 390, theme::hex(theme::TRACK));
+  arc(layer, cx, cy, p.d, p.thick, 150, 390, theme::rail(theme::hex(theme::TRACK), theme::hex(theme::CARD)));
   if (known) {
     const float f = share(v, v.value);
     if (f * 240 < 1.0f) {
