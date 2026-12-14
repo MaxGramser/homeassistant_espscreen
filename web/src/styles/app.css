@@ -106,7 +106,7 @@ a:hover { text-decoration: underline; }
   .side-folded .conn { justify-content: center; padding: 4px 0; }
   .side-folded .nav-item { justify-content: center; padding: 0; gap: 0; }
   .side-folded .label-row { justify-content: center; padding: 10px 0 4px; }
-  .side-folded .screen-item .nav-item, .side-folded .screen-item.update .nav-item { padding: 0; position: relative; }
+  .side-folded .screen-item .nav-item, .side-folded .screen-item.update .nav-item, .side-folded .screen-item.plugin-news-row .nav-item { padding: 0; position: relative; }
   .side-folded .screen-item .spin, .side-folded .screen-item .sub-icon, .side-folded .screen-item .row-ring { position: absolute; top: 3px; right: 6px; }
   .side-folded .builds-btn { width: 100%; }
   .side-folded .screen-item .row-ring { width: 10px; height: 10px; border-radius: 50%; background: var(--side-bg); box-shadow: 0 0 0 2px var(--side-bg); }
@@ -151,6 +151,9 @@ a:hover { text-decoration: underline; }
 .screen-item { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 8px; position: relative; }
 .screen-item .nav-item { height: 34px; padding-right: 34px; }
 .screen-item.update .nav-item { padding-right: 58px; }
+/* A row with plugin updates keeps the room of its pill (the puzzle and its number side by side), so a word like Offline
+   never lies under it. */
+.screen-item.plugin-news-row .nav-item { padding-right: 74px; }
 .screen-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Its picture (app 0.4.110, ScreenMini.vue): the screen's own glass with the tiles of its home page, in the screens' light
    look whatever the editor's; a screen that is away is a dark glass. */
@@ -1270,7 +1273,7 @@ td code { white-space: nowrap; }
   .side .label-row #refresh { opacity: 1; }
   .side:not(.sheet) .row-end { position: static; height: auto; }
   .side:not(.sheet) .details-toggle { display: none; }
-  .side:not(.sheet) .screen-item .nav-item, .side:not(.sheet) .screen-item.update .nav-item { padding-right: 8px; }
+  .side:not(.sheet) .screen-item .nav-item, .side:not(.sheet) .screen-item.update .nav-item, .side:not(.sheet) .screen-item.plugin-news-row .nav-item { padding-right: 8px; }
   .side:not(.sheet) #screens { display: contents; }
   .side:not(.sheet) .screen-item { display: contents; }
   .side:not(.sheet) .screen-details { display: none; }
@@ -2018,7 +2021,8 @@ section.advanced code { font-size: 11.5px; }
 .sp-history summary::-webkit-details-marker { display: none; }
 .sp-history[open] summary .ui-icon { transform: rotate(90deg); }
 .sp-history[open] summary { margin-bottom: 8px; }
-.plugin-pill small { font-size: 10.5px; font-weight: 700; margin-left: 1px; }
+.plugin-pill { width: auto; min-width: 24px; padding: 0 4px; display: inline-flex; align-items: center; gap: 1px; }
+.plugin-pill small { font-size: 10.5px; font-weight: 700; line-height: 1; }
 .plugin-news .ui-icon { color: var(--danger); }
 .plugin-update-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .update-hour { max-width: 220px; }

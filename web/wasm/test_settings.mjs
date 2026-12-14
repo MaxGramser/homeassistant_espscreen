@@ -17,7 +17,10 @@ for (const [width, height, dpi] of [[720, 720, 255], [480, 480, 170], [320, 240,
   const send = (exportName, data) => m.ccall(exportName, null, ['string'], [JSON.stringify(data)]);
   const next = () => m.ccall('preview_next_setting', 'string', [], []);
   function tap(x, y) { tick(256); m._preview_touch(x, y, 1); tick(128); m._preview_touch(x, y, 0); tick(256); }
+  // A part on a later sheet of the menu (the CYD shows its two cards one at a time): the pager's next key first.
+  function reach(text) { for (let i = 0; i < 4 && !label(text); i++) tap(width - 12, height - 10); }
   function tapLabel(text) {
+    reach(text);
     const o = label(text); assert.ok(o, `Missing ${text}: ${JSON.stringify(objects().filter(o => o.type === 'label'))}`);
     tap(Math.round((o.x1 + o.x2) / 2), Math.round((o.y1 + o.y2) / 2));
   }

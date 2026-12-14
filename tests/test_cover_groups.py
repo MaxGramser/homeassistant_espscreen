@@ -46,6 +46,14 @@ class CoverTests(unittest.TestCase):
         self.assertEqual(broken['u'], 1)
         self.assertNotIn('s', broken)
 
+    def test_a_group_that_names_its_covers_in_group_entities(self):
+        # The attribute every group carries in a newer Home Assistant (a Zigbee2MQTT group has no `entity_id`).
+        states = living_room()
+        attributes = states['cover.living_room']['attributes']
+        attributes['group_entities'] = attributes.pop('entity_id')
+        self.assertEqual([c['e'] for c in cover_groups.covers('cover.living_room', states)],
+                         ['cover.left', 'cover.right', 'cover.bay', 'cover.broken'])
+
     def test_a_cover_that_is_not_a_group_has_none(self):
         states = living_room()
         self.assertIsNone(cover_groups.covers('cover.left', states))

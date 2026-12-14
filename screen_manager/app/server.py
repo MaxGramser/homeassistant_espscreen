@@ -14,12 +14,14 @@ import socket
 import time
 from datetime import date, datetime, timedelta, timezone
 import math
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 import automations
 import ha_entities
 import calendar_feed
 import chip_revision
 import todo_feed
+import energy_history
+import value_pace
 import alarm_screens
 import doorbell
 import durations
@@ -36,6 +38,7 @@ import talk_bridge
 import calls
 import shops
 import sounds
+import button_images
 import board_steps
 import screen_files
 import screen_source
@@ -45,9 +48,13 @@ import screen_video
 import debug_sensors
 import screen_hang
 import screen_labels
+import button as button_tile
+import saver_menu
 import screen_saver
 import saver_photos
 import feedback
+import plugin_fetch
+import quiet_logs
 import reports
 import build_server
 import build_files
@@ -76,7 +83,7 @@ import drawn_text
 import home_facts
 import text_tile
 import template_service
-from updates import Updater
+from updates import Updater, entry_host as esphome_entry_host
 import core
 import entity_settings
 import plugins
@@ -200,10 +207,12 @@ def samples(events, begin, span):
     return out
 
 class Refused(ConnectionError):
-    """Home Assistant answered a command with an error; `detail` is its own message."""
-    def __init__(self, detail=''):
+    """Home Assistant answered a command with an error; `detail` is its own message and `code` its websocket code
+    (`unknown_error`: an exception the integration did not handle, such as a NotImplementedError)."""
+    def __init__(self, detail='', code=''):
         super().__init__('Home Assistant refused the command.')
         self.detail = detail
+        self.code = code
 
 
 def rounded(value):
@@ -334,6 +343,14 @@ class HomeAssistant:
         self.calendar_requests = asyncio.Queue()
         # What a screen asks of a to-do list (todo_feed.EVENT): {inbox, entity, i, a, n, t}, for Manager.todo_loop.
         self.todo_requests = asyncio.Queue()
+        # A tap on the screensaver's card of a screen's settings page (saver_menu.EVENT): {inbox, session, k, v}, for
+        # Manager.saver_menu_loop.
+        self.saver_menu_requests = asyncio.Queue()
+        # A press of a button tile that has a Home Assistant action (button.EVENT): {inbox, session, rev, key, press},
+        # for Manager.button_loop.
+        self.button_requests = asyncio.Queue()
+        # What a screen's energy history card asks for (energy_history.EVENT): a view of a period, for Manager.energy_loop.
+        self.energy_requests = asyncio.Queue()
         # A player's library (firmware 0.24.0+): a folder a screen opens and an item it plays, for Manager.media_loop.
         self.media_requests = asyncio.Queue()
         # A plugin's question to the app (docs/PLUGINS.md, tessera::send): answered by Plugins.answer.
@@ -387,7 +404,7 @@ class HomeAssistant:
                         future.set_result(data.get('result'))
                     else:
                         error = data.get('error') if isinstance(data.get('error'), dict) else {}
-                        future.set_exception(Refused(str(error.get('message') or '')))
+                        future.set_exception(Refused(str(error.get('message') or ''), str(error.get('code') or '')))
             elif data.get('type') == 'event':
                 event = data.get('event', {})
                 body = event.get('data', {})
@@ -408,9 +425,18 @@ class HomeAssistant:
                 elif event.get('event_type') == calendar_feed.EVENT:
                     if self.calendar_requests.qsize() < 32:
                         self.calendar_requests.put_nowait(body)
+                elif event.get('event_type') == energy_history.EVENT:
+                    if self.energy_requests.qsize() < 32:
+                        self.energy_requests.put_nowait(body)
                 elif event.get('event_type') == todo_feed.EVENT:
                     if self.todo_requests.qsize() < 64:
                         self.todo_requests.put_nowait(body)
+                elif event.get('event_type') == button_tile.EVENT:
+                    if self.button_requests.qsize() < 32:
+                        self.button_requests.put_nowait(body)
+                elif event.get('event_type') == saver_menu.EVENT:
+                    if self.saver_menu_requests.qsize() < 16:
+                        self.saver_menu_requests.put_nowait(body)
                 elif event.get('event_type') == PLUGIN_EVENT:
                     if self.plugin_requests.qsize() < 32:
                         self.plugin_requests.put_nowait(body)
@@ -623,8 +649,8 @@ class HomeAssistant:
             language = self.language_of()
             names = await self.request('frontend/get_translations', language=language, category='services')
             if isinstance((names or {}).get('resources'), dict):
-                self.service_names = names['resources']
-                self.service_names_by_language = {language: names['resources']}
+                self.service_names = {**names['resources'], **await self.selector_words(language)}
+                self.service_names_by_language = {language: self.service_names}
             by_language = {}
             for code in dict.fromkeys((language, 'en')):
                 words = {}
@@ -647,6 +673,16 @@ class HomeAssistant:
             # The editor then shows the names services.yaml still carries, and tiles keep their raw states.
             LOG.info('No action names or state words from Home Assistant (%s)', type(error).__name__)
 
+    async def selector_words(self, language):
+        """Home Assistant's words for the choices of an action's lists (component.<domain>.selector.<key>.options.<value>:
+        a light's Flash is Short or Long), which its own action form shows; nothing when it does not answer."""
+        try:
+            found = await self.request('frontend/get_translations', language=language, category='selector')
+        except (Refused, TimeoutError, ConnectionError):
+            return {}
+        resources = (found or {}).get('resources')
+        return resources if isinstance(resources, dict) else {}
+
     async def service_names_in(self, language):
         """Home Assistant's names of actions in `language` (the editor's), fetched once per language; the screens' own
         when Home Assistant doesn't answer."""
@@ -655,7 +691,8 @@ class HomeAssistant:
         if language not in self.service_names_by_language:
             try:
                 names = await self.request('frontend/get_translations', language=language, category='services')
-                self.service_names_by_language[language] = (names or {}).get('resources') or self.service_names
+                found = (names or {}).get('resources')
+                self.service_names_by_language[language] = {**found, **await self.selector_words(language)} if isinstance(found, dict) and found else self.service_names
             except (Refused, TimeoutError, ConnectionError):
                 return self.service_names
         return self.service_names_by_language[language]
@@ -785,6 +822,9 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=light_effects.OPTIONS_EVENT)
                     await self.request('subscribe_events', event_type=calendar_feed.EVENT)
                     await self.request('subscribe_events', event_type=todo_feed.EVENT)
+                    await self.request('subscribe_events', event_type=saver_menu.EVENT)
+                    await self.request('subscribe_events', event_type=button_tile.EVENT)
+                    await self.request('subscribe_events', event_type=energy_history.EVENT)
                     await self.request('subscribe_events', event_type=PLUGIN_EVENT)
                     await self.request('subscribe_events', event_type=media_library.BROWSE_EVENT)
                     await self.request('subscribe_events', event_type=media_library.PLAY_EVENT)
@@ -892,20 +932,35 @@ class HomeAssistant:
     PICTURE_LIMITS = {'snapshot': 8 * 1024 * 1024, 'entity': 4 * 1024 * 1024, 'thumbnail': 2 * 1024 * 1024,
                       'photo': saver_photos.MAX_PHOTO_BYTES}
 
+    # How many times a public picture may move before it counts as gone.
+    PICTURE_MOVES = 3
+
     async def picture_bytes(self, url, headers, kind, timeout=None, **options):
-        """The bytes at `url`, never more than the limit of its `kind` (PICTURE_LIMITS), never through a redirect."""
+        """The bytes at `url`, never more than the limit of its `kind` (PICTURE_LIMITS). One of Home Assistant's own
+        (sent with the token) never follows a redirect (GitHub #77); a public one follows it to another public address,
+        checked as the first was (_allow_media_url), a few times at most (GitHub #552: a station's logo that moved to
+        another host). A redirect not followed is no picture, never its page handed on as one."""
         limit = self.PICTURE_LIMITS[kind]
-        async with self.session.get(url, headers=headers, timeout=ClientTimeout(total=timeout or picture_sources.FETCH_SECONDS),
-                                    allow_redirects=False, **options) as response:
-            response.raise_for_status()
-            if (response.content_length or 0) > limit:
-                raise ValueError('picture too large')
-            raw = bytearray()
-            async for chunk in response.content.iter_chunked(65536):
-                raw += chunk
-                if len(raw) > limit:
+        for _move in range(self.PICTURE_MOVES + 1):
+            async with self.session.get(url, headers=headers, timeout=ClientTimeout(total=timeout or picture_sources.FETCH_SECONDS),
+                                        allow_redirects=False, **options) as response:
+                if 300 <= response.status < 400:
+                    location = response.headers.get('Location')
+                    target = urljoin(url, location) if location else ''
+                    if 'Authorization' in headers or not target or not await self._allow_media_url(target):
+                        raise ValueError('picture moved')
+                    url = target
+                    continue
+                response.raise_for_status()
+                if (response.content_length or 0) > limit:
                     raise ValueError('picture too large')
-            return bytes(raw)
+                raw = bytearray()
+                async for chunk in response.content.iter_chunked(65536):
+                    raw += chunk
+                    if len(raw) > limit:
+                        raise ValueError('picture too large')
+                return bytes(raw)
+        raise ValueError('picture moved too often')
 
     async def picture_address(self, address, allowed, what='picture'):
         """(url, headers) of a picture's address: a path of Home Assistant's own that `allowed(path)` takes, with the
@@ -921,7 +976,8 @@ class HomeAssistant:
         if address.startswith(('http://', 'https://')):
             if not await self._allow_media_url(address):
                 raise ValueError(f'unsafe {what} address')
-            return address, {}
+            # A User-Agent that names the app and where to find it: Wikimedia and others refuse a library's own (GitHub #552).
+            return address, {'User-Agent': plugin_fetch.USER_AGENT}
         raise ValueError(f'unknown {what} address')
 
     async def camera_image(self, entity):
@@ -1106,6 +1162,20 @@ class HomeAssistant:
                 raise ValueError(t('addon.errors.automations.refused', reason=str((answer or {}).get('message', ''))[:200]))
             response.raise_for_status()
 
+    async def automation_config(self, automation_id):
+        """One automation's config as Home Assistant's own editor reads it, or None when it cannot be read (one in a
+        package, or no administrator token)."""
+        try:
+            async with self.session.get(f'{self.base}/config/automation/config/{automation_id}',
+                                        headers={'Authorization': 'Bearer ' + self.token},
+                                        timeout=ClientTimeout(total=15)) as response:
+                if response.status != 200:
+                    return None
+                answer = await response.json(content_type=None)
+                return answer if isinstance(answer, dict) else None
+        except (ClientError, asyncio.TimeoutError):
+            return None
+
     async def delete_automation(self, automation_id):
         """Remove one automation, as Home Assistant's own editor does."""
         async with self.session.delete(f'{self.base}/config/automation/config/{automation_id}',
@@ -1215,6 +1285,8 @@ class Manager:
         self.page_values = {}
         self.history_wake = asyncio.Event()
         self.forecasts = {}
+        # When each tile of today (energy_history.TILES) last had its hours worked out.
+        self.energy_tiles_at = {}
         # The template tiles' results from Home Assistant (docs/TEXT_TILE.md).
         self.templates = template_service.TemplateService(ha)
         # The to-do lists' items from Home Assistant (docs/TODO.md), and when each list last went to a screen.
@@ -1235,6 +1307,8 @@ class Manager:
         # Updates said in Home Assistant: the firmware's and the plugins' (update_notice.py).
         self.update_notice = update_notice.UpdateNotice(self)
         self.icons = screen_icons.ScreenIcons(self, self.path.parent)
+        # The buttons' own photos (docs/BUTTON.md, "A picture"), kept in the app's data for good.
+        self.button_images = button_images.ButtonImages(self.path.parent)
         # What the screens do when an alarm goes off (Events, Alarm; docs/ALARM_PANEL.md): set once per alarm.
         self.alarm_screens = alarm_screens.AlarmScreens(self.path.parent)
         # The files screens download from the camera port (docs/SCREEN_FILES.md), and the sounds among them (docs/SOUNDS.md).
@@ -1259,6 +1333,8 @@ class Manager:
         # each screen holds, by its session: a screen that starts a new session gets it again.
         self.savers = screen_saver.ScreenSavers(self.path.parent / 'screensavers.json')
         self.saver_sent = {}
+        # The last screensaver card each screen's settings page holds (saver_menu.py), by inbox: (session, message).
+        self.saver_menu_sent = {}
         self.saver_shown = {}  # the player each screen's screensaver shows, by inbox
         # The photos step (app 0.4.89, saver_photos.py): a folder of Home Assistant's media, walked per screen.
         self.photos = saver_photos.Photos(lambda kind, **data: self.ha.request(kind, **data),
@@ -1285,6 +1361,9 @@ class Manager:
         self._verified_screens_key, self._verified_screens = None, {}
         self._watched_key, self._watched = None, set()
         self._seen_registry = None
+        # A tile drawn from sensors goes to its screen at most once every few seconds (value_pace.py, GitHub #539), and
+        # the timer that wakes the sync loop at the next beat.
+        self.value_pace, self._pace_wake = value_pace.ValuePace(), None
         # Inbox entity ids seen this run with their Home Assistant device, and old inbox ids that a screen
         # now reports under a new id (see follow_renamed_inboxes); the updater follows a screen through them.
         self._inbox_devices, self.aliases = {}, {}
@@ -1330,6 +1409,7 @@ class Manager:
                                                    platform_of=getattr(self.ha, 'platform_of', None))
         self.ha.widen = self.players.widened
         self.shelves, self.folders, self.browsable, self.browse_probes = {}, OrderedDict(), {}, {}
+        self.unbrowsable = set()  # players whose integration has no library (GitHub #505)
         self.grounds, self.ground_reads, self.started = OrderedDict(), {}, {}
         self.thumbnails = OrderedDict()
         # The covers a player at rest shows on its cover tile (rest_mosaic.py): its folder's covers (entity ->
@@ -2540,9 +2620,13 @@ class Manager:
 
     def player_browsable(self, entity, widest):
         """Whether a player's library opens. A player that says BROWSE_MEDIA does; Spotify at rest says nothing but
-        answers the action all the same, so a player that does not say it is asked once (and again a while after a no)."""
+        answers the action all the same, so a player that does not say it is asked once (and again a while after a no).
+        A player whose integration has no library at all (Home Assistant answers `unknown_error`: its NotImplementedError,
+        which it logs as an error each time) is not asked again while the app runs (GitHub #505)."""
         if widest & media_library.BROWSE_MEDIA:
             return True
+        if entity in self.unbrowsable:
+            return False
         known = self.browsable.get(entity)
         if known and (known[1] or time.monotonic() - known[0] < media_library.BROWSABLE_SECONDS):
             return known[1]
@@ -2558,6 +2642,8 @@ class Manager:
             self.folders[(entity, None)] = (time.monotonic(), folder)
         except Exception as error:
             LOG.info('The library of %s does not open (%s)', entity, type(error).__name__)
+            if isinstance(error, Refused) and error.code == 'unknown_error':
+                self.unbrowsable.add(entity)
         finally:
             self.browse_probes.pop(entity, None)
         self.browsable[entity] = (time.monotonic(), found)
@@ -2697,6 +2783,7 @@ class Manager:
         while len(self.folders) > 32:
             self.folders.popitem(last=False)
         self.browsable[entity] = (time.monotonic(), True)
+        self.unbrowsable.discard(entity)
         return folder
 
     async def spotify_route(self, entity, top=None):
@@ -2878,6 +2965,145 @@ class Manager:
                                              (picture_question.Place(0, 0, *box, fit='shrink'),), formats=('bmp24',))
         found = await self.pictures.picture('', None, question)
         return (found.etag, found.body) if found is not None and found.state == 'ok' else None
+
+    async def energy_loop(self):
+        """Answer what a screen's energy history card asks for (docs/ENERGY_HISTORY.md), a few at a time."""
+        limit = asyncio.Semaphore(3)
+
+        async def answer(request):
+            async with limit:
+                try:
+                    await self.answer_energy(request)
+                except (ClientError, ConnectionError, TimeoutError, OSError, ValueError, Refused) as error:
+                    # Nothing is sent: the card says it has no data and asks again when it is opened again.
+                    LOG.info('No energy history (%s)', type(error).__name__)
+                except Exception as error:
+                    LOG.warning('Energy history was not sent (%s)', type(error).__name__)
+        while True:
+            request = await self.ha.energy_requests.get()
+            asyncio.ensure_future(answer(request))
+
+    def energy_shown(self, inbox):
+        """What a screen may ask the energy history of: a screen that has an energy card or an energy tile on its
+        layout may ask for the house, its sources and every device of the Energy settings; any other screen only for
+        the devices whose sensor is a tile of its own."""
+        layout = self.layouts.get(inbox) or {}
+        entities = {tile.get('entity') for tile in layout.get('tiles') or []}
+        house = bool(entities & ({ENERGY_TILE} | set(energy_history.TILES)))
+        prefs = self.energy_prefs()
+        devices = {d.get('stat_consumption') for d in prefs.get('device_consumption') or []
+                   if house or entities & {d.get('stat_consumption'), d.get('stat_rate')}}
+        return house, devices - {None}
+
+    async def answer_energy(self, request):
+        """One screen's question: a screen with the module that says it can draw the answer, a view its layout
+        allows, one fetch of the period's statistics shared by every screen and view that asks for it soon after."""
+        if not isinstance(request, dict):
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        asked = energy_history.request(request)
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not asked or not screen or not screen.get('online'):
+            return
+        if energy_history.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        if hasattr(self.ha, 'request'):
+            await self.load_energy_prefs()
+        house, devices = self.energy_shown(inbox)
+        prefs = self.energy_prefs()
+        # The live energy card's circles carry a device's power sensor: its energy statistic is what the app sums.
+        stat = energy_history.device_for(prefs, asked['id']) or asked['id'] if asked['id'] else ''
+        if asked['view'] in ('usage', 'solar', 'storage') or (asked['view'] == 'devices' and not asked['id']):
+            if not house:
+                return
+        elif stat not in devices:
+            return
+        action = self.transport(inbox, screen)
+        if not action:
+            return
+        src = energy_history.sources(prefs)
+        tz = getattr(self.ha, 'time_zone', None) or timezone.utc
+        w = energy_history.window(asked['span'], asked['back'], energy_history.now_utc(), tz)
+        data = await self.energy_data(src, w)
+        fc = None
+        if asked['view'] == 'solar' and w.now_index >= 0:
+            try:
+                fc = await self.cached(self.forecasts, ('energy', 'solar_forecast'), 900,
+                                       lambda: self.ha.request('energy/solar_forecast'))
+                fc = energy_history.forecast_buckets(fc, src.forecasts, w) if fc else None
+            except Exception:  # a forecast is a nicety: the bars go out without it
+                fc = None
+        charge = now = None
+        if asked['view'] == 'storage':
+            # The batteries' charge per bucket (the recorder's mean of stat_soc) and of the moment (their sensors).
+            charge = await self.energy_charge(src, w)
+            now = energy_history.charge_now(src, self.ha.states, power_w=energy_flow.power_w)
+            now['at'] = energy_history.now_utc().timestamp()
+        glyph = lambda icon: tile_icons.GLYPHS.get(icon[4:]) if isinstance(icon, str) and icon.startswith('mdi:') else None
+        message = energy_history.message(asked['view'], w, src, data, glyph=glyph,
+                                         icons=await self.energy_names(src),
+                                         device=stat if asked['view'] == 'device' else '',
+                                         group=stat if asked['view'] == 'devices' else '',
+                                         page=asked['page'], per=asked['per'], fc=fc, charge=charge, now=now)
+        # The answer names what was asked, so the card that asked by a power sensor knows it as its own.
+        if asked['id']:
+            message['id'] = asked['id']
+        await self.send_auxiliary(inbox, message, action, request)
+
+    async def energy_names(self, src):
+        """The devices' labels as Home Assistant's energy cards write them (energy_history.names), with the recorder's
+        names for a statistic no sensor stands behind, asked once an hour."""
+        devices = {item.get('id'): item for item in getattr(self.ha, 'devices', None) or () if isinstance(item, dict)}
+        metadata = {}
+        missing = energy_history.unnamed_statistics(src, self.ha.states)
+        if missing:
+            found = await self.cached(self.forecasts, ('energy', 'metadata', tuple(missing)), 3600,
+                                      lambda: self.ha.request('recorder/get_statistics_metadata', statistic_ids=missing))
+            metadata = {item.get('statistic_id'): item for item in found or [] if isinstance(item, dict)}
+        return energy_history.names(src, self.ha.states, self.registry_index(), devices, metadata)
+
+    def power_labels(self):
+        """The energy card's devices by power sensor, named as Home Assistant's live view names them
+        (computeEnergyDeviceLabels for stat_rate, energy_history.labels)."""
+        devices = {item.get('id'): item for item in getattr(self.ha, 'devices', None) or () if isinstance(item, dict)}
+        rates = [(d.get('stat_rate'), d.get('name')) for d in self.energy_prefs().get('device_consumption') or []
+                 if isinstance(d, dict) and d.get('stat_rate')]
+        return energy_history.labels(rates, self.ha.states, self.registry_index(), devices)
+
+    async def energy_data(self, src, w):
+        """The changes of every statistic of the Energy settings in a period, from a short cache: the period that
+        holds now is fetched again after two minutes, an older one after half an hour."""
+        ids = src.ids()
+        key = ('energy', w.span, w.starts[0], tuple(ids))
+        ttl = energy_history.CACHE_SECONDS[w.now_index >= 0]
+        cached = self.card_histories.get(key)
+        if cached and time.monotonic() - cached[0] < ttl:
+            return cached[1]
+        fetch = self.card_history_fetches.get(key)
+        if fetch is None:
+            fetch = asyncio.ensure_future(energy_history.fetch(self.ha, ids, w))
+            self.card_history_fetches[key] = fetch
+            fetch.add_done_callback(lambda _: self.card_history_fetches.pop(key, None))
+        data = await asyncio.shield(fetch)
+        self.card_histories[key] = (time.monotonic(), data)
+        return data
+
+    async def energy_charge(self, src, w):
+        """The batteries' charge per bucket of a period (energy_history.fetch_charge), kept as the energy is."""
+        ids = tuple(b.soc for b in src.batteries if b.soc)
+        if not ids or w.span == 'year':
+            return {}
+        key = ('energy-charge', w.span, w.starts[0], ids)
+        cached = self.card_histories.get(key)
+        if cached and time.monotonic() - cached[0] < energy_history.CACHE_SECONDS[w.now_index >= 0]:
+            return cached[1]
+        try:
+            data = await energy_history.fetch_charge(self.ha, src, w)
+        except Exception:  # noqa: BLE001 - the bars go out without the line
+            data = {}
+        self.card_histories[key] = (time.monotonic(), data)
+        return data
 
     async def card_history_loop(self):
         """Answer the history a screen asks for when a card opens, a few at a time."""
@@ -3096,24 +3322,47 @@ class Manager:
         return header_bar.message(layout, self.ha.states, self.registry_index(), getattr(self.ha, 'units', {}), getattr(self.ha, 'time_zone', None),
                                   getattr(self.ha, 'state_words', None), features, cards)
 
-    def needs_firmware(self, inbox, layout, screen=None):
-        """Version string the screen must run first, or None when the layout can be sent."""
-        needed=min_firmware(layout)
-        if needed and not ((self.firmware_version(inbox, screen) or (0,0,0)) >= needed):
-            return '.'.join(str(part) for part in needed)
-        # A template tile: a screen whose hello names text_card (module text_card, a full-tier build) draws it.
+    def _modules_asked(self, inbox, layout):
+        """(firmware, kind) of each tile of the layout that only a screen with a module of its own draws, and that this
+        screen's last hello says it lacks: a template tile, a to-do tile, the Call tile."""
         # Judged by what the screen said in its last hello, also while it is away (GitHub #452: an offline screen's features
         # were an empty set, so every template, to-do and call tile asked for a firmware the screen had long had).
         sender = self.page_senders.get(inbox)
         features = sender.known_features() if sender is not None and hasattr(sender, 'known_features') else getattr(sender, 'features', None)
-        if features is not None and text_tile.unsupported(layout.get('tiles', []), features):
-            return text_tile.FIRMWARE
+        tiles = layout.get('tiles', [])
+        found = []
+        # A template tile: a screen whose hello names text_card (module text_card, a full-tier build) draws it.
+        if features is not None and text_tile.unsupported(tiles, features):
+            found.append((text_tile.FIRMWARE, 'text'))
         # A to-do tile: a screen whose hello names todo_card (module todo, a full-tier build) draws it.
-        if features is not None and todo_feed.unsupported(layout.get('tiles', []), features):
-            return todo_feed.FIRMWARE
+        if features is not None and todo_feed.unsupported(tiles, features):
+            found.append((todo_feed.FIRMWARE, 'todo'))
         # The Call tile: a screen whose hello names call (module call, a P4 with a microphone and a speaker) draws it.
-        if calls.unsupported(layout.get('tiles', []), features):
-            return calls.FIRMWARE
+        if calls.unsupported(tiles, features):
+            found.append((calls.FIRMWARE, 'call'))
+        return found
+
+    def needs_firmware(self, inbox, layout, screen=None):
+        """Version string the screen must run first, or None when the layout can be sent."""
+        needed=min_firmware(layout)
+        running = self.firmware_version(inbox, screen) or (0, 0, 0)
+        if needed and not (running >= needed):
+            return '.'.join(str(part) for part in needed)
+        # A tile of a module the screen lacks asks for the firmware that brought the module only while the screen runs
+        # an older one; on a newer one its build has no such module (missing_module).
+        for firmware, _kind in self._modules_asked(inbox, layout):
+            if running < tuple(int(part) for part in firmware.split('.')):
+                return firmware
+        return None
+
+    def missing_module(self, inbox, layout, screen=None):
+        """The kind of tile ('text', 'todo', 'call') a screen with a new enough firmware cannot draw because its build
+        has no module for it (GitHub #538: a 4 MB screen builds the lite tier, without the template tile), or None. A
+        newer firmware would not help it, so it is told what the tile needs instead (addon.errors.layout.<kind>_not_built)."""
+        running = self.firmware_version(inbox, screen) or (0, 0, 0)
+        for firmware, kind in self._modules_asked(inbox, layout):
+            if running >= tuple(int(part) for part in firmware.split('.')):
+                return kind
         return None
 
     def save(self, inbox, data):
@@ -3141,6 +3390,9 @@ class Manager:
         needed = self.needs_firmware(inbox, layout, screen)
         if needed:
             raise ValueError(t('addon.errors.layout.firmware_first', version=needed))
+        missing = self.missing_module(inbox, layout, screen)
+        if missing:
+            raise ValueError(t(f'addon.errors.layout.{missing}_not_built'))
         # Settings change through their own call (change_settings). A page from before app 0.2.57 still sends them
         # with the tiles: a screen that owns its settings ignores them, so a stale form never undoes a change
         # made on the screen; other screens keep taking them, as before.
@@ -3364,6 +3616,18 @@ class Manager:
             self._watched_key, self._watched = key, watched
         return set(self._watched)
 
+    async def load_energy_prefs(self):
+        """Home Assistant's Energy settings, read again after ENERGY_PREFS_SECONDS (energy/get_prefs)."""
+        async def prefs():
+            try:
+                return await self.ha.request('energy/get_prefs')
+            except Refused:
+                return {}  # no Energy settings yet: the card says where to add them
+        await self.cached(self.forecasts, 'energy/get_prefs', ENERGY_PREFS_SECONDS, prefs)
+        # Home Assistant away is no answer: asked again with the next message rather than in five minutes.
+        if not isinstance(self.forecasts['energy/get_prefs'][1], dict):
+            self.forecasts.pop('energy/get_prefs', None)
+
     def energy_prefs(self):
         """Home Assistant's Energy settings as last read (energy/get_prefs), {} before the first answer."""
         entry = self.forecasts.get('energy/get_prefs')
@@ -3376,6 +3640,33 @@ class Manager:
             except Exception: value=[]
             entry=(time.monotonic(),value);store[key]=entry
         return entry[1]
+
+    async def energy_today(self, entity):
+        """Today's hours of the house's use (screen.energy_today) or its solar (screen.solar_today), as the energy
+        history's day of today; an empty day where Home Assistant does not answer."""
+        self.energy_tiles_at[entity] = time.monotonic()
+        view = 'solar' if entity == 'screen.solar_today' else 'usage'
+        if hasattr(self.ha, 'request'):
+            await self.load_energy_prefs()
+        src = energy_history.sources(self.energy_prefs())
+        tz = getattr(self.ha, 'time_zone', None) or timezone.utc
+        w = energy_history.window('day', 0, energy_history.now_utc(), tz)
+        try:
+            data = await self.energy_data(src, w) if hasattr(self.ha, 'request') else {}
+        except (ClientError, ConnectionError, TimeoutError, OSError, ValueError, Refused):
+            data = {}
+        fc = None
+        if view == 'solar' and src.forecasts and hasattr(self.ha, 'request'):
+            try:
+                raw = await self.cached(self.forecasts, ('energy', 'solar_forecast'), 900, lambda: self.ha.request('energy/solar_forecast'))
+                fc = energy_history.forecast_buckets(raw, src.forecasts, w) if raw else None
+            except Exception:  # a forecast is a nicety
+                fc = None
+        return energy_history.tile(energy_history.message(view, w, src, data, fc=fc))
+
+    def energy_due(self, tile):
+        """A tile of today is sent again with fresh hours every few minutes."""
+        return time.monotonic() - self.energy_tiles_at.get(tile['entity'], 0.0) > energy_history.TILE_SECONDS
 
     def calendar_due(self, tile):
         """A calendar card's events are a few minutes old: it is sent again with fresh ones."""
@@ -3487,22 +3778,22 @@ class Manager:
             tile={**tile,'name':options['play'].get('title') or ''}
         # A light's effects page (app 0.2.83) names the device's selects and numbers as Home Assistant does, with its icons.
         light=tile['entity'].startswith('light.')
-        if tile['entity'] == ENERGY_TILE and hasattr(self.ha, 'request'):
-            async def prefs():
-                try:
-                    return await self.ha.request('energy/get_prefs')
-                except Refused:
-                    return {}  # no Energy settings yet: the card says where to add them
-            await self.cached(self.forecasts, 'energy/get_prefs', ENERGY_PREFS_SECONDS, prefs)
-            # Home Assistant away is no answer: asked again with the next message rather than in five minutes.
-            if not isinstance(self.forecasts['energy/get_prefs'][1], dict):
-                self.forecasts.pop('energy/get_prefs', None)
+        # A device of the Energy settings opens its energy history where the screen draws it (module energy_history).
+        energy_device = (features is not None and energy_history.FEATURE in features and tile['entity'].startswith('sensor.'))
+        if (tile['entity'] == ENERGY_TILE or energy_device) and hasattr(self.ha, 'request'):
+            await self.load_energy_prefs()
         # A screen that draws the weather card's week (its hello says weather_week) takes seven days and 48 hours.
         week=features is not None and WEATHER_WEEK in features
         extra=extras(tile,states,forecast,getattr(self.ha,'time_zone',None),hourly,device=device,energy=self.energy_prefs() if tile['entity'] == ENERGY_TILE else None,
                      home_name=getattr(self.ha,'location_name','') if tile['entity'] == ENERGY_TILE else '',
+                     energy_labels=self.power_labels() if tile['entity'] == ENERGY_TILE else None,
                      entries=self.registry_index() if light or (tile.get('options') or {}).get('display') == 'map' else None,words=getattr(self.ha,'state_words',None) if light else None,
                      icon_of=row_icon if light else None,device_name=self.device_name_of(tile['entity']) if light else None,week=week)
+        if energy_device and energy_history.device_for(self.energy_prefs(), tile['entity']):
+            extra = {**(extra or {}), 'eh': 1}
+        # Used today and Solar today (module energy_history): today's hours, to a screen that draws them.
+        if tile['entity'] in energy_history.TILES and features is not None and energy_history.FEATURE in features:
+            extra = {**(extra or {}), 'et': await self.energy_today(tile['entity'])}
         if tile['entity'].startswith('vacuum.'):
             ha_catalogue.chip_words(extra,tile['entity'],self.ha.states,device,getattr(self.ha,'state_words',None))
             # The card of the module (vacuum_card.py): its map, its rooms, its routines and why it stopped, to a screen
@@ -3713,6 +4004,9 @@ class Manager:
         if needed:
             self.status[inbox]=english('addon.status.firmware_needed', version=needed)
             return False
+        if self.missing_module(inbox, layout, screen):
+            self.status[inbox] = english('addon.status.not_built')
+            return False
         tiles = layout['tiles']
         layout_msg = self.layout_message(inbox, layout, screen)
         try:
@@ -3743,6 +4037,11 @@ class Manager:
                 reuse = False
             if reuse and tile['entity'].startswith('todo.') and self.todo_due(tile):
                 reuse = False
+            if reuse and tile['entity'] in energy_history.TILES and self.energy_due(tile):
+                reuse = False
+            # Drawn anew only because sensors changed: it waits for its beat (value_pace.py).
+            if not reuse and not full and i < len(previous['states']) and self.paced((inbox, i), {tile['entity'], *self.related_entities(tile, inbox)}, dirty):
+                reuse = True
             # A screen on this route has no hello, and none of the flags a newer option needs.
             states.append(previous['states'][i] if reuse else await self.tile_message(i, tile, features=frozenset(), inbox=inbox))
         outgoing = []
@@ -3822,8 +4121,24 @@ class Manager:
         if registry is not self._seen_registry:
             # A new registry can change names and display precision: rebuild everything once.
             self._seen_registry = registry
-            return None
+            dirty = None
+        # The tiles drawn from sensors whose beat came (value_pace.py): their sensors count as changed once more.
+        again, due = self.value_pace.beat(time.monotonic())
+        if dirty is not None:
+            dirty |= again
+        if self._pace_wake is not None:
+            self._pace_wake.cancel()
+            self._pace_wake = None
+        if due is not None:
+            # Wakes the sync loop at the next beat; a pass sooner simply keeps the tiles that wait.
+            self._pace_wake = asyncio.get_running_loop().call_later(max(0.0, due - time.monotonic()), self.ha.changed.set)
         return dirty
+
+    def paced(self, key, shown, dirty):
+        """Whether a tile or a page's top bar, which shows the entities `shown` and is drawn anew because of `dirty`,
+        keeps what it sent until its beat: only sensors changed and it went out within the beat (value_pace.py, GitHub
+        #539). `key` names it on its screen."""
+        return not self.value_pace.go(key, set(shown) & dirty, time.monotonic())
 
     async def run(self):
         while True:
@@ -4027,7 +4342,9 @@ class Manager:
         message = screen_saver.message(choice, self.ha.states, pictures, core.words, media_extras, self.player_ground, keys,
                                        held=self.saver_shown.get(screen.get('id'), ''), bar=self.saver_item if row else None,
                                        broken=broken, faces=faces, photos=photos, plugins=self.saver_plugins(screen, choice),
-                                       paper=is_paper(screen))
+                                       paper=is_paper(screen),
+                                       library=screen_saver.LIBRARY_FEATURE in (getattr(sender, 'features', None) or ()),
+                                       zone=getattr(self.ha, 'time_zone', None))
         # A plugin's face or step gets its options with the manifest's defaults, as a plugin tile does (plugin API 0.14).
         if 'pf' in message and core.plugins_enabled():
             message['pf']['o'] = self.plugins.saver_values(screen.get('id'), message['pf']['p'], message['pf']['o'])
@@ -4045,7 +4362,8 @@ class Manager:
 
     async def sync_saver(self, inbox, screen):
         with self.drawing(inbox, screen):
-            return await self._sync_saver(inbox, screen)
+            await self._sync_saver(inbox, screen)
+            await self._sync_saver_menu(inbox, screen)
 
     async def _sync_saver(self, inbox, screen):
         """Tell a screen that takes a screensaver (its hello lists it, firmware 0.29.0+) what it shows now, whenever that
@@ -4073,6 +4391,113 @@ class Manager:
             self.saver_sent[inbox] = key
             self.saver_shown[inbox] = message.get('e', '') if message['k'] == 'media' else ''
             LOG.info('Screensaver on %s: %s', screen.get('name', inbox), message['k'] or 'dark')
+
+    # ----- The screensaver on a screen's own settings page (saver_menu.py, module saver_menu) -----
+    def saver_menu_screen(self, screen):
+        """What a screen can show in its screensaver, for the card on its settings page: its board's pictures, the steps
+        and faces its hello names, and the savers of the plugins it runs with the step each stands in for."""
+        features = getattr(self.page_senders.get(screen.get('id')), 'features', None) or ()
+        kinds = self.plugins.saver_kinds(screen.get('id')) if core.plugins_enabled() else {}
+        return saver_menu.Screen(pictures=bool(picture_question.box(screen, 'full')),
+                                 photos=screen_saver.PHOTOS_FEATURE in features,
+                                 faces=screen_saver.FACES_FEATURE in features,
+                                 library=screen_saver.LIBRARY_FEATURE in features,
+                                 plugins={key: kind['step'] for key, (_, kind) in kinds.items()})
+
+    def saver_menu_message(self, screen):
+        """The card for this screen in its language (saver_menu.message): the app's words for its rows and options, the
+        plugins' own for their savers."""
+        language = i18n.screen_language()
+        names = {key: entry.text(kind['name'], language)
+                 for key, (entry, kind) in (self.plugins.saver_kinds(screen.get('id')) if core.plugins_enabled() else {}).items()}
+        return saver_menu.message(self.saver_choice(screen), self.saver_menu_screen(screen),
+                                  lambda key: screen_t(f'addon.screen.saver.{key}'), names)
+
+    async def _sync_saver_menu(self, inbox, screen):
+        """Tell a screen whose hello says saver_menu what its settings page offers for the screensaver: whenever that
+        changes (an edit in the editor, a tap on another screen of the same device, a plugin built in) and once in every
+        new session, the way the screensaver itself is told (_sync_saver)."""
+        sender = self.page_senders.get(inbox)
+        if not sender or sender.protocol != 2 or not sender.confirmed or not screen.get('device_id') \
+                or saver_menu.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        message = self.saver_menu_message(screen)
+        key = (sender.session, json.dumps(message, sort_keys=True))
+        if self.saver_menu_sent.get(inbox) == key:
+            return
+        try:
+            delivered = await sender.auxiliary(message, session=sender.session, revision=sender.confirmed)
+        except Exception as error:
+            self.saver_menu_sent.pop(inbox, None)
+            LOG.info('Screensaver card for %s not delivered (%s)', screen.get('name', inbox), type(error).__name__)
+            return
+        if delivered:
+            self.saver_menu_sent[inbox] = key
+
+    async def button_loop(self):
+        """Take a press of a button tile (button.EVENT) and run the Home Assistant action it keeps."""
+        while True:
+            request = await self.ha.button_requests.get()
+            try:
+                await self.answer_button(request)
+            except Exception as error:   # one press never ends the app
+                LOG.info('A button did not run its action (%s)', type(error).__name__)
+
+    async def answer_button(self, request):
+        """One press: from the screen of this inbox in the session it holds now, on a button of the layout it holds
+        (its key is the tile's slot), so a stale press or a made-up event runs nothing it was not given."""
+        if not isinstance(request, dict) or request.get('press') not in button_tile.PRESSES:
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not screen or not sender or not sender.session or request.get('session') != sender.session:
+            return
+        try:
+            slot = int(request.get('key'))
+        except (TypeError, ValueError):
+            return
+        flat = self.layouts.get(inbox) or {}
+        tile = next((t for t in flat.get('tiles', ()) if t.get('slot') == slot and t.get('entity') == button_tile.ENTITY), None)
+        press = ((tile or {}).get('options') or {}).get('button', {}).get(request['press'])
+        call = button_tile.call(press)
+        if not call:
+            return
+        domain, service, data, target = call
+        if target:
+            data = {**data, **target}
+        LOG.info('Button %s on %s: %s.%s', tile.get('name') or slot, screen.get('name', inbox), domain, service)
+        await self.ha.call_service(domain, service, data)
+
+    async def saver_menu_loop(self):
+        """Take a tap on the screensaver's card of a screen's settings page (saver_menu.EVENT)."""
+        while True:
+            request = await self.ha.saver_menu_requests.get()
+            try:
+                self.answer_saver_menu(request)
+            except Exception as error:   # one screen's tap never ends the app
+                LOG.info('A screensaver was not changed from its screen (%s)', type(error).__name__)
+
+    def answer_saver_menu(self, request):
+        """One tap: from the screen of this inbox in the session it holds now, on a row and an option it was offered
+        (saver_menu.apply). The choice is kept as the editor keeps it, every screen of the device hears it on the next
+        pass, this one its next card, and the editor shows it at once."""
+        if not isinstance(request, dict):
+            return
+        inbox = self.aliases.get(request.get('inbox'), request.get('inbox'))
+        screen = self.screen(inbox) if isinstance(inbox, str) else None
+        sender = self.page_senders.get(inbox)
+        if not screen or not screen.get('device_id') or not sender or not sender.session \
+                or request.get('session') != sender.session \
+                or saver_menu.FEATURE not in (getattr(sender, 'features', None) or ()):
+            return
+        changed = saver_menu.apply(self.saver_choice(screen), self.saver_menu_screen(screen), request.get('k'), request.get('v'))
+        if changed is None:
+            return
+        self.savers.set(screen['device_id'], changed)
+        LOG.info('Screensaver of %s changed on its screen: %s', screen.get('name', inbox), request.get('k'))
+        self.ha.changed.set()
+        self.notify()
 
     # ----- pictures (docs/PICTURES.md): every question a screen asks, answered by one service -----
     async def answer_camera(self, request):
@@ -4936,6 +5361,18 @@ class Manager:
         key = self.call_api_key(screen)
         return screen_source.rtsp_url(screen['ip'], key) if screen and screen.get('ip') and key else None
 
+    def entry_host(self, screen):
+        """The address Home Assistant's ESPHome integration reaches a screen at (its entry's host), for a screen without the
+        IP address sensor, one on Ethernet (GitHub #551); None when it cannot be read."""
+        device = next((d for d in getattr(self.ha, 'devices', None) or [] if isinstance(d, dict) and d.get('id') == (screen or {}).get('device_id')), None)
+        if not device:
+            return None
+        try:
+            entries = json.loads((Path(os.environ.get('HA_CONFIG', '/homeassistant')) / '.storage/core.config_entries').read_text())
+        except (OSError, ValueError):
+            return None
+        return esphome_entry_host(entries, set(device.get('config_entries') or ()))
+
     def call_api_key(self, screen):
         """A screen's API key: from the profile this app keeps for it, else from Home Assistant's own record of it."""
         if not screen:
@@ -5339,6 +5776,8 @@ def create_app(manager, development=False):
             screen['vacuum_tile'] = has_module(screen, 'vacuum_card')
             # The template tile (docs/TEXT_TILE.md): only a board with the module text_card draws it.
             screen['text_tiles'] = has_module(screen, text_tile.FEATURE)
+            # Used today and Solar today (docs/ENERGY_HISTORY.md): only a board with the module energy_history draws them.
+            screen['energy_tiles'] = has_module(screen, energy_history.FEATURE)
             # The Call tile: only a screen that says it can (a build of the full tier without live pictures, a microphone or a
             # speaker has the module and cannot).
             screen['call_tiles'] = calls.FEATURE in (getattr(manager.page_senders.get(screen['id']), 'features', None) or ())
@@ -5350,6 +5789,8 @@ def create_app(manager, development=False):
             screen['text_edit'] = has_module(screen, 'text_edit')
             # A light's presets (docs/LIGHT_PRESETS.md): only a board with the module light_presets draws them.
             screen['light_presets'] = has_module(screen, 'light_presets')
+            # The clock library (docs/CLOCK_FACES.md): the editor shows such a board's clock tile as the firmware draws it.
+            screen['clock_library'] = has_module(screen, screen_saver.MODULE)
             # Whether the board draws pictures (camera tiles, an alert's snapshot, an album cover): the boards with
             # memory for them say so with their camera sizes (boards.json); the firmware that draws them is a
             # separate question the editor asks by version, so an older screen still learns what an update brings.
@@ -5392,6 +5833,9 @@ def create_app(manager, development=False):
                 'builds': manager.builds(screens, profiles),
                 # The build server: paired or not, there or not, on or off, what it builds (build_server.py).
                 'build_server': manager.build_server.view(),
+                # The ESPHome every screen builds with here, the image's (screen_manager/Dockerfile): Settings, Builds says
+                # it, for whoever builds a screen elsewhere (docs/RELEASING.md, "ESPHome versions").
+                'esphome': build_server.esphome_version() or None,
                 # What the builds left in /data, the automatic clean-up and whether the page offers one (build_files.py).
                 'build_files': manager.build_files.view(),
                 # Whether a build here has the memory it needs, said before a build starts (docs/BUILDS.md, "Before a
@@ -5895,7 +6339,12 @@ def create_app(manager, development=False):
                 raise web.HTTPNotFound() from None
             while len(manager.thumbnails) > 96:
                 manager.thumbnails.popitem(last=False)
-        body = await asyncio.get_running_loop().run_in_executor(None, media_library.preview_jpeg, manager.thumbnails[url])
+        try:
+            body = await asyncio.get_running_loop().run_in_executor(None, media_library.preview_jpeg, manager.thumbnails[url])
+        except Exception:  # noqa: BLE001 - whatever Pillow raises for bytes that are no picture
+            # Not a picture (a host's page instead of its logo, GitHub #552): no picture, and the next ask fetches again.
+            manager.thumbnails.pop(url, None)
+            raise web.HTTPNotFound() from None
         return web.Response(body=body, content_type='image/jpeg', headers={'Cache-Control': 'private, max-age=3600'})
 
     async def camera_preview(request):
@@ -6157,6 +6606,48 @@ def create_app(manager, development=False):
         except ValueError as error:
             raise sound_error(str(error)) from None
         return web.json_response({'id': sound, **manager.sounds.view(manager.sound_screens())})
+    async def button_images_view(request):
+        """The photos kept for buttons (button_images.py): id, size and how far each is darkened for white words."""
+        return web.json_response({'images': manager.button_images.list()})
+    async def button_image_add(request):
+        """A photo for a button from the editor, read in parts past the app's limit for a request (128 KB)."""
+        data = bytearray()
+        async for part in request.content.iter_chunked(64 * 1024):
+            data += part
+            if len(data) > button_images.MOST_BYTES:
+                raise web.HTTPRequestEntityTooLarge(max_size=button_images.MOST_BYTES, actual_size=len(data))
+        try:
+            image = manager.button_images.add(data)
+        except ValueError:
+            raise web.HTTPBadRequest(text=t('addon.errors.button_image')) from None
+        return web.json_response({'id': image, 'images': manager.button_images.list()})
+    async def button_image_file(request):
+        """A kept photo as it is, or (`?w=&h=&align=`) as a screen gets it for a key's face of that size: the editor's
+        mockup and its choices."""
+        image = request.match_info['image']
+        try:
+            width, height = int(request.query.get('w', 0)), int(request.query.get('h', 0))
+        except ValueError:
+            width = height = 0
+        if 0 < width <= 2048 and 0 < height <= 2048:
+            # As a screen gets it for a key's face of that size, its words' place darkened (button_images.for_place).
+            placed = manager.button_images.for_place(image, width, height, request.query.get('align', 'center'))
+            if placed is None:
+                raise web.HTTPNotFound()
+            out = io.BytesIO()
+            placed.save(out, 'JPEG', quality=85)
+            data = out.getvalue()
+        else:
+            data = manager.button_images.raw(image)
+        if data is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=data, content_type='image/jpeg', headers={'Cache-Control': 'max-age=31536000, immutable'})
+    async def button_image_remove(request):
+        try:
+            manager.button_images.remove(request.match_info['image'])
+        except ValueError:
+            raise web.HTTPBadRequest(text=t('addon.errors.button_image')) from None
+        return web.json_response({'images': manager.button_images.list()})
     async def sound_remove(request):
         try:
             manager.sounds.remove(request.match_info['sound'])
@@ -6205,7 +6696,16 @@ def create_app(manager, development=False):
         return web.json_response(await manager.doorbell_show(data))
     async def list_automations(request):
         """Events: the automations this app put into Home Assistant (automations.py), for the wizard's list."""
-        return web.json_response({'automations': automations.listed(manager.ha.states, request.query.get('kind') or None)})
+        kind = request.query.get('kind') or None
+        states = manager.ha.states
+        fired = {}
+        if kind is not None:
+            # One made by hand ("Tessera: ...", an id not of ours) goes on the list of the events it fires (GitHub #501).
+            by_hand = [item['id'] for item in automations.listed(states) if item['kind'] is None and item['id']]
+            configs = await asyncio.gather(*(manager.ha.automation_config(automation_id) for automation_id in by_hand))
+            fired = {automation_id: automations.events_of(config)
+                     for automation_id, config in zip(by_hand, configs) if config is not None}
+        return web.json_response({'automations': automations.listed(states, kind, fired)})
     async def save_automation(request):
         """Events, Add to Home Assistant: the wizard's automation into Home Assistant, a new one or one of ours again."""
         body = await request.json()
@@ -6960,6 +7460,10 @@ def create_app(manager, development=False):
     app.router.add_post('/api/screens/{inbox}/steps/{step}', step_answer)
     app.router.add_get('/api/chips/{chip}/firmware', chip_firmware)
     app.router.add_get('/api/sounds', sounds_view)
+    app.router.add_get('/api/button-images', button_images_view)
+    app.router.add_post('/api/button-images', button_image_add)
+    app.router.add_get('/api/button-images/{image}', button_image_file)
+    app.router.add_delete('/api/button-images/{image}', button_image_remove)
     app.router.add_post('/api/sounds', sound_add)
     app.router.add_put('/api/sounds/choice', sound_choose)
     app.router.add_put('/api/sounds/volume', sound_volume)
@@ -7048,7 +7552,7 @@ async def main():
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(),
+                                 manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:
@@ -7057,6 +7561,7 @@ async def main():
 
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
+    quiet_logs.install()
     # The signal arrives as GracefulExit once everything is cleaned up, as in aiohttp's own run_app: a normal stop.
     with contextlib.suppress(web.GracefulExit):
         asyncio.run(main())

@@ -7,6 +7,7 @@ Pure: the registries and states in, a JSON-ready answer out. The layout itself i
 (web/src/model/auto-layout.ts); nothing here decides what goes on a screen. tests/test_home_facts.py.
 """
 from core import entity_id
+from light_groups import members as group_members
 
 
 def _floor_order(floors):
@@ -30,7 +31,7 @@ def facts(registry, states, devices, areas, floors, screen_devices=()):
         device_id = item.get('device_id') or ''
         device = device_map.get(device_id, {})
         area = item.get('area_id') or device.get('area_id') or ''
-        members = attributes.get('entity_id')
+        members = group_members(attributes)
         fact = {'id': eid, 'area': area, 'device': device_id}
         if device_id:
             used_devices.add(device_id)
@@ -46,7 +47,7 @@ def facts(registry, states, devices, areas, floors, screen_devices=()):
         for key, name in (('state_class', 'stateClass'), ('unit_of_measurement', 'unit')):
             if isinstance(attributes.get(key), str) and attributes[key]:
                 fact[name] = attributes[key]
-        # A group of lights, covers or players (a light group, a Hue room, a speaker group): its members by id.
+        # A group of lights, covers or players (a light group, a ZHA group, a Hue room, a speaker group): its members by id.
         if isinstance(members, list) and members and all(isinstance(m, str) for m in members):
             fact['members'] = members[:32]
         if device_id and device_id in screen_devices:

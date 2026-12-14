@@ -157,7 +157,7 @@ def ink_table():
 
 def addon_esphome():
     """The ESPHome the add-on builds with (screen_manager/Dockerfile), and so every screen it installs."""
-    return re.search(r'^FROM ghcr\.io/esphome/esphome:(\S+)', DOCKERFILE.read_text(), re.M)[1]
+    return re.search(r'^FROM ghcr\.io/esphome/esphome:(\d+\.\d+\.\d+)', DOCKERFILE.read_text(), re.M)[1]
 
 def the_addons_esphome():
     """Stop unless the ESPHome here is the add-on's: the boxes are that ESPHome's, and another version builds some of

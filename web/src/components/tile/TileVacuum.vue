@@ -84,7 +84,7 @@ const roomIcon = (i: number) => glyph(preview.value?.rooms[i]?.[1] || "F0FE6");
 <template>
   <div ref="root" class="vacuum-face" :style="{ inset }">
     <template v-if="layout">
-      <span v-if="layout.hero" class="vc-ground" :style="place(layout.hero)"></span>
+      <span v-if="layout.hero" class="vc-ground" :style="{ ...place(layout.hero), borderRadius: `${px(Math.min(frame.radius, layout.hero.h / 2))} ${px(Math.min(frame.radius, layout.hero.h / 2))} 0 0` }"></span>
       <img v-if="mapSrc" class="vc-map" :src="mapSrc" alt="" :style="place(layout.map!)" />
       <template v-if="layout.words">
         <span v-for="tile in layout.rooms" :key="tile.index" class="vc-word" :style="{ ...place(tile), ...font(layout.fonts.small) }">{{ cut(roomName(tile.index), layout.fonts.small, tile.w - 12) }}</span>

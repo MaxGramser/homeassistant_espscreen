@@ -45,7 +45,7 @@ SHADES = {
     'tile_picture_lvgl.h': 'a picture under a tile\'s words',
     'saver_lvgl.h': 'the screensaver\'s words on the picture itself (they stand on a band)',
     'weather_chart.h': 'the two tones of a weather icon, a grey cloud before a sun (each condition has its own glyph)',
-    'media_card_lvgl.h': 'the soft edges of a rolling line (it does not roll on ink anyway)',
+    'rolling_line.h': 'the soft edges of a rolling line (it does not roll on ink anyway)',
     'tile_widgets_lvgl.h': 'a graph\'s soft edges: its fill fading down, its ends fading out',
 }
 # screen_motion::still() is for what draws again by itself (docs/GLASS_KINDS.md, "What moves"). Each asker and what
@@ -58,10 +58,10 @@ MOVES = {
     'module_todo.cpp': 'a ticked item keeps its place longer before the list closes up, a print a finger would '
                        'otherwise tap through',
     'module_doorbell.cpp': 'the bars that run while someone talks at the door',
-    'energy_view.cpp': 'the dots that travel along a flow of power',
-    'module_clock_faces.cpp': 'a face\'s seconds hand, and the slow drift of a face',
+    'module_energy_flow.h': 'the dots that travel along a flow of power',
+    'module_clock_faces.cpp': 'a face\'s seconds hand, and its minute hand to start with',
     'travel_stripe_lvgl.h': 'the stripe that glides along a cover while it travels',
-    'media_card_lvgl.h': 'a title that rolls',
+    'rolling_line.h': 'a line that rolls: a tile\'s name, a title, a plugin\'s line, the top bar\'s name and state',
     'clock_tile_lvgl.h': 'a clock tile\'s seconds hand',
     'picture_rounds_lvgl.h': 'the screensaver\'s photos that drift',
     'tile_controls_lvgl.h': 'the spinner, which says busy by turning',

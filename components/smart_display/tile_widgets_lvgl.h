@@ -123,10 +123,12 @@ inline int rest_content_width(const Widgets &w) {
 // has: the row is centred on the room it got, never on a place typed per board, so two rows or three on the same
 // glass both stand in the middle. The circle keeps the board's icon size (TILE_ICON_SIZE) while it leaves `edge`
 // to the tile's border, standing a little into the padding for that (three rows on 800x480: a 69 px circle in
-// 65 px of content); a cell shorter than that shrinks it. The two lines keep the look's own spacing (the
-// Guition's 6 px between the name and the state) instead of packing when the rows are short.
+// 65 px of content); a cell shorter than that shrinks it. The state stands head_gap() under the name's line, on every
+// card alike: a card of one row, a card with a strip, a card of more rows (tall_tile) and a card with its icon above
+// (until 2026-12-09 the cards of one row kept 6 px on a large look and a thermostat of two rows none, so the two
+// looked uneven side by side; for a few hours it was 0 everywhere, then 2 px of the reference look, the owner's pick).
 struct HeadRow { int circle=0, circle_y=0, text_x=0, title_y=0, value_y=0; };
-inline int head_gap(bool large) { return ui::px(large ? 6 : 1); }
+inline int head_gap() { return ui::px(2); }
 inline int head_text_x(int circle, bool large) { return circle + ui::px(large ? 10 : 12); }
 // `value_h` is 0 for a card with no second line (firmware 0.2.90+): the name is then the whole head and stands in
 // the middle of the room on its own, instead of sitting high with an empty line under it. One rule, so it holds on
@@ -136,13 +138,13 @@ inline HeadRow head_row(const Widgets &w, bool large, int circle, int room, int 
   const int pad = lv_obj_get_style_space_top(w.tile, LV_PART_MAIN) + lv_obj_get_style_space_bottom(w.tile, LV_PART_MAIN);
   h.circle = std::max(1, std::min(circle, room + pad - 2 * ui::px(large ? 6 : 3)));
   h.circle_y = (room - h.circle) / 2;
-  h.title_y = std::max(0, (room - (title_h + (value_h ? head_gap(large) + value_h : 0))) / 2);
-  h.value_y = h.title_y + title_h + head_gap(large);
+  h.title_y = std::max(0, (room - (title_h + (value_h ? head_gap() + value_h : 0))) / 2);
+  h.value_y = h.title_y + title_h + head_gap();
   h.text_x = head_text_x(h.circle, large);
   return h;
 }
 // Whether a head's two lines give way to one: the name and the state share a line, the state at the right as in a
-// row of Home Assistant, when the two lines (`lines`: the name, the look's gap and the state) centred on the `room`
+// row of Home Assistant, when the two lines (`lines`: the name, head_gap() and the state) centred on the `room`
 // would end past the card's padding under it (`pad`). The second line may hang into the padding, as it does on a
 // short cell; past it the card's foot cuts its letters. A card of a full row never comes here (the layout audit holds
 // its two lines inside the room); a card in a section does, where the section's title takes its room from the rows.
@@ -267,6 +269,8 @@ inline void bind_card(Widgets &into, size_t index, lv_obj_t *tile, lv_obj_t *tit
   lv_obj_add_event_cb(tile, event, LV_EVENT_LONG_PRESSED, &widgets[index]);
   for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}) lv_obj_add_event_cb(tile, press_shown, code, &widgets[index]);
   lv_obj_add_event_cb(tile, ring_draw, LV_EVENT_DRAW_POST, nullptr);
+  lv_obj_add_event_cb(tile, button_view::draw, LV_EVENT_DRAW_MAIN_END, (void *)(uintptr_t)index);
+  for (auto code : {LV_EVENT_PRESSED, LV_EVENT_RELEASED, LV_EVENT_PRESS_LOST}) lv_obj_add_event_cb(tile, button_view::press, code, (void *)(uintptr_t)index);
 }
 // A card: the four styles of packages/core.yaml (card_look), a circle of the board's icon size with its icon, and the
 // name and the state. Hidden until a page shows it. Without `like` it is measured in the grid's first cell (bind_card),
@@ -327,6 +331,66 @@ inline void pad_vertical(lv_obj_t *obj, int value) {
   if (lv_obj_get_style_pad_bottom(obj, LV_PART_MAIN) != value) lv_obj_set_style_pad_bottom(obj, value, 0);
 }
 inline void set_line_width(lv_obj_t *obj, int value) { if (lv_obj_get_style_line_width(obj, LV_PART_MAIN) != value) lv_obj_set_style_line_width(obj, value, 0); }
+// A graph as a picture of its own (graph_picture.h, 12-09): its points, where it stands in the card's layer, and its
+// pixels, in PSRAM, drawn again only when its points, size or colours changed (`key`).
+struct GraphPicture {
+  float xs[graph_picture::MOST]{}, ys[graph_picture::MOST]{};
+  unsigned n=0; int x=0, y=0, w=0, h=0, stroke=0;
+  uint32_t key=0; uint16_t *px=nullptr; size_t room=0; lv_image_dsc_t dsc{};
+};
+// A board with PSRAM draws its graphs as pictures; a board without (the CYD) keeps the memory and draws the same gentled
+// points with LVGL's line. A glass of ink has no shades to mix. The host program (renders, the editor's preview) draws
+// them as pictures.
+// A build without PSRAM (the CYD, at 97 % of its flash) leaves the picture out altogether (SD_GRAPH_PICTURE).
+#if defined(USE_PSRAM) || !defined(USE_ESP32)
+#define SD_GRAPH_PICTURE 1
+#endif
+inline bool graph_as_picture() {
+#if !defined(SD_GRAPH_PICTURE)
+  return false;
+#elif defined(USE_ESP32)
+  static const bool psram=heap_caps_get_total_size(MALLOC_CAP_SPIRAM)>0;
+  return psram && theme::shades();
+#else
+  return theme::shades();
+#endif
+}
+inline void graph_picture_release(Widgets &w) {
+  auto *g=w.graph_picture;if(!g)return;
+  if(g->px){lv_image_cache_drop(&g->dsc);roomy::release(g->px);}
+  delete g;w.graph_picture=nullptr;
+}
+#ifdef SD_GRAPH_PICTURE
+inline uint32_t graph_hex(lv_color_t c){return (uint32_t(c.red)<<16)|(uint32_t(c.green)<<8)|c.blue;}
+// Draws the picture at its place in the layer, making its pixels first when something they show changed.
+inline void graph_picture_draw(Widgets &w,lv_layer_t *layer,const lv_area_t &area) {
+  auto &g=*w.graph_picture;
+  if(g.n<2||g.w<1||g.h<1)return;
+  const lv_color_t ground=ground_under(w.tile);
+  const uint32_t line=graph_hex(w.graph_line),under=graph_hex(lv_color_mix(w.fill_color,ground,w.fill_opa)),floor=graph_hex(ground);
+  uint32_t key=2166136261u;
+  auto mix=[&](const void *p,size_t bytes){for(size_t i=0;i<bytes;++i){key^=static_cast<const uint8_t*>(p)[i];key*=16777619u;}};
+  mix(g.xs,sizeof(float)*g.n);mix(g.ys,sizeof(float)*g.n);mix(&g.n,sizeof g.n);mix(&g.w,sizeof g.w);mix(&g.h,sizeof g.h);
+  mix(&g.stroke,sizeof g.stroke);mix(&line,4);mix(&under,4);mix(&floor,4);
+  const size_t bytes=size_t(g.w)*g.h*2;
+  if(g.room<bytes){
+    if(g.px){lv_image_cache_drop(&g.dsc);roomy::release(g.px);}
+    g.px=static_cast<uint16_t*>(roomy::allocate(bytes));g.room=g.px?bytes:0;g.key=0;
+    if(!g.px)return;
+  }
+  if(key!=g.key){
+    lv_image_cache_drop(&g.dsc);
+    graph_picture::draw(g.px,g.w,g.h,g.xs,g.ys,g.n,float(g.stroke),line,under,floor);
+    g.dsc.header.magic=LV_IMAGE_HEADER_MAGIC;g.dsc.header.cf=LV_COLOR_FORMAT_RGB565;
+    g.dsc.header.w=g.w;g.dsc.header.h=g.h;g.dsc.header.stride=g.w*2;
+    g.dsc.data=reinterpret_cast<const uint8_t*>(g.px);g.dsc.data_size=uint32_t(bytes);
+    g.key=key;
+  }
+  lv_draw_image_dsc_t d;lv_draw_image_dsc_init(&d);d.src=&g.dsc;
+  const lv_area_t at={area.x1+g.x,area.y1+g.y,area.x1+g.x+g.w-1,area.y1+g.y+g.h-1};
+  lv_draw_image(layer,&d,&at);
+}
+#endif
 // Custom cards draw into a transparent `extra` container; parts are rebuilt only
 // when a slot changes mode, so paging keeps RAM use flat on the CYD.
 // A slot whose next card draws no custom part only hides them: paging back to the clock or
@@ -358,6 +422,7 @@ inline void end_extra(Widgets &w) {
     if(w.vacuum_face)vacuum_face::release(w);
 #endif
     if(w.plugin)plugin_host::release(w);
+    graph_picture_release(w);
     lv_obj_clean(w.extra);w.parts.fill(nullptr);w.extra_mode.clear();free_points(w.points);}
 }
 // Two triangles per segment between the polyline and its baseline. No canvas
@@ -379,33 +444,36 @@ inline void extra_draw(lv_event_t *e) {
   auto *owner=extra_of(e);
   if(!owner)return;
   auto &w=*owner;
+#ifdef SD_GRAPH_PICTURE
+  if(w.graph_picture && w.graph_picture->n>=2 && w.extra_mode=="graph"){
+    lv_area_t area;lv_obj_get_coords(w.extra,&area);graph_picture_draw(w,lv_event_get_layer(e),area);return;
+  }
+#endif
   if(!w.fill_points || w.fill_count<2 || !w.fill_opa)return;
   auto *layer=lv_event_get_layer(e);lv_area_t area;lv_obj_get_coords(w.extra,&area);
   const lv_value_precise_t ox=area.x1+w.fill_x, oy=area.y1+w.fill_y, base=oy+w.fill_base;
-  lv_value_precise_t top=base;
+  // One even, light tone (theme::area_under with the card's ground): no fade over it, which the panel's 16 bits show
+  // as bands (12-09, tools/render/graph_study.py).
+  const lv_color_t ground=ground_under(w.tile);
   for(unsigned i=0;i+1<w.fill_count;++i){
     const auto &a=w.fill_points[i],&b=w.fill_points[i+1];
-    top=std::min({top,(lv_value_precise_t)(oy+a.y),(lv_value_precise_t)(oy+b.y)});
-    theme::area_under(layer,w.fill_color,w.fill_opa,ox+a.x,oy+a.y,ox+b.x,oy+b.y,base);
+    theme::area_under(layer,w.fill_color,w.fill_opa,ground,ox+a.x,oy+a.y,ox+b.x,oy+b.y,base);
   }
-  // A graph's fill goes softly towards the bottom: one band of the card's colour over the fill alone, clear at the
-  // curve's highest point and solid at the base. The line is a child of the layer and is drawn after it, so it stays.
-  if(w.fill_w>0 && theme::shades())
-    soft_edge(layer,{(int32_t)ox,(int32_t)top,(int32_t)(ox+w.fill_w-1),(int32_t)base-1},ground_under(w.tile),LV_GRAD_DIR_VER,false);
 }
-// And the whole graph, line and fill, fades in at its left and out at its right, where it was cut straight.
+// And the whole graph, line and fill, fades in at its left and out at its right, where it was cut straight. A band this
+// narrow has steps of one pixel, which read as a fade on 16 bits (12-09).
 inline void extra_edges(lv_event_t *e) {
   auto *owner=extra_of(e);
   CardScope look(static_cast<lv_obj_t *>(lv_event_get_current_target(e)));
-  if(!owner || owner->fill_w<=0 || !owner->fill_points || !theme::shades())return;
+  if(!owner || owner->fill_w<=0 || owner->extra_mode!="graph" || !theme::shades())return;
   auto &w=*owner;
-  const int band=std::min(soft_edge_width()*3/4,w.fill_w/6);
+  const int band=std::min(rolling_line::soft_edge_width()*3/4,w.fill_w/6);
   if(band<2)return;
   lv_area_t area;lv_obj_get_coords(w.extra,&area);
   const int32_t x1=area.x1+w.fill_x,x2=x1+w.fill_w-1,y1=area.y1+w.fill_y,y2=y1+w.fill_base-1;
   const lv_color_t ground=ground_under(w.tile);auto *layer=lv_event_get_layer(e);
-  soft_edge(layer,{x1,y1,x1+band-1,y2},ground,LV_GRAD_DIR_HOR,true);
-  soft_edge(layer,{x2-band+1,y1,x2,y2},ground,LV_GRAD_DIR_HOR,false);
+  rolling_line::soft_edge(layer,{x1,y1,x1+band-1,y2},ground,LV_GRAD_DIR_HOR,true);
+  rolling_line::soft_edge(layer,{x2-band+1,y1,x2,y2},ground,LV_GRAD_DIR_HOR,false);
 }
 inline void begin_extra(Widgets &w,const char *mode,int width,int height) {
   if(!w.extra){
@@ -432,7 +500,7 @@ inline void begin_extra(Widgets &w,const char *mode,int width,int height) {
   lv_obj_set_pos(w.extra,0,0);lv_obj_set_size(w.extra,width,height);
   // A clock face may use the card's padding (firmware 0.3.6+): a dial or flip blocks reach nearer the card's edge
   // on a one-row card, and a big font's letters below the line (a date's y and p) are not cut off.
-  const bool face=w.extra_mode=="calm"||w.extra_mode=="flip"||w.extra_mode=="digital"||w.extra_mode=="bedside";
+  const bool face=w.extra_mode=="calm"||w.extra_mode=="flip"||w.extra_mode=="digital"||w.extra_mode=="bedside"||w.extra_mode=="library";
   if(face!=lv_obj_has_flag(w.extra,LV_OBJ_FLAG_OVERFLOW_VISIBLE)){
     if(face)lv_obj_add_flag(w.extra,LV_OBJ_FLAG_OVERFLOW_VISIBLE);else lv_obj_remove_flag(w.extra,LV_OBJ_FLAG_OVERFLOW_VISIBLE);
   }
@@ -446,21 +514,6 @@ inline int face_reach(const Widgets &w,const Tile &t){
   const int pad=std::min({lv_obj_get_style_space_left(w.tile,LV_PART_MAIN),lv_obj_get_style_space_top(w.tile,LV_PART_MAIN),
                           lv_obj_get_style_space_bottom(w.tile,LV_PART_MAIN)});
   return std::max(0,pad-ui::px(6));
-}
-// Catmull-Rom curve through the samples: the trend reads smoothly without extra data.
-inline unsigned smooth(const lv_point_precise_t *in,unsigned n,lv_point_precise_t *out,unsigned capacity,int width,int height) {
-  if(n<2 || capacity<2){for(unsigned i=0;i<n && i<capacity;++i)out[i]=in[i];return n<capacity?n:capacity;}
-  const unsigned steps=4;unsigned count=0;
-  for(unsigned i=0;i+1<n;++i){
-    const auto &p0=in[i?i-1:0],&p1=in[i],&p2=in[i+1],&p3=in[i+2<n?i+2:n-1];
-    for(unsigned s=0;s<steps && count<capacity-1;++s){
-      float t=float(s)/steps,t2=t*t,t3=t2*t;
-      float x=0.5f*(2*p1.x+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3);
-      float y=0.5f*(2*p1.y+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3);
-      out[count++]={(lv_value_precise_t)std::clamp(x,0.0f,float(width-1)),(lv_value_precise_t)std::clamp(y,0.0f,float(height-1))};
-    }
-  }
-  out[count++]=in[n-1];return count;
 }
 inline lv_obj_t *part_label(Widgets &w,unsigned i,const lv_font_t *font,int x,int y,int width,lv_text_align_t align,const std::string &text) {
   auto *&p=w.parts[i];

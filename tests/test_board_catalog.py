@@ -95,22 +95,15 @@ class Catalog(unittest.TestCase):
         self.assertEqual(tab5['choices'], {'DISPLAY_MODEL': ['ST7121', 'ST7123']})
 
     def test_a_board_is_offered_only_when_this_app_can_build_it(self):
-        # A board file may ask for a newer ESPHome than the app ships (`esphome: min_version`; the reTerminal Sticky's
-        # e-paper driver came with 2026.11.0). boards.json carries that floor, and New screen leaves such a board out
-        # rather than offer a build that ends in ESPHome's refusal.
-        self.assertEqual(SHAPES['reterminalsticky']['esphome'], '2026.11.0')
+        # A board file may ask for a newer ESPHome than the app ships (`esphome: min_version`). boards.json carries that
+        # floor, and New screen leaves such a board out rather than offer a build that ends in ESPHome's refusal. Since
+        # 2026-12-04 the core asks for the app's own ESPHome, so every board's floor is the app's: an app on it offers
+        # every board, an ESPHome before it none.
         core_floor = re.search(r'(?m)^  min_version: (\S+)', profiles.CORE.read_text()).group(1)
-        self.assertEqual(SHAPES['guition']['esphome'], core_floor)
-        older, newer = firmware_module.offered('2026.9.1'), firmware_module.offered('2026.11.0')
-        self.assertNotIn('reterminalsticky', older)
-        # Every ESP32-P4 board asks for 2026.9.1, the first ESPHome whose display driver starts a chip of revision 3
-        # (docs/CHIP_REVISIONS.md, tests/test_p4_core.py): the ESPHome before it is offered none of them.
-        p4 = [board for board in profiles.CATALOG if SHAPES[board]['esphome'] == '2026.9.1']
-        self.assertEqual(len(p4), 14)
-        self.assertFalse(set(p4) & set(firmware_module.offered('2026.9.0')))
-        # The paper boards: the reTerminal Sticky, and the reTerminal E1001 whose paper glass needs the same driver.
-        self.assertEqual([board for board in profiles.CATALOG if board not in older], ['reterminalsticky', 'reterminale1001'])
-        self.assertEqual(list(newer), list(profiles.CATALOG))
+        self.assertEqual(core_floor, profiles.addon_esphome())
+        self.assertEqual({SHAPES[board]['esphome'] for board in profiles.CATALOG}, {core_floor})
+        self.assertEqual(list(firmware_module.offered(core_floor)), list(profiles.CATALOG))
+        self.assertEqual(list(firmware_module.offered('2026.11.0')), [])
         self.assertEqual(list(firmware_module.offered('2027.1.0')), list(profiles.CATALOG))
         # Nobody can say which ESPHome this is (a test, a development run): every board.
         self.assertEqual(list(firmware_module.offered('')), list(profiles.CATALOG))

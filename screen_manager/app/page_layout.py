@@ -13,6 +13,7 @@ import secrets
 
 from i18n import t
 import tile_icons
+import button as button_tile
 from core import (BUILTIN, NIGHTSTAND, builtin_name, entity_id, plugin_entity, plugin_tile, FIRMWARE_MAX_PAGES, FIRMWARE_MAX_TILES, HEADER_MAX_ITEMS, KEY_HOLDERS, STORE_MAX_BAR_ITEMS, STORE_MAX_PAGES,
                   STORE_MAX_SECTIONS, STORE_MAX_TILES, Grid, is_key, span_of,
                   span_offered, placed, header_items, page_target, tile_size, validate_header, validate_layout)
@@ -52,6 +53,8 @@ APPEARANCE = {
 # since app 0.4.84 its own shuffle and repeat.
 INTERACTION = {"tap": "tap", "inline": "inline", "controls": "controls", "action": "action", "guard": "guard", "play": "play", "speaker": "speaker",
                "shuffle": "shuffle", "repeat": "repeat", "tilt_open": "tilt_open",
+               # A button's tap and hold (button.py, docs/BUTTON.md); its pages by their ids here, by number flat.
+               "button": "button",
                # A light's presets (module light_presets, light_presets.py): a brightness with a white shade or a colour each.
                "presets": "presets", "preset_levels": "preset_levels"}
 
@@ -493,6 +496,11 @@ def _tile(tile, page_index, grid, page_indexes, home, seen):
     if size != "single":
         options["size"] = size
     entity = _entity(tile["content"], page_indexes, home)
+    if "button" in options:
+        try:
+            options["button"] = button_tile.ids_to_pages(options["button"], page_indexes)
+        except ValueError as error:
+            raise LayoutError(str(error)) from None
     if tile["content"]["kind"] == "plugin" and "options" in tile["content"]:
         options["plugin"] = deepcopy(tile["content"]["options"])
     # A plugin tile that belongs to an entity (docs/PLUGINS.md): the entity travels beside its options.
@@ -534,7 +542,8 @@ def tile_from_fields(tile, grid, page_ids, id_factory=new_id):
                       "columns": grid.dimensions(size)[0], "rows": grid.dimensions(size)[1]},
         "appearance": {"label": tile["name"], **({"presentation": size} if size != "single" else {}),
                        **{key: deepcopy(options[wire]) for key, wire in APPEARANCE.items() if wire in options}},
-        "interaction": {key: deepcopy(options[wire]) for key, wire in INTERACTION.items() if wire in options},
+        "interaction": {key: (button_tile.pages_to_ids(options[wire], page_ids) if key == "button" else deepcopy(options[wire]))
+                        for key, wire in INTERACTION.items() if wire in options},
     }
 
 

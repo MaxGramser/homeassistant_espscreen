@@ -162,7 +162,7 @@ inline void paint_graph(lv_layer_t *layer, const Look &v, int ox, int oy) {
   const lv_value_precise_t base = b.bottom();
   for (int k = 0; k + 1 < POINTS; ++k) {
     const auto &a = pts[k], &e = pts[k + 1];
-    theme::area_under(layer, lv_color_hex(under.ground), under.opa, a.x, a.y, e.x, e.y, base);
+    theme::area_under(layer, lv_color_hex(under.ground), under.opa, lv_color_hex(v.ground), a.x, a.y, e.x, e.y, base);
   }
   lv_draw_line_dsc_t line;
   lv_draw_line_dsc_init(&line);

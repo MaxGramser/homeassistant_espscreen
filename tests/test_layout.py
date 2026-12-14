@@ -131,7 +131,7 @@ class LayoutTests(unittest.TestCase):
         page, a light group, the media library and its speaker menu and a select's options build
         the tile pages' bar instead of a pager of their own, and nothing builds one anywhere else (make_in)."""
         smart = ROOT / 'components' / 'smart_display'
-        for name, made in (('settings_screen.h', 'page_bar::make(root, pager_step)'), ('group_page.h', 'page_bar::make(root, pager_step)'),
+        for name, made in (('settings_screen.cpp', 'page_bar::make(root, pager_step)'), ('group_page.h', 'page_bar::make(root, pager_step)'),
                            ('media_library.cpp', 'page_bar::make(root, pager_step)'), ('media_library.cpp', 'page_bar::make(menu_root, menu_pager_step)'),
                            ('runtime_tiles.h', 'page_bar::make(detail_root,select_pager_step)')):
             self.assertIn(made, runtime_source() if name == 'runtime_tiles.h' else (smart / name).read_text(), name)

@@ -31,14 +31,14 @@ export function documentFixture(view: Layout, grid = testGrid): PageDocument {
     const o = tile.options || {}, destination = /^screen\.page_(\d+)$/.exec(tile.entity);
     const content: PageTile["content"] = destination
       ? { kind: "navigation", target: { kind: "page", pageId: layout.pages[Number(destination[1]) - 1].id } }
-      : tile.entity === "screen.clock" || tile.entity === "screen.settings" || tile.entity === "screen.nightstand"
-        ? { kind: "builtin", name: tile.entity.slice(7) as "clock" | "nightstand" | "settings" }
+      : tile.entity === "screen.clock" || tile.entity === "screen.settings" || tile.entity === "screen.nightstand" || tile.entity === "screen.button"
+        ? { kind: "builtin", name: tile.entity.slice(7) as "clock" | "nightstand" | "settings" | "button" }
         : { kind: "entity", entityId: tile.entity };
     const appearance: PageTile["appearance"] = { label: tile.name }, interaction: PageTile["interaction"] = {};
     if (o.size === "wide" || o.size === "full") appearance.presentation = o.size;
     for (const [key, option] of Object.entries({ display: "display", icon: "icon", background: "background", historyHours: "history_hours", refresh: "refresh", subtitle: "sub" }))
       if (o[option] !== undefined) Object.assign(appearance, { [key]: clone(o[option]) });
-    for (const key of ["tap", "inline", "controls", "action", "presets", "preset_levels"] as const) if (o[key] !== undefined) Object.assign(interaction, { [key]: clone(o[key]) });
+    for (const key of ["tap", "inline", "controls", "action", "presets", "preset_levels", "button"] as const) if (o[key] !== undefined) Object.assign(interaction, { [key]: clone(o[key]) });
     layout.pages[Math.floor(tile.slot / cells)].tiles.push({ id: tile.id, content, appearance, interaction,
       placement: { row: Math.floor(tile.slot % cells / grid.columns), column: tile.slot % grid.columns,
         columns: o.size === "full" ? grid.columns : ["wide", "square"].includes(o.size || "") ? Math.min(2, grid.columns) : 1,

@@ -2,6 +2,7 @@
 // and page_receiver.cpp are: main.cpp's literal pool is close to the S3's l32r range.
 // USE_TESSERA_PLUGINS: set by smart_display.register_plugin() when the build has a plugin. Without one this file holds
 // only the stubs at its end, and leaves runtime_tiles.h out: every file that includes it pays for its globals' start-up.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST  // the WASM preview has no ESPHome defines (and no plugins)
 #include "esphome/core/defines.h"
 #endif
@@ -19,6 +20,7 @@
 #include "pressure.h"
 #include "live_view.h"
 #include "volume_lift.h"
+#include "rolling_line.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -196,6 +198,12 @@ SettingsPage &SettingsPage::card(const char *label, const char *icon, const char
   item.label = label ? label : "";
   item.icon = icon ? icon : "";
   item.card = card ? card : "";
+  items.push_back(std::move(item));
+  return *this;
+}
+SettingsPage &SettingsPage::group(const char *title) {
+  Item item{Item::GROUP};
+  item.label = title ? title : "";
   items.push_back(std::move(item));
   return *this;
 }
@@ -385,12 +393,7 @@ bool popup_shown(const Plugin *plugin) { return plugin_host::popup_of(plugin); }
 
 Point tap_point() { return plugin_host::tapped; }
 
-Point drift(uint32_t when) {
-  if (!when) return {0, 0};
-  const LocalTime t = local_time(when);
-  const auto at = saver_view::drift(t.hour * 60 + t.minute, ::ui::mm(1));
-  return {at.x, at.y};
-}
+Point drift(uint32_t) { return {0, 0}; }  // a saver stands still (plugin_api.h)
 
 uint32_t send(const Plugin *plugin, JsonObjectConst request) {
   static uint32_t next = 0;
@@ -545,49 +548,10 @@ void set_font(lv_obj_t *l, Font f) {
   if (one_line && lv_obj_get_style_height(l, LV_PART_MAIN) != lv_font_get_line_height(face))
     lv_obj_set_height(l, lv_font_get_line_height(face));
 }
-// What a plugin's line stands on. The core's own cards know their picture (on_picture); a plugin lays out what it likes,
-// so this looks at what is drawn under the line: the parts before it, each from its topmost child down, then the parent.
-enum class Under : uint8_t { NOTHING, PLAIN, MIXED };  // MIXED: a picture, a gradient, a part that covers it half
-static Under drawn_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground);
-static Under painted(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
-  lv_area_t r;
-  lv_obj_get_coords(o, &r);
-  if (r.x1 > line.x2 || line.x1 > r.x2 || r.y1 > line.y2 || line.y1 > r.y2) return Under::NOTHING;
-#if LV_USE_IMAGE
-  if (lv_obj_check_type(o, &lv_image_class)) return Under::MIXED;
-#endif
-  if (lv_obj_get_style_bg_image_src(o, LV_PART_MAIN)) return Under::MIXED;
-  const lv_opa_t opa = lv_obj_get_style_bg_opa(o, LV_PART_MAIN);
-  if (opa <= LV_OPA_MIN) return Under::NOTHING;
-  // A line that reaches into a rounded corner is not wholly on it: a straight band would draw the corner square.
-  const int corner = std::min<int>(lv_obj_get_style_radius(o, LV_PART_MAIN), std::min(lv_area_get_width(&r), lv_area_get_height(&r)) / 2);
-  const bool straight = line.y1 >= r.y1 + corner && line.y2 <= r.y2 - corner;
-  const int in = straight ? 0 : corner * 3 / 10;  // a corner's arc is this far in on its diagonal
-  const bool whole = r.x1 + in <= line.x1 && line.x2 <= r.x2 - in && r.y1 <= line.y1 && line.y2 <= r.y2;
-  if (opa < LV_OPA_MAX || !whole || lv_obj_get_style_bg_grad_dir(o, LV_PART_MAIN) != LV_GRAD_DIR_NONE) return Under::MIXED;
-  ground = lv_obj_get_style_bg_color(o, LV_PART_MAIN);
-  return Under::PLAIN;
-}
-static Under drawn_under(lv_obj_t *o, const lv_area_t &line, lv_color_t &ground) {
-  if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN)) return Under::NOTHING;
-  for (uint32_t i = lv_obj_get_child_count(o); i-- > 0;)
-    if (const Under under = drawn_under(lv_obj_get_child(o, i), line, ground); under != Under::NOTHING) return under;
-  return painted(o, line, ground);
-}
-static bool line_ground(lv_obj_t *label, lv_color_t &ground) {
-  lv_area_t line;
-  lv_obj_get_coords(label, &line);
-  for (lv_obj_t *o = label, *parent; (parent = lv_obj_get_parent(o)); o = parent) {
-    for (int32_t i = lv_obj_get_index(o); i-- > 0;)
-      if (const Under under = drawn_under(lv_obj_get_child(parent, i), line, ground); under != Under::NOTHING)
-        return under == Under::PLAIN;
-    if (const Under under = painted(parent, line, ground); under != Under::NOTHING) return under == Under::PLAIN;
-  }
-  return false;
-}
-static void line_edges(lv_event_t *e) { rt::roll_edges(e, line_ground); }
+// A plugin's line rolls as every line does (rolling_line.h): the core's own cards know their picture, a plugin lays out
+// what it likes, so its soft ends stand on what LVGL draws under the line (rolling_line::drawn_under, the default).
 void marquee(lv_obj_t *l, bool on) {
-  if (l && lv_obj_check_type(l, &lv_label_class)) rt::marquee(l, true, on, line_edges);
+  if (l && lv_obj_check_type(l, &lv_label_class)) rolling_line::roll(l, rolling_line::Roll().when(on));
 }
 void set_color(lv_obj_t *l, theme::Role role) {
   theme::LookOf look(l);
@@ -1777,9 +1741,8 @@ static void card_pictures_end(OpenCard &open) { pictures_end(card_side, open.pla
 
 // ---- A plugin's screensaver (plugin API 0.14, docs/PLUGINS.md "A screensaver") ----
 // runtime_tiles shows the screensaver (saver_show, saver_hide, saver_sync); when the app's word names a plugin's saver
-// this screen has, it hands the glass here. The saver draws in a stage over the whole glass, which the host moves a
-// millimetre along a slow circle every minute (saver_view::drift, as the clock's faces), unless the manifest says the
-// saver moves itself. Its places for pictures are asked for as a card's are, with `saver` instead of `card`; the
+// this screen has, it hands the glass here. The saver draws in a stage over the whole glass, which stands still at 0,0,
+// edge to edge. Its places for pictures are asked for as a card's are, with `saver` instead of `card`; the
 // address "step:" is the step's own picture, which the app cuts to the place, and the key carries the step's
 // mark of it, so the next cover or photo is another picture.
 struct OpenSaver : tessera::InPsram {
@@ -1792,7 +1755,6 @@ struct OpenSaver : tessera::InPsram {
   roomy::Text data;              // the app's word for it ({"o", "x"}), as it came
   std::string mark, entity;      // the step's picture's mark (its `mark`), and the entity it belongs to (pictures)
   size_t state = 0;              // the data it was last given (a hash)
-  int minute = -1;
 };
 static OpenSaver *saver_open = nullptr;
 static std::vector<Place> *saver_places() { return saver_open ? &saver_open->places : nullptr; }
@@ -1857,19 +1819,6 @@ static void saver_feed(bool force) {
   saver_call([&](tessera::Saver &saver) { saver.on_state(x); });
 }
 
-// Every minute the stage takes its next spot on the slow circle (nothing stands on the same pixels for hours).
-static void saver_drift() {
-  OpenSaver *open = saver_open;
-  if (!open || !open->stage) return;
-  const int minute = rt::minute_of_day();
-  if (minute == open->minute) return;
-  open->minute = minute;
-  bool moves = false;
-  for (const auto &type : tessera::saver_types()) if (type.key == open->key) moves = type.plugin->moves(type.id);
-  const auto at = moves ? saver_view::Offset{} : saver_view::drift(minute, ::ui::mm(1));
-  lv_obj_set_pos(open->stage, at.x, at.y);
-}
-
 void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data, int level, bool night) {
   saver_hide();
   const tessera::SaverType *type = nullptr;
@@ -1903,7 +1852,6 @@ void saver_show(lv_obj_t *root, const std::string &key, const roomy::Text &data,
   saver_call([&](tessera::Saver &s) { s.show(context); });
   saver_feed(true);
   saver_call([](tessera::Saver &s) { s.on_tick(rt::now_epoch()); });
-  saver_drift();
 }
 
 void saver_state(const roomy::Text &data) {
@@ -1934,7 +1882,6 @@ void saver_hide() {
 static void saver_tick(uint32_t epoch) {
   if (!saver_open) return;
   saver_call([&](tessera::Saver &s) { s.on_tick(epoch); });
-  saver_drift();
 }
 
 // A tap or a hold on a part the saver made with ui::takes_taps: the guard every key passes, the screen stays in standby.
@@ -2060,14 +2007,18 @@ static void build_settings() {
     row.own = own.get();
     store.owns.push_back(std::move(own));
     row.icon = added[i].second->icon.c_str();
+    // In the colour of the Plugins part: a plugin's row is one of its rows, as in the app.
+    row.tone = settings_screen::Tone::plugins;
     row.opens = static_cast<uint8_t>(settings_screen::PLUGINS_PAGE + 1 + i);
     list->push_back(row);
   }
-  // The settings page draws twelve rows at most (settings_screen::draw): a thirteenth plugin's page is out of reach.
-  if (list->size() > 12)
-    ESP_LOGW("plugins", "%u plugins have settings; the settings page lists the first 12", (unsigned) list->size());
+  // A page is a uint8_t of rows and pages beside the plugins' own: past that a plugin's page is out of reach. The pager
+  // shows any number below it (settings_screen::paginate).
+  constexpr size_t MOST = settings_screen::BOARD_PAGE - settings_screen::PLUGINS_PAGE - 1;
+  if (list->size() > MOST)
+    ESP_LOGW("plugins", "%u plugins have settings; the settings page lists the first %u", (unsigned) list->size(), (unsigned) MOST);
   settings_screen::plugin_pages.push_back({screen_text::txt::settings_plugins, list->data(),
-                                           static_cast<uint8_t>(std::min<size_t>(list->size(), 12)), 0, nullptr});
+                                           static_cast<uint8_t>(std::min<size_t>(list->size(), MOST)), 0, nullptr});
   store.rows.push_back(std::move(list));
   for (auto &[plugin, page] : added) {
     auto rows = std::make_unique<std::vector<Row>>();
@@ -2099,6 +2050,7 @@ static void build_settings() {
           if (!item.confirm.empty()) own->confirm = item.confirm.c_str();
           break;
         case Item::INFO: row.kind = Kind::info; break;
+        case Item::GROUP: row.kind = Kind::group; break;
       }
       if (item.kind == Item::CARD) {
         store.cards.push_back({plugin, item.card});
@@ -2115,14 +2067,23 @@ static void build_settings() {
       row.own = own.get();
       store.owns.push_back(std::move(own));
       rows->push_back(row);
-      if (rows->size() == 12 && page->items.size() > 12) {   // what one page draws (settings_screen::draw)
-        ESP_LOGW("plugins", "%s added %u settings rows; the page draws the first 12", plugin->plugin_id(),
+      if (rows->size() == 255 && page->items.size() > 255) {   // a page counts its rows in a uint8_t
+        ESP_LOGW("plugins", "%s added %u settings rows; the page shows the first 255", plugin->plugin_id(),
                  (unsigned) page->items.size());
         break;
       }
     }
+    // The plugin's own summary under its name in the list (0.32), or the rule every page follows.
+    const settings_screen::Own *said = nullptr;
+    if (page->summary) {
+      auto own = std::make_unique<settings_screen::Own>();
+      own->ctx = page;
+      own->text = [](void *c) -> std::string { return static_cast<tessera::SettingsPage *>(c)->summary(); };
+      said = own.get();
+      store.owns.push_back(std::move(own));
+    }
     settings_screen::plugin_pages.push_back({0, rows->data(), static_cast<uint8_t>(rows->size()),
-                                             settings_screen::PLUGINS_PAGE, page->title.c_str()});
+                                             settings_screen::PLUGINS_PAGE, page->title.c_str(), nullptr, said});
     store.rows.push_back(std::move(rows));
   }
 }

@@ -5,7 +5,7 @@ from a web service, hardware on one board, a feature not everyone needs. How to 
 [github.com/MaxGramser/tessera-plugins](https://github.com/MaxGramser/tessera-plugins) (its `docs/` and `AGENTS.md`).
 This page is the core's side: what the firmware, the add-on and the editor do, and the rules a change here keeps.
 
-Plugins are on in every app since 0.4.87 (the plugin API is 0.31 now); before, only in the dev app.
+Plugins are on in every app since 0.4.87 (the plugin API is 0.32 now); before, only in the dev app.
 `core.plugins_enabled()` is the one switch: false takes the Plugins page, its routes and its loops out of the app.
 
 **The API's number.** A plugin builds on every core with the same major and at least its minor. From 1.0 on that is a
@@ -29,7 +29,7 @@ component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the fi
 | Firmware | `components/smart_display/roomy.h` | Memory that takes PSRAM first: `roomy::Text`, `roomy::List`, the allocator behind `tessera::Text`, `tessera::List` and the plugin host's documents (below, "Rules a change keeps"). |
 | Firmware | `components/smart_display/plugin_host.h`, `plugin_host.cpp` | The core's side: the register, a plugin tile in a card, its places for pictures, the moments, the hello. |
 | Add-on | `screen_manager/app/plugin_pictures.py` | What a plugin's places may show (0.10 a tile, 0.13 a card, 0.14 a screensaver): the manifest's rules for its addresses and the fetching of them, kept by address. The question, the painting and the link are the one picture system's (docs/PICTURES.md). |
-| Firmware | `components/smart_display/__init__.py` | `register_plugin()`, which a plugin's `__init__.py` calls: id, version, tile memory and screen texts from its manifest, through `Plugin::set_identity`, `set_memory`, `set_moves`, `set_taps`, `set_backdrop` and `set_text`, which a plugin never calls itself; the host reads them back (`moves`, `taps`, `backdrop`, `text`, `memory`). `PLUGIN_API`, read from `plugin_api.h`. |
+| Firmware | `components/smart_display/__init__.py` | `register_plugin()`, which a plugin's `__init__.py` calls: id, version, tile memory and screen texts from its manifest, through `Plugin::set_identity`, `set_memory`, `set_taps`, `set_backdrop` and `set_text`, which a plugin never calls itself; the host reads them back (`taps`, `backdrop`, `text`, `memory`). `PLUGIN_API`, read from `plugin_api.h`. |
 | Add-on | `screen_manager/app/plugin_manifest.py` | Reads and checks a manifest. Standalone: the plugins repository's `tools/check.py` runs this file. `PLUGIN_API`. |
 | Add-on | `screen_manager/app/plugin_fetch.py` | The building block `fetch`: fill in, ask, map, cache (at most `MAX_QUESTIONS` questions, the one asked longest ago makes way, never one a tile follows), back off (a failure per question; a service that answers 429 or 503 is left alone as a whole host for as long as its Retry-After says, `ServiceBusy`). |
 | Add-on | `screen_manager/app/plugin_store.py` | `/data/plugins.json` (per screen) and `/data/plugin_secrets.json` (0600). |
@@ -266,13 +266,13 @@ beside it, read again a few times after a press, so a test can say how it went. 
 | The clocks' digits (0.29) | `Font::DIGITS_LARGE` is `display_digits` (half a page's width for two digits, the flip clock's), `Font::DIGITS_PAGE` is `runtime_tiles::bedside_digits()` (the bedside clock's own step, or `display_digits` where that is an 8 px place holder): fonts every build has, so a plugin's clock costs no flash. They hold the digits and the colon alone | nothing | nothing |
 | A sound louder than the screen (0.29) | `tessera::audio::raise_volume(plugin, volume)` and `audio::restore_volume(plugin)`: a lift of `volume_lift.h` (the screen's one set, which a call's ring lifts too), `volume` on the media player's 0 to 1 (`volume_lift::on_dac`, its `volume_min` and `volume_max`); `before_update` takes every lift down; nothing is stored, so a restart comes back at the media player's kept volume (docs/SOUNDS.md, "Louder than the screen") | nothing | nothing |
 | A plugin tile renamed (0.29) | `render()` compares one value, `made_from()`: everything of the tile that `create()` reads (the type, the room, the spans, the name, the entity, the index, the options, `full`). A tile that differs in any of it gets a new card, so a rename reaches `TileContext::name`; `tests/test_plugins.py` fails when a field of `TileContext` is read without being in it | nothing | nothing |
-| A line that rolls (0.30) | `ui::marquee(label, on)`: the core's own `marquee()` (`media_card_lvgl.h`), with its reading pause, its easing and its dots on a still glass. The soft ends take the colour that is drawn under the line (`line_ground`: the parts before it, then its parents); over a picture, a gradient or a part that covers it half it keeps a clean cut | nothing | nothing |
+| A line that rolls (0.30) | `ui::marquee(label, on)`: the core's own rolling line (`rolling_line::roll`, docs/MOTION.md "A line that rolls"), with its reading pause, its easing and its dots on a still glass. The soft ends take the colour that is drawn under the line (`rolling_line::drawn_under`: the parts before it, then its parents); over a picture, a gradient or a part that covers it half it keeps a clean cut | nothing | nothing |
 | A value a finger changes, on a tile, a card and a popup (0.31) | `tessera::wish` writes the value into the data of every plugin tile that hears of the entity (docs/OPTIMISTIC.md, "A plugin's wish"); the open card and popup hear it too (`Popup::on_state`); `Tile::tap_repeats`, `Card::tap_repeats` and `Popup::tap_repeats` say where a tap may follow another at once (`allowed_wish`), else a second one within 600 ms is a bounce. `ui::takes_taps` makes a part of a tile, a card or a popup a key: an object that takes the finger, so it lights and the tile does not; its tap goes on to `on_tap` | nothing: the data a tile gets | nothing |
 | The large digits (0.9) | `Font::DIGITS` is `setpoint_digits`, a font every board has, so it costs no flash; `ui::covers()` says whether a value has only its characters (`face_covers`) | nothing | nothing |
 | Tones for a block (0.9) | `Tone::GOOD` (Home Assistant's green) beside ACCENT, BUSY and ALERT; `ui::set_fill` gives a block (a bar, a dot) a tone's colour, `ui::tone_color` the colour itself; one `tone_color` in `plugin_host.cpp` for the bar, labels and blocks | nothing | nothing |
 | A sound of its own (0.8) | `plugin_sound.h` (`tessera::Sound`, `SoundPlayer` on `ts_speaker`; `add()`, 0.11, plays a sound after the ones before it, each followed by silence to its span, so the speaker spaces a run of clicks evenly); `smart_display.sound()` builds a WAV in | nothing: a plugin that needs the feature `speaker` | nothing |
 | A top bar item | `add_bar_item`, its icon in a `tone` (0.8); `header_bar::Kind::plugin` | `validate_header` type `plugin`, `content` all or icon (wire `o`), sent to a screen whose hello says `plugins` | "From plugins" in Top bar, Add; Show: icon and words, or icon only |
-| Settings rows | `settings(SettingsPage&)`, with `SettingsPage::toggle`, `number`, `choice`, `action` (and `active` for one that runs now), `info` and `card`; `settings_screen::plugin_pages` | `Plugins.settings_for`, `set_setting`: the manifest's `settings` (switch, number, select, text, button with its `status`), entities of the screen's own device found in the entity registry (`_setting_entities`) | in the plugin's details on the screen's Plugins tab (`PluginSettings.vue`), with its inputs and parts; Screen settings links there |
+| Settings rows | `settings(SettingsPage&)`, with `SettingsPage::toggle`, `number`, `choice`, `action` (and `active` for one that runs now), `info`, `card`, `group` (0.32: the rows after it in a card of their own, under its title) and `summary` (0.32: what the plugin's row says under its name in the list of plugins); `settings_screen::plugin_pages`, drawn, paged and summed up as Tessera's own parts (docs/SETTINGS.md, "What the user sees") | `Plugins.settings_for`, `set_setting`: the manifest's `settings` (switch, number, select, text, button with its `status`), entities of the screen's own device found in the entity registry (`_setting_entities`) | in the plugin's details on the screen's Plugins tab (`PluginSettings.vue`), with its inputs and parts; Screen settings links there |
 | A question to Home Assistant | `tessera::send`, `on_message` (op `plugin`) | `Plugins.answer`: only `permissions.ha_commands`, logged; an answer the manifest's `answers` maps goes as its fields, the rest as it came; both bounded (`bounded`, 3.2 KB, by bytes) | the commands under "What it may do" |
 | The moments | `on_ready`, `on_interval` (every 250 ms; `on_tick` before 0.4), `on_standby`, `before_update`, `on_cards_closed`, `on_alert`, `on_press` and `on_step(Step)` (0.11, "Touch feedback" below) | | |
 | Pictures in one system (0.17) | `ui::picture(parent, Placeholder::NONE)`, a place without its block; `on_picture(place, PictureState)` on a `Tile`, a `Card` and a `Saver` (`plugin_host::picture_outcome`, from `tile_picture_done`); the core's own sources as an address; `slide_pictures` from any call; `ui::live`, a tile's place that streams its camera on a P4 (`plugin_host::live_places`, `runtime_tiles` live places, the answer `plive`); `tessera::capturing` and the camera's dot (`plugin_host::camera_dot_update`); "Pictures on a plugin tile" below | `plugin_pictures.py` reads `cover:`, `camera:`, `entity:` and `step:`; `Manager.plugin_picture`; `picture_service._stream` streams a live place's own camera | nothing |
@@ -642,14 +642,18 @@ shows it over the whole glass while Auto standby dims it. A plugin adds to that 
   (`domains`, `attributes`, `fields`, as a tile of an entity), shown while its manifest's `when` holds: `always`,
   `data` (its fetch has an answer) or `{state: [...]}` (its entity is in one of those states).
 
+On a screen with 8 MB of flash or more the person can also pick a saver on the screen itself, on the Screensaver card
+under Standby & night (docs/SCREENSAVER.md, "On the screen itself"): a face among its step's faces, a step of its own
+under Shows first once it is in the order. It stands there under its manifest's `name` in the screen's language, and
+only on a screen that runs the plugin. Its options stay in the app. A plugin needs nothing of its own for it.
+
 The core decides when a saver shows: standby at a level above 0 (a Sleep from Home Assistant too, firmware 0.64.0+), the cards closed,
 no alert. It goes on a wake, an alert, an update (`before_update` first), a level of 0, a new layout or another word.
 
 **A backdrop.** A face of the music or the photos whose manifest says `backdrop: true` has the step's own picture under
 it: runtime_tiles opens the full view as Tessera's own face does (the cover, or the photo with its motion), bare
 (`saver_bare`: no words, no keys), and lays the saver's glass clear over it (index 1, under an alert). It follows the next
-cover or photo as the core's face does (`saver_follow`). The saver draws only what goes over the picture; the drift
-moves its stage alone, so a photo that fills the glass never shows a black edge.
+cover or photo as the core's face does (`saver_follow`). The saver draws only what goes over the picture.
 
 **The wire.** The app's word for the step (`op saver`) gains `pf`: `p` the saver (`plugin:<plugin>.<saver>`), `o` its
 options and `x` what it draws from. For a step of its own the word is `k: "plugin"` with `pf` alone. `x` is the step's
@@ -666,9 +670,9 @@ added; within major 0 none is renamed or taken away.
 
 **On the screen** (`plugin_host.cpp`, "A plugin's screensaver"): runtime_tiles makes the black glass on LVGL's top layer
 (`saver_glass`) and hands it to `plugin_host::saver_show` when `saver_plugin_draws` (the screen has that saver). The
-saver draws in a stage over the glass, which the host moves a millimetre along a slow circle every minute
-(`saver_view::drift`, the clock faces' rule) unless the manifest says `moves: true` (`Plugin::set_moves`, from
-`register_plugin`). Every call of a saver runs in the dark look (`theme::dark` set in `saver_call`), so its roles are
+saver draws in a stage over the whole glass, which stands still, edge to edge: the screen moves no saver against
+burn-in (it did up to plugin API 0.32). A manifest's `moves` is still accepted and read no more, and `drift()` answers
+`{0, 0}`, so a plugin written for the moving stage builds and stands still. Every call of a saver runs in the dark look (`theme::dark` set in `saver_call`), so its roles are
 white on black whatever the screen's look. `on_tick` comes from `tick_cards`, so it ticks on boards without pictures
 too, once a second, or once a minute on a still glass ("Drawing" above). A new word for the same saver goes to `on_state` in place (`saver_state`); a finger's wish on the player is laid
 over `x` (`state`, `muted`) before the saver hears it. Other options make the saver anew (`saver_sync` compares

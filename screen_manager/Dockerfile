@@ -1,25 +1,24 @@
-# Official ESPHome distribution: compiler, ESP-IDF, esptool and OTA CLI included.
-FROM ghcr.io/esphome/esphome:2026.11.1
+# Official ESPHome distribution: compiler, ESP-IDF, esptool and OTA CLI included. At its digest as well as its version:
+# every Home Assistant builds this image itself, and the digest is the one image those bytes are, whatever happens to the
+# tag (docs/RELEASING.md, "Libraries a screen builds with"). It moves only with the ESPHome, on purpose.
+FROM ghcr.io/esphome/esphome:2026.11.1@sha256:eb1a5383cb1ce62df8683d7d728deaa5d8d78f0de0c6dccc9e3215cda53a1c6f
 ARG BUILD_VERSION
 ARG BUILD_ARCH
 # The Supervisor passes BUILD_ARCH (aarch64, amd64). The image GitHub builds for Docker (docker.yml) builds both
 # platforms at once, so there Docker's own TARGETARCH (arm64, amd64) fills the label.
 ARG TARGETARCH
 LABEL io.hass.version="${BUILD_VERSION}" io.hass.type="app" io.hass.arch="${BUILD_ARCH:-$TARGETARCH}"
-# A camera live on a P4 screen (camera_source.py): aiortc receives Home Assistant's WebRTC of a camera, and brings PyAV
-# (FFmpeg) to decode its H.264 and make its JPEGs. Every Home Assistant builds this image itself, so the WebRTC part
-# is pinned to the set pip resolves on this ESPHome for amd64 and aarch64 (wheels on Python 3.12 to 3.14, the Python of
-# ESPHome 2026.11.1's image), and ESPHome's own cryptography is a constraint: a later ESPHome that no longer fits fails
-# this build instead of losing its pin.
-# The screensaver's photos (saver_photos.py) read a telephone's HEIC through pillow-heif (wheels with libheif inside for
-# amd64 and aarch64); ESPHome's own Pillow stays the one it brings.
+# What the app adds to the image, each at one version (requirements.txt: the camera's WebRTC, the screensaver's HEIC).
+# Every package the image has already stays as it is: the image's own list is a constraint, so a later ESPHome whose
+# packages no longer fit ours fails this build instead of moving one. aiohttp and PyYAML, which the app runs on, come
+# with the image (ESPHome and its Device Builder), and the import at the end fails the build when an image lacks one.
 # pip is the Python's own module, never the `pip` script on the PATH: on some Home Assistant OS hosts that script was
 # run by the shell instead of Python and the build failed (GitHub #470).
-RUN (python3 -m pip freeze | grep -iE '^(cryptography|pillow)==' || true) > /tmp/esphome-keeps.txt \
- && python3 -m pip install --no-cache-dir -c /tmp/esphome-keeps.txt 'aiohttp>=3.12,<4' PyYAML \
-      aiortc==1.15.0 av==17.1.0 aioice==0.10.2 pylibsrtp==1.0.0 pyee==14.0.0 pyOpenSSL==26.4.0 google-crc32c==1.9.0 \
-      pillow-heif==1.8.0 \
- && rm /tmp/esphome-keeps.txt
+COPY requirements.txt /tmp/requirements.txt
+RUN python3 -m pip freeze --exclude-editable | grep -E '^[A-Za-z0-9_.-]+==' > /tmp/image-packages.txt \
+ && python3 -m pip install --no-cache-dir -c /tmp/image-packages.txt -r /tmp/requirements.txt \
+ && python3 -c 'import aiohttp, yaml, PIL, cryptography, aiortc, av, pillow_heif' \
+ && rm /tmp/image-packages.txt /tmp/requirements.txt
 COPY app /app
 # Every text of the app, the editor and the screens, one file per language (app 0.2.90).
 COPY translations /app/translations

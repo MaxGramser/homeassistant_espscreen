@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "button_press.h"
 #include "cover_travel.h"
 #include "screen_text.h"
 #include "ui_scale.h"
@@ -24,6 +25,9 @@
 #endif
 #ifdef SD_MOD_TODO
 #include "module_todo.h"
+#endif
+#ifdef SD_MOD_ENERGY_HISTORY
+#include "energy_history.h"
 #endif
 #include <cmath>
 #include <cstdint>
@@ -214,12 +218,20 @@ inline bool valid_entity(const std::string &entity) {
     // screen.text (module text_card, firmware 0.58.0+): a template Home Assistant renders, as rows the app sends.
     if (entity == "screen.text") return true;
 #endif
+#if defined(SD_MOD_ENERGY_HISTORY) || defined(ESP_SCREEN_HOST)
+    // screen.energy_today and screen.solar_today (module energy_history): today's hours, and a tap opens the history.
+    // The editor's preview (ESP_SCREEN_HOST) is built without the module, as for the Call tile, and takes them all the
+    // same: drawn as any built-in tile, with their icon. Refusing them would refuse the whole layout.
+    if (entity == "screen.energy_today" || entity == "screen.solar_today") return true;
+#endif
 #if defined(SD_MOD_CALL) || defined(ESP_SCREEN_HOST)
     // screen.call (module call): opens the list of the house's screens, or calls one (docs/CALLS.md). The editor's
     // preview (ESP_SCREEN_HOST) is built without the module, since a browser calls nobody, and takes the tile all the
     // same: it is drawn as any built-in tile and a tap does nothing. Refusing it would refuse the whole layout.
     if (entity == "screen.call") return true;
 #endif
+    // screen.button (firmware dev, docs/BUTTON.md): a key that does what its tap and hold say (Tile::Button).
+    if (entity == "screen.button") return true;
     return page_entity(entity) && page_number(entity) <= grid.pages();
   }
   // The types the tile catalogue has (catalogue/*.yaml, tile_catalogue.h): the same list the add-on and the editor take.
@@ -364,6 +376,10 @@ struct Extra {
   // A template tile's rows (module text_card, firmware 0.58.0+): its own block, kept in PSRAM.
   std::shared_ptr<const text_card::Data> text;
 #endif
+#ifdef SD_MOD_ENERGY_HISTORY
+  // Used today or Solar today (module energy_history): today's hours, its own block.
+  std::shared_ptr<const energy_history::Data> today;
+#endif
 #ifdef SD_MOD_TODO
   // A to-do card's items (module todo, firmware 0.61.0+): its own block too, kept in PSRAM.
   std::shared_ptr<const todo::Data> todo;
@@ -450,6 +466,9 @@ struct Extra {
            fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() && plugin_state.empty() && plugin_entity.empty()
 #ifdef SD_MOD_TEXT_CARD
            && !text  // a template tile's rows, even an empty list: "nothing to say" hides the card
+#endif
+#ifdef SD_MOD_ENERGY_HISTORY
+           && !today
 #endif
 #ifdef SD_MOD_TODO
            && !todo
@@ -581,6 +600,31 @@ struct Tile {
   std::shared_ptr<const light_presets::Presets> presets;
 #endif
   bool is_meter() const { return display == "meter" && domain() == "sensor"; }
+  // A button tile (screen.button, firmware dev, docs/BUTTON.md): what its tap and its hold do, and whether a tap asks
+  // first. Only a button pays for it: one pointer on every other tile.
+  struct Press {
+    bool event = false;   // tell the app (esphome.screen_button): it runs the Home Assistant action it keeps
+    uint8_t page = 0;     // then go to this page, counted from one; 0 for none
+    uint8_t local = 0;    // or something of the screen's own: button_press::Local
+    bool any() const { return event || page || local; }
+  };
+  struct Button {
+    Press tap, hold;
+    bool ask = false;     // a tap asks a second tap before it acts
+    uint32_t color = 0;   // the key's colour, 0xRRGGBB (Home Assistant's theme colours, pure white, pure black)
+    bool colored = false; // it has one; without, the screen's neutral key
+    bool bold = false;    // the colour itself as its face, not a pastel of it
+    // The colour as theme::cap takes it: -1 for the neutral key (theme::NEUTRAL).
+    int32_t paint() const { return colored ? int32_t(color) : -1; }
+    uint8_t align = 0;    // where its icon and words stand: 0 the middle, 1 left, 2 right
+    // How large its name is (firmware 0.75.0+, `ts`): 0 the screen chooses, 1 the tile name's step, 2 the headline,
+    // 3 the large value, 4 the large title (the large value on a board without one).
+    uint8_t size = 0;
+    std::string key;      // the tile's own key in the app, sent back with the press
+    std::string image;    // its own photo's id (the app's button_images): on a board that draws pictures, the key's face
+  };
+  std::shared_ptr<const Button> button;
+  bool is_button() const { return entity == "screen.button"; }
   bool live() const { const auto d = domain(); return display == "live" && (d == "camera" || d == "image"); }
   // A media player's album cover in the icon's place (firmware 0.2.78+): "display": "cover" on a single or double-width
   // tile, while the player has a picture; the tile over the whole page keeps the card's big cover.
@@ -593,11 +637,15 @@ struct Tile {
   bool is_energy() const { return entity == "screen.energy"; }
   // The template tile (module text_card, firmware 0.58.0+): rows of text the app sends, drawn by its module.
   bool is_text() const { return entity == "screen.text"; }
+  // Used today and Solar today (module energy_history): today's hours of the house's use or its solar.
+  bool is_energy_today() const { return entity == "screen.energy_today" || entity == "screen.solar_today"; }
   // A favourite (firmware 0.24.0+): a player's tile that plays one thing of its library on a tap, with that thing's
   // picture over the card where the board draws pictures. Never a whole page: the player's card is that.
   bool favorite() const { return display == "favorite" && domain() == "media_player" && !full; }
   // A tile that draws its picture out of the page's strip (runtime_tiles.h, live_*).
-  bool pictured() const { return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map(); }
+  bool pictured() const { return live() || cover_tile() || is_map() || (favorite() && !extra().fav_mark.empty()) || vacuum_map() || photo_button(); }
+  // A button with a photo of its own (docs/BUTTON.md, "A picture").
+  bool photo_button() const { return is_button() && button && !button->image.empty(); }
   // A robot's map on its larger tile (module vacuum, module_vacuum_tile.cpp): the app draws it at the map's place.
   bool vacuum_map() const {
 #ifdef SD_MOD_VACUUM_CARD
@@ -652,6 +700,8 @@ struct Tile {
   unsigned history_hours = 24;
   std::vector<float> history;
   bool has_history = false;
+  // A device of Home Assistant's Energy settings (app `eh`, module energy_history): its card is its energy history.
+  bool energy_device = false;
   // When a scene, script, automation or button last ran (unix time), pre-computed by the manager.
   uint32_t last_run = 0;
   // An automation whose actions run right now (Home Assistant's `current` above 0, firmware 0.7.0+).
@@ -820,7 +870,11 @@ struct Tile {
     // A remote that never reports on or off (Home Assistant's Android TV integration over ADB: always "unknown") still
     // sends its keys, as in Home Assistant, whose toggle shows both keys for "unknown" and turns them off only for
     // "unavailable" (frontend components/entity/ha-entity-toggle.ts; GitHub #387).
-    return state != "unknown" || d == "scene" || d == "button" || d == "input_button" || d == "cover" || d == "remote";
+    // A select with no option yet (WLED's preset after the lamp turns on) is "unknown" and still takes a choice, as in
+    // Home Assistant, whose select rows turn off only for "unavailable" (hui-select-entity-row.ts,
+    // hui-input-select-entity-row.ts: "UNKNOWN state is allowed"; GitHub #541).
+    return state != "unknown" || d == "scene" || d == "button" || d == "input_button" || d == "cover" || d == "remote" ||
+           d == "select" || d == "input_select";
   }
   // Home Assistant's stateActive() (frontend src/common/entity/state_active.ts), the rule its cards colour by: an
   // entity it calls inactive is grey, such as an airco that is off, a closed blind, a docked robot, a player in

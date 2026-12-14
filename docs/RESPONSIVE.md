@@ -120,9 +120,9 @@ the editor, and the screen keeps what it was given. Nothing is built for it.
 
 ## One set of fonts
 
-Every board builds the same sixteen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
-`label`, `sublabel_big`, `headline`, `watch_value`), four digit steps (`clock_digits`, `setpoint_digits`,
-`display_digits`, `bedside_digits`), six icon fonts (five sizes and the top bar's status font) and the brand
+Every board builds the same seventeen fonts, by id (firmware 0.17.0+): four text steps and the large value (`sublabel`,
+`label`, `sublabel_big`, `headline`, `watch_value`), five digit steps (`clock_digits`, `setpoint_digits`,
+`display_digits`, `bedside_digits` and the clock tile's `tile_digits`, docs/CLOCK_FACES.md), six icon fonts (five sizes and the top bar's status font) and the brand
 wordmark, all in `packages/core.yaml`; `tests/test_font_set.py` holds the set. The text, digit and wordmark fonts take
 their bits from `FONT_TEXT_BPP`: 4, and 1 on a glass of ink (`packages/features/paper.yaml`), whose panel shows no
 soft edge. The icon fonts take theirs from the look (`FONT_ICON_BPP`): 4 in the standard look, 2 in the compact one,
@@ -143,9 +143,12 @@ will get without building. Code asks for a font by its role, never by looking at
 `runtime_tiles::tile_icon_font()`, fixed at boot (`materialdesign_icons`, handed to `make_cells`), so a card drawn while
 another page's cards are bound measures the same font.
 
-One text step is not on every board: `large_title` (`packages/features/large-title.yaml`, 54 px at 170 dpi), the title of
-a player's cover tile grown large. The boards of 7 inches and larger include it; elsewhere `FONT_LARGE_TITLE` names
-`watch_value` and it costs nothing. `media_large.h` decides by the card's size in millimetres alone (100 by 55).
+Two steps are not on every board, both in `packages/features/large-title.yaml`, which the boards of 7 inches and larger
+include: `large_title` (54 px at 170 dpi), the title of a player's cover tile grown large, and `large_setpoint` (96 px at
+170 dpi, digits only), the thermostat card's setpoint, half as large again as the setpoint digits so the number reads
+from across the room on glass with room around it. Elsewhere `FONT_LARGE_TITLE` names `watch_value` and
+`FONT_LARGE_SETPOINT` names `setpoint_digits`, and they cost nothing. `media_large.h` decides by the card's size in
+millimetres alone (100 by 55); the clocks, meters and plugins keep the setpoint digits on every board.
 
 The five text fonts carry the same characters (firmware 0.36.0+): every printable ASCII character, the letters European
 languages write with, and three hearts (♡ ♥ ❤) from `fonts/NotoSansSymbols2-hearts.ttf` through ESPHome's `extras:`,
@@ -181,8 +184,9 @@ character outside the set still shows as a box.
 - A card's head (the icon circle, the name and the state beside it) is one computed row on every board
   (`runtime_tiles::head_row`): centred on the cell the card really got, whether that is two rows or three on
   the same glass. The circle keeps `TILE_ICON_SIZE` while it leaves a few pixels to the card's border, standing a
-  little into the padding for that, and shrinks only on a cell shorter than that; the two lines keep the look's
-  spacing. A full-page card's head is one cell of the look (`ui::cell_height()`), never more than 30 % of the
+  little into the padding for that, and shrinks only on a cell shorter than that; the state stands 2 px of the reference
+  look (`head_gap()`) under the name's line, on every card alike (a card of one row, a strip card, a card of more rows, a card with
+  its icon above). A full-page card's head is one cell of the look (`ui::cell_height()`), never more than 30 % of the
   card, not one row of the board. A strip card (a slider or a graph under the head) keeps its two lines while
   the value's letters stay above the strip; when the strip would cover them, the name and the value share one
   line, the value at the right. A card without a strip does the same when its room is too low for the two lines
@@ -334,7 +338,8 @@ them (2026-09-21). Ask the area for its height, and try the *shortest* glass fir
 **Say what may give, and in what order.** A stack that must fit calls `ui::shrink({...}, over)` with
 its blocks, each with the least it can be and how much of the stack one of its pixels is worth. The
 *order is the design decision*, and every card makes its own: a robot gives up its portrait before its
-keys, a thermostat its status word before its modes, the effects page its rows before its sliders.
+keys, a thermostat its status word before its modes and the word under its number before the number's size (its rows
+go to a page of their own before the number gets small), the effects page its rows before its sliders.
 And the concessions are **states, not a ratchet**: a card that has given up a whole block has room for
 the small things again. So write the states down in the order you would like them, try them in turn and
 take the first that holds everything, instead of giving one thing after another and never taking
@@ -348,7 +353,8 @@ settings page, a plugin's card and a camera build their back key, their name and
 `detail_bar.h` (`detail_bar::make`, or `detail_bar::place` for parts declared in the core). The bar stands on the glass,
 not on the card: a card of controls is only a hand wide on wide glass, but its back key keeps the glass's top left
 corner, so a finger going a page deeper and back finds it where it was. A key of a card's own in the bar (a power key,
-a battery) takes `detail_bar::right_slot`, never a position of its own.
+a battery) takes `detail_bar::right_slot`, never a position of its own. The name stands in the middle of the glass; a
+name too long for that takes the room of the keys at the right as well, or of the key that is not there.
 
 **The top bar is a capsule.** One rounded bar across the glass, a card's ground and hairline (on paper its rim), with
 the back key at its left end and up to two keys at its right end, each filling the capsule's height but for a thin
@@ -366,7 +372,7 @@ letters is unreadable on every board, and one drawn over the next is worse than 
 list of items that repeat (settings rows, the effects of a light) shows as many as
 fit at their honest minimum and puts the rest on a next page, with the same chevrons-and-dots pager as
 the tile pages: one component, `page_bar.h`, always across the foot of the glass where the tile pages have it
-(`page_bar::make`, `settings_screen::fitting_rows`).
+(`page_bar::make`, `settings_screen::paginate`).
 Reserve the pager's room only when there is really a second page, so a list that just fits keeps its
 one page. And when a page turns, make only the rows again, not the card around them.
 

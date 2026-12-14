@@ -4,7 +4,9 @@ A screen keeps building from its release's packages for as long as it lives, so 
 a build nobody changed: esp-dl 3.3.16 (2026-12-04) dropped a file esp-sr 2.5.5 includes, and every ESP32-P4 screen with
 an echo canceller stopped building. Every IDF registry component our components add asks for one exact version, every
 source the packages fetch is a commit or a release, and components/smart_display/idf_pins.py holds the libraries those
-components take in with a range of their own. These tests keep all three.
+components take in with a range of their own. These tests keep all three, and what the app builds with around them:
+its image at a digest, the Python packages it adds to that image and ESP-IDF's own Python packages each at one version,
+and a screen that refuses to build with an ESPHome of another month than the app's.
 """
 import ast
 import re
@@ -13,6 +15,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = ROOT / 'components/smart_display/idf_pins.py'
+SERIES = ROOT / 'components/smart_display/esphome_series.py'
+DOCKERFILE = ROOT / 'screen_manager/Dockerfile'
+REQUIREMENTS = ROOT / 'screen_manager/requirements.txt'
+IDF_PYTHON = ROOT / 'screen_manager/idf'
+# A Python package at one version: aiortc==1.15.0.
+ONE_VERSION = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]*==[0-9][0-9A-Za-z.+!-]*')
 # One version: 1.8.2, or 1.3.0~1 (a registry revision of 1.3.0). Not ^1.8.0, ~3.3.12, >=0.8.0 or *.
 EXACT = re.compile(r'\d+(\.\d+)*(~\d+)?')
 COMMIT = re.compile(r'[0-9a-f]{40}')
@@ -89,6 +97,16 @@ class Pinned(unittest.TestCase):
         # A child something adds with a version of its own keeps it.
         self.assertNotIn('espressif/esp_new_jpeg', pins({'espressif/esp-sr': '2.5.5', 'espressif/esp_new_jpeg': '1.0.3'}))
 
+    def test_the_camera_stack_comes_at_the_versions_it_was_built_with(self):
+        # The plugin Screen camera adds esp_video 2.4.1, which takes its camera stack in with ranges. esp_h264 is the
+        # plugin's own (one version with the video, an empty stand-in without it), so the row leaves it out.
+        _, pins = table()
+        camera = pins({'espressif/esp_video': '2.4.1'})
+        self.assertEqual(camera['espressif/esp_cam_sensor'], '2.4.0')
+        self.assertEqual(camera['espressif/esp_sccb_intf'], '1.0.0')
+        self.assertNotIn('espressif/esp_h264', camera)
+        self.assertEqual(pins({'espressif/esp_video': '2.6.0'}), {})
+
     def test_packages_fetch_a_commit_or_a_release(self):
         loose = []
         for path in sorted((ROOT / 'packages').rglob('*.yaml')):
@@ -97,6 +115,59 @@ class Pinned(unittest.TestCase):
                 if not (COMMIT.fullmatch(ref) or EXACT.fullmatch(ref) or ref == '${GITHUB_REF}'):
                     loose.append(f'{path.relative_to(ROOT)}: ref {ref}')
         self.assertEqual(loose, [], 'a branch moves by itself: fetch a commit or a release')
+
+
+
+def series():
+    """esphome_series.py, read without ESPHome."""
+    space = {}
+    exec(compile(SERIES.read_text(), str(SERIES), 'exec'), space)
+    return space
+
+
+class TheApp(unittest.TestCase):
+    """What a screen is built with around the libraries: the app's image, its Python, ESP-IDF's Python, the ESPHome."""
+
+    def test_the_image_is_one_image(self):
+        # A tag can be pushed again; a digest is those bytes. Every Home Assistant builds the app's image itself.
+        line = re.search(r'(?m)^FROM (\S+)', DOCKERFILE.read_text())[1]
+        self.assertRegex(line, r'^ghcr\.io/esphome/esphome:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$')
+
+    def test_the_apps_own_python_packages_are_each_one_version(self):
+        lines = [line.strip() for line in REQUIREMENTS.read_text().splitlines() if line.strip() and not line.startswith('#')]
+        self.assertIn('aiortc==1.15.0', lines)
+        self.assertEqual([line for line in lines if not ONE_VERSION.fullmatch(line)], [],
+                         'a package without one version moves at every build of the image')
+        dockerfile = DOCKERFILE.read_text()
+        # The only install is that list, under the image's own packages as constraints: nothing named beside it.
+        installs = re.findall(r'pip install[^\n]*', dockerfile)
+        self.assertEqual(installs, ['pip install --no-cache-dir -c /tmp/image-packages.txt -r /tmp/requirements.txt \\'])
+        self.assertIn('COPY requirements.txt /tmp/requirements.txt', dockerfile)
+
+    def test_esp_idfs_own_python_packages_are_each_one_version(self):
+        files = sorted(IDF_PYTHON.glob('espidf.constraints.v*.txt'))
+        self.assertTrue(files, 'screen_manager/idf/ holds the frozen list of ESP-IDF\'s Python packages')
+        for path in files:
+            lines = [line.strip() for line in path.read_text().splitlines() if line.strip() and not line.startswith('#')]
+            self.assertEqual([line for line in lines if not ONE_VERSION.fullmatch(line)], [], path.name)
+            names = {line.split('==')[0].lower() for line in lines}
+            # ESPHome installs these two with --upgrade: under this list they stay where they are as well.
+            self.assertTrue({'pip', 'setuptools', 'idf-component-manager', 'esptool'} <= names, path.name)
+
+    def test_a_screen_builds_with_the_month_of_the_apps_esphome(self):
+        space = series()
+        app = re.search(r'(?m)^FROM ghcr\.io/esphome/esphome:(\d+\.\d+)\.\d+', DOCKERFILE.read_text())[1]
+        self.assertEqual(space['SERIES'], app, 'move esphome_series.SERIES with the FROM of screen_manager/Dockerfile')
+        floor = re.search(r'(?m)^\s+min_version:\s*(\S+)', (ROOT / 'packages/core.yaml').read_text())[1]
+        self.assertTrue(space['fits'](floor), 'the packages\' min_version is of the same month')
+        fits = space['fits']
+        self.assertTrue(fits('2026.11.1') and fits('2026.11.2') and fits('2026.11'))
+        for other in ('2026.12.0', '2026.12.0b1', '2026.12.0-dev', '2026.110.0', '2026.1.0', '2027.11.1'):
+            self.assertFalse(fits(other), other)
+        self.assertIn('2026.12.0', space['refusal']('2026.12.0'))
+        # The check stands in the schema of the component every screen has.
+        component = (ROOT / 'components/smart_display/__init__.py').read_text()
+        self.assertRegex(component, r'CONFIG_SCHEMA = cv\.All\(cv\.Schema\(\{[\s\S]*?\}\), _esphome_of_the_app\)')
 
 
 if __name__ == '__main__':

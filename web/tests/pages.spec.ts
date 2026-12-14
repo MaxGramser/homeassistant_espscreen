@@ -299,7 +299,8 @@ describe("a lock's guard (firmware 0.5.0)", () => {
     placement: { row: 0, column: 0, rows: 1, columns: 1 }, appearance: { label: "" }, interaction: { guard } } as PageTile);
   it("takes the catalogue's two choices for a lock and nothing else", () => {
     expect(() => validateCardOptions(lock("lock_only"), "lock.front", "single")).not.toThrow();
-    expect(() => validateCardOptions(lock("confirm"), "lock.front", "single")).not.toThrow();
+    // Ask first is what no guard means: the add-on drops a stored one and refuses the page, so the editor does too.
+    expect(() => validateCardOptions(lock("confirm"), "lock.front", "single")).toThrow();
     expect(() => validateCardOptions(lock("never"), "lock.front", "single")).toThrow();
     expect(() => validateCardOptions(lock("lock_only", "light.a"), "light.a", "single")).toThrow();
   });

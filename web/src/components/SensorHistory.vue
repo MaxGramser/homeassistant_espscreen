@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computedAsync, useElementSize } from '@vueuse/core';
-import { computed, shallowRef, useId, useTemplateRef } from 'vue';
+import { computed, shallowRef, useTemplateRef } from 'vue';
 import { t } from '../i18n';
 import { cardGraph, GRAPH_FILL, type HistoryPreview } from '../model/history-preview';
 import { useEntitiesStore } from '../stores/entities';
@@ -23,16 +23,14 @@ const box = useTemplateRef<HTMLElement>('box');
 const { width, height } = useElementSize(box);
 const size = computed(() => ({ w: Math.max(2, Math.round(width.value) || 200), h: Math.max(2, Math.round(height.value) || 50) }));
 const graph = computed(() => !loading.value && history.value ? cardGraph(history.value.values, size.value.w, size.value.h, 2) : null);
-// The fill fades towards the bottom, from the curve's highest point to the base, as on the glass (extra_draw).
-const fade = `fade-${useId()}`;
 const caption = computed(() => history.value ? `${new Date(history.value.start * 1000).toLocaleString()} – ${new Date(history.value.end * 1000).toLocaleString()}` : '');
 </script>
 <template>
   <span ref="box" class="sensor-history">
     <svg v-if="graph" :viewBox="`0 0 ${size.w} ${size.h}`" role="img" :aria-label="t('editor.pages.history_label', { hours })">
       <title>{{ caption }}</title>
-      <defs><linearGradient :id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" :stop-opacity="GRAPH_FILL" /><stop offset="1" stop-color="currentColor" stop-opacity="0" /></linearGradient></defs>
-      <path class="area" :d="graph.area" :fill="`url(#${fade})`" />
+      <!-- One even, light tone under the line, as on the glass (extra_draw). -->
+      <path class="area" :d="graph.area" fill="currentColor" :fill-opacity="GRAPH_FILL" />
       <path class="line" :d="graph.line" />
     </svg>
     <small v-else class="history-empty">{{ t(loading ? 'editor.pages.history_loading' : 'editor.pages.history_empty') }}</small>

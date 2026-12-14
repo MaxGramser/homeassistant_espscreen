@@ -1,0 +1,27 @@
+{
+  "_about": "Photos that stand in for album covers in the renders (media_art.py, when COVER_PHOTOS names a folder, and welcome.py, which fetches them there). Each is free to use under the Unsplash License (https://unsplash.com/license), by the photographer named. In the order of media_art.ALBUMS with the long title after the seventh, as the library lists them: a cover's seed is its place here. `pictures` are the cameras' pictures of the scenes (features.py's door.jpg and caller.jpg), fetched beside them, 1280 x 720 around the faces in them.",
+  "photos": [
+    {"album": "Low Sun", "id": "2VMveg_uiDc", "image": "photo-1738407272175-6a01c55047c9", "by": "Nereid Ndreu", "user": "nereiq"},
+    {"album": "Tidal Rooms", "id": "okVXy9tG3KY", "image": "photo-1505118380757-91f5f5632de0", "by": "Shifaaz shamoon", "user": "sotti"},
+    {"album": "Northern Hours", "id": "62V7ntlKgL8", "image": "photo-1483347756197-71ef80e95f73", "by": "Vincent Guth", "user": "vingtcent"},
+    {"album": "Paper Moons", "id": "9kbsq91NFwg", "image": "photo-1479186479563-2af7090284c6", "by": "Ganapathy Kumar", "user": "gkumar2175"},
+    {"album": "Green Fold", "id": "01_igFr7hd4", "image": "photo-1501854140801-50d01698950b", "by": "Qingbao Meng", "user": "ideasboom"},
+    {"album": "City Rain", "id": "023T4jyCRqA", "image": "photo-1516900557549-41557d405adf", "by": "Filip Mroz", "user": "mroz"},
+    {"album": "Velvet Hours", "id": "iA9-ZBGgEwo", "image": "photo-1564572681888-6d02eed77008", "by": "Jack B", "user": "nervum"},
+    {"album": "Songs for the Long Way Home, Part Two", "id": "ZsZTeWZ-64Y", "image": "photo-1567524576244-a557523c3d4b", "by": "Anukrati Omar", "user": "anuomar"},
+    {"album": "Glass Garden", "id": "tXc_R7ZDLwo", "image": "photo-1701186598427-5eb8f1717d2a", "by": "Kellie Enge", "user": "kenge96"},
+    {"album": "Slow Orbit", "id": "Jn2EaLLYZfY", "image": "photo-1643330683233-ff2ac89b002c", "by": "Javier Miranda", "user": "nuvaproductions"},
+    {"album": "Afterglow", "id": "BIcK9E3A6u0", "image": "photo-1778089377095-11311ff71182", "by": "David Knieradl", "user": "meowside"},
+    {"album": "Small Rooms", "id": "2vKgG0pSKkM", "image": "photo-1613578519724-22fdb5d06388", "by": "Zach Reiner", "user": "_zachreiner_"},
+    {"album": "Static Bloom", "id": "0ybIsh4UPYk", "image": "photo-1562622549-f22eac480f17", "by": "Nazar Synytsia", "user": "menio"},
+    {"album": "Salt & Cedar", "id": "8DEkQYp0QMw", "image": "photo-1650761827030-38288141cbe6", "by": "Dylan Gorman", "user": "dylang_1"},
+    {"album": "Blue Hour", "id": "r4PbOL-LUbs", "image": "photo-1554208791-ff69f8454d1b", "by": "Andrew Jephson", "user": "andrewjephson"},
+    {"album": "Open Water", "id": "ywnnwzcdR5o", "image": "photo-1444044205806-38f3ed106c10", "by": "Jonathan Bean", "user": "jonathanbean"},
+    {"album": "Late Bloomers", "id": "qEXFE5h0e8g", "image": "photo-1502736842968-bcaab72d0700", "by": "Alexandru Acea", "user": "alexacea"},
+    {"album": "Copper Sky", "id": "xqmeyzoRY7U", "image": "photo-1624645384435-5d9fab1a3a23", "by": "Vazgen", "user": "koryunhills"}
+  ],
+  "pictures": [
+    {"name": "door", "id": "m2W7s5TqqvE", "image": "photo-1780486395362-5bc623f7fc7c", "by": "Marvin Rhodes Jr", "user": "maddnyss"},
+    {"name": "caller", "id": "cgwnTI9Hokw", "image": "photo-1758874384555-de68b8035c24", "by": "Vitaly Gariev", "user": "silverkblack"}
+  ]
+}

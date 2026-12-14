@@ -13,6 +13,7 @@
 //
 // Compiled on its own, as module_vacuum_card.cpp is: on Xtensa the literal pool of one object file must stay within
 // reach of all of its code.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_VACUUM_CARD
 #include "esphome/core/log.h"

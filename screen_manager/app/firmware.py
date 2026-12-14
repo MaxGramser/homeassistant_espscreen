@@ -39,6 +39,26 @@ BUILD_ENV_PREFIXES = ('ESPHOME_', 'ESP_IDF_', 'IDF_', 'PLATFORMIO_', 'CCACHE_', 
 BUILD_ENV_NEVER = ('TOKEN', 'SECRET', 'PASSWORD', 'PASSWD', 'CREDENTIAL')
 
 
+# ESP-IDF's own Python packages at one version each (screen_manager/idf/, docs/RELEASING.md, "Libraries a screen builds
+# with"). ESPHome makes ESP-IDF's Python environment at a machine's first build under a list of constraints it downloads,
+# Espressif's by default, which Espressif changes. It downloads this one instead, as an asset of a GitHub release: the
+# app's own release first, then the latest. Not from raw.githubusercontent.com: it sends a text file gzipped with the
+# Content-Length of the gzipped bytes, and ESPHome 2026.11 holds the unpacked file against that length ("size mismatch:
+# expected 1277, got 2386", GitHub #543), so every first build failed. A release asset comes as it is, with its own
+# length. tools/release.py publish puts the lists of screen_manager/idf/ on every release. ESPHome puts the ESP-IDF's
+# major.minor in {VERSION}; an ESP-IDF without a list stops the first build at "Downloading constraints file", which is
+# what a step of ESPHome to another ESP-IDF should meet: a list made for it.
+IDF_CONSTRAINTS = 'espidf.constraints.v{VERSION}.txt'
+
+
+def idf_constraints():
+    """ESP_IDF_CONSTRAINTS_MIRRORS for ESPHome: the frozen list on this app's own release, then on the latest release
+    (the dev app and a build before its release is published have only that one); semicolons between."""
+    own = ref()
+    releases = ([f'download/{own}'] if our_ref(own) and own.startswith('screens-v') else []) + ['latest/download']
+    return ';'.join(f'{REPO}/releases/{where}/{IDF_CONSTRAINTS}' for where in releases)
+
+
 def build_environment(environ):
     """What a build gets of `environ` (the container's): BUILD_ENV_NAMES and the BUILD_ENV_PREFIXES families, never a
     name of BUILD_ENV_NEVER or the Supervisor's own (SUPERVISOR_, HASSIO_)."""
@@ -1218,8 +1238,12 @@ packages:
         The ccache options let a compile cache GitHub made answer here (build_cache, app 0.4.49).
 
         Of the container's own environment only what the build tools read goes in (build_environment): ESPHome runs a
-        plugin's Python during the build, and the app's token for Home Assistant is not its to have."""
+        plugin's Python during the build, and the app's token for Home Assistant is not its to have.
+
+        ESP-IDF's own Python packages come from this repository's frozen list (idf_constraints), not from Espressif's,
+        which moves; a list the owner set in the add-on's environment stands."""
         return {**build_environment(os.environ), 'ESPHOME_BUILD_PATH': str(self.data / 'build' / profile.stem),
+                'ESP_IDF_CONSTRAINTS_MIRRORS': os.environ.get('ESP_IDF_CONSTRAINTS_MIRRORS') or idf_constraints(),
                 'ESPHOME_DATA_DIR': str(self.data / 'esphome'), 'ESPHOME_ESP_IDF_PREFIX': str(self.data / 'idf'),
                 'CCACHE_MAXSIZE': os.environ.get('CCACHE_MAXSIZE', self.CCACHE_SIZE),
                 **{key: os.environ.get(key, value) for key, value in build_cache.CCACHE_ENV.items()},

@@ -263,7 +263,7 @@ class TheReleasePlan(unittest.TestCase):
         self.assertIn(f'{path}: SCREEN_FIRMWARE_VERSION: "{self.following()}"', text)
         self.assertIn(f'(firmware {self.following()} for {board})', text)
         self.assertIn(f'tools/check.sh --firmware --board {board}', text)
-        self.assertIn(self.oldest(f'--firmware --board {board}'), text)
+        self.assertNotIn('uv run', text, 'the packages promise the app\'s ESPHome: no build on an older one')
         self.assertIn('Leave packages/core.yaml', text)
 
     def test_a_new_board_takes_no_number_and_updates_nothing(self):
@@ -273,7 +273,7 @@ class TheReleasePlan(unittest.TestCase):
         text = affected_boards.plan(reach(*paths), new={board})
         self.assertIn(f'New board: {board}', text)
         self.assertIn(f'tools/check.sh --firmware --board {board}', text)
-        self.assertIn(self.oldest(f'--firmware --board {board}'), text)
+        self.assertNotIn('uv run', text, 'the packages promise the app\'s ESPHome: no build on an older one')
         self.assertIn('No firmware change for a screen that exists', text)
         self.assertIn(f'(firmware {FIRMWARE_VERSION})', text)
         self.assertNotIn('SCREEN_FIRMWARE_VERSION: "', text)
@@ -296,51 +296,11 @@ class TheReleasePlan(unittest.TestCase):
         self.assertIn('Shared firmware: every board', text)
         self.assertIn(f'FIRMWARE_VERSION: "{affected_boards.dotted((CORE[0], CORE[1] + 1, 0))}"', text)
         self.assertIn('tools/check.sh --firmware --sample', text)
-        self.assertIn(self.oldest('--firmware'), text)
+        self.assertNotIn('uv run', text, 'the packages promise the app\'s ESPHome: no build on an older one')
 
     def test_an_app_release_builds_nothing_on_the_oldest_esphome(self):
         self.assertNotIn('uv run', affected_boards.plan(reach('screen_manager/app/core.py')))
 
-    @staticmethod
-    def oldest(args):
-        """The min_version build the plan asks for (GitHub #50 slipped through without it)."""
-        version = re.search(r'(?m)^  min_version: (\S+)', profiles.CORE.read_text()).group(1)
-        return f'ESPHOME="uv run -q --no-project --with esphome=={version} esphome" tools/check.sh {args}'
-
-
-class TheOlderESPHome(unittest.TestCase):
-    """On the packages' min_version ESPHome a change that reaches every board builds MIN_VERSION_SAMPLE (app 0.4.41),
-    plus one board for each changed file those don't build."""
-
-    def test_the_shared_core_builds_the_guition_alone(self):
-        # The CYD said it until 0.4.91; it asks the add-on's ESPHome now (its flash), so the Guition 4848S040 says it.
-        self.assertEqual(profiles.MIN_VERSION_SAMPLE, ('guition',))
-        self.assertEqual(affected_boards.older_sample(reach('packages/core.yaml', 'components/smart_display/theme.h')),
-                         ['guition'])
-
-    def test_a_package_the_sample_lacks_adds_a_board_that_has_it(self):
-        changed = reach('packages/core.yaml', 'packages/features/resistive-touch.yaml')
-        picked = affected_boards.older_sample(changed)
-        self.assertEqual(picked[0], 'guition')
-        self.assertEqual(len(picked), 2, picked)
-        self.assertIn(picked[1], changed['packages/features/resistive-touch.yaml'])
-        # The first of the sample that has it: the CYD.
-        self.assertEqual(picked[1], 'cyd')
-
-    def test_another_boards_own_file_adds_that_board(self):
-        board_file = 'packages/boards/' + profiles.CATALOG['hosyond40']['file']
-        self.assertEqual(affected_boards.older_sample(reach('packages/core.yaml', board_file)), ['guition', 'hosyond40'])
-
-    def test_no_firmware_adds_nothing(self):
-        self.assertEqual(affected_boards.older_sample(reach('packages/core.yaml', 'docs/TESTING.md')), ['guition'])
-
-    def test_check_sh_builds_it_on_an_older_esphome(self):
-        # A rule of the script: its --firmware --affected build on the packages' min_version asks this tool which boards.
-        script = (ROOT / 'tools/check.sh').read_text()
-        self.assertIn('affected_boards.py --older-sample', script,
-                      'tools/check.sh builds the older ESPHome\'s boards from affected_boards.py --older-sample')
-        self.assertIn('older_version "$running" "$pinned"', script,
-                      'tools/check.sh tells an older running ESPHome from the pinned one before it picks that sample')
 
 
 class AForgottenNumber(unittest.TestCase):

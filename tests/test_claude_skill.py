@@ -88,8 +88,16 @@ class SkillText(unittest.TestCase):
     def test_every_yaml_example_parses(self):
         import yaml
         blocks = re.findall(r'```yaml\n(.*?)```', claude_skill.text(), re.S)
-        self.assertEqual(len(blocks), 13)
+        self.assertEqual(len(blocks), 14)
         parsed = [yaml.safe_load(block) for block in blocks]
+        # A button (docs/BUTTON.md): the example is one the add-on takes, its page named by id as the sensor gives it.
+        sys.path.insert(0, str(ROOT / 'screen_manager/app'))
+        import button
+        from core import event_page_ids
+        made = parsed.pop(1)['actions'][0]['event_data']
+        self.assertEqual(made['entity'], 'screen.button')
+        self.assertEqual(button.validate(event_page_ids(made, ['3f9a0c1d2e4b5a67'])['button'], 8)['tap'],
+                         {'action': 'scene.turn_on', 'target': 'scene.movie_night', 'page': 1})
         # Tiles first (0.2.51): putting one on a screen, and ordering a page.
         self.assertEqual(parsed[0]['actions'][0]['event'], 'esp_screens_add_tile')
         self.assertEqual(set(parsed[0]['actions'][0]['event_data']), {'screen', 'entity'})

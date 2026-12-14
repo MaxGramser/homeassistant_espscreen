@@ -81,8 +81,9 @@ export function barKeys(a: Attributes, state: string, room = 6, domain = 'climat
 // `range`: the screen draws a thermostat's range on its -/+ (its firmware's climate_range, 0.19.0+); an older one gets a
 // thermostat with only a range without them (core.drawn_controls), and so does its picture here.
 export function availableControl(domain: string, kind: string | null, state: string, a: Attributes, range = true, presets = true): string {
-  // A cover that cannot tell whether it is open reports "unknown" and keeps its controls (Tile::available).
-  if (!kind || ['unavailable', ''].includes(state) || (state === 'unknown' && domain !== 'cover')) return '';
+  // A cover that cannot tell whether it is open reports "unknown" and keeps its controls, and so does a select without
+  // an option yet (Tile::available, GitHub #541).
+  if (!kind || ['unavailable', ''].includes(state) || (state === 'unknown' && !['cover', 'select', 'input_select'].includes(domain))) return '';
   if (domain === 'cover') kind = coverPrimary(kind);
   const f = Number(a.supported_features || 0);
   if (['buttons', 'playback', 'mode'].includes(kind) || kind === 'stepper' && domain.endsWith('select'))

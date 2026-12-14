@@ -22,7 +22,7 @@ struct ImageHooks {
   std::function<std::string()> etag;
 };
 // The page's strip (firmware 0.2.77+) comes through the third.
-inline ImageHooks camera_full, camera_thumb, camera_live;
+SD_GLOBAL ImageHooks camera_full, camera_thumb, camera_live;
 // What the full view shows (firmware 0.2.57+): a camera at its pace, a map, or the screensaver's picture. Its picture goes
 // the way every picture goes (camera_want).
 struct ViewPicture {
@@ -36,7 +36,7 @@ struct ViewPicture {
   void open(const std::string &e) { *this = ViewPicture{}; entity = e; }
   bool open() const { return !entity.empty(); }
 };
-inline ViewPicture camera;
+SD_GLOBAL ViewPicture camera;
 // What a picture costs this board (firmware 0.2.83+). Every picture goes the same way: the app sends a BMP of
 // exactly the pixels the screen asked for and online_image decodes it to RGB565, so the room it takes is
 // `width * height * 2`. ESPHome's RAMAllocator asks for that with PREFER_INTERNAL, which means a picture small
@@ -138,7 +138,7 @@ inline screen_alert::Layout alert_place(bool image, int aw = screen_alert::PICTU
   }
   return l;
 }
-inline std::string alert_announced, alert_camera, alert_url;
+SD_GLOBAL std::string alert_announced, alert_camera, alert_url;
 inline uint32_t alert_announced_at = 0, alert_shown_at = 0;
 // An alert's picture is worth a few more tries after a failed connection (alert_want). It goes before every other
 // picture: a download on its way finishes first, and one for a page out of sight breaks off for it.

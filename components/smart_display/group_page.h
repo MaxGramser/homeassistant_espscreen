@@ -1,4 +1,5 @@
 #pragma once
+#include "sd_global.h"
 // A light group's lamp page (firmware 0.3.9+, app 0.3.16+): the lamps of the group, one card per lamp, reached from the
 // lamps key beside the sparkles key on the group's colour card. A cover group's page (firmware 0.57.0) is the same page:
 // one card per cover, reached from the key at the same place on the group's cover card, each with its position bar (or
@@ -97,15 +98,15 @@ inline Layout layout(int count, const Room &r) {
 namespace group_page {
 // ---- what the board profile wires up at boot (fonts and the tile come from the effects page's) ----
 // An action to Home Assistant: service, lamp, key, value; `rendered` for a value Home Assistant renders (a list).
-inline std::function<void(const std::string &, const std::string &, const std::string &, const std::string &, bool)> send;
+SD_GLOBAL std::function<void(const std::string &, const std::string &, const std::string &, const std::string &, bool)> send;
 // A lamp's change as a wish (docs/OPTIMISTIC.md): the group, the field, the lamp, the value it shows, and the action
 // that makes it so (runtime_tiles::wish_part). The card shows the lamp as the group's tile holds it, wish and all.
-inline std::function<void(const std::string &, optimistic::Field, const std::string &, const std::string &, const std::string &,
+SD_GLOBAL std::function<void(const std::string &, optimistic::Field, const std::string &, const std::string &, const std::string &,
                           const std::string &, const std::string &, bool)> wish;
 
 // ---- state while open ----
 inline lv_obj_t *root = nullptr;
-inline std::string entity;   // the group
+SD_GLOBAL std::string entity;   // the group
 inline int page = 0;
 struct Card {
   lv_obj_t *box = nullptr, *icon = nullptr, *slider = nullptr, *knob = nullptr, *key = nullptr;
@@ -114,12 +115,12 @@ struct Card {
   std::string entity;
   bool dirty = false, cover = false;
 };
-inline std::vector<Card> cards;
+SD_GLOBAL std::vector<Card> cards;
 // The panel of one lamp: the sheet under it that closes it, the panel, and its sliders.
 struct PanelSlider { lv_obj_t *slider = nullptr, *value = nullptr; bool hue = true, dirty = false; };
 inline lv_obj_t *panel = nullptr, *catcher = nullptr;
 inline int panel_card = -1;
-inline std::vector<PanelSlider> panel_sliders;
+SD_GLOBAL std::vector<PanelSlider> panel_sliders;
 
 inline uint32_t clock() { return effects_page::clock(); }
 inline const Tile *tile() { return effects_page::tile_of ? effects_page::tile_of(entity) : nullptr; }

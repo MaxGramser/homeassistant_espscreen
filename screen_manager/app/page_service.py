@@ -4,9 +4,11 @@ The manager argument supplies discovery, formatting, storage and notification
 services. This module owns capability gates and commit-before-delivery order;
 it does not import the server or keep another copy of a page document.
 """
+import button as button_tile
 import time
 import picture_question
 import page_delivery
+import energy_history
 from doorbell import FEATURE as DOORBELL_FEATURE, with_missed
 from core import SECTIONS_FEATURE, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, HEADER_MAX_ITEMS, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
 from i18n import t, shown, english
@@ -115,6 +117,9 @@ def save_pages(manager, inbox, data):
         raise LayoutError(t('addon.errors.layout.map_unsupported'))
     needed = manager.needs_firmware(inbox, flat, screen)
     if needed: raise LayoutError(t('addon.errors.layout.firmware_first', version=needed))
+    # A tile whose module this screen's build lacks: no firmware brings it, the board does (GitHub #538).
+    missing = manager.missing_module(inbox, flat, screen)
+    if missing: raise LayoutError(t(f'addon.errors.layout.{missing}_not_built'))
     _, entities = manager.inventory()
     known = {e['id'] for e in entities} | set(BUILTIN)
     existing = {tile['entity'] for tile in manager.layouts.get(inbox, {}).get('tiles', [])}
@@ -223,6 +228,8 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
     alarms = alarm_tiles(manager, inbox, flat['tiles'] + bar, sender, features)
     bar = [choices.with_options(tile, inbox) for tile in bar] + alarms if choices else bar
     placed = [choices.with_options(tile, inbox) for tile in flat['tiles']] if choices else flat['tiles']
+    # A button to a screen that does not draw buttons is the Go to page tile it can be (button.for_screen).
+    placed = [button_tile.for_screen(tile, features) for tile in placed]
     tiles = placed + bar
     alarm_key = choices.key() if choices else None
     # What of those choices this screen's tiles carry, in the layout's fingerprint (page_delivery.configuration).
@@ -241,12 +248,17 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
         if reuse and tile['entity'].startswith('weather.') and manager.forecast_due(tile['entity']): reuse = False
         if reuse and tile['entity'].startswith('calendar.') and manager.calendar_due(tile): reuse = False
         if reuse and tile['entity'].startswith('todo.') and manager.todo_due(tile): reuse = False
+        if reuse and tile['entity'] in energy_history.TILES and manager.energy_due(tile): reuse = False
+        # Drawn anew only because sensors changed: it waits for its beat (value_pace.py, GitHub #539).
+        if not reuse and not full and manager.paced((inbox, i), {tile['entity'], *manager.related_entities(tile, inbox)}, dirty): reuse = True
         values.append(cached['values'][i] if reuse else await manager.tile_message(i, tile, lamps=lamps, features=features, inbox=inbox))
     # Each entity's item names the tile whose card it opens, to a screen that takes cards from its top bar.
     cards = bar_cards(tiles) if BAR_CARDS_FEATURE in features else None
     # A doorbell's missed ring (docs/DOORBELL.md) first in every page's bar, for a screen that draws doorbells.
     missed = manager.doorbells.bar_item() if DOORBELL_FEATURE in features and hasattr(manager, 'doorbells') else None
-    bars = [cached['bars'][i] if not full and dirty.isdisjoint(dependencies[i]) and cached.get('missed') == missed else
+    # A page's top bar is kept as sent when nothing it shows changed, or only sensors and it waits for its beat.
+    bars = [cached['bars'][i] if not full and cached.get('missed') == missed and (dirty.isdisjoint(dependencies[i])
+            or manager.paced((inbox, 'bar', i), dependencies[i], dirty)) else
             with_missed(manager.header_message({'header': {'items': bar_items(page)}}, features, cards)['items'], missed, HEADER_MAX_ITEMS)
             for i, page in enumerate(record['layout']['pages'])]
     expected = record['revision']

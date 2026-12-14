@@ -115,6 +115,12 @@ export const useUiStore = defineStore("ui", () => {
   const phone = computed(() => narrowPhone.value && !fullEditor.value);
   // The sidebar of a phone, a sheet from the left (App.vue): open until a screen or a page is chosen in it.
   const sideOpen = ref(false);
+  // The welcome tour (components/WelcomeTour.vue, docs/PAGES.md "The welcome"): it opens by itself once in a browser that
+  // never showed it (App.vue, as soon as the add-on has answered), and again from the sidebar's Ideas and the palette.
+  // Seen as soon as it opens, so a reload in the middle of it does not start it again.
+  const welcomeOpen = ref(false);
+  const welcomeSeen = usePreference("esp-screens.welcome-seen", false, { serializer: flagSerializer });
+  function openWelcome() { welcomeOpen.value = true; welcomeSeen.value = true; sideOpen.value = false; }
   function setFullEditor(on: boolean) {
     fullEditor.value = on;
     addSheet.value = false; pagesSheet.value = false; menuOpen.value = false;
@@ -241,7 +247,7 @@ export const useUiStore = defineStore("ui", () => {
 
   return {
     notice, toast, dismissToast, copyText, openIntegrations,
-    tab, menuOpen, palette, addSheet, pagesSheet, previewOpen, pageWizardOpen, autoLayoutOpen,
+    tab, menuOpen, palette, addSheet, pagesSheet, previewOpen, pageWizardOpen, autoLayoutOpen, welcomeOpen, welcomeSeen, openWelcome,
     narrowPhone, fullEditor, phone, setFullEditor, sideOpen,
     route, go, setMainView, chatOpen, openChat, settingsPart, openSettings, screenSettingsPart, openScreenSettings, overrideProfile, openOverride, reportScreen, openReport, iconsScreen, openIcons, eventsKind, openEvents,
     libraryOpen, libraryView, filter, search, room, hidePlaced, growTip, growTips, lookTip, lookTips,

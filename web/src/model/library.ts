@@ -57,6 +57,8 @@ export type LibraryFilter = {
   textTiles?: boolean;
   /** The board has the module call; left out, it does not. */
   callTiles?: boolean;
+  /** The board draws Used today and Solar today (module energy_history); left out, it does not. */
+  energyTiles?: boolean;
   /** The screen's board has the to-do card (boards.json `modules` has todo): to-do lists are offered there only. */
   todoLists?: boolean;
   /** Leave out what is on the screen already. */
@@ -71,6 +73,7 @@ export function libraryBase(entries: readonly Entry[], filter: LibraryFilter) {
     (filter.pictures || (!["camera", "image"].includes(e.id.split(".")[0]) && e.id !== "screen.map")) &&
     (filter.textTiles || e.id !== "screen.text") &&
     (filter.callTiles || e.id !== "screen.call") &&
+    (filter.energyTiles || (e.id !== "screen.energy_today" && e.id !== "screen.solar_today")) &&
     (filter.todoLists || !e.id.startsWith("todo.")) &&
     (!filter.hidePlaced || !filter.counts.has(e.id)) && matchesQuery(filter.query, e.name, e.id, e.device, e.area, e.words, filter.query && kindWords(e.id, kinds)));
 }

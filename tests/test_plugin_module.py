@@ -273,7 +273,7 @@ class SameLvgl(unittest.TestCase):
         Run with the app's ESPHome installed, this fails as soon as the image moves to an ESPHome with another LVGL."""
         from importlib.metadata import PackageNotFoundError, version
         import re
-        app = re.search(r'^FROM ghcr\.io/esphome/esphome:(\S+)', (ROOT / 'screen_manager/Dockerfile').read_text(), re.M)[1]
+        app = re.search(r'^FROM ghcr\.io/esphome/esphome:(\d+\.\d+\.\d+)', (ROOT / 'screen_manager/Dockerfile').read_text(), re.M)[1]
         try:
             installed = version('esphome')
         except PackageNotFoundError:

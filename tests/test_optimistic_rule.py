@@ -66,8 +66,10 @@ class CardParts(unittest.TestCase):
                   'render_weather_detail': 'picture_card_shape', 'render_history_detail': 'picture_card_shape'}
         for card in re.findall(r'^inline void (render_[a-z]+_detail)\(', TILES, re.M):
             self.assertIn(card, shapes, f'{card} is a card without a shape (docs/CARD_PARTS.md)')
+        # A card built in a unit of its own for the Xtensa literal range (docs/RELEASING.md) is read there.
+        units = {'render_weather_detail': ROOT / 'components/smart_display/weather_view.cpp'}
         for card, shape in shapes.items():
-            body = function(TILES, f'inline void {card}(')
+            body = function(units[card].read_text(), f'\nvoid {card}(') if card in units else function(TILES, f'inline void {card}(')
             self.assertIn(f'card_shaped(t,{shape});', body, f'{card} names no shape (docs/CARD_PARTS.md)')
 
     def test_every_module_card_names_its_shape(self):
@@ -76,6 +78,7 @@ class CardParts(unittest.TestCase):
         shapes = {('calendar_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
                   ('todo_view', 'open'): 'rt::card_shaped(t, rt::entity_shape);',
                   ('text_edit_view', 'open'): 'rt::card_shaped(t, shape);',
+                  ('energy_history_view', 'open'): 'rt::card_shaped(rt::detail_sensor, rt::entity_shape);',
                   ('vacuum_card', 'render'): 'card_shaped(t, card_shape);'}
         show = function(TILES, 'inline void show_detail(unsigned index){')
         handed = set(re.findall(r'\b(\w+)::(open|render)\(', show))

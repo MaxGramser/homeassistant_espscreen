@@ -53,7 +53,7 @@ def rows_shown():
     """[(key, shown)] for every row of the light, night and screen groups that writes a key: `shown` as a Python
     function of the board's facts (dimmable, can_standby, lit, quarter_turns), always True for a row without one."""
     found = []
-    for group in ('light_rows', 'night_rows', 'screen_rows'):
+    for group in ('display_rows', 'standby_rows', 'navigation_rows'):
         body = re.search(rf'inline constexpr Row {group}\[\] = \{{(.*?)\n\}};', SCREEN, re.S)[1]
         body = '\n'.join(line for line in body.splitlines() if not line.strip().startswith('//')) + '\n'
         calls = re.findall(r'\b(toggle|number|duration|moment|choice)\((.*?)\),\n', body, re.S)
@@ -62,7 +62,9 @@ def rows_shown():
             args = arguments(call)
             key = re.search(r'set\("(\w+)"', args[2])[1]
             shown = args[SHOWN_AT[kind]] if len(args) > SHOWN_AT[kind] else '[] { return true; }'
-            code = re.fullmatch(r'\[\] \{ return (.*); \}', shown)[1]
+            shown = '[] { return has_night(); }' if shown == 'has_night' else shown
+            # Night is standby with a clock, on a glass with a light (settings_screen::has_night).
+            code = re.fullmatch(r'\[\] \{ return (.*); \}', shown)[1].replace('has_night()', '(can_standby && lit)')
             code = code.replace('&&', ' and ').replace('||', ' or ').replace('!', ' not ')
             found.append((key, eval('lambda dimmable, can_standby, lit, quarter_turns: ' + code, {'true': True, 'false': False})))
     return found

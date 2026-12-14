@@ -2,6 +2,7 @@
 // The calendar card's plan (components/smart_display/calendar_card.h) on the faces of the boards it runs on: every
 // box and line inside the room it got, the ladder of views growing with the room, no word broken in two, a timed
 // event winning over an all-day one, and the full screen's hours scrolling where the glass holds a week.
+#define SD_MOD_CALENDAR_GRID  // the full card; tests/test_calendar_lite.cpp holds a lite screen's
 #include "../components/smart_display/calendar_card.h"
 #include <cassert>
 #include <cmath>

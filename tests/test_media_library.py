@@ -458,6 +458,37 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(new['x'].get('lb'), 1)
 
 
+    async def test_a_player_without_a_library_is_asked_once(self):
+        """GitHub #505: a player whose integration has no library makes Home Assistant log a NotImplementedError
+        (`unknown_error`) each time it is asked; it is asked once, while one that refuses for a while is asked again."""
+        from server import Refused
+        with tempfile.TemporaryDirectory() as tmp:
+            ha = self.ha()
+            ha.online = True
+            asked = []
+            codes = {'media_player.beo': 'unknown_error', 'media_player.spotify': 'home_assistant_error'}
+
+            async def call_answer(domain, service, data):
+                asked.append(data['entity_id'])
+                raise Refused('' if codes[data['entity_id']] == 'unknown_error' else 'Not ready', codes[data['entity_id']])
+            ha.call_answer = call_answer
+            m = Manager(with_screen_grid(ha), Path(tmp) / 'screens.json')
+            for entity in codes:
+                with self.assertLogs('screen_manager', 'INFO'):
+                    self.assertFalse(m.player_browsable(entity, 0))
+                    await asyncio.sleep(0.01)
+            self.assertEqual(asked, ['media_player.beo', 'media_player.spotify'])
+            # Past BROWSABLE_SECONDS: the player that may answer later is asked again, the one without a library not.
+            for entity in codes:
+                m.browsable[entity] = (m.browsable[entity][0] - media_library.BROWSABLE_SECONDS - 1, False)
+            with self.assertLogs('screen_manager', 'INFO'):
+                for entity in codes:
+                    self.assertFalse(m.player_browsable(entity, 0))
+                await asyncio.sleep(0.01)
+            self.assertEqual(asked[2:], ['media_player.spotify'])
+            # A player that says BROWSE_MEDIA after all opens.
+            self.assertTrue(m.player_browsable('media_player.beo', media_library.BROWSE_MEDIA))
+
     async def test_the_editor_reads_a_spotify_link(self):
         from aiohttp.test_utils import TestClient, TestServer
         from server import create_app

@@ -30,14 +30,12 @@ class TheFloor(unittest.TestCase):
             with self.subTest(board=board):
                 newest = max([core, *(found for item in profiles.chain(path) for found in stated(item))])
                 self.assertEqual(profiles.esphome_floor(board), '.'.join(map(str, newest)))
-        # A board file of its own floor (the CYD's, for its flash), one without (the Guition 4848S040: the core's), a
-        # board of paper that states it in its board file (the Sticky) and one that states it in its hardware file (the
-        # E1001).
-        self.assertEqual(profiles.esphome_floor('cyd'), '2026.9.0')
-        self.assertEqual(profiles.esphome_floor('guition'), '.'.join(map(str, core)))
-        self.assertEqual(profiles.esphome_floor('reterminalsticky'), '2026.11.0')
-        self.assertEqual(profiles.esphome_floor('reterminale1001'), '2026.11.0')
-        self.assertNotIn('min_version', profiles.BOARDS['reterminale1001'].read_text())
+        # Since 2026-12-04 the core asks for the app's own ESPHome (2026.11.1), newer than every board file's own floor
+        # (the CYD's 2026.9.0, the paper boards' 2026.11.0): every board builds from the core's. A board that asks for
+        # more again is worked out the same way (test_a_package_of_the_board_counts_as_its_board_file_does).
+        for board in ('cyd', 'guition', 'reterminalsticky', 'reterminale1001'):
+            self.assertEqual(profiles.esphome_floor(board), '.'.join(map(str, core)), board)
+        self.assertEqual('.'.join(map(str, core)), profiles.addon_esphome(), 'the packages promise the app\'s ESPHome')
 
     def test_a_package_of_the_board_counts_as_its_board_file_does(self):
         # A feature or hardware file that asks for a newer ESPHome raises the floor of every board that includes it,

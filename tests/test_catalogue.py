@@ -274,6 +274,10 @@ class Screens(unittest.TestCase):
         self.assertEqual(gate('camera.a', display='live'), [(0, 2, 57), (0, 2, 77)])
         # The dial draws as the digital clock on older firmware: it asks for none (`else`).
         self.assertEqual(gate('screen.clock', display='dial'), [(0, 2, 14)])
+        # The clock library's faces (docs/CLOCK_FACES.md): a screen without clock_library draws the face named in `else`.
+        self.assertEqual(catalogue.drawn_display('screen', 'fan', ['clock_faces']), 'dial')
+        self.assertEqual(catalogue.drawn_display('screen', 'stack', []), 'digital')
+        self.assertEqual(catalogue.drawn_display('screen', 'pride', ['clock_library']), 'pride')
         self.assertEqual(gate('light.a'), [])
 
 

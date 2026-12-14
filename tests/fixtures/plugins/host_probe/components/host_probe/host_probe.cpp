@@ -431,6 +431,10 @@ bool HostProbe::settings(tessera::SettingsPage &page) {
   page.toggle("Probe toggle", [this]() { return toggle_; }, [this](bool on) { toggle_ = on; });
   page.number("Probe number", 0, 10, 1, "", [this]() { return number_; }, [this](int v) { number_ = v; });
   page.info("Probe info", [this]() { return std::string(plugin_version()); });
+  // The rows after it in a card of their own, under its words (plugin API 0.32), and the plugin's own line under its
+  // name in the list of plugins.
+  page.group("Probe group");
+  page.summary = [this]() { return "Probe number " + std::to_string(number_); };
   page.action("Probe action", "\U000F0A66", []() { ESP_LOGI(TAG, "action run"); });
   page.card("Probe card", "\U000F0A66", "detail");
   ESP_LOGI(TAG, "settings rows=%u", (unsigned) page.items.size());

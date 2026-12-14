@@ -4,6 +4,7 @@
 // Compiled on its own, as page_receiver.cpp is: on Xtensa the literal pool of one object file must stay within reach of
 // all of its code (docs/RELEASING.md, "The Xtensa literal range"), and main.cpp, where every inline header lands, is at
 // that edge.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/log.h"
 #include "runtime_tiles.h"
 

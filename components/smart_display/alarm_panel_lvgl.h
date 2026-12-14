@@ -24,20 +24,20 @@ struct AlarmPad {
   uint16_t note=0;      // a line in place of "Enter code" (Wrong code, Nothing changed), 0 for none
   uint32_t note_at=0, shake_at=0;
 };
-inline AlarmPad alarm_pad;
+SD_GLOBAL AlarmPad alarm_pad;
 inline alarm_panel::Attempt alarm_attempt;
-inline std::string alarm_attempt_entity;
+SD_GLOBAL std::string alarm_attempt_entity;
 inline alarm_panel::Lockout alarm_lock;
 inline uint16_t alarm_card_note=0;   // a line in place of the card's state (a code with letters)
 inline uint32_t alarm_card_note_at=0;
-inline std::string alarm_open;        // what stood open when the panel refused to arm (alarm_told), for the note `ha_binary_opening_on`
+SD_GLOBAL std::string alarm_open;        // what stood open when the panel refused to arm (alarm_told), for the note `ha_binary_opening_on`
 inline uint32_t alarm_told_last=0;    // the last refusal told, so a message sent again is not a second one
 inline esphome::ESPPreferenceObject alarm_preference;
 struct AlarmSaved { uint32_t failures=0, seconds=0; };
 inline lv_obj_t *alarm_dots=nullptr,*alarm_line=nullptr,*alarm_ring=nullptr,*alarm_keys[12]{};
 inline unsigned alarm_dots_shown=0;
 // Set by packages/core.yaml: wake the screen as a touch does (the backlight, the dim overlay, open cards closed).
-inline std::function<void()> alarm_wake;
+SD_GLOBAL std::function<void()> alarm_wake;
 
 // The card is about to be drawn again from nothing: what pointed into the last one points nowhere now.
 inline void alarm_forget_widgets(){alarm_dots=alarm_line=alarm_ring=nullptr;for(auto *&k:alarm_keys)k=nullptr;}

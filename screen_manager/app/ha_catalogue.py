@@ -127,13 +127,17 @@ def capabilities(entity_id, actions, state, services):
 
 
 def fields_for(description, attributes):
-    """The fields of an action Home Assistant offers for this entity, in its own order, sections flattened."""
+    """The fields of an action Home Assistant offers for this entity, in its own order, sections flattened. A field of a
+    section carries its key as `section`, and `more` when Home Assistant shows that section folded (`collapsed`, such as
+    a light's additional fields), as its own action form does (frontend ha-service-control.ts)."""
     found = []
     for key, field in ((description or {}).get('fields') or {}).items():
         if not isinstance(field, dict):
             continue
         if isinstance(field.get('fields'), dict) and 'selector' not in field:
-            found += [(inner_key, inner) for inner_key, inner in field['fields'].items() if isinstance(inner, dict) and field_matches(inner, attributes)]
+            mark = {'section': key, **({'more': True} if field.get('collapsed') else {})}
+            found += [(inner_key, {**inner, **mark}) for inner_key, inner in field['fields'].items()
+                      if isinstance(inner, dict) and field_matches(inner, attributes)]
         elif field_matches(field, attributes):
             found.append((key, field))
     return found
@@ -164,6 +168,30 @@ def field_choice(base, key, field, attributes, names, commands=None):
              'required': bool(field.get('required')), 'selector': selector}
     if 'example' in field:
         found['example'] = field['example']
+    # What Home Assistant fills in as a field is switched on (ha-service-control.ts: the default, or its selector's own).
+    if 'default' in field:
+        found['default'] = field['default']
+    # A field of a section: the section's name as Home Assistant shows it, and whether it is folded there (the editor
+    # offers those after the rest, when asked).
+    if field.get('section'):
+        found['section'] = names.get(f"{base}.sections.{field['section']}.name") or field['section'].replace('_', ' ').capitalize()
+    if field.get('more'):
+        found['more'] = True
+    # A list's choices under Home Assistant's own words for them (`translation_key`: component.<domain>.selector.<key>).
+    key_words = (selector.get('select') or {}).get('translation_key') if isinstance(selector.get('select'), dict) else None
+    if key_words:
+        domain = base.split('.')[1]
+        labels = {str(option): names.get(f'component.{domain}.selector.{key_words}.options.{option}')
+                  for option in (selector['select'].get('options') or []) if not isinstance(option, dict)}
+        if any(labels.values()):
+            found['labels'] = {value: label for value, label in labels.items() if label}
+    # A colour temperature in kelvin spans what this light can do, as Home Assistant's own slider does
+    # (kelvinRangeFromEntityStates), the selector's range only where the light says none.
+    temp = selector.get('color_temp')
+    if isinstance(temp, dict) and temp.get('unit') == 'kelvin':
+        low, high = (attributes or {}).get('min_color_temp_kelvin'), (attributes or {}).get('max_color_temp_kelvin')
+        if isinstance(low, (int, float)) and isinstance(high, (int, float)) and low < high:
+            found['selector'] = {'color_temp': {**temp, 'min': int(low), 'max': int(high)}}
     attribute = (selector.get('state') or {}).get('attribute') if isinstance(selector.get('state'), dict) else None
     options = attribute_options(attributes, attribute) if attribute else None
     if options:

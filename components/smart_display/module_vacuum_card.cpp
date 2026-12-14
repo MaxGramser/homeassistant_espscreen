@@ -20,6 +20,7 @@
 // Compiled on its own, as media_library.cpp and page_receiver.cpp are: every header of this component lands in main.cpp,
 // and on Xtensa the literal pool of one object file must stay within reach of all of its code (an S3 build of the
 // Guition failed to link with this card inline). runtime_tiles.h knows it by its header.
+#define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #include "esphome/core/defines.h"
 #ifdef SD_MOD_VACUUM_CARD
 #include "esphome/core/log.h"

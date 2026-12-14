@@ -22,7 +22,7 @@ namespace runtime_tiles {
 // the glass stays live_view: a plugin never draws a stream itself (docs/PICTURES.md, "For plugins").
 // What streams, asks, stops and gives up is one machine for both, live_spots::Spots; here is what it is bound to: which
 // spots may stream this round, their question, their look, and the stream itself.
-inline live_spots::Spots spots;
+SD_GLOBAL live_spots::Spots spots;
 // Whether a tile asked for its stream or streams: the loader leaves its still alone meanwhile (its still's question
 // would make the link's answer an earlier question's; streaming, its still is under the live picture and stays as it was).
 inline bool live_tile_active(size_t index) { return spots.active(static_cast<uint32_t>(index)); }

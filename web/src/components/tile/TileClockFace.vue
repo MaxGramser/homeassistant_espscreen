@@ -1,18 +1,48 @@
 <script setup lang="ts">
 // The clock faces at the editor's one clock, as the screen draws them (model/clock.ts): the analog hands, the calm dial,
 // the flip clock's two blocks ("07" "12" on 24 hours, "7" "12" with AM or PM on 12), wide or in one cell, and the digital
-// time with its date.
+// time with its date. On a screen whose board has the clock library (docs/CLOCK_FACES.md) a face of the library is the
+// card the firmware drew, cut from the editor's firmware preview (stores/faces.ts useFace, GlassFaces.vue), as a
+// plugin's tile is: the editor draws none of those faces itself. Until that card is there the drawing below stands in.
+import { computed, ref, watchEffect } from "vue";
+import renderer from "../../wasm/renderer.json";
 import type { TileCardView } from "../../composables/useTileCard";
+import { useFace } from "../../stores/faces";
 import { useRegionStore } from "../../stores/region";
+import { useScreenStore } from "../../stores/screen";
 
 const region = useRegionStore();
+const scr = useScreenStore();
 const props = defineProps<{ card: TileCardView }>();
 // The same card for as long as this face stands (useTileCard): read without going through the props each time.
 const card = props.card;
+// The displays the library draws on a clock tile: the three it took the places of, and its own (catalogue/screen.yaml).
+const LIBRARY = ["digital", "analog", "dial", "stack", "corner", "ring", "fan", "sun", "words", "lcd", "wander", "onedot", "pride"];
+const drawn = useFace(() => {
+  const display = String(card.tile.options?.display || "digital");
+  if (card.placeholder || card.tile.entity !== "screen.clock" || !scr.currentScreen?.clock_library || !LIBRARY.includes(display)) return null;
+  return { tile: card.tile, columns: card.shape.columns, rows: card.shape.rows, example: false, by: `clock@${(renderer as { firmware?: string }).firmware || ""}` };
+});
+const face = computed(() => {
+  const found = drawn.value;
+  return found && found.columns === card.shape.columns && found.rows === card.shape.rows ? found : undefined;
+});
+const glass = ref<HTMLCanvasElement | null>(null);
+watchEffect(() => {
+  const found = face.value, canvas = glass.value;
+  if (!found || !canvas) return;
+  void found.stamp;
+  if (canvas.width !== found.width) canvas.width = found.width;
+  if (canvas.height !== found.height) canvas.height = found.height;
+  const paint = canvas.getContext("2d");
+  paint?.clearRect(0, 0, found.width, found.height);
+  paint?.drawImage(found.canvas, 0, 0);
+});
 </script>
 
 <template>
-  <template v-if="card.face.kind === 'analog'">
+  <canvas v-if="face" ref="glass" class="plugin-glass" :class="{ kept: face.kept }" :aria-label="card.texts.name" role="img"></canvas>
+  <template v-else-if="card.face.kind === 'analog'">
     <svg class="clockface" viewBox="0 0 60 60" aria-hidden="true">
       <circle cx="30" cy="30" r="27" fill="#fff" stroke="#c9ccd1" />
       <line v-for="a in [0, 90, 180, 270]" :key="a" x1="30" y1="5" x2="30" y2="9" stroke="#1b1b1b" stroke-width="1.5" :transform="`rotate(${a} 30 30)`" />

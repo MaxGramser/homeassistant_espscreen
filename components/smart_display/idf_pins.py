@@ -15,6 +15,8 @@ pinned only when its parent is in the build, so a board takes in nothing it did 
 something already adds with a version of its own keeps it. A pin in a screen's Override YAML (`esp32: framework:
 components:`, ESPHome's last step) comes after this one and wins.
 
+A parent a plugin adds has its row here as well: this table runs in every build, a plugin's included.
+
 Proven by tests/test_idf_pins.py (every version here and every ref our components add is exact, and every row of our
 own parents is at the version we add) and by the build of the Waveshare 86 panel from an empty component mirror
 (2026-12-04): esp-dl 3.3.16 without the table, 3.3.15 and a whole image with it.
@@ -33,6 +35,18 @@ CHILDREN = {
     ("espressif/esp_audio_effects", "1.3.0~1"): {"espressif/gmf_fft": "1.0.0"},
     # ESPHome's link to the Wi-Fi chip beside an ESP32-P4 (esp32_hosted).
     ("espressif/eppp_link", "1.1.5"): {"espressif/esp_serial_slave_link": "1.1.2"},
+    # The camera of the plugin Screen camera (tessera-plugins, esp_video_camera), on ESP32-P4 boards only: esp_video asks
+    # for esp_cam_sensor `2.4.*`, esp_ipa `2.3.*`, usb_host_uvc `2.5.*` and cmake_utilities `0.*`, and esp_cam_sensor for
+    # esp_sccb_intf `>=0.0.5`. Read from the dependencies.lock of a Guition 10.1 build with the camera and its video
+    # (ESPHome 2026.11, ESP-IDF 5.5.6), the newest of each range on 2026-12-08 too. esp_h264 stays out: the plugin adds it
+    # at one version for the video, and its empty esp_h264 stands in for it without the video.
+    ("espressif/esp_video", "2.4.1"): {
+        "espressif/esp_cam_sensor": "2.4.0",
+        "espressif/esp_ipa": "2.3.0",
+        "espressif/usb_host_uvc": "2.5.2",
+        "espressif/cmake_utilities": "0.5.3",
+        "espressif/esp_sccb_intf": "1.0.0",
+    },
 }
 
 

@@ -1,10 +1,17 @@
-# ESP Screens - the title of a player's cover tile grown large (components/smart_display/media_large.h): a text step
-# above the large value, on a board whose glass takes such a tile (a page of at least 100 by 55 mm less one cell: the
-# 7-inch boards and larger). Elsewhere FONT_LARGE_TITLE names the large value's face and nothing is added to the flash.
-# The same characters as the other text fonts (packages/core.yaml).
+# ESP Screens - the large faces of a board whose glass has room for them (a page of at least 100 by 55 mm less one
+# cell: the 7-inch boards and larger). Elsewhere each name points at a face every board has, and nothing is added to the
+# flash.
+# - The title of a player's cover tile grown large (components/smart_display/media_large.h): a text step above the
+#   large value (FONT_LARGE_TITLE, elsewhere the large value's face). The same characters as the other text fonts
+#   (packages/core.yaml).
+# - The thermostat card's setpoint (climate_card_lvgl.h, since 2026-12): half as large again as the setpoint digits, so
+#   the number the card is for reads from across the room on glass that leaves it plenty of air (FONT_LARGE_SETPOINT,
+#   elsewhere the setpoint digits). The setpoint digits' own characters; the clocks, meters and plugins keep those.
 substitutions:
   FONT_LARGE_TITLE: "large_title"
   FONT_LARGE_TITLE_SIZE: ${ [8, (54 * LOOK_SCALE | float) | round | int] | max }
+  FONT_LARGE_SETPOINT: "large_setpoint"
+  FONT_LARGE_SETPOINT_SIZE: ${ [8, (96 * LOOK_SCALE | float) | round | int] | max }
 
 font:
   - file: "${FONT_DIR}/Roboto-500.ttf"
@@ -27,3 +34,9 @@ font:
     extras:
       - file: "${FONT_DIR}/NotoSansSymbols2-hearts.ttf"
         glyphs: ['♡','♥','❤']
+
+  - file: "${FONT_DIR}/Roboto-400.ttf"
+    id: large_setpoint
+    size: ${FONT_LARGE_SETPOINT_SIZE}
+    bpp: ${FONT_TEXT_BPP}
+    glyphs: ['-','.',',','°','%','0','1','2','3','4','5','6','7','8','9']

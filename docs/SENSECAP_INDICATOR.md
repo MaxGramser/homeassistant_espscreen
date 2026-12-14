@@ -1,4 +1,4 @@
-# Seeed SenseCAP Indicator D1 series, GX panel
+# Seeed SenseCAP Indicator D1 series
 
 The **SenseCAP Indicator** from Seeed is a 3.95-inch 480 x 480 touch screen with two chips inside: an ESP32-S3 with
 8 MB flash and 8 MB octal PSRAM that drives the display, and an RP2040 beside it. It comes as four models: the **D1**,
@@ -14,14 +14,50 @@ since tested it on Indicators of its own, buzzer included, so the board is **sta
   wired the same on all four, as ESPHome's device page for the Indicator and Seeed's own firmware describe them; what
   tells the models apart is on the RP2040 (the sensors) or unused here (the LoRa radio of the D1L and the D1Pro). The D1
   and the D1L have been tried.
-- **The GX panel only.** Seeed fits the Indicator with a GX or a DX panel, and its own firmware asks which one at build
-  time. This board file drives the GX panel, through ESPHome's `SEEED-INDICATOR-D1` model. A DX panel is not covered:
-  if the screen stays dark or shows wrong colours after a successful flash, it may have the DX panel.
+
+## Which panel
+
+Seeed fits the Indicator with one of two panels, **GX** or **DX**, and sells both under the same model numbers: the
+label on the back does not say which one is inside. New screen asks for it when the screen is built:
+
+- **GX** (the default) is an ST7701S that the screen sets up over a small SPI bus, through ESPHome's
+  `SEEED-INDICATOR-D1` model. This is the panel the project has tested.
+- **DX** sets itself up and takes only the picture. Its touch panel answers at another address (0x38 instead of 0x48).
+  Both differences come from Seeed's own firmware, which asks the same question when it is built. No DX panel has been
+  seen here yet.
+
+**The touch tells them apart.** A screen built as GX that answers your finger has the GX panel, whatever its colours
+look like. Built as DX, that same screen answers no touch, and it stays blank once its power was off: nobody sets the
+panel up any more, and until then it only kept the setup of the firmware before. Build it again with GX then; the
+screen is still on your Wi-Fi, so this needs no cable.
+
+## The panel's reset
+
+Pale colours with an earlier picture behind the page are no sign of a DX panel. They are a GX panel that was not reset
+before its setup. The panel wants the software reset (command 0x01) first. ESPHome 2026.9.0 always sent it. Since
+2026.11 the driver sends it only for a display without a `reset_pin`, and the board had one, so from app 0.4.111 to
+0.4.123 a screen could come up pale after its power was off, and another time not (GitHub #512, and
+[esphome/esphome#24013](https://github.com/esphome/esphome/issues/24013) for the same panel outside Tessera). The board
+file therefore gives the display no `reset_pin` and holds the panel's reset line (expander line 5) high. Do not give it
+back in an Override YAML. `tests/test_st7701s_reset.py` guards it for every board with this panel driver.
+
+Measured on 2026-12-13 on a D1 of the project with the GX panel, firmware 0.77.0, six coloured tiles and the dark look:
+
+| Build | What was done | Colours |
+|---|---|---|
+| with `reset_pin` (0.4.123 as released) | restarted, power never off | right |
+| with `reset_pin` | two cold starts, 38 s and some 20 s without power | wrong both times: bright green and yellow tiles, small text hard to read |
+| with `reset_pin` | restarted after that | still wrong |
+| without `reset_pin` | installed over the wrong state, power never off, done twice | right again |
+| without `reset_pin` | two cold starts, 28 s and 61 s without power | right |
+| the DX choice on this GX panel | installed, power never off | right, and no touch: "touchscreen is marked FAILED" |
+
+The DX choice was not tried with the power off in between.
 
 ## Install
 
-Update Tessera Screen Manager and choose **SenseCAP · 4 inch, Indicator D1, D1S, D1L, D1Pro (GX)** among the
-recommended boards in **New screen**. Follow [Easy setup](EASY_SETUP.md) to create a profile with its own name, Wi-Fi
+Update Tessera Screen Manager and choose **SenseCAP · 4 inch, Indicator D1, D1S, D1L, D1Pro** among the
+recommended boards in **New screen**, then its panel ("Which panel" above). Follow [Easy setup](EASY_SETUP.md) to create a profile with its own name, Wi-Fi
 references and unique API/OTA keys.
 
 The Indicator shows two USB serial devices through its one USB-C port: a CH340 for the ESP32-S3, and the RP2040's own,
@@ -78,7 +114,7 @@ largest have not been tried, and neither has any other model or the DX panel.
 | I2C bus | SDA GPIO39, SCL GPIO40, 100 kHz |
 | PCA9535 expander | 0x20, ESPHome's `pca9554` with `pin_count: 16` |
 | Panel setup (SPI) | clock GPIO41, data GPIO48 |
-| Panel chip select and reset | expander lines 4 and 5 |
+| Panel chip select and reset | expander lines 4 and 5; the reset is held high |
 | FT6336U touch | ESPHome's `ft5x06`, 0x48, polled every 20 ms (its interrupt is expander line 6) |
 | Touch reset | expander line 7, held high |
 | Backlight | GPIO45, PWM, active high |

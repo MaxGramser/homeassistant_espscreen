@@ -48,6 +48,7 @@ node web/wasm/test_cover_keys.mjs
 node web/wasm/test_top_bar_cards.mjs
 node web/wasm/test_weather_detail.mjs
 node web/wasm/test_climate_detail.mjs
+node web/wasm/test_climate_list.mjs
 # The grid a layout brings (firmware 0.53.0+): begin changes it, a card per cell, a grid it does not take refused.
 node web/wasm/test_grid.mjs
 # Every control the editor draws on a wide tile is on the glass: every board, both ways up, every grid.

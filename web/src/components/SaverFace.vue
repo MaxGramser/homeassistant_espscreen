@@ -2,9 +2,15 @@
 // One of the screensaver clock's faces in miniature (app: Screensaver, Clock), in the glass's own proportions and drawn
 // by the firmware's rules (model/clock-faces.ts): Glass, Classic or Bauhaus. Its letters are the browser's, so only the
 // places, the sizes and the colours are the screen's. Without its minute hand a face shows its hour hand alone, has no
-// seconds hand and is drawn for the ten minutes it stands for, as on the screen.
-import { computed } from "vue";
-import { bauhaus, faceInk, ringEdge, stood, type SaverFaceKind } from "../model/clock-faces";
+// seconds hand and is drawn for the ten minutes it stands for, as on the screen. A face of the clock library (Stack,
+// Fan, Words, Pride...) is drawn by the firmware itself, the preview's, for this screen's glass (wasm/clock-faces.ts);
+// until that picture is there, or where the preview cannot draw it, the face shows its time.
+import { computed, ref, watch } from "vue";
+import { bauhaus, faceInk, isLibraryFace, ringEdge, stood, type SaverFaceKind } from "../model/clock-faces";
+import { previewShapeOf } from "../model/preview";
+import { useInventoryStore } from "../stores/inventory";
+import { useScreenStore } from "../stores/screen";
+import { clockFacePicture } from "../wasm/clock-faces";
 
 const props = defineProps<{
   kind: Exclude<SaverFaceKind, "digital">; dark: boolean; numerals: number; seconds: boolean; minuteHand: boolean; width: number; height: number; at: Date;
@@ -88,12 +94,32 @@ const classic = computed(() => {
 
 // ---- Bauhaus
 const art = computed(() => bauhaus(W.value, H.value, now.value, props.dark));
+
+// ---- The clock library: the firmware's own picture of the face, for this screen's glass and this minute.
+const scr = useScreenStore(), inv = useInventoryStore();
+const picture = ref<string | null>(null);
+const wanted = computed(() => {
+  if (!isLibraryFace(props.kind) || !scr.currentScreen) return null;
+  const shape = previewShapeOf(scr.currentScreen);
+  return shape?.dpi ? { shape: { ...shape, dpi: shape.dpi }, language: inv.inventory.language?.effective || "en", minute: Math.floor(props.at.getTime() / 60000) } : null;
+});
+watch([wanted, () => props.kind, () => props.dark], async () => {
+  const ask = wanted.value, kind = props.kind, dark = props.dark;
+  if (!ask) { picture.value = null; return; }
+  const made = await clockFacePicture(ask.shape, ask.language, kind, dark ? 1 : 0, props.at);
+  // A later question may have been answered first: only the picture of what is asked now stands.
+  if (wanted.value === ask && props.kind === kind && props.dark === dark) picture.value = made;
+}, { immediate: true });
 </script>
 
 <template>
   <svg class="saver-face" :viewBox="`0 0 ${W} ${H}`" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
     <rect :width="W" :height="H" :fill="kind === 'bauhaus' ? art.squares[0]?.ground : k.face" />
-    <template v-if="kind === 'glass'">
+    <image v-if="isLibraryFace(kind) && picture" :href="picture" x="0" y="0" :width="W" :height="H" preserveAspectRatio="none" />
+    <text v-else-if="isLibraryFace(kind)" :x="W / 2" :y="H / 2" text-anchor="middle" dominant-baseline="central" :font-size="S * 0.32" :fill="k.ink">
+      {{ String(now.getHours()).padStart(2, "0") }}:{{ String(now.getMinutes()).padStart(2, "0") }}
+    </text>
+    <template v-else-if="kind === 'glass'">
       <line v-for="(t, i) in glass.ticks" :key="i" v-bind="t" :stroke="t.c" :stroke-width="t.w" />
       <text v-for="n in glass.numerals" :key="n.text" :x="n.x" :y="n.y" :font-size="glass.size" :fill="k.ink" text-anchor="middle" dominant-baseline="central">{{ n.text }}</text>
       <line v-for="(l, i) in glass.hands.lines" :key="`h${i}`" v-bind="l" :stroke="l.c" :stroke-width="l.w" stroke-linecap="round" />

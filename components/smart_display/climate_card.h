@@ -2,17 +2,20 @@
 // The climate card (firmware 0.2.80): where its parts go. Pure arithmetic, free of LVGL and ESPHome, so
 // tests/test_climate_card.cpp checks every shape on a PC; runtime_tiles.h draws it.
 //
-// One card for every board, Home Assistant's thermostat dialog in this look: the state under the name, a white
-// card with the setpoint between a round - and + key, a row with one key per mode the device supports, and a
-// white card with a segmented row for everything else the entity can be set to (the fan, the swing). The power
-// key sits in the top bar, across from the back key.
+// One card for every board, Home Assistant's thermostat dialog in this look: the state under the name, the
+// setpoint with a round - and + key right beside it, a row with one key per mode the device supports, and a white
+// card with a segmented row for everything else the entity can be set to (the fan, the swing). The power key sits
+// in the top bar, across from the back key. The setpoint stands on the glass's ground (since 2026-12): white is
+// what a finger touches, so its - and + are the mode keys' kind and size, a gap from the widest number the
+// thermostat shows, and the number is never the smallest thing on the card.
 //
 // The blocks are a stack, and the stack fits the glass by giving up room in a fixed order: first the spaces
-// between the blocks, then the setpoint card down to its number, then the mode keys and the rows down to a
-// finger's height, then the word under the setpoint, then the state line. A wide panel that stays too short
-// even then - a 480 x 272, a wide seven-inch - puts the setpoint beside the modes and the rows instead of
-// above them (two columns, overlay_card::columns). Nothing is ever dropped that a finger needs: a thermostat
-// keeps its setpoint, its modes and its rows on every board.
+// between the blocks, then the setpoint's room down to its number, then the mode keys and the rows down to a
+// finger's height, then the state line, then the word under the setpoint, then the size of the number. A wide
+// panel that stays too short even then - a 480 x 272, a wide seven-inch - puts the setpoint beside the modes and
+// the rows instead of above them (two columns, overlay_card::columns); a card in one column whose number would get
+// the small digits gives its rows a page of their own (paged_layout, a range on the CYD). Nothing is ever dropped
+// that a finger needs: a thermostat keeps its setpoint, its modes and its rows on every board.
 #include <algorithm>
 #include <cstdint>
 #include "ui_scale.h"
@@ -46,9 +49,10 @@ struct Metrics {
 
   int margin() const { return ui::px(large ? 18 : 8); }        // under the last block
   int gap() const { return ui::px(large ? 16 : 8); }           // between the blocks
-  int pad() const { return ui::px(large ? 12 : 6); }           // inside the setpoint card, above and below
-  int key_inset() const { return ui::px(large ? 18 : 10); }    // the - and + keys from the card's edge
+  int pad() const { return ui::px(large ? 12 : 6); }           // between a range's number and its band
+  int key_inset() const { return ui::px(large ? 18 : 10); }    // the - and + keys at the most from the column's edge
   int key_max() const { return ui::px(large ? 116 : 72); }     // their diameter where there is room
+  int key_gap() const { return ui::px(large ? 20 : 10); }      // the - and + from the widest number they change
   int setpoint_max() const { return ui::px(large ? 200 : 120); }
   int mode_h() const { return ui::px(large ? 72 : 44); }       // a mode key
   int mode_gap() const { return ui::px(large ? 10 : 6); }
@@ -60,9 +64,10 @@ struct Metrics {
   // The smallest a block a finger uses may get.
   int min_key() const { return std::max(touch, icon_h + ui::px(6)); }
   int min_row() const { return std::max(touch * 3 / 4, text_h + ui::px(8)); }
-  // The setpoint card at its smallest: the number, and the word under it while it is kept.
+  // The setpoint at its smallest: the number, and the word under it while it is kept. It stands on the glass's ground,
+  // with no card to keep room inside.
   int min_setpoint(bool caption, bool small = false) const {
-    return (small ? small_number_h : number_h) + (caption ? caption_h : 0) + 2 * pad();
+    return (small ? small_number_h : number_h) + (caption ? caption_h : 0);
   }
 };
 
@@ -83,9 +88,11 @@ struct Layout {
   // Glass too short for everything draws the setpoint in the card heading's font instead of the big one: a
   // smaller number, but the modes and the rows keep their place.
   bool small_number = false;
-  // A range (firmware 0.25.0): the setpoint card of a single target, and under its number the band with both ends
+  // A range (firmware 0.25.0): the setpoint of a single target, and under its number the band with both ends
   // (`caption` is that band's row, the card's width minus the keys' inset): the -/+ move the end last chosen on it.
   bool range = false;
+  // A card on two pages (paged_layout): which page this is and how many there are.
+  int page = 0, pages = 1;
 };
 
 // How many mode keys fit a row `width` wide, each at least a finger.
@@ -103,7 +110,7 @@ inline int key_size(const Metrics &m, int card_w, int card_h, bool small_number 
   return std::clamp(std::min(beside, card_h - 2 * m.pad()), m.touch, m.key_max());
 }
 
-// The narrowest column the setpoint card can stand in: the number between two finger-sized keys.
+// The narrowest column the setpoint can stand in: the number between two finger-sized keys.
 inline int min_column(const Metrics &m) { return m.number_w + 2 * m.touch + 2 * m.key_inset(); }
 
 // The height the one-column form asks for once everything that can give has given.
@@ -118,7 +125,7 @@ inline int need_height(const Metrics &m, int modes, int rows, bool box = true) {
 // The card's parts in an area `width` wide, between `top` (under the top bar) and `bottom` (the glass, minus
 // the margin). `modes` is how many hvac modes the device supports apart from off, `rows` how many setting rows
 // it has (the fan, the swing). `columns` comes from overlay_card::columns(). Without `box` (a device with no temperature
-// to set) the setpoint card is left out: the modes and the rows stand in one column under the state line, which stays.
+// to set) the setpoint is left out: the modes and the rows stand in one column under the state line, which stays.
 // `said`: the state is said elsewhere (in the top bar's capsule, detail_bar::state_line), so the card has no line for
 // it and its caption never stands in for it.
 inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes, int rows, int columns = 1, bool range = false,
@@ -148,7 +155,7 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
     if (!box) return std::max(0, below - gap);
     return l.columns == 2 ? std::max(setpoint_h, below - gap) : setpoint_h + below;
   };
-  // Give room up in order: the spaces, the setpoint card, the keys and the rows, the state line (which moves
+  // Give room up in order: the spaces, the setpoint's room, the keys and the rows, the state line (which moves
   // under the number), and last the word under it. Nothing a finger uses is ever given up.
   auto room_now = [&] { return bottom - top - (status ? m.status_h + gap / 2 : 0); };
   while (stack() > room_now()) {
@@ -159,18 +166,20 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
     if (row_h > m.min_row()) { row_h = std::max(m.min_row(), row_h - over); continue; }
     if (edge > ui::px(6)) { edge = std::max(ui::px(6), edge - over); continue; }
     if (status && box) { status = false; l.caption_is_status = caption && !l.range; continue; }
+    // The word under the number goes before the number gets smaller: the number is what the card is for, and it is
+    // never the smallest thing on it.
+    if (caption && !l.range) { caption = false; l.caption_is_status = false; setpoint_h = std::max(floor_setpoint(), setpoint_h - over); continue; }
     // The number itself is the last thing to give: smaller digits, but every control keeps its place.
     if (box && !l.small_number && m.small_number_h < m.number_h) {
       l.small_number = true;
       setpoint_h = std::max(floor_setpoint(), setpoint_h - (m.number_h - m.small_number_h));
       continue;
     }
-    if (caption && !l.range) { caption = false; l.caption_is_status = false; setpoint_h = std::max(floor_setpoint(), setpoint_h - over); continue; }
     break;  // the glass is smaller than a finger's worth of controls; the card keeps them anyway
   }
   // A concession frees whole pixels of a block, often more than was asked for. What is left over goes back,
   // so a card never stands with a band of empty glass above and below it: first the line that says what the
-  // thermostat does, then the rows and keys, then the setpoint card itself.
+  // thermostat does, then the rows and keys, then the setpoint's room itself.
   if (!caption && room_now() - stack() >= m.caption_h && setpoint_h + m.caption_h <= m.setpoint_max()) {  // NOLINT
     caption = true;
     l.caption_is_status = !status && !said;
@@ -195,11 +204,24 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
   const int spare = std::max(0, bottom - y - content_h);
   y += spare / 2;  // a card that leaves room stands in the middle of what is left
 
+  // The - and + stand beside the number, a gap from the widest number this thermostat shows, so they belong to it and
+  // stay put while it changes; as tall as a mode key, so the card has one size of key. A column too narrow for that puts
+  // them at its edges.
+  // Their size: a mode key's height, no taller than their room beside the number and in the setpoint's height.
+  auto key_for = [&](int height) {
+    const int number = l.small_number ? m.small_number_w : m.number_w;
+    const int beside = (left_w - number) / 2 - m.key_inset();
+    return std::clamp(std::min({mode_h, height, beside}), m.touch, m.key_max());
+  };
+  auto place_keys = [&](int top_y, int height, int key) {
+    const int number = l.small_number ? m.small_number_w : m.number_w, cx = left_x + left_w / 2;
+    const int mx = std::max(left_x + m.key_inset(), cx - number / 2 - m.key_gap() - key);
+    l.minus = {mx, top_y + (height - key) / 2, key, key};
+    l.plus = {2 * cx - mx - key, l.minus.y, key, key};
+  };
   if (box) {
     l.setpoint = {left_x, y, left_w, setpoint_h};
-    const int key = key_size(m, left_w, setpoint_h, l.small_number);
-    l.minus = {left_x + m.key_inset(), y + (setpoint_h - key) / 2, key, key};
-    l.plus = {left_x + left_w - m.key_inset() - key, l.minus.y, key, key};
+    place_keys(y, setpoint_h, key_for(setpoint_h));
     const int block = number_height() + (caption ? m.caption_h : 0);
     const int number_x = l.minus.right(), number_w = std::max(1, l.plus.x - number_x);
     l.number = {number_x, y + (setpoint_h - block) / 2, number_w, number_height()};
@@ -208,9 +230,14 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
       // The band runs along the card's foot; the number and its keys share what is above it.
       const int foot = m.caption_h + m.pad();
       const int upper = std::max(1, setpoint_h - foot);
-      const int k = key_size(m, left_w, upper - m.pad(), l.small_number);
-      l.minus = {left_x + m.key_inset(), y + m.pad() + std::max(0, (upper - m.pad() - k) / 2), k, k};
-      l.plus = {left_x + left_w - m.key_inset() - k, l.minus.y, k, k};
+      const int k = key_for(upper - m.pad());
+      place_keys(y + m.pad(), std::max(k, upper - m.pad()), k);
+      // Keys taller than the room above the band would stand on it, over its knobs: at the band's ends instead, where
+      // a knob rarely is (the CYD).
+      if (k > upper - m.pad()) {
+        l.minus.x = left_x + m.key_inset();
+        l.plus.x = left_x + left_w - m.key_inset() - k;
+      }
       const int nx = l.minus.right(), nw = std::max(1, l.plus.x - nx);
       l.number = {nx, l.minus.cy() - number_height() / 2, nw, number_height()};
       l.caption = {left_x + m.key_inset(), y + setpoint_h - foot, left_w - 2 * m.key_inset(), m.caption_h};
@@ -237,5 +264,23 @@ inline Layout layout(const Metrics &m, int width, int top, int bottom, int modes
     }
   }
   return l;
+}
+// A card whose number would get the small digits, though every other concession is made, and that has rows (a range on
+// the CYD): the rows go to a page of their own, with the pager every page shares across the foot of the glass, so the
+// number keeps its size. Page 0 is the setpoint and the modes, page 1 the rows. Only where page 0 then holds the full
+// number; a card that fits, a card in two columns and one without a setpoint stay one page. `pager` is the pager's
+// height, `bottom` the foot of the glass under it.
+inline Layout paged_layout(const Metrics &m, int width, int top, int bottom, int pager, int page, int modes, int rows,
+                           int columns = 1, bool range = false, bool box = true, bool said = false) {
+  Layout one = layout(m, width, top, bottom - m.margin(), modes, rows, columns, range, box, said);
+  if (!one.small_number || rows <= 0 || one.columns == 2 || !box) return one;
+  Layout first = layout(m, width, top, bottom - pager, modes, 0, columns, range, box, said);
+  if (first.small_number) return one;   // a page of its own would not save the number
+  first.pages = 2;
+  if (page <= 0) return first;
+  Layout second = layout(m, width, top, bottom - pager, 0, rows, 1, false, false, said);
+  second.page = 1;
+  second.pages = 2;
+  return second;
 }
 }  // namespace climate_card

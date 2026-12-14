@@ -76,6 +76,8 @@ export type PaletteActions = {
   openSetting?: (screen: Screen, key: string) => void;
   openPlugin?: (id: string) => void;
   addPlugin?: (id: string) => void;
+  /** The welcome tour again (components/WelcomeTour.vue). */
+  openWelcome?: () => void;
 };
 
 // How many rows of a group show for what is typed: the best ones; typing more finds the rest.
@@ -119,6 +121,8 @@ export function paletteItems(facts: PaletteFacts, actions: PaletteActions): Pale
     { id: "go:events", group: groups.actions, label: t("editor.nav.events"), detail: t("editor.palette.alerts_detail"), icon: "F073C", run: () => actions.go("#events") },
     { id: "go:settings", group: groups.actions, label: t("editor.nav.settings"), detail: t("editor.palette.settings_detail"), icon: "F0493", run: () => actions.go("#settings") },
   );
+  if (actions.openWelcome)
+    act.push({ id: "action:welcome", group: groups.actions, label: t("editor.welcome.menu"), detail: t("editor.welcome.menu_detail"), icon: "F0A1D", run: actions.openWelcome });
   // Each screen's own actions are found by name ("identify kitchen", "update"); the open screen's identify stands above.
   for (const each of facts.screens) {
     if (each.virtual) continue;
