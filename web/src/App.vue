@@ -24,7 +24,7 @@ import { question } from "./composables/useConfirm";
 import { useSidebarStore } from "./stores/sidebar";
 import { useUiStore } from "./stores/ui";
 import { usePluginsStore } from "./stores/plugins";
-import { useScreenStore } from "./stores/screen";
+import { inksOf, useScreenStore } from "./stores/screen";
 import { applyGlassColours } from "./model/glass-colours";
 import { useInventoryStore } from "./stores/inventory";
 import { useDragStore } from "./stores/drag";
@@ -55,9 +55,10 @@ const view = computed(() => {
 });
 // The sidebar of a phone closes once something in it is chosen: a screen, the overview or another page.
 watch(() => [ui.route, scr.selected, ui.phone], () => { ui.sideOpen = false; });
-// The editor's glass in the look of the screen it shows: dark where the screen's Dark mode is on, as the firmware's cards
-// on it are (model/glass-colours.ts).
-watch(() => scr.currentScreen?.settings?.values?.dark_mode === true, (dark) => applyGlassColours(document.documentElement, dark), { immediate: true });
+// The editor's glass in the look of the screen it shows: dark where the screen's Dark mode is on and in ink where it is a
+// screen of e-paper, as the firmware's cards on it are (model/glass-colours.ts).
+watch([() => scr.currentScreen?.settings?.values?.dark_mode === true, () => inksOf(scr.currentScreen ?? undefined)],
+  ([dark, inks]) => applyGlassColours(document.documentElement, dark, inks), { immediate: true });
 // On a wide page the page is a card that scrolls by itself (styles/app.css "The page as a card"), so another page or
 // another screen starts at its top, as the window does for the router (router.ts).
 const main = useTemplateRef<HTMLElement>("main");

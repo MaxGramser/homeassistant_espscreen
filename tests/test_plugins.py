@@ -2101,9 +2101,11 @@ class PopupPictures(unittest.TestCase):
         class Fake:
             plugin_place = server.Manager.plugin_place
             plugin_picture_refused = server.Manager.plugin_picture_refused
+            layout_tiles, plugin_home = server.Manager.layout_tiles, server.Manager.plugin_home
 
             def __init__(self):
                 self.plugins = service
+                self.preview_tiles, self.preview_layouts, self.preview_screens = [], {}, {}
                 self.layouts = {'hall': {'tiles': [{'entity': 'media_player.kitchen', 'options': {}}]}}
         fake = Fake()
         ask = lambda key, *texts: types.SimpleNamespace(owner=pq.Owner('plugin_card', key=key, of='media_player.kitchen'),
@@ -2117,6 +2119,17 @@ class PopupPictures(unittest.TestCase):
         self.assertIn('allows 2', fake.plugin_picture_refused('hall', {}, ask('plugin:weather.photo', network, network, network),
                                                               pq.source(network)))
         self.assertIn('not an address', fake.plugin_picture_refused('hall', {}, popup, pq.source('https://elsewhere.example.org/p.jpg')))
+        # The editor's preview of that screen asks from a layout of its own, and shows what the screen may show: its
+        # pictures were all refused until 2026-12-14, since the question was looked up among the screens' own layouts.
+        revision = 'a' * 16
+        fake.preview_layouts[revision] = [{'entity': 'plugin:weather.now', 'options': {}}]
+        fake.preview_screens[revision] = 'hall'
+        preview = f'firmware-preview:{revision}'
+        tile = types.SimpleNamespace(owner=pq.Owner('plugin_tile', index=0, key='plugin:weather.now'), sources=[pq.source(network)])
+        entry_, kind, _ = fake.plugin_place(preview, {}, tile)
+        self.assertEqual((entry_.id, kind['id']), ('weather', 'now'))
+        self.assertIsNone(fake.plugin_picture_refused(preview, {}, popup, popup.sources[0]))
+        self.assertEqual(fake.plugin_place('firmware-preview:' + 'b' * 16, {}, tile)[0], None)
         # A card shown for an entity of the layout keeps Home Assistant's pictures, as before.
         card = ask('plugin:weather.sky', home)
         self.assertEqual(fake.plugin_place('hall', {}, card)[2], True)

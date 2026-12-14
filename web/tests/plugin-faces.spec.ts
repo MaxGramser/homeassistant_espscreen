@@ -454,6 +454,25 @@ describe("asking for a face", () => {
     card.unmount();
   });
 
+  it("never shows on a screen what a card was on another: the library of the next screen has the same tiles", async () => {
+    const faces = useFacesStore();
+    await faces.drawFor(GLASS);
+    const sample: FaceAsk = { tile: { entity: "light.a", name: "", slot: 0, options: {} }, columns: 1, rows: 1, example: false, by: "firmware:x" };
+    const card = mount(Card, { props: { wanted: sample } });
+    faces.take(faces.keyOf(sample), frame(), CARDS[0]!);
+    await nextTick();
+    expect(card.text()).toBe("1:200");
+    // The same screen in its dark look: what it was stands until it is drawn again.
+    await faces.drawFor(GLASS.replace("light", "dark"));
+    await nextTick();
+    expect(card.text()).toBe("1:200");
+    // Another screen: its card waits, as one that was never drawn.
+    await faces.drawFor("text.paper:480x800:1x4:170:light:ink4:en");
+    await nextTick();
+    expect(card.text()).toBe("none");
+    card.unmount();
+  });
+
   it("shows a tile put down from the library with the card the library had of it, until its own is drawn", async () => {
     const faces = useFacesStore();
     await faces.drawFor(GLASS);

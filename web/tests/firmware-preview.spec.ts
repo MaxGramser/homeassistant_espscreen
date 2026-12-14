@@ -232,6 +232,28 @@ describe("Firmware preview transport", () => {
     expect(made.emitted("synced")!.at(-1)![0]).toBeNull();
   });
 
+  it("stands as it will only once a plugin has its answer, so a picture taken of it has the plugin's item in the bar", async () => {
+    let queued = true, give: (value: unknown) => void = () => {}, now = 5000;
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    vi.mocked(window.requestAnimationFrame).mockImplementation((frame) => frames.push(frame));
+    firmware.ccall.mockImplementation((name, result, types, args) => {
+      if (name === "preview_cards") return "[]";
+      if (name !== "preview_next_action" || !queued) return response(name, result, types, args);
+      queued = false; return JSON.stringify({ service: "esphome.screen_plugin", event: true, data: { plugin: "rain", body: '{"ask":"fetch:rain","re":1}' } });
+    });
+    vi.mocked(send).mockImplementation((path) => (path === "firmware-preview/ask" ? new Promise((resolve) => { give = resolve; }) : Promise.resolve(bundle())) as any);
+    const made = await preview(720, 720, {}, { pluginsOf: { id: "hall" } } as any);
+    const frame = () => { now += 1100; frames.splice(0).forEach((run) => run(now)); };
+    frame();
+    expect(made.emitted("ready")).toHaveLength(1);
+    expect(made.emitted("rested")).toBeUndefined();
+    give({ op: "plugin", p: "rain", m: { re: 1, ok: true } });
+    await flushPromises();
+    frame();
+    expect(made.emitted("rested")!.length).toBeGreaterThan(0);
+  });
+
   it("asks nothing of Home Assistant but pictures: an action the firmware makes is said not to have happened", async () => {
     const request = { service: "light.turn_on", call_id: 55, event: false, data: { entity_id: "light.test" }, templates: {} };
     let queued = true;

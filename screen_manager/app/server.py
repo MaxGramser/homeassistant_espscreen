@@ -1453,6 +1453,8 @@ class Manager:
         # The editor's firmware previews (preview_images): the tiles of each layout one compiled, by its revision (the
         # `rev` its questions carry), the last few kept, and the last one for a question without a known revision.
         self.preview_tiles, self.preview_layouts = [], OrderedDict()
+        # The screen a preview's layout is of, by its revision: whose plugins it runs (plugin_home).
+        self.preview_screens = {}
         self.map_pictures = OrderedDict()
         self.map_hits = {}
         # The actions behind the buttons of the alerts on each screen (app 0.2.91), by its node (alert_pile.py).
@@ -4403,6 +4405,10 @@ class Manager:
             return self.preview_layouts.get(preview_images.revision_of(inbox), self.preview_tiles)
         return self.layouts.get(inbox, {}).get('tiles', [])
 
+    def plugin_home(self, inbox):
+        """The screen whose plugins an inbox runs: the one a preview shows for a preview, else the screen itself."""
+        return self.preview_screens.get(preview_images.revision_of(inbox)) if preview_images.is_preview(inbox) else inbox
+
     def camera_allowed(self, inbox, entity):
         """A camera on the screen's own layout, or one a recent alert showed; for the editor's preview any entity Home
         Assistant has."""
@@ -4732,16 +4738,16 @@ class Manager:
         whether its card or step shows an entity whose Home Assistant pictures it may have (None for a tile: its manifest
         says). (None, None, False) for a plugin or place this screen does not run."""
         owner = question.owner
-        placed = self.layouts.get(inbox, {}).get('tiles', [])
+        placed, home = self.layout_tiles(inbox), self.plugin_home(inbox)
         if owner.kind == 'plugin_saver':
-            entry, kind = self.plugins.saver_kinds(inbox).get(owner.key, (None, None))
+            entry, kind = self.plugins.saver_kinds(home).get(owner.key, (None, None))
             chosen = ((self.saver_choice(screen).get('plugins') or {}).get(owner.key) or {}).get('entity', '')
             return entry, kind, bool(owner.of) and owner.of == chosen
         parts = core.plugin_tile(owner.key)
         if not parts:
             return None, None, False
         if owner.kind == 'plugin_card':
-            entry = self.plugins.known(parts[0], inbox) if self.plugins.store.get(inbox, parts[0]) else None
+            entry = self.plugins.known(parts[0], home) if self.plugins.store.get(home, parts[0]) else None
             of = bool(owner.of) and any(owner.of in (t['entity'], (t.get('options') or {}).get('plugin_entity')) for t in placed)
             kind = entry.card(parts[1]) if entry else None
             # A popup's places (plugin API 0.27) ask as a card's do; a popup is shown for no entity, so only the hosts of
@@ -4749,7 +4755,7 @@ class Manager:
             return entry, kind, False if (kind or {}).get('popup') else of
         if not (0 <= owner.index < len(placed) and placed[owner.index]['entity'] == owner.key):
             return None, None, False
-        entry = self.plugins.known(parts[0], inbox)
+        entry = self.plugins.known(parts[0], home)
         return entry, (entry.tile(parts[1]) if entry else None), None
 
     def plugin_picture_refused(self, inbox, screen, question, source):
@@ -6664,11 +6670,13 @@ def create_app(manager, development=False):
         revision = page_delivery.configuration(record, region)
         manager.preview_layouts[revision] = tiles
         manager.preview_layouts.move_to_end(revision)
-        while len(manager.preview_layouts) > preview_images.LAYOUTS:
-            manager.preview_layouts.popitem(last=False)
         # `plugins`: the plugins whose own code this preview runs, and for which screen ({screen, abi, ids}). Their own
-        # entities get that screen's values (plugin_reads.py), and the editor follows what those values come from.
+        # entities get that screen's values (plugin_reads.py), their pictures follow what that screen's plugin may show,
+        # and the editor follows what those values come from.
         runs = data.get('plugins') if core.plugins_enabled() and isinstance(data.get('plugins'), dict) else {}
+        manager.preview_screens[revision] = str(runs.get('screen') or '')
+        while len(manager.preview_layouts) > preview_images.LAYOUTS:
+            manager.preview_screens.pop(manager.preview_layouts.popitem(last=False)[0], None)
         own, follows = await manager.plugins.preview_values(str(runs.get('screen') or ''), runs['ids'], runs.get('abi'), shown) \
             if isinstance(runs.get('ids'), list) else ([], ())
         return web.json_response({'revision': revision, 'follows': sorted(follows),

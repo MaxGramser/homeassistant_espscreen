@@ -121,7 +121,10 @@ A camera's still, a cover and a map reach a paper screen the way they reach ever
 a picture of exactly the size they are drawn at. For a glass of ink the app makes that picture in the screen's inks
 before it sends it (`picture_paint.inked`, `core.inks_of`; `tests/test_picture_paint.py`): its tones are spread from
 black to white, and then every pixel becomes one of the inks, with what it lost handed on to its neighbours
-(Floyd-Steinberg). A photo keeps its shades as grain that way. The screen's own raster is made for a tint under a
+(Floyd-Steinberg). A photo keeps its shades as grain that way. The tones are spread three times as far apart at most
+(`SPREAD_MOST`), so a picture that hardly has any, a map of an empty place, stays pale, and only the picture's own tones
+are: the ground in its rounded corners stays the page's, which the screen prints as it prints the page beside it. Until
+2026-12-14 the ground was spread with the picture, and the light grey of a page stood black in the corners of a map. The screen's own raster is made for a tint under a
 word and would lay its pattern over a face, and the app is where the whole picture is known. The screen prints an ink
 as that ink, so what the app made is what stands on the glass, and whatever LVGL draws over a picture (a name on a
 shade) still goes through the ink step.

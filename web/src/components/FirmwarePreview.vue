@@ -228,8 +228,9 @@ function draw() {
       askedMoves = now;
       const cards = JSON.parse(module.ccall("preview_cards", "string", [], [])) as GlassCard[];
       frame = !calm.value && cards.some((card) => card.moves) ? MOVING_FRAME : CALM_FRAME;
-      // The page stands as it will: no card waits for a picture any more. An owner that wants one picture takes it now.
-      if (ready && !cards.some((card) => card.wait)) emit("rested");
+      // The page stands as it will: no card waits for a picture any more, and no plugin for an answer (its item in the
+      // top bar may be all it shows here). An owner that wants one picture takes it now.
+      if (ready && !questions && !cards.some((card) => card.wait)) emit("rested");
     }
   } catch (e) {
     frames.pause();

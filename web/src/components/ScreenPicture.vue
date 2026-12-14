@@ -17,6 +17,7 @@ import { turns } from "../model/turns";
 import type { Glass } from "../composables/useScreenGlass";
 import { useInventoryStore } from "../stores/inventory";
 import type { PageLayout } from "../types";
+import { glassColours } from "../model/glass-colours";
 import { FIRMWARE_MARK } from "../wasm/load";
 import CanvasPicture from "./CanvasPicture.vue";
 import FirmwarePreview from "./FirmwarePreview.vue";
@@ -132,7 +133,7 @@ export const forgetDrawn = () => drawnAt.clear();
 </script>
 
 <template>
-  <span ref="root" class="screen-picture" :class="{ dark: glass.dark, waiting: !last }" :style="{ aspectRatio: `${glass.width} / ${glass.height}` }">
+  <span ref="root" class="screen-picture" :class="{ waiting: !last }" :style="{ ...glassColours(glass.dark, glass.inks), aspectRatio: `${glass.width} / ${glass.height}` }">
     <CanvasPicture v-if="last" :source="last" :stamp="stamp" :width="glass.width" :height="glass.height" />
     <span v-else class="screen-wait" role="status"><span class="spin" aria-hidden="true"></span><small>{{ t("editor.preview.drawing") }}</small></span>
     <!-- Never seen itself: it draws the picture above. -->
@@ -143,10 +144,8 @@ export const forgetDrawn = () => drawnAt.clear();
 
 <style scoped>
 /* Until anything is drawn: the screen's shape in its page's colour. */
-.screen-picture { position: relative; display: block; width: 100%; background: var(--glass-page-light); }
-.screen-picture.dark { background: var(--glass-page-dark); }
+.screen-picture { position: relative; display: block; width: 100%; background: var(--glass-page); }
 .screen-picture > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .screen-picture > .screen-wait { display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--glass-ink-soft); font-size: 12px; text-align: center; padding: 8px; }
-.screen-picture.dark > .screen-wait { color: rgba(255, 255, 255, 0.7); }
 .screen-picture > .screen-firmware { visibility: hidden; }
 </style>

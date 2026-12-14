@@ -792,24 +792,28 @@ inline void face_ring(lv_obj_t *s, const Room &room, const Tones &k, const espho
   }
 }
 
-// A field from the middle to beyond the room's corners, from angle a0 to a1 in steps, each running under the next so no
-// seam of the ground shows between them.
-inline void fan_field(Paint &p, float cx, float cy, float R, float a0, float a1, int steps, uint32_t (*colour)(float), uint32_t flat) {  // colour: null for one flat colour
-  const float step = (a1 - a0) / steps;
+// A field from the middle to the room's edge, from angle a0 to a1 in steps, each running under the next so no seam of the
+// ground shows between them. In a room with rounded corners (a tile's card) it ends on their curve, as the card does:
+// drawn to beyond them, it stood out of the card onto the page (until firmware 0.78.0). A square room is filled to
+// beyond its corners, which cut it.
+inline void fan_field(Paint &p, const Room &room, float a0, float a1, int steps, uint32_t (*colour)(float), uint32_t flat) {  // colour: null for one flat colour
+  const float step = (a1 - a0) / steps, cx = room.W / 2.f, cy = room.H / 2.f, beyond = std::hypot(cx, cy) + 2;
+  const auto edge = [&](float a) { return room.radius > 0 ? ring_edge(a, cx, cy, (float) room.radius) : beyond; };
   for (int i = 0; i < steps; ++i) {
     const float b0 = a0 + i * step, b1 = std::min(a1, b0 + 2 * step);
-    p.tri(cx, cy, cx + std::sin(b0) * R, cy - std::cos(b0) * R, cx + std::sin(b1) * R, cy - std::cos(b1) * R, colour ? colour(i / (float) std::max(1, steps - 1)) : flat);
+    const float r0 = edge(b0), r1 = edge(b1);
+    p.tri(cx, cy, cx + std::sin(b0) * r0, cy - std::cos(b0) * r0, cx + std::sin(b1) * r1, cy - std::cos(b1) * r1, colour ? colour(i / (float) std::max(1, steps - 1)) : flat);
   }
 }
 // ---- Fan (Apple's Palette): the hour so far as a soft field that sweeps from 12 to the minute hand, to the corners.
 inline void face_fan(lv_obj_t *s, const Room &room, const Tones &k, const esphome::ESPTime &now) {
   const int S = std::min(room.W, room.H);
-  const float cx = room.W / 2.f, cy = room.H / 2.f, R = std::hypot(cx, cy) + 2;
+  const float cx = room.W / 2.f, cy = room.H / 2.f;
   const Rim o = rim_of(room, std::max<float>(ui::px(5), room.pad * 0.55f));
   auto &p = painter(s);
   if (now.is_valid() && now.minute > 0) {
     const float end = minute_angle(now);
-    fan_field(p, cx, cy, R, 0, end, std::max(2, (int) (end / (PI / 90))), nullptr, theme::mix(k.accent, k.ground, k.dark ? 70 : 48));
+    fan_field(p, room, 0, end, std::max(2, (int) (end / (PI / 90))), nullptr, theme::mix(k.accent, k.ground, k.dark ? 70 : 48));
   }
   for (int i = 0; i < 12; ++i) {
     const float a = i * PI / 6, e = ring_edge(a, o.hx, o.hy, o.r), len = std::max<float>(ui::px(5), S * 0.05f);

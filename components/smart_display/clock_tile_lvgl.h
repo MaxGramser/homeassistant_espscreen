@@ -454,7 +454,8 @@ inline bool render_library(Widgets &w,const Tile &t,int width,int height){
   if(!stage){stage=lv_obj_create(w.extra);lv_obj_remove_style_all(stage);lv_obj_remove_flag(stage,LV_OBJ_FLAG_CLICKABLE);lv_obj_remove_flag(stage,LV_OBJ_FLAG_SCROLLABLE);}
   lv_obj_clean(stage);
   const int radius=std::max(0,(int)lv_obj_get_style_radius(w.tile,LV_PART_MAIN)-border);
-  lv_obj_set_pos(stage,-pad,-top);lv_obj_set_size(stage,W,H);
+  // `pad` and `top` are LVGL's space, the border with the padding: the room begins inside the border, as W and H say.
+  lv_obj_set_pos(stage,border-pad,border-top);lv_obj_set_size(stage,W,H);
   // A face keeps to the card's rounded corners itself (Room::radius), but Pride, which fills the card to its edges with
   // its stripes and chevron: only its corners are clipped, a layer as large as the card once a minute, and only on the
   // boards with this module, which all have PSRAM (tests/test_layer_free.py names it).

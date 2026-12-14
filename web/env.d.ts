@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 declare module "virtual:esp-screens-theme" {
   const theme: { ha: Record<string, number>; roles: Record<string, { light: number; dark: number }>;
+    // The roles as a glass of ink shows them, by the inks it prints with (firmware-theme.ts inkedRoles).
+    paper: Record<2 | 4, Record<string, { light: number; dark: number }>>;
     keys: { name: string; key: number; text: number }[]; iconBase: number; iconWeight: number };
   export default theme;
 }

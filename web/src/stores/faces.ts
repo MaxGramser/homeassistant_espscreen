@@ -297,13 +297,18 @@ export const useFacesStore = defineStore("faces", () => {
   return { glass, faces, asks, pages, sight, stands, near, looks, lacking, looking, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
 });
 
+/** The screen a glass is of: what it is named by begins with it (GlassFaces.vue `made`). */
+const screenOf = (glass: string) => glass.split(":", 1)[0];
+
 /** The face of a tile, for as long as the calling component stands: asked for while it is wanted (`wanted` gives what,
  * or null for nothing), given back when it no longer is. While a new question has no picture yet (an option being
  * typed, a card made larger), the last picture stays, marked `stale` when it was drawn for other cells, so the card
  * keeps the firmware's drawing between two answers instead of going blank; `smaller` when those were more cells than the
  * card has now, where the picture is cut to its new place instead of pressed into it. Only of the same tile: a cell
  * that gets another tile (one dropped where a tile stood while it was dragged) never shows the one before as if it
- * were this. */
+ * were this, and no card shows what it was on another screen: the library of the screen chosen next has the same tiles,
+ * and stood for seconds in the look of the one before, pressed into its cells (2026-12-14). On the same screen in another
+ * look or language the picture stands until its own is there. */
 export function useFace(wanted: () => FaceAsk | null): { face: ComputedRef<(Face & { stale: boolean; smaller: boolean }) | undefined>; key: Readonly<Ref<string>> } {
   const faces = useFacesStore();
   const key = ref("");
@@ -319,7 +324,7 @@ export function useFace(wanted: () => FaceAsk | null): { face: ComputedRef<(Face
   const face = computed(() => {
     const now = wanted(), found = faces.of(key.value);
     if (!now || !key.value) return (last = undefined);
-    const tile = `${now.tile.id ?? ""}\n${now.tile.entity}`;
+    const tile = `${screenOf(faces.glass)}\n${now.tile.id ?? ""}\n${now.tile.entity}`;
     if (tile !== lastOf) { last = undefined; lastOf = tile; }
     if (found) return { ...(last = found), stale: false, smaller: false };
     last ??= faces.kin(now);

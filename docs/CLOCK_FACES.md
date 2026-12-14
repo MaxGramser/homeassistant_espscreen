@@ -30,7 +30,8 @@ round dial and `digital` the dots. A tile saved with one of those keys keeps its
 draws the face it always drew. The flip clock and the bedside clock stay as they were. The screensaver keeps its own
 digital clock beside the library's dots, and its Glass, Classic and Bauhaus.
 
-A new clock tile starts with the fan. A screen without the library draws it as the round dial.
+A face that fills its room ends on the card's rounded corners (`web/wasm/test_clock_corners.mjs` looks at every face, lit
+and in ink). A new clock tile starts with the fan. A screen without the library draws it as the round dial.
 
 ## How a face is drawn
 

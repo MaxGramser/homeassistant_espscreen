@@ -266,12 +266,15 @@ tessera::send()       ── POST api/firmware-preview/ask ── Plugins.reply,
 - **A question only reads.** In a preview nobody touched a screen, so the app answers a fetch of the plugin's own and
   the commands its manifest names that read (`plugin_reads.READS`), and refuses any other. It is the same code that
   answers the screen, counted apart from it.
+- **Its pictures follow the same rules as on the screen.** A preview's question for a picture is looked up in the layout
+  that preview compiled, with the plugins of the screen it shows (`Manager.plugin_home`), so a map or a poster is there
+  where that screen may show it.
 - **An example brings its own home.** Where a tile shows the plugin's example, `states` and `commands` of its
   `preview.yaml` stand in for the entities this home does not have, and only for those.
 - **A card is kept when it has its answer.** A plugin reads its entities in `on_tick`, once a second, and many ask in
   `on_interval`. The editor looks at a page for a few milliseconds, so the preview gives the plugins those moments with
   the page and after every message (`moments_owed` in `firmware_preview.cpp`), and while a question is out the plugins'
-  cards say `wait`, as one whose picture is on its way.
+  cards say `wait`, as one whose picture is on its way. The overview's picture of a screen waits for it too.
 
 A maker sees whether a plugin has a preview by building its module (`web/wasm/build_plugin.py <folder>`): exit 2 with
 one sentence says what has no stand-in. Measured 2026-12-14 with the plugins repository's own build: 50 of the 56
@@ -462,6 +465,12 @@ camera, a cover, a map, a plugin's own), and `moves`, whether anything in it is 
 spinner), both asked of LVGL and of the picture loader and never of a list of tile types. So a new card or a plugin waits
 and moves right by itself: a page with a card that moves in sight is drawn 20 times a second, any other once a second, and
 a card that waits for its picture turns its spinner over the tile's name.
+
+**A card never shows what it was on another screen.** While a new picture is on its way the last one stands, but only of
+the same screen (`useFace`): the library of the next screen holds the same tiles, and they stood for seconds in the look
+of the screen before, pressed into this one's cells. And what the editor draws itself around them, the strip the library
+stands on and an empty cell, has the colours of the glass it is for: the firmware's roles, and for a screen of e-paper
+its ink table in the greys a panel shows (`web/firmware-theme.ts` `inkedRoles`, read from `theme.h` and `paper_ink.h`).
 
 **Asked, not polled, and nothing copied twice.** The firmware is handed a new layout when the draft changed or a card is
 asked for that it does not have, and new values when the add-on has them: the entity stream for the entities of the asked
