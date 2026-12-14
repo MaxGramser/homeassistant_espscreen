@@ -9,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'screen_manager/app'), str(ROOT / 'tests')]
+import i18n  # noqa: E402  the app's, before another test puts tools/ with its own i18n.py in front
+
 HAS_AIOHTTP = importlib.util.find_spec('aiohttp') is not None
 
 SHAPE = {'width': 480, 'height': 480, 'columns': 2, 'rows': 3, 'board': 'guition'}
@@ -34,6 +36,7 @@ class Walk(unittest.IsolatedAsyncioTestCase):
 
         async def state_changes(entity, hours):
             self.asked.append((entity, hours))
+            self.spoken = i18n.SCREEN.get()
             return [(1_790_000_000 + n * 600, str(20 + n % 4)) for n in range(40)]
 
         async def statistic_rows(entity, hours):
@@ -76,6 +79,17 @@ class Walk(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((message['op'], message['entity'], message['hours'], message['view'], message['kind']), ('history', 'sensor.t', 24, 5, 'line'))
         self.assertEqual(self.asked, [('sensor.t', 24)])
         self.assertEqual((self.calls, self.ha.messages), ([], []), 'no screen and nothing at home heard of it')
+
+    async def test_a_card_speaks_the_screens_language(self):
+        # It said Off and On among Dutch words: the app took the preview for a firmware from before the languages.
+        before = dict(i18n.SCREENS)
+        try:
+            i18n.SCREENS['language'] = 'nl'
+            await self.tap(await self.preview('sensor.t'), 'esphome.screen_history', {'entity': 'sensor.t', 'hours': '24', 'view': '5'}, event=True)
+        finally:
+            i18n.SCREENS.clear()
+            i18n.SCREENS.update(before)
+        self.assertEqual(self.spoken, {'language': 'nl', 'legacy': False})
 
     async def test_only_what_its_own_layout_shows_is_answered(self):
         revision = await self.preview('light.a')
