@@ -355,7 +355,9 @@ class Doorbells:
 
 
 def with_missed(items, item, limit):
-    """A page's bar items with the missed ring's item first, at most `limit` (the screen refuses a longer bar)."""
+    """A page's bar items with the missed ring's item first, at most `limit` (the screen refuses a longer bar). In a full
+    bar the page's first item makes room, as the screen itself lets the first ones go when the bar is too narrow
+    (header_bar.h place): the last ones, the clock most often, stay."""
     if not item:
         return items
-    return [item, *items][:limit]
+    return [item, *items[max(0, len(items) - limit + 1):]]

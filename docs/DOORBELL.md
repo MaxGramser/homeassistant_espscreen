@@ -148,7 +148,7 @@ listed too, but left alone.
 | The event, its fields, the screens, answered and missed, the wizard's suggestions | `screen_manager/app/doorbell.py`, `Manager.doorbell_*` in `server.py` |
 | Automations into Home Assistant | `screen_manager/app/automations.py`, `api/automations` in `server.py` |
 | The Events page and its wizards | `web/src/components/EventsView.vue`, `DoorbellView.vue`, `AlertsView.vue`, `events/` (the wizards, in `ui/UiWizard.vue`) |
-| The missed ring in the top bar | `page_service.sync_pages` (`with_missed`), the item's `b`, and its `x` (`Doorbells.bar_item`; the screen's `header_bar::shown_at`, tests/test_header_bar.cpp) |
+| The missed ring in the top bar | `page_service.sync_pages` (`with_missed`: first, and in a bar that is full for this screen the page's first item makes room), the item's `b`, and its `x` (`Doorbells.bar_item`; the screen's `header_bar::shown_at`, tests/test_header_bar.cpp) |
 | The op `doorbell` | `page_receiver.cpp` |
 | The view, the chime, the times | `module_doorbell.cpp` (module doorbell), hooked into the camera full view of `runtime_tiles.h` |
 | How long a ring stays, its chime and sound, which keys the view has | `doorbell_ring.h` (tests/test_doorbell_ring.cpp), which `module_doorbell.cpp` asks; tests/test_doorbell.py keeps its times and the door's numbers equal to the app's |

@@ -2176,6 +2176,7 @@
       "label": "Página {page}",
       "remove": "Remover página",
       "edit_bar": "Editar barra superior",
+      "edit_pager": "Definir a barra de páginas e o Dock",
       "move_title": "Arraste esta página para outro lugar da fila, ou use ← e →",
       "move_aria": "Mover a página {page}",
       "cell": {
@@ -3603,6 +3604,7 @@
         "overflow": "Não cabe ao lado do nome",
         "hidden_signal": "Oculto enquanto o sinal é bom",
         "hidden_link": "Oculto enquanto tudo está ligado",
+        "hidden_plugin": "O plugin não está neste ecrã",
         "hidden_battery": "Oculto enquanto a bateria estiver acima de 20 %"
       },
       "analog_sample": "Mostrador pequeno com a hora",
@@ -3640,7 +3642,8 @@
       "battery_hint": "O ecrã lê a sua própria bateria, por isso este item fica na barra quando o Home Assistant não está disponível. O ícone segue o nível como o Home Assistant o desenha, com um raio enquanto carrega.",
       "battery_show_hint": "Só quando fraca deixa a barra livre até a bateria estar a 20 % ou menos.",
       "status_firmware": "Este item aparece a partir do firmware {version}. Até essa atualização, o ecrã omite-o.",
-      "plugin_item": "Mostra o que o seu plugin diz, só quando tem algo a dizer. Num ecrã sem esse plugin não aparece.",
+      "plugin_item": "Mostra o que o plugin diz, só enquanto tem algo a dizer.",
+      "plugin_example": "“{example}” é um exemplo. O ecrã mostra o que o plugin diz nesse momento, e nada quando não tem nada a dizer.",
       "left_move": "Mover para a esquerda",
       "right_move": "Mover para a direita",
       "strip": {
@@ -4676,9 +4679,6 @@
       "cleared": "O YAML personalizado ficará vazio quando guardar.",
       "checking_waits": "À espera da compilação em curso, depois verifica…"
     },
-    "mockup": {
-      "home": "Casa"
-    },
     "pages": {
       "repaired": "Página {page}, cartão «{tile}»: retirado o que não servia ({what}).",
       "repaired_tile": "Página {page}: cartão «{tile}» retirado, já não servia.",
@@ -4709,6 +4709,7 @@
       "wizard_home": "Botão Início",
       "home_control": "Mostrar um botão de início nesta página",
       "order": "Ordem das páginas",
+      "every_page": "Todas as páginas",
       "order_hint": "Os comandos numéricos seguem esta ordem. As ligações de página com nome mantêm o destino.",
       "automation_id": "Id para automações",
       "automation_id_hint": "Use este id como página numa ação Show page. Fica com esta página quando reordena ou remove páginas; um número de página não.",
@@ -4912,7 +4913,8 @@
       "kind": {
         "tile": "Mosaico",
         "page": "Página",
-        "bar": "Barra superior"
+        "bar": "Barra superior",
+        "pager": "Barra de páginas"
       },
       "back": "Voltar a {name}"
     },

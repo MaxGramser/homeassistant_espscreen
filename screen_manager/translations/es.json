@@ -2176,6 +2176,7 @@
       "label": "Página {page}",
       "remove": "Eliminar página",
       "edit_bar": "Editar barra superior",
+      "edit_pager": "Ajustar la barra de páginas y el Dock",
       "move_title": "Arrastra esta página a otro lugar de la fila, o usa ← y →",
       "move_aria": "Mover la página {page}",
       "cell": {
@@ -3603,6 +3604,7 @@
         "overflow": "No cabe junto al nombre",
         "hidden_signal": "Oculto mientras la señal es buena",
         "hidden_link": "Oculto mientras todo está conectado",
+        "hidden_plugin": "El plugin no está en esta pantalla",
         "hidden_battery": "Oculto mientras la batería esté por encima del 20 %"
       },
       "analog_sample": "Esfera pequeña con la hora",
@@ -3640,7 +3642,8 @@
       "battery_hint": "La pantalla lee su propia batería, así que este elemento sigue en la barra cuando Home Assistant no está. El icono sigue el nivel como lo dibuja Home Assistant, con un rayo mientras se carga.",
       "battery_show_hint": "Solo si está baja deja la barra libre hasta que la batería esté al 20 % o menos.",
       "status_firmware": "Este elemento aparece desde el firmware {version}. Hasta esa actualización, la pantalla lo omite.",
-      "plugin_item": "Muestra lo que dice su plugin, solo cuando tiene algo que decir. En una pantalla sin ese plugin no aparece.",
+      "plugin_item": "Muestra lo que dice el plugin, solo mientras tiene algo que decir.",
+      "plugin_example": "«{example}» es un ejemplo. La pantalla muestra lo que dice el plugin en ese momento, y nada cuando no tiene nada que decir.",
       "left_move": "Mover a la izquierda",
       "right_move": "Mover a la derecha",
       "strip": {
@@ -4676,9 +4679,6 @@
       "cleared": "El YAML personalizado quedará vacío cuando guardes.",
       "checking_waits": "Esperando a la compilación en curso, luego se comprueba…"
     },
-    "mockup": {
-      "home": "Casa"
-    },
     "pages": {
       "repaired": "Página {page}, tarjeta «{tile}»: se quitó lo que no encajaba ({what}).",
       "repaired_tile": "Página {page}: se quitó la tarjeta «{tile}», ya no encajaba.",
@@ -4709,6 +4709,7 @@
       "wizard_home": "Botón de inicio",
       "home_control": "Mostrar un botón de inicio en esta página",
       "order": "Orden de las páginas",
+      "every_page": "Todas las páginas",
       "order_hint": "Los comandos numéricos siguen este orden. Los enlaces de página con nombre mantienen su destino.",
       "automation_id": "Id para automatizaciones",
       "automation_id_hint": "Usa este id como página en una acción Show page. Se queda con esta página cuando reordenas o eliminas páginas; un número de página no.",
@@ -4912,7 +4913,8 @@
       "kind": {
         "tile": "Mosaico",
         "page": "Página",
-        "bar": "Barra superior"
+        "bar": "Barra superior",
+        "pager": "Barra de páginas"
       },
       "back": "Volver a {name}"
     },

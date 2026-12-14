@@ -2176,6 +2176,7 @@
       "label": "Seite {page}",
       "remove": "Seite entfernen",
       "edit_bar": "Kopfleiste bearbeiten",
+      "edit_pager": "Seitennavigation und Dock einstellen",
       "move_title": "Zieh diese Seite an eine andere Stelle in der Reihe, oder nimm ← und →",
       "move_aria": "Seite {page} verschieben",
       "cell": {
@@ -3603,6 +3604,7 @@
         "overflow": "Passt nicht neben den Namen",
         "hidden_signal": "Ausgeblendet, solange das Signal gut ist",
         "hidden_link": "Ausgeblendet, solange alles verbunden ist",
+        "hidden_plugin": "Das Plugin ist nicht auf diesem Bildschirm",
         "hidden_battery": "Ausgeblendet, solange der Akku über 20 % ist"
       },
       "analog_sample": "Kleines Zifferblatt mit der Uhrzeit",
@@ -3640,7 +3642,8 @@
       "battery_hint": "Der Bildschirm liest seinen eigenen Akku, daher bleibt dieses Element in der Leiste, wenn Home Assistant weg ist. Das Symbol folgt dem Ladestand so, wie Home Assistant ihn zeichnet, mit einem Blitz während des Ladens.",
       "battery_show_hint": "Nur wenn niedrig hält die Leiste frei, bis der Akku bei 20 % oder weniger ist.",
       "status_firmware": "Dieses Element erscheint ab Firmware {version}. Bis zu diesem Update lässt der Bildschirm es weg.",
-      "plugin_item": "Zeigt, was sein Plugin sagt, nur solange es etwas zu sagen hat. Auf einem Bildschirm ohne dieses Plugin bleibt es weg.",
+      "plugin_item": "Hier steht, was das Plugin sagt, nur solange es etwas zu sagen hat.",
+      "plugin_example": "„{example}“ ist ein Beispiel. Der Bildschirm zeigt, was das Plugin in dem Moment sagt, und nichts, solange es nichts zu sagen hat.",
       "left_move": "Nach links",
       "right_move": "Nach rechts",
       "strip": {
@@ -4676,9 +4679,6 @@
       "cleared": "Nach dem Speichern ist die Anpassung leer.",
       "checking_waits": "Wartet auf den laufenden Build, dann wird geprüft…"
     },
-    "mockup": {
-      "home": "Zuhause"
-    },
     "pages": {
       "repaired": "Seite {page}, Kachel „{tile}“: Unpassendes entfernt ({what}).",
       "repaired_tile": "Seite {page}: Kachel „{tile}“ entfernt, sie passte nicht mehr.",
@@ -4709,6 +4709,7 @@
       "wizard_home": "Home-Taste",
       "home_control": "Startseiten-Schaltfläche auf dieser Seite anzeigen",
       "order": "Seitenreihenfolge",
+      "every_page": "Jede Seite",
       "order_hint": "Numerische Seitenbefehle folgen dieser Reihenfolge. Benannte Seitenlinks behalten ihr Ziel.",
       "automation_id": "ID für Automatisierungen",
       "automation_id_hint": "Verwende diese ID als Seite in einer Show-page-Aktion. Sie bleibt bei dieser Seite, wenn du Seiten umsortierst oder entfernst; eine Seitennummer nicht.",
@@ -4912,7 +4913,8 @@
       "kind": {
         "tile": "Kachel",
         "page": "Seite",
-        "bar": "Kopfleiste"
+        "bar": "Kopfleiste",
+        "pager": "Seitennavigation"
       },
       "back": "Zurück zu {name}"
     },

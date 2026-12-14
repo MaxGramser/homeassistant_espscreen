@@ -39,6 +39,9 @@ const props = withDefaults(defineProps<{
   // The slots of the layout whose tile is shown with its type's own example (a plugin's example of its tile) instead
   // of what it reads now: a tile that is on no page yet has nothing of its own to show.
   examples?: number[];
+  // The plugins' items in the top bars that are shown by their plugin's example, by their key: this preview does not
+  // have the plugin's code, and without it nothing would stand there (stores/topbar.ts stoodIn).
+  barExamples?: string[];
 }>(), { manual: false });
 // `synced`: the firmware has the layout (the one handed along) and its values as they are now. `changed`: the tiles (their indexes in the
 // layout) whose values came in new this time, or null when the whole layout did.
@@ -97,6 +100,8 @@ watch(sight, (now) => { if (now === "visible" && due) { due = false; receive(); 
 const refreshLater = useTimeoutFn(whenInSight, 10000, { immediate: false });
 const refreshSoon = useTimeoutFn(whenInSight, () => Math.max(100, (props.manual ? MANUAL_PACE : 0) - (performance.now() - receivedAt)), { immediate: false });
 const layoutPause = useTimeoutFn(() => receive(), () => (props.manual ? MANUAL_PAUSE : LAYOUT_PAUSE), { immediate: false });
+// Which items stand by their example is known once the plugins are in, and changes with them: the bars anew.
+watch(() => (props.barExamples ?? []).join(), () => { if (synced) layoutPause.start(); });
 // One frame each time the browser draws. Its owner takes it away once it is out of sight (ScreenPicture.vue).
 const frames = useRafFn(draw, { immediate: false });
 const calm = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -145,6 +150,7 @@ async function receive() {
       layout: document,
       ...(props.manual ? { cards: true } : {}),
       ...(props.examples?.length ? { examples: props.examples } : {}),
+      ...(props.barExamples?.length ? { bar_examples: props.barExamples } : {}),
     }, { signal: wait.signal });
     if (disposed || revision !== generation) return;
     handed = document;

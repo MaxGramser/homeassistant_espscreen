@@ -2176,6 +2176,7 @@
       "label": "Pagina {page}",
       "remove": "Rimuovi pagina",
       "edit_bar": "Modifica barra superiore",
+      "edit_pager": "Imposta la barra delle pagine e il Dock",
       "move_title": "Trascina questa pagina in un altro punto della fila, o usa ← e →",
       "move_aria": "Sposta la pagina {page}",
       "cell": {
@@ -3603,6 +3604,7 @@
         "overflow": "Non sta accanto al nome",
         "hidden_signal": "Nascosto finché il segnale è buono",
         "hidden_link": "Nascosto finché tutto è connesso",
+        "hidden_plugin": "Il plugin non è su questo schermo",
         "hidden_battery": "Nascosto finché la batteria è sopra il 20 %"
       },
       "analog_sample": "Piccolo quadrante con l'ora",
@@ -3640,7 +3642,8 @@
       "battery_hint": "Lo schermo legge la propria batteria, quindi questo elemento resta nella barra quando Home Assistant non c'è. L'icona segue il livello come la disegna Home Assistant, con un fulmine durante la ricarica.",
       "battery_show_hint": "Solo se scarica lascia la barra libera finché la batteria non è al 20 % o meno.",
       "status_firmware": "Questo elemento compare dal firmware {version}. Fino a quell'aggiornamento, lo schermo lo omette.",
-      "plugin_item": "Mostra ciò che dice il suo plugin, solo quando ha qualcosa da dire. Su uno schermo senza quel plugin non compare.",
+      "plugin_item": "Mostra quello che dice il plugin, solo quando ha qualcosa da dire.",
+      "plugin_example": "“{example}” è un esempio. Lo schermo mostra quello che il plugin dice in quel momento, e niente quando non ha nulla da dire.",
       "left_move": "Sposta a sinistra",
       "right_move": "Sposta a destra",
       "strip": {
@@ -4676,9 +4679,6 @@
       "cleared": "Lo YAML personalizzato sarà vuoto dopo il salvataggio.",
       "checking_waits": "In attesa della compilazione in corso, poi controllo…"
     },
-    "mockup": {
-      "home": "Casa"
-    },
     "pages": {
       "repaired": "Pagina {page}, tessera «{tile}»: tolto ciò che non andava ({what}).",
       "repaired_tile": "Pagina {page}: tessera «{tile}» tolta, non andava più.",
@@ -4709,6 +4709,7 @@
       "wizard_home": "Tasto Home",
       "home_control": "Mostra un pulsante Home su questa pagina",
       "order": "Ordine delle pagine",
+      "every_page": "Tutte le pagine",
       "order_hint": "I comandi numerici seguono questo ordine. I collegamenti alle pagine mantengono la destinazione.",
       "automation_id": "Id per le automazioni",
       "automation_id_hint": "Usa questo id come pagina in un'azione Show page. Resta con questa pagina quando riordini o rimuovi pagine; un numero di pagina no.",
@@ -4912,7 +4913,8 @@
       "kind": {
         "tile": "Riquadro",
         "page": "Pagina",
-        "bar": "Barra superiore"
+        "bar": "Barra superiore",
+        "pager": "Barra delle pagine"
       },
       "back": "Torna a {name}"
     },

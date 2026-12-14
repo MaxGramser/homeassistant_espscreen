@@ -2176,6 +2176,7 @@
       "label": "Strona {page}",
       "remove": "Usuń stronę",
       "edit_bar": "Edytuj górny pasek",
+      "edit_pager": "Ustaw pasek stron i Dock",
       "move_title": "Przeciągnij tę stronę w inne miejsce w rzędzie albo użyj ← i →",
       "move_aria": "Przenieś stronę {page}",
       "cell": {
@@ -3603,6 +3604,7 @@
         "overflow": "Nie mieści się obok nazwy",
         "hidden_signal": "Ukryty, dopóki sygnał jest dobry",
         "hidden_link": "Ukryty, dopóki wszystko jest połączone",
+        "hidden_plugin": "Tej wtyczki nie ma na tym ekranie",
         "hidden_battery": "Ukryte, dopóki bateria ma ponad 20 %"
       },
       "analog_sample": "Mała tarcza z godziną",
@@ -3640,7 +3642,8 @@
       "battery_hint": "Ekran sam odczytuje swoją baterię, więc ten element zostaje na pasku, gdy Home Assistant jest niedostępny. Ikona pokazuje poziom tak, jak rysuje go Home Assistant, z błyskawicą podczas ładowania.",
       "battery_show_hint": "Tylko gdy słaba zostawia pasek pusty, dopóki bateria nie spadnie do 20 % lub mniej.",
       "status_firmware": "Ten element pojawia się od firmware {version}. Do tej aktualizacji ekran go pomija.",
-      "plugin_item": "Pokazuje to, co mówi jego wtyczka, tylko gdy ma coś do powiedzenia. Na ekranie bez tej wtyczki się nie pojawia.",
+      "plugin_item": "Pokazuje to, co mówi wtyczka, tylko gdy ma coś do powiedzenia.",
+      "plugin_example": "„{example}” to przykład. Ekran pokazuje to, co wtyczka mówi w danej chwili, i nic, gdy nie ma nic do powiedzenia.",
       "left_move": "W lewo",
       "right_move": "W prawo",
       "strip": {
@@ -4676,9 +4679,6 @@
       "cleared": "Po zapisaniu nadpisanie będzie puste.",
       "checking_waits": "Czeka na trwającą kompilację, potem sprawdza…"
     },
-    "mockup": {
-      "home": "Dom"
-    },
     "pages": {
       "repaired": "Strona {page}, kafelek „{tile}”: usunięto to, co nie pasowało ({what}).",
       "repaired_tile": "Strona {page}: usunięto kafelek „{tile}”, już nie pasował.",
@@ -4709,6 +4709,7 @@
       "wizard_home": "Przycisk strony głównej",
       "home_control": "Pokaż przycisk strony głównej na tej stronie",
       "order": "Kolejność stron",
+      "every_page": "Każda strona",
       "order_hint": "Polecenia z numerami stron używają tej kolejności. Nazwane linki zachowują cel.",
       "automation_id": "Identyfikator dla automatyzacji",
       "automation_id_hint": "Użyj tego identyfikatora jako strony w akcji Show page. Zostaje przy tej stronie, gdy zmieniasz kolejność stron lub je usuwasz; numer strony nie.",
@@ -4912,7 +4913,8 @@
       "kind": {
         "tile": "Kafelek",
         "page": "Strona",
-        "bar": "Górny pasek"
+        "bar": "Górny pasek",
+        "pager": "Pasek stron"
       },
       "back": "Wróć do: {name}"
     },

@@ -22,6 +22,8 @@ import { useInspectorStore } from "./inspector";
 import { useInventoryStore } from "./inventory";
 import { lookups } from "./lookup";
 import { usePluginsStore } from "./plugins";
+import { usePluginCodeStore } from "./plugin-code";
+import { pluginOfTile } from "../model/plugins";
 import { useRegionStore } from "./region";
 import { useScreenStore } from "./screen";
 import { useSettingsStore } from "./settings";
@@ -80,6 +82,7 @@ export const useTopbarStore = defineStore("topbar", () => {
   const entities = useEntitiesStore();
   const region = useRegionStore();
   const plugins = usePluginsStore();
+  const code = usePluginCodeStore();
   const settings = useSettingsStore();
   const doc = useDocumentStore();
   const insp = useInspectorStore();
@@ -112,6 +115,12 @@ export const useTopbarStore = defineStore("topbar", () => {
     if (item.type === "plugin") return plugins.barItemOf(item.item)?.label || item.item || "";
     return inv.inventory.header?.builtin.find((b) => b.type === item.type)?.label || item.type;
   }
+  // Whether the plugin of a plugin's item is on this screen; taken for granted until the add-on has said what is.
+  const onScreen = (item: HeaderItem) => !plugins.received || Boolean(scr.currentScreen && plugins.installedOn(scr.currentScreen, pluginOfTile(item.item || "")));
+  // Whether the editor's pages show this item by its plugin's example: the plugin is on the screen, and the firmware that
+  // draws the pages does not have its code (stores/plugin-code.ts), so nothing would stand in its place. The add-on puts
+  // the example there (`bar_examples`), and the page dims it (DevicePage.vue).
+  const stoodIn = (item: HeaderItem) => item.type === "plugin" && plugins.received && onScreen(item) && !code.drawnBy(scr.currentScreen, item.item || "");
   // What the item shows right now: { icon, text, color, shown }. Entities wait for the add-on's preview.
   function topbarView(item: HeaderItem): ItemView {
     if (item.type === "clock" || item.type === "date") {
@@ -125,19 +134,20 @@ export const useTopbarStore = defineStore("topbar", () => {
     if (item.type === "link") return { icon: LINK_GLYPH, text: "", shown: false };
     // The battery (firmware 0.41.0): three quarters and not charging, as the firmware's preview draws it.
     if (item.type === "battery") return batteryView(item, SAMPLE_BATTERY, false, percent);
-    // A plugin's item shows its example, or its icon alone when a person chose so (plugin API 0.8).
-    if (item.type === "plugin") { const known = plugins.barItemOf(item.item); return { icon: known?.icon || "F0A66", text: item.content === "icon" ? "" : known?.example || "", shown: true }; }
+    // A plugin's item shows its example, or its icon alone when a person chose so (plugin API 0.8): what it says now only
+    // the screen knows. One whose plugin is not on this screen never shows there.
+    if (item.type === "plugin") { const known = plugins.barItemOf(item.item); return { icon: known?.icon || "F0A66", text: item.content === "icon" ? "" : known?.example || "", shown: onScreen(item) }; }
     const p = entities.topbarPreviews[itemKey(item)];
     if (!p) return { icon: item.icon === "none" ? null : entities.iconNamed(item.icon)?.cp || entities.automaticIcon(item.entity!), text: item.content === "icon" ? "" : "…", shown: true, loading: true };
     return { icon: p.i || null, text: p.k === "ago" ? agoText(p.e, Math.floor(ui.now / 1000), region.screenLanguage) : p.t, color: p.c ? `#${p.c}` : null, shown: p.shown };
   }
 
   // The glyph an item stands with in the editor's lists and in the bar at the head of its inspector: the screen's own
-  // items their mark, the clock and the date their own, an entity what it shows right now.
+  // items their mark, the clock and the date their own, an entity what it shows right now, a plugin's item its icon.
   function topbarGlyph(item: HeaderItem): string | undefined {
     const view = topbarView(item);
     if (STATUS_CODES[item.type]) return view.icon || STATUS_CODES[item.type];
-    return view.analog || item.type !== "entity" ? entities.iconNamed(BUILTIN_ICONS[item.type])?.cp : view.icon || undefined;
+    return BUILTIN_ICONS[item.type] ? entities.iconNamed(BUILTIN_ICONS[item.type])?.cp : view.icon || undefined;
   }
 
   // ---- Adding, moving and taking items off a page's bar ----
@@ -202,7 +212,7 @@ export const useTopbarStore = defineStore("topbar", () => {
   return {
     topbarAdded,
     // What the mockup and the drawer read as they draw (stores/lookup.ts).
-    ...lookups({ topbarItems, homeKeyShown, topbarLabel, topbarView, topbarGlyph }),
+    ...lookups({ topbarItems, homeKeyShown, topbarLabel, topbarView, topbarGlyph, stoodIn, onScreen }),
     setTopbarItems, copyPageBars, addTopbarItem: topbarList.add, moveTopbarItem: topbarList.move, removeTopbarItem: topbarList.remove,
     loadTopbarPreview, start,
   };

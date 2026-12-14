@@ -30,6 +30,9 @@ import { useFacesStore } from "../stores/faces";
 import { useScreenStore } from "../stores/screen";
 import { useDragStore } from "../stores/drag";
 import { useCanvasStore } from "../stores/canvas";
+import { useEntitiesStore } from "../stores/entities";
+import { useTopbarStore } from "../stores/topbar";
+import { barLayout } from "../model/topbar";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, shortcut } from "../editor/clipboard";
 import { movePage, pageTitleShown, setHomePage } from "../editor/pages";
 import { useDocumentStore } from "../stores/document";
@@ -40,6 +43,8 @@ const faces = useFacesStore();
 const scr = useScreenStore();
 const dragging = useDragStore();
 const canvas = useCanvasStore();
+const entities = useEntitiesStore();
+const topbar = useTopbarStore();
 // The glass's sizes for its layout, and the width and the scale it is shown at (stores/canvas.ts pageScale).
 const pageStyle = computed(() => ({ ...canvas.deviceStyle, "--page-width": `${canvas.pageWidth}px`, "--page-scale": String(canvas.pageScale) }));
 const doc = useDocumentStore();
@@ -53,12 +58,24 @@ const owned = computed(() => doc.pageAt(props.page));
 function pageClick(event: MouseEvent) {
   if (!owned.value) return;
   const target = event.target as HTMLElement;
-  if (target.closest(".tile, .cell, .bar-wrap, .home-chip, .section-panel, .section-head, .section-maker, a, input, [role='menu'], [role='menuitem'], button:not(.grab)")) return;
+  if (target.closest(".tile, .cell, .bar-wrap, .foot-wrap, .home-chip, .section-panel, .section-head, .section-maker, a, input, [role='menu'], [role='menuitem'], button:not(.grab)")) return;
   insp.openPage(owned.value.id);
 }
 const isHome = computed(() => owned.value?.id === doc.document?.homePageId);
 // The title on the page's own row (composables/usePageTitle.ts): the page's, or the screen's where they are one thing.
 const title = usePageTitle(() => owned.value?.id);
+// The items of this page's bar that stand there by their plugin's example (stores/topbar.ts stoodIn): dimmed, since the
+// screen says something of the moment there, or nothing. Where they stand is the bar's own layout (model/topbar.ts, held
+// to the firmware's), in parts of the bar's width.
+const standIns = computed(() => {
+  const items = owned.value?.topbar.trailing ?? [];
+  // An entity whose value is still on its way has no width yet, and what stands left of it no place.
+  if (!drawn.value || !items.some(topbar.stoodIn) || items.some((item) => topbar.topbarView(item).loading)) return [];
+  void ui.fontsVersion; void ui.now; void entities.topbarPreviews;
+  const metrics = canvas.barMetrics, share = (px: number) => `${(100 * px) / metrics.width}%`;
+  return barLayout(items, metrics, pageTitleShown(props.page), topbar.topbarView, topbar.homeKeyShown(props.page)).placed
+    .filter((part) => topbar.stoodIn(items[part.index])).map((part) => ({ key: items[part.index].item, style: { left: share(part.x! - 2), width: share(part.width + 4) } }));
+});
 const titlePlaceholder = computed(() => pageTitleShown(props.page) || t("editor.pages.title"));
 // Until the firmware has drawn the page its bar says so.
 const drawn = computed(() => Boolean(owned.value && faces.pages.has(owned.value.id)));
@@ -66,6 +83,8 @@ const bySlot = computed(() => new Map(props.entries.map((e) => [e.slot, e])));
 const covered = computed(() => new Set(props.entries.flatMap((e) => cellsOf(e.slot, sizeOf(e.tile)).slice(1))));
 const cells = computed(() => Array.from({ length: grid.slots }, (_, cell) => props.page * grid.slots + cell).filter((slot) => !covered.value.has(slot)));
 const barSelected = computed(() => doc.barPage === props.page && (insp.inspector?.kind === "bar" || insp.inspector?.kind === "bar-add"));
+// The page bar under the page is a way to its own settings, as the top bar is: going from page to page, and the Dock.
+const footSelected = computed(() => insp.inspector?.kind === "pager" && insp.inspector.id === owned.value?.id);
 const filled = computed(() => props.entries.filter((e) => pageOf(e.slot) === props.page).reduce((n, e) => n + spanOf(sizeOf(e.tile)), 0));
 // ---- Sections (docs/PAGES.md "Sections"): the room they take from their own cards, as the glass lays them out ----
 // The sections as they stand, or as a drag, a grip or "Make a section" would leave them (the drag store's preview).
@@ -208,6 +227,8 @@ async function onKey(e: KeyboardEvent) {
       <PageGlass v-if="owned" :page-id="owned.id" class="glass" />
       <div class="bar-wrap" :class="{ selected: barSelected }" :title="t('editor.page.edit_bar')" role="button" tabindex="0" :aria-label="t('editor.topbar.aria', { name: pageTitleShown(page) })"
         @click="insp.openBar(0, page)" @keydown.enter.prevent="insp.openBar(0, page)">
+        <span class="edit-mark" aria-hidden="true"><Icon name="cog-outline" /></span>
+        <span v-for="item in standIns" :key="item.key" class="bar-example" :style="item.style" aria-hidden="true"></span>
         <span v-if="!drawn" class="bar-wait" role="status"><span class="spin small" aria-hidden="true"></span><b>{{ pageTitleShown(page) }}</b><small>{{ t("editor.preview.drawing") }}</small></span>
       </div>
       <div class="tiles">
@@ -222,6 +243,10 @@ async function onKey(e: KeyboardEvent) {
           </button>
         </template>
         <SectionMaker :page="page" />
+      </div>
+      <div v-if="owned && canvas.pageBarShown" class="foot-wrap" :class="{ selected: footSelected }" role="button" tabindex="0" :title="t('editor.page.edit_pager')" :aria-label="t('editor.page.edit_pager')"
+        @click="insp.openPager(owned.id)" @keydown.enter.prevent="insp.openPager(owned.id)">
+        <span class="edit-mark" aria-hidden="true"><Icon name="cog-outline" /></span>
       </div>
     </div>
     </div>
@@ -258,8 +283,18 @@ async function onKey(e: KeyboardEvent) {
 .device.paged { grid-template-rows: var(--frame-top, 48px) minmax(0, 1fr) var(--frame-bar, 32px); }
 .tiles { gap: var(--frame-gap-y, 8px) var(--frame-gap-x, 8px); }
 .glass { position: absolute; inset: 0; border-radius: inherit; }
-.bar-wrap { position: relative; min-height: 0; }
+.bar-wrap, .foot-wrap { position: relative; min-height: 0; }
+/* Over a bar the pointer says that it opens settings: a cog on the glass's corner, where a tile has its own key, so it
+   covers nothing the bar shows. It keeps its size at every scale of the page, as the tile's key does. */
+.edit-mark { position: absolute; right: -14px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line-strong); box-shadow: 0 1px 4px rgba(20, 24, 40, 0.2); opacity: 0; transition: opacity 0.12s; pointer-events: none; z-index: 3; scale: calc(1 / var(--page-scale, 1)); }
+.bar-wrap > .edit-mark { top: -6px; transform-origin: 100% 0; }
+.foot-wrap > .edit-mark { bottom: -6px; transform-origin: 100% 100%; }
+@media (hover: hover) { .bar-wrap:hover > .edit-mark, .foot-wrap:hover > .edit-mark { opacity: 1; } }
+.bar-wrap:focus-visible > .edit-mark, .foot-wrap:focus-visible > .edit-mark { opacity: 1; }
 .bar-wait { position: absolute; left: 8px; bottom: 20%; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--glass-ink-soft); white-space: nowrap; }
+/* A thin layer of the page's own ground over an example, so it reads as one. */
+.bar-example { position: absolute; top: 0; bottom: 0; background: var(--glass-page); opacity: 0.5; pointer-events: none; }
 .bar-wait small { font-size: 12px; opacity: 0.8; }
 .tiles { position: relative; }
 </style>

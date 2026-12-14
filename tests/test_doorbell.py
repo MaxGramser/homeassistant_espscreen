@@ -130,6 +130,11 @@ class TheRings(unittest.TestCase):
         item = {'k': 'ago', 'i': 'F12E6', 'e': 1, 'b': 1}
         self.assertEqual(doorbell.with_missed([{'k': 'clock'}], item, 6), [item, {'k': 'clock'}])
         self.assertEqual(len(doorbell.with_missed([{'k': 'clock'}] * 6, item, 6)), 6)
+        # In a full bar the first item makes room, as on the glass: the clock at the end stays. A board that takes twelve
+        # keeps all eight of its own.
+        own = [{'k': 'text', 't': str(i)} for i in range(7)] + [{'k': 'clock'}]
+        self.assertEqual(doorbell.with_missed(own, item, 8), [item, *own[1:]])
+        self.assertEqual(doorbell.with_missed(own, item, 12), [item, *own])
 
 
 class TheDoor(unittest.TestCase):

@@ -2176,6 +2176,7 @@
       "label": "Page {page}",
       "remove": "Remove page",
       "edit_bar": "Edit top bar",
+      "edit_pager": "Page bar and Dock settings",
       "move_title": "Drag this page to another place in the row, or use ← and →",
       "move_aria": "Move page {page}",
       "cell": {
@@ -3110,6 +3111,7 @@
         "overflow": "Doesn't fit next to the name",
         "hidden_signal": "Hidden while the signal is good",
         "hidden_link": "Hidden while everything is connected",
+        "hidden_plugin": "The plugin is not on this screen",
         "hidden_battery": "Hidden while the battery is above 20 %"
       },
       "analog_sample": "Small dial with the time",
@@ -3147,7 +3149,8 @@
       "battery_hint": "The screen reads its own battery, so this item stays in the bar when Home Assistant is away. The icon follows the level the way Home Assistant draws it, with a lightning bolt while it charges.",
       "battery_show_hint": "Only when low keeps the bar clear until the battery is at 20 % or less.",
       "status_firmware": "This item shows from firmware {version}. Until that update, the screen leaves it out.",
-      "plugin_item": "Shows what its plugin says, only while it has something to say. On a screen without that plugin it stays away.",
+      "plugin_item": "What its plugin says shows here, only while it has something to say.",
+      "plugin_example": "“{example}” is an example. The screen shows what the plugin says at that moment, and nothing while it has nothing to say.",
       "left_move": "Move left",
       "right_move": "Move right",
       "strip": {
@@ -4183,9 +4186,6 @@
       "cleared": "The override will be empty after you save.",
       "checking_waits": "Waiting for the build that runs now, then checking…"
     },
-    "mockup": {
-      "home": "Home"
-    },
     "pages": {
       "repaired": "Page {page}, tile “{tile}”: took out what did not fit ({what}).",
       "repaired_tile": "Page {page}: took the tile “{tile}” off, it did not fit any more.",
@@ -4216,6 +4216,7 @@
       "wizard_home": "Home key",
       "home_control": "Show a Home control on this page",
       "order": "Page order",
+      "every_page": "Every page",
       "order_hint": "Numeric Show page commands follow this order. Named page links keep their destination.",
       "automation_id": "Id for automations",
       "automation_id_hint": "Use this id as the page in a Show page action. It stays with this page when you reorder or remove pages; a page number does not.",
@@ -4419,7 +4420,8 @@
       "kind": {
         "tile": "Tile",
         "page": "Page",
-        "bar": "Top bar"
+        "bar": "Top bar",
+        "pager": "Page bar"
       },
       "back": "Back to {name}"
     },

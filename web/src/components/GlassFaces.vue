@@ -28,6 +28,7 @@ import { useTileAsk } from "../composables/useTileAsk";
 import { useScreenGlass } from "../composables/useScreenGlass";
 import { useInventoryStore } from "../stores/inventory";
 import { usePluginCodeStore } from "../stores/plugin-code";
+import { useTopbarStore } from "../stores/topbar";
 import { useScreenStore } from "../stores/screen";
 import type { PageLayout } from "../types";
 import { profileOf } from "../model/preview";
@@ -41,6 +42,7 @@ const canvas = useCanvasStore();
 const askOf = useTileAsk();
 const faces = useFacesStore();
 const code = usePluginCodeStore();
+const topbar = useTopbarStore();
 const inv = useInventoryStore();
 const sight = useDocumentVisibility();
 const { pageOf, grid } = doc.editorLayout;
@@ -64,6 +66,7 @@ watch(runs, async (asked) => {
 // What one firmware is made for: the screen (which stands for what is installed on it and how it is set), its pixels
 // and grid, its density, its look, its inks (a glass of e-paper) and its language. A preview screen of this browser is
 // drawn as any other: the firmware needs nothing of a screen but its shape.
+const barExamples = computed(() => [...new Set((doc.document?.pages ?? []).flatMap((page) => page.topbar.trailing).filter(topbar.stoodIn).map((item) => item.item!))]);
 const made = computed(() => (live.value && scr.currentScreen
   ? `${scr.currentScreen.id}:${live.value.width}x${live.value.height}:${live.value.columns}x${live.value.rows}:${profileOf(live.value)?.key}:${live.value.dark ? "dark" : "light"}:${live.value.inks ? `ink${live.value.inks}:` : ""}${inv.inventory.language?.effective || "en"}`
   : ""));
@@ -408,7 +411,7 @@ onBeforeUnmount(() => { faces.remember(); void faces.drawFor(""); });
   <div v-if="alive && live && here && loaded !== null && !failed" class="glass-faces" aria-hidden="true">
     <FirmwarePreview ref="preview" :key="`${made}:${loaded}`"
       :glass="live"
-      :layout="here.layout" :examples="here.examples" manual @synced="synced" @refused="refuse" @failed="stopped" />
+      :layout="here.layout" :examples="here.examples" :bar-examples="barExamples" manual @synced="synced" @refused="refuse" @failed="stopped" />
   </div>
 </template>
 

@@ -91,6 +91,12 @@ Page settings (`PageInspector.vue`) are groups of one question each and show no 
 
 The top bar's inspector (`TopbarInspector.vue`) keeps the bar in small at its head. The title chosen there shows the same fields as the page's settings (`PageBarLeft.vue`), so a title is typed where it was clicked and nothing leads elsewhere for it. Adding from the bar's **+** leaves the list of things to add open while the bar has room, so several items are one click each; a new item lights up in the bar, where a click opens its settings. **Copy this bar to other pages** is a button under whatever part of the bar is open.
 
+The bar in small shows the bar as the glass does: no title where the page shows none, the time and the date as words alone, and a plugin's item by its example, dimmed, here and on the page (docs/EMULATOR_ARCHITECTURE.md, "A top bar item"). An item the screen never shows, such as one of a plugin it does not run, stands dashed with the reason.
+
+#### The page bar
+
+The page bar under a page is a way to its own settings, as the top bar is (`.foot-wrap` in `DevicePage.vue`, `PagerInspector.vue`): this page's place in the row and whether the dots and a swipe reach it (`PagePlace.vue`), how it stands in the Dock on a board with one (`PageDock.vue`), and for every page the screen's own **Page buttons**, **Swipe between pages** and **Loop pages**, with a row that leads to the rest under Screen settings. The first two are the same fields as in the page's settings and part of the draft; the screen's own settings apply at once, and the line under them says so. Over the top bar and over the page bar the pointer brings a cog on the glass's corner (`.edit-mark`), where a tile has its own key, so it covers nothing; the page's header, whose free room opens the page's settings, gets a ground of its own.
+
 The library lists everything a tile can show: the rows come as the list is scrolled (`libraryWindow` in `web/src/model/library.ts`), and a room's number is the whole room's. A search (`web/src/model/search.ts`) takes each word on its own, in any order, in the name, the entity id, the device, the room or what the entity is: its kind in the editor's language and its device class in Home Assistant's words (`kind_words` in `core.py`). Case, accents and whether words are joined by a space, a dash or an underscore make no difference, and a match in the name stands first.
 
 ### The shell and the sidebar

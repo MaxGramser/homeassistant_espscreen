@@ -23,6 +23,8 @@ export type Inspector =
   | { kind: "saver-add" }
   | { kind: "saver"; step: SaverStep }
   | { kind: "page"; id: string }
+  // The page bar under a page: going from page to page, and the Dock (PagerInspector).
+  | { kind: "pager"; id: string }
   // A section of a page (docs/PAGES.md "Sections"): its title, icon, summary and size (SectionInspector).
   | { kind: "section"; id: string }
   | { kind: "inspect"; entity?: string; slot?: number; key?: number };
@@ -118,6 +120,13 @@ export const useInspectorStore = defineStore("inspector", () => {
     selection.value = []; back.value = null;
     doc.selectedPageId = id; doc.selectedTileId = null;
     inspector.value = { kind: "page", id };
+  }
+  /** The page bar of this page (docs/PAGES.md "The page bar"). */
+  function openPager(id: string) {
+    iconPickerOpen.value = false;
+    selection.value = []; back.value = null;
+    doc.selectedPageId = id; doc.selectedTileId = null;
+    inspector.value = { kind: "pager", id };
   }
   // `page` is the page whose bar was clicked (app 0.2.105): the inspector changes that page's own title there, which is
   // where you look for it after clicking the bar.
@@ -237,6 +246,6 @@ export const useInspectorStore = defineStore("inspector", () => {
     // What the mockup reads as it draws (stores/lookup.ts).
     ...lookups({ previewed }),
     back, goBack, escape,
-    forgetCell, openTile, openPage, openBar, openBarAdd, openSaverItem, openSaverStep, openSaverAdd, closeInspector,
+    forgetCell, openTile, openPage, openPager, openBar, openBarAdd, openSaverItem, openSaverStep, openSaverAdd, closeInspector,
   };
 });

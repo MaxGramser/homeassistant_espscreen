@@ -467,6 +467,9 @@ a:hover { text-decoration: underline; }
 .page-head .page-title > input::placeholder { color: var(--ink-2); font-weight: 550; opacity: 1; }
 .page-head .page-title > input:hover { border-color: var(--line-strong); cursor: text; }
 .page-head .page-title > input:focus { border-color: var(--accent); background: var(--surface); outline: none; box-shadow: var(--focus); }
+/* Its free room opens the page's settings, and says so under the pointer. */
+.page-head { cursor: pointer; border-radius: 8px; }
+@media (hover: hover) { .page-head:hover { background: var(--surface-2); } .page-head:hover .page-menu { color: var(--ink); } }
 .page-head.selected .grab, .page-head.selected .page-name { color: var(--kind-page); }
 .home-chip, .detail-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; }
 .home-chip { color: var(--accent); background: var(--accent-soft); }
@@ -499,12 +502,13 @@ a:hover { text-decoration: underline; }
    --screen-rows come from what the screen reported (stores/canvas.ts deviceStyle). */
 /* The glass's colours are the firmware's roles (model/glass-colours.ts). */
 .device { background: var(--glass-page); border-radius: 18px; padding: 10px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; color: var(--glass-ink); aspect-ratio: var(--screen-aspect, 1 / 1); }
-.bar-wrap { cursor: pointer; border-radius: 8px; padding: 0 2px; }
+.bar-wrap, .foot-wrap { cursor: pointer; border-radius: 8px; padding: 0 2px; }
 /* A wash over the bar the firmware drew, never a ground of its own: the bar stays readable under the pointer. */
-.bar-wrap:hover { background: color-mix(in srgb, var(--glass-ink) 10%, transparent); }
+.bar-wrap:hover::after, .foot-wrap:hover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--glass-ink) 10%, transparent); pointer-events: none; }
 /* Inside the bar, not around it: on a compact look the bar meets the glass's top edge, and a ring outside it stood on
    the page instead. */
-.bar-wrap.selected { outline: 2px dashed var(--kind-bar); outline-offset: -2px; }
+/* In the ink of the glass it lies on, so it shows on a dark one too. */
+.bar-wrap.selected, .foot-wrap.selected { outline: 2px dashed var(--glass-ink); outline-offset: -2px; }
 .tiles { display: grid; grid-template-columns: repeat(var(--screen-columns, 2), minmax(0, 1fr)); grid-template-rows: repeat(var(--screen-rows, 3), minmax(0, 1fr)); gap: 8px; min-height: 0; }
 /* manipulation, not pan-y (app 0.2.78): on a phone the row of pages scrolls sideways, also when the swipe starts on a
    tile. The hold before a drag and the blocked touchmove during one still keep the page from scrolling. */
@@ -890,11 +894,15 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 /* The chosen part: a wash of the glass's own ink and the ring, so its words stay readable on a light and a dark glass. */
 .strip-slot[data-state="active"] { background: color-mix(in srgb, var(--glass-ink) 12%, transparent); box-shadow: 0 0 0 2px var(--accent); }
 .strip-left { flex: 1 1 auto; min-width: 110px; max-width: 100%; gap: 6px; }
+/* A page without a title: its Home mark alone, or an empty place to click, and no line of its own for the +. */
+.strip-left.bare { min-width: 34px; }
 .bar-strip.wrap .strip-left { flex-basis: 100%; }
 .strip-title { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 .strip-home { font-size: 16px; flex: none; }
 .strip-count { margin-left: auto; font-size: 11px; color: #5a5f66; }
 .strip-item.is-hidden { opacity: 0.5; }
+/* A plugin's example, as the page dims it (DevicePage.vue .bar-example). */
+.strip-item.is-example > span { opacity: 0.5; }
 .strip-item.is-hidden[data-state="active"] { opacity: 1; }
 .strip-item.is-hidden::after, .strip-item.is-overflow::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed #5a5f66; border-radius: 6px; pointer-events: none; }
 .strip-item.is-overflow { color: #a35f00; }
@@ -1377,7 +1385,7 @@ td code { white-space: nowrap; }
 .dr-head[class*="kind-"] { --head-ink: #fff; --head-soft: rgba(255, 255, 255, 0.72); background: var(--kind); color: var(--head-ink); border-bottom-color: transparent; }
 .dr-head.kind-tile { --kind: var(--kind-tile); }
 .dr-head.kind-page { --kind: var(--kind-page); }
-.dr-head.kind-bar { --kind: var(--surface); --head-ink: var(--ink); --head-soft: var(--muted); border-bottom-color: var(--line); }
+.dr-head.kind-bar, .dr-head.kind-pager { --kind: var(--surface); --head-ink: var(--ink); --head-soft: var(--muted); border-bottom-color: var(--line); }
 .dr-head[class*="kind-"] .tx b { color: var(--head-ink); }
 .dr-head[class*="kind-"] .crumbs, .dr-head[class*="kind-"] .crumb, .dr-head[class*="kind-"] button.crumb { color: var(--head-soft); }
 .dr-head[class*="kind-"] button.crumb:hover { color: var(--head-ink); }
@@ -1386,7 +1394,7 @@ td code { white-space: nowrap; }
 .dr-kind { font-size: 11px; font-weight: 600; letter-spacing: 0.03em; color: var(--head-soft); line-height: 1.3; }
 .dr-kind .ui-icon { display: none; }
 .dr-head.kind-page .av { background: rgba(255, 255, 255, 0.18); color: #fff; }
-.dr-head.kind-bar .av { background: var(--seg); color: var(--ink-2); }
+.dr-head.kind-bar .av, .dr-head.kind-pager .av { background: var(--seg); color: var(--ink-2); }
 .page.chosen > .device { outline: 2px solid var(--kind-page); outline-offset: 3px; }
 .arrive-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
 .arrive-form input { background: var(--surface); height: 36px; }

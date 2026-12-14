@@ -3345,11 +3345,12 @@ class Manager:
                                    getattr(self.ha, 'units', {}), getattr(self.ha, 'time_zone', None), getattr(self.ha, 'state_words', None))
         return text or ''
 
-    def header_message(self, layout, features=None, cards=None):
+    def header_message(self, layout, features=None, cards=None, examples=None):
         """`features`: the screen's hello (page_delivery.Sender.features); None for this app's own firmware (the preview).
-        `cards`: which tile's card each entity's item opens (core.bar_cards)."""
+        `cards`: which tile's card each entity's item opens (core.bar_cards). `examples`: the plugins' items that show
+        their example (header_bar.plugin_example)."""
         return header_bar.message(layout, self.ha.states, self.registry_index(), getattr(self.ha, 'units', {}), getattr(self.ha, 'time_zone', None),
-                                  getattr(self.ha, 'state_words', None), features, cards)
+                                  getattr(self.ha, 'state_words', None), features, cards, examples)
 
     def _modules_asked(self, inbox, layout):
         """(firmware, kind) of each tile of the layout that only a screen with a module of its own draws, and that this
@@ -6649,7 +6650,11 @@ def create_app(manager, development=False):
                 if tile.get('slot') in wanted and core.plugin_tile(tile.get('entity')):
                     span = 'x'.join(str(n) for n in grid.dimensions(core.tile_size(tile)))
                     values[index] = await manager.plugins.example_message(index, tile, span) or values[index]
-        bars = [manager.header_message({'header': {'items': bar_items(page)}}, features)['items']
+        # `bar_examples`: the plugins' items in a top bar that this preview has no code for, so nothing would stand there.
+        # The editor's pages show the example of the plugin in its place, dimmed (web/src/stores/topbar.ts stoodIn).
+        asked = data.get('bar_examples')
+        bar_examples = manager.plugins.bar_examples(asked) if isinstance(asked, list) and core.plugins_enabled() else None
+        bars = [manager.header_message({'header': {'items': bar_items(page)}}, features, examples=bar_examples)['items']
                 for page in record['layout']['pages']]
         region = manager.page_region()
         sections = core.SECTIONS_FEATURE in features

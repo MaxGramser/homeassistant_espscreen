@@ -62,7 +62,7 @@ const needed = computed(() => inv.inventory.header?.min_firmware || "0.2.32");
 const supported = computed(() => scr.supportsVersion(needed.value));
 // Why an item is hidden on the mockup: an entity that is off, a Wi-Fi item while the signal is good, the link mark while
 // everything is connected (the screen's own items, firmware 0.38.0).
-const hiddenText = (it: HeaderItem) => t(it.type === "wifi" ? "editor.topbar.detail.hidden_signal" : it.type === "link" ? "editor.topbar.detail.hidden_link"
+const hiddenText = (it: HeaderItem) => t(it.type === "plugin" ? "editor.topbar.detail.hidden_plugin" : it.type === "wifi" ? "editor.topbar.detail.hidden_signal" : it.type === "link" ? "editor.topbar.detail.hidden_link"
   : it.type === "battery" ? "editor.topbar.detail.hidden_battery" : "editor.topbar.detail.hidden");
 // The screen's own items need firmware 0.38.0; an older screen leaves them out of its bar.
 const statusNeeded = computed(() => inv.inventory.header?.status_min_firmware || "0.38.0");
@@ -79,7 +79,8 @@ const pageName = computed(() => t("editor.page.label", { page: page.value + 1 })
 const toPage = () => { if (pageId.value) insp.openPage(pageId.value); };
 // Opened from the page's settings: the way back leads there, with the part of the page it left.
 const back = computed(() => (insp.back?.kind === "page" ? { text: pageName.value, open: insp.goBack } : undefined));
-const crumbs = computed(() => [{ text: pageName.value, open: pageId.value ? toPage : undefined }]);
+// The way up to the page: by its number, or by what it leads to where the head already is the number (no title).
+const crumbs = computed(() => [{ text: pageTitleShown(page.value) ? pageName.value : t("editor.pages.page_settings"), open: pageId.value ? toPage : undefined }]);
 // The copy onto other pages, chosen from the menu; another part chosen in the bar ends it.
 const copying = ref(false);
 watch(() => [props.index, props.adding], () => { copying.value = false; });
@@ -112,6 +113,7 @@ const samples = computed(() => {
   const clock = clockSample(ui.now, region.clock24, region.screenLanguage);
   return { clock: clock.time, analog: t("editor.topbar.analog_sample"), date: clock.date } as Record<string, string>;
 });
+const pluginExample = computed(() => (item.value?.type === "plugin" ? topbar.topbarView(item.value).text : ""));
 const itemGlyph = computed(() => (item.value ? topbar.topbarGlyph(item.value) : undefined));
 const itemName = computed(() => (item.value ? (item.value.type === "entity" ? entities.entityName(item.value.entity!) : topbar.topbarLabel(item.value)) : ""));
 
@@ -139,7 +141,7 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
     <!-- The bar stays at the head while what is under it scrolls. -->
     <div class="bar-anchor">
       <div v-if="!scr.pageReady" class="notice warn"><Icon name="alert-circle-outline" /><span class="notice-text">{{ t('editor.pages.shared_bar') }}</span></div>
-      <BarStrip id="topbar-chips" :items="items" :selected="copying ? '' : selected" :overflow="overflow" :title="pageTitleShown(page) || region.screenText('editor.mockup.home')"
+      <BarStrip id="topbar-chips" :items="items" :selected="copying ? '' : selected" :overflow="overflow" :title="pageTitleShown(page)"
         :home="topbar.homeKeyShown(page)" :full="items.length >= scr.topbarMax" :max="scr.topbarMax" :dragging="drag.active ? drag.index : -1" :leaving="drag.away"
         @select="choose" @press="(e, i) => sort.down(e, i)" @remove="topbar.removeTopbarItem" />
       <small v-if="overflow.size > 0 || !supported" id="topbar-hint" class="help warn">{{ supported ? t("editor.topbar.hint.overflow") : t("editor.topbar.hint.needs_firmware", { version: needed }) }}</small>
@@ -205,7 +207,8 @@ function move(step: number) { if (topbar.moveTopbarItem(props.index, props.index
           <PropRow :label="t('editor.topbar.content.label')" icon="eye-outline" stack>
             <Segmented id="topbar-plugin-content" :choices="(inv.inventory.header?.plugin_contents || []).map((c) => [c.key, c.label] as [string, string])" :value="item.content || 'all'" @pick="(v) => update({ content: v })" />
           </PropRow>
-          <p class="help" id="topbar-plugin">{{ t("editor.topbar.plugin_item") }}</p>
+          <!-- What stands in the bar is the plugin's example: what it says now only the screen knows. -->
+          <p v-if="topbar.onScreen(item)" class="help" id="topbar-plugin">{{ pluginExample ? t("editor.topbar.plugin_example", { example: pluginExample }) : t("editor.topbar.plugin_item") }}</p>
         </template>
         <template v-else-if="item.type === 'link'">
           <small class="help">{{ t("editor.topbar.link_hint") }}</small>

@@ -2176,6 +2176,7 @@
       "label": "{page}. oldal",
       "remove": "Oldal eltávolítása",
       "edit_bar": "Felső sáv szerkesztése",
+      "edit_pager": "Az oldalak sávja és a Dock beállítása",
       "move_title": "Húzd ezt az oldalt máshová a sorban, vagy használd a ← és → billentyűket",
       "move_aria": "A(z) {page}. oldal áthelyezése",
       "cell": {
@@ -3603,6 +3604,7 @@
         "overflow": "Nem fér el a név mellett",
         "hidden_signal": "Rejtve, amíg a jel jó",
         "hidden_link": "Rejtve, amíg minden csatlakoztatva van",
+        "hidden_plugin": "A bővítmény nincs ezen a kijelzőn",
         "hidden_battery": "Rejtve, amíg az akkumulátor 20 % fölött van"
       },
       "analog_sample": "Kis számlap az idővel",
@@ -3640,7 +3642,8 @@
       "battery_hint": "A kijelző maga olvassa az akkumulátorát, így ez az elem a sávon marad, amikor a Home Assistant nem elérhető. Az ikon úgy követi a töltöttséget, ahogy a Home Assistant rajzolja, töltés közben villámmal.",
       "battery_show_hint": "A Csak ha alacsony üresen hagyja a sávot, amíg az akkumulátor 20 % vagy kevesebb nem lesz.",
       "status_firmware": "Ez az elem a(z) {version} firmware-től jelenik meg. A frissítésig a kijelző kihagyja.",
-      "plugin_item": "Azt mutatja, amit a bővítménye mond, csak amíg van mit mondania. Egy képernyőn e bővítmény nélkül nem jelenik meg.",
+      "plugin_item": "Azt mutatja, amit a bővítmény mond, csak amíg van mondanivalója.",
+      "plugin_example": "A(z) „{example}” egy példa. A kijelző azt mutatja, amit a bővítmény épp mond, és semmit, ha nincs mondanivalója.",
       "left_move": "Balra",
       "right_move": "Jobbra",
       "strip": {
@@ -3716,7 +3719,7 @@
         "standby_off": "Kapcsold be az Automatikus készenlétet a használatához.",
         "needs_firmware": "Frissítsd ezt a képernyőt a(z) {version} firmware-re a képernyővédő használatához.",
         "no_pictures": "Ennek a képernyőnek nincs memóriája képekhez, ezért az órát mutatja.",
-        "lead": "Fentről lefelé: a képernyő az elsőt mutatja, amelyiknek van mit mutatnia",
+        "lead": "Fentről lefelé: a kijelző az elsőt mutatja, amelyiknek van mit mutatnia",
         "use": "{name} használata",
         "kinds": {
           "media": "Szóló zene",
@@ -4676,9 +4679,6 @@
       "cleared": "Mentés után a felülírás üres lesz.",
       "checking_waits": "Várakozás a most futó fordításra, utána ellenőrzés…"
     },
-    "mockup": {
-      "home": "Kezdőlap"
-    },
     "pages": {
       "repaired": "{page}. oldal, „{tile}” csempe: ami nem illett, eltávolítva ({what}).",
       "repaired_tile": "{page}. oldal: a „{tile}” csempe eltávolítva, már nem illett.",
@@ -4709,6 +4709,7 @@
       "wizard_home": "Kezdőlap gomb",
       "home_control": "Kezdőlap gomb megjelenítése ezen az oldalon",
       "order": "Oldalsorrend",
+      "every_page": "Minden oldal",
       "order_hint": "A számozott Oldal megjelenítése parancsok ezt a sorrendet követik. A névvel megadott oldalhivatkozások megtartják a céljukat.",
       "automation_id": "Azonosító automatizálásokhoz",
       "automation_id_hint": "Ezt az azonosítót add meg oldalként a Show page műveletben. Az oldallal marad, ha átrendezed vagy törlöd az oldalakat; az oldalszám nem.",
@@ -4912,7 +4913,8 @@
       "kind": {
         "tile": "Csempe",
         "page": "Oldal",
-        "bar": "Felső sáv"
+        "bar": "Felső sáv",
+        "pager": "Oldalak sávja"
       },
       "back": "Vissza ide: {name}"
     },

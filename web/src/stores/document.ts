@@ -717,7 +717,9 @@ export const useDocumentStore = defineStore("document", () => {
       // The mockup's clocks tick while a screen is open and the page in sight, and hold still while a tile is dragged; the
       // entity values in its top bar follow Home Assistant as they tick.
       const editing = () => Boolean(layout.value) && !dragging.active;
-      useClock(30000, { now: toRef(ui, "now"), when: editing });
+      // Every five seconds: the page beside it is the firmware's, whose clock turns on the minute, and at half a minute
+      // the bar in the inspector said 07:10 under a page that said 07:11.
+      useClock(5000, { now: toRef(ui, "now"), when: editing });
       // The mockup follows Home Assistant while it is on screen.
       useVisibleInterval(loadStates, 8000, { when: () => Boolean(layout.value) && ui.tab === "layout" && ui.route === "" });
       useEventListener(window, "beforeunload", (e: BeforeUnloadEvent) => {

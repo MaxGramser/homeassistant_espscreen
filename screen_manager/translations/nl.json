@@ -2176,6 +2176,7 @@
       "label": "Pagina {page}",
       "remove": "Pagina weghalen",
       "edit_bar": "Bovenbalk aanpassen",
+      "edit_pager": "Paginabalk en Dock instellen",
       "move_title": "Sleep deze pagina naar een andere plek in de rij, of gebruik ← en →",
       "move_aria": "Pagina {page} verplaatsen",
       "cell": {
@@ -3110,6 +3111,7 @@
         "overflow": "Past niet naast de naam",
         "hidden_signal": "Verborgen zolang het signaal goed is",
         "hidden_link": "Verborgen zolang alles verbonden is",
+        "hidden_plugin": "De plugin staat niet op dit scherm",
         "hidden_battery": "Verborgen zolang de accu boven 20 % is"
       },
       "analog_sample": "Kleine wijzerplaat met de tijd",
@@ -3147,7 +3149,8 @@
       "battery_hint": "Het scherm leest zijn eigen accu, dus dit item blijft in de balk als Home Assistant weg is. Het icoon volgt het niveau zoals Home Assistant het tekent, met een bliksemschicht tijdens het laden.",
       "battery_show_hint": "Alleen als laag houdt de balk leeg tot de accu op 20 % of minder staat.",
       "status_firmware": "Dit item verschijnt vanaf firmware {version}. Tot die update laat het scherm het weg.",
-      "plugin_item": "Toont wat de plugin zegt, alleen als hij iets te zeggen heeft. Op een scherm zonder die plugin blijft het weg.",
+      "plugin_item": "Hier staat wat de plugin zegt, alleen als hij iets te zeggen heeft.",
+      "plugin_example": "“{example}” is een voorbeeld. Het scherm toont wat de plugin op dat moment zegt, en niets als hij niets te zeggen heeft.",
       "left_move": "Naar links",
       "right_move": "Naar rechts",
       "strip": {
@@ -4183,9 +4186,6 @@
       "cleared": "Na opslaan is de override leeg.",
       "checking_waits": "Wacht op de build die nu loopt, daarna controleren…"
     },
-    "mockup": {
-      "home": "Thuis"
-    },
     "pages": {
       "repaired": "Pagina {page}, tegel “{tile}”: weggehaald wat niet klopte ({what}).",
       "repaired_tile": "Pagina {page}: tegel “{tile}” weggehaald, die klopte niet meer.",
@@ -4216,6 +4216,7 @@
       "wizard_home": "Thuisknop",
       "home_control": "Toon een thuisknop op deze pagina",
       "order": "Paginavolgorde",
+      "every_page": "Elke pagina",
       "order_hint": "Show page-acties met een nummer volgen deze volgorde. Paginategels blijven naar dezelfde pagina wijzen.",
       "automation_id": "Id voor automatiseringen",
       "automation_id_hint": "Gebruik deze id als pagina in een Show page-actie. Hij blijft bij deze pagina als je pagina's herordent of verwijdert; een paginanummer niet.",
@@ -4419,7 +4420,8 @@
       "kind": {
         "tile": "Tegel",
         "page": "Pagina",
-        "bar": "Bovenbalk"
+        "bar": "Bovenbalk",
+        "pager": "Paginabalk"
       },
       "back": "Terug naar {name}"
     },

@@ -42,7 +42,7 @@ import plugin_module
 import plugin_pictures
 import tile_icons
 from build_failures import build_reason, failed_components, failure_kind  # noqa: F401 (also read from here)
-from i18n import screen_t, t
+from i18n import screen_language, screen_t, t
 from plugin_store import PluginSecrets, PluginStore
 
 LOG = logging.getLogger('plugins')
@@ -1311,6 +1311,18 @@ class Plugins:
         except Exception as error:   # a preview.yaml is a maker's file: whatever is wrong in it, the tile stays as it was
             LOG.info('Plugin %s: its example was not shown (%s: %s)', entry.id, type(error).__name__, error)
             return None
+
+    def bar_examples(self, keys):
+        """{key: {icon, text}} of these plugins' items of the top bar (plugin:<plugin>.<item>), as their manifests show
+        them, in the language the screens speak. A key nobody knows is left out."""
+        found = {}
+        for key in keys[:core.STORE_MAX_BAR_ITEMS * core.STORE_MAX_PAGES]:
+            named = core.plugin_tile(key)
+            entry = self.known(named[0]) if named else None
+            item = next((b for b in entry.manifest['bar_items'] if b['id'] == named[1]), None) if entry else None
+            if item:
+                found[key] = {'icon': tile_icons.GLYPHS.get(item['icon']), 'text': entry.text(item['example'], screen_language()) if item['example'] else ''}
+        return found
 
     def module_files(self, entry, abi):
         """Where the module of a plugin for the preview of this number may be: its own folder first (the one being

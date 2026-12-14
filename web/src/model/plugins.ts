@@ -324,9 +324,10 @@ export function barTypesOf(index: Plugin[]) {
   for (const plugin of index) for (const bar of plugin.bar_items || []) types.set(`plugin:${plugin.id}.${bar.id}`, { plugin, ...bar });
   return types;
 }
-/** A known bar item as the editor shows it: its label, icon and example in the editor's language, and its plugin's name. */
-export const barItemView = (known: PluginBarType | undefined) =>
-  known ? { label: text(known.label), icon: known.icon, example: known.example ? text(known.example) : "", plugin: text(known.plugin.name) } : null;
+/** A known bar item as the editor shows it: its label and its plugin's name in the editor's language, its icon, and its
+ * example in the language the screens speak (`screens`), since it stands where the screen's own words do. */
+export const barItemView = (known: PluginBarType | undefined, screens?: string) =>
+  known ? { label: text(known.label), icon: known.icon, example: known.example ? textIn(known.example, screens) : "", plugin: text(known.plugin.name) } : null;
 // A plugin's screensaver by its key (plugin:<plugin>.<saver>), from the same index.
 export type PluginSaverType = { plugin: Plugin; saver: PluginSaver };
 export const pluginSaverKey = (plugin: string, saver: string) => `plugin:${plugin}.${saver}` as const;
@@ -382,6 +383,8 @@ export const optionsFit = (values: Record<string, unknown>) => optionsBytes(valu
 // The words in the editor's language, else English.
 const own = (texts: Texts) => texts[editorLanguage()] ?? texts[editorLanguage().split("-")[0]];
 export const text = (texts: Texts) => own(texts) ?? texts.en ?? "";
+// The words in another language than the editor's (the screens'), else as the editor has them.
+export const textIn = (texts: Texts, language?: string) => (language && (texts[language] ?? texts[language.split("-")[0]])) || text(texts);
 // Whether these words exist in the editor's language, or the page falls back to English and says so.
 export const inEditorLanguage = (texts: Texts) => own(texts) !== undefined;
 

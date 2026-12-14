@@ -2176,6 +2176,7 @@
       "label": "Page {page}",
       "remove": "Supprimer la page",
       "edit_bar": "Modifier la barre supérieure",
+      "edit_pager": "Régler la barre des pages et le Dock",
       "move_title": "Faites glisser cette page ailleurs dans la rangée, ou utilisez ← et →",
       "move_aria": "Déplacer la page {page}",
       "cell": {
@@ -3603,6 +3604,7 @@
         "overflow": "Ne tient pas à côté du nom",
         "hidden_signal": "Masqué tant que le signal est bon",
         "hidden_link": "Masqué tant que tout est connecté",
+        "hidden_plugin": "Le plugin n'est pas sur cet écran",
         "hidden_battery": "Masqué tant que la batterie dépasse 20 %"
       },
       "analog_sample": "Petit cadran avec l'heure",
@@ -3640,7 +3642,8 @@
       "battery_hint": "L'écran lit sa propre batterie : cet élément reste dans la barre quand Home Assistant est absent. L'icône suit le niveau comme Home Assistant la dessine, avec un éclair pendant la charge.",
       "battery_show_hint": "Seulement si faible laisse la barre libre jusqu’à ce que la batterie soit à 20 % ou moins.",
       "status_firmware": "Cet élément apparaît à partir du firmware {version}. D'ici là, l'écran l'omet.",
-      "plugin_item": "Affiche ce que dit son plugin, seulement quand il a quelque chose à dire. Sur un écran sans ce plugin, il reste absent.",
+      "plugin_item": "Affiche ce que dit le plugin, seulement quand il a quelque chose à dire.",
+      "plugin_example": "« {example} » est un exemple. L'écran affiche ce que dit le plugin à ce moment-là, et rien quand il n'a rien à dire.",
       "left_move": "Déplacer à gauche",
       "right_move": "Déplacer à droite",
       "strip": {
@@ -4676,9 +4679,6 @@
       "cleared": "Le YAML personnalisé sera vide après l'enregistrement.",
       "checking_waits": "En attente de la compilation en cours, puis vérification…"
     },
-    "mockup": {
-      "home": "Accueil"
-    },
     "pages": {
       "repaired": "Page {page}, tuile « {tile} » : ce qui ne convenait pas a été retiré ({what}).",
       "repaired_tile": "Page {page} : tuile « {tile} » retirée, elle ne convenait plus.",
@@ -4709,6 +4709,7 @@
       "wizard_home": "Touche Accueil",
       "home_control": "Afficher un bouton d’accueil sur cette page",
       "order": "Ordre des pages",
+      "every_page": "Toutes les pages",
       "order_hint": "Les commandes numériques suivent cet ordre. Les liens de page nommés conservent leur destination.",
       "automation_id": "Identifiant pour les automatisations",
       "automation_id_hint": "Utilisez cet identifiant comme page dans une action Show page. Il reste attaché à cette page quand vous réordonnez ou supprimez des pages ; un numéro de page, non.",
@@ -4912,7 +4913,8 @@
       "kind": {
         "tile": "Tuile",
         "page": "Page",
-        "bar": "Barre supérieure"
+        "bar": "Barre supérieure",
+        "pager": "Barre des pages"
       },
       "back": "Retour à {name}"
     },

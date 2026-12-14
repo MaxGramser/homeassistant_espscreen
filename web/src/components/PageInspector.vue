@@ -6,34 +6,29 @@
 import { computed, ref } from "vue";
 import { t } from "../i18n";
 import { connections, titleOf } from "../model/pages";
-import Segmented from "./Segmented.vue";
 import Icon from "./ui/Icon.vue";
 import InspectorHead from "./ui/InspectorHead.vue";
 import Section from "./ui/Section.vue";
-import SwitchRow from "./ui/SwitchRow.vue";
 import HelpTip from "./HelpTip.vue";
-import DockField, { type DockMode } from "./DockField.vue";
+import PageDock from "./PageDock.vue";
+import PagePlace from "./PagePlace.vue";
 import PageBarLeft from "./PageBarLeft.vue";
 import { useScreenStore } from "../stores/screen";
-import { duplicateEditorPage, pageCopyable, movePage, removePage, setHomePage, setPageExcluded, setPageDock } from "../editor/pages";
+import { duplicateEditorPage, pageCopyable, removePage, setHomePage } from "../editor/pages";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
-import { useEntitiesStore } from "../stores/entities";
 import { useUiStore } from "../stores/ui";
-import { glyph } from "../model/topbar";
 import { allTiles } from "../model/page-tiles";
 
 const scr = useScreenStore();
 const doc = useDocumentStore();
 const insp = useInspectorStore();
-const entities = useEntitiesStore();
 const ui = useUiStore();
 // The page's id as text on the page: what a copy selects where the clipboard is not offered (plain http).
 const idText = ref<HTMLElement | null>(null);
 
 const props = defineProps<{ id: string }>();
 const page = computed(() => doc.document?.pages.find((item) => item.id === props.id));
-const dockMode = computed<DockMode>(() => (page.value?.navigation.showInDock === false ? "hidden" : page.value?.icon ? "icon" : "picture"));
 const index = computed(() => doc.document?.pages.findIndex((item) => item.id === props.id) ?? -1);
 const count = computed(() => doc.document?.pages.length || 0);
 const home = computed(() => doc.document?.homePageId === props.id);
@@ -45,13 +40,7 @@ function editRoute(tileId: string) { const tile = doc.layout?.tiles.find((item) 
 // The head: the page by its title, and under it which page of the row it is. A page without a title is its number.
 const label = computed(() => t("editor.page.label", { page: index.value + 1 }));
 const items = computed(() => page.value?.topbar.trailing.length || 0);
-const orders = computed(() => (doc.document?.pages || []).map((_, at) => [at, String(at + 1)] as [number, string]));
 const tiles = computed(() => (page.value ? allTiles(page.value).length : 0));
-// The Dock, on a board that has it, for a page of the swipe: a detail page is never in it.
-const hasDock = computed(() => Boolean(scr.currentScreen?.dock && page.value && !page.value.navigation.excludeFromPagination));
-// The pages the Dock shows, in their order: each its own icon, or its picture.
-const docked = computed(() => (doc.document?.pages || []).filter((item) => !item.navigation.excludeFromPagination && item.navigation.showInDock !== false)
-  .map((item) => ({ id: item.id, glyph: item.icon ? entities.iconNamed(item.icon)?.cp : undefined })));
 </script>
 
 <template>
@@ -73,12 +62,7 @@ const docked = computed(() => (doc.document?.pages || []).filter((item) => !item
           <span v-if="home" class="chip good"><Icon name="check" />{{ t('editor.pages.home_chip') }}</span>
           <button v-else type="button" class="btn quiet mini" :disabled="!scr.pageReady" @click="setHomePage(id)"><Icon name="home-outline" />{{ t('editor.pages.set_home') }}</button>
         </div>
-        <SwitchRow class="page-check" :label="t('editor.pages.include_navigation')" :description="t('editor.pages.include_navigation_hint')"
-          :model-value="!page.navigation.excludeFromPagination" :disabled="!scr.pageReady" @update:model-value="(on) => setPageExcluded(id, !on)" />
-        <div v-if="count > 1" class="f">
-          <span class="f-label"><span id="page-order-label">{{ t('editor.pages.order') }}</span><HelpTip :text="t('editor.pages.order_hint')" /></span>
-          <Segmented id="page-order" :choices="orders" :value="index" aria-labelledby="page-order-label" @pick="(to) => movePage(index, Number(to))" />
-        </div>
+        <PagePlace :id="id" />
         <!-- The page's own id (docs/PAGES.md "A page's id"): what an automation names the page by, since its number is only its place. -->
         <div class="f page-id">
           <span class="f-label"><span>{{ t('editor.pages.automation_id') }}</span><HelpTip :text="t('editor.pages.automation_id_hint')" /></span>
@@ -89,15 +73,7 @@ const docked = computed(() => (doc.document?.pages || []).filter((item) => !item
         </div>
       </Section>
 
-      <!-- On a board with the Dock: the Dock in small, this page marked in it, and how the page stands there. An icon
-           picked shows in the small Dock at once. -->
-      <Section v-if="hasDock" id="page-dock" :title="t('editor.pages.in_dock')" icon="view-dashboard-outline" :hint="t('editor.pages.in_dock_hint')">
-        <div class="mini-dock" role="img" :aria-label="t('editor.pages.in_dock')">
-          <span v-for="item in docked" :key="item.id" class="dock-chip" :class="{ me: item.id === id }"><span v-if="item.glyph" class="mdi">{{ glyph(item.glyph) }}</span><span v-else class="dock-pic"><i></i><i></i><i></i><i></i></span></span>
-          <span v-if="!docked.length" class="dock-empty">{{ t('editor.pages.dock_mode_hidden') }}</span>
-        </div>
-        <DockField bare :mode="dockMode" :icon="page.icon" :disabled="!scr.pageReady" @change="(value) => setPageDock(id, value.mode, value.icon)" />
-      </Section>
+      <PageDock :id="id" />
 
       <Section v-if="doc.editorMode === 'advanced'" :title="t('editor.pages.view_map')" icon="sitemap-outline">
         <div class="f">

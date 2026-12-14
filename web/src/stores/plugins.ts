@@ -96,7 +96,7 @@ export const usePluginsStore = defineStore("plugins", () => {
   /** A plugin's tile type by its entity (plugin:<plugin>.<tile>): what the layout model, the memory price and the tile card ask. */
   const pluginTileOf = (entity: string) => tileTypes.value.get(entity);
   /** A plugin's top bar item by its key (plugin:<plugin>.<item>), as the editor shows it. */
-  const barItemOf = (key: string | undefined) => barItemView(key ? barTypes.value.get(key) : undefined);
+  const barItemOf = (key: string | undefined) => barItemView(key ? barTypes.value.get(key) : undefined, inv.inventory.language?.effective);
   // The screensavers of the plugins the editor knows (plugin API 0.14), by their key (plugin:<plugin>.<saver>).
   const saverTypes = computed(() => saverTypesOf(index.value));
   /** A plugin's screensaver by its key, also of a plugin that is not on the screen (any more). */
