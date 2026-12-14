@@ -233,6 +233,12 @@ async def _engine(config):
         cg.add_build_flag(f"-Wl,--wrap={wrap}")
     for name, ref in engine["components"]:
         add_idf_component(name=name, ref=ref)
+    from esphome.components.esp32 import get_esp32_variant
+
+    platforms = [(item or {}).get("platform") for item in CORE.config.get("display") or []]
+    if engine_build.rgb_refill(str(get_esp32_variant()).lower(), platforms):
+        cg.add_define(engine_build.RGB_REFILL["define"])
+        cg.add_build_flag(f"-Wl,--wrap={engine_build.RGB_REFILL['wrap']}")
     if any(define.startswith("GLASS_") for define in engine["defines"]):
         from esphome.const import CONF_ID
 

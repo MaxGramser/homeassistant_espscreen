@@ -33,7 +33,8 @@ Tessera reads the chip's revision when it installs a screen and builds for what 
 
 - [Elecrow's repository for this board](https://github.com/Elecrow-RD/-CrowPanel-Advanced-5inch-ESP32-P4-HMI-AI-Display-800x480-IPS-Touch-Screen),
   with its schematics (V1.0 and V1.1), hardware notes and ESPHome example.
-- The panel uses ESPHome's `mipi_rgb` with `model: RPI` and the timings of Elecrow's ESPHome example (16 MHz).
+- The panel uses ESPHome's `mipi_rgb` with `model: RPI` and the timings of Elecrow's ESPHome example (16 MHz). Tessera
+  makes its bounce buffers forty lines instead of ten (`components/smart_display/glass_rgb_p4.cpp`).
 - The pins:
   - Wi-Fi: ESP32-C6 over four-bit SDIO, reset GPIO20, CMD GPIO54, CLK GPIO53, D0 to D3 on GPIO52 to GPIO49. Elecrow's
     ESPHome example names GPIO32 for the reset, the larger boards' pin; the schematic has GPIO20.
@@ -45,8 +46,10 @@ Tessera reads the chip's revision when it installs a screen and builds for what 
 
 ## What has been tried
 
-On one board with v1.3 silicon: the firmware installs over the air, starts, shows its start screen and stays on Wi-Fi.
+On one board with v1.3 silicon: the firmware installs over the air and starts, a layout with music shows its covers, and
+taps on buttons reach Home Assistant. With ESPHome's ten-line bounce buffers the picture had short horizontal lines of old
+rows all over; with forty lines they were gone right after the update.
 
-Not checked yet: taps and swipes on Tessera's own pages, a layout with music and covers, dimming, standby and the wake by touch, the BOOT key, the picture
+Not checked yet: swipes, sliders, the music library, dimming, standby and the wake by touch, the BOOT key, the picture
 standing up, the speaker, the microphone, and a long run with a full layout. On an RGB panel, also watch for a picture that
 shifts sideways while covers load.
