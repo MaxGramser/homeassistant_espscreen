@@ -185,11 +185,15 @@ class BoardRules(unittest.TestCase):
 
     def test_every_rgb_panel_board_has_the_shared_esp32_s3_panel_settings(self):
         # packages/hardware/esp32s3-rgb.yaml (firmware 0.3.1): the panel's interrupt in IRAM, the 64-byte data cache line
-        # and code run from PSRAM, or an RGB panel tears while flash is written.
+        # and code run from PSRAM, or an RGB panel tears while flash is written. An ESP32-P4 with an RGB panel needs the
+        # same but the cache line, which is an option of the S3 alone.
         for board, text in self.TEXTS.items():
             if not self.RGB_PANEL.search(text):
                 continue
-            for needed in ('CONFIG_LCD_RGB_ISR_IRAM_SAFE: "y"', 'CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"', 'execute_from_psram: true'):
+            needs = ['CONFIG_LCD_RGB_ISR_IRAM_SAFE: "y"', 'execute_from_psram: true']
+            if 'variant: esp32p4' not in text:
+                needs.append('CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"')
+            for needed in needs:
                 self.assertIn(needed, text, f'{board} has an RGB panel: include packages/hardware/esp32s3-rgb.yaml, which sets {needed}')
 
     def test_no_board_restarts_the_rgb_panel_in_vsync(self):
