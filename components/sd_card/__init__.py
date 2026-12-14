@@ -1,4 +1,4 @@
-"""A board's SD slot for the plugins of a screen (docs/SD_CARD.md): folders, files and photos of a FAT32 or exFAT card, read only.
+"""A board's SD slot for the plugins of a screen (docs/SD_CARD.md): folders, files and photos of a FAT32 or exFAT card, and what the app puts on it.
 
     sd_card:
       id: ts_sd_card
@@ -117,6 +117,10 @@ async def to_code(config):
     # A file's name in UTF-8, as every other text of the screen: "été.jpg".
     add_idf_sdkconfig_option("CONFIG_FATFS_API_ENCODING_ANSI_OEM", False)
     add_idf_sdkconfig_option("CONFIG_FATFS_API_ENCODING_UTF_8", True)
+    # FatFs keeps one sector of a card in memory, and one more for each open file. An SD card's sector is 512 bytes; the
+    # 4096 ESP-IDF makes of it is for a FAT on the chip's own flash, which no screen has.
+    add_idf_sdkconfig_option("CONFIG_WL_SECTOR_SIZE_4096", False)
+    add_idf_sdkconfig_option("CONFIG_WL_SECTOR_SIZE_512", True)
     # FatFs reads a folder of an exFAT card with this name in an expression, so it has to have a value.
     add_idf_sdkconfig_option("CONFIG_FATFS_USE_LABEL", True)
     # Espressif's software JPEG decoder, the one an ESP32-S3's pictures have (engine_build.py): it scales and turns a

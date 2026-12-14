@@ -21,6 +21,7 @@ packages:
   hardware: !include ../hardware/waveshare28.yaml
   # Every size of the compact look, scaled to DISPLAY_DPI below: the CYD's glass, of the same size and resolution.
   look: !include ../looks/compact.yaml
+  large_icons: !include ../features/large-icons.yaml
   touch: !include ../features/capacitive-touch.yaml
   backlight: !include ../features/backlight.yaml
   # No features/camera.yaml, though the PSRAM would hold the pictures: lying down, the alert card on 320 x 240 has no

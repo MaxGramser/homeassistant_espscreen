@@ -5,6 +5,10 @@
 import { defineStore } from "pinia";
 import { effectScope, onScopeDispose, ref, watch } from "vue";
 import { send } from "../api";
+import { answered } from "../model/within";
+
+// Asked every half minute by itself: an app that went away under the page must not be waited for (model/within.ts).
+const HEADER_WAIT = 15000;
 import { t } from "../i18n";
 import { clockSample } from "../model/clock";
 import * as pages from "../model/pages";
@@ -18,6 +22,8 @@ import { useInspectorStore } from "./inspector";
 import { useInventoryStore } from "./inventory";
 import { lookups } from "./lookup";
 import { usePluginsStore } from "./plugins";
+import { usePluginCodeStore } from "./plugin-code";
+import { pluginOfTile } from "../model/plugins";
 import { useRegionStore } from "./region";
 import { useScreenStore } from "./screen";
 import { useSettingsStore } from "./settings";
@@ -76,6 +82,7 @@ export const useTopbarStore = defineStore("topbar", () => {
   const entities = useEntitiesStore();
   const region = useRegionStore();
   const plugins = usePluginsStore();
+  const code = usePluginCodeStore();
   const settings = useSettingsStore();
   const doc = useDocumentStore();
   const insp = useInspectorStore();
@@ -108,6 +115,12 @@ export const useTopbarStore = defineStore("topbar", () => {
     if (item.type === "plugin") return plugins.barItemOf(item.item)?.label || item.item || "";
     return inv.inventory.header?.builtin.find((b) => b.type === item.type)?.label || item.type;
   }
+  // Whether the plugin of a plugin's item is on this screen; taken for granted until the add-on has said what is.
+  const onScreen = (item: HeaderItem) => !plugins.received || Boolean(scr.currentScreen && plugins.installedOn(scr.currentScreen, pluginOfTile(item.item || "")));
+  // Whether the editor's pages show this item by its plugin's example: the plugin is on the screen, and the firmware that
+  // draws the pages does not have its code (stores/plugin-code.ts), so nothing would stand in its place. The add-on puts
+  // the example there (`bar_examples`) and the firmware draws it as any item; the item's settings say that it is one.
+  const stoodIn = (item: HeaderItem) => item.type === "plugin" && plugins.received && onScreen(item) && !code.drawnBy(scr.currentScreen, item.item || "");
   // What the item shows right now: { icon, text, color, shown }. Entities wait for the add-on's preview.
   function topbarView(item: HeaderItem): ItemView {
     if (item.type === "clock" || item.type === "date") {
@@ -121,26 +134,30 @@ export const useTopbarStore = defineStore("topbar", () => {
     if (item.type === "link") return { icon: LINK_GLYPH, text: "", shown: false };
     // The battery (firmware 0.41.0): three quarters and not charging, as the firmware's preview draws it.
     if (item.type === "battery") return batteryView(item, SAMPLE_BATTERY, false, percent);
-    // A plugin's item shows its example, or its icon alone when a person chose so (plugin API 0.8).
-    if (item.type === "plugin") { const known = plugins.barItemOf(item.item); return { icon: known?.icon || "F0A66", text: item.content === "icon" ? "" : known?.example || "", shown: true }; }
+    // A plugin's item shows its example, or its icon alone when a person chose so (plugin API 0.8): what it says now only
+    // the screen knows. One whose plugin is not on this screen never shows there.
+    if (item.type === "plugin") { const known = plugins.barItemOf(item.item); return { icon: known?.icon || "F0A66", text: item.content === "icon" ? "" : known?.example || "", shown: onScreen(item) }; }
     const p = entities.topbarPreviews[itemKey(item)];
     if (!p) return { icon: item.icon === "none" ? null : entities.iconNamed(item.icon)?.cp || entities.automaticIcon(item.entity!), text: item.content === "icon" ? "" : "…", shown: true, loading: true };
     return { icon: p.i || null, text: p.k === "ago" ? agoText(p.e, Math.floor(ui.now / 1000), region.screenLanguage) : p.t, color: p.c ? `#${p.c}` : null, shown: p.shown };
   }
 
   // The glyph an item stands with in the editor's lists and in the bar at the head of its inspector: the screen's own
-  // items their mark, the clock and the date their own, an entity what it shows right now.
+  // items their mark, the clock and the date their own, an entity what it shows right now, a plugin's item its icon.
   function topbarGlyph(item: HeaderItem): string | undefined {
     const view = topbarView(item);
     if (STATUS_CODES[item.type]) return view.icon || STATUS_CODES[item.type];
-    return view.analog || item.type !== "entity" ? entities.iconNamed(BUILTIN_ICONS[item.type])?.cp : view.icon || undefined;
+    return BUILTIN_ICONS[item.type] ? entities.iconNamed(BUILTIN_ICONS[item.type])?.cp : view.icon || undefined;
   }
 
   // ---- Adding, moving and taking items off a page's bar ----
   // The new chip lights up briefly so the eye finds it.
   const topbarAdded = ref<null | { key: string; time: number }>(null);
   const topbarList = itemList({
-    items: () => topbarItems(), set: (items) => setTopbarItems(items), max: () => scr.topbarMax, open: (index) => insp.openBar(index), inspector: "bar",
+    // An item added from the bar's + leaves the list of things to add open while the bar has room, so the next one is one
+    // click; the new item lights up in the bar above, where a click opens its settings. The last one that fits opens.
+    items: () => topbarItems(), set: (items) => setTopbarItems(items), max: () => scr.topbarMax,
+    open: (index) => { if (!(insp.inspector?.kind === "bar-add" && index + 1 < scr.topbarMax)) insp.openBar(index); }, inspector: "bar",
     same: (a, b) => itemKey(a) === itemKey(b), label: topbarLabel, toast: (message, action) => ui.toast(message, action),
     full: () => t("editor.topbar.full", scr.topbarMax), already: () => t("editor.topbar.already"),
     removed: (name) => t("editor.topbar.removed", { name }),
@@ -162,7 +179,7 @@ export const useTopbarStore = defineStore("topbar", () => {
       if (!entityItems.length) return;
       try {
         for (let at = 0; at < entityItems.length; at += 6) {
-          const batch = entityItems.slice(at, at + 6), data = await send("header-preview", "POST", { header: { items: batch.map(({ id: _id, ...item }) => item) } });
+          const batch = entityItems.slice(at, at + 6), data = await answered(HEADER_WAIT, (signal) => send("header-preview", "POST", { header: { items: batch.map(({ id: _id, ...item }) => item) } }, { signal }));
           if (scr.selected !== screen) return;
           const stillUsed = new Set(used().map(itemKey));
           batch.forEach((item, i) => { if (stillUsed.has(itemKey(item))) entities.topbarPreviews[itemKey(item)] = data.items[i]; });
@@ -175,7 +192,7 @@ export const useTopbarStore = defineStore("topbar", () => {
 
   // ---- Started once the page is on the screen (stores/session.ts start); the returned function stops it ----
   // The previews follow the items: at once for another screen or a change of the screensaver clock's row, after a short
-  // pause for a page's bar (typing), and every half minute while a screen is open and nothing is dragged.
+  // pause for a page's bar (typing), and every ten seconds while a screen is open and nothing is dragged, as often as the page beside it.
   let running: (() => void) | null = null;
   function start() {
     if (running) return running;
@@ -185,7 +202,7 @@ export const useTopbarStore = defineStore("topbar", () => {
       watch([() => scr.selected, () => keys(doc.document?.pages.flatMap((page) => page.topbar.trailing) || []),
         () => keys(scr.currentScreen?.screensaver?.items || [])],
       ([screen, , saver], [before, , saverBefore]) => loadTopbarPreview(screen !== before || saver !== saverBefore ? 0 : 150));
-      useVisibleInterval(() => loadTopbarPreview(0), 30000, { when: () => Boolean(doc.layout) && !dragging.active });
+      useVisibleInterval(() => loadTopbarPreview(0), 10000, { when: () => Boolean(doc.layout) && !dragging.active });
     });
     running = () => { running = null; scope.stop(); };
     return running;
@@ -195,7 +212,7 @@ export const useTopbarStore = defineStore("topbar", () => {
   return {
     topbarAdded,
     // What the mockup and the drawer read as they draw (stores/lookup.ts).
-    ...lookups({ topbarItems, homeKeyShown, topbarLabel, topbarView, topbarGlyph }),
+    ...lookups({ topbarItems, homeKeyShown, topbarLabel, topbarView, topbarGlyph, stoodIn, onScreen }),
     setTopbarItems, copyPageBars, addTopbarItem: topbarList.add, moveTopbarItem: topbarList.move, removeTopbarItem: topbarList.remove,
     loadTopbarPreview, start,
   };

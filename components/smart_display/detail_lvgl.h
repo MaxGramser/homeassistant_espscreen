@@ -89,6 +89,7 @@ inline std::string detail_state(const Tile &t){
   return t.unit.empty()?t.state:screen_text::localize(t.state);
 }
 inline void alarm_close_pad();
+inline void alarm_claim(bool by_itself=false);
 inline void lock_card_closed();
 // Every way a card closes (Back, standby, Back to page 1, another card) also forgets a code half typed on an alarm's
 // keypad: it never waits in memory for the next person at the screen.
@@ -125,7 +126,9 @@ inline void hide_detail(){
   text_edit_view::closed();
 #endif
   // A player's library and speaker menu go with its card (firmware 0.24.0+), after it: the card stays as it was.
-  media_library::close();}
+  media_library::close();
+  // Last: what waited behind an alarm's keypad shows over the page the card leaves.
+  alarm_claim();}
 inline int slider_value(const Tile &t){
   auto d=t.domain();float value=0;
   if(d=="light")value=std::isfinite(t.brightness)?t.brightness/255:0;

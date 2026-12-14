@@ -42,7 +42,7 @@ import plugin_module
 import plugin_pictures
 import tile_icons
 from build_failures import build_reason, failed_components, failure_kind  # noqa: F401 (also read from here)
-from i18n import screen_t, t
+from i18n import screen_language, screen_t, t
 from plugin_store import PluginSecrets, PluginStore
 
 LOG = logging.getLogger('plugins')
@@ -1126,7 +1126,7 @@ class Plugins:
                        'options': [option(o) for o in tile['options']],
                        # Its entity options can be filled from one device (0.26): the inspector offers the devices.
                        **({'from_device': True} if tile.get('from_device') else {}),
-                       'example': words(tile.get('example')), 'preview': bool(tile.get('preview')),
+                       'example': words(tile.get('example')),
                        # Places for pictures on the tile (0.10), shown only where the screen has the memory for them.
                        'pictures': tile['pictures']}
                       for tile in manifest['tiles']],
@@ -1311,6 +1311,18 @@ class Plugins:
         except Exception as error:   # a preview.yaml is a maker's file: whatever is wrong in it, the tile stays as it was
             LOG.info('Plugin %s: its example was not shown (%s: %s)', entry.id, type(error).__name__, error)
             return None
+
+    def bar_examples(self, keys):
+        """{key: {icon, text}} of these plugins' items of the top bar (plugin:<plugin>.<item>), as their manifests show
+        them, in the language the screens speak. A key nobody knows is left out."""
+        found = {}
+        for key in keys[:core.STORE_MAX_BAR_ITEMS * core.STORE_MAX_PAGES]:
+            named = core.plugin_tile(key)
+            entry = self.known(named[0]) if named else None
+            item = next((b for b in entry.manifest['bar_items'] if b['id'] == named[1]), None) if entry else None
+            if item:
+                found[key] = {'icon': tile_icons.GLYPHS.get(item['icon']), 'text': entry.text(item['example'], screen_language()) if item['example'] else ''}
+        return found
 
     def module_files(self, entry, abi):
         """Where the module of a plugin for the preview of this number may be: its own folder first (the one being
@@ -2729,34 +2741,6 @@ class Plugins:
             return {'choices': [], 'wait': 'failed', 'error': cached['error']}
         return {'choices': plugin_fetch.apply_choices(fetch['map'], cached['data'], clean)}
 
-    async def preview(self, plugin, tile_id, options, inbox=None, entity=None):
-        """What the editor draws for a plugin tile (it cannot run the plugin's C++): the manifest's `preview` filled in
-        from the tile's data, for its first items: [{badge, title, value, at}], `at` a moment the editor counts down to."""
-        entry = self.known(plugin, inbox)
-        kind = entry.tile(tile_id) if entry else None
-        if not kind or not kind.get('preview'):
-            raise ValueError(t('addon.errors.plugins.request'))
-        chosen = self.values_of(entry, kind, options if isinstance(options, dict) else {})
-        if kind.get('data'):
-            data = await self.tile_data(entry, kind, chosen, inbox=inbox)
-        else:
-            _, part = self.entity_part(kind, {'options': {'plugin_entity': entity}})
-            data = {'items': [{**part['attributes'], 'state': part['state'], 'name': part['name']}]} \
-                if part and 'wait' not in part else (part or {'wait': 'no_entity'})
-        if not data or 'wait' in data:
-            return {'items': [], 'wait': (data or {}).get('wait', 'asking')}
-        rows = data.get('items') if isinstance(data.get('items'), list) else [data]
-        spec, out = kind['preview'], []
-        # A list (a day of prices) is the plugin's to draw: a template leaves it out.
-        word = lambda value: '' if value is None or isinstance(value, (list, dict)) else str(value)
-        fill = lambda text, row: pm.PLACEHOLDER.sub(lambda m: word(row.get(m.group(1))), text).strip()
-        for row in rows[:6]:
-            item = {key: fill(spec[key], row) for key in ('badge', 'title', 'value') if key in spec}
-            if 'countdown' in spec:
-                item['at'] = row.get(spec['countdown'])
-            out.append(item)
-        return {'items': out, **({'stale': True} if data.get('stale') else {})}
-
     # ---- A plugin's settings, in its details on the screen's Plugins tab ----
 
     # The rows and their Home Assistant calls are a board's extras' too: entity_settings.py is the one way both go.
@@ -2936,7 +2920,8 @@ class Plugins:
 
     def saver_plugins(self, screen, choice, states):
         """What screen_saver.message needs of a screen's plugins: {'faces': {key: step}, 'steps': {key: what the step
-        draws from, None while it has nothing to show}}, or None for a screen without a plugin's screensaver."""
+        draws from, None while it has nothing to show}, 'backdrops': the faces with the step's own picture under them}, or
+        None for a screen without a plugin's screensaver."""
         inbox = screen.get('id')
         kinds = self.saver_kinds(inbox)
         if not kinds:
@@ -2946,7 +2931,8 @@ class Plugins:
             if key in kinds and kinds[key][1]['step'] == 'own':
                 setting = (choice.get('plugins') or {}).get(key) or {}
                 steps[key] = self.saver_step(inbox, key, *kinds[key], setting, states)
-        return {'faces': {key: kind['step'] for key, (_, kind) in kinds.items()}, 'steps': steps}
+        return {'faces': {key: kind['step'] for key, (_, kind) in kinds.items()}, 'steps': steps,
+                'backdrops': {key for key, (_, kind) in kinds.items() if kind.get('backdrop')}}
 
     def saver_values(self, inbox, key, options):
         """A plugin saver's options with its manifest's defaults, as a tile's (values_of); as they are for one this screen

@@ -52,7 +52,7 @@ tilt_open: ['100', '50']
 # How its tile and its card draw it (docs/COVERS.md), each a tile's own choice in the editor, the first the default and
 # never stored. `cover_kind`: what hangs there, by itself Home Assistant's device class. `closes`: the edge it closes
 # from, by itself the first of its kind in `sides`, which is every edge that kind has. `cover_look`: its style, by
-# itself what the board's glass has room for. `fabric`: the colour of its cloth, by itself the style's own.
+# itself a window, or flat on a board with 4 MB of flash. `fabric`: the colour of its cloth, by itself the style's own.
 drawn:
   cover_kind: [auto, curtain, shade, blind, shutter, awning, garage, gate, panel]
   closes: [auto, sides, left, right, top, bottom]

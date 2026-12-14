@@ -1150,7 +1150,24 @@
       "steps": {
         "request": "Ez a lépés nem létezik ezen a kijelzőn."
       },
-      "button_image": "Ezt a képet az alkalmazás nem tudja olvasni. Próbálj JPEG, PNG vagy HEIC fájlt."
+      "button_image": "Ezt a képet az alkalmazás nem tudja olvasni. Próbálj JPEG, PNG vagy HEIC fájlt.",
+      "storage": {
+        "offline": "A kijelző most nem válaszol.",
+        "layout": "Előbb adj elrendezést ennek a kijelzőnek, utána kezelheted az SD-kártyáját.",
+        "gone": "Az SD-kártyát kivették a kijelzőből.",
+        "missing": "Ez már nincs az SD-kártyán.",
+        "full": "Nincs több hely az SD-kártyán.",
+        "exists": "Már van ilyen nevű fájl az SD-kártyán.",
+        "changed": "Az SD-kártya vagy a fájl időközben megváltozott. Nézd meg újra, mielőtt törölsz.",
+        "broken": "A fájl nem érkezett meg hiánytalanul. Próbáld újra.",
+        "card": "Az SD-kártya nem fogadja el. Lehet, hogy elhasználódott, zárolt vagy hamis.",
+        "large": "Ez a fájl túl nagy. Fájlonként legfeljebb 50 MB.",
+        "unreadable": "Ez nem olyan fotó, amit a Tessera be tud olvasni.",
+        "busy": "A kijelző most elfoglalt. Próbáld újra egy pillanat múlva.",
+        "enough": "Már két fájl úton van. Próbáld újra egy pillanat múlva.",
+        "lost": "Ez a fájl elveszett, mert az alkalmazás újraindult. Add hozzá újra.",
+        "unknown": "Ennek a kijelzőnek a firmware-e ezt még nem tudja."
+      }
     },
     "status": {
       "first_tiles": "Válaszd ki az első csempéidet",
@@ -1446,7 +1463,7 @@
         },
         "action": {
           "label": "Művelet",
-          "help": "Egy Home Assistant-művelet, például script.open_gate vagy light.turn_off, amely egyszer fut le, amikor bármelyik kijelzőn megnyomják a gombot. A `data` adja meg a mezőit (entity_id, brightness, ...). Időkorlát vagy új figyelmeztetés esetén nem fut le. Csak az esp_screens_show_alert eseményen keresztül."
+          "help": "Egy Home Assistant-művelet, például script.open_gate vagy light.turn_off, amely egyszer fut le, amikor bármelyik kijelzőn megnyomják a gombot. A `data` adja meg a mezőit (entity_id, brightness, ...). Időkorlát esetén nem fut le. Csak az esp_screens_show_alert eseményen keresztül."
         },
         "screen": {
           "label": "Kijelző",
@@ -1474,7 +1491,7 @@
         "ok": "Megnyomták a gombot",
         "button2": "Megnyomták a második gombot",
         "timeout": "Lejárt az időkorlát",
-        "replaced": "Új figyelmeztetés érkezett helyette",
+        "replaced": "Ugyanaz a figyelmeztetés jött újra, vagy ötnél több volt",
         "remote": "dismiss_alert a Home Assistantból"
       }
     },
@@ -2091,7 +2108,8 @@
       "tabs": {
         "plugins": "Bővítmények",
         "layout": "Elrendezés",
-        "settings": "Kijelzőbeállítások"
+        "settings": "Kijelzőbeállítások",
+        "storage": "Tárhely"
       },
       "sent": "Mentve · elküldve a kijelzőre",
       "all_saved": "Minden mentve",
@@ -2149,9 +2167,7 @@
         "pages_label": "Oldalak",
         "pages": "Egy oldalt a számánál fogva húzhatsz. A többi a ··· menüjében van.",
         "map_label": "Térkép",
-        "map": "Megmutatja, hová vezetnek az Ugrás oldalra csempék.",
-        "preview_label": "Előnézet",
-        "preview": "Próbáld ki a lapozást és az oldalcsempéket. Otthon semmi sem kapcsol át."
+        "map": "Megmutatja, hová vezetnek az Ugrás oldalra csempék."
       },
       "copy_needs_migration": "Nyisd meg egyszer a forráskijelzőt, hogy az elrendezése oldalakra költözhessen, aztán másold.",
       "removed_several": "1 csempe eltávolítva | {n} csempe eltávolítva"
@@ -2160,6 +2176,7 @@
       "label": "{page}. oldal",
       "remove": "Oldal eltávolítása",
       "edit_bar": "Felső sáv szerkesztése",
+      "edit_pager": "Az oldalak sávja és a Dock beállítása",
       "move_title": "Húzd ezt az oldalt máshová a sorban, vagy használd a ← és → billentyűket",
       "move_aria": "A(z) {page}. oldal áthelyezése",
       "cell": {
@@ -2696,6 +2713,7 @@
       }
     },
     "plugin_tile": {
+      "on_screen": "Ezt a csempét magán a kijelzőn látod.",
       "from": "A(z) {plugin} bővítmény csempéje",
       "details": "A bővítmény részletei",
       "options": "Opciók",
@@ -2708,10 +2726,8 @@
       "sizes_or_page": "{min} és {max} között, vagy az egész oldal; a méret módosításához húzd a csempe egyik szélét.",
       "sizes_only_page": "Ez a csempe mindig egy egész oldalt foglal el.",
       "whole_page": "Egész oldal",
-      "placeholder": "A szerkesztő helyőrzőt mutat: amit a bővítmény rajzol, az magán a kijelzőn jelenik meg.",
-      "now": "most",
-      "minutes": "{n} perc",
-      "live": "A szerkesztő a bővítmény saját adataiból rajzolja meg; a képernyő maga rajzolja, és a saját órája szerint számol vissza.",
+      "placeholder": "Amit a bővítmény rajzol, az magán a kijelzőn jelenik meg; a szerkesztő azt mutatja, hol áll a csempéje.",
+      "live": "A szerkesztő azt mutatja, amit maga a bővítmény rajzol a saját adataiból.",
       "entity": "Entitás",
       "add": "Hozzáadás",
       "change": "Másik választása",
@@ -2879,7 +2895,6 @@
         "label": "Frissítés",
         "seconds": "{n} mp-enként",
         "live": "Élő",
-        "paused": "Élő szünetel",
         "cap": "Ez a képernyő egyszerre {n} kamerát mutat élőben; a többi 15 másodpercenként mutat egy képet. Két kamerával mindegyik gördülékenyebben fut, mint néggyel.",
         "cap_one": "Ez a képernyő egyszerre egy kamerát mutat élőben; a többi 15 másodpercenként mutat egy képet.",
         "streams": "{most} élő közvetítésből {used} használatban, az összes képernyőn. Az ezen felüli kamera 15 másodpercenként mutat egy képet."
@@ -3440,6 +3455,10 @@
         "size_m": "M",
         "size_l": "L",
         "size_xl": "XL",
+        "icon_size": "Ikon mérete",
+        "icon_size_hint": "Nagy, ahol a gombon elfér.",
+        "icon_size_normal": "Normál",
+        "icon_size_large": "Nagy",
         "kinds": {
           "none": "Semmi",
           "page": "Ugrás egy oldalra",
@@ -3585,10 +3604,8 @@
         "overflow": "Nem fér el a név mellett",
         "hidden_signal": "Rejtve, amíg a jel jó",
         "hidden_link": "Rejtve, amíg minden csatlakoztatva van",
+        "hidden_plugin": "A bővítmény nincs ezen a kijelzőn",
         "hidden_battery": "Rejtve, amíg az akkumulátor 20 % fölött van"
-      },
-      "live": {
-        "looks": "Így néz ki a kijelzőn"
       },
       "analog_sample": "Kis számlap az idővel",
       "content": {
@@ -3616,7 +3633,6 @@
         "none_found": "Nincs találat.",
         "plugins": "Bővítményekből"
       },
-      "left_hint": "Cím és kezdőlap gomb: az oldal beállításaiban",
       "wifi_sample": "A kijelző saját jele",
       "link_sample": "Csak ha a Home Assistant vagy a Tessera nem elérhető",
       "battery_sample": "A kijelző saját akkumulátora",
@@ -3626,12 +3642,12 @@
       "battery_hint": "A kijelző maga olvassa az akkumulátorát, így ez az elem a sávon marad, amikor a Home Assistant nem elérhető. Az ikon úgy követi a töltöttséget, ahogy a Home Assistant rajzolja, töltés közben villámmal.",
       "battery_show_hint": "A Csak ha alacsony üresen hagyja a sávot, amíg az akkumulátor 20 % vagy kevesebb nem lesz.",
       "status_firmware": "Ez az elem a(z) {version} firmware-től jelenik meg. A frissítésig a kijelző kihagyja.",
-      "plugin_item": "Azt mutatja, amit a bővítménye mond, csak amíg van mit mondania. Egy képernyőn e bővítmény nélkül nem jelenik meg.",
+      "plugin_item": "Azt mutatja, amit a bővítmény mond, csak amíg van mondanivalója.",
+      "plugin_example": "A(z) „{example}” egy példa. A kijelző azt mutatja, amit a bővítmény épp mond, és semmit, ha nincs mondanivalója.",
       "left_move": "Balra",
       "right_move": "Jobbra",
       "strip": {
         "left_title": "Cím és Kezdőlap gomb",
-        "left_hint": "Bal oldal · itt állítható: {page}",
         "place": "{place}. elem / {count}",
         "hint": "Koppints egy elemre a sávban a beállításához. Húzd balra vagy jobbra az áthelyezéshez, vagy ki a sávból az eltávolításhoz.",
         "copy": "Sáv másolása más oldalakra",
@@ -3703,7 +3719,7 @@
         "standby_off": "Kapcsold be az Automatikus készenlétet a használatához.",
         "needs_firmware": "Frissítsd ezt a képernyőt a(z) {version} firmware-re a képernyővédő használatához.",
         "no_pictures": "Ennek a képernyőnek nincs memóriája képekhez, ezért az órát mutatja.",
-        "lead": "Az elsőt mutatja, amelyik elérhető",
+        "lead": "Fentről lefelé: a kijelző az elsőt mutatja, amelyiknek van mit mutatnia",
         "use": "{name} használata",
         "kinds": {
           "media": "Szóló zene",
@@ -3796,6 +3812,12 @@
         "face_standard": "Alapértelmezett",
         "photos_folder": "Mappa",
         "photos_hint": "Egy mappa a Home Assistant médiájából: egy mappa a /media alatt, Immich, Synology Photos.",
+        "photos_card": "SD-kártya ebben a kijelzőben",
+        "photos_card_line": "A fotók, amelyeket ráteszel",
+        "photos_card_open": "Fotók",
+        "photos_card_hint": "A kijelző ezeket magától mutatja, akkor is, ha a Home Assistant épp nem elérhető. Az új fotó a következő váltásnál csatlakozik.",
+        "photos_fit_auto_card_hint": "A kijelzőhöz hasonló alakú fotó kitölti azt. A többi egészben látszik, feketén.",
+        "photos_fit_whole_card_hint": "Minden fotó egészben látszik, feketén.",
         "photos_sources": "Média",
         "photos_untitled": "Névtelen",
         "photos_loading": "Betöltés…",
@@ -4167,7 +4189,7 @@
         "DISPLAY_MODEL": "Kezdd az elsővel. Ha a kijelző fekete marad, zajos vagy torz képet mutat, válaszd a másikat.",
         "FLASH_SIZE": "A legtöbb ilyen panelen 16 MB van. Válaszd a 8 MB-ot, ha a kijelző a telepítés után fekete marad és újra meg újra elindul.",
         "BOARD_VARIANT": "Válaszd azt, amelyik nálad van. A sárga, ház nélküli panelen a bal felső koppintás különben a jobb alsó sarokba kerülne.",
-        "PANEL": "A Seeed kétféle panel egyikét szereli be; a címke nem mondja meg, melyiket. Kezdd a GX-szel. Válaszd a DX-et, ha a kép fakó és átsejlik mögötte egy korábbi."
+        "PANEL": "A Seeed kétféle panel egyikét szereli be; a címke nem mondja meg, melyiket. Kezdd a GX-szel. Csak akkor válaszd a DX-et, ha a képernyő GX-szel nem reagál az érintésre."
       },
       "choice_option": {
         "BOARD_VARIANT": {
@@ -4504,9 +4526,9 @@
         "timeout_bold": "Időkorlát.",
         "blinking": "{bold} A(z) {flash} négyszer felvillantja a háttérvilágítást, amikor a figyelmeztetés megérkezik (kb. egy másodperc), utána a kijelző bekapcsolva marad.",
         "blinking_bold": "Villogás.",
-        "replacing": "{bold} Az új figyelmeztetés lecseréli az aktuálisat; nincs sorban állás. A lecserélt figyelmeztetés {replaced} állapottal jelentkezik.",
-        "replacing_bold": "Csere.",
-        "closing": "{bold} A(z) {dismiss} eltünteti a kártyát, például ha az ajtó már nyitva van. Figyelmeztetés nélkül ez a művelet semmit sem csinál.",
+        "replacing": "{bold} A figyelmeztetések egymás mögé kerülnek, a legújabb elöl, legfeljebb öt. Ugyanaz a cím újra a korábbi helyére lép, amely {replaced} állapottal jelentkezik.",
+        "replacing_bold": "Egyszerre több.",
+        "closing": "{bold} A(z) {dismiss} minden figyelmeztetést eltüntet, például ha az ajtó már nyitva van. Figyelmeztetés nélkül ez a művelet semmit sem csinál.",
         "closing_bold": "Távoli bezárás.",
         "beside": "{bold} nem csinál semmit; csak a gomb zárja be. Így egy ébresztő koppintás sosem veti el véletlenül a figyelmeztetést.",
         "beside_bold": "A kártya mellé koppintás"
@@ -4657,22 +4679,13 @@
       "cleared": "Mentés után a felülírás üres lesz.",
       "checking_waits": "Várakozás a most futó fordításra, utána ellenőrzés…"
     },
-    "mockup": {
-      "home": "Kezdőlap",
-      "unknown": "Ismeretlen",
-      "calendar_free": "Szabad",
-      "todo_open": "{x} nyitott",
-      "todo_all_done": "Minden kész",
-      "todo_more": "+{x} további"
-    },
     "pages": {
       "repaired": "{page}. oldal, „{tile}” csempe: ami nem illett, eltávolítva ({what}).",
       "repaired_tile": "{page}. oldal: a „{tile}” csempe eltávolítva, már nem illett.",
       "mode": "Szerkesztő mód",
-      "simple": "Egyszerű",
-      "advanced": "Haladó",
       "redo": "Újra",
       "title": "Oldal címe",
+      "rename": "Cím módosítása",
       "title_hint": "Hagyd üresen a kijelző címének használatához.",
       "is_home": "Kezdőlap",
       "set_home": "Beállítás kezdőlapnak",
@@ -4695,9 +4708,8 @@
       "dock_hint_hidden": "Az oldal megmarad a lapozásban és az oldalpontokban; csak a Dock hagyja ki.",
       "wizard_home": "Kezdőlap gomb",
       "home_control": "Kezdőlap gomb megjelenítése ezen az oldalon",
-      "clock_control": "Idő",
-      "edit_topbar": "Az oldal felső sávjának szerkesztése",
       "order": "Oldalsorrend",
+      "every_page": "Minden oldal",
       "order_hint": "A számozott Oldal megjelenítése parancsok ezt a sorrendet követik. A névvel megadott oldalhivatkozások megtartják a céljukat.",
       "automation_id": "Azonosító automatizálásokhoz",
       "automation_id_hint": "Ezt az azonosítót add meg oldalként a Show page műveletben. Az oldallal marad, ha átrendezed vagy törlöd az oldalakat; az oldalszám nem.",
@@ -4710,7 +4722,6 @@
       "routes": "Oldalkapcsolatok",
       "no_routes": "Egyetlen navigációs csempe sem vezet erre az oldalra vagy innen máshová.",
       "edit_page": "Oldal szerkesztése",
-      "copy_conflict": "A teljes másolat megkettőzné a kijelzőn már szereplő entitásokat. Létrehozhatsz egy üres oldalt ugyanezzel a felső sávval.",
       "duplicate": "Oldal megkettőzése",
       "empty_copy": "Új üres oldal ezzel a felső sávval",
       "position_occupied": "Ezen a térképpozíción már van oldal.",
@@ -4723,7 +4734,6 @@
       "choose_destination": "Válaszd ki a céloldalt.",
       "move_map": "{name} mozgatása a térképen",
       "change_destination": "Navigációs csempe céljának módosítása itt: {name}",
-      "deeplink": "Közvetlen hivatkozás",
       "page_settings": "Oldalbeállítások",
       "back_map": "Vissza a térképhez",
       "wait_grid": "Szerkesztés előtt csatlakoztasd a kijelzőt, hogy betöltődjön az ellenőrzött rácsa.",
@@ -4734,14 +4744,6 @@
       "shared_bar": "Ez a kijelző még közös felsősáv-elemeket használ. Ezek módosítása a firmware frissítéséig minden oldalra érvényes.",
       "unreachable": "A kezdőlapról nem vezet út ide: {pages}. Adj hozzá navigációs csempét, vagy vedd fel az oldalt az oldalnavigációba.",
       "no_way_home": "Innen nem vezet vissza út a kezdőlapra: {pages}. Adj hozzá visszatérő csempét, vagy kapcsold be a Kezdőlap gombot.",
-      "navigation": "Oldalnavigáció",
-      "previous": "Előző oldal",
-      "next": "Következő oldal",
-      "go_home": "Ugrás a kezdőlapra",
-      "try_navigation": "Navigáció kipróbálása",
-      "preview_hint": "Csak előnézet. Az oldalhivatkozások itt működnek; az entitásvezérlők nem kapcsolnak eszközöket.",
-      "swipe_previous": "Lapozás az előző oldalra",
-      "swipe_next": "Lapozás a következő oldalra",
       "copy_bar": "Felső sáv másolása",
       "copy_from": "Erről az oldalról",
       "copy_to": "A kijelölt oldalakra",
@@ -4749,9 +4751,7 @@
       "copy_items": "Csak az elemek, a címek és a Kezdőlap gombok maradnak",
       "copy_whole": "Teljes sáv, a címmel és a Kezdőlap gombbal együtt",
       "copy_apply": "Másolás a kijelölt oldalakra",
-      "history_label": "Rögzítő előzményei, {hours} óra",
-      "history_loading": "Előzmények betöltése…",
-      "history_empty": "Nincsenek rögzített előzmények",
+      "bar_copied": "A felső sáv átmásolva {n} oldalra | A felső sáv átmásolva {n} oldalra",
       "grid_changed": "A kijelző rácsa megváltozott. Mentés vagy küldés előtt nézd át a csempék pozícióit.",
       "grid_review": "Rácsigazítás áttekintése",
       "grid_review_hint": "Hasonlítsd össze a bal oldali mentett pozíciókat a jobb oldali javasolt pozíciókkal. A már nem férő csempék egy új oldalra kerülnek közvetlenül a saját oldaluk után. Mentésig semmi sem lesz elküldve.",
@@ -4762,7 +4762,6 @@
       "migration_adjusted": "Az érvénytelen régi beállítások az alapértékekre cserélődtek: {fields}. Az eredetiek a migrációs biztonsági mentésben megmaradtak.",
       "view_row": "Sor",
       "view_map": "Térkép",
-      "preview": "Előnézet",
       "page_menu": "{page}. oldal: továbbiak",
       "home_chip": "Kezdőlap",
       "detail_chip": "Csempén keresztül",
@@ -4771,7 +4770,6 @@
       "connections": "Kapcsolatok",
       "connections_selected": "Kijelölt",
       "sections": {
-        "title": "Cím",
         "navigation": "Navigáció"
       },
       "home_hint": "A kezdőlap gomb és a felfelé húzás ide vezet.",
@@ -4779,8 +4777,6 @@
       "actions_blocked": "A Home Assistant még nem engedi, hogy ez a kijelző műveleteket hajtson végre, így egy csempe megérintése nem csinál semmit.",
       "allow_actions": "Műveletek engedélyezése",
       "actions_allowed": "{name} mostantól vezérelheti az eszközeidet.",
-      "part_page": "Az oldal: cím és navigáció",
-      "part_page_hint": "Cím, kezdőlap és hogyan jutsz ide",
       "home_control_hint": "A Kezdőlap gombot az oldal felső sávjának bal szélére teszi. A kezdőlapra visz.",
       "place_on_new_page": "Új oldalra"
     },
@@ -4886,10 +4882,8 @@
       "group_wifi": "Wi-Fi-n keresztül"
     },
     "preview": {
-      "type": "Új kijelző típusa",
-      "physical": "Fizikai kijelző",
       "virtual": "Virtuális előnézet",
-      "intro": "Tervezz kijelzőt Home Assistant entitásokkal, hardver párosítása nélkül. Az előnézetek ebben a böngészőben mentődnek. A firmware-előnézetben a koppintások csak akkor érik el a Home Assistantet, ha ezt bekapcsolod.",
+      "intro": "Tervezz kijelzőt Home Assistant entitásokkal, hardver párosítása nélkül. Az előnézetek ebben a böngészőben mentődnek.",
       "profile": "Kártya / profil",
       "design_only": "Csak előnézeti profil. Ez nem ad fizikai firmware-támogatást ehhez a kártyához.",
       "override": "Felbontás vagy rács felülírása",
@@ -4903,35 +4897,25 @@
       "created": "A(z) \"{name}\" virtuális eszköz létrejött.",
       "invalid_shape": "Válassz nevet, támogatott profilt, 1–8 oszlopos/soros rácsot és 160–2560 pixeles vásznat.",
       "canvas": "LVGL firmware-előnézet",
+      "drawing": "A képernyő rajzolása…",
+      "no_picture": "Még nincs kép",
       "packet_error": "A firmware elutasított egy előnézeti csomagot: {message}",
       "stopped": "A firmware-előnézet leállt: {message}",
-      "action_error": "A Home Assistant parancs sikertelen: {message}",
-      "stale": "Ez az előnézet régebbi a firmware-nél: ekkor készült: {date}, és a firmware azóta változott, így egy kijelző olyat is rajzolhat, amit ez még nem mutat.",
       "remove": "Az előnézet és a böngészőben mentett elrendezése.",
       "save": "Előnézet mentése",
       "saved": "Mentve ebben a böngészőben",
-      "hint": "A kijelző saját firmware-e, a szerkesztett elrendezésből rajzolva. Koppints, tartsd lenyomva és húzd, mint a kijelzőn. Az elrendezés módosításai nem mentődnek.",
-      "control": "A koppintások vezérlik az eszközöket",
-      "control_hint": "Bekapcsolva az érintések vezérelhetik a Home Assistant eszközeit és módosíthatják a panel beállításait. Kikapcsolva a hardverbeállítások csak olvashatók, az egyéb módosítások pedig az előnézetben maradnak.",
       "skipped": "A(z) {names} előnézeti kijelző nem tölthető be, kimaradt.",
       "not_kept": "Ez a böngésző nem tudta tárolni az előnézeti kijelzőt: a tárhelye megtelt vagy le van tiltva.",
       "loading": {
-        "firmware": "A képernyő firmware-ének betöltése",
-        "firmware_text": "Az előnézet a képernyő saját firmware-ét futtatja a böngésződben. Először körülbelül 6 MB-ot tölt le.",
-        "slow_firmware": "Még tölt. Telefonon vagy lassú kapcsolaton az első letöltés akár egy percig is tarthat.",
-        "pages": "Az oldalak rajzolása",
-        "pages_text": "Az alkalmazás elküldi az elrendezést és az állapotokat a Home Assistantból.",
-        "slow_pages": "Még vár az alkalmazásra. Egy nagy, sok képet tartalmazó elrendezés tovább tart.",
-        "no_answer": "Az alkalmazás még nem válaszol ({message}). Tíz másodperc múlva újra kérdezi.",
-        "failed": "Az előnézet nem tudott elindulni",
-        "fallback": "A képernyő saját firmware-ét nem sikerült megjeleníteni ({message}), ezért helyette a szerkesztő rajzát látod az oldalakról."
+        "failed": "Az előnézet nem tudott elindulni"
       }
     },
     "inspector": {
       "kind": {
         "tile": "Csempe",
         "page": "Oldal",
-        "bar": "Felső sáv"
+        "bar": "Felső sáv",
+        "pager": "Oldalak sávja"
       },
       "back": "Vissza ide: {name}"
     },
@@ -5900,6 +5884,117 @@
           "title": "A közösség által készített kártyák",
           "text": "A bővítmények saját kártyákat hoznak: a fejed fölött repülő gépeket az útvonalukkal, kedvenc előadóid új zenéit, a mozik műsorát, egy ébresztőórát, a rádióállomásaidat.",
           "needs": "A Bővítmények alatt találod őket."
+        }
+      }
+    },
+    "storage": {
+      "choose": "Fájlok kiválasztása",
+      "add": "Hozzáadás",
+      "again": "Próbáld újra",
+      "reading": "A kártya beolvasása…",
+      "room": {
+        "label": "Hely az SD-kártyán",
+        "free": "{size} szabad",
+        "of": "ennyiből: {size} az SD-kártyán",
+        "bar": "{free} szabad ennyiből: {all}",
+        "full": "Nem fér rá több fotó. Törölj valamit, vagy használj nagyobb kártyát."
+      },
+      "photos": {
+        "title": "Fotók",
+        "add": "Fotók hozzáadása",
+        "summary": "1 fotó · {size} | {n} fotó · {size}",
+        "none": "Még nincsenek fotók",
+        "select": "Kijelölés",
+        "chosen": "{n} kijelölve | {n} kijelölve",
+        "empty_title": "Tedd rá az első fotóidat",
+        "empty_text": "Húzz ide fotókat, vagy válaszd ki őket. A Tessera előkészíti őket ehhez a kijelzőhöz, az iPhone HEIC-fájljait is. Az eredetik ott maradnak, ahol vannak.",
+        "empty_phone": "Válassz fotókat a telefonodról. A Tessera előkészíti őket ehhez a kijelzőhöz, az iPhone HEIC-fájljait is. Az eredetik ott maradnak, ahol vannak.",
+        "no_picture": "Ez a fotó itt nem jeleníthető meg.",
+        "before": "Előző fotó",
+        "after": "Következő fotó"
+      },
+      "plugin": {
+        "summary": "Bővítmény · {size}",
+        "summary_gone": "Egy bővítmény hagyta itt · {size}",
+        "intro": "Ez a bővítmény itt tartja a fájljait.",
+        "intro_gone": "A bővítmény, amelyé ezek a fájlok voltak, már nincs ezen a kijelzőn."
+      },
+      "files": {
+        "title": "Egyéb fájlok",
+        "summary": "Nem a Tesseráé · {size}",
+        "none": "Itt nincs semmi",
+        "intro": "Ezeket a fájlokat te tetted a kártyára.",
+        "add": "Fájl hozzáadása",
+        "root": "SD-kártya",
+        "where": "Mappa",
+        "count": "1 fájl | {n} fájl",
+        "empty": "Ez a mappa üres.",
+        "more": "Csak az első {n} látható.",
+        "delete": "{name} törlése"
+      },
+      "delete": {
+        "yes": "Törlés",
+        "done": "Törölve",
+        "photos": "Törlöd ezt a fotót az SD-kártyáról? | Törölsz {n} fotót az SD-kártyáról?",
+        "photos_detail": "Ez a kijelzőnek készült másolat. Az eredeti ott marad, ahol van. | Ezek a kijelzőnek készült másolatok. Az eredetik ott maradnak, ahol vannak.",
+        "photos_done": "1 fotó törölve | {n} fotó törölve",
+        "file": "Törlöd ezt: {name}?",
+        "file_detail": "Ez a fájl nem a Tesseráé. Lehet, hogy ez az egyetlen példány, és nem állítható vissza.",
+        "folder": "Törlöd a(z) {name} mappát 1 fájllal együtt? | Törlöd a(z) {name} mappát {n} fájllal együtt?",
+        "folder_detail": "Ez a mappa nem a Tesseráé. Lehet, hogy ezek az egyetlen példányok, és nem állíthatók vissza.",
+        "plugin_detail": "Egy bővítmény itt tartja az adatait. Ez nem állítható vissza."
+      },
+      "send": {
+        "label": "Úton lévő fájlok",
+        "title": "{done} / {all} a kártyán",
+        "failed": "1 nem lett elküldve | {n} nem lett elküldve",
+        "keep_open": "Hagyd nyitva ezt az oldalt",
+        "stop": "Leállítás",
+        "stopped": "Leállítva. Ami a kártyán van, ott marad.",
+        "cancel": "Ne küldd el: {name}",
+        "queued": "Várakozik",
+        "receiving": "Feltöltés",
+        "making": "Előkészítés ehhez a kijelzőhöz",
+        "waiting": "Várakozik",
+        "sending": "Küldés, {percent}%",
+        "checking": "Ellenőrzés",
+        "done": "A kártyán",
+        "too_large": "Túl nagy: legfeljebb 50 MB",
+        "photos_done": "1 fotó a kártyán | {n} fotó a kártyán",
+        "files_done": "1 fájl a kártyán | {n} fájl a kártyán"
+      },
+      "offline": {
+        "title": "{screen} offline",
+        "text": "Ez az utolsó ismert állapot. Hozzáadni és törölni újra lehet, amint a kijelző visszatér.",
+        "photos": "Újra látod a fotóidat, amint a kijelző visszatér. A kijelzőben lévő kártyán vannak; a Tessera nem őrzi meg őket.",
+        "files": "Újra látod a fájlokat, amint a kijelző visszatér."
+      },
+      "invite": {
+        "empty": {
+          "title": "Tegyél SD-kártyát ide: {screen}",
+          "text": "Így a fotóid magában a kijelzőben maradnak, és a bővítmények is tárolhatnak ott dolgokat. Egy boltban vett microSD-kártya azonnal működik.",
+          "wait": "Amint a kártya benne van, itt megjelenik"
+        },
+        "starting": {
+          "title": "A kártya beolvasása: {screen}",
+          "text": "Ez eltart egy pillanatig.",
+          "wait": "A kártya beolvasása…"
+        },
+        "unreadable": {
+          "title": "Ez a kártya nem olvasható",
+          "text": "Van kártya itt: {screen}, de nem FAT32 vagy exFAT formátumú. Formázd exFAT-ra egy számítógépen. Ez mindent töröl róla. A Tessera soha nem formáz kártyát."
+        },
+        "update": {
+          "title": "Frissítsd a tárhelyhez: {screen}",
+          "text": "Ennek a kijelzőnek van SD-kártya-helye. A(z) {version} firmware-rel itt kezelheted, mi van rajta."
+        },
+        "layout": {
+          "title": "Adj első elrendezést ennek: {screen}",
+          "text": "Amint a kijelzőnek vannak csempéi, itt kezelheted az SD-kártyáját."
+        },
+        "offline": {
+          "title": "{screen} offline",
+          "text": "Látod, mi van az SD-kártyáján, amint a kijelző visszatér."
         }
       }
     }

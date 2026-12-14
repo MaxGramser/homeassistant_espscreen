@@ -11,7 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
 if (spawnSync('em++', ['--version']).status !== 0) {
@@ -27,13 +27,12 @@ const built = JSON.parse(execFileSync(process.env.PYTHON || 'python3',
 const code = readFileSync(file);
 rmSync(work, { recursive: true });
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPE = { width: 480, height: 480, dpi: 170, columns: 3, rows: 3 };
 const TILE = { entity: 'plugin:preview_probe.note', name: 'Note', state: 'ok', a: {}, slot: 0,
   o: { size: 'wide', plugin: { word: 'Proef' } }, x: { value: '42' } };
 
 async function screen(withCode, language) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   if (withCode) {
     m.FS.writeFile('/plugin-preview_probe.wasm', code);
     await m.loadDynamicLibrary('/plugin-preview_probe.wasm', { loadAsync: true, global: true, nodelete: true });
@@ -57,7 +56,7 @@ async function screen(withCode, language) {
 
 // The number the module carries is the preview's own: the two were built from the same headers.
 {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m.ccall('preview_plugin_abi', 'string', [], []), built.abi, 'the module was built for this preview');
   const renderer = JSON.parse(readFileSync(new URL('../src/wasm/renderer.json', import.meta.url)));
   assert.equal(renderer.plugin_abi, built.abi, 'renderer.json names the same number');
@@ -94,7 +93,7 @@ async function screen(withCode, language) {
 // The frame says which cards look different (preview_cards' `n`), so the editor copies a card only when it changed:
 // a card the plugin ticks counts on, a card whose state came in counts once, and the cards beside them stay as they were.
 {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   m.FS.writeFile('/plugin-preview_probe.wasm', code);
   await m.loadDynamicLibrary('/plugin-preview_probe.wasm', { loadAsync: true, global: true, nodelete: true });
   assert.equal(m._preview_init(SHAPE.width, SHAPE.height, SHAPE.dpi, SHAPE.columns, SHAPE.rows), 1);
@@ -123,7 +122,7 @@ async function screen(withCode, language) {
 }
 // A glass on which nothing happens says so: no card's count moves, whatever number of frames go by.
 {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(SHAPE.width, SHAPE.height, SHAPE.dpi, SHAPE.columns, SHAPE.rows), 1);
   let ms = 0;
   const tick = (span = 512) => { for (let t = 0; t < span; t += 64) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

@@ -91,7 +91,7 @@ export const useSessionStore = defineStore("session", () => {
     if (id !== scr.selected) settings.leaveScreen();
     if (id !== scr.selected && doc.dirty) drafts.forget(scr.selected);
     scr.selected = id;
-    ui.$patch({ menuOpen: false, addSheet: false, pagesSheet: false, previewOpen: false, pageWizardOpen: false });
+    ui.$patch({ menuOpen: false, addSheet: false, pagesSheet: false, pageWizardOpen: false });
     // Nothing chosen (the overview, app 0.4.0): the draft that was confirmed away is gone, so nothing is unsaved.
     const opened = doc.openDocument(inv.inventory.screens.find((item) => item.id === id));
     // Unsaved changes this browser kept of it are offered (stores/drafts.ts).
@@ -101,7 +101,7 @@ export const useSessionStore = defineStore("session", () => {
   /** A screen opened on one of its tabs, with a plugin's details open on its Plugins tab (`plugin`): the one way the
    *  page sends a person to a screen's tab (a build's message, the sidebar, Settings, ⌘K). An unsaved edit of another
    *  screen asks first, as switching screens does; false when the person stayed. */
-  async function openTab(id: string, tab: "layout" | "settings" | "plugins", plugin?: string) {
+  async function openTab(id: string, tab: "layout" | "settings" | "plugins" | "storage", plugin?: string) {
     if (scr.selected !== id) await select(id);
     else if (ui.route !== "") await ui.go("");
     if (scr.selected !== id) return false;

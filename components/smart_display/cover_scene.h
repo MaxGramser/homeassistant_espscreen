@@ -83,7 +83,22 @@ struct Spec {
   }
 };
 // One moment of it. `lag` and `swing` in two hundredths of its height, as Home Assistant's drawing counts.
-struct Moment { float covered = 0, tilt = 40, velocity = 0, phase = 0; };
+// Where the pixels go: a buffer that holds the part x0..x1, y0..y1 of the picture (the ends not in it). A glass is drawn
+// in strips, and only what changed, so this is often not the whole picture.
+struct Into {
+  uint16_t *pixels = nullptr;  // of (x0, y0)
+  int stride = 0;              // pixels from one row to the next
+  int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+  uint16_t &at(int x, int y) const { return pixels[ptrdiff_t(y - y0) * stride + (x - x0)]; }
+  // A row to write columns x0..x1 of, by their own numbers.
+  struct Row { uint16_t *first; int x0; uint16_t &operator[](int x) const { return first[x - x0]; } };
+  Row row(int y) const { return {pixels + ptrdiff_t(y - y0) * stride, x0}; }
+};
+struct Moment {
+  float covered = 0, tilt = 40, velocity = 0, phase = 0;
+  bool quick = false;  // it moves, on a large glass: the folds are worked out once for every four rows of them
+  bool operator==(const Moment &o) const { return covered == o.covered && tilt == o.tilt && velocity == o.velocity && phase == o.phase && quick == o.quick; }
+};
 
 struct Box { float x = 0, y = 0, w = 0, h = 0; float right() const { return x + w; } float bottom() const { return y + h; } };
 
@@ -244,13 +259,16 @@ class Scene {
   Scene(const Scene &) = delete;
   Scene &operator=(const Scene &) = delete;
 
-  // The whole picture at a moment, into `out` (w x h). Nothing under the cloth is copied for nothing.
-  void paint(uint16_t *out, const Moment &now) {
+  // The whole picture at a moment, into `out` (w x h).
+  void paint(uint16_t *out, const Moment &now) { paint(Into{out, W(), 0, 0, W(), H()}, now); }
+  // Or a part of it. What the cloth hides is not copied first: on a large glass the memory is what a frame waits for.
+  void paint(const Into &out, const Moment &now) {
     const float covered = clamp01(now.covered);
+    const bool across = cover_look::across(spec.way);
+    if (across) sway(now);
     under(out, covered, now);
-    if (cover_look::across(spec.way)) {
+    if (across) {
       const float reach = at.gathered + (std::fabs(at.track.shut - at.track.open)) * covered;
-      sway(now);
       if (spec.kind == cover_look::GATE) {
         if (spec.way != cover_look::RIGHT) leaf(out, reach, false);
         if (spec.way != cover_look::LEFT) leaf(out, reach, true);
@@ -259,14 +277,22 @@ class Scene {
         if (spec.way != cover_look::RIGHT) cast(out, reach, false);
         if (spec.way != cover_look::LEFT) cast(out, reach, true);
         // Two halves meet in the middle pixel: the second one keeps it.
-        if (spec.way != cover_look::RIGHT) cloth(out, reach, false);
-        if (spec.way != cover_look::LEFT) cloth(out, reach, true);
+        if (spec.way != cover_look::RIGHT) cloth(out, reach, false, now.quick);
+        if (spec.way != cover_look::LEFT) cloth(out, reach, true, now.quick);
       }
     } else {
       falls(out, covered, now.tilt);
     }
     corners(out);
   }
+  // How much of its daylight the room keeps, and that in the 64 steps the wall is dimmed in.
+  static float daylight(Light light) { return light == cover_look::NIGHT ? 0.10f : light == cover_look::DUSK ? 0.55f : 1.0f; }
+  static float gloom(const Spec &spec, float covered, float tilt) {
+    if (!spec.real || spec.kind == cover_look::GATE || spec.light == cover_look::NIGHT) return 1;
+    const float day = daylight(spec.light), open = 1 - covered, slit = spec.kind == cover_look::BLIND ? tilt / 100 * 0.6f * covered : 0;
+    return (0.44f + 0.62f * day * (0.36f + 0.64f * clamp01(open + slit))) / (0.44f + 0.62f * day);
+  }
+  static uint32_t dimmed(float gloom) { return uint32_t(std::lround(64 * std::pow(gloom, 1 / 2.2f))); }  // of 64
   // Where the rings of a curtain on its rod stand.
   int rings(float covered, float *x, int most) const {
     if (!cover_look::across(spec.way) || spec.kind == cover_look::GATE) return 0;
@@ -290,11 +316,15 @@ class Scene {
   std::array<uint8_t, 256> fold_{};     // a fold's light by its phase, for this moment
   std::array<int16_t, 256> wave_{};     // how far the hem hangs by its phase, in sixteenths of a pixel
   std::array<int8_t, 256> weave_{};     // 16 by 16 threads
+  static constexpr int BESIDE = 40;
   roomy::List<uint16_t> phase_;       // the phase of every column of one half
   roomy::List<uint8_t> glow_x_, glow_y_, shade_y_, side_;
   roomy::List<int16_t> lean_, wander_;  // per row: how far the free edge swings (sixteenths), and how the folds drift
   roomy::List<uint8_t> slat_, light_;   // per row of a blind: how much of it a slat covers (of 32), and its light
+  std::array<uint16_t, 256 + 2 * BESIDE> tone_{};  // the cloth's colours with their ends drawn out, so a thread needs no clamp
+  roomy::List<uint8_t> run_;            // a row of folds, lit, for the four rows it stands for
   bool swinging_ = false;
+  int least_lean_ = 0;
 
   int W() const { return spec.w; }
   int H() const { return spec.h; }
@@ -303,7 +333,7 @@ class Scene {
   void tables() {
     using namespace cover_look;
     const Palette &c = spec.colors;
-    day_ = spec.light == NIGHT ? 0.10f : spec.light == DUSK ? 0.55f : 1.0f;
+    day_ = daylight(spec.light);
     if (spec.real) {
       sun_ = lux(c.orb);
       // By day the room takes its light from the window; in the evening a lamp is on.
@@ -322,6 +352,7 @@ class Scene {
     }
     for (int y = 0; y < 16; ++y) for (int x = 0; x < 16; ++x)
       weave_[y * 16 + x] = spec.real ? int8_t(int(scatter(x, y) % 9) - 4 + ((x ^ y) & 1 ? 3 : -3)) : int8_t(0);
+    for (int i = 0; i < int(tone_.size()); ++i) tone_[i] = cloth_[std::clamp(i - BESIDE, 0, 255)];
     const bool side = across(spec.way);
     lean_.assign(H(), 0);
     wander_.assign(H(), 0);
@@ -559,7 +590,7 @@ class Scene {
     p = over((cloth_bar ? cloth_ : metal_)[std::clamp(tube_light(t, spec.real) + dither(x, y), 0, 255)], p, uint32_t(on * 32 + 0.5f));
   }
   // The corners of the picture take the card's colour, so it needs no mask when it is drawn.
-  void corners(uint16_t *out) const {
+  void corners(const Into &out) const {
     const int r = std::min({spec.radius, W() / 2, H() / 2});
     if (!spec.real || r < 2) return;
     const uint16_t ground = bare(rgb(spec.ground));
@@ -567,50 +598,89 @@ class Scene {
       const float dy = r - y - 0.5f, reach = r - std::sqrt(std::max(0.0f, float(r) * r - dy * dy));
       const int whole = int(reach);
       const uint32_t part = uint32_t((reach - whole) * 32);
-      for (int s = 0; s < 2; ++s) {
-        uint16_t *row = out + size_t(s ? H() - 1 - y : y) * W();
-        for (int x = 0; x < whole; ++x) row[x] = row[W() - 1 - x] = ground;
-        row[whole] = over(ground, row[whole], part);
-        row[W() - 1 - whole] = over(ground, row[W() - 1 - whole], part);
+      for (const int at_y : {y, H() - 1 - y}) {
+        if (at_y < out.y0 || at_y >= out.y1) continue;
+        const auto row = out.row(at_y);
+        auto put = [&](int x, uint32_t k) { if (x >= out.x0 && x < out.x1) row[x] = over(ground, row[x], k); };
+        for (int x = 0; x < whole; ++x) { put(x, 32); put(W() - 1 - x, 32); }
+        put(whole, part);
+        put(W() - 1 - whole, part);
       }
     }
   }
 
   // ---- a moment ----
   float gloom_ = 1;  // how bright the room still is, of what it is with the window open
-  void under(uint16_t *out, float covered, const Moment &now) {
-    const size_t line = size_t(W()) * 2;
-    gloom_ = 1;
-    if (spec.real && spec.kind != cover_look::GATE && spec.light != cover_look::NIGHT) {
-      const float open = 1 - covered, slit = spec.kind == cover_look::BLIND ? now.tilt / 100 * 0.6f * covered : 0;
-      gloom_ = (0.44f + 0.62f * day_ * (0.36f + 0.64f * clamp01(open + slit))) / (0.44f + 0.62f * day_);
-    }
-    const uint32_t keep = uint32_t(std::lround(64 * std::pow(gloom_, 1 / 2.2f)));
-    if (keep >= 64) { std::memcpy(out, back_, line * H()); return; }
+  // What stands behind the cover, dimmed with the room, but for what the cover hides whole (hidden()).
+  void under(const Into &out, float covered, const Moment &now) {
+    gloom_ = gloom(spec, covered, now.tilt);
+    const uint32_t keep = dimmed(gloom_);
     const int gx0 = std::max(0, int(std::lround(at.glass.x))), gx1 = std::min(W(), int(std::lround(at.glass.right())));
     const int gy0 = std::max(0, int(std::lround(at.glass.y))), gy1 = std::min(H(), int(std::lround(at.glass.bottom())));
-    for (int y = 0; y < H(); ++y) {
+    const Hidden hide = hidden(covered);
+    for (int y = out.y0; y < out.y1; ++y) {
       const uint16_t *from = back_ + size_t(y) * W();
-      uint16_t *to = out + size_t(y) * W();
+      const auto row = out.row(y);
       const bool pane = y >= gy0 && y < gy1 && gx1 > gx0;
-      const int a = pane ? gx0 : W(), b = pane ? gx1 : W();
-      for (int x = 0; x < a; ++x) to[x] = dim(from[x], keep, x, y);
-      if (pane) std::memcpy(to + a, from + a, size_t(b - a) * 2);
-      for (int x = b; x < W(); ++x) to[x] = dim(from[x], keep, x, y);
+      auto copy = [&](int a, int b) { if (a < b) std::memcpy(&row[a], from + a, size_t(b - a) * 2); };
+      auto shade = [&](int a, int b) { for (int x = a; x < b; ++x) row[x] = dim(from[x], keep, x, y); };
+      auto part = [&](int a, int b) {
+        a = std::max(a, out.x0); b = std::min(b, out.x1);
+        if (a >= b) return;
+        if (keep >= 64) { copy(a, b); return; }
+        if (!pane) { shade(a, b); return; }
+        shade(a, std::min(b, gx0)); copy(std::max(a, gx0), std::min(b, gx1)); shade(std::max(a, gx1), b);
+      };
+      int x = 0;
+      if (y >= hide.y0 && y < hide.y1) for (int n = 0; n < hide.count; ++n) { part(x, hide.from[n]); x = hide.to[n]; }
+      part(x, W());
     }
   }
+  // The part of the picture no pixel of the view shows through: the cloth of a curtain, a shade, a shutter or a door.
+  struct Hidden { int y0 = 0, y1 = 0, count = 0, from[2]{}, to[2]{}; };
+  Hidden hidden(float covered) const {
+    Hidden h;
+    if (cover_look::across(spec.way)) {
+      if (spec.kind == cover_look::GATE) return h;
+      const int least = std::max(16, int((at.gathered + std::fabs(at.track.shut - at.track.open) * covered) * 16) + least_lean_) >> 4;
+      h.y0 = std::max(0, int(at.top)); h.y1 = std::min(H(), full_rows_to());
+      auto add = [&](int a, int b) { a = std::max(a, h.count ? h.to[h.count - 1] : 0); b = std::min(b, W()); if (a < b) { h.from[h.count] = a; h.to[h.count++] = b; } };
+      if (spec.way != cover_look::RIGHT) add(hangs_from(false), hangs_from(false) + least);
+      if (spec.way != cover_look::LEFT) add(hangs_from(true) - least, hangs_from(true));
+      return h;
+    }
+    if (spec.slats || spec.kind == cover_look::BLIND || spec.kind == cover_look::AWNING) return h;
+    const Fall f = fall(covered);
+    const int start = spec.way == cover_look::UP ? int(std::lround(at.run.bottom())) - f.body : int(std::lround(at.run.y));
+    h.y0 = std::max(0, start); h.y1 = std::min(H(), start + f.body);
+    h.from[0] = std::max(0, int(std::lround(at.run.x))); h.to[0] = std::min(W(), int(std::lround(at.run.right())));
+    h.count = h.from[0] < h.to[0] ? 1 : 0;
+    return h;
+  }
+  // What falls: how many rows of it there are, the last of which are its bar.
+  struct Fall { float high; int rows, bar, body; };
+  Fall fall(float covered) const {
+    using namespace cover_look;
+    const float edge = at.track.edge(covered);  // the middle of the bar
+    const float ph = spec.slats ? at.run.h : spec.way == UP ? at.run.bottom() - edge + at.bar / 2 : edge + at.bar / 2 - at.run.y;
+    const int rows = int(std::ceil(ph)), bar = spec.slats ? 0 : std::max(2, int(std::lround(at.bar)));
+    return {ph, rows, bar, std::max(0, rows - (spec.kind == AWNING ? 0 : bar))};
+  }
+  int full_rows_to() const { return int(std::floor(at.hem - 1 - spec.mm * 2)); }  // above it no wave of the hem cuts in
   // How far the free edge of a curtain swings at every row (ha: shapes/curtain.ts): its hem drags behind a moving
   // cloth and swings out after it. A gate is stiff.
   void sway(const Moment &now) {
     const bool moves = std::fabs(now.velocity) > 0.02f && spec.kind != cover_look::GATE;
     if (!moves && !swinging_) return;
     swinging_ = moves;
+    least_lean_ = 0;
     const float unit = (at.hem - at.top) / 180, v = std::clamp(now.velocity, -1.5f, 1.5f);
     const float swing = std::min(4.8f, std::fabs(v) * 2.6f);
     for (int y = 0; y < H(); ++y) {
       const float t = clamp01((y - at.top) / std::max(1.0f, at.hem - at.top));
       const float off = moves ? v * 4.6f * t * std::sqrt(t) + swing * std::sin(t * PI * 1.2f + now.phase) * t * 1.4f * std::sqrt(std::sqrt(t)) : 0;
       lean_[y] = int16_t(std::lround(off * unit * 16));
+      least_lean_ = std::min<int>(least_lean_, lean_[y]);
     }
   }
   // The folds of one half at this width: where each column stands in its fold, and how a fold is lit. Gathered, they
@@ -642,45 +712,82 @@ class Scene {
   int hangs_from(bool mirror) const { return int(std::lround(mirror ? at.left + at.width : at.left)); }
   int wide16(float reach, int y) const { return std::max(16, int(reach * 16) + lean_[y]); }
   // The shade a half throws on what is beside it, from the very column its cloth ends in.
-  void cast(uint16_t *out, float reach, bool mirror) {
+  void cast(const Into &out, float reach, bool mirror) {
     const int from = hangs_from(mirror);
     const int far = std::max(3, int(spec.mm * (spec.real ? 5 : 3)));
-    const int y0 = std::max(0, int(at.rail.bottom())), y1 = std::min(H(), int(at.hem)), fade = std::max(2, int(spec.mm * 4));
-    for (int k = 0; k < far; ++k) {
-      const float deep = (spec.real ? 22 : 20) * float(far - k) * (far - k) / (far * far);
-      for (int y = y0; y < y1; ++y) {
-        const int past = (wide16(reach, y) >> 4) + k, x = mirror ? from - 1 - past : from + past;
-        if (x < 0 || x >= W()) continue;
-        if (!spec.real && (x < at.frame.x || x >= at.frame.right() || y < at.frame.y || y >= at.frame.bottom())) continue;
-        const int near = std::min(y1 - y, y - y0 + 1);
-        const uint32_t keep = 64 - uint32_t(near < fade ? deep * near / fade : deep);
-        auto &p = out[size_t(y) * W() + x];
-        p = dim(p, keep, x, y);
+    const int top = std::max(0, int(at.rail.bottom())), end = std::min(H(), int(at.hem)), fade = std::max(2, int(spec.mm * 4));
+    std::array<float, 96> deep;  // the shade by its distance from the edge
+    const int wide = std::min<int>(far, int(deep.size()));
+    for (int k = 0; k < wide; ++k) deep[k] = (spec.real ? 22 : 20) * float(far - k) * (far - k) / (far * far);
+    const int left = spec.real ? out.x0 : std::max(out.x0, int(std::ceil(at.frame.x))), right = spec.real ? out.x1 : std::min(out.x1, int(std::ceil(at.frame.right())));
+    for (int y = std::max(top, out.y0); y < std::min(end, out.y1); ++y) {
+      if (!spec.real && (y < at.frame.y || y >= at.frame.bottom())) continue;
+      const int near = std::min(end - y, y - top + 1), past = wide16(reach, y) >> 4;
+      const auto row = out.row(y);
+      for (int k = 0; k < wide; ++k) {
+        const int x = mirror ? from - 1 - past - k : from + past + k;
+        if (x < left || x >= right) continue;
+        row[x] = dim(row[x], 64 - uint32_t(near < fade ? deep[k] * near / fade : deep[k]), x, y);
       }
     }
   }
-  void cloth(uint16_t *out, float reach, bool mirror) {
-    const int y0 = std::max(0, int(at.top)), y1 = std::min(H(), int(std::ceil(at.hem)));
+  void cloth(const Into &out, float reach, bool mirror, bool quick) {
+    const int y0 = std::max(out.y0, int(at.top)), y1 = std::min(out.y1, int(std::ceil(at.hem)));
     const int gleam = int(spec.real ? day_ * 46 : 0), lip = std::max(1, int(spec.mm * 0.4f)), room = int(256 * gloom_);
     const int band = spec.real ? std::max(3, int(spec.mm * 5)) : std::max(2, int(spec.mm * 2)), hem_row = int(at.hem) - band;
-    const int from = hangs_from(mirror), last = int(phase_.size()) - 1;
-    const int lowest = int(std::floor(at.hem - 1 - spec.mm * 2));
+    const int from = hangs_from(mirror), last = int(phase_.size()) - 1, lowest = full_rows_to(), step = mirror ? -1 : 1;
+    // The columns of this part, counted from where the cloth hangs.
+    const int first = std::max(0, mirror ? from - out.x1 : out.x0 - from), end = mirror ? from - out.x0 : out.x1 - from;
+    int block = -1, made = 0;  // the four rows run_ stands for, and the column it was worked out to
     for (int y = y0; y < y1; ++y) {
-      uint16_t *row = out + size_t(y) * W();
+      const auto row = out.row(y);
       const int wide = wide16(reach, y), whole = wide >> 4;
       const uint32_t part = uint32_t(wide & 15) * 2;
-      const uint32_t pull = uint32_t(reach * 16 * 65536 / wide);  // the cloth swings with its edge: columns stretch
-      const uint8_t *threads = reinterpret_cast<const uint8_t *>(&weave_[(y & 15) * 16]);
-      const int shade = shade_y_[y] * room >> 8, drift = wander_[y], glow = glow_y_[y] * gleam >> 8;
+      const int q = quick ? y & ~3 : y;  // the row its folds are worked out for
+      const uint32_t pull = uint32_t(reach * 16 * 65536 / wide16(reach, q));  // the cloth swings with its edge: columns stretch
+      const int shade = shade_y_[q] * room >> 8, drift = wander_[q], glow = glow_y_[q] * gleam >> 8;
       const int line = y == hem_row ? (spec.real ? -14 : -26) : y > hem_row ? (spec.real ? -4 : 0) : 0;
       const bool hemmed = y >= lowest;
       const int below = int(at.hem * 16) - y * 16;
-      for (int c = 0; c <= whole; ++c) {
+      int grain[16];  // the threads, the glass's missing bits and the hem's seam: the same every sixteen columns
+      for (int i = 0; i < 16; ++i) grain[i] = line + weave_[(y & 15) * 16 + i] + dither(i, y);
+      auto light = [&](int c, int x) {
+        const uint8_t ph = uint8_t((phase_[std::min(last, int(c * pull >> 16))] + drift) >> 8);
+        return std::pair<int, uint8_t>{(fold_[ph] * shade >> 8) + (glow_x_[x] * glow >> 8) + grain[x & 15], ph};
+      };
+      // The run in the middle: whole pixels of cloth, most of every frame.
+      int c = first;
+      const int plain = hemmed ? c : std::min({end, whole - lip, int((uint32_t(last) << 16) / pull)});
+      if (c < plain) {
+        const uint16_t *phase = phase_.data();
+        const uint8_t *lit = glow_x_.data(), *fold = fold_.data();
+        const uint16_t *tone = &cloth_[0];
+        uint32_t col = uint32_t(c) * pull;
+        int x = mirror ? from - 1 - c : from + c;
+        uint16_t *to = &row[x];
+        if (quick) {
+          if (block != y >> 2 || made < plain) {
+            block = y >> 2; made = plain;
+            if (int(run_.size()) < plain) run_.resize(size_t(plain));
+            for (int k = c, at_x = x; k < plain; ++k, col += pull, at_x += step) {
+              const uint8_t ph = uint8_t((phase[col >> 16] + drift) >> 8);
+              run_[k] = uint8_t(std::min(255, (fold[ph] * shade >> 8) + (lit[at_x] * glow >> 8)));
+            }
+          }
+          const uint8_t *run = run_.data();
+          int16_t thread[16];
+          for (int i = 0; i < 16; ++i) thread[i] = int16_t(std::clamp(grain[(x + i * step) & 15], -BESIDE, BESIDE - 1) + BESIDE);
+          for (int i = 0; c < plain; ++c, i = (i + 1) & 15, to += step) *to = tone_[run[c] + thread[i]];
+        }
+        for (; c < plain; ++c, col += pull, x += step, to += step) {
+          const uint8_t ph = uint8_t((phase[col >> 16] + drift) >> 8);
+          const int l = (fold[ph] * shade >> 8) + (lit[x] * glow >> 8) + grain[x & 15];
+          *to = tone[l < 0 ? 0 : l > 255 ? 255 : l];
+        }
+      }
+      for (; c <= whole && c < end; ++c) {
         const int x = mirror ? from - 1 - c : from + c;
-        if (x < 0 || x >= W()) continue;
-        const int col = std::min(last, int(uint32_t(c) * uint64_t(pull) >> 16));
-        const uint8_t ph = uint8_t((phase_[col] + drift) >> 8);
-        int l = (fold_[ph] * shade >> 8) + (glow_x_[x] * glow >> 8) + line + int8_t(threads[x & 15]) + dither(x, y);
+        auto [l, ph] = light(c, x);
         if (whole - c <= lip) l += spec.real ? 12 : 60;
         const uint16_t color = cloth_[std::clamp(l, 0, 255)];
         uint32_t on = c == whole ? part : 32;
@@ -695,14 +802,14 @@ class Scene {
   }
   // A gate's half: boards with a pointed or a round top on two rails, and a post at its free end. It does not fold:
   // what slides out of sight is out of sight.
-  void leaf(uint16_t *out, float reach, bool mirror) {
+  void leaf(const Into &out, float reach, bool mirror) {
     const float half = spec.way == cover_look::SIDES ? at.width / 2 : at.width, pitch = std::max(5.0f, spec.mm * (spec.real ? 4.2f : 3.6f)), board = pitch * (spec.real ? 0.68f : 0.5f);
     const float high = at.hem - at.top;
-    const int y0 = std::max(0, int(at.top - spec.mm * 2)), y1 = std::min(H(), int(at.hem));
+    const int y0 = std::max(out.y0, int(at.top - spec.mm * 2)), y1 = std::min(out.y1, int(at.hem));
     const float rail = std::max(3.0f, spec.mm * 1.8f), r1 = at.top + high * 0.16f, r2 = at.top + high * 0.76f, post = std::max(3.0f, spec.mm * 1.7f);
     for (int c = 0; c < int(reach); ++c) {
       const int x = mirror ? int(at.left + at.width) - 1 - c : int(at.left) + c;
-      if (x < 0 || x >= W()) continue;
+      if (x < out.x0 || x >= out.x1) continue;
       const float along = half - reach + c + 0.5f, k = std::fmod(along, pitch), off = std::fabs(k - board / 2);
       const bool end = reach - c <= post;
       const float tip = end ? at.top - spec.mm * 1.6f : at.top + (spec.real ? off * 0.6f : board / 2 - std::sqrt(std::max(0.0f, board * board / 4 - off * off)));
@@ -714,20 +821,20 @@ class Scene {
         int l = end ? 84 + int(60 * std::sin(PI * clamp01((reach - c) / post))) : on > 0 ? (spec.real ? 128 : 150) - int(60 * clamp01((k - board * 0.55f) / board)) : 88;
         if (end && spec.real) l -= 20;
         l += grain + (spec.real ? int(scatter(x, y >> 3) % 9) - 4 : 0) + dither(x, y);
-        auto &p = out[size_t(y) * W() + x];
+        auto &p = out.at(x, y);
         p = over(cloth_[std::clamp(l, 0, 255)], p, on_rail && on < 1 ? 32 : uint32_t(on * 32));
       }
     }
   }
   // What comes from above (or from below): a shade, slats, boards, a garage door or an awning, and its bottom bar.
-  void falls(uint16_t *out, float covered, float tilt) {
+  void falls(const Into &out, float covered, float tilt) {
     using namespace cover_look;
     const Box &r = at.run;
     const bool up = spec.way == UP;
-    const float edge = at.track.edge(covered);  // the middle of the bar
-    const float ph = spec.slats ? r.h : up ? r.bottom() - edge + at.bar / 2 : edge + at.bar / 2 - r.y;
-    const int rows = int(std::ceil(ph)), bar = spec.slats ? 0 : std::max(2, int(std::lround(at.bar)));
+    const auto [ph, rows, bar, body] = fall(covered);
     const int x0 = std::max(0, int(std::lround(r.x))), x1 = std::min(W(), int(std::lround(r.right()))), w = x1 - x0;
+    const int a = std::max(x0, out.x0), b = std::min(x1, out.x1);  // of them, the columns asked for
+    auto outside = [&](int y) { return y < out.y0 || y >= out.y1; };
     const int room = int(256 * gloom_), glow_all = int(spec.real ? day_ * 62 : 0);
     auto row_of = [&](int from_top) { return up ? int(std::lround(r.bottom())) - 1 - from_top : int(std::lround(r.y)) + from_top; };
     // The shade under the edge.
@@ -735,13 +842,12 @@ class Scene {
       const int far = std::max(3, int(spec.mm * (spec.real ? 5 : 3)));
       for (int k = 0; k < far; ++k) {
         const int y = row_of(rows + k);
-        if (y < 0 || y >= H() || (!spec.real && (y < at.frame.y || y >= at.frame.bottom()))) continue;
+        if (outside(y) || (!spec.real && (y < at.frame.y || y >= at.frame.bottom()))) continue;
         const uint32_t keep = 64 - uint32_t((spec.real ? 22 : 18) * (far - k) * (far - k) / (far * far));
-        uint16_t *row = out + size_t(y) * W();
-        for (int x = x0; x < x1; ++x) row[x] = dim(row[x], keep, x, y);
+        const auto row = out.row(y);
+        for (int x = a; x < b; ++x) row[x] = dim(row[x], keep, x, y);
       }
     }
-    const int body = std::max(0, rows - (spec.kind == AWNING ? 0 : bar));
     const float top_shade = std::max(4.0f, r.h / 10);
     auto shaded = [&](int k) { return (spec.real ? 0.74f : 0.70f) + (spec.real ? 0.26f : 0.30f) * smooth(0, top_shade, float(k)); };
     if (spec.kind == BLIND) {
@@ -749,15 +855,15 @@ class Scene {
       const int c1 = x0 + w * 17 / 100, c2 = x0 + w * 83 / 100, cord = std::max(1, int(spec.mm * (spec.real ? 0.6f : 0.25f)));
       for (int k = 0; k < body; ++k) {
         const int y = row_of(k);
-        if (y < 0 || y >= H()) continue;
-        uint16_t *row = out + size_t(y) * W();
+        if (outside(y)) continue;
+        const auto row = out.row(y);
         const uint32_t on = slat_[k];
         const int base = int(light_[k] * shaded(k)) * room >> 8, glow = glow_y_[y] * (glow_all * 2 / 5) >> 8;
-        if (on) for (int x = x0; x < x1; ++x) {
+        if (on) for (int x = a; x < b; ++x) {
           const uint16_t color = cloth_[std::clamp(base - side_[x] / 2 + (glow_x_[x] * glow >> 8) + (spec.real ? int8_t(weave_[(x >> 3 & 15) * 16 + 5]) >> 1 : 0) + dither(x, y), 0, 255)];
           row[x] = on >= 32 ? color : over(color, row[x], on);
         }
-        for (const int c : {c1, c2}) for (int x = c; x < c + cord; ++x) row[x] = over(cloth_[spec.real ? 96 : 20], row[x], spec.real ? 30 : 20);
+        for (const int c : {c1, c2}) for (int x = std::max(c, out.x0); x < std::min(c + cord, out.x1); ++x) row[x] = over(cloth_[spec.real ? 96 : 20], row[x], spec.real ? 30 : 20);
       }
     } else {
       const int n = std::clamp(int(w / std::max(6.0f, spec.mm * (spec.real ? 8 : 6))) | 1, 7, 15);  // an awning's stripes
@@ -765,8 +871,8 @@ class Scene {
       const float stripe = float(w) / n, quarter = w / 4.0f;
       for (int k = 0; k < body; ++k) {
         const int y = row_of(k);
-        if (y < 0 || y >= H()) continue;
-        uint16_t *row = out + size_t(y) * W();
+        if (outside(y)) continue;
+        const auto row = out.row(y);
         const float from = ph - bar - k - 0.5f;  // from the free edge, so the pattern travels along
         const uint8_t *threads = reinterpret_cast<const uint8_t *>(&weave_[(y & 15) * 16]);
         const int glow = glow_y_[y] * glow_all >> 8;
@@ -774,7 +880,7 @@ class Scene {
           const int base = int((spec.real ? LIT * 0.98f : 128) * shaded(k) * (1 - 0.10f * k / std::max(1, rows))) * room >> 8;
           const float left = ph - k - 0.5f;
           const bool valance = left < stripe * 0.95f;
-          for (int x = x0; x < x1; ++x) {
+          for (int x = a; x < b; ++x) {
             const float s = (x - x0 + 0.5f) / stripe, in = s - std::floor(s), q = in * 2 - 1;
             uint32_t on = 32;
             if (left < stripe / 2 + 1) {
@@ -801,7 +907,7 @@ class Scene {
         }
         base = int(base * shaded(k)) * room >> 8;
         const float py = std::min(p, 1 - p) * pitch, inset = std::max(2.0f, pitch * 0.16f), bevel = std::max(1.2f, spec.mm * 0.4f);
-        for (int x = x0; x < x1; ++x) {
+        for (int x = a; x < b; ++x) {
           int l = base - side_[x] + dither(x, y);
           if (solid) l += (glow_x_[x] * glow >> 8) + int8_t(threads[x & 15]) + (spec.real ? 0 : 0);
           else if (spec.kind == GARAGE && py > inset) {
@@ -815,13 +921,13 @@ class Scene {
     if (spec.kind == AWNING) return;
     for (int k = body; k < rows; ++k) {
       const int y = row_of(k);
-      if (y < 0 || y >= H()) continue;
-      uint16_t *row = out + size_t(y) * W();
+      if (outside(y)) continue;
+      const auto row = out.row(y);
       float t = (k - body + 0.5f) / std::max(1, rows - body);
       if (up) t = 1 - t;
       const int l = tube_light(t, spec.real) * (spec.real ? int(room * 0.86f) : 256) >> 8;
       const int more = spec.real ? 0 : 1;
-      for (int x = std::max(0, x0 - more); x < std::min(W(), x1 + more); ++x) row[x] = cloth_[std::clamp(l + dither(x, y), 0, 255)];
+      for (int x = std::max(out.x0, x0 - more); x < std::min(out.x1, x1 + more); ++x) row[x] = cloth_[std::clamp(l + dither(x, y), 0, 255)];
     }
   }
   // A blind's slats in `rows` of it: they hang at their own places from the top, and the bottom bar gathers the lowest

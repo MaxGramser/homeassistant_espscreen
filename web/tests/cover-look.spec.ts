@@ -25,10 +25,9 @@ describe("what a cover does by itself", () => {
     expect(coverCloses({ closes: "right" }, "blind")).toBe("top");
     expect(coverCloses({ cover_kind: "curtain", closes: "left" }, "blind")).toBe("left");
   });
-  it("starts flat without windows, with a window, and almost real from 8 inches", () => {
-    const four = SHAPES.guition, ten = SHAPES.jc8012p4a1;
-    expect([usualLook(false, ten), usualLook(true, four), usualLook(true, ten)]).toEqual(["flat", "window", "real"]);
-    expect([coverLook({ cover_look: "flat" }, true, ten), coverLook({ cover_look: "real" }, false, four)]).toEqual(["flat", "flat"]);
+  it("starts flat without windows and with a window elsewhere; almost real is only a choice", () => {
+    expect([usualLook(false), usualLook(true)]).toEqual(["flat", "window"]);
+    expect([coverLook({ cover_look: "flat" }, true), coverLook({ cover_look: "real" }, false), coverLook({ cover_look: "real" }, true)]).toEqual(["flat", "flat", "real"]);
   });
   it("is never stored, and no other tile keeps a cover's choices", () => {
     expect(canonicalOptions("cover.a", { cover_kind: "auto", closes: "left", cover_look: "auto", fabric: "blue" })).toEqual({ closes: "left", fabric: "blue" });

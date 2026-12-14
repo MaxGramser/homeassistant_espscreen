@@ -13,6 +13,7 @@
 // the chip, as the library does, they took the internal RAM a Guition 4848S040 has least of down to 33 KB at a camera's
 // full-screen stills, against 42 KB with BMP (2026-10-28).
 #include "picture_engine.h"
+#include "picture_mix.h"
 #if defined(PICTURE_ENGINE_S3) && defined(SCREEN_PICTURES)
 #include "esphome/core/log.h"
 
@@ -145,6 +146,24 @@ int blit(Client, const Block &b) {
       continue;
     }
     for (int i = 0; i < b.bw; ++i) to[i] = static_cast<uint16_t>(from[i] << 8 | from[i] >> 8);
+  }
+  return ESP_OK;
+}
+
+// Three rows inside the chip, the two looks' and the mixed one: a pixel at a time out of PSRAM takes twice as long.
+constexpr int MIX_W = 800;
+Client mixer() { return heap_caps_aligned_alloc(ALIGN, MIX_W * 2 * 3, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT); }
+int mix(Client client, const Mix &m) {
+  if (!client || !m.from || !m.to || !m.out || m.w <= 0 || m.h <= 0 || m.w > MIX_W || m.x < 0 || m.y < 0 || m.x + m.w > m.out_w ||
+      m.y + m.h > m.out_h || static_cast<size_t>(m.out_w) * m.out_h * 2 > m.out_size)
+    return ESP_ERR_INVALID_ARG;
+  auto *a = static_cast<uint16_t *>(client), *b = a + MIX_W, *c = b + MIX_W;
+  const size_t row = static_cast<size_t>(m.w) * 2;
+  for (int y = 0; y < m.h; ++y) {
+    memcpy(a, static_cast<const uint16_t *>(m.from) + static_cast<size_t>(y) * m.w, row);
+    memcpy(b, static_cast<const uint16_t *>(m.to) + static_cast<size_t>(y) * m.w, row);
+    picture_mix::row(a, b, c, m.w, m.by, m.swap);
+    memcpy(static_cast<uint16_t *>(m.out) + static_cast<size_t>(m.y + y) * m.out_w + m.x, c, row);
   }
   return ESP_OK;
 }

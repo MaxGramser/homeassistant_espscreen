@@ -6,13 +6,15 @@
 import { t } from "../i18n";
 import { useLayoutbotStore } from "../stores/layoutbot";
 
-defineProps<{ docked?: boolean }>();
+// `beside`: the inspector is open. On a wide page the key stands left of it (`--bot-right`, LayoutBot.vue); where the
+// inspector covers the page the key is not shown over it.
+defineProps<{ docked?: boolean; beside?: boolean }>();
 const bot = useLayoutbotStore();
 function toggle() { bot.open = !bot.open; }
 </script>
 
 <template>
-  <button type="button" class="bot-fab" :class="{ docked, busy: bot.busy, open: bot.open, asleep: !bot.ready }"
+  <button type="button" class="bot-fab" :class="{ docked, beside, busy: bot.busy, open: bot.open, asleep: !bot.ready }"
     :aria-label="t('editor.layoutbot.open')" :aria-expanded="bot.open" :title="t('editor.layoutbot.open')" @click="toggle">
     <span class="bot-ring" aria-hidden="true"></span>
     <svg class="bot-body" viewBox="0 0 40 40" aria-hidden="true">
@@ -28,7 +30,7 @@ function toggle() { bot.open = !bot.open; }
 
 <style scoped>
 /* ---- the bot ---- */
-.bot-fab { position: fixed; z-index: 60; right: 24px; bottom: 24px; width: 56px; height: 56px; border: 0; border-radius: 50%; padding: 0; cursor: pointer;
+.bot-fab { position: fixed; z-index: 60; right: var(--bot-right, 24px); bottom: 24px; width: 56px; height: 56px; border: 0; border-radius: 50%; padding: 0; cursor: pointer;
   display: grid; place-items: center; color: white; background: linear-gradient(140deg, var(--bot-a), var(--bot-b));
   box-shadow: 0 10px 28px color-mix(in srgb, var(--bot-b) 38%, transparent), 0 2px 6px rgba(20, 24, 40, .18);
   animation: bot-float 3.6s ease-in-out infinite; transition: transform .2s cubic-bezier(.3, 1.4, .5, 1), box-shadow .2s; }
@@ -74,6 +76,7 @@ function toggle() { bot.open = !bot.open; }
 .bot-fab.docked:hover { transform: none; }
 .bot-fab.docked .bot-ring { border-radius: 16px; }
 .bot-fab.docked.busy { animation: none; }
+@media (max-width: 960px) { .bot-fab.beside:not(.docked):not(.open) { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .bot-fab, .bot-fab.busy, .bot-body .eye, .bot-body .bulb, .bot-ring, .bot-z { animation: none !important; }
 }

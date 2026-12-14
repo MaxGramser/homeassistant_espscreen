@@ -1,96 +1,123 @@
 // Generated firmware profile dispatch.
 #include "font.h"
-struct FirmwareUi { lv_obj_t *room, *time, *prev, *next, *number; void (*bind)(); void (*cells)(); const char *look; };
-namespace standard_118 {
-#include "standard_118/ui.h"
+// A glyph's or a picture's place in its profile's font pack, until take_fonts() makes it an address.
+#define PACKED(place) (reinterpret_cast<const uint8_t *>(uintptr_t(place)))
+struct FirmwareUi { lv_obj_t *room, *time, *prev, *next, *number; void (*bind)(); void (*cells)(); };
+struct FirmwareProfile { const char *key; const char *look; int dpi; size_t fonts; void (*take_fonts)(const uint8_t *); FirmwareUi (*setup)(lv_obj_t *); };
+namespace profile_crowpanel101 {
+#include "crowpanel101/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_124 {
-#include "standard_124/ui.h"
+namespace profile_reterminale1001 {
+#include "reterminale1001/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_133 {
-#include "standard_133/ui.h"
+namespace profile_waveshare7 {
+#include "waveshare7/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace compact_143 {
-#include "compact_143/ui.h"
+namespace profile_cyd {
+#include "cyd/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_144 {
-#include "standard_144/ui.h"
+namespace profile_waveshare28 {
+#include "waveshare28/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace compact_146 {
-#include "compact_146/ui.h"
+namespace profile_freenovefnk0104s {
+#include "freenovefnk0104s/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_149 {
-#include "standard_149/ui.h"
+namespace profile_hosyond40 {
+#include "hosyond40/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_165 {
-#include "standard_165/ui.h"
+namespace profile_jc8012p4a1v3 {
+#include "jc8012p4a1v3/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_170 {
-#include "standard_170/ui.h"
+namespace profile_jc3248w535 {
+#include "jc3248w535/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_172 {
-#include "standard_172/ui.h"
+namespace profile_guition {
+#include "guition/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_187 {
-#include "standard_187/ui.h"
+namespace profile_jc1060p470v2 {
+#include "jc1060p470v2/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_189 {
-#include "standard_189/ui.h"
+namespace profile_waveshare7b {
+#include "waveshare7b/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_210 {
-#include "standard_210/ui.h"
+namespace profile_sensecapd1 {
+#include "sensecapd1/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_217 {
-#include "standard_217/ui.h"
+namespace profile_waveshare5 {
+#include "waveshare5/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_235 {
-#include "standard_235/ui.h"
+namespace profile_reterminald1001 {
+#include "reterminald1001/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_254 {
-#include "standard_254/ui.h"
+namespace profile_wavesharep47 {
+#include "wavesharep47/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_255 {
-#include "standard_255/ui.h"
+namespace profile_waveshare43 {
+#include "waveshare43/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-namespace standard_294 {
-#include "standard_294/ui.h"
+namespace profile_jc4880p443 {
+#include "jc4880p443/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
-static FirmwareUi setup_firmware_ui(lv_obj_t *root, int dpi) {
-if (dpi == 118) { using namespace standard_118; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 124) { using namespace standard_124; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 133) { using namespace standard_133; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 143) { using namespace compact_143; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "compact"}; }
-if (dpi == 144) { using namespace standard_144; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 146) { using namespace compact_146; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "compact"}; }
-if (dpi == 149) { using namespace standard_149; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 165) { using namespace standard_165; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 170) { using namespace standard_170; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 172) { using namespace standard_172; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 187) { using namespace standard_187; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 189) { using namespace standard_189; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 210) { using namespace standard_210; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 217) { using namespace standard_217; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 235) { using namespace standard_235; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 254) { using namespace standard_254; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 255) { using namespace standard_255; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-if (dpi == 294) { using namespace standard_294; setup_firmware_ui(root);
-return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells, "standard"}; }
-return {};
+namespace profile_waveshare43c {
+#include "waveshare43c/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
 }
+namespace profile_reterminalsticky {
+#include "reterminalsticky/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
+}
+namespace profile_design_254 {
+#include "design_254/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
+}
+namespace profile_wavesharep4 {
+#include "wavesharep4/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
+}
+namespace profile_tab5 {
+#include "tab5/ui.h"
+static FirmwareUi setup(lv_obj_t *root) { setup_firmware_ui(root); return {lbl_room, lbl_time, page_prev, page_next, page_number, bind_firmware_ui, setup_firmware_cells}; }
+}
+static const FirmwareProfile firmware_profiles[] = {
+{"crowpanel101", "standard", 118, profile_crowpanel101::font_pack_size, profile_crowpanel101::take_fonts, profile_crowpanel101::setup},
+{"reterminale1001", "standard", 124, profile_reterminale1001::font_pack_size, profile_reterminale1001::take_fonts, profile_reterminale1001::setup},
+{"waveshare7", "standard", 133, profile_waveshare7::font_pack_size, profile_waveshare7::take_fonts, profile_waveshare7::setup},
+{"cyd", "compact", 143, profile_cyd::font_pack_size, profile_cyd::take_fonts, profile_cyd::setup},
+{"waveshare28", "compact", 143, profile_waveshare28::font_pack_size, profile_waveshare28::take_fonts, profile_waveshare28::setup},
+{"freenovefnk0104s", "standard", 144, profile_freenovefnk0104s::font_pack_size, profile_freenovefnk0104s::take_fonts, profile_freenovefnk0104s::setup},
+{"hosyond40", "compact", 146, profile_hosyond40::font_pack_size, profile_hosyond40::take_fonts, profile_hosyond40::setup},
+{"jc8012p4a1v3", "standard", 149, profile_jc8012p4a1v3::font_pack_size, profile_jc8012p4a1v3::take_fonts, profile_jc8012p4a1v3::setup},
+{"jc3248w535", "standard", 165, profile_jc3248w535::font_pack_size, profile_jc3248w535::take_fonts, profile_jc3248w535::setup},
+{"guition", "standard", 170, profile_guition::font_pack_size, profile_guition::take_fonts, profile_guition::setup},
+{"jc1060p470v2", "standard", 170, profile_jc1060p470v2::font_pack_size, profile_jc1060p470v2::take_fonts, profile_jc1060p470v2::setup},
+{"waveshare7b", "standard", 170, profile_waveshare7b::font_pack_size, profile_waveshare7b::take_fonts, profile_waveshare7b::setup},
+{"sensecapd1", "standard", 172, profile_sensecapd1::font_pack_size, profile_sensecapd1::take_fonts, profile_sensecapd1::setup},
+{"waveshare5", "standard", 187, profile_waveshare5::font_pack_size, profile_waveshare5::take_fonts, profile_waveshare5::setup},
+{"reterminald1001", "standard", 189, profile_reterminald1001::font_pack_size, profile_reterminald1001::take_fonts, profile_reterminald1001::setup},
+{"wavesharep47", "standard", 210, profile_wavesharep47::font_pack_size, profile_wavesharep47::take_fonts, profile_wavesharep47::setup},
+{"waveshare43", "standard", 217, profile_waveshare43::font_pack_size, profile_waveshare43::take_fonts, profile_waveshare43::setup},
+{"jc4880p443", "standard", 217, profile_jc4880p443::font_pack_size, profile_jc4880p443::take_fonts, profile_jc4880p443::setup},
+{"waveshare43c", "standard", 217, profile_waveshare43c::font_pack_size, profile_waveshare43c::take_fonts, profile_waveshare43c::setup},
+{"reterminalsticky", "standard", 235, profile_reterminalsticky::font_pack_size, profile_reterminalsticky::take_fonts, profile_reterminalsticky::setup},
+{"design_254", "standard", 254, profile_design_254::font_pack_size, profile_design_254::take_fonts, profile_design_254::setup},
+{"wavesharep4", "standard", 255, profile_wavesharep4::font_pack_size, profile_wavesharep4::take_fonts, profile_wavesharep4::setup},
+{"tab5", "standard", 294, profile_tab5::font_pack_size, profile_tab5::take_fonts, profile_tab5::setup},
+};

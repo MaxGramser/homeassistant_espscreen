@@ -100,10 +100,9 @@ screen with older firmware gets the keys too until it is updated.
   `screen: {feature: vacuum_tile, else: buttons}` and `needs: {device: [...]}` for what the robot's device must hold
   (`catalogue.device_holds`, `Manager.device_has`). `components/smart_display/vacuum_tile.h` places every part without
   LVGL (`tests/test_vacuum_tile.cpp`); `module_vacuum_tile.cpp` paints it in two layers around the map's picture, which
-  the tile asks for as the source `vacuum:<entity>` at the map's exact size. The editor's `model/vacuum-tile.ts` ports
-  the plan and `TileVacuum.vue` draws it; `tests/test_editor_parity.py` (VacuumTile) compares both on every board's
-  shape. `tools/render/run.py --only vacuumtile` renders every face, picks, cleaning, an error and dark.
+  the tile asks for as the source `vacuum:<entity>` at the map's exact size. The editor shows the firmware's own
+  drawing of the tile, from its firmware preview. `tools/render/run.py --only vacuumtile` renders every face, picks, cleaning, an error and dark.
 - The editor's Preview draws the larger tile and opens the card as a screen does: it is built with the module (its
   `preview` in `modules.py`, both units), the add-on hands it the `vc` block without a hello
-  (`tile_message(..., vacuum_card_drawn=True)` in `firmware_preview`), and its map comes through
+  (`core.PreviewFeatures` in `firmware_preview`: the features a preview of the board draws), and its map comes through
   `api/firmware-preview/image` as any screen's, in ink for a board of e-paper. `web/wasm/test_vacuum_tile.mjs` holds it.

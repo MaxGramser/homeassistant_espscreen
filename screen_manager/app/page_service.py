@@ -5,12 +5,13 @@ services. This module owns capability gates and commit-before-delivery order;
 it does not import the server or keep another copy of a page document.
 """
 import button as button_tile
+import functools
 import time
 import picture_question
 import page_delivery
 import energy_history
 from doorbell import FEATURE as DOORBELL_FEATURE, with_missed
-from core import SECTIONS_FEATURE, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, HEADER_MAX_ITEMS, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
+from core import SECTIONS_FEATURE, has_module, bar_cards, bar_entities, plugin_tile, BAR_CARDS_FEATURE, BUILTIN, FIRMWARE_MAX_TILES, CAMERA_DOMAINS, FREE_PAGES_MIN_FIRMWARE, board_of, firmware_features, page_target, sizes_on, state_message, version_text
 from i18n import t, shown, english
 from page_layout import (FORMAT as PAGE_FORMAT, SECTION_SUMMARY_BYTES, GridAdaptationRequired, LayoutError, bar_items, compile_tiles, sections_of,
                          grid_of_record, grown, legacy_projection, screen_grid_of_record, validate_document, without_sections)
@@ -255,13 +256,19 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
     # Each entity's item names the tile whose card it opens, to a screen that takes cards from its top bar.
     cards = bar_cards(tiles) if BAR_CARDS_FEATURE in features else None
     # A doorbell's missed ring (docs/DOORBELL.md) first in every page's bar, for a screen that draws doorbells.
+    # It takes a place of the screen's own number of them (its hello, twelve on most boards), not of the six any screen has.
+    most = manager.ceilings(inbox)[2]
     missed = manager.doorbells.bar_item() if DOORBELL_FEATURE in features and hasattr(manager, 'doorbells') else None
     # A page's top bar is kept as sent when nothing it shows changed, or only sensors and it waits for its beat.
     bars = [cached['bars'][i] if not full and cached.get('missed') == missed and (dirty.isdisjoint(dependencies[i])
             or manager.paced((inbox, 'bar', i), dependencies[i], dirty)) else
-            with_missed(manager.header_message({'header': {'items': bar_items(page)}}, features, cards)['items'], missed, HEADER_MAX_ITEMS)
+            with_missed(manager.header_message({'header': {'items': bar_items(page)}}, features, cards)['items'], missed, most)
             for i, page in enumerate(record['layout']['pages'])]
     expected = record['revision']
+    # An alarm's tiles are drawn at the moment they go (page_delivery.Sender.synchronize): the rest of this round may have
+    # waited seconds for a forecast or a calendar.
+    urgent = {i: (tile, functools.partial(manager.tile_message, i, tile, lamps=lamps, features=features, inbox=inbox))
+              for i, tile in enumerate(tiles) if tile['entity'].startswith('alarm_control_panel.')}
     def current():
         saved = manager.store.get(inbox)
         return saved is not None and saved.get('revision') == expected
@@ -274,7 +281,7 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
         manager.notify()
     try:
         rev = await sender.synchronize(inbox, record, manager.page_region(inbox), values, bars, current, bar,
-                                       section_sums(manager, record['layout']) if SECTIONS_FEATURE in features else None, marks)
+                                       section_sums(manager, record['layout']) if SECTIONS_FEATURE in features else None, marks, urgent)
     except page_delivery.Superseded:
         manager.ha.changed.set()
         return True
@@ -286,7 +293,8 @@ async def sync_pages(manager, inbox, record, screen, dirty=None, force=False, co
         return True
     manager.sent[inbox] = {'protocol': 2, 'rev': rev, 'saved_revision': expected}
     manager.page_values[inbox] = {'revision': expected, 'context': context, 'dependencies': dependencies, 'values': values, 'bars': bars,
-                                  'lamps': lamps, 'features': features, 'bar': bar, 'missed': missed, 'alarms': alarm_key}
+                                  'lamps': lamps, 'features': features, 'bar': bar, 'missed': missed, 'alarms': alarm_key,
+                                  'rev': rev, 'urgent': urgent}
     # The hello of this delivery told us the screen takes lamps, or anything else new: the next round sends them.
     if getattr(sender, 'group_lamps', False) != lamps or frozenset(getattr(sender, 'features', ()) or ()) != features:
         manager.ha.changed.set()

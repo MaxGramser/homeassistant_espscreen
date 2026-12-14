@@ -40,3 +40,8 @@ passed, since every step after this one went unchecked from that day on.
 - `tests/fixtures/plugins/host_probe/components/host_probe/host_probe.cpp`: `ProbeCloser`, the line `closer back_key`.
 - `tools/render/run.py`, `plugin_round()`: `back()`, right after the mode `close_in_theme`.
 - `components/smart_display/plugin_host.cpp`: the card's top bar (`detail_bar`) and its back key.
+
+## Solved
+
+2026-12-13: candidate 1. The probe now reports the first part of the card's root that takes a press, which is the back key,
+and the round runs to its end on the Guition (10 page checks). Every step after it passed, the popup's among them.

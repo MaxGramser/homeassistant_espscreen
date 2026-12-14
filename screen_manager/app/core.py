@@ -774,6 +774,28 @@ def has_battery(screen, said=()):
         return True
     return bool(SHAPES.get(board_of(screen), {}).get('battery'))
 
+# What a browser has none of, whatever the board: a live stream, a battery, a speaker, a buzzer, a card of photos.
+PREVIEW_WITHOUT = frozenset(('live', 'battery', 'sounds', 'buzzer', 'saver_card'))
+
+
+class PreviewFeatures:
+    """What the editor's firmware preview of a board says for a hello: every feature of this app's own firmware, less
+    what a preview of that board is built without (boards.json `preview_lacks`) and what a browser lacks. Read as the
+    list a screen's hello gives (`feature in features`), so the preview is sent what a screen of the board is."""
+
+    def __init__(self, board):
+        self.lacks = PREVIEW_WITHOUT | frozenset(SHAPES.get(board, {}).get('preview_lacks', ()))
+
+    def __contains__(self, feature):
+        return feature not in self.lacks
+
+    def __eq__(self, other):
+        return isinstance(other, PreviewFeatures) and other.lacks == self.lacks
+
+    def __hash__(self):
+        return hash(self.lacks)
+
+
 def has_module(screen, name):
     """Whether this screen's board has the firmware module `name` (docs/MODULES.md): boards.json's `modules`, worked
     out from the board's flash as the firmware does. A board this app does not know has none."""
@@ -2978,7 +3000,7 @@ def message_action(node):
 ALERT_MIN_FIRMWARE = '0.2.31'
 ALERT_EVENT = 'esphome.screen_alert'
 ALERT_ENDINGS = (('ok', 'The button was pressed'), ('button2', 'The second button was pressed'), ('timeout', 'The timeout ran out'),
-                 ('replaced', 'A new alert came over it'), ('remote', 'dismiss_alert from Home Assistant'))
+                 ('replaced', 'The same alert came again, or more than five stood'), ('remote', 'dismiss_alert from Home Assistant'))
 ALERT_FALLBACK_ICON = 'alert-outline'
 # (field, ESPHome type, label, explanation, example) in the order Home Assistant shows them.
 ALERT_FIELDS = (
@@ -3004,7 +3026,7 @@ ALERT_CAMERA_FIELD = ('camera', 'Camera', 'A camera or image entity. Every scree
 # An action behind the button (app 0.2.91): the event names a Home Assistant action, with data for its fields, that the
 # app performs when the button is pressed on any screen, once per alert. Not an argument of show_alert either: the
 # screen only reports the press (ALERT_EVENT, action "ok") and the app does the rest, so every firmware from 0.2.31 has it.
-ALERT_ACTION_FIELD = ('action', 'Action', 'A Home Assistant action, such as script.open_gate or light.turn_off, performed once when the button is pressed on any screen. `data` gives its fields (entity_id, brightness, ...). A timeout or a new alert leaves it unperformed. Only through the esp_screens_show_alert event.', 'script.open_gate')
+ALERT_ACTION_FIELD = ('action', 'Action', 'A Home Assistant action, such as script.open_gate or light.turn_off, performed once when the button is pressed on any screen. `data` gives its fields (entity_id, brightness, ...). A timeout leaves it unperformed. Only through the esp_screens_show_alert event.', 'script.open_gate')
 ALERT_ACTION_MAX_BYTES = 4096
 # Who gets it (app 0.2.133): without a `screen` the event goes to every screen, as it always did; with one, only to the
 # screens it names. That is how one screen gets a camera picture or a button action, which its own show_alert action cannot

@@ -21,6 +21,7 @@
 #include "live_view.h"
 #include "volume_lift.h"
 #include "rolling_line.h"
+#include "dissolve.h"
 #include "sd_files.h"
 #include <algorithm>
 #include <cmath>
@@ -611,6 +612,7 @@ struct Place {
   int8_t told = -1;      // the PictureState the plugin last heard for this address (0.17, on_picture), -1 none yet
   bool live = false;     // a tile's place that streams its camera on a P4 (0.17, ui::live; runtime_tiles live places)
   bool by_shape = false;  // tessera::Fit::AUTO (0.33)
+  uint32_t dissolve_ms = 0;  // its next photo comes through the one before it in this time (0.34, ui::dissolve)
   std::string file_key;  // the photo of the SD card on it now (0.33, "Photos of the SD card" below), "" for none
   // A photo of the SD card is no part of the card's atlas: the screen makes it itself, the app never hears of it.
   bool on_sd() const { return sd_files::is_address(url); }
@@ -1292,7 +1294,9 @@ static void tick_card(uint32_t epoch) {
 // ---- A plugin's popup (plugin API 0.18, docs/PLUGINS.md "A popup") ----
 // The alert's card (screen_alert::plain: its size on this glass; the alert card's corners, its colours) in the middle of
 // the glass over the alert's scrim, on the top layer: over the page, every card, the settings and the screensaver, which
-// lies at the bottom of that layer, and under an alert. The scrim takes every press, so nothing reaches what is under it.
+// lies at the bottom of that layer. It claims the glass (glass_owner.h), so under an alert, a call, a ring and an
+// alarm's keypad it waits, hidden and alive, and is there again after them. The scrim takes every press, so nothing
+// reaches what is under it.
 struct OpenPopup {
   std::unique_ptr<tessera::Popup> popup;
   const tessera::Plugin *plugin = nullptr;
@@ -1381,6 +1385,7 @@ static void popup_end(bool dismissed, const char *why) {
   if (dismissed && !popup_call(open, [](tessera::Popup &p) { p.on_dismiss(); })) return;
   popup_open = nullptr;
   popup_pictures_end(*open);
+  glass_owner::the().release(glass_owner::View::POPUP);
   if (!popup_calling) return popup_destroy(open);
   screen_motion::hide(open->scrim, open->card);
   popup_retired.push_back(open);
@@ -1451,9 +1456,6 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   lv_obj_add_flag(open->scrim, LV_OBJ_FLAG_CLICKABLE);
   rt::set_number(open->scrim, LV_STYLE_BG_OPA, LV_OPA_60);  // the alert's scrim (alert_overlay: 60 %)
   lv_obj_add_event_cb(open->scrim, popup_beside, LV_EVENT_SHORT_CLICKED, nullptr);
-  // Under an alert that shows: the alert's overlay moves up one place.
-  if (rt::alert_parts.card && lv_obj_is_visible(rt::alert_parts.card))
-    lv_obj_move_to_index(open->scrim, lv_obj_get_index(lv_obj_get_parent(rt::alert_parts.card)));
   // As wide as the alert's card on this glass, or the glass less the alert's edge on each side (WIDE), and as high as
   // the room's parts: the room grows with them up to the most this glass gives a card (the glass less that edge, at
   // most a little more than the alert's own height), and the card is the room with its edge around it.
@@ -1517,13 +1519,18 @@ bool popup_show(const tessera::Plugin *plugin, std::function<tessera::Popup *()>
   if (!popup_state(open)) return true;
   // Where the close key stands once the card is as high as what the popup made, for the log (and the render's taps).
   lv_obj_update_layout(open->scrim);
-  screen_motion::show(open->scrim, open->card);
+  if (glass_owner::the().claim(glass_owner::View::POPUP)) screen_motion::show(open->scrim, open->card);
   lv_area_t key;
   lv_obj_get_coords(open->close, &key);
   ESP_LOGI("plugins", "Popup of %s shows, %dx%d, close key at %d,%d", plugin->plugin_id(), width, height,
            (int) (key.x1 + key.x2) / 2, (int) (key.y1 + key.y2) / 2);
   popup_call(open, [](tessera::Popup &p) { p.on_tick(rt::now_epoch()); });
   return true;
+}
+void popup_turn(bool on) {
+  if (!popup_open) return;
+  if (on) screen_motion::show(popup_open->scrim, popup_open->card);
+  else lv_obj_add_flag(popup_open->scrim, LV_OBJ_FLAG_HIDDEN);
 }
 void popup_close(const tessera::Plugin *plugin) {
   if (popup_open && popup_open->plugin == plugin) popup_end(false, "closed by its plugin");
@@ -1974,17 +1981,9 @@ struct PhotoMade {
 };
 static PhotoMade photo_made;
 // What did not come, with the card it was asked of: asked again only once a card came up anew.
-struct PhotoMissed { std::string key; uint32_t mounts; tessera::PictureState state; };
-static std::vector<PhotoMissed> photos_missed;
-constexpr size_t PHOTOS_MISSED_MAX = 32;
-static void photo_missed(const std::string &key, tessera::PictureState state) {
-  if (photos_missed.size() >= PHOTOS_MISSED_MAX) photos_missed.erase(photos_missed.begin());
-  photos_missed.push_back({key, sd_files::slot ? sd_files::slot->mounts() : 0, state});
-}
-static const PhotoMissed *photo_missing(const std::string &key) {
-  for (const auto &m : photos_missed)
-    if (m.key == key && sd_files::slot && m.mounts == sd_files::slot->mounts()) return &m;
-  return nullptr;
+static sd_files::Missed<tessera::PictureState> photos_missed;
+static void photo_missed(const std::string &key, tessera::PictureState state, bool again = false) {
+  photos_missed.add(key, sd_files::slot ? sd_files::slot->mounts() : 0, state, again, esphome::millis());
 }
 
 static void photo_make(const std::string &key, const std::string &path, const sd_files::Box &box) {
@@ -1994,10 +1993,10 @@ static void photo_make(const std::string &key, const std::string &path, const sd
   job->box = box;
   job->done = [key](sd_files::Job &j) {
     photo_made = {};
-    photos_missed.erase(std::remove_if(photos_missed.begin(), photos_missed.end(), [&](const auto &m) { return m.key == key; }),
-                        photos_missed.end());
+    photos_missed.forget(key);
     if (j.outcome != sd_files::Outcome::DONE || !j.data) {
-      photo_missed(key, j.outcome == sd_files::Outcome::MISSING ? tessera::PictureState::NONE : tessera::PictureState::FAILED);
+      photo_missed(key, j.outcome == sd_files::Outcome::MISSING ? tessera::PictureState::NONE : tessera::PictureState::FAILED,
+                   j.outcome == sd_files::Outcome::SHORT);
       return;
     }
 #if LV_USE_IMAGE
@@ -2014,7 +2013,7 @@ static void photo_make(const std::string &key, const std::string &path, const sd
       return;            // the next round lays it on its place
     }
 #endif
-    photo_missed(key, tessera::PictureState::FAILED);
+    photo_missed(key, tessera::PictureState::FAILED, true);  // the store had no room for it
   };
   photo_made = {job, key, true};
   sd_files::slot->submit(std::move(job));
@@ -2031,14 +2030,21 @@ static void photo_lay(Place &p, lv_image_dsc_t *src, const std::string &key) {
   if (lv_obj_get_style_translate_x(p.place, LV_PART_MAIN)) lv_obj_set_style_translate_x(p.place, 0, 0);
   const std::string before = p.file_key;
   const int w = src->header.w, h = src->header.h;
-  lv_image_set_src(p.image, src);
-  lv_image_set_offset_x(p.image, 0);
-  lv_image_set_offset_y(p.image, 0);
-  lv_obj_set_pos(p.image, (lv_obj_get_width(p.place) - w) / 2, (lv_obj_get_height(p.place) - h) / 2);
-  lv_obj_set_size(p.image, w, h);
-  lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
-  rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
-  lv_obj_invalidate(p.image);
+  const auto change = [&] {
+    lv_image_set_src(p.image, src);
+    lv_image_set_offset_x(p.image, 0);
+    lv_image_set_offset_y(p.image, 0);
+    lv_obj_set_pos(p.image, (lv_obj_get_width(p.place) - w) / 2, (lv_obj_get_height(p.place) - h) / 2);
+    lv_obj_set_size(p.image, w, h);
+    lv_obj_remove_flag(p.image, LV_OBJ_FLAG_HIDDEN);
+    rt::set_number(p.place, LV_STYLE_BG_OPA, LV_OPA_TRANSP);
+    lv_obj_invalidate(p.image);
+  };
+  // Only a photo that fills its place to the edge: what lies under a smaller one would come through (dissolve.h).
+  if (p.dissolve_ms && w == lv_obj_get_width(p.place) && h == lv_obj_get_height(p.place))
+    dissolve::run(p.place, lv_obj_get_parent(p.place), p.dissolve_ms, change);
+  else
+    change();
   p.laid = true;
   p.file_key = key;
   // The photo it showed goes now and not when the store runs full: a photo frame would fill it with photos gone by.
@@ -2078,8 +2084,8 @@ static void photos_want(std::vector<Place> &places, uint32_t ground, Tell &&tell
       const auto card = sd_files::state();
       if (lv_image_dsc_t *src = rt::picture_of(key)) {
         photo_lay(p, src, key);
-      } else if (const PhotoMissed *missed = photo_missing(key)) {
-        state = missed->state;
+      } else if (const auto *missed = photos_missed.find(key, sd_files::slot ? sd_files::slot->mounts() : 0, esphome::millis())) {
+        state = *missed;
       } else if (!sd_files::path_ok(path) || (card != sd_files::State::READY && card != sd_files::State::STARTING)) {
         state = tessera::PictureState::NONE;
       } else {
@@ -2303,8 +2309,6 @@ static void start() {
   // away from page 1, as a camera full screen does, so Back to page 1 closes it in time.
   screen_hooks::cards_closed().push_back([]() { for (auto *p : tessera::plugins()) p->on_cards_closed(); });
   screen_hooks::alert_show().push_back([]() { for (auto *p : tessera::plugins()) p->on_alert(); });
-  // An alert takes the glass: a popup goes (0.18).
-  screen_hooks::alert_show().push_back([]() { popup_end(true, "an alert"); });
   // Feedback the moment a finger lands or a value under it steps (touch_feedback.h), heard by the plugins only.
   touch_feedback::pressed().push_back([]() { for (auto *p : tessera::plugins()) p->on_press(); });
   touch_feedback::stepped().push_back([](const touch_feedback::Step &s) {
@@ -2652,6 +2656,10 @@ void set_picture(lv_obj_t *place, const std::string &url, Fit fit, Turn turn, bo
   if (url.empty()) plugin_host::place_clear(*p);
 }
 
+void dissolve(lv_obj_t *place, uint32_t ms) {
+  if (plugin_host::Place *p = plugin_host::find_place(place)) p->dissolve_ms = ms;
+}
+
 void live(lv_obj_t *place, bool on) {
   plugin_host::Place *p = plugin_host::find_place(place);
   if (!p) return;
@@ -2699,6 +2707,7 @@ void card_letgo(const void *) {}
 bool open_card(const std::string &, const std::string &, int, const std::string &) { return false; }
 void close_card() {}
 bool card_open() { return false; }
+void popup_turn(bool) {}
 bool saver_known(const std::string &) { return false; }
 bool saver_backdrop(const std::string &) { return false; }
 void saver_show(lv_obj_t *, const std::string &, const roomy::Text &, int, bool) {}

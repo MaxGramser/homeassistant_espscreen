@@ -1,10 +1,9 @@
 // Actual firmware image requests, ESPHome BMP decoding and LVGL pixels.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const m = await createModule({ wasmBinary: readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url)) });
+const m = await createFirmware();
 const width = Number(process.env.PREVIEW_WIDTH || 480), height = Number(process.env.PREVIEW_HEIGHT || 480);
 assert.equal(m._preview_init(width, height, Number(process.env.PREVIEW_DPI || 170), 2, 3), 1);
 let ms = 0;

@@ -117,9 +117,6 @@ export function resolveControls(tile: { entity: string; options?: Record<string,
   return choice === "none" ? null : choice;
 }
 
-/** Whether a type's controls are laid out by the screen's room (`room`): they may be chosen on a card of one cell. */
-export const roomControls = (domain: string) => (TYPES[domain]?.controls ?? []).some((item: Option) => Boolean(item.room));
-
 /** What a screen without `room`'s feature draws of a control resolveControls kept whole (catalogue.roomless): nothing on
  * a card of one cell, the `one_row` part on a card one row high, the control itself elsewhere. */
 export function roomless(domain: string, key: string, size: unknown): string {

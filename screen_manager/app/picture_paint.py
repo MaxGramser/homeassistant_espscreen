@@ -45,19 +45,6 @@ def rgb(colour):
     return tuple((colour >> shift) & 0xFF for shift in (16, 8, 0))
 
 
-def heif():
-    """Pillow reads HEIC (an iPhone's photos) once pillow-heif is registered; without it a HEIC is skipped."""
-    try:
-        import pillow_heif
-        pillow_heif.register_heif_opener()
-        return True
-    except ImportError:
-        return False
-
-
-_HEIF = []
-
-
 @contextlib.contextmanager
 def opened(raw, draft=None):
     """A source's picture as Pillow reads it, turned the way its EXIF says. `raw` is bytes, or a picture a source drew
@@ -66,12 +53,11 @@ def opened(raw, draft=None):
     if isinstance(raw, Image.Image):
         yield raw
         return
-    if not _HEIF:
-        _HEIF.append(heif())
+    import saver_photos
+    saver_photos.heif()
     with Image.open(io.BytesIO(raw)) as source:
         # Never more pixels than a photo may have (saver_photos.readable reads the same limit): a crafted picture of a
         # billion pixels is refused from its header, before it is decoded.
-        import saver_photos
         if source.width * source.height > saver_photos.pixel_limit(source):
             raise ValueError('picture too large')
         if draft:

@@ -571,6 +571,22 @@ def compile_tiles(layout, grid):
     return tiles + keys
 
 
+def refused_tiles(data, grid):
+    """The tiles of a document that validate_document refuses each by itself: {slot: why}, the slot as compile_tiles
+    counts it. For a layout of cards that have nothing to do with each other (the editor's own cards, server.py
+    firmware_preview), where one card that cannot be drawn is no reason to draw none."""
+    refused = {}
+    for index, page in enumerate(data['pages']):
+        for tile in page['tiles']:
+            alone = {**data, 'pages': [{**other, 'tiles': [tile] if other is page else []} for other in data['pages']]}
+            try:
+                validate_document(alone, grid)
+            except ValueError as error:
+                place = tile['placement']
+                refused[index * grid.columns * grid.rows + place['row'] * grid.columns + place['column']] = str(error)
+    return refused
+
+
 def validate_document(data, grid):
     """Validate once against a verified grid, returning an independent document.
 

@@ -631,6 +631,34 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(m.saver_entities('text.d1_tiles'), {PLAYER, CAMERA})
             self.assertEqual(m.saver_message(screen)['k'], 'media')
 
+    async def test_the_album_on_the_sd_card_is_walked_by_the_screen(self):
+        """The source `sd-card`: the word says how to walk the album, never a photo, and the step shows only where the
+        firmware can, with a card that holds one."""
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            m = Manager(with_screen_grid(self.ha()), Path(tmp) / 'screens.json')
+            screen = m.screen('text.d1_tiles')
+            count = 3
+            m.storage.photos_there = lambda inbox: count
+            m.photos.state = lambda *_: self.fail('no folder of Home Assistant is read for it')
+            sender = m.page_senders[screen['id']] = SimpleNamespace(features={screen_saver.PHOTOS_FEATURE})
+            m.savers.set('d1', {'show': True, 'order': ['photos', 'media', 'camera', 'clock'], 'off': ['media', 'camera'],
+                                'photos': {'source': 'sd-card', 'every': 300, 'order': 'in_order', 'fit': 'whole', 'motion': 'slow'}})
+            self.assertEqual(m.saver_message(screen)['k'], 'clock', 'firmware that does not know it')
+            sender.features.add(screen_saver.CARD_FEATURE)
+            self.assertEqual(m.saver_message(screen), {'op': 'saver', 'k': 'photos', 'e': 'saver.photos', 'n': '',
+                                                       'x': {'pic': 'card', 'sd': {'s': 300, 'o': 0, 'f': 2}}})
+            count = 0
+            self.assertEqual(m.saver_message(screen)['k'], 'clock', 'no card, or no photo on it')
+
+    def test_only_a_face_with_the_photo_under_it_shows_over_the_card(self):
+        choice = {**CHOICE, 'photos': {**CHOICE['photos'], 'source': screen_saver.CARD}, 'photos_face': 'plugin:p.frame'}
+        faces = {'faces': {'plugin:p.frame': 'photos'}, 'steps': {}}
+        self.assertEqual(screen_saver.face_of('photos', choice, {**faces, 'backdrops': set()}), '')
+        self.assertEqual(screen_saver.face_of('photos', choice, {**faces, 'backdrops': {'plugin:p.frame'}}), 'plugin:p.frame')
+        folder = {**choice, 'photos': {**choice['photos'], 'source': 'media-source://a/b'}}
+        self.assertEqual(screen_saver.face_of('photos', folder, faces), 'plugin:p.frame')
+
     async def test_a_face_starts_without_its_minute_hand_on_a_screen_of_e_paper(self):
         """The app knows the glass (core.is_paper): a choice that says nothing of the minute hand goes out with one to a
         glass that is lit and without one to e-paper, and what the editor set goes out as it is."""
@@ -646,6 +674,30 @@ class TheApp(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((m.saver_message(screen)['cf']['m'], m.saver_message(paper)['cf']['m']), (1, 1))
             m.savers.set('d1', {**m.savers.get('d1'), 'minute_hand': False})
             self.assertEqual((m.saver_message(screen)['cf']['m'], m.saver_message(paper)['cf']['m']), (0, 0))
+
+
+    async def test_the_editor_previews_a_choice_that_is_not_saved(self):
+        """Manager.saver_message of a choice (api/firmware-preview/saver): every feature of this app's own firmware, for a
+        screen that is away too, and nothing of what the screen itself shows changes with it."""
+        with tempfile.TemporaryDirectory() as tmp:
+            m = Manager(with_screen_grid(self.ha()), Path(tmp) / 'screens.json')
+            screen = m.screen('text.d1_tiles')
+            m.savers.set('d1', {'show': True, 'face': 'digital', 'off': ['media', 'photos', 'camera']})
+            chosen = screen_saver.validate({'show': True, 'face': 'stack', 'off': ['media', 'photos', 'camera']})
+            self.assertEqual(m.saver_message(screen, chosen)['cf']['f'], 'stack')
+            self.assertNotIn('cf', m.saver_message(screen), 'the screen keeps its own')
+
+
+class TheGlassToItself(unittest.TestCase):
+    """The screensaver's picture is the full view without its bar: an empty bar stood on the black glass until the first
+    photo came, once the bar was made by a part the screensaver did not know of (2026-12-13)."""
+
+    def test_the_view_makes_no_bar_for_a_screensaver(self):
+        view = (Path(__file__).resolve().parents[1] / 'components/smart_display/full_view_lvgl.h').read_text()
+        opening = view[view.index('camera_note_text("");'):]
+        ready = opening.index('if (saver_camera) {')
+        for part in ('detail_bar::capsule(', 'camera_back = ', 'camera_title = '):
+            self.assertLess(ready, opening.index(part), part)
 
 
 if __name__ == '__main__':

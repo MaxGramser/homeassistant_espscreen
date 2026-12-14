@@ -9,8 +9,7 @@ import rules from './page-rules.json';
 import { cleanPreset, MAX as PRESETS_MAX } from './light-presets';
 import type { PageLayout, PageTile } from '../types';
 import { allTiles } from './page-tiles';
-import { climateParts, climatePartsChoice } from './tile-text';
-import { isDegrees } from './tall-controls';
+import { climateParts, climatePartsChoice, isDegrees } from './tile-text';
 
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const matches = (pattern: RegExp, value: string) => value.match(pattern)?.[0] === value;
@@ -187,7 +186,7 @@ function validatePress(press: any, pages: Set<string>) {
 }
 function validateButton(button: any, pages: Set<string>) {
   if (!button || typeof button !== 'object' || Array.isArray(button)) fail('button');
-  fields(button, ['tap', 'hold', 'ask', 'color', 'bold', 'align', 'size', 'image'], ['tap']);
+  fields(button, ['tap', 'hold', 'ask', 'color', 'bold', 'align', 'size', 'icon_size', 'image'], ['tap']);
   validatePress(button.tap, pages);
   if (button.hold !== undefined) validatePress(button.hold, pages);
   if (button.ask !== undefined && button.ask !== true) fail('normalization');
@@ -195,6 +194,7 @@ function validateButton(button: any, pages: Set<string>) {
   if (button.color !== undefined && !(rules.buttonColors as string[]).includes(button.color)) fail('color');
   if (button.align !== undefined && !['left', 'right'].includes(button.align)) fail('align');
   if (button.size !== undefined && !['s', 'm', 'l', 'xl'].includes(button.size)) fail('size');
+  if (button.icon_size !== undefined && button.icon_size !== 'l') fail('size');
   if (button.image !== undefined && (typeof button.image !== 'string' || !/^[0-9a-f]{16}$/.test(button.image))) fail('image');
 }
 

@@ -1,8 +1,8 @@
 /** The cards built into a screen, with no Home Assistant entity of their own (core.py BUILTIN, the page tiles aside). */
+import type { ScreenStorage } from "./model/storage";
+
 export type BuiltinName = "clock" | "nightstand" | "settings" | "map" | "energy" | "text" | "button";
 export const BUILTIN_CARDS: string[] = ["screen.clock", "screen.nightstand", "screen.settings", "screen.map", "screen.energy", "screen.text", "screen.call", "screen.energy_today", "screen.solar_today", "screen.button"];
-/** The button tile (docs/BUTTON.md, the add-on's button.py). */
-export const BUTTON_TILE = "screen.button";
 // A press of a button: a Home Assistant action (on an entity, with data), then the screen's own or a page (its id in the
 // page document; the add-on keeps its number in a flat layout). At least one part.
 export type ButtonLocal = "back" | "home" | "standby" | "settings";
@@ -10,7 +10,7 @@ export type ButtonPress = { action?: string; target?: string; data?: Record<stri
 // `color`: one of Home Assistant's theme colours by name (meter.COLORS), none for the screen's neutral key; `bold`: the
 // colour itself as its face, else a pastel of it.
 // `image`: a photo of its own (api/button-images), on the key's face on a board that draws pictures.
-export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; size?: ButtonSize; image?: string };
+export type ButtonOptions = { tap: ButtonPress; hold?: ButtonPress; ask?: true; color?: string; bold?: true; align?: "left" | "right"; size?: ButtonSize; icon_size?: "l"; image?: string };
 /** How large a button's name is (button.SIZES): the tile name's step, the headline, the large value, the large title. */
 export type ButtonSize = "s" | "m" | "l" | "xl";
 /** Used today and Solar today (module energy_history, docs/ENERGY_HISTORY.md): today's hours, a tap opens the history. */
@@ -249,7 +249,8 @@ export type ScreensaverChoice = { show: boolean; media: string; camera: string; 
   photos?: SaverPhotos; media_face?: "" | PluginSaverKey; photos_face?: "" | PluginSaverKey; plugins?: Record<string, SaverPluginSetting>;
   play_on?: Record<string, string[]> };
 // `faces`: the screen's board has the clock's faces (docs/MODULES.md). `photos_step`: the screen's firmware takes the photos step.
-export type ScreensaverView = ScreensaverChoice & { ready: boolean; pictures: boolean; standby: boolean; faces?: boolean; photos_step?: boolean };
+// `card_photos`: and the album on its SD card as their source.
+export type ScreensaverView = ScreensaverChoice & { ready: boolean; pictures: boolean; standby: boolean; faces?: boolean; photos_step?: boolean; card_photos?: boolean };
 export type SettingsView = { owner: string; keys: string[]; values: Record<string, any>; unavailable: string[]; rotations?: number[]; switches?: string[]; calibrate?: boolean };
 // The two ways a screen can hang (app 0.2.107), chosen when it is built: lying down or standing up. A board's own
 // numbers for each way come from boards.json, which the add-on serves with the firmware status.
@@ -284,7 +285,7 @@ export type BoardChoice = BoardCatalog & {
   square: boolean; orientations: Partial<Record<Orientation, BoardOrientation>>;
   width: number; height: number; dpi: number; look?: string; camera: boolean; dimmable: boolean; can_standby: boolean;
   // Its fonts and its grid's sizes in glass pixels (boards.json, app 0.4.74), for a preview screen's mockup.
-  fonts?: NonNullable<Screen["shape"]>["fonts"]; spacing?: NonNullable<Screen["shape"]>["spacing"]; icon_bpp?: number;
+  fonts?: NonNullable<Screen["shape"]>["fonts"]; spacing?: NonNullable<Screen["shape"]>["spacing"];
   // The inks its glass prints with: 2 or 4 for e-paper (docs/PAPER.md).
   inks?: number;
   // The chip its firmware is built for, as esptool names it ("ESP32-S3"): the browser flasher checks the board on the cable.
@@ -380,6 +381,8 @@ export type Screen = {
   plugin_suggest?: PluginSuggest | null;
   // Its board's own steps (docs/BOARD_STEPS.md): what is left to do with it beyond its firmware, and what is done.
   steps?: BoardStep[];
+  // Its SD card (docs/STORAGE.md): null for a screen without a Storage tab.
+  storage?: ScreenStorage | null;
   alert_action?: string; dismiss_action?: string;
   // What a doorbell's ring does here (app 0.4.91, docs/DOORBELL.md): its camera live, its alert with the picture, or the alert alone.
   doorbell?: "view" | "picture" | "plain";
@@ -402,16 +405,17 @@ export type Screen = {
   // What the screen looks like (app 0.2.94): the glass it draws on, the cells of one page, its density and its look,
   // from the screen itself (firmware 0.2.80) or from the board it was built for (core.shape_of); the editor draws it.
   shape?: { width: number; height: number; columns: number; rows: number; dpi?: number; look?: string; catalog?: BoardCatalog;
+    // The board it is (boards.yaml): the preview draws with the sizes and fonts of that board's own firmware.
+    board?: string;
+    // Whether its board has the flash for icons of its own and for every icon at the large size (docs/ICONS.md).
+    own_icons?: boolean;
     fonts?: { watch_value?: number; sublabel_big?: number; sublabel?: number; icon_mini?: number; label?: number; headline?: number; icon_home?: number;
-      watch_icon?: number; setpoint?: number; icon?: number };
+      watch_icon?: number; setpoint?: number; icon?: number; large_title?: number };
     // The grid in glass pixels (boards.json); its heights (gap_y, top, page_bar) and a card's circle from app 0.4.74, a
     // card's corner and its icon's face (fonts.icon) from app 0.4.90.
     spacing?: { margin: number; gap: number; tile_pad: number; gap_y?: number; top?: number; page_bar?: number; circle?: number; radius?: number };
     // A section's band on this glass (boards.json, module_sections.h): its height and its title's top in it.
     section?: { band: number; title_top: number; ink_top?: number; line?: number };
-    // The bits a pixel of its icon fonts (boards.json icon_bpp): the editor sizes and places an icon in its circle by
-    // the box ESPHome builds at them (model/card-layout.ts circleIcon).
-    icon_bpp?: number;
     // The inks a new screen of it prints with (core.inks_at_first, docs/PAPER.md): 2 or 4 for e-paper, none for a glass that is lit.
     inks?: number } | null;
   // Sections on a page (docs/PAGES.md "Sections"): its board has the module (the full tier), and its own hello says it

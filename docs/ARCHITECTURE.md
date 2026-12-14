@@ -19,7 +19,8 @@ firmware's map, with the add-on where the firmware's layers end at it.
   │ runtime_tiles.h: the binder (pages, tiles, cards, the loop)   │
   │   picture_loader / picture_question / picture_fetch           │
   │   live_spots ── live_view (streams: Source + shared draw)      │
-  │   pressure (the governor)   audio_owner   header_bar   plugins │
+  │   pressure (the governor)   audio_owner   glass_owner          │
+  │   header_bar   plugins                                         │
   ├──────────────────────────────────────────────────────────────┤
   │ hw::caps: what this screen can do, one record                  │
   ├──────────────────────────────────────────────────────────────┤
@@ -192,6 +193,46 @@ who holds the speaker: each lifts it through `volume_lift.h`, the one place that
 back when the last lift comes down, and stores nothing (docs/SOUNDS.md, "Louder than the screen";
 `tests/test_volume_lift.cpp`).
 
+### 8b. Who has the glass
+
+`glass_owner.h`: one glass, and several things that fill it by themselves. Each claims it as a view and the highest has
+it: ALARM (the keypad of an alarm that counts someone in or goes off) > DOORBELL (a ring) > CALL > ALERT > POPUP (a
+plugin's popup, and a camera or the list of screens to call that someone opened). Of two in one rank the newest has it,
+and a camera opened while an alert stands ranks with that alert, so it opens over it. It is the audio owner's twin, and
+pure as that one is.
+
+**Waiting is not ending.** A view that loses the glass hides and stays what it was: its time runs on, it reports nothing,
+and no other screen hears of it. When the glass is free it is there again. What ends while it waits never comes back.
+Before firmware 0.78.0 none of them knew of the others: whoever was made last lay on top, the keypad lay under them all
+because it is a card on the page, and an alert that arrived closed every card as it lit the screen, which took a keypad
+away and ended a doorbell's ring on every screen (an alert about a washing machine over the keypad of an alarm that
+counted down, 2026-12-13).
+
+| What stands | What comes | What happens |
+|---|---|---|
+| An alert, a ring or a call | The alarm wants its code | The keypad, at once. The other waits, and is there again after the code or the keypad's back key |
+| The keypad | An alert, a ring, a call | It waits. A ring chimes, a call rings; an alert does not blink until it is seen |
+| An alert | A ring, a call | The ring or the call, and the alert after it |
+| A ring | An alert | The alert waits. It never ends the ring |
+| A call | A ring | The ring. The app holds the call and brings it back (docs/CALLS.md) |
+| An alert | Another alert | The new one in front, the other behind it (the pile, below) |
+| A card, the settings, a camera someone opened | An alert, a ring, a call | It lies under them and is there after them |
+| The same | The alarm wants its code | The keypad takes the card's place: that one is closed |
+| Anything of these | Someone sends the screen to standby | Everything ends, as closed by a person |
+
+- **A finger on its way.** When one view makes way for another, the glass takes no touch for 400 ms and the finger that is
+  down counts for nothing, so a digit never lands on an alert's OK (`came`, `glass_rest` in `glass_views_lvgl.h`). What a
+  finger itself opened over the page asks for no rest.
+- **Who does what.** The order is in `glass_owner.h` alone. Hiding and showing is each view's own (`alert_life::turn`,
+  `full_view_turn`, `call::turn`, `plugin_host::popup_turn`), bound in `glass_views_lvgl.h`. A live picture of a view that
+  is hidden stops by itself (`drawn_over`) and asks for a new stream when it is shown. A new thing that fills the glass
+  is a `View` with a rank; `tests/test_glass_owner.py` fails on an object on LVGL's top layer that is none.
+- **A screen without live pictures** shows a ring as an alert. The app says so just before it (the op `alert`,
+  `screen_manager/app/alert_pile.py`), and that alert claims as DOORBELL.
+
+Tests: `tests/test_glass_owner.cpp` runs every order of seven views, six steps deep; `tools/render/run.py guition --only
+owner` plays the morning above on the real firmware.
+
 ### 9. The top bar, the doorbell, the modules
 
 `header_bar.h` draws what the add-on decides to show and counts its own clocks; an item may carry an end (`until`), so
@@ -290,7 +331,12 @@ Detail: docs/BATTERY.md, "A dark screen saves power" and "A screen that rests"; 
 ### 14. An alert's life
 
 `alert_life.h` holds when the card of `show_alert` and `show_alert_choice` is up and what ends it: its OK, its second
-button, its time running out, `dismiss_alert` or a standby by hand, and a new alert over it. It decides the backlight's
+button, its time running out, `dismiss_alert` or a standby by hand. Several alerts stand at once (firmware 0.78.0+): the
+card shows the newest, up to four more wait behind it, and the edges of the next two stand out under the card in their
+own colours (`alert_pile`, `camera_view_lvgl.h`). The same title again is the same news and takes the place of the
+earlier one. The app says which alert it means by its title (the op `alert`): an automation that answers a press on one
+screen with `esp_screens_dismiss_alert` names none, and Home Assistant's context of the event says which press started
+it (`alert_pile.Presses`). Which of the alerts and the other views has the glass is chapter 8b's. It decides the backlight's
 blinks for an alert that flashes, what Home Assistant hears of each ending (the event `esphome.screen_alert`; an alert
 of the screen's own reports nothing), and how an alert meets the standby: it lights the screen, holds it lit while it
 is up, and starts the standby time again when it ends. Like the standby it is free of LVGL and ESPHome, its state is
@@ -337,6 +383,15 @@ the chip, the rest leave it running. It drives ESPHome's own driver through its 
 (`reset_to_construction_state()`, `set_i2c_address()`, `setup()`), never a copy of it, and a screen whose touch started
 adds nothing to its loop. `packages/features/capacitive-touch.yaml` hands it the panel at the end of the boot. Seen on
 the Waveshare 7B (GitHub #257); test: `tests/test_touch_retry.cpp`.
+
+### 17. The SD card managed from the app
+
+On a board with a slot the app may manage the card (docs/STORAGE.md). `storage_link` is a task that exists only while
+there are jobs: it fetches each from the app's LAN port, as the pictures come, and posts the answer. It never touches
+the card. It asks the slot's own task (`components/sd_card`) for small pieces of work through `storage_volume.h`, so a
+photo for the glass goes first and no connection ever holds the card. The main loop only starts it, reaps it and says
+when a card came or went. No file is ever whole in memory, and no file's name goes to Home Assistant. Tests:
+`tests/test_storage_wire.cpp` and `tests/test_storage_link.py`, which runs this code against the app's own service.
 
 ## The hard rules, and the measurement behind each
 

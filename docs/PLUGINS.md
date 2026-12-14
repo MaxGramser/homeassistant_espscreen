@@ -5,7 +5,7 @@ from a web service, hardware on one board, a feature not everyone needs. How to 
 [github.com/MaxGramser/tessera-plugins](https://github.com/MaxGramser/tessera-plugins) (its `docs/` and `AGENTS.md`).
 This page is the core's side: what the firmware, the add-on and the editor do, and the rules a change here keeps.
 
-Plugins are on in every app since 0.4.87 (the plugin API is 0.33 now); before, only in the dev app.
+Plugins are on in every app since 0.4.87 (the plugin API is 0.34 now); before, only in the dev app.
 `core.plugins_enabled()` is the one switch: false takes the Plugins page, its routes and its loops out of the app.
 
 **The API's number.** A plugin builds on every core with the same major and at least its minor. From 1.0 on that is a
@@ -87,13 +87,11 @@ component's `__init__.py` reads its `PLUGIN_API` from `plugin_api.h` when the fi
    goes to `on_tap` through the same guard as every tile's. `hide_extra` (the card shows something else), `end_extra` and `release_kept` delete the object.
 7. **In the editor** a plugin tile is drawn by the plugin itself where the editor's firmware preview has the plugin's
    code: a module of its own, built from the plugin's C++ and loaded into the preview, which draws the tile from the
-   same options and data a screen gets (docs/EMULATOR_ARCHITECTURE.md, "Plugins"). The page editor shows that card
-   over its own, the library shows the tile at each size with the plugin's own example (its `preview.yaml`), and the
-   Preview and the overview draw it as part of the screen. Until that card is there, and for a
-   plugin without a module (one from a link, one that needs hardware), the editor draws what it can know: when the
-   manifest has a `preview`, the add-on fills in the first rows (`POST api/plugins/<id>/preview/<tile>` with the
-   options as they are kept, `Plugins.preview`) and the mockup counts down to a moment on the editor's clock; without
-   one it shows the icon, the name and the manifest's `example`. The editor loads the plugins as soon as they are on,
+   same options and data a screen gets (docs/EMULATOR_ARCHITECTURE.md, "Plugins"). The page editor shows that card, the
+   library shows the tile at each size with the plugin's own example (its `preview.yaml`), and the overview draws it as
+   part of the screen. For a plugin without a module (one from a link, one that needs hardware) the editor says which
+   tile stands there: its icon, its name, the plugin's and the manifest's `example`. A tile's `preview` in a manifest is
+   still taken and checked, so every plugin that has one keeps installing, and nothing draws it. The editor loads the plugins as soon as they are on,
    so a page with a plugin tile knows its type before the Plugins page was opened.
 8. **A tile whose plugin this screen lacks** is a plain card: its icon, its name and "Plugin missing"
    (`screen.plugin.missing`). Never an error, never a restart.
@@ -245,7 +243,7 @@ beside it, read again a few times after a press, so a test can say how it went. 
 | Part | Firmware | Add-on | Editor |
 |---|---|---|---|
 | The basics | The clock and words: `tessera::epoch()`, `local_time` (a `LocalTime` in the screen's own zone), `clock_text`, `days_from_today`, `date_text` and `days_text` in the screen's language, and the plugin's own words (`Plugin::text`, from its translations) with `format` (a number, in Tessera's plural form) and `fill` (a named part). Drawing ("Drawing" below): `ui::mm`, `ui::px`, `ui::large`, `ui::color`; the fixed fonts through `ui::font`, `ui::line_height` and `ui::text_width`; `ui::label`, `ui::text`, `ui::block` and `ui::icon` (an icon of Tessera's set as its UTF-8); `ui::set_text`, `ui::set_font`, `ui::set_color` and `ui::set_tone`, each changed only when it differs. `tessera::refresh()` draws the card on the glass again after a change made outside `on_state` or `on_tick`. Who the plugin is: `Plugin::plugin_id()`, `plugin_version()`. The register the host reads: `plugins()`, `tile_types()`, `tile_type(key)`, `card_types()`, `tap_actions()`, `bar_items()`, `saver_types()` | nothing | nothing |
-| A tile, with data from a fetch | `Tile`, `add_tile` | `Plugins.tile_message`, `plugin_fetch.py` | library, inspector; the tile drawn by the plugin's own code where the preview has its module, else `preview` drawn from the data |
+| A tile, with data from a fetch | `Tile`, `add_tile` | `Plugins.tile_message`, `plugin_fetch.py` | library, inspector; the tile drawn by the plugin's own code where the preview has its module, else its icon, name and `example` |
 | How large a tile is (0.25) | `TileContext::full`, the tile is the whole page; `columns` and `rows` are then the grid's | the manifest's `sizes`: `min` and `max`, `full: true` for the whole page beside them, or `full: true` alone for a tile that only takes the whole page (`plugin_manifest`, `min` and `max` then `None`); no layout check, a saved layout stays readable | `tileSizeChoices`: the rectangles from `min` to `max`, and the whole page with `full: true` or where `max` reaches the grid (a rectangle that fills the grid is called `full`, never a span). A new tile starts at the smallest size it takes (`startTile`); the inspector's Whole page switch, because a tile of at most 2 x 2 has no way there along its edges |
 | A card's own colour (0.26) | `ui::set_card_color(CardColor)` in a call of the tile: the host keeps the colour with the plugin's card (`Card::ground`, a swatch's light value as `Tile::background` keeps one), `render_slot`'s palette takes it over the tile's own (`plugin_host::ground`) for the card, its hairline, its shade under a finger and the corners of its pictures, and a call outside `render()` (a tick, a tap) marks the tile for the next pass. `ui::card_color()` is the card as it is drawn, `ui::card_color(CardColor)` a named colour in this look. A tile with background None keeps no card. | nothing | nothing: the mockup draws the plain card |
 | Entities of one kind, and a device that fills them (0.26) | nothing: the tile reads `x.entities.<option id>` as since 0.15 | an entity option's `device_class` and `matches` (`plugin_manifest.check_option`, `entity_fits`: the entity's device class, its registry translation key, or the end of its id), a tile's `from_device` (`check_tile`: at least two such options); `Plugins.payload` gains `entity_facts` (per fitting entity its device, device class, translation key, whether it is disabled or a diagnostic; `plugins.entity_facts`, at most 2000) and `devices` (their names), from the registries the add-on already reads. The layout check does not use the filter: an entity that does not fit stays valid | `PluginOptions.vue`: the picker offers what fits, with a key under the list for every entity of the domains (`UiPicker`'s `foot`); `PluginTileInspector.vue`: "Fill from a device", the devices with entities for at least two options, most first, and the pick per option (`model/plugins.ts`: enabled, no diagnostic, no `raw` between underscores, then the shortest id) |
@@ -267,6 +265,7 @@ beside it, read again a few times after a press, so a test can say how it went. 
 | A sound louder than the screen (0.29) | `tessera::audio::raise_volume(plugin, volume)` and `audio::restore_volume(plugin)`: a lift of `volume_lift.h` (the screen's one set, which a call's ring lifts too), `volume` on the media player's 0 to 1 (`volume_lift::on_dac`, its `volume_min` and `volume_max`); `before_update` takes every lift down; nothing is stored, so a restart comes back at the media player's kept volume (docs/SOUNDS.md, "Louder than the screen") | nothing | nothing |
 | A plugin tile renamed (0.29) | `render()` compares one value, `made_from()`: everything of the tile that `create()` reads (the type, the room, the spans, the name, the entity, the index, the options, `full`). A tile that differs in any of it gets a new card, so a rename reaches `TileContext::name`; `tests/test_plugins.py` fails when a field of `TileContext` is read without being in it | nothing | nothing |
 | The SD card (0.33) | `tessera::sd`: `sd::card()`, `sd::Folder`, `sd::File` and `sd::address()` over `sd_files.h`, answered by the board's slot (`components/sd_card`); a place with an address `sd:/...` is no part of the card's question to the app: the host has the photo made and lays it (`photo_picture_want`); `Fit::AUTO` | the feature `sd_card`, only a board's; a step of its own with `when: always` needs no `data` or `domains` | the feature's name |
+| A photo that dissolves into the next (0.34) | `ui::dissolve(place, ms)`: `photo_lay` makes its change through `dissolve::run` (docs/MOTION.md, "A dissolve") | nothing | nothing |
 | A line that rolls (0.30) | `ui::marquee(label, on)`: the core's own rolling line (`rolling_line::roll`, docs/MOTION.md "A line that rolls"), with its reading pause, its easing and its dots on a still glass. The soft ends take the colour that is drawn under the line (`rolling_line::drawn_under`: the parts before it, then its parents); over a picture, a gradient or a part that covers it half it keeps a clean cut | nothing | nothing |
 | A value a finger changes, on a tile, a card and a popup (0.31) | `tessera::wish` writes the value into the data of every plugin tile that hears of the entity (docs/OPTIMISTIC.md, "A plugin's wish"); the open card and popup hear it too (`Popup::on_state`); `Tile::tap_repeats`, `Card::tap_repeats` and `Popup::tap_repeats` say where a tap may follow another at once (`allowed_wish`), else a second one within 600 ms is a bounce. `ui::takes_taps` makes a part of a tile, a card or a popup a key: an object that takes the finger, so it lights and the tile does not; its tap goes on to `on_tap` | nothing: the data a tile gets | nothing |
 | The large digits (0.9) | `Font::DIGITS` is `setpoint_digits`, a font every board has, so it costs no flash; `ui::covers()` says whether a value has only its characters (`face_covers`) | nothing | nothing |
@@ -732,7 +731,9 @@ scrim, with what the plugin draws in it.
   corner stands on one line with it) and `PopupContext::corner` how far the room's first row keeps from the right.
 - **How it goes.** Its plugin closes it (`close_popup`) or shows another; it goes by itself on its close key, a tap
   beside the card,
-  when the screen goes dark, before an update and when an alert comes, and then hears `on_dismiss` first. A popup may
+  when the screen goes dark and before an update, and then hears `on_dismiss` first. Under an alert, a call, a doorbell's
+  ring and an alarm's keypad it waits (firmware 0.78.0+; before, an alert ended it): hidden and alive, with its moments
+  running on, and there again after them (docs/ARCHITECTURE.md, "Who has the glass"). A popup may
   close itself in any of its own calls; it leaves the glass at once and is deleted once that call returned, as a card.
 - **Taps.** A tap on the card reaches `on_tap` through the touch guard (`rt::allowed`, keys from `POPUP_TOUCH`), with
   `tap_point()` in the room's pixels; the scrim takes every other press, so nothing reaches what lies under it.
@@ -749,7 +750,7 @@ answer as the speaker says it.
 
 **Tested** by the host probe's popup (`{"do": "popup"}`, `popup_self`, `popup_close`) in `plugin_round`: it shows and
 wakes, ticks, takes a tap with its place, goes on a tap beside it and on its close key with `on_dismiss`, by
-`close_popup` without it, by itself inside its own `on_tap` (deleted after that call) and when an alert comes, and it
+`close_popup` without it, by itself inside its own `on_tap` (deleted after that call), waits under an alert and is there after it, and it
 lights a screen in standby.
 
 ## What is not built yet

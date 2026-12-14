@@ -49,9 +49,15 @@ struct View {
   uint32_t stepped = 0;
 #ifdef SD_MOD_COVER_WINDOW
   cover_window::Picture *picture = nullptr;
+  // What the glass was last sent, so the next frame sends only what is another picture (redraw).
+  cover_window::Shown seen{};
+  float seen_handle = 0;
+  bool seen_apart = false, seen_once = false;
+  bool quick = false;    // a large window that moves: drawn a little coarser
+  uint32_t still = 0;    // how long it stood still, in ms
 #endif
   int tag = 0;                                                       // the caller's: which tile, or the card
-  void (*said)(View &, cover_motion::Finger::Result) = nullptr;      // a finger asked for this
+  bool (*said)(View &, cover_motion::Finger::Result) = nullptr;      // a finger asked for this; false when nothing went out
   void (*held)(View &, float position) = nullptr;                    // a finger holds it here; NAN when it let go
   void (*rests)(View &) = nullptr;                                   // a finger lies still on it: the card's own hold
 };

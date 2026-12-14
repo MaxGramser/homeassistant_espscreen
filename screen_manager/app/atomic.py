@@ -53,8 +53,10 @@ def write_text(path, text, mode=0o600, sync_folder=True):
         sync(path.parent)
 
 
-def write_bytes(path, data, mode=0o600):
-    """`data` into `path`, whole or not at all, as write_text (a file a screen downloads, screen_files)."""
+def write_bytes(path, data, mode=0o600, durable=True):
+    """`data` into `path`, whole or not at all, as write_text (a file a screen downloads, screen_files). Not `durable`: a
+    cache that is made again when it is gone (face_store), hundreds of small files in a minute, waits for no disk; after a
+    power cut such a file may be empty, and its reader takes that for none."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix=path.name + '.', suffix='.tmp')
@@ -62,14 +64,16 @@ def write_bytes(path, data, mode=0o600):
         os.fchmod(descriptor, mode)
         with os.fdopen(descriptor, 'wb') as handle:
             handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
+            if durable:
+                handle.flush()
+                os.fsync(handle.fileno())
         os.replace(temporary, path)
     except BaseException:
         with contextlib.suppress(OSError):
             os.unlink(temporary)
         raise
-    sync(path.parent)
+    if durable:
+        sync(path.parent)
 
 
 def write_json(path, data, mode=0o600, **dumps):

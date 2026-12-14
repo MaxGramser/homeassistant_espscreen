@@ -25,6 +25,8 @@ struct Alert {
   uint32_t color = DEFAULT_CARD_COLOR;
   int timeout_seconds = 0;  // 0: stays until OK
   bool flash = false;
+  std::string camera, url;  // the camera of its picture, as ESP Screens announced it, and the picture's link once it came
+  uint32_t number = 0;      // its own among the alerts of this start (alert_life.h), so its picture is its own too
 };
 
 inline bool blank(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }

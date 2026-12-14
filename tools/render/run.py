@@ -1726,7 +1726,7 @@ class Run:
         # A popup (plugin API 0.18): the alert's card over the page with the probe's words in it, which lives (its
         # interval and clock), takes a tap on the card where the finger was, goes on a tap beside it (on_dismiss first),
         # when its plugin closes it (no on_dismiss), when it closes itself inside its own on_tap (deleted only after that
-        # call) and when an alert comes; showing one lights the screen as tessera::wake does.
+        # call), and waits under an alert; showing one lights the screen as tessera::wake does.
         async def popup(mode='popup'):
             start = len(self.lines)
             await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': mode}})
@@ -1780,11 +1780,14 @@ class Run:
         start, middle = await popup()
         await self.call('show_alert', title='Over the popup', subtitle='', icon='', color='', button_text='', timeout=0,
                         flash=False)
-        await self.until(lambda l: probe(l, 'popup destroy'), 10, 'an alert closed the popup', start)
-        assert said(start, 'popup dismiss') == 1, 'the popup an alert closed heard no on_dismiss'
+        await self.until(lambda l: 'a popup makes way for an alert' in l, 10, 'the popup waits under an alert', start)
+        assert said(start, 'popup destroy') == said(start, 'popup dismiss') == 0, 'an alert ended the popup'
         await self.call('dismiss_alert')
-        self.warnings.append('popup: shown, ticked, tapped, closed beside, by its key, by its plugin, by itself and by an '
-                             'alert; it woke a screen in standby')
+        await self.until(lambda l: 'a popup has the glass again' in l, 10, 'the popup after the alert', start)
+        await self.send({'v': 2, 'op': 'plugin', 'p': 'host_probe', 'm': {'do': 'popup_close'}})
+        await self.until(lambda l: probe(l, 'popup destroy'), 10, 'the popup after the alert closed', start)
+        self.warnings.append('popup: shown, ticked, tapped, closed beside, by its key, by its plugin, and by itself; it '
+                             'waited under an alert and woke a screen in standby')
         # A popup with an id of the manifest's `popups` (plugin API 0.27): its place asks for its picture as a card's
         # does (owner plugin_card, the popup's key), the harness answers as the app does, and the piece lands on the
         # place; on an instrument's ground (dark in both looks) a mark turned along a course (ui::rotate).
@@ -2457,6 +2460,7 @@ class Run:
                 failed(f'{title} ended as {reason} and its card is still up')
 
         async def press(part, title, reason):
+            await asyncio.sleep(0.5)  # the glass takes no touch for a moment after an alert came (glass_owner::REST_MS)
             box = (await self.state())['boxes'][part]
             start = len(self.lines)
             await self.tap((box[0] + box[2]) // 2, (box[1] + box[3]) // 2)
@@ -2466,17 +2470,22 @@ class Run:
         start = len(self.lines)
         await show('Oven', timeout=2)
         await ends('timeout', 'Oven', start)
-        # A new alert over one: the first is replaced, the second ends from Home Assistant's side.
-        await show('First')
-        await show('Second')
+        # The same news again: the first is replaced. Another alert beside it: nobody hears an ending, and dismiss_alert,
+        # which names none, ends them both, each with its own title.
+        await show('First', subtitle='once')
+        await show('First', subtitle='twice')
         end = time.monotonic() + 5
         while ('replaced', 'First') not in heard() and time.monotonic() < end:
             await asyncio.sleep(0.1)
-        if ('replaced', 'First') not in heard():
-            failed(f'Home Assistant did not hear First replaced: {heard()}')
+        if heard().count(('replaced', 'First')) != 1:
+            failed(f'Home Assistant did not hear First replaced once: {heard()}')
+        await show('Second')
+        if ('replaced', 'First') in heard()[-1:] and heard().count(('replaced', 'First')) > 1:
+            failed(f'Second replaced First: {heard()}')
         start = len(self.lines)
         await self.call('dismiss_alert')
         await ends('remote', 'Second', start)
+        await ends('remote', 'First', start)
         # The card's own keys, under a finger.
         await show('Washing done')
         await press('button', 'Washing done', 'ok')
@@ -2502,8 +2511,8 @@ class Run:
         if not (await self.state())['alert']:
             failed('an alert that flashes went by itself')
         await press('button', 'Flash', 'ok')
-        if len(heard()) != 7:
-            failed(f'seven endings, one event each: {heard()}')
+        if len(heard()) != 8:
+            failed(f'eight endings, one event each: {heard()}')
         return 'alert life round'
 
     async def tap(self, x, y):
@@ -2521,6 +2530,300 @@ class Run:
             if time.monotonic() > end:
                 raise RuntimeError(f'alarm: {what}: {card}')
             await asyncio.sleep(0.15)
+
+    async def owner_round(self, grid):
+        """Who has the glass (glass_owner.h; tests/test_glass_owner.cpp runs every order) on the real firmware, the way a
+        person met it on 2026-12-13: an alert about the washing machine stands, someone comes in and the alarm wants its
+        code. The keypad is over the alert at once, takes the code under a finger, and the alert is there again after it;
+        Home Assistant hears of no ending in between. Then the pile of alerts, one title ended from elsewhere, and, on a
+        board with the module, a doorbell's ring over an alert and under the keypad."""
+        from core import alarm_extras, state_message
+        entity, calls = 'alarm_control_panel.demo_home', []
+        self.client.subscribe_service_calls(calls.append)
+        failed = lambda what: self.failures.append(f'owner: {what}')  # noqa: E731
+
+        def alarm(state, delay=None):
+            attrs = {'friendly_name': 'Alarm', 'code_format': 'number', 'code_arm_required': True, 'changed_by': None,
+                     'supported_features': 1 | 2 | 4 | 8 | 32}
+            if delay:
+                attrs['delay'] = delay
+            return {'state': state, 'attributes': attrs, 'last_changed': MOMENT.isoformat()}
+        states = {entity: alarm('armed_away'), 'sensor.hall': {'state': '21.5', 'attributes': {'unit_of_measurement': '°C'}}}
+        record = send_layout.migrate_legacy(dict(title='Hall', tiles=[
+            dict(entity=entity, name='Alarm', slot=0), dict(entity='sensor.hall', name='Hall', slot=1)]), grid)
+        tiles = send_layout.compile_tiles(record['layout'], grid)
+        region = dict(keepalive=120, clock_24h=True, numbers='point', group_min=1, percent_space=False)
+        bars = [[{'k': 'clock'}] for _ in record['layout']['pages']]
+
+        async def push(state, delay=None):
+            states[entity] = alarm(state, delay)
+            values = []
+            for index, tile in enumerate(tiles):
+                extra = alarm_extras(states[tile['entity']], None) if tile['entity'] == entity else None
+                values.append(state_message(index, tile, states, extra or None))
+            await self.sender.synchronize(self.inbox.object_id, record, region, values, bars)
+
+        def heard():
+            return [(c.data.get('action'), c.data.get('title')) for c in calls if c.service == 'esphome.screen_alert']
+
+        async def show(title, **more):
+            args = dict(title=title, subtitle='', icon='', color='', button_text='', timeout=0, flash=False)
+            args.update(more)
+            start = len(self.lines)
+            await self.call('show_alert', **args)
+            await self.until(lambda l: '[alert' in l and f'show "{title}"' in l, 10, f'the alert {title} never showed', start)
+
+        async def glass(on, what, seconds=3):
+            end = time.monotonic() + seconds
+            while True:
+                state = await self.state()
+                if bool(state['alert']) == on:
+                    return state
+                if time.monotonic() > end:
+                    return failed(f'{what}: the alert is {"not " if on else ""}on the glass') or state
+                await asyncio.sleep(0.1)
+
+        async def pad(what):
+            return await self.alarm_until(lambda c: c['open'] and c['pad'] and c['title'] == 'Disarm', what)
+
+        async def disarm(card):
+            await asyncio.sleep(0.5)  # the glass takes no touch for a moment after the keypad came
+            for digit in '1234':
+                x, y, _ = card['keys'][10 if digit == '0' else int(digit) - 1]
+                await self.tap(x, y)
+            since = len(calls)
+            await self.tap(*card['keys'][11][:2])
+            end = time.monotonic() + 8
+            while not (sent := [c for c in calls[since:] if c.service == 'alarm_control_panel.alarm_disarm']):
+                if time.monotonic() > end:
+                    raise RuntimeError('owner: the code typed on the keypad never went out')
+                await asyncio.sleep(0.05)
+            if sent[-1].data.get('code') != '1234':
+                failed(f'the code went out as {sent[-1].data}')
+            self.client.send_homeassistant_action_response(sent[-1].call_id, True, '', b'')
+            await push('disarmed')
+
+        async def press(part):
+            await asyncio.sleep(0.6)
+            box = (await self.state())['boxes'][part]
+            await self.tap((box[0] + box[2]) // 2, (box[1] + box[3]) // 2)
+
+        async def closed_and_gone_off():
+            """The keypad closed while it counted: it is there again as the alarm goes off. One that stands stays as it is."""
+            await push('armed_away')
+            await push('pending', 30)
+            card = await pad('the keypad of the second time')
+            await asyncio.sleep(0.5)
+            await self.tap(*card['back'][:2])
+            await self.alarm_until(lambda c: not c['open'], 'Back never closed the keypad')
+            await push('triggered')
+            card = await pad('the alarm went off and its keypad stayed away')
+            await push('armed_away')
+            await push('pending', 30)
+            card = await pad('the keypad of the third time')
+            await asyncio.sleep(0.5)
+            for digit in '12':
+                await self.tap(*card['keys'][int(digit) - 1][:2])
+            start = len(self.lines)
+            await push('triggered')
+            await asyncio.sleep(0.5)
+            if any('the screen wakes with its card' in line for line in self.lines[start:]):
+                failed('going off opened the keypad anew over the code that was typed')
+            for digit in '34':
+                await self.tap(*card['keys'][int(digit) - 1][:2])
+            since = len(calls)
+            await self.tap(*card['keys'][11][:2])
+            end = time.monotonic() + 8
+            while not (sent := [c for c in calls[since:] if c.service == 'alarm_control_panel.alarm_disarm']) and time.monotonic() < end:
+                await asyncio.sleep(0.05)
+            if not sent or sent[-1].data.get('code') != '1234':
+                failed(f'the code typed across going off went out as {[c.data for c in sent]}')
+            else:
+                self.client.send_homeassistant_action_response(sent[-1].call_id, True, '', b'')
+            await push('disarmed')
+
+        laundry = dict(subtitle='The laundry can be hung up.', icon='washing-machine', color='green')
+        await push('armed_away')
+        await self.call('render_page', page=0)
+        await self.page_done(0)
+        await show('Washing machine done', **laundry)
+        await glass(True, 'the first alert')
+        await self.render('owner-1-alert')
+        # Someone comes in.
+        await push('pending', 30)
+        card = await pad('the keypad never opened over the alert')
+        await glass(False, 'the keypad over an alert')
+        if card['faults']:
+            failed(f'the keypad: {card["faults"]}')
+        await self.snapshot(self.out / 'owner-2-keypad.png')
+        # Another alert while the code is typed: nothing of it shows, and the keypad stays.
+        await show('Dryer done', subtitle='The towels are dry.', icon='tumble-dryer', color='blue', flash=True)
+        await asyncio.sleep(0.6)
+        await glass(False, 'an alert that comes under the keypad')
+        card = await pad('the keypad went when an alert came')
+        await disarm(card)
+        await glass(True, 'the alerts after the code')
+        if heard():
+            failed(f'Home Assistant heard of an ending while the alarm had the glass: {heard()}')
+        await self.render('owner-3-back')
+        await show('Oven ready', subtitle='The pizza is done.', icon='fire', color='orange')
+        await self.render('owner-4-three')
+        # A finger that taps OK twice in a row ends one alert, not the one that takes its place.
+        await asyncio.sleep(0.6)
+        box = (await self.state())['boxes']['button']
+        spot = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
+        await self.tap(*spot)
+        await self.tap(*spot)
+        await asyncio.sleep(0.6)
+        if heard() != [('ok', 'Oven ready')]:
+            failed(f'OK twice in a row ended {heard()}')
+        # One title ended from elsewhere, the one that waits behind.
+        await self.send({'v': 1, 'op': 'alert', 's': 'end', 't': 'Washing machine done'})
+        await asyncio.sleep(0.5)
+        if heard()[1:] != [('remote', 'Washing machine done')]:
+            failed(f'one title ended as {heard()[1:]}')
+        await glass(True, 'the dryer after the washing machine was ended elsewhere')
+        await press('button')
+        await glass(False, 'the last alert')
+        await closed_and_gone_off()
+        # An alert with a picture that has to wait keeps it: there at once when it is on the card again.
+        if 'camera' in json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board]:
+            start = len(self.lines)
+            await self.send({'v': 1, 'op': 'camera', 't': 'alert', 'e': 'camera.front_door', 'u': ''})
+            await show('Someone at the door', icon='doorbell', color='orange')
+            await self.camera_link(start)
+            await show('Dryer done', icon='tumble-dryer', color='blue')
+            if (await self.state())['boxes']['frame'][2] >= 0:
+                failed('the next alert kept the frame of the picture behind it')
+            start = len(self.lines)
+            await press('button')
+            await self.until(lambda l: 'alert picture shown' in l, 5, 'owner: the picture of an alert that waited never came back', start)
+            await self.render('owner-9-picture-again')
+            await press('button')
+            await glass(False, 'the alert with a picture')
+        # A ring as an alert (a screen without live pictures) goes before the alert that stands, and is ended alone.
+        await show('Washing machine done', **laundry)
+        await self.send({'v': 1, 'op': 'alert', 's': 'ring', 't': 'Front door'})
+        await show('Front door', icon='doorbell')
+        await show('Dryer done', icon='tumble-dryer')
+        await self.call('render_state')
+        start = len(self.lines)
+        await self.call('render_state')
+        line = await self.until(lambda l: 'alert words' in l, 5, 'the alert words', start)
+        if 'title=[Front door]' not in line:
+            failed(f'a ring is not before the other alerts: {line}')
+        await self.send({'v': 1, 'op': 'alert', 's': 'unring', 't': ''})
+        await self.call('dismiss_alert')
+        await glass(False, 'dismiss_alert over all of them')
+        modules = json.loads((REPO / 'screen_manager/app/boards.json').read_text())[self.item.board].get('modules', ())
+        if 'doorbell' in modules:
+            await self.owner_ring(push, pad, disarm, glass, show, laundry, calls, failed)
+        if {'doorbell', 'call'} <= set(modules):
+            await self.owner_call(push, pad, disarm, glass, calls, failed)
+        return 1
+
+    async def owner_ring(self, push, pad, disarm, glass, show, laundry, calls, failed):
+        """A ring on a screen with its live view: over an alert, not ended by one that comes, under the keypad, and back."""
+        def doorbell():
+            return [c.data.get('action') for c in calls if c.service == 'esphome.screen_doorbell']
+        await show('Washing machine done', **laundry)
+        start = len(self.lines)
+        await self.send({'v': 1, 'op': 'doorbell', 'e': 'camera.front_door', 'n': 'Front door', 'k': 'ring0009', 'r': int(MOMENT.timestamp())})
+        await self.until(lambda l: 'for a ring' in l, 10, 'owner: the ring never opened', start)
+        await glass(False, 'a ring over an alert')
+        await self.snapshot(self.out / 'owner-5-ring.png')
+        await show('Dryer done', icon='tumble-dryer', color='blue')
+        await asyncio.sleep(0.6)
+        await glass(False, 'an alert that comes while it rings')
+        if doorbell():
+            failed(f'an alert ended the ring: {doorbell()}')
+        await push('pending', 30)
+        card = await pad('the keypad never opened over the ring')
+        await self.snapshot(self.out / 'owner-6-keypad-over-ring.png')
+        await disarm(card)
+        await asyncio.sleep(0.6)
+        await glass(False, 'the ring after the code')
+        await self.snapshot(self.out / 'owner-7-ring-again.png')
+        if doorbell():
+            failed(f'the keypad ended the ring: {doorbell()}')
+        await self.send({'v': 1, 'op': 'doorbell', 'k': 'ring0009', 'c': 1})
+        await glass(True, 'the alerts after the ring')
+        await self.render('owner-8-after-ring')
+
+    async def owner_call(self, push, pad, disarm, glass, sent, failed):
+        """A call between screens over the alerts that stand, as it rings and as it goes: under a ring and the keypad, and
+        back; an alert that comes never ends it; its end leaves the glass to the alerts. With a still for its picture,
+        as a call shows one whose stream failed (until 2026-12-13 that stopped the program: a call has no name to lift)."""
+        import calls as book
+
+        async def say(state, why='', key='c1'):
+            await self.send(book.message(book.Say('living_room', key, state, 'kitchen', True, why), name='Kitchen'))
+            await asyncio.sleep(0.6)
+
+        async def owner(words, start, what):
+            await self.until(lambda l: '[glass' in l and words in l, 5, f'owner: {what}', start)
+        start = len(self.lines)
+        await say(book.RING)
+        await owner('an alert makes way for a call', start, 'the call never came over the alerts')
+        await glass(False, 'a call over the alerts')
+        await self.snapshot(self.out / 'owner-10-call.png')
+        # The doorbell over the ringing call, and the call again.
+        start = len(self.lines)
+        await self.send({'v': 1, 'op': 'doorbell', 'e': 'camera.front_door', 'n': 'Front door', 'k': 'ring0011', 'r': int(MOMENT.timestamp())})
+        await owner('a call makes way for the doorbell', start, 'the ring never came over the call')
+        await self.send({'v': 1, 'op': 'doorbell', 'k': 'ring0011', 'c': 1})
+        await owner('a call has the glass again', start, 'the call never came back after the ring')
+        await self.snapshot(self.out / 'owner-11-call-again.png')
+        # Answered: the call's view, with a still where its stream would be.
+        since, start = len(sent), len(self.lines)
+        await say(book.LIVE)
+        end = time.monotonic() + 8
+        while time.monotonic() < end and not any('camera: loaded' in l for l in self.lines[start:]):
+            for call, read in self.unanswered(sent, since):
+                body, _ = painted(read.question, [porch(*self.camera)], [{}])
+                await self.reply(read, self.pictures.url(f'{self.item.key}-call.bmp', body))
+                call.data['_answered'] = '1'
+            await asyncio.sleep(0.05)
+        await asyncio.sleep(0.8)
+        await self.snapshot(self.out / 'owner-12-call-live.png')
+        start = len(self.lines)
+        await self.call('show_alert', title='Dryer again', subtitle='', icon='tumble-dryer', color='blue', button_text='', timeout=0, flash=False)
+        await owner('an alert waits: a call has the glass', start, 'an alert that comes in a call')
+        await push('armed_away')
+        await push('pending', 30)
+        card = await pad('the keypad never opened over the call')
+        await owner('a call makes way for the alarm', start, 'the keypad over the call')
+        await disarm(card)
+        await owner('a call has the glass again', start, 'the call after the code')
+        await glass(False, 'the call after the code')
+        await self.snapshot(self.out / 'owner-13-call-after-code.png')
+        # A ring in the middle of the call: it has the full view, and the call takes it again after it, with the app's word
+        # (held, then live) and, should that never come, by itself.
+        for said in (True, False):
+            start = len(self.lines)
+            if said:
+                await say(book.HELD)
+            await self.send({'v': 1, 'op': 'doorbell', 'e': 'camera.front_door', 'n': 'Front door', 'k': f'ring002{int(said)}', 'r': int(MOMENT.timestamp())})
+            await owner('a call makes way for the doorbell', start, 'the ring never came over the live call')
+            await self.send({'v': 1, 'op': 'doorbell', 'k': f'ring002{int(said)}', 'c': 1})
+            await asyncio.sleep(0.5)
+            closed = len(self.lines)
+            if said:
+                await say(book.LIVE)
+            else:
+                await self.until(lambda l: 'takes its view again after the ring' in l, 6, 'owner: the call never took its view again by itself', start)
+            await self.until(lambda l: 'asked for camera.tessera_call' in l, 5, 'owner: the call asks for its picture again', closed)
+            if any('an alert has the glass again' in l for l in self.lines[start:]):
+                failed('an alert flashed by between a ring and the call it interrupted')
+            if said and any('takes its view again after the ring' in l for l in self.lines[start:]):
+                failed('the call did not wait for the app to bring it back')
+            await glass(False, 'the call after a ring')
+        await self.snapshot(self.out / 'owner-13b-call-after-ring.png')
+        # The other end hangs up: the card that says so, and the alerts after it.
+        await say(book.END, book.HUNG_UP)
+        await glass(False, 'the card of a call that ended')
+        await glass(True, 'the alerts after the call', 6)
+        await self.render('owner-14-after-call')
 
     async def alarm_panel(self, grid):
         """The alarm panel (firmware 0.3.3+) the way it is used: a finger on the tile opens its card, a mode opens the
@@ -2655,6 +2958,7 @@ class Run:
         card = await self.alarm_until(lambda c: c['pad'] and c['title'] == 'Disarm', 'going off never opened the keypad to disarm')
         keep(card, 'triggered')
         await self.snapshot(self.out / 'alarm-triggered.png')
+        await asyncio.sleep(0.5)  # the glass takes no touch for a moment after the keypad came (glass_owner::REST_MS)
         await self.tap(*card['back'][:2])
         await self.alarm_until(lambda c: not c['open'], 'Back on the red keypad never closed the card')
         await self.tap(*tile)
@@ -5960,6 +6264,8 @@ class Run:
             return pages, await self.settings_round()
         if self.only == 'alertlife':
             return 1, await self.alert_life_round()
+        if self.only == 'owner':
+            return 1, await self.owner_round(grid)
         checks = await self.self_test()
         await self.moments(pages)
         await self.dock(pages)
@@ -6056,7 +6362,7 @@ def main():
     parser.add_argument('--out', type=Path, default=REPO / '.esphome' / 'render' / 'out')
     parser.add_argument('--work', type=Path, help='where the host builds go (default: .esphome/render/build)')
     parser.add_argument('--camera', default='960x540', help='the camera picture of the camera alert, WxH')
-    parser.add_argument('--only', choices=['alertlife', 'cover', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
+    parser.add_argument('--only', choices=['alertlife', 'owner', 'cover', 'marquee', 'alarm', 'lock', 'automation', 'remote', 'bedside', 'media', 'mediatiles', 'saver', 'humidifier', 'waterheater', 'climate', 'weather', 'calendar', 'emoji', 'todo', 'press', 'text', 'bars', 'dock', 'pager', 'vacuum', 'vacuumtile', 'doorbell', 'standby', 'paper', 'settings'], help='after the demo layout arrives, run only this stage')
     parser.add_argument('--plugin', type=Path, help='a plugin folder (docs/PLUGINS.md) to build into the variants, then run the plugin '
                         'round alone: tests/fixtures/plugins/host_probe proves the plugin host on the real firmware')
     parser.add_argument('--grid', help='another grid than the board\'s own, COLUMNSxROWS (2x4), as New screen builds a screen '

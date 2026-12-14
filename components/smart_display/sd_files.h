@@ -6,8 +6,8 @@
 // name its slot), and the rules for a path and a file's name. What it does not: pins, FAT, JPEG, tasks, LVGL. A build
 // without a slot has no Slot, and every question is refused at once, so a plugin asks the same way on every board.
 //
-// Read only, on purpose: the card is the person's, with photos that may be the only copy. Nothing here writes, deletes
-// or formats, and the slot never does either.
+// A plugin only reads, on purpose: the card is the person's, with photos that may be the only copy. Writing is for the link
+// to the app alone (Slot::with, storage_volume.h, docs/STORAGE.md), and nothing ever formats.
 //
 // Everything here runs on the screen's main loop. A Folder or a File that goes (its tile left the glass) takes its
 // question along: its `done` is never called after that.
@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 #include "roomy.h"
+#include "storage_volume.h"
 
 namespace sd_files {
 
@@ -85,7 +86,8 @@ inline bool ends_with(const std::string &name, const std::vector<std::string> &e
 
 // What came of a question: DONE, MISSING (no card, no such file or folder), FAILED (the card stopped, a file that is no
 // JPEG this reads, or one too large for the memory that is free).
-enum class Outcome : uint8_t { DONE, MISSING, FAILED };
+// SHORT: the memory for it was not there now, so the same question may be answered later.
+enum class Outcome : uint8_t { DONE, MISSING, FAILED, SHORT };
 enum class Kind : uint8_t { LIST, READ, PHOTO };
 // A photo's place: its size, whether it fills it or stands whole in it, the corners and the colour behind them.
 struct Box {
@@ -123,8 +125,49 @@ class Slot {
   virtual State state() = 0;
   virtual uint32_t mounts() const = 0;  // how often a card came up: what failed before is worth another try after
   virtual void submit(std::shared_ptr<Job> job) = 0;
+
+  // ---- For storage_link (docs/STORAGE.md, "The seam"); a slot that has none of it manages no card ----
+  // The state as it was last seen. Unlike state() it asks for nothing, so the slot may go on sleeping.
+  virtual State seen() const { return State::NO_SLOT; }
+  // Look once whether a card is in, soon, and bring up one that is. From any task.
+  virtual void look() {}
+  // The room on the card that is up, as it was after the last change. From any task; nothing is read for it.
+  virtual storage::Space space() const { return {}; }
+  // Up by one with every card that comes up and with every Volume::changed.
+  virtual uint32_t changes() const { return this->mounts(); }
+  // Runs `work` on the slot's task and returns when it is done; false when there is no card, and `work` did not run. It
+  // blocks the task that calls it, so never the main loop. A photo that waits for the glass goes before it.
+  virtual bool with(const std::function<void(storage::Volume &)> &) { return false; }
 };
 inline Slot *slot = nullptr;
+
+// The photos that did not come, so that a place does not ask for one again every second: until another card comes up, or,
+// when only the memory was short, until a minute later (2026-12-12: three of four photos stayed out of a slideshow for good
+// after a moment without memory).
+template<typename Word> class Missed {
+ public:
+  static constexpr size_t MOST = 32;
+  static constexpr uint32_t AGAIN_MS = 60000;
+  void add(const std::string &key, uint32_t mounts, Word word, bool again, uint32_t now) {
+    this->forget(key);
+    if (this->all_.size() >= MOST) this->all_.erase(this->all_.begin());
+    this->all_.push_back({key, mounts, word, again, now + AGAIN_MS});
+  }
+  void forget(const std::string &key) {
+    for (size_t i = 0; i < this->all_.size(); ++i)
+      if (this->all_[i].key == key) { this->all_.erase(this->all_.begin() + static_cast<long>(i)); return; }
+  }
+  const Word *find(const std::string &key, uint32_t mounts, uint32_t now) const {
+    for (const auto &m : this->all_)
+      if (m.key == key && m.mounts == mounts && (!m.again || static_cast<int32_t>(m.until - now) > 0)) return &m.word;
+    return nullptr;
+  }
+  size_t size() const { return this->all_.size(); }
+
+ private:
+  struct One { std::string key; uint32_t mounts; Word word; bool again; uint32_t until; };
+  std::vector<One> all_;
+};
 
 inline State state() { return slot ? slot->state() : State::NO_SLOT; }
 

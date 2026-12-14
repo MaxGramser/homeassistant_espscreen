@@ -47,15 +47,16 @@ int connect_to(const Address &a, uint32_t wait_ms) {
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &chunk, sizeof(chunk));
   return fd;
 }
-bool send_all(int fd, const std::string &text) {
+bool send_all(int fd, const uint8_t *data, size_t size) {
   size_t sent = 0;
-  while (sent < text.size()) {
-    const auto n = send(fd, text.data() + sent, text.size() - sent, 0);
+  while (sent < size) {
+    const auto n = send(fd, data + sent, size - sent, 0);
     if (n <= 0) return false;
     sent += static_cast<size_t>(n);
   }
   return true;
 }
+bool send_all(int fd, const std::string &text) { return send_all(fd, reinterpret_cast<const uint8_t *>(text.data()), text.size()); }
 
 }  // namespace http_get
 #endif

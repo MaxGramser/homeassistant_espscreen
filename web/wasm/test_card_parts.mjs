@@ -2,11 +2,9 @@
 // the real firmware, sends it a new state that keeps its shape, and wants: the card not built again, and the glass
 // pixel for pixel the same as the card built from scratch with that state.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPES = [
   { key: 'cyd', width: 320, height: 240, dpi: 143, columns: 3, rows: 2 },
   { key: 'guition', width: 480, height: 480, dpi: 170, columns: 3, rows: 3 },
@@ -42,6 +40,11 @@ const CASES = [
   // A cover glides to where it is (docs/COVERS.md): pixel for pixel once it is there. On its way its chevrons drift with
   // the clock, which test_cover_window.mjs looks at.
   ['cover: moved', cover, { a: { ...cover.a, current_position: 35 }, rest: 60 }],
+  // Only the parts of a window that changed are sent to the glass: here every kind, both styles and both ways, each by
+  // the same pixels as one drawn whole.
+  ...['curtain', 'shade', 'blind', 'shutter', 'awning', 'garage', 'gate', 'door'].flatMap((device_class) => [['window', 20], ['real', 95], ['window', 100]].map(([cover_look, to]) =>
+    [`cover: a ${device_class} in ${cover_look} moved to ${to}`, { ...cover, o: { cover_look }, a: { ...cover.a, device_class, current_position: 60 } },
+      { a: { ...cover.a, device_class, current_position: to }, rest: 60 }])),
   ['select: another option', select, { state: 'Fast' }],
   ['remote: another activity', remote, { a: { ...remote.a, current_activity: 'Music' }, x: { ...remote.x, act: 'Music' } }],
   ['remote: off', remote, { state: 'off' }],
@@ -53,7 +56,7 @@ const CASES = [
 ];
 
 async function screen(shape) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
@@ -75,7 +78,7 @@ for (const shape of SHAPES) {
   for (const [name, tile, change] of CASES) {
     const { m, tick, frame } = await screen(shape);
     const receive = connection(m);
-    configure(receive, 'Cards', 1, [{ ...tile, slot: 0, o: {} }]);
+    configure(receive, 'Cards', 1, [{ ...tile, slot: 0, o: tile.o ?? {} }]);
     tick();
     assert.equal(m._preview_card(0), 1, `${shape.key} ${name}: the card paints itself`);
     tick();

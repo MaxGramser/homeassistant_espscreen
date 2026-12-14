@@ -3,11 +3,9 @@
 // computed cards (the sun path keeps Home Assistant's sunny fill, the thermostat, the blind, a coloured lamp) and the
 // settings page with its switches, whose knobs stand where the size they were given puts them.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const W = 1280, H = 800, NOW = 1789401840, SUNNY = 0xffb300;
 const TILES = [
   { entity: 'sun.sun', name: 'Sun', state: 'above_horizon', slot: 0, o: { size: 'wide', display: 'sunpath' }, a: { elevation: 30 }, x: { rise: '07:12', set: '19:40' } },
@@ -21,7 +19,7 @@ const TILES = [
 // One screen: `dark` at boot (before the layout) or switched once everything is drawn; `settings` opens the settings
 // page and its Display part first (on this wide glass beside the list of parts from the start).
 async function frame({ dark, booted, settings }) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(W, H, 149, 4, 3), 1);
   let ms = 0;
   const tick = (n = 8) => { for (let i = 0; i < n; i++) { ms += 64; m._preview_time(ms, NOW, 7200); m._preview_render(); } };

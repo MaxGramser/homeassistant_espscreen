@@ -1,8 +1,8 @@
 // The pictures of the covers drawn as a window (module cover_window, docs/COVERS.md): the palette of a style, the memory
 // of a picture and its way to LVGL. The pixels are cover_scene.h's.
 //
-// Two pictures a window: what stands still behind the cover, worked out once (a few tens of milliseconds), and the whole
-// at this moment, worked out again only when the cover moved. Both in PSRAM, both gone with their object.
+// One picture a window: what stands still behind the cover, worked out once (a few tens of milliseconds) and kept in
+// PSRAM until its object goes. The cover is laid over it as LVGL draws.
 #define SD_GLOBALS_ELSEWHERE  // the globals of the headers are main.cpp's (sd_global.h)
 #ifndef ESP_SCREEN_HOST
 #include "esphome/core/defines.h"
@@ -28,7 +28,7 @@ struct Picture {
   cover_scene::Scene scene;
   uint16_t *now = nullptr;
   size_t room = 0;
-  bool whole = false;  // `now` shows `moment`
+  bool whole = false;  // `now` (only where LVGL's own pixels are others, copied()) shows `moment`
   cover_scene::Moment moment;
   lv_image_dsc_t image{};
   ~Picture() { if (now) { lv_image_cache_drop(&image); roomy::release(now); } }
@@ -85,6 +85,51 @@ static Marks marks_of(const cover_scene::Geometry &g, Kind kind, Way way) {
 }
 Marks marks(int w, int h, const Shown &s) { return marks_of(cover_scene::layout(spec_of(w, h, s)), s.kind, s.way); }
 
+// Into the very buffer LVGL draws this strip of the glass in: no picture of its own to fill and to copy, which on a
+// 10-inch glass was half of a frame's time (2026-12-12: the memory, not the sums, is what a large window waits for).
+// What LVGL has queued under it is drawn first; what comes after it is laid over it as always.
+static bool straight(lv_layer_t *layer, cover_scene::Scene &scene, const lv_area_t &area, const cover_scene::Moment &m) {
+  if (layer->color_format != LV_COLOR_FORMAT_RGB565 || !layer->draw_buf || layer->opa < LV_OPA_MAX) return false;
+  lv_area_t part;
+  if (!lv_area_intersect(&part, &area, &layer->_clip_area) || !lv_area_intersect(&part, &part, &layer->buf_area)) return true;
+  for (int n = 0; layer->draw_task_head && n < 1000; ++n) lv_draw_dispatch();
+  if (layer->draw_task_head) return false;
+  cover_scene::Into into;
+  into.pixels = static_cast<uint16_t *>(lv_draw_buf_goto_xy(layer->draw_buf, part.x1 - layer->buf_area.x1, part.y1 - layer->buf_area.y1));
+  into.stride = layer->draw_buf->header.stride / 2;
+  into.x0 = part.x1 - area.x1; into.y0 = part.y1 - area.y1;
+  into.x1 = part.x2 - area.x1 + 1; into.y1 = part.y2 - area.y1 + 1;
+  scene.paint(into, m);
+  return true;
+}
+// Or as a picture of its own, for a layer with other pixels (the editor's preview draws in 32 bits).
+static bool copied(Picture &p, lv_layer_t *layer, const lv_area_t &area, const cover_scene::Moment &m) {
+  const int w = lv_area_get_width(&area), h = lv_area_get_height(&area);
+  const size_t pixels = size_t(w) * h;
+  if (p.room < pixels) {
+    if (p.now) { lv_image_cache_drop(&p.image); roomy::release(p.now); }
+    p.now = static_cast<uint16_t *>(roomy::allocate(pixels * 2));
+    p.room = p.now ? pixels : 0;
+    p.whole = false;
+    if (!p.now) { p.scene.release(); return false; }
+  }
+  if (!p.whole || !(m == p.moment)) {
+    lv_image_cache_drop(&p.image);
+    p.scene.paint(p.now, m);
+    p.moment = m;
+    p.whole = true;
+  }
+  p.image.header.magic = LV_IMAGE_HEADER_MAGIC;
+  p.image.header.cf = LV_COLOR_FORMAT_RGB565;
+  p.image.header.w = w; p.image.header.h = h; p.image.header.stride = w * 2;
+  p.image.data = reinterpret_cast<const uint8_t *>(p.now);
+  p.image.data_size = uint32_t(pixels * 2);
+  lv_draw_image_dsc_t d;
+  lv_draw_image_dsc_init(&d);
+  d.src = &p.image;
+  lv_draw_image(layer, &d, &area);
+  return true;
+}
 bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s, Marks &marks) {
   const int w = lv_area_get_width(&area), h = lv_area_get_height(&area);
   if (!p) p = new Picture();
@@ -101,39 +146,35 @@ bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &s,
     if (!p->scene.build(spec)) return false;
     p->whole = false;
 #ifndef ESP_SCREEN_HOST
-    ESP_LOGD("cover", "Window %dx%d made in %u ms, %u KB", w, h, (unsigned) (esphome::millis() - from), (unsigned) (size_t(w) * h * 4 / 1024));
+    ESP_LOGD("cover", "Window %dx%d made in %u ms, %u KB", w, h, (unsigned) (esphome::millis() - from), (unsigned) (size_t(w) * h * 2 / 1024));
 #endif
   }
-  const size_t pixels = size_t(w) * h;
-  if (p->room < pixels) {
-    if (p->now) { lv_image_cache_drop(&p->image); roomy::release(p->now); }
-    p->now = static_cast<uint16_t *>(roomy::allocate(pixels * 2));
-    p->room = p->now ? pixels : 0;
-    p->whole = false;
-    if (!p->now) { p->scene.release(); return false; }
-  }
-  const cover_scene::Moment m{s.covered, s.tilt, s.velocity, s.phase};
-  const bool same = p->whole && m.covered == p->moment.covered && m.tilt == p->moment.tilt && m.velocity == p->moment.velocity && m.phase == p->moment.phase;
-  if (!same) {
-    lv_image_cache_drop(&p->image);
-    p->scene.paint(p->now, m);
-    p->moment = m;
-    p->whole = true;
-  }
-  p->image.header.magic = LV_IMAGE_HEADER_MAGIC;
-  p->image.header.cf = LV_COLOR_FORMAT_RGB565;
-  p->image.header.w = w; p->image.header.h = h; p->image.header.stride = w * 2;
-  p->image.data = reinterpret_cast<const uint8_t *>(p->now);
-  p->image.data_size = uint32_t(pixels * 2);
-  lv_draw_image_dsc_t d;
-  lv_draw_image_dsc_init(&d);
-  d.src = &p->image;
-  lv_draw_image(layer, &d, &area);
+  const cover_scene::Moment m{s.covered, s.tilt, s.velocity, s.phase, s.quick};
+  if (!straight(layer, p->scene, area, m) && !copied(*p, layer, area, m)) return false;
   marks = marks_of(p->scene.at, s.kind, s.way);
   marks.ring = std::max(3, int(p->scene.at.rail.h * 0.95f));
   marks.ring_y = int(p->scene.at.rail.y + p->scene.at.rail.h / 2);
   marks.rings = p->scene.rings(s.covered, marks.ring_x, 40);
   return true;
+}
+int changed(int w, int h, const Shown &a, const Shown &b, lv_area_t *parts) {
+  if (a.kind != b.kind || a.way != b.way || a.style != b.style || a.light != b.light || a.fabric != b.fabric || a.ground != b.ground || a.radius != b.radius ||
+      a.slats != b.slats || a.quick != b.quick || b.slats) return -1;
+  const auto spec = spec_of(w, h, b);
+  using cover_scene::Scene;
+  if (Scene::dimmed(Scene::gloom(spec, std::clamp(a.covered, 0.0f, 1.0f), a.tilt)) != Scene::dimmed(Scene::gloom(spec, std::clamp(b.covered, 0.0f, 1.0f), b.tilt))) return -1;
+  const auto g = cover_scene::layout(spec);
+  const float one = g.track.edge(a.covered), two = g.track.edge(b.covered);
+  // Beside the edge: its shade, how far the cloth swings past it (Scene::sway), and the bar of what falls.
+  const int beside = int(spec.mm * 5 + (g.hem - g.top) * 14 / 180 + g.bar) + 4;
+  const int near = int(std::min(one, two)) - beside, far = int(std::max(one, two)) + beside;
+  switch (b.way) {
+    case LEFT: parts[0] = {0, 0, far, h - 1}; return far < w - 1 ? 1 : -1;
+    case RIGHT: parts[0] = {near, 0, w - 1, h - 1}; return near > 0 ? 1 : -1;
+    case SIDES: parts[0] = {0, 0, far, h - 1}; parts[1] = {w - 1 - far, 0, w - 1, h - 1}; return far < w / 2 ? 2 : -1;
+    case DOWN: parts[0] = {0, 0, w - 1, far}; return far < h - 1 ? 1 : -1;
+    default: parts[0] = {0, near, w - 1, h - 1}; return near > 0 ? 1 : -1;
+  }
 }
 void release(Picture *&p) { delete p; p = nullptr; }
 }  // namespace cover_window

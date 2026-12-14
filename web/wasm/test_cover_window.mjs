@@ -4,21 +4,19 @@
 // opens and closes is pulled past its middle, that a blind's slats turn in their own window, and that a small board and a
 // glass of ink keep their own drawing.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const KIND = { panel: 0, curtain: 1, shade: 2, blind: 3, shutter: 4, awning: 5, garage: 6, gate: 7 };
 const WAY = { top: 0, bottom: 1, sides: 2, left: 3, right: 4 }, STYLE = { flat: 1, window: 2, real: 3 };
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, wanted ${b}`);
 
 async function screen(width, height, dpi, columns, rows, inks = 0) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   if (inks) m._preview_inks(inks);
   assert.equal(m._preview_init(width, height, dpi, columns, rows), 1);
   let ms = 0;
-  const tick = (n = 1) => { for (let i = 0; i < n; i++) { ms += 33; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
+  const tick = (n = 1, step = 33) => { for (let i = 0; i < n; i++) { ms += step; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };
   const receive = connection(m);
   const layout = () => JSON.parse(m.ccall('preview_layout', 'string', [], []));
   const covers = (card = 0) => layout().objects.filter((o) => o.cover && o.card === card);
@@ -43,8 +41,8 @@ for (const [device, options, kind, way] of [
   assert.deepEqual([view.cover.kind, view.cover.way, view.cover.style], [KIND[kind], WAY[way], STYLE.window], `${device} ${JSON.stringify(options)}`);
   near(view.cover.drawn, 40, 0.1, `${device}: it stands where Home Assistant has it`);
 }
-// The style: by itself what the glass has room for, and the tile's own choice on every glass that has them.
-for (const [shape, style] of [[[480, 480, 170, 2, 3], 'window'], [[1280, 800, 149, 5, 4], 'real'], [[320, 240, 143, 2, 2], 'flat']]) {
+// The style: by itself a window, flat on a small board, and the tile's own choice on every glass that has them.
+for (const [shape, style] of [[[480, 480, 170, 2, 3], 'window'], [[1280, 800, 149, 5, 4], 'window'], [[320, 240, 143, 2, 2], 'flat']]) {
   for (const chosen of [undefined, 'flat', 'window', 'real']) {
     const s = await screen(...shape);
     configure(s.receive, 'One', 1, [tile('curtain', chosen ? { cover_look: chosen } : {})]);
@@ -108,6 +106,18 @@ for (const [shape, style] of [[[480, 480, 170, 2, 3], 'window'], [[1280, 800, 14
   const tapped = s.actions();
   assert.equal(tapped.length, 1);
   assert.ok(Number(tapped[0].data.position) > 65, `a tap near the open end: ${tapped[0].data.position}`);
+}
+// A touch the screen does not take (shorter than a finger's, as a bounce is) sends nothing, and the handle that went
+// with it comes back by itself: nobody will say what came of it.
+{
+  const s = await screen(480, 480, 170, 2, 3), it = tile('curtain', { closes: 'left' });
+  configure(s.receive, 'One', 1, [it]);
+  s.tick(20);
+  const [w] = s.covers(), y = (w.y1 + w.y2) / 2, x = w.x1 + (w.x2 - w.x1) * 0.2;
+  s.m._preview_touch(x, y, 1); s.tick(1, 8); s.m._preview_touch(x, y, 0); s.tick(1, 8);
+  s.tick(60);
+  assert.deepEqual(s.actions(), [], 'a bounce sends nothing');
+  near(s.covers()[0].cover.handle, 40, 0.6, 'and leaves the handle where the cover is');
 }
 // One that only opens and closes: pulled a little nothing goes out and it springs back, past its middle it opens.
 {

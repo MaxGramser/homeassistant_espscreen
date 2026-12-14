@@ -17,8 +17,10 @@ Home Assistant, and it only ever changes the draft in the editor: it never contr
 
 ## When it shows
 
-The bot floats in the lower right corner of the editor wherever a screen is open, and on a phone it stands in the dock
-at the bottom, before Add tile (see "On a phone" below). It works when Home Assistant has an
+The bot floats in the lower right corner of the pages and the library wherever a screen is open, and on a phone it
+stands in the dock at the bottom, before Add tile (see "On a phone" below). It never stands on the inspector: while
+the inspector is open the bot and its chat stand to its left (`--bot-right`, `LayoutBot.vue`), and on a narrow window,
+where the inspector covers the page, the bot waits behind it. It works when Home Assistant has an
 AI Task entity that can generate data (`ai_task.*` with `AITaskEntityFeature.GENERATE_DATA`, and not unavailable); the
 inventory lists them under `layoutbot`. Every AI integration of Home Assistant that has AI Tasks gives one: OpenAI,
 Anthropic, Google Gemini, Ollama and others. When there are several, the chat header picks one; it starts with the one

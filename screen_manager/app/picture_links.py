@@ -25,6 +25,8 @@ STILL_SECONDS = 1800
 # with pages of cameras and covers hold a few dozen at once.
 MAX_LINKS = 256
 TYPES = {'bmp': 'image/bmp', 'jpg': 'image/jpeg'}
+# The pieces a file goes to a screen's SD card in, and its progress is counted in (storage.py).
+STORAGE_PART = 16 * 1024
 
 
 class Link:
@@ -84,11 +86,11 @@ class Links:
         return (304, None, tag, kind) if etag == tag and link.revalidate else (200, body, tag, kind)
 
 
-def web_app(links, stream=None, talks=None, files=None):
+def web_app(links, stream=None, talks=None, files=None, storage=None):
     """The camera port: GET /camera/<token>.bmp or .jpg, and /camera/<token>.mjpeg for a stream (live_stream), or .jpg
     on a stream's token for its pictures one an ask, POST /camera/<token>/talk for a screen's voice (talk_bridge), and
     GET /files/<name>.<ext> for a file a screen takes (screen_files, docs/SCREEN_FILES.md), open to the LAN like the
-    screens are."""
+    screens are. Under /storage/<token>/ a screen asks for what its SD card is to do, and answers (storage.py)."""
     from aiohttp import web
 
     async def image(request):
@@ -124,6 +126,43 @@ def web_app(links, stream=None, talks=None, files=None):
         async def talked(request):
             return await talks.serve(request, request.match_info['token'])
         app.router.add_post(r'/camera/{token:[A-Za-z0-9_-]{16,64}}/talk', talked)
+    if storage is not None:
+        async def job(request):
+            status, body = await storage.serve_next(request.match_info['token'])
+            return web.Response(status=status, body=body, content_type='application/json' if body else None)
+
+        async def job_file(request):
+            token = request.match_info['token']
+            found = storage.bytes_for(token, request.match_info['job'])
+            if found is None:
+                return web.Response(status=404)
+            data = found.data
+            response = web.StreamResponse(headers={'Content-Type': 'application/octet-stream', 'Content-Length': str(len(data))})
+            await response.prepare(request)
+            found.served = 0
+            for at in range(0, len(data), STORAGE_PART):
+                if storage.bytes_for(token, found.id) is not found:
+                    break  # cancelled: the screen sees the bytes end early and lets the file go
+                try:
+                    await response.write(data[at:at + STORAGE_PART])
+                except ConnectionError:
+                    return response  # the screen let go (its card was taken out, say): its answer says why
+                storage.served(token, found, min(STORAGE_PART, len(data) - at))
+            else:
+                await response.write_eof()
+                return response
+            if request.transport is not None:
+                request.transport.close()
+            return response
+
+        async def answered(request):
+            status = await storage.serve_answer(request.match_info['token'], request.match_info['job'], request.content_type,
+                                                request.content.iter_chunked(STORAGE_PART))
+            return web.Response(status=status)
+        link = r'/storage/{token:[A-Za-z0-9_-]{16,64}}'
+        app.router.add_get(link + '/next', job)
+        app.router.add_get(link + r'/{job:[0-9a-f]{1,32}}/file', job_file)
+        app.router.add_post(link + r'/{job:[0-9a-f]{1,32}}', answered)
     return app
 
 

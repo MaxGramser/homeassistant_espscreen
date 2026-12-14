@@ -580,7 +580,7 @@ How it is the real thing:
   from those middles. So the tool reads each pixel's ink back (`paper_ink::level_of`) and writes it as a panel
   shows it (`paper_ink::seen`): 0 and 255 for two inks, 0, 91, 204 and 255 for four. The two greys were measured
   on a reTerminal Sticky against its own paper, from a photograph of four bands (2026-11-30): the light grey at
-  about 80 % of the paper's white, the dark one at about 36 %. The editor's Preview uses the same two functions.
+  about 80 % of the paper's white, the dark one at about 36 %. The editor's firmware preview uses the same two functions.
 - Fonts are the board's own, without soft edges, because the host build reads the same substitutions.
 
 Run it with the ESPHome the board asks for (2026.11.0 for the reTerminal Sticky) and Pillow; uv brings both:
@@ -628,7 +628,7 @@ uv run --no-project --python 3.13 --with pillow \
 
 ### In the editor's Preview
 
-The editor's Preview (and every screen's picture on the overview) is the same firmware in the browser
+What the editor shows of a screen (its pages, its cards and every screen's picture on the overview) is the same firmware in the browser
 (docs/EMULATOR_ARCHITECTURE.md), and a board of e-paper is shown there as its glass prints it:
 
 - The editor hands the preview the screen's inks (a screen's shape, `inksOf` in `web/src/stores/screen.ts`) before
@@ -857,8 +857,6 @@ pictures of Greys on are pixel for pixel those of a program that started in four
 
 - **A picture in ink is as large as a picture in colour.** The app sends it in the format the screen asks for, three
   bytes or one a pixel; a glass of two inks needs one bit.
-- **The editor's own mockup draws such a board in colour.** The page you build on is the editor's drawing of the
-  cards, which knows no inks; the Preview and the overview show the board in ink ("In the editor's Preview").
 - **A lamp of a group** (the group's page of a colour card) still has a hue and a white shade as sliders, which a
   still glass draws as levels of ten steps.
 - **The entities of a light that is not there.** A paper screen still has Home Assistant's entities for a brightness

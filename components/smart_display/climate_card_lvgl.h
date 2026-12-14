@@ -339,11 +339,10 @@ inline void render_climate_detail(Tile &t,bool large,int width,int height,int co
   auto l=climate_card::paged_layout(mr,width,top,height,page_bar::height(),climate_page,(int)modes.size(),(int)rows.size(),
                                     columns,range,box,detail_bar_state!=nullptr);
   climate_page=l.page;
-  // A humidifier's ring takes the setpoint's height, its - and + (a mode key's size, as on every card) right beside it.
+  // A humidifier's ring takes the setpoint's height, its - and + (a mode key's height, as on every card) beside it.
   if(tile_controls::humidifier(t)&&!l.setpoint.empty()){
-    const auto &c=l.setpoint;const int key=l.minus.w,ring=c.h-ui::px(large?16:8);
-    const int mx=std::max(c.x+m.key_inset(),c.cx()-ring/2-m.key_gap()-key);
-    l.minus={mx,c.cy()-key/2,key,key};l.plus={2*c.cx()-mx-key,l.minus.y,key,key};
+    const auto &c=l.setpoint;const int key=l.minus.h,ring=c.h-ui::px(large?16:8);
+    climate_card::keys_beside(m,l,c.x,c.w,c.cy()-key/2,key,ring);
     const int block=l.number.h+(l.caption.empty()?0:l.caption.h);
     l.number.y=c.cy()-block/2;if(!l.caption.empty())l.caption.y=l.number.bottom();
   }

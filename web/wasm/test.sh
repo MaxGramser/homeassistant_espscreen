@@ -18,6 +18,7 @@ node web/wasm/test_profiles.mjs
 node web/wasm/test_text_icons.mjs
 node web/wasm/test_runtime.mjs
 node web/wasm/test_card_parts.mjs
+node web/wasm/test_face_parts.mjs
 node web/wasm/test_card_paint.mjs
 node web/wasm/test_card_labels.mjs
 node web/wasm/test_page_keys.mjs
@@ -35,6 +36,8 @@ node web/wasm/test_lock_card.mjs
 node web/wasm/test_alarm_card.mjs
 node web/wasm/test_media_card.mjs
 node web/wasm/test_automation_tile.mjs
+# A time of day the firmware writes is the browser's, not UTC's.
+node web/wasm/test_last_run.mjs
 node web/wasm/test_dark_switch.mjs
 node web/wasm/test_paper.mjs
 node web/wasm/test_vacuum_tile.mjs
@@ -50,6 +53,7 @@ node web/wasm/test_top_bar_cards.mjs
 node web/wasm/test_weather_detail.mjs
 node web/wasm/test_climate_detail.mjs
 node web/wasm/test_climate_list.mjs
+node web/wasm/test_climate_keys.mjs
 # The grid a layout brings (firmware 0.53.0+): begin changes it, a card per cell, a grid it does not take refused.
 node web/wasm/test_grid.mjs
 # Every control the editor draws on a wide tile is on the glass: every board, both ways up, every grid.

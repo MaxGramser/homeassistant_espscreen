@@ -82,6 +82,12 @@ static void test_states() {
   assert(armed("armed_away") && !armed("arming") && !armed("disarmed"));
   assert(urgent("arming") && urgent("pending") && urgent("triggered") && !urgent("disarming") && !urgent("armed_home"));
   assert(calls_for_attention("pending") && calls_for_attention("triggered") && !calls_for_attention("arming"));
+  // The keypad comes by itself as someone comes in, as it goes off at once, and as it goes off after it counted: not
+  // again while the state stays what it is, nor on the way back.
+  assert(opens_by_itself("armed_away", "pending") && opens_by_itself("armed_away", "triggered") && opens_by_itself("", "triggered"));
+  assert(opens_by_itself("pending", "triggered"));
+  assert(!opens_by_itself("pending", "pending") && !opens_by_itself("triggered", "triggered") && !opens_by_itself("triggered", "pending"));
+  assert(!opens_by_itself("pending", "disarmed") && !opens_by_itself("disarmed", "arming"));
   assert(color("triggered") == RED && color("pending") == ORANGE && color("arming") == ORANGE && color("armed_night") == GREEN);
   assert(std::strcmp(icon("triggered"), glyph::BELL_RING) == 0 && std::strcmp(icon("arming"), glyph::SHIELD) == 0);
   assert(std::strcmp(icon("disarmed"), glyph::SHIELD_OFF) == 0 && std::strcmp(icon("armed_away"), glyph::SHIELD_LOCK) == 0);

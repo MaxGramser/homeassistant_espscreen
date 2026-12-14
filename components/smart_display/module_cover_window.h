@@ -17,6 +17,7 @@ struct Shown {
   int radius;
   float covered, tilt, velocity, phase;
   bool slats = false;  // the slats alone, from near by: what turns them
+  bool quick = false;  // it moves on a large glass: drawn a little coarser, and whole again at rest
 };
 // What the caller lays over the picture: where the moving edge stands, in pixels of the picture, and the rings.
 struct Marks {
@@ -32,5 +33,8 @@ struct Marks {
 bool draw(Picture *&p, lv_layer_t *layer, const lv_area_t &area, const Shown &shown, Marks &marks);
 // Where its edge runs at a size, without drawing.
 Marks marks(int w, int h, const Shown &shown);
+// Which parts of the picture are others from one moment to the next, in pixels of it: how many (of two at most), or -1
+// for all of it. A large glass is spared what did not change: the view between two halves, the wall.
+int changed(int w, int h, const Shown &before, const Shown &now, lv_area_t *parts);
 void release(Picture *&p);
 }  // namespace cover_window

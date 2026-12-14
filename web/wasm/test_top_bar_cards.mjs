@@ -3,11 +3,9 @@
 // (`bar`: no cell, drawn nowhere), and the item names it (`d`). The real firmware's decoder, top bar and cards, with a
 // finger on the glass, on the smallest, a middle and the largest glass.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const SHAPES = [
   { key: 'cyd', width: 320, height: 240, dpi: 143, columns: 3, rows: 2 },
   { key: 'guition', width: 480, height: 480, dpi: 170, columns: 3, rows: 3 },
@@ -27,7 +25,7 @@ const TILES = [
 const ITEMS = [{ k: 'text', t: 'On', d: 1 }, { k: 'text', t: '12m', d: 2 }, { k: 'text', t: '80%', d: 0 }, { k: 'text', i: 'F04C3', t: '', d: 3 }];
 
 for (const shape of SHAPES) {
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware();
   assert.equal(m._preview_init(shape.width, shape.height, shape.dpi, shape.columns, shape.rows), 1);
   const raw = connection(m);
   configure(packet => raw(packet.op === 'page' ? { ...packet, items: ITEMS } : packet), 'Kitchen', 1, TILES);

@@ -32,6 +32,14 @@ export const drawsPictures = (screen?: Screen) =>
 export const inksOf = (screen?: Screen): number =>
   Number(screen?.shape?.inks ?? (screen?.shape?.catalog as Partial<BoardChoice> | undefined)?.inks ?? 0) || 0;
 
+/** A screensaver's choice as the add-on keeps it (screen_saver.validate), without what its screen says about itself. */
+export function saverChoice({ show, media, camera, order, off, weather = "auto", more = [], items = [], face = "digital", numerals = 4, seconds = true, minute_hand = null,
+  look = "dark", media_face = "", photos_face = "", plugins = {}, play_on = {}, photos }: ScreensaverChoice) {
+  return { show, media, camera, order, off, weather, more, items: items.map(({ id: _id, ...item }) => item), face, numerals, seconds, minute_hand, look,
+    // The photos step's choice (app 0.4.89); a screen listed by an older app has only its flag there.
+    photos: photos && typeof photos === "object" ? photos : { source: "", every: 60, order: "shuffle", fit: "auto" }, media_face, photos_face, plugins, play_on };
+}
+
 export const useScreenStore = defineStore("screen", () => {
   const inv = useInventoryStore();
   const ui = useUiStore();
@@ -138,13 +146,7 @@ export const useScreenStore = defineStore("screen", () => {
     if (screen.virtual) return;
     const edit = ++saverEdits;
     try {
-      const { show, media, camera, order, off, weather = "auto", more = [], items = [], face = "digital", numerals = 4, seconds = true, minute_hand = null, look = "dark",
-        media_face = "", photos_face = "", plugins = {}, play_on = {} } = next;
-      // The photos step's choice (app 0.4.89); a screen listed by an older app has only its flag there.
-      const photos = next.photos && typeof next.photos === "object" ? next.photos : { source: "", every: 60, order: "shuffle", fit: "auto" };
-      const result = await send<{ screensaver: ScreensaverChoice }>(`screens/${encodeURIComponent(screen.id)}/screensaver`, "PUT",
-        { screensaver: { show, media, camera, order, off, weather, more, items: items.map(({ id: _id, ...item }) => item), face, numerals, seconds, minute_hand, look,
-          photos, media_face, photos_face, plugins, play_on } });
+      const result = await send<{ screensaver: ScreensaverChoice }>(`screens/${encodeURIComponent(screen.id)}/screensaver`, "PUT", { screensaver: saverChoice(next) });
       if (result?.screensaver && edit === saverEdits) screen.screensaver = { ...next, ...result.screensaver };
     } catch (e: any) {
       if (edit === saverEdits) screen.screensaver = { ...before };

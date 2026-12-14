@@ -281,12 +281,15 @@ class ProbeCloser : public tessera::Card {
   void on_tick(uint32_t epoch) override {
     ESP_LOGI(TAG, "closer tick");
     if (mode_ == "back_opens" && !back_said_) {
-      // Where the core put the back key of this card (the first child of the card's root), for the harness's finger.
+      // Where the core put the back key of this card (the first part of the card's root that takes a press: its bar's
+      // capsule lies under it), for the harness's finger.
       back_said_ = true;
       lv_obj_t *root = lv_obj_get_parent(parent_);
       lv_obj_update_layout(root);
       lv_area_t a;
-      lv_obj_get_coords(lv_obj_get_child(root, 0), &a);
+      uint32_t at = 0;
+      while (at + 1 < lv_obj_get_child_count(root) && !lv_obj_has_flag(lv_obj_get_child(root, at), LV_OBJ_FLAG_CLICKABLE)) ++at;
+      lv_obj_get_coords(lv_obj_get_child(root, at), &a);
       ESP_LOGI(TAG, "closer back_key x=%d y=%d", (int) ((a.x1 + a.x2) / 2), (int) ((a.y1 + a.y2) / 2));
     }
     if (mode_ == "close_in_tick") tessera::close_card();

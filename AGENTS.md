@@ -23,7 +23,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 
 | You want to | Read first | The source of truth |
 |---|---|---|
-| understand how the firmware's layers fit, or find where a rule is written | docs/ARCHITECTURE.md | `engine_build.py`, `glass.h`, `glass_kind.h`, `theme_parts.h`, `screen_motion.h`, `picture_engine.h`, `live_view.h`, `hw.h`, `pressure.h`, `audio_owner.h` |
+| understand how the firmware's layers fit, or find where a rule is written | docs/ARCHITECTURE.md | `engine_build.py`, `glass.h`, `glass_kind.h`, `theme_parts.h`, `screen_motion.h`, `picture_engine.h`, `live_view.h`, `hw.h`, `pressure.h`, `audio_owner.h`, `glass_owner.h` |
 | support a new entity type, or a new control on a tile | docs/CATALOGUE.md | `catalogue/<type>.yaml`, `catalogue/_ha.json` |
 | add a screen setting | docs/SETTINGS.md | `settings_screen.h`, `SETTING_RULES` in `screen_manager/app/core.py` |
 | give a board a setting of its own (Extras: on the screen, in the app, in Home Assistant) | docs/SETTINGS.md, "A board's own settings" | `boards.yaml` `settings`, the board's `BOOT_BOARD_SETTINGS`, `entity_settings.py` |
@@ -35,6 +35,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | give a board a battery in the top bar | docs/BATTERY.md | the board's `battery` sensors, `battery_status.h` |
 | change what a screen at rest saves, or let a board on a battery sleep while its screen rests | docs/BATTERY.md, "A dark screen saves power" and "A screen that rests" | `screen_power.h` (when), `chip_sleep.h` and `packages/features/sleeps-at-rest.yaml` (how), `tests/test_screen_power.cpp` |
 | change how a picture reaches the screen | docs/PICTURES.md, then docs/CAMERA.md | `picture_question.h`, `picture_loader.h`, `picture_fetch.h`, `screen_manager/app/picture_service.py` |
+| change how the SD card in a screen is managed (what the app asks of it, the Storage tab, the photo album) | docs/STORAGE.md | `screen_manager/app/storage.py`, `photo_album.py`, `web/src/stores/storage.ts`, `storage_link.h`, `storage_volume.h` |
 | send a file from the add-on to a screen (a ringtone, a new kind of file) | docs/SCREEN_FILES.md | `screen_manager/app/screen_files.py`, `file_fetch.h`, `http_get.h` |
 | give a board a step of its own in New screen (a second chip's firmware, something set by hand), or add a kind of step | docs/BOARD_STEPS.md | `boards.yaml` `steps`, `KINDS` in `screen_manager/app/board_steps.py`, `web/src/components/steps/` |
 | change the firmware of a board's second chip (the SenseCAP Indicator's RP2040), or the buzzer as a speaker | docs/SECOND_CHIP.md | `chips/`, `components/chip_link/`, `tools/build_chips.py` |
@@ -48,6 +49,7 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | change how pages are kept or prepared | docs/KEPT_PAGES.md, docs/PAGES.md | `kept_pages.h`, `page_protocol.h` |
 | give a part of the UI a keyboard, or add a keyboard layout | docs/KEYBOARD.md | `keyboard.h`, `keyboard_lvgl.h` |
 | change when a screen goes to standby, what wakes it, or Back to page 1 | docs/ARCHITECTURE.md, "The standby" | `screen_standby.h`, `tests/test_screen_standby.cpp` |
+| change which of the alarm's keypad, a doorbell, a call, an alert and a popup has the glass, or add something that fills it by itself | docs/ARCHITECTURE.md, "Who has the glass" | `glass_owner.h`, `glass_views_lvgl.h`, `tests/test_glass_owner.cpp` |
 | change when an alert shows, what ends it, its blinks or what Home Assistant hears of it | docs/ARCHITECTURE.md, "An alert's life" | `alert_life.h`, `tests/test_alert_life.cpp` |
 | change the line a screen leaves in Home Assistant's logbook for an action (which screen, page and tile) | docs/ARCHITECTURE.md, "An action's line in the logbook" | `action_log.h`, `tests/test_action_log.cpp` |
 | make a control click or buzz as a finger presses or drags it | docs/PLUGINS.md, "Touch feedback" | `touch_feedback.h`, `touch_feedback_lvgl.h` |
@@ -114,9 +116,11 @@ Most of these are guarded by a test; the test names the doc to read when it fail
   validates the same keys. Every writer goes through `settings_screen::set()`, and the add-on changes a setting through
   the entities in `SETTING_ENTITIES`, never through the layout message. Never widen the eleven-key `settings` block
   older firmware insists on.
-- **One editor, the firmware's numbers.** The editor's mockup ports the firmware's sizes to TypeScript
-  (`web/src/model/`); a parity test compares them with the C++, so change both or the check fails. The WASM preview
-  (`web/wasm/`, docs/EMULATOR_ARCHITECTURE.md) is the real firmware code.
+- **One drawing of a card: the firmware's.** The editor draws no card itself: every card it shows is the firmware's
+  own, cut from the WASM preview (`web/wasm/`, docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards"). Never
+  port a card's drawing to the editor; where the editor must answer on a part of a card, have the preview report it
+  (`preview_cards`). The few sizes the editor still works out itself (the grid, sections, the top bar, in
+  `web/src/model/`) are held to the C++ by tests/test_editor_parity.py, so change both or the check fails.
 - **Everything a screen builds with is pinned** (docs/RELEASING.md, "Libraries a screen builds with"). A screen keeps
   building from its release's packages for as long as it lives, and nobody updates what it builds from, so nothing
   may move by itself: what we make has to keep building and working without us. The app's ESPHome is one version

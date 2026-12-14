@@ -9,7 +9,7 @@ import { t } from "../i18n";
 import { inlineControlKind, pageTarget } from "../model/layout";
 import rules from "../model/page-rules.json";
 import { COVER, usualLook } from "../model/cover-look";
-import { coverPrimary, coverTiltKind, hasCoverTilt, withCoverTilt } from "../model/tall-controls";
+import { coverPrimary, coverTiltKind, hasCoverTilt, withCoverTilt } from "../model/cover-tilt";
 import { controlChoices, displayChoices, offeredChoices, roomHere, sliderOffered, subChoices, tapChoices, tileControls, tileDisplay, tiltOffered } from "../model/tile-options";
 import type { IconName } from "../model/ui-icons";
 import { useDocumentStore } from "../stores/document";
@@ -33,7 +33,7 @@ export type SharedRow = Omit<Offer, "write" | "value"> & { key: string; value: V
 /** What one tile offers, by the key of the setting, in the order of its inspector. */
 function offersOf(tile: Tile): Map<string, Offer> {
   const out = new Map<string, Offer>();
-  const inv = useInventoryStore(), scr = useScreenStore(), entities = useEntitiesStore(), plugins = usePluginsStore(), doc = useDocumentStore();
+  const inv = useInventoryStore(), scr = useScreenStore(), entities = useEntitiesStore(), plugins = usePluginsStore();
   // A plugin's tile has settings of its own, and a key under a bedside clock follows its clock: neither shares here.
   if (plugins.pluginTileOf(tile.entity) || tile.in !== undefined) return out;
   const domain = tile.entity.split(".")[0], panel = tilePanel(tile), catalogue = inv.inventory.controls?.[domain];
@@ -101,7 +101,7 @@ function offersOf(tile: Tile): Map<string, Offer> {
     if (domain === "cover" && scr.currentScreen?.cover_window) {
       const look = String(option("cover_look", "auto"));
       add("cover_look", { section: "controls", kind: "choice", label: t("editor.tile.cover.look"), icon: "eye-outline", value: look, write: set("cover_look"),
-        choices: offer("cover_look", COVER.cover_look.map((choice) => [choice, choice === "auto" ? t("editor.tile.cover.auto", { what: t(`editor.tile.cover.looks.${usualLook(true, doc.screenShape)}`) }) : t(`editor.tile.cover.looks.${choice}`)] as [string, string]), look) });
+        choices: offer("cover_look", COVER.cover_look.map((choice) => [choice, choice === "auto" ? t("editor.tile.cover.auto", { what: t(`editor.tile.cover.looks.${usualLook(true)}`) }) : t(`editor.tile.cover.looks.${choice}`)] as [string, string]), look) });
     }
     if (controlsHere)
       add("controls", { section: "controls", kind: "choice", label: t("editor.tile.controls.label"), icon: "tune-variant", choices: controlChoices(tile, panel, controls), value: primary,

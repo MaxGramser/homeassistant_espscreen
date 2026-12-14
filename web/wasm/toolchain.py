@@ -65,8 +65,20 @@ def modules():
     return module
 
 
-def defines():
-    """The defines of the preview, without the folders: what the code is compiled as."""
+# A screen's tier decides which modules it is built with (modules.py), so its cards differ: a lite screen draws the energy
+# card in rows and its covers flat. The preview is built once for each, with a name for each one's files.
+TIERS = {'full': 'firmware_preview', 'lite': 'firmware_preview_lite'}
+
+
+def preview_modules(tier='full'):
+    """The modules a tier's preview is built with. A lite one keeps `sections`, which it is never asked to draw: a
+    plugin's module is built once and finds the same theme in both (theme.h)."""
+    table = modules()
+    return [name for name in table.preview_modules() if tier == 'full' or name in table.modules_for(tier) or name == 'sections']
+
+
+def defines(tier='full'):
+    """The defines of a tier's preview, without the folders: what the code is compiled as."""
     # The most pages, tiles and top bar items any board takes (boards.json, as the add-on's core.PREVIEW_CEILINGS): the
     # preview shows a screen of any board, so it holds what the largest one holds.
     shapes = json.loads((ROOT / 'screen_manager/app/boards.json').read_text()).values()
@@ -81,7 +93,7 @@ def defines():
     return ['-O2', '-fvisibility=default', '-DESP_SCREEN_HOST', '-DUSE_TESSERA_PLUGINS',
             *[f'-DSCREEN_MAX_{name}={value}' for name, value in ceilings.items()], '-DSCREEN_TEXT_LANGUAGES',
             '-DUSE_API_HOMEASSISTANT_ACTION_RESPONSES',
-            *[f'-D{table.MODULES[name]["define"]}' for name in table.preview_modules()], '-DGRID_COLS=8', '-DGRID_ROWS=8',
+            *[f'-D{table.MODULES[name]["define"]}' for name in preview_modules(tier)], '-DGRID_COLS=8', '-DGRID_ROWS=8',
             '-DLV_CONF_INCLUDE_SIMPLE', '-DLV_FONT_FMT_TXT_LARGE=1']
 
 
@@ -90,8 +102,8 @@ def includes():
             lvgl(), lvgl() / 'src', arduino_json() / 'src', ROOT / 'components']
 
 
-def flags():
-    return [*defines(), *[f'-I{folder}' for folder in includes()]]
+def flags(tier='full'):
+    return [*defines(tier), *[f'-I{folder}' for folder in includes()]]
 
 
 def compiler():

@@ -182,10 +182,10 @@ class TheEnd(unittest.TestCase):
                          'one place sends the event')
         # The endings the screen can report are the ones the app documents and reads (core.ALERT_ENDINGS): the reasons
         # the YAML ends an alert with (the card's keys, the action dismiss_alert, a standby by hand), and the two the
-        # life ends it with itself: its time running out, and a new alert over it.
+        # life ends it with itself: its time running out, and the same news again.
         reasons = {target['reason'] for _, target in every_dismissal()}
-        reasons |= set(re.findall(r'alert_life::the\(\)\.dismiss\("(\w+)"\)', self.TEXT))
-        reasons |= set(re.findall(r'(?:dismiss|report)\("(\w+)"\)', self.LIFE))
+        reasons |= set(re.findall(r'alert_life::the\(\)\.dismiss_all\("(\w+)"\)', self.TEXT))
+        reasons |= set(re.findall(r'\b(?:drop|end)\([^;]*, "(\w+)"\);', self.LIFE))
         self.assertEqual(reasons, {ending for ending, _ in ALERT_ENDINGS},
                          'the screen ends an alert as exactly the endings the app knows (core.ALERT_ENDINGS): change both')
 

@@ -4,15 +4,14 @@
 // test that quoted the two widgets' YAML (tests/test_guition.py, docs/TESTING.md "A test reads behaviour, not lines").
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import createModule from '../src/wasm/firmware_preview.js';
+import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
-const wasmBinary = readFileSync(new URL('../src/wasm/firmware_preview.wasm', import.meta.url));
 const boards = JSON.parse(readFileSync(new URL('../../screen_manager/app/boards.json', import.meta.url)));
 
 for (const key of ['cyd', 'guition', 'jc8012p4a1']) {
   const { width, height, dpi, spacing } = boards[key];
-  const m = await createModule({ wasmBinary });
+  const m = await createFirmware({ board: key });
   assert.equal(m._preview_init(width, height, dpi, 2, 3), 1);
   let ms = 0;
   const tick = () => { for (let t = 0; t < 256; t += 32) { ms += 32; m._preview_time(ms, 1789401840, 7200); m._preview_render(); } };

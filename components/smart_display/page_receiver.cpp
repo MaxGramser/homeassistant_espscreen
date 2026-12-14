@@ -507,6 +507,18 @@ std::string receive(const std::string &payload) {
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
     }();
+    if (op == "alert") return [&]() __attribute__((noinline)) -> bool {
+      // What ESP Screens says of an alert beside show_alert, which keeps its seven fields (alert_life.h; the hello's
+      // `alert_pile`): the alert of this title that follows stands for a doorbell's ring (`s` "ring"), the alerts of this
+      // title end (`s` "end"), or the one of a ring does (`s` "unring").
+      const std::string what = string(root["s"], 8), title = string(root["t"], 240);
+      if (what == "ring") alert_life::the().next_is_doorbell(title, esphome::millis());
+      else if (what == "end") alert_life::the().dismiss_titled(title, false, "remote");
+      else if (what == "unring") alert_life::the().dismiss_titled(title, true, "remote");
+      else return false;
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
     if (op == "camera") return [&]() __attribute__((noinline)) -> bool {
       // A link to a camera's image (app 0.2.66+): the answer to camera_request ("full"), or an alert's image ("alert",
       // announced with an empty link before show_alert and sent again with the link), or the media card's cover
@@ -598,6 +610,15 @@ std::string receive(const std::string &payload) {
         next.picture = string(root["x"]["pic"], 16);
         // It moves slowly (app 0.4.89): a photo larger than the glass moves a pixel at a time (picture_motion.h).
         next.motion = root["x"]["mv"].is<int>() && root["x"]["mv"].as<int>() == 1;
+        // From the album on the SD card (hello `saver_card`, card_album.h): how long each stands, the order and the fit.
+        if (auto sd = root["x"]["sd"]; sd.is<JsonObject>()) {
+          const int every = sd["s"] | 0;
+          if (every < 10 || every > 3600) return false;
+          next.card.every = static_cast<uint16_t>(every);
+          next.card.shuffled = (sd["o"] | 1) != 0;
+          const int fit = sd["f"] | 0;
+          next.card.fit = fit == 1 ? card_album::Fit::FILL : fit == 2 ? card_album::Fit::WHOLE : card_album::Fit::AUTO;
+        }
       }
       // A plugin's face of the step, or its step of its own (plugin API 0.14): which saver, and its options and what it
       // draws from, kept as the app sent them for the plugin. One that is not readable leaves the step's own face.
@@ -785,6 +806,15 @@ std::string receive(const std::string &payload) {
       result = model.ready() ? "Synced" : "Loading tiles";
       return true;
     }();
+#if defined(USE_SD_CARD) && defined(SCREEN_PICTURES)
+    // The app has something to ask of the SD card, or someone has the Storage tab open (docs/STORAGE.md, "The wire"): a
+    // link, and nothing else. Taken at once; the work is storage_link's own task's.
+    if (op == "storage") return [&]() __attribute__((noinline)) -> bool {
+      if (!storage_link::knock(string(root["u"], 240))) return false;
+      result = model.ready() ? "Synced" : "Loading tiles";
+      return true;
+    }();
+#endif
     // An answer of the app to a plugin's request (docs/PLUGINS.md, tessera::send): to that plugin, as it came.
     if (op == "plugin") return [&]() __attribute__((noinline)) -> bool {
       const std::string plugin = string(root["p"], 32);
@@ -1143,6 +1173,7 @@ std::string receive(const std::string &payload) {
       b->align = align == "left" ? 1 : align == "right" ? 2 : 0;
       const std::string size = string(options["ts"], 4);
       b->size = size == "s" ? 1 : size == "m" ? 2 : size == "l" ? 3 : size == "xl" ? 4 : 0;
+      b->large_icon = string(options["is"], 4) == "l";
       tile.button = b;
     }
     // A sensor's meter (firmware 0.56.0, meter_card.h): a ring, a tape or a bar, its own range, one to three colours.
@@ -1803,4 +1834,9 @@ std::string receive(const std::string &payload) {
   return result;
 }
 #pragma GCC diagnostic pop
+void storage_boot() {
+#if defined(USE_SD_CARD) && defined(SCREEN_PICTURES)
+  storage_link::report = [](const char *state, uint32_t n) { library_event("esphome.screen_storage", {{"state", state}, {"n", std::to_string(n)}}); };
+#endif
+}
 }  // namespace runtime_tiles

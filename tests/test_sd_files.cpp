@@ -84,5 +84,21 @@ int main() {
     fake.answer(Outcome::MISSING);
     assert(heard == 5 && !file.data() && file.size() == 0);
   }
+  // What did not come is not asked for again, until another card is in, or a minute later when only the memory was short.
+  {
+    Missed<int> missed;
+    missed.add("broken", 1, 7, false, 1000);
+    missed.add("short", 1, 8, true, 1000);
+    assert(*missed.find("broken", 1, 900000) == 7 && !missed.find("broken", 2, 1001) && !missed.find("other", 1, 1001));
+    assert(*missed.find("short", 1, 1000 + Missed<int>::AGAIN_MS - 1) == 8 && !missed.find("short", 1, 1000 + Missed<int>::AGAIN_MS));
+    missed.add("short", 1, 9, false, 70000);  // and now it is broken
+    assert(*missed.find("short", 1, 900000) == 9 && missed.size() == 2);
+    missed.forget("short");
+    assert(!missed.find("short", 1, 70001) && missed.size() == 1);
+    missed.add("late", 1, 5, true, UINT32_MAX - 10);  // the clock starts over in between
+    assert(missed.find("late", 1, 5) && !missed.find("late", 1, Missed<int>::AGAIN_MS));
+    for (int i = 0; i < 100; ++i) missed.add(std::to_string(i), 1, i, false, 0);
+    assert(missed.size() == Missed<int>::MOST && !missed.find("broken", 1, 1) && *missed.find("99", 1, 1) == 99);
+  }
   return 0;
 }
