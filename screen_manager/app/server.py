@@ -1038,7 +1038,18 @@ class HomeAssistant:
         of an entity), from where Home Assistant's own frontend takes it: one of Home Assistant's own pictures
         (picture_question.HA_PICTURES), or a public address on the internet."""
         url, headers = await self.picture_address(picture, lambda path: path.startswith(picture_question.HA_PICTURES))
-        return await self.picture_bytes(url, headers, 'entity')
+        options = {}
+        # Under the Supervisor its proxy passes /api/ alone, and refused a picture of Home Assistant's www folder
+        # (/local/...) with a 403: a plugin's logos kept there never came. Home Assistant serves that folder without a
+        # login, so the picture comes from Home Assistant itself, at its internal address and with no token, as a photo
+        # of the screensaver does (media_file).
+        if picture.startswith('/local/') and self.base == 'http://supervisor/core/api':
+            direct = await self.internal_url()
+            url, headers = f'{direct}{picture}', {}
+            # A home on https with its own certificate: the request carries no secret, so the certificate is not checked.
+            if direct.startswith('https://'):
+                options['ssl'] = False
+        return await self.picture_bytes(url, headers, 'entity', **options)
 
     async def media_image(self, entity):
         """The cover of a media player (app 0.2.77): Home Assistant's proxy for that very player, which fetches the
