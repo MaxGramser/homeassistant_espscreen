@@ -119,7 +119,7 @@ export const useTopbarStore = defineStore("topbar", () => {
   const onScreen = (item: HeaderItem) => !plugins.received || Boolean(scr.currentScreen && plugins.installedOn(scr.currentScreen, pluginOfTile(item.item || "")));
   // Whether the editor's pages show this item by its plugin's example: the plugin is on the screen, and the firmware that
   // draws the pages does not have its code (stores/plugin-code.ts), so nothing would stand in its place. The add-on puts
-  // the example there (`bar_examples`), and the page dims it (DevicePage.vue).
+  // the example there (`bar_examples`) and the firmware draws it as any item; the item's settings say that it is one.
   const stoodIn = (item: HeaderItem) => item.type === "plugin" && plugins.received && onScreen(item) && !code.drawnBy(scr.currentScreen, item.item || "");
   // What the item shows right now: { icon, text, color, shown }. Entities wait for the add-on's preview.
   function topbarView(item: HeaderItem): ItemView {
@@ -192,7 +192,7 @@ export const useTopbarStore = defineStore("topbar", () => {
 
   // ---- Started once the page is on the screen (stores/session.ts start); the returned function stops it ----
   // The previews follow the items: at once for another screen or a change of the screensaver clock's row, after a short
-  // pause for a page's bar (typing), and every half minute while a screen is open and nothing is dragged.
+  // pause for a page's bar (typing), and every ten seconds while a screen is open and nothing is dragged, as often as the page beside it.
   let running: (() => void) | null = null;
   function start() {
     if (running) return running;
@@ -202,7 +202,7 @@ export const useTopbarStore = defineStore("topbar", () => {
       watch([() => scr.selected, () => keys(doc.document?.pages.flatMap((page) => page.topbar.trailing) || []),
         () => keys(scr.currentScreen?.screensaver?.items || [])],
       ([screen, , saver], [before, , saverBefore]) => loadTopbarPreview(screen !== before || saver !== saverBefore ? 0 : 150));
-      useVisibleInterval(() => loadTopbarPreview(0), 30000, { when: () => Boolean(doc.layout) && !dragging.active });
+      useVisibleInterval(() => loadTopbarPreview(0), 10000, { when: () => Boolean(doc.layout) && !dragging.active });
     });
     running = () => { running = null; scope.stop(); };
     return running;

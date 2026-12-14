@@ -232,10 +232,11 @@ The add-on's normal state packets for the plugin tile (its options, its data) â”
 - **A top bar item** of such a plugin would be missing without a word, since an item says by itself when it shows. So
   on the editor's pages its manifest's `example` stands in its place: the editor names the items (`bar_examples` of
   `POST api/firmware-preview`, `stoodIn` in `web/src/stores/topbar.ts`), the add-on puts the example in the bar in the
-  language of the screens (`Plugins.bar_examples`, `header_bar.plugin_example`), the firmware draws it with the room it
-  takes, and the page lays a thin layer over it so it reads as an example (`.bar-example` in `DevicePage.vue`). With the
-  plugin's module in the preview the plugin draws its item itself. The overview shows no example: its picture is the
-  screen as it is. The bar at the head of the inspector shows the example always, dimmed, and the item's settings say
+  language of the screens (`Plugins.bar_examples`, `header_bar.plugin_example`), and the firmware draws it as any item,
+  with the room it takes. The page lays nothing over it: a layer that dimmed it stood where the editor worked the bar out
+  by itself, and half over the words whenever a value beside it was newer on the page than in the editor (2026-12-14).
+  With the plugin's module in the preview the plugin draws its item itself. The overview shows no example: its picture is the
+  screen as it is. The bar at the head of the inspector shows the example always, and the item's settings say
   that it is one; an item whose plugin is not on the screen is hidden there, with that as the reason.
 
 Known limits, each with its cause:

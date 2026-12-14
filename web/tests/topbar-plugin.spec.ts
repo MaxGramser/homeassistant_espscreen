@@ -33,11 +33,10 @@ beforeEach(() => {
 const strip = (items: HeaderItem[]) => mount(BarStrip, { props: { items, selected: "", overflow: new Set<number>(), title: "", home: true, full: false, max: 12, dragging: -1 } });
 
 describe("a plugin's item in the top bar", () => {
-  it("stands in the strip with its icon, also alone, and is marked as an example", () => {
+  it("stands in the strip with its icon, also alone", () => {
     const all = strip([rain]).find(".strip-item");
     expect(all.find(".mdi").text()).toBe(String.fromCodePoint(0xf0596));
     expect(all.find(".strip-text").text()).toBe("Dry until 14:05");
-    expect(all.classes()).toContain("is-example");
     const icon = strip([{ ...rain, content: "icon" } as HeaderItem]).find(".strip-item");
     expect(icon.find(".mdi").exists()).toBe(true);
     expect(icon.find(".strip-text").exists()).toBe(false);

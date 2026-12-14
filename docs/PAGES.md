@@ -91,7 +91,7 @@ Page settings (`PageInspector.vue`) are groups of one question each and show no 
 
 The top bar's inspector (`TopbarInspector.vue`) keeps the bar in small at its head. The title chosen there shows the same fields as the page's settings (`PageBarLeft.vue`), so a title is typed where it was clicked and nothing leads elsewhere for it. Adding from the bar's **+** leaves the list of things to add open while the bar has room, so several items are one click each; a new item lights up in the bar, where a click opens its settings. **Copy this bar to other pages** is a button under whatever part of the bar is open.
 
-The bar in small shows the bar as the glass does: no title where the page shows none, the time and the date as words alone, and a plugin's item by its example, dimmed, here and on the page (docs/EMULATOR_ARCHITECTURE.md, "A top bar item"). An item the screen never shows, such as one of a plugin it does not run, stands dashed with the reason.
+The bar in small shows the bar as the glass does: no title where the page shows none, the time and the date as words alone, and a plugin's item by its example, here and on the page (docs/EMULATOR_ARCHITECTURE.md, "A top bar item"). An item the screen never shows, such as one of a plugin it does not run, stands dashed with the reason.
 
 #### The page bar
 

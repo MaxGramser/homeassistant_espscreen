@@ -6651,7 +6651,7 @@ def create_app(manager, development=False):
                     span = 'x'.join(str(n) for n in grid.dimensions(core.tile_size(tile)))
                     values[index] = await manager.plugins.example_message(index, tile, span) or values[index]
         # `bar_examples`: the plugins' items in a top bar that this preview has no code for, so nothing would stand there.
-        # The editor's pages show the example of the plugin in its place, dimmed (web/src/stores/topbar.ts stoodIn).
+        # The editor's pages show the example of the plugin in its place (web/src/stores/topbar.ts stoodIn).
         asked = data.get('bar_examples')
         bar_examples = manager.plugins.bar_examples(asked) if isinstance(asked, list) and core.plugins_enabled() else None
         bars = [manager.header_message({'header': {'items': bar_items(page)}}, features, examples=bar_examples)['items']

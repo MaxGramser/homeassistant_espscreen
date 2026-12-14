@@ -30,9 +30,6 @@ import { useFacesStore } from "../stores/faces";
 import { useScreenStore } from "../stores/screen";
 import { useDragStore } from "../stores/drag";
 import { useCanvasStore } from "../stores/canvas";
-import { useEntitiesStore } from "../stores/entities";
-import { useTopbarStore } from "../stores/topbar";
-import { barLayout } from "../model/topbar";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, shortcut } from "../editor/clipboard";
 import { movePage, pageTitleShown, setHomePage } from "../editor/pages";
 import { useDocumentStore } from "../stores/document";
@@ -43,8 +40,6 @@ const faces = useFacesStore();
 const scr = useScreenStore();
 const dragging = useDragStore();
 const canvas = useCanvasStore();
-const entities = useEntitiesStore();
-const topbar = useTopbarStore();
 // The glass's sizes for its layout, and the width and the scale it is shown at (stores/canvas.ts pageScale).
 const pageStyle = computed(() => ({ ...canvas.deviceStyle, "--page-width": `${canvas.pageWidth}px`, "--page-scale": String(canvas.pageScale) }));
 const doc = useDocumentStore();
@@ -64,18 +59,6 @@ function pageClick(event: MouseEvent) {
 const isHome = computed(() => owned.value?.id === doc.document?.homePageId);
 // The title on the page's own row (composables/usePageTitle.ts): the page's, or the screen's where they are one thing.
 const title = usePageTitle(() => owned.value?.id);
-// The items of this page's bar that stand there by their plugin's example (stores/topbar.ts stoodIn): dimmed, since the
-// screen says something of the moment there, or nothing. Where they stand is the bar's own layout (model/topbar.ts, held
-// to the firmware's), in parts of the bar's width.
-const standIns = computed(() => {
-  const items = owned.value?.topbar.trailing ?? [];
-  // An entity whose value is still on its way has no width yet, and what stands left of it no place.
-  if (!drawn.value || !items.some(topbar.stoodIn) || items.some((item) => topbar.topbarView(item).loading)) return [];
-  void ui.fontsVersion; void ui.now; void entities.topbarPreviews;
-  const metrics = canvas.barMetrics, share = (px: number) => `${(100 * px) / metrics.width}%`;
-  return barLayout(items, metrics, pageTitleShown(props.page), topbar.topbarView, topbar.homeKeyShown(props.page)).placed
-    .filter((part) => topbar.stoodIn(items[part.index])).map((part) => ({ key: items[part.index].item, style: { left: share(part.x! - 2), width: share(part.width + 4) } }));
-});
 const titlePlaceholder = computed(() => pageTitleShown(props.page) || t("editor.pages.title"));
 // Until the firmware has drawn the page its bar says so.
 const drawn = computed(() => Boolean(owned.value && faces.pages.has(owned.value.id)));
@@ -228,7 +211,6 @@ async function onKey(e: KeyboardEvent) {
       <div class="bar-wrap" :class="{ selected: barSelected }" :title="t('editor.page.edit_bar')" role="button" tabindex="0" :aria-label="t('editor.topbar.aria', { name: pageTitleShown(page) })"
         @click="insp.openBar(0, page)" @keydown.enter.prevent="insp.openBar(0, page)">
         <span class="edit-mark" aria-hidden="true"><Icon name="cog-outline" /></span>
-        <span v-for="item in standIns" :key="item.key" class="bar-example" :style="item.style" aria-hidden="true"></span>
         <span v-if="!drawn" class="bar-wait" role="status"><span class="spin small" aria-hidden="true"></span><b>{{ pageTitleShown(page) }}</b><small>{{ t("editor.preview.drawing") }}</small></span>
       </div>
       <div class="tiles">
@@ -293,8 +275,6 @@ async function onKey(e: KeyboardEvent) {
 @media (hover: hover) { .bar-wrap:hover > .edit-mark, .foot-wrap:hover > .edit-mark { opacity: 1; } }
 .bar-wrap:focus-visible > .edit-mark, .foot-wrap:focus-visible > .edit-mark { opacity: 1; }
 .bar-wait { position: absolute; left: 8px; bottom: 20%; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--glass-ink-soft); white-space: nowrap; }
-/* A thin layer of the page's own ground over an example, so it reads as one. */
-.bar-example { position: absolute; top: 0; bottom: 0; background: var(--glass-page); opacity: 0.5; pointer-events: none; }
 .bar-wait small { font-size: 12px; opacity: 0.8; }
 .tiles { position: relative; }
 </style>

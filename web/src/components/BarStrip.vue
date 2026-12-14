@@ -54,7 +54,7 @@ const justAdded = (item: HeaderItem) => topbar.topbarAdded?.key === itemKey(item
       </TabsTrigger>
       <UiContextMenu v-for="(item, i) in items" :key="itemKey(item) + i" width="180px" :disabled="dragging >= 0">
         <TabsTrigger :value="String(i)" class="strip-slot strip-item" :data-index="i"
-          :class="{ 'is-hidden': !faceOf(item).shown, 'is-overflow': overflow.has(i), 'just-added': justAdded(item), 'is-example': item.type === 'plugin', dragging: dragging === i, leaving: dragging === i && leaving }"
+          :class="{ 'is-hidden': !faceOf(item).shown, 'is-overflow': overflow.has(i), 'just-added': justAdded(item), dragging: dragging === i, leaving: dragging === i && leaving }"
           :title="topbar.topbarLabel(item)" :aria-label="t('editor.topbar.item_label', { name: topbar.topbarLabel(item), slot: i + 1 })"
           @pointerdown="press($event, i)">
           <span v-if="faceOf(item).glyph" class="mdi" :style="faceOf(item).color ? { color: faceOf(item).color } : undefined">{{ faceOf(item).glyph }}</span>

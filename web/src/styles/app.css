@@ -901,8 +901,6 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .strip-home { font-size: 16px; flex: none; }
 .strip-count { margin-left: auto; font-size: 11px; color: #5a5f66; }
 .strip-item.is-hidden { opacity: 0.5; }
-/* A plugin's example, as the page dims it (DevicePage.vue .bar-example). */
-.strip-item.is-example > span { opacity: 0.5; }
 .strip-item.is-hidden[data-state="active"] { opacity: 1; }
 .strip-item.is-hidden::after, .strip-item.is-overflow::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed #5a5f66; border-radius: 6px; pointer-events: none; }
 .strip-item.is-overflow { color: #a35f00; }
