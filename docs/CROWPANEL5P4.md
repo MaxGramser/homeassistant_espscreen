@@ -46,10 +46,12 @@ Tessera reads the chip's revision when it installs a screen and builds for what 
 
 ## What has been tried
 
-On one board with v1.3 silicon: the firmware installs over the air and starts, a layout with music shows its covers, and
-taps on buttons reach Home Assistant. With ESPHome's ten-line bounce buffers the picture had short horizontal lines of old
-rows all over; with forty lines they were gone right after the update.
+On one board with v1.3 silicon, with a two-page music layout: installing over the air, Wi-Fi, taps and swipes, buttons that
+play music, a speaker's volume, the music library with its covers, dimming, the BOOT key as the standby key and the wake by
+touch.
 
-Not checked yet: swipes, sliders, the music library, dimming, standby and the wake by touch, the BOOT key, the picture
-standing up, the speaker, the microphone, and a long run with a full layout. On an RGB panel, also watch for a picture that
-shifts sideways while covers load.
+With ESPHome's ten-line bounce buffers the picture had short horizontal lines of old rows all over; with forty lines they
+were gone.
+
+Not checked yet: the picture standing up, the board's own speaker and microphone, live camera pictures, and a run of days
+with a full layout. On an RGB panel, also watch for a picture that shifts sideways while covers load.
