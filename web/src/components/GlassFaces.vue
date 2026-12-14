@@ -408,8 +408,8 @@ function synced(changed: number[] | null, layout: PageLayout) {
 useIntervalFn(() => void faces.remember(), 20000);
 watch(sight, (now) => { if (now === "hidden") void faces.remember(true); });
 // A firmware that cannot draw: nobody is shown a card of an earlier visit as if it were today's.
-watch(failed, (now) => { if (now) faces.forget(); });
-onBeforeUnmount(() => { void faces.drawFor(""); });
+watch(failed, (now) => { faces.stopped = now; if (now) faces.forget(); });
+onBeforeUnmount(() => { faces.stopped = false; void faces.drawFor(""); });
 </script>
 
 <template>

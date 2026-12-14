@@ -110,6 +110,8 @@ const whole = (frame: ImageData) => ({ x: 0, y: 0, w: frame.width, h: frame.heig
 export const useFacesStore = defineStore("faces", () => {
   // What the firmware behind the editor draws for now: "" while there is none (a glass the preview cannot draw).
   const glass = ref("");
+  // The firmware ended, or never came, and is started again after a while (GlassFaces.vue): nothing is drawn meanwhile.
+  const stopped = ref(false);
   const faces = shallowReactive(new Map<string, Face>());
   // What is asked for now, each with how many ask for it.
   const asks = shallowReactive(new Map<string, Asked>());
@@ -146,7 +148,7 @@ export const useFacesStore = defineStore("faces", () => {
     const step = ahead ? 1 : 0;
     if (!wanted.tile.id) offered.add(key);
     // The app is asked what it keeps once something is asked for: a screen that shows no card asks the app nothing.
-    if (localRead && !appAsked) askApp(glass.value);
+    if (localRead.value && !appAsked) askApp(glass.value);
     if (!before) { if (keeping.has(key) || faces.has(key)) readKept(key); else fromApp(key); }
     asks.set(key, { ...(before ?? wanted), key, count: (before?.count ?? 0) + 1, ahead: (before?.ahead ?? 0) + step });
     let held = true;
@@ -245,7 +247,7 @@ export const useFacesStore = defineStore("faces", () => {
     glass.value = next;
     dropAll(faces); dropAll(pages); dropAll(wholes); rests.clear();
     for (const [key, at] of lacking) if (Date.now() - at > LACKS) lacking.delete(key);
-    appHas = new Set(); appKnown.value = false; appAsked = false; localRead = false;
+    appHas = new Set(); appKnown.value = false; appAsked = false; localRead.value = false;
     looking.clear(); offered.clear(); toShare.clear(); queued.length = 0;
     keeping.clear(); reading.clear(); stored.clear(); drawn.clear();
     if (!next) return;
@@ -255,7 +257,7 @@ export const useFacesStore = defineStore("faces", () => {
     for (const key of keys) { if ((JSON.parse(key) as [string, string])[1] === PAGE) own.push(key); else keeping.add(key); }
     // What was asked for while the keys were read; what this browser has no picture of, the app is asked for.
     for (const key of asks.keys()) readKept(key);
-    localRead = true;
+    localRead.value = true;
     if (asks.size) askApp(next);
     for (const kept of await keptFaces(own)) {
       const id = (JSON.parse(kept.key) as [string, string, string])[2], canvas = await unfold(kept);
@@ -297,7 +299,9 @@ export const useFacesStore = defineStore("faces", () => {
   // ---- The app's keeping (model/shared-faces.ts): what any browser drew, for the one that has not ----
   // The names the app has for this glass. `appKnown`: its list is in, or it did not answer in time: until then no card
   // of the library is drawn, since the app may have it. `looking`: the keys being fetched from it now.
-  let appHas = new Set<string>(), appAsked = false, localRead = false;
+  let appHas = new Set<string>(), appAsked = false;
+  // Whether it is known which pictures of this glass the browser keeps.
+  const localRead = ref(false);
   const appKnown = ref(false), looking = new Set<string>();
   // What is asked for without a tile's id: the cards the library offers, which are the same in every browser.
   const offered = new Set<string>();
@@ -340,7 +344,7 @@ export const useFacesStore = defineStore("faces", () => {
     dropAll(faces); dropAll(pages); drawn.clear();
   }
 
-  return { glass, faces, asks, pages, sight, stands, near, looks, lacking, looking, reading, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
+  return { glass, stopped, faces, asks, pages, sight, stands, near, looks, lacking, looking, reading, localRead, appKnown, keyOf, kin, of, ask, take, takePage, wholes, wholeAsks, askWhole, takeWhole, remember, drawFor, forget };
 });
 
 /** The screen a glass is of: what it is named by begins with it (GlassFaces.vue `made`). */

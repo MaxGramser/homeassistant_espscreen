@@ -4881,6 +4881,15 @@
       "group_here": "An diesem Computer angeschlossen",
       "group_wifi": "Über WLAN"
     },
+    "first_drawing": {
+      "tiles": "Deine Kacheln werden aufgebaut",
+      "screens": "Deine Bildschirme werden aufgebaut",
+      "hint": "Das dauert beim ersten Mal und nach einem Update einen Moment. Danach ist alles sofort da.",
+      "fetching": "Lade, was deine Bildschirme zeichnet: {percent} %",
+      "drawing_tiles": "Deine Kacheln werden gezeichnet…",
+      "drawing_screens": "Deine Bildschirme werden gezeichnet…",
+      "again": "Das hat nicht geklappt. Tessera versucht es von selbst noch einmal."
+    },
     "preview": {
       "virtual": "Virtuelle Vorschau",
       "intro": "Gestalte einen Bildschirm mit Home Assistant-Entitäten, ohne Hardware zu koppeln. Vorschauen werden in diesem Browser gespeichert.",

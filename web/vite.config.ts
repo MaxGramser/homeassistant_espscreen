@@ -65,9 +65,14 @@ export function packedFirmware(): Plugin {
       const files = [...Object.entries(FIRMWARE).map(([tier, name]) => ({ kind: "firmware", key: tier, name, path: join(WASM, `${name}.wasm`) })),
         ...readdirSync(FONTS).filter((file) => file.endsWith(".bin")).sort().map((file) => ({ kind: "fonts", key: basename(file, ".bin"), name: `fonts-${basename(file, ".bin")}`, path: join(FONTS, file) }))];
       const imports = build ? [] : files.map(({ path }, at) => `import file${at} from ${JSON.stringify(`${path}?url`)};`);
-      const links = files.map(({ name, path }, at) => (build
-        ? `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: "asset", name: `${name}.bin`, source: packFirmware(readFileSync(path)) })}` : `file${at}`));
-      const table = (kind: string) => `{ ${files.map((file, at) => (file.kind === kind ? `${JSON.stringify(file.key)}: ${links[at]}, ` : "")).join("")} }`;
+      // Each file's size as it is sent, so the editor can say how far its download is whatever a proxy on the way leaves out.
+      const sizes: number[] = [];
+      const links = files.map(({ name, path }, at) => {
+        const source = build ? packFirmware(readFileSync(path)) : readFileSync(path);
+        sizes[at] = source.byteLength;
+        return build ? `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: "asset", name: `${name}.bin`, source })}` : `file${at}`;
+      });
+      const table = (kind: string) => `{ ${files.map((file, at) => (file.kind === kind ? `${JSON.stringify(file.key)}: { url: ${links[at]}, size: ${sizes[at]} }, ` : "")).join("")} }`;
       return [...imports, `export const firmware = ${table("firmware")};`, `export const fonts = ${table("fonts")};`].join("\n");
     },
   };

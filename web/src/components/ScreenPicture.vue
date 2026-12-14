@@ -16,6 +16,7 @@ import { letGo } from "../model/canvas-room";
 import { unfold } from "../model/pixels";
 import { turns } from "../model/turns";
 import type { Glass } from "../composables/useScreenGlass";
+import { useFirstDrawingStore } from "../stores/first-drawing";
 import { useInventoryStore } from "../stores/inventory";
 import type { PageLayout } from "../types";
 import { glassColours } from "../model/glass-colours";
@@ -53,6 +54,13 @@ const stamp = ref(0), shows = ref("");
 const root = ref<HTMLElement | null>(null);
 const seen = useElementVisibility(root);
 const running = ref(false);
+// What the overview says of its first time (FirstDrawing.vue): this screen is in sight and has its picture, or went
+// without, or is to be drawn since none was kept (`due`).
+const first = useFirstDrawingStore(), me = Symbol("screen"), gaveUp = ref(false), due = ref(false);
+watch([seen, last, gaveUp, due], () => {
+  const there = Boolean(last.value) || gaveUp.value;
+  first.screen(me, seen.value && (there || due.value) ? there : null);
+}, { immediate: true });
 let leave: (() => void) | null = null;
 
 function done() {
@@ -80,7 +88,7 @@ function rested() {
   take(coming, drawing, true); drawnAt.set(drawing, Date.now()); done();
 }
 const longest = useTimeoutFn(rested, LONGEST, { immediate: false });
-const never = useTimeoutFn(done, NEVER, { immediate: false });
+const never = useTimeoutFn(() => { gaveUp.value = true; done(); }, NEVER, { immediate: false });
 // Looked for in the keeping first, this browser's and then the app's, and then drawn, when the screen is in sight and
 // the firmware did not draw it a moment ago (FRESH). The looking takes a moment (the app is asked over the network), and
 // the screen may come in sight meanwhile: nothing is drawn before the looking is done, or a phone would show an empty
@@ -114,14 +122,14 @@ async function show() {
     await new Promise((turn) => setTimeout(turn, STAYS));
     if (gone || key.value !== wanted || leave || !seen.value || current(wanted)) return;
   }
-  drawing = wanted;
+  drawing = wanted; due.value = true;
   leave = takeTurn(() => { running.value = true; never.start(); });
 }
 watch([key, seen], ([now], [before]) => { if (now !== before || !seen.value) done(); void show(); }, { immediate: true });
 // A screen that left the page while its picture was looked for, or while it waited to be drawn again, takes no turn:
 // nothing would ever give it back.
 let gone = false;
-onBeforeUnmount(() => { gone = true; done(); letGo(last.value); });
+onBeforeUnmount(() => { gone = true; done(); letGo(last.value); first.screen(me, null); });
 </script>
 
 <script lang="ts">
@@ -139,7 +147,7 @@ export const forgetDrawn = () => drawnAt.clear();
 <template>
   <span ref="root" class="screen-picture" :class="{ waiting: !last }" :style="{ ...glassColours(glass.dark, glass.inks), aspectRatio: `${glass.width} / ${glass.height}` }">
     <CanvasPicture v-if="last" :source="last" :stamp="stamp" :width="glass.width" :height="glass.height" />
-    <span v-else class="screen-wait" role="status"><span class="spin" aria-hidden="true"></span><small>{{ t("editor.preview.drawing") }}</small></span>
+    <span v-else-if="!first.busy" class="screen-wait" role="status"><span class="spin" aria-hidden="true"></span><small>{{ t("editor.preview.drawing") }}</small></span>
     <!-- Never seen itself: it draws the picture above. -->
     <FirmwarePreview v-if="running" :key="drawing" class="screen-firmware" :glass="glass" :layout="layout" @ready="ready" @rested="rested"
       @failed="(message: string, final: boolean) => { if (final) done(); emit('failed', message, final); }" />

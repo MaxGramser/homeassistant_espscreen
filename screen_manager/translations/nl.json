@@ -4388,6 +4388,15 @@
       "group_here": "Aangesloten op deze computer",
       "group_wifi": "Via wifi"
     },
+    "first_drawing": {
+      "tiles": "Je tegels worden opgebouwd",
+      "screens": "Je schermen worden opgebouwd",
+      "hint": "Dit duurt even, de eerste keer en na een update. Daarna staat alles er meteen.",
+      "fetching": "Ophalen wat je schermen tekent: {percent}%",
+      "drawing_tiles": "Je tegels worden getekend…",
+      "drawing_screens": "Je schermen worden getekend…",
+      "again": "Dat lukte niet. Tessera probeert het vanzelf opnieuw."
+    },
     "preview": {
       "virtual": "Virtueel voorbeeld",
       "intro": "Ontwerp een scherm met Home Assistant-entiteiten zonder hardware te koppelen. Voorbeelden worden in deze browser opgeslagen.",

@@ -4881,6 +4881,15 @@
       "group_here": "Ehhez a számítógéphez csatlakoztatva",
       "group_wifi": "Wi-Fi-n keresztül"
     },
+    "first_drawing": {
+      "tiles": "A csempék előkészítése",
+      "screens": "A képernyők előkészítése",
+      "hint": "Első alkalommal és frissítés után ez eltart egy pillanatig. Utána minden azonnal megjelenik.",
+      "fetching": "A képernyők rajzolójának letöltése: {percent}%",
+      "drawing_tiles": "A csempék rajzolása…",
+      "drawing_screens": "A képernyők rajzolása…",
+      "again": "Ez nem sikerült. A Tessera magától újra próbálja."
+    },
     "preview": {
       "virtual": "Virtuális előnézet",
       "intro": "Tervezz kijelzőt Home Assistant entitásokkal, hardver párosítása nélkül. Az előnézetek ebben a böngészőben mentődnek.",

@@ -1,5 +1,6 @@
 import type { FirmwarePreviewModule } from "./firmware_preview.js";
 import { firmware, fonts } from "virtual:firmware-preview-files";
+import { arriving } from "../model/arrival";
 import { profileOf, type GlassKind } from "../model/preview";
 
 // A plugin's own code for the preview (docs/EMULATOR_ARCHITECTURE.md, "Plugins"): a module the add-on checked and
@@ -15,17 +16,29 @@ export async function unpack(bytes: ArrayBuffer): Promise<ArrayBuffer> {
   return new Response(new Response(bytes).body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
 
+// A file as it comes in, each piece told (model/arrival.ts).
+async function received(response: Response, came: (bytes: number) => void): Promise<ArrayBuffer> {
+  const reader = response.body?.getReader?.();
+  if (!reader) return response.arrayBuffer();
+  const pieces: Uint8Array[] = [];
+  for (let next = await reader.read(); !next.done; next = await reader.read()) { pieces.push(next.value); came(next.value.byteLength); }
+  const whole = new Uint8Array(pieces.reduce((sum, piece) => sum + piece.byteLength, 0));
+  let at = 0;
+  for (const piece of pieces) { whole.set(piece, at); at += piece.byteLength; }
+  return whole.buffer;
+}
 // One download for every preview on the page, kept for the next one; one that failed is asked again by the next.
 const kept = new Map<string, Promise<unknown>>();
-function once<T>(url: string, made: (bytes: ArrayBuffer) => Promise<T> | T): Promise<T> {
+function once<T>({ url, size }: { url: string; size: number }, made: (bytes: ArrayBuffer) => Promise<T> | T): Promise<T> {
   let found = kept.get(url) as Promise<T> | undefined;
   if (!found) {
+    const { came, done, lost } = arriving(size);
     found = (async () => {
       const response = await fetch(url);
       if (!response.ok) throw new Error(`The preview's firmware did not load (${response.status} ${response.statusText}).`);
-      return made(await unpack(await response.arrayBuffer()));
+      return made(await unpack(await received(response, came)));
     })();
-    found.catch(() => kept.delete(url));
+    found.then(done, () => { lost(); kept.delete(url); });
     kept.set(url, found);
   }
   return found;
@@ -39,7 +52,7 @@ type Tier = keyof typeof SCRIPTS;
 const binaryOf = (tier: Tier) => once(firmware[tier], (bytes) => WebAssembly.compile(bytes));
 // The glyphs and pictures of the one kind of glass that is drawn (web/wasm/preview_profiles.py): nine tenths of what the
 // preview holds for every board together, and a screen needs its own alone.
-const fontsOf = (profile: string) => once(fonts[profile] ?? "", (bytes) => new Uint8Array(bytes));
+const fontsOf = (profile: string) => once(fonts[profile] ?? { url: "", size: 0 }, (bytes) => new Uint8Array(bytes));
 
 /** The files on their way before a preview asks for them: the editor knows it will need them while the add-on still says
  * which plugins' code goes with them. A download that fails is the preview's to say, not this one's. */
@@ -94,4 +107,4 @@ export function startPlugins(module: FirmwarePreviewModule, language: string) {
  * address it is fetched from: that differs between a home's own address, its address from outside and the phone app,
  * and a card one of them drew is kept for all of them (model/shared-faces.ts). */
 export const firmwareMark = (address: string) => address.split(/[?#]/)[0]!.split("/").pop()!;
-export const FIRMWARE_MARK: string = firmwareMark(firmware.full);
+export const FIRMWARE_MARK: string = firmwareMark(firmware.full.url);

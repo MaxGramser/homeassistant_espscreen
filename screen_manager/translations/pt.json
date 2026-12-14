@@ -4881,6 +4881,15 @@
       "group_here": "Ligado a este computador",
       "group_wifi": "Por Wi-Fi"
     },
+    "first_drawing": {
+      "tiles": "A preparar os seus mosaicos",
+      "screens": "A preparar os seus ecrãs",
+      "hint": "Demora um momento na primeira vez e após uma atualização. Depois aparece tudo de imediato.",
+      "fetching": "A obter o que desenha os seus ecrãs: {percent}%",
+      "drawing_tiles": "A desenhar os seus mosaicos…",
+      "drawing_screens": "A desenhar os seus ecrãs…",
+      "again": "Não resultou. O Tessera tenta novamente sozinho."
+    },
     "preview": {
       "virtual": "Pré-visualização virtual",
       "intro": "Crie um ecrã com entidades do Home Assistant sem emparelhar hardware. As pré-visualizações são guardadas neste navegador.",

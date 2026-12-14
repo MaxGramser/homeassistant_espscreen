@@ -26,6 +26,7 @@ import { useUiStore } from "../src/stores/ui";
 import { useEntitiesStore } from "../src/stores/entities";
 import { useSettingsStore } from "../src/stores/settings";
 import { useScreenStore } from "../src/stores/screen";
+import { useFirstDrawingStore } from "../src/stores/first-drawing";
 import { useInventoryStore } from "../src/stores/inventory";
 import { removePage, setScreenTitle } from "../src/editor/pages";
 import { setTileOption } from "../src/editor/tiles";
@@ -820,8 +821,9 @@ describe("HomeView: every screen with its home page (app 0.4.0)", () => {
     const home = mount(HomeView, { global: { stubs } });
     await vi.waitFor(() => expect(home.find(".firmware-stub").exists()).toBe(true));
     const live = home.findComponent({ name: "FirmwarePreview" });
-    // Until the first frame the glass says that it is being drawn.
-    expect(home.find(".screen-picture.waiting .screen-wait").exists()).toBe(true);
+    // Until the first frame the glass stands empty: the page says once for all of them that they are drawn (FirstDrawing.vue).
+    expect(home.find(".screen-picture.waiting").exists()).toBe(true);
+    expect([home.find(".screen-wait").exists(), useFirstDrawingStore().busy]).toEqual([false, true]);
     // A refresh the app refused or did not answer is asked again by the preview itself.
     live.vm.$emit("failed", "502 Bad Gateway", false); await nextTick();
     expect(home.find(".firmware-stub").exists()).toBe(true);

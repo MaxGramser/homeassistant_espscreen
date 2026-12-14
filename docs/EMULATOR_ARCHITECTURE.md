@@ -500,6 +500,15 @@ Safari gives a page's canvases a few hundred MB in all and draws in none of them
 did not come (a camera that is away) says so for five minutes, on the next visit to its screen too, and is tried again
 after that (`lacking`). A card that shows no picture on this glass waits for none (`keeps_icon`, `tile_picture_lvgl.h`).
 
+**The first time is said once.** A browser that has none of the preview's files fetches some three megabytes before
+anything is drawn: one or two seconds at home, 10 on a line of 2 Mbit. While nothing of the page or the overview has a
+picture yet, drawn or kept, one message says so with how far it is (`stores/first-drawing.ts`, `FirstDrawing.vue`), and no
+card turns a spinner of its own. It comes after 0.6 s, so most visits never see it, and also after an update that draws the
+screens anew, since every picture kept is then one of the version before. How far is counted in bytes as they come in
+(`model/arrival.ts`) against the size each file had when the editor was built, so a proxy that leaves out the length does
+not matter. A download that fails is said as well, and is asked again by itself. Until the editor's own script is there
+(800 KB as Home Assistant packs it) the page shows the Tessera mark (`web/index.html`).
+
 **A canvas is emptied, not forgotten.** Safari keeps a canvas nobody refers to any more for as long as it likes and counts
 it all the same (WebKit bug 195325). So who makes one lets go of it (`letGo`, `web/src/model/canvas-room.ts`), who shows
 another's holds it (`hold`), and a canvas nobody holds and that left the page is made nothing wide. Without it one round

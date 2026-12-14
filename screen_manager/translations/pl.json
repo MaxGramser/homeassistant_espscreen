@@ -4881,6 +4881,15 @@
       "group_here": "Podłączony do tego komputera",
       "group_wifi": "Przez Wi-Fi"
     },
+    "first_drawing": {
+      "tiles": "Przygotowywanie kafelków",
+      "screens": "Przygotowywanie ekranów",
+      "hint": "Za pierwszym razem i po aktualizacji trwa to chwilę. Potem wszystko pojawia się od razu.",
+      "fetching": "Pobieranie tego, co rysuje ekrany: {percent}%",
+      "drawing_tiles": "Rysowanie kafelków…",
+      "drawing_screens": "Rysowanie ekranów…",
+      "again": "Nie udało się. Tessera sama spróbuje ponownie."
+    },
     "preview": {
       "virtual": "Podgląd wirtualny",
       "intro": "Zaprojektuj ekran z encjami Home Assistant bez parowania sprzętu. Podglądy są zapisywane w tej przeglądarce.",

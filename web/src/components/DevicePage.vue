@@ -29,6 +29,7 @@ import { useUiStore } from "../stores/ui";
 import { useFacesStore } from "../stores/faces";
 import { useScreenStore } from "../stores/screen";
 import { useDragStore } from "../stores/drag";
+import { useFirstDrawingStore } from "../stores/first-drawing";
 import { useCanvasStore } from "../stores/canvas";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, shortcut } from "../editor/clipboard";
 import { movePage, pageTitleShown, setHomePage } from "../editor/pages";
@@ -39,6 +40,7 @@ const ui = useUiStore();
 const faces = useFacesStore();
 const scr = useScreenStore();
 const dragging = useDragStore();
+const first = useFirstDrawingStore();
 const canvas = useCanvasStore();
 // The glass's sizes for its layout, and the width and the scale it is shown at (stores/canvas.ts pageScale).
 const pageStyle = computed(() => ({ ...canvas.deviceStyle, "--page-width": `${canvas.pageWidth}px`, "--page-scale": String(canvas.pageScale) }));
@@ -211,7 +213,7 @@ async function onKey(e: KeyboardEvent) {
       <div class="bar-wrap" :class="{ selected: barSelected }" :title="t('editor.page.edit_bar')" role="button" tabindex="0" :aria-label="t('editor.topbar.aria', { name: pageTitleShown(page) })"
         @click="insp.openBar(0, page)" @keydown.enter.prevent="insp.openBar(0, page)">
         <span class="edit-mark" aria-hidden="true"><Icon name="cog-outline" /></span>
-        <span v-if="!drawn" class="bar-wait" role="status"><span class="spin small" aria-hidden="true"></span><b>{{ pageTitleShown(page) }}</b><small>{{ t("editor.preview.drawing") }}</small></span>
+        <span v-if="!drawn" class="bar-wait" :role="first.busy ? undefined : 'status'"><span v-if="!first.busy" class="spin small" aria-hidden="true"></span><b>{{ pageTitleShown(page) }}</b><small v-if="!first.busy">{{ t("editor.preview.drawing") }}</small></span>
       </div>
       <div class="tiles">
         <SectionBand v-for="block in blocks" :key="block.id" :block="block" :metrics="metrics" :page-id="owned?.id" :blocks="blocks"

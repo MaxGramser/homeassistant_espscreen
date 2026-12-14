@@ -4881,6 +4881,15 @@
       "group_here": "Conectada a este ordenador",
       "group_wifi": "Por wifi"
     },
+    "first_drawing": {
+      "tiles": "Preparando tus mosaicos",
+      "screens": "Preparando tus pantallas",
+      "hint": "Tarda un momento la primera vez y después de una actualización. Luego todo aparece al instante.",
+      "fetching": "Descargando lo que dibuja tus pantallas: {percent} %",
+      "drawing_tiles": "Dibujando tus mosaicos…",
+      "drawing_screens": "Dibujando tus pantallas…",
+      "again": "No ha funcionado. Tessera lo vuelve a intentar sola."
+    },
     "preview": {
       "virtual": "Vista previa virtual",
       "intro": "Diseña una pantalla con entidades de Home Assistant sin vincular hardware. Las vistas previas se guardan en este navegador.",

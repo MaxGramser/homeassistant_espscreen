@@ -46,6 +46,16 @@ a:hover { text-decoration: underline; }
 
 /* ---- Shell ---- */
 /* The sidebar's width is the page's (stores/sidebar.ts, app 0.4.85): dragged by its edge, or folded to its icons. */
+/* Before the editor is here (index.html): the mark, its four tiles one after another. Not in the first moment, so an
+   editor that is there at once starts as it always did. */
+.splash { position: fixed; inset: 0; display: grid; place-items: center; animation: splash-in 0.3s ease 0.25s backwards; }
+.splash svg > * { transform-box: fill-box; transform-origin: center; animation: splash 1.6s ease-in-out infinite; }
+.splash svg > :nth-child(2) { animation-delay: 0.15s; }
+.splash svg > :nth-child(4) { animation-delay: 0.3s; }
+.splash svg > :nth-child(3) { animation-delay: 0.45s; }
+@keyframes splash-in { from { opacity: 0; } }
+@keyframes splash { 0%, 60%, 100% { opacity: 1; transform: none; } 30% { opacity: 0.45; transform: scale(0.88); } }
+@media (prefers-reduced-motion: reduce) { .splash svg > * { animation: none; } }
 .app { display: grid; grid-template-columns: var(--side-w, 248px) minmax(0, 1fr); height: 100%; min-height: 100vh; transition: grid-template-columns 0.16s ease; }
 .app.side-resizing { transition: none; cursor: col-resize; user-select: none; -webkit-user-select: none; }
 .app.dragging { user-select: none; -webkit-user-select: none; cursor: grabbing; }

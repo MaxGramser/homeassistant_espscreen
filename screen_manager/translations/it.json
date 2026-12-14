@@ -4881,6 +4881,15 @@
       "group_here": "Collegato a questo computer",
       "group_wifi": "Via Wi-Fi"
     },
+    "first_drawing": {
+      "tiles": "Preparazione dei riquadri",
+      "screens": "Preparazione degli schermi",
+      "hint": "La prima volta e dopo un aggiornamento ci vuole un momento. Poi è tutto subito pronto.",
+      "fetching": "Scaricamento di ciò che disegna gli schermi: {percent}%",
+      "drawing_tiles": "Disegno dei riquadri…",
+      "drawing_screens": "Disegno degli schermi…",
+      "again": "Non ha funzionato. Tessera riprova da sola."
+    },
     "preview": {
       "virtual": "Anteprima virtuale",
       "intro": "Progetta uno schermo con entità di Home Assistant senza associare hardware. Le anteprime vengono salvate in questo browser.",

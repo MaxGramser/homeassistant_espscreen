@@ -1,0 +1,70 @@
+// The first time a browser shows a screen nothing of it is drawn yet, and what draws it is still to come in: three
+// megabytes, a moment at home and half a minute from away. All there was to see of that was a page full of small spinners,
+// which reads as an editor that hangs (people on dev, 2026-12-14). So the first time is said in so many words, once, with how
+// far it is (components/FirstDrawing.vue), and the cards stand still meanwhile with their names.
+//
+// It begins when something is waited for and nothing of it has a picture, drawn now or kept from an earlier visit (which
+// takes a moment to look up: until that is known nothing is said), and ends when all of it has one. What comes after (a tile added, a library scrolled on) takes a moment and says so itself.
+import { useTimeoutFn } from "@vueuse/core";
+import { defineStore } from "pinia";
+import { computed, ref, shallowReactive, watch } from "vue";
+import { arrival } from "../model/arrival";
+import { useDocumentStore } from "./document";
+import { isAhead, useFacesStore } from "./faces";
+
+// A first time that is over in this time says nothing; one that was said stands at least this long, so it can be read.
+const SILENT = 600, READ = 1200;
+// Once something is drawn the rest follows in a second or two. What does not (a tile the app refuses) ends it as well.
+const LAST = 8000;
+// What of the bar is the files': they are the wait, the drawing is quick.
+const FILES = 0.9;
+
+export const useFirstDrawingStore = defineStore("first-drawing", () => {
+  const faces = useFacesStore(), doc = useDocumentStore();
+  // The screens of the overview that have their picture, or have none kept and wait to be drawn (ScreenPicture.vue).
+  const screens = shallowReactive(new Map<symbol, boolean>());
+  /** A screen's picture that is waited for, by who shows it; `null` once nobody does. */
+  function screen(id: symbol, drawn: boolean | null) { if (drawn === null) screens.delete(id); else screens.set(id, drawn); }
+
+  // The open screen's pages and the tiles on them, or the overview's screens.
+  const what = computed<"tiles" | "screens">(() => (faces.glass ? "tiles" : "screens"));
+  const count = computed(() => {
+    if (what.value === "screens") return { total: screens.size, done: [...screens.values()].filter(Boolean).length };
+    const tiles = [...faces.asks.values()].filter((ask) => ask.tile.id && !isAhead(ask)), pages = doc.document?.pages ?? [];
+    return { total: tiles.length + pages.length,
+      done: tiles.filter((ask) => faces.faces.has(ask.key) || faces.lacking.has(ask.key)).length + pages.filter((page) => faces.pages.has(page.id)).length };
+  });
+
+  // The pictures of an earlier visit are still being looked up. `looks` moves when one that was read is there.
+  const looking = computed(() => what.value === "tiles" && (faces.looks, !faces.localRead || [...faces.asks.keys()].some((key) => faces.reading.has(key))));
+
+  // Whether the files are still coming in, and how far all of it is: never back, whatever is asked for on the way.
+  const fetching = computed(() => arrival.whole === 0 || arrival.got < arrival.whole);
+  const share = computed(() => {
+    const files = arrival.whole ? arrival.got / arrival.whole : 0, { total, done } = count.value;
+    return FILES * files + (files < 1 || !total ? 0 : (1 - FILES) * done / total);
+  });
+
+  const busy = ref(false), shown = ref(false), part = ref(0);
+  let since = 0;
+  const say = useTimeoutFn(() => { shown.value = true; since = Date.now(); }, SILENT, { immediate: false });
+  const hide = useTimeoutFn(() => { shown.value = false; }, () => Math.max(0, READ - (Date.now() - since)), { immediate: false });
+  const last = useTimeoutFn(end, LAST, { immediate: false });
+  function begin() { busy.value = true; part.value = share.value; hide.stop(); if (!shown.value) say.start(); }
+  function end() { if (!busy.value) return; busy.value = false; say.stop(); last.stop(); part.value = 1; if (shown.value) hide.start(); }
+  watch([what, count, looking], ([now, { total, done }, unsure], before) => {
+    // Another place to look at is another first time.
+    if (before[0] !== undefined && before[0] !== now) { end(); hide.stop(); shown.value = false; }
+    if (!busy.value) { if (total && !done && !unsure) begin(); return; }
+    if (!total || done >= total) end();
+    else if (done && !last.isPending.value) last.start();
+  }, { immediate: true });
+
+  watch(share, (now) => { if (busy.value) part.value = Math.max(part.value, now); });
+  const percent = computed(() => Math.round(100 * part.value));
+  // The firmware ended, or its files did not come: it is tried again by itself (GlassFaces.vue).
+  const stuck = computed(() => busy.value && what.value === "tiles" && faces.stopped);
+  watch(() => faces.stopped, () => { part.value = 0; });
+
+  return { busy, shown, what, count, fetching, percent, stuck, screen };
+});

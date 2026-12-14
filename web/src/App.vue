@@ -4,6 +4,7 @@ import { computed, useTemplateRef, watch } from "vue";
 import { t } from "./i18n";
 import Icon from "./components/ui/Icon.vue";
 import Sidebar from "./components/Sidebar.vue";
+import FirstDrawing from "./components/FirstDrawing.vue";
 import Toast from "./components/Toast.vue";
 import CommandPalette from "./components/CommandPalette.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
@@ -87,6 +88,7 @@ onKeyStroke((e) => (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k" && !q
       </header>
       <component :is="view" />
     </main>
+    <FirstDrawing />
     <Toast />
     <CommandPalette />
     <ConfirmDialog />

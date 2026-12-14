@@ -24,6 +24,7 @@ import { isPluginTile, pluginOfTile, text as pluginText } from "../model/plugins
 import { glyph } from "../model/topbar";
 import { usePluginsStore } from "../stores/plugins";
 import { useInspectorStore } from "../stores/inspector";
+import { useFirstDrawingStore } from "../stores/first-drawing";
 import { usePluginCodeStore } from "../stores/plugin-code";
 import { useScreenStore } from "../stores/screen";
 import type { Tile } from "../types";
@@ -38,6 +39,8 @@ const scr = useScreenStore();
 const insp = useInspectorStore();
 const dragging = useDragStore();
 const plugins = usePluginsStore();
+// The first time is said once for all of them (FirstDrawing.vue): no card turns a spinner of its own beside it.
+const first = useFirstDrawingStore();
 
 const askOf = useTileAsk();
 // In sight, a card whose name rolls by is drawn as often as that asks, and one near it is drawn before the rest; out of
@@ -107,7 +110,7 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
       <small class="where">{{ t('editor.plugin_tile.on_screen') }}</small></span>
   </span>
   <span v-else-if="faces.lacking.has(faceKey)" class="face-wait still" aria-hidden="true"><span class="words"><b class="nm">{{ name }}</b><small>{{ t('editor.preview.no_picture') }}</small></span></span>
-  <span v-else-if="!far" class="face-wait" aria-hidden="true"><span class="spin small"></span><span class="nm">{{ name }}</span></span>
+  <span v-else-if="!far" class="face-wait" aria-hidden="true"><span v-if="!first.busy" class="spin small"></span><span class="nm">{{ name }}</span></span>
   <button v-if="free >= 0" type="button" class="face-key-free" :class="{ 'insert-here': marked(free) }" :data-key="free" :data-holder="tile.id"
     :title="t('editor.page.cell.title')" @click.stop="markKey(free)"><span>+</span></button>
 </template>

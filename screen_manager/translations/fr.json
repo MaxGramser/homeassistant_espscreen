@@ -4881,6 +4881,15 @@
       "group_here": "Branché sur cet ordinateur",
       "group_wifi": "Par Wi-Fi"
     },
+    "first_drawing": {
+      "tiles": "Préparation de vos tuiles",
+      "screens": "Préparation de vos écrans",
+      "hint": "Cela prend un moment la première fois et après une mise à jour. Ensuite, tout s'affiche aussitôt.",
+      "fetching": "Récupération de ce qui dessine vos écrans : {percent} %",
+      "drawing_tiles": "Dessin de vos tuiles…",
+      "drawing_screens": "Dessin de vos écrans…",
+      "again": "Cela n'a pas fonctionné. Tessera réessaie toute seule."
+    },
     "preview": {
       "virtual": "Aperçu virtuel",
       "intro": "Créez un écran avec des entités Home Assistant sans associer de matériel. Les aperçus sont enregistrés dans ce navigateur.",
