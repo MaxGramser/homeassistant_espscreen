@@ -14,6 +14,7 @@ import { needsUpdate } from "../model/build-server";
 import { PART_LOOK, type AppSettingsPart } from "../model/settings-parts";
 import type { PartRow } from "../model/parts";
 import { useUiStore } from "../stores/ui";
+import { useWhoDrawsStore } from "../stores/who-draws";
 import { useRegionStore } from "../stores/region";
 import { useBuildsStore } from "../stores/builds";
 import { useInventoryStore } from "../stores/inventory";
@@ -23,6 +24,7 @@ import { useSessionStore } from "../stores/session";
 import { text } from "../model/plugins";
 
 const ui = useUiStore();
+const who = useWhoDrawsStore();
 const region = useRegionStore();
 const builds = useBuildsStore();
 const inv = useInventoryStore();
@@ -191,6 +193,7 @@ const parts = computed<Part[]>(() => [
   ...(lang.value ? [{ id: "language" as const, title: t("editor.settings.language.title"), summary: languageLine.value }] : []),
   ...(inv.pluginsEnabled && sharing.value?.usable ? [{ id: "plugins" as const, title: t("editor.settings.parts.plugins.title"), summary: pluginsLine.value }] : []),
   { id: "layoutbot", title: t("editor.layoutbot.name"), summary: t(bot.on ? "editor.settings.parts.layoutbot.on" : "editor.settings.parts.layoutbot.off") },
+  { id: "drawing", title: t("editor.settings.parts.drawing.title"), summary: t(who.byApp ? "editor.settings.parts.drawing.app" : "editor.settings.parts.drawing.browser") },
   { id: "home-assistant", title: t("editor.settings.parts.home_assistant.title"), summary: haLine.value },
 ]);
 // The rows of the list (model/parts.ts): each part with its icon's colour and card.
@@ -323,6 +326,18 @@ const part = computed(() => parts.value.find((p) => p.id === ui.settingsPart) ||
           <input type="checkbox" id="layoutbot-on" :checked="bot.on" :disabled="saving" @change="showBot" />
           <span>{{ t("editor.settings.layoutbot.label") }}<small>{{ t("editor.settings.layoutbot.hint") }}</small></span>
         </label>
+      </section>
+      </template>
+
+      <template v-else-if="part.id === 'drawing'">
+      <!-- Who draws the tiles in this browser (stores/who-draws.ts): the one choice here that is the browser's, not the app's. -->
+      <section class="card" id="drawing-settings">
+        <p>{{ t("editor.settings.drawing.text") }}</p>
+        <label v-if="who.able" class="check" for="app-draws">
+          <input type="checkbox" id="app-draws" v-model="who.asked" />
+          <span>{{ t("editor.settings.drawing.label") }}<small>{{ t("editor.settings.drawing.hint") }}</small></span>
+        </label>
+        <p v-else id="app-draws-always">{{ t("editor.settings.drawing.cannot") }}</p>
       </section>
       </template>
 

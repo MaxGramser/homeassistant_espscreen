@@ -2174,6 +2174,8 @@
     },
     "page": {
       "label": "Página {page}",
+      "updating": "Actualizando",
+      "updating_hint": "Estos mosaicos son de tu última visita. Se están actualizando.",
       "remove": "Eliminar página",
       "edit_bar": "Editar barra superior",
       "edit_pager": "Ajustar la barra de páginas y el Dock",
@@ -4108,6 +4110,11 @@
           "on": "Visible en el editor",
           "off": "Desactivado"
         },
+        "drawing": {
+          "title": "Dibujo de los mosaicos",
+          "browser": "Por este navegador",
+          "app": "Por Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Vídeo {state}",
@@ -4125,6 +4132,12 @@
         "hint": "Si está desactivado, su botón y su chat desaparecen en todos los navegadores que abren esta aplicación. Tus páginas se quedan como están.",
         "on": "Layoutbot vuelve a estar en el editor.",
         "off": "Layoutbot está desactivado."
+      },
+      "drawing": {
+        "text": "El editor muestra tus mosaicos tal como los dibujan tus pantallas. Este navegador los dibuja por sí mismo, que es lo más rápido.",
+        "label": "Dejar que Home Assistant los dibuje",
+        "hint": "Para una tableta lenta, y solo para este navegador. Los cambios se ven un poco más tarde y los nombres largos no se desplazan. La primera vez, Home Assistant descarga unos 31 MB para ello.",
+        "cannot": "Este navegador no puede dibujar tus mosaicos, así que lo hace Home Assistant."
       }
     },
     "firmware": {
@@ -4885,6 +4898,7 @@
       "screens": "Preparando tus pantallas",
       "hint": "Tarda un momento la primera vez y después de una actualización. Luego todo aparece al instante.",
       "fetching": "Descargando lo que dibuja tus pantallas: {percent} %",
+      "preparing": "Home Assistant descarga una sola vez lo que necesita para dibujar: {percent} %",
       "drawing_tiles": "Dibujando tus mosaicos…",
       "drawing_screens": "Dibujando tus pantallas…",
       "again": "No ha funcionado. Tessera lo vuelve a intentar sola."

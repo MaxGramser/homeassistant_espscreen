@@ -9,11 +9,13 @@ import { letGo } from "../model/canvas-room";
 import { cut } from "../model/pixels";
 import type { Shot } from "../stores/faces";
 import type { PageLayout } from "../types";
+import { useWhoDrawsStore } from "../stores/who-draws";
+import AppPreview from "./AppPreview.vue";
 import FirmwarePreview from "./FirmwarePreview.vue";
 
 type Picture = { source: HTMLCanvasElement; stamp: number; width: number; height: number };
 const props = defineProps<{ layout: PageLayout }>();
-const glass = useScreenGlass();
+const glass = useScreenGlass(), who = useWhoDrawsStore();
 const pictures = shallowReactive(new Map<string, Picture>());
 const preview = ref<{ capture(page: number): Shot | null } | null>(null);
 const bound = computed(() => (glass.value ? { ...glass.value, values: { ...glass.value.values, page_buttons: props.layout.pages.length > 1 && glass.value.values.page_buttons !== false } } : null));
@@ -47,7 +49,8 @@ onBeforeUnmount(clear);
 
 <template>
   <div class="layout-firmware" aria-hidden="true">
-    <FirmwarePreview v-if="bound" ref="preview" :glass="bound" :layout="layout" manual @synced="drawn" />
+    <component :is="who.byApp ? AppPreview : FirmwarePreview" v-if="bound" ref="preview" :glass="bound" :layout="layout" manual @synced="drawn"
+      @failed="(_message: string, final: boolean) => { if (final && !who.byApp) who.browserEnded(); }" />
   </div>
   <slot :picture="(id: string) => pictures.get(id)" />
 </template>

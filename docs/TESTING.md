@@ -102,6 +102,11 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
 - **The editor's pictures kept in the app** (`tests/test_face_store.py`): what is kept and what never is (a camera's
   card), the two routes, the room and what goes. `web/tests/shared-faces.spec.ts` is the editor's side; both hold the
   name of a picture to the same numbers.
+- **The app drawing for a browser that cannot** (`tests/test_face_drawer.py`): its process comes and goes, gets nothing of
+  the app's and gives way, Node is fetched at one version and never run when it is another file, and the route answers
+  with the real firmware where a Node is at hand. `web/wasm/test_app_draws.mjs` holds its pictures to the browser's to
+  the pixel on every kind of glass; `web/tests/app-draws.spec.ts` is the editor's side: when the app draws, and what
+  becomes of its answers.
 
 ### Running a test
 

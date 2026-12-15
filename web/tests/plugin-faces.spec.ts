@@ -981,6 +981,8 @@ describe("the firmware behind the editor", () => {
 
   it("starts a firmware that ended again after a while, longer each time, so a page left open never waits for good", async () => {
     vi.mocked(createModule).mockImplementation(() => Promise.reject(new Error("out of memory")));
+    // An app that cannot draw for it either (stores/who-draws.ts), or that one would (tests/app-draws.spec.ts).
+    vi.mocked(send).mockImplementation(async (path) => (path === "firmware-preview/draw" ? { state: "unable", why: "no memory" } : bundle()) as any);
     wrapper = open();
     await settle(1000);
     const made = () => vi.mocked(createModule).mock.calls.length;

@@ -36,7 +36,9 @@ versions before it builds. **Settings → Builds** says the same.
 lists what to fill in after `screen:` for each screen, for an alert with a camera picture on one screen.
 **Settings** in the sidebar has the nightly firmware updates (the Update badge of a screen lists what's new, a
 running update shows its progress) and **Claude**: install the Tessera skill for Claude Code in Home Assistant, or
-download it for claude.ai, and ask Claude for the alert automation. On the app's own Info page in Home Assistant, turn
+download it for claude.ai, and ask Claude for the alert automation. **Drawing the tiles** there lets Home Assistant draw
+the editor's tiles for a slow tablet, in that browser only; a browser that cannot draw them, such as an older iPad, gets
+that by itself. The first time, Home Assistant downloads about 31 MB for it from nodejs.org. On the app's own Info page in Home Assistant, turn
 on **Watchdog**: Home Assistant then starts Tessera again if it ever stops or stops answering.
 
 Tap the bar at the top of any page in the mockup to set the **Top bar** of a screen: the name on the left, up

@@ -2174,6 +2174,8 @@
     },
     "page": {
       "label": "Page {page}",
+      "updating": "Mise à jour",
+      "updating_hint": "Ces tuiles datent de votre dernière visite. Elles sont en cours de mise à jour.",
       "remove": "Supprimer la page",
       "edit_bar": "Modifier la barre supérieure",
       "edit_pager": "Régler la barre des pages et le Dock",
@@ -4108,6 +4110,11 @@
           "on": "Visible dans l'éditeur",
           "off": "Désactivé"
         },
+        "drawing": {
+          "title": "Dessin des tuiles",
+          "browser": "Par ce navigateur",
+          "app": "Par Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Vidéo {state}",
@@ -4125,6 +4132,12 @@
         "hint": "Désactivé, son bouton et son chat disparaissent dans tous les navigateurs qui ouvrent cette application. Vos pages restent telles quelles.",
         "on": "Layoutbot est de retour dans l'éditeur.",
         "off": "Layoutbot est désactivé."
+      },
+      "drawing": {
+        "text": "L'éditeur montre vos tuiles telles que vos écrans les dessinent. Ce navigateur les dessine lui-même, c'est le plus rapide.",
+        "label": "Laisser Home Assistant les dessiner",
+        "hint": "Pour une tablette lente, et pour ce navigateur seulement. Une modification s'affiche un peu plus tard et les longs noms restent immobiles. La première fois, Home Assistant télécharge environ 31 Mo pour cela.",
+        "cannot": "Ce navigateur ne peut pas dessiner vos tuiles lui-même, Home Assistant s'en charge."
       }
     },
     "firmware": {
@@ -4885,6 +4898,7 @@
       "screens": "Préparation de vos écrans",
       "hint": "Cela prend un moment la première fois et après une mise à jour. Ensuite, tout s'affiche aussitôt.",
       "fetching": "Récupération de ce qui dessine vos écrans : {percent} %",
+      "preparing": "Home Assistant télécharge une seule fois ce qu'il lui faut pour dessiner : {percent} %",
       "drawing_tiles": "Dessin de vos tuiles…",
       "drawing_screens": "Dessin de vos écrans…",
       "again": "Cela n'a pas fonctionné. Tessera réessaie toute seule."

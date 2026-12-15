@@ -2,8 +2,10 @@
 
 // One page of the screen: the page as the firmware draws it (PageGlass: its top bar, its sections and its page bar) with
 // its cards (TileCard) and its empty cells laid over it, in the screen's own grid.
-import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef } from "vue";
+import { useTimeoutFn } from "@vueuse/core";
+import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef, watch } from "vue";
 import { usePageTitle } from "../composables/usePageTitle";
+import { useTileAsk } from "../composables/useTileAsk";
 import { vDrag } from "../drag";
 import { t } from "../i18n";
 import { sizeOf } from "../model/layout";
@@ -77,6 +79,16 @@ const filled = computed(() => props.entries.filter((e) => pageOf(e.slot) === pro
 // ---- Sections (docs/PAGES.md "Sections"): the room they take from their own cards, as the glass lays them out ----
 // The sections as they stand, or as a drag, a grip or "Make a section" would leave them (the drag store's preview).
 const blocks = computed(() => (dragging.previewBlocks ?? doc.layout?.sections ?? []).filter((block) => block.page === props.page));
+// Cards that stand as an earlier visit left them, dimmed (TileFace.vue `kept`), until they are drawn with what their tiles
+// read now. Mostly a blink; what takes longer (a picture that has to be fetched, a home far away) is said at the edge of
+// the glass, or a pale page reads as one that is broken.
+const askOf = useTileAsk();
+const old = computed(() => [...bySlot.value.values()].some(({ tile }) => {
+  const ask = pageOf(tile.slot) === props.page ? askOf(tile, true) : null;
+  return Boolean(ask && faces.of(faces.keyOf(ask))?.kept);
+}));
+const SAID = 500, updating = ref(false), say = useTimeoutFn(() => { updating.value = true; }, SAID, { immediate: false });
+watch(old, (now) => { if (now) say.start(); else { say.stop(); updating.value = false; } }, { immediate: true });
 const metrics = computed(() => sectionMetrics(doc.screenShape as Parameters<typeof sectionMetrics>[0]));
 const sectionGrid = computed<SectionGrid>(() => {
   const list = blocks.value;
@@ -200,6 +212,9 @@ async function onKey(e: KeyboardEvent) {
     </div>
     <!-- The glass, laid out at the scale its letters are drawn for and shown scaled whole (stores/canvas.ts pageScale). -->
     <div class="device-fit">
+    <Transition name="page-updating">
+      <span v-if="updating" class="page-updating" role="status" :title="t('editor.page.updating_hint')"><span class="spin small" aria-hidden="true"></span>{{ t("editor.page.updating") }}</span>
+    </Transition>
     <div class="device" :class="{ paged: canvas.pageBarShown }">
       <PageGlass v-if="owned" :page-id="owned.id" class="glass" />
       <div class="bar-wrap" :class="{ selected: barSelected }" :title="t('editor.page.edit_bar')" role="button" tabindex="0" :aria-label="t('editor.topbar.aria', { name: pageTitleShown(page) })"
@@ -250,7 +265,12 @@ async function onKey(e: KeyboardEvent) {
 <style scoped>
 .page { min-width: 0; }
 /* The room the glass takes as it is shown, and in it the glass at the size it is laid out at, scaled whole. */
-.device-fit { width: var(--page-width, var(--mockup-width)); aspect-ratio: var(--screen-aspect, 1 / 1); }
+.device-fit { position: relative; width: var(--page-width, var(--mockup-width)); aspect-ratio: var(--screen-aspect, 1 / 1); }
+/* On the edge of the glass, where a phone has no head over its page to say it in, and in no one's way. */
+.page-updating { position: absolute; z-index: 4; left: 50%; top: 0; translate: -50% -32%; display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border-radius: 999px; white-space: nowrap;
+  font-size: 11px; line-height: 16px; font-weight: 550; color: var(--ink-2); background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 1px 4px rgba(20, 24, 40, 0.16); cursor: default; }
+.page-updating-enter-active, .page-updating-leave-active { transition: opacity 0.2s ease; }
+.page-updating-enter-from, .page-updating-leave-to { opacity: 0; }
 .device-fit > .device { width: var(--mockup-width); transform: scale(var(--page-scale, 1)); transform-origin: 0 0; }
 /* The page in the glass's proportions (stores/canvas.ts deviceStyle, app 0.4.74): the top bar from the top edge of the glass down
    to where the tiles start, the grid's margins and gaps, and the page bar at its own height, so every card is as high

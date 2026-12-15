@@ -39,6 +39,10 @@ export function editorTexts(): Plugin {
 // `.gz` and no Content-Encoding: no server or proxy on the way unpacks it before the editor does. `npm run dev` and the
 // tests take the files as they are; the loader tells the two apart by their first bytes. Packed the same on every
 // machine (packed-firmware.ts), so the bundle in Git is the one CI builds.
+//
+// The app draws with the very same files for a browser that cannot (screen_manager/app/drawer/draw.mjs). It finds them in
+// `drawer.json`, beside the page: which file is which, and Emscripten's script for each tier, which the browser gets as a
+// chunk of the bundle and Node as it was written.
 const FIRMWARE_ID = "virtual:firmware-preview-files";
 // The two tiers of the firmware (web/wasm/toolchain.py TIERS), each built with its own modules.
 const FIRMWARE = { full: "firmware_preview", lite: "firmware_preview_lite" };
@@ -46,6 +50,7 @@ const WASM = join(import.meta.dirname, "src/wasm");
 const FONTS = join(WASM, "fonts");
 export function packedFirmware(): Plugin {
   let build = false;
+  const sent = new Map<string, string>();
   return {
     name: "esp-screens-packed-firmware",
     enforce: "pre",
@@ -70,10 +75,23 @@ export function packedFirmware(): Plugin {
       const links = files.map(({ name, path }, at) => {
         const source = build ? packFirmware(readFileSync(path)) : readFileSync(path);
         sizes[at] = source.byteLength;
-        return build ? `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: "asset", name: `${name}.bin`, source })}` : `file${at}`;
+        if (!build) return `file${at}`;
+        sent.set(name, this.emitFile({ type: "asset", name: `${name}.bin`, source }));
+        return `import.meta.ROLLUP_FILE_URL_${sent.get(name)}`;
       });
+      if (build) for (const name of Object.values(FIRMWARE)) sent.set(`${name}.js`, this.emitFile({ type: "asset", name: `${name}-script.bin`, source: packFirmware(readFileSync(join(WASM, `${name}.js`))) }));
       const table = (kind: string) => `{ ${files.map((file, at) => (file.kind === kind ? `${JSON.stringify(file.key)}: { url: ${links[at]}, size: ${sizes[at]} }, ` : "")).join("")} }`;
       return [...imports, `export const firmware = ${table("firmware")};`, `export const fonts = ${table("fonts")};`].join("\n");
+    },
+    generateBundle() {
+      if (!sent.size) return;
+      const { profiles } = JSON.parse(readFileSync(join(WASM, "renderer.json"), "utf8")) as { profiles: { key: string; tier: string }[] };
+      const file = (name: string) => this.getFileName(sent.get(name)!);
+      this.emitFile({ type: "asset", fileName: "drawer.json", source: `${JSON.stringify({
+        firmware: Object.fromEntries(Object.entries(FIRMWARE).map(([tier, name]) => [tier, { binary: file(name), script: file(`${name}.js`) }])),
+        fonts: Object.fromEntries(profiles.map(({ key }) => [key, file(`fonts-${key}`)])),
+        profiles: profiles.map(({ key, tier }) => ({ key, tier })),
+      }, null, 1)}\n` });
     },
   };
 }

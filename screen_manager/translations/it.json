@@ -2174,6 +2174,8 @@
     },
     "page": {
       "label": "Pagina {page}",
+      "updating": "Aggiornamento",
+      "updating_hint": "Questi riquadri sono della tua ultima visita. Si stanno aggiornando.",
       "remove": "Rimuovi pagina",
       "edit_bar": "Modifica barra superiore",
       "edit_pager": "Imposta la barra delle pagine e il Dock",
@@ -4108,6 +4110,11 @@
           "on": "Visibile nell'editor",
           "off": "Disattivato"
         },
+        "drawing": {
+          "title": "Disegno dei riquadri",
+          "browser": "Da questo browser",
+          "app": "Da Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -4125,6 +4132,12 @@
         "hint": "Se disattivato, il pulsante e la chat spariscono in ogni browser che apre questa app. Le tue pagine restano come sono.",
         "on": "Layoutbot è di nuovo nell'editor.",
         "off": "Layoutbot è disattivato."
+      },
+      "drawing": {
+        "text": "L'editor mostra i riquadri come li disegnano i tuoi schermi. Questo browser li disegna da solo, ed è il modo più veloce.",
+        "label": "Falli disegnare a Home Assistant",
+        "hint": "Per un tablet lento, e solo per questo browser. Le modifiche si vedono un attimo dopo e i nomi lunghi restano fermi. La prima volta Home Assistant scarica circa 31 MB.",
+        "cannot": "Questo browser non può disegnare i riquadri da solo, quindi lo fa Home Assistant."
       }
     },
     "firmware": {
@@ -4885,6 +4898,7 @@
       "screens": "Preparazione degli schermi",
       "hint": "La prima volta e dopo un aggiornamento ci vuole un momento. Poi è tutto subito pronto.",
       "fetching": "Scaricamento di ciò che disegna gli schermi: {percent}%",
+      "preparing": "Home Assistant scarica una sola volta ciò che gli serve per disegnare: {percent}%",
       "drawing_tiles": "Disegno dei riquadri…",
       "drawing_screens": "Disegno degli schermi…",
       "again": "Non ha funzionato. Tessera riprova da sola."

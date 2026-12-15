@@ -2174,6 +2174,8 @@
     },
     "page": {
       "label": "Página {page}",
+      "updating": "A atualizar",
+      "updating_hint": "Estes mosaicos são da sua última visita. Estão a ser atualizados.",
       "remove": "Remover página",
       "edit_bar": "Editar barra superior",
       "edit_pager": "Definir a barra de páginas e o Dock",
@@ -4108,6 +4110,11 @@
           "on": "Visível no editor",
           "off": "Desligado"
         },
+        "drawing": {
+          "title": "Desenho dos mosaicos",
+          "browser": "Por este navegador",
+          "app": "Pelo Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Vídeo {state}",
@@ -4125,6 +4132,12 @@
         "hint": "Desligado, o botão e o chat desaparecem em todos os navegadores que abrem esta aplicação. As suas páginas ficam como estão.",
         "on": "O Layoutbot está de volta ao editor.",
         "off": "O Layoutbot está desligado."
+      },
+      "drawing": {
+        "text": "O editor mostra os mosaicos tal como os seus ecrãs os desenham. Este navegador desenha-os ele próprio, que é o mais rápido.",
+        "label": "Deixar o Home Assistant desenhá-los",
+        "hint": "Para um tablet lento, e só para este navegador. Uma alteração aparece um pouco depois e os nomes longos ficam parados. Da primeira vez, o Home Assistant transfere cerca de 31 MB para isso.",
+        "cannot": "Este navegador não consegue desenhar os mosaicos, por isso é o Home Assistant que o faz."
       }
     },
     "firmware": {
@@ -4885,6 +4898,7 @@
       "screens": "A preparar os seus ecrãs",
       "hint": "Demora um momento na primeira vez e após uma atualização. Depois aparece tudo de imediato.",
       "fetching": "A obter o que desenha os seus ecrãs: {percent}%",
+      "preparing": "O Home Assistant transfere uma única vez o que precisa para desenhar: {percent}%",
       "drawing_tiles": "A desenhar os seus mosaicos…",
       "drawing_screens": "A desenhar os seus ecrãs…",
       "again": "Não resultou. O Tessera tenta novamente sozinho."

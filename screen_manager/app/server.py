@@ -1,7 +1,9 @@
 """HA Ingress app. HA writes: text.set_value on discovered inboxes (or the screen_message action on firmware 0.2.33+), each screen's alert actions when an alert event for every screen fires, and one persistent notification when a nightly update stops."""
 import asyncio
+import base64
 from collections import Counter, OrderedDict
 import contextlib
+import hashlib
 import io
 import ipaddress
 import json
@@ -30,6 +32,7 @@ import doorbell
 import durations
 import picture_legacy
 import lan_address
+import node_runtime
 import picture_links
 import picture_paint
 import picture_question
@@ -43,6 +46,7 @@ import shops
 import sounds
 import storage
 import button_images
+import face_drawer
 import face_store
 import board_steps
 import screen_files
@@ -1336,6 +1340,9 @@ class Manager:
         self.button_images = button_images.ButtonImages(self.path.parent)
         # What the editor's firmware drew in one browser, for the next one (face_store.py).
         self.faces = face_store.FaceStore(self.path.parent)
+        # And the app drawing them itself, for a browser that cannot (face_drawer.py), with Node fetched when it is first needed.
+        self.node = node_runtime.NodeRuntime(self.path.parent)
+        self.drawer = face_drawer.FaceDrawer(self.node, Path(__file__).parent / 'static')
         # What the screens do when an alarm goes off (Events, Alarm; docs/ALARM_PANEL.md): set once per alarm.
         self.alarm_screens = alarm_screens.AlarmScreens(self.path.parent)
         # The files screens download from the camera port (docs/SCREEN_FILES.md), and the sounds among them (docs/SOUNDS.md).
@@ -6627,9 +6634,11 @@ def create_app(manager, development=False):
                                                               getattr(manager.ha, 'state_words', None))}
         return web.json_response({'states': result})
     async def firmware_preview(request):
+        return web.json_response(await preview_packets(await request.json()))
+
+    async def preview_packets(data):
         """The device's normal packets, for an unsaved layout. No device registration or HA actions."""
         from core import Grid, PREVIEW_CEILINGS
-        data = await request.json()
         if not isinstance(data, dict) or not isinstance(data.get('shape'), dict):
             raise ValueError('A preview shape is required.')
         shape = data['shape']
@@ -6650,7 +6659,7 @@ def create_app(manager, development=False):
                 refused = {}
             if not refused:
                 raise
-            return web.json_response({'refused': refused})
+            return {'refused': refused}
         record = {'format': PAGE_FORMAT, 'sourceGrid': {'columns': columns, 'rows': rows}, 'layout': layout}
         tiles = compile_tiles(record['layout'], grid_of_record(record))
         # The map tiles of the page on the mockup are drawn from these (preview_images), as a screen's from its saved ones.
@@ -6702,21 +6711,72 @@ def create_app(manager, development=False):
             manager.shelves.pop(preview_images.inbox_of(gone), None)
         own, follows = await manager.plugins.preview_values(str(runs.get('screen') or ''), runs['ids'], runs.get('abi'), shown) \
             if isinstance(runs.get('ids'), list) else ([], ())
-        return web.json_response({'revision': revision, 'follows': sorted(follows),
+        return {'revision': revision, 'follows': sorted(follows),
             'configuration': [begin, *initial_bars, *initial_tiles, {'op': 'commit'}],
             'values': [*own, *states, *[page_delivery.page_message(page, index, items, initial=False)
-                for index, (page, items) in enumerate(zip(record['layout']['pages'], bars))]]})
+                for index, (page, items) in enumerate(zip(record['layout']['pages'], bars))]]}
+
+    async def firmware_preview_draw(request):
+        """The same layout as pictures, drawn here for a browser that cannot (face_drawer.py): the question of
+        firmware_preview with the glass beside it. Until Node is in (node_runtime.py) the answer says how far that is."""
+        data = await request.json()
+        if not isinstance(data, dict):
+            raise ValueError('A preview shape is required.')
+        glass = face_drawer.glass_of(data.get('glass'))
+        if manager.node.path() is None:
+            why = manager.node.want()
+            return web.json_response({'state': 'unable', 'why': why} if why else {'state': 'preparing', 'percent': manager.node.percent()})
+        made = await preview_packets(data)
+        if 'refused' in made:
+            return web.json_response(made)
+        count, only, offset = len(data['layout']['pages']), data.get('only'), data.get('offset')
+        have = data.get('have') if isinstance(data.get('have'), list) else []
+        settings = data.get('settings') if isinstance(data.get('settings'), dict) else {}
+        runs = data.get('plugins') if core.plugins_enabled() and isinstance(data.get('plugins'), dict) else {}
+        screen, plugins_run, modules = str(runs.get('screen') or ''), [], {}
+        for plugin in runs.get('ids') if isinstance(runs.get('ids'), list) else []:
+            body = await manager.plugins.module(plugin, runs.get('abi'), screen) if isinstance(plugin, str) else None
+            if body:
+                key = f'{plugin}@{hashlib.sha256(body).hexdigest()[:16]}'
+                plugins_run.append({'id': plugin, 'key': key})
+                modules[key] = base64.b64encode(body).decode()
+
+        async def reply(asked):
+            if asked.get('service') == 'esphome.screen_camera':
+                shape = {name: glass[name] for name in ('width', 'height', 'dpi')} | ({'inks': glass['inks']} if glass['inks'] else {})
+                return await preview_images.answer(manager, {'request': asked, 'shape': shape})
+            said = asked.get('data') or {}
+            return await plugin_answer({'screen': screen, 'plugin': said.get('plugin'), 'body': json.loads(said.get('body') or '{}'),
+                                        'example': bool(data.get('examples'))})
+
+        async def picture(url):
+            status, body, _, _ = await manager.links.serve(url.rsplit('/', 1)[-1].partition('.')[0])
+            return body if status == 200 else b''
+        try:
+            answer = await manager.drawer.draw(face_drawer.Question(
+                said={'glass': glass, 'language': str(data.get('language') or 'en')[:16], 'bundle': made, 'plugins': plugins_run,
+                      'settings': {'name': str(settings.get('name') or ''), 'values': settings.get('values') if isinstance(settings.get('values'), dict) else {}},
+                      'offset': offset if type(offset) is int and abs(offset) <= 15 * 3600 else 0},
+                have=[have[at] if at < len(have) and type(have[at]) is int else 0 for at in range(count)],
+                only=only if type(only) is int and 0 <= only < count else -1, patient=data.get('patient') is True,
+                reply=reply, picture=picture, modules=modules))
+        except face_drawer.Unable as error:
+            LOG.info('The app draws nothing: %s', error)
+            return web.json_response({'state': 'unable', 'why': str(error)})
+        return web.json_response(answer)
 
     async def firmware_preview_ask(request):
+        return web.json_response(await plugin_answer(await request.json()))
+
+    async def plugin_answer(data):
         """A question of a plugin's code in the preview (tessera::send), answered as the screen's would be, by what only
         reads (Plugins.preview_reply)."""
-        data = await request.json()
         body = data.get('body') if isinstance(data, dict) else None
         reply = await manager.plugins.preview_reply(str(data.get('screen') or ''), data.get('plugin'), body, data.get('example') is True) \
             if core.plugins_enabled() and isinstance(body, dict) else None
         if reply is None:
             raise ValueError(t('addon.errors.plugins.request'))
-        return web.json_response({'op': 'plugin', 'p': data['plugin'], 'm': reply})
+        return {'op': 'plugin', 'p': data['plugin'], 'm': reply}
 
     async def firmware_preview_saver(request):
         """The screensaver message of a choice that is being made (web/src/wasm/saver.ts): what the screen would be told."""
@@ -7386,6 +7446,8 @@ def create_app(manager, development=False):
             with contextlib.suppress(asyncio.CancelledError): await task
         await manager.feedback.close()
         await manager.reports.close()
+        await manager.drawer.close()
+        await manager.node.close()
     app.on_cleanup.append(shutdown)
     app.router.add_get('/api/screens/{inbox}/inspect', inspector)
     app.router.add_post('/api/screens/{inbox}/update', update_screen)
@@ -7716,6 +7778,7 @@ def create_app(manager, development=False):
     app.router.add_get('/api/media/link', media_link)
     app.router.add_post('/api/firmware-preview', firmware_preview)
     app.router.add_post('/api/firmware-preview/ask', firmware_preview_ask)
+    app.router.add_post('/api/firmware-preview/draw', firmware_preview_draw)
     app.router.add_post('/api/firmware-preview/import', import_document)
     app.router.add_post('/api/firmware-preview/tap', firmware_preview_tap)
     app.router.add_post('/api/firmware-preview/saver', firmware_preview_saver)

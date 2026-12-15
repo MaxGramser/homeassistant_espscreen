@@ -11,6 +11,7 @@ import { computed, ref, shallowReactive, watch } from "vue";
 import { arrival } from "../model/arrival";
 import { useDocumentStore } from "./document";
 import { isAhead, useFacesStore } from "./faces";
+import { useWhoDrawsStore } from "./who-draws";
 
 // A first time that is over in this time says nothing; one that was said stands at least this long, so it can be read.
 const SILENT = 600, READ = 1200;
@@ -23,7 +24,7 @@ const SAID = 6000;
 const FILES = 0.9;
 
 export const useFirstDrawingStore = defineStore("first-drawing", () => {
-  const faces = useFacesStore(), doc = useDocumentStore();
+  const faces = useFacesStore(), doc = useDocumentStore(), who = useWhoDrawsStore();
   // The screens of the overview that have their picture, or have none kept and wait to be drawn (ScreenPicture.vue).
   const screens = shallowReactive(new Map<symbol, boolean>());
   /** A screen's picture that is waited for, by who shows it; `null` once nobody does. */
@@ -41,10 +42,14 @@ export const useFirstDrawingStore = defineStore("first-drawing", () => {
   // The pictures of an earlier visit are still being looked up. `looks` moves when one that was read is there.
   const looking = computed(() => what.value === "tiles" && (faces.looks, !faces.localRead || [...faces.asks.keys()].some((key) => faces.reading.has(key))));
 
-  // Whether the files are still coming in, and how far all of it is: never back, whatever is asked for on the way.
-  const fetching = computed(() => arrival.whole === 0 || arrival.got < arrival.whole);
+  // Whether the files are still coming in, and how far all of it is: never back, whatever is asked for on the way. Where the
+  // app draws (stores/who-draws.ts) this browser waits for no file, and the app fetches what it needs once in its life.
+  const preparing = computed(() => who.byApp && who.preparing !== null);
+  const fetching = computed(() => (who.byApp ? preparing.value : arrival.whole === 0 || arrival.got < arrival.whole));
   const share = computed(() => {
-    const files = arrival.whole ? arrival.got / arrival.whole : 0, { total, done } = count.value;
+    const { total, done } = count.value;
+    if (who.byApp) return Math.max(FILES * (who.preparing ?? 0) / 100, total ? done / total : 0);
+    const files = arrival.whole ? arrival.got / arrival.whole : 0;
     return FILES * files + (files < 1 || !total ? 0 : (1 - FILES) * done / total);
   });
 
@@ -76,5 +81,5 @@ export const useFirstDrawingStore = defineStore("first-drawing", () => {
   watch(stuck, (now) => { if (now && !said.isPending.value) said.start(); });
   watch(busy, (now) => { if (!now) said.stop(); });
 
-  return { busy, shown, what, count, fetching, percent, stuck, without, screen };
+  return { busy, shown, what, count, fetching, preparing, percent, stuck, without, screen };
 });
