@@ -40,6 +40,21 @@ async function run(work: () => Promise<View>) {
   busy.value = true;
   try { take(await work()); return true; } catch (error) { ui.toast((error as Error).message); return false; } finally { busy.value = false; }
 }
+// Saved the way the editor's other downloads are (FirmwareDownload.vue): fetched, then handed to the browser as a file. A
+// plain link with `download` did nothing in Home Assistant's frame (2026-12-15).
+const saving = ref(false);
+async function save() {
+  if (saving.value) return;
+  saving.value = true;
+  try {
+    const url = URL.createObjectURL(await (await api(`${path.value}/template?save=1`)).blob());
+    const link = Object.assign(document.createElement("a"), { href: url, download: name.value });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (error) { ui.toast((error as Error).message); } finally { saving.value = false; }
+}
 const input = ref<HTMLInputElement | null>(null), dropping = ref(false);
 async function use(file: File | null | undefined) {
   if (!file || !file.type.startsWith("image/")) return;
@@ -93,7 +108,7 @@ const laid = computed(() => ({ left: `${fit.value[0] * 100}%`, top: `${fit.value
       </template>
       <template v-else>
         <div class="map-keys">
-          <a class="btn quiet" :href="`${template}?save=1`" :download="name"><Icon name="tray-arrow-down" />{{ t("editor.tile.map_picture.download") }}</a>
+          <a class="btn quiet" :href="`${template}?save=1`" :download="name" :aria-busy="saving" @click.prevent="save"><Icon name="tray-arrow-down" />{{ t("editor.tile.map_picture.download") }}</a>
           <button type="button" class="btn" :class="picture ? 'quiet' : 'primary'" :disabled="busy || !view" @click="input?.click()">{{ t(picture ? "editor.tile.map_picture.another" : "editor.tile.map_picture.use") }}</button>
           <button v-if="picture" type="button" class="btn quiet" @click="placing = true">{{ t("editor.tile.map_picture.place") }}</button>
           <button v-if="picture" type="button" class="btn quiet" :disabled="busy" @click="forget">{{ t("editor.tile.map_picture.remove") }}</button>
