@@ -32,7 +32,8 @@ import { useOwnCards, useTileAsk } from "./useTileAsk";
 const REST = 20000, SOME = 40, PAUSE = 1000, BATCH = 24, GOOD = 20 * 3600000;
 // What the app takes at once (faces_ahead.py MOST_REQUEST), with room to spare.
 const MOST = 2.5e6;
-type Batch = { layout: PageLayout; examples: number[]; faces: [slot: number, key: string][] };
+// `library`: a layout of the library's cards, not the screen's own pages.
+type Batch = { layout: PageLayout; examples: number[]; faces: [slot: number, key: string][]; library?: true };
 
 /** `library`: what the library lists, unfiltered; nothing where it shows no tiles. `view`: the size it shows them at. */
 export function useLibraryAhead(library: () => readonly Entry[], view: () => ShelfView) {
@@ -68,10 +69,10 @@ export function useLibraryAhead(library: () => readonly Entry[], view: () => She
     const { grid } = doc.editorLayout, room: FaceRoom = { columns: grid.columns, rows: grid.rows, ...renderer.most };
     const batches: Batch[] = [];
     let size = 0;
-    const put = (layout: PageLayout, placed: Placed[]) => {
+    const put = (layout: PageLayout, placed: Placed[], shelf = false) => {
       const kept = placed.filter((item) => shareable(item.key));
       if (!kept.length) return;
-      const batch: Batch = { layout, examples: placed.filter((item) => item.example).map((item) => item.slot), faces: kept.map((item) => [item.slot, item.key]) };
+      const batch: Batch = { layout, examples: placed.filter((item) => item.example).map((item) => item.slot), faces: kept.map((item) => [item.slot, item.key]), ...(shelf ? { library: true } : {}) };
       size += JSON.stringify(batch).length;
       if (size <= MOST) batches.push(batch);
     };
@@ -93,7 +94,7 @@ export function useLibraryAhead(library: () => readonly Entry[], view: () => She
     while (asks.length && size <= MOST) {
       const next = faceLayout(placeFaces(asks.slice(0, BATCH), room, () => false), draft, room);
       const gone = new Set([...next.placed.map((item) => item.key), ...next.refused.keys()]);
-      put(next.layout, next.placed);
+      put(next.layout, next.placed, true);
       // One that finds no place beside these (a second clock with keys) waits for a layout of its own, or is in none.
       asks = gone.size ? asks.filter((ask) => !gone.has(ask.key)) : asks.slice(BATCH);
       await pause(0);
@@ -101,7 +102,9 @@ export function useLibraryAhead(library: () => readonly Entry[], view: () => She
     }
     const plugins = (await code.codeFor(now.pluginsOf)).map((plugin) => plugin.id);
     if (!still()) return;
-    await send("faces/ahead", "POST", { glass: of, question: questionOf(now, { plugins, language: inv.inventory.language?.effective || "en", name: draft.title || "" }), batches });
+    await send("faces/ahead", "POST", { glass: of, question: questionOf(now, { plugins, language: inv.inventory.language?.effective || "en", name: draft.title || "" }), batches,
+      // Where the library is a list (a phone), only the pages are told, and the app keeps what it knows of the library.
+      library: ids.length > 0 });
     const since = Date.now();
     handed.value = { ...Object.fromEntries(Object.entries(handed.value).filter(([, at]) => since - at < GOOD)), [faceName(of)]: since };
   }

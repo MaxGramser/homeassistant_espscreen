@@ -1,9 +1,10 @@
-"""Node, for the day the app has to draw the editor's tiles itself (face_drawer.py, docs/EMULATOR_ARCHITECTURE.md "Who
-draws").
+"""Node, with which the app draws the editor's tiles itself (face_drawer.py, docs/EMULATOR_ARCHITECTURE.md "Who draws" and
+"Drawn ahead").
 
-The editor's tiles are drawn by the screens' own firmware, which every browser runs by itself. For the few that cannot,
-the app runs that same firmware, and for that it needs Node: 128 MB that nearly no home ever uses. So it is not part of the
-app's image. It is fetched once, the first time a browser asks the app to draw, and kept in the app's data.
+The editor's tiles are drawn by the screens' own firmware, which every browser runs by itself. For the few that cannot, and
+ahead while nobody is there, the app runs that same firmware, and for that it needs Node: 128 MB. A home that draws nothing
+ahead and has a browser that can needs none of it, and it changes far less often than the app does. So it is not part of the
+app's image. It is fetched once, the first time there is something to draw, and kept in the app's data.
 
 Pinned as everything a release builds with is (docs/RELEASING.md): one version, one file per kind of machine, and the
 SHA-256 nodejs.org publishes for it. A file that is another one is thrown away, never run. Nothing here moves by itself,

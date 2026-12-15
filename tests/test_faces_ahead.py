@@ -230,6 +230,17 @@ class Ahead(unittest.IsolatedAsyncioTestCase):
         self.faces.most = self.faces.size()
         self.assertEqual(await self.ahead.round(), 0)
 
+    async def test_a_phone_that_lists_its_library_leaves_anothers_as_it_is(self):
+        shelf = {**a_batch('light.b', 'light.c'), 'library': True}
+        self.assertEqual(self.ahead.take({'glass': GLASS, 'question': QUESTION, 'batches': [a_batch('light.a'), shelf], 'library': True}), 3)
+        # Its pages are the newest there are, and the library another browser handed in stays worth drawing, once.
+        for _ in range(2):
+            self.assertEqual(self.ahead.take({'glass': GLASS, 'question': QUESTION, 'batches': [a_batch('light.d')], 'library': False}), 3)
+        self.assertEqual(await self.ahead.round(), 3)
+        self.assertEqual(self.kept(*map(key, ('light.a', 'light.b', 'light.c', 'light.d'))), [key('light.b'), key('light.c'), key('light.d')])
+        # One that shows the library says what it holds now.
+        self.assertEqual(self.ahead.take({'glass': GLASS, 'question': QUESTION, 'batches': [a_batch('light.a')], 'library': True}), 1)
+
     def test_only_what_an_editor_would_hand_in_is_taken(self):
         camera, foreign = a_batch('light.a', 'camera.door'), a_batch('light.b', glass='text.other:1x1')
         self.assertEqual(self.take(camera, foreign), 1, 'never a camera, nor a tile of another glass')

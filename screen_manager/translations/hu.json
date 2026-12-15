@@ -4142,7 +4142,7 @@
         "ahead_label": "Csempék előre rajzolása",
         "ahead_hint": "Ha 20 percig senki sem használja a szerkesztőt, a Home Assistant a háttérben megrajzolja a csempéidet. Így azonnal megjelennek, frissítés után is. Leáll, amint valaki megnyitja a szerkesztőt. Első alkalommal körülbelül 31 MB-ot tölt le hozzá.",
         "ahead_ready": "{total} csempéből {ready} készen áll.",
-        "ahead_none": "Akkor kezdődik, amikor a szerkesztő egy perce nyitva van, de senki sem használja."
+        "ahead_none": "Akkor kezdődik, amikor egy képernyő egy perce nyitva van a szerkesztőben, de senki sem használja."
       }
     },
     "firmware": {

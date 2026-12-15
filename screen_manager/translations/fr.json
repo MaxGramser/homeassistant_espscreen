@@ -4142,7 +4142,7 @@
         "ahead_label": "Dessiner les tuiles à l'avance",
         "ahead_hint": "Quand personne n'a utilisé l'éditeur depuis 20 minutes, Home Assistant dessine vos tuiles en arrière-plan. Elles s'affichent alors aussitôt, même après une mise à jour. Il s'arrête dès que quelqu'un ouvre l'éditeur. La première fois, il télécharge environ 31 Mo pour cela.",
         "ahead_ready": "{ready} tuiles sur {total} sont prêtes.",
-        "ahead_none": "Cela commence quand l'éditeur est resté ouvert une minute sans être utilisé."
+        "ahead_none": "Cela commence quand un écran est resté ouvert une minute dans l'éditeur sans être utilisé."
       }
     },
     "firmware": {

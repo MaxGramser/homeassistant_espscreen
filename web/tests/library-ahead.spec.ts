@@ -36,7 +36,8 @@ const answer = (url: string) => {
 const GLASS = "text.hall:480x480:2x3:guition:light:en";
 const entity = (id: string): Entry => ({ id, name: id.split(".")[1]!, area: "Hall", domain: id.split(".")[0]!, state: "on" }) as unknown as Entry;
 const library = ["light.a", "cover.b", "camera.door", "sensor.c", ...Array.from({ length: 60 }, (_, i) => `switch.s${i}`)].map(entity);
-const Teller = defineComponent({ setup() { useLibraryAhead(() => library, () => "best"); return () => h("i"); } });
+let shown = library;
+const Teller = defineComponent({ setup() { useLibraryAhead(() => shown, () => "best"); return () => h("i"); } });
 let wrapper: VueWrapper | undefined;
 const handed = () => vi.mocked(send).mock.calls.filter(([path, method]) => path === "faces/ahead" && method === "POST").map(([, , body]) => body as Record<string, any>);
 const pass = async (ms: number) => { for (let at = 0; at < ms; at += 250) { await vi.advanceTimersByTimeAsync(250); await flushPromises(); } };
@@ -46,7 +47,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   localStorage.clear();
   vi.mocked(send).mockReset().mockResolvedValue({});
-  asked.length = 0; away = false;
+  asked.length = 0; away = false; shown = library;
   vi.stubGlobal("fetch", vi.fn(async (url: string) => { if (away) throw new Error("503"); return new Response(JSON.stringify(answer(String(url)))); }));
   useScreenStore().selected = null;
   useInventoryStore().inventory = { screens: [screenFixture({ id: "text.hall", name: "Hall", firmware: "99.0.0", online: true, tile_sizes: ["single", "wide", "full", "tall", "square"], board: "guition",
@@ -67,7 +68,9 @@ describe("the library told to the app", () => {
     expect(handed()).toHaveLength(0);
     await pass(30000);
     expect(handed()).toHaveLength(1);
-    const { glass, question, batches } = handed()[0]!;
+    const { glass, question, batches, library: whole } = handed()[0]!;
+    // Which of them are the library's, so a phone that lists its library can tell its pages alone.
+    expect([whole, batches.map((batch: any) => Boolean(batch.library))]).toEqual([true, batches.map((_: any, at: number) => at > 0)]);
     expect(glass).toBe(GLASS);
     expect(question).toMatchObject({ shape: { width: 480, columns: 2, rows: 3, board: "guition" }, glass: { profile: "guition", dpi: 170, dark: false }, language: "en", settings: { name: "Hall" } });
     const keys = (batch: any): string[] => batch.faces.map(([, key]: [number, string]) => key);
@@ -112,6 +115,13 @@ describe("the library told to the app", () => {
     wrapper = mount(Teller);
     await pass(60000);
     expect(handed()).toHaveLength(0);
+  });
+
+  it("is the pages alone where the library is a list, and says so", async () => {
+    shown = [];
+    await pass(45000);
+    expect(handed()).toHaveLength(1);
+    expect([handed()[0]!.library, handed()[0]!.batches.length, "library" in handed()[0]!.batches[0]]).toEqual([false, 1, false]);
   });
 
   it("keeps quiet in a hidden tab", async () => {

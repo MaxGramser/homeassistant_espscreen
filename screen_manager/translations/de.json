@@ -4142,7 +4142,7 @@
         "ahead_label": "Kacheln im Voraus zeichnen",
         "ahead_hint": "Wenn 20 Minuten lang niemand den Editor benutzt, zeichnet Home Assistant deine Kacheln im Hintergrund. Dann sind sie sofort da, auch nach einem Update. Es hört auf, sobald jemand den Editor öffnet. Beim ersten Mal lädt es dafür etwa 31 MB herunter.",
         "ahead_ready": "{ready} von {total} Kacheln stehen bereit.",
-        "ahead_none": "Es beginnt, sobald der Editor eine Minute offen ist, ohne benutzt zu werden."
+        "ahead_none": "Es beginnt, sobald im Editor eine Minute lang ein Bildschirm offen ist, ohne dass du etwas tust."
       }
     },
     "firmware": {

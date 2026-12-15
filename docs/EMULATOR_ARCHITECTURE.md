@@ -656,7 +656,8 @@ the next browser finds the library and the pages there, also one that cannot dra
   open and nobody touched it for twenty seconds, it walks its whole library, a few entities a second, and hands the app the very layouts it
   would have its own firmware draw, each card with its key (`web/src/composables/useLibraryAhead.ts`, `POST api/faces/ahead`):
   the screen's own pages first, then the library in its order. It does that once a day for each glass, stops the moment
-  somebody moves, and never tells of a draft that is not saved.
+  somebody moves, and never tells of a draft that is not saved. A phone, whose library is a list, tells its pages alone, and
+  what another browser told of the library stays.
 - **The app keeps that** per glass (`data/ahead`), and draws what is not kept yet. After an update it writes the new
   firmware's name in each key, as the editor of that update will ask for it (`key_now`), and the pictures of the firmware
   before go. A glass no browser asked for in thirty days is forgotten.

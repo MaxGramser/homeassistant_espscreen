@@ -71,12 +71,17 @@ class FacesAhead:
         return self.folder / f'{face_store.name(glass)}.json'
 
     def take(self, data):
-        """The layouts of one glass: {glass, question, batches: [{layout, examples, faces: [[slot, key]]}]}. `question` is
-        what every layout of it is asked with (api/firmware-preview/draw). It takes the place of what was handed in before."""
+        """The layouts of one glass: {glass, question, batches: [{layout, examples, faces: [[slot, key]], library?}],
+        library}. `question` is what every layout of it is asked with (api/firmware-preview/draw). It takes the place of what
+        was handed in before. Without `library` it is a phone's, which lists its library and shows none of its tiles: what
+        another browser handed in of that (the batches with `library`) stays."""
         glass, question, batches = data.get('glass'), data.get('question'), data.get('batches')
         if not isinstance(glass, str) or not 0 < len(glass) <= 512 or not isinstance(question, dict) or not isinstance(batches, list) or len(batches) > MOST_BATCHES:
             raise ValueError('ahead')
         face_drawer.glass_of(question.get('glass'))
+        if data.get('library') is not True:
+            before = atomic.read_json(self._path(glass), VERSION) or {}
+            batches = [*batches, *(batch for batch in before.get('batches', []) if batch.get('library'))]
         kept, count = [], 0
         for batch in batches:
             if not isinstance(batch, dict):
@@ -88,7 +93,8 @@ class FacesAhead:
             own = [[slot, key] for slot, key in faces if type(slot) is int and face_store.shareable(key) and json.loads(key)[0] == glass]
             count += len(own)
             if own:
-                kept.append({'layout': layout, 'faces': own, 'examples': [slot for slot in examples if type(slot) is int] if isinstance(examples, list) else []})
+                kept.append({'layout': layout, 'faces': own, 'examples': [slot for slot in examples if type(slot) is int] if isinstance(examples, list) else [],
+                             **({'library': True} if batch.get('library') is True else {})})
         if count > MOST_FACES:
             raise ValueError('ahead')
         question = {key: question[key] for key in ('shape', 'glass', 'language', 'settings', 'offset', 'plugins', 'bar_examples') if key in question}

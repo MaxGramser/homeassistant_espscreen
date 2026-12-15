@@ -3649,7 +3649,7 @@
         "ahead_label": "Draw tiles ahead",
         "ahead_hint": "When nobody has used the editor for 20 minutes, Home Assistant draws your tiles in the background, so they are there at once, also after an update. It stops as soon as somebody opens the editor. The first time, it downloads about 31 MB for it.",
         "ahead_ready": "{ready} of {total} tiles are ready.",
-        "ahead_none": "It begins once the editor has been open for a minute without being used."
+        "ahead_none": "It begins once a screen has been open in the editor for a minute without being used."
       }
     },
     "firmware": {

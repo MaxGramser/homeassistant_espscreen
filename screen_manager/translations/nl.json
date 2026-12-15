@@ -3649,7 +3649,7 @@
         "ahead_label": "Tegels vooraf tekenen",
         "ahead_hint": "Als 20 minuten niemand de editor gebruikt, tekent Home Assistant je tegels op de achtergrond. Ze staan er dan meteen, ook na een update. Het stopt zodra iemand de editor opent. De eerste keer downloadt het er ongeveer 31 MB voor.",
         "ahead_ready": "{ready} van {total} tegels staan klaar.",
-        "ahead_none": "Het begint zodra de editor een minuut openstaat zonder dat je iets doet."
+        "ahead_none": "Het begint zodra er in de editor een minuut een scherm openstaat zonder dat je iets doet."
       }
     },
     "firmware": {

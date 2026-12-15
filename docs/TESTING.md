@@ -105,7 +105,7 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
 - **The app drawing for a browser that cannot** (`tests/test_face_drawer.py`): its process comes and goes, gets nothing of
   the app's and gives way, Node is fetched at one version and never run when it is another file, and the route answers
   with the real firmware where a Node is at hand. `web/wasm/test_app_draws.mjs` holds its pictures to the browser's to
-  the pixel on every kind of glass; `web/tests/app-draws.spec.ts` is the editor's side: when the app draws, and what
+  the pixel on every kind of glass, and `web/wasm/test_plugin_module.mjs` has it draw a plugin's own tile; `web/tests/app-draws.spec.ts` is the editor's side: when the app draws, and what
   becomes of its answers.
 - **The tiles drawn ahead** (`tests/test_faces_ahead.py`): what an editor hands in is drawn once, again under the new
   firmware's name after an update, only while nobody is there, and it stops when somebody comes.

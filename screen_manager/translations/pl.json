@@ -4142,7 +4142,7 @@
         "ahead_label": "Rysuj kafelki z wyprzedzeniem",
         "ahead_hint": "Gdy przez 20 minut nikt nie używa edytora, Home Assistant rysuje kafelki w tle. Dzięki temu pojawiają się od razu, także po aktualizacji. Przestaje, gdy tylko ktoś otworzy edytor. Za pierwszym razem pobiera do tego około 31 MB.",
         "ahead_ready": "Gotowe kafelki: {ready} z {total}.",
-        "ahead_none": "Zaczyna się, gdy edytor jest otwarty od minuty i nikt go nie używa."
+        "ahead_none": "Zaczyna się, gdy ekran jest otwarty w edytorze od minuty i nikt go nie używa."
       }
     },
     "firmware": {

@@ -4142,7 +4142,7 @@
         "ahead_label": "Disegna i riquadri in anticipo",
         "ahead_hint": "Quando nessuno usa l'editor da 20 minuti, Home Assistant disegna i riquadri in background. Così compaiono subito, anche dopo un aggiornamento. Si ferma appena qualcuno apre l'editor. La prima volta scarica circa 31 MB.",
         "ahead_ready": "{ready} riquadri su {total} sono pronti.",
-        "ahead_none": "Inizia quando l'editor è aperto da un minuto senza essere usato."
+        "ahead_none": "Inizia quando uno schermo è aperto nell'editor da un minuto senza essere usato."
       }
     },
     "firmware": {

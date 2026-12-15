@@ -4142,7 +4142,7 @@
         "ahead_label": "Desenhar os mosaicos antecipadamente",
         "ahead_hint": "Quando ninguém usa o editor há 20 minutos, o Home Assistant desenha os mosaicos em segundo plano. Assim aparecem de imediato, também após uma atualização. Para assim que alguém abre o editor. Da primeira vez, transfere cerca de 31 MB para isso.",
         "ahead_ready": "{ready} de {total} mosaicos estão prontos.",
-        "ahead_none": "Começa quando o editor está aberto há um minuto sem ser usado."
+        "ahead_none": "Começa quando um ecrã está aberto no editor há um minuto sem ser usado."
       }
     },
     "firmware": {
