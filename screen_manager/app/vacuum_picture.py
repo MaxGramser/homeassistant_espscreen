@@ -231,12 +231,15 @@ class MapPictures:
         """How many cells of the robot's map its width on a screen is."""
         return meta['frame']['view'][2] * meta['frame']['cells'][2]
 
-    def laid(self, entity, offset, per_cell):
-        """The robot's measure was laid on the map (vacuum_live.Fix, at rest): the frame in that measure, once."""
+    def laid(self, entity, offset, per_cell, sheet):
+        """The robot's measure was laid on the map (vacuum_live.Fix, exact): the frame in that measure. Only on the sheet the
+        frame was made for, whose cells it counts in; and again when what was exact turned out to lie elsewhere."""
         meta = self.of(entity)
-        if meta and offset and 'measure' not in meta['frame']:
+        if meta and offset and list(sheet) == meta['frame'].get('sheet'):
             x, y, w, h = meta['frame']['cells']
             measure = [(x - offset[0]) * per_cell, (offset[1] - y) * per_cell, w * per_cell, h * per_cell]
+            if measure == meta['frame'].get('measure'):
+                return
             self._write(entity, {**meta, 'frame': {**meta['frame'], 'measure': measure}})
 
     def spot(self, entity, place=None, cell=None, sheet=None):

@@ -16,9 +16,9 @@ WALL, ROOM, OTHER, WHITE, HALO = (93, 109, 126, 255), (133, 193, 233, 255), (215
 CELL = 4
 
 
-def picture(robot, canvas=(200, 160), halo=False):
+def picture(robot, canvas=(200, 160), halo=False, line=()):
     """A robot's map as an integration draws it: two rooms in their walls, and the robot as a white disc at a cell of it."""
-    from PIL import Image
+    from PIL import Image, ImageDraw
     w, h = canvas
     cells = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     px = cells.load()
@@ -37,7 +37,10 @@ def picture(robot, canvas=(200, 160), halo=False):
             if (x - rx) ** 2 + (y - ry) ** 2 <= 16:
                 px[x, y] = WHITE
     out = io.BytesIO()
-    cells.resize((w * CELL, h * CELL), Image.Resampling.NEAREST).save(out, 'PNG')
+    full = cells.resize((w * CELL, h * CELL), Image.Resampling.NEAREST)
+    if len(line) > 1:  # where it drove, as Roborock draws it
+        ImageDraw.Draw(full).line([((x + 0.5) * CELL, (y + 0.5) * CELL) for x, y in line], fill=vacuum_live.LINES['roborock'] + (255,), width=4)
+    full.save(out, 'PNG')
     return vacuum_map.read(out.getvalue())
 
 
@@ -50,7 +53,7 @@ class House:
     def __init__(self, folder=None, platform='roborock'):
         self.where, self.state, self.mark, self.drawn = (60, 40), 'docked', 'one', (60, 40)
         self.asked, self.told, self.now, self.answers, self.platform = 0, [], 1000.0, True, platform
-        self.canvas = (200, 160)
+        self.canvas, self.line = (200, 160), ()
         self.robots = vacuum_live.Robots(folder, self.ask, self.drawing, lambda entity: self.state, lambda entity: self.platform, self.push, clock=lambda: self.now)
 
     async def ask(self, domain, service, entity):
@@ -61,7 +64,7 @@ class House:
         return {entity: place_of(self.where)}
 
     async def drawing(self, entity):
-        return 'image.map', self.mark, picture(self.drawn, self.canvas)
+        return 'image.map', self.mark, picture(self.drawn, self.canvas, line=self.line)
 
     async def push(self, inbox, message):
         self.told.append((inbox, message))
@@ -106,6 +109,9 @@ class Laid(unittest.IsolatedAsyncioTestCase):
         await house.once()
         self.near(house, (90, 90), by=1)
         house.state, house.mark, house.drawn, house.where = 'docked', 'three', (60, 40), (60, 40)
+        await house.once()
+        self.assertFalse(house.robots.fixes['image.map'].exact, 'it was elsewhere a moment ago: it or the picture is late')
+        house.mark, house.now = 'four', house.now + vacuum_live.MOVED_SECONDS + 1
         await house.once()
         house.state, house.where = 'cleaning', (130, 70)
         await house.once()
@@ -153,21 +159,21 @@ class Laid(unittest.IsolatedAsyncioTestCase):
             self.near(again, (60, 40))
 
     async def test_a_run_finds_the_exact_difference_by_itself(self):
-        # Each picture is of a moment ago, so a place beside it is off by as far as the robot drove; all of them together
-        # have one difference in common.
+        # Each picture is of a moment ago, so a place beside it is off by as far as the robot drove. Its line in the map is not.
         house = House()
-        house.state, house.answers = 'cleaning', True
+        house.state = 'cleaning'
         track = [(50 + i * 5, 45) for i in range(9)] + [(90, 45 + i * 5) for i in range(1, 12)] + [(90 - i * 4, 100) for i in range(1, 10)] \
             + [(54, 100 - i * 5) for i in range(1, 9)]
         seen = []
         for i, cell in enumerate(track):
             house.where, house.now = cell, house.now + 2
-            if i in (6, 14, 22, 30):
-                house.mark, house.drawn = str(i), track[i - 3]
+            if i in (6, 18, 30):
+                house.mark, house.drawn, house.line = str(i), track[i - 3], track[:i - 2]
             await house.once()
             fix = house.robots.fixes.get('image.map')
             seen.append((fix.exact, fix.offset()) if fix else None)
-        self.assertFalse(seen[7][0])
+        self.assertFalse(seen[8][0], 'straight on it may have been anywhere along the line')
+        self.assertEqual(seen[18], (True, (-460, 600)))
         self.assertEqual(seen[-1], (True, (-460, 600)))
         self.near(house, track[-1], by=0.1)
 

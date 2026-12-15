@@ -11,11 +11,10 @@ A place comes in the robot's own measure (ROBOTS: millimetres on Roborock's map,
 has to be laid on the picture once. The picture says where: the robot is drawn in it. A place asked while the robot stands
 where the last picture drew it gives the difference of the two, which holds for every other place on that map (`Fix`).
 That difference is a whole number of cells (a robot's map begins on a cell of its own measure), so a pair taken at rest is
-exact once it is rounded. A run finds it as well: a picture shows the robot where it was at one of its last places, so each
-picture leaves a few dozen differences that may be it, and only the true one is there in every picture (`Votes`). Measured on
-a Roborock S8 (2026-12-15): after three pictures one difference was left, and with it 160 places of a run lay half a
-centimetre from the line Roborock drew of that run itself, none more than one. Until then the last pairs of the run do, each
-a second or two late. What is found is kept (DATA), so an app that starts halfway a run goes on.
+exact once it is rounded. A run finds it as well: Roborock draws the line of the run in its map, and there is one
+difference with which the robot's last places all lie on it (`on_line`). Measured on a Roborock S8 (2026-12-15): 160
+places of a run lay half a centimetre from that line, none more than one. Until then the last pairs of the run do,
+each a second or two late. What is found is kept (DATA), so an app that starts halfway a run goes on.
 
 A robot is asked only while it drives and a screen shows its map: one question in PACE seconds, and nothing at rest.
 
@@ -26,7 +25,6 @@ What it knows: places, pictures of maps and which screens show them. What it doe
 tile says (server.Manager hands both in). tests/test_vacuum_live.py proves it.
 """
 import asyncio
-import collections
 import logging
 import statistics
 import time
@@ -42,6 +40,9 @@ DRIVES = ('cleaning', 'returning')
 # Per integration: the action that answers with the robot's place, and how many of its measure go into one cell of the
 # map's grid (Roborock: 50 mm a cell, x to the right, y up).
 ROBOTS = {'roborock': ('roborock', 'get_vacuum_current_position', 50.0)}
+LINES = {'roborock': (147, 194, 238)}  # the colour of the line of a run in its map
+LINE_PLACES, LINE_SHARE, LINE_NEXT, LINE_REACH = 12, 0.7, 0.8, 2  # on_line: places asked for, the share of them on the line, the
+                                                                 # most another difference may have of the best, cells tried around
 BODY = 350.0           # how wide a robot is, in that measure: 35 cm, and what it says is its middle
 PACE = 2.0             # from one question to the next; an answer took one second. A line through a place each 3 s cut the
                        # corners of a run by up to 68 cm, each 2 s by 20 cm; each question fetches the whole map, so no faster
@@ -52,7 +53,8 @@ PAIRS = 9              # the last pairs of a map that are kept
 AGREE_CELLS = 14       # pairs this close to each other say the same: 70 cm, as far as a robot drives in two seconds
 FAR_CELLS = 60         # a run's pair this far off what was known (3 m) does not belong to it
 FORGET_SECONDS = 1800  # a tile with the map that was not sent for this long is no longer there
-TRAIL_SECONDS = 60     # a picture of the map is at most this old when it is read
+TRAIL_SECONDS = 180    # its last places: they are laid on the line of the run
+MOVED_SECONDS = 60     # a robot that was elsewhere this short ago does not stand yet
 CARD_SECONDS = 150     # an open card asks its map's picture again well within this
 DATA = 'vacuum_live.json'
 
@@ -105,28 +107,34 @@ class Fix:
         return None if offset is None else (offset[0] + place[0] / per_cell, offset[1] - place[1] / per_cell)
 
 
-class Votes:
-    """The difference of a robot's measure and its map, found while it drives."""
-    ENOUGH = 3  # pictures that agree
+def on_line(drawing, places, per_cell, colour, held=None):
+    """The whole difference [x, y] with which the places lie on the line of the run in the map, or None while they do on
+    more than one: a robot that only drove straight on may have done so anywhere along that line. `held`: the exact one
+    there is, which stays as long as the places lie on the line with it (a map full of lanes has a line nearly everywhere)."""
+    g, (left, top), full = drawing.g, drawing.corner, drawing.full
+    px, (wide, high) = full.load(), full.size
+    seen, spots = set(), []
+    for x, y in places:
+        cell = (round(x / per_cell), round(y / per_cell))
+        if cell not in seen:
+            seen.add(cell)
+            spots.append((x / per_cell, y / per_cell))
+    if len(spots) < LINE_PLACES or drawing.robot_at is None:
+        return None
 
-    def __init__(self, sheet):
-        self.sheet, self.pictures = sheet, []
-
-    def add(self, drawn, places, per_cell):
-        """A picture with the robot at `drawn`, and the places it said shortly before. The whole difference [x, y] that is
-        in every picture, or None while more than one may be it."""
-        found = {(round(drawn[0] - x / per_cell), round(drawn[1] + y / per_cell)) for x, y in places}
-        if not found:
-            return None
-        self.pictures = [*self.pictures, found][-PAIRS:]
-        near = [(i, k) for i in (-1, 0, 1) for k in (-1, 0, 1)]
-        count = collections.Counter(cell for picture in self.pictures for cell in {(x + i, y + k) for x, y in picture for i, k in near})
-        most = max(count.values())
-        # Of the cells next to each other that are in as many pictures, the one that was hit itself most often.
-        hit = collections.Counter(cell for picture in self.pictures for cell in picture)
-        best = max((cell for cell, n in count.items() if n == most), key=lambda cell: (hit[cell], -cell[0], -cell[1]))
-        other = max((n for (x, y), n in count.items() if max(abs(x - best[0]), abs(y - best[1])) > 3), default=0)
-        return best if most >= self.ENOUGH and other < most else None
+    def drawn(x, y):
+        x, y = round((x - left) * g), round((y - top) * g)
+        return any(0 <= i < wide and 0 <= k < high and px[i, k][:3] == colour for i in (x, x - 1, x + 1) for k in (y, y - 1, y + 1))
+    reach = range(-LINE_REACH, LINE_REACH + 1)
+    # Near one of the places the robot of the picture stood: those are the differences worth trying.
+    tried = {(round(drawing.robot_at[0] - x) + i, round(drawing.robot_at[1] + y) + k) for x, y in spots for i in reach for k in reach}
+    fits = lambda cell: sum(drawn(cell[0] + x, cell[1] - y) for x, y in spots)
+    if held and fits(held) >= LINE_SHARE * len(spots):
+        return None
+    score = {cell: fits(cell) for cell in tried}
+    best = max(score, key=score.get)
+    others = max((n for cell, n in score.items() if max(abs(cell[0] - best[0]), abs(cell[1] - best[1])) > 1), default=0)
+    return best if score[best] >= LINE_SHARE * len(spots) and others <= LINE_NEXT * score[best] else None
 
 
 class Robots:
@@ -147,7 +155,6 @@ class Robots:
         self.runs = {}      # entity -> the task that follows it
         self.paired = {}    # entity -> the mark of the picture that gave the last pair
         self.trail = {}     # entity -> its last places, each [clock, place]
-        self.votes = {}     # map entity -> Votes of the run
         self.looked_at = {}  # entity -> the mark of the picture that was read for a robot that says nothing
 
     def follows(self, entity):
@@ -278,10 +285,15 @@ class Robots:
             self.lay(entity, key, mark, drawing, per_cell)
         fix = self.fixes.get(key)
         if self.own and fix and fix.exact and fix.size == drawing.sheet:
-            self.own.laid(entity, fix.offset(), per_cell)
+            self.own.laid(entity, fix.offset(), per_cell, drawing.sheet)
 
     def lay(self, entity, key, mark, drawing, per_cell):
+        trail, now = self.trail.get(entity, []), self.clock()
+        # At rest, and seen nowhere else the last minute: its state is up to half a minute late at both ends of a run, and so
+        # is the picture.
         stands, first = self.state(entity) not in DRIVES, self.paired.get(entity) is None
+        if stands and any(max(abs(a - b) for a, b in zip(place, self.places[entity])) > 2 * per_cell for at, place in trail if now - at <= MOVED_SECONDS):
+            return
         self.paired[entity] = mark
         if first and not stands:
             return  # a picture from before this app looked says where the robot was then
@@ -289,11 +301,8 @@ class Robots:
         if fix is None or fix.size != drawing.sheet:
             fix = self.fixes[key] = Fix(drawing.sheet)
         news = fix.add(drawing.robot_at, self.places[entity], per_cell, stands)
-        if not stands:
-            votes = self.votes.get(key)
-            if votes is None or votes.sheet != drawing.sheet:
-                votes = self.votes[key] = Votes(drawing.sheet)
-            sure = votes.add(drawing.robot_at, [place for _, place in self.trail.get(entity, [])], per_cell)
+        if not stands and self.platform(entity) in LINES:
+            sure = on_line(drawing, [place for _, place in trail], per_cell, LINES[self.platform(entity)], fix.offset() if fix.exact else None)
             news = (fix.settle(sure) if sure else False) or news
         if not news:
             return

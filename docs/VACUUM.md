@@ -101,7 +101,7 @@ While it cleans and no new place comes, it turns small rounds where it was last 
 
 - `screen_manager/app/vacuum_live.py` asks every two seconds, only while the robot drives and a screen shows its map.
   It lays the robot's own measure on the picture by itself: the robot in the picture and the place it says, once while it
-  stands, is enough. A run finds it as well, from three new pictures (`Votes`). That is kept, and a run checks it.
+  stands, is enough. A run finds it as well: its last places all lie on the line Roborock draws of the run (`on_line`). That is kept, and a run checks it.
   Measured on an S8 (2026-12-15, a run of nine minutes): what it says is its middle, and its places lie within a centimetre of
   the line Roborock draws itself. The difference of the two measures is a whole number of cells, so it is rounded to
   one. A place each 3 s cut corners by up to 68 cm, each 2 s by 20 cm, and an answer takes a second.
