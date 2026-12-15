@@ -16,10 +16,16 @@ difference with which the robot's last places all lie on it (`on_line`). Measure
 places of a run lay half a centimetre from that line, none more than one. Until then the last pairs of the run do,
 each a second or two late. What is found is kept (DATA), so an app that starts halfway a run goes on.
 
-A robot is asked only while it drives and somebody has its map before them: an awake screen with the map on its glass says so
-each twenty seconds (EVENT), and what nobody saw is in the lane once somebody looks. The robot's maker answers so many questions
-and no more: after some 1,500 in an evening each third one of a Roborock got lost, then all of them, and five minutes of rest
-brought them back (2026-12-15). So one question in PACE seconds, and longer and longer waits when no answer comes.
+The map of a Roborock comes through its maker's cloud, also when it is asked where it is, and that cloud takes so many
+questions and no more: it says nothing, it only stops answering, and the library's maintainers tell people to stay away for days
+then (python-roborock issue 318; Home Assistant itself waits 30 seconds between two maps for it). An evening of over a thousand
+questions brought it on here (2026-12-15): three were answered, then none for half a minute, a new connection or not. So:
+- it is asked only while it drives and somebody has its map before them: an awake screen with the map on its glass says so each
+  twenty seconds (EVENT). One question in PACE seconds serves every screen;
+- no more than HOUR questions in an hour and DAY in a day;
+- when two of the last few get no answer, none is asked for QUIET seconds;
+- and without questions its place is where the last picture of Home Assistant has it, once in half a minute or so, and the lane
+  that comes with that picture is whole all the same.
 
 A person may put a floor plan of their own under the robot (vacuum_picture.py). Then the place is told on that one, and for
 a robot that does not say where it is, the place the integration's last picture drew it at.
@@ -48,15 +54,14 @@ LANE_BYTES = 2400       # of a lane in one message (a screen takes 4096 in all)
 LINE_PLACES, LINE_SHARE, LINE_NEXT, LINE_REACH = 12, 0.8, 0.8, 2  # on_line: places asked for, the share of them on the line, the
                                                                  # most another difference may have of the best, cells tried around
 BODY = 350.0           # how wide a robot is, in that measure: 35 cm, and what it says is its middle
-PACE = 2.5             # from one question to the next; an answer took one second. Each question fetches the whole map, so no
-                       # faster; the corners in between come with the lane
-RESTS = 10             # questions after a run until it says the same place twice
+PACE = 5.0             # from one question to the next
+HOUR, DAY = 150, 500   # questions at most: twelve minutes of looking in an hour. Where the limit is nobody says
+LOST_OF = 5            # of so many questions two without an answer: the cloud had enough of us
+QUIET = 1800           # so long it is not asked then
+RESTS = 6              # questions after a run until it says the same place twice
 AGAIN = 6.0            # after a question without an answer (Roborock has none for the first twenty seconds of a run)
-ANSWER_SECONDS = 15
-LOST = 2.0             # no answer by now: it is asked again and this one let go. An S8 answers in 1.0 s, or of some runs each
-                       # third question not at all, at any pace, and Home Assistant waits 10 s for it (2026-12-15)
+ANSWER_SECONDS = 15    # Home Assistant gives up after ten
 REST = 0.4             # at least this long between an answer and the next question
-LOST_PAUSES = (REST, 5, 10, 20, 30)  # from one question that got lost to the next: less and less often while none is answered
 PAIRS = 9              # the last pairs of a map that are kept
 AGREE_CELLS = 14       # pairs this close to each other say the same: 70 cm, as far as a robot drives in two seconds
 FAR_CELLS = 60         # a run's pair this far off what was known (3 m) does not belong to it
@@ -190,7 +195,9 @@ class Robots:
         self.watching = {}  # entity -> {inbox: until when it shows the map}
         self.runs = {}      # entity -> the task that follows it
         self.paired = {}    # entity -> the mark of the picture that gave the last pair
-        self.open = {}      # entity -> the questions without an answer yet
+        self.asked = {}     # entity -> when it was asked, the last day
+        self.lately = {}    # entity -> of the last questions, whether they got lost
+        self.quiet = {}     # entity -> until when it is not asked
         self.trail = {}     # entity -> its last places, each [clock, place]
         self.looked_at = {}  # entity -> the mark of the picture that was read for a robot that says nothing
 
@@ -254,7 +261,7 @@ class Robots:
         if drives:
             self.settled[entity] = False
         # A run that ended while nobody looked: where it came to rest is asked all the same.
-        if (drives and self.wanted(entity)) or (not drives and self.settled.get(entity) is False) or entity not in self.places or self.at(entity) is None:
+        if drives or (not drives and self.settled.get(entity) is False) or entity not in self.places or self.at(entity) is None:
             self.start(entity)
         return self.at(entity)
 
@@ -289,10 +296,15 @@ class Robots:
                 self.drawn[entity] = (held[0], held[2])
                 await self.tell(entity)
             return
-        drove, rests, before, silent = self.settled.get(entity) is False, 0, None, 0
+        drove, rests, before = self.settled.get(entity) is False, 0, None
         while True:
             began, drives = self.clock(), self.state(entity) in DRIVES
-            if drives and not self.wanted(entity):
+            if not self.may_ask(entity) or (drives and not self.wanted(entity)):
+                # By the pictures of Home Assistant: a tile goes out with each new one.
+                if drives:
+                    self.places.pop(entity, None)
+                if await self.seen(entity):
+                    await self.tell(entity)
                 return
             found = await self.locate(entity)
             if found or await self.seen(entity):
@@ -304,9 +316,7 @@ class Robots:
                     self.settled[entity] = True
                     return
                 before = place
-            silent = 0 if found else silent + 1
-            pause = PACE if found else AGAIN if found is False else LOST_PAUSES[min(silent, len(LOST_PAUSES)) - 1]
-            await asyncio.sleep(max(REST, pause - (self.clock() - began)))
+            await asyncio.sleep(max(REST, (PACE if found else AGAIN) - (self.clock() - began)))
 
     def wanted(self, entity):
         now = self.clock()
@@ -314,18 +324,26 @@ class Robots:
         self.watching[entity] = screens
         return bool(screens)
 
+    def may_ask(self, entity):
+        """Whether the robot's maker may be asked once more (the head of this file)."""
+        now = self.clock()
+        asked = self.asked[entity] = [at for at in self.asked.get(entity, []) if now - at < 86400]
+        return now >= self.quiet.get(entity, 0) and len(asked) < DAY and sum(now - at < 3600 for at in asked) < HOUR
+
     async def locate(self, entity):
-        """True with a place, False when it refuses, None when no answer came yet: that question is let go (LOST)."""
-        task = asyncio.ensure_future(self.answer(entity))
-        open_ones = self.open.setdefault(entity, set())
-        open_ones.add(task)
-        task.add_done_callback(open_ones.discard)
-        done, _ = await asyncio.wait({task}, timeout=LOST)
-        if not done:
-            return None
-        place = task.result()
+        """Whether it said where it is."""
+        self.asked.setdefault(entity, []).append(self.clock())
+        began = self.clock()
+        place = await self.answer(entity)
         if place is None:
+            # A refusal comes at once (its first seconds of a run); one that got lost takes all its time.
+            lost = self.clock() - began >= ANSWER_SECONDS / 2
+            self.lately[entity] = [*self.lately.get(entity, []), lost][-LOST_OF:]
+            if sum(self.lately[entity]) >= 2:
+                self.quiet[entity], self.lately[entity] = self.clock() + QUIET, []
+                LOG.info('%s is not asked where it is for %d minutes: two questions got no answer', entity, QUIET // 60)
             return False
+        self.lately[entity] = [*self.lately.get(entity, []), False][-LOST_OF:]
         self.places[entity] = place
         now = self.clock()
         self.trail[entity] = [item for item in self.trail.get(entity, []) if now - item[0] <= TRAIL_SECONDS] + [(now, place)]
@@ -396,7 +414,7 @@ class Robots:
         at = self.at(entity)
         if at is None:
             return
-        for inbox in list(self.told.get(entity, ()) if self.state(entity) not in DRIVES else self.watching.get(entity, {})):
+        for inbox in sorted(self.told.get(entity, set()) | set(self.watching.get(entity, {}))):
             try:
                 if await self.push(inbox, {'v': 2, 'op': 'robot', 'e': entity, 'at': at}) and self.state(entity) in DRIVES:
                     await self.tell_lane(inbox, entity, at)

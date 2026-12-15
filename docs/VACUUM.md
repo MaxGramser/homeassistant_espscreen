@@ -99,17 +99,23 @@ While it cleans and no new place comes, it turns small rounds where it was last 
 "cleaning" until its first other place of the run, and later in a run when it was nowhere else for 12 seconds
 (`vacuum_live::waits`, `STANDS`). The rounds leave no lane, and it drives off from where its round had brought it.
 
-- `screen_manager/app/vacuum_live.py` asks every two and a half seconds, only while the robot drives and somebody has its map before them: an awake
-  screen with the map on its glass says so each twenty seconds (`esphome.screen_robot`). Nobody looking is no question at all, and
-  who looks later gets the whole lane at once. Keep it that way: the robot's maker answers so many questions and no more. After
-  some 1,500 in an evening each third one got lost, then all, and five minutes of rest brought them back (2026-12-15).
+- **The robot's maker is asked sparingly** (`screen_manager/app/vacuum_live.py`). A Roborock's map comes through its maker's cloud, and
+  Home Assistant's question for its place fetches that whole map. The cloud takes so many questions and no more, says nothing
+  about it and only stops answering: [python-roborock 318](https://github.com/Python-roborock/python-roborock/issues/318) tells to stay
+  away for days then, and Home Assistant itself keeps 30 seconds between two maps for it. Over a thousand questions in an evening
+  brought it on (2026-12-15): three were answered, then none for half a minute, and loading the integration again changed
+  nothing. So the app asks, never a screen, and one answer serves all of them: every five seconds (`PACE`), while the
+  robot drives and an awake screen with its map on the glass says that somebody looks (`esphome.screen_robot`, each twenty
+  seconds), at most `HOUR` in an hour and `DAY` in a day, and not for half an hour after two questions got no answer (`QUIET`).
+  Without questions the robot stands where Home Assistant's last picture has it, new about every half minute, and its lane is
+  whole all the same. A bench that measures asks along: count its questions too.
   It lays the robot's own measure on the picture by itself: the robot in the picture and the place it says, once while it
   stands, is enough. A run finds it as well: its last places all lie on the line Roborock draws of the run (`on_line`). That is kept, and a run checks it.
   Measured on an S8 (2026-12-15, a run of nine minutes): what it says is its middle, and its places lie within a centimetre of
   the line Roborock draws itself. The difference of the two measures is a whole number of cells, so it is rounded to
-  one. Home Assistant waits ten
-  seconds for an answer that got lost: after two it is asked again (`LOST`), and less and less often while none comes. A pair at
-  rest never moves what is exact, since Home Assistant makes no new picture once a run is over. A place each 3 s cut corners by up to 68 cm, each 2 s by 20 cm, and an answer takes a second.
+  one. A pair at
+  rest never moves what is exact, since Home Assistant makes no new picture once a run is over. A place each 3 s cut
+  corners by up to 68 cm, which the lane from the map puts right; an answer takes a second.
   Roborock refuses the question after a long rest and in about the first 20 seconds of a run (measured on an S8,
   2026-12-15), so the first run on a map is laid by its first new picture and later runs show the robot from its first answer.
   Until the robot has said its place, or while that cannot be laid on the map yet, it stands where the integration's last picture drew it.

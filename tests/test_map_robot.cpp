@@ -55,7 +55,7 @@ int main() {
   m.report(0.5f, 0.3f);
   m.step(DT, true, false, true, false);
   assert(length(sub(m.robot.at, round)) < 3 && m.rounds == 0);
-  for (int i = 0; i < 200; ++i) m.step(DT, true, false, true);
+  for (int i = 0; i < 300; ++i) m.step(DT, true, false, true);
   assert(length(sub(m.robot.at, m.place(0.5f, 0.3f))) < 0.05f);
   for (int i = 0; i < 60; ++i) m.step(DT, true, false, true, true);
   for (int i = 0; i < 90; ++i) m.step(DT, false, false, false);

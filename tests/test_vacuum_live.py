@@ -290,48 +290,46 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         house.robots.shown('text.screen', 'vacuum.robot')
         self.assertEqual(house.asked, asked + 2)
 
-    async def test_one_that_keeps_silent_is_asked_less_and_less(self):
-        late, vacuum_live.LOST = vacuum_live.LOST, 0.001
-        self.addCleanup(setattr, vacuum_live, 'LOST', late)
+    async def test_when_the_cloud_had_enough_the_pictures_say_where_it_is(self):
         house = House()
-        house.state = 'cleaning'
+        await house.once()
+        house.state, lost, real = 'cleaning', [False, True, False, True], house.robots.ask
 
         async def ask(domain, service, entity):
-            await asyncio.Event().wait()
-        house.robots.ask = ask
+            if lost.pop(0) if lost else False:
+                house.asked += 1
+                house.now += 10
+                raise TimeoutError
+            return await real(domain, service, entity)
+        house.robots.ask, house.where = ask, (80, 60)
+        house.robots.shown('text.screen', 'vacuum.robot')
         house.robots.looked('text.screen', 'vacuum.robot')
-        for _ in range(200):
-            await self.sleep(0.002)
-            if len(self.slept) > 7:
-                break
-        self.assertEqual(self.slept[:7], [vacuum_live.REST, 5, 10, 20, 30, 30, 30])
-        house.robots.runs['vacuum.robot'].cancel()
-        for task in list(house.robots.open['vacuum.robot']):
-            task.cancel()
+        with self.assertLogs('screen_manager', 'INFO') as log:
+            await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
+        self.assertIn('is not asked', log.output[-1])
+        asked = house.asked
+        house.mark, house.drawn = 'two', (120, 100)
+        house.robots.shown('text.screen', 'vacuum.robot')
+        await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
+        self.assertEqual(house.asked, asked, 'not asked any more')
+        x, y = house.cell()
+        self.assertLess(max(abs(x - 120.5), abs(y - 100.5)), 0.3, 'it is where the picture has it')
+        self.assertEqual(house.told[-1][1]['at'], house.robots.at('vacuum.robot'))
+        house.now += vacuum_live.QUIET + 1
+        self.assertTrue(house.robots.may_ask('vacuum.robot'))
 
-    async def test_a_question_that_got_lost_is_not_waited_for(self):
-        late, vacuum_live.LOST = vacuum_live.LOST, 0.01
-        self.addCleanup(setattr, vacuum_live, 'LOST', late)
-        house, asked = House(), []
-        house.state = 'cleaning'
-
-        async def ask(domain, service, entity):
-            asked.append(len(asked))
-            if len(asked) % 3 == 0:
-                await asyncio.Event().wait()  # no answer, ever
-            house.where = (60 + len(asked) % 30, 50)
-            return {entity: place_of(house.where)}
-        house.robots.ask = ask
-        house.robots.looked('text.screen', 'vacuum.robot')
-        for _ in range(200):
-            await self.sleep(0.002)
-            if len(asked) > 12:
-                break
-        self.assertGreater(len(asked), 12)
-        self.assertGreater(len(house.robots.trail['vacuum.robot']), 6)
-        house.robots.runs['vacuum.robot'].cancel()
-        for task in list(house.robots.open['vacuum.robot']):
-            task.cancel()
+    async def test_no_more_questions_than_an_hour_and_a_day_allow(self):
+        house = House()
+        house.robots.asked['vacuum.robot'] = [house.now - 10] * (vacuum_live.HOUR - 1)
+        self.assertTrue(house.robots.may_ask('vacuum.robot'))
+        await house.once()
+        self.assertFalse(house.robots.may_ask('vacuum.robot'))
+        house.now += 3601
+        self.assertTrue(house.robots.may_ask('vacuum.robot'))
+        house.robots.asked['vacuum.robot'] += [house.now - 5000] * vacuum_live.DAY
+        self.assertFalse(house.robots.may_ask('vacuum.robot'))
+        house.now += 86400
+        self.assertTrue(house.robots.may_ask('vacuum.robot'))
 
     async def test_nobody_looks_and_nothing_is_asked(self):
         house = House()

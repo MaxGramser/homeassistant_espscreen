@@ -43,7 +43,7 @@ struct Map {
     if (!known) { known = true; robot.at = from = to = p; span = gone = since = rounds = turn = 0; robot.head = -robot_floor::PI / 2; return; }
     if (robot_floor::length(robot_floor::sub(p, to)) < 0.3f) return;
     from = robot.at; to = p; gone = 0;
-    span = blind ? 0.9f : std::clamp(since * 1.06f, 0.7f, 4.5f); since = 0; unseen = blind;
+    span = blind ? 0.9f : std::clamp(since * 1.06f, 0.7f, 8.0f); since = 0; unseen = blind;
   }
   void clear() { std::fill(lane.begin(), lane.end(), 0); }
   void wipe() { wipe(robot.at); }
