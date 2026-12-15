@@ -600,7 +600,12 @@ a:hover { text-decoration: underline; }
 /* A card carried in a copy of its glass (drag.ts carried): the glass's sizes without its frame, the card filling it. */
 .device.drag-glass { display: block; padding: 0; background: none; aspect-ratio: auto; }
 .device.drag-glass > .tile { width: 100%; height: 100%; box-sizing: border-box; }
+/* The band of a section under the pointer: a part of the glass, without the page's ground at its corners. */
+.drag-ghost .section-head { border-radius: 12px; overflow: hidden; }
 .drag-ghost.home-chip { background: var(--surface); border: 1px solid var(--accent); border-radius: 999px; cursor: grabbing; }
+/* A row of a list or a page on the map under the pointer (composables/liftedCopy.ts); nothing is selected meanwhile. */
+.lifting { -webkit-user-select: none; user-select: none; }
+.lifting, .lifting * { cursor: grabbing !important; }
 .drag-ghost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 50; opacity: 0.92; box-shadow: var(--shadow); border-radius: 12px; }
 
 /* Library: a drawer along the bottom (app 0.4.32). Folded it is its head alone; it glides open to the height it was
@@ -926,7 +931,7 @@ button.insp-sec-head:hover h3 { color: var(--ink); }
 .strip-item.is-hidden::after, .strip-item.is-overflow::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed #5a5f66; border-radius: 6px; pointer-events: none; }
 .strip-item.is-overflow { color: #a35f00; }
 .strip-item.is-overflow::after { border-color: #a35f00; }
-.strip-item.dragging { cursor: grabbing; }
+.strip-item.dragging { opacity: 0.45; }
 /* Pulled off the strip: let go, it is taken off. */
 .strip-item.leaving { opacity: 0.4; }
 .strip-item.leaving::after { content: ""; position: absolute; inset: 3px; border: 1.5px dashed var(--danger); border-radius: 6px; pointer-events: none; }

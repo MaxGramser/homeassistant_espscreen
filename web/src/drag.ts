@@ -91,12 +91,31 @@ function carried(element: HTMLElement): HTMLElement {
   copy.querySelectorAll("canvas").forEach((canvas, at) => { canvas.getContext("2d")?.drawImage(drawn[at]!, 0, 0); });
   const device = element.closest<HTMLElement>(".device");
   if (!device) return copy;
+  if (element.classList.contains("section-head")) {
+    // Its height is counted in the glass's pixels, which are the page's: off the page it fills the copy.
+    copy.style.height = "100%";
+    bandPicture(element, copy, device);
+  }
   const glass = document.createElement("div");
   glass.className = `${device.className} drag-glass`;
   glass.setAttribute("style", device.getAttribute("style") || "");
   glass.style.setProperty("--card-corner", getComputedStyle(element).borderRadius);
   glass.append(copy);
   return glass;
+}
+
+// A section's band has no words of its own once the firmware has drawn them in the page's glass (SectionBand.vue): what is
+// carried gets that part of the glass, or it would be an empty strip.
+function bandPicture(band: HTMLElement, copy: HTMLElement, device: HTMLElement) {
+  const page = device.querySelector<HTMLCanvasElement>("canvas.page-glass");
+  if (!page || band.querySelector(".section-words")) return;
+  const whole = page.getBoundingClientRect(), part = band.getBoundingClientRect(), scale = page.width / whole.width;
+  const picture = document.createElement("canvas");
+  picture.width = Math.max(1, Math.round(part.width * scale)); picture.height = Math.max(1, Math.round(part.height * scale));
+  picture.className = "section-words";
+  picture.getContext("2d")?.drawImage(page, (part.left - whole.left) * scale, (part.top - whole.top) * scale, picture.width, picture.height,
+    0, 0, picture.width, picture.height);
+  copy.replaceChildren(picture);
 }
 
 const blockSlot = (block: SectionBlock) => {

@@ -229,3 +229,27 @@ describe("the Home label", () => {
     expect(edit).not.toHaveBeenCalled();
   });
 });
+
+// A section's band draws no words of its own once the firmware has (SectionBand.vue): its copy under the pointer takes
+// them from the page's glass, at the band's own height.
+describe("a section carried by its band", () => {
+  it("shows the part of the glass its title is on", () => {
+    vi.spyOn(doc, "layout", "get").mockReturnValue({ title: "Home", tiles: [], sections: [{ id: "s", title: "Lights", page: 0, row: 0, column: 0, rows: 1, columns: 2 }] } as any);
+    pages.innerHTML = '<div class="device"><canvas class="page-glass" width="400" height="200"></canvas><div class="section-head" style="height: calc(var(--glass) * 41px)"></div></div>';
+    const band = pages.querySelector<HTMLElement>(".section-head")!, glass = pages.querySelector("canvas")!;
+    glass.getBoundingClientRect = () => ({ left: 0, top: 0, right: 200, bottom: 100, width: 200, height: 100 } as DOMRect);
+    band.getBoundingClientRect = () => ({ left: 20, top: 30, right: 120, bottom: 50, width: 100, height: 20 } as DOMRect);
+    vDrag.mounted!(band, { value: { kind: "section", id: "s" } } as any, null as any, null as any);
+    const press = (type: string, target: Element, x: number) => {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 40, button: 0 });
+      Object.defineProperties(event, { pointerId: { value: 4 }, pointerType: { value: "mouse" } });
+      target.dispatchEvent(event);
+    };
+    press("pointerdown", band, 40);
+    press("pointermove", band, 60);
+    const copy = document.querySelector<HTMLElement>(".drag-ghost .section-head")!, picture = copy.querySelector("canvas")!;
+    expect([picture.width, picture.height, copy.style.height]).toEqual([200, 40, "100%"]);
+    press("pointercancel", document.documentElement, 60);
+    expect(document.querySelector(".drag-ghost")).toBeNull();
+  });
+});

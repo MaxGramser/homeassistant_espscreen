@@ -66,7 +66,7 @@ on that screen, and the page as a whole has to be comfortable to work on. The tw
   smaller, and both keep their proportions. Before, the page's boxes followed that width while its letters stayed as
   they were, so a small screen's tiles looked roomier and a tablet's fuller than the real ones.
 - **What the editor lays over a tile** to work on it (the key that removes it, the handles that size it) is no part of
-  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at.
+  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at. So is everything else that is dragged: a section, a page and the Home label (`drag.ts`), a row of a list and a page on the map (`composables/liftedCopy.ts`).
 - A size computed in the mockup's code is a layout size: `canvas.deviceStyle` and `--glass` are the layout's, and
   `canvas.pageWidth` is what a part outside the glass needs (the page to add, the map's cards). A board that does not
   say its density, and a phone, whose page is as wide as the phone, are laid out at the size they are shown at.
