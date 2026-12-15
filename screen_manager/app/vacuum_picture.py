@@ -37,7 +37,7 @@ def frame_of(drawing):
     x, y = drawing.corner[0] - (w - drawing.w) / 2, drawing.corner[1] - (h - drawing.h) / 2
     edge = max(drawing.w, drawing.h) * EDGE
     view = [(w - drawing.w) / 2 - edge, (h - drawing.h) / 2 - edge, drawing.w + 2 * edge, drawing.h + 2 * edge]
-    return {'canvas': list(drawing.canvas), 'cells': [x, y, w, h], 'view': [view[0] / w, view[1] / h, view[2] / w, view[3] / h]}
+    return {'sheet': list(drawing.sheet), 'cells': [x, y, w, h], 'view': [view[0] / w, view[1] / h, view[2] / w, view[3] / h]}
 
 
 def template(drawing):
@@ -194,9 +194,9 @@ class MapPictures:
             measure = [(x - offset[0]) * per_cell, (offset[1] - y) * per_cell, w * per_cell, h * per_cell]
             self._write(entity, {**meta, 'frame': {**meta['frame'], 'measure': measure}})
 
-    def spot(self, entity, place=None, cell=None, canvas=None):
-        """(x, y) in parts of the picture a screen shows: from the robot's own measure, else from a cell of a map of the
-        size the frame was made for. None off the picture, or when neither says."""
+    def spot(self, entity, place=None, cell=None, sheet=None):
+        """(x, y) in parts of the picture a screen shows: from the robot's own measure, else from a cell of a map on the
+        sheet the frame was made for (its size and that of its cells). None off the picture, or when neither says."""
         meta = self.of(entity)
         if not meta:
             return None
@@ -204,7 +204,7 @@ class MapPictures:
         if place and 'measure' in frame:
             left, top, w, h = frame['measure']
             x, y = (place[0] - left) / w, (top - place[1]) / h
-        elif cell and canvas and list(canvas) == list(frame['canvas']):
+        elif cell and sheet and list(sheet) == frame.get('sheet'):
             left, top, w, h = frame['cells']
             x, y = (cell[0] - left) / w, (cell[1] - top) / h
         else:

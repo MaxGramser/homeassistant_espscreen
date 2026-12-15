@@ -50,7 +50,8 @@ DATA = 'vacuum_live.json'
 
 class Fix:
     """Where the robot's measure lies on one map's picture: the differences found so far, each [x, y] in cells of the
-    grid, and the one most of them agree on. `exact`: they were taken while the robot stood."""
+    grid, and the one most of them agree on. `exact`: they were taken while the robot stood. `size`: the sheet they
+    hold on (vacuum_map.Drawing.sheet); on another one they say nothing."""
 
     def __init__(self, size, pairs=(), exact=False):
         self.size, self.pairs, self.exact, self.doubts = tuple(size), [tuple(pair) for pair in pairs][-PAIRS:], bool(exact), 0
@@ -120,13 +121,13 @@ class Robots:
         place, held = self.places.get(entity) if self.follows(entity) else None, self.drawn.get(entity)
         key, drawing = held or (None, None)
         fix = self.fixes.get(key) if place else None
-        cell = fix.cell(place, ROBOTS[self.platform(entity)][2]) if fix and fix.size == drawing.canvas and drawing.flat else None
+        cell = fix.cell(place, ROBOTS[self.platform(entity)][2]) if fix and fix.size == drawing.sheet and drawing.flat else None
         if cell is None and drawing and drawing.flat and self.follows(entity):
             cell = drawing.robot_at  # it did not say yet, or is not laid on this map: where the last picture drew it
         if self.has_own(entity):
             # Its last picture says where a robot is that does not say so itself.
             seen = cell or (drawing.robot_at if drawing and not place else None)
-            spot = self.own.spot(entity, place, seen, drawing.canvas if drawing else None)
+            spot = self.own.spot(entity, place, seen, drawing.sheet if drawing else None)
             return [part(spot[0]), part(spot[1]), int(round(self.own.shape(self.own.of(entity)) * 1000))] if spot else None
         if cell is None:
             return None
@@ -228,7 +229,7 @@ class Robots:
         if drawing.flat and drawing.robot_at is not None and self.paired.get(entity) != mark:
             self.lay(entity, key, mark, drawing, per_cell)
         fix = self.fixes.get(key)
-        if self.own and fix and fix.exact and fix.size == drawing.canvas:
+        if self.own and fix and fix.exact and fix.size == drawing.sheet:
             self.own.laid(entity, fix.offset(), per_cell)
 
     def lay(self, entity, key, mark, drawing, per_cell):
@@ -237,8 +238,8 @@ class Robots:
         if first and not stands:
             return  # a picture from before this app looked says where the robot was then
         fix = self.fixes.get(key)
-        if fix is None or fix.size != drawing.canvas:
-            fix = self.fixes[key] = Fix(drawing.canvas)
+        if fix is None or fix.size != drawing.sheet:
+            fix = self.fixes[key] = Fix(drawing.sheet)
         if not fix.add(drawing.robot_at, self.places[entity], per_cell, stands):
             return
         LOG.info('%s is laid on its map (%d place%s%s)', entity, len(fix.pairs), '' if len(fix.pairs) == 1 else 's', '' if fix.exact else ', from a run')

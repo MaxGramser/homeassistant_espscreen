@@ -59,7 +59,7 @@ class Own(unittest.TestCase):
             self.assertEqual(meta['fit'], [0.0, 0.0, 1.0, 1.0])
             box = (500, 300)
             out = opened(self.kept.render(ROBOT, box, 0x101418))
-            spot = self.kept.spot(ROBOT, cell=(130.5, 80.5), canvas=self.map.canvas)
+            spot = self.kept.spot(ROBOT, cell=(130.5, 80.5), sheet=self.map.sheet)
             shape = self.kept.shape(meta)
             width, height = (box[0], box[0] / shape) if box[0] / shape <= box[1] else (box[1] * shape, box[1])
             found = out.getpixel((round((box[0] - width) / 2 + spot[0] * width), round((box[1] - height) / 2 + spot[1] * height)))

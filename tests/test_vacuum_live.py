@@ -128,7 +128,7 @@ class Laid(unittest.IsolatedAsyncioTestCase):
         await house.once()
         house.state, house.mark, house.canvas = 'cleaning', 'two', (220, 160)
         await house.once()
-        self.assertEqual(house.robots.fixes['image.map'].size, (880, 640))
+        self.assertEqual(house.robots.fixes['image.map'].size, (880, 640, CELL))
 
     async def test_what_is_known_is_kept_for_the_next_start(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -138,6 +138,19 @@ class Laid(unittest.IsolatedAsyncioTestCase):
             again.state, again.where = 'cleaning', (140, 80)
             await again.once()
             self.near(again, (140, 80))
+
+    async def test_what_was_laid_on_cells_of_another_size_is_not_used(self):
+        # A map full of lanes was once read as cells of one pixel: what was kept of that points four times as far.
+        with tempfile.TemporaryDirectory() as tmp:
+            house = House(Path(tmp))
+            await house.once()
+            path = Path(tmp) / vacuum_live.DATA
+            path.write_text(path.read_text().replace(', 4], "exact"', '], "exact"').replace('[800, 640, 4]', '[800, 640]'))
+            again = House(Path(tmp))
+            self.assertEqual(again.robots.fixes['image.map'].size, (800, 640))
+            await again.once()
+            self.assertEqual(again.robots.fixes['image.map'].size, (800, 640, CELL))
+            self.near(again, (60, 40))
 
     async def test_at_rest_on_the_same_spot_is_exact_and_kept(self):
         # A run ends in the dock: the pair at rest says what the run's last one said, and that it is exact.

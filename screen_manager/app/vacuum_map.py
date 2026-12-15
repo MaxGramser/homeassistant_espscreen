@@ -105,6 +105,7 @@ class Drawing:
         self.g = max(grid(self.full), grid(self.full, min(ink, key=lambda c: c[0] + c[1] + c[2])) if len(ink) > 1 else 1)
         # The whole picture's size and where the drawn part begins in it, in cells: what a robot's place is laid on.
         self.canvas = (image.width, image.height)
+        self.sheet = (*self.canvas, self.g)  # with the size of a cell: a place in cells holds on the same sheet alone
         self.corner = ((box[0] if box else 0) / self.g, (box[1] if box else 0) / self.g)
         self.robot_at = None
         small = self.full.resize((max(1, self.full.width // self.g), max(1, self.full.height // self.g)), Image.Resampling.NEAREST)
