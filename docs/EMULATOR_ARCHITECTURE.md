@@ -579,6 +579,9 @@ browser draws it. What has to follow is the conversation alone: how a layout is 
   since the firmware drops a picture whose page is turned. It is handed the second it waits for a page to stand, not
   waited for. Whatever it asked is kept until it is answered: a question that was taken and dropped it asks again only
   after ten seconds.
+- **A plugin's own question** (a forecast it fetches, a calendar's events) is the plugin's, not the layout's: it outlives a
+  layout that is replaced, its answer is handed over with whatever is asked next, and until then the plugin's cards wait, as
+  they do in a browser.
 - **What differs.** Names stand at their beginning and nothing moves; what a tile reads is asked every fifteen seconds
   (a page that reads the same in the same minute is not drawn again); and there is no Preview to walk through where the
   browser cannot run one, since every touch would go to the app and back.

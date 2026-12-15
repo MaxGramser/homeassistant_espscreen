@@ -48,15 +48,16 @@ for line in sys.stdin:
     if play == 'end': sys.exit(1)
     if play == 'wrong': print(json.dumps({{'id': said['id'], 'error': 'no such glass'}}), flush=True); continue
     only, stay = said.get('only', -1), said.get('stay', False)
+    told = [one for one in said.get('packets') or [] if one['packet']]
     pages = []
     for at in ([only] if only >= 0 else range(len(said['have']))):
         waits = play == 'pictures' and at == 1 and not said.get('pixels')
         looks = 100 + at + (50 if play == 'pictures' and at == 1 and not waits else 0)
         pages.append({{'at': at, 'looks': looks, 'glass': 7, 'cards': [{{'i': at, 'slot': at * 6, **({{'wait': True}} if waits else {{}})}}],
                       **({{}} if said['have'][at] == looks else {{'png': f'page {{at}} {{looks}}'}})}})
-    asks = [{{'service': 'esphome.screen_camera', 'data': {{}}}}] if stay and pages[0]['cards'][0].get('wait') and not said.get('packets') else []
-    images = [{{'id': 3, 'url': 'http://firmware-preview.invalid/abc.bmp'}}] if said.get('packets') else []
-    print(json.dumps({{'id': said['id'], 'pages': pages, 'session': 's', 'asks': asks, 'images': images, 'pid': os.getpid(),
+    asks = [{{'service': 'esphome.screen_camera', 'data': {{}}, 'to': 's'}}] if stay and pages[0]['cards'][0].get('wait') and not told else []
+    images = [{{'id': 3, 'url': 'http://firmware-preview.invalid/abc.bmp', 'to': 's'}}] if told else []
+    print(json.dumps({{'id': said['id'], 'pages': pages, 'asks': asks, 'images': images, 'pid': os.getpid(),
                       'env': sorted(os.environ), 'args': sys.argv[1:], 'said': {{k: said.get(k) for k in ('plugins', 'packets', 'pixels', 'only', 'stay')}}}}), flush=True)
 '''
 
@@ -153,8 +154,8 @@ class Process(unittest.IsolatedAsyncioTestCase):
         # All of it on the one page that waited, which is never turned meanwhile.
         rounds = [answer['said'] for answer in self.heard[2:]]
         self.assertEqual([(said['only'], said['stay']) for said in rounds], [(1, True)] * 3)
-        self.assertEqual(rounds[1]['packets'][0], {'session': 's', 'packet': {'op': 'camera', 'u': 'http://firmware-preview.invalid/abc.bmp'}})
-        self.assertEqual(rounds[2]['pixels'], [{'session': 's', 'id': 3, 'bytes': base64.b64encode(b'BM').decode()}])
+        self.assertEqual(rounds[1]['packets'][0], {'to': 's', 'packet': {'op': 'camera', 'u': 'http://firmware-preview.invalid/abc.bmp'}})
+        self.assertEqual(rounds[2]['pixels'], [{'to': 's', 'id': 3, 'bytes': base64.b64encode(b'BM').decode()}])
 
     async def test_a_picture_nobody_gives_holds_up_no_one(self):
         async def nothing(asked): return None
@@ -172,6 +173,45 @@ class Process(unittest.IsolatedAsyncioTestCase):
             other = await asyncio.wait_for(self.drawer.draw(self.question()), 5)
             self.assertEqual(len(other['pages']), 2)
             self.assertTrue((await asyncio.wait_for(waiting, 5))['waits'])
+
+    async def test_a_slow_answer_holds_up_nobody_and_still_arrives(self):
+        given = asyncio.Event()
+
+        def answers(op):
+            async def reply(asked):
+                await given.wait()
+                return {'op': op}
+            return reply
+        with patch.object(face_drawer, 'PAGE_PATIENCE', 0.3), patch.object(face_drawer, 'TOGETHER', 0.05):
+            for op in ('camera', 'plugin'):
+                answer = await asyncio.wait_for(self.drawer.draw(self.question(3, 'pictures', patient=True, reply=answers(op))), 5)
+                self.assertTrue(answer['waits'], 'it went without it')
+        self.assertFalse(any(answer['said']['packets'] for answer in self.heard))
+        given.set()
+        await asyncio.sleep(0.05)
+        # What a plugin asked is of use whatever is drawn next; a picture only to a page that stands.
+        await self.drawer.draw(self.question())
+        self.assertEqual({one['packet']['op'] for one in self.heard[-1]['said']['packets']}, {'plugin'})
+        with patch.object(face_drawer, 'PAGE_PATIENCE', 0.3):
+            await self.drawer.draw(self.question(3, 'pictures', patient=True))
+        with_picture = [answer['said'] for answer in self.heard if {'to': 's', 'packet': {'op': 'camera'}} in (answer['said']['packets'] or [])]
+        self.assertEqual([(said['only'], said['stay']) for said in with_picture], [(1, True)])
+        # Nor is a picture's own body lost that comes after the page was let go.
+        given.clear()
+
+        async def picture(url):
+            await given.wait()
+            return b'BM'
+        async def at_once(asked): return {'op': 'camera'}
+        with patch.object(face_drawer, 'PAGE_PATIENCE', 0.3), patch.object(face_drawer, 'TOGETHER', 0.05):
+            await self.drawer.draw(self.question(3, 'pictures', patient=True, reply=at_once, picture=picture))
+            given.set()
+            await asyncio.sleep(0.05)
+            self.assertFalse((await self.drawer.draw(self.question(3, 'pictures', patient=True, reply=at_once, picture=picture)))['waits'])
+        # A process that ended has nobody to give it to.
+        self.drawer.owed[0].append({'to': 's', 'packet': {'op': 'plugin'}})
+        self.drawer.stop()
+        self.assertEqual(self.drawer.owed, ([], []))
 
     async def test_a_plugins_code_goes_along_once(self):
         question = self.question()

@@ -15,9 +15,10 @@
 // `only`: one page alone. `stay`: that page stays on the glass between questions, since a picture on its way is dropped when
 // its page is turned, and what the firmware asks is handed over, to be answered with the next question (`packets` and
 // `pixels`). `cut`: no page but its cards, each a picture of its own with its parts, as the app keeps them (faces_ahead.py).
-// Without `stay` nobody answers now, so what it asks stays with it: a question taken and not answered is asked
-// again only after ten seconds.
-// The answer: `pages` ([{at, looks, glass, cards, png?}]), `session`, `asks` (the firmware's questions) and `images`.
+// Without `stay` nobody answers now, so what it asks is kept until somebody does: the firmware asks for a picture that was
+// not answered again only after ten seconds, and a plugin for what it fetches after minutes.
+// The answer: `pages` ([{at, looks, glass, cards, png?}]), `asks` (the firmware's questions) and `images`, each with whom its
+// answer is for (`to`).
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { randomBytes } from 'node:crypto';
@@ -101,7 +102,10 @@ async function firmwareFor({ glass, language, plugins = [] }) {
   module._preview_pictures(pictures ? 1 : 0);
   // Pictures, never a screen: names stand at their beginning.
   module._preview_still(1);
-  const made = { module, revision: '', session: '', sequence: 0, sent: new Map(), stood: null };
+  // `name`: whom a plugin's answer is for, which is of use to this firmware whatever layout it has by then; a picture is for
+  // the conversation about one layout (`session`). `asks`, `images`: what it asked and nobody was handed yet; `out`:
+  // how many of a plugin's questions are handed over and not answered.
+  const made = { module, name: randomBytes(8).toString('hex'), revision: '', session: '', sequence: 0, sent: new Map(), stood: null, asks: [], images: [], out: 0, offset: 0 };
   ready.set(key, made);
   return made;
 }
@@ -109,89 +113,105 @@ async function firmwareFor({ glass, language, plugins = [] }) {
 // Time that was handed to the firmware rather than waited for (`only`): it asks for a picture once its page stood still for
 // most of a second.
 let ahead = 0;
+const time = (of, more = 0) => of.module._preview_time(Math.floor(performance.now() + (ahead += more)), Math.floor(Date.now() / 1000), of.offset);
+const receive = (of, packet) => of.module.ccall('preview_receive', 'string', ['string'], [JSON.stringify({ ...packet, v: 2 })]);
+function deliver(of, packet) {
+  const said = receive(of, { ...packet, session: of.session, seq: ++of.sequence, rev: of.revision });
+  if (said !== 'Synced' && said !== 'Loading tiles') throw new Error(said);
+}
 /** What a value is of: the tile, the page or the plugin's entity it names. */
 const keyOf = (packet) => `${packet.op}:${packet.i ?? packet.p ?? ''}:${packet.m?.at ?? ''}`;
 const PASSES = 3, STEP = 100, STEPS = 14;
+const ofPlugin = (asked) => asked.service === 'esphome.screen_plugin';
 // Every page but the one on the glass, on the largest board (page_protocol.h MAX_PAGES).
 const KEPT_PAGES = 31;
 async function draw(question) {
   const { glass, language, settings, bundle, have = [], offset = 0, only = -1, stay = false, cut = false, packets = [], pixels = [] } = question;
   const one = await firmwareFor(question), { module } = one;
   const call = (name, returns, types, values) => module.ccall(name, returns, types, values);
-  const time = (more = 0) => module._preview_time(Math.floor(performance.now() + (ahead += more)), Math.floor(Date.now() / 1000), offset);
-  const receive = (packet) => call('preview_receive', 'string', ['string'], [JSON.stringify({ ...packet, v: 2 })]);
-  const deliver = (packet) => {
-    const said = receive({ ...packet, session: one.session, seq: ++one.sequence, rev: bundle.revision });
-    if (said !== 'Synced' && said !== 'Loading tiles') throw new Error(said);
-  };
+  one.offset = offset;
   // An editor that is left open asks what its tiles read now, four times a minute, and mostly they read the same. Then the
   // pages stand as they were, and a small computer draws nothing: for as long as no value came in, the minute is the same (a
   // clock) and the asker has every page. What moves by itself within a minute (a plugin's countdown) waits for the next.
   const look = JSON.stringify([language, glass.dark, settings, offset, Math.floor(Date.now() / 60000)]);
   const news = bundle.revision !== one.revision || bundle.values.some((packet) => one.sent.get(keyOf(packet)) !== JSON.stringify(packet));
-  if (!news && !cut && only < 0 && one.stood?.look === look && one.stood.pages.length === have.length && one.stood.pages.every((page) => page.looks === have[page.at])) {
-    return { pages: one.stood.pages, session: one.session, asks: [], images: [] };
+  if (!news && !cut && only < 0 && !packets.length && one.stood?.look === look && one.stood.pages.length === have.length && one.stood.pages.every((page) => page.looks === have[page.at])) {
+    return { pages: one.stood.pages, asks: [], images: [] };
   }
   one.stood = null;
-  const asks = [], images = [];
   const listen = () => {
     for (let text; (text = call('preview_next_action', 'string', [], [])); ) {
       const asked = JSON.parse(text);
-      if (asked.event && (asked.service === 'esphome.screen_camera' || asked.service === 'esphome.screen_plugin')) asks.push(asked);
+      if (asked.event && (asked.service === 'esphome.screen_camera' || ofPlugin(asked))) one.asks.push({ ...asked, to: ofPlugin(asked) ? one.name : one.session });
       else call('preview_action_response', null, ['number', 'number', 'string'], [asked.call_id, 0, '']);
     }
-    for (let text; (text = call('preview_next_image', 'string', [], [])); ) images.push(JSON.parse(text));
+    for (let text; (text = call('preview_next_image', 'string', [], [])); ) one.images.push({ ...JSON.parse(text), to: one.session });
   };
   call('preview_language', 'number', ['string'], [language]);
   module._preview_dark(glass.dark ? 1 : 0);
   call('preview_settings', null, ['string'], [JSON.stringify({ name: settings.name, firmware: '', online: true, values: settings.values })]);
-  time();
+  time(one);
   let anew = false;
   if (bundle.revision !== one.revision) {
-    const said = receive({ op: 'hello', request: randomBytes(8).toString('hex'), features: ['pictures', 'words_shade'] });
+    const said = receive(one, { op: 'hello', request: randomBytes(8).toString('hex'), features: ['pictures', 'words_shade'] });
     if (!/^Session:[0-9a-f]{16}$/.test(said)) throw new Error(said);
-    one.revision = ''; one.session = said.slice(8); one.sequence = 0; one.sent.clear();
-    listen();  // what was asked for the layout before is of no interest any more
-    asks.length = images.length = 0;
+    // One that does not take its layout is not kept (below), so from here on it has it.
+    one.revision = bundle.revision; one.session = said.slice(8); one.sequence = 0; one.sent.clear();
+    // A picture asked for the layout before is of no interest any more; what a plugin asked is, whatever layout there is.
+    listen();
+    one.asks = one.asks.filter(ofPlugin); one.images = [];
     module._preview_keep_pages(0);
-    for (const packet of bundle.configuration) deliver(packet);
-    one.revision = bundle.revision; anew = true;
+    for (const packet of bundle.configuration) deliver(one, packet);
+    anew = true;
   }
   for (const packet of bundle.values) {
     const text = JSON.stringify(packet), key = keyOf(packet);
     if (one.sent.get(key) === text) continue;
-    deliver(packet);
+    deliver(one, packet);
     one.sent.set(key, text);
   }
-  deliver({ op: 'ping' });
+  deliver(one, { op: 'ping' });
   // A page out of sight keeps its cards and their pictures, as the browser's preview does: only from the layout on, which
   // else is built under its own screen.
   if (anew) module._preview_keep_pages(KEPT_PAGES);
-  // An answer for a conversation that is over, or that the firmware no longer waits for, is simply not there.
-  for (const { session, packet } of packets) if (session === one.session) { time(); try { deliver(packet); } catch { /* asked again by itself */ } }
-  for (const { session, id, bytes } of pixels) {
-    if (session !== one.session) continue;
+  // An answer goes to the firmware that asked, also when this question is about another one. One for a conversation that is
+  // over, or that the firmware no longer waits for, is simply not there; no `packet`: there is none, and nobody waits for it.
+  for (const { to, packet } of packets) {
+    const whose = to === one.session ? one : [...ready.values()].find((other) => other.name === to);
+    if (!whose) continue;
+    if (to === whose.name) { whose.out -= 1; whose.stood = null; }
+    if (packet) { time(whose); try { deliver(whose, packet); } catch { /* asked again by itself */ } }
+  }
+  for (const { to, id, bytes } of pixels) {
+    if (to !== one.session) continue;
     const data = Buffer.from(bytes, 'base64'), room = data.length ? module._preview_image_buffer(id, data.length) : 0;
     if (room) module.HEAPU8.set(data, room);
-    time();
+    time(one);
     module._preview_image_ready(id, room ? 1 : 0);
   }
-  const cardsNow = () => JSON.parse(call('preview_cards', 'string', [], [])).map(({ moves: _moves, ...card }) => card);
+  // While a plugin's question is out its cards wait for the answer, as one that waits for its picture does
+  // (web/src/components/FirmwarePreview.vue capture): what is kept of a card is its answer, not the moment before it.
+  const cardsNow = () => {
+    listen();
+    const asking = one.out > 0 || one.asks.some(ofPlugin);
+    return JSON.parse(call('preview_cards', 'string', [], [])).map(({ moves: _moves, ...card }) => (asking && card.plugin ? { ...card, wait: true } : card));
+  };
   const pages = [];
   for (let at = only >= 0 ? only : 0; at < have.length; at++) {
     if (!(stay && module._preview_page() === at) && !module._preview_show(at)) break;
-    for (let pass = 0; pass < PASSES; pass++) { time(); module._preview_render(); }
+    for (let pass = 0; pass < PASSES; pass++) { time(one); module._preview_render(); }
     let cards = cardsNow();
-    if (stay) for (let step = 0; step < STEPS && !asks.length && !images.length && cards.some((card) => card.wait); step++) { time(STEP); module._preview_render(); listen(); cards = cardsNow(); }
+    if (stay) for (let step = 0; step < STEPS && !one.asks.length && !one.images.length && cards.some((card) => card.wait); step++) { time(one, STEP); module._preview_render(); cards = cardsNow(); }
     const from = module._preview_frame(), frame = module.HEAPU8.subarray(from, from + glass.width * glass.height * 4), looks = crc32(frame);
     if (cut) cards = cards.map((card) => (card.wait || card.parent !== undefined ? card : { ...card, parts: partsOf(card, cards), png: png(glass.width, frame, card).toString('base64') }));
     const whole = !cut && looks !== have[at] ? { png: png(glass.width, frame, { x: 0, y: 0, w: glass.width, h: glass.height }).toString('base64') } : {};
     pages.push({ at, looks, glass: module._preview_glass(), cards, ...whole });
     if (only >= 0) break;
   }
-  if (stay) listen();
   if (!cut && only < 0 && !pages.some((page) => page.cards.some((card) => card.wait))) one.stood = { look, pages: pages.map(({ png: _png, ...page }) => page) };
-  return { pages, session: one.session, asks, images };
+  const handed = stay ? { asks: one.asks.splice(0), images: one.images.splice(0) } : { asks: [], images: [] };
+  one.out += handed.asks.filter(ofPlugin).length;
+  return { pages, ...handed };
 }
 
 let turn = Promise.resolve();

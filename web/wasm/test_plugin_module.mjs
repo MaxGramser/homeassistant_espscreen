@@ -208,6 +208,27 @@ async function screen(withCode, language) {
   assert.deepEqual([plain.cards[0].plugin, own.cards[0].plugin], [false, true], 'its own code draws the card in the app');
   assert.notEqual(own.looks, plain.looks);
   assert.equal((await asked([{ id: 'preview_probe', key: 'probe@1' }])).pages[0].cards[0].plugin, true, 'its code is sent once');
+  // What it asks, the app answers. The question is out as long as nobody did: its card waits, and it is handed to the first who
+  // answers, also when another layout came meanwhile. One that was dropped left a rain forecast empty for minutes (2026-12-15).
+  const wired = (revision, more) => app.ask({ glass: { ...SHAPE, inks: 0, pictures: true, dark: false, profile: 'guition' }, language: 'en', settings: { name: 'Hall', values: {} },
+    plugins: [{ id: 'preview_probe', key: 'probe@1', module: code.toString('base64') }], have: [0], ...more,
+    bundle: { revision, configuration: [...packets.slice(0, 2), { op: 'tile', i: 0, entity: 'plugin:preview_probe.wired', name: 'Wired', state: 'ok', a: {}, slot: 0, o: { size: 'wide' } }, { op: 'commit' }], values: [] } });
+  const first = await wired('0000000000000a01');
+  assert.deepEqual([first.pages[0].cards[0].wait, first.asks], [true, []], 'its card waits, and nobody who only looks is handed the question');
+  const stands = await wired('0000000000000a02', { only: 0, stay: true });
+  assert.deepEqual(stands.asks.map(({ service, data }) => [service, data.plugin, JSON.parse(data.body).ask]), [['esphome.screen_plugin', 'preview_probe', 'call_service:calendar.get_events']]);
+  assert.equal(stands.pages[0].cards[0].wait, true);
+  const [{ to }] = stands.asks, answer = { op: 'plugin', p: 'preview_probe', m: { re: JSON.parse(stands.asks[0].data.body).re, ok: true, result: { first: 'Friday' } } };
+  // However long the answer takes, and whatever another firmware (another language) is asked meanwhile.
+  assert.equal((await wired('0000000000000a02', { only: 0, stay: true })).pages[0].cards[0].wait, true, 'the answer is still on its way');
+  assert.equal((await wired('0000000000000a02', { packets: [{ to: 'somebody else', packet: answer }] })).pages[0].cards[0].wait, true);
+  await asked([{ id: 'preview_probe', key: 'probe@1' }]);
+  // By then there may be another layout again, and a question about another firmware brings it: the answer is the plugin's.
+  await app.ask({ glass: { ...SHAPE, inks: 0, pictures: true, dark: false, profile: 'guition' }, language: 'nl', settings: { name: 'Hall', values: {} }, plugins: [{ id: 'preview_probe', key: 'probe@1' }], have: [0],
+    bundle: { revision, configuration: packets, values: [] }, packets: [{ to, packet: answer }] });
+  const answered = await wired('0000000000000a03');
+  assert.ok(!answered.pages[0].cards[0].wait, 'answered, it waits no more');
+  assert.notEqual(answered.pages[0].looks, stands.pages[0].looks, 'and shows what it was told');
   assert.equal(await app.end(), 0);
 }
 console.log(`PASS a plugin's module in the preview: ${built.id} ${built.version} (${code.length} bytes), its own line, its ticks, its card, the plain card without it, and a count per card that moves only when that card changed`);

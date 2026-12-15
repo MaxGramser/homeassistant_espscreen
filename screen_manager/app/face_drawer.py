@@ -41,8 +41,9 @@ IDLE = 60
 LONGEST = 45
 # Less memory than this and the app does not begin: Home Assistant is worth more than a picture.
 ROOM_MB = 400
-# How long one page's pictures are waited for, and all of a question's.
-PAGE_PATIENCE, PATIENCE = 4, 9
+# How long one page's pictures are waited for, and all of a question's; and the answers that come in within this long go to the
+# firmware together.
+PAGE_PATIENCE, PATIENCE, TOGETHER = 4, 9, 0.5
 # The most one answer may be: thirty-one pages of the largest glass.
 MOST = 1 << 26
 # It reads what it is told to and no more, starts nothing, and makes no script out of a text, as the page's own rules say in a
@@ -93,7 +94,8 @@ class FaceDrawer:
         self.process, self.reading, self.resting = None, None, None
         self.lock, self.line, self.count = asyncio.Lock(), 0, 0
         self.told = set()  # the plugins' code this process has
-        self.owed = [], []  # the answers the firmware is still to get: packets and pictures
+        self.owed = [], []  # the answers the firmware is still to get, packets and pictures, and what is still being fetched
+        self.fetching = set()
 
     # ---- The process ----
     async def _start(self):
@@ -154,6 +156,7 @@ class FaceDrawer:
 
     def stop(self):
         process, self.process = self.process, None
+        self.owed = [], []
         if self.resting:
             self.resting.cancel()
             self.resting = None
@@ -166,8 +169,9 @@ class FaceDrawer:
         self.stop()
         if process is not None:
             await process.wait()
-        if self.reading is not None:
-            await asyncio.gather(self.reading, return_exceptions=True)
+        for task in self.fetching:
+            task.cancel()
+        await asyncio.gather(*self.fetching, *([self.reading] if self.reading else []), return_exceptions=True)
 
     # ---- A question ----
     async def draw(self, question):
@@ -194,7 +198,7 @@ class FaceDrawer:
             return {**question.said, 'plugins': code, 'have': question.have, 'only': question.only, 'cut': question.cut, **more}
         if self.process is None or self.process.returncode is not None:
             self.told.clear()
-        answer = await self._ask(said())
+        answer = await self._ask(said(**self._hand_over(standing=False)))
         self.told.update(plugin['key'] for plugin in plugins)
         pages = answer['pages']
         waits = lambda page: any(card.get('wait') for card in page['cards'])  # noqa: E731
@@ -207,30 +211,48 @@ class FaceDrawer:
 
     async def _stand(self, question, said, page, until):
         """The page stays on the glass while what its cards ask for is fetched: the firmware drops a picture of a page that
-        is turned. Until every card has its own, or the time is up, or somebody else has a question. Whatever the firmware
-        asked is answered, with the next question if this one ends first: what it got no answer to it asks again only after
-        ten seconds (camera_view.h ASK_AGAIN_MS)."""
+        is turned. Until every card has its own, or the time is up, or somebody else has a question."""
         while True:
             have = list(question.have)
             have[page['at']] = page['looks']
-            (packets, pixels), self.owed = self.owed, ([], [])
-            answer = await self._ask(said(have=have, only=page['at'], stay=True, packets=packets, pixels=pixels))
+            answer = await self._ask(said(have=have, only=page['at'], stay=True, **self._hand_over(standing=True)))
             found = answer['pages'][0]
             page = {**found, **({'png': page['png']} if 'png' not in found and 'png' in page else {})}
-            session = answer['session']
-            replies, bodies = await asyncio.gather(
-                asyncio.gather(*(self._reply(question, asked) for asked in answer['asks'])),
-                asyncio.gather(*(self._picture(question, image) for image in answer['images'])))
-            self.owed = ([{'session': session, 'packet': packet} for packet in replies if packet is not None],
-                         [{'session': session, **body} for body in bodies])
+            self._fetch(question, answer)
             if not any(card.get('wait') for card in page['cards']) or self.line or time.monotonic() >= until:
                 return page
-            if not any(self.owed):
+            if self.fetching:
+                await asyncio.wait(self.fetching, timeout=min(TOGETHER, max(0, until - time.monotonic())))
+            elif not any(self.owed):
                 await asyncio.sleep(0.1)
+
+    def _fetch(self, question, answer):
+        """What the firmware asked is fetched beside the drawing, so one slow answer holds up nobody. Every answer gets to it,
+        with the next question there is when this one ends first: what it got none to it asks again only after ten seconds
+        (camera_view.h ASK_AGAIN_MS), and a plugin after as long as it likes."""
+        # Awaited first and then put down: what is owed by then is another list than when it was asked.
+        async def reply(asked):
+            packet = await self._reply(question, asked)  # None as well: then nothing waits for it any more
+            self.owed[0].append({'to': asked['to'], 'packet': packet})
+
+        async def picture(image):
+            found = await self._picture(question, image)
+            self.owed[1].append({'to': image['to'], **found})
+        for work in (*map(reply, answer['asks']), *map(picture, answer['images'])):
+            task = asyncio.get_running_loop().create_task(work)
+            self.fetching.add(task)
+            task.add_done_callback(self.fetching.discard)
+
+    def _hand_over(self, standing):
+        """The answers that came in: a plugin's with any question, a picture's only while its page stands."""
+        packets, pixels = self.owed
+        later = [] if standing else [one for one in packets if one['packet'] and one['packet'].get('op') != 'plugin']
+        self.owed = later, [] if standing else pixels
+        return {'packets': [one for one in packets if one not in later], 'pixels': pixels if standing else []}
 
     async def _reply(self, question, asked):
         try:
-            return await question.reply(asked) if question.reply else None
+            return await asyncio.wait_for(question.reply(asked), LONGEST) if question.reply else None
         except Exception as error:  # what is not answered is asked again by the firmware itself
             LOG.debug('Drawing: no answer to %s (%s)', asked.get('service'), error)
             return None
