@@ -65,6 +65,20 @@ class Own(unittest.TestCase):
             found = out.getpixel((round((box[0] - width) / 2 + spot[0] * width), round((box[1] - height) / 2 + spot[1] * height)))
             self.assertGreater(found[0], 200, (size, found))
 
+    def test_a_screen_that_does_not_draw_the_robot_gets_it_in_the_picture(self):
+        self.kept.handed_out(ROBOT, self.map)
+        self.kept.add(ROBOT, image((1536, 1024), (20, 120, 80), marks=[(700, 500, 40, (250, 0, 0))]), self.map)
+        bare, with_robot = self.kept.drawn(ROBOT), self.kept.drawn(ROBOT, self.map)
+        self.assertNotEqual(bare[0], with_robot[0], 'another picture')
+        self.assertNotEqual(with_robot[0], self.kept.drawn(ROBOT, picture((80, 70)))[0], 'and another once it stands elsewhere')
+        box = (600, 400)
+        x, y = self.kept.spot(ROBOT, cell=self.map.robot_at, sheet=self.map.sheet)
+        shape = self.kept.shape(self.kept.of(ROBOT))
+        w, h = (box[0], box[0] / shape) if box[0] / shape <= box[1] else (box[1] * shape, box[1])
+        at = (round((box[0] - w) / 2 + x * w) + 4, round((box[1] - h) / 2 + y * h) + 5)
+        self.assertGreater(min(opened(with_robot[1](box, 0)).getpixel(at)), 180)
+        self.assertLess(max(opened(bare[1](box, 0)).getpixel(at)), 130)
+
     def test_it_belongs_to_the_robot_and_to_the_map_it_is_on(self):
         on = {ROBOT: 'image.down'}
         kept = vacuum_picture.MapPictures(self.folder, on.get)

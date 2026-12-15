@@ -28,6 +28,8 @@ FILLS = 0.88             # how much of it the map takes
 EDGE = 0.03              # what stays around the map on a screen, of the map's own size
 SHAPE_OFF = 0.03         # a picture this near the frame's shape is the frame
 NEAR, PLAIN = 14, 0.9    # how near a colour is to the ground's, and how much of the edge has it to be a ground
+BODY_CELLS = 7           # a robot is 35 cm wide, a cell of its map 5
+LIGHT = (0x17, 0xB8, 0xA6)  # theme.h FLOOR_LIGHT
 ENTITY = re.compile(r'vacuum\.[a-z0-9_]{1,120}\Z')
 MAP = re.compile(r'(image|camera)\.[a-z0-9_]{1,100}\Z')
 
@@ -96,6 +98,27 @@ def without_ground(image):
     out = image.copy()
     out.putalpha(ImageChops.lighter(ImageChops.invert(outside), solid))
     return out
+
+
+def stamp(image, at, radius):
+    """A robot from above, its light on the floor around it, as the screens that draw it themselves do (module_vacuum_floor.cpp)."""
+    from PIL import Image, ImageDraw
+    k, far = 4, radius * 1.5
+    side = int(far * 2) + 4
+    left, top = int(at[0] - side / 2), int(at[1] - side / 2)
+    out = Image.new('RGBA', (side * k, side * k), (*LIGHT, 0))
+    pen, cx, cy = ImageDraw.Draw(out), (at[0] - left) * k, (at[1] - top) * k
+
+    def disc(r, fill, outline=None, dx=0.0, dy=0.0):
+        r, x, y = r * radius * k, cx + dx * radius * k, cy + dy * radius * k
+        pen.ellipse((x - r, y - r, x + r, y + r), fill=fill, outline=outline, width=max(1, round(radius * k * 0.05)))
+    for step in range(12):
+        disc(1.5 - step * 0.04, (*LIGHT, round(140 * ((step + 1) / 12) ** 2)))
+    disc(1, (255, 255, 255, 255), (159, 177, 188, 255))
+    disc(0.34, (227, 235, 239, 255), (159, 177, 188, 255), dy=0.16)
+    disc(0.13, (*LIGHT, 255), dy=-0.52)
+    out = out.convert('RGBa').resize((side, side), Image.Resampling.BOX).convert('RGBA')
+    image.paste(out, (left, top), out)
 
 
 class MapPictures:
@@ -235,13 +258,19 @@ class MapPictures:
         x, y = (x - vx) / vw, (y - vy) / vh
         return (x, y) if -0.05 <= x <= 1.05 and -0.05 <= y <= 1.05 else None
 
-    def drawn(self, entity):
-        """(mark, draw(box, background)) of a robot's own picture, or None."""
+    def drawn(self, entity, drawing=None):
+        """(mark, draw(box, background)) of a robot's own picture, or None. `drawing`: the robot's map as it is now, for a
+        screen that does not draw the robot itself; the picture then has it, where that map has it."""
         meta = self.of(entity)
-        return (self.mark(meta), lambda box, background: self.render(entity, box, background)) if meta else None
+        if not meta:
+            return None
+        spot = self.spot(entity, cell=drawing.robot_at, sheet=drawing.sheet) if drawing and drawing.flat and drawing.robot_at else None
+        where = f'@{spot[0]:.3f},{spot[1]:.3f}' if spot else ''
+        return self.mark(meta) + where, lambda box, background: self.render(entity, box, background, spot)
 
-    def render(self, entity, box, background):
-        """A 24-bit BMP of exactly `box`: the picture whole in its middle on `background`, as vacuum_map.render's."""
+    def render(self, entity, box, background, robot=None):
+        """A 24-bit BMP of exactly `box`: the picture whole in its middle on `background`, as vacuum_map.render's. `robot`: where
+        one is drawn on it, in parts of what shows."""
         from PIL import Image
         meta, key = self.of(entity), self.key(entity)
         if key not in self._images:
@@ -264,6 +293,9 @@ class MapPictures:
                 shown.paste(small, (round((cut[0] - part[0]) * sx), round((cut[1] - part[1]) * sy)))
         out = Image.new('RGB', (width, height), ground)
         out.paste(shown, ((width - w) // 2, (height - h) // 2), shown)
+        if robot:
+            at = (width - w) / 2 + robot[0] * w, (height - h) / 2 + robot[1] * h
+            stamp(out, at, max(7, w * BODY_CELLS / self.cells(meta) / 2))
         data = io.BytesIO()
         out.save(data, 'BMP')
         return data.getvalue()

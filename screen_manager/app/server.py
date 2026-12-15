@@ -3920,6 +3920,9 @@ class Manager:
                         at=self.robots.at(tile['entity'])  # the editor: where it is as far as it is known, nothing is asked
                     if at or own:
                         mark=self.own_maps.mark(own) if own else card['map']['m'][:39]+'~'
+                        if own and not at and inbox:
+                            # A screen that does not draw the robot itself gets it in the picture, anew with each map.
+                            mark+=hashlib.sha1(card['map']['m'].encode()).hexdigest()[:8]
                         card={**card,'map':{**card['map'],'m':mark},**({'at':at} if at else {})}
                         warm=None if own else card['map']['m'].rstrip('~')
                     else:

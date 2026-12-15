@@ -144,7 +144,8 @@ light and in dark; a room of that color stays. **Use the robot's map** takes it 
   is the map to draw over (`?save=1` is the download) and `/picture` the one that was sent. The editor's part is
   `web/src/components/inspector/VacuumMapSection.vue` with `web/src/model/map-picture.ts`.
 - A robot that does not say where it is stands where its integration's last picture has it, so it moves as often as that comes.
-  A screen that does not draw the robot itself (older firmware, 4 MB, a glass of ink) shows your picture without one.
+  A screen that does not draw the robot itself (older firmware, 4 MB, a glass of ink) gets your picture with the robot drawn in it
+  (`vacuum_picture.stamp`), where the robot's own map has it, anew with each map.
 - `tests/test_vacuum_picture.py` holds the app's side, `web/wasm/test_vacuum_live.mjs` what moves on the glass.
 
 A narrow tile gives way in a fixed order: the word "By area" goes first, then the robot's icon with the battery. The

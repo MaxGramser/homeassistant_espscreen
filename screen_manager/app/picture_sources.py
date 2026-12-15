@@ -394,7 +394,7 @@ class Providers:
     button_image: object = None  # (image id, width, height, align) -> a picture or None
     robot_apart: object = None  # (inbox, entity) -> whether the screen was told where the robot is on its map
     robot_looked: object = None  # (inbox, entity): the screen asks the map for an open card
-    robot_picture: object = None  # (entity) -> (mark, draw(box, ground)) of a floor plan of one's own, or None
+    robot_picture: object = None  # (entity, drawing or None) -> (mark, draw(box, ground)) of a floor plan of one's own, or None
 
     @classmethod
     def of(cls, manager):
@@ -424,7 +424,7 @@ class Providers:
             button_image=lambda image, width, height, align: m.button_images.for_place(image, width, height, align),
             robot_apart=lambda inbox, entity: bool(getattr(m, 'robots_told', {}).get((inbox, entity))),
             robot_looked=(lambda inbox, entity: m.robots.looked(inbox, entity)) if hasattr(m, 'robots') else None,
-            robot_picture=(lambda entity: m.own_maps.drawn(entity)) if hasattr(m, 'own_maps') else None,
+            robot_picture=(lambda entity, drawing=None: m.own_maps.drawn(entity, drawing)) if hasattr(m, 'own_maps') else None,
         )
 
     def state(self, entity):
@@ -642,6 +642,10 @@ class Sources:
         if question.owner.kind != 'tile' and m.robot_looked:
             m.robot_looked(inbox, source.ref)  # an open card: the robot is followed while it is looked at
         own = m.robot_picture(source.ref) if m.robot_picture else None
+        if own and not (m.robot_apart and m.robot_apart(inbox, source.ref)):
+            # It does not draw the robot itself: the picture has it, where the robot's own map has it now.
+            now = await self.snapshots.vacuum(found['e'], found['m'])
+            own = m.robot_picture(source.ref, now[0] if now else None) or own
         if own:
             mark, draw_own = own
 
