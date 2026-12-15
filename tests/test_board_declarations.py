@@ -49,7 +49,7 @@ STILL_HELD = {
         'seeed-reterminal-sticky', 'seeed-sensecap-indicator-d1', 'sunton-8048s070', 'waveshare-esp32s3-35',
         'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'wt32sc01plus',
     ),
-    'i2s_audio': ('crowpanel101', 'crowpanel5p4',),
+    'i2s_audio': ('crowpanel101',),
     'interval': ('reterminald1001',),
     'light': ('guition-jc8048w550c-i', 'waveshare-esp32s3-4b',),
     'logger': (
@@ -58,7 +58,7 @@ STILL_HELD = {
         'sunton-8048s070', 'waveshare-esp32s3-4b', 'waveshare-esp32s3-4v4', 'waveshare-esp32s3-7b', 'waveshare43c',
         'wavesharep47b',
     ),
-    'microphone': ('crowpanel101', 'crowpanel5p4',),
+    'microphone': ('crowpanel101',),
     'motion': ('reterminald1001', 'seeed-reterminal-sticky',),
     'output': (
         'crowpanel101', 'cyd-2432s028', 'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535',
@@ -72,7 +72,7 @@ STILL_HELD = {
     ),
     'script': ('reterminald1001',),
     'sensor': ('reterminald1001', 'seeed-reterminal-sticky',),
-    'speaker': ('crowpanel101', 'crowpanel5p4',),
+    'speaker': ('crowpanel101',),
     'spi': (
         'cyd-2432s028', 'freenove-fnk0104s', 'guition-4848s040', 'guition-jc3248w535', 'hosyond40',
         'seeed-reterminal-sticky', 'waveshare-esp32s3-35', 'waveshare-esp32s3-4b',
@@ -80,7 +80,7 @@ STILL_HELD = {
     ),
     'switch': (
         'crowpanel101', 'reterminald1001', 'seeed-reterminal-sticky', 'seeed-sensecap-indicator-d1', 'tab5',
-        'waveshare-esp32s3-4v4', 'wavesharep4', 'crowpanel5p4',
+        'waveshare-esp32s3-4v4', 'wavesharep4',
     ),
     'text_sensor': ('guition-4848s040', 'guition-jc8012p4a1',),
     'time': ('reterminald1001',),

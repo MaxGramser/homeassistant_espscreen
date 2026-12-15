@@ -43,6 +43,7 @@ Tessera reads the chip's revision when it installs a screen and builds for what 
   - Panel: DE GPIO2, PCLK GPIO3, HSYNC GPIO40, VSYNC GPIO41, red GPIO19 to GPIO15, green GPIO14 to GPIO9, blue GPIO8 to
     GPIO4.
   - Speaker: I2S LRCLK GPIO21, BCLK GPIO22, data GPIO23. Microphone: PDM, clock GPIO24, data GPIO25.
+    Both, and the amplifier enable, are in `packages/hardware/crowpanel5p4-audio.yaml`.
 
 ## What has been tried
 

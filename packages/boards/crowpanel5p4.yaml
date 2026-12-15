@@ -27,10 +27,8 @@ packages:
   camera: !include ../features/camera.yaml
   self_test: !include ../features/self-test.yaml
   snapshot: !include ../features/snapshot.yaml
-  # The loudspeaker and the microphone as the screen's audio (features/audio.yaml), and its amplifier following the
-  # sound (features/audio-amplifier.yaml): its hardware below.
-  audio: !include ../features/audio.yaml
-  audio_amplifier: !include ../features/audio-amplifier.yaml
+  # The speakers with their amplifiers, and the microphone, as the screen's audio: this board's wiring of them.
+  audio: !include ../hardware/crowpanel5p4-audio.yaml
   # The BOOT key, GPIO35, as the standby key: a press puts the screen in standby or wakes it.
   standby_key: !include ../features/standby-key.yaml
 
@@ -69,14 +67,6 @@ substitutions:
   TOUCH_SDA: GPIO45
   TOUCH_SCL: GPIO46
 
-  # The audio (features/audio.yaml): two NS4168 amplifiers on one I2S bus, with no volume register, so the speaker turns
-  # ESPHome's volume down in software, -49 dB at 0 to 0 dB at 1, and a PDM microphone on a bus of its own.
-  AUDIO_DOUT_PIN: GPIO23
-  AUDIO_DIN_PIN: GPIO25
-  AUDIO_DAC_DB_AT_0: "-49"
-  AUDIO_DAC_DB_AT_1: "0"
-  AUDIO_AMPLIFIER: board_speaker_amp
-
 # ============================================================
 # No need to edit below this line.
 # ============================================================
@@ -90,7 +80,7 @@ esp32:
       CONFIG_LCD_RGB_ISR_IRAM_SAFE: "y"
 
 # The STC8 helper chip (I2C 0x2F, on the touch bus) takes a register and a value: 0x1B is the backlight's power, 0x20 its
-# duty from 0 to 100, and 0x1A the amplifiers' enable, low for on.
+# duty from 0 to 100, and 0x1A the amplifiers' enable (hardware/crowpanel5p4-audio.yaml).
 output:
   - platform: template
     id: gpio_backlight_pwm
@@ -105,22 +95,6 @@ output:
           if (id(touch_bus)->write(0x2F, power, 2) == i2c::ERROR_OK &&
               id(touch_bus)->write(0x2F, level, 2) == i2c::ERROR_OK)
             sent = duty;
-
-# The amplifiers; features/audio-amplifier.yaml switches them with the sound.
-switch:
-  - platform: template
-    id: board_speaker_amp
-    internal: true
-    optimistic: true
-    restore_mode: ALWAYS_OFF
-    turn_on_action:
-      - lambda: |-
-          const uint8_t on[2] = {0x1A, 0x00};
-          id(touch_bus)->write(0x2F, on, 2);
-    turn_off_action:
-      - lambda: |-
-          const uint8_t off[2] = {0x1A, 0x01};
-          id(touch_bus)->write(0x2F, off, 2);
 
 # A plain RGB panel with no setup of its own, so ESPHome's mipi_rgb as `model: RPI`, with this board's pins and the
 # timings of Elecrow's ESPHome example.
@@ -160,19 +134,3 @@ touchscreen:
     reset_pin: GPIO36
     interrupt_pin: GPIO42
     update_interval: 20ms
-
-# The amplifiers' I2S bus, and the PDM microphone's, whose clock is the bus's word clock (GPIO24, data GPIO25).
-i2s_audio:
-  - id: ts_speaker_bus
-    i2s_lrclk_pin: GPIO21
-    i2s_bclk_pin: GPIO22
-  - id: ts_mic_bus
-    i2s_lrclk_pin: GPIO24
-
-speaker:
-  - id: !extend ts_speaker_out
-    audio_dac: !remove
-
-microphone:
-  - id: !extend ts_microphone
-    pdm: true
