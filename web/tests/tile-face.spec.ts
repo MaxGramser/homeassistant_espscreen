@@ -2,7 +2,7 @@
 // the card has, at the share of the card it gave, so they stand right at any zoom (docs/EMULATOR_ARCHITECTURE.md,
 // "Parts of a card"). The face itself is stubbed here: stores/faces.ts and plugin-faces.spec.ts hold how it comes.
 import { mount } from "@vue/test-utils";
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Face } from "../src/stores/faces";
 import type { Tile } from "../src/types";
@@ -12,6 +12,10 @@ vi.mock("../src/stores/faces", async (actual) => ({ ...(await actual<typeof impo
 const { default: TileFace } = await import("../src/components/TileFace.vue");
 const { useDocumentStore } = await import("../src/stores/document");
 const { useInspectorStore } = await import("../src/stores/inspector");
+const { useEntitiesStore } = await import("../src/stores/entities");
+const { useFirstDrawingStore } = await import("../src/stores/first-drawing");
+const { domainInfo } = await import("../src/model/layout");
+const { glyph } = await import("../src/model/topbar");
 const { loadLayout } = await import("./helpers/fixtures");
 
 const clock: Tile = { entity: "screen.nightstand", name: "", slot: 0, options: { size: "full" } };
@@ -29,6 +33,21 @@ describe("a tile's card", () => {
     const card = mount(TileFace, { props: { tile: clock, name: "Clock", editable: true } });
     expect(card.find(".face-wait .nm").text()).toBe("Clock");
     expect(card.find("canvas").exists()).toBe(false);
+  });
+
+  it("stands with its icon, its name and what it is where nothing can be drawn", async () => {
+    const first = useFirstDrawingStore(), tile: Tile = { entity: "light.a", name: "", slot: 0, id: "a" };
+    const card = mount(TileFace, { props: { tile, name: "Ceiling", editable: true } });
+    expect(card.find(".face-wait.named").exists()).toBe(false);
+    first.without = true;
+    await nextTick();
+    expect(card.find(".named .nm").text()).toBe("Ceiling");
+    expect(card.find(".named small").text()).toBe(domainInfo("light.a")[0]);
+    expect(card.find(".named .mdi").text()).toBe(glyph(useEntitiesStore().tileIconCp(tile)));
+    // Drawn after all: the firmware's own card.
+    face.value = drawn({});
+    await nextTick();
+    expect([card.find(".named").exists(), card.find("canvas").exists()]).toEqual([false, true]);
   });
 
   it("lays its icon and name where the firmware drew them, as shares of the card", async () => {

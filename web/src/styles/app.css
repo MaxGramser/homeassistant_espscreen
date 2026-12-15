@@ -568,6 +568,11 @@ a:hover { text-decoration: underline; }
 .face-wait.still { animation: none; opacity: 0.9; }
 .face-wait.still .words { display: grid; min-width: 0; }
 .face-wait.still b { font-weight: 600; color: var(--glass-ink-soft); }
+/* Nothing can be drawn in this browser: its icon, its name and what it is, enough to lay a page out by. */
+.face-wait.named { opacity: 1; gap: 7px; padding: 4px 7px; }
+.face-wait.named .mdi { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; }
+.face-wait.named .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: break-word; hyphens: auto; font-size: 11px; line-height: 1.25; }
+.face-wait.named small { font-size: 10px; }
 .face-wait.still small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A plugin's tile the preview has no code for: which tile stands here, in the page's own colours. */
 .face-unseen { position: absolute; inset: 0; border-radius: inherit; display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: var(--glass-card);

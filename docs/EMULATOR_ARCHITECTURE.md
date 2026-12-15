@@ -544,8 +544,8 @@ not matter. A download that fails is said as well, and is asked again by itself.
 (800 KB as Home Assistant packs it) the page shows the Tessera mark (`web/index.html`).
 
 **Without the firmware the editor still works.** In a browser that cannot run it, or where its files never arrive, that
-message stands for six seconds and then goes (`first.without`): every tile is a card with its name, which is dragged,
-resized, added and sent as ever, and the firmware is tried again behind it. Checked in Chrome with WebAssembly taken
+message stands for six seconds and then goes (`first.without`): every tile is a card with its icon in the colours
+of its kind, its name and what it is (`TileFace.vue` `known`), which is dragged, resized, added and sent as ever, and the firmware is tried again behind it. Checked in Chrome with WebAssembly taken
 away (2026-12-15). Pictures of every kind of tile made ahead were weighed for this and left: 36 kinds in four sizes, two
 looks and 22 profiles are some 6,300 pictures of about 3 KB, 18 MB in one language, beside the 2.4 MB the firmware is, and
 they would carry another tile's name and value. Should the need show, the same firmware under Node draws the home's own
