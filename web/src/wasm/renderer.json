@@ -40,6 +40,15 @@
       ]
     },
     {
+      "key": "lanbonl8",
+      "dpi": 143,
+      "look": "compact",
+      "tier": "full",
+      "boards": [
+        "lanbonl8"
+      ]
+    },
+    {
       "key": "freenovefnk0104s",
       "dpi": 144,
       "look": "standard",

@@ -1,12 +1,12 @@
 {
  "firmware": {
   "full": {
-   "binary": "assets/firmware_preview-DDGcJ36r.bin",
-   "script": "assets/firmware_preview-script-BeePOz8D.bin"
+   "binary": "assets/firmware_preview-DqoeqLGC.bin",
+   "script": "assets/firmware_preview-script-wACU1aZH.bin"
   },
   "lite": {
-   "binary": "assets/firmware_preview_lite-DZYVCnSN.bin",
-   "script": "assets/firmware_preview_lite-script-DTQ_JkqS.bin"
+   "binary": "assets/firmware_preview_lite-Bg9TXuCr.bin",
+   "script": "assets/firmware_preview_lite-script-B_46fcnU.bin"
   }
  },
  "fonts": {
@@ -14,6 +14,7 @@
   "reterminale1001": "assets/fonts-reterminale1001-DfQMu9eo.bin",
   "waveshare7": "assets/fonts-waveshare7-lzOvCzMA.bin",
   "cyd": "assets/fonts-cyd-fGsBSUci.bin",
+  "lanbonl8": "assets/fonts-lanbonl8-DAR5ILyA.bin",
   "freenovefnk0104s": "assets/fonts-freenovefnk0104s-DIUqOWjg.bin",
   "hosyond40": "assets/fonts-hosyond40-DiEgusX0.bin",
   "jc8012p4a1v3": "assets/fonts-jc8012p4a1v3--IX9HXzK.bin",
@@ -49,6 +50,10 @@
   {
    "key": "cyd",
    "tier": "lite"
+  },
+  {
+   "key": "lanbonl8",
+   "tier": "full"
   },
   {
    "key": "freenovefnk0104s",
