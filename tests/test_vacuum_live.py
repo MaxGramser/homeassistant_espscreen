@@ -139,6 +139,16 @@ class Laid(unittest.IsolatedAsyncioTestCase):
             await again.once()
             self.near(again, (140, 80))
 
+    async def test_at_rest_on_the_same_spot_is_exact_and_kept(self):
+        # A run ends in the dock: the pair at rest says what the run's last one said, and that it is exact.
+        fix = vacuum_live.Fix((800, 640))
+        place = place_of((60, 40))
+        where = (place['x'], place['y'])
+        self.assertTrue(fix.add((60.5, 40.5), where, 50, False))
+        self.assertFalse(fix.add((60.5, 40.5), where, 50, False))
+        self.assertTrue(fix.add((60.5, 40.5), where, 50, True))
+        self.assertTrue(fix.exact)
+
     async def test_a_place_off_the_map_is_no_place(self):
         house = House()
         await house.once()

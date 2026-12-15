@@ -59,6 +59,7 @@ class Fix:
         """The robot is drawn at `drawn` (cells of the whole picture) and says it is at `place` (its own measure).
         Whether this changed what is known."""
         pair, before = (drawn[0] - place[0] / per_cell, drawn[1] + place[1] / per_cell), self.offset()
+        was = self.exact
         if self.exact and not stands:
             # A run only checks what a robot at rest said: far off twice, and the map lies elsewhere now.
             far = max(abs(pair[0] - before[0]), abs(pair[1] - before[1])) > FAR_CELLS
@@ -69,7 +70,7 @@ class Fix:
         elif stands and not self.exact:
             self.pairs, self.exact = [], True
         self.pairs = [*self.pairs, pair][-PAIRS:]
-        return self.offset() != before
+        return self.offset() != before or self.exact != was  # exact on the same spot is news too: it is kept
 
     def offset(self):
         if not self.pairs:
