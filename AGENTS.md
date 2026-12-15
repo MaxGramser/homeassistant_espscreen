@@ -59,6 +59,8 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | change how a cover (curtain, blind, shutter, gate) is drawn, which side it closes from, or how it moves under a finger | docs/COVERS.md | `catalogue/cover.yaml` `drawn`, `cover_look.h`, `cover_motion.h`, `cover_scene.h`, `cover_view_lvgl.h` |
 | add or change a clock face (on a clock tile or the screensaver) | docs/CLOCK_FACES.md | `module_clock_faces.cpp`, `catalogue/screen.yaml`, `LIBRARY_FACES` in `screen_manager/app/screen_saver.py`, `tools/render/clock_study.py` |
 | change the energy history (a period of the house's use, its solar, its devices) | docs/ENERGY_HISTORY.md | `screen_manager/app/energy_history.py`, `energy_history.h`, `module_energy_history.cpp` |
+| make an icon move, or change how one moves | docs/MOTION.md, "An icon that moves" | `living_icon.h`, `module_living_icons.cpp`, `tests/test_living_icon.cpp` |
+| change the floor a robot drives on, its place on its own map, or what a tile says while it starts | docs/VACUUM.md | `robot_floor.h`, `map_robot.h`, `vacuum_live.h`, `screen_manager/app/vacuum_live.py` |
 | make something move, dim the page behind an overlay, or change the whole glass at once | docs/MOTION.md | `screen_motion.h`, `glass::veil`, `sheet_motion.h`, `hw::Caps::motion` |
 | change what differs between a glass that is lit and a glass of ink, or add a part a card asks for (a disc that says a state, a mark, a part that waits) | docs/GLASS_KINDS.md | `glass_kind.h`, `theme_parts.h`, `theme_lit.h`, `theme_ink.h`, `tests/test_glass_kinds.py` |
 | give a board a glass of e-paper, or change how one prints, its inks or a slider on it | docs/PAPER.md | `components/paper_glass/`, `still_glass_lvgl.h`, `level_bar.h`, the ink table in `theme.h` |

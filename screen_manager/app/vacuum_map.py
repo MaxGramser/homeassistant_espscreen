@@ -82,6 +82,10 @@ class Drawing:
         box = image.getchannel('A').getbbox()
         self.full = image.crop(box) if box else image
         self.g = grid(self.full)
+        # The whole picture's size and where the drawn part begins in it, in cells: what a robot's place is laid on.
+        self.canvas = (image.width, image.height)
+        self.corner = ((box[0] if box else 0) / self.g, (box[1] if box else 0) / self.g)
+        self.robot_at = None
         small = self.full.resize((max(1, self.full.width // self.g), max(1, self.full.height // self.g)), Image.Resampling.NEAREST)
         self.w, self.h = small.size
         cells = list(small.get_flattened_data() if hasattr(small, 'get_flattened_data') else small.getdata())
@@ -112,6 +116,7 @@ class Drawing:
         if robot:
             xs, ys = [i % w for i in robot], [i // w for i in robot]
             self.robot = (min(xs) - 3, min(ys) - 3, max(xs) + 3, max(ys) + 3)
+            self.robot_at = (self.corner[0] + (min(xs) + max(xs) + 1) / 2, self.corner[1] + (min(ys) + max(ys) + 1) / 2)
         fixed = list(cells)
         for _, part in others:
             for i in part:
@@ -140,14 +145,40 @@ class Drawing:
         x, y = i % self.w, i // self.w
         return self.robot[0] <= x <= self.robot[2] and self.robot[1] <= y <= self.robot[3]
 
-    def styled(self, dark):
-        """The map in the screen's look, at its full size (RGBA): made once per look, whatever sizes are asked of it."""
-        cache = self.__dict__.setdefault('_styled', {})
-        if bool(dark) not in cache:
-            cache[bool(dark)] = self._styled_once(dark)
-        return cache[bool(dark)]
+    def styled(self, dark, bare=False):
+        """The map in the screen's look, at its full size (RGBA): made once per look, whatever sizes are asked of it.
+        `bare`: without the robot, for a screen that draws it there itself (vacuum_live.py)."""
+        cache, key = self.__dict__.setdefault('_styled', {}), (bool(dark), bool(bare))
+        if key not in cache:
+            cache[key] = self._styled_once(dark, bare)
+        return cache[key]
 
-    def _styled_once(self, dark):
+    def _without_robot(self):
+        """The cells with the floor drawn on under the robot and its dock's mark: what is no room and no wall around it
+        takes the room it lies in (a room at both its sides, or over and under it), and is empty where it lies outside."""
+        cells, w, h = list(self.cells), self.w, self.h
+        rooms = set(self.rooms)
+        solid = lambda c: c in rooms or c == self.walls
+        x0, y0, x1, y1 = self.robot
+        reach = 6
+        spots = [(x, y) for y in range(max(0, y0 - reach), min(h, y1 + reach + 1)) for x in range(max(0, x0 - reach), min(w, x1 + reach + 1))
+                 if not solid(self.cells[y * w + x])]
+
+        def first(x, y, dx, dy):
+            while 0 <= x < w and 0 <= y < h:
+                if solid(self.cells[y * w + x]):
+                    return self.cells[y * w + x]
+                x, y = x + dx, y + dy
+            return None
+        for x, y in spots:
+            left, right, up, down = first(x, y, -1, 0), first(x, y, 1, 0), first(x, y, 0, -1), first(x, y, 0, 1)
+            inside = [a for a, b in ((left, right), (right, left), (up, down), (down, up)) if a in rooms and b is not None]
+            if sum(c is not None for c in (left, right, up, down)) < 3:
+                inside = []  # open to more than one side: outside the walls
+            cells[y * w + x] = Counter(inside).most_common(1)[0][0] if inside else (0, 0, 0, 0)
+        return cells
+
+    def _styled_once(self, dark, bare=False):
         from PIL import Image, ImageFilter
         if not self.flat:
             return self.full
@@ -155,7 +186,8 @@ class Drawing:
         tint = {c: palette['rooms'][k % len(palette['rooms'])] + (255,) for k, c in enumerate(self.rooms)}
         walls, mass = palette['walls'] + (255,), palette['mass'] + (255,)
         out = []
-        for i, c in enumerate(self.cells):
+        bare = bare and self.robot is not None
+        for i, c in enumerate(self._without_robot() if bare else self.cells):
             if i in self.inner:
                 out.append(mass)
             elif c == self.walls:
@@ -168,7 +200,7 @@ class Drawing:
         image = image.resize((self.w * g, self.h * g), Image.Resampling.NEAREST)
         if g > 1:
             image = image.filter(ImageFilter.ModeFilter(g + 1))
-        if self.robot:
+        if self.robot and not bare:
             # The robot as the integration drew it, at its full size, over the cleaned map.
             full, px = self.full.load(), image.load()
             ground = set(self.rooms) | {self.walls}
@@ -190,11 +222,11 @@ def read(raw):
         return Drawing(source.convert('RGBA'))
 
 
-def render(drawing, box, background, dark):
+def render(drawing, box, background, dark, bare=False):
     """A 24-bit BMP of exactly `box` (width, height): the map fitted in the middle, on `background` (0xRRGGBB, the card's
     colour, which the map's empty parts take)."""
     from PIL import Image
-    image = drawing.styled(dark)
+    image = drawing.styled(dark, bare)
     width, height = box
     scale = min(width / image.width, height / image.height)
     size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))

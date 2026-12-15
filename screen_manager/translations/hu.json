@@ -287,6 +287,7 @@
       "pause_cleaning": "Takarítás szüneteltetése",
       "pause": "Szünet",
       "resume": "Folytatás",
+      "starting": "Indítás…",
       "start_cleaning": "Takarítás indítása",
       "clean": "Takarítás",
       "dock": "Dokkoló",
@@ -1256,7 +1257,9 @@
           "map": "Térkép",
           "rooms": "Szobák kiválasztása",
           "routines": "Rutinok",
-          "map_rooms": "Térkép és szobák"
+          "map_rooms": "Térkép és szobák",
+          "floor": "Padló",
+          "floor_wood": "Fapadló"
         },
         "cover": {
           "buttons": "Nyitás, állj, zárás",

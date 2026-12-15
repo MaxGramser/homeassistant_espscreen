@@ -16,6 +16,7 @@
 #include "optimistic.h"
 #include "energy_card.h"
 #include "calendar_card.h"
+#include "vacuum_live.h"
 #include "vacuum_model.h"
 #include "roomy.h"
 #ifdef SD_MOD_TEXT_CARD
@@ -464,7 +465,8 @@ struct Extra {
            media_source.empty() && media_repeat.empty() && media_sources.empty() && media_shuffle < 0 && !media_features &&
            speaker_flags.empty() && speaker_volumes.empty() && media_inputs.empty() && media_input.empty() && media_target.empty() &&
            !has_ground && !ground_known && !media_library && fav_kind.empty() && fav_source.empty() && fav_mark.empty() &&
-           fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() && plugin_state.empty() && plugin_entity.empty()
+           fav_glyph.empty() && !fav_playing && !energy && !calendar && plugin_options.empty() && plugin_state.empty() && plugin_entity.empty() &&
+           !vacuum  // a robot that is not charging and has no rows of its own still has its map and its rooms
 #ifdef SD_MOD_TEXT_CARD
            && !text  // a template tile's rows, even an empty list: "nothing to say" hides the card
 #endif
@@ -899,7 +901,7 @@ struct Tile {
     if (d == "cover") return state != "closed";
     if (d == "person") return state != "not_home";
     if (d == "media_player") return state != "standby";
-    if (d == "vacuum") return state != "idle" && state != "docked" && state != "paused";
+    if (d == "vacuum") return (state != "idle" && state != "docked" && state != "paused") || vacuum_live::starting(entity, state);
     if (d == "timer") return state == "active";
     if (d == "camera") return state == "streaming" || state == "recording";
     if (d == "alarm_control_panel") return state != "disarmed";

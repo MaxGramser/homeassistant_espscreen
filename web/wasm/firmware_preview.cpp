@@ -380,7 +380,16 @@ int preview_show(int target) {
   return 1;
 }
 // 1: names and lines too long for their room stand still at their beginning; 0: they roll by, as on a screen.
-void preview_still(int on) { lines_held = on != 0; }
+// What moves by itself (an icon at work, a robot on its floor) stands at its first drawing with them.
+void preview_still(int on) {
+  const bool hold = on != 0;
+  if (hold != screen_motion::held) {
+    screen_motion::held = hold;
+    for (size_t i = 0; i < runtime_tiles::model.count; ++i) runtime_tiles::refresh_tile(i, redraw_log::TileWhy::state);
+    runtime_tiles::redraw_detail();
+  }
+  lines_held = hold;
+}
 // One step of the firmware. 1 when something on the glass was drawn anew, so its owner copies a frame only then.
 int preview_render() {
   // The plugins' moments, as packages/core.yaml gives them: ready once the interface is up, then every 250 ms.

@@ -646,6 +646,14 @@ constexpr uint32_t GATE = 0x7B858E, ALUMINIUM = 0xB9BEC3, DOOR = 0xEFEFED;
 constexpr uint32_t LAMP = 0xFFC978;  // a lit window far away at night
 constexpr uint32_t UNLIT = 0x000000, BRIGHT = 0xFFFFFF;  // what a colour is mixed with in shade and in light
 }  // namespace scene
+// The floor a robot vacuum drives on and the robot itself, seen from above (docs/VACUUM.md, "A floor"), in the light and
+// the dark look: the robot's body, rim, turret and eye, its dock, the shadow, and the planks of the wooden floor, as they
+// lie, under the robot's lanes one way and back, their dust and their joints.
+struct Floor { uint32_t body, rim, top, lens, dock, dock_line, shade, plank, plank_clean, plank_clean_back, plank_dust, plank_shade; };
+constexpr Floor floor_drawn[] = {
+  {0xFFFFFF, 0x9FB1BC, 0xE3EBEF, 0x6F8592, 0x5C6870, 0x8C99A1, 0x1B2A33, 0xDDBE97, 0xFFF3DF, 0xF6E2C4, 0x7A6248, 0x3A2A1A},
+  {0xB4BDC3, 0x727F87, 0xC9D0D4, 0x46525A, 0x2A2E32, 0x6C777E, 0x1B2A33, 0x5A4837, 0x8A7257, 0x7B654C, 0x2A2119, 0x1A120A}};
+constexpr uint32_t FLOOR_LIGHT = 0x17B8A6;  // the robot's own light while it works
 // The cloth of a cover in one of the named colours: the button's full colour, a little quieter, as a dyed cloth is.
 inline uint32_t fabric(const std::string &name) {
   for (const auto &s : KEY_SWATCHES) if (name == s.name) return mix(name == "purple" ? ha::PURPLE : s.key, 0x8A8A8A, 214);

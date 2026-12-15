@@ -1,0 +1,72 @@
+// A robot on its own map (map_robot.h) and what a screen keeps of it (vacuum_live.h).
+#define SD_MOD_VACUUM_CARD
+#include "components/smart_display/map_robot.h"
+#include "components/smart_display/vacuum_live.h"
+#include <cassert>
+#include <cstdio>
+
+constexpr float DT = 1 / 30.0f;
+int main() {
+  using robot_floor::length; using robot_floor::sub;
+  map_robot::Map m;
+  assert(m.size(420, 160, 1.97f, 11) && !m.size(420, 160, 1.97f, 11) && m.size(420, 164, 1.97f, 11));
+  // The picture is fitted in the middle of its room, as the app draws it.
+  assert(std::fabs(m.pw / m.ph - 1.97f) < 0.01f && std::fabs(m.px * 2 + m.pw - 420) < 0.01f && m.py >= 0);
+  // The first place is where it stands; a new one is driven to in the time between two, at one pace, and then it waits.
+  m.report(0.7f, 0.1f);
+  const auto first = m.robot.at;
+  assert(length(sub(first, m.place(0.7f, 0.1f))) < 0.01f);
+  for (int i = 0; i < 90; ++i) m.step(DT, true, false, true);
+  m.report(0.4f, 0.2f);
+  float most = 0;
+  int steps = 0;
+  while (length(sub(m.robot.at, m.place(0.4f, 0.2f))) > 0.05f) {
+    const auto was = m.robot.at;
+    m.step(DT, true, false, true);
+    most = std::max(most, length(sub(m.robot.at, was)));
+    assert(++steps < 200);
+  }
+  assert(steps > 80 && steps < 110);                                            // about three seconds
+  assert(most < length(sub(m.place(0.4f, 0.2f), first)) / steps * 1.2f);        // evenly
+  for (int i = 0; i < 60; ++i) m.step(DT, true, false, true);
+  assert(length(sub(m.robot.at, m.place(0.4f, 0.2f))) < 0.05f);                 // nothing is guessed past it
+  // It left a lane, and a tile made again draws the same one from its places.
+  auto sum = [](const map_robot::Map &x) { long n = 0; for (auto v : x.lane) n += v > 127; return n; };
+  map_robot::Map again;
+  again.size(420, 164, 1.97f, 11);
+  again.wipe(again.place(0.7f, 0.1f), again.place(0.4f, 0.2f));
+  assert(sum(m) > 500 && std::labs(sum(m) - sum(again)) < sum(m) / 10);
+  // At rest with its light out it needs no clock.
+  for (int i = 0; i < 60; ++i) m.step(DT, false, false, false);
+  assert(!m.moving(false, false) && m.moving(true, false) && m.moving(false, true));
+
+  // ---- asked to start ----
+  namespace vl = vacuum_live;
+  vl::asked("vacuum.a", "vacuum.start", "docked", 1000);
+  assert(vl::starting("vacuum.a", "docked") && !vl::starting("vacuum.b", "docked"));
+  vl::said("vacuum.a", "docked");                     // the same word again is no answer
+  assert(vl::starting("vacuum.a", "docked"));
+  vl::asked("vacuum.a", "vacuum.locate", "docked", 1500);
+  assert(vl::starting("vacuum.a", "docked"));
+  vl::said("vacuum.a", "cleaning");
+  assert(!vl::starting("vacuum.a", "cleaning") && !vl::starting("vacuum.a", "docked"));
+  vl::asked("vacuum.a", "vacuum.clean_area", "paused", 2000);
+  vl::asked("vacuum.a", "vacuum.return_to_base", "paused", 3000);  // called back
+  assert(!vl::starting("vacuum.a", "paused"));
+  vl::asked("vacuum.a", "vacuum.start", "docked", 5000);
+  assert(vl::expired(5000 + vl::GIVES_UP).empty());
+  assert(vl::expired(5001 + vl::GIVES_UP).size() == 1 && !vl::starting("vacuum.a", "docked"));
+  // ---- its places ----
+  assert(!vl::place("vacuum.a"));
+  vl::found("vacuum.a", 7000, 900, 1970, false);
+  vl::begins("vacuum.a");
+  for (int i = 0; i < 5; ++i) vl::found("vacuum.a", 7000 - i * 100, 900, 1970, true);
+  assert(vl::place("vacuum.a")->lane.size() == 5 && vl::place("vacuum.a")->run == 1);   // a place said twice counts once
+  vl::begins("vacuum.a");
+  assert(vl::place("vacuum.a")->lane.size() == 1 && vl::place("vacuum.a")->run == 2);
+  for (int i = 0; i < 4000; ++i) vl::found("vacuum.a", i, i, 1970, true);
+  assert(vl::place("vacuum.a")->lane.size() == vl::MOST);
+  vl::lost("vacuum.a");
+  assert(!vl::place("vacuum.a"));
+  puts("map robot: driven between two reports, never past the last, its lane, its start and its places");
+}

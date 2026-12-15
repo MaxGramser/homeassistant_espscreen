@@ -533,6 +533,15 @@ inline bool climate_setpoint(const Tile &t) {
   if (water_heater(t)) return t.supported & feature::WATER_TEMPERATURE;
   return humidifier(t) || (t.supported & (feature::CLIMATE_TEMPERATURE | feature::CLIMATE_RANGE));
 }
+// Whether a thermostat or a robot is at work, which its icon shows by moving: what Home Assistant says it does, and for a
+// device that does not say (no `hvac_action`) the mode it is in. A room at its temperature rests.
+inline bool at_work(const Tile &t) {
+  const auto d = t.domain();
+  if (d == "vacuum") return t.state == "cleaning" || t.state == "returning" || vacuum_live::starting(t.entity, t.state);
+  if (d != "climate" || t.state == "off" || !t.available()) return false;
+  const auto &does = t.extra().hvac_action;
+  return does.empty() || (does != "idle" && does != "off");
+}
 // The icon of a mode, as Home Assistant's own thermostat card draws it.
 inline const char *climate_mode_icon(const std::string &mode) {
   if (mode == "heat") return glyph::FIRE;
@@ -905,6 +914,7 @@ inline const char *binary_state_text(const std::string &device_class, bool on) {
 // Status line beside a control panel: what Home Assistant shows under the name.
 inline std::string status_text(const Tile &t) {
   auto d = t.domain();
+  if (d == "vacuum" && vacuum_live::starting(t.entity, t.state)) return screen_text::tr(screen_text::txt::vacuum_starting);
   if (d == "humidifier") return climate_card_status(t, true);
   if (degrees(t)) {
     std::string text = climate_action_text(t.extra().hvac_action);

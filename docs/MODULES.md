@@ -50,7 +50,7 @@ preview's build compiles each (`modules.units_of`); ESPHome compiles every file 
 screen's hello (`features.add(...)`) inside the module's `#ifdef`, and nowhere else, so a lite screen never says one.
 The add-on checks the feature before it sends what only the module draws. A feature is named for what the screen does,
 not always for its module: the module todo says `todo_card`, cover_groups says `group_covers`, and vacuum_card says
-`vacuum_card` and `vacuum_tile`. A module that needs no answer of its own says none: dock, whose page left out of it
+`vacuum_card`, `vacuum_tile`, `vacuum_floor` and `vacuum_live`. A module that needs no answer of its own says none: dock, whose page left out of it
 says `"dock": false` in its own message, which a screen without the module reads past.
 
 Its code lives in `components/smart_display/module_<name>.h` (and a `module_<name>.cpp` if it needs one, wrapped
@@ -95,7 +95,12 @@ the add-on and the editor offer a module's options only on boards that have it.
 - **vacuum_card** (full): the vacuum card with the robot's map, cleaning per room and the robot's routines
   (docs/VACUUM.md, `module_vacuum_card.cpp` with its header). Its screens say `vacuum_card` in their hello and ESP Screens sends them the
   card's block (`vc`); lite keeps the card it had (`render_vacuum_detail`). The same module draws a robot's larger tile
-  (`module_vacuum_tile.cpp`): its hello says `vacuum_tile` too, and any other screen gets the tile's keys instead.
+  (`module_vacuum_tile.cpp`): its hello says `vacuum_tile` too, and any other screen gets the tile's keys instead. What
+  moves on that tile is its third unit, `module_vacuum_floor.cpp`: the floor a robot drives on (`vacuum_floor`) and the
+  robot over its own map (`vacuum_live`). A glass of ink says neither (`MOVING` in `modules.py`).
+- **living_icons** (full): an icon that moves while what it stands for is at work, and the pill that slides along a
+  thermostat's modes (docs/MOTION.md, "An icon that moves", `module_living_icons.cpp` with its header). It says nothing in
+  its hello: the app sends both the same. Lite keeps the font's letters and a pill that stands, pixel for pixel as before.
 - **cover_groups** (full): a cover group's page, a card per cover (`module_cover_groups.h`, included by
   `group_page.h`), behind a key on the group's cover card where a light group's lamps key stands (on its colour card,
   or beside the power key on its light card when the group only dims or switches, GitHub #458) (docs/RESPONSIVE.md,

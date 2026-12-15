@@ -1,0 +1,90 @@
+#pragma once
+// What a screen knows of a robot beside its state (docs/VACUUM.md): that it was asked to start, and where it is on its
+// map. Both are kept by entity, so every tile of a robot says the same and a tile that is made again goes on.
+//
+// A robot asked to start. Home Assistant answers at once, the robot leaves its dock first, and its integration asks it how
+// it is twice a minute: a Roborock S8 said "cleaning" 29 seconds after the tap (2026-12-15), and for all that time the
+// tile stood as if nothing had come through. So it says "Starting..." from the tap until the robot says anything else,
+// Home Assistant refuses, or a minute passed.
+// Of the module vacuum_card, so only on a board with 8 MB of flash or more: a lite screen keeps none of it and shows what
+// Home Assistant says, as it did.
+// Pure: tests/test_map_robot.cpp.
+#if __has_include("esphome/core/defines.h")
+#include "esphome/core/defines.h"
+#endif
+#include <cstdint>
+#include <string>
+#include <utility>
+#include <vector>
+#include "roomy.h"
+#include "sd_global.h"
+
+namespace vacuum_live {
+#ifdef SD_MOD_VACUUM_CARD
+constexpr uint32_t GIVES_UP = 60000;
+struct Start { std::string entity, from; uint32_t at; };
+SD_GLOBAL std::vector<Start> starts;
+
+inline void forget(const std::string &entity) {
+  for (size_t i = 0; i < starts.size();) if (starts[i].entity == entity) starts.erase(starts.begin() + i); else ++i;
+}
+// An action went out for a robot that says `state`.
+inline void asked(const std::string &entity, const std::string &service, const std::string &state, uint32_t now) {
+  if (service == "vacuum.locate" || service == "vacuum.set_fan_speed") return;
+  forget(entity);
+  if (service == "vacuum.start" || service == "vacuum.clean_area") starts.push_back({entity, state, now});
+}
+inline bool starting(const std::string &entity, const std::string &state) {
+  for (const auto &s : starts) if (s.entity == entity) return s.from == state;
+  return false;
+}
+// A report of the robot's state: anything but what it said at the tap ends the wait.
+inline void said(const std::string &entity, const std::string &state) {
+  if (!starts.empty() && !starting(entity, state)) forget(entity);
+}
+// The waits that took too long are over; their robots.
+inline std::vector<std::string> expired(uint32_t now) {
+  std::vector<std::string> out;
+  for (const auto &s : starts) if (now - s.at > GIVES_UP) out.push_back(s.entity);
+  for (const auto &e : out) forget(e);
+  return out;
+}
+
+// Where a robot is, in ten-thousandths of its map's picture, with the places of this run.
+using Spot = std::pair<uint16_t, uint16_t>;
+constexpr size_t MOST = 1600;  // places of a run: more than an hour at one in three seconds
+struct Place {
+  std::string entity;
+  Spot at;
+  uint16_t ratio = 1000;  // the picture's width to its height, in thousandths
+  uint32_t run = 0;       // counts the runs: another number is another lane
+  std::vector<Spot, roomy::Allocator<Spot>> lane;
+};
+SD_GLOBAL std::vector<Place> places;
+inline const Place *place(const std::string &entity) {
+  for (const auto &p : places) if (p.entity == entity) return &p;
+  return nullptr;
+}
+inline void lost(const std::string &entity) {
+  for (size_t i = 0; i < places.size(); ++i) if (places[i].entity == entity) { places.erase(places.begin() + i); return; }
+}
+inline void found(const std::string &entity, uint16_t x, uint16_t y, uint16_t ratio, bool cleans) {
+  Place *p = nullptr;
+  for (auto &each : places) if (each.entity == entity) p = &each;
+  if (!p) { if (places.size() >= 4) places.erase(places.begin()); places.emplace_back(); p = &places.back(); p->entity = entity; }
+  p->at = {x, y};
+  p->ratio = ratio;
+  if (cleans && (p->lane.empty() || p->lane.back() != p->at) && p->lane.size() < MOST) p->lane.push_back(p->at);
+}
+// A run begins: the floor is not clean yet.
+inline void begins(const std::string &entity) {
+  for (auto &p : places) if (p.entity == entity) { p.lane.clear(); p.lane.push_back(p.at); ++p.run; }
+}
+#else
+inline void asked(const std::string &, const std::string &, const std::string &, uint32_t) {}
+inline void forget(const std::string &) {}
+inline void said(const std::string &, const std::string &) {}
+inline void begins(const std::string &) {}
+inline constexpr bool starting(const std::string &, const std::string &) { return false; }
+#endif
+}  // namespace vacuum_live

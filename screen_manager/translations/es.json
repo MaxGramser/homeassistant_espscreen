@@ -287,6 +287,7 @@
       "pause_cleaning": "Pausar limpieza",
       "pause": "Pausa",
       "resume": "Reanudar",
+      "starting": "Iniciando…",
       "start_cleaning": "Iniciar limpieza",
       "clean": "Limpiar",
       "dock": "Base",
@@ -1256,7 +1257,9 @@
           "map": "Mapa",
           "rooms": "Elegir habitaciones",
           "routines": "Rutinas",
-          "map_rooms": "Mapa y habitaciones"
+          "map_rooms": "Mapa y habitaciones",
+          "floor": "Suelo",
+          "floor_wood": "Suelo de madera"
         },
         "cover": {
           "buttons": "Abrir, detener, cerrar",

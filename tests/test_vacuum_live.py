@@ -1,0 +1,234 @@
+"""Where a robot is on its map while it cleans (screen_manager/app/vacuum_live.py): laid on the picture by itself, asked
+only while it drives and is looked at, and told to the screens that draw it there."""
+import asyncio
+import io
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'screen_manager/app'))
+import vacuum_live  # noqa: E402
+import vacuum_map  # noqa: E402
+
+WALL, ROOM, OTHER, WHITE, HALO = (93, 109, 126, 255), (133, 193, 233, 255), (215, 137, 125, 255), (255, 255, 255, 255), (170, 255, 240, 255)
+CELL = 4
+
+
+def picture(robot, canvas=(200, 160), halo=False):
+    """A robot's map as an integration draws it: two rooms in their walls, and the robot as a white disc at a cell of it."""
+    from PIL import Image
+    w, h = canvas
+    cells = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    px = cells.load()
+    for x in range(40, 161):
+        for y in range(30, 121):
+            edge = x in (40, 100, 160) or y in (30, 120)
+            px[x, y] = WALL if edge else ROOM if x < 100 else OTHER
+    rx, ry = robot
+    if halo:
+        for x in range(rx - 6, rx + 7):
+            for y in range(ry - 9, ry + 1):
+                if (x - rx) ** 2 + (y - ry + 3) ** 2 <= 36 and px[x, y] != WALL:
+                    px[x, y] = HALO
+    for x in range(rx - 4, rx + 5):
+        for y in range(ry - 4, ry + 5):
+            if (x - rx) ** 2 + (y - ry) ** 2 <= 16:
+                px[x, y] = WHITE
+    out = io.BytesIO()
+    cells.resize((w * CELL, h * CELL), Image.Resampling.NEAREST).save(out, 'PNG')
+    return vacuum_map.read(out.getvalue())
+
+
+def place_of(cell):
+    """What a robot on that cell says: 50 a cell, from a corner of its own, up."""
+    return {'x': (cell[0] + 0.5 + 460) * 50, 'y': (600 - cell[1] - 0.5) * 50}
+
+
+class House:
+    def __init__(self, folder=None, platform='roborock'):
+        self.where, self.state, self.mark, self.drawn = (60, 40), 'docked', 'one', (60, 40)
+        self.asked, self.told, self.now, self.answers, self.platform = 0, [], 1000.0, True, platform
+        self.canvas = (200, 160)
+        self.robots = vacuum_live.Robots(folder, self.ask, self.drawing, lambda entity: self.state, lambda entity: self.platform, self.push, clock=lambda: self.now)
+
+    async def ask(self, domain, service, entity):
+        self.asked += 1
+        self.last = (domain, service)
+        if not self.answers:
+            raise RuntimeError('Something went wrong creating the map')
+        return {entity: place_of(self.where)}
+
+    async def drawing(self, entity):
+        return 'image.map', self.mark, picture(self.drawn, self.canvas)
+
+    async def push(self, inbox, message):
+        self.told.append((inbox, message))
+        return True
+
+    async def once(self):
+        """One question, as the loop asks it."""
+        if await self.robots.locate('vacuum.robot'):
+            await self.robots.tell('vacuum.robot')
+
+    def cell(self):
+        """The cell `at` points to, in the whole picture."""
+        at = self.robots.at('vacuum.robot')
+        drawing = self.robots.drawn['vacuum.robot'][1]
+        return (at[0] / 10000 * drawing.w + drawing.corner[0], at[1] / 10000 * drawing.h + drawing.corner[1])
+
+
+class Laid(unittest.IsolatedAsyncioTestCase):
+    def near(self, house, cell, by=0.6):
+        x, y = house.cell()
+        self.assertLessEqual(max(abs(x - cell[0] - 0.5), abs(y - cell[1] - 0.5)), by, (x, y, cell))
+
+    async def test_at_rest_one_answer_lays_the_robot_on_its_map(self):
+        house = House()
+        self.assertIsNone(house.robots.at('vacuum.robot'))
+        await house.once()
+        self.near(house, (60, 40))
+        self.assertEqual(house.last, ('roborock', 'get_vacuum_current_position'))
+        # It drives, and no new picture of the map is needed to see it.
+        house.state = 'cleaning'
+        for cell in ((80, 60), (120, 100), (150, 45)):
+            house.where = cell
+            await house.once()
+            self.near(house, cell)
+
+    async def test_a_run_that_was_on_its_way_waits_for_a_new_picture_and_rest_makes_it_exact(self):
+        house = House()
+        house.state, house.where = 'cleaning', (90, 90)
+        await house.once()
+        self.assertIsNone(house.robots.at('vacuum.robot'), 'the picture is from before it drove here')
+        house.mark, house.drawn, house.where = 'two', (90, 90), (94, 90)   # a second later than the picture
+        await house.once()
+        self.near(house, (90, 90), by=1)
+        house.state, house.mark, house.drawn, house.where = 'docked', 'three', (60, 40), (60, 40)
+        await house.once()
+        house.state, house.where = 'cleaning', (130, 70)
+        await house.once()
+        self.near(house, (130, 70))
+
+    async def test_a_late_picture_of_a_run_does_not_move_what_is_exact_and_a_map_that_lies_elsewhere_does(self):
+        house = House()
+        await house.once()
+        house.state, house.mark, house.drawn, house.where = 'cleaning', 'two', (70, 60), (90, 60)
+        await house.once()
+        self.near(house, (90, 60))
+        # Twice three metres off: the robot made its map anew.
+        for mark, drawn in (('three', (150, 110)), ('four', (151, 110))):
+            house.mark, house.drawn, house.where = mark, drawn, (60, 40)
+            await house.once()
+        self.near(house, (151, 110), by=2)
+
+    async def test_another_size_of_map_is_laid_anew(self):
+        house = House()
+        await house.once()
+        house.state, house.mark, house.canvas = 'cleaning', 'two', (220, 160)
+        await house.once()
+        self.assertEqual(house.robots.fixes['image.map'].size, (880, 640))
+
+    async def test_what_is_known_is_kept_for_the_next_start(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            house = House(Path(tmp))
+            await house.once()
+            again = House(Path(tmp))
+            again.state, again.where = 'cleaning', (140, 80)
+            await again.once()
+            self.near(again, (140, 80))
+
+    async def test_a_place_off_the_map_is_no_place(self):
+        house = House()
+        await house.once()
+        house.state, house.where = 'cleaning', (400, 40)
+        await house.once()
+        self.assertIsNone(house.robots.at('vacuum.robot'))
+
+
+class Followed(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.pace, self.again = vacuum_live.PACE, vacuum_live.AGAIN
+        vacuum_live.PACE = vacuum_live.AGAIN = 0
+        self.sleep, self.slept = asyncio.sleep, []
+
+        async def sleep(seconds):
+            self.slept.append(seconds)
+            await self.sleep(0)
+        vacuum_live.asyncio.sleep = sleep
+
+    async def asyncTearDown(self):
+        vacuum_live.PACE, vacuum_live.AGAIN = self.pace, self.again
+        vacuum_live.asyncio.sleep = self.sleep
+
+    async def test_a_robot_at_rest_is_asked_once_and_a_tile_without_a_robot_that_answers_is_left_alone(self):
+        house = House()
+        self.assertIsNone(house.robots.shown('text.screen', 'vacuum.robot'))
+        await house.robots.runs['vacuum.robot']
+        self.assertEqual(house.asked, 1)
+        self.assertEqual([inbox for inbox, _ in house.told], ['text.screen'])
+        at = house.robots.shown('text.screen', 'vacuum.robot')
+        self.assertEqual(len(at), 3)
+        self.assertTrue(house.robots.runs['vacuum.robot'].done(), 'its place is known: nothing is asked again')
+        self.assertEqual(house.asked, 1)
+        other = House(platform='ecovacs')
+        self.assertIsNone(other.robots.shown('text.screen', 'vacuum.robot'))
+        self.assertEqual((other.asked, other.robots.runs), (0, {}))
+
+    async def test_it_is_followed_while_it_drives_and_once_more_where_it_rests(self):
+        house = House()
+        house.state = 'cleaning'
+        house.robots.shown('text.screen', 'vacuum.robot')
+        for _ in range(30):
+            await self.sleep(0.002)
+        self.assertGreater(house.asked, 3)
+        house.state = 'docked'
+        await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
+
+    async def test_nobody_looks_and_nothing_is_asked(self):
+        house = House()
+        house.state = 'cleaning'
+        house.robots.shown('text.screen', 'vacuum.robot')
+        for _ in range(5):
+            await self.sleep(0.002)
+        house.now += vacuum_live.FORGET_SECONDS + 1
+        await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
+
+    async def test_a_robot_without_an_answer_is_asked_on_at_a_slower_pace(self):
+        house = House()
+        house.state, house.answers = 'cleaning', False
+        house.robots.shown('text.screen', 'vacuum.robot')
+        for _ in range(10):
+            await self.sleep(0.002)
+        self.assertGreater(house.asked, 1)
+        self.assertEqual(house.told, [])
+        house.answers, house.state = True, 'docked'
+        await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
+        self.assertEqual(len(house.told), 1)
+
+
+class Bare(unittest.TestCase):
+    def test_the_map_without_its_robot_is_floor_where_it_stood_and_empty_outside(self):
+        drawing = picture((60, 35), halo=True)
+        with_robot, bare = drawing.styled(False), drawing.styled(False, bare=True)
+        self.assertEqual(with_robot.size, bare.size)
+        self.assertNotEqual(with_robot.tobytes(), bare.tobytes())
+        g, (left, top) = drawing.g, drawing.corner
+        at = lambda image, x, y: image.getpixel((int((x - left + 0.5) * g), int((y - top + 0.5) * g)))
+        room = at(bare, 80, 80)
+        for x in range(54, 67):
+            for y in range(32, 41):
+                self.assertEqual(at(bare, x, y), room, (x, y))
+        colours = {c for _, c in bare.getcolors(1 << 20)}
+        self.assertNotIn(HALO, colours)
+        self.assertNotIn(WHITE, colours)
+
+    def test_a_map_without_a_robot_is_the_same_either_way(self):
+        drawing = picture((60, 60))
+        drawing.robot = None
+        self.assertEqual(drawing.styled(True).tobytes(), drawing.styled(True, bare=True).tobytes())
+
+
+if __name__ == '__main__':
+    unittest.main()

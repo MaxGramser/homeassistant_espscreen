@@ -265,7 +265,9 @@
       "map",
       "rooms",
       "routines",
-      "map_rooms"
+      "map_rooms",
+      "floor",
+      "floor_wood"
     ],
     "water_heater": [
       "setpoint",

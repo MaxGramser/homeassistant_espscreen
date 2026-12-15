@@ -287,6 +287,7 @@
       "pause_cleaning": "Schoonmaken pauzeren",
       "pause": "Pauze",
       "resume": "Hervatten",
+      "starting": "Starten…",
       "start_cleaning": "Schoonmaken starten",
       "clean": "Schoonmaken",
       "dock": "Dock",
@@ -1256,7 +1257,9 @@
           "map": "Kaart",
           "rooms": "Kamers kiezen",
           "routines": "Routines",
-          "map_rooms": "Kaart en kamers"
+          "map_rooms": "Kaart en kamers",
+          "floor": "Vloer",
+          "floor_wood": "Houten vloer"
         },
         "cover": {
           "buttons": "Open, stop, dicht",

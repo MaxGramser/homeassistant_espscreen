@@ -287,6 +287,7 @@
       "pause_cleaning": "Mettre en pause",
       "pause": "Pause",
       "resume": "Reprendre",
+      "starting": "Démarrage…",
       "start_cleaning": "Démarrer le nettoyage",
       "clean": "Nettoyer",
       "dock": "Base",
@@ -1256,7 +1257,9 @@
           "map": "Carte",
           "rooms": "Choisir les pièces",
           "routines": "Routines",
-          "map_rooms": "Carte et pièces"
+          "map_rooms": "Carte et pièces",
+          "floor": "Sol",
+          "floor_wood": "Parquet"
         },
         "cover": {
           "buttons": "Ouvrir, arrêter, fermer",

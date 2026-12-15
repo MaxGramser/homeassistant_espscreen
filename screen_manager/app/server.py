@@ -77,6 +77,7 @@ import cover_groups
 import media_library
 import rest_mosaic
 import vacuum_card
+import vacuum_live
 import speakers
 import map_card
 import energy_flow
@@ -1415,6 +1416,11 @@ class Manager:
         self.snapshots = picture_sources.Snapshots(lambda entity: self.camera_snapshot(entity),
                                                    fetch_cover=lambda entity: self.ha.media_image(self.followed(entity)),
                                                    picture=lambda entity: self.ha.media_picture(self.followed(entity)))
+        # Where the robot vacuums are on their maps (vacuum_live.py), and the screens that were told and draw them there.
+        self.robots_told = {}
+        self.robots = vacuum_live.Robots(self.path.parent, self.robot_asked, self.robot_drawing,
+                                         lambda entity: (self.ha.states.get(entity) or {}).get('state'),
+                                         lambda entity: (self.registry_index().get(entity) or {}).get('platform'), self.robot_push)
         self.alert_cameras = {}
         # A camera live on a P4 (live_stream.py): its links and the sources behind them, on the camera port.
         # A screen's voice to a doorbell's speaker, through Home Assistant's two-way audio (talk_bridge, docs/DOORBELL.md).
@@ -3289,6 +3295,28 @@ class Manager:
                                    getattr(self.ha, 'areas', None), getattr(self.ha, 'floors', None), getattr(self.ha, 'state_words', None),
                                    self.device_name_of(entity), lambda icon: tile_icons.GLYPHS.get(icon[4:]) if icon.startswith('mdi:') else None)
 
+    async def robot_asked(self, domain, service, entity):
+        result = await self.ha.request('call_service', domain=domain, service=service, service_data={}, target={'entity_id': entity}, return_response=True)
+        return (result or {}).get('response') if isinstance(result, dict) else None
+
+    async def robot_drawing(self, entity):
+        """(map entity, mark, vacuum_map.Drawing) of the map a robot has now, or None."""
+        found = vacuum_card.map_entity(entity, self.device_entries(entity), self.ha.states)
+        held = await self.snapshots.vacuum(found['e'], found['m']) if found else None
+        return (found['e'], found['m'], held[0]) if held else None
+
+    async def robot_push(self, inbox, message):
+        """A robot's place to a screen. One that was not told yet (its tile went out before the place was known) gets its
+        tile again first, with the map that has no robot on it."""
+        if not self.robots_told.get((inbox, message['e'])):
+            self.ha.dirty.add(message['e'])
+            self.ha.changed.set()
+            return False
+        screen = self.screen(inbox)
+        if not screen or not screen.get('online'):
+            return False
+        return await self.send_auxiliary(inbox, message, self.transport(inbox, screen), self.page_scope(inbox))
+
     def device_entries(self, entity):
         """Registry entries on the device of `entity` (itself included); the index follows the registry object."""
         registry = getattr(self.ha, 'registry', [])
@@ -3851,11 +3879,19 @@ class Manager:
             # that draws them (its hello says vacuum_card).
             if features is not None and vacuum_card.FEATURE in features:
                 card=self.vacuum_block(tile['entity'],device)
+                if card and isinstance(card.get('map'),dict) and vacuum_live.FEATURE in features:
+                    # The robot's place on its map, which this screen draws itself; its map then comes without a robot on
+                    # it, which is another picture (the mark).
+                    told=(tile.get('options') or {}).get('controls') in vacuum_live.FACES
+                    at=self.robots.shown(inbox,tile['entity']) if told and inbox else None
+                    self.robots_told[(inbox,tile['entity'])]=at is not None
+                    if at:
+                        card={**card,'at':at,'map':{**card['map'],'m':card['map']['m'][:39]+'~'}}
                 if card:
                     extra={**(extra or {}),'vc':card}
                     # The map read ahead, so the card that opens only waits for its own size (vacuum_map_warm).
                     if isinstance(card.get('map'),dict):
-                        self.snapshots.vacuum_warm(card['map']['e'],card['map']['m'])
+                        self.snapshots.vacuum_warm(card['map']['e'],card['map']['m'].rstrip('~'))
         if tile['entity'].startswith('calendar.'):
             sender = self.page_senders.get(inbox) if inbox else None
             extra = {**(extra or {}), 'cal': await self.calendar_extras(tile, features, getattr(sender, 'caps', None))}
@@ -6008,6 +6044,8 @@ def create_app(manager, development=False):
             # vacuum card's module; the editor offers them there only, and a screen whose hello lacks vacuum_tile gets
             # the keys (catalogue screen else).
             screen['vacuum_tile'] = has_module(screen, 'vacuum_card')
+            # Its floor (docs/VACUUM.md, "A floor") moves, so a glass of ink has none.
+            screen['vacuum_floor'] = screen['vacuum_tile'] and not SHAPES.get(board_of(screen), {}).get('inks')
             # The template tile (docs/TEXT_TILE.md): only a board with the module text_card draws it.
             screen['text_tiles'] = has_module(screen, text_tile.FEATURE)
             # Used today and Solar today (docs/ENERGY_HISTORY.md): only a board with the module energy_history draws them.

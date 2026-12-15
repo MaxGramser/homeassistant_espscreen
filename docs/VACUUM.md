@@ -73,6 +73,37 @@ cleans, Resume and Dock while it is paused, Stop while it returns, and Stop in t
 have. A robot that is unavailable has no keys. The cleaning mode is on the card, which a tap anywhere else on the tile
 opens, as on every tile.
 
+### From the tap to the first metre
+
+Home Assistant answers a start at once, and the robot takes its time: a Roborock S8 said "cleaning" 29 seconds after the
+tap (2026-12-15; it left its dock after about 16, and its integration asks it twice a minute). All that time a tile that
+only shows states looks as if nothing came through. So from the tap the tile says **Starting...**, its icon is alive, the robot's
+light breathes and Dock stands beside it, to call it back. It ends with the first other state the robot reports, when Home
+Assistant refuses, or after a minute (`vacuum_live.h`).
+
+### A floor
+
+Two more choices for a larger tile, for a robot without a map or whoever likes it better: **Floor** and **Wooden floor**.
+The robot stands in its dock, drives lanes while it cleans and leaves them clean, stands still when it is paused, shakes
+with a red light on an error and drives home. The lanes are made up: they say that it works, not where. Drag the robot out
+of its dock and it starts; drag it back and it goes home. A glass of ink is not offered it.
+
+### The robot on its map
+
+The map an integration hands out is made new now and then: the same S8's came 42 seconds after it began and then after 53
+more. Roborock also says where the robot is when it is asked. So on the **Map** faces of a tile the map is the ground,
+without a robot on it, and the screen draws the robot itself, at the place it said it is, with the lane it leaves. It
+drives from one place to the next in the time between two answers and stands when none comes.
+
+- `screen_manager/app/vacuum_live.py` asks every three seconds, only while the robot drives and a screen shows its map.
+  It lays the robot's own measure on the picture by itself: the robot in the picture and the place it says, once while it
+  stands, is enough. That is kept, and a run checks it.
+- The place goes out as a message of a few bytes (`{"op": "robot", "e": ..., "at": [x, y, shape]}`, in ten-thousandths of
+  the picture) to a screen whose hello says `vacuum_live`; `vc.at` carries it with the tile. Such a screen's map has another
+  mark and no robot (`vacuum_map.Drawing.styled(bare=True)`).
+- A robot of another integration, or one that does not answer, keeps the map as it was, with the robot in it. An
+  integration that can say where its robot is gets one row in `ROBOTS`.
+
 A narrow tile gives way in a fixed order: the word "By area" goes first, then the robot's icon with the battery. The
 name, the state and the keys stay. Rooms or routines that do not fit end in a last place that says how many more there
 are and opens the card.
@@ -102,6 +133,9 @@ screen with older firmware gets the keys too until it is updated.
   LVGL (`tests/test_vacuum_tile.cpp`); `module_vacuum_tile.cpp` paints it in two layers around the map's picture, which
   the tile asks for as the source `vacuum:<entity>` at the map's exact size. The editor shows the firmware's own
   drawing of the tile, from its firmware preview. `tools/render/run.py --only vacuumtile` renders every face, picks, cleaning, an error and dark.
+- What moves on it: `robot_floor.h` (the floor) and `map_robot.h` (the robot on its map) without LVGL
+  (`tests/test_robot_floor.cpp`, `tests/test_map_robot.cpp`), `module_vacuum_floor.cpp` paints them, takes the finger and
+  keeps the clock; `tests/test_vacuum_live.py` holds the app's side.
 - The editor's Preview draws the larger tile and opens the card as a screen does: it is built with the module (its
   `preview` in `modules.py`, both units), the add-on hands it the `vc` block without a hello
   (`core.PreviewFeatures` in `firmware_preview`: the features a preview of the board draws), and its map comes through

@@ -138,7 +138,7 @@ inline void stepper_keys(Widgets &w,int width,int height,const lv_font_t *text_f
   for(int n=0;n<2;++n){
     if(!w.keys[n])continue;
     lv_obj_set_size(w.keys[n],key,d);lv_obj_set_pos(w.keys[n],n?width-in-key:in,in);
-    lv_obj_set_style_bg_opa(w.keys[n],LV_OPA_COVER,0);lv_obj_set_ext_click_area(w.keys[n],in);center_icon(w.key_icons[n]);
+    lv_obj_set_style_bg_opa(w.keys[n],LV_OPA_COVER,0);lv_obj_set_ext_click_area(w.keys[n],in);key_icon(w.key_icons[n],key,d);
   }
   const int lh=lv_font_get_line_height(face);
   lv_obj_set_pos(w.pill_value,in+key,(height-lh)/2);lv_obj_set_size(w.pill_value,std::max(1,width-2*(in+key)),lh);
@@ -442,7 +442,12 @@ inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_til
   }
   lv_obj_set_pos(p,r.x,r.y);lv_obj_set_size(p,r.w,r.h);lv_obj_remove_flag(p,LV_OBJ_FLAG_HIDDEN);
   const bool mode=k.command==tile_controls::HVAC_MODE;
-  lv_obj_set_style_bg_opa(p,k.checked?LV_OPA_COVER:LV_OPA_TRANSP,0);
+#ifdef SD_MOD_LIVING_ICONS
+  const bool own=!living_icons::slides();  // else the bar's pill is under it
+#else
+  constexpr bool own=true;
+#endif
+  lv_obj_set_style_bg_opa(p,k.checked&&own?LV_OPA_COVER:LV_OPA_TRANSP,0);
   if(k.checked)set_color(p,LV_STYLE_BG_COLOR,lv_color_hex(theme::foreground(tile_controls::thermostat_mode_color(t,k.arg))));
   set_color(p,LV_STYLE_BG_COLOR,theme::color(theme::KEY_PRESSED),LV_STATE_PRESSED);
   const auto ink=k.checked?theme::color(theme::ON_ACCENT):theme::color(mode?theme::SLATE:theme::MUTED);
@@ -458,6 +463,9 @@ inline void mode_segment(lv_obj_t *&p,lv_obj_t *parent,unsigned code,climate_til
     set_font(word,text);label(word,name);set_color(word,LV_STYLE_TEXT_COLOR,ink);
     const int th=lv_font_get_line_height(text);lv_obj_set_pos(word,x0+gh+space,(r.h-th)/2);lv_obj_set_size(word,tw,th);
   }
+#ifdef SD_MOD_LIVING_ICONS
+  living_icons::dress(icon,k.checked&&mode&&tile_controls::at_work(t));
+#endif
   if(ready)lv_obj_remove_state(p,LV_STATE_DISABLED);else lv_obj_add_state(p,LV_STATE_DISABLED);
 }
 // The whole bar in `bar` of `parent`: its track, and a segment per mode climate_bar_keys picks for `room`, with words
@@ -473,7 +481,7 @@ inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&t
   std::array<tile_controls::Key,CLIMATE_MODE_PARTS> modes;
   const unsigned count=tile_controls::climate_bar_keys(t,modes,std::max(0,room));
   const auto seg=climate_tile::segments(cm,bar,(int)count);
-  const lv_font_t *glyphs=mini_icon_font?mini_icon_font:w.icon_font;
+  const lv_font_t *glyphs=count?key_icon_face(seg[0].w,seg[0].h,tile_controls::glyph::FIRE):(mini_icon_font?mini_icon_font:w.icon_font);
   bool words=count>0;
   for(unsigned n=0;n<count&&words;++n)
     words=modes[n].command!=tile_controls::HVAC_MODE||seg[n].w>=lv_font_get_line_height(glyphs)+ui::px(large?26:14)+
@@ -484,6 +492,12 @@ inline void draw_mode_bar(Widgets &w,const Tile &t,lv_obj_t *parent,lv_obj_t *&t
     if(n<count)mode_segment(segments[n],parent,slot*16+n,seg[n],modes[n],words,glyphs,w.value_font,ready,t);
     else if(segments[n])lv_obj_add_flag(segments[n],LV_OBJ_FLAG_HIDDEN);
   }
+#ifdef SD_MOD_LIVING_ICONS
+  int chosen=-1;
+  for(unsigned n=0;n<count;++n)if(modes[n].checked)chosen=(int)n;
+  living_icons::pill(track,t.entity,segments,(int)count,chosen,chosen<0?0:theme::foreground(tile_controls::thermostat_mode_color(t,modes[chosen].arg)),
+                     theme::hex(theme::ON_ACCENT),theme::hex(theme::SLATE));
+#endif
 }
 // The cover cards the cover layout draws (firmware 0.57.0, hello feature cover_rows): any card with its slats chosen,
 // and a card of one cell with a control chosen at all (on large glass a 1x1 holds a bar or a row of keys). The add-on

@@ -59,6 +59,8 @@ MOVES = {
     'module_dock.h': 'the strip\'s glide to its next view when a key at an end of the dots is pressed',
     'module_todo.cpp': 'a ticked item keeps its place longer before the list closes up, a print a finger would '
                        'otherwise tap through',
+    'core.yaml': 'the hello\'s vacuum_floor and vacuum_live: the robot that drives over a tile is not offered there',
+    'module_living_icons.cpp': 'the pill that slides along a thermostat\'s modes: there each mode\'s key carries its own state',
     'module_doorbell.cpp': 'the bars that run while someone talks at the door',
     'module_energy_flow.h': 'the dots that travel along a flow of power',
     'module_clock_faces.cpp': 'a face\'s seconds hand, and its minute hand to start with',
