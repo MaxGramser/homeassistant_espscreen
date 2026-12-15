@@ -13,8 +13,8 @@ runs nothing; one question at a time; the two steps of a picture (the firmware a
 which need its page to stay on the glass. What it does not know: layouts, entities and plugins. What the firmware is told,
 and who answers what it asks, comes with the question (server.py firmware_preview_draw).
 
-The process gets no environment, reads no file but the editor's build, and starts nothing (Node's permission model): it runs
-plugins' code, as the browser does, behind the same check (plugin_module.py).
+The process gets no environment, reads no file but the editor's build, starts nothing and runs no text as script (LOCKS): it
+runs plugins' code, as the browser does, behind the same check (plugin_module.py).
 
 What proves it: tests/test_face_drawer.py, and web/wasm/test_app_draws.mjs, which holds its pictures to the browser's to the
 pixel.
@@ -45,6 +45,9 @@ ROOM_MB = 400
 PAGE_PATIENCE, PATIENCE = 4, 9
 # The most one answer may be: thirty-one pages of the largest glass.
 MOST = 1 << 26
+# It reads what it is told to and no more, starts nothing, and makes no script out of a text, as the page's own rules say in a
+# browser (server.py Content-Security-Policy).
+LOCKS = '--permission', '--disallow-code-generation-from-strings'
 
 
 class Unable(Exception):
@@ -104,7 +107,7 @@ class FaceDrawer:
         self.owed = [], []
         try:
             self.process = await asyncio.create_subprocess_exec(
-                node, '--permission', f'--allow-fs-read={self.static}/*', f'--allow-fs-read={self.script.parent}/*', str(self.script), str(self.static),
+                node, *LOCKS, f'--allow-fs-read={self.static}/*', f'--allow-fs-read={self.script.parent}/*', str(self.script), str(self.static),
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, limit=MOST, env={}, cwd='/')
         except OSError as error:
             raise Unable(f'Node does not start: {error}') from error

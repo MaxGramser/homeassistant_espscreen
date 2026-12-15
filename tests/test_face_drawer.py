@@ -103,8 +103,8 @@ class Process(unittest.IsolatedAsyncioTestCase):
         # told to read the editor's build and its own script, and to do nothing else.
         self.assertLessEqual(set(self.heard[0]['env']), {'LC_CTYPE', '__CF_USER_TEXT_ENCODING', 'PWD', 'SHLVL', '_'})
         flags = [flag for flag in self.heard[0]['args'] if flag.startswith('--')]
-        self.assertEqual(flags[0], '--permission')
-        self.assertEqual({flag.partition('=')[0] for flag in flags[1:]}, {'--allow-fs-read'})
+        self.assertEqual(flags[:2], ['--permission', '--disallow-code-generation-from-strings'])
+        self.assertEqual({flag.partition('=')[0] for flag in flags[2:]}, {'--allow-fs-read'})
 
     async def test_it_goes_when_nobody_asks_and_comes_back(self):
         self.drawer.idle = 0.05

@@ -11,6 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { appDrawer } from './app_drawer.mjs';
 import createFirmware from './firmware.mjs';
 import { connection, configure } from './test_protocol.mjs';
 
@@ -195,5 +196,18 @@ async function screen(withCode, language) {
 {
   const s = await screen(true, 'fr');
   assert.ok(s.labels().includes('Hello Proef 42'), `English where the plugin lacks the language: ${s.labels().join(' | ')}`);
+}
+// The app draws it as well, for a browser that cannot (screen_manager/app/drawer/draw.mjs): the same module under Node, which
+// gets its code once. Without it the same tile is the plain card there too.
+{
+  const app = appDrawer(), revision = '0000000000000abc';
+  const packets = [{ op: 'begin', title: 'Probe', pages: 1, tiles: 1, home: 0, keepalive: 60 }, { op: 'page', p: 0, id: '0'.repeat(15) + '1', title: '', home_control: false, excluded: false, items: [] }, { op: 'tile', i: 0, ...TILE }, { op: 'commit' }];
+  const asked = (plugins) => app.ask({ glass: { ...SHAPE, inks: 0, pictures: true, dark: false, profile: 'guition' }, language: 'nl', settings: { name: 'Hall', values: {} }, plugins,
+    bundle: { revision, configuration: packets, values: [] }, have: [0] });
+  const plain = (await asked([])).pages[0], own = (await asked([{ id: 'preview_probe', key: 'probe@1', module: code.toString('base64') }])).pages[0];
+  assert.deepEqual([plain.cards[0].plugin, own.cards[0].plugin], [false, true], 'its own code draws the card in the app');
+  assert.notEqual(own.looks, plain.looks);
+  assert.equal((await asked([{ id: 'preview_probe', key: 'probe@1' }])).pages[0].cards[0].plugin, true, 'its code is sent once');
+  assert.equal(await app.end(), 0);
 }
 console.log(`PASS a plugin's module in the preview: ${built.id} ${built.version} (${code.length} bytes), its own line, its ticks, its card, the plain card without it, and a count per card that moves only when that card changed`);

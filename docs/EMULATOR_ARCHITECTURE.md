@@ -564,8 +564,9 @@ browser draws it. What has to follow is the conversation alone: how a layout is 
 
 - **Its process.** It starts at the first question, ends a minute after the last, takes one question at a time and runs at a
   lower priority than anything else. It begins only with 400 MB of memory free. It gets no environment (so no token of Home
-  Assistant's) and runs under Node's permission model: it reads the editor's build and its own script, writes nothing and
-  starts nothing, since it runs plugins' code, behind the same check as in a browser (`plugin_module.py`).
+  Assistant's) and runs under Node's permission model: it reads the editor's build and its own script, writes nothing,
+  starts nothing and makes no script out of a text, since it runs plugins' code, behind the same check as in a browser
+  (`plugin_module.py`).
 - **Node** is not in the app's image. It is fetched once, the first time it is needed, at one version with its SHA-256
   (`node_runtime.py`; docs/RELEASING.md, "Libraries a screen builds with"): 31 MB to download, 128 MB in the app's data,
   outside its backups. Meanwhile the editor says how far it is (`state: preparing`). A home that cannot fetch it, or has

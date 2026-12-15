@@ -2,42 +2,13 @@
 // firmware as a browser's preview hands them and to the app's drawer (screen_manager/app/drawer/draw.mjs, its own process, as
 // the app starts it), have to come out the same to the pixel, with the same cards in the same places. So a change of the way
 // the editor talks with its firmware that the drawer does not follow fails here, and never reaches a tablet.
-//
-// The drawer reads the files of the editor's build, packed, as static/drawer.json names them (web/vite.config.ts
-// packedFirmware). Here they are laid out for it from web/src/wasm, the preview that stands there now: the job that rebuilds
-// the preview runs this before the editor is built on it. The build's own files are drawn with in tests/test_face_drawer.py.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { createInterface } from 'node:readline';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { gzipSync, inflateSync } from 'node:zlib';
+import { inflateSync } from 'node:zlib';
+import { appDrawer } from './app_drawer.mjs';
 import createFirmware, { profileOf } from './firmware.mjs';
 import { connection } from './test_protocol.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url)), script = join(here, '../../screen_manager/app/drawer/draw.mjs'), wasm = join(here, '../src/wasm');
-const built = realpathSync(mkdtempSync(join(tmpdir(), 'app-draws-')));
-mkdirSync(join(built, 'assets'));
-const packed = (from, name) => { writeFileSync(join(built, 'assets', name), gzipSync(readFileSync(join(wasm, from)), { level: 1 })); return `assets/${name}`; };
-const { profiles } = JSON.parse(readFileSync(join(wasm, 'renderer.json'), 'utf8'));
-writeFileSync(join(built, 'drawer.json'), JSON.stringify({
-  firmware: Object.fromEntries(Object.entries({ full: 'firmware_preview', lite: 'firmware_preview_lite' }).map(([tier, name]) => [tier, { binary: packed(`${name}.wasm`, `${name}.bin`), script: packed(`${name}.js`, `${name}-script.bin`) }])),
-  fonts: Object.fromEntries(profiles.map(({ key }) => [key, packed(`fonts/${key}.bin`, `fonts-${key}.bin`)])), profiles }));
-process.on('exit', () => rmSync(built, { recursive: true, force: true }));
-const drawer = spawn(process.execPath, ['--permission', `--allow-fs-read=${built}/*`, `--allow-fs-read=${dirname(script)}/*`, script, built], { stdio: ['pipe', 'pipe', 'inherit'], env: {} });
-const answers = createInterface({ input: drawer.stdout })[Symbol.asyncIterator]();
-let count = 0;
-async function ask(question) {
-  drawer.stdin.write(`${JSON.stringify({ ...question, id: ++count })}\n`);
-  const { value, done } = await answers.next();
-  assert.ok(!done, 'the drawer is there');
-  const answer = JSON.parse(value);
-  assert.equal(answer.id, count);
-  assert.equal(answer.error, undefined);
-  return answer;
-}
+const { ask, end } = appDrawer();
 /** The pixels of a PNG the drawer made: one IDAT, no filter, three bytes a pixel. */
 function pixelsOf(png, width, height) {
   const body = Buffer.from(png, 'base64');
@@ -123,6 +94,5 @@ for (const [board, width, height, dpi, columns, rows, inks] of GLASSES) for (con
   const other = await ask({ ...question, bundle: { ...question.bundle, revision: '00000000000000c2', configuration: question.bundle.configuration.filter((packet) => packet.op !== 'tile').map((packet) => (packet.op === 'begin' ? { ...packet, tiles: 0 } : packet)) }, only: 0, stay: true });
   assert.deepEqual([other.asks, other.pages[0].cards], [[], []]);
 }
-drawer.stdin.end();
-assert.equal(await new Promise((ended) => { drawer.on('exit', ended); }), 0, 'it goes when the app goes');
+assert.equal(await end(), 0, 'it goes when the app goes');
 console.log('the app draws: the same pages as a browser, to the pixel, on every kind of glass');
