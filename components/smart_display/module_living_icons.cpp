@@ -1,4 +1,4 @@
-// Icons that move on the glass: module_living_icons.h. A unit of its own for the Xtensa literal range, as the other
+// Icons that move on the glass, as its header says. A unit of its own for the Xtensa literal range, as the other
 // modules are (docs/RELEASING.md). Nothing here knows a thermostat or a robot: a card says whether its icon runs.
 //
 // Only what is seen moves. An icon on a page that is kept off the glass, or under an open card, stands as it was, and the

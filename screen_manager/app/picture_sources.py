@@ -422,9 +422,9 @@ class Providers:
             plugin_refused=lambda inbox, screen, question, source: m.plugin_picture_refused(inbox, screen, question, source),
             plugin_picture=lambda inbox, screen, question, source: m.plugin_picture(inbox, screen, question, source),
             button_image=lambda image, width, height, align: m.button_images.for_place(image, width, height, align),
-            robot_apart=lambda inbox, entity: bool(m.robots_told.get((inbox, entity))),
-            robot_looked=lambda inbox, entity: m.robots.looked(inbox, entity),
-            robot_picture=lambda entity: m.own_maps.drawn(entity),
+            robot_apart=lambda inbox, entity: bool(getattr(m, 'robots_told', {}).get((inbox, entity))),
+            robot_looked=(lambda inbox, entity: m.robots.looked(inbox, entity)) if hasattr(m, 'robots') else None,
+            robot_picture=(lambda entity: m.own_maps.drawn(entity)) if hasattr(m, 'own_maps') else None,
         )
 
     def state(self, entity):

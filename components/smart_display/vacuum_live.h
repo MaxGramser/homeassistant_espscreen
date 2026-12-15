@@ -8,7 +8,8 @@
 // Home Assistant refuses, or a minute passed.
 // Of the module vacuum_card, so only on a board with 8 MB of flash or more: a lite screen keeps none of it and shows what
 // Home Assistant says, as it did.
-// Pure: tests/test_map_robot.cpp.
+// Pure: tests/test_map_robot.cpp. The glass: web/wasm/test_vacuum_live.mjs; the app that tells the place:
+// tests/test_vacuum_live.py.
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"
 #endif

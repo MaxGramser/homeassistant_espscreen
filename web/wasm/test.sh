@@ -45,6 +45,7 @@ node web/wasm/test_last_run.mjs
 node web/wasm/test_dark_switch.mjs
 node web/wasm/test_paper.mjs
 node web/wasm/test_vacuum_tile.mjs
+node web/wasm/test_vacuum_live.mjs
 node web/wasm/test_cover_card.mjs
 node web/wasm/test_page_frame.mjs
 node web/wasm/test_look.mjs
