@@ -116,7 +116,10 @@ export default defineConfig({
   build: {
     outDir: "../screen_manager/app/static",
     emptyOutDir: false,
-    target: "es2022",
+    // The oldest browser the editor starts in: the Safari of an iPad that gets no newer one (an iPad Air 2, iPadOS 15). It
+    // cannot run the preview, so the app draws for it (docs/EMULATOR_ARCHITECTURE.md, "Who draws"). Naming Safari also
+    // writes the prefixes it still wants (-webkit-user-select).
+    target: ["es2022", "safari15.4"],
   },
   server: {
     port: 5173,

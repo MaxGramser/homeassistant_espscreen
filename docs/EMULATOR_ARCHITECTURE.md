@@ -546,7 +546,9 @@ not matter. A download that fails is said as well, and is asked again by itself.
 **Who draws.** This browser does, with the firmware in WebAssembly: nothing is quicker, and the app's machine is often a
 Raspberry Pi. The app draws for a browser that cannot (`web/src/stores/who-draws.ts` `byApp`):
 
-- one without WebAssembly, or without `DecompressionStream`, which unpacks the files: an iPad before iPadOS 16.4;
+- one without WebAssembly, or without `DecompressionStream`, which unpacks the files: an iPad before iPadOS 16.4. The
+  editor itself starts from Safari 15.4 on, since an iPad Air 2 gets nothing newer than iPadOS 15: the build writes nothing
+  later (`vite.config.ts` `target`) and `web/tests/older-browsers.spec.ts` holds the source to what it cannot rewrite;
 - one in which the firmware ended twice within five minutes (short of memory, files that do not come);
 - one whose person asked for it: Settings, Drawing the tiles, "Let Home Assistant draw them", kept in that browser.
 
@@ -584,7 +586,8 @@ browser draws it. What has to follow is the conversation alone: how a layout is 
 Measured 2026-12-15 on a Home Assistant Yellow (a Raspberry Pi 4 module, Debian 13 in the app's image): Node fetched,
 unpacked, checked and the first page drawn in 10 s, once; then 1.3 to 3 s for the first question after a pause and 0.1 to 0.5 s for
 the next (nine pages with 27 tiles 0.25 s, nine with 73 tiles 0.9 s), in 130 to 250 MB of memory. In the editor a first visit is
-whole in 3 s, on a Wi-Fi where the browser itself takes 2 to 4.
+whole in 3 s, on a Wi-Fi where the browser itself takes 2 to 4. And in WebKit 15.4 itself (Playwright 1.22 in a container, a
+page the size of an iPad): the pages and the library after 2.7 s, a tile chosen, dragged to a new page and set.
 
 Pictures of every kind of tile made ahead were weighed first and left: 36 kinds in four sizes, two looks and 22 profiles
 are some 6,300 pictures of about 3 KB, 18 MB in one language, and they would carry another tile's name and value.
