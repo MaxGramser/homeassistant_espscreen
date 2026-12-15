@@ -47,6 +47,7 @@ LINE_PLACES, LINE_SHARE, LINE_NEXT, LINE_REACH = 12, 0.7, 0.8, 2  # on_line: pla
 BODY = 350.0           # how wide a robot is, in that measure: 35 cm, and what it says is its middle
 PACE = 2.0             # from one question to the next; an answer took one second. A line through a place each 3 s cut the
                        # corners of a run by up to 68 cm, each 2 s by 20 cm; each question fetches the whole map, so no faster
+RESTS = 10             # questions after a run until it says the same place twice
 REST = 0.4             # at least this long between an answer and the next question
 AGAIN = 6.0            # after a question without an answer (Roborock has none for the first twenty seconds of a run)
 ANSWER_SECONDS = 15
@@ -263,8 +264,9 @@ class Robots:
             pass  # no loop: a test that only asks what a screen is told
 
     async def follow(self, entity):
-        """Ask while it drives, and once more where it came to rest; at rest one answer is enough. A robot that does not
-        answer at rest is left alone until its tile goes out again."""
+        """Ask while it drives, and where it came to rest until it says the same place twice: its state may say it is in its
+        dock a moment before it is. At rest from the start one answer is enough. A robot that keeps silent at rest is left
+        alone until its tile goes out again."""
         if not self.follows(entity):
             # Only its pictures say where it is: read when its tile goes out, which a new picture does.
             held = await self.drawing(entity)
@@ -272,6 +274,7 @@ class Robots:
                 self.drawn[entity] = (held[0], held[2])
                 await self.tell(entity)
             return
+        drove, rests, before = False, 0, None
         while True:
             began, drives = self.clock(), self.state(entity) in DRIVES
             if drives and not self.wanted(entity):
@@ -279,8 +282,12 @@ class Robots:
             found = await self.locate(entity)
             if found or await self.seen(entity):
                 await self.tell(entity)
+            drove = drove or drives
             if not drives:
-                return
+                rests, place = rests + 1, self.places.get(entity) if found else None
+                if not drove or rests >= RESTS or (place is not None and place == before):
+                    return
+                before = place
             await asyncio.sleep(max(REST, (PACE if found else AGAIN) - (self.clock() - began)))
 
     def wanted(self, entity):

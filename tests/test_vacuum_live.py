@@ -233,8 +233,18 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         for _ in range(30):
             await self.sleep(0.002)
         self.assertGreater(house.asked, 3)
-        house.state = 'docked'
-        await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
+        # Docked it says, while it is still on its way there, and then it keeps silent for a moment.
+        task, way = house.robots.runs['vacuum.robot'], [(75, 60), (66, 50), None, (60, 40), (60, 40), (99, 99)]
+
+        async def ask(domain, service, entity):
+            cell = way.pop(0)
+            if cell is None:
+                raise RuntimeError('Something went wrong creating the map')
+            return {entity: place_of(cell)}
+        house.robots.ask, house.state = ask, 'docked'
+        await asyncio.wait_for(task, 5)
+        self.assertEqual(house.robots.places['vacuum.robot'], tuple(place_of((60, 40)).values()))
+        self.assertEqual(way, [(99, 99)], 'it stands: nothing more is asked')
 
     async def test_nobody_looks_and_nothing_is_asked(self):
         house = House()
@@ -259,7 +269,7 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(house.told), 2, 'and where the next picture does')
         house.answers, house.state = True, 'docked'
         await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
-        self.assertEqual(len(house.told), 3)
+        self.assertEqual(len(house.told), 4, 'and where it stands, said twice')
 
     async def test_a_robot_that_refuses_at_rest_stands_where_its_picture_has_it_and_is_asked_again(self):
         # The app started again in the night: nothing is known, and Roborock says nothing after a long rest.
