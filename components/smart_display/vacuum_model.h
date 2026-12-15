@@ -35,6 +35,8 @@ struct Data {
   std::string error;
   int progress = -1;       // 0-100 while cleaning, -1 unknown
   float area = NAN;        // m² this run
+  // A floor plan of someone's own in the place of the robot's map: the app marks those with an o (vacuum_picture.mark).
+  bool own_map() const { return !map_mark.empty() && map_mark[0] == 'o'; }
   bool has_map() const { return !map_entity.empty() && !map_mark.empty(); }
   // The card offers cleaning per room: rooms to pick, or the empty state that says how to link them.
   bool by_room() const { return !rooms.empty() || unmapped; }

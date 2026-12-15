@@ -99,15 +99,22 @@ While it cleans and no new place comes, it turns small rounds where it was last 
 "cleaning" until its first other place of the run, and later in a run when it was nowhere else for 12 seconds
 (`vacuum_live::waits`, `STANDS`). The rounds leave no lane, and it drives off from where its round had brought it.
 
-- `screen_manager/app/vacuum_live.py` asks every three seconds, only while the robot drives and a screen shows its map.
+- `screen_manager/app/vacuum_live.py` asks every two seconds, only while the robot drives and a screen shows its map.
   It lays the robot's own measure on the picture by itself: the robot in the picture and the place it says, once while it
-  stands, is enough. That is kept, and a run checks it.
+  stands, is enough. A run finds it as well, from three new pictures (`Votes`). That is kept, and a run checks it.
+  Measured on an S8 (2026-12-15, a run of nine minutes): what it says is its middle, and its places lie within a centimetre of
+  the line Roborock draws itself. The difference of the two measures is a whole number of cells, so it is rounded to
+  one. A place each 3 s cut corners by up to 68 cm, each 2 s by 20 cm, and an answer takes a second.
   Roborock refuses the question after a long rest and in about the first 20 seconds of a run (measured on an S8,
   2026-12-15), so the first run on a map is laid by its first new picture and later runs show the robot from its first answer.
   Until the robot has said its place, or while that cannot be laid on the map yet, it stands where the integration's last picture drew it.
 - The place goes out as a message of a few bytes (`{"op": "robot", "e": ..., "at": [x, y, shape]}`, in ten-thousandths of
   the picture) to a screen whose hello says `vacuum_live`; `vc.at` carries it with the tile. Such a screen's map has another
   mark and no robot (`vacuum_map.Drawing.styled(bare=True)`).
+- The fourth number of `at` is how wide the robot is on the picture (35 cm in its own measure). With it the screen draws the robot
+  and its lane as large as they are in the house, the robot never smaller than a glance finds; its light lies on the floor around it.
+- Further than four times its own width between two places it was out of sight, as it is from its dock to its first
+  answer. It is then there at once and no lane says how it came (`vacuum_live::far`).
 - Roborock draws the lanes of a run in its map, between the cells. After the whole house they are a fifth of it, so
   `vacuum_map.Drawing` tells them from a room (a lane never lies along a wall and is thin), fills the room in under them, and
   takes the size of a cell from the walls.
@@ -117,7 +124,9 @@ While it cleans and no new place comes, it turns small rounds where it was last 
 ### A map of your own
 
 The map a robot makes is a measurement, not a picture to look at. In the settings of a tile with the map,
-**Your own map** replaces it:
+**Your own map** replaces it. It belongs to the robot (its entity), not to the tile or the screen: set once, it is on every tile of
+that robot on every screen, also on one you add later, and the settings say which screens those are. A robot with a map for each
+floor has a floor plan for each.
 
 1. **Download this map** gives the map as a PNG of 1536 x 1024 pixels, without the robot, on white.
 2. Draw over it in an image editor, or have an image model redraw it. The request to copy there asks for the one thing that
@@ -128,7 +137,7 @@ The map a robot makes is a measurement, not a picture to look at. In the setting
 The robot drives on it as on its own map. One plain color around the house is left out, so the picture stands on the tile in
 light and in dark; a room of that color stays. **Use the robot's map** takes it away again.
 
-- `screen_manager/app/vacuum_picture.py` keeps one picture per robot in `<data>/vacuum_maps/`, with where the download lay: in cells
+- `screen_manager/app/vacuum_picture.py` keeps one picture per robot and map (`<robot>~<map>.png`) in `<data>/vacuum_maps/`, with where the download lay: in cells
   of the robot's map, and in the robot's own measure as soon as that is laid on it, so a map the robot makes larger does not
   move your picture. The frame is written down when the map is downloaded, not when it is looked at.
 - `api/vacuum-map/<entity>` tells what there is (GET), takes a picture (POST), its place (PUT) or removes it (DELETE); `/template`

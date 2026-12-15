@@ -152,6 +152,25 @@ class Laid(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(again.robots.fixes['image.map'].size, (800, 640, CELL))
             self.near(again, (60, 40))
 
+    async def test_a_run_finds_the_exact_difference_by_itself(self):
+        # Each picture is of a moment ago, so a place beside it is off by as far as the robot drove; all of them together
+        # have one difference in common.
+        house = House()
+        house.state, house.answers = 'cleaning', True
+        track = [(50 + i * 5, 45) for i in range(9)] + [(90, 45 + i * 5) for i in range(1, 12)] + [(90 - i * 4, 100) for i in range(1, 10)] \
+            + [(54, 100 - i * 5) for i in range(1, 9)]
+        seen = []
+        for i, cell in enumerate(track):
+            house.where, house.now = cell, house.now + 2
+            if i in (6, 14, 22, 30):
+                house.mark, house.drawn = str(i), track[i - 3]
+            await house.once()
+            fix = house.robots.fixes.get('image.map')
+            seen.append((fix.exact, fix.offset()) if fix else None)
+        self.assertFalse(seen[7][0])
+        self.assertEqual(seen[-1], (True, (-460, 600)))
+        self.near(house, track[-1], by=0.1)
+
     async def test_at_rest_on_the_same_spot_is_exact_and_kept(self):
         # A run ends in the dock: the pair at rest says what the run's last one said, and that it is exact.
         fix = vacuum_live.Fix((800, 640))
@@ -192,7 +211,9 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(house.asked, 1)
         self.assertEqual([inbox for inbox, _ in house.told], ['text.screen'])
         at = house.robots.shown('text.screen', 'vacuum.robot')
-        self.assertEqual(len(at), 3)
+        self.assertEqual(len(at), 4)
+        drawing = house.robots.drawn['vacuum.robot'][1]
+        self.assertEqual(at[3], round(7 / drawing.w * 10000), 'it is 35 cm wide: seven cells of five')
         self.assertTrue(house.robots.runs['vacuum.robot'].done(), 'its place is known: nothing is asked again')
         self.assertEqual(house.asked, 1)
         other = House(platform='ecovacs')
@@ -262,6 +283,30 @@ class Bare(unittest.TestCase):
         colours = {c for _, c in bare.getcolors(1 << 20)}
         self.assertNotIn(HALO, colours)
         self.assertNotIn(WHITE, colours)
+
+    def test_a_robot_in_its_dock_hides_no_wall(self):
+        # A Roborock's dock lies over the wall, half of it outside: a mark that lets through what is under it.
+        from PIL import Image, ImageDraw
+        clean = picture((60, 60))
+        image = Image.new('RGBA', clean.canvas, (0, 0, 0, 0))
+        image.paste(clean.full, (40 * CELL, 30 * CELL))
+        over = Image.new('RGBA', image.size, (0, 0, 0, 0))
+        ImageDraw.Draw(over).pieslice((70 * CELL, 24 * CELL, 82 * CELL, 36 * CELL), 180, 360, fill=(102, 254, 218, 127))
+        image.alpha_composite(over)
+        px, mark = image.load(), over.load()
+        for y in range(30 * CELL):  # outside there is nothing to mix it with
+            for x in range(image.width):
+                if mark[x, y][3]:
+                    px[x, y] = (102, 254, 218, 127)
+        ImageDraw.Draw(image).ellipse((71 * CELL, 29 * CELL, 81 * CELL, 39 * CELL), fill=WHITE, outline=(0, 0, 0, 255))
+        out = io.BytesIO()
+        image.save(out, 'PNG')
+        docked = vacuum_map.read(out.getvalue())
+        left, top = round(docked.corner[0]), round(docked.corner[1])
+        row = [docked.cells[(30 - top) * docked.w + x - left] for x in range(41, 100)]
+        self.assertEqual(set(row), {WALL}, 'the wall goes on behind it')
+        self.assertEqual({docked.cells[y * docked.w + x] for y in range(30 - top) for x in range(docked.w)}, {(0, 0, 0, 0)}, 'nothing outside')
+        self.assertLess(max(abs(docked.robot_at[0] - 76), abs(docked.robot_at[1] - 34)), 0.3)
 
     def test_after_a_whole_run_its_lanes_are_no_room_and_the_grid_stays(self):
         # Roborock draws where it drove, between the cells: after a run a fifth of the map is that colour.

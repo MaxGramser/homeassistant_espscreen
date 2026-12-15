@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // A floor plan of one's own under a robot vacuum (docs/VACUUM.md, "A map of your own"; the add-on's vacuum_picture.py,
 // api/vacuum-map): the robot's map as a picture to draw over, the picture that takes its place on every screen, and
-// where it lies. The robot keeps driving on it. It belongs to the robot, so every screen that shows it has it at once.
+// where it lies. The robot keeps driving on it. It belongs to the robot (and to the map of the floor it is on), not to this
+// tile: set here, it is the standard of that robot on every tile of every screen, and the section says so.
 import { computed, ref, watch } from "vue";
 import { api, getJson, send } from "../../api";
 import { askConfirm } from "../../composables/useConfirm";
@@ -14,7 +15,7 @@ import Section from "../ui/Section.vue";
 import UiSlider from "../ui/UiSlider.vue";
 
 type Own = { digest: string; width: number; height: number; fit: Fit };
-type View = { own: Own | null; live: boolean; frame: [number, number] };
+type View = { robot: string; map: string | null; screens: string[]; own: Own | null; live: boolean; frame: [number, number] };
 
 const props = defineProps<{ tile: Tile }>();
 const ui = useUiStore();
@@ -97,6 +98,10 @@ const laid = computed(() => ({ left: `${fit.value[0] * 100}%`, top: `${fit.value
         <img v-if="picture" class="own" :src="picture" :style="laid" alt="" draggable="false" />
         <img v-if="view && (!picture || placing)" class="walls" :class="{ over: picture }" :src="template" @error="missing = !picture" :alt="t('editor.tile.map_picture.robots')" draggable="false" />
       </div>
+      <p v-if="picture && view" class="map-owner">
+        <strong>{{ view.map ? t("editor.tile.map_picture.belongs_map", { robot: view.robot, map: view.map }) : t("editor.tile.map_picture.belongs", { robot: view.robot }) }}</strong>
+        <template v-if="view.screens.length">{{ " " + t("editor.tile.map_picture.screens", { screens: view.screens.join(", ") }) }}</template>
+      </p>
       <template v-if="placing">
         <p class="hint">{{ t("editor.tile.map_picture.place_hint") }}</p>
         <label class="map-size"><span>{{ t("editor.tile.map_picture.size") }}</span>
@@ -109,7 +114,7 @@ const laid = computed(() => ({ left: `${fit.value[0] * 100}%`, top: `${fit.value
       <template v-else>
         <div class="map-keys">
           <a class="btn quiet" :href="`${template}?save=1`" :download="name" :aria-busy="saving" @click.prevent="save"><Icon name="tray-arrow-down" />{{ t("editor.tile.map_picture.download") }}</a>
-          <button type="button" class="btn" :class="picture ? 'quiet' : 'primary'" :disabled="busy || !view" @click="input?.click()">{{ t(picture ? "editor.tile.map_picture.another" : "editor.tile.map_picture.use") }}</button>
+          <button type="button" class="btn" :class="picture ? 'quiet' : 'primary'" :disabled="busy || !view" @click="input?.click()">{{ picture ? t("editor.tile.map_picture.another") : t("editor.tile.map_picture.use", { robot: view?.robot ?? "" }) }}</button>
           <button v-if="picture" type="button" class="btn quiet" @click="placing = true">{{ t("editor.tile.map_picture.place") }}</button>
           <button v-if="picture" type="button" class="btn quiet" :disabled="busy" @click="forget">{{ t("editor.tile.map_picture.remove") }}</button>
         </div>
@@ -132,6 +137,8 @@ const laid = computed(() => ({ left: `${fit.value[0] * 100}%`, top: `${fit.value
 .map-stage .own { max-width: none; }
 .map-stage .walls { inset: 0; width: 100%; height: 100%; }
 .map-stage .walls.over { opacity: .5; mix-blend-mode: multiply; pointer-events: none; }
+.map-owner { margin: 10px 0 0; font-size: .85rem; color: var(--muted); }
+.map-owner strong { color: var(--ink); font-weight: 600; }
 .map-keys { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .map-size { display: grid; gap: 6px; margin-top: 10px; }
 .map-prompt { margin-top: 10px; }

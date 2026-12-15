@@ -18,6 +18,8 @@ namespace vacuum_floor {
 using robot_floor::Does;
 using cover_scene::rgb;
 constexpr uint32_t FRAME = 33, LOOK = 500;
+constexpr float HALO = 0.55f;
+constexpr uint8_t LANE_OWN = 80;  // a lane on a floor plan of one's own: polished, and its planks show
 
 struct Scene {
   lv_obj_t *canvas = nullptr;
@@ -38,7 +40,7 @@ struct Scene {
   roomy::List<uint8_t> sprite;
   lv_image_dsc_t lane{}, robot{};
   int x = 0, y = 0, side = 0;
-  bool works = false, cleans = false, starts = false;
+  bool works = false, cleans = false, starts = false, own = false;
 };
 
 static bool seen(const Scene &s) { return lv_obj_is_visible(s.canvas) && (s.on_card || !runtime_tiles::card_open()); }
@@ -88,6 +90,10 @@ static void sprite(Scene &s) {
   // Drawn on black and on white: what differs is what shows through.
   for (int y = 0; y < side; ++y) for (int x = 0; x < side; ++x) {
     auto b = rgb(theme::scene::UNLIT), w = rgb(theme::scene::BRIGHT);
+    // Its light lies on the floor around it, so a glance at the map finds it: teal at work, orange and red when it stands.
+    const float far = std::hypot(s.x + x + 0.5f - r.at.x, s.y + y + 0.5f - r.at.y) / r.r;
+    const float halo = far < 1 ? 1 : robot_floor::smooth(1.5f, 1.0f, far);
+    if (halo > 0) { const float m = halo * HALO * r.glow; b = robot_floor::mix(b, r.c.light, m); w = robot_floor::mix(w, r.c.light, m); }
     r.robot(b, s.x + x + 0.5f, s.y + y + 0.5f); r.robot(w, s.x + x + 0.5f, s.y + y + 0.5f);
     const int a = std::clamp(255 - (w.g - b.g), 0, 255);
     auto c = [&](int k) { return a ? uint32_t(std::min(255, k * 255 / a)) : 0u; };
@@ -168,21 +174,23 @@ bool map(Scene *&held, lv_obj_t *canvas, const Robot &robot, bool on_card) {
   if (!held) held = new Scene();
   auto &s = *held;
   auto &m = s.map;
-  s.canvas = canvas; s.on_map = true; s.on_card = on_card; s.entity = robot.entity;
+  s.canvas = canvas; s.on_map = true; s.on_card = on_card; s.entity = robot.entity; s.own = robot.own;
   lv_obj_update_layout(canvas);
   const std::string look = robot.entity + (theme::dark ? "d" : "l");
-  const bool made = m.size(lv_obj_get_width(canvas), lv_obj_get_height(canvas), place->ratio / 1000.0f, std::max(ui::mm(17) / 10.0f, 9.0f));
+  const bool made = m.size(lv_obj_get_width(canvas), lv_obj_get_height(canvas), place->ratio / 1000.0f, std::max(ui::mm(17) / 10.0f, 9.0f), place->across / 10000.0f, ui::mm(4));
   robot_colours(m.robot.c, robot.state);
   m.robot.c.shade = rgb(theme::floor_drawn[theme::dark ? 1 : 0].shade);
   auto at = [&](vacuum_live::Spot p) { return m.place(p.first / 10000.0f, p.second / 10000.0f); };
   if (made || s.run != place->run || s.look != look) {
     s.run = place->run; s.look = look;
     m.clear();
-    for (size_t i = 1; i < place->lane.size(); ++i) m.wipe(at(place->lane[i - 1]), at(place->lane[i]));
+    for (size_t i = 1; i < place->lane.size(); ++i)
+      if (place->lane[i] != vacuum_live::BLIND && place->lane[i - 1] != vacuum_live::BLIND) m.wipe(at(place->lane[i - 1]), at(place->lane[i]));
     lv_obj_invalidate(canvas);
   }
   s.cleans = robot.state == "cleaning"; s.works = s.cleans || robot.state == "returning"; s.starts = robot.starting;
-  m.report(place->at.first / 10000.0f, place->at.second / 10000.0f);
+  const auto &lane = place->lane;
+  m.report(place->at.first / 10000.0f, place->at.second / 10000.0f, lane.size() > 1 && lane[lane.size() - 2] == vacuum_live::BLIND && lane.back() == place->at);
   map_redraw(s);
   if (m.moving(s.works, s.starts)) wake(s);
   return true;
@@ -205,7 +213,7 @@ void paint(Scene *held, lv_event_t *e) {
   picture(s.lane, s.map.lane.data(), s.map.lane.size(), LV_COLOR_FORMAT_A8, s.map.w, s.map.h, s.map.w);
   d.src = &s.lane;
   d.recolor = lv_color_hex(theme::scene::BRIGHT); d.recolor_opa = LV_OPA_COVER;
-  d.opa = theme::dark ? 70 : 165;
+  d.opa = s.own ? LANE_OWN : theme::dark ? 70 : 150;
   lv_draw_image(lv_event_get_layer(e), &d, &a);
   lv_draw_image_dsc_init(&d);
   picture(s.robot, s.sprite.data(), s.sprite.size(), LV_COLOR_FORMAT_ARGB8888, s.side, s.side, s.side * 4);

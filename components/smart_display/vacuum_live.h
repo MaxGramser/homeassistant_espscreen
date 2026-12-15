@@ -13,6 +13,7 @@
 #if __has_include("esphome/core/defines.h")
 #include "esphome/core/defines.h"
 #endif
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <string>
@@ -54,6 +55,7 @@ inline std::vector<std::string> expired(uint32_t now) {
 
 // Where a robot is, in ten-thousandths of its map's picture, with the places of this run.
 using Spot = std::pair<uint16_t, uint16_t>;
+constexpr Spot BLIND{0xFFFF, 0xFFFF};  // in a lane: how it came from the one before to the next nobody saw
 constexpr size_t MOST = 1600;  // places of a run: more than an hour at one in three seconds
 constexpr uint32_t STANDS = 12000;  // a robot that cleans and was nowhere else for this long
 constexpr int ELSEWHERE = 60;       // parts of the picture: less is the measure's own noise
@@ -61,6 +63,7 @@ struct Place {
   std::string entity;
   Spot at;
   uint16_t ratio = 1000;  // the picture's width to its height, in thousandths
+  uint16_t across = 0;    // how wide the robot is, in ten-thousandths of the picture's width; 0 is not known
   uint32_t run = 0;       // counts the runs: another number is another lane
   uint32_t moved = 0;     // when it was last somewhere else, 0: not yet in this run
   std::vector<Spot, roomy::Allocator<Spot>> lane;
@@ -70,17 +73,28 @@ inline const Place *place(const std::string &entity) {
   for (const auto &p : places) if (p.entity == entity) return &p;
   return nullptr;
 }
+// Further than a robot drives between two answers (four times its own width; 12 % of the map where that is not known): it
+// was out of sight, as it is from its dock until its first answer, and where it drove meanwhile nobody knows.
+inline bool far(const Place &p, Spot a, Spot b) {
+  const float dx = float(a.first) - b.first, dy = (float(a.second) - b.second) * 1000 / p.ratio, most = p.across ? p.across * 4.0f : 1200;
+  return dx * dx + dy * dy > most * most;
+}
 inline void lost(const std::string &entity) {
   for (size_t i = 0; i < places.size(); ++i) if (places[i].entity == entity) { places.erase(places.begin() + i); return; }
 }
-inline void found(const std::string &entity, uint16_t x, uint16_t y, uint16_t ratio, bool cleans, uint32_t now) {
+inline void found(const std::string &entity, uint16_t x, uint16_t y, uint16_t ratio, bool cleans, uint32_t now, uint16_t across = 0) {
   Place *p = nullptr;
   for (auto &each : places) if (each.entity == entity) p = &each;
   if (!p) { if (places.size() >= 4) places.erase(places.begin()); places.emplace_back(); p = &places.back(); p->entity = entity; p->moved = now | 1; }
   else if (std::abs(int(x) - p->at.first) + std::abs(int(y) - p->at.second) > ELSEWHERE) p->moved = now | 1;
+  const bool blind = !p->lane.empty() && far(*p, p->at, {x, y});
   p->at = {x, y};
   p->ratio = ratio;
-  if (cleans && (p->lane.empty() || p->lane.back() != p->at) && p->lane.size() < MOST) p->lane.push_back(p->at);
+  p->across = std::min<uint16_t>(across, 2000);
+  if (cleans && (p->lane.empty() || p->lane.back() != p->at) && p->lane.size() + blind < MOST) {
+    if (blind) p->lane.push_back(BLIND);
+    p->lane.push_back(p->at);
+  }
 }
 // A run begins: the floor is not clean yet.
 inline void begins(const std::string &entity) {

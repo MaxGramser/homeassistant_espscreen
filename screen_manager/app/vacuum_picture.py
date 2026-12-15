@@ -8,7 +8,9 @@ comes back in that shape lies on the map by itself; one that does not is moved a
 Where the frame lies is known in cells of the robot's map, and, as soon as the robot was laid on it (vacuum_live.Fix), in
 the robot's own measure. That one stays right when the robot makes its map larger or anew on the same ground.
 
-One picture per robot, in `<data>/vacuum_maps/`: `<entity>.png` as it was sent, at most MOST_SIDE pixels, and `<entity>.json`.
+It belongs to the robot, not to a tile or a screen: one picture per robot and per map of it (a robot with a map for each
+floor has one for each), in `<data>/vacuum_maps/`: `<robot>~<map>.png` as it was sent, at most MOST_SIDE pixels, and
+`<robot>~<map>.json`. Every tile of that robot on every screen shows it, and a better one is put in its place once.
 What it knows: pictures and places. What it does not: Home Assistant, a screen. tests/test_vacuum_picture.py proves it.
 """
 import hashlib
@@ -27,6 +29,7 @@ EDGE = 0.03              # what stays around the map on a screen, of the map's o
 SHAPE_OFF = 0.03         # a picture this near the frame's shape is the frame
 NEAR, PLAIN = 14, 0.9    # how near a colour is to the ground's, and how much of the edge has it to be a ground
 ENTITY = re.compile(r'vacuum\.[a-z0-9_]{1,120}\Z')
+MAP = re.compile(r'(image|camera)\.[a-z0-9_]{1,100}\Z')
 
 
 def frame_of(drawing):
@@ -96,42 +99,54 @@ def without_ground(image):
 
 
 class MapPictures:
-    def __init__(self, data_dir):
+    """`map_of(entity)`: the map entity a robot is on now, or None while that is not known (the one it was on last, then)."""
+
+    def __init__(self, data_dir, map_of=None):
         self.dir = Path(data_dir) / 'vacuum_maps'
+        self.map_of, self._on = map_of, {}
         self._metas, self._images = {}, {}
 
-    def _path(self, entity, suffix):
+    def key(self, entity):
+        """The name a robot's picture is kept under: the robot and the map it is on."""
         if not isinstance(entity, str) or not ENTITY.fullmatch(entity):
             raise ValueError('entity')
-        return self.dir / f'{entity}{suffix}'
+        now = self.map_of(entity) if self.map_of else None
+        if isinstance(now, str) and MAP.fullmatch(now):
+            self._on[entity] = now
+        on = self._on.get(entity)
+        return f'{entity}~{on}' if on else entity
+
+    def _path(self, key, suffix):
+        return self.dir / f'{key}{suffix}'
 
     def of(self, entity):
         """The picture of a robot: {digest, width, height, fit, frame}, or None."""
-        if entity not in self._metas:
-            try:
-                meta = atomic.read_json(self._path(entity, '.json'), 1)
-                self._metas[entity] = meta if meta and self._path(entity, '.png').is_file() else None
-            except ValueError:
-                return None
-        return self._metas[entity]
+        try:
+            key = self.key(entity)
+        except ValueError:
+            return None
+        if key not in self._metas:
+            meta = atomic.read_json(self._path(key, '.json'), 1)
+            self._metas[key] = meta if meta and self._path(key, '.png').is_file() else None
+        return self._metas[key]
 
     def raw(self, entity):
         try:
-            return self._path(entity, '.png').read_bytes() if self.of(entity) else None
+            return self._path(self.key(entity), '.png').read_bytes() if self.of(entity) else None
         except OSError:
             return None
 
     def handed_out(self, entity, drawing):
         """The template for a robot; its frame is kept for the picture that comes back."""
         data = template(drawing)
-        atomic.write_json(self._path(entity, '.frame.json'), {'version': 1, 'frame': frame_of(drawing)})
+        atomic.write_json(self._path(self.key(entity), '.frame.json'), {'version': 1, 'frame': frame_of(drawing)})
         return data
 
     def add(self, entity, data, drawing):
         """A picture for a robot's map. ValueError when it is none. It lies on the frame of the template that was handed
         out last, and without one on that of the map as it is now."""
         import picture_paint
-        path = self._path(entity, '.png')
+        path = self._path(self.key(entity), '.png')
         if not data or len(data) > MOST_BYTES:
             raise ValueError('size')
         try:
@@ -141,7 +156,7 @@ class MapPictures:
             raise ValueError('picture') from None
         image.thumbnail((MOST_SIDE, MOST_SIDE))
         image = without_ground(image)
-        kept = atomic.read_json(self._path(entity, '.frame.json'), 1) or {}
+        kept = atomic.read_json(path.with_suffix('.frame.json'), 1) or {}
         out = io.BytesIO()
         image.save(out, 'PNG')
         meta = {'version': 1, 'digest': hashlib.sha1(out.getvalue()).hexdigest()[:12], 'width': image.width, 'height': image.height,
@@ -164,15 +179,17 @@ class MapPictures:
         return self.of(entity)
 
     def _write(self, entity, meta):
-        atomic.write_json(self._path(entity, '.json'), meta)
-        self._metas[entity] = meta
-        self._images.pop(entity, None)
+        key = self.key(entity)
+        atomic.write_json(self._path(key, '.json'), meta)
+        self._metas[key] = meta
+        self._images.pop(key, None)
 
     def remove(self, entity):
+        key = self.key(entity)
         for suffix in ('.png', '.json'):
-            self._path(entity, suffix).unlink(missing_ok=True)
-        self._metas.pop(entity, None)
-        self._images.pop(entity, None)
+            self._path(key, suffix).unlink(missing_ok=True)
+        self._metas.pop(key, None)
+        self._images.pop(key, None)
 
     # ----- on a screen -----
     @staticmethod
@@ -185,6 +202,11 @@ class MapPictures:
         """Its width to its height on a screen."""
         _, _, w, h = meta['frame']['view']
         return w * FRAME[0] / (h * FRAME[1])
+
+    @staticmethod
+    def cells(meta):
+        """How many cells of the robot's map its width on a screen is."""
+        return meta['frame']['view'][2] * meta['frame']['cells'][2]
 
     def laid(self, entity, offset, per_cell):
         """The robot's measure was laid on the map (vacuum_live.Fix, at rest): the frame in that measure, once."""
@@ -221,10 +243,10 @@ class MapPictures:
     def render(self, entity, box, background):
         """A 24-bit BMP of exactly `box`: the picture whole in its middle on `background`, as vacuum_map.render's."""
         from PIL import Image
-        meta = self.of(entity)
-        if entity not in self._images:
-            self._images[entity] = Image.open(io.BytesIO(self.raw(entity))).convert('RGBA')
-        image, (width, height), shape = self._images[entity], box, self.shape(meta)
+        meta, key = self.of(entity), self.key(entity)
+        if key not in self._images:
+            self._images[key] = Image.open(io.BytesIO(self.raw(entity))).convert('RGBA')
+        image, (width, height), shape = self._images[key], box, self.shape(meta)
         w, h = (width, max(1, round(width / shape))) if width / shape <= height else (max(1, round(height * shape)), height)
         ground = tuple((background >> shift) & 0xFF for shift in (16, 8, 0))
         x, y, pw, ph = meta['fit']

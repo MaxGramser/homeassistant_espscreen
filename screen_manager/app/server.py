@@ -1432,7 +1432,7 @@ class Manager:
                                                    picture=lambda entity: self.ha.media_picture(self.followed(entity)))
         # Where the robot vacuums are on their maps (vacuum_live.py), and the screens that were told and draw them there.
         self.robots_told = {}
-        self.own_maps = vacuum_picture.MapPictures(self.path.parent)  # floor plans of one's own under a robot
+        self.own_maps = vacuum_picture.MapPictures(self.path.parent, self.robot_map)  # floor plans of one's own, by robot and map
         self.robots = vacuum_live.Robots(self.path.parent, self.robot_asked, self.robot_drawing,
                                          lambda entity: (self.ha.states.get(entity) or {}).get('state'),
                                          lambda entity: (self.registry_index().get(entity) or {}).get('platform'), self.robot_push,
@@ -3314,6 +3314,19 @@ class Manager:
     async def robot_asked(self, domain, service, entity):
         result = await self.ha.request('call_service', domain=domain, service=service, service_data={}, target={'entity_id': entity}, return_response=True)
         return (result or {}).get('response') if isinstance(result, dict) else None
+
+    def robot_map(self, entity):
+        """The entity of the map a robot is on now (vacuum_card.map_entity), or None."""
+        return (vacuum_card.map_entity(entity, self.device_entries(entity), self.ha.states) or {}).get('e')
+
+    def robot_maps(self, entity):
+        """How many maps a robot has: one for each floor it was taken to."""
+        return vacuum_card.map_count(self.device_entries(entity), entity)
+
+    def robot_screens(self, entity):
+        """The names of the screens with a tile of this robot."""
+        return [(self.screen(inbox) or {}).get('name') or layout.get('title') or inbox for inbox, layout in list(self.layouts.items())
+                if any(tile.get('entity') == entity for tile in layout.get('tiles', []))]
 
     async def robot_drawing(self, entity):
         """(map entity, mark, vacuum_map.Drawing) of the map a robot has now, or None."""
@@ -7103,8 +7116,11 @@ def create_app(manager, development=False):
             raise web.HTTPNotFound()
         return entity
     def map_picture_answer(entity):
-        own = manager.own_maps.of(entity)
-        return web.json_response({'own': {key: own[key] for key in ('digest', 'width', 'height', 'fit')} | {'view': own['frame']['view']} if own else None,
+        own, there = manager.own_maps.of(entity), manager.ha.states
+        name = lambda eid: ((there.get(eid) or {}).get('attributes') or {}).get('friendly_name') or eid.split('.', 1)[1]
+        floor = manager.robot_map(entity)
+        return web.json_response({'robot': name(entity), 'map': name(floor) if floor and manager.robot_maps(entity) > 1 else None,
+                                  'screens': manager.robot_screens(entity), 'own': {key: own[key] for key in ('digest', 'width', 'height', 'fit')} | {'view': own['frame']['view']} if own else None,
                                   'live': manager.robots.follows(entity), 'frame': list(vacuum_picture.FRAME)})
     def map_picture_changed(entity):
         manager.ha.dirty.add(entity)

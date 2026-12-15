@@ -10,8 +10,12 @@ leaves (components/smart_display/map_robot.h).
 A place comes in the robot's own measure (ROBOTS: millimetres on Roborock's map, up where the picture has down), so it
 has to be laid on the picture once. The picture says where: the robot is drawn in it. A place asked while the robot stands
 where the last picture drew it gives the difference of the two, which holds for every other place on that map (`Fix`).
-A pair taken at rest is exact; until there is one, the pairs of a run do, each a second or two late. What most pairs agree
-on counts, and it is kept (DATA), so an app that starts halfway a run goes on.
+That difference is a whole number of cells (a robot's map begins on a cell of its own measure), so a pair taken at rest is
+exact once it is rounded. A run finds it as well: a picture shows the robot where it was at one of its last places, so each
+picture leaves a few dozen differences that may be it, and only the true one is there in every picture (`Votes`). Measured on
+a Roborock S8 (2026-12-15): after three pictures one difference was left, and with it 160 places of a run lay half a
+centimetre from the line Roborock drew of that run itself, none more than one. Until then the last pairs of the run do, each
+a second or two late. What is found is kept (DATA), so an app that starts halfway a run goes on.
 
 A robot is asked only while it drives and a screen shows its map: one question in PACE seconds, and nothing at rest.
 
@@ -22,6 +26,7 @@ What it knows: places, pictures of maps and which screens show them. What it doe
 tile says (server.Manager hands both in). tests/test_vacuum_live.py proves it.
 """
 import asyncio
+import collections
 import logging
 import statistics
 import time
@@ -37,13 +42,17 @@ DRIVES = ('cleaning', 'returning')
 # Per integration: the action that answers with the robot's place, and how many of its measure go into one cell of the
 # map's grid (Roborock: 50 mm a cell, x to the right, y up).
 ROBOTS = {'roborock': ('roborock', 'get_vacuum_current_position', 50.0)}
-PACE = 3.0             # from one question to the next; an answer took about one second
+BODY = 350.0           # how wide a robot is, in that measure: 35 cm, and what it says is its middle
+PACE = 2.0             # from one question to the next; an answer took one second. A line through a place each 3 s cut the
+                       # corners of a run by up to 68 cm, each 2 s by 20 cm; each question fetches the whole map, so no faster
+REST = 0.4             # at least this long between an answer and the next question
 AGAIN = 6.0            # after a question without an answer (Roborock has none for the first twenty seconds of a run)
 ANSWER_SECONDS = 15
 PAIRS = 9              # the last pairs of a map that are kept
 AGREE_CELLS = 14       # pairs this close to each other say the same: 70 cm, as far as a robot drives in two seconds
 FAR_CELLS = 60         # a run's pair this far off what was known (3 m) does not belong to it
 FORGET_SECONDS = 1800  # a tile with the map that was not sent for this long is no longer there
+TRAIL_SECONDS = 60     # a picture of the map is at most this old when it is read
 CARD_SECONDS = 150     # an open card asks its map's picture again well within this
 DATA = 'vacuum_live.json'
 
@@ -80,12 +89,44 @@ class Fix:
         # The newest wins between groups as large as each other: a map that was made anew lies elsewhere.
         best = max(enumerate(self.pairs), key=lambda item: (len(near(item[1])), item[0]))[1]
         group = near(best)
-        return statistics.median(x for x, _ in group), statistics.median(y for _, y in group)
+        found = statistics.median(x for x, _ in group), statistics.median(y for _, y in group)
+        return (round(found[0]), round(found[1])) if self.exact else found
+
+    def settle(self, offset):
+        """Found for certain. Whether that is news: a cell beside what is exact is only how a picture was rounded."""
+        if self.exact and max(abs(a - b) for a, b in zip(self.offset(), offset)) <= 1:
+            return False
+        self.pairs, self.exact, self.doubts = [tuple(offset)], True, 0
+        return True
 
     def cell(self, place, per_cell):
         """The cell of the whole picture a place lies on, or None while nothing is known."""
         offset = self.offset()
         return None if offset is None else (offset[0] + place[0] / per_cell, offset[1] - place[1] / per_cell)
+
+
+class Votes:
+    """The difference of a robot's measure and its map, found while it drives."""
+    ENOUGH = 3  # pictures that agree
+
+    def __init__(self, sheet):
+        self.sheet, self.pictures = sheet, []
+
+    def add(self, drawn, places, per_cell):
+        """A picture with the robot at `drawn`, and the places it said shortly before. The whole difference [x, y] that is
+        in every picture, or None while more than one may be it."""
+        found = {(round(drawn[0] - x / per_cell), round(drawn[1] + y / per_cell)) for x, y in places}
+        if not found:
+            return None
+        self.pictures = [*self.pictures, found][-PAIRS:]
+        near = [(i, k) for i in (-1, 0, 1) for k in (-1, 0, 1)]
+        count = collections.Counter(cell for picture in self.pictures for cell in {(x + i, y + k) for x, y in picture for i, k in near})
+        most = max(count.values())
+        # Of the cells next to each other that are in as many pictures, the one that was hit itself most often.
+        hit = collections.Counter(cell for picture in self.pictures for cell in picture)
+        best = max((cell for cell, n in count.items() if n == most), key=lambda cell: (hit[cell], -cell[0], -cell[1]))
+        other = max((n for (x, y), n in count.items() if max(abs(x - best[0]), abs(y - best[1])) > 3), default=0)
+        return best if most >= self.ENOUGH and other < most else None
 
 
 class Robots:
@@ -105,6 +146,8 @@ class Robots:
         self.watching = {}  # entity -> {inbox: until when it shows the map}
         self.runs = {}      # entity -> the task that follows it
         self.paired = {}    # entity -> the mark of the picture that gave the last pair
+        self.trail = {}     # entity -> its last places, each [clock, place]
+        self.votes = {}     # map entity -> Votes of the run
         self.looked_at = {}  # entity -> the mark of the picture that was read for a robot that says nothing
 
     def follows(self, entity):
@@ -115,9 +158,11 @@ class Robots:
         return bool(self.own and self.own.of(entity))
 
     def at(self, entity):
-        """[x, y, shape]: the place in ten-thousandths of the map as it is drawn, and the map's width to its height in
-        thousandths; None while the place or the map is not known."""
+        """[x, y, shape, across]: the place in ten-thousandths of the map as it is drawn, the map's width to its height in
+        thousandths, and how wide the robot is on it in ten-thousandths of its width (0 where a cell's size is not known);
+        None while the place or the map is not known."""
         part = lambda v: int(round(min(1.0, max(0.0, v)) * 10000))
+        body = lambda cells: int(round(BODY / ROBOTS[self.platform(entity)][2] / cells * 10000)) if self.follows(entity) else 0
         place, held = self.places.get(entity) if self.follows(entity) else None, self.drawn.get(entity)
         key, drawing = held or (None, None)
         fix = self.fixes.get(key) if place else None
@@ -128,14 +173,15 @@ class Robots:
             # Its last picture says where a robot is that does not say so itself.
             seen = cell or (drawing.robot_at if drawing and not place else None)
             spot = self.own.spot(entity, place, seen, drawing.sheet if drawing else None)
-            return [part(spot[0]), part(spot[1]), int(round(self.own.shape(self.own.of(entity)) * 1000))] if spot else None
+            own = self.own.of(entity)
+            return [part(spot[0]), part(spot[1]), int(round(self.own.shape(own) * 1000)), body(self.own.cells(own))] if spot else None
         if cell is None:
             return None
         x, y = (cell[0] - drawing.corner[0]) / drawing.w, (cell[1] - drawing.corner[1]) / drawing.h
         # Off the map: the pairs are wrong, or the map is another one. Better no robot than one in the neighbour's house.
         if not (-0.05 <= x <= 1.05 and -0.05 <= y <= 1.05):
             return None
-        return [part(x), part(y), int(round(drawing.w / drawing.h * 1000))]
+        return [part(x), part(y), int(round(drawing.w / drawing.h * 1000)), body(drawing.w)]
 
     def shown(self, inbox, entity, face=True):
         """A tile of this robot goes out to a screen that draws it on its map: what `at` says. `face`: the tile shows the
@@ -188,7 +234,7 @@ class Robots:
                 await self.tell(entity)
             if not drives:
                 return
-            await asyncio.sleep(max(0.5, (PACE if found else AGAIN) - (self.clock() - began)))
+            await asyncio.sleep(max(REST, (PACE if found else AGAIN) - (self.clock() - began)))
 
     def wanted(self, entity):
         now = self.clock()
@@ -206,6 +252,8 @@ class Robots:
             LOG.debug('%s does not say where it is (%s)', entity, type(error).__name__)
             return False
         self.places[entity] = (x, y)
+        now = self.clock()
+        self.trail[entity] = [item for item in self.trail.get(entity, []) if now - item[0] <= TRAIL_SECONDS] + [(now, (x, y))]
         await self.pair(entity, per_cell)
         return True
 
@@ -240,7 +288,14 @@ class Robots:
         fix = self.fixes.get(key)
         if fix is None or fix.size != drawing.sheet:
             fix = self.fixes[key] = Fix(drawing.sheet)
-        if not fix.add(drawing.robot_at, self.places[entity], per_cell, stands):
+        news = fix.add(drawing.robot_at, self.places[entity], per_cell, stands)
+        if not stands:
+            votes = self.votes.get(key)
+            if votes is None or votes.sheet != drawing.sheet:
+                votes = self.votes[key] = Votes(drawing.sheet)
+            sure = votes.add(drawing.robot_at, [place for _, place in self.trail.get(entity, [])], per_cell)
+            news = (fix.settle(sure) if sure else False) or news
+        if not news:
             return
         LOG.info('%s is laid on its map (%d place%s%s)', entity, len(fix.pairs), '' if len(fix.pairs) == 1 else 's', '' if fix.exact else ', from a run')
         if self.path:

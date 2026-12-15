@@ -121,6 +121,7 @@ class Drawing:
         pieces = {c: max(len(p) for _, p in components(cells, self.w, self.h, lambda k, c=c: k == c)) for c in large if c != self.walls}
         self.rooms = sorted((c for c, size in pieces.items() if size >= n * ROOM_PIECE and not self.lane(cells, c, count[c])), key=lambda c: -count[c])
         rooms = set(self.rooms)
+        self.lines = {c for c in large if c not in rooms and c != self.walls}  # lanes and hatches
         w, h = self.w, self.h
 
         def around(i):
@@ -138,7 +139,7 @@ class Drawing:
         if robot:
             xs, ys = [i % w for i in robot], [i // w for i in robot]
             self.robot = (min(xs) - 3, min(ys) - 3, max(xs) + 3, max(ys) + 3)
-            self.robot_at = (self.corner[0] + (min(xs) + max(xs) + 1) / 2, self.corner[1] + (min(ys) + max(ys) + 1) / 2)
+            self.robot_at = self._robot_middle(min(xs), min(ys), max(xs), max(ys))
         fixed = list(cells)
         for _, part in others:
             for i in part:
@@ -165,17 +166,26 @@ class Drawing:
                 for i in part:
                     if (room := around(i)):
                         fixed[i] = room
+        self.cells = fixed
         if self.robot:
-            for i in range(n):
-                if self.in_robot(i) and fixed[i] not in rooms and fixed[i] != self.walls and (room := around(i)):
-                    fixed[i] = room
+            fixed = self.cells = self._without_robot()
+        # By the size they have without lanes on them, so a run does not give the rooms each other's colours.
+        size = Counter(fixed)
+        self.rooms.sort(key=lambda c: -size[c])
 
         def mass(i):
             x, y = i % w, i // w
             return all(0 <= x + dx < w and 0 <= y + dy < h and fixed[(y + dy) * w + x + dx] == self.walls
                        for dx in (-1, 0, 1) for dy in (-1, 0, 1))
         self.inner = {i for i in range(n) if fixed[i] == self.walls and mass(i)}
-        self.cells = fixed
+
+    def _robot_middle(self, x0, y0, x1, y1):
+        """The middle of the robot in cells of the whole picture, from its own pixels: the cells alone are half a cell off."""
+        g, px = self.g, self.full.load()
+        left, top, right, low = max(0, (x0 - 1) * g), max(0, (y0 - 1) * g), min(self.full.width, (x1 + 2) * g), min(self.full.height, (y1 + 2) * g)
+        light = [(x, y) for y in range(top, low) for x in range(left, right) if px[x, y][3] == 255 and min(px[x, y][:3]) > 230]
+        xs, ys = [x for x, _ in light], [y for _, y in light]
+        return (self.corner[0] + (min(xs) + max(xs)) / 2 / g, self.corner[1] + (min(ys) + max(ys)) / 2 / g)
 
     def lane(self, cells, colour, count):
         """Whether a colour is where the robot drove, not a room (LANE_WALL)."""
@@ -201,7 +211,9 @@ class Drawing:
 
     def _without_robot(self):
         """The cells with the floor drawn on under the robot and its dock's mark: what is no room and no wall around it
-        takes the room it lies in (a room at both its sides, or over and under it), and is empty where it lies outside."""
+        takes the room it lies in (a room at both its sides, or over and under it), and is empty where it lies outside. A
+        dock's mark lets through what is under it: on nothing it is outside, and half wall is wall. So is what the robot
+        covers between two pieces of wall with nothing over it: it stands with its back to it."""
         cells, w, h = list(self.cells), self.w, self.h
         rooms = set(self.rooms)
         solid = lambda c: c in rooms or c == self.walls
@@ -216,8 +228,21 @@ class Drawing:
                     return self.cells[y * w + x]
                 x, y = x + dx, y + dy
             return None
+        marks = Counter(c for c in self.cells if 0 < c[3] < 255)
+        mark = marks.most_common(1)[0][0] if marks else None
+        half = tuple(round(self.walls[i] + (mark[i] - self.walls[i]) * mark[3] / 255) for i in range(3)) if mark else None
         for x, y in spots:
+            c = self.cells[y * w + x]
+            if 0 < c[3] < 255:
+                cells[y * w + x] = (0, 0, 0, 0)
+                continue
+            if half and c[3] == 255 and max(abs(c[i] - half[i]) for i in range(3)) <= 6:
+                cells[y * w + x] = self.walls
+                continue
             left, right, up, down = first(x, y, -1, 0), first(x, y, 1, 0), first(x, y, 0, -1), first(x, y, 0, 1)
+            if c[3] and left == right == self.walls and (up is None or down is None):
+                cells[y * w + x] = self.walls
+                continue
             inside = [a for a, b in ((left, right), (right, left), (up, down), (down, up)) if a in rooms and b is not None]
             if sum(c is not None for c in (left, right, up, down)) < 3:
                 inside = []  # open to more than one side: outside the walls
@@ -233,23 +258,27 @@ class Drawing:
         walls, mass = palette['walls'] + (255,), palette['mass'] + (255,)
         out = []
         bare = bare and self.robot is not None
-        for i, c in enumerate(self._without_robot() if bare else self.cells):
+        for i, c in enumerate(self.cells):
             if i in self.inner:
                 out.append(mass)
             elif c == self.walls:
                 out.append(walls)
             else:
                 out.append(tint.get(c, c if c[3] else (0, 0, 0, 0)))
-        image = Image.new('RGBA', (self.w, self.h))
-        image.putdata(out)
+        # By number, not by colour: the filter takes the channels one by one, and half a colour is another one.
+        colours = [c for c, _ in Counter(out).most_common(256)]
+        number = {c: k for k, c in enumerate(colours)}
+        image = Image.new('L', (self.w, self.h))
+        image.putdata([number.get(c, 0) for c in out])
         g = self.g
         image = image.resize((self.w * g, self.h * g), Image.Resampling.NEAREST)
         if g > 1:
             image = image.filter(ImageFilter.ModeFilter(g + 1))
+        image = Image.merge('RGBA', [image.point([colours[k][band] if k < len(colours) else 0 for k in range(256)]) for band in range(4)])
         if self.robot and not bare:
             # The robot as the integration drew it, at its full size, over the cleaned map.
             full, px = self.full.load(), image.load()
-            ground = set(self.rooms) | {self.walls}
+            ground = set(self.rooms) | {self.walls} | self.lines
             x0, y0 = max(0, self.robot[0] * g), max(0, self.robot[1] * g)
             x1, y1 = min(image.width, (self.robot[2] + 1) * g), min(image.height, (self.robot[3] + 1) * g)
             for y in range(y0, min(y1, self.full.height)):
@@ -257,7 +286,7 @@ class Drawing:
                     c = full[x, y]
                     if c[3] and c[:3] + (255,) not in ground:
                         a, b = c[3] / 255, px[x, y]
-                        px[x, y] = tuple(round(c[k] * a + b[k] * (1 - a)) for k in range(3)) + (255,)
+                        px[x, y] = c if not b[3] else tuple(round(c[k] * a + b[k] * (1 - a)) for k in range(3)) + (255,)
         return image
 
 

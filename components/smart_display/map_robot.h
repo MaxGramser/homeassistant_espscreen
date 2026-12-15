@@ -15,29 +15,33 @@ struct Map {
   float px = 0, py = 0, pw = 0, ph = 0;  // the picture in it
   robot_floor::Floor robot;
   std::vector<uint8_t, roomy::Allocator<uint8_t>> lane;        // where it has been
-  bool known = false;
+  bool known = false, unseen = false;
   V from, to;
-  float span = 0, gone = 0, since = 0, wide = 5, shape = 0;
+  float span = 0, gone = 0, since = 0, wide = 5, shape = 0, body = 0;
   float rounds = 0, turn = 0;       // how far it is in its small rounds (0: it stands), and where in one
   static constexpr float ROUND = 3.6f, OUT = 0.62f;  // seconds a round, and how far out in its own radius
   // True when the room or the picture's shape changed: the lane is drawn again from its places.
-  bool size(int width, int height, float ratio, float radius) {
-    if (w == width && h == height && shape == ratio) return false;
-    shape = ratio;
+  // `across`: how wide the robot is, in parts of the picture's width (0: not known). Then it and its lane are as large as
+  // they are in the house, the robot never smaller than `radius`, which a glance still finds, nor larger than `most`.
+  bool size(int width, int height, float ratio, float radius, float across = 0, float most = 1e6f) {
+    if (w == width && h == height && shape == ratio && body == across) return false;
+    shape = ratio; body = across;
     w = width; h = height;
     const float scale = std::min(w / ratio, float(h));
     pw = scale * ratio; ph = scale; px = (w - pw) / 2; py = (h - ph) / 2;
-    robot.w = w; robot.h = h; robot.r = radius; wide = std::max(2.0f, pw * 0.0165f);
+    robot.w = w; robot.h = h; robot.r = std::clamp(pw * across / 2, radius, std::max(radius, most));
+    wide = std::max(2.0f, pw * (across > 0 ? across * 0.43f : 0.0165f));  // its brushes: a little within its body
     lane.assign(size_t(w) * h, 0); known = false;
     return true;
   }
   V place(float x, float y) const { return {px + x * pw, py + y * ph}; }
-  void report(float x, float y) {
+  // `blind`: how it came here nobody saw (vacuum_live::far), so it is there soon and leaves no lane.
+  void report(float x, float y, bool blind = false) {
     const V p = place(x, y);
     if (!known) { known = true; robot.at = from = to = p; span = gone = since = rounds = turn = 0; robot.head = -robot_floor::PI / 2; return; }
     if (robot_floor::length(robot_floor::sub(p, to)) < 0.3f) return;
     from = robot.at; to = p; gone = 0;
-    span = std::clamp(since * 1.06f, 0.7f, 4.5f); since = 0;
+    span = blind ? 0.9f : std::clamp(since * 1.06f, 0.7f, 4.5f); since = 0; unseen = blind;
   }
   void clear() { std::fill(lane.begin(), lane.end(), 0); }
   void wipe() { wipe(robot.at); }
@@ -76,7 +80,7 @@ struct Map {
       if (waits) robot.head = robot_floor::wrap(robot.head + robot_floor::wrap(turn - robot.head) * std::min(1.0f, dt * 4.5f));
       robot.brush += 5 * rounds * dt;
     }
-    if (cleans && known && rounds == 0) wipe();
+    if (cleans && known && rounds == 0 && !(unseen && gone < span)) wipe();
   }
   bool moving(bool works, bool starting) const { return works || starting || gone < span || rounds > 0 || robot.glow > 0.02f; }
 };

@@ -463,7 +463,7 @@ static void stand_scene(Widgets &w, const Tile &t) {
   auto *scene = w.parts[3];
   const bool floor = floors(v.input.face);
   const vt::Box &b = floor ? v.plan.hero : v.plan.map;
-  const vacuum_floor::Robot robot{t.entity, t.state, v.data ? v.data->progress : -1, starting(t)};
+  const vacuum_floor::Robot robot{t.entity, t.state, v.data ? v.data->progress : -1, starting(t), v.data && v.data->own_map()};
   bool shown = false;
   if (!b.empty()) {
     lv_obj_remove_flag(scene, LV_OBJ_FLAG_HIDDEN);

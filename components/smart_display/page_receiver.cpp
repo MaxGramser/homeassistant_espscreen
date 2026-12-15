@@ -300,16 +300,16 @@ std::string receive(const std::string &payload) {
       return true;
     }
 #ifdef SD_MOD_VACUUM_CARD
-    // A robot's place on its map while it drives (`at`: x and y in ten-thousandths of the picture, and its shape), a
+    // A robot's place on its map while it drives (`at`: x and y in ten-thousandths of the picture, its shape, and how wide the robot is on it), a
     // message of a few bytes beside its state: only its maps on the glass move (module_vacuum_floor.cpp).
     if (op == "robot") return [&]() __attribute__((noinline)) -> bool {
       const std::string entity = string(root["e"], 120);
       const auto at = root["at"].as<JsonArray>();
-      if (!valid_entity(entity) || at.size() != 3) return false;
+      if (!valid_entity(entity) || at.size() < 3) return false;
       bool known = false, cleans = false;
       for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == entity) { known = true; cleans = model.tiles[i].state == "cleaning"; }
       if (known) {
-        vacuum_live::found(entity, at[0] | 0u, at[1] | 0u, std::max(100u, at[2] | 1000u), cleans, esphome::millis());
+        vacuum_live::found(entity, at[0] | 0u, at[1] | 0u, std::max(100u, at[2] | 1000u), cleans, esphome::millis(), at[3] | 0u);
         vacuum_face::moved(entity);
         vacuum_card::moved(entity);
       }
@@ -1795,8 +1795,8 @@ std::string receive(const std::string &payload) {
       d->progress = c["pg"].is<int>() ? std::clamp(c["pg"].as<int>(), 0, 100) : -1;
       d->area = c["ar"].is<float>() ? c["ar"].as<float>() : NAN;
       // Where it is on its map (app vacuum_live.py); without it the map is the picture's alone, robot and all.
-      if (c["at"].is<JsonArray>() && c["at"].size() == 3)
-        vacuum_live::found(tile.entity, c["at"][0] | 0u, c["at"][1] | 0u, std::max(100u, c["at"][2] | 1000u), false, esphome::millis());
+      if (c["at"].is<JsonArray>() && c["at"].size() >= 3)
+        vacuum_live::found(tile.entity, c["at"][0] | 0u, c["at"][1] | 0u, std::max(100u, c["at"][2] | 1000u), false, esphome::millis(), c["at"][3] | 0u);
       else vacuum_live::lost(tile.entity);
       next.vacuum = std::move(d);
     }

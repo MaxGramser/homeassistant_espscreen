@@ -60,6 +60,22 @@ int main() {
   for (int i = 0; i < 60; ++i) m.step(DT, true, false, true, true);
   for (int i = 0; i < 90; ++i) m.step(DT, false, false, false);
   assert(length(sub(m.robot.at, m.place(0.5f, 0.3f))) < 0.05f);
+  // Where its size in the picture is known, it and its lane are as large as in the house, and a finger's width at least.
+  map_robot::Map real;
+  assert(real.size(1000, 600, 1.6f, 11, 0.034f, 40) && std::fabs(real.robot.r - real.pw * 0.017f) < 0.01f && real.wide < real.robot.r && real.wide > real.robot.r * 0.8f);
+  assert(real.size(200, 120, 1.6f, 11, 0.034f, 40) && real.robot.r == 11 && real.wide < 4);
+  assert(real.size(1000, 600, 1.6f, 11, 0.2f, 40) && real.robot.r == 40 && !real.size(1000, 600, 1.6f, 11, 0.2f, 40));
+  // Out of sight from here to there: it is there soon, and no lane says how it came.
+  map_robot::Map leap;
+  leap.size(420, 160, 1.97f, 11);
+  leap.report(0.7f, 0.1f);
+  for (int i = 0; i < 300; ++i) leap.step(DT, true, false, true);
+  const auto stood = leap.lane;
+  leap.report(0.1f, 0.8f, true);
+  for (int i = 0; i < 26; ++i) leap.step(DT, true, false, true);
+  assert(leap.lane == stood);
+  for (int i = 0; i < 10; ++i) leap.step(DT, true, false, true);
+  assert(length(sub(leap.robot.at, leap.place(0.1f, 0.8f))) < 0.05f && leap.lane != stood);
   // At rest with its light out it needs no clock.
   for (int i = 0; i < 60; ++i) m.step(DT, false, false, false);
   assert(!m.moving(false, false) && m.moving(true, false) && m.moving(false, true));
@@ -98,5 +114,13 @@ int main() {
   assert(vl::place("vacuum.a")->lane.size() == vl::MOST);
   vl::lost("vacuum.a");
   assert(!vl::place("vacuum.a"));
+  // Four of its own widths are more than it drives between two answers.
+  vl::found("vacuum.a", 7000, 900, 1970, false, 1000, 340);
+  vl::begins("vacuum.a");
+  vl::found("vacuum.a", 5500, 900, 1970, true, 50000, 340);
+  vl::found("vacuum.a", 4500, 900, 1970, true, 52000, 340);
+  const auto &gap = vl::place("vacuum.a")->lane;
+  assert(gap.size() == 4 && gap[1] == vl::BLIND && gap[2].first == 5500 && gap[3].first == 4500);
+  vl::lost("vacuum.a");
   puts("map robot: driven between two reports, never past the last, its lane, its start and its places");
 }

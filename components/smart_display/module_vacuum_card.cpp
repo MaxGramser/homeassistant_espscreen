@@ -232,7 +232,7 @@ inline std::string map_key(const MapAsk &a) { return "vmap|" + a.mark + "|" + ma
 inline void map_robot_paint(lv_obj_t *o, const Tile &t, const CardPart &) {
   const Data *d = data_of(t);
   const bool shown = map_picture && !lv_obj_has_flag(map_picture, LV_OBJ_FLAG_HIDDEN) &&
-                     vacuum_floor::map(map_robot_scene, o, {t.entity, t.state, d ? d->progress : -1, vacuum_live::starting(t.entity, t.state)}, true);
+                     vacuum_floor::map(map_robot_scene, o, {t.entity, t.state, d ? d->progress : -1, vacuum_live::starting(t.entity, t.state), d && d->own_map()}, true);
   set_hidden(o, !shown);
 }
 inline void draw_map_robot(lv_event_t *e) { vacuum_floor::paint(map_robot_scene, e); }

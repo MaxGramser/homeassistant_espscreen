@@ -12,6 +12,7 @@ struct Robot {
   std::string entity, state;
   int progress = -1;      // how far the run is, -1 unknown
   bool starting = false;  // asked to start, and it has not said so yet
+  bool own = false;       // the map is a floor plan of someone's own, whose floor shows through the lane
 };
 // The floor on `canvas` (its place is set by the tile). `wood`: planks, else an even ground. `round`: the card's corners.
 void floor(Scene *&s, lv_obj_t *canvas, const Robot &robot, bool wood, int round);

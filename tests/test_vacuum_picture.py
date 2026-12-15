@@ -65,6 +65,28 @@ class Own(unittest.TestCase):
             found = out.getpixel((round((box[0] - width) / 2 + spot[0] * width), round((box[1] - height) / 2 + spot[1] * height)))
             self.assertGreater(found[0], 200, (size, found))
 
+    def test_it_belongs_to_the_robot_and_to_the_map_it_is_on(self):
+        on = {ROBOT: 'image.down'}
+        kept = vacuum_picture.MapPictures(self.folder, on.get)
+        down = kept.add(ROBOT, image((1536, 1024)), self.map)
+        self.assertEqual(sorted(path.name for path in kept.dir.iterdir()), ['vacuum.robot~image.down.json', 'vacuum.robot~image.down.png'])
+        on[ROBOT] = 'image.up'
+        self.assertIsNone(kept.of(ROBOT), 'another floor has its own, or the map of the robot')
+        up = kept.add(ROBOT, image((1536, 1024), (200, 30, 30)), self.map)
+        on[ROBOT] = 'image.down'
+        self.assertEqual(kept.of(ROBOT)['digest'], down['digest'])
+        on[ROBOT] = None
+        self.assertEqual(kept.of(ROBOT)['digest'], down['digest'], 'a map that is not there for a moment: the one it was on')
+        on[ROBOT] = 'image.up'
+        kept.remove(ROBOT)
+        on[ROBOT] = 'image.down'
+        self.assertIsNotNone(kept.of(ROBOT))
+        self.assertNotEqual(up['digest'], down['digest'])
+        again = vacuum_picture.MapPictures(self.folder, on.get)
+        self.assertEqual(again.of(ROBOT)['digest'], down['digest'])
+        on[ROBOT] = 'image.../../x'
+        self.assertEqual(again.key(ROBOT), 'vacuum.robot~image.down', 'never a name that leaves the folder')
+
     def test_another_shape_lies_whole_in_the_middle_and_can_be_moved(self):
         meta = self.kept.add(ROBOT, image((1000, 1000)), self.map)
         self.assertEqual([round(v, 4) for v in meta['fit']], [0.1667, 0, 0.6667, 1])
