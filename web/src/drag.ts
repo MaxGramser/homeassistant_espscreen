@@ -1,5 +1,5 @@
 // Pointer-based drag & drop, mouse and touch, from the library into the mockup, between
-// cells, and a whole page to another place in the row (app 0.2.121). Touch starts after a
+// cells, a whole page to another place in the row (app 0.2.121), and the Home label to another page. Touch starts after a
 // short hold so the page still scrolls. While dragging, the
 // mockup already shows where everything ends up; the drop confirms exactly that, and a
 // drop off the grid changes nothing. A finished drag never doubles as a click. What the
@@ -11,7 +11,7 @@ import { entriesOf, pageOrder, sectionTile, sizeOf } from "./model/layout";
 import { blockOf, insertIntoSection, movedSection } from "./model/sections";
 import type { SectionBlock } from "./types";
 import { commitArrangement, confirmMemory, keyToCell, offerLook, placeKey, startTile, tileIds } from "./editor/tiles";
-import { movePage, pagesShown } from "./editor/pages";
+import { movePage, pagesShown, setHomePage } from "./editor/pages";
 import type { Tile } from "./types";
 import rules from "./model/page-rules.json";
 import { t } from "./i18n";
@@ -23,7 +23,9 @@ import { useEntitiesStore } from "./stores/entities";
 
 export type DragSource = { kind: "tile"; tile: Tile } | { kind: "entity"; id: string; tile?: Tile } | { kind: "page"; page: number }
   // A section carried whole by its band (docs/PAGES.md "Sections"): it goes as one block, its tiles with it.
-  | { kind: "section"; id: string };
+  | { kind: "section"; id: string }
+  // The Home label of a page, carried to the page that becomes Home.
+  | { kind: "home"; id: string };
 type Drag = {
   source: DragSource | null; element: HTMLElement | null; ghost: HTMLElement | null; timer: number;
   start: { x: number; y: number } | null; offset: { x: number; y: number }; pointerId: number | null;
@@ -112,10 +114,11 @@ function beginDrag(e: PointerEvent) {
   const block = source.kind === "section" ? useDocumentStore().layout?.sections?.find((b) => b.id === source.id) : undefined;
   if (source.kind === "section" && !block) { dragging.active = false; return; }
   dragging.section = block ? block.id : null;
-  dragging.moving = source.kind === "page" ? null : source.kind === "tile" ? source.tile
+  dragging.moving = source.kind === "page" || source.kind === "home" ? null : source.kind === "tile" ? source.tile
     : block ? sectionTile(block, blockSlot(block)) : (source as { tile?: Tile }).tile ?? startTile((source as { id: string }).id);
   // A page keeps its own place until the pointer names another one; the ghost is the label you grabbed it by.
   dragging.page = source.kind === "page" ? { from: source.page, to: source.page, order: pageOrder(pages, source.page, source.page) } : null;
+  dragging.home = source.kind === "home" ? { from: source.id, to: source.id } : null;
   dragging.preview = null;
   drag.target = null;
   getSelection()?.removeAllRanges();
@@ -134,6 +137,11 @@ function beginDrag(e: PointerEvent) {
     copy.style.transformOrigin = "0 0";
   }
   drag.offset = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  // The Home label is carried at its own size, also off a map that is zoomed, and held by the same point of it.
+  if (source.kind === "home") {
+    ghost.style.width = ghost.style.height = "";
+    drag.offset = { x: drag.offset.x / shown, y: drag.offset.y / shown };
+  }
   // Where the press was, not where the drag began a few pixels later: the cell a finger or the mouse took the tile by.
   drag.grab = source.kind === "tile" ? grabbedCell(drag.element, drag.start.x, drag.start.y) : { column: 0, row: 0 };
   document.body.append(ghost);
@@ -155,7 +163,7 @@ function beginDrag(e: PointerEvent) {
     if (dy) y!.scrollBy(0, dy);
     if (dx || dy) aim(drag.last.x, drag.last.y);
   }, 16);
-  if (!dragging.page) setTarget(-1);
+  if (!dragging.page && !dragging.home) setTarget(-1);
   moveDrag(e);
 }
 // The cell of a card that a point is on, from the card's top left, by the cells it covers (its data-columns and
@@ -215,10 +223,11 @@ function moveDrag(e: PointerEvent) {
   drag.ghost.style.transform = `translate(${e.clientX - drag.offset.x}px, ${e.clientY - drag.offset.y}px)`;
   aim(e.clientX, e.clientY);
 }
-// What the pointer is over: a cell for a tile, a place in the row of pages for a page.
+// What the pointer is over: a cell for a tile, a place in the row of pages for a page, a page for the Home label.
 function aim(x: number, y: number) {
   const dragging = useDragStore();
   if (dragging.page) return setPageTarget(pageAt(x, y));
+  if (dragging.home) { dragging.home.to = pageIdAt(x, y) ?? dragging.home.from; return; }
   // A key place under a bedside clock takes a tile as a cell does (app 0.4.12); it is checked first, since it lies on
   // the clock's card, which is a cell too.
   // A section lands with its top left corner in the cell under the band's top left corner, as it is carried.
@@ -261,6 +270,15 @@ export function slotAt(x: number, y: number) {
 // while dragging is the moved page itself as long as the pointer stays on it. -1 away from the row.
 function pageAt(x: number, y: number) {
   return nearestRect([...document.querySelectorAll<HTMLElement>(".pages .page:not(.ghost)")].map((page) => page.getBoundingClientRect()), x, y);
+}
+// The page under the pointer by its id, in the row and on the map alike; none away from the pages or where
+// the library lies over them.
+function pageIdAt(x: number, y: number) {
+  const canvas = document.querySelector(".canvas");
+  const inside = (at: number, axis: "x" | "y") => { const [start, end] = visibleSpan(canvas!, axis); return at >= start && at <= end; };
+  if (!canvas || !inside(x, "x") || !inside(y, "y")) return undefined;
+  const pages = [...document.querySelectorAll<HTMLElement>("[data-page-id]")];
+  return pages[nearestRect(pages.map((page) => page.getBoundingClientRect()), x, y)]?.dataset.pageId;
 }
 // The rectangle nearest to a point, or -1 when the nearest one is further off than `tolerance`.
 export function nearestRect(rects: { left: number; right: number; top: number; bottom: number }[], x: number, y: number, tolerance = 40) {
@@ -336,7 +354,7 @@ function setTarget(pointed: number) {
 function endDrag(drop: boolean) {
   const dragging = useDragStore();
   const preview = dragging.preview, moving = dragging.moving, page = dragging.page, key = dragging.key, refused = dragging.refused;
-  const blocks = dragging.previewBlocks, section = dragging.section;
+  const blocks = dragging.previewBlocks, section = dragging.section, home = dragging.home;
   // A tile from the library, not one moved on the grid: past the screen's memory it asks first, as a click does.
   const fresh = drag.source?.kind === "entity";
   document.removeEventListener("pointermove", moveDrag);
@@ -353,6 +371,11 @@ function endDrag(drop: boolean) {
   // A page lands exactly where the row showed it; the move takes its title and its Go to page tiles with it.
   if (page) {
     if (drop) movePage(page.from, page.to);
+    return;
+  }
+  // Home goes to the page that showed the label; let go on its own page or away from the pages it stays.
+  if (home) {
+    if (drop && home.to !== home.from) setHomePage(home.to);
     return;
   }
   // A section lands where the page showed it, its tiles with it; one let go where it fits nowhere stays where it was.

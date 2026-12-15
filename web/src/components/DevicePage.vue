@@ -2,9 +2,7 @@
 
 // One page of the screen: the page as the firmware draws it (PageGlass: its top bar, its sections and its page bar) with
 // its cards (TileCard) and its empty cells laid over it, in the screen's own grid.
-import { useEventListener } from "@vueuse/core";
 import { computed, nextTick, onBeforeUnmount, provide, ref, shallowRef } from "vue";
-import { useGesture } from "../composables/useGesture";
 import { usePageTitle } from "../composables/usePageTitle";
 import { vDrag } from "../drag";
 import { t } from "../i18n";
@@ -32,7 +30,7 @@ import { useDragStore } from "../stores/drag";
 import { useFirstDrawingStore } from "../stores/first-drawing";
 import { useCanvasStore } from "../stores/canvas";
 import { copiedTiles, copyChosen, cutChosen, pasteCopied, removeTiles, shortcut } from "../editor/clipboard";
-import { movePage, pageTitleShown, setHomePage } from "../editor/pages";
+import { movePage, pageTitleShown } from "../editor/pages";
 import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 
@@ -153,21 +151,9 @@ const inSection = (slot: number) => {
 // A whole page moves by its label (app 0.2.121) and leaves by the button beside its cell count (app 0.2.123). One
 // page has nowhere to go and cannot leave either, and the page a tile can start behind the last one isn't a page yet.
 const movable = computed(() => !props.map && props.pages > 1 && props.page < props.pages);
-// The home mark carried to another page: where the pointer is let go names the new home page.
-const homeDrag = useGesture();
-function dragHome(event: PointerEvent) {
-  if (!isHome.value || !scr.pageReady || event.button !== 0) return;
-  const start = { x: event.clientX, y: event.clientY };
-  homeDrag.begin(() => {
-    useEventListener(window, 'pointerup', (end: PointerEvent) => {
-      homeDrag.end();
-      if (Math.hypot(end.clientX - start.x, end.clientY - start.y) < 8) return;
-      const id = document.elementFromPoint(end.clientX, end.clientY)?.closest<HTMLElement>('[data-page-id]')?.dataset.pageId;
-      if (id) setHomePage(id);
-    });
-    useEventListener(window, 'pointercancel', () => homeDrag.end());
-  });
-}
+// The Home label carried to another page (drag.ts): the page it would land on shows it, and its own page shows it leaving.
+const homeLands = computed(() => Boolean(dragging.home && dragging.home.to !== dragging.home.from && dragging.home.to === owned.value?.id));
+const homeLeaves = computed(() => Boolean(dragging.home && dragging.home.to !== dragging.home.from));
 // This is the page being carried, drawn in the place it would land.
 const carried = computed(() => dragging.page?.to === props.page);
 // Left and right move the page a place along, for a finger on a phone and for anyone who can't drag.
@@ -185,7 +171,7 @@ async function onKey(e: KeyboardEvent) {
 
 <template>
   <UiContextMenu v-model:open="menuOpen" width="248px" :disabled="!owned" @update:open="menuOpened">
-  <div class="page" :class="{ carried, refused: dragging.refused === page, chosen: !!owned && doc.selectedPageId === owned.id && insp.inspector?.kind === 'page' }" :style="pageStyle" :data-page-id="owned?.id" @click="pageClick" @contextmenu="aim" @pointerenter="point" @pointerleave="leave">
+  <div class="page" :class="{ carried, 'home-lands': homeLands, refused: dragging.refused === page, chosen: !!owned && doc.selectedPageId === owned.id && insp.inspector?.kind === 'page' }" :style="pageStyle" :data-page-id="owned?.id" @click="pageClick" @contextmenu="aim" @pointerenter="point" @pointerleave="leave">
     <div class="page-head" :class="{ selected: doc.selectedPageId === owned?.id && insp.inspector?.kind === 'page' }">
       <button v-if="movable" type="button" class="grab" :data-page="page" v-drag="{ kind: 'page', page }"
         :title="t('editor.page.move_title')" :aria-label="t('editor.page.move_aria', { page: page + 1 })" @keydown="onKey">
@@ -202,8 +188,9 @@ async function onKey(e: KeyboardEvent) {
           @keydown.enter.prevent="($event.target as HTMLInputElement).blur()" @keydown.esc.stop.prevent="($event.target as HTMLInputElement).blur()"
           @pointerdown.stop @click.stop @dblclick.stop />
       </span>
-      <span v-if="isHome" class="home-chip" :class="{ movable: scr.pageReady }" role="img" :aria-label="t('editor.pages.drag_home')" :title="t('editor.pages.drag_home')"
-        @pointerdown.stop="dragHome"><Icon name="home" />{{ t('editor.pages.home_chip') }}</span>
+      <span v-if="isHome" class="home-chip" :class="{ movable: scr.pageReady, leaving: homeLeaves }" v-drag="scr.pageReady && owned ? { kind: 'home', id: owned.id } : null" role="img" :aria-label="t('editor.pages.drag_home')" :title="t('editor.pages.drag_home')"
+        @pointerdown.stop><Icon name="home" />{{ t('editor.pages.home_chip') }}</span>
+      <span v-if="homeLands" class="home-chip landing" aria-hidden="true"><Icon name="home" />{{ t('editor.pages.home_chip') }}</span>
       <span v-if="owned?.navigation.excludeFromPagination" class="detail-chip" :title="t('editor.pages.include_navigation_hint')"><Icon name="link-variant" />{{ t('editor.pages.detail_chip') }}</span>
       <span class="page-side">
         <span class="page-count" :title="t('editor.pages.cells_used')">{{ filled }}/{{ grid.slots }}</span>

@@ -483,7 +483,11 @@ a:hover { text-decoration: underline; }
 .page-head.selected .grab, .page-head.selected .page-name { color: var(--kind-page); }
 .home-chip, .detail-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 5px; border-radius: 999px; font-size: 11px; font-weight: 600; flex: none; }
 .home-chip { color: var(--accent); background: var(--accent-soft); }
-.home-chip.movable { cursor: grab; touch-action: none; }
+.home-chip.movable { cursor: grab; touch-action: manipulation; }
+/* Carried to another page: the label under the pointer, faint where it came from, dashed on the page that gets it. */
+.home-chip.leaving { opacity: 0.35; }
+.home-chip.landing { outline: 1.5px dashed var(--accent); outline-offset: -1px; }
+.page.home-lands .device { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .detail-chip { color: var(--ink-2); background: var(--seg); font-weight: 500; }
 .home-chip .ui-icon, .detail-chip .ui-icon { font-size: 13px; }
 .page-side { margin-left: auto; display: flex; align-items: center; gap: 2px; flex: none; }
@@ -591,6 +595,7 @@ a:hover { text-decoration: underline; }
 /* A card carried in a copy of its glass (drag.ts carried): the glass's sizes without its frame, the card filling it. */
 .device.drag-glass { display: block; padding: 0; background: none; aspect-ratio: auto; }
 .device.drag-glass > .tile { width: 100%; height: 100%; box-sizing: border-box; }
+.drag-ghost.home-chip { background: var(--surface); border: 1px solid var(--accent); border-radius: 999px; cursor: grabbing; }
 .drag-ghost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 50; opacity: 0.92; box-shadow: var(--shadow); border-radius: 12px; }
 
 /* Library: a drawer along the bottom (app 0.4.32). Folded it is its head alone; it glides open to the height it was
