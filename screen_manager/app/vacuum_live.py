@@ -16,7 +16,10 @@ difference with which the robot's last places all lie on it (`on_line`). Measure
 places of a run lay half a centimetre from that line, none more than one. Until then the last pairs of the run do,
 each a second or two late. What is found is kept (DATA), so an app that starts halfway a run goes on.
 
-A robot is asked only while it drives and a screen shows its map: one question in PACE seconds, and nothing at rest.
+A robot is asked only while it drives and somebody has its map before them: an awake screen with the map on its glass says so
+each twenty seconds (EVENT), and what nobody saw is in the lane once somebody looks. The robot's maker answers so many questions
+and no more: after some 1,500 in an evening each third one of a Roborock got lost, then all of them, and five minutes of rest
+brought them back (2026-12-15). So one question in PACE seconds, and longer and longer waits when no answer comes.
 
 A person may put a floor plan of their own under the robot (vacuum_picture.py). Then the place is told on that one, and for
 a robot that does not say where it is, the place the integration's last picture drew it at.
@@ -34,33 +37,32 @@ import atomic
 LOG = logging.getLogger('screen_manager')
 # The hello flag of a screen that draws the robot over its map itself (op "robot").
 FEATURE = 'vacuum_live'
-# The faces of a vacuum's tile that show its map.
-FACES = ('map', 'map_rooms')
+# What a screen fires while somebody has a robot's map before them.
+EVENT = 'esphome.screen_robot'
 DRIVES = ('cleaning', 'returning')
 # Per integration: the action that answers with the robot's place, and how many of its measure go into one cell of the
 # map's grid (Roborock: 50 mm a cell, x to the right, y up).
 ROBOTS = {'roborock': ('roborock', 'get_vacuum_current_position', 50.0)}
 LINES = {'roborock': (147, 194, 238)}  # the colour of the line of a run in its map
 LANE_BYTES = 2400       # of a lane in one message (a screen takes 4096 in all)
-LINE_PLACES, LINE_SHARE, LINE_NEXT, LINE_REACH = 12, 0.7, 0.8, 2  # on_line: places asked for, the share of them on the line, the
+LINE_PLACES, LINE_SHARE, LINE_NEXT, LINE_REACH = 12, 0.8, 0.8, 2  # on_line: places asked for, the share of them on the line, the
                                                                  # most another difference may have of the best, cells tried around
 BODY = 350.0           # how wide a robot is, in that measure: 35 cm, and what it says is its middle
-PACE = 2.0             # from one question to the next; an answer took one second. A line through a place each 3 s cut the
-                       # corners of a run by up to 68 cm, each 2 s by 20 cm; each question fetches the whole map, so no faster
+PACE = 2.5             # from one question to the next; an answer took one second. Each question fetches the whole map, so no
+                       # faster; the corners in between come with the lane
 RESTS = 10             # questions after a run until it says the same place twice
-REST = 0.4             # at least this long between an answer and the next question
 AGAIN = 6.0            # after a question without an answer (Roborock has none for the first twenty seconds of a run)
 ANSWER_SECONDS = 15
 LOST = 2.0             # no answer by now: it is asked again and this one let go. An S8 answers in 1.0 s, or of some runs each
                        # third question not at all, at any pace, and Home Assistant waits 10 s for it (2026-12-15)
-OPEN = 8               # more of those at once: the robot is out of reach, so it is asked at the slow pace
+REST = 0.4             # at least this long between an answer and the next question
+LOST_PAUSES = (REST, 5, 10, 20, 30)  # from one question that got lost to the next: less and less often while none is answered
 PAIRS = 9              # the last pairs of a map that are kept
 AGREE_CELLS = 14       # pairs this close to each other say the same: 70 cm, as far as a robot drives in two seconds
 FAR_CELLS = 60         # a run's pair this far off what was known (3 m) does not belong to it
-FORGET_SECONDS = 1800  # a tile with the map that was not sent for this long is no longer there
 TRAIL_SECONDS = 180    # its last places: they are laid on the line of the run
 MOVED_SECONDS = 60     # a robot that was elsewhere this short ago does not stand yet
-CARD_SECONDS = 150     # an open card asks its map's picture again well within this
+LOOK_SECONDS = 50      # somebody looked: good for this long (a screen says it each 20 s)
 DATA = 'vacuum_live.json'
 
 
@@ -183,6 +185,8 @@ class Robots:
                       if isinstance(value, dict) and value.get('size') and isinstance(value.get('pairs'), list)}
         self.places = {}    # entity -> the robot's last place, in its own measure
         self.drawn = {}     # entity -> (map entity, Drawing) last seen
+        self.settled = {}   # entity -> False from a run until it was asked where it came to rest
+        self.told = {}      # entity -> the screens that draw it
         self.watching = {}  # entity -> {inbox: until when it shows the map}
         self.runs = {}      # entity -> the task that follows it
         self.paired = {}    # entity -> the mark of the picture that gave the last pair
@@ -241,21 +245,22 @@ class Robots:
             return None
         return [part(x), part(y), int(round(drawing.w / drawing.h * 1000)), body(drawing.w)]
 
-    def shown(self, inbox, entity, face=True):
-        """A tile of this robot goes out to a screen that draws it on its map: what `at` says. `face`: the tile shows the
-        map, so the robot is followed for it; on any other tile the map is on its card, which says so itself (looked)."""
+    def shown(self, inbox, entity):
+        """A tile of this robot goes out to a screen that draws it on its map: what `at` says."""
         if not self.follows(entity) and not self.has_own(entity):
             return None
-        if face:
-            self.watches(inbox, entity, FORGET_SECONDS)
+        self.told.setdefault(entity, set()).add(inbox)
         drives = self.state(entity) in DRIVES
-        if (drives and self.wanted(entity)) or entity not in self.places or self.at(entity) is None:
+        if drives:
+            self.settled[entity] = False
+        # A run that ended while nobody looked: where it came to rest is asked all the same.
+        if (drives and self.wanted(entity)) or (not drives and self.settled.get(entity) is False) or entity not in self.places or self.at(entity) is None:
             self.start(entity)
         return self.at(entity)
 
     def looked(self, inbox, entity):
-        """A screen asks the map for a robot's open card."""
-        self.watches(inbox, entity, CARD_SECONDS)
+        """Somebody has the robot's map before them on this screen."""
+        self.watches(inbox, entity, LOOK_SECONDS)
         if self.state(entity) in DRIVES and (self.follows(entity) or self.has_own(entity)):
             self.start(entity)
 
@@ -284,7 +289,7 @@ class Robots:
                 self.drawn[entity] = (held[0], held[2])
                 await self.tell(entity)
             return
-        drove, rests, before = False, 0, None
+        drove, rests, before, silent = self.settled.get(entity) is False, 0, None, 0
         while True:
             began, drives = self.clock(), self.state(entity) in DRIVES
             if drives and not self.wanted(entity):
@@ -296,9 +301,11 @@ class Robots:
             if not drives:
                 rests, place = rests + 1, self.places.get(entity) if found else None
                 if not drove or rests >= RESTS or (place is not None and place == before):
+                    self.settled[entity] = True
                     return
                 before = place
-            pause = PACE if found or (found is None and len(self.open.get(entity, ())) < OPEN) else AGAIN
+            silent = 0 if found else silent + 1
+            pause = PACE if found else AGAIN if found is False else LOST_PAUSES[min(silent, len(LOST_PAUSES)) - 1]
             await asyncio.sleep(max(REST, pause - (self.clock() - began)))
 
     def wanted(self, entity):
@@ -389,7 +396,7 @@ class Robots:
         at = self.at(entity)
         if at is None:
             return
-        for inbox in list(self.watching.get(entity, {})):
+        for inbox in list(self.told.get(entity, ()) if self.state(entity) not in DRIVES else self.watching.get(entity, {})):
             try:
                 if await self.push(inbox, {'v': 2, 'op': 'robot', 'e': entity, 'at': at}) and self.state(entity) in DRIVES:
                     await self.tell_lane(inbox, entity, at)

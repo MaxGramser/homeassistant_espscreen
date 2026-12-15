@@ -17,7 +17,7 @@
 namespace vacuum_floor {
 using robot_floor::Does;
 using cover_scene::rgb;
-constexpr uint32_t FRAME = 33, LOOK = 500;
+constexpr uint32_t FRAME = 33, LOOK = 500, LOOKS = 20000;
 constexpr float HALO = 0.55f;
 constexpr uint8_t LANE_OWN = 80;  // a lane on a floor plan of one's own: polished, and its planks show
 
@@ -112,6 +112,16 @@ static void map_redraw(Scene &s) {
   room(); sprite(s); room();
 }
 
+// Somebody has this robot's map before them: the app asks a robot where it is only then (vacuum_live.py). Its maker's service
+// answers so many questions and no more.
+static void looks(const std::string &entity, uint32_t now) {
+  static std::string last;
+  static uint32_t at = 0;
+  if (!runtime_tiles::awake() || (entity == last && at && now - at < LOOKS)) return;
+  last = entity; at = now | 1;
+  runtime_tiles::library_event("esphome.screen_robot", {{"entity", entity}});
+}
+
 // ---- Time ----
 static void tick(lv_timer_t *timer) {
   auto &s = *static_cast<Scene *>(lv_timer_get_user_data(timer));
@@ -119,6 +129,7 @@ static void tick(lv_timer_t *timer) {
   const uint32_t now = esphome::millis(), since = s.stepped ? now - s.stepped : FRAME;
   s.stepped = now;
   const float dt = std::min<uint32_t>(100, since) / 1000.0f;
+  if (s.on_map && s.works) looks(s.entity, now);
   if (s.on_map) { s.map.step(dt, s.works, s.starts, s.cleans, s.cleans && vacuum_live::waits(s.entity, now)); map_redraw(s); } else floor_step(s, dt);
   if (screen_motion::rests() || !(s.on_map ? s.map.moving(s.works, s.starts) : s.floor.moving())) {
     lv_timer_delete(timer);

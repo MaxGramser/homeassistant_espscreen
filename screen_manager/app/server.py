@@ -370,6 +370,8 @@ class HomeAssistant:
         self.button_requests = asyncio.Queue()
         # What a screen's energy history card asks for (energy_history.EVENT): a view of a period, for Manager.energy_loop.
         self.energy_requests = asyncio.Queue()
+        # Somebody has a robot's map before them (vacuum_live.EVENT), for Manager.robot_loop.
+        self.robot_looks = asyncio.Queue()
         # A screen whose SD card came or went (storage.EVENT), for Manager.storage_loop.
         self.storage_events = asyncio.Queue()
         # A player's library (firmware 0.24.0+): a folder a screen opens and an item it plays, for Manager.media_loop.
@@ -446,6 +448,9 @@ class HomeAssistant:
                 elif event.get('event_type') == calendar_feed.EVENT:
                     if self.calendar_requests.qsize() < 32:
                         self.calendar_requests.put_nowait(body)
+                elif event.get('event_type') == vacuum_live.EVENT:
+                    if self.robot_looks.qsize() < 32:
+                        self.robot_looks.put_nowait(body)
                 elif event.get('event_type') == energy_history.EVENT:
                     if self.energy_requests.qsize() < 32:
                         self.energy_requests.put_nowait(body)
@@ -858,6 +863,7 @@ class HomeAssistant:
                     await self.request('subscribe_events', event_type=saver_menu.EVENT)
                     await self.request('subscribe_events', event_type=button_tile.EVENT)
                     await self.request('subscribe_events', event_type=energy_history.EVENT)
+                    await self.request('subscribe_events', event_type=vacuum_live.EVENT)
                     await self.request('subscribe_events', event_type=PLUGIN_EVENT)
                     await self.request('subscribe_events', event_type=storage.EVENT)
                     await self.request('subscribe_events', event_type=media_library.BROWSE_EVENT)
@@ -3038,6 +3044,14 @@ class Manager:
         if steps or follow is not None:
             LOG.info('%s of %s from %s: %s', op, request.get('speaker'), entity, screen['name'])
 
+    async def robot_loop(self):
+        """A robot is asked where it is while a screen says that its map is looked at (vacuum_live.py)."""
+        while True:
+            request = await self.ha.robot_looks.get()
+            inbox, entity = self.aliases.get(request.get('inbox'), request.get('inbox')), request.get('entity')
+            if any(tile.get('entity') == entity for tile in (self.layouts.get(inbox) or {}).get('tiles', [])):
+                self.robots.looked(inbox, entity)
+
     async def energy_loop(self):
         """Answer what a screen's energy history card asks for (docs/ENERGY_HISTORY.md), a few at a time."""
         limit = asyncio.Semaphore(3)
@@ -3914,7 +3928,7 @@ class Manager:
                     own=self.own_maps.of(tile['entity'])
                     at=None
                     if inbox and vacuum_live.FEATURE in features:
-                        at=self.robots.shown(inbox,tile['entity'],face=(tile.get('options') or {}).get('controls') in vacuum_live.FACES)
+                        at=self.robots.shown(inbox,tile['entity'])
                         self.robots_told[(inbox,tile['entity'])]=at is not None
                     elif own and vacuum_live.FEATURE in features:
                         at=self.robots.at(tile['entity'])  # the editor: where it is as far as it is known, nothing is asked
@@ -8075,7 +8089,7 @@ async def main():
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 loop_watch.LoopWatch().run(), manager.ahead.loop(), manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(), manager.storage_loop(),
+                                 loop_watch.LoopWatch().run(), manager.ahead.loop(), manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.robot_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(), manager.storage_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:

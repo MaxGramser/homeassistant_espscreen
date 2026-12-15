@@ -259,6 +259,8 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         house = House()
         house.state = 'cleaning'
         house.robots.shown('text.screen', 'vacuum.robot')
+        self.assertEqual(house.asked, 0, 'nobody looks')
+        house.robots.looked('text.screen', 'vacuum.robot')
         for _ in range(30):
             await self.sleep(0.002)
         self.assertGreater(house.asked, 3)
@@ -275,6 +277,38 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(house.robots.places['vacuum.robot'], tuple(place_of((60, 40)).values()))
         self.assertEqual(way, [(99, 99)], 'it stands: nothing more is asked')
 
+    async def test_a_run_nobody_saw_ends_where_it_came_to_rest(self):
+        house = House()
+        await house.once()
+        house.state = 'cleaning'
+        house.robots.shown('text.screen', 'vacuum.robot')
+        asked, house.where, house.state = house.asked, (60, 41), 'docked'
+        house.robots.shown('text.screen', 'vacuum.robot')
+        await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
+        self.assertEqual(house.asked, asked + 2, 'until it says the same twice')
+        self.assertEqual([inbox for inbox, _ in house.told], ['text.screen'] * 2)
+        house.robots.shown('text.screen', 'vacuum.robot')
+        self.assertEqual(house.asked, asked + 2)
+
+    async def test_one_that_keeps_silent_is_asked_less_and_less(self):
+        late, vacuum_live.LOST = vacuum_live.LOST, 0.001
+        self.addCleanup(setattr, vacuum_live, 'LOST', late)
+        house = House()
+        house.state = 'cleaning'
+
+        async def ask(domain, service, entity):
+            await asyncio.Event().wait()
+        house.robots.ask = ask
+        house.robots.looked('text.screen', 'vacuum.robot')
+        for _ in range(200):
+            await self.sleep(0.002)
+            if len(self.slept) > 7:
+                break
+        self.assertEqual(self.slept[:7], [vacuum_live.REST, 5, 10, 20, 30, 30, 30])
+        house.robots.runs['vacuum.robot'].cancel()
+        for task in list(house.robots.open['vacuum.robot']):
+            task.cancel()
+
     async def test_a_question_that_got_lost_is_not_waited_for(self):
         late, vacuum_live.LOST = vacuum_live.LOST, 0.01
         self.addCleanup(setattr, vacuum_live, 'LOST', late)
@@ -288,7 +322,7 @@ class Followed(unittest.IsolatedAsyncioTestCase):
             house.where = (60 + len(asked) % 30, 50)
             return {entity: place_of(house.where)}
         house.robots.ask = ask
-        house.robots.shown('text.screen', 'vacuum.robot')
+        house.robots.looked('text.screen', 'vacuum.robot')
         for _ in range(200):
             await self.sleep(0.002)
             if len(asked) > 12:
@@ -303,15 +337,18 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         house = House()
         house.state = 'cleaning'
         house.robots.shown('text.screen', 'vacuum.robot')
+        self.assertEqual(house.asked, 0, 'nobody looks')
+        house.robots.looked('text.screen', 'vacuum.robot')
         for _ in range(5):
             await self.sleep(0.002)
-        house.now += vacuum_live.FORGET_SECONDS + 1
+        house.now += vacuum_live.LOOK_SECONDS + 1
         await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
 
     async def test_a_robot_without_an_answer_is_asked_on_at_a_slower_pace(self):
         house = House()
         house.state, house.answers = 'cleaning', False
         house.robots.shown('text.screen', 'vacuum.robot')
+        house.robots.looked('text.screen', 'vacuum.robot')
         for _ in range(10):
             await self.sleep(0.002)
         self.assertGreater(house.asked, 1)

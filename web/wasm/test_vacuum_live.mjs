@@ -36,7 +36,7 @@ async function screen(tiles, { width = 480, height = 480, dpi = 170, columns = 2
     b.writeUInt16LE(1, 26); b.writeUInt16LE(24, 28);
     m.HEAPU8.set(b, m._preview_image_buffer(asked.id, b.length)); assert.equal(m._preview_image_ready(asked.id, 1), 1); tick(20);
   };
-  return { m, receive, tick, said, at, touch, drag, frame, texts, services, pictures, picture, width };
+  return { m, actions, receive, tick, said, at, touch, drag, frame, texts, services, pictures, picture, width };
 }
 // Where two frames differ: the box, or null.
 function changed(a, b, width, box) {
@@ -177,6 +177,18 @@ const VC = { map: { e: 'image.map', m: '1' }, rooms: [], rt: [], at: [7000, 1500
   const there = s.frame();
   s.receive({ op: 'state', i: 0, entity: 'vacuum.robot', name: 'Robot', state: 'cleaning', a: { supported_features: FULL }, x: { bat: 70, vc: { ...VC, at: [7000, 1500, 1970, 340] } } }); s.tick(10);
   assert.equal(changed(there, s.frame(), 480, [16, 190, 463, 210]), null, 'and it stays');
+}
+// ---- It says that its map is looked at, while it drives and not more often than needed ----
+{
+  const s = await screen([robot('map', VC)]);
+  const looks = () => s.actions.splice(0).filter((a) => a.service === 'esphome.screen_robot');
+  s.tick(90);
+  assert.equal(looks().length, 0, 'nothing in its dock');
+  s.said('cleaning', VC); s.tick(60);
+  const first = looks();
+  assert.equal(first.length, 1); assert.equal(first[0].data.entity, 'vacuum.robot');
+  s.tick(1000);
+  assert.ok([1, 2].includes(looks().length), 'each twenty seconds');
 }
 // ---- And on the card a tap opens ----
 {
