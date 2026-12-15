@@ -40,7 +40,8 @@ QUIET, EVERY, REST, LEAST = 20 * 60, 5 * 60, 2, 0.5
 ROOM_MB = 800
 # What it draws leaves room in the app's keeping for what browsers hand in.
 SHARE = 0.8
-# A tile that gave no picture (a camera that is away, one no layout takes) is tried again the next day.
+# A tile that gave no picture (a camera that is away, one no layout takes) is tried again the next day, and so is a download
+# of Node that did not come in.
 AGAIN = 24 * 3600
 # What one editor may hand in, and for how many glasses that is kept.
 MOST_REQUEST, MOST_BATCHES, MOST_FACES, MOST_GLASSES = 3 << 20, 400, 8000, 40
@@ -60,10 +61,10 @@ class FacesAhead:
         self.choice = Choice(Path(data) / 'faces-ahead.json')
         self.faces, self.node, self.static = faces, node, Path(static)
         self.busy, self.free, self.clock, self.now = busy, free, clock, now
-        self.draw = None       # async (question, ) -> the cards of its pages, cut out: server.py hands it in
+        self.draw = None       # async (question) -> the cards of its pages, cut out: server.py hands it in
         self.versions = None   # async (screen, abi) -> {plugin: version} of what a screen runs
         self.touched, self.working = clock(), False
-        self.tried, self.told, self._build = {}, '', None
+        self.tried, self.fetched, self._build = {}, 0, None
 
     # ---- What the editor hands in ----
     def _path(self, glass):
@@ -78,6 +79,8 @@ class FacesAhead:
         face_drawer.glass_of(question.get('glass'))
         kept, count = [], 0
         for batch in batches:
+            if not isinstance(batch, dict):
+                raise ValueError('ahead')
             layout, faces, examples = batch.get('layout'), batch.get('faces'), batch.get('examples')
             if not isinstance(layout, dict) or not isinstance(layout.get('pages'), list) or not isinstance(faces, list):
                 raise ValueError('ahead')
@@ -171,7 +174,7 @@ class FacesAhead:
             _, left, count = await self._open(path)
             total += count
             ready += count - sum(len(missing) for _, missing, _ in left)
-        return {'on': self.choice.on, 'total': total, 'ready': ready, 'working': self.working}
+        return {'on': self.choice.on, 'total': total, 'ready': ready}
 
     # ---- Drawing, when nobody is there ----
     def touch(self):
@@ -207,7 +210,9 @@ class FacesAhead:
                     if not self.quiet() or not self._room():
                         return drawn
                     if self.node.path() is None:
-                        self.node.want()  # the next look finds it there
+                        if self.now() - self.fetched > AGAIN:
+                            self.fetched = self.now()
+                            self.node.want()  # the next look finds it there
                         return drawn
                     if not self.working:
                         self.working = True

@@ -6,7 +6,7 @@ import { ref } from "vue";
 import { getJson, send } from "../api";
 import { useUiStore } from "./ui";
 
-export type Ahead = { on: boolean; total: number; ready: number; working: boolean };
+export type Ahead = { on: boolean; total: number; ready: number };
 
 export const useAheadStore = defineStore("ahead", () => {
   const view = ref<Ahead | null>(null);

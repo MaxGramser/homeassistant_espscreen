@@ -96,7 +96,7 @@ class Ahead(unittest.IsolatedAsyncioTestCase):
 
     async def test_what_is_handed_in_is_drawn_once(self):
         self.assertEqual(self.take(a_batch('light.a', 'light.b'), a_batch('light.c')), 3)
-        self.assertEqual(await self.ahead.view(), {'on': True, 'total': 3, 'ready': 0, 'working': False})
+        self.assertEqual(await self.ahead.view(), {'on': True, 'total': 3, 'ready': 0})
         self.assertEqual(await self.ahead.round(), 3)
         self.assertEqual(self.kept(key('light.a'), key('light.b'), key('light.c')), [key('light.a'), key('light.b'), key('light.c')])
         [face] = self.faces.look(GLASS, [key('light.a')])
@@ -202,6 +202,10 @@ class Ahead(unittest.IsolatedAsyncioTestCase):
         self.ahead.node = A(None)
         self.ahead.node.want = lambda: wanted.append(1) or ''
         self.assertEqual((await self.ahead.round(), len(wanted), self.asked), (0, 1, []))
+        # A home without internet is not asked to fetch it all night long, only the next day again.
+        self.assertEqual((await self.ahead.round(), len(wanted)), (0, 1))
+        self.day[0] += faces_ahead.AGAIN + 1
+        self.assertEqual((await self.ahead.round(), len(wanted)), (0, 2))
         self.ahead.node = A('/node')
         self.assertEqual(await self.ahead.round(), 1)
 
@@ -232,8 +236,8 @@ class Ahead(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.take(a_batch('light.c')), 1)
         held = json.loads(next(self.ahead.folder.glob('*.json')).read_text())
         self.assertEqual([slot_key for batch in held['batches'] for slot_key in batch['faces']], [[0, key('light.c')]], 'the last one counts')
-        for wrong in ({'glass': ''}, {'glass': 5}, {'question': None}, {'question': {'glass': {}}}, {'batches': 'x'}, {'batches': [{}]}, {'batches': [{'layout': {}, 'faces': []}]}):
-            with self.assertRaises((ValueError, AttributeError), msg=str(wrong)):
+        for wrong in ({'glass': ''}, {'glass': 5}, {'question': None}, {'question': {'glass': {}}}, {'batches': 'x'}, {'batches': ['x']}, {'batches': [{}]}, {'batches': [{'layout': {}, 'faces': []}]}):
+            with self.assertRaises(ValueError, msg=str(wrong)):
                 self.ahead.take({'glass': GLASS, 'question': QUESTION, 'batches': [a_batch('light.a')], **wrong})
         with patch.object(faces_ahead, 'MOST_FACES', 1), self.assertRaises(ValueError):
             self.take(a_batch('light.a', 'light.b'))
@@ -258,7 +262,7 @@ class WithTheRealFirmware(unittest.IsolatedAsyncioTestCase):
                 handed = {'glass': GLASS, 'question': QUESTION, 'batches': [{'layout': {'title': 'Hall', 'homePageId': page['id'], 'pages': [page]}, 'examples': [], 'faces': [[3, key(by=name)]]}]}
                 answer = await client.post('/api/faces/ahead', json=handed, headers=csrf)
                 self.assertEqual((answer.status, await answer.json()), (200, {'faces': 1}))
-                self.assertEqual(await (await client.get('/api/faces/ahead')).json(), {'on': True, 'total': 1, 'ready': 0, 'working': False})
+                self.assertEqual(await (await client.get('/api/faces/ahead')).json(), {'on': True, 'total': 1, 'ready': 0})
                 # Every question is somebody who is there.
                 self.assertEqual(await manager.ahead.round(), 0)
                 manager.ahead.touched -= faces_ahead.QUIET

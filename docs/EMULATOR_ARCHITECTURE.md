@@ -663,7 +663,7 @@ the next browser finds the library and the pages there, also one that cannot dra
   and no screen is being built; with 800 MB of memory free; and while its pictures take less than four fifths of the
   app's room for them. It draws one layout of at most 24 cards, rests twice as long as that took, and looks again whether somebody came.
 - **Settings, Drawing the tiles** turns it off, and says how many tiles stand ready. With it on, Node is fetched the first
-  time there is something to draw.
+  time there is something to draw; a home where that fails (no internet) tries again the next day.
 
 A card of the library is asked for once it is known which tile it is (`stores/entities.ts` `learn`, `TileFace.vue`). It
 used to be drawn at once as a plain tile, and again a moment later with the controls Home Assistant says it has: twice the work,

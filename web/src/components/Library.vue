@@ -164,8 +164,9 @@ function rowsInView() {
 }
 // The states of the rows in view, asked once the list has stood still a moment (180 ms), again every minute, and never for
 // a folded drawer; the wait goes with the drawer.
-// What each can do, which decides the controls the larger tiles get, the tiles ask themselves (TileFace.vue).
-const loadSoon = useTimeoutFn(() => void entities.loadLibraryStates(rowsInView(), doc.stillSelected()), 180, { immediate: false });
+// What each can do, which decides the controls the larger tiles get, the tiles ask themselves (TileFace.vue); one that got no
+// answer then (Home Assistant was starting) is asked for again here.
+const loadSoon = useTimeoutFn(() => { const ids = rowsInView(); void entities.loadLibraryStates(ids, doc.stillSelected()); if (tilesView.value) void entities.loadCapabilities(ids); }, 180, { immediate: false });
 watch(() => [open.value, groups.value, Math.floor(ui.now / 60000)],
   () => (open.value ? loadSoon.start() : loadSoon.stop()), { immediate: true });
 // The kinds and rooms the results hold, each with its count, so searching narrows the column the way it narrows the
