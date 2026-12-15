@@ -1,0 +1,111 @@
+# ESP Screens - Lanbon L8: an 86 x 86 mm wall switch (EU) with a 2.8-inch ST7789 240 x 320 panel and FT6336
+# capacitive touch, on an ESP32-WROVER-B (ESP32-D0WD, 8 MB flash, 8 MB PSRAM). Its 3-gang L8-HS was flashed and run
+# with this file (docs/LANBONL8.md): the relays, the mood light and the energy counter are the board's own and stay
+# out of this file; docs/LANBONL8.md has an Override YAML for the relays. docs/PROFILES.md says how the files of a
+# screen fit together.
+#
+# Pins: devices.esphome.io/devices/lanbon_l8 and the openHASP docs of the L8. The panel is ESPHome's own mipi_spi
+# model LANBON-L8, which carries its init sequence, size and colour order.
+packages:
+  # How every board's firmware is built (ESP-IDF, as ESPHome recommends it).
+  build: !include ../hardware/esp-idf.yaml
+  # Every size of the compact look, scaled to DISPLAY_DPI below: this glass has the CYD's size and density.
+  look: !include ../looks/compact.yaml
+  touch: !include ../features/capacitive-touch.yaml
+  backlight: !include ../features/backlight.yaml
+  self_test: !include ../features/self-test.yaml
+  # Every icon at the large size too: the 8 MB of flash have room for it.
+  large_icons: !include ../features/large-icons.yaml
+
+substitutions:
+  # The key of this board file; the firmware reports it so ESP Screens knows what board a screen is.
+  BOARD_ID: "lanbonl8"
+  DEVICE_NAME: "lanbonl8-new"
+  DEVICE_FRIENDLY_NAME: "My Lanbon L8"
+
+  # The glass: the panel's own pixels and its density, 400 diagonal pixels over 2.8 inches.
+  PANEL_W: "240"
+  PANEL_H: "320"
+  DISPLAY_DPI: "142.857"
+  # The LVGL angle that lays this panel out lying down (320 x 240). Standing up is a quarter further.
+  ROTATION_LANDSCAPE: "90"
+  # The tile grid: columns and rows of cells lying down, and standing up.
+  GRID_COLS: "2"
+  GRID_ROWS: "3"
+  GRID_COLS_PORTRAIT: "1"
+  GRID_ROWS_PORTRAIT: "4"
+  LVGL_BUFFER_SIZE: "12%"                       # LVGL's draw buffer as a share of the screen
+
+  # The bedside clock draws with the display step this board has anyway, as on the CYD of the same glass.
+  BEDSIDE_OWN_DIGITS: "0"
+  # Hardware a screen's own YAML may change (docs/EASY_SETUP.md, "Hardware-specific YAML overrides").
+  BACKLIGHT_FREQUENCY: "1000Hz"                 # the backlight's PWM (see the output block)
+
+# ============================================================
+# No need to edit below this line.
+# ============================================================
+
+esp32:
+  board: esp32dev
+  variant: esp32
+  flash_size: 8MB
+  framework:
+    advanced:
+      # ESPHome recommends this itself in the boot log: ~40 KB more IRAM on the classic ESP32.
+      sram1_as_iram: true
+
+# The WROVER-B's PSRAM.
+psram:
+  speed: 80MHz
+
+# The panel's bus.
+spi:
+  id: lcd_spi
+  clk_pin: GPIO19
+  mosi_pin: GPIO23
+  miso_pin: GPIO25
+
+# The FT6336 capacitive touch. GPIO0 is its clock line, so the board has no BOOT standby key (GPIO0 low at power-up
+# is also how it is flashed, through the pin header behind the panel).
+i2c:
+  id: touch_bus
+  sda: GPIO4
+  scl:
+    number: GPIO0
+    ignore_strapping_warning: true
+  frequency: 400kHz
+
+# The backlight, a PWM pin (features/backlight.yaml makes it the light); zero_means_zero keeps a dark standby dark.
+output:
+  - platform: ledc
+    pin: GPIO5
+    id: gpio_backlight_pwm
+    frequency: ${BACKLIGHT_FREQUENCY}
+    min_power: 0.01
+    zero_means_zero: true
+
+# ESPHome's ft63x6 platform, read every 20 ms as on the other boards. The panel reports 0-230 x 0-312 over its
+# 240 x 320 pixels (devices.esphome.io), so the calibration stretches it to the whole glass.
+touchscreen:
+  - platform: ft63x6
+    id: ts_touch
+    i2c_id: touch_bus
+    display: my_display
+    update_interval: 20ms
+    calibration:
+      x_min: 0
+      x_max: 230
+      y_min: 0
+      y_max: 312
+
+# ESPHome's LANBON-L8 model; LVGL turns the picture (no display transform here).
+display:
+  - platform: mipi_spi
+    id: my_display
+    model: LANBON-L8
+    spi_id: lcd_spi
+    cs_pin: GPIO22
+    dc_pin: GPIO21
+    reset_pin: GPIO18
+    update_interval: never
+    auto_clear_enabled: false
