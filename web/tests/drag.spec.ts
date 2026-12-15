@@ -184,3 +184,48 @@ describe("a finger on a card", () => {
     expect(touch("touchmove", name).defaultPrevented).toBe(false);
   });
 });
+
+// The Home label is carried as everything else is: a copy under the pointer, the page it would land on named as it goes,
+// and nothing changed by a drop away from the pages.
+describe("the Home label", () => {
+  function pointer(type: string, target: Element, x: number, y = 10) {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+    Object.defineProperties(event, { pointerId: { value: 3 }, pointerType: { value: "mouse" } });
+    target.dispatchEvent(event);
+  }
+  function row() {
+    pages.innerHTML = '<div class="page" data-page-id="one"><span class="home-chip">Home</span></div><div class="page" data-page-id="two"></div>';
+    canvas.getBoundingClientRect = () => ({ left: 0, right: 900, top: 0, bottom: 300, width: 900, height: 300 } as DOMRect);
+    pages.querySelectorAll<HTMLElement>(".page").forEach((page, at) => {
+      page.getBoundingClientRect = () => ({ left: at * 300, right: at * 300 + 280, top: 0, bottom: 400, width: 280, height: 400 } as DOMRect);
+    });
+    const chip = pages.querySelector<HTMLElement>(".home-chip")!;
+    vDrag.mounted!(chip, { value: { kind: "home", id: "one" } } as any, null as any, null as any);
+    return chip;
+  }
+  it("follows the pointer, names the page it would land on and makes that page Home", () => {
+    const edit = vi.spyOn(doc, "editDocument").mockReturnValue(true as any), chip = row(), drag = useDragStore();
+    pointer("pointerdown", chip, 100);
+    pointer("pointermove", chip, 120);
+    expect(document.querySelector(".drag-ghost.home-chip")?.textContent).toBe("Home");
+    expect(drag.home).toEqual({ from: "one", to: "one" });
+    pointer("pointermove", document.documentElement, 400);
+    expect(drag.home).toEqual({ from: "one", to: "two" });
+    pointer("pointerup", document.documentElement, 400);
+    expect([drag.active, drag.home, document.querySelector(".drag-ghost")]).toEqual([false, null, null]);
+    const draft = { homePageId: "one" };
+    edit.mock.calls[0]![0](draft as any);
+    expect(draft.homePageId).toBe("two");
+  });
+  it("stays where it is when it is let go away from the pages, on the library over them, or the drag is cancelled", () => {
+    const edit = vi.spyOn(doc, "editDocument").mockReturnValue(true as any), chip = row();
+    for (const [x, y, end] of [[400, 900, "pointerup"], [400, 350, "pointerup"], [400, 10, "pointercancel"]] as const) {
+      pointer("pointerdown", chip, 100);
+      pointer("pointermove", chip, 120);
+      pointer("pointermove", document.documentElement, x, y);
+      pointer(end, document.documentElement, x, y);
+      expect(useDragStore().home).toBe(null);
+    }
+    expect(edit).not.toHaveBeenCalled();
+  });
+});
