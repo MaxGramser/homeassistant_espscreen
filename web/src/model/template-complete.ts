@@ -179,14 +179,16 @@ export function refsOf(text: string): Ref[] {
   const out: Ref[] = [];
   const add = (re: RegExp, make: (m: RegExpExecArray) => Omit<Ref, "end" | "from" | "to">) => {
     for (const m of text.matchAll(re)) {
-      if (openBrace(text.slice(0, m.index! + 1)) < 0) continue;
+      // The end of a longer name (`my_states(`) is another function. Looked at here: a pattern that looks behind itself is one
+      // Safari before 16.4 does not know, and there the whole editor's script did not start.
+      if (/[\w.]/.test(text[m.index! - 1] ?? "") || openBrace(text.slice(0, m.index! + 1)) < 0) continue;
       const at = text.indexOf(m[2], m.index!);
       out.push({ ...make(m as RegExpExecArray), end: m.index! + m[0].length, from: at, to: at + m[2].length });
     }
   };
-  add(/(?<![\w.])states\(\s*(['"])([a-z_]+\.[a-z0-9_]+)\1\s*\)/g, (m) => ({ kind: "state", entity: m[2] }));
+  add(/states\(\s*(['"])([a-z_]+\.[a-z0-9_]+)\1\s*\)/g, (m) => ({ kind: "state", entity: m[2] }));
   add(/state_attr\(\s*(['"])([a-z_]+\.[a-z0-9_]+)\1\s*,\s*(['"])(\w+)\3\s*\)/g, (m) => ({ kind: "attr", entity: m[2], attribute: m[4] }));
-  add(/(?<![\w.])is_state\(\s*(['"])([a-z_]+\.[a-z0-9_]+)\1\s*,\s*(['"])([^'"]*)\3\s*\)/g, (m) => ({ kind: "is", entity: m[2], value: m[4] }));
+  add(/is_state\(\s*(['"])([a-z_]+\.[a-z0-9_]+)\1\s*,\s*(['"])([^'"]*)\3\s*\)/g, (m) => ({ kind: "is", entity: m[2], value: m[4] }));
   return out.sort((a, b) => a.end - b.end);
 }
 

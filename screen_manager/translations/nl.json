@@ -2182,6 +2182,8 @@
     },
     "page": {
       "label": "Pagina {page}",
+      "updating": "Bijwerken",
+      "updating_hint": "Deze tegels zijn van je vorige bezoek. Ze worden nu bijgewerkt.",
       "remove": "Pagina weghalen",
       "edit_bar": "Bovenbalk aanpassen",
       "edit_pager": "Paginabalk en Dock instellen",
@@ -3642,6 +3644,11 @@
           "on": "Zichtbaar in de editor",
           "off": "Uit"
         },
+        "drawing": {
+          "title": "Tegels tekenen",
+          "browser": "Door deze browser",
+          "app": "Door Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -3659,6 +3666,17 @@
         "hint": "Uit: de knop en de chat zijn weg in elke browser die deze app opent. Je pagina's blijven zoals ze zijn.",
         "on": "Layoutbot staat weer in de editor.",
         "off": "Layoutbot staat uit."
+      },
+      "drawing": {
+        "text": "De editor toont je tegels zoals je schermen ze tekenen. Deze browser tekent ze zelf, dat is het snelst.",
+        "label": "Laat Home Assistant tekenen",
+        "hint": "Voor een trage tablet, en alleen voor deze browser. Een wijziging zie je iets later en lange namen staan stil. De eerste keer downloadt Home Assistant er ongeveer 31 MB voor.",
+        "cannot": "Deze browser kan je tegels niet zelf tekenen, dus Home Assistant doet het.",
+        "ahead_text": "Je bibliotheek en pagina's kunnen al klaarstaan voordat je de editor opent.",
+        "ahead_label": "Tegels vooraf tekenen",
+        "ahead_hint": "Als 20 minuten niemand de editor gebruikt, tekent Home Assistant je tegels op de achtergrond. Ze staan er dan meteen, ook na een update. Het stopt zodra iemand de editor opent. De eerste keer downloadt het er ongeveer 31 MB voor.",
+        "ahead_ready": "{ready} van {total} tegels staan klaar.",
+        "ahead_none": "Het begint zodra er in de editor een minuut een scherm openstaat zonder dat je iets doet."
       }
     },
     "firmware": {
@@ -4419,6 +4437,7 @@
       "screens": "Je schermen worden opgebouwd",
       "hint": "Dit duurt even, de eerste keer en na een update. Daarna staat alles er meteen.",
       "fetching": "Ophalen wat je schermen tekent: {percent}%",
+      "preparing": "Home Assistant downloadt eenmalig wat het nodig heeft om te tekenen: {percent}%",
       "drawing_tiles": "Je tegels worden getekend…",
       "drawing_screens": "Je schermen worden getekend…",
       "again": "Dat lukte niet. Tessera probeert het vanzelf opnieuw."

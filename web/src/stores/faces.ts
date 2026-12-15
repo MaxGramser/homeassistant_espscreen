@@ -12,6 +12,7 @@
 // inspector is the firmware's own drawing.
 import { hold, letGo } from "../model/canvas-room";
 import { cut, unfold, without } from "../model/pixels";
+import { partsOf } from "../../../screen_manager/app/drawer/parts.mjs";
 import { defineStore } from "pinia";
 import { computed, onScopeDispose, ref, shallowReactive, watch, type ComputedRef, type Ref } from "vue";
 import { faceOfCanvas, forgetOldFaces, keptFaces, keptKeys, storeFaces, type KeptFace } from "../model/face-cache";
@@ -84,25 +85,6 @@ export function faceKey(glass: string, ask: FaceAsk): string {
 function restKey(glass: string, ask: FaceAsk): string {
   const { name_scroll: _name, sub_scroll: _sub, ...options } = ask.tile.options ?? {};
   return faceKey(glass, { ...ask, tile: { ...ask.tile, options } });
-}
-
-/** A card's parts in its own pixels, from the boxes the firmware gave in its frame. */
-export function partsOf(card: GlassCard, all: GlassCard[]): FaceParts {
-  const box = (area: Area | undefined): Box | undefined => {
-    if (!area) return undefined;
-    const x = Math.max(0, area[0] - card.x), y = Math.max(0, area[1] - card.y);
-    const w = Math.min(card.w, area[0] + area[2] - card.x) - x, h = Math.min(card.h, area[1] + area[3] - card.y) - y;
-    return w > 0 && h > 0 ? { x, y, w, h } : undefined;
-  };
-  const keys = all.filter((other) => other.parent === card.i && other.key !== undefined)
-    .map((other) => ({ place: other.key!, box: box([other.x, other.y, other.w, other.h]) }))
-    .filter((key): key is { place: number; box: Box } => Boolean(key.box)).sort((a, b) => a.place - b.place);
-  const parts: FaceParts = {};
-  const icon = box(card.icon), name = box(card.name);
-  if (icon) parts.icon = icon;
-  if (name) parts.name = name;
-  if (keys.length) parts.keys = keys;
-  return parts;
 }
 
 const whole = (frame: ImageData) => ({ x: 0, y: 0, w: frame.width, h: frame.height });

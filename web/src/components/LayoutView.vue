@@ -26,6 +26,7 @@ import UiMenuSeparator from './ui/UiMenuSeparator.vue';
 import type { IconName } from '../model/ui-icons';
 import { titleOf } from '../model/pages';
 import { useUiStore } from "../stores/ui";
+import { useWhoDrawsStore } from "../stores/who-draws";
 import { useBuildsStore } from "../stores/builds";
 import { useScreenStore } from "../stores/screen";
 import { useDragStore } from "../stores/drag";
@@ -41,6 +42,8 @@ import LayoutBot from "./LayoutBot.vue";
 import GlassFaces from "./GlassFaces.vue";
 
 const ui = useUiStore();
+// The Preview is the firmware under a finger: only a browser that runs it has one.
+const who = useWhoDrawsStore();
 const docked = inject("libraryDock", false);
 const builds = useBuildsStore();
 const scr = useScreenStore();
@@ -177,7 +180,7 @@ function onCanvasClick(e: MouseEvent) {
       </UiMenu>
       <button type="button" id="undo" class="icon-btn" :disabled="!doc.undoCount" :aria-label="undoText" :title="`${undoText} · ⌘Z`" @click="doc.undo"><Icon name="undo" /></button>
       <button type="button" id="redo" class="icon-btn" :disabled="!doc.redoCount" :aria-label="redoText" :title="`${redoText} · ⇧⌘Z`" @click="doc.redo"><Icon name="redo" /></button>
-      <button type="button" id="toolbar-preview" class="btn ghost" :title="t('editor.preview.hint')" @click="ui.previewOpen = true"><Icon name="play" />{{ t('editor.preview.title') }}</button>
+      <button v-if="who.able" type="button" id="toolbar-preview" class="btn ghost" :title="t('editor.preview.hint')" @click="ui.previewOpen = true"><Icon name="play" />{{ t('editor.preview.title') }}</button>
       <span class="spacer"></span>
       <div class="seg views" role="group" :aria-label="t('editor.pages.mode')">
         <button type="button" :aria-pressed="doc.editorMode === 'simple'" @click="doc.setEditorMode('simple')"><Icon name="view-column-outline" />{{ t('editor.pages.view_row') }}</button>

@@ -2182,6 +2182,8 @@
     },
     "page": {
       "label": "Seite {page}",
+      "updating": "Wird aktualisiert",
+      "updating_hint": "Diese Kacheln sind von deinem letzten Besuch. Sie werden gerade aktualisiert.",
       "remove": "Seite entfernen",
       "edit_bar": "Kopfleiste bearbeiten",
       "edit_pager": "Seitennavigation und Dock einstellen",
@@ -4135,6 +4137,11 @@
           "on": "Im Editor sichtbar",
           "off": "Aus"
         },
+        "drawing": {
+          "title": "Kacheln zeichnen",
+          "browser": "Von diesem Browser",
+          "app": "Von Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -4152,6 +4159,17 @@
         "hint": "Ausgeschaltet verschwinden Schaltfläche und Chat in jedem Browser, der diese App öffnet. Deine Seiten bleiben, wie sie sind.",
         "on": "Layoutbot ist wieder im Editor.",
         "off": "Layoutbot ist aus."
+      },
+      "drawing": {
+        "text": "Der Editor zeigt deine Kacheln so, wie deine Bildschirme sie zeichnen. Dieser Browser zeichnet sie selbst, das geht am schnellsten.",
+        "label": "Home Assistant zeichnen lassen",
+        "hint": "Für ein langsames Tablet, und nur für diesen Browser. Eine Änderung siehst du etwas später, und lange Namen stehen still. Beim ersten Mal lädt Home Assistant dafür etwa 31 MB herunter.",
+        "cannot": "Dieser Browser kann deine Kacheln nicht selbst zeichnen, darum übernimmt das Home Assistant.",
+        "ahead_text": "Deine Bibliothek und Seiten können bereitstehen, bevor du den Editor öffnest.",
+        "ahead_label": "Kacheln im Voraus zeichnen",
+        "ahead_hint": "Wenn 20 Minuten lang niemand den Editor benutzt, zeichnet Home Assistant deine Kacheln im Hintergrund. Dann sind sie sofort da, auch nach einem Update. Es hört auf, sobald jemand den Editor öffnet. Beim ersten Mal lädt es dafür etwa 31 MB herunter.",
+        "ahead_ready": "{ready} von {total} Kacheln stehen bereit.",
+        "ahead_none": "Es beginnt, sobald im Editor eine Minute lang ein Bildschirm offen ist, ohne dass du etwas tust."
       }
     },
     "firmware": {
@@ -4912,6 +4930,7 @@
       "screens": "Deine Bildschirme werden aufgebaut",
       "hint": "Das dauert beim ersten Mal und nach einem Update einen Moment. Danach ist alles sofort da.",
       "fetching": "Lade, was deine Bildschirme zeichnet: {percent} %",
+      "preparing": "Home Assistant lädt einmalig, was es zum Zeichnen braucht: {percent} %",
       "drawing_tiles": "Deine Kacheln werden gezeichnet…",
       "drawing_screens": "Deine Bildschirme werden gezeichnet…",
       "again": "Das hat nicht geklappt. Tessera versucht es von selbst noch einmal."

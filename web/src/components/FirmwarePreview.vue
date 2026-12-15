@@ -137,9 +137,11 @@ function settings() {
   module.ccall("preview_settings", null, ["string"], [JSON.stringify({ name: layout()?.title || "", firmware: "", online: true, values: settingsOf(props.glass.values) })]);
 }
 
+// How far the firmware's clock is before the page's (capture): never back, so nothing it counts with goes backwards.
+let ahead = 0;
 function time() {
   const now = new Date();
-  module?._preview_time(Math.floor(performance.now()), Math.floor(now.getTime() / 1000), -now.getTimezoneOffset() * 60);
+  module?._preview_time(Math.floor(performance.now() + ahead), Math.floor(now.getTime() / 1000), -now.getTimezoneOffset() * 60);
 }
 
 function fail(message: string, last = false) {
@@ -183,7 +185,7 @@ async function receive() {
       // rolling name is, as on a board with PSRAM. Only from the layout on, which else is built under its own screen.
       if (props.manual) module._preview_keep_pages?.(0);
       for (const packet of result.configuration) session.deliver(packet, result.revision);
-      lastLayout = result.revision; lastMessages.clear();
+      lastLayout = result.revision; lastMessages.clear(); owed = SETTLE;
       if (!props.manual) { visits = visitsOf(document); if (!visits.length) start(document); }
     }
     for (const packet of result.values) {
@@ -291,6 +293,10 @@ function draw() {
 // pixels changed), and its glass to cut what changed from. Null until the layout is in, or when the firmware has no such page.
 // `glass()`: the page around its cards as one number (preview_glass), another when it looks different. `alive`: its names
 // roll by, as on the glass; else they stand at their beginning, so a picture never begins in the middle of one.
+const SETTLE = 1200, SETTLE_STEP = 100;
+let owed = SETTLE;
+/** Whether the firmware waits for an answer: a picture's place, a picture, a plugin's question. */
+const out = () => pictures > 0 || questions > 0 || fetchingImage;
 function capture(page: number, alive = false): Shot | null {
   if (!module || disposed || !synced || behind || receiving || !module._preview_show || error.value) return null;
   try {
@@ -300,7 +306,16 @@ function capture(page: number, alive = false): Shot | null {
     // A page that just came is made in the first pass and drawn as its cards asked in the second.
     step();
     if (turned) step();
-    const cards = JSON.parse(module.ccall("preview_cards", "string", [], [])) as GlassCard[];
+    let cards = JSON.parse(module.ccall("preview_cards", "string", [], [])) as GlassCard[];
+    // A card that waits for its picture: the firmware asks for one only once its page stood still for most of a second
+    // (camera_view.h SETTLE_MS), since on a screen a page may be on its way past. Here nobody turns it, so it is handed
+    // that second instead of being waited for, until it asks: each time it comes to stand, and again for every answer that
+    // came in (`owed`). Never while something is out, which comes in the house's own time.
+    if (turned) owed = SETTLE;
+    else if (!alive && owed > 0 && !out() && cards.some((card) => card.wait)) {
+      for (; owed > 0 && !out(); owed -= SETTLE_STEP) { ahead += SETTLE_STEP; step(); }
+      cards = JSON.parse(module.ccall("preview_cards", "string", [], [])) as GlassCard[];
+    }
     if (questions) for (const card of cards) card.wait ||= card.plugin;
     return { cards, glass: () => module?._preview_glass?.() ?? 0, frame: frameNow };
   } catch (e) {
@@ -349,6 +364,7 @@ async function answerPlugin(data: Record<string, string>) {
     if (disposed || !module || !session || !handed) return;
     time();
     session.deliver(answer, lastLayout);
+    owed = SETTLE;
     emit("synced", null, handed);
   } catch { /* not answered */ } finally { wait.done(); questions -= 1; }
 }
@@ -358,7 +374,13 @@ async function answerPlugin(data: Record<string, string>) {
 // for good, and no card after it ever got its picture.
 const PICTURE_WAIT = 12000;
 const inTime = () => within(PICTURE_WAIT, downloads.signal);
+// The pictures the firmware asked for that the add-on has not answered yet.
+let pictures = 0;
 async function requestImage(request: Record<string, unknown>) {
+  pictures += 1;
+  try { await askImage(request); } finally { pictures -= 1; }
+}
+async function askImage(request: Record<string, unknown>) {
   // In line with the other pictures (pictureLine). A layout that moved on meanwhile asks for its own: the picture of
   // the one before is not fetched for nothing.
   const asked = lastLayout, give = await turnOf(pictureLine), wait = inTime();
@@ -372,6 +394,7 @@ async function requestImage(request: Record<string, unknown>) {
     if (!disposed && module && session && packet.session === session.id && packet.rev === lastLayout) {
       time();
       session.deliver(packet, lastLayout);
+      owed = SETTLE;
     }
   } catch { /* Firmware image timeouts keep the placeholder and retry. */ } finally { wait.done(); give(); }
 }
@@ -394,7 +417,7 @@ async function fetchImages() {
         const buffer = module._preview_image_buffer(request.id, bytes.length);
         if (buffer) {
           module.HEAPU8.set(bytes, buffer);
-          time(); module._preview_image_ready(request.id, 1);
+          time(); module._preview_image_ready(request.id, 1); owed = SETTLE;
         } else module._preview_image_ready(request.id, 0);
       } catch {
         if (!disposed && module) { time(); module._preview_image_ready(request.id, 0); }

@@ -2182,6 +2182,8 @@
     },
     "page": {
       "label": "Page {page}",
+      "updating": "Updating",
+      "updating_hint": "These tiles are from your last visit. They are being updated.",
       "remove": "Remove page",
       "edit_bar": "Edit top bar",
       "edit_pager": "Page bar and Dock settings",
@@ -3642,6 +3644,11 @@
           "on": "Shown in the editor",
           "off": "Off"
         },
+        "drawing": {
+          "title": "Drawing the tiles",
+          "browser": "By this browser",
+          "app": "By Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -3659,6 +3666,17 @@
         "hint": "When off, its button and its chat are gone in every browser that opens this app. Your pages stay as they are.",
         "on": "Layoutbot is back in the editor.",
         "off": "Layoutbot is off."
+      },
+      "drawing": {
+        "text": "The editor shows your tiles as your screens draw them. This browser draws them itself, which is quickest.",
+        "label": "Let Home Assistant draw them",
+        "hint": "For a slow tablet, and for this browser only. A change shows a moment later and long names stand still. The first time, Home Assistant downloads about 31 MB for it.",
+        "cannot": "This browser cannot draw your tiles itself, so Home Assistant does.",
+        "ahead_text": "Your library and pages can stand ready before you open the editor.",
+        "ahead_label": "Draw tiles ahead",
+        "ahead_hint": "When nobody has used the editor for 20 minutes, Home Assistant draws your tiles in the background, so they are there at once, also after an update. It stops as soon as somebody opens the editor. The first time, it downloads about 31 MB for it.",
+        "ahead_ready": "{ready} of {total} tiles are ready.",
+        "ahead_none": "It begins once a screen has been open in the editor for a minute without being used."
       }
     },
     "firmware": {
@@ -4419,6 +4437,7 @@
       "screens": "Building your screens",
       "hint": "This takes a moment the first time and after an update. Then everything is there at once.",
       "fetching": "Fetching what draws your screens: {percent}%",
+      "preparing": "Home Assistant downloads what it needs to draw, once: {percent}%",
       "drawing_tiles": "Drawing your tiles…",
       "drawing_screens": "Drawing your screens…",
       "again": "That didn't work. Tessera tries again by itself."

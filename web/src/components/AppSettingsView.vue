@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Everything around the screens, in parts (docs/PAGES.md, "Pages of parts"): the page opens on a list of them, one row each
 // with what is set now, and a part opens as a page of its own at #/settings/<part> (model/settings-parts.ts).
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useBusy } from "../composables/useBusy";
 import { useConfirm } from "../composables/useConfirm";
 import { haProfile, matchLanguage, numberText, type NumberMarks, type NumberStyle, STYLE_MARKS, t } from "../i18n";
@@ -13,7 +13,9 @@ import PartsPage from "./parts/PartsPage.vue";
 import { needsUpdate } from "../model/build-server";
 import { PART_LOOK, type AppSettingsPart } from "../model/settings-parts";
 import type { PartRow } from "../model/parts";
+import { useAheadStore } from "../stores/ahead";
 import { useUiStore } from "../stores/ui";
+import { useWhoDrawsStore } from "../stores/who-draws";
 import { useRegionStore } from "../stores/region";
 import { useBuildsStore } from "../stores/builds";
 import { useInventoryStore } from "../stores/inventory";
@@ -23,6 +25,11 @@ import { useSessionStore } from "../stores/session";
 import { text } from "../model/plugins";
 
 const ui = useUiStore();
+const who = useWhoDrawsStore();
+// What the app draws while nobody is here, asked for when its part is opened.
+const ahead = useAheadStore();
+watch(() => ui.settingsPart === "drawing", (open) => { if (open) void ahead.load(); }, { immediate: true });
+const aheadLine = computed(() => { const now = ahead.view; return !now?.on ? "" : now.total ? t("editor.settings.drawing.ahead_ready", { ready: now.ready, total: now.total }) : t("editor.settings.drawing.ahead_none"); });
 const region = useRegionStore();
 const builds = useBuildsStore();
 const inv = useInventoryStore();
@@ -191,6 +198,7 @@ const parts = computed<Part[]>(() => [
   ...(lang.value ? [{ id: "language" as const, title: t("editor.settings.language.title"), summary: languageLine.value }] : []),
   ...(inv.pluginsEnabled && sharing.value?.usable ? [{ id: "plugins" as const, title: t("editor.settings.parts.plugins.title"), summary: pluginsLine.value }] : []),
   { id: "layoutbot", title: t("editor.layoutbot.name"), summary: t(bot.on ? "editor.settings.parts.layoutbot.on" : "editor.settings.parts.layoutbot.off") },
+  { id: "drawing", title: t("editor.settings.parts.drawing.title"), summary: t(who.byApp ? "editor.settings.parts.drawing.app" : "editor.settings.parts.drawing.browser") },
   { id: "home-assistant", title: t("editor.settings.parts.home_assistant.title"), summary: haLine.value },
 ]);
 // The rows of the list (model/parts.ts): each part with its icon's colour and card.
@@ -323,6 +331,26 @@ const part = computed(() => parts.value.find((p) => p.id === ui.settingsPart) ||
           <input type="checkbox" id="layoutbot-on" :checked="bot.on" :disabled="saving" @change="showBot" />
           <span>{{ t("editor.settings.layoutbot.label") }}<small>{{ t("editor.settings.layoutbot.hint") }}</small></span>
         </label>
+      </section>
+      </template>
+
+      <template v-else-if="part.id === 'drawing'">
+      <section v-if="ahead.view" class="card" id="ahead-settings">
+        <p>{{ t("editor.settings.drawing.ahead_text") }}</p>
+        <label class="check" for="ahead-on">
+          <input type="checkbox" id="ahead-on" :checked="ahead.view.on" @change="ahead.setOn(($event.target as HTMLInputElement).checked)" />
+          <span>{{ t("editor.settings.drawing.ahead_label") }}<small>{{ t("editor.settings.drawing.ahead_hint") }}</small></span>
+        </label>
+        <p v-if="aheadLine" class="help" id="ahead-ready">{{ aheadLine }}</p>
+      </section>
+      <!-- Who draws the tiles in this browser (stores/who-draws.ts): the one choice here that is the browser's, not the app's. -->
+      <section class="card" id="drawing-settings">
+        <p>{{ t("editor.settings.drawing.text") }}</p>
+        <label v-if="who.able" class="check" for="app-draws">
+          <input type="checkbox" id="app-draws" v-model="who.asked" />
+          <span>{{ t("editor.settings.drawing.label") }}<small>{{ t("editor.settings.drawing.hint") }}</small></span>
+        </label>
+        <p v-else id="app-draws-always">{{ t("editor.settings.drawing.cannot") }}</p>
       </section>
       </template>
 

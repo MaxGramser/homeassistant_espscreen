@@ -106,3 +106,8 @@ export function richest(start: Tile, size: Size): Tile {
 
 // Whether the add-on takes the tile at this size as it is: the library never offers a tile the save would refuse.
 const saves = (tile: Tile, size: Size) => optionsSave(tile, { ...tile.options, ...(size === "single" ? {} : { size }) });
+
+/** A sample as the shelf draws it: its name stands still, since dozens of names rolling by at once read as none, and a name
+ * cut at its front reads as another. The tile that is placed keeps its own choice (the inspector's two switches). In the
+ * form a layout takes it: a card without a second line (the energy card, the map) has none to hold still. */
+export const shelfCard = ({ tile }: Pick<Sample, "tile">): Tile => ({ ...tile, options: canonicalOptions(tile.entity, { ...tile.options, name_scroll: "off", sub_scroll: "off" }) });

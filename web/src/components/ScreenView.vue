@@ -28,6 +28,7 @@ import UiMenuLabel from "./ui/UiMenuLabel.vue";
 import UiMenuSeparator from "./ui/UiMenuSeparator.vue";
 import UiMenuSub from "./ui/UiMenuSub.vue";
 import { useUiStore } from "../stores/ui";
+import { useWhoDrawsStore } from "../stores/who-draws";
 import { useBuildsStore } from "../stores/builds";
 import { usePluginsStore } from "../stores/plugins";
 import { useScreenStore } from "../stores/screen";
@@ -40,6 +41,8 @@ import { useDocumentStore } from "../stores/document";
 import { useInspectorStore } from "../stores/inspector";
 
 const ui = useUiStore();
+// The Preview is the firmware under a finger: only a browser that runs it has one.
+const who = useWhoDrawsStore();
 const bot = useLayoutbotStore();
 // The library stands in a pane of its own under the page: LayoutView.vue moves it into this view's dock.
 provide("libraryDock", true);
@@ -228,7 +231,7 @@ useEventListener(document, "keydown", onKey);
             <button type="button" role="menuitem" :disabled="!doc.undoCount" :title="doc.undoWhat ? t('editor.undo.undo', { what: doc.undoWhat }) : undefined" @click="doc.undo"><Icon name="undo" />{{ t("editor.common.undo") }}</button>
             <button type="button" role="menuitem" :disabled="!doc.redoCount" :title="doc.redoWhat ? t('editor.undo.redo', { what: doc.redoWhat }) : undefined" @click="doc.redo"><Icon name="redo" />{{ t("editor.pages.redo") }}</button>
           </div>
-          <UiMenuItem id="phone-preview" icon="play" @select="ui.tab = 'layout'; ui.previewOpen = true">{{ t("editor.preview.title") }}</UiMenuItem>
+          <UiMenuItem v-if="who.able" id="phone-preview" icon="play" @select="ui.tab = 'layout'; ui.previewOpen = true">{{ t("editor.preview.title") }}</UiMenuItem>
           <UiMenuItem icon="file-plus-outline" @select="ui.tab = 'layout'; ui.pageWizardOpen = true">{{ t("editor.layout.add_page") }}</UiMenuItem>
           <UiMenuItem icon="view-column-outline" @select="ui.tab = 'layout'; ui.pagesSheet = true">{{ t("editor.phone.pages_order") }}</UiMenuItem>
           <UiMenuItem icon="page-layout-header" @select="ui.tab = 'layout'; insp.openBar(0, doc.barPage)">{{ t("editor.page.edit_bar") }}</UiMenuItem>

@@ -543,14 +543,67 @@ screens anew, since every picture kept is then one of the version before. How fa
 not matter. A download that fails is said as well, and is asked again by itself. Until the editor's own script is there
 (800 KB as Home Assistant packs it) the page shows the Tessera mark (`web/index.html`).
 
-**Without the firmware the editor still works.** In a browser that cannot run it, or where its files never arrive, that
-message stands for six seconds and then goes (`first.without`): every tile is a card with its icon in the colours
-of its kind, its name and what it is (`TileFace.vue` `known`), which is dragged, resized, added and sent as ever, and the firmware is tried again behind it. Checked in Chrome with WebAssembly taken
-away (2026-12-15). Pictures of every kind of tile made ahead were weighed for this and left: 36 kinds in four sizes, two
-looks and 22 profiles are some 6,300 pictures of about 3 KB, 18 MB in one language, beside the 2.4 MB the firmware is, and
-they would carry another tile's name and value. Should the need show, the same firmware under Node draws the home's own
-tiles: started and 100 tiles of a 10-inch glass drawn in 0.25 s on a Mac mini of 2018, with 170 MB of memory and about
-120 MB more in the app's image; a Raspberry Pi was not measured.
+**Who draws.** This browser does, with the firmware in WebAssembly: nothing is quicker, and the app's machine is often a
+Raspberry Pi. The app draws for a browser that cannot (`web/src/stores/who-draws.ts` `byApp`):
+
+- one without WebAssembly, or without `DecompressionStream`, which unpacks the files: an iPad before iPadOS 16.4. The
+  editor itself starts from Safari 15.4 on, since an iPad Air 2 gets nothing newer than iPadOS 15: the build writes nothing
+  later (`vite.config.ts` `target`) and `web/tests/older-browsers.spec.ts` holds the source to what it cannot rewrite;
+- one in which the firmware ended twice within five minutes (short of memory, files that do not come);
+- one whose person asked for it: Settings, Drawing the tiles, "Let Home Assistant draw them", kept in that browser.
+
+`AppPreview.vue` then stands where `FirmwarePreview.vue` stands (`GlassFaces.vue`, `ScreenPicture.vue`,
+`LayoutPictures.vue`), is asked the same and answers the same: `capture(page)`, the page's cards and its pixels. It hands the
+layout to `POST api/firmware-preview/draw`, which is the question of `api/firmware-preview` with the glass beside it, and
+gets every page as a PNG with its cards. So the editor is one editor: the cards, the library, the choices ahead, the
+keys of the pictures and what browsers keep are the same whoever drew.
+
+There is **one drawing**, and nothing is made twice for it. `face_drawer.py` runs `drawer/draw.mjs` under Node, and that
+loads the very files the browser loads, as the editor's build ships them (`static/drawer.json` says which is which;
+Emscripten's script goes along packed, 0.3 MB in all). A new card, a colour or a plugin is drawn by the app the day a
+browser draws it. What has to follow is the conversation alone: how a layout is handed over and what a card reports.
+`web/wasm/test_app_draws.mjs` holds the two to the same pixels and the same cards on every kind of glass.
+
+- **Its process.** It starts at the first question, ends a minute after the last, takes one question at a time and runs at a
+  lower priority than anything else. It begins only with 400 MB of memory free. It gets no environment (so no token of Home
+  Assistant's) and runs under Node's permission model: it reads the editor's build and its own script, writes nothing,
+  starts nothing and makes no script out of a text, since it runs plugins' code, behind the same check as in a browser
+  (`plugin_module.py`).
+- **Node** is not in the app's image. It is fetched once, the first time it is needed, at one version with its SHA-256
+  (`node_runtime.py`; docs/RELEASING.md, "Libraries a screen builds with"): 31 MB to download, 128 MB in the app's data,
+  outside its backups. Meanwhile the editor says how far it is (`state: preparing`). A home that cannot fetch it, or has
+  too little memory, is told why (`state: unable`): a browser that can draw does it again, and one that cannot shows
+  names (below).
+- **Two questions for a card's own picture.** A layout comes back at once as it stands (`waits`), and the editor asks again
+  with `patient`: then the app fetches what the cards ask for, page by page, the page standing on the glass meanwhile,
+  since the firmware drops a picture whose page is turned. It is handed the second it waits for a page to stand, not
+  waited for. Whatever it asked is kept until it is answered: a question that was taken and dropped it asks again only
+  after ten seconds.
+- **A plugin's own question** (a forecast it fetches, a calendar's events) is the plugin's, not the layout's: it outlives a
+  layout that is replaced, its answer is handed over with whatever is asked next, and until then the plugin's cards wait, as
+  they do in a browser.
+- **What differs.** Names stand at their beginning and nothing moves; what a tile reads is asked every fifteen seconds
+  (a page that reads the same in the same minute is not drawn again); and there is no Preview to walk through where the
+  browser cannot run one, since every touch would go to the app and back.
+
+Measured 2026-12-15 on a Home Assistant Yellow (a Raspberry Pi 4 module, Debian 13 in the app's image): Node fetched,
+unpacked, checked and the first page drawn in 10 s, once; then 1.3 to 3 s for the first question after a pause and 0.1 to 0.5 s for
+the next (nine pages with 27 tiles 0.25 s, nine with 73 tiles 0.9 s), in 130 to 250 MB of memory. In the editor a first visit is
+whole in 3 s, on a Wi-Fi where the browser itself takes 2 to 4. And in WebKit 15.4 itself (Playwright 1.22 in a container, a
+page the size of an iPad): the pages and the library after 2.7 s, a tile chosen, dragged to a new page and set.
+
+Pictures of every kind of tile made ahead were weighed first and left: 36 kinds in four sizes, two looks and 22 profiles
+are some 6,300 pictures of about 3 KB, 18 MB in one language, and they would carry another tile's name and value.
+
+**Where neither can draw, the editor still works.** The message of the first time stands for six seconds and then goes
+(`first.without`): every tile is a card with its icon in the colours of its kind, its name and what it is (`TileFace.vue`
+`known`), which is dragged, resized, added and sent as ever, and drawing is tried again behind it.
+
+**A pale card is an old one.** A card that was kept from the last visit stands dimmed until it is drawn with what its tile
+reads now. At home that is half a second, and for a card with a picture of its own a second and a half more; from far
+away it is longer. Past half a second the page says so at the edge of its glass (`DevicePage.vue` `updating`), on a phone
+as well. The preview does not wait for what it can skip: the firmware asks for a picture only once its page stood still for most of
+a second (`camera_view.h` `SETTLE_MS`), since on a screen a page may be on its way past, and `capture` hands it that second.
 
 **A canvas is emptied, not forgotten.** Safari keeps a canvas nobody refers to any more for as long as it likes and counts
 it all the same (WebKit bug 195325). So who makes one lets go of it (`letGo`, `web/src/model/canvas-room.ts`), who shows
@@ -566,7 +619,7 @@ with the first preview, not with the editor.
 
 **Kept in the app.** A browser's own keeping is only that browser's: a phone opened for the first time drew a whole
 library again, and drawing is what a phone is slowest at. The app's host may be a Raspberry Pi, so the app draws
-nothing itself, but it can keep what a browser drew. A picture depends on the glass, the firmware and the tile, never
+only for a browser that cannot (above), but it can keep what a browser drew. A picture depends on the glass, the firmware and the tile, never
 on the browser, so what one drew is right for the next. The order is: this browser's keeping, then the app's
 (`model/shared-faces.ts`, `screen_manager/app/face_store.py`), then the firmware.
 
@@ -598,6 +651,36 @@ on the browser, so what one drew is right for the next. The order is: this brows
   another key, drawn by the browser that meets it. Measured 2026-12-14 on a house of 656 library tiles, a night after
   another browser filled the app: 622 of the 647 that may be shared came from the app, and the other 25 were sensors,
   lamps and numbers whose offered tile had changed.
+
+**Drawn ahead.** After every update of the app the firmware is another one, so every picture has another key and all of them
+are drawn anew, by whoever opens the editor first, while they look at it. The app's machine is on all night. So it draws
+them when nobody is there (`screen_manager/app/faces_ahead.py`), with the same process as above, into the same keeping:
+the next browser finds the library and the pages there, also one that cannot draw.
+
+- **The editor says what there is to draw.** Only the editor knows which tile its library offers of an entity (its size,
+  its controls, by what Home Assistant says it can do), and none of that is written a second time. While an editor stands
+  open and nobody touched it for twenty seconds, it walks its whole library, a few entities a second, and hands the app the very layouts it
+  would have its own firmware draw, each card with its key (`web/src/composables/useLibraryAhead.ts`, `POST api/faces/ahead`):
+  the screen's own pages first, then the library in its order. It does that once a day for each glass, stops the moment
+  somebody moves, and never tells of a draft that is not saved. A phone, whose library is a list, tells its pages alone, and
+  what another browser told of the library stays.
+- **The app keeps that** per glass (`data/ahead`), and draws what is not kept yet. After an update it writes the new
+  firmware's name in each key, as the editor of that update will ask for it (`key_now`), and the pictures of the firmware
+  before go. A glass no browser asked for in thirty days is forgotten.
+- **Never in the way.** It begins when nobody asked the app anything for twenty minutes, no editor stands open in sight
+  and no screen is being built; with 800 MB of memory free; and while its pictures take less than four fifths of the
+  app's room for them. It draws one layout of at most 24 cards, rests twice as long as that took, and looks again whether somebody came.
+- **Settings, Drawing the tiles** turns it off, and says how many tiles stand ready. With it on, Node is fetched the first
+  time there is something to draw; a home where that fails (no internet) tries again the next day.
+
+A card of the library is asked for once it is known which tile it is (`stores/entities.ts` `learn`, `TileFace.vue`). It
+used to be drawn at once as a plain tile, and again a moment later with the controls Home Assistant says it has: twice the work,
+a tile that changed under one's eyes, and a first picture that no app could have ahead.
+
+Measured 2026-12-15. A home of a thousand entities, a browser that was never there before: the pages and the library in
+sight stand after 0.5 s, where they took 1.7 s, and scrolled through at speed no tile waits and nothing is drawn. The same in a
+browser without WebAssembly. On a Raspberry Pi 4 a library of 1,360 tiles takes 17 s of work, under a minute with its
+rests, and 5 MB.
 
 `web/wasm/test_plugin_module.mjs` builds the preview probe (`tests/fixtures/plugins/preview_probe`) into a module, loads
 it into the real preview and reads back the line only that plugin's code can have written, its ticks, the card a tap

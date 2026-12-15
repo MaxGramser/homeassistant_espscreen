@@ -36,6 +36,7 @@ node web/wasm/test_tile_shapes.mjs
 node web/wasm/test_lock_card.mjs
 node web/wasm/test_run_card.mjs
 node web/wasm/test_still_lines.mjs
+node web/wasm/test_app_draws.mjs
 node web/wasm/test_alarm_card.mjs
 node web/wasm/test_media_card.mjs
 node web/wasm/test_automation_tile.mjs

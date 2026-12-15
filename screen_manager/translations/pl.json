@@ -2182,6 +2182,8 @@
     },
     "page": {
       "label": "Strona {page}",
+      "updating": "Aktualizowanie",
+      "updating_hint": "Te kafelki pochodzą z Twojej ostatniej wizyty. Właśnie się aktualizują.",
       "remove": "Usuń stronę",
       "edit_bar": "Edytuj górny pasek",
       "edit_pager": "Ustaw pasek stron i Dock",
@@ -4135,6 +4137,11 @@
           "on": "Widoczny w edytorze",
           "off": "Wyłączony"
         },
+        "drawing": {
+          "title": "Rysowanie kafelków",
+          "browser": "Przez tę przeglądarkę",
+          "app": "Przez Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Wideo: {state}",
@@ -4152,6 +4159,17 @@
         "hint": "Po wyłączeniu jego przycisk i czat znikają w każdej przeglądarce, która otwiera tę aplikację. Twoje strony pozostają bez zmian.",
         "on": "Layoutbot wrócił do edytora.",
         "off": "Layoutbot jest wyłączony."
+      },
+      "drawing": {
+        "text": "Edytor pokazuje kafelki tak, jak rysują je Twoje ekrany. Ta przeglądarka rysuje je sama, tak jest najszybciej.",
+        "label": "Niech rysuje Home Assistant",
+        "hint": "Dla wolnego tabletu i tylko dla tej przeglądarki. Zmianę widać chwilę później, a długie nazwy się nie przewijają. Za pierwszym razem Home Assistant pobiera do tego około 31 MB.",
+        "cannot": "Ta przeglądarka nie może sama narysować kafelków, więc robi to Home Assistant.",
+        "ahead_text": "Biblioteka i strony mogą być gotowe, zanim otworzysz edytor.",
+        "ahead_label": "Rysuj kafelki z wyprzedzeniem",
+        "ahead_hint": "Gdy przez 20 minut nikt nie używa edytora, Home Assistant rysuje kafelki w tle. Dzięki temu pojawiają się od razu, także po aktualizacji. Przestaje, gdy tylko ktoś otworzy edytor. Za pierwszym razem pobiera do tego około 31 MB.",
+        "ahead_ready": "Gotowe kafelki: {ready} z {total}.",
+        "ahead_none": "Zaczyna się, gdy ekran jest otwarty w edytorze od minuty i nikt go nie używa."
       }
     },
     "firmware": {
@@ -4912,6 +4930,7 @@
       "screens": "Przygotowywanie ekranów",
       "hint": "Za pierwszym razem i po aktualizacji trwa to chwilę. Potem wszystko pojawia się od razu.",
       "fetching": "Pobieranie tego, co rysuje ekrany: {percent}%",
+      "preparing": "Home Assistant pobiera jednorazowo to, czego potrzebuje do rysowania: {percent}%",
       "drawing_tiles": "Rysowanie kafelków…",
       "drawing_screens": "Rysowanie ekranów…",
       "again": "Nie udało się. Tessera sama spróbuje ponownie."

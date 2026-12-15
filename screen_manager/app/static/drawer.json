@@ -1,0 +1,127 @@
+{
+ "firmware": {
+  "full": {
+   "binary": "assets/firmware_preview-C9i43Nhj.bin",
+   "script": "assets/firmware_preview-script-BeePOz8D.bin"
+  },
+  "lite": {
+   "binary": "assets/firmware_preview_lite-BHAlYdDe.bin",
+   "script": "assets/firmware_preview_lite-script-DTQ_JkqS.bin"
+  }
+ },
+ "fonts": {
+  "crowpanel101": "assets/fonts-crowpanel101-7hWZu7B7.bin",
+  "reterminale1001": "assets/fonts-reterminale1001-DfQMu9eo.bin",
+  "waveshare7": "assets/fonts-waveshare7-lzOvCzMA.bin",
+  "cyd": "assets/fonts-cyd-fGsBSUci.bin",
+  "freenovefnk0104s": "assets/fonts-freenovefnk0104s-DIUqOWjg.bin",
+  "hosyond40": "assets/fonts-hosyond40-DiEgusX0.bin",
+  "jc8012p4a1v3": "assets/fonts-jc8012p4a1v3--IX9HXzK.bin",
+  "jc3248w535": "assets/fonts-jc3248w535-heTrnx0u.bin",
+  "guition": "assets/fonts-guition-DDthP2G9.bin",
+  "jc1060p470v2": "assets/fonts-jc1060p470v2-CjCyQwk4.bin",
+  "waveshare7b": "assets/fonts-waveshare7b-BX8ugPy2.bin",
+  "sensecapd1": "assets/fonts-sensecapd1-CHSkICHA.bin",
+  "waveshare5": "assets/fonts-waveshare5-BvOnVJmS.bin",
+  "reterminald1001": "assets/fonts-reterminald1001-BVaQQEAM.bin",
+  "wavesharep47": "assets/fonts-wavesharep47-4JcjQsov.bin",
+  "waveshare43": "assets/fonts-waveshare43-OJucY77E.bin",
+  "jc4880p443": "assets/fonts-jc4880p443-D2PPUCj5.bin",
+  "waveshare43c": "assets/fonts-waveshare43c-CJPY6XVX.bin",
+  "reterminalsticky": "assets/fonts-reterminalsticky-AV4GY7PE.bin",
+  "design_254": "assets/fonts-design_254-B0oC8ksE.bin",
+  "wavesharep4": "assets/fonts-wavesharep4-CEzE8-yU.bin",
+  "tab5": "assets/fonts-tab5-BgFiYrlU.bin"
+ },
+ "profiles": [
+  {
+   "key": "crowpanel101",
+   "tier": "full"
+  },
+  {
+   "key": "reterminale1001",
+   "tier": "full"
+  },
+  {
+   "key": "waveshare7",
+   "tier": "full"
+  },
+  {
+   "key": "cyd",
+   "tier": "lite"
+  },
+  {
+   "key": "freenovefnk0104s",
+   "tier": "full"
+  },
+  {
+   "key": "hosyond40",
+   "tier": "lite"
+  },
+  {
+   "key": "jc8012p4a1v3",
+   "tier": "full"
+  },
+  {
+   "key": "jc3248w535",
+   "tier": "full"
+  },
+  {
+   "key": "guition",
+   "tier": "full"
+  },
+  {
+   "key": "jc1060p470v2",
+   "tier": "full"
+  },
+  {
+   "key": "waveshare7b",
+   "tier": "full"
+  },
+  {
+   "key": "sensecapd1",
+   "tier": "full"
+  },
+  {
+   "key": "waveshare5",
+   "tier": "full"
+  },
+  {
+   "key": "reterminald1001",
+   "tier": "full"
+  },
+  {
+   "key": "wavesharep47",
+   "tier": "full"
+  },
+  {
+   "key": "waveshare43",
+   "tier": "full"
+  },
+  {
+   "key": "jc4880p443",
+   "tier": "full"
+  },
+  {
+   "key": "waveshare43c",
+   "tier": "full"
+  },
+  {
+   "key": "reterminalsticky",
+   "tier": "full"
+  },
+  {
+   "key": "design_254",
+   "tier": "full"
+  },
+  {
+   "key": "wavesharep4",
+   "tier": "full"
+  },
+  {
+   "key": "tab5",
+   "tier": "full"
+  }
+ ],
+ "plugin_abi": "6b83f4233c6f24d4"
+}
