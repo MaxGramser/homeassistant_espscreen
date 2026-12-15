@@ -1151,6 +1151,7 @@
       "steps": {
         "request": "Questo passaggio non esiste su questo schermo."
       },
+      "map_picture_none": "La mappa di questo robot ora non è leggibile.",
       "button_image": "Non è un'immagine che l'app sa leggere. Prova un JPEG, PNG o HEIC.",
       "storage": {
         "offline": "Lo schermo non risponde in questo momento.",
@@ -1886,6 +1887,10 @@
       "failed": "Non ha funzionato. Ricarica la pagina e riprova."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Richiesta copiata",
+        "selected": "Copia non riuscita. Seleziona il testo da solo."
+      },
       "api_key": {
         "copied": "Chiave API copiata.",
         "selected": "La chiave API è selezionata. Copiala con Ctrl+C o Command+C."
@@ -3049,6 +3054,25 @@
         "50": "50 %",
         "100_hint": "Come in Home Assistant: 0 % è chiuso, 100 % del tutto aperto.",
         "50_hint": "Per tende aperte al 50 % e chiuse allo 0 % e al 100 %, da un lato e dall'altro, come lo SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "La tua mappa",
+        "hint": "Una planimetria tua prende il posto, su ogni schermo, della mappa disegnata dal robot. Il robot continua a muoversi sopra.",
+        "none": "La mappa di questo robot ora non è leggibile.",
+        "robots": "La mappa del robot",
+        "download": "Scarica questa mappa",
+        "use": "Usa una mia immagine",
+        "another": "Altra immagine",
+        "place": "Posiziona",
+        "place_hint": "Trascina la tua immagine finché i suoi muri cadono su quelli del robot.",
+        "size": "Dimensione",
+        "again": "Riposiziona",
+        "done": "Fatto",
+        "remove": "Usa la mappa del robot",
+        "remove_ask": "Tornare alla mappa del robot? La tua immagine viene rimossa.",
+        "prompt_title": "Falla disegnare da un'IA",
+        "prompt": "Ridisegna questa planimetria in uno stile pulito e moderno. Mantieni ogni muro, ogni apertura e ogni stanza esattamente nello stesso punto e della stessa dimensione, e mantieni l'intera immagine a 1536 x 1024 pixel con gli stessi margini. Vista dall'alto, senza prospettiva, senza testo, senza etichette e senza mobili che qui non ci sono. Colori tenui per stanza, muri nitidi, uno sfondo uniforme.",
+        "prompt_copy": "Copia questa richiesta"
       },
       "cover": {
         "title": "Copertura",

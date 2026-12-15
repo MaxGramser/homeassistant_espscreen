@@ -1151,6 +1151,7 @@
       "steps": {
         "request": "Diesen Schritt gibt es auf diesem Bildschirm nicht."
       },
+      "map_picture_none": "Die Karte dieses Roboters kann gerade nicht gelesen werden.",
       "button_image": "Das ist kein Bild, das die App lesen kann. Versuche ein JPEG, PNG oder HEIC.",
       "storage": {
         "offline": "Der Bildschirm antwortet gerade nicht.",
@@ -1886,6 +1887,10 @@
       "failed": "Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Auftrag kopiert",
+        "selected": "Kopieren hat nicht geklappt. Markiere den Text selbst."
+      },
       "api_key": {
         "copied": "API-Schlüssel kopiert.",
         "selected": "API-Schlüssel ist markiert. Kopiere ihn mit Ctrl+C oder Command+C."
@@ -3049,6 +3054,25 @@
         "50": "50 %",
         "100_hint": "Wie in Home Assistant: 0 % ist geschlossen, 100 % ganz offen.",
         "50_hint": "Für Lamellen, die bei 50 % offen und bei 0 % und 100 % in die eine und die andere Richtung geschlossen sind, wie der SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Deine eigene Karte",
+        "hint": "Ein eigener Grundriss ersetzt auf jedem Bildschirm die Karte, die dein Roboter zeichnet. Der Roboter fährt weiter darauf.",
+        "none": "Die Karte dieses Roboters kann gerade nicht gelesen werden.",
+        "robots": "Die Karte des Roboters",
+        "download": "Diese Karte herunterladen",
+        "use": "Eigenes Bild verwenden",
+        "another": "Anderes Bild",
+        "place": "Ausrichten",
+        "place_hint": "Ziehe dein Bild, bis seine Wände auf denen des Roboters liegen.",
+        "size": "Größe",
+        "again": "Neu auflegen",
+        "done": "Fertig",
+        "remove": "Karte des Roboters verwenden",
+        "remove_ask": "Wieder die Karte des Roboters verwenden? Dein Bild wird entfernt.",
+        "prompt_title": "Von einer KI zeichnen lassen",
+        "prompt": "Zeichne diesen Grundriss in einem klaren, modernen Stil neu. Lass jede Wand, jede Türöffnung und jeden Raum an genau derselben Stelle und in derselben Größe, und lass das ganze Bild bei 1536 x 1024 Pixeln mit denselben Rändern. Genau von oben gesehen, ohne Perspektive, ohne Text, ohne Beschriftung und ohne Möbel, die hier nicht stehen. Sanfte Farben je Raum, scharfe Wände, ein einfarbiger Hintergrund.",
+        "prompt_copy": "Auftrag kopieren"
       },
       "cover": {
         "title": "Abdeckung",

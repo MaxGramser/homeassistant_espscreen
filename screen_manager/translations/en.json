@@ -1151,6 +1151,7 @@
       "steps": {
         "request": "This step does not exist on this screen."
       },
+      "map_picture_none": "The map of this robot cannot be read right now.",
       "button_image": "This is no picture the app can read. Try a JPEG, PNG or HEIC.",
       "storage": {
         "offline": "The screen isn't answering right now.",
@@ -1886,6 +1887,10 @@
       "failed": "That didn't work. Refresh the page and try again."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Request copied",
+        "selected": "Copying did not work. Select the text yourself."
+      },
       "api_key": {
         "copied": "API key copied.",
         "selected": "API key is selected. Copy with Ctrl+C or Command+C."
@@ -2556,6 +2561,25 @@
         "50": "50 %",
         "100_hint": "Home Assistant's rule: 0 % is closed, 100 % is fully open.",
         "50_hint": "For blinds that are open at 50 % and closed at 0 % and 100 %, one way and the other, such as the SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Your own map",
+        "hint": "A floor plan of your own takes the place of the map your robot draws, on every screen. The robot keeps driving on it.",
+        "none": "The map of this robot cannot be read right now.",
+        "robots": "The robot's own map",
+        "download": "Download this map",
+        "use": "Use my own picture",
+        "another": "Another picture",
+        "place": "Place it",
+        "place_hint": "Drag your picture until its walls lie on those of the robot.",
+        "size": "Size",
+        "again": "Lay it again",
+        "done": "Done",
+        "remove": "Use the robot's map",
+        "remove_ask": "Use the robot's own map again? Your picture is removed.",
+        "prompt_title": "Have it drawn by an AI",
+        "prompt": "Redraw this floor plan in a clean, modern style of your own. Keep every wall, door opening and room in exactly the same place and at the same size, and keep the whole picture at 1536 x 1024 pixels with the same margins. Seen straight from above, no perspective, no text, no labels, no furniture unless it is drawn here. Soft colors per room, crisp walls, a plain background.",
+        "prompt_copy": "Copy this request"
       },
       "cover": {
         "title": "Cover",

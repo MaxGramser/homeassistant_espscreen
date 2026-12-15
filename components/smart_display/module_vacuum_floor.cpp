@@ -23,7 +23,7 @@ struct Scene {
   lv_obj_t *canvas = nullptr;
   lv_timer_t *clock = nullptr;
   uint32_t stepped = 0;
-  bool on_map = false;
+  bool on_map = false, on_card = false;
   std::string look;               // what the picture was made for: another one is made anew
   // the floor
   robot_floor::Floor floor;
@@ -40,7 +40,7 @@ struct Scene {
   bool works = false, cleans = false, starts = false;
 };
 
-static bool seen(const Scene &s) { return lv_obj_is_visible(s.canvas) && !runtime_tiles::card_open(); }
+static bool seen(const Scene &s) { return lv_obj_is_visible(s.canvas) && (s.on_card || !runtime_tiles::card_open()); }
 static robot_floor::Rgb role(theme::Role r) { return rgb(theme::hex(r)); }
 static void robot_colours(robot_floor::Colours &c, const std::string &state) {
   const auto &k = theme::floor_drawn[theme::dark ? 1 : 0];
@@ -161,13 +161,13 @@ void floor(Scene *&held, lv_obj_t *canvas, const Robot &robot, bool wood, int ro
   if (fresh || f.fresh || !s.clock) { f.fresh = false; f.all(); send(s, {0, 0, f.w, f.h}); }
   if (f.moving()) wake(s);
 }
-bool map(Scene *&held, lv_obj_t *canvas, const Robot &robot) {
+bool map(Scene *&held, lv_obj_t *canvas, const Robot &robot, bool on_card) {
   const auto *place = vacuum_live::place(robot.entity);
   if (!place) return false;
   if (!held) held = new Scene();
   auto &s = *held;
   auto &m = s.map;
-  s.canvas = canvas; s.on_map = true;
+  s.canvas = canvas; s.on_map = true; s.on_card = on_card;
   lv_obj_update_layout(canvas);
   const std::string look = robot.entity + (theme::dark ? "d" : "l");
   const bool made = m.size(lv_obj_get_width(canvas), lv_obj_get_height(canvas), place->ratio / 1000.0f, std::max(ui::mm(17) / 10.0f, 9.0f));

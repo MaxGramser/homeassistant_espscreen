@@ -1151,6 +1151,7 @@
       "steps": {
         "request": "Cette étape n'existe pas sur cet écran."
       },
+      "map_picture_none": "La carte de ce robot est illisible pour le moment.",
       "button_image": "Ce n'est pas une image que l'app peut lire. Essayez un JPEG, PNG ou HEIC.",
       "storage": {
         "offline": "L'écran ne répond pas pour le moment.",
@@ -1886,6 +1887,10 @@
       "failed": "Cela n'a pas fonctionné. Actualisez la page et réessayez."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Demande copiée",
+        "selected": "La copie a échoué. Sélectionnez le texte vous-même."
+      },
       "api_key": {
         "copied": "Clé API copiée.",
         "selected": "La clé API est sélectionnée. Copiez-la avec Ctrl+C ou Command+C."
@@ -3049,6 +3054,25 @@
         "50": "50 %",
         "100_hint": "Comme dans Home Assistant : 0 % est fermé, 100 % entièrement ouvert.",
         "50_hint": "Pour les stores ouverts à 50 % et fermés à 0 % et à 100 %, dans un sens et dans l'autre, comme le SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Votre propre plan",
+        "hint": "Un plan à vous remplace, sur chaque écran, la carte que dessine votre robot. Le robot continue d'y rouler.",
+        "none": "La carte de ce robot est illisible pour le moment.",
+        "robots": "La carte du robot",
+        "download": "Télécharger cette carte",
+        "use": "Utiliser ma propre image",
+        "another": "Autre image",
+        "place": "Placer",
+        "place_hint": "Faites glisser votre image jusqu’à ce que ses murs tombent sur ceux du robot.",
+        "size": "Taille",
+        "again": "Replacer",
+        "done": "Terminé",
+        "remove": "Utiliser la carte du robot",
+        "remove_ask": "Revenir à la carte du robot ? Votre image sera supprimée.",
+        "prompt_title": "La faire dessiner par une IA",
+        "prompt": "Redessine ce plan dans un style net et moderne. Garde chaque mur, chaque ouverture de porte et chaque pièce exactement au même endroit et à la même taille, et garde toute l’image en 1536 x 1024 pixels avec les mêmes marges. Vu droit du dessus, sans perspective, sans texte, sans étiquettes et sans meubles absents d’ici. Des couleurs douces par pièce, des murs nets, un fond uni.",
+        "prompt_copy": "Copier cette demande"
       },
       "cover": {
         "title": "Volet ou rideau",

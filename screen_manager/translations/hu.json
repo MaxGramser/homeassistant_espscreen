@@ -1151,6 +1151,7 @@
       "steps": {
         "request": "Ez a lépés nem létezik ezen a kijelzőn."
       },
+      "map_picture_none": "A robot térképe most nem olvasható.",
       "button_image": "Ezt a képet az alkalmazás nem tudja olvasni. Próbálj JPEG, PNG vagy HEIC fájlt.",
       "storage": {
         "offline": "A kijelző most nem válaszol.",
@@ -1886,6 +1887,10 @@
       "failed": "Ez nem sikerült. Frissítsd az oldalt, és próbáld újra."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Kérés másolva",
+        "selected": "A másolás nem sikerült. Jelöld ki a szöveget."
+      },
       "api_key": {
         "copied": "API-kulcs kimásolva.",
         "selected": "Az API-kulcs ki van jelölve. Másold Ctrl+C-vel vagy Command+C-vel."
@@ -3049,6 +3054,25 @@
         "50": "50 %",
         "100_hint": "Ahogy a Home Assistant: 0 % zárva, 100 % teljesen nyitva.",
         "50_hint": "Olyan redőnyökhöz, amelyek 50 %-nál nyitva, 0 %-nál és 100 %-nál az egyik és a másik irányba zárva vannak, mint a SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Saját térkép",
+        "hint": "Egy saját alaprajz minden kijelzőn a robot által rajzolt térkép helyére kerül. A robot továbbra is azon közlekedik.",
+        "none": "A robot térképe most nem olvasható.",
+        "robots": "A robot térképe",
+        "download": "Térkép letöltése",
+        "use": "Saját kép használata",
+        "another": "Másik kép",
+        "place": "Igazítás",
+        "place_hint": "Húzd a képet, amíg a falai a robot falaira nem esnek.",
+        "size": "Méret",
+        "again": "Újrahelyezés",
+        "done": "Kész",
+        "remove": "A robot térképe",
+        "remove_ask": "Visszaállítod a robot térképét? A saját képed törlődik.",
+        "prompt_title": "Rajzoltasd meg egy MI-vel",
+        "prompt": "Rajzold újra ezt az alaprajzot letisztult, modern stílusban. Minden fal, ajtónyílás és helyiség maradjon pontosan ugyanott és ugyanakkora, a teljes kép pedig maradjon 1536 x 1024 képpont ugyanazokkal a margókkal. Pontosan felülnézetből, perspektíva, szöveg és feliratok nélkül, és olyan bútor nélkül, amely itt nincs. Lágy színek helyiségenként, éles falak, egyszínű háttér.",
+        "prompt_copy": "Kérés másolása"
       },
       "cover": {
         "title": "Árnyékoló",

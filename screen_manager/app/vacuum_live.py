@@ -15,6 +15,9 @@ on counts, and it is kept (DATA), so an app that starts halfway a run goes on.
 
 A robot is asked only while it drives and a screen shows its map: one question in PACE seconds, and nothing at rest.
 
+A person may put a floor plan of their own under the robot (vacuum_picture.py). Then the place is told on that one, and for
+a robot that does not say where it is, the place the integration's last picture drew it at.
+
 What it knows: places, pictures of maps and which screens show them. What it does not: how a screen is reached or what a
 tile says (server.Manager hands both in). tests/test_vacuum_live.py proves it.
 """
@@ -40,7 +43,8 @@ ANSWER_SECONDS = 15
 PAIRS = 9              # the last pairs of a map that are kept
 AGREE_CELLS = 14       # pairs this close to each other say the same: 70 cm, as far as a robot drives in two seconds
 FAR_CELLS = 60         # a run's pair this far off what was known (3 m) does not belong to it
-FORGET_SECONDS = 1800  # a screen that was sent nothing of a robot for this long no longer shows it
+FORGET_SECONDS = 1800  # a tile with the map that was not sent for this long is no longer there
+CARD_SECONDS = 150     # an open card asks its map's picture again well within this
 DATA = 'vacuum_live.json'
 
 
@@ -87,15 +91,16 @@ class Robots:
     vacuum_map.Drawing) of the map it has now, read if need be (a coroutine), or None; `state(entity)`, `platform(entity)`:
     what Home Assistant says; `push(inbox, message)`: a message to a screen (a coroutine), whether it went."""
 
-    def __init__(self, folder, ask, drawing, state, platform, push, clock=time.monotonic):
+    def __init__(self, folder, ask, drawing, state, platform, push, clock=time.monotonic, own=None):
         self.path = folder / DATA if folder else None
         self.ask, self.drawing, self.state, self.platform, self.push, self.clock = ask, drawing, state, platform, push, clock
+        self.own = own  # vacuum_picture.MapPictures, or None
         kept = (atomic.read_json(self.path, 1) if self.path else None) or {}
         self.fixes = {key: Fix(value['size'], value['pairs'], value.get('exact')) for key, value in (kept.get('maps') or {}).items()
                       if isinstance(value, dict) and value.get('size') and isinstance(value.get('pairs'), list)}
         self.places = {}    # entity -> the robot's last place, in its own measure
         self.drawn = {}     # entity -> (map entity, Drawing) last seen
-        self.watching = {}  # entity -> {inbox: when it was last sent something of it}
+        self.watching = {}  # entity -> {inbox: until when it shows the map}
         self.runs = {}      # entity -> the task that follows it
         self.paired = {}    # entity -> the mark of the picture that gave the last pair
 
@@ -103,32 +108,51 @@ class Robots:
         return self.platform(entity) in ROBOTS
 
     # ----- what a screen is told -----
+    def has_own(self, entity):
+        return bool(self.own and self.own.of(entity))
+
     def at(self, entity):
         """[x, y, shape]: the place in ten-thousandths of the map as it is drawn, and the map's width to its height in
         thousandths; None while the place or the map is not known."""
-        place, held = self.places.get(entity), self.drawn.get(entity)
-        if not place or not held or not self.follows(entity):
-            return None
-        key, drawing = held
-        fix = self.fixes.get(key)
+        part = lambda v: int(round(min(1.0, max(0.0, v)) * 10000))
+        place, held = self.places.get(entity) if self.follows(entity) else None, self.drawn.get(entity)
+        key, drawing = held or (None, None)
+        fix = self.fixes.get(key) if place else None
         cell = fix.cell(place, ROBOTS[self.platform(entity)][2]) if fix and fix.size == drawing.canvas and drawing.flat else None
+        if self.has_own(entity):
+            # Its last picture says where a robot is that does not say so itself.
+            seen = cell or (drawing.robot_at if drawing and not place else None)
+            spot = self.own.spot(entity, place, seen, drawing.canvas if drawing else None)
+            return [part(spot[0]), part(spot[1]), int(round(self.own.shape(self.own.of(entity)) * 1000))] if spot else None
         if cell is None:
             return None
         x, y = (cell[0] - drawing.corner[0]) / drawing.w, (cell[1] - drawing.corner[1]) / drawing.h
         # Off the map: the pairs are wrong, or the map is another one. Better no robot than one in the neighbour's house.
         if not (-0.05 <= x <= 1.05 and -0.05 <= y <= 1.05):
             return None
-        part = lambda v: int(round(min(1.0, max(0.0, v)) * 10000))
         return [part(x), part(y), int(round(drawing.w / drawing.h * 1000))]
 
-    def shown(self, inbox, entity):
-        """A screen's tile with this robot's map goes out now: what `at` says, and the robot is followed for it."""
-        if not self.follows(entity):
+    def shown(self, inbox, entity, face=True):
+        """A tile of this robot goes out to a screen that draws it on its map: what `at` says. `face`: the tile shows the
+        map, so the robot is followed for it; on any other tile the map is on its card, which says so itself (looked)."""
+        if not self.follows(entity) and not self.has_own(entity):
             return None
-        self.watching.setdefault(entity, {})[inbox] = self.clock()
-        if self.state(entity) in DRIVES or self.at(entity) is None:
+        if face:
+            self.watches(inbox, entity, FORGET_SECONDS)
+        drives = self.state(entity) in DRIVES
+        if (drives and self.wanted(entity)) or self.at(entity) is None or not self.follows(entity):
             self.start(entity)
         return self.at(entity)
+
+    def looked(self, inbox, entity):
+        """A screen asks the map for a robot's open card."""
+        self.watches(inbox, entity, CARD_SECONDS)
+        if self.state(entity) in DRIVES and (self.follows(entity) or self.has_own(entity)):
+            self.start(entity)
+
+    def watches(self, inbox, entity, seconds):
+        held = self.watching.setdefault(entity, {})
+        held[inbox] = max(held.get(inbox, 0), self.clock() + seconds)
 
     # ----- following it -----
     def start(self, entity):
@@ -143,9 +167,16 @@ class Robots:
     async def follow(self, entity):
         """Ask while it drives, and once more where it came to rest; at rest one answer is enough. A robot that does not
         answer at rest is left alone until its tile goes out again."""
+        if not self.follows(entity):
+            # Only its pictures say where it is: read when its tile goes out, which a new picture does.
+            held = await self.drawing(entity)
+            if held:
+                self.drawn[entity] = (held[0], held[2])
+                await self.tell(entity)
+            return
         while True:
             began, drives = self.clock(), self.state(entity) in DRIVES
-            if not self.wanted(entity):
+            if drives and not self.wanted(entity):
                 return
             found = await self.locate(entity)
             if found:
@@ -156,7 +187,7 @@ class Robots:
 
     def wanted(self, entity):
         now = self.clock()
-        screens = {inbox: at for inbox, at in self.watching.get(entity, {}).items() if now - at < FORGET_SECONDS}
+        screens = {inbox: until for inbox, until in self.watching.get(entity, {}).items() if until > now}
         self.watching[entity] = screens
         return bool(screens)
 
@@ -180,8 +211,13 @@ class Robots:
             return
         key, mark, drawing = held
         self.drawn[entity] = (key, drawing)
-        if not drawing.flat or drawing.robot_at is None or self.paired.get(entity) == mark:
-            return
+        if drawing.flat and drawing.robot_at is not None and self.paired.get(entity) != mark:
+            self.lay(entity, key, mark, drawing, per_cell)
+        fix = self.fixes.get(key)
+        if self.own and fix and fix.exact and fix.size == drawing.canvas:
+            self.own.laid(entity, fix.offset(), per_cell)
+
+    def lay(self, entity, key, mark, drawing, per_cell):
         stands, first = self.state(entity) not in DRIVES, self.paired.get(entity) is None
         self.paired[entity] = mark
         if first and not stands:

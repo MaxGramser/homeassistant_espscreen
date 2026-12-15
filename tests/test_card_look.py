@@ -20,6 +20,7 @@ HANDED_IN = {
 }
 # Draw callbacks that need no scope, and why.
 NEEDS_NONE = {
+    ('module_vacuum_card.cpp', 'draw_map_robot'): "the robot on the open card's map, never a grid tile",
     ('module_living_icons.cpp', 'paint'): 'the moving icon takes the colour its label has, and asks the theme for nothing',
     ('module_living_icons.cpp', 'pill_paint'): 'the pill\'s colours came with it, worked out in the card\'s look when it was painted',
     ('weather_chart.h', 'draw_event'): 'the weather chart stands only on the open card (render_weather_detail)',

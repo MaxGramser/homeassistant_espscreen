@@ -393,6 +393,8 @@ class Providers:
     # A button's own photo for its key's face, its words' place darkened (button_images.ButtonImages.for_place).
     button_image: object = None  # (image id, width, height, align) -> a picture or None
     robot_apart: object = None  # (inbox, entity) -> whether the screen was told where the robot is on its map
+    robot_looked: object = None  # (inbox, entity): the screen asks the map for an open card
+    robot_picture: object = None  # (entity) -> (mark, draw(box, ground)) of a floor plan of one's own, or None
 
     @classmethod
     def of(cls, manager):
@@ -421,6 +423,8 @@ class Providers:
             plugin_picture=lambda inbox, screen, question, source: m.plugin_picture(inbox, screen, question, source),
             button_image=lambda image, width, height, align: m.button_images.for_place(image, width, height, align),
             robot_apart=lambda inbox, entity: bool(m.robots_told.get((inbox, entity))),
+            robot_looked=lambda inbox, entity: m.robots.looked(inbox, entity),
+            robot_picture=lambda entity: m.own_maps.drawn(entity),
         )
 
     def state(self, entity):
@@ -635,13 +639,22 @@ class Sources:
         found = vacuum_card.map_entity(source.ref, m.device_entries(source.ref), m.states())
         if not found:
             return NONE
+        if question.owner.kind != 'tile' and m.robot_looked:
+            m.robot_looked(inbox, source.ref)  # an open card: the robot is followed while it is looked at
+        own = m.robot_picture(source.ref) if m.robot_picture else None
+        if own:
+            mark, draw_own = own
+
+            async def drawn(width, height):
+                return await asyncio.get_running_loop().run_in_executor(None, draw_own, (width, height), place.ground)
+            return Resolved(_Drawn(drawn), f'vacuum:{mark}')
         held = await self.snapshots.vacuum(found['e'], found['m'])
         if held is None:
             return NONE
         drawing, digest = held
         dark, ground = question.dark, place.ground
-        # A tile whose screen draws the robot over the map itself gets the map without one (vacuum_live.py).
-        bare = question.owner.kind == 'tile' and bool(m.robot_apart) and m.robot_apart(inbox, source.ref)
+        # A screen that draws the robot over the map itself gets the map without one (vacuum_live.py).
+        bare = bool(m.robot_apart) and m.robot_apart(inbox, source.ref)
 
         async def draw(width, height):
             # The map fitted in the middle of its place, on the card's colour (a BMP, read by the painter as any picture).

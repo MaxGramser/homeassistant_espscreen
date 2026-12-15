@@ -1151,6 +1151,7 @@
       "steps": {
         "request": "Ten krok nie istnieje na tym ekranie."
       },
+      "map_picture_none": "Mapy tego robota nie można teraz odczytać.",
       "button_image": "To nie jest obraz, który aplikacja potrafi odczytać. Spróbuj JPEG, PNG lub HEIC.",
       "storage": {
         "offline": "Ekran teraz nie odpowiada.",
@@ -1886,6 +1887,10 @@
       "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Polecenie skopiowane",
+        "selected": "Nie udało się skopiować. Zaznacz tekst samodzielnie."
+      },
       "api_key": {
         "copied": "Skopiowano klucz API.",
         "selected": "Klucz API jest zaznaczony. Skopiuj skrótem Ctrl+C lub Command+C."
@@ -3049,6 +3054,25 @@
         "50": "50 %",
         "100_hint": "Jak w Home Assistant: 0 % to zamknięte, 100 % całkiem otwarte.",
         "50_hint": "Dla żaluzji otwartych przy 50 % i zamkniętych przy 0 % i 100 %, w jedną i w drugą stronę, jak SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Twoja własna mapa",
+        "hint": "Twój własny plan zastępuje na każdym ekranie mapę rysowaną przez robota. Robot nadal po nim jeździ.",
+        "none": "Mapy tego robota nie można teraz odczytać.",
+        "robots": "Mapa robota",
+        "download": "Pobierz tę mapę",
+        "use": "Użyj własnego obrazu",
+        "another": "Inny obraz",
+        "place": "Dopasuj położenie",
+        "place_hint": "Przeciągaj obraz, aż jego ściany pokryją się ze ścianami robota.",
+        "size": "Rozmiar",
+        "again": "Ułóż ponownie",
+        "done": "Gotowe",
+        "remove": "Użyj mapy robota",
+        "remove_ask": "Wrócić do mapy robota? Twój obraz zostanie usunięty.",
+        "prompt_title": "Poproś AI o narysowanie",
+        "prompt": "Narysuj ten plan na nowo w czystym, nowoczesnym stylu. Zachowaj każdą ścianę, każdy otwór drzwiowy i każde pomieszczenie dokładnie w tym samym miejscu i w tym samym rozmiarze, a cały obraz w rozmiarze 1536 x 1024 pikseli z tymi samymi marginesami. Widok prosto z góry, bez perspektywy, bez tekstu, bez etykiet i bez mebli, których tu nie ma. Łagodne kolory pomieszczeń, ostre ściany, jednolite tło.",
+        "prompt_copy": "Kopiuj to polecenie"
       },
       "cover": {
         "title": "Osłona",

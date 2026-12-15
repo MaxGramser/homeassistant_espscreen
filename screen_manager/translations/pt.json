@@ -1151,6 +1151,7 @@
       "steps": {
         "request": "Este passo não existe neste ecrã."
       },
+      "map_picture_none": "O mapa deste robô não pode ser lido agora.",
       "button_image": "Não é uma imagem que a app consiga ler. Experimente um JPEG, PNG ou HEIC.",
       "storage": {
         "offline": "O ecrã não está a responder neste momento.",
@@ -1886,6 +1887,10 @@
       "failed": "Não funcionou. Recarregue a página e tente novamente."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Pedido copiado",
+        "selected": "Não foi possível copiar. Selecione o texto manualmente."
+      },
       "api_key": {
         "copied": "Chave API copiada.",
         "selected": "A chave API está selecionada. Copie-a com Ctrl+C ou Command+C."
@@ -3049,6 +3054,25 @@
         "50": "50 %",
         "100_hint": "Como no Home Assistant: 0 % é fechado, 100 % totalmente aberto.",
         "50_hint": "Para estores abertos a 50 % e fechados a 0 % e a 100 %, para um lado e para o outro, como o SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "O seu próprio mapa",
+        "hint": "Uma planta sua substitui, em todos os ecrãs, o mapa que o robô desenha. O robô continua a andar sobre ela.",
+        "none": "O mapa deste robô não pode ser lido agora.",
+        "robots": "O mapa do robô",
+        "download": "Transferir este mapa",
+        "use": "Usar a minha imagem",
+        "another": "Outra imagem",
+        "place": "Posicionar",
+        "place_hint": "Arraste a imagem até as paredes ficarem sobre as do robô.",
+        "size": "Tamanho",
+        "again": "Colocar de novo",
+        "done": "Concluído",
+        "remove": "Usar o mapa do robô",
+        "remove_ask": "Voltar ao mapa do robô? A sua imagem é removida.",
+        "prompt_title": "Pedir a uma IA que o desenhe",
+        "prompt": "Redesenhe esta planta num estilo limpo e moderno. Mantenha cada parede, cada vão de porta e cada divisão exatamente no mesmo sítio e com o mesmo tamanho, e mantenha a imagem inteira com 1536 x 1024 píxeis e as mesmas margens. Vista de cima, sem perspetiva, sem texto, sem etiquetas e sem móveis que não estejam aqui. Cores suaves por divisão, paredes nítidas, um fundo liso.",
+        "prompt_copy": "Copiar este pedido"
       },
       "cover": {
         "title": "Cobertura",

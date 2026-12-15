@@ -2,6 +2,7 @@
 import asyncio
 from collections import Counter, OrderedDict
 import contextlib
+import functools
 import io
 import ipaddress
 import json
@@ -78,6 +79,7 @@ import media_library
 import rest_mosaic
 import vacuum_card
 import vacuum_live
+import vacuum_picture
 import speakers
 import map_card
 import energy_flow
@@ -1418,9 +1420,11 @@ class Manager:
                                                    picture=lambda entity: self.ha.media_picture(self.followed(entity)))
         # Where the robot vacuums are on their maps (vacuum_live.py), and the screens that were told and draw them there.
         self.robots_told = {}
+        self.own_maps = vacuum_picture.MapPictures(self.path.parent)  # floor plans of one's own under a robot
         self.robots = vacuum_live.Robots(self.path.parent, self.robot_asked, self.robot_drawing,
                                          lambda entity: (self.ha.states.get(entity) or {}).get('state'),
-                                         lambda entity: (self.registry_index().get(entity) or {}).get('platform'), self.robot_push)
+                                         lambda entity: (self.registry_index().get(entity) or {}).get('platform'), self.robot_push,
+                                         own=self.own_maps)
         self.alert_cameras = {}
         # A camera live on a P4 (live_stream.py): its links and the sources behind them, on the camera port.
         # A screen's voice to a doorbell's speaker, through Home Assistant's two-way audio (talk_bridge, docs/DOORBELL.md).
@@ -3879,19 +3883,27 @@ class Manager:
             # that draws them (its hello says vacuum_card).
             if features is not None and vacuum_card.FEATURE in features:
                 card=self.vacuum_block(tile['entity'],device)
-                if card and isinstance(card.get('map'),dict) and vacuum_live.FEATURE in features:
-                    # The robot's place on its map, which this screen draws itself; its map then comes without a robot on
-                    # it, which is another picture (the mark).
-                    told=(tile.get('options') or {}).get('controls') in vacuum_live.FACES
-                    at=self.robots.shown(inbox,tile['entity']) if told and inbox else None
-                    self.robots_told[(inbox,tile['entity'])]=at is not None
-                    if at:
-                        card={**card,'at':at,'map':{**card['map'],'m':card['map']['m'][:39]+'~'}}
+                # The robot's place on its map, which a screen with vacuum_live draws itself; its map then comes without a
+                # robot on it, which is another picture (the mark). So is a floor plan of one's own (vacuum_picture.py).
+                if card and isinstance(card.get('map'),dict):
+                    own=self.own_maps.of(tile['entity'])
+                    at=None
+                    if inbox and vacuum_live.FEATURE in features:
+                        at=self.robots.shown(inbox,tile['entity'],face=(tile.get('options') or {}).get('controls') in vacuum_live.FACES)
+                        self.robots_told[(inbox,tile['entity'])]=at is not None
+                    elif own and vacuum_live.FEATURE in features:
+                        at=self.robots.at(tile['entity'])  # the editor: where it is as far as it is known, nothing is asked
+                    if at or own:
+                        mark=self.own_maps.mark(own) if own else card['map']['m'][:39]+'~'
+                        card={**card,'map':{**card['map'],'m':mark},**({'at':at} if at else {})}
+                        warm=None if own else card['map']['m'].rstrip('~')
+                    else:
+                        warm=card['map']['m']
+                    # The map read ahead, so the card that opens only waits for its own size (vacuum_map_warm).
+                    if warm:
+                        self.snapshots.vacuum_warm(card['map']['e'],warm)
                 if card:
                     extra={**(extra or {}),'vc':card}
-                    # The map read ahead, so the card that opens only waits for its own size (vacuum_map_warm).
-                    if isinstance(card.get('map'),dict):
-                        self.snapshots.vacuum_warm(card['map']['e'],card['map']['m'].rstrip('~'))
         if tile['entity'].startswith('calendar.'):
             sender = self.page_senders.get(inbox) if inbox else None
             extra = {**(extra or {}), 'cal': await self.calendar_extras(tile, features, getattr(sender, 'caps', None))}
@@ -6990,6 +7002,69 @@ def create_app(manager, development=False):
         inbox = manager.aliases.get(request.match_info['inbox'], request.match_info['inbox'])
         manager.storage.cancel(inbox, request.match_info['upload'])
         return web.json_response({})
+    # ----- A floor plan of one's own under a robot (vacuum_picture.py, docs/VACUUM.md "A map of your own") -----
+    def map_robot(request):
+        entity = request.match_info['entity']
+        if not vacuum_picture.ENTITY.fullmatch(entity) or entity not in manager.ha.states:
+            raise web.HTTPNotFound()
+        return entity
+    def map_picture_answer(entity):
+        own = manager.own_maps.of(entity)
+        return web.json_response({'own': {key: own[key] for key in ('digest', 'width', 'height', 'fit')} | {'view': own['frame']['view']} if own else None,
+                                  'live': manager.robots.follows(entity), 'frame': list(vacuum_picture.FRAME)})
+    def map_picture_changed(entity):
+        manager.ha.dirty.add(entity)
+        manager.ha.changed.set()
+        manager.ha.state_events.notify(entity)  # the editor's own drawing of the tile
+        return map_picture_answer(entity)
+    async def map_picture_view(request):
+        return map_picture_answer(map_robot(request))
+    async def map_picture_template(request):
+        """The robot's map to draw over, without the robot, as a picture of three to two."""
+        entity = map_robot(request)
+        held = await manager.robot_drawing(entity)
+        if not held:
+            raise web.HTTPNotFound(text=t('addon.errors.map_picture_none'))
+        # Only one that is saved is drawn over: to look at it does not move where the picture that comes back lies.
+        saved = request.query.get('save') == '1'
+        make = functools.partial(manager.own_maps.handed_out, entity, held[2]) if saved else functools.partial(vacuum_picture.template, held[2])
+        data = await asyncio.get_running_loop().run_in_executor(None, make)
+        headers = {'Cache-Control': 'no-store'}
+        if saved:
+            headers['Content-Disposition'] = f'attachment; filename="{entity.split(".")[1]}-map.png"'
+        return web.Response(body=data, content_type='image/png', headers=headers)
+    async def map_picture_file(request):
+        data = manager.own_maps.raw(map_robot(request))
+        if data is None:
+            raise web.HTTPNotFound()
+        return web.Response(body=data, content_type='image/png', headers={'Cache-Control': 'no-store'})
+    async def map_picture_add(request):
+        entity = map_robot(request)
+        data = bytearray()
+        async for part in request.content.iter_chunked(64 * 1024):
+            data += part
+            if len(data) > vacuum_picture.MOST_BYTES:
+                raise web.HTTPRequestEntityTooLarge(max_size=vacuum_picture.MOST_BYTES, actual_size=len(data))
+        held = await manager.robot_drawing(entity)
+        if not held:
+            raise web.HTTPNotFound(text=t('addon.errors.map_picture_none'))
+        try:
+            await asyncio.get_running_loop().run_in_executor(None, manager.own_maps.add, entity, data, held[2])
+        except ValueError:
+            raise web.HTTPBadRequest(text=t('addon.errors.button_image')) from None
+        manager.robots.start(entity)  # laid on the robot's own measure as soon as it says where it is
+        return map_picture_changed(entity)
+    async def map_picture_place(request):
+        entity = map_robot(request)
+        try:
+            manager.own_maps.place(entity, (await request.json()).get('fit'))
+        except (ValueError, AttributeError):
+            raise web.HTTPBadRequest(text=t('addon.errors.pages.fields')) from None
+        return map_picture_changed(entity)
+    async def map_picture_remove(request):
+        entity = map_robot(request)
+        manager.own_maps.remove(entity)
+        return map_picture_changed(entity)
     async def button_images_view(request):
         """The photos kept for buttons (button_images.py): id, size and how far each is darkened for white words."""
         return web.json_response({'images': manager.button_images.list()})
@@ -7783,6 +7858,12 @@ def create_app(manager, development=False):
     app.router.add_post('/api/screens/{inbox}/steps/{step}', step_answer)
     app.router.add_get('/api/chips/{chip}/firmware', chip_firmware)
     app.router.add_get('/api/sounds', sounds_view)
+    app.router.add_get('/api/vacuum-map/{entity}', map_picture_view)
+    app.router.add_post('/api/vacuum-map/{entity}', map_picture_add)
+    app.router.add_put('/api/vacuum-map/{entity}', map_picture_place)
+    app.router.add_delete('/api/vacuum-map/{entity}', map_picture_remove)
+    app.router.add_get('/api/vacuum-map/{entity}/template', map_picture_template)
+    app.router.add_get('/api/vacuum-map/{entity}/picture', map_picture_file)
     app.router.add_get('/api/button-images', button_images_view)
     app.router.add_post('/api/button-images', button_image_add)
     app.router.add_get('/api/button-images/{image}', button_image_file)

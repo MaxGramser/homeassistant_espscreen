@@ -311,6 +311,7 @@ std::string receive(const std::string &payload) {
       if (known) {
         vacuum_live::found(entity, at[0] | 0u, at[1] | 0u, std::max(100u, at[2] | 1000u), cleans);
         vacuum_face::moved(entity);
+        vacuum_card::moved(entity);
       }
       last_received = esphome::millis();
       result = "Synced";

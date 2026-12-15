@@ -16,7 +16,8 @@ struct Robot {
 // The floor on `canvas` (its place is set by the tile). `wood`: planks, else an even ground. `round`: the card's corners.
 void floor(Scene *&s, lv_obj_t *canvas, const Robot &robot, bool wood, int round);
 // The robot on its map on `canvas`; false where this robot's place is not known, and the map is the picture's alone.
-bool map(Scene *&s, lv_obj_t *canvas, const Robot &robot);
+// `on_card`: the canvas stands on an open card, not on a tile of the page.
+bool map(Scene *&s, lv_obj_t *canvas, const Robot &robot, bool on_card = false);
 void paint(Scene *s, lv_event_t *e);
 // A finger on the canvas's card: what it did with the robot. TAKEN: it has it, so the tile and the page keep off it.
 enum class Took : uint8_t { NOTHING, TAKEN, START, HOME };

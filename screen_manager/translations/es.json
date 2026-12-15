@@ -1151,6 +1151,7 @@
       "steps": {
         "request": "Este paso no existe en esta pantalla."
       },
+      "map_picture_none": "El mapa de este robot no se puede leer ahora.",
       "button_image": "No es una imagen que la app pueda leer. Prueba un JPEG, PNG o HEIC.",
       "storage": {
         "offline": "La pantalla no responde ahora mismo.",
@@ -1886,6 +1887,10 @@
       "failed": "No ha funcionado. Recarga la página y vuelve a intentarlo."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Petición copiada",
+        "selected": "No se pudo copiar. Selecciona el texto tú mismo."
+      },
       "api_key": {
         "copied": "Clave API copiada.",
         "selected": "La clave API está seleccionada. Cópiala con Ctrl+C o Command+C."
@@ -3049,6 +3054,25 @@
         "50": "50 %",
         "100_hint": "Como en Home Assistant: 0 % es cerrado, 100 % totalmente abierto.",
         "50_hint": "Para persianas abiertas al 50 % y cerradas al 0 % y al 100 %, hacia un lado y hacia el otro, como el SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Tu propio mapa",
+        "hint": "Un plano tuyo sustituye en todas las pantallas al mapa que dibuja tu robot. El robot sigue circulando por él.",
+        "none": "El mapa de este robot no se puede leer ahora.",
+        "robots": "El mapa del robot",
+        "download": "Descargar este mapa",
+        "use": "Usar mi propia imagen",
+        "another": "Otra imagen",
+        "place": "Colocar",
+        "place_hint": "Arrastra tu imagen hasta que sus paredes queden sobre las del robot.",
+        "size": "Tamaño",
+        "again": "Colocar de nuevo",
+        "done": "Listo",
+        "remove": "Usar el mapa del robot",
+        "remove_ask": "¿Volver al mapa del robot? Tu imagen se eliminará.",
+        "prompt_title": "Que lo dibuje una IA",
+        "prompt": "Vuelve a dibujar este plano con un estilo limpio y moderno. Mantén cada pared, cada hueco de puerta y cada habitación exactamente en el mismo sitio y del mismo tamaño, y mantén toda la imagen en 1536 x 1024 píxeles con los mismos márgenes. Visto desde arriba, sin perspectiva, sin texto, sin etiquetas y sin muebles que no estén aquí. Colores suaves por habitación, paredes nítidas, un fondo liso.",
+        "prompt_copy": "Copiar esta petición"
       },
       "cover": {
         "title": "Cubierta",

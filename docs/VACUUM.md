@@ -91,7 +91,7 @@ of its dock and it starts; drag it back and it goes home. A glass of ink is not 
 ### The robot on its map
 
 The map an integration hands out is made new now and then: the same S8's came 42 seconds after it began and then after 53
-more. Roborock also says where the robot is when it is asked. So on the **Map** faces of a tile the map is the ground,
+more. Roborock also says where the robot is when it is asked. So on the **Map** faces of a tile, and on the card a tap opens, the map is the ground,
 without a robot on it, and the screen draws the robot itself, at the place it said it is, with the lane it leaves. It
 drives from one place to the next in the time between two answers and stands when none comes.
 
@@ -103,6 +103,30 @@ drives from one place to the next in the time between two answers and stands whe
   mark and no robot (`vacuum_map.Drawing.styled(bare=True)`).
 - A robot of another integration, or one that does not answer, keeps the map as it was, with the robot in it. An
   integration that can say where its robot is gets one row in `ROBOTS`.
+
+### A map of your own
+
+The map a robot makes is a measurement, not a picture to look at. In the settings of a tile with the map,
+**Your own map** replaces it:
+
+1. **Download this map** gives the map as a PNG of 1536 x 1024 pixels, without the robot, on white.
+2. Draw over it in an image editor, or have an image model redraw it. The request to copy there asks for the one thing that
+   matters: every wall in the same place, and the whole picture in the same shape.
+3. **Use my own picture** puts it on every screen that shows this robot, on its tiles and on its card. A picture in the shape of
+   the download lies on the walls by itself. Any other is laid by hand: drag it over the robot's walls and set its size.
+
+The robot drives on it as on its own map. One plain color around the house is left out, so the picture stands on the tile in
+light and in dark; a room of that color stays. **Use the robot's map** takes it away again.
+
+- `screen_manager/app/vacuum_picture.py` keeps one picture per robot in `<data>/vacuum_maps/`, with where the download lay: in cells
+  of the robot's map, and in the robot's own measure as soon as that is laid on it, so a map the robot makes larger does not
+  move your picture. The frame is written down when the map is downloaded, not when it is looked at.
+- `api/vacuum-map/<entity>` tells what there is (GET), takes a picture (POST), its place (PUT) or removes it (DELETE); `/template`
+  is the map to draw over (`?save=1` is the download) and `/picture` the one that was sent. The editor's part is
+  `web/src/components/inspector/VacuumMapSection.vue` with `web/src/model/map-picture.ts`.
+- A robot that does not say where it is stands where its integration's last picture has it, so it moves as often as that comes.
+  A screen that does not draw the robot itself (older firmware, 4 MB, a glass of ink) shows your picture without one.
+- `tests/test_vacuum_picture.py` holds the app's side, `web/wasm/test_vacuum_live.mjs` what moves on the glass.
 
 A narrow tile gives way in a fixed order: the word "By area" goes first, then the robot's icon with the battery. The
 name, the state and the keys stay. Rooms or routines that do not fit end in a last place that says how many more there
