@@ -9,6 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'screen_manager/app'))
 from core import Grid  # noqa: E402
+import choice  # noqa: E402
 import layoutbot  # noqa: E402
 from page_layout import LayoutError, section_of, tiles_in, validate_document  # noqa: E402
 
@@ -276,7 +277,7 @@ class TurnedOff(unittest.IsolatedAsyncioTestCase):
                 answer = await client.put('/api/layoutbot', json={'on': False}, headers={'X-Screen-CSRF': light['csrf']})
                 self.assertEqual((answer.status, await answer.json()), (200, {'layoutbot_on': False}))
                 self.assertIs((await (await client.get('/api/inventory?light=1')).json())['layoutbot_on'], False)
-            self.assertIs(layoutbot.Choice(Path(tmp) / 'layoutbot.json').on, False)
+            self.assertIs(choice.Choice(Path(tmp) / 'layoutbot.json').on, False)
 
 
 if __name__ == '__main__':

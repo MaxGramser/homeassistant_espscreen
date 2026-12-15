@@ -54,6 +54,9 @@ describe("template completion", () => {
     expect(text.slice(refs[0].from, refs[0].to)).toBe("sensor.a");
     expect(text.slice(refs[0].end - 2, refs[0].end)).toBe("')");
     expect(refsOf("{{ states.sensor.a.state }}")).toEqual([]);
+    // Another function whose name ends the same, or one of something else, reads nothing.
+    expect(refsOf("{{ my_states('sensor.a') }} {{ x.states('sensor.a') }} {{ has_state_attr('a.b', 'c') }} {{ not_is_state('a.b', 'c') }}")).toEqual([]);
+    expect(refsOf("{{states('sensor.a')}}").map((r) => r.entity)).toEqual(["sensor.a"]);
     expect(quotedIds("'a.b' {{ 'light.x' }}").map((q) => q.id)).toEqual(["light.x"]);
   });
   it("names the entity a typing slip meant", () => {

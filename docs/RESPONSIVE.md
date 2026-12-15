@@ -281,6 +281,17 @@ tell the glass apart: a cell of a 4-inch is nearly as tall in millimetres as one
 - Smaller glass keeps the look's keys, pixel for pixel. A card over the whole page and the cards a tap opens are not
   part of this rule.
 
+## The icon on a key
+
+The icon on a tile's key follows its key (`key_icon` in `runtime_tiles.h`): the largest of the board's icon faces (the
+small one, the tile's, the large one) whose line is at most three fifths of the key's shorter side, and the small face
+where none is. Every key had the small face before: 2.3 mm of plus on a key of 14 mm on a 10-inch, while the card a tap
+opens already took the larger one. It asks no new face, so it costs no flash, and where a key is as small as the look's
+the icon is the one it was: a 4-inch and every smaller board draw the same pixels.
+
+It holds for the - and +, a thermostat's modes, a row of keys and a volume's mute key. `center_icon` still has the last
+word on an icon that would touch its key's edge.
+
 `tools/render/control_sizes.py` draws a page of one-row and
 taller cards with the real firmware on the host.
 

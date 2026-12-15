@@ -66,7 +66,7 @@ on that screen, and the page as a whole has to be comfortable to work on. The tw
   smaller, and both keep their proportions. Before, the page's boxes followed that width while its letters stayed as
   they were, so a small screen's tiles looked roomier and a tablet's fuller than the real ones.
 - **What the editor lays over a tile** to work on it (the key that removes it, the handles that size it) is no part of
-  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at.
+  the glass and keeps its own size at any scale. A tile carried by the pointer is a copy at the size it is shown at. So is everything else that is dragged: a section, a page and the Home label (`drag.ts`), a row of a list and a page on the map (`composables/liftedCopy.ts`).
 - A size computed in the mockup's code is a layout size: `canvas.deviceStyle` and `--glass` are the layout's, and
   `canvas.pageWidth` is what a part outside the glass needs (the page to add, the map's cards). A board that does not
   say its density, and a phone, whose page is as wide as the phone, are laid out at the size they are shown at.
@@ -100,7 +100,7 @@ cuts off what leaves its box; on a wide page it also takes the ground between th
 aim at a line. On a narrow page the library is held to the bottom of the window, and there its dock is what sticks:
 the library fills its dock, so it has no room of its own to stick in.
 
-**Row** is the default: the pages side by side, as you swipe through them on the screen. Drag entities from the library onto the page grid, or select an empty cell and add an entity. Each page has a header with its number, its title, a **Home** label on the Home page and one **···** menu: **Page settings**, **Change title**, **Edit top bar**, **Set as Home**, **Duplicate page**, **New empty page with this top bar** and **Remove page**. Every page can have different top-bar items. Copying a bar creates independent items on the chosen pages.
+**Row** is the default: the pages side by side, as you swipe through them on the screen. Drag entities from the library onto the page grid, or select an empty cell and add an entity. Each page has a header with its number, its title, a **Home** label on the Home page (drag it to another page to make that one Home: the label follows the pointer and the page it would land on is outlined) and one **···** menu: **Page settings**, **Change title**, **Edit top bar**, **Set as Home**, **Duplicate page**, **New empty page with this top bar** and **Remove page**. Every page can have different top-bar items. Copying a bar creates independent items on the chosen pages.
 
 The title in a page's header is the page's name and a field (`DevicePage.vue`, `usePageTitle` in `web/src/composables/`): one click puts the cursor in it, and **Change title** in the menu does the same. The number beside it is only the page's place in the row, so it is the quieter of the two. On a phone, where the header is not shown, **Change title** opens the page's settings with the cursor in the title.
 
@@ -287,7 +287,7 @@ It is one design system, in `web/src/model/parts.ts` and `web/src/components/par
 
 | Page | Parts | Address |
 |---|---|---|
-| Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Layoutbot, Home Assistant | `#/settings/<part>` |
+| Settings (`AppSettingsView.vue`, a `PartsPage`) | Updates, Builds, Language & region, Plugins, Layoutbot, Drawing the tiles (whether the app draws them ahead, and who draws them in this browser: docs/EMULATOR_ARCHITECTURE.md, "Who draws" and "Drawn ahead"), Home Assistant | `#/settings/<part>` |
 | A screen's Settings tab (`SettingsTab.vue`, `PartList` and `PartHead` inside the screen's tabs) | Display, Standby & night, Screensaver, Navigation, This board, Help | `?settings=<part>` on the screen's address |
 | A screen's Storage tab (`StorageTab.vue`, docs/STORAGE.md) | Photos, one per plugin that keeps something, Other files | `?storage=<part>` on the screen's address |
 | Events (`EventsView.vue`, a `PartsPage`) | Alerts and Doorbell (fired by an automation), Alarm and Calls (followed by the screens) | `#/events/<part>` |

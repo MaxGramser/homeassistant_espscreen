@@ -102,6 +102,17 @@ fontTools and jinja2, and stops when one is missing, because a skipped test prov
 - **The editor's pictures kept in the app** (`tests/test_face_store.py`): what is kept and what never is (a camera's
   card), the two routes, the room and what goes. `web/tests/shared-faces.spec.ts` is the editor's side; both hold the
   name of a picture to the same numbers.
+- **The app drawing for a browser that cannot** (`tests/test_face_drawer.py`): its process comes and goes, gets nothing of
+  the app's and gives way, Node is fetched at one version and never run when it is another file, and the route answers
+  with the real firmware where a Node is at hand. `web/wasm/test_app_draws.mjs` holds its pictures to the browser's to
+  the pixel on every kind of glass, and `web/wasm/test_plugin_module.mjs` has it draw a plugin's own tile; `web/tests/app-draws.spec.ts` is the editor's side: when the app draws, and what
+  becomes of its answers.
+- **An older iPad** (`web/tests/older-browsers.spec.ts`): the source uses nothing that came after Safari 15.4 and that the
+  build cannot write in an older way. It knows the list it was given, no more: what else that Safari lacks shows in its
+  own engine (Playwright 1.22's WebKit, in its container, opens the editor of a test server on this computer).
+- **The tiles drawn ahead** (`tests/test_faces_ahead.py`): what an editor hands in is drawn once, again under the new
+  firmware's name after an update, only while nobody is there, and it stops when somebody comes.
+  `web/tests/library-ahead.spec.ts` is the editor's side: the keys it tells are the keys it asks by.
 
 ### Running a test
 

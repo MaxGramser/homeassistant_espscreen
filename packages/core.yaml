@@ -1031,6 +1031,12 @@ api:
                     // vacuum_tile: a larger vacuum tile draws its map, its rooms or its routines beside its keys
                     // (module_vacuum_tile.cpp), so ESP Screens sends those controls; any other screen gets the keys.
                     features.add("vacuum_tile");
+                    // vacuum_floor: that tile draws the floor a robot drives on (module_vacuum_floor.cpp).
+                    // A glass of ink shows nothing that moves (docs/PAPER.md): it has neither this nor the next.
+                    if (!screen_motion::still()) features.add("vacuum_floor");
+                    // vacuum_live: it draws the robot over its map itself, where the app says it is (op "robot"), so
+                    // it gets the map without a robot on it.
+                    if (!screen_motion::still()) features.add("vacuum_live");
                     #endif
                     // cover_rows (firmware 0.57.0): a cover card lays out what its room holds (cover_tile.h), so ESP
                     // Screens sends a card one row high its slats and a 1x1 card its control, which it draws when they fit.

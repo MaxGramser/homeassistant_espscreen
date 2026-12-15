@@ -287,6 +287,7 @@
       "pause_cleaning": "Schoonmaken pauzeren",
       "pause": "Pauze",
       "resume": "Hervatten",
+      "starting": "Starten…",
       "start_cleaning": "Schoonmaken starten",
       "clean": "Schoonmaken",
       "dock": "Dock",
@@ -1150,6 +1151,7 @@
       "steps": {
         "request": "Deze stap bestaat niet op dit scherm."
       },
+      "map_picture_none": "De kaart van deze robot is nu niet te lezen.",
       "button_image": "Dit is geen foto die de app kan lezen. Probeer een JPEG, PNG of HEIC.",
       "storage": {
         "offline": "Het scherm antwoordt nu niet.",
@@ -1256,7 +1258,9 @@
           "map": "Kaart",
           "rooms": "Kamers kiezen",
           "routines": "Routines",
-          "map_rooms": "Kaart en kamers"
+          "map_rooms": "Kaart en kamers",
+          "floor": "Vloer",
+          "floor_wood": "Houten vloer"
         },
         "cover": {
           "buttons": "Open, stop, dicht",
@@ -1883,6 +1887,10 @@
       "failed": "Dat lukte niet. Vernieuw de pagina en probeer het opnieuw."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Opdracht gekopieerd",
+        "selected": "Kopiëren lukte niet. Selecteer de tekst zelf."
+      },
       "api_key": {
         "copied": "API-sleutel gekopieerd.",
         "selected": "API-sleutel is geselecteerd. Kopieer met Ctrl+C of Command+C."
@@ -2174,6 +2182,8 @@
     },
     "page": {
       "label": "Pagina {page}",
+      "updating": "Bijwerken",
+      "updating_hint": "Deze tegels zijn van je vorige bezoek. Ze worden nu bijgewerkt.",
       "remove": "Pagina weghalen",
       "edit_bar": "Bovenbalk aanpassen",
       "edit_pager": "Paginabalk en Dock instellen",
@@ -2553,6 +2563,28 @@
         "50": "50 %",
         "100_hint": "Zoals Home Assistant het doet: 0 % is dicht, 100 % helemaal open.",
         "50_hint": "Voor lamellen die open zijn bij 50 % en dicht bij 0 % en 100 %, de ene en de andere kant op, zoals de SwitchBot Blind Tilt."
+      },
+      "map_picture": {
+        "title": "Je eigen kaart",
+        "hint": "Een eigen plattegrond komt in de plaats van de kaart die je robot tekent. Hij hoort bij de robot: je stelt hem één keer in en elke tegel op elk scherm heeft hem. De robot blijft er gewoon overheen rijden.",
+        "none": "De kaart van deze robot is nu niet te lezen.",
+        "robots": "De kaart van de robot zelf",
+        "download": "Deze kaart downloaden",
+        "use": "Plattegrond kiezen voor {robot}",
+        "belongs": "De standaard voor {robot}.",
+        "belongs_map": "De standaard voor {robot} op de kaart {map}.",
+        "screens": "Nu op {screens}. Een scherm dat je later toevoegt, toont hem ook.",
+        "another": "Ander plaatje",
+        "place": "Op zijn plek leggen",
+        "place_hint": "Sleep je plaatje tot de muren op die van de robot liggen.",
+        "size": "Grootte",
+        "again": "Opnieuw neerleggen",
+        "done": "Klaar",
+        "remove": "De kaart van de robot gebruiken",
+        "remove_ask": "Weer de kaart van de robot zelf gebruiken? Je plaatje wordt verwijderd.",
+        "prompt_title": "Laat hem tekenen door een AI",
+        "prompt": "Teken deze plattegrond opnieuw in een strakke, moderne stijl. Houd elke muur, deuropening en kamer op precies dezelfde plek en even groot, en houd het hele plaatje op 1536 x 1024 pixels met dezelfde marges. Recht van boven gezien, geen perspectief, geen tekst, geen labels en geen meubels die hier niet staan. Zachte kleuren per kamer, scherpe muren, een effen achtergrond.",
+        "prompt_copy": "Deze opdracht kopiëren"
       },
       "cover": {
         "title": "Raambekleding",
@@ -3401,7 +3433,7 @@
       "phases": {
         "install": "Bouwen en installeren…",
         "verify": "Wachten tot het scherm terug is…",
-        "settle": "Controleren of het stabiel blijft…",
+        "settle": "Controleren of het stabiel blijft. Laat de stekker er nog een minuut in…",
         "ready": "Vooruit gebouwd: installeert zodra de schermen ervoor hun controle hebben gehaald"
       },
       "new_language": "Nieuwe taal: {name}",
@@ -3615,6 +3647,11 @@
           "on": "Zichtbaar in de editor",
           "off": "Uit"
         },
+        "drawing": {
+          "title": "Tegels tekenen",
+          "browser": "Door deze browser",
+          "app": "Door Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -3632,6 +3669,17 @@
         "hint": "Uit: de knop en de chat zijn weg in elke browser die deze app opent. Je pagina's blijven zoals ze zijn.",
         "on": "Layoutbot staat weer in de editor.",
         "off": "Layoutbot staat uit."
+      },
+      "drawing": {
+        "text": "De editor toont je tegels zoals je schermen ze tekenen. Deze browser tekent ze zelf, dat is het snelst.",
+        "label": "Laat Home Assistant tekenen",
+        "hint": "Voor een trage tablet, en alleen voor deze browser. Een wijziging zie je iets later en lange namen staan stil. De eerste keer downloadt Home Assistant er ongeveer 31 MB voor.",
+        "cannot": "Deze browser kan je tegels niet zelf tekenen, dus Home Assistant doet het.",
+        "ahead_text": "Je bibliotheek en pagina's kunnen al klaarstaan voordat je de editor opent.",
+        "ahead_label": "Tegels vooraf tekenen",
+        "ahead_hint": "Als 20 minuten niemand de editor gebruikt, tekent Home Assistant je tegels op de achtergrond. Ze staan er dan meteen, ook na een update. Het stopt zodra iemand de editor opent. De eerste keer downloadt het er ongeveer 31 MB voor.",
+        "ahead_ready": "{ready} van {total} tegels staan klaar.",
+        "ahead_none": "Het begint zodra er in de editor een minuut een scherm openstaat zonder dat je iets doet."
       }
     },
     "firmware": {
@@ -4392,6 +4440,7 @@
       "screens": "Je schermen worden opgebouwd",
       "hint": "Dit duurt even, de eerste keer en na een update. Daarna staat alles er meteen.",
       "fetching": "Ophalen wat je schermen tekent: {percent}%",
+      "preparing": "Home Assistant downloadt eenmalig wat het nodig heeft om te tekenen: {percent}%",
       "drawing_tiles": "Je tegels worden getekend…",
       "drawing_screens": "Je schermen worden getekend…",
       "again": "Dat lukte niet. Tessera probeert het vanzelf opnieuw."

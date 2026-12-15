@@ -16,6 +16,7 @@ Rules:
 
 | File | What | Since |
 |---|---|---|
+| [roborock-cloud-stops-answering.md](roborock-cloud-stops-answering.md) | A Roborock's cloud stops answering where the robot is after some hundreds of questions in a few hours: three answers, then none for half a minute, a new connection or not. The app now keeps a budget and falls back on Home Assistant's own picture; whether 150 questions an hour stay under the limit, a run after a day of rest decides | 2026-12-15 |
 | [dissolve-left-open.md](dissolve-left-open.md) | What the photo dissolve left open: no test on a PC holds LVGL's count of who keeps it quiet, a tap during a real one was not tried on an ESP32-P4, and its speed on a 10-inch glass was never measured | 2026-12-13 |
 | [sensecap-backlight-floor.md](sensecap-backlight-floor.md) | The SenseCAP Indicator is bright at its lowest light: whatever share of the light is asked, at 1 to 40 kHz, it stops getting darker, so its driver has a floor. 1 and 2 % are off, 3 % is already the floor. The chip is not known; its marking decides. Left as it was | 2026-12-13 |
 | [plugin-round-taps-beside-the-back-key.md](plugin-round-taps-beside-the-back-key.md) | Solved 2026-12-13: the probe took the bar's capsule for the back key. The host render's plugin round stopped at "on_back opened the card" on the Guition and the CYD: the probe taps the middle of the card's top bar, which became one capsule on 2026-12-04, and not its back key. Having the probe report the key itself decides; every step after it is unchecked until then | 2026-12-12 |

@@ -6,6 +6,8 @@
 // canvases are kept in memory the processor reads (`willReadFrequently`), where each write is done when it returns; they
 // are many and small, and no work for the graphics card.
 
+import { letGo } from "./canvas-room";
+
 /** A canvas's pen for writing pixels. */
 export const pen = (canvas: HTMLCanvasElement) => canvas.getContext("2d", { willReadFrequently: true });
 
@@ -36,4 +38,16 @@ export async function unfold({ blob, width, height }: { blob: Blob; width: numbe
   pen(canvas)?.drawImage(picture, 0, 0);
   picture.close?.();
   return canvas;
+}
+/** The pixels of a PNG the app drew (base64, components/AppPreview.vue). */
+export async function pixelsOf(png: string): Promise<ImageData> {
+  const picture = new Image(), canvas = document.createElement("canvas");
+  try {
+    picture.src = `data:image/png;base64,${png}`;
+    await picture.decode();
+    canvas.width = picture.naturalWidth; canvas.height = picture.naturalHeight;
+    const draw = pen(canvas)!;
+    draw.drawImage(picture, 0, 0);
+    return draw.getImageData(0, 0, canvas.width, canvas.height);
+  } finally { letGo(canvas); }
 }

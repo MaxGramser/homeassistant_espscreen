@@ -4,11 +4,11 @@
 // (the open layout, the library, the overview); the store keeps the answers and what it already asked.
 import { useScreenIconsStore } from "./screenIcons";
 import { defineStore } from "pinia";
-import { computed, ref, toRaw } from "vue";
+import { computed, reactive, ref, toRaw } from "vue";
 import { getJson } from "../api";
 import type { HistoryPreview } from "../model/history-preview";
 import type { LightChoices } from "../model/light-presets";
-import { text as pluginText } from "../model/plugins";
+import { isPluginTile, text as pluginText } from "../model/plugins";
 import type { Capability, EntityAction, Tile } from "../types";
 import { useInventoryStore } from "./inventory";
 import { lookups } from "./lookup";
@@ -154,6 +154,29 @@ export const useEntitiesStore = defineStore("entities", () => {
       }
     } catch { /* Inventory state remains visible until the next refresh. */ }
   }
+  // ---- What the library has to know of an entity before it shows its tile ----
+  // What it can do and what it reads decide the tile the library offers of it (editor/library-tiles.ts): a lamp with its
+  // brightness, a sensor with its curve. A card that is drawn before that is known is another card a moment later, so it
+  // was drawn twice and seen to change. Asked once while the page is open, the cards of one moment together; an answer
+  // that does not come is known as well: the tile is then the plain one it always was.
+  const learned = reactive(new Set<string>()), toLearn = new Set<string>();
+  let lesson: ReturnType<typeof setTimeout> | undefined;
+  const PIECE = 40, TOGETHER = 20;
+  async function learn(ids: string[]) {
+    for (let i = 0; i < ids.length; i += PIECE) {
+      const some = ids.slice(i, i + PIECE);
+      await Promise.all([loadCapabilities(some), loadLibraryStates(some)]);
+      for (const id of some) learned.add(id);
+    }
+  }
+  /** Asks what is not known of this entity yet, with the others of this moment. */
+  function learnSoon(id: string) {
+    if (isLearned(id)) return;
+    toLearn.add(id);
+    lesson ??= setTimeout(() => { lesson = undefined; const ids = [...toLearn]; toLearn.clear(); void learn(ids); }, TOGETHER);
+  }
+  /** Whether the tile the library offers of it can be known now: one of the screen's own, or a plugin's, always. */
+  const isLearned = (id: string) => learned.has(id) || id.startsWith("screen.") || isPluginTile(id);
   /** One entity's state again at once, beside the open layout's own round: after a change of how Home Assistant writes
    * it (a sensor's display precision). */
   const reloadState = (entity: string) => loadLibraryStates([entity]);
@@ -183,7 +206,8 @@ export const useEntitiesStore = defineStore("entities", () => {
   }
 
   return {
-    ...lookups({ entityName, iconNamed, automaticIcon, tileIconCp, liveOf }),
+    ...lookups({ entityName, iconNamed, automaticIcon, tileIconCp, liveOf, isLearned }),
+    learn, learnSoon,
     capabilities, entityActions, subtitleValues, loadCapabilities, loadSubtitleValues, loadEntityActions, lightChoices, loadLightChoices,
     liveStates, loadStates, loadLibraryStates, reloadState, topbarPreviews, loadHistory,
   };

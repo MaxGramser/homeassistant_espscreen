@@ -218,6 +218,8 @@ export type TilePanel = {
   rangeless: boolean;
   /** The screen's board has the vacuum card's module (docs/MODULES.md): its larger vacuum tile. */
   vacuumTile?: boolean;
+  /** Whether it draws the floor a robot drives on: such a screen, but a glass of ink. */
+  vacuumFloor?: boolean;
   /** The screen's board has the light_presets module (docs/LIGHT_PRESETS.md): a light's presets on its tile. */
   lightPresets?: boolean;
 };

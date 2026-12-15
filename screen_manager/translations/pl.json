@@ -287,6 +287,7 @@
       "pause_cleaning": "Wstrzymaj sprzątanie",
       "pause": "Pauza",
       "resume": "Wznów",
+      "starting": "Uruchamianie…",
       "start_cleaning": "Rozpocznij sprzątanie",
       "clean": "Sprzątaj",
       "dock": "Stacja",
@@ -1150,6 +1151,7 @@
       "steps": {
         "request": "Ten krok nie istnieje na tym ekranie."
       },
+      "map_picture_none": "Mapy tego robota nie można teraz odczytać.",
       "button_image": "To nie jest obraz, który aplikacja potrafi odczytać. Spróbuj JPEG, PNG lub HEIC.",
       "storage": {
         "offline": "Ekran teraz nie odpowiada.",
@@ -1256,7 +1258,9 @@
           "map": "Mapa",
           "rooms": "Wybór pokoi",
           "routines": "Procedury",
-          "map_rooms": "Mapa i pokoje"
+          "map_rooms": "Mapa i pokoje",
+          "floor": "Podłoga",
+          "floor_wood": "Drewniana podłoga"
         },
         "cover": {
           "buttons": "Otwórz, stop, zamknij",
@@ -1883,6 +1887,10 @@
       "failed": "Nie udało się. Odśwież stronę i spróbuj ponownie."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Polecenie skopiowane",
+        "selected": "Nie udało się skopiować. Zaznacz tekst samodzielnie."
+      },
       "api_key": {
         "copied": "Skopiowano klucz API.",
         "selected": "Klucz API jest zaznaczony. Skopiuj skrótem Ctrl+C lub Command+C."
@@ -2174,6 +2182,8 @@
     },
     "page": {
       "label": "Strona {page}",
+      "updating": "Aktualizowanie",
+      "updating_hint": "Te kafelki pochodzą z Twojej ostatniej wizyty. Właśnie się aktualizują.",
       "remove": "Usuń stronę",
       "edit_bar": "Edytuj górny pasek",
       "edit_pager": "Ustaw pasek stron i Dock",
@@ -3047,6 +3057,28 @@
         "100_hint": "Jak w Home Assistant: 0 % to zamknięte, 100 % całkiem otwarte.",
         "50_hint": "Dla żaluzji otwartych przy 50 % i zamkniętych przy 0 % i 100 %, w jedną i w drugą stronę, jak SwitchBot Blind Tilt."
       },
+      "map_picture": {
+        "title": "Twoja własna mapa",
+        "hint": "Twój własny plan zastępuje mapę rysowaną przez robota. Należy do robota: ustawiasz go raz, a ma go każdy kafelek na każdym ekranie. Robot nadal po nim jeździ.",
+        "none": "Mapy tego robota nie można teraz odczytać.",
+        "robots": "Mapa robota",
+        "download": "Pobierz tę mapę",
+        "use": "Wybierz plan dla {robot}",
+        "belongs": "Domyślny plan dla {robot}.",
+        "belongs_map": "Domyślny plan dla {robot} na mapie {map}.",
+        "screens": "Teraz na: {screens}. Ekran dodany później też go pokaże.",
+        "another": "Inny obraz",
+        "place": "Dopasuj położenie",
+        "place_hint": "Przeciągaj obraz, aż jego ściany pokryją się ze ścianami robota.",
+        "size": "Rozmiar",
+        "again": "Ułóż ponownie",
+        "done": "Gotowe",
+        "remove": "Użyj mapy robota",
+        "remove_ask": "Wrócić do mapy robota? Twój obraz zostanie usunięty.",
+        "prompt_title": "Poproś AI o narysowanie",
+        "prompt": "Narysuj ten plan na nowo w czystym, nowoczesnym stylu. Zachowaj każdą ścianę, każdy otwór drzwiowy i każde pomieszczenie dokładnie w tym samym miejscu i w tym samym rozmiarze, a cały obraz w rozmiarze 1536 x 1024 pikseli z tymi samymi marginesami. Widok prosto z góry, bez perspektywy, bez tekstu, bez etykiet i bez mebli, których tu nie ma. Łagodne kolory pomieszczeń, ostre ściany, jednolite tło.",
+        "prompt_copy": "Kopiuj to polecenie"
+      },
       "cover": {
         "title": "Osłona",
         "auto": "Automatycznie ({what})",
@@ -3894,7 +3926,7 @@
       "phases": {
         "install": "Kompilowanie i instalowanie…",
         "verify": "Oczekiwanie na powrót ekranu…",
-        "settle": "Sprawdzanie, czy działa stabilnie…",
+        "settle": "Sprawdzanie, czy działa stabilnie. Nie odłączaj zasilania jeszcze przez minutę…",
         "ready": "Skompilowane z wyprzedzeniem: zainstaluje się, gdy wcześniejsze ekrany przejdą kontrolę"
       },
       "new_language": "Nowy język: {name}",
@@ -4108,6 +4140,11 @@
           "on": "Widoczny w edytorze",
           "off": "Wyłączony"
         },
+        "drawing": {
+          "title": "Rysowanie kafelków",
+          "browser": "Przez tę przeglądarkę",
+          "app": "Przez Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Wideo: {state}",
@@ -4125,6 +4162,17 @@
         "hint": "Po wyłączeniu jego przycisk i czat znikają w każdej przeglądarce, która otwiera tę aplikację. Twoje strony pozostają bez zmian.",
         "on": "Layoutbot wrócił do edytora.",
         "off": "Layoutbot jest wyłączony."
+      },
+      "drawing": {
+        "text": "Edytor pokazuje kafelki tak, jak rysują je Twoje ekrany. Ta przeglądarka rysuje je sama, tak jest najszybciej.",
+        "label": "Niech rysuje Home Assistant",
+        "hint": "Dla wolnego tabletu i tylko dla tej przeglądarki. Zmianę widać chwilę później, a długie nazwy się nie przewijają. Za pierwszym razem Home Assistant pobiera do tego około 31 MB.",
+        "cannot": "Ta przeglądarka nie może sama narysować kafelków, więc robi to Home Assistant.",
+        "ahead_text": "Biblioteka i strony mogą być gotowe, zanim otworzysz edytor.",
+        "ahead_label": "Rysuj kafelki z wyprzedzeniem",
+        "ahead_hint": "Gdy przez 20 minut nikt nie używa edytora, Home Assistant rysuje kafelki w tle. Dzięki temu pojawiają się od razu, także po aktualizacji. Przestaje, gdy tylko ktoś otworzy edytor. Za pierwszym razem pobiera do tego około 31 MB.",
+        "ahead_ready": "Gotowe kafelki: {ready} z {total}.",
+        "ahead_none": "Zaczyna się, gdy ekran jest otwarty w edytorze od minuty i nikt go nie używa."
       }
     },
     "firmware": {
@@ -4885,6 +4933,7 @@
       "screens": "Przygotowywanie ekranów",
       "hint": "Za pierwszym razem i po aktualizacji trwa to chwilę. Potem wszystko pojawia się od razu.",
       "fetching": "Pobieranie tego, co rysuje ekrany: {percent}%",
+      "preparing": "Home Assistant pobiera jednorazowo to, czego potrzebuje do rysowania: {percent}%",
       "drawing_tiles": "Rysowanie kafelków…",
       "drawing_screens": "Rysowanie ekranów…",
       "again": "Nie udało się. Tessera sama spróbuje ponownie."

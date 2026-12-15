@@ -27,6 +27,8 @@ export type FirmwarePreviewModule = {
   // one number, another when it looks different. A build from before has neither.
   _preview_keep_pages?(pages: number): void;
   _preview_glass?(): number;
+  // 1: names and lines too long for their room stand still at their beginning, 0: they roll by, as on a screen.
+  _preview_still?(on: number): void;
   _preview_image_buffer(id: number, size: number): number;
   _preview_image_ready(id: number, success: number): number;
   ccall(name: string, returns: string | null, types: string[], args: unknown[]): any;

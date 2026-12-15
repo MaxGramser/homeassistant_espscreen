@@ -191,7 +191,8 @@ Not optimistic on purpose:
 - a lock's and an alarm panel's end states: "locked" or "armed" is never shown before Home Assistant says so. Their
   attempt (`alarm_panel::Attempt`) shows that a command is under way instead;
 - a vacuum's and a timer's commands, which have transitional states of their own (`returning`); a later round may
-  show those words at once as wishes. A cover's commands travel instead (below);
+  show those words at once as wishes. A robot asked to start says "Starting..." meanwhile (docs/VACUUM.md, "From the tap
+  to the first metre"): that it was asked is known, that it cleans is not. A cover's commands travel instead (below);
 - next and previous track, turning a player or thermostat on, a scene, script or button: nothing the screen could show
   is known before Home Assistant reports it.
 

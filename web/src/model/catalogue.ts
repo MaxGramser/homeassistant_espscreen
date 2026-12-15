@@ -78,13 +78,14 @@ export function screenFeatures() {
   return found;
 }
 /** The features of the catalogue a screen draws, as drawable takes them: none on firmware without a thermostat's range;
- * every one but the larger vacuum tile on a board without the vacuum card's module, and but a light's presets on one
+ * every one but the larger vacuum tile on a board without the vacuum card's module, but its floor on a glass of ink, and but a light's presets on one
  * without the light_presets module; else all (null). */
-export function featuresOf(screen: { rangeless?: boolean; vacuumTile?: boolean; lightPresets?: boolean }): Set<string> | null {
+export function featuresOf(screen: { rangeless?: boolean; vacuumTile?: boolean; vacuumFloor?: boolean; lightPresets?: boolean }): Set<string> | null {
   if (screen.rangeless) return new Set<string>();
-  if (screen.vacuumTile !== false && screen.lightPresets !== false) return null;
+  if (screen.vacuumTile !== false && screen.vacuumFloor !== false && screen.lightPresets !== false) return null;
   const all = screenFeatures();
   if (screen.vacuumTile === false) all.delete("vacuum_tile");
+  if (screen.vacuumTile === false || screen.vacuumFloor === false) all.delete("vacuum_floor");
   if (screen.lightPresets === false) all.delete("light_presets");
   return all;
 }

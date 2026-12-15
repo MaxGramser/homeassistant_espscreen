@@ -836,18 +836,24 @@ describe("HomeView: every screen with its home page (app 0.4.0)", () => {
     expect(home.find(".last").exists()).toBe(true);
     expect(home.find(".home-empty").exists()).toBe(false);
     home.unmount();
-    // A firmware that stops for good says so.
-    const broken = mount(HomeView, { global: { stubs } });
-    await vi.waitFor(() => expect(broken.find(".firmware-stub").exists()).toBe(true));
-    broken.findComponent({ name: "FirmwarePreview" }).vm.$emit("failed", "no WebAssembly", true); await nextTick();
-    expect(broken.find(".firmware-stub").exists()).toBe(false);
+    // A firmware that stops is started once more, then the app draws the screen (stores/who-draws.ts), and where that cannot
+    // either, it says so.
+    const app = { name: "AppPreview", template: "<i class=\"app-stub\" />", emits: ["ready", "rested", "failed"] };
+    const broken = mount(HomeView, { global: { stubs: { ...stubs, AppPreview: app } } });
+    for (let time = 0; time < 2; time += 1) {
+      await vi.waitFor(() => expect(broken.find(".firmware-stub").exists()).toBe(true));
+      broken.findComponent({ name: "FirmwarePreview" }).vm.$emit("failed", "no WebAssembly", true); await nextTick();
+    }
+    expect([broken.find(".firmware-stub").exists(), broken.find(".app-stub").exists(), broken.find(".home-empty").exists()]).toEqual([false, true, false]);
+    broken.findComponent(app).vm.$emit("failed", "The app cannot draw", true); await nextTick();
+    expect(broken.find(".app-stub").exists()).toBe(false);
     expect(broken.find(".home-empty").text()).toContain(t("editor.preview.loading.failed"));
     broken.unmount();
     doc.documentGrid = null;
   });
   it("knows every owner of a firmware preview, each held to that rule by a test", () => {
     const owners = readdirSync("src/components").filter((name) => name.endsWith(".vue") && name !== "FirmwarePreview.vue"
-      && readFileSync(`src/components/${name}`, "utf8").includes("<FirmwarePreview")).sort();
+      && /<FirmwarePreview|AppPreview : FirmwarePreview/.test(readFileSync(`src/components/${name}`, "utf8"))).sort();
     expect(owners).toEqual(["GlassFaces.vue", "LayoutPictures.vue", "PreviewDialog.vue", "ScreenPicture.vue"]);
   });
 });

@@ -45,6 +45,8 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | add an icon to the fixed set, or change how a screen gets icons of its own | docs/ICONS.md | `screen_manager/app/tile_icons.py`, `screen_manager/app/screen_icons.py` |
 | change the button tile, what a press can do, or how a key looks and sinks | docs/BUTTON.md | `button.py`, `button_press.h`, `button_view.cpp`, `cap` in `theme_lit.h` |
 | change a colour | docs/THEME.md | `components/smart_display/theme.h` |
+| change who draws the editor's tiles (this browser, or the app for one that cannot), or how the app draws them | docs/EMULATOR_ARCHITECTURE.md, "Who draws" | `web/src/stores/who-draws.ts`, `web/src/components/AppPreview.vue`, `screen_manager/app/face_drawer.py`, `screen_manager/app/drawer/draw.mjs`, `screen_manager/app/node_runtime.py` |
+| change what the app draws ahead while nobody uses the editor, or when | docs/EMULATOR_ARCHITECTURE.md, "Drawn ahead" | `screen_manager/app/faces_ahead.py`, `web/src/composables/useLibraryAhead.ts` |
 | change Layoutbot, the editor's chat that arranges pages | docs/LAYOUTBOT.md | `screen_manager/app/layoutbot.py`, `web/src/stores/layoutbot.ts` |
 | change how pages are kept or prepared | docs/KEPT_PAGES.md, docs/PAGES.md | `kept_pages.h`, `page_protocol.h` |
 | give a part of the UI a keyboard, or add a keyboard layout | docs/KEYBOARD.md | `keyboard.h`, `keyboard_lvgl.h` |
@@ -59,6 +61,9 @@ subject in the same commit, and a measurement goes with it; the map is updated w
 | change how a cover (curtain, blind, shutter, gate) is drawn, which side it closes from, or how it moves under a finger | docs/COVERS.md | `catalogue/cover.yaml` `drawn`, `cover_look.h`, `cover_motion.h`, `cover_scene.h`, `cover_view_lvgl.h` |
 | add or change a clock face (on a clock tile or the screensaver) | docs/CLOCK_FACES.md | `module_clock_faces.cpp`, `catalogue/screen.yaml`, `LIBRARY_FACES` in `screen_manager/app/screen_saver.py`, `tools/render/clock_study.py` |
 | change the energy history (a period of the house's use, its solar, its devices) | docs/ENERGY_HISTORY.md | `screen_manager/app/energy_history.py`, `energy_history.h`, `module_energy_history.cpp` |
+| make an icon move, or change how one moves | docs/MOTION.md, "An icon that moves" | `living_icon.h`, `module_living_icons.cpp`, `tests/test_living_icon.cpp` |
+| change a floor plan of one's own under a robot vacuum | docs/VACUUM.md, "A map of your own" | `screen_manager/app/vacuum_picture.py`, `VacuumMapSection.vue` |
+| change the floor a robot drives on, its place on its own map, or what a tile says while it starts | docs/VACUUM.md | `robot_floor.h`, `map_robot.h`, `vacuum_live.h`, `screen_manager/app/vacuum_live.py` |
 | make something move, dim the page behind an overlay, or change the whole glass at once | docs/MOTION.md | `screen_motion.h`, `glass::veil`, `sheet_motion.h`, `hw::Caps::motion` |
 | change what differs between a glass that is lit and a glass of ink, or add a part a card asks for (a disc that says a state, a mark, a part that waits) | docs/GLASS_KINDS.md | `glass_kind.h`, `theme_parts.h`, `theme_lit.h`, `theme_ink.h`, `tests/test_glass_kinds.py` |
 | give a board a glass of e-paper, or change how one prints, its inks or a slider on it | docs/PAPER.md | `components/paper_glass/`, `still_glass_lvgl.h`, `level_bar.h`, the ink table in `theme.h` |

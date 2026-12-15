@@ -49,11 +49,19 @@ def _key_of(item, keys):
     return key in keys or eid.endswith(tuple('_' + k for k in keys))
 
 
+def _maps(device, entity):
+    return [item for item in device or () if _usable(item) and str(item.get('entity_id', '')).split('.')[0] in ('image', 'camera')
+            and item.get('entity_id') != entity]
+
+
+def map_count(device, entity):
+    return len(_maps(device, entity))
+
+
 def map_entity(entity, device, states):
     """The robot's map on its device: an image entity first, then a camera; with several maps (one per floor) the one
     of the map it is on now, when a `selected_map` select says which. None without one."""
-    found = [item for item in device or () if _usable(item) and str(item.get('entity_id', '')).split('.')[0] in ('image', 'camera')
-             and item.get('entity_id') != entity]
+    found = _maps(device, entity)
     if not found:
         return None
     selected = None

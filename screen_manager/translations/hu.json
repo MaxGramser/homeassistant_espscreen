@@ -287,6 +287,7 @@
       "pause_cleaning": "Takarítás szüneteltetése",
       "pause": "Szünet",
       "resume": "Folytatás",
+      "starting": "Indítás…",
       "start_cleaning": "Takarítás indítása",
       "clean": "Takarítás",
       "dock": "Dokkoló",
@@ -1150,6 +1151,7 @@
       "steps": {
         "request": "Ez a lépés nem létezik ezen a kijelzőn."
       },
+      "map_picture_none": "A robot térképe most nem olvasható.",
       "button_image": "Ezt a képet az alkalmazás nem tudja olvasni. Próbálj JPEG, PNG vagy HEIC fájlt.",
       "storage": {
         "offline": "A kijelző most nem válaszol.",
@@ -1256,7 +1258,9 @@
           "map": "Térkép",
           "rooms": "Szobák kiválasztása",
           "routines": "Rutinok",
-          "map_rooms": "Térkép és szobák"
+          "map_rooms": "Térkép és szobák",
+          "floor": "Padló",
+          "floor_wood": "Fapadló"
         },
         "cover": {
           "buttons": "Nyitás, állj, zárás",
@@ -1883,6 +1887,10 @@
       "failed": "Ez nem sikerült. Frissítsd az oldalt, és próbáld újra."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Kérés másolva",
+        "selected": "A másolás nem sikerült. Jelöld ki a szöveget."
+      },
       "api_key": {
         "copied": "API-kulcs kimásolva.",
         "selected": "Az API-kulcs ki van jelölve. Másold Ctrl+C-vel vagy Command+C-vel."
@@ -2174,6 +2182,8 @@
     },
     "page": {
       "label": "{page}. oldal",
+      "updating": "Frissítés",
+      "updating_hint": "Ezek a csempék az előző látogatásodból valók. Most frissülnek.",
       "remove": "Oldal eltávolítása",
       "edit_bar": "Felső sáv szerkesztése",
       "edit_pager": "Az oldalak sávja és a Dock beállítása",
@@ -3047,6 +3057,28 @@
         "100_hint": "Ahogy a Home Assistant: 0 % zárva, 100 % teljesen nyitva.",
         "50_hint": "Olyan redőnyökhöz, amelyek 50 %-nál nyitva, 0 %-nál és 100 %-nál az egyik és a másik irányba zárva vannak, mint a SwitchBot Blind Tilt."
       },
+      "map_picture": {
+        "title": "Saját térkép",
+        "hint": "A saját alaprajzod a robot által rajzolt térkép helyére kerül. A robothoz tartozik: egyszer állítod be, és minden kijelző minden csempéjén megjelenik. A robot továbbra is ezen közlekedik.",
+        "none": "A robot térképe most nem olvasható.",
+        "robots": "A robot térképe",
+        "download": "Térkép letöltése",
+        "use": "Alaprajz választása ehhez: {robot}",
+        "belongs": "Alapértelmezett ehhez: {robot}.",
+        "belongs_map": "Alapértelmezett ehhez: {robot}, ezen a térképen: {map}.",
+        "screens": "Most itt látható: {screens}. A később hozzáadott kijelzőn is megjelenik.",
+        "another": "Másik kép",
+        "place": "Igazítás",
+        "place_hint": "Húzd a képet, amíg a falai a robot falaira nem esnek.",
+        "size": "Méret",
+        "again": "Újrahelyezés",
+        "done": "Kész",
+        "remove": "A robot térképe",
+        "remove_ask": "Visszaállítod a robot térképét? A saját képed törlődik.",
+        "prompt_title": "Rajzoltasd meg egy MI-vel",
+        "prompt": "Rajzold újra ezt az alaprajzot letisztult, modern stílusban. Minden fal, ajtónyílás és helyiség maradjon pontosan ugyanott és ugyanakkora, a teljes kép pedig maradjon 1536 x 1024 képpont ugyanazokkal a margókkal. Pontosan felülnézetből, perspektíva, szöveg és feliratok nélkül, és olyan bútor nélkül, amely itt nincs. Lágy színek helyiségenként, éles falak, egyszínű háttér.",
+        "prompt_copy": "Kérés másolása"
+      },
       "cover": {
         "title": "Árnyékoló",
         "auto": "Automatikus ({what})",
@@ -3894,7 +3926,7 @@
       "phases": {
         "install": "Fordítás és telepítés…",
         "verify": "Várakozás, hogy a kijelző visszatérjen…",
-        "settle": "Stabilitás ellenőrzése…",
+        "settle": "Stabilitás ellenőrzése. Még egy percig ne húzd ki az áramból…",
         "ready": "Előre lefordítva: települ, amint az előtte lévő kijelzők átmentek az ellenőrzésen"
       },
       "new_language": "Új nyelv: {name}",
@@ -4108,6 +4140,11 @@
           "on": "Látható a szerkesztőben",
           "off": "Kikapcsolva"
         },
+        "drawing": {
+          "title": "A csempék rajzolása",
+          "browser": "Ez a böngésző",
+          "app": "A Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Videó: {state}",
@@ -4125,6 +4162,17 @@
         "hint": "Kikapcsolva a gombja és a csevegése eltűnik minden böngészőben, amely megnyitja ezt az alkalmazást. Az oldalaid változatlanok maradnak.",
         "on": "A Layoutbot újra a szerkesztőben van.",
         "off": "A Layoutbot ki van kapcsolva."
+      },
+      "drawing": {
+        "text": "A szerkesztő úgy mutatja a csempéidet, ahogy a képernyőid rajzolják őket. Ez a böngésző maga rajzolja meg őket, ez a leggyorsabb.",
+        "label": "Rajzolja meg a Home Assistant",
+        "hint": "Lassú táblagéphez, és csak ebben a böngészőben. A változás kicsit később látszik, a hosszú nevek pedig nem gördülnek. Első alkalommal a Home Assistant körülbelül 31 MB-ot tölt le hozzá.",
+        "cannot": "Ez a böngésző nem tudja megrajzolni a csempéidet, ezért a Home Assistant teszi meg.",
+        "ahead_text": "A könyvtárad és az oldalaid már készen állhatnak, mielőtt megnyitod a szerkesztőt.",
+        "ahead_label": "Csempék előre rajzolása",
+        "ahead_hint": "Ha 20 percig senki sem használja a szerkesztőt, a Home Assistant a háttérben megrajzolja a csempéidet. Így azonnal megjelennek, frissítés után is. Leáll, amint valaki megnyitja a szerkesztőt. Első alkalommal körülbelül 31 MB-ot tölt le hozzá.",
+        "ahead_ready": "{total} csempéből {ready} készen áll.",
+        "ahead_none": "Akkor kezdődik, amikor egy kijelző egy perce nyitva van a szerkesztőben, de senki sem használja."
       }
     },
     "firmware": {
@@ -4885,6 +4933,7 @@
       "screens": "A képernyők előkészítése",
       "hint": "Első alkalommal és frissítés után ez eltart egy pillanatig. Utána minden azonnal megjelenik.",
       "fetching": "A képernyők rajzolójának letöltése: {percent}%",
+      "preparing": "A Home Assistant egyszer letölti, ami a rajzoláshoz kell: {percent}%",
       "drawing_tiles": "A csempék rajzolása…",
       "drawing_screens": "A képernyők rajzolása…",
       "again": "Ez nem sikerült. A Tessera magától újra próbálja."

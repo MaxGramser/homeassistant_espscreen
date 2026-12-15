@@ -116,6 +116,31 @@ describe("the first time a screen is drawn", () => {
   });
 });
 
+describe("a firmware that never comes", () => {
+  it("is said for a few seconds and then out of the way, whatever is tried again, until something is drawn", async () => {
+    const faces = useFacesStore(), first = useFirstDrawingStore();
+    open(faces);
+    const { key } = faces.ask(tile(1));
+    await pass(700);
+    expect(first.shown).toBe(true);
+    faces.stopped = true;
+    await pass(3000);
+    expect(first.shown).toBe(true);
+    // Tried again in between: that does not begin the few seconds anew.
+    faces.stopped = false; await pass(500); faces.stopped = true;
+    await pass(5000);
+    expect([first.busy, first.shown, first.without]).toEqual([false, false, true]);
+    // Another tile is put down, the firmware is tried again: nothing is said over the page a second time.
+    faces.ask(tile(2));
+    faces.stopped = false; await pass(5000); faces.stopped = true; await pass(5000);
+    expect([first.shown, first.without]).toEqual([false, true]);
+    // It came after all.
+    faces.stopped = false; faces.faces.set(key, face());
+    await pass(100);
+    expect(first.without).toBe(false);
+  });
+});
+
 describe("the files on their way", () => {
   it("count from the start again for a file that did not come", () => {
     const one = arriving(100), two = arriving(300);

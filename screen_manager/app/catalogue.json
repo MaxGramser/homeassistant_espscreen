@@ -2767,13 +2767,64 @@
       "rooms"
      ],
      "one_row": "buttons"
+    },
+    {
+     "key": "floor",
+     "needs": {
+      "actions": [
+       {
+        "action": "vacuum.start"
+       },
+       {
+        "action": "vacuum.pause"
+       },
+       {
+        "action": "vacuum.stop"
+       },
+       {
+        "action": "vacuum.return_to_base"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "vacuum_floor",
+      "else": "buttons"
+     },
+     "rows": 2,
+     "one_row": "buttons"
+    },
+    {
+     "key": "floor_wood",
+     "needs": {
+      "actions": [
+       {
+        "action": "vacuum.start"
+       },
+       {
+        "action": "vacuum.pause"
+       },
+       {
+        "action": "vacuum.stop"
+       },
+       {
+        "action": "vacuum.return_to_base"
+       }
+      ]
+     },
+     "screen": {
+      "feature": "vacuum_floor",
+      "else": "buttons"
+     },
+     "rows": 2,
+     "one_row": "buttons"
     }
    ],
    "inline": null,
    "grow": [
     "map_rooms",
     "map",
-    "rooms"
+    "rooms",
+    "floor"
    ],
    "toggle": null,
    "taps": [],

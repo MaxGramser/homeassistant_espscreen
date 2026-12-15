@@ -13,10 +13,12 @@
 //
 // Drawing is quick (a page takes the firmware a few milliseconds) and waiting is not, so the two are apart: everything
 // that has no picture yet is drawn in one sweep over the pages, and only then is a page stood on whose cards wait for a
-// picture of their own (a camera, a cover: the firmware says so). A card in motion in sight (a name that rolls by: the
-// firmware says that too) is drawn again and again, as on the glass. With nothing of that left the clock takes one step
-// a second, and stops while nothing is asked for or the page is out of sight.
-import { useDocumentVisibility, useIntervalFn, useMediaQuery, useTimeoutFn } from "@vueuse/core";
+// picture of their own (a camera, a cover: the firmware says so). What moves (a name that rolls by: the firmware says that
+// too) moves on the page that is pointed at, as on the glass; every other page is a picture that stands, its names at their
+// beginning. One firmware has one page on its glass: with a name rolling on each of two pages it turned between them forty
+// times a second and drew both whole, a sixth of a computer's time with nobody at it (2026-12-15). With nothing of that
+// left the clock takes one step a second, and stops while nothing is asked for or the page is out of sight.
+import { useDocumentVisibility, useIdle, useIntervalFn, useMediaQuery, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, ref, shallowRef, toRaw, watch } from "vue";
 import { isPluginTile } from "../model/plugins";
 import { draftLayout, faceLayout, placeFaces, type FaceRoom, type Placed } from "../model/face-layout";
@@ -24,28 +26,32 @@ import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
 import { blocksOf, isAhead, useFacesStore, type Shot } from "../stores/faces";
 import { paced } from "../model/pace";
-import { useTileAsk } from "../composables/useTileAsk";
+import { useOwnCards } from "../composables/useTileAsk";
 import { useScreenGlass } from "../composables/useScreenGlass";
 import { useInventoryStore } from "../stores/inventory";
 import { usePluginCodeStore } from "../stores/plugin-code";
 import { useTopbarStore } from "../stores/topbar";
 import { useScreenStore } from "../stores/screen";
 import { useUiStore } from "../stores/ui";
+import { useWhoDrawsStore } from "../stores/who-draws";
 import type { PageLayout } from "../types";
 import { profileOf } from "../model/preview";
 import { warmFirmware } from "../wasm/load";
+import AppPreview from "./AppPreview.vue";
 import FirmwarePreview from "./FirmwarePreview.vue";
 import renderer from "../wasm/renderer.json";
 
 const scr = useScreenStore();
 const doc = useDocumentStore();
 const canvas = useCanvasStore();
-const askOf = useTileAsk();
+const ownCards = useOwnCards();
 const faces = useFacesStore();
 const code = usePluginCodeStore();
 const topbar = useTopbarStore();
 const inv = useInventoryStore();
 const ui = useUiStore();
+// This browser's firmware, or the app's where this browser cannot: both are asked the same and answer the same.
+const who = useWhoDrawsStore();
 const sight = useDocumentVisibility();
 const { pageOf, grid } = doc.editorLayout;
 
@@ -59,7 +65,7 @@ const runs = computed(() => (scr.currentScreen ? `${scr.currentScreen.id}|${code
 const loaded = ref<string | null>(null);
 watch(runs, async (asked) => {
   loaded.value = null;
-  if (live.value) warmFirmware(live.value);
+  if (live.value && !who.byApp) warmFirmware(live.value);
   const found = await code.codeFor(scr.currentScreen);
   if (runs.value === asked) loaded.value = found.map((plugin) => plugin.id).sort().join(",");
 }, { immediate: true });
@@ -101,6 +107,8 @@ const spun = new Set<string>();
 // firmware stood on its page for it: they show that they wait until the picture came, or did not come in this long.
 // Only that time counts: the firmware fetches the pictures of the page on its glass, the others wait their turn.
 const pending = new Map<string, number>(), WAIT_MOST = 6000;
+// The app fetches a picture after it was asked twice, and one page after the other.
+const waitMost = () => (who.byApp ? 4 * WAIT_MOST : WAIT_MOST);
 const asksNow = () => { const mine = JSON.stringify([glass.value]).slice(0, -1); return [...toRaw(faces.asks).values()].filter((ask) => ask.key.startsWith(mine) && !refused.has(ask.key)); };
 // A tile of the draft follows its values; a tile that is only offered (the library's, with no id) is a picture of what it
 // would be, drawn once and kept: the one of an earlier visit is as good.
@@ -160,11 +168,7 @@ function compose(kind: Laid["kind"], again = false) {
     if (next.placed.length) put(kind, next.layout, next.placed, []);
     return;
   }
-  const own = doc.layout.tiles.filter((tile) => tile.in === undefined).flatMap((tile) => {
-    const ask = askOf(tile, true);
-    // A tile asked for otherwise than the draft has it (a template still to be written) is drawn by itself.
-    return ask && ask.tile === tile ? [{ key: faces.keyOf(ask), tile, keys: ask.keys ?? [] }] : [];
-  });
+  const own = ownCards();
   // Beside the draft only what shows a tile of it another way (a choice pointed at): it follows its values as the draft
   // does. What the library offers is never part of it.
   const mine = new Set(own.map((item) => item.key)), left = { ...takes, pages: takes.pages - doc.document.pages.length, tiles: takes.tiles - doc.layout.tiles.length };
@@ -240,13 +244,19 @@ watch(() => `${made.value}:${loaded.value}`, () => { failed.value = false; again
 // One that ended is started again after a while, longer each time: a page left open for hours may lose its firmware to one
 // bad frame or to a browser short of memory, and every card then waited for a picture until the page was loaded again.
 let ended = 0;
-const again = useTimeoutFn(() => { failed.value = false; missed.clear(); pending.clear(); held.clear(); spun.clear(); laid.value = null; drawnAround = ""; compose("own"); }, () => Math.min(60000, 2000 * 2 ** ended), { immediate: false });
+function anew() { failed.value = false; missed.clear(); pending.clear(); held.clear(); spun.clear(); laid.value = null; drawnAround = ""; compose("own"); }
+const again = useTimeoutFn(anew, () => Math.min(60000, 2000 * 2 ** ended), { immediate: false });
 function stopped(message: string, final: boolean) {
   console.warn(`GlassFaces: ${message}`);
   if (!final) return;
-  failed.value = true; again.start(); ended += 1;
+  const before = who.byApp;
+  if (!before) who.browserEnded();
+  // Now it is the other's turn, which begins at once; else the same one is started again after a while.
+  if (who.byApp === before) { failed.value = true; again.start(); ended += 1; }
 }
-const preview = ref<{ capture(page: number): Shot | null } | null>(null);
+// Another draws from now on: it gets the draft from the start. What was drawn stands meanwhile, since it is the same drawing.
+watch(() => who.byApp, () => { again.stop(); ended = 0; if (made.value && doc.document) anew(); });
+const preview = ref<{ capture(page: number, alive?: boolean): Shot | null } | null>(null);
 // The layout the firmware runs, as it last said.
 let running: PageLayout | undefined;
 
@@ -275,13 +285,19 @@ const waits = (at: number) => glassDue.has(at) || unsettled().some((item) => pag
 // leave none of them the time: the glass stands on one of them for this long.
 const STAND = 3000;
 const lingers = (at: number) => !glassDue.has(at) && unsettled().filter((item) => pageOf(item.slot) === at).every((item) => pending.has(item.key));
+// The page that moves, as on the glass: the one pointed at, while somebody is there. A pointer left on a page by someone
+// who went to do something else keeps nothing busy.
+const AWAY = 30000;
+const { idle: away } = useIdle(AWAY);
+const living = computed(() => (calm.value || away.value ? "" : faces.pointed));
+const lives = (at: number) => Boolean(living.value) && here.value?.pages[at] === living.value;
 // One step of the firmware with a page on its glass, and what of it changed. Not `whole`: only the cards that have no
 // picture yet. A card that stands without its own picture (`wait`) keeps the one it had, until it was waited for long
 // enough (`enough`): then it stands as the glass has it.
 function look(at: number, whole: boolean, enough = false): { waiting: boolean } | null {
   // Only what the firmware was handed is read from it: a layout on its way there is another one's cards.
   if (running !== toRaw(here.value?.layout)) return null;
-  const shot = preview.value?.capture(at);
+  const shot = preview.value?.capture(at, lives(at));
   if (!shot) return null;
   // How long the glass has been on this page since the look before, a pause (a hidden tab) left out.
   const now = performance.now(), stayed = page === at ? Math.min(now - lookedAt, 1000) : 0;
@@ -307,7 +323,7 @@ function look(at: number, whole: boolean, enough = false): { waiting: boolean } 
       if (offered(item.key)) {
         const stood = (pending.get(item.key) ?? 0) + stayed;
         pending.set(item.key, stood);
-        if (enough || stood >= WAIT_MOST) { missed.set(item.key, MISSES); pending.delete(item.key); faces.lacking.set(item.key, Date.now()); }
+        if (enough || stood >= waitMost()) { missed.set(item.key, MISSES); pending.delete(item.key); faces.lacking.set(item.key, Date.now()); }
         continue;
       }
     }
@@ -372,8 +388,10 @@ function step() {
     hang = at; hangSince = clock; pace.value = QUICK;
     return true;
   };
-  // The cards in motion that are in sight, as the glass shows them.
-  const lively = calm.value ? [] : pages.value.filter((at) => placed.value.some((item) => pageOf(item.slot) === at && moving.has(item.key) && faces.sight.has(item.key)));
+  // The cards in motion that are in sight, as the glass shows them: of the page pointed at, and a spinner wherever it
+  // turns, since one that stands still reads as a page that hangs.
+  const lively = calm.value ? [] : pages.value.filter((at) => placed.value.some((item) => pageOf(item.slot) === at && moving.has(item.key) && faces.sight.has(item.key)
+    && (lives(at) || spun.has(item.key))));
   const drawing = performance.now();
   for (const at of lively) if (hangs(at, look(at, true))) return;
   const spent = performance.now() - drawing;
@@ -390,6 +408,8 @@ function step() {
 }
 // A page wanted with its cards (PageGlass `cards`) is looked at once for it.
 watch(() => [...faces.wholeAsks.keys()], (ids) => { for (const id of ids) { const at = here.value?.pages.indexOf(id) ?? -1; if (at >= 0 && !faces.wholes.has(id)) due.add(at); } soon.start(); });
+// Pointed at another page: that one comes to life at once, and the one left is drawn once more, standing.
+watch(living, (_, left) => { const at = here.value?.pages.indexOf(left) ?? -1; if (left && at >= 0) due.add(at); soon.start(); });
 const clock = useIntervalFn(step, pace, { immediate: false });
 // The Preview stands in front of the pages and runs a firmware of its own (PreviewDialog.vue): this one rests meanwhile.
 watch(() => asked.value && sight.value !== "hidden" && !ui.previewOpen, (run) => { if (run) clock.resume(); else clock.pause(); }, { immediate: true });
@@ -417,7 +437,7 @@ onBeforeUnmount(() => { faces.stopped = false; void faces.drawFor(""); });
 
 <template>
   <div v-if="alive && live && here && loaded !== null && !failed" class="glass-faces" aria-hidden="true">
-    <FirmwarePreview ref="preview" :key="`${made}:${loaded}`"
+    <component :is="who.byApp ? AppPreview : FirmwarePreview" ref="preview" :key="`${who.byApp ? 'app:' : ''}${made}:${loaded}`"
       :glass="live"
       :layout="here.layout" :examples="here.examples" :bar-examples="barExamples" manual :quiet="ui.previewOpen" @synced="synced" @refused="refuse" @failed="stopped" />
   </div>

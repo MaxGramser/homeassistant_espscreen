@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useEventListener, useResizeObserver } from "@vueuse/core";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { liftCopy, type LiftedCopy } from "../composables/liftedCopy";
+import { THRESHOLD_PX } from "../composables/usePointerDrag";
 import { useGesture } from "../composables/useGesture";
 import { t } from "../i18n";
 import { connections, titleOf } from "../model/pages";
@@ -63,7 +65,9 @@ function destinationClick(event: MouseEvent, id: string) {
 }
 // A page carried or a link drawn: the pointer is followed on the whole window until it is let go or cancelled.
 const gesture = useGesture();
-function cleanGesture() { gesture.end(); pointer.value = null; placement.value = null; }
+// The label of the page that is carried, under the pointer as in the row of pages.
+let copy: LiftedCopy | null = null;
+function cleanGesture() { gesture.end(); copy?.drop(); copy = null; pointer.value = null; placement.value = null; }
 function drag(event: PointerEvent, move: (event: PointerEvent) => void, finish: (event: PointerEvent) => void) {
   if (event.button !== 0) return;
   event.preventDefault(); cleanGesture();
@@ -74,12 +78,14 @@ function drag(event: PointerEvent, move: (event: PointerEvent) => void, finish: 
   });
 }
 function movePage(event: PointerEvent, id: string) {
-  const start = { x: event.clientX, y: event.clientY }, from = positions.value[id];
+  const start = { x: event.clientX, y: event.clientY }, from = positions.value[id], label = event.currentTarget as HTMLElement;
   const point = (move: PointerEvent) => ({
     x: Math.min(100, Math.max(0, from.x + Math.round((move.clientX - start.x) / zoom.value / pitch.value.x))),
     y: Math.min(100, Math.max(0, from.y + Math.round((move.clientY - start.y) / zoom.value / pitch.value.y))),
   });
   drag(event, (move) => {
+    if (!copy && Math.hypot(move.clientX - start.x, move.clientY - start.y) >= THRESHOLD_PX) copy = liftCopy(label, event);
+    copy?.move(move);
     const to = point(move);
     placement.value = { id, ...to, blocked: Object.entries(positions.value).some(([key, p]) => key !== id && p.x === to.x && p.y === to.y) };
   }, (end) => { const to = point(end); doc.moveWorkspacePage(id, to.x, to.y); });
@@ -98,7 +104,7 @@ const pending = computed(() => {
   const edge = edges.value.find((edge) => edge.tileId === doc.connectingTileId);
   return edge && pointer.value ? curve(edge.sx, edge.sy, pointer.value.x, pointer.value.y) : '';
 });
-onBeforeUnmount(() => { doc.connectingTileId = null; });
+onBeforeUnmount(() => { cleanGesture(); doc.connectingTileId = null; });
 </script>
 
 <template>
@@ -147,7 +153,7 @@ onBeforeUnmount(() => { doc.connectingTileId = null; });
         <div v-if="placement" class="map-placement" :class="{ blocked: placement.blocked }" aria-hidden="true"
           :style="{ left: `${placement.x * pitch.x + 35}px`, top: `${placement.y * pitch.y + 35}px`, width: `${cardWidth + 10}px`, height: `${pitch.y - 35}px` }"></div>
         <article v-for="(page, index) in doc.document?.pages" :key="page.id" class="map-node" :data-node="page.id"
-          :class="{ selected: doc.selectedPageId === page.id, destination: !!doc.connectingTileId }"
+          :class="{ selected: doc.selectedPageId === page.id, carried: placement?.id === page.id, destination: !!doc.connectingTileId }"
           :style="{ left: `${positions[page.id].x * pitch.x + 40}px`, top: `${positions[page.id].y * pitch.y + 40}px`, width: `${cardWidth}px` }"
           @click.capture="destinationClick($event, page.id)">
           <DevicePage :page="index" :entries="dragging.preview || liveEntries()" :pages="doc.document!.pages.length" :moving="dragging.moving" map>
@@ -196,6 +202,7 @@ marker path { fill: var(--accent); }
 .chosen .edge, .edge-hit:focus { stroke-width: 3; opacity: 1; }
 .pending { stroke-dasharray: 5 5; opacity: 1; }
 .connection-port { position: absolute; width: 12px; height: 12px; border: 2px solid var(--accent); border-radius: 50%; background: var(--surface); padding: 0; touch-action: none; }
+.map-node.carried { opacity: 0.5; }
 .map-placement { position: absolute; pointer-events: none; border: 3px dashed var(--accent); border-radius: 20px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .map-placement.blocked { border-color: var(--danger); }
 .connection-port:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }

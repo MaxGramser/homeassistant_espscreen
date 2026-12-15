@@ -299,6 +299,27 @@ std::string receive(const std::string &payload) {
       result = transfer.whole(model.ready()) ? "Synced" : "Resend needed";
       return true;
     }
+#ifdef SD_MOD_VACUUM_CARD
+    // A robot's place on its map while it drives (`at`: x and y in ten-thousandths of the picture, its shape, and how wide the robot is on it), a
+    // message of a few bytes beside its state: only its maps on the glass move (module_vacuum_floor.cpp).
+    if (op == "robot") return [&]() __attribute__((noinline)) -> bool {
+      const std::string entity = string(root["e"], 120);
+      const auto at = root["at"].as<JsonArray>();
+      if (!valid_entity(entity) || at.size() < 3) return false;
+      bool known = false, cleans = false;
+      for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == entity) { known = true; cleans = model.tiles[i].state == "cleaning"; }
+      if (known) {
+        vacuum_live::found(entity, at[0] | 0u, at[1] | 0u, std::max(100u, at[2] | 1000u), cleans, esphome::millis(), at[3] | 0u);
+        const auto grid = root["w"].as<JsonArray>();
+        if (grid.size() == 3 && !vacuum_live::drove(entity, grid[0] | 0u, grid[1] | 0u, (grid[2] | 0u) != 0, string(root["l"], 4000))) return false;
+        vacuum_face::moved(entity);
+        vacuum_card::moved(entity);
+      }
+      last_received = esphome::millis();
+      result = "Synced";
+      return true;
+    }();
+#endif
     if (op == "bar_value") return [&]() __attribute__((noinline)) -> bool {
       if (!transfer.active || !root["targets"].is<JsonArray>()) return false;
       const auto targets = root["targets"].as<JsonArray>();
@@ -1411,6 +1432,10 @@ std::string receive(const std::string &payload) {
     tile.name = name;
     const std::string before = tile.state;
     tile.state = word;
+    if (tile.domain() == "vacuum") {
+      vacuum_live::said(tile.entity, tile.state);  // it answered: a start is over, whatever it says
+      if (tile.state == "cleaning" && !before.empty() && before != "cleaning" && before != "paused" && before != "error") vacuum_live::begins(tile.entity);
+    }
     if (!initial && tile.received && before != tile.state) tile.changed_at = std::max<uint32_t>(1, esphome::millis());
     tile.unit = string(a["unit_of_measurement"], 20);
     tile.brightness = number(a["brightness"]);
@@ -1771,6 +1796,10 @@ std::string receive(const std::string &payload) {
       d->error = string(c["err"], 48);
       d->progress = c["pg"].is<int>() ? std::clamp(c["pg"].as<int>(), 0, 100) : -1;
       d->area = c["ar"].is<float>() ? c["ar"].as<float>() : NAN;
+      // Where it is on its map (app vacuum_live.py); without it the map is the picture's alone, robot and all.
+      if (c["at"].is<JsonArray>() && c["at"].size() >= 3)
+        vacuum_live::found(tile.entity, c["at"][0] | 0u, c["at"][1] | 0u, std::max(100u, c["at"][2] | 1000u), false, esphome::millis(), c["at"][3] | 0u);
+      else vacuum_live::lost(tile.entity);
       next.vacuum = std::move(d);
     }
 #endif

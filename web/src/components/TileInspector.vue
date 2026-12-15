@@ -25,6 +25,7 @@ import MeterSection from "./inspector/MeterSection.vue";
 import PresetsSection from "./inspector/PresetsSection.vue";
 import TodoSection from "./inspector/TodoSection.vue";
 import TextSection from "./inspector/TextSection.vue";
+import VacuumMapSection from "./inspector/VacuumMapSection.vue";
 import NameField from "./inspector/NameField.vue";
 import PrecisionRow from "./inspector/PrecisionRow.vue";
 import TitleButton from "./inspector/TitleButton.vue";
@@ -377,6 +378,9 @@ const backgroundName = computed(() => inv.inventory.backgrounds?.[background.val
 
     <!-- A cover (docs/COVERS.md): what it is, where it closes from and how it is drawn. -->
     <CoverSection v-if="domain === 'cover' && !goesTo && !key" :tile="tile" />
+
+    <!-- A robot on its map (docs/VACUUM.md): the map as a picture to draw over, and one's own in its place. -->
+    <VacuumMapSection v-if="domain === 'vacuum' && ['map', 'map_rooms'].includes(controls) && !goesTo && !key" :tile="tile" />
 
     <!-- A tile's size is set on the tile itself, with its handles (app 0.4.32): the settings keep what it does. -->
     <Section v-if="controlsShown || goesTo" :title="t('editor.tile.sections.controls')">

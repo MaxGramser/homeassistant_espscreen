@@ -287,6 +287,7 @@
       "pause_cleaning": "Pausar limpieza",
       "pause": "Pausa",
       "resume": "Reanudar",
+      "starting": "Iniciando…",
       "start_cleaning": "Iniciar limpieza",
       "clean": "Limpiar",
       "dock": "Base",
@@ -1150,6 +1151,7 @@
       "steps": {
         "request": "Este paso no existe en esta pantalla."
       },
+      "map_picture_none": "El mapa de este robot no se puede leer ahora.",
       "button_image": "No es una imagen que la app pueda leer. Prueba un JPEG, PNG o HEIC.",
       "storage": {
         "offline": "La pantalla no responde ahora mismo.",
@@ -1256,7 +1258,9 @@
           "map": "Mapa",
           "rooms": "Elegir habitaciones",
           "routines": "Rutinas",
-          "map_rooms": "Mapa y habitaciones"
+          "map_rooms": "Mapa y habitaciones",
+          "floor": "Suelo",
+          "floor_wood": "Suelo de madera"
         },
         "cover": {
           "buttons": "Abrir, detener, cerrar",
@@ -1883,6 +1887,10 @@
       "failed": "No ha funcionado. Recarga la página y vuelve a intentarlo."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Petición copiada",
+        "selected": "No se pudo copiar. Selecciona el texto tú mismo."
+      },
       "api_key": {
         "copied": "Clave API copiada.",
         "selected": "La clave API está seleccionada. Cópiala con Ctrl+C o Command+C."
@@ -2174,6 +2182,8 @@
     },
     "page": {
       "label": "Página {page}",
+      "updating": "Actualizando",
+      "updating_hint": "Estos mosaicos son de tu última visita. Se están actualizando.",
       "remove": "Eliminar página",
       "edit_bar": "Editar barra superior",
       "edit_pager": "Ajustar la barra de páginas y el Dock",
@@ -3047,6 +3057,28 @@
         "100_hint": "Como en Home Assistant: 0 % es cerrado, 100 % totalmente abierto.",
         "50_hint": "Para persianas abiertas al 50 % y cerradas al 0 % y al 100 %, hacia un lado y hacia el otro, como el SwitchBot Blind Tilt."
       },
+      "map_picture": {
+        "title": "Tu propio mapa",
+        "hint": "Un plano tuyo sustituye al mapa que dibuja tu robot. Pertenece al robot: lo eliges una vez y lo tienen todas las tarjetas de todas las pantallas. El robot sigue circulando por él.",
+        "none": "El mapa de este robot no se puede leer ahora.",
+        "robots": "El mapa del robot",
+        "download": "Descargar este mapa",
+        "use": "Elegir un plano para {robot}",
+        "belongs": "El plano por defecto de {robot}.",
+        "belongs_map": "El plano por defecto de {robot} en el mapa {map}.",
+        "screens": "Ahora en {screens}. Una pantalla que añadas más tarde también lo muestra.",
+        "another": "Otra imagen",
+        "place": "Colocar",
+        "place_hint": "Arrastra tu imagen hasta que sus paredes queden sobre las del robot.",
+        "size": "Tamaño",
+        "again": "Colocar de nuevo",
+        "done": "Listo",
+        "remove": "Usar el mapa del robot",
+        "remove_ask": "¿Volver al mapa del robot? Tu imagen se eliminará.",
+        "prompt_title": "Que lo dibuje una IA",
+        "prompt": "Vuelve a dibujar este plano con un estilo limpio y moderno. Mantén cada pared, cada hueco de puerta y cada habitación exactamente en el mismo sitio y del mismo tamaño, y mantén toda la imagen en 1536 x 1024 píxeles con los mismos márgenes. Visto desde arriba, sin perspectiva, sin texto, sin etiquetas y sin muebles que no estén aquí. Colores suaves por habitación, paredes nítidas, un fondo liso.",
+        "prompt_copy": "Copiar esta petición"
+      },
       "cover": {
         "title": "Cubierta",
         "auto": "Automático ({what})",
@@ -3894,7 +3926,7 @@
       "phases": {
         "install": "Compilando e instalando…",
         "verify": "Esperando a que vuelva la pantalla…",
-        "settle": "Comprobando que se mantiene estable…",
+        "settle": "Comprobando que sigue estable. Déjala enchufada un minuto más…",
         "ready": "Compilado por adelantado: se instala cuando las pantallas anteriores pasen su comprobación"
       },
       "new_language": "Idioma nuevo: {name}",
@@ -4108,6 +4140,11 @@
           "on": "Visible en el editor",
           "off": "Desactivado"
         },
+        "drawing": {
+          "title": "Dibujo de los mosaicos",
+          "browser": "Por este navegador",
+          "app": "Por Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Vídeo {state}",
@@ -4125,6 +4162,17 @@
         "hint": "Si está desactivado, su botón y su chat desaparecen en todos los navegadores que abren esta aplicación. Tus páginas se quedan como están.",
         "on": "Layoutbot vuelve a estar en el editor.",
         "off": "Layoutbot está desactivado."
+      },
+      "drawing": {
+        "text": "El editor muestra tus mosaicos tal como los dibujan tus pantallas. Este navegador los dibuja por sí mismo, que es lo más rápido.",
+        "label": "Dejar que Home Assistant los dibuje",
+        "hint": "Para una tableta lenta, y solo para este navegador. Los cambios se ven un poco más tarde y los nombres largos no se desplazan. La primera vez, Home Assistant descarga unos 31 MB para ello.",
+        "cannot": "Este navegador no puede dibujar tus mosaicos, así que lo hace Home Assistant.",
+        "ahead_text": "Tu biblioteca y tus páginas pueden estar listas antes de abrir el editor.",
+        "ahead_label": "Dibujar los mosaicos por adelantado",
+        "ahead_hint": "Cuando nadie ha usado el editor durante 20 minutos, Home Assistant dibuja tus mosaicos en segundo plano. Así aparecen al instante, también después de una actualización. Se detiene en cuanto alguien abre el editor. La primera vez descarga unos 31 MB para ello.",
+        "ahead_ready": "{ready} de {total} mosaicos están listos.",
+        "ahead_none": "Empieza cuando una pantalla lleva un minuto abierta en el editor sin usarse."
       }
     },
     "firmware": {
@@ -4885,6 +4933,7 @@
       "screens": "Preparando tus pantallas",
       "hint": "Tarda un momento la primera vez y después de una actualización. Luego todo aparece al instante.",
       "fetching": "Descargando lo que dibuja tus pantallas: {percent} %",
+      "preparing": "Home Assistant descarga una sola vez lo que necesita para dibujar: {percent} %",
       "drawing_tiles": "Dibujando tus mosaicos…",
       "drawing_screens": "Dibujando tus pantallas…",
       "again": "No ha funcionado. Tessera lo vuelve a intentar sola."

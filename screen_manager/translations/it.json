@@ -287,6 +287,7 @@
       "pause_cleaning": "Pausa pulizia",
       "pause": "Pausa",
       "resume": "Riprendi",
+      "starting": "Avvio…",
       "start_cleaning": "Avvia pulizia",
       "clean": "Pulisci",
       "dock": "Base",
@@ -1150,6 +1151,7 @@
       "steps": {
         "request": "Questo passaggio non esiste su questo schermo."
       },
+      "map_picture_none": "La mappa di questo robot ora non è leggibile.",
       "button_image": "Non è un'immagine che l'app sa leggere. Prova un JPEG, PNG o HEIC.",
       "storage": {
         "offline": "Lo schermo non risponde in questo momento.",
@@ -1256,7 +1258,9 @@
           "map": "Mappa",
           "rooms": "Scegli le stanze",
           "routines": "Routine",
-          "map_rooms": "Mappa e stanze"
+          "map_rooms": "Mappa e stanze",
+          "floor": "Pavimento",
+          "floor_wood": "Parquet"
         },
         "cover": {
           "buttons": "Apri, ferma, chiudi",
@@ -1883,6 +1887,10 @@
       "failed": "Non ha funzionato. Ricarica la pagina e riprova."
     },
     "copy": {
+      "map_prompt": {
+        "copied": "Richiesta copiata",
+        "selected": "Copia non riuscita. Seleziona il testo da solo."
+      },
       "api_key": {
         "copied": "Chiave API copiata.",
         "selected": "La chiave API è selezionata. Copiala con Ctrl+C o Command+C."
@@ -2174,6 +2182,8 @@
     },
     "page": {
       "label": "Pagina {page}",
+      "updating": "Aggiornamento",
+      "updating_hint": "Questi riquadri sono della tua ultima visita. Si stanno aggiornando.",
       "remove": "Rimuovi pagina",
       "edit_bar": "Modifica barra superiore",
       "edit_pager": "Imposta la barra delle pagine e il Dock",
@@ -3047,6 +3057,28 @@
         "100_hint": "Come in Home Assistant: 0 % è chiuso, 100 % del tutto aperto.",
         "50_hint": "Per tende aperte al 50 % e chiuse allo 0 % e al 100 %, da un lato e dall'altro, come lo SwitchBot Blind Tilt."
       },
+      "map_picture": {
+        "title": "La tua mappa",
+        "hint": "Una planimetria tua prende il posto della mappa disegnata dal robot. Appartiene al robot: la scegli una volta e ogni riquadro su ogni schermo la mostra. Il robot continua a muoversi sopra.",
+        "none": "La mappa di questo robot ora non è leggibile.",
+        "robots": "La mappa del robot",
+        "download": "Scarica questa mappa",
+        "use": "Scegli una planimetria per {robot}",
+        "belongs": "La planimetria predefinita di {robot}.",
+        "belongs_map": "La planimetria predefinita di {robot} sulla mappa {map}.",
+        "screens": "Ora su {screens}. La mostra anche uno schermo aggiunto più tardi.",
+        "another": "Altra immagine",
+        "place": "Posiziona",
+        "place_hint": "Trascina la tua immagine finché i suoi muri cadono su quelli del robot.",
+        "size": "Dimensione",
+        "again": "Riposiziona",
+        "done": "Fatto",
+        "remove": "Usa la mappa del robot",
+        "remove_ask": "Tornare alla mappa del robot? La tua immagine viene rimossa.",
+        "prompt_title": "Falla disegnare da un'IA",
+        "prompt": "Ridisegna questa planimetria in uno stile pulito e moderno. Mantieni ogni muro, ogni apertura e ogni stanza esattamente nello stesso punto e della stessa dimensione, e mantieni l'intera immagine a 1536 x 1024 pixel con gli stessi margini. Vista dall'alto, senza prospettiva, senza testo, senza etichette e senza mobili che qui non ci sono. Colori tenui per stanza, muri nitidi, uno sfondo uniforme.",
+        "prompt_copy": "Copia questa richiesta"
+      },
       "cover": {
         "title": "Copertura",
         "auto": "Automatico ({what})",
@@ -3894,7 +3926,7 @@
       "phases": {
         "install": "Compilazione e installazione…",
         "verify": "In attesa che lo schermo torni online…",
-        "settle": "Verifica della stabilità…",
+        "settle": "Verifica che resti stabile. Lascialo collegato ancora un minuto…",
         "ready": "Compilato in anticipo: si installa appena gli schermi precedenti superano il controllo"
       },
       "new_language": "Nuova lingua: {name}",
@@ -4108,6 +4140,11 @@
           "on": "Visibile nell'editor",
           "off": "Disattivato"
         },
+        "drawing": {
+          "title": "Disegno dei riquadri",
+          "browser": "Da questo browser",
+          "app": "Da Home Assistant"
+        },
         "home_assistant": {
           "title": "Home Assistant",
           "video": "Video {state}",
@@ -4125,6 +4162,17 @@
         "hint": "Se disattivato, il pulsante e la chat spariscono in ogni browser che apre questa app. Le tue pagine restano come sono.",
         "on": "Layoutbot è di nuovo nell'editor.",
         "off": "Layoutbot è disattivato."
+      },
+      "drawing": {
+        "text": "L'editor mostra i riquadri come li disegnano i tuoi schermi. Questo browser li disegna da solo, ed è il modo più veloce.",
+        "label": "Falli disegnare a Home Assistant",
+        "hint": "Per un tablet lento, e solo per questo browser. Le modifiche si vedono un attimo dopo e i nomi lunghi restano fermi. La prima volta Home Assistant scarica circa 31 MB.",
+        "cannot": "Questo browser non può disegnare i riquadri da solo, quindi lo fa Home Assistant.",
+        "ahead_text": "La libreria e le pagine possono essere pronte prima che tu apra l'editor.",
+        "ahead_label": "Disegna i riquadri in anticipo",
+        "ahead_hint": "Quando nessuno usa l'editor da 20 minuti, Home Assistant disegna i riquadri in background. Così compaiono subito, anche dopo un aggiornamento. Si ferma appena qualcuno apre l'editor. La prima volta scarica circa 31 MB.",
+        "ahead_ready": "{ready} riquadri su {total} sono pronti.",
+        "ahead_none": "Inizia quando uno schermo è aperto nell'editor da un minuto senza essere usato."
       }
     },
     "firmware": {
@@ -4885,6 +4933,7 @@
       "screens": "Preparazione degli schermi",
       "hint": "La prima volta e dopo un aggiornamento ci vuole un momento. Poi è tutto subito pronto.",
       "fetching": "Scaricamento di ciò che disegna gli schermi: {percent}%",
+      "preparing": "Home Assistant scarica una sola volta ciò che gli serve per disegnare: {percent}%",
       "drawing_tiles": "Disegno dei riquadri…",
       "drawing_screens": "Disegno degli schermi…",
       "again": "Non ha funzionato. Tessera riprova da sola."

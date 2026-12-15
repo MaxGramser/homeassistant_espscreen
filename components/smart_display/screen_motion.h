@@ -35,6 +35,11 @@ inline bool able() { return hw::caps().motion; }
 // part of a second, so nothing on it moves. Whoever draws again by itself, once a second or once a frame, asks still()
 // and does it at a pace a print keeps up with (still_glass.h) or not at all.
 GLASS_KIND_ANSWER bool still() { return glass_kind::still(); }
+// The editor shows a page nobody points at as a picture (web/wasm: preview_still): what would move stands at its first
+// drawing, so the picture is the same each time. A screen never holds.
+inline bool held = false;
+// Whether what moves by itself stands: a still glass, or a picture being taken.
+inline bool rests() { return held || still(); }
 // An animation, started the way this glass does it: LVGL's own on a glass that is lit. On a still glass it does not
 // run: what would run for ever (a heartbeat, a ring that turns) is left standing as it was made, and what would end
 // stands at its end at once, with its last call made, so whatever the end hides or opens still happens. An animation

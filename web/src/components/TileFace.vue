@@ -16,12 +16,13 @@ import { useSight } from "../composables/useSight";
 import { useTileAsk } from "../composables/useTileAsk";
 import { t } from "../i18n";
 import { keyRoom } from "../model/faces";
-import { keysOf } from "../model/layout";
+import { domainInfo, keysOf } from "../model/layout";
 import { useFace, useFacesStore, type Box } from "../stores/faces";
 import { useDocumentStore } from "../stores/document";
 import { useDragStore } from "../stores/drag";
 import { isPluginTile, pluginOfTile, text as pluginText } from "../model/plugins";
 import { glyph } from "../model/topbar";
+import { useEntitiesStore } from "../stores/entities";
 import { usePluginsStore } from "../stores/plugins";
 import { useInspectorStore } from "../stores/inspector";
 import { useFirstDrawingStore } from "../stores/first-drawing";
@@ -39,6 +40,7 @@ const scr = useScreenStore();
 const insp = useInspectorStore();
 const dragging = useDragStore();
 const plugins = usePluginsStore();
+const entities = useEntitiesStore();
 // The first time is said once for all of them (FirstDrawing.vue): no card turns a spinner of its own beside it.
 const first = useFirstDrawingStore();
 
@@ -50,7 +52,10 @@ const askOf = useTileAsk();
 const here = ref<HTMLElement | null>(null);
 const { seen, near } = useSight(here);
 const far = computed(() => !props.placed && !props.tile.id && !near.value);
-const { face, key: faceKey } = useFace(() => (far.value ? null : askOf(props.tile, Boolean(props.placed))));
+// Nor is it asked for before it is known which tile it is (stores/entities.ts learn): near is early enough to find out.
+const unknown = computed(() => !props.placed && !props.tile.id && !entities.isLearned(props.tile.entity));
+watch(() => unknown.value && !far.value, (ask) => { if (ask) entities.learnSoon(props.tile.entity); }, { immediate: true });
+const { face, key: faceKey } = useFace(() => (far.value || unknown.value ? null : askOf(props.tile, Boolean(props.placed))));
 for (const [on, place] of [[seen, "sight"], [near, "near"]] as const) {
   watch(() => (on.value ? faceKey.value : ""), (now, before) => { if (before) faces.stands(place, before, false); if (now) faces.stands(place, now, true); });
   onBeforeUnmount(() => { if (on.value && faceKey.value) faces.stands(place, faceKey.value, false); });
@@ -60,6 +65,13 @@ const unseen = computed(() => {
   const known = plugins.pluginTileOf(props.tile.entity);
   return { icon: glyph(known?.tile.icon || known?.plugin.icon || "F0431"), plugin: known ? pluginText(known.plugin.name) : pluginOfTile(props.tile.entity),
     example: known?.tile.example ? pluginText(known.tile.example) : "" };
+});
+
+// What the editor knows of a tile by itself, for a browser in which nothing can be drawn (first.without): its icon in the
+// colours of its kind, as the drawer's head and the list of chosen tiles show it, and what kind of thing it is.
+const known = computed(() => {
+  const [kind, , ink, ground] = domainInfo(props.tile.entity), plugin = plugins.pluginTileOf(props.tile.entity);
+  return { icon: glyph(entities.tileIconCp(props.tile)), ink, ground, kind: plugin ? pluginText(plugin.plugin.name) : kind };
 });
 
 // A part's place on the card, as a share of the picture, so it stands where the firmware drew it at any zoom.
@@ -110,6 +122,10 @@ const marked = (place: number) => (insp.insertKey?.holder === props.tile.id && i
       <small class="where">{{ t('editor.plugin_tile.on_screen') }}</small></span>
   </span>
   <span v-else-if="faces.lacking.has(faceKey)" class="face-wait still" aria-hidden="true"><span class="words"><b class="nm">{{ name }}</b><small>{{ t('editor.preview.no_picture') }}</small></span></span>
+  <span v-else-if="first.without" class="face-wait still named" aria-hidden="true">
+    <span class="mdi" :style="{ color: known.ink, background: known.ground }">{{ known.icon }}</span>
+    <span class="words"><b class="nm">{{ name }}</b><small v-if="known.kind !== name">{{ known.kind }}</small></span>
+  </span>
   <span v-else-if="!far" class="face-wait" aria-hidden="true"><span v-if="!first.busy" class="spin small"></span><span class="nm">{{ name }}</span></span>
   <button v-if="free >= 0" type="button" class="face-key-free" :class="{ 'insert-here': marked(free) }" :data-key="free" :data-holder="tile.id"
     :title="t('editor.page.cell.title')" @click.stop="markKey(free)"><span>+</span></button>

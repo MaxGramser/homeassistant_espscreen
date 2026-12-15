@@ -8,7 +8,7 @@ displays:
   watch: {}
 # A tile that grows suggests the map with the rooms, then the map, where its room and the robot have them (docs/VACUUM.md,
 # "A larger tile"). Each keeps Start and Dock: in the head on a tile wide enough, else in a row at the bottom.
-grow: [map_rooms, map, rooms]
+grow: [map_rooms, map, rooms, floor]
 controls:
   buttons:
     needs: {actions: [vacuum.start, vacuum.pause, vacuum.stop, vacuum.return_to_base]}
@@ -37,4 +37,16 @@ controls:
     of: [map, rooms]
     rows: 2
     screen: {feature: vacuum_tile, else: buttons}
+    one_row: buttons
+  # The floor the robot drives on, drawn by the screen itself (docs/VACUUM.md, "A floor"): for a robot without a map, or
+  # whoever likes it better. Even, or of wood.
+  floor:
+    needs: {actions: [vacuum.start, vacuum.pause, vacuum.stop, vacuum.return_to_base]}
+    rows: 2
+    screen: {feature: vacuum_floor, else: buttons}
+    one_row: buttons
+  floor_wood:
+    needs: {actions: [vacuum.start, vacuum.pause, vacuum.stop, vacuum.return_to_base]}
+    rows: 2
+    screen: {feature: vacuum_floor, else: buttons}
     one_row: buttons

@@ -588,6 +588,23 @@ inline void center_icon(lv_obj_t *icon){
   }
   lv_obj_align(icon,LV_ALIGN_CENTER,dx,dy);
 }
+// The icon on a tile's key grows with its key (docs/RESPONSIVE.md, "The icon on a key"): the largest of the board's icon
+// faces that stays within three fifths of the key's shorter side, the small face where none does. A large glass has keys
+// of 12 mm and more, on which the one small icon every key had read as a speck. No face of its own, so no flash.
+inline const lv_font_t *cell_icon_face();
+inline bool font_has(const lv_font_t *font, const std::string &utf8);
+inline const lv_font_t *key_icon_face(int w,int h,const char *glyph){
+  const lv_font_t *best=mini_icon_font?mini_icon_font:cell_icon_face();
+  for(const auto *face:{cell_icon_face(),big_icon_font})
+    if(face&&best&&lv_font_get_line_height(face)>lv_font_get_line_height(best)&&lv_font_get_line_height(face)*5<=std::min(w,h)*3&&font_has(face,glyph))best=face;
+  return best;
+}
+inline void key_icon(lv_obj_t *icon,int w,int h){
+  if(!icon)return;
+  const char *glyph=lv_label_get_text(icon);
+  if(const auto *face=glyph&&*glyph?key_icon_face(w,h,glyph):nullptr)set_font(icon,face);
+  center_icon(icon);
+}
 inline int active_index = -1;
 inline uint32_t last_received = 0;
 // Seconds between the manager's full repeats; every layout message declares it (app
@@ -1148,6 +1165,7 @@ inline bool watch_call(esphome::api::HomeassistantActionRequest &request, const 
       model.tiles[i].release_slider();
       model.tiles[i].release_travel();
       model.tiles[i].refused_at = std::max<uint32_t>(1, esphome::millis());
+      vacuum_live::forget(entity);
       model.tiles[i].unanswered = false;
       refresh_tile(i, redraw_log::TileWhy::answer);
     }
@@ -1216,11 +1234,31 @@ inline bool send_action(esphome::api::HomeassistantActionRequest &request, const
 // The player a card's media keys act on (firmware 0.26.0+): the speaker it follows (the app's `ct`, a Spotify tile that
 // plays on a Sonos), or the tile's own.
 inline const std::string &media_entity(const Tile &t){return t.extra().media_target.empty()?t.entity:t.extra().media_target;}
+// A robot asked to start: its tiles say so from the tap until it says anything itself (vacuum_live.h).
+inline void vacuum_asked(const std::string &entity,const std::string &service){
+#ifdef SD_MOD_VACUUM_CARD
+  if(service.rfind("vacuum.",0)!=0)return;
+  static lv_timer_t *clock=nullptr;
+  for(size_t i=0;i<model.count;++i)if(model.tiles[i].entity==entity){vacuum_live::asked(entity,service,model.tiles[i].state,esphome::millis());break;}
+  wish_refresh(entity,true);
+  if(clock||vacuum_live::starts.empty())return;
+  clock=lv_timer_create([](lv_timer_t *timer){
+    for(const auto &entity:vacuum_live::expired(esphome::millis()))wish_refresh(entity,true);
+    if(vacuum_live::starts.empty()){lv_timer_delete(timer);clock=nullptr;}
+  },1000,nullptr);
+#else
+  (void)entity;(void)service;
+#endif
+}
 // Returns whether Home Assistant will answer it.
 inline bool action(const std::string &service, const std::string &entity, const std::string &key="", const std::string &value="", bool watch=true,
                    const std::string &key2="", const std::string &value2="", bool busy=true) {
   // Of any domain: a tile's entity was checked when it came, and a plugin may act on one Tessera draws no tile for.
   if (!fresh() || !entity_id(entity)) return false;
+#ifdef SD_MOD_VACUUM_CARD
+  if (service == "vacuum.start") busy = false;  // the tile says itself that it starts
+#endif
+  vacuum_asked(entity, service);
   esphome::api::HomeassistantActionRequest request;
   request.service = api_text::of(service);
   request.data.init(1 + !key.empty() + !key2.empty());
@@ -1279,6 +1317,10 @@ inline void remote_key(const std::string &entity, const std::string &command) { 
 inline bool action_template(const std::string &service, const std::string &entity, const std::string &key, const std::string &value,
                             bool busy, const std::string &key2, const std::string &value2) {
   if (!fresh() || !valid_entity(entity)) return false;
+#ifdef SD_MOD_VACUUM_CARD
+  if (service == "vacuum.clean_area") busy = false;
+#endif
+  vacuum_asked(entity, service);
   esphome::api::HomeassistantActionRequest request;
   request.service = api_text::of(service);
   request.data.init(1);
@@ -1533,6 +1575,9 @@ inline bool card_repaint(const Tile &t) {
 }  // namespace runtime_tiles
 #include "optimistic_lvgl.h"
 #include "travel_stripe_lvgl.h"
+#ifdef SD_MOD_LIVING_ICONS
+#include "module_living_icons.h"
+#endif
 #include "cover_view_lvgl.h"
 #include "detail_lvgl.h"
 #include "card_parts_lvgl.h"
@@ -1909,7 +1954,7 @@ inline bool render_tall(Widgets &w,const Tile &t,bool selected,int width,int hei
         const auto &k=n?cl.plus:cl.minus;
         lv_obj_set_size(w.keys[n],k.w,k.h);lv_obj_set_pos(w.keys[n],k.x-area.x,k.y-area.y);
         lv_obj_set_style_bg_opa(w.keys[n],LV_OPA_COVER,0);lv_obj_set_style_radius(w.keys[n],LV_RADIUS_CIRCLE,0);
-        lv_obj_set_ext_click_area(w.keys[n],row?cm.inset():0);center_icon(w.key_icons[n]);
+        lv_obj_set_ext_click_area(w.keys[n],row?cm.inset():0);key_icon(w.key_icons[n],k.w,k.h);
       }
       const lv_font_t *number=faces[cl.face];
       set_font(w.pill_value,number);
@@ -2768,6 +2813,10 @@ inline void render_slot(size_t slot) {
   set_number(w.circle,LV_STYLE_BG_OPA,t.is_button()?LV_OPA_TRANSP:LV_OPA_COVER);
   theme::rim(w.circle,!w.key&&disc_look.rim>0);
   set_color(w.icon,LV_STYLE_TEXT_COLOR,icon_color);
+#ifdef SD_MOD_LIVING_ICONS
+  // One thing moves on a tile: where a bar of modes shows the one at work, the tile's own icon stands.
+  living_icons::dress(w.icon,available&&!w.key&&tile_controls::at_work(t)&&!mode_bar_segments(w));
+#endif
   // A key is its circle: the card takes the circle's colour and its press, with no border (firmware 0.8.0+).
   if(w.key){
     set_color(w.tile,LV_STYLE_BG_COLOR,circle_color);
