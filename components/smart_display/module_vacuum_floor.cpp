@@ -33,6 +33,7 @@ struct Scene {
   lv_point_t landed{};
   // the map
   map_robot::Map map;
+  std::string entity;
   uint32_t run = 0;
   roomy::List<uint8_t> sprite;
   lv_image_dsc_t lane{}, robot{};
@@ -110,7 +111,7 @@ static void tick(lv_timer_t *timer) {
   const uint32_t now = esphome::millis(), since = s.stepped ? now - s.stepped : FRAME;
   s.stepped = now;
   const float dt = std::min<uint32_t>(100, since) / 1000.0f;
-  if (s.on_map) { s.map.step(dt, s.works, s.starts, s.cleans); map_redraw(s); } else floor_step(s, dt);
+  if (s.on_map) { s.map.step(dt, s.works, s.starts, s.cleans, s.cleans && vacuum_live::waits(s.entity, now)); map_redraw(s); } else floor_step(s, dt);
   if (screen_motion::rests() || !(s.on_map ? s.map.moving(s.works, s.starts) : s.floor.moving())) {
     lv_timer_delete(timer);
     s.clock = nullptr; s.stepped = 0;
@@ -167,7 +168,7 @@ bool map(Scene *&held, lv_obj_t *canvas, const Robot &robot, bool on_card) {
   if (!held) held = new Scene();
   auto &s = *held;
   auto &m = s.map;
-  s.canvas = canvas; s.on_map = true; s.on_card = on_card;
+  s.canvas = canvas; s.on_map = true; s.on_card = on_card; s.entity = robot.entity;
   lv_obj_update_layout(canvas);
   const std::string look = robot.entity + (theme::dark ? "d" : "l");
   const bool made = m.size(lv_obj_get_width(canvas), lv_obj_get_height(canvas), place->ratio / 1000.0f, std::max(ui::mm(17) / 10.0f, 9.0f));

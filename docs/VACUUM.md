@@ -95,11 +95,16 @@ more. Roborock also says where the robot is when it is asked. So on the **Map** 
 without a robot on it, and the screen draws the robot itself, at the place it said it is, with the lane it leaves. It
 drives from one place to the next in the time between two answers and stands when none comes.
 
+While it cleans and no new place comes, it turns small rounds where it was last seen, so you see that it works: from
+"cleaning" until its first other place of the run, and later in a run when it was nowhere else for 12 seconds
+(`vacuum_live::waits`, `STANDS`). The rounds leave no lane, and it drives off from where its round had brought it.
+
 - `screen_manager/app/vacuum_live.py` asks every three seconds, only while the robot drives and a screen shows its map.
   It lays the robot's own measure on the picture by itself: the robot in the picture and the place it says, once while it
   stands, is enough. That is kept, and a run checks it.
   Roborock refuses the question after a long rest and in about the first 20 seconds of a run (measured on an S8,
   2026-12-15), so the first run on a map is laid by its first new picture and later runs show the robot from its first answer.
+  Until the robot has said its place, or while that cannot be laid on the map yet, it stands where the integration's last picture drew it.
 - The place goes out as a message of a few bytes (`{"op": "robot", "e": ..., "at": [x, y, shape]}`, in ten-thousandths of
   the picture) to a screen whose hello says `vacuum_live`; `vc.at` carries it with the tile. Such a screen's map has another
   mark and no robot (`vacuum_map.Drawing.styled(bare=True)`).

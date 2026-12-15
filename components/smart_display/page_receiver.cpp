@@ -309,7 +309,7 @@ std::string receive(const std::string &payload) {
       bool known = false, cleans = false;
       for (size_t i = 0; i < model.count; ++i) if (model.tiles[i].entity == entity) { known = true; cleans = model.tiles[i].state == "cleaning"; }
       if (known) {
-        vacuum_live::found(entity, at[0] | 0u, at[1] | 0u, std::max(100u, at[2] | 1000u), cleans);
+        vacuum_live::found(entity, at[0] | 0u, at[1] | 0u, std::max(100u, at[2] | 1000u), cleans, esphome::millis());
         vacuum_face::moved(entity);
         vacuum_card::moved(entity);
       }
@@ -1796,7 +1796,7 @@ std::string receive(const std::string &payload) {
       d->area = c["ar"].is<float>() ? c["ar"].as<float>() : NAN;
       // Where it is on its map (app vacuum_live.py); without it the map is the picture's alone, robot and all.
       if (c["at"].is<JsonArray>() && c["at"].size() == 3)
-        vacuum_live::found(tile.entity, c["at"][0] | 0u, c["at"][1] | 0u, std::max(100u, c["at"][2] | 1000u), false);
+        vacuum_live::found(tile.entity, c["at"][0] | 0u, c["at"][1] | 0u, std::max(100u, c["at"][2] | 1000u), false, esphome::millis());
       else vacuum_live::lost(tile.entity);
       next.vacuum = std::move(d);
     }

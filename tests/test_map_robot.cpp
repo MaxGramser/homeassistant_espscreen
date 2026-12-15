@@ -36,6 +36,30 @@ int main() {
   again.size(420, 164, 1.97f, 11);
   again.wipe(again.place(0.7f, 0.1f), again.place(0.4f, 0.2f));
   assert(sum(m) > 500 && std::labs(sum(m) - sum(again)) < sum(m) / 10);
+  // It cleans and no place comes: small rounds where it was last seen, calmly, without a lane; a place that does come is
+  // driven to from where the round had it, and one that stops stands exactly there again.
+  const auto seen_at = m.place(0.4f, 0.2f);
+  const auto lane = m.lane;
+  float out = 0, step = 0, turned = 0;
+  for (int i = 0; i < 240; ++i) {
+    const auto was = m.robot.at;
+    const float head = m.robot.head;
+    m.step(DT, true, false, true, true);
+    out = std::max(out, length(sub(m.robot.at, seen_at)));
+    step = std::max(step, length(sub(m.robot.at, was)));
+    turned += std::fabs(robot_floor::wrap(m.robot.head - head));
+  }
+  assert(out > m.robot.r * 0.5f && out < m.robot.r * 0.7f && step < m.robot.r * 0.06f && turned > 8);
+  assert(m.lane == lane);
+  const auto round = m.robot.at;
+  m.report(0.5f, 0.3f);
+  m.step(DT, true, false, true, false);
+  assert(length(sub(m.robot.at, round)) < 3 && m.rounds == 0);
+  for (int i = 0; i < 200; ++i) m.step(DT, true, false, true);
+  assert(length(sub(m.robot.at, m.place(0.5f, 0.3f))) < 0.05f);
+  for (int i = 0; i < 60; ++i) m.step(DT, true, false, true, true);
+  for (int i = 0; i < 90; ++i) m.step(DT, false, false, false);
+  assert(length(sub(m.robot.at, m.place(0.5f, 0.3f))) < 0.05f);
   // At rest with its light out it needs no clock.
   for (int i = 0; i < 60; ++i) m.step(DT, false, false, false);
   assert(!m.moving(false, false) && m.moving(true, false) && m.moving(false, true));
@@ -58,13 +82,19 @@ int main() {
   assert(vl::expired(5001 + vl::GIVES_UP).size() == 1 && !vl::starting("vacuum.a", "docked"));
   // ---- its places ----
   assert(!vl::place("vacuum.a"));
-  vl::found("vacuum.a", 7000, 900, 1970, false);
+  vl::found("vacuum.a", 7000, 900, 1970, false, 1000);
+  assert(!vl::waits("vacuum.a", 2000) && !vl::waits("vacuum.b", 2000));
   vl::begins("vacuum.a");
-  for (int i = 0; i < 5; ++i) vl::found("vacuum.a", 7000 - i * 100, 900, 1970, true);
-  assert(vl::place("vacuum.a")->lane.size() == 5 && vl::place("vacuum.a")->run == 1);   // a place said twice counts once
+  assert(vl::waits("vacuum.a", 2000));                                        // cleaning, and no place of this run yet
+  vl::found("vacuum.a", 7010, 905, 1970, true, 2500);
+  assert(vl::waits("vacuum.a", 2500));                                        // the same spot, by its own measure
+  vl::found("vacuum.a", 7000, 900, 1970, true, 2600);
+  for (int i = 1; i < 5; ++i) vl::found("vacuum.a", 7000 - i * 100, 900, 1970, true, 3000);
+  assert(!vl::waits("vacuum.a", 4000) && !vl::waits("vacuum.a", 3000 + vl::STANDS) && vl::waits("vacuum.a", 3100 + vl::STANDS));
+  assert(vl::place("vacuum.a")->lane.size() == 7 && vl::place("vacuum.a")->run == 1);   // a place said twice counts once
   vl::begins("vacuum.a");
   assert(vl::place("vacuum.a")->lane.size() == 1 && vl::place("vacuum.a")->run == 2);
-  for (int i = 0; i < 4000; ++i) vl::found("vacuum.a", i, i, 1970, true);
+  for (int i = 0; i < 4000; ++i) vl::found("vacuum.a", i, i, 1970, true, 5000);
   assert(vl::place("vacuum.a")->lane.size() == vl::MOST);
   vl::lost("vacuum.a");
   assert(!vl::place("vacuum.a"));

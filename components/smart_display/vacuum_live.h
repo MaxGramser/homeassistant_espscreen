@@ -14,6 +14,7 @@
 #include "esphome/core/defines.h"
 #endif
 #include <cstdint>
+#include <cstdlib>
 #include <string>
 #include <utility>
 #include <vector>
@@ -54,11 +55,14 @@ inline std::vector<std::string> expired(uint32_t now) {
 // Where a robot is, in ten-thousandths of its map's picture, with the places of this run.
 using Spot = std::pair<uint16_t, uint16_t>;
 constexpr size_t MOST = 1600;  // places of a run: more than an hour at one in three seconds
+constexpr uint32_t STANDS = 12000;  // a robot that cleans and was nowhere else for this long
+constexpr int ELSEWHERE = 60;       // parts of the picture: less is the measure's own noise
 struct Place {
   std::string entity;
   Spot at;
   uint16_t ratio = 1000;  // the picture's width to its height, in thousandths
   uint32_t run = 0;       // counts the runs: another number is another lane
+  uint32_t moved = 0;     // when it was last somewhere else, 0: not yet in this run
   std::vector<Spot, roomy::Allocator<Spot>> lane;
 };
 SD_GLOBAL std::vector<Place> places;
@@ -69,17 +73,24 @@ inline const Place *place(const std::string &entity) {
 inline void lost(const std::string &entity) {
   for (size_t i = 0; i < places.size(); ++i) if (places[i].entity == entity) { places.erase(places.begin() + i); return; }
 }
-inline void found(const std::string &entity, uint16_t x, uint16_t y, uint16_t ratio, bool cleans) {
+inline void found(const std::string &entity, uint16_t x, uint16_t y, uint16_t ratio, bool cleans, uint32_t now) {
   Place *p = nullptr;
   for (auto &each : places) if (each.entity == entity) p = &each;
-  if (!p) { if (places.size() >= 4) places.erase(places.begin()); places.emplace_back(); p = &places.back(); p->entity = entity; }
+  if (!p) { if (places.size() >= 4) places.erase(places.begin()); places.emplace_back(); p = &places.back(); p->entity = entity; p->moved = now | 1; }
+  else if (std::abs(int(x) - p->at.first) + std::abs(int(y) - p->at.second) > ELSEWHERE) p->moved = now | 1;
   p->at = {x, y};
   p->ratio = ratio;
   if (cleans && (p->lane.empty() || p->lane.back() != p->at) && p->lane.size() < MOST) p->lane.push_back(p->at);
 }
 // A run begins: the floor is not clean yet.
 inline void begins(const std::string &entity) {
-  for (auto &p : places) if (p.entity == entity) { p.lane.clear(); p.lane.push_back(p.at); ++p.run; }
+  for (auto &p : places) if (p.entity == entity) { p.lane.clear(); p.lane.push_back(p.at); p.moved = 0; ++p.run; }
+}
+// It cleans, and where is not known: no place of this run came yet (a Roborock S8 refuses to say for its first twenty
+// seconds), or none but the same one for a while. The map then shows that it works, where it was last seen.
+inline bool waits(const std::string &entity, uint32_t now) {
+  const auto *p = place(entity);
+  return p && (!p->moved || now - p->moved > STANDS);
 }
 #else
 inline void asked(const std::string &, const std::string &, const std::string &, uint32_t) {}

@@ -132,6 +132,28 @@ const VC = { map: { e: 'image.map', m: '1' }, rooms: [], rt: [], at: [7000, 1500
   s.tick(60);
   assert.equal(changed(held, s.frame(), 480), null, 'held, the same picture each time');
 }
+// ---- It cleans and does not say where yet: it turns small rounds on its spot, and drives off from there ----
+{
+  const s = await screen([robot('map', VC)]);
+  s.tick(60);
+  const docked = s.frame();
+  s.tick(40);
+  assert.equal(changed(docked, s.frame(), 480, ground), null, 'in its dock it stands');
+  s.said('cleaning', VC); s.tick(60);
+  const one = s.frame();
+  s.tick(40);
+  const turns = changed(one, s.frame(), 480, ground);
+  assert.ok(turns && turns[2] - turns[0] < 60 && turns[3] - turns[1] < 60 && turns[2] - turns[0] > 10, `it moves where it stands, and only there: ${turns}`);
+  s.at(4000, 5000); s.tick(60);
+  const drives = changed(one, s.frame(), 480, ground);
+  assert.ok(drives[2] - drives[0] > 60, 'its first place, and it drives there');
+  // Called back before it said anything, it stands where it stood.
+  const u = await screen([robot('map', VC)]);
+  u.tick(60); u.said('cleaning', VC); u.tick(60); u.said('docked', VC); u.tick(150);
+  const back = u.frame();
+  u.tick(40);
+  assert.equal(changed(back, u.frame(), 480, ground), null, 'and then nothing is drawn');
+}
 // ---- And on the card a tap opens ----
 {
   const s = await screen([robot('map', VC, 'cleaning')], { width: 1280, height: 800, dpi: 149, columns: 5, rows: 4 });

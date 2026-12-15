@@ -3,7 +3,8 @@
 // once in forty to sixty seconds; the robot's place comes every few seconds (screen_manager/app/vacuum_live.py). So the
 // picture is the ground, without a robot on it, and the robot and the lane it leaves are the screen's own: it drives from
 // one reported place to the next in the time between two reports, and when none comes it stands where it was last seen,
-// as a cover does (docs/COVERS.md). Nothing is guessed.
+// as a cover does (docs/COVERS.md). Nothing is guessed: while it cleans and no place comes, it turns small rounds where it
+// was last seen, which say that it works and leave no lane.
 // Pure: tests/test_map_robot.cpp.
 #include <cstring>
 #include "robot_floor.h"
@@ -17,6 +18,8 @@ struct Map {
   bool known = false;
   V from, to;
   float span = 0, gone = 0, since = 0, wide = 5, shape = 0;
+  float rounds = 0, turn = 0;       // how far it is in its small rounds (0: it stands), and where in one
+  static constexpr float ROUND = 3.6f, OUT = 0.62f;  // seconds a round, and how far out in its own radius
   // True when the room or the picture's shape changed: the lane is drawn again from its places.
   bool size(int width, int height, float ratio, float radius) {
     if (w == width && h == height && shape == ratio) return false;
@@ -31,7 +34,7 @@ struct Map {
   V place(float x, float y) const { return {px + x * pw, py + y * ph}; }
   void report(float x, float y) {
     const V p = place(x, y);
-    if (!known) { known = true; robot.at = from = to = p; span = gone = 0; since = 0; robot.head = -robot_floor::PI / 2; return; }
+    if (!known) { known = true; robot.at = from = to = p; span = gone = since = rounds = turn = 0; robot.head = -robot_floor::PI / 2; return; }
     if (robot_floor::length(robot_floor::sub(p, to)) < 0.3f) return;
     from = robot.at; to = p; gone = 0;
     span = std::clamp(since * 1.06f, 0.7f, 4.5f); since = 0;
@@ -51,7 +54,7 @@ struct Map {
     const int n = std::max(1, int(robot_floor::length(d) / std::max(1.0f, wide * 0.4f)));
     for (int i = 0; i <= n; ++i) wipe(V{a.x + d.x * i / n, a.y + d.y * i / n});
   }
-  void step(float dt, bool works, bool starting, bool cleans) {
+  void step(float dt, bool works, bool starting, bool cleans, bool waits = false) {
     since += dt; robot.t += dt;
     const float light = starting ? 0.5f + 0.5f * std::sin(robot.t * 3.2f) : works ? 1 : 0;
     robot.glow += (light - robot.glow) * std::min(1.0f, dt * 6);
@@ -63,9 +66,18 @@ struct Map {
       robot.at = {from.x + d.x * u, from.y + d.y * u};
       robot.head = robot_floor::wrap(robot.head + robot_floor::wrap(std::atan2(d.y, d.x) - robot.head) * std::min(1.0f, dt * 4.5f));
       robot.brush += 5 * dt;
+      rounds = 0;  // it left from where its round had brought it
+    } else if (known && (waits || rounds > 0)) {
+      rounds += ((waits ? 1 : 0) - rounds) * std::min(1.0f, dt * 2.5f);
+      if (!waits && rounds < 0.02f) rounds = 0;
+      turn = robot_floor::wrap(turn + 2 * robot_floor::PI / ROUND * dt);
+      const float out = robot.r * OUT * rounds;
+      robot.at = {to.x + std::sin(turn) * out, to.y - std::cos(turn) * out};
+      if (waits) robot.head = robot_floor::wrap(robot.head + robot_floor::wrap(turn - robot.head) * std::min(1.0f, dt * 4.5f));
+      robot.brush += 5 * rounds * dt;
     }
-    if (cleans && known) wipe();
+    if (cleans && known && rounds == 0) wipe();
   }
-  bool moving(bool works, bool starting) const { return works || starting || gone < span || robot.glow > 0.02f; }
+  bool moving(bool works, bool starting) const { return works || starting || gone < span || rounds > 0 || robot.glow > 0.02f; }
 };
 }  // namespace map_robot

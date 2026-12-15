@@ -101,7 +101,7 @@ class Laid(unittest.IsolatedAsyncioTestCase):
         house = House()
         house.state, house.where = 'cleaning', (90, 90)
         await house.once()
-        self.assertIsNone(house.robots.at('vacuum.robot'), 'the picture is from before it drove here')
+        self.near(house, (60, 40))  # the picture is from before it drove here: where that has it, and not a guess
         house.mark, house.drawn, house.where = 'two', (90, 90), (94, 90)   # a second later than the picture
         await house.once()
         self.near(house, (90, 90), by=1)
@@ -212,10 +212,26 @@ class Followed(unittest.IsolatedAsyncioTestCase):
         for _ in range(10):
             await self.sleep(0.002)
         self.assertGreater(house.asked, 1)
-        self.assertEqual(house.told, [])
+        self.assertEqual(len(house.told), 1, 'where its picture drew it, once')
+        house.mark, house.drawn = 'two', (90, 90)
+        for _ in range(10):
+            await self.sleep(0.002)
+        self.assertEqual(len(house.told), 2, 'and where the next picture does')
         house.answers, house.state = True, 'docked'
         await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
-        self.assertEqual(len(house.told), 1)
+        self.assertEqual(len(house.told), 3)
+
+    async def test_a_robot_that_refuses_at_rest_stands_where_its_picture_has_it_and_is_asked_again(self):
+        # The app started again in the night: nothing is known, and Roborock says nothing after a long rest.
+        house = House()
+        house.answers = False
+        self.assertIsNone(house.robots.shown('text.screen', 'vacuum.robot'))
+        await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
+        self.assertEqual((house.asked, len(house.told)), (1, 1))
+        at = house.robots.shown('text.screen', 'vacuum.robot')
+        self.assertEqual(at, house.told[0][1]['at'])
+        await asyncio.wait_for(house.robots.runs['vacuum.robot'], 5)
+        self.assertEqual((house.asked, len(house.told)), (2, 1), 'asked when its tile goes out, told once')
 
 
 class Bare(unittest.TestCase):

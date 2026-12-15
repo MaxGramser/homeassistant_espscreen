@@ -104,6 +104,7 @@ class Robots:
         self.watching = {}  # entity -> {inbox: until when it shows the map}
         self.runs = {}      # entity -> the task that follows it
         self.paired = {}    # entity -> the mark of the picture that gave the last pair
+        self.looked_at = {}  # entity -> the mark of the picture that was read for a robot that says nothing
 
     def follows(self, entity):
         return self.platform(entity) in ROBOTS
@@ -120,6 +121,8 @@ class Robots:
         key, drawing = held or (None, None)
         fix = self.fixes.get(key) if place else None
         cell = fix.cell(place, ROBOTS[self.platform(entity)][2]) if fix and fix.size == drawing.canvas and drawing.flat else None
+        if cell is None and drawing and drawing.flat and self.follows(entity):
+            cell = drawing.robot_at  # it did not say yet, or is not laid on this map: where the last picture drew it
         if self.has_own(entity):
             # Its last picture says where a robot is that does not say so itself.
             seen = cell or (drawing.robot_at if drawing and not place else None)
@@ -141,7 +144,7 @@ class Robots:
         if face:
             self.watches(inbox, entity, FORGET_SECONDS)
         drives = self.state(entity) in DRIVES
-        if (drives and self.wanted(entity)) or self.at(entity) is None or not self.follows(entity):
+        if (drives and self.wanted(entity)) or entity not in self.places or self.at(entity) is None:
             self.start(entity)
         return self.at(entity)
 
@@ -180,7 +183,7 @@ class Robots:
             if drives and not self.wanted(entity):
                 return
             found = await self.locate(entity)
-            if found:
+            if found or await self.seen(entity):
                 await self.tell(entity)
             if not drives:
                 return
@@ -203,6 +206,16 @@ class Robots:
             return False
         self.places[entity] = (x, y)
         await self.pair(entity, per_cell)
+        return True
+
+    async def seen(self, entity):
+        """The last picture of a robot that did not say a place since this app started (Roborock refuses after a long
+        rest): where that drew it is what a screen starts from. Whether it is another picture than before."""
+        held = None if entity in self.places else await self.drawing(entity)
+        if not held or self.looked_at.get(entity) == held[1]:
+            return False
+        self.looked_at[entity] = held[1]
+        self.drawn[entity] = (held[0], held[2])
         return True
 
     async def pair(self, entity, per_cell):
