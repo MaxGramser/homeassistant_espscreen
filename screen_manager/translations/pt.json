@@ -4137,7 +4137,12 @@
         "text": "O editor mostra os mosaicos tal como os seus ecrãs os desenham. Este navegador desenha-os ele próprio, que é o mais rápido.",
         "label": "Deixar o Home Assistant desenhá-los",
         "hint": "Para um tablet lento, e só para este navegador. Uma alteração aparece um pouco depois e os nomes longos ficam parados. Da primeira vez, o Home Assistant transfere cerca de 31 MB para isso.",
-        "cannot": "Este navegador não consegue desenhar os mosaicos, por isso é o Home Assistant que o faz."
+        "cannot": "Este navegador não consegue desenhar os mosaicos, por isso é o Home Assistant que o faz.",
+        "ahead_text": "A biblioteca e as páginas podem estar prontas antes de abrir o editor.",
+        "ahead_label": "Desenhar os mosaicos antecipadamente",
+        "ahead_hint": "Quando ninguém usa o editor há 20 minutos, o Home Assistant desenha os mosaicos em segundo plano. Assim aparecem de imediato, também após uma atualização. Para assim que alguém abre o editor. Da primeira vez, transfere cerca de 31 MB para isso.",
+        "ahead_ready": "{ready} de {total} mosaicos estão prontos.",
+        "ahead_none": "Começa quando o editor está aberto há um minuto sem ser usado."
       }
     },
     "firmware": {

@@ -4137,7 +4137,12 @@
         "text": "L'éditeur montre vos tuiles telles que vos écrans les dessinent. Ce navigateur les dessine lui-même, c'est le plus rapide.",
         "label": "Laisser Home Assistant les dessiner",
         "hint": "Pour une tablette lente, et pour ce navigateur seulement. Une modification s'affiche un peu plus tard et les longs noms restent immobiles. La première fois, Home Assistant télécharge environ 31 Mo pour cela.",
-        "cannot": "Ce navigateur ne peut pas dessiner vos tuiles lui-même, Home Assistant s'en charge."
+        "cannot": "Ce navigateur ne peut pas dessiner vos tuiles lui-même, Home Assistant s'en charge.",
+        "ahead_text": "Votre bibliothèque et vos pages peuvent être prêtes avant que vous ouvriez l'éditeur.",
+        "ahead_label": "Dessiner les tuiles à l'avance",
+        "ahead_hint": "Quand personne n'a utilisé l'éditeur depuis 20 minutes, Home Assistant dessine vos tuiles en arrière-plan. Elles s'affichent alors aussitôt, même après une mise à jour. Il s'arrête dès que quelqu'un ouvre l'éditeur. La première fois, il télécharge environ 31 Mo pour cela.",
+        "ahead_ready": "{ready} tuiles sur {total} sont prêtes.",
+        "ahead_none": "Cela commence quand l'éditeur est resté ouvert une minute sans être utilisé."
       }
     },
     "firmware": {

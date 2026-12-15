@@ -4137,7 +4137,12 @@
         "text": "L'editor mostra i riquadri come li disegnano i tuoi schermi. Questo browser li disegna da solo, ed è il modo più veloce.",
         "label": "Falli disegnare a Home Assistant",
         "hint": "Per un tablet lento, e solo per questo browser. Le modifiche si vedono un attimo dopo e i nomi lunghi restano fermi. La prima volta Home Assistant scarica circa 31 MB.",
-        "cannot": "Questo browser non può disegnare i riquadri da solo, quindi lo fa Home Assistant."
+        "cannot": "Questo browser non può disegnare i riquadri da solo, quindi lo fa Home Assistant.",
+        "ahead_text": "La libreria e le pagine possono essere pronte prima che tu apra l'editor.",
+        "ahead_label": "Disegna i riquadri in anticipo",
+        "ahead_hint": "Quando nessuno usa l'editor da 20 minuti, Home Assistant disegna i riquadri in background. Così compaiono subito, anche dopo un aggiornamento. Si ferma appena qualcuno apre l'editor. La prima volta scarica circa 31 MB.",
+        "ahead_ready": "{ready} riquadri su {total} sono pronti.",
+        "ahead_none": "Inizia quando l'editor è aperto da un minuto senza essere usato."
       }
     },
     "firmware": {

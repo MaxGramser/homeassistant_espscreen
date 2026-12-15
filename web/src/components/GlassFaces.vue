@@ -26,7 +26,7 @@ import { useCanvasStore } from "../stores/canvas";
 import { useDocumentStore } from "../stores/document";
 import { blocksOf, isAhead, useFacesStore, type Shot } from "../stores/faces";
 import { paced } from "../model/pace";
-import { useTileAsk } from "../composables/useTileAsk";
+import { useOwnCards } from "../composables/useTileAsk";
 import { useScreenGlass } from "../composables/useScreenGlass";
 import { useInventoryStore } from "../stores/inventory";
 import { usePluginCodeStore } from "../stores/plugin-code";
@@ -44,7 +44,7 @@ import renderer from "../wasm/renderer.json";
 const scr = useScreenStore();
 const doc = useDocumentStore();
 const canvas = useCanvasStore();
-const askOf = useTileAsk();
+const ownCards = useOwnCards();
 const faces = useFacesStore();
 const code = usePluginCodeStore();
 const topbar = useTopbarStore();
@@ -168,11 +168,7 @@ function compose(kind: Laid["kind"], again = false) {
     if (next.placed.length) put(kind, next.layout, next.placed, []);
     return;
   }
-  const own = doc.layout.tiles.filter((tile) => tile.in === undefined).flatMap((tile) => {
-    const ask = askOf(tile, true);
-    // A tile asked for otherwise than the draft has it (a template still to be written) is drawn by itself.
-    return ask && ask.tile === tile ? [{ key: faces.keyOf(ask), tile, keys: ask.keys ?? [] }] : [];
-  });
+  const own = ownCards();
   // Beside the draft only what shows a tile of it another way (a choice pointed at): it follows its values as the draft
   // does. What the library offers is never part of it.
   const mine = new Set(own.map((item) => item.key)), left = { ...takes, pages: takes.pages - doc.document.pages.length, tiles: takes.tiles - doc.layout.tiles.length };

@@ -4137,7 +4137,12 @@
         "text": "A szerkesztő úgy mutatja a csempéidet, ahogy a képernyőid rajzolják őket. Ez a böngésző maga rajzolja meg őket, ez a leggyorsabb.",
         "label": "Rajzolja meg a Home Assistant",
         "hint": "Lassú táblagéphez, és csak ebben a böngészőben. A változás kicsit később látszik, a hosszú nevek pedig nem gördülnek. Első alkalommal a Home Assistant körülbelül 31 MB-ot tölt le hozzá.",
-        "cannot": "Ez a böngésző nem tudja megrajzolni a csempéidet, ezért a Home Assistant teszi meg."
+        "cannot": "Ez a böngésző nem tudja megrajzolni a csempéidet, ezért a Home Assistant teszi meg.",
+        "ahead_text": "A könyvtárad és az oldalaid már készen állhatnak, mielőtt megnyitod a szerkesztőt.",
+        "ahead_label": "Csempék előre rajzolása",
+        "ahead_hint": "Ha 20 percig senki sem használja a szerkesztőt, a Home Assistant a háttérben megrajzolja a csempéidet. Így azonnal megjelennek, frissítés után is. Leáll, amint valaki megnyitja a szerkesztőt. Első alkalommal körülbelül 31 MB-ot tölt le hozzá.",
+        "ahead_ready": "{total} csempéből {ready} készen áll.",
+        "ahead_none": "Akkor kezdődik, amikor a szerkesztő egy perce nyitva van, de senki sem használja."
       }
     },
     "firmware": {

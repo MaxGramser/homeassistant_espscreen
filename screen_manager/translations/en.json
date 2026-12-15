@@ -3644,7 +3644,12 @@
         "text": "The editor shows your tiles as your screens draw them. This browser draws them itself, which is quickest.",
         "label": "Let Home Assistant draw them",
         "hint": "For a slow tablet, and for this browser only. A change shows a moment later and long names stand still. The first time, Home Assistant downloads about 31 MB for it.",
-        "cannot": "This browser cannot draw your tiles itself, so Home Assistant does."
+        "cannot": "This browser cannot draw your tiles itself, so Home Assistant does.",
+        "ahead_text": "Your library and pages can stand ready before you open the editor.",
+        "ahead_label": "Draw tiles ahead",
+        "ahead_hint": "When nobody has used the editor for 20 minutes, Home Assistant draws your tiles in the background, so they are there at once, also after an update. It stops as soon as somebody opens the editor. The first time, it downloads about 31 MB for it.",
+        "ahead_ready": "{ready} of {total} tiles are ready.",
+        "ahead_none": "It begins once the editor has been open for a minute without being used."
       }
     },
     "firmware": {

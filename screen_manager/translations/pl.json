@@ -4137,7 +4137,12 @@
         "text": "Edytor pokazuje kafelki tak, jak rysują je Twoje ekrany. Ta przeglądarka rysuje je sama, tak jest najszybciej.",
         "label": "Niech rysuje Home Assistant",
         "hint": "Dla wolnego tabletu i tylko dla tej przeglądarki. Zmianę widać chwilę później, a długie nazwy się nie przewijają. Za pierwszym razem Home Assistant pobiera do tego około 31 MB.",
-        "cannot": "Ta przeglądarka nie może sama narysować kafelków, więc robi to Home Assistant."
+        "cannot": "Ta przeglądarka nie może sama narysować kafelków, więc robi to Home Assistant.",
+        "ahead_text": "Biblioteka i strony mogą być gotowe, zanim otworzysz edytor.",
+        "ahead_label": "Rysuj kafelki z wyprzedzeniem",
+        "ahead_hint": "Gdy przez 20 minut nikt nie używa edytora, Home Assistant rysuje kafelki w tle. Dzięki temu pojawiają się od razu, także po aktualizacji. Przestaje, gdy tylko ktoś otworzy edytor. Za pierwszym razem pobiera do tego około 31 MB.",
+        "ahead_ready": "Gotowe kafelki: {ready} z {total}.",
+        "ahead_none": "Zaczyna się, gdy edytor jest otwarty od minuty i nikt go nie używa."
       }
     },
     "firmware": {

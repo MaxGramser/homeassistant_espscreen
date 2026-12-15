@@ -167,7 +167,7 @@ class BuildEnvironment(unittest.IsolatedAsyncioTestCase):
     def test_every_cache_stays_out_of_a_backup(self):
         config = yaml.safe_load((ROOT / 'screen_manager/config.yaml').read_text())
         excluded = set(config['backup_exclude'])
-        for folder in ('build', 'esphome', 'idf', 'platformio', 'faces', 'drawer'):
+        for folder in ('build', 'esphome', 'idf', 'platformio', 'faces', 'drawer', 'ahead'):
             self.assertIn(f'*/{folder}/', excluded)
         # Never /data as a whole: screens.json and updates.json are the owner's.
         self.assertFalse({'*', '/data', '*/data/'} & excluded)

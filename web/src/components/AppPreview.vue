@@ -11,16 +11,15 @@ import { useDocumentVisibility, useTimeoutFn } from "@vueuse/core";
 import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { send } from "../api";
 import type { Glass } from "../composables/useScreenGlass";
+import { questionOf } from "../model/app-question";
 import { letGo } from "../model/canvas-room";
 import { cut, pixelsOf } from "../model/pixels";
-import { profileOf } from "../model/preview";
 import { within } from "../model/within";
 import type { GlassCard, Shot } from "../stores/faces";
 import { useInventoryStore } from "../stores/inventory";
-import { PREVIEW_NUMBER, usePluginCodeStore } from "../stores/plugin-code";
+import { usePluginCodeStore } from "../stores/plugin-code";
 import { useWhoDrawsStore } from "../stores/who-draws";
 import type { PageLayout } from "../types";
-import { settingsOf } from "../wasm/session";
 
 const props = withDefaults(defineProps<{ glass: Glass; layout: PageLayout; examples?: number[]; barExamples?: string[]; manual?: boolean; quiet?: boolean }>(), { manual: false, quiet: false });
 const emit = defineEmits<{ ready: [picture: HTMLCanvasElement]; rested: []; failed: [message: string, final: boolean]; synced: [changed: number[] | null, layout: PageLayout];
@@ -47,18 +46,12 @@ async function ask(patient = false) {
   let next = AGAIN, then = patient;
   try {
     const plugins = (await code.codeFor(glass.pluginsOf)).map((plugin) => plugin.id);
-    const { width, height, columns, rows, dpi, inks, pictures, dark, board } = glass;
     const answer = await send<Answer>("firmware-preview/draw", "POST", {
-      shape: { width, height, columns, rows, ...(board ? { board } : {}) },
+      ...questionOf(glass, { plugins, language: inv.inventory.language?.effective || "en", name: layout.title || "" }),
       layout,
       ...(props.manual ? { cards: true } : { only: home() }),
       ...(props.examples?.length ? { examples: props.examples } : {}),
       ...(props.barExamples?.length ? { bar_examples: props.barExamples } : {}),
-      ...(plugins.length ? { plugins: { screen: glass.pluginsOf.id, abi: PREVIEW_NUMBER, ids: plugins } } : {}),
-      glass: { width, height, columns, rows, dpi, inks, pictures, dark, profile: profileOf(glass)?.key },
-      language: inv.inventory.language?.effective || "en",
-      settings: { name: layout.title || "", values: settingsOf(glass.values) },
-      offset: -new Date().getTimezoneOffset() * 60,
       have: layout.pages.map((_, at) => known.find((page) => page.at === at)?.looks ?? 0),
       patient,
     }, { signal: wait.signal });

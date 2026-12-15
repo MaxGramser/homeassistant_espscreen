@@ -52,7 +52,10 @@ const askOf = useTileAsk();
 const here = ref<HTMLElement | null>(null);
 const { seen, near } = useSight(here);
 const far = computed(() => !props.placed && !props.tile.id && !near.value);
-const { face, key: faceKey } = useFace(() => (far.value ? null : askOf(props.tile, Boolean(props.placed))));
+// Nor is it asked for before it is known which tile it is (stores/entities.ts learn): near is early enough to find out.
+const unknown = computed(() => !props.placed && !props.tile.id && !entities.isLearned(props.tile.entity));
+watch(() => unknown.value && !far.value, (ask) => { if (ask) entities.learnSoon(props.tile.entity); }, { immediate: true });
+const { face, key: faceKey } = useFace(() => (far.value || unknown.value ? null : askOf(props.tile, Boolean(props.placed))));
 for (const [on, place] of [[seen, "sight"], [near, "near"]] as const) {
   watch(() => (on.value ? faceKey.value : ""), (now, before) => { if (before) faces.stands(place, before, false); if (now) faces.stands(place, now, true); });
   onBeforeUnmount(() => { if (on.value && faceKey.value) faces.stands(place, faceKey.value, false); });

@@ -1,8 +1,9 @@
 // What the editor asks the firmware to draw for a tile (model/faces.ts faceOf), and the parts of a drawn card it answers
-// on (stores/faces.ts partsOf): docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards" and "Parts of a card".
+// on (screen_manager/app/drawer/parts.mjs partsOf, the app's and the editor's): docs/EMULATOR_ARCHITECTURE.md, "The page editor's own cards" and "Parts of a card".
 import { describe, expect, it } from "vitest";
 import { faceOf, keyRoom } from "../src/model/faces";
-import { faceKey, partsOf, type GlassCard } from "../src/stores/faces";
+import { faceKey, type GlassCard } from "../src/stores/faces";
+import { partsOf } from "../../screen_manager/app/drawer/parts.mjs";
 import type { Layout, Tile } from "../src/types";
 
 const clock: Tile = { id: "c1", entity: "screen.nightstand", name: "", slot: 0, options: { size: "full" } };

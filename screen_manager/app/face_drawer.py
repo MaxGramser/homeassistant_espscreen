@@ -55,12 +55,13 @@ class Unable(Exception):
 class Question:
     """One layout to draw. `said`: what draw.mjs is told (glass, language, settings, bundle, plugins, offset). `have`: per
     page what its picture looked like the last time, 0 for none. `only`: one page alone. `patient`: the cards' own
-    pictures are fetched before the answer. `reply`: a question of the firmware's to its answer, or None; `picture`: an
+    pictures are fetched before the answer. `cut`: no pages, but every card as a picture of its own. `reply`: a question of the firmware's to its answer, or None; `picture`: an
     address to its bytes, or b''."""
     said: dict
     have: list
     only: int = -1
     patient: bool = False
+    cut: bool = False
     reply: Callable[[dict], Awaitable[dict | None]] | None = None
     picture: Callable[[str], Awaitable[bytes]] | None = None
     modules: dict = field(default_factory=dict)  # the plugins' code by its key, for a process that has not had it
@@ -103,7 +104,7 @@ class FaceDrawer:
         self.owed = [], []
         try:
             self.process = await asyncio.create_subprocess_exec(
-                node, '--permission', f'--allow-fs-read={self.static}/*', f'--allow-fs-read={self.script}', str(self.script), str(self.static),
+                node, '--permission', f'--allow-fs-read={self.static}/*', f'--allow-fs-read={self.script.parent}/*', str(self.script), str(self.static),
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, limit=MOST, env={}, cwd='/')
         except OSError as error:
             raise Unable(f'Node does not start: {error}') from error
@@ -187,7 +188,7 @@ class FaceDrawer:
 
         def said(**more):
             code = [{**plugin, **({} if plugin['key'] in self.told else {'module': question.modules.get(plugin['key'], '')})} for plugin in plugins]
-            return {**question.said, 'plugins': code, 'have': question.have, 'only': question.only, **more}
+            return {**question.said, 'plugins': code, 'have': question.have, 'only': question.only, 'cut': question.cut, **more}
         if self.process is None or self.process.returncode is not None:
             self.told.clear()
         answer = await self._ask(said())

@@ -3644,7 +3644,12 @@
         "text": "De editor toont je tegels zoals je schermen ze tekenen. Deze browser tekent ze zelf, dat is het snelst.",
         "label": "Laat Home Assistant tekenen",
         "hint": "Voor een trage tablet, en alleen voor deze browser. Een wijziging zie je iets later en lange namen staan stil. De eerste keer downloadt Home Assistant er ongeveer 31 MB voor.",
-        "cannot": "Deze browser kan je tegels niet zelf tekenen, dus Home Assistant doet het."
+        "cannot": "Deze browser kan je tegels niet zelf tekenen, dus Home Assistant doet het.",
+        "ahead_text": "Je bibliotheek en pagina's kunnen al klaarstaan voordat je de editor opent.",
+        "ahead_label": "Tegels vooraf tekenen",
+        "ahead_hint": "Als 20 minuten niemand de editor gebruikt, tekent Home Assistant je tegels op de achtergrond. Ze staan er dan meteen, ook na een update. Het stopt zodra iemand de editor opent. De eerste keer downloadt het er ongeveer 31 MB voor.",
+        "ahead_ready": "{ready} van {total} tegels staan klaar.",
+        "ahead_none": "Het begint zodra de editor een minuut openstaat zonder dat je iets doet."
       }
     },
     "firmware": {

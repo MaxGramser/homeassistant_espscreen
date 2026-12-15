@@ -28,6 +28,7 @@ import Icon from "./ui/Icon.vue";
 import LibraryShelf from "./LibraryShelf.vue";
 import LibrarySizes, { type Anchor } from "./LibrarySizes.vue";
 import { shelfSizes, shelfTile } from "../editor/library-tiles";
+import { useLibraryAhead } from "../composables/useLibraryAhead";
 import { useDragStore } from "../stores/drag";
 import UiSegmented from "./ui/UiSegmented.vue";
 import { cardContent, cardHeight, frameOf } from "../model/ui-scale";
@@ -127,6 +128,13 @@ const list = ref<HTMLElement | null>(null);
 const tilesView = computed(() => ui.libraryView !== "list" && !ui.phone);
 // What the shelf shows of every entity: the size that suits it best, or the one size the person chose.
 const shelfView = computed<ShelfView>(() => (ui.libraryView === "list" ? "best" : ui.libraryView));
+// All of it as it stands when nothing is searched for, the extras nobody unfolds last: what the app draws ahead while nobody
+// is here.
+useLibraryAhead(() => {
+  if (!tilesView.value) return [];
+  const all = libraryGroups(libraryBase(entries.value, { ...filterNow.value, query: "", hidePlaced: false }), true).flatMap((group) => group.entities);
+  return [...all.filter((entry) => !isExtra(entry)), ...all.filter(isExtra)];
+}, () => shelfView.value);
 // The shelf draws a real card an entity: three screenfuls of them come at once (tilesInView, below), more as the list is
 // scrolled.
 const step = computed(() => (tilesView.value ? Math.max(24, tilesInView.value * 3) : ROWS_AT_ONCE));
@@ -156,8 +164,8 @@ function rowsInView() {
 }
 // The states of the rows in view, asked once the list has stood still a moment (180 ms), again every minute, and never for
 // a folded drawer; the wait goes with the drawer.
-// The Tiles view also asks what each can do, which decides the controls its larger tiles get.
-const loadSoon = useTimeoutFn(() => { const ids = rowsInView(); void entities.loadLibraryStates(ids, doc.stillSelected()); if (tilesView.value) void entities.loadCapabilities(ids); }, 180, { immediate: false });
+// What each can do, which decides the controls the larger tiles get, the tiles ask themselves (TileFace.vue).
+const loadSoon = useTimeoutFn(() => void entities.loadLibraryStates(rowsInView(), doc.stillSelected()), 180, { immediate: false });
 watch(() => [open.value, groups.value, Math.floor(ui.now / 60000)],
   () => (open.value ? loadSoon.start() : loadSoon.stop()), { immediate: true });
 // The kinds and rooms the results hold, each with its count, so searching narrows the column the way it narrows the

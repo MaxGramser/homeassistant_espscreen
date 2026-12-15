@@ -85,12 +85,14 @@ export function packedFirmware(): Plugin {
     },
     generateBundle() {
       if (!sent.size) return;
-      const { profiles } = JSON.parse(readFileSync(join(WASM, "renderer.json"), "utf8")) as { profiles: { key: string; tier: string }[] };
+      const { profiles, plugin_abi } = JSON.parse(readFileSync(join(WASM, "renderer.json"), "utf8")) as { profiles: { key: string; tier: string }[]; plugin_abi?: string };
       const file = (name: string) => this.getFileName(sent.get(name)!);
       this.emitFile({ type: "asset", fileName: "drawer.json", source: `${JSON.stringify({
         firmware: Object.fromEntries(Object.entries(FIRMWARE).map(([tier, name]) => [tier, { binary: file(name), script: file(`${name}.js`) }])),
         fonts: Object.fromEntries(profiles.map(({ key }) => [key, file(`fonts-${key}`)])),
         profiles: profiles.map(({ key, tier }) => ({ key, tier })),
+        // The number a plugin's module carries to be loaded into this firmware (stores/plugin-code.ts PREVIEW_NUMBER).
+        plugin_abi,
       }, null, 1)}\n` });
     },
   };
@@ -120,6 +122,6 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": { target: "http://127.0.0.1:8099", changeOrigin: false } },
     // The translations live beside the add-on, outside web/.
-    fs: { allow: [".", "../screen_manager/translations"] },
+    fs: { allow: [".", "../screen_manager/translations", "../screen_manager/app/drawer"] },
   },
 });

@@ -2,7 +2,7 @@
 // preview's own firmware under Node. The very files the browser runs, read from the editor's build (static/drawer.json names
 // them), so a new tile, a new colour or a plugin draws here the day it draws there, and nothing is made twice.
 //
-//   node --permission --allow-fs-read=<static> --allow-fs-read=<this file> draw.mjs <static>
+//   node --permission --allow-fs-read=<static> --allow-fs-read=<this folder> draw.mjs <static>
 //
 // One question a line on stdin, one answer a line on stdout, in the order they came (face_drawer.py asks them). It reads no
 // file but the build's, knows no address and no entity, and asks nobody anything: what the firmware wants (a picture, a
@@ -14,7 +14,8 @@
 // not sent again), `offset` (the browser's seconds from UTC).
 // `only`: one page alone. `stay`: that page stays on the glass between questions, since a picture on its way is dropped when
 // its page is turned, and what the firmware asks is handed over, to be answered with the next question (`packets` and
-// `pixels`). Without `stay` nobody answers now, so what it asks stays with it: a question taken and not answered is asked
+// `pixels`). `cut`: no page but its cards, each a picture of its own with its parts, as the app keeps them (faces_ahead.py).
+// Without `stay` nobody answers now, so what it asks stays with it: a question taken and not answered is asked
 // again only after ten seconds.
 // The answer: `pages` ([{at, looks, glass, cards, png?}]), `session`, `asks` (the firmware's questions) and `images`.
 import { readFileSync } from 'node:fs';
@@ -23,6 +24,7 @@ import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { crc32, deflateSync, gunzipSync } from 'node:zlib';
+import { partsOf } from './parts.mjs';
 
 const built = process.argv[2];
 const files = JSON.parse(readFileSync(join(built, 'drawer.json'), 'utf8'));
@@ -42,12 +44,12 @@ function tier(name) {
   return tiers.get(name);
 }
 
-/** A frame as a PNG. Quick rather than small: it goes over the home's own network once. */
-function png(width, height, pixels) {
+/** A frame as a PNG, or a piece of it. Quick rather than small: it goes over the home's own network once. */
+function png(wide, pixels, { x: left, y: top, w: width, h: height }) {
   const raw = Buffer.allocUnsafe((width * 3 + 1) * height);
-  for (let y = 0, to = 0, from = 0; y < height; y++) {
+  for (let y = 0, to = 0; y < height; y++) {
     raw[to++] = 0;
-    for (let x = 0; x < width; x++, from += 4) { raw[to++] = pixels[from]; raw[to++] = pixels[from + 1]; raw[to++] = pixels[from + 2]; }
+    for (let x = 0, from = ((top + y) * wide + left) * 4; x < width; x++, from += 4) { raw[to++] = pixels[from]; raw[to++] = pixels[from + 1]; raw[to++] = pixels[from + 2]; }
   }
   const part = (kind, data) => {
     const out = Buffer.alloc(data.length + 12);
@@ -113,7 +115,7 @@ const PASSES = 3, STEP = 100, STEPS = 14;
 // Every page but the one on the glass, on the largest board (page_protocol.h MAX_PAGES).
 const KEPT_PAGES = 31;
 async function draw(question) {
-  const { glass, language, settings, bundle, have = [], offset = 0, only = -1, stay = false, packets = [], pixels = [] } = question;
+  const { glass, language, settings, bundle, have = [], offset = 0, only = -1, stay = false, cut = false, packets = [], pixels = [] } = question;
   const one = await firmwareFor(question), { module } = one;
   const call = (name, returns, types, values) => module.ccall(name, returns, types, values);
   const time = (more = 0) => module._preview_time(Math.floor(performance.now() + (ahead += more)), Math.floor(Date.now() / 1000), offset);
@@ -127,7 +129,7 @@ async function draw(question) {
   // clock) and the asker has every page. What moves by itself within a minute (a plugin's countdown) waits for the next.
   const look = JSON.stringify([language, glass.dark, settings, offset, Math.floor(Date.now() / 60000)]);
   const news = bundle.revision !== one.revision || bundle.values.some((packet) => one.sent.get(keyOf(packet)) !== JSON.stringify(packet));
-  if (!news && only < 0 && one.stood?.look === look && one.stood.pages.length === have.length && one.stood.pages.every((page) => page.looks === have[page.at])) {
+  if (!news && !cut && only < 0 && one.stood?.look === look && one.stood.pages.length === have.length && one.stood.pages.every((page) => page.looks === have[page.at])) {
     return { pages: one.stood.pages, session: one.session, asks: [], images: [] };
   }
   one.stood = null;
@@ -144,7 +146,7 @@ async function draw(question) {
   module._preview_dark(glass.dark ? 1 : 0);
   call('preview_settings', null, ['string'], [JSON.stringify({ name: settings.name, firmware: '', online: true, values: settings.values })]);
   time();
-  let whole = false;
+  let anew = false;
   if (bundle.revision !== one.revision) {
     const said = receive({ op: 'hello', request: randomBytes(8).toString('hex'), features: ['pictures', 'words_shade'] });
     if (!/^Session:[0-9a-f]{16}$/.test(said)) throw new Error(said);
@@ -153,7 +155,7 @@ async function draw(question) {
     asks.length = images.length = 0;
     module._preview_keep_pages(0);
     for (const packet of bundle.configuration) deliver(packet);
-    one.revision = bundle.revision; whole = true;
+    one.revision = bundle.revision; anew = true;
   }
   for (const packet of bundle.values) {
     const text = JSON.stringify(packet), key = keyOf(packet);
@@ -164,7 +166,7 @@ async function draw(question) {
   deliver({ op: 'ping' });
   // A page out of sight keeps its cards and their pictures, as the browser's preview does: only from the layout on, which
   // else is built under its own screen.
-  if (whole) module._preview_keep_pages(KEPT_PAGES);
+  if (anew) module._preview_keep_pages(KEPT_PAGES);
   // An answer for a conversation that is over, or that the firmware no longer waits for, is simply not there.
   for (const { session, packet } of packets) if (session === one.session) { time(); try { deliver(packet); } catch { /* asked again by itself */ } }
   for (const { session, id, bytes } of pixels) {
@@ -182,11 +184,13 @@ async function draw(question) {
     let cards = cardsNow();
     if (stay) for (let step = 0; step < STEPS && !asks.length && !images.length && cards.some((card) => card.wait); step++) { time(STEP); module._preview_render(); listen(); cards = cardsNow(); }
     const from = module._preview_frame(), frame = module.HEAPU8.subarray(from, from + glass.width * glass.height * 4), looks = crc32(frame);
-    pages.push({ at, looks, glass: module._preview_glass(), cards, ...(looks === have[at] ? {} : { png: png(glass.width, glass.height, frame).toString('base64') }) });
+    if (cut) cards = cards.map((card) => (card.wait || card.parent !== undefined ? card : { ...card, parts: partsOf(card, cards), png: png(glass.width, frame, card).toString('base64') }));
+    const whole = !cut && looks !== have[at] ? { png: png(glass.width, frame, { x: 0, y: 0, w: glass.width, h: glass.height }).toString('base64') } : {};
+    pages.push({ at, looks, glass: module._preview_glass(), cards, ...whole });
     if (only >= 0) break;
   }
   if (stay) listen();
-  if (only < 0 && !pages.some((page) => page.cards.some((card) => card.wait))) one.stood = { look, pages: pages.map(({ png: _png, ...page }) => page) };
+  if (!cut && only < 0 && !pages.some((page) => page.cards.some((card) => card.wait))) one.stood = { look, pages: pages.map(({ png: _png, ...page }) => page) };
   return { pages, session: one.session, asks, images };
 }
 

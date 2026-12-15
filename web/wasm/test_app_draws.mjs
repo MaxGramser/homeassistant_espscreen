@@ -26,7 +26,7 @@ writeFileSync(join(built, 'drawer.json'), JSON.stringify({
   firmware: Object.fromEntries(Object.entries({ full: 'firmware_preview', lite: 'firmware_preview_lite' }).map(([tier, name]) => [tier, { binary: packed(`${name}.wasm`, `${name}.bin`), script: packed(`${name}.js`, `${name}-script.bin`) }])),
   fonts: Object.fromEntries(profiles.map(({ key }) => [key, packed(`fonts/${key}.bin`, `fonts-${key}.bin`)])), profiles }));
 process.on('exit', () => rmSync(built, { recursive: true, force: true }));
-const drawer = spawn(process.execPath, ['--permission', `--allow-fs-read=${built}/*`, `--allow-fs-read=${script}`, script, built], { stdio: ['pipe', 'pipe', 'inherit'], env: {} });
+const drawer = spawn(process.execPath, ['--permission', `--allow-fs-read=${built}/*`, `--allow-fs-read=${dirname(script)}/*`, script, built], { stdio: ['pipe', 'pipe', 'inherit'], env: {} });
 const answers = createInterface({ input: drawer.stdout })[Symbol.asyncIterator]();
 let count = 0;
 async function ask(question) {

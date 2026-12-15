@@ -48,6 +48,7 @@ import storage
 import button_images
 import face_drawer
 import face_store
+import faces_ahead
 import board_steps
 import screen_files
 import screen_source
@@ -71,6 +72,7 @@ import build_logs
 import build_memory
 import update_notice
 from build_queue import BuildQueue
+from choice import Choice
 from firmware import Firmware
 import ha_pairing
 import catalogue
@@ -1343,6 +1345,9 @@ class Manager:
         # And the app drawing them itself, for a browser that cannot (face_drawer.py), with Node fetched when it is first needed.
         self.node = node_runtime.NodeRuntime(self.path.parent)
         self.drawer = face_drawer.FaceDrawer(self.node, Path(__file__).parent / 'static')
+        # What the editor shows, drawn while nobody is there (faces_ahead.py).
+        self.ahead = faces_ahead.FacesAhead(self.path.parent, self.faces, self.node, Path(__file__).parent / 'static',
+                                            busy=lambda: bool(self.listeners) or self.build_queue.busy())
         # What the screens do when an alarm goes off (Events, Alarm; docs/ALARM_PANEL.md): set once per alarm.
         self.alarm_screens = alarm_screens.AlarmScreens(self.path.parent)
         # The files screens download from the camera port (docs/SCREEN_FILES.md), and the sounds among them (docs/SOUNDS.md).
@@ -1378,7 +1383,7 @@ class Manager:
         self.region = Region(self.path.parent / 'language.json', ha_language=lambda: getattr(self.ha, 'ha_language', None))
         self.ha.language_of = self.region.language
         # Settings -> Layoutbot: whether the editor shows its bot (docs/LAYOUTBOT.md, "Turning it off").
-        self.layoutbot = layoutbot.Choice(self.path.parent / 'layoutbot.json')
+        self.layoutbot = Choice(self.path.parent / 'layoutbot.json')
         self.firmware.language = self.region.language
         # The chip revision a build of a profile is made for, when no cable says it (docs/CHIP_REVISIONS.md).
         self.firmware.chip_of = self.chip_of_profile
@@ -5844,6 +5849,7 @@ def create_app(manager, development=False):
             raise web.HTTPForbidden(text=t('addon.errors.open_through_ha'))
         if request.method not in {'GET', 'HEAD'} and request.headers.get('X-Screen-CSRF') != csrf:
             raise web.HTTPForbidden(text=t('addon.errors.refresh_page'))
+        manager.ahead.touch()  # somebody is here: nothing is drawn ahead meanwhile
         try:
             response = await handler(request)
         except Conflict as error:
@@ -6438,7 +6444,7 @@ def create_app(manager, development=False):
             manager.language_changed()
         return web.json_response({'language': manager.region.view()})
     async def change_layoutbot(request):
-        """Settings -> Layoutbot: show the bot in the editor or not (layoutbot.Choice)."""
+        """Settings -> Layoutbot: show the bot in the editor or not (choice.Choice)."""
         manager.layoutbot.set((await request.json()).get('on'))
         return web.json_response({'layoutbot_on': manager.layoutbot.on})
     async def change_settings(request):
@@ -6722,13 +6728,22 @@ def create_app(manager, development=False):
         data = await request.json()
         if not isinstance(data, dict):
             raise ValueError('A preview shape is required.')
-        glass = face_drawer.glass_of(data.get('glass'))
         if manager.node.path() is None:
             why = manager.node.want()
             return web.json_response({'state': 'unable', 'why': why} if why else {'state': 'preparing', 'percent': manager.node.percent()})
+        try:
+            return web.json_response(await drawn_layout(data))
+        except face_drawer.Unable as error:
+            LOG.info('The app draws nothing: %s', error)
+            return web.json_response({'state': 'unable', 'why': str(error)})
+
+    async def drawn_layout(data, cut=False):
+        """The pages of a layout, or with `cut` its cards each as a picture of its own (faces_ahead.py); {'refused'} for
+        tiles no layout takes, as preview_packets says it. Raises Unable when nothing can be drawn."""
+        glass = face_drawer.glass_of(data.get('glass'))
         made = await preview_packets(data)
         if 'refused' in made:
-            return web.json_response(made)
+            return made
         count, only, offset = len(data['layout']['pages']), data.get('only'), data.get('offset')
         have = data.get('have') if isinstance(data.get('have'), list) else []
         settings = data.get('settings') if isinstance(data.get('settings'), dict) else {}
@@ -6752,18 +6767,17 @@ def create_app(manager, development=False):
         async def picture(url):
             status, body, _, _ = await manager.links.serve(url.rsplit('/', 1)[-1].partition('.')[0])
             return body if status == 200 else b''
-        try:
-            answer = await manager.drawer.draw(face_drawer.Question(
-                said={'glass': glass, 'language': str(data.get('language') or 'en')[:16], 'bundle': made, 'plugins': plugins_run,
-                      'settings': {'name': str(settings.get('name') or ''), 'values': settings.get('values') if isinstance(settings.get('values'), dict) else {}},
-                      'offset': offset if type(offset) is int and abs(offset) <= 15 * 3600 else 0},
-                have=[have[at] if at < len(have) and type(have[at]) is int else 0 for at in range(count)],
-                only=only if type(only) is int and 0 <= only < count else -1, patient=data.get('patient') is True,
-                reply=reply, picture=picture, modules=modules))
-        except face_drawer.Unable as error:
-            LOG.info('The app draws nothing: %s', error)
-            return web.json_response({'state': 'unable', 'why': str(error)})
-        return web.json_response(answer)
+        return await manager.drawer.draw(face_drawer.Question(
+            said={'glass': glass, 'language': str(data.get('language') or 'en')[:16], 'bundle': made, 'plugins': plugins_run,
+                  'settings': {'name': str(settings.get('name') or ''), 'values': settings.get('values') if isinstance(settings.get('values'), dict) else {}},
+                  'offset': offset if type(offset) is int and abs(offset) <= 15 * 3600 else 0},
+            have=[have[at] if at < len(have) and type(have[at]) is int else 0 for at in range(count)],
+            only=only if type(only) is int and 0 <= only < count else -1, patient=data.get('patient') is True, cut=cut,
+            reply=reply, picture=picture, modules=modules))
+
+    async def versions_on(screen, abi):
+        return {plugin['id']: plugin['version'] for plugin in await manager.plugins.modules_on(screen, abi)}
+    manager.ahead.draw, manager.ahead.versions = lambda data: drawn_layout(data, cut=True), versions_on
 
     async def firmware_preview_ask(request):
         return web.json_response(await plugin_answer(await request.json()))
@@ -6801,22 +6815,42 @@ def create_app(manager, development=False):
         if not isinstance(glass, str) or not 0 < len(glass) <= 512:
             raise ValueError('glass')
         if keys is None:
+            await asyncio.to_thread(manager.ahead.asked, glass)
             return web.json_response({'have': await asyncio.to_thread(manager.faces.names, glass)})
         if not isinstance(keys, list):
             raise ValueError('keys')
         return web.json_response({'faces': await asyncio.to_thread(manager.faces.look, glass, keys)})
 
-    async def faces_keep(request):
-        """Pictures a browser drew, read in parts past the app's limit for a request (128 KB)."""
+    async def in_parts(request, most):
+        """A request's JSON, read in parts past the app's limit for a request (128 KB)."""
         data = bytearray()
         async for part in request.content.iter_chunked(64 * 1024):
             data += part
-            if len(data) > face_store.MOST_REQUEST:
-                raise web.HTTPRequestEntityTooLarge(max_size=face_store.MOST_REQUEST, actual_size=len(data))
-        body = json.loads(data)
+            if len(data) > most:
+                raise web.HTTPRequestEntityTooLarge(max_size=most, actual_size=len(data))
+        return json.loads(data)
+
+    async def faces_keep(request):
+        """Pictures a browser drew."""
+        body = await in_parts(request, face_store.MOST_REQUEST)
         if not isinstance(body, dict):
             raise ValueError('faces')
         return web.json_response({'kept': await asyncio.to_thread(manager.faces.keep, body.get('glass'), body.get('faces'))})
+
+    async def faces_ahead_view(request):
+        """Settings, Drawing the tiles: whether the app draws ahead, and how much of what it was handed stands ready."""
+        return web.json_response(await manager.ahead.view())
+
+    async def faces_ahead_switch(request):
+        manager.ahead.choice.set((await request.json()).get('on'))
+        return web.json_response(await manager.ahead.view())
+
+    async def faces_ahead_take(request):
+        """The layouts an editor would have its firmware draw, to be drawn while nobody is there (faces_ahead.py)."""
+        body = await in_parts(request, faces_ahead.MOST_REQUEST)
+        if not isinstance(body, dict):
+            raise ValueError('ahead')
+        return web.json_response({'faces': await asyncio.to_thread(manager.ahead.take, body)})
 
     async def firmware_preview_events(request):
         return await preview_events.stream(manager.ha.state_events, request)
@@ -7786,6 +7820,9 @@ def create_app(manager, development=False):
     app.router.add_get('/api/firmware-preview/events', firmware_preview_events)
     app.router.add_post('/api/faces/look', faces_look)
     app.router.add_post('/api/faces/keep', faces_keep)
+    app.router.add_get('/api/faces/ahead', faces_ahead_view)
+    app.router.add_put('/api/faces/ahead', faces_ahead_switch)
+    app.router.add_post('/api/faces/ahead', faces_ahead_take)
     app.router.add_get(r'/api/firmware-preview/images/{token:[A-Za-z0-9_-]{16,64}}.bmp', firmware_preview_pixels)
     app.router.add_post('/api/screens/{inbox}/identify', identify)
     app.router.add_post('/api/screens/{inbox}/calibrate', calibrate)
@@ -7900,7 +7937,7 @@ async def main():
         await picture_links.open_port(cameras)
         try:
             await asyncio.gather(ha.run(), manager.run(), manager.history_loop(), manager.updates.run(), manager.update_notice.run(),
-                                 loop_watch.LoopWatch().run(), manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(), manager.storage_loop(),
+                                 loop_watch.LoopWatch().run(), manager.ahead.loop(), manager.alert_loop(), manager.doorbell_loop(), manager.call_loop(), manager.tile_loop(), manager.card_history_loop(), manager.energy_loop(), manager.camera_loop(), manager.card_options_loop(), manager.calendar_loop(), manager.todo_loop(), manager.saver_menu_loop(), manager.button_loop(), manager.storage_loop(),
                                  manager.media_loop(), manager.pairing_loop(), manager.photo_loop(), manager.video_loop(), manager.debug_sensor_loop(),
                                  *([manager.plugins.loop(), manager.plugin_loop()] if core.plugins_enabled() else []))
         finally:

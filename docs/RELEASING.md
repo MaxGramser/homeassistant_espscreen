@@ -437,7 +437,7 @@ new one and stopped at "CMake configure failed", on packages that had built the 
   packages are a constraint of that install, so nothing of the image moves either, and a later image whose packages no
   longer fit fails the build instead. aiohttp and PyYAML, which the app runs on, come with the image.
 - **Node**, with which the app draws the editor's tiles for a browser that cannot (docs/EMULATOR_ARCHITECTURE.md, "Who
-  draws"), is fetched from nodejs.org by the home that needs it, at one version with the SHA-256 of each machine's file
+  draws" and "Drawn ahead"), is fetched from nodejs.org by each home the first time there is something to draw, at one version with the SHA-256 of each machine's file
   (`screen_manager/app/node_runtime.py`); another file is never run. To move it: the version, and per machine the digest from that
   version's `SHASUMS256.txt` and the size of the file; then draw with it on a Raspberry Pi. It builds nothing, so it moves
   only when something needs it to, and a home that cannot fetch it keeps an editor that works.
